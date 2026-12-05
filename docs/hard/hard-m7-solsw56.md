@@ -95,7 +95,7 @@ Fresh complete arms calculate volume within each existing sequence/SEP arm
 (11-02 arm duplication and independent field-load order). Another pair combines
 the snapshot with a character cursor over the complete 32-byte slot array,
 reading mode at +2 and sequence at +4 of each eight-byte slot. The root is the
-truthful block-scope `s16 D_80098AF8[16]` array; the final source cursor is at
+truthful block-scope `s16 Sound_player_slots[16]` array; the final source cursor is at
 the legal one-past byte +32. It never forms the historical +36 pointer.
 
 | Selected-function plain form | Lines | Score | C / original B |

@@ -3,20 +3,20 @@
  * Moji_cmd_E4_answer_swap.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
  *
  *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79;
- *   - the word +0 &= 0xFFBFFFFF; L0 = D_800B5600 (3 bytes), L4 = D_800B5604 (32 bytes); the pad word D_80098B30 = L0[(s8)D_800BB7ED] (the byte of slot 1's +0x71) and then
- *     that | L4[D_8009899C + (s8)D_800BB8B1] << 8 (the byte of slot 2's +0x71); the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
+ *   - the word +0 &= 0xFFBFFFFF; L0 = Moji_scenario_short_list (3 bytes), L4 = Moji_scenario_list (32 bytes); the pad word D_80098B30 = L0[(s8)D_800BB7ED] (the byte of slot 1's +0x71) and then
+ *     that | L4[Moji_list_scroll + (s8)D_800BB8B1] << 8 (the byte of slot 2's +0x71); the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
  *   - else Screen_fx_stop(0), Screen_fx_stop(1), THEN the word +0xB8 is read:
  *       & 0x10080000 (the halfword +0xBA & 0x1008): Sound_queue_command(0x83, 1, 0) and the common tail;
- *       else if the halfword +0xBA & 0x4000: Sound_queue_command(0x82, 1, 0), THEN the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C]; old = *e;
+ *       else if the halfword +0xBA & 0x4000: Sound_queue_command(0x82, 1, 0), THEN the signed byte +0x71 and Moji_list_scroll are read: e = &L4[(s8)(+0x71) + Moji_list_scroll]; old = *e;
  *       *e = L0[D_80098B2D]; L0[D_80098B2D] = old; Buster_levels_rebuild() (no argument), then the common tail;
- *       else, x = D_8009899C, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
+ *       else, x = Moji_list_scroll, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
  *       x == 0 and 0 < y: Screen_fx_start(0, 0x20019); the call returns 0;
  *   - the common tail: text = the word +0x44 (read after the sound), the byte +0x79 = the byte +0x71 (read now), the word +0 &= 0xFEFFFFFF, D_80098A58 &= 0xFFFD7FFF, p = the word +0x6C,
  *     b4 = p[4], b3 = p[3] (bytes), the halfword +0xC2 = b4, func_8005382C(p[1], text, p[2]), func_8005382C(b3, text, b4) (b3, b4 and text kept over the first call); returns 0.
  *
  * The calls are **recording doubles** (wraps.c: the generic hook ft_gen_hook with the kinds FTG_63F28, FTG_A008, FTG_61320, FTG_SCRFX, FTG_5382C): each logs (kind, a, b, c), takes a snapshot of the whole RAM and scratchpad
  * (model run) or compares with it (C run), so a store before a call or a different argument is seen, and **changes what the asm reads afterwards** when the case says so (`scr`): the slot's +0x44, +0x71, +0xB8, +0xBA, the
- * bytes D_8009899C, D_800989D4, D_80098B2D and the command's bytes 3 and 4 get new values after every call (a C that read one of them too early, or again after a call the asm does not, differs).
+ * bytes Moji_list_scroll, D_800989D4, D_80098B2D and the command's bytes 3 and 4 get new values after every call (a C that read one of them too early, or again after a call the asm does not, differs).
  *
  * Expectations: (1) the literal rows `rows`: the whole RAM and scratchpad after the call = the entry image plus the row's stores, the call log literal, the return value 0, and the far-store controls rejected;
  * (2) `model()` against the C on seeded random cases (every branch; the counter negative, zero and positive; the signed bytes; the unsigned limits above 0x7F): images, call logs, return values and the images at each call equal;
@@ -31,11 +31,11 @@
 /* the function is a handler of the message command table: the one handler type MojiCmdFn */
 _Static_assert(FT_SAME_TYPE(Moji_cmd_E4_answer_swap, MojiCmdFn), "Moji_cmd_E4_answer_swap vs MojiCmdFn");
 
-#define O_L0 0x000B5600u    /* D_800B5600 */
-#define O_L4 0x000B5604u    /* D_800B5604 */
+#define O_L0 0x000B5600u    /* Moji_scenario_short_list */
+#define O_L4 0x000B5604u    /* Moji_scenario_list */
 #define O_S1B71 0x000BB7EDu /* D_800BB7ED: slot 1's +0x71 */
 #define O_S2B71 0x000BB8B1u /* D_800BB8B1: slot 2's +0x71 */
-#define O_X 0x0009899Cu     /* D_8009899C */
+#define O_X 0x0009899Cu     /* Moji_list_scroll */
 #define O_Y 0x000989D4u     /* D_800989D4 */
 #define O_K 0x00098B2Du     /* D_80098B2D */
 #define O_PAD 0x00098B30u   /* D_80098B30 */
@@ -52,7 +52,7 @@ enum {
     F_INIT_NO_B71,    /* the first call does not copy +0x79 to +0x71 */
     F_FLAG40_KEEP,    /* flag 0x400000 kept */
     F_L0_UNSIGNED,    /* the index byte of L0 unsigned */
-    F_L4_UNSIGNED,    /* the signed byte added to D_8009899C unsigned */
+    F_L4_UNSIGNED,    /* the signed byte added to Moji_list_scroll unsigned */
     F_LOW_SIGNED,     /* the L0 byte sign-extended into the pad word */
     F_NO_HI,          /* the pad word without the L4 byte */
     F_HI_SHIFT16,     /* the L4 byte shifted by 16 */
@@ -68,7 +68,7 @@ enum {
     F_SWAP_NONE,      /* no swap (the sound and the routine stay) */
     F_SWAP_B71_EARLY, /* +0x71 for the swap index read before the sound */
     F_SWAP_B71_UNS,   /* +0x71 for the swap index unsigned */
-    F_SWAP_X_EARLY,   /* D_8009899C for the swap index read before the sound */
+    F_SWAP_X_EARLY,   /* Moji_list_scroll for the swap index read before the sound */
     F_SWAP_K_EARLY,   /* D_80098B2D read before the sound */
     F_SWAP_REV,       /* the entries swapped the wrong way (both get the same) */
     F_NO_61320,       /* the routine after the swap is not called */
@@ -119,7 +119,7 @@ typedef struct {
     u32 hb8, hba;   /* the pad halfwords */
     u32 cb[5];      /* the command bytes */
     u32 s1, s2;     /* D_800BB7ED, D_800BB8B1 */
-    u32 x, y, k;    /* D_8009899C, D_800989D4, D_80098B2D */
+    u32 x, y, k;    /* Moji_list_scroll, D_800989D4, D_80098B2D */
     u32 a58;        /* D_80098A58 */
     u32 sw0, sw4;   /* L0[(s8)s1] and L4[x + (s8)s2], the bytes of the pad word */
     int scr;        /* the hook changes what the asm reads afterwards */

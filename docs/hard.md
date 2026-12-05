@@ -73,12 +73,12 @@ pointer) that avoids the post-increment copy.
 Both free one slot of a table of 0x10C-byte records and update a bitmask: the slot's index (argument minus the table base,
 divided by 0x10C, unsigned) selects a bit counted from the top of a word; the bit is set in a status word, the status word
 is then masked with a second word, and the record's first byte is cleared. The two functions differ only in the three
-globals (`D_800BFB20`/`D_80098A60`/`Pool_child_effect_in_use` and `D_8009CF88`/`D_80098808`/`D_800987CC`). The original builds the status
+globals (`D_800BFB20`/`Pool_child_effect_pending`/`Pool_child_effect_in_use` and `D_8009CF88`/`Pool_class60_pending`/`D_800987CC`). The original builds the status
 word's address separately for the read and for each of the two writes (the final write repeats it) and the mask word's
 address for its read. `tools/diff.py func_80031930 -G 0` and `tools/diff.py func_800318D8 -G 0`: MATCH with the two words
 declared as plain scalars (`extern s32`) and the table base as `extern u8 D_800BFB20[]` (indexing and the unsigned
 division as `(u32)(arg0 - base) / 268`). At `-G32` the scalars are small-data-relative (8 differing lines, 72 bytes
-against 88), and the incomplete-array form (`extern s32 D_80098A60[]`, accessed as element 0) stays absolute but cc1 builds
+against 88), and the incomplete-array form (`extern s32 Pool_child_effect_pending[]`, accessed as element 0) stays absolute but cc1 builds
 the status word's address once and reuses it for the read and both writes (13 differing lines, 84 bytes against 88). Also
 tried at `-G32` on `func_80031930`: volatile words, a constant-address cast expression instead of a declaration, a
 temporary for the intermediate value, and reading the mask into a local first (11 to 17 differing lines). None of the
@@ -256,7 +256,7 @@ Under `-O2 -fno-expensive-optimizations` (scratch compile of the file, not enabl
 `Cd_control_b_retry`, `CdReset` and the Cd callbacks):
 
 ```c
-extern u32 D_800989D8;
+extern u32 Cd_play_sector;
 extern u8 D_80098A9D[];
 extern u32 D_800989B0;
 extern u32 D_800989C0;
@@ -281,8 +281,8 @@ void func_8001C95C(void) {
         D_80098AB8[0] = D_80098A98;
         if (D_80098A98 & 0x20) {
             Cd_control_b_retry(0x11, NULL, &D_80098A98);
-            D_800989D8 = CdPosToInt(D_80098A9D);
-            if (D_800989D8 >= D_800989B0) {
+            Cd_play_sector = CdPosToInt(D_80098A9D);
+            if (Cd_play_sector >= D_800989B0) {
                 if (D_800989C0 & 0x40000000) {
                     Cd_enqueue_4_id(D_800989B8);
                 } else {
@@ -357,7 +357,7 @@ byte tables need to be 2-D arrays of 8-byte rows (separate elements of one exter
 their addresses too; the record pointer needs two variables, one used up to the first switch and for the `+ 0x100` data
 addresses, a copy for the field reads inside the per-type cases (the original keeps both, in different registers);
 the texture-page arithmetic (`y + ((y & 0x100) >> 4) - 0xF0 - (y & 0x100)`) matches only as three statements on an
-unsigned variable (a single expression is re-associated by cc1); the `D_8009BE48` rectangle goes through a local pointer
+unsigned variable (a single expression is re-associated by cc1); the `Cd_image_rect` rectangle goes through a local pointer
 assigned in each case; `D_800C5608` is decremented through a pointer (that makes cc1 share the tail between cases as
 the original does). Still off in that form: the record pointer and the first index in different registers than the
 original in every per-type case (one cascade of register assignment), the order of a few stores around the delay slot
@@ -551,7 +551,7 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
   before the pointer takes its address).
 
 ### Boot-rung FUNCTIONAL functions: `game_8001F23C.c` and `game_80064060.c` (decomp7-r1)
-- `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `D_800C1B78`
+- `Stage_main_step` (was `func_8001F23C`, 0x18C): **RESOLVED, MATCHING since m7-swfix18** (Game_work's bank and entry halfwords as StepWork fields, the bank read before the table, the clear loop counting down on `stage`; docs/hard/hard-m7-swfix18.md). Was: 23 differing lines; the target keeps the bank in `s0` and the stage in `s1` (ours the reverse) and reads `Stage_loaded_sound_bank`
   twice with separate `lui` (ours shares the address; a 0x40-byte struct pad that unshared it in a neighbour did not work here). Permuter best 625 from 793.
 - `Stage_copy_halfwords` (was `func_8001F798`, 0x88): **RESOLVED, MATCHING since m7-swfix23** (every access as `D_80089248[stage].field`, docs/hard/hard-m7-swfix23.md). Was: loop shape and an 8-byte frame (unused locals); the `StageCopy` array, three arrays with `stage * 3`, with and without a dummy
   `u8 pad[8]` all missed the frame and the load order.
@@ -581,12 +581,12 @@ allocation of the quad pointer and the OT pointer and the tail.
 All `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the boot-rung RAM compare (M7), until then `make nonmatching-check` is green.
 Not attempted for a match (time box): `func_80053B40` (the message windows, 0x7BC), `Debug_draw_text` (the debug text queue, 0x450), `func_8001AEF0`
 (the sound mixer step, 0x400), `func_8002E7A8` (the actor pool reset, 0x2A8), `Actor_stage_reset` (the actor record reset, 0x210),
-`func_80019DE0`, `func_80017734`. Two things worth knowing for a later match: `func_80053B40` calls code through three `u32` tables (`D_8008A91C`,
-`D_8008AAC4`, `D_8008AAE4`) and `func_8001C95C` through `D_80087680` (the CD request states), all written with `PS1_FN`, which on the PC aborts
+`func_80019DE0`, `func_80017734`. Two things worth knowing for a later match: `func_80053B40` calls code through three `u32` tables (`Moji_command_handlers`,
+`Moji_draw_handlers`, `D_8008AAE4`) and `func_8001C95C` through `D_80087680` (the CD request states), all written with `PS1_FN`, which on the PC aborts
 until the forward registration (`pc_ps1_fn`: a table mapping a PS1 code address to its native function) exists (R4); `func_8001AEF0` contains no
 indirect call. The inverse operation (`pc_ps1_fn_addr`, native function to PS1 address) is a separate prerequisite, for the `func_80012F78` store
 only (entry above). The first two tables of `func_80053B40` are indexed by the opcode itself from a base 0x84 entries before the table's first
-handler (the code builds `D_8008A91C + op * 4`, so the table proper starts at 0x8008AB2C and has no symbol yet).
+handler (the code builds `Moji_command_handlers + op * 4`, so the table proper starts at 0x8008AB2C and has no symbol yet).
 
 ### Title rung, st01 FUNCTIONAL functions (decomp8-r1)
 `func_80100098`, `func_801002E4`, `func_8010049C`, `func_80100920` and `func_80100A70` in `src/ovl/st01/text.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the M7 RAM compare. `make nonmatching-check` does not cover overlays; the working test is `make pc-check` plus a read.
@@ -663,7 +663,7 @@ The per-frame step of the stage fade-effect record that `func_800441CC` runs bes
 ### Actor_action_step (stage rung, m7-stage21 r1)
 The per-frame step of an actor record (660 bytes, `src/main/game_8003BE40.c`, between `Actor_mode_init` and `Actor_action_stand`). FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`), test `src/pc/functest/Actor_action_step.c` on the production chain (`func_8004AF28`, `func_8004B414` and its callees, `Actor_anim_request`, `func_80051BAC`).
 - Match attempt (one build): the record accessed at raw byte offsets with `memcpy` for the two position copies is 28 differing lines at 696 against 660 bytes (`diff.py --nonmatching`): the original copies with `lwl`/`lwr` pairs and four word moves in the asm's order and keeps `$s0` as the record; the C calls the library `memcpy`-sized expansions differently. No permuter run (the box was spent on the test and the callees).
-- What the test does not run: the three direct callees `Player_hit_react`, `Weapon_dispatch_special`, `Weapon_dispatch_normal` are the closure's stubs (`Weapon_dispatch_normal` has been matched C since m7-userpath23 r1, so its stub no longer applies in the production build; this test's child process still stubs it) in a child process with `MML_PC_MISSING=log` (only the set reached, each in the row where it is first reached, is compared; the stubs return 0 without effect, so their effects are not covered) and the asm handlers of the two tables: the before table `D_80089FF8` has C at entries 5, 7, 8 (`func_800400B8`), 9, 10, 12, 15..20 (these run for real in the production-table rows and in half of the random cases), the 9 others (0..4, 6, 11, 13, 14) and all 21 of the after table `D_80089FA4` are asm and are bound to labelled stand-ins that only log which entry the read selected (`x<i>` / `y<i>`): what the 30 asm handlers do is not covered. The older rows replace all 42 entries with two recorders each (even and odd entry), kept as supplemental dispatch coverage (the second read of R+9 after a changing action, which no production handler provides): they say nothing about production handlers. Every literal row compares the whole record, the scratchpad window 0x30..0x13F, the counter window around `D_8009856C` (the 16 stale counters, seeded 0xA0 + k, and 0x20 bytes either side) and the list buffer with a complete expected image, with a collateral-store control (the counters are zero after a row that reaches `func_80037440`, plus one in counter 0 per live slot of class 0x80, else as seeded; the pool, the mode 0 and its selector byte are built explicitly by every setup: an empty pool, or the row's live slots). Since m7-stage22 r1 the three helpers of `func_800400B8` (`func_80040818`, `func_80040710`, `Actor_try_weapon_request`, and behind the last `func_80040E00`, `func_80040E9C`, `func_800423DC`, `func_80042458`, `func_80037440`, `Actor_anim_request`) are production C: 18 PRODUCTION rows of action 7 and 8 (two of them the floor-raise sound rows, two the live-slot rows of the `func_80037440` gate) pin their effects through `func_800400B8` with complete literal images derived by hand (`func_80040710`'s answers 1 (two ways) and 0, `Actor_try_weapon_request`'s four accepts and the refusals, the `+0x174` / `+0x178` / `+0x104` stores of `func_80040E9C`, the `func_80037440` gate through `D_800899E0[0]`, the zero row of `D_80089A88`), and 5,000 random cases (a vector block behind R+0x78 for `func_80040818`, the fields `Actor_try_weapon_request` reads biased; counted: 684 reach `Actor_try_weapon_request`, 82 accept, 84 get `func_80040710`'s answer 1). Not covered: `func_80040818`'s success path (a wall scene, its own test `src/pc/functest/func_80040818.c` pins it; the rows use its two early answers 0 and the random cases never reach it), so a `func_800400B8` that dropped the call or ignored the answer 1 is not caught here.
+- What the test does not run: the three direct callees `Player_hit_react`, `Weapon_dispatch_special`, `Weapon_dispatch_normal` are the closure's stubs (`Weapon_dispatch_normal` has been matched C since m7-userpath23 r1, so its stub no longer applies in the production build; this test's child process still stubs it) in a child process with `MML_PC_MISSING=log` (only the set reached, each in the row where it is first reached, is compared; the stubs return 0 without effect, so their effects are not covered) and the asm handlers of the two tables: the before table `D_80089FF8` has C at entries 5, 7, 8 (`func_800400B8`), 9, 10, 12, 15..20 (these run for real in the production-table rows and in half of the random cases), the 9 others (0..4, 6, 11, 13, 14) and all 21 of the after table `D_80089FA4` are asm and are bound to labelled stand-ins that only log which entry the read selected (`x<i>` / `y<i>`): what the 30 asm handlers do is not covered. The older rows replace all 42 entries with two recorders each (even and odd entry), kept as supplemental dispatch coverage (the second read of R+9 after a changing action, which no production handler provides): they say nothing about production handlers. Every literal row compares the whole record, the scratchpad window 0x30..0x13F, the counter window around `D_8009856C` (the 16 stale counters, seeded 0xA0 + k, and 0x20 bytes either side) and the list buffer with a complete expected image, with a collateral-store control (the counters are zero after a row that reaches `func_80037440`, plus one in counter 0 per live slot of class 0x80, else as seeded; the pool, the mode 0 and its selector byte are built explicitly by every setup: an empty pool, or the row's live slots). Since m7-stage22 r1 the three helpers of `func_800400B8` (`func_80040818`, `func_80040710`, `Actor_try_weapon_request`, and behind the last `func_80040E00`, `func_80040E9C`, `func_800423DC`, `func_80042458`, `func_80037440`, `Actor_anim_request`) are production C: 18 PRODUCTION rows of action 7 and 8 (two of them the floor-raise sound rows, two the live-slot rows of the `func_80037440` gate) pin their effects through `func_800400B8` with complete literal images derived by hand (`func_80040710`'s answers 1 (two ways) and 0, `Actor_try_weapon_request`'s four accepts and the refusals, the `+0x174` / `+0x178` / `+0x104` stores of `func_80040E9C`, the `func_80037440` gate through `D_800899E0[0]`, the zero row of `Weapon_attack_rows`), and 5,000 random cases (a vector block behind R+0x78 for `func_80040818`, the fields `Actor_try_weapon_request` reads biased; counted: 684 reach `Actor_try_weapon_request`, 82 accept, 84 get `func_80040710`'s answer 1). Not covered: `func_80040818`'s success path (a wall scene, its own test `src/pc/functest/func_80040818.c` pins it; the rows use its two early answers 0 and the random cases never reach it), so a `func_800400B8` that dropped the call or ignored the answer 1 is not caught here.
 - Mutation controls: 43 hand mutants of the C, 41 caught; the two left are equivalent: `func_8004AF28` on R+0x2C instead of R+0x14 (the copy just made the two 8-byte areas equal) and `r >= 0` for `r > 0` (the `r == 0` case has left the chain before).
 - Mutation controls of the production rows (m7-stage22 r1): 28 hand mutants of `func_800400B8`, `func_80040710` and `Actor_try_weapon_request`, 27 caught; the one left (`func_800400B8` without its `func_80040818` call) is the uncovered success path above.
 

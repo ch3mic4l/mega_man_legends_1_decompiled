@@ -65,7 +65,7 @@ extern s32 St06_npc_14_talk_camera_target[4];
 
 /* State 0 of St06_step_talk_npc_message_13 (also run by St06_talk_npc_13_init_mode); St06_talk_npc_14_setup is the same function. */
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
- * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &D_8012540C, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
+ * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &St06_talk_npc_13_reach_box, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
 void St06_talk_npc_13_setup(StgRec *r) {
     s32 py;
 
@@ -78,7 +78,7 @@ void St06_talk_npc_13_setup(StgRec *r) {
     py = func_80048E6C((u8 *)r);
     r->pos.y = py;
     r->f20 = (s32)((u32)py << 0x10);
-    r->f10 = (s32)PS1_A(D_8012540C);
+    r->f10 = (s32)PS1_A(St06_talk_npc_13_reach_box);
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
@@ -147,7 +147,7 @@ void St06_dispatch_facing_talk_npc(StgRec *obj) {
     PS1_FN(StgFn, St06_facing_talk_npc_handlers[obj->f08])(obj);
 }
 
-/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f10 = &D_80125440, f158 = 0x01D701D7, the word at +0x15C =
+/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f10 = &St06_moving_and_facing_talk_npc_reach_box, f158 = 0x01D701D7, the word at +0x15C =
  * 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2 and fix2 = copies of pos, rot and fix, f78, f44,
  * f46, f48, f4C, f4E, f50 = 0, f09 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0), f0D = 0, f08 += 1. */
 void St06_init_moving_talk_npc(StgRec *r) {
@@ -155,7 +155,7 @@ void St06_init_moving_talk_npc(StgRec *r) {
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f10 = PS1_A(D_80125440);
+    r->f10 = PS1_A(St06_moving_and_facing_talk_npc_reach_box);
     r->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     m->rot.x = 0;
@@ -234,7 +234,7 @@ void Stg_move_forward_and_animate_d(StgRec *r) {
 }
 
 /* Same initialisation as St06_init_moving_talk_npc but without the f09 = 0 store: ORs 2 into f00, func_8002F9C4(record, NULL), f10 =
- * &D_80125440, f158 = 0x01D701D7, the word at +0x15C = 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2
+ * &St06_moving_and_facing_talk_npc_reach_box, f158 = 0x01D701D7, the word at +0x15C = 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2
  * and fix2 = copies of pos, rot and fix, f78, f44, f46, f48, f4C, f4E, f50 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0),
  * f0D = 0, f08 += 1. */
 void St06_init_facing_talk_npc(StgRec *r) {
@@ -242,7 +242,7 @@ void St06_init_facing_talk_npc(StgRec *r) {
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f10 = PS1_A(D_80125440);
+    r->f10 = PS1_A(St06_moving_and_facing_talk_npc_reach_box);
     r->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     m->rot.x = 0;

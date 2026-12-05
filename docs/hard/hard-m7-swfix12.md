@@ -9,7 +9,7 @@ Converted (MATCHING, 13 functions after the merge with master (r2): 11 by hand a
 
 What made the matches:
 
-- **`func_8005D844` / `func_8005D87C`** write the same 0x24-byte row (the sixth of the `Hud_work` table of `Hud_row_take`, at `D_800BBE2C`): one `lui` per store, so each field is its own *unsized* symbol (a sized
+- **`func_8005D844` / `func_8005D87C`** write the same 0x24-byte row (the sixth of the `Hud_work` table of `Hud_row_take`, at `Hud_row5_mode`): one `lui` per store, so each field is its own *unsized* symbol (a sized
   one lands in `$gp`: the link fails with a truncated `GPREL16`). The two functions touch the same symbols with different widths, so the symbols are declared once as `s32 []` and `func_8005D844` views them
   as `s8`/`s16` where it stores them.
 - **`func_8005753C`** needs the result in a fresh pointer (`next`), not `p += ...` (the registers differ by 3 lines). **`Moji_draw_E7_call_stock_choice`**: the byte after the command is read into an `s32` before the push
@@ -18,8 +18,8 @@ What made the matches:
   differing lines, 136 -> 116 B and 128 -> 108 B), commented at the line.
 - **`func_80048DAC`** is `Map_cell_index`'s test with the result 0 / -1: only its `goto inside` shape matches (nested `return 0`: 17 differing lines; early `return -1`s: 3).
 - `Moji_cmd_B3_wait_weapon_charge`, `func_80056234` (the twins of `Moji_cmd_B2_wait_life_charge` on `Weapon_charge_selected_special(1)` / `func_8005DA1C(1)`), `Moji_cmd_C1_call`, `Moji_write_two_digits`, `func_8005D9C4` matched at the first try.
-- **extentlint false positive:** `return D_800BBD87[0];` elsewhere in `game_800485E4.c` is read as a declaration of extent 0 (`^\s*...D_x[0]\s*;`), so any converted function that writes `D_800BBD87[0]`
-  hits; `*D_800BBD87 = 0;` (the same code) avoids it. The lint is in `.team/swarm/extentlint.py`, not fixed here.
+- **extentlint false positive:** `return Hud_life_gauge_close_inhibit[0];` elsewhere in `game_800485E4.c` is read as a declaration of extent 0 (`^\s*...D_x[0]\s*;`), so any converted function that writes `Hud_life_gauge_close_inhibit[0]`
+  hits; `*Hud_life_gauge_close_inhibit = 0;` (the same code) avoids it. The lint is in `.team/swarm/extentlint.py`, not fixed here.
 
 - **`func_80057DF4`** (three halfwords of the 16-byte record `D_800C1B94[D_800989D4]` +4 to the bytes after the command): by hand the best was 3 differing lines (gcc folds the `+4` into the hoisted symbol, `D_800C1B98`); the
   permuter (8 min, 96 iterations) found the form: the base pointer `rows = (Rec16Halves *)D_800C1B94` assigned *inside* the loop, read as `rows[D_800989D4].h[i]`. A halfword *cast* of `&rows[n].b` instead of the `h[]` member gives 6 lines. `Rec16`

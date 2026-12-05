@@ -470,7 +470,7 @@
   rule: "LINT"
   file: "src/main/game_80043F34.c"
   function: "Stage_pickup_spray"
-  text: "line +77: `*(u32 *)(rec + 0x44) = PS1_A(D_8009A710);` offsets a byte view of a record (`rec + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
+  text: "line +77: `*(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry);` offsets a byte view of a record (`rec + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "ee250e3dacc73a9e5e951228208a7159df174469287cb26628ecebb4c4cf4555"
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"

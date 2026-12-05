@@ -19,8 +19,8 @@ typedef struct {
     Vec16 target; s32 f98, f9C, fA0; u8 padA4[0x3C]; u32 fE0; /* fE0: the followed object's address (PS1_P) */
 } CameraWork;
 PS1_LAYOUT(CameraWork, 0xE4);
-/* The camera block, and D_8009A478, the copy that Camera_run_queued_command's commands 3 and 4 save it to and restore it from (0xE4 bytes;
+/* The camera block, and Camera_saved_work, the copy that Camera_run_queued_command's commands 3 and 4 save it to and restore it from (0xE4 bytes;
  * the 16-word table D_8009A55C follows it). Its byte-offset users in src/main/game_80037534.c are PS1-layout and address the block through &Camera_work. */
-extern CameraWork Camera_work, D_8009A478;
+extern CameraWork Camera_work, Camera_saved_work;
 
 #endif
