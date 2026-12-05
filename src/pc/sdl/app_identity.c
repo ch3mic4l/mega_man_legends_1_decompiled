@@ -41,6 +41,51 @@ static const DeskPolygon k_desk_text[] = {
 };
 #define DESK_POLYGONS ((int)(sizeof(k_desk_text) / sizeof(k_desk_text[0])))
 
+int pc_app_icon_pixels(int size, unsigned char *rgba) {
+    /* Letters sit one font column apart; the lit columns are centred at the largest whole scale that
+     * leaves a one-column margin each side. */
+    static const unsigned char blue[4] = {0x1E, 0x5A, 0xC8, 0xFF};
+    int first = ICON_TEXT_LEN * (GLYPH_W + 1), last = -1, scale, left, top;
+    int c, row, column, x, y, i;
+
+    for (c = 0; c < ICON_TEXT_LEN; c++) {
+        for (row = 0; row < GLYPH_H; row++) {
+            for (column = 0; column < GLYPH_W; column++) {
+                if (!(k_text[c][row] & (0x10 >> column))) continue;
+                if (c * (GLYPH_W + 1) + column < first) first = c * (GLYPH_W + 1) + column;
+                if (c * (GLYPH_W + 1) + column > last) last = c * (GLYPH_W + 1) + column;
+            }
+        }
+    }
+    scale = size / (last - first + 3);
+    if (scale < 1) return -1;
+    left = (size - (last - first + 1) * scale) / 2 - first * scale;
+    top = (size - GLYPH_H * scale) / 2;
+    for (i = 0; i < size * size; i++) {
+        rgba[i * 4 + 0] = blue[0];
+        rgba[i * 4 + 1] = blue[1];
+        rgba[i * 4 + 2] = blue[2];
+        rgba[i * 4 + 3] = blue[3];
+    }
+    for (c = 0; c < ICON_TEXT_LEN; c++) {
+        for (row = 0; row < GLYPH_H; row++) {
+            for (column = 0; column < GLYPH_W; column++) {
+                if (!(k_text[c][row] & (0x10 >> column))) continue;
+                for (y = top + row * scale; y < top + (row + 1) * scale; y++) {
+                    for (x = left + (c * (GLYPH_W + 1) + column) * scale;
+                         x < left + (c * (GLYPH_W + 1) + column + 1) * scale; x++) {
+                        rgba[(y * size + x) * 4 + 0] = 0xFF;
+                        rgba[(y * size + x) * 4 + 1] = 0xFF;
+                        rgba[(y * size + x) * 4 + 2] = 0xFF;
+                        rgba[(y * size + x) * 4 + 3] = 0xFF;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 /* Whether the point (x, y) is inside the size x size square with corners rounded to radius. */
 static int desk_in_square(double x, double y, int size, double radius) {
     double cx = x < radius ? radius : x > size - radius ? size - radius : x;
