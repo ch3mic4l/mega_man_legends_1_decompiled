@@ -8,10 +8,10 @@
  *   - arguments a0..a3 = a (cursor x, y: lh), b (window size in cells: x, y: lh), c (first cell: x, y: lh), d (frame: x lh, y lhu, w lh, h lhu); the stack keeps a, b, d, the
  *     function returns at once when lh(d.x) + lh(d.w) < 0 (bltz) without any store;
  *   - the primitive pointer is the scratchpad word 0x70 (s6): the gouraud quad takes 0x24 bytes (the word is advanced first), a draw-area packet 0xC, a textured quad 0x28;
- *     the stage table row is D_8008D19C + Map_overlay_stage_row * 12: fp = the byte at +2 (D_8008D19E, the map width), sp30 = the byte at +3 (D_8008D19F, its height), the halfwords at
- *     +8 and +0xA are D_8008D1A4 / D_8008D1A6;
- *   - the gouraud quad (tag 0x08000000, +4 = 0x3800FFFF, +0xC = 0xFFFF, +0x14 = 0xFF, +0x1C = 0xFF): scale = D_80098034; ox = a.x + ((((D_800B51C4 - D_8008D1A4) >> 9) - c.x) * scale)
- *     + (scale >>> 1) and oy = a.y - ((((D_800B51C8 - D_8008D1A6) >> 9) - c.y) * scale) - (scale >>> 1), the products' low 32 bits; the angle s1 = -D_800B5206 (the
+ *     the stage table row is Map_stage_rows + Map_overlay_stage_row * 12: fp = the byte at +2 (Map_stage_widths, the map width), sp30 = the byte at +3 (Map_stage_heights, its height), the halfwords at
+ *     +8 and +0xA are Map_stage_origin_x / Map_stage_origin_y;
+ *   - the gouraud quad (tag 0x08000000, +4 = 0x3800FFFF, +0xC = 0xFFFF, +0x14 = 0xFF, +0x1C = 0xFF): scale = Map_view_cell_size; ox = a.x + ((((D_800B51C4 - Map_stage_origin_x) >> 9) - c.x) * scale)
+ *     + (scale >>> 1) and oy = a.y - ((((D_800B51C8 - Map_stage_origin_y) >> 9) - c.y) * scale) - (scale >>> 1), the products' low 32 bits; the angle s1 = -D_800B5206 (the
  *     halfword negated as a 32-bit value); the corner halfwords are ox + ((rsin(a) * 6 + 0x800) >> 12) and oy + ((rcos(a) * 6 + 0x800) >> 12) for a = s1 - 0x40 at +8, +0xA and
  *     s1 + 0x40 at +0x10, +0x12, and the same with * 4 for s1 + 0x600 at +0x18, +0x1A and s1 - 0x600 at +0x20, +0x22, the low 16 bits stored (sh);
  *   - every packet is linked the same way (a whole-word read of D_80098934's display buffer pointer each time): the packet's word 0 = (its word 0 & top byte) | the head's
@@ -35,7 +35,7 @@
  * to the stores to the primitives, nothing is kept that the asm loads again (it also makes a few extra reads that only snapshot a value for a flawed-model variant or a coverage
  * counter: d.y / d.h, scale / p4, b.x and the angle; none feeds a store); the sine from libm and the draw-area words from the measured rule) and the C. model == literal == C
  * is required of each row. The first 17 rows have the rects, the primitives and the globals apart; the nine after them (m7-bigstops r2) put a rect on a primitive or a primitive
- * on D_80098034 / D_80098934 / D_800B51C4, so a value the asm loads after a store to the overlapped words differs from the one loaded before: their expected words are the
+ * on Map_view_cell_size / D_80098934 / D_800B51C4, so a value the asm loads after a store to the overlapped words differs from the one loaded before: their expected words are the
  * result of the original asm run instruction by instruction by a separate program (a small R3000 interpreter over the machine words of Map_view_draw_cells.s, which also reproduces
  * the first rows), listed as patches to the initial image. The loads of the asm by phase (the review of r1): d.x and d.w, then the stage row and the first quad's tag; Map_overlay_stage_row
  * is read again after the tag store (8005E1E4: its overlap with a quad's tag moves the table index out of RAM in the asm and the C alike, so it has no row); ten loads after the
@@ -97,7 +97,7 @@ typedef struct {
 static const Win WIN[NW] = {
     {PS1_SCRATCH_BASE, 0x80u},                    /* the scratchpad's first 0x80 bytes: byte 0, the word at 0x70 */
     {SINE - MG, 0x802u + 2 * MG},                 /* the 1,025-entry quarter-wave table */
-    {0x00098000u, 0x110u},                        /* D_80098034, D_80098050 .. (and the words below, where a row starts the primitives) */
+    {0x00098000u, 0x110u},                        /* Map_view_cell_size, D_80098050 .. (and the words below, where a row starts the primitives) */
     {0x00098780u, 0x1E0u},                        /* Map_overlay_tile_address, Map_overlay_stage_row, Map_overlay_visited_address, D_80098934 (and primitives on it) */
     {STG - 0xCu, 64u * 12u + 0x18u},              /* 64 stage rows */
     {0x000B51A0u, 0x80u},                         /* D_800B51C4, D_800B51C8, D_800B5206 (and primitives on them) */
@@ -249,7 +249,7 @@ typedef struct {
     u16 dx, dy, dw, dh;
     s32 idx, scale;
     u8 mapw, maph;
-    s16 a4, a6, p4, p8, p6; /* D_8008D1A4, D_8008D1A6 of the row idx; D_800B51C4, D_800B51C8, D_800B5206 */
+    s16 a4, a6, p4, p8, p6; /* Map_stage_origin_x, Map_stage_origin_y of the row idx; D_800B51C4, D_800B51C8, D_800B5206 */
     u8 sp0, kseg1, mapk;    /* the scratchpad byte 0; the pointer word 0x70 in KSEG1 form; bit 0 / 1: the bitmap / tile map pointer in KSEG1 form */
     u8 garbage;             /* the two map pointers are not addresses (no cell may be reached) */
     u32 head;
@@ -515,14 +515,14 @@ static const Row rows[] = {
       .bits = {0},
       .tiles = {0, 1, 2, 3}},
      .patch = P_OVL0, .npatch = 27},
-    {"the first quad's tag on D_80098034: the scale is read after the tag store",
+    {"the first quad's tag on Map_view_cell_size: the scale is read after the tag store",
      {.ax = 1, .ay = 1, .bx = 1, .by = 1, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
       .idx = 2, .scale = 1, .mapw = 2, .maph = 2, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .prim = 0x98004,
       .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
       .bits = {0},
       .tiles = {0, 1, 2, 3}},
      .patch = P_OVL1, .npatch = 27},
-    {"the first quad's tag on D_80098034, two cells: the second quad's scale carries the first quad's link",
+    {"the first quad's tag on Map_view_cell_size, two cells: the second quad's scale carries the first quad's link",
      {.ax = 1, .ay = 1, .bx = 2, .by = 1, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
       .idx = 2, .scale = 1, .mapw = 2, .maph = 2, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .prim = 0x98004,
       .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},
@@ -557,7 +557,7 @@ static const Row rows[] = {
       .bits = {0},
       .tiles = {0}},
      .patch = P_OVL6, .npatch = 17},
-    {"the gouraud quad's tag on D_80098034: the scale is read after the quad's five words",
+    {"the gouraud quad's tag on Map_view_cell_size: the scale is read after the quad's five words",
      {.ax = 100, .ay = 50, .bx = 0, .by = 0, .cx = 0, .cy = 0, .dx = 0x10, .dy = 0x18, .dw = 0x36, .dh = 0x36,
       .idx = 2, .scale = 6, .mapw = 4, .maph = 3, .a4 = 1536, .a6 = 512, .p4 = 7680, .p8 = 4096, .p6 = 256, .sp0 = 0, .kseg1 = 0, .mapk = 0, .head = 0x5AABCDEF, .prim = 0x98034,
       .dr = {{8, 8, 320, 240}, {16, 16, 256, 224}, {0, 0, 100, 100}, {4, 5, 6, 7}},

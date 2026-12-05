@@ -246,14 +246,14 @@ tables `D_800B51B0`, `D_8009F108`, `D_800C3580`, `D_800BFB20`, `Pool_classC0_rec
 path-coverage asserts, six flawed models, 41 mutations of the C all caught; 53 checks) and `Map_view_draw_cells` (2,228 B, the map overlay's drawing, a leaf apart from `rsin`, `rcos`
 and `SetDrawArea`; 86 checks). The test of `func_8002EE90` also covers a PC-side fix next to it: `func_80052528` takes the record's PS1 address as `s32` (it was a `u8 *` that
 the PC truncated). `Map_view_draw_cells`: twelve windows; 26 literal rows, 17 ordinary (all 20 tile cases and the default, the early return, every cell test) and nine **overlap
-rows** (a rect on a primitive, or a primitive on `D_80098034` / `D_80098934` / `D_800B51C4`) whose expected words are the original asm run on a small R3000 interpreter (not
+rows** (a rect on a primitive, or a primitive on `Map_view_cell_size` / `D_80098934` / `D_800B51C4`) whose expected words are the original asm run on a small R3000 interpreter (not
 committed; it reproduces two ordinary rows exactly before it is trusted); the model transcribes the asm's loads and stores in order, so a value the asm loads after a store to
 overlapped words is the stored one; a 6,000-case sweep of the model against the C with path counters; eighteen flawed models each failing a literal row (the first version's
 readings fail the overlap rows only); a collateral-store control over all twelve windows; the sine table filled by the test; the KSEG1 form of the primitive pointer comes
 back as KSEG0; one asm load (`D_80098794` at 8005E1E4) has no overlap fixture, since any overlap leaves RAM in the asm and the C alike; `PS1_ORDER` is defensive on this
 compiler, no row depends on it (removing it passes). The r1 test (11 windows, 17 rows) passed with a C that read the visited cell's tile, the cursor scale and the display
 buffer in a different order from the asm; r2 re-audited every load (the C loads the ten globals after the G4's five stores, the tag word and `D_80098934` before the `y3`
-store, and reloads `D_80098034`, `a`, `c` and `b` where the asm does) and the r1 C fails rows 17, 18, 19, 20 and 24 of the r2 test. 79 mutations of the r1 C, 76 caught and 3
+store, and reloads `Map_view_cell_size`, `a`, `c` and `b` where the asm does) and the r1 C fails rows 17, 18, 19, 20 and 24 of the r2 test. 79 mutations of the r1 C, 76 caught and 3
 equivalent survivors (the `0x800` / `0x7FF` rounding that no table value reaches, and the two tag words' low bits that the link overwrites); the r2 C's mutations: the tile
 at the visited cell, the first quad's scale kept, `D_80098934` / byte 0 after `y3`, and `b` cached are each caught. Not constructible as a fixture: the reload of `D_80098794`.
 The stops measured in r1: the user path (`--press cd:9+400 START --press cd:9+700 START --press pass:4400 START --frames 12000`) stopped at `Player_hit_react`

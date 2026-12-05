@@ -8585,7 +8585,7 @@ typedef union {
 PS1_LAYOUT(Hud, 0xD8);
 extern Hud Hud_work[]; /* one block; an incomplete array keeps the absolute addressing and passes it as an address */
 extern u8 D_800BBD9C[]; /* extent unknown; an incomplete array preserves absolute addressing */
-extern s32 D_80098AF0, D_8009800C, D_80098008, D_8009801C;
+extern s32 D_80098AF0, Hud_slide_step, Hud_slide_scene_byte, Hud_slide_positions_set;
 
 /* Resets the six HUD records when the title task starts and enables its first
  * two records. Sets the HUD step to 5 and clears the other counters and the
@@ -8595,15 +8595,15 @@ void Hud_reset_work(void) {
     Hud_work[0].rec[0].flags = 3;
     D_800BBD9C[0] = 3;
     D_80098AF0 = 0;
-    D_8009800C = 5;
+    Hud_slide_step = 5;
     D_800C4C48[0] = 0;
-    D_80098008 = 0;
-    D_8009801C = 0;
+    Hud_slide_scene_byte = 0;
+    Hud_slide_positions_set = 0;
 }
 
 extern u32 D_80098B18;
 
-extern s32 D_80098010, D_80098014, D_80098018;
+extern s32 Hud_slide_frames, Map_marker_x, Map_marker_y;
 extern s8 D_800B5321[];
 
 /* Record i of the HUD block Hud_work and its fields. */
@@ -8613,7 +8613,7 @@ extern s8 D_800B5321[];
 #define H_Y(i) (HREC(i)->y)
 
 /* Sets the six records' x positions during a slide: record 1 at 0x118 + a, 2..4 at 0x120 + a, record 0 at 8 - a, record 5 at -a (a = the
- * step), D_80098014 follows record 0. */
+ * step), Map_marker_x follows record 0. */
 #define HUD_SLIDE(off)            \
     H_X(0) = 8 - (off);           \
     H_X(1) = (off) + 0x118;       \
@@ -8621,13 +8621,13 @@ extern s8 D_800B5321[];
     H_X(3) = (off) + 0x120;       \
     H_X(4) = (off) + 0x120;       \
     H_X(5) = -(off);              \
-    D_80098014 = 8 - (off)
+    Map_marker_x = 8 - (off)
 
-/* The HUD's slide-out / slide-in state machine (D_8009800C). 0 (and 6 and beyond) gives the six records their own positions (+0xE set) at their
+/* The HUD's slide-out / slide-in state machine (Hud_slide_step). 0 (and 6 and beyond) gives the six records their own positions (+0xE set) at their
  * resting places and starts the slide out; 1 moves them off the screen, 8 pixels a step for 10 steps (records 0 and 5 to the left, 1..4 to the
  * right), then 2; 2 holds them there and returns at once; 3 sets the off-screen positions and starts the slide in; 4 moves them back over 10
- * steps, then 5; 5 clears the +0xE bytes (the draw routines use their default places) and D_8009801C. A change of the scene byte D_800C4C48
- * restarts it: at 3 (slide in) when the old value D_80098008 was nonzero, else at 0 (slide out). Counts the two first-record countdowns down,
+ * steps, then 5; 5 clears the +0xE bytes (the draw routines use their default places) and Hud_slide_positions_set. A change of the scene byte D_800C4C48
+ * restarts it: at 3 (slide in) when the old value Hud_slide_scene_byte was nonzero, else at 0 (slide out). Counts the two first-record countdowns down,
  * clears D_80098B18, then (not in state 2) runs the update / draw routines of the records that ask for them (record 1's draw only while
  * D_800B5321 is nonzero). */
 /* Native fixture: src/pc/functest/Hud_step.c. */
@@ -8644,19 +8644,19 @@ void Hud_step(void) {
         Hud_work[0].rec[0].count1 -= 1;
     }
     D_80098B18 = 0;
-    if (D_80098008 != Scene_work.f00) { /* NEEDED: `Scene_work.f00` is read again below, as the original does: a local for it changes 53 differing lines, size 1128 -> 1120 B */
-        if (D_80098008 != 0) {
-            D_8009800C = 3;
+    if (Hud_slide_scene_byte != Scene_work.f00) { /* NEEDED: `Scene_work.f00` is read again below, as the original does: a local for it changes 53 differing lines, size 1128 -> 1120 B */
+        if (Hud_slide_scene_byte != 0) {
+            Hud_slide_step = 3;
         } else {
-            D_8009800C = 0;
+            Hud_slide_step = 0;
         }
     }
-    D_80098008 = Scene_work.f00;
-    switch (D_8009800C) {
+    Hud_slide_scene_byte = Scene_work.f00;
+    switch (Hud_slide_step) {
     case 0:
     default:
-        D_80098010 = 10;
-        D_8009800C = 1;
+        Hud_slide_frames = 10;
+        Hud_slide_step = 1;
         H_VIS(0) = 1;
         H_VIS(1) = 1;
         H_VIS(2) = 1;
@@ -8675,30 +8675,30 @@ void Hud_step(void) {
         H_Y(4) = 0x10;
         H_X(5) = 0;
         H_Y(5) = 0x18;
-        D_80098014 = 8;
-        D_80098018 = 0x60;
-        D_8009801C = 1;
+        Map_marker_x = 8;
+        Map_marker_y = 0x60;
+        Hud_slide_positions_set = 1;
         break;
     case 1:
-        if (D_80098010-- != 0) {
-            offset = (10 - D_80098010) * 8;
+        if (Hud_slide_frames-- != 0) {
+            offset = (10 - Hud_slide_frames) * 8;
             HUD_SLIDE(offset);
         } else {
-            D_8009800C = 2;
+            Hud_slide_step = 2;
         }
         break;
     case 2:
         return;
     case 3:
-        D_80098010 = 10;
-        D_8009800C = 4;
+        Hud_slide_frames = 10;
+        Hud_slide_step = 4;
         H_VIS(0) = 1;
         H_VIS(1) = 1;
         H_VIS(2) = 1;
         H_VIS(3) = 1;
         H_VIS(4) = 1;
         H_VIS(5) = 1;
-        x0 = -0x48; /* record 0's off-screen x (8 - 0x50), also kept in D_80098014 below */
+        x0 = -0x48; /* record 0's off-screen x (8 - 0x50), also kept in Map_marker_x below */
         H_X(0) = x0;
         H_Y(0) = 0x88;
         H_X(1) = 0x168;
@@ -8711,14 +8711,14 @@ void Hud_step(void) {
         H_Y(4) = 0x10;
         H_X(5) = -0x50;
         H_Y(5) = 0x18;
-        D_80098014 = x0;
+        Map_marker_x = x0;
         break;
     case 4:
-        if (D_80098010-- != 0) {
-            offset = D_80098010 * 8;
+        if (Hud_slide_frames-- != 0) {
+            offset = Hud_slide_frames * 8;
             HUD_SLIDE(offset);
         } else {
-            D_8009800C = 5;
+            Hud_slide_step = 5;
         }
         break;
     case 5:
@@ -8728,7 +8728,7 @@ void Hud_step(void) {
         H_VIS(3) = 0;
         H_VIS(4) = 0;
         H_VIS(5) = 0;
-        D_8009801C = 0;
+        Hud_slide_positions_set = 0;
         break;
     }
     if (HREC(0)->flags & 1) {
@@ -9547,7 +9547,7 @@ typedef struct {
     s16 origin_y;
 } StageRow;
 PS1_LAYOUT(StageRow, 12);
-extern StageRow D_8008D19C[];
+extern StageRow Map_stage_rows[];
 extern s32 Map_overlay_flags, Map_overlay_tile_address, Map_overlay_stage_row, Map_overlay_visited_address;
 
 /* Enable the local map when the stage and substage match a table row
@@ -9561,14 +9561,14 @@ void Map_overlay_select_stage_row(s32 tile_address) {
         return;
     }
     for (row_index = 0; row_index < 0x40; row_index++) {
-        if (D_8008D19C[row_index].stage == 0xFF) {
+        if (Map_stage_rows[row_index].stage == 0xFF) {
             return;
         }
-        if (D_8008D19C[row_index].stage == Game_stage[0] && D_8008D19C[row_index].sub == Game_stage[1]) {
+        if (Map_stage_rows[row_index].stage == Game_stage[0] && Map_stage_rows[row_index].sub == Game_stage[1]) {
             Map_overlay_flags = 3;
             Map_overlay_tile_address = tile_address;
             Map_overlay_stage_row = row_index;
-            Map_overlay_visited_address = D_8008D19C[row_index].word;
+            Map_overlay_visited_address = Map_stage_rows[row_index].word;
             return;
         }
     }
@@ -9591,10 +9591,10 @@ void Map_step_stage_marker(void) {
     Map_stage_marker_draw();
 }
 
-extern s16 D_8008D1A4[], D_8008D1A6[]; /* the stage table's two halfwords at +8 and +10 of a row (StageRow origin_x, origin_y) */
-extern s8 D_80098038[], D_80098044[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
+extern s16 Map_stage_origin_x[], Map_stage_origin_y[]; /* the stage table's two halfwords at +8 and +10 of a row (StageRow origin_x, origin_y) */
+extern s8 Map_near_cell_dx[], Map_near_cell_dy[]; /* two 9-entry signed offset lists (extent known from the copy; [] keeps lui addressing) */
 
-extern u8 D_8008D19E[], D_8008D19F[]; /* the stage table row's width and height (+2, +3 of D_8008D19C's row) */
+extern u8 Map_stage_widths[], Map_stage_heights[]; /* the stage table row's width and height (+2, +3 of Map_stage_rows's row) */
 
 /* one of the two 9-entry offset lists, copied whole (a 9-byte struct copy: the asm's lwl/lwr pairs and the byte) */
 typedef struct {
@@ -9614,16 +9614,16 @@ void Map_clear_near_bits(void) {
     u32 w, h, x, y;
     s32 cx, cy, row, i, ox, oy;
 
-    dx = *(Offs9 *)D_80098038;
-    dy = *(Offs9 *)D_80098044;
+    dx = *(Offs9 *)Map_near_cell_dx;
+    dy = *(Offs9 *)Map_near_cell_dy;
     if (Map_overlay_flags & 1) {
         row = Map_overlay_stage_row;
-        /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields D_8008D1A4/6 step by 6 */
-        w = D_8008D19E[row * 12];
-        ox = D_8008D1A4[row * 6];
+        /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields Map_stage_origin_x/6 step by 6 */
+        w = Map_stage_widths[row * 12];
+        ox = Map_stage_origin_x[row * 6];
         cx = (D_800B51C4[0] - ox) >> 9;
-        h = D_8008D19F[row * 12];
-        oy = D_8008D1A6[row * 6];
+        h = Map_stage_heights[row * 12];
+        oy = Map_stage_origin_y[row * 6];
         cy = (D_800B51C8[0] - oy) >> 9;
         for (i = 0; i < 9; i++) {
             x = cx + dx.v[i];
@@ -9635,13 +9635,13 @@ void Map_clear_near_bits(void) {
     }
 }
 
-extern s32 D_80098014, D_80098018, D_80098034;
+extern s32 Map_marker_x, Map_marker_y, Map_view_cell_size;
 extern s8 D_800C1B69[]; /* Game_work byte (outside the gp window: [] keeps lui addressing) */
 void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU16 *frame);
 void Map_draw_marker_frame(RectU16 *arg0);
 
-/* Draws the stage marker on the map overlay while Map_overlay_flags has bit 1 set and D_800C1B69 is 0: the cursor position D_80098014/D_80098018
- * (reset to (8, 0x60) while D_8009801C is 0), the player's offset from the current stage's table entry in units of 0x200, and a
+/* Draws the stage marker on the map overlay while Map_overlay_flags has bit 1 set and D_800C1B69 is 0: the cursor position Map_marker_x/Map_marker_y
+ * (reset to (8, 0x60) while Hud_slide_positions_set is 0), the player's offset from the current stage's table entry in units of 0x200, and a
  * 0x36-square frame behind it (Map_draw_marker_frame). */
 void Map_stage_marker_draw(void) {
     RectU16 pos, size, delta, frame;
@@ -9654,22 +9654,22 @@ void Map_stage_marker_draw(void) {
     if ((Map_overlay_flags & 2) == 0) {
         return;
     }
-    if (D_8009801C == 0) {
-        D_80098014 = 8;
-        D_80098018 = 0x60;
+    if (Hud_slide_positions_set == 0) {
+        Map_marker_x = 8;
+        Map_marker_y = 0x60;
     }
     row = Map_overlay_stage_row;
-    origin_x = D_8008D19C[row].origin_x;
-    origin_y = D_8008D19C[row].origin_y;
-    D_80098034 = 6;
+    origin_x = Map_stage_rows[row].origin_x;
+    origin_y = Map_stage_rows[row].origin_y;
+    Map_view_cell_size = 6;
     delta.x = ((D_800B51C4[0] - origin_x) >> 9) - 5;
     delta.y = ((D_800B51C8[0] - origin_y) >> 9) - 5;
-    pos.x = D_80098014;
-    pos.y = D_80098018;
+    pos.x = Map_marker_x;
+    pos.y = Map_marker_y;
     size.x = 0xB;
     size.y = 0xB;
-    frame.x = (u32)D_80098014 + 6;
-    frame.y = (u32)D_80098018 - 0x3C;
+    frame.x = (u32)Map_marker_x + 6;
+    frame.y = (u32)Map_marker_y - 0x3C;
     frame.w = 0x36;
     frame.h = 0x36;
     Map_view_draw_cells(&pos, &size, &delta, &frame);
@@ -9687,7 +9687,7 @@ void Map_view_reset(void) {
 }
 
 /* The map view of the SELECT screen, one frame (Map_view_state step 1; the map: the gate is bit 1 of Map_overlay_flags, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
- * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale D_80098034 is set to 6, and the map's size in cells (the stage table row Map_overlay_stage_row at
+ * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale Map_view_cell_size is set to 6, and the map's size in cells (the stage table row Map_overlay_stage_row at
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle Map_view_draw_cells draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {
     RectU16 pos, size, delta, frame;
@@ -9720,20 +9720,20 @@ void Map_view_update(void) {
         if (Map_pan_y > 0x20) {
             Map_pan_y = 0x20;
         }
-        D_80098034 = 6;
-        w = 0x140 / (u32)D_80098034;
-        h = 0xF0 / (u32)D_80098034;
-        /* PS1-layout: the stage table rows are 12 bytes; D_8008D19E / D_8008D19F are the width and height fields of the row 0 and are indexed by the row's byte offset */
-        size.x = D_8008D19E[Map_overlay_stage_row * 12];
-        size.y = D_8008D19F[Map_overlay_stage_row * 12];
+        Map_view_cell_size = 6;
+        w = 0x140 / (u32)Map_view_cell_size;
+        h = 0xF0 / (u32)Map_view_cell_size;
+        /* PS1-layout: the stage table rows are 12 bytes; Map_stage_widths / Map_stage_heights are the width and height fields of the row 0 and are indexed by the row's byte offset */
+        size.x = Map_stage_widths[Map_overlay_stage_row * 12];
+        size.y = Map_stage_heights[Map_overlay_stage_row * 12];
         delta.x = 0;
         delta.y = 0;
         frame.x = 0;
         frame.y = 0;
         frame.w = 0x140;
         frame.h = 0xF0;
-        ox = (((w - size.x) * D_80098034) >> 1) + 1;
-        oy = (((h - size.y) * D_80098034) >> 1) - 0xF0;
+        ox = (((w - size.x) * Map_view_cell_size) >> 1) + 1;
+        oy = (((h - size.y) * Map_view_cell_size) >> 1) - 0xF0;
         pos.x = Map_pan_x + ox;
         pos.y = Map_pan_y - oy;
         Map_view_draw_cells(&pos, &size, &delta, &frame);
@@ -9748,11 +9748,11 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
  * The retained fixture Map_view_draw_cells checks the original packet bytes, OT links, alias-sensitive load order,
  * and conversion of the cursor from KSEG1 to KSEG0. m7-mainretry6 r1, 2026-11-22. */
 /* Draws the map overlay: `pos` is the cursor's screen position, `size` the size in cells of the window of the map (x wide, y high), `first_cell` its first cell
- * (the stage's map is the row D_8008D19C[Map_overlay_stage_row] of the stage table: width at +2, height at +3), `frame` the frame's draw area (x, y, w, h;
+ * (the stage's map is the row Map_stage_rows[Map_overlay_stage_row] of the stage table: width at +2, height at +3), `frame` the frame's draw area (x, y, w, h;
  * nothing is drawn when x + w is negative). It links these into the display buffer's ordering table (D_80098934's head at +0x78), in this
  * order: a gouraud quad (0x24 bytes, code 0x38) at the player's position in the map, turned by the angle -D_800B5206 about the cursor
  * (corners at the angles -0x40, +0x40, +0x600, -0x600 with radius 6, 6, 4, 4); a draw-area packet from D_80098050[scratchpad byte 0]; one
- * textured quad (0x28 bytes, code 0x2E) of D_80098034 pixels for every cell of the window that lies in the map and whose visited bit in the
+ * textured quad (0x28 bytes, code 0x2E) of Map_view_cell_size pixels for every cell of the window that lies in the map and whose visited bit in the
  * bitmap Map_overlay_visited_address is clear (bitmap and tile map Map_overlay_tile_address: `width` cells per row, the tile 0..19 picks the texture cell, any other is 0);
  * last the draw area `frame` with its y moved down by 0x100 times the scratchpad byte 0. */
 /* FAKEMATCH(ps1-split, edited body): R1 wide packet stores under ruling 10. Fixture Map_view_draw_cells. */
@@ -9774,8 +9774,8 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     if ((s16)frame->x + (s16)frame->w < 0) {
         return;
     }
-    mapw = D_8008D19C[Map_overlay_stage_row].width;
-    maph = D_8008D19C[Map_overlay_stage_row].height;
+    mapw = Map_stage_rows[Map_overlay_stage_row].width;
+    maph = Map_stage_rows[Map_overlay_stage_row].height;
     g = PS1_P(POLY_G4, *MOJI_PRIM_PTR);
     *MOJI_PRIM_PTR = PS1_A(g + 1);
     PS1_SET_TAG_WORD(g->tag, 0x08000000);
@@ -9787,10 +9787,10 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     PS1_SET_BYTE_QUAD_WORD(g->r2, g->g2, g->b2, g->pad1, 0xFF);
     PS1_SET_BYTE_QUAD_WORD(g->r3, g->g3, g->b3, g->pad2, 0xFF);
     PS1_ORDER();
-    scale = D_80098034;
+    scale = Map_view_cell_size;
     /* Wrap the cursor math at 32 bits, then truncate each corner to a packet halfword. */
-    ox = (s16)pos->x + (((s32)((u32)D_800B51C4[0] - (u32)D_8008D19C[idx].origin_x) >> 9) - (s16)first_cell->x) * (u32)scale + ((u32)scale >> 1);
-    oy = (s16)pos->y - (((s32)((u32)D_800B51C8[0] - (u32)D_8008D19C[idx].origin_y) >> 9) - (s16)first_cell->y) * (u32)scale - ((u32)scale >> 1);
+    ox = (s16)pos->x + (((s32)((u32)D_800B51C4[0] - (u32)Map_stage_rows[idx].origin_x) >> 9) - (s16)first_cell->x) * (u32)scale + ((u32)scale >> 1);
+    oy = (s16)pos->y - (((s32)((u32)D_800B51C8[0] - (u32)Map_stage_rows[idx].origin_y) >> 9) - (s16)first_cell->y) * (u32)scale - ((u32)scale >> 1);
     ang = -D_800B5206[0];
     idx = rsin(ang - 0x40);
     g->x0 = ((idx * 6 + 0x800) >> 12) + ox;
@@ -9848,7 +9848,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
             PS1_SET_TAG_WORD(q->tag, 0x09000000);
             PS1_ORDER();
             /* Keep the per-cell scale lifetime separate from the cursor quad scale. */
-            cell_scale = D_80098034;
+            cell_scale = Map_view_cell_size;
             PS1_SET_BYTE_QUAD_WORD(q->r0, q->g0, q->b0, q->code, 0x2EC0C0C0);
             x0 = (u32)(s16)pos->x + (u32)i * (u32)cell_scale;
             x1 = x0 + (u32)cell_scale;
