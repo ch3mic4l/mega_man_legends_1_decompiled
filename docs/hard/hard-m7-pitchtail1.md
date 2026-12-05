@@ -23,14 +23,15 @@ declared. st11's FAKEMATCH(D7, narrow-latch) copy was read, not edited.
 
 | Form | Lines |
 |---|---|
-| A: every +0x308-area field (prev_f80, f328, f366, f368) through `StgShooter308 *sh = &((StgShooterRec *)r)->shooter` | 0 |
+| A: every +0x308-area field (prev_f80, f328, f366, f368) through `StgShooter308 *sh = &((StgShooterRec *)r)->shooter`, f368 read once into `u16 target` | 0 (final) |
 | B: only prev_f80 through `sh` (the refused one-field form, for comparison) | 0 |
-| C: A without the `u16 target` local (its old "NEEDED, 5 lines" note no longer holds) | 0 (landed) |
+| C: A without the `u16 target` local (its old "NEEDED, 5 lines" note no longer holds) | 0 (landed first; formlint then asked for A's local) |
 | D: A with f366 read through `r` | 0 |
 | E: A with the entry read spelled through `r`'s cast | 0 |
 
 Why it matches: cc1's CSE folds each access through `sh` in the entry block and both branches back to `r` + 0x3xx; only the
 joined tail after the step calls loses the equivalence and keeps `sh` (`addiu s4,s0,0x308` ... `sw 0x40(s4)`), which is the
-original's code. Form C landed: plain C, one pointer to a real member used for four distinct fields across calls ([M4]),
+original's code. Form C landed first; `tools/formlint.py` reported caching the twice-read f368 in a new local of its own
+type as PLAIN MATCHES, so the final body is form A: plain C, one pointer to a real member used for four distinct fields across calls ([M4]),
 no one-field view ([M34]), no callee prototype changed. The 17 lines of the old FUNCTIONAL body came from the entry read
 through the record base instead of the pointer.
