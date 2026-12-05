@@ -8,23 +8,23 @@
  * The expectation is the original asm, read instruction by instruction (Card_slot_save_load.s of the matching build's split), written as `model()` below in the asm's order,
  * a client of the card layer MODEL (cardfix.c) and of the real helpers (the checksum model of savesum.h stands in for Save_image_seal / Save_image_check):
  *   - step = the SIGNED byte +6, unsigned < 12 tested first (the jump table; 5..9 and the rest return 1 at once);
- *   - step 0: Moji_work_stop_all(); text 0 from Card_save_heading_message when the signed state is 1 else D_8008CB40; text 1 from the word Card_port_messages[Card_selected_port]; text 2 from Card_choose_slot_message;
+ *   - step 0: Moji_work_stop_all(); text 0 from Card_save_heading_message when the signed state is 1 else Card_load_heading_message; text 1 from the word Card_port_messages[Card_selected_port]; text 2 from Card_choose_slot_message;
  *     the wait (+0x10) := 0x1E; step + 1; return 1;
  *   - step 1: with bit 29 or 30 of D_80098A58 (0x60000000): the byte Save_selected_slot := the low byte of D_80098A58; a choice of 5: sub := 0, the halfword +6 := 0 (step and flag
  *     byte), the sound (0x83, 1, 0), return 1; else the record R = Save_slot_records + 0x180 * choice: state 2 needs byte R[0x109] == 0, state 1 needs it below 3 (unsigned), any
  *     other state fails; a failure is the sound (0x83, 1, 0), return 1; else the 13 bytes of the row 13 * R[0x100] of Save_location_labels go to the buffer D_8008D17C, the 8 bytes
  *     R[0x101..8] to D_8008D198, the byte D_8008D029[Save_selected_slot] to the byte two before D_8008D17C, text 2 from Card_chosen_slot_message, text 3 from Card_save_confirm_prompt (state 1) or
- *     D_8008CB4C, step + 1, the sound (0x82, 1, 0), return 1. Without them: the wait: nonzero is counted down (store the old - 1), return 1; at 0 the wait := 0x1E and
+ *     Card_load_confirm_prompt, step + 1, the sound (0x82, 1, 0), return 1. Without them: the wait: nonzero is counted down (store the old - 1), return 1; at 0 the wait := 0x1E and
  *     Card_probe(Card_selected_port) (present?): nonzero return 1, zero sub := 2, the halfword +6 := 0, return 1;
  *   - step 2: bit 30 of D_80098A58 set: a nonzero low byte: sub := 5, the halfword +6 := 0, return 1; zero: state 1 text 3 from Card_save_wait_message and step + 1, else text 3
- *     from D_8008CB50 and step := 10; the timer (+0xC) := 0xF; return 1; bit 30 clear: the wait and the poll as step 1's;
+ *     from Card_load_wait_message and step := 10; the timer (+0xC) := 0xF; return 1; bit 30 clear: the wait and the poll as step 1's;
  *   - step 3: the timer - 1 stored; nonzero return 1; else Save_image_build(), Save_image_seal(), then Card_file_write(Card_selected_port, Save_file_names[Save_selected_slot], the ring, 0x1F00) + 1
  *     truncated to 16 bits, unsigned < 6: 1 the buffers from the ring (13 bytes of the row 13 * ring[0x100], 8 of ring[0x101..]), step + 1, text 3 from Card_save_success_message,
  *     return 1; 2 sub := 2 and 3 sub := 3 and 5 sub := 4 (each with the halfword +6 := 0), return 0; anything else (0, 4, above 5) text 3 from Card_save_failure_message, step + 1, return 1;
  *   - step 4: bit 19 of D_80098A58: sub := 0, the halfword +6 := 0; return 1;
  *   - step 10: the timer - 1 stored; nonzero return 1; else Card_file_read(Card_selected_port, Save_file_names[Save_selected_slot], the ring, 0x1F00) = t: when its low 16 bits are zero the
- *     result is Save_image_check() + 1 else t + 1 (16 bits, unsigned < 6): 1 step + 1, text 3 from D_8008CB54, return 1; 2 sub := 2 and 5 sub := 4 (as above), return 0;
- *     anything else: text 3 from D_8008CB58, step := 4, return 1;
+ *     result is Save_image_check() + 1 else t + 1 (16 bits, unsigned < 6): 1 step + 1, text 3 from Card_load_success_message, return 1; 2 sub := 2 and 5 sub := 4 (as above), return 0;
+ *     anything else: text 3 from Card_load_failure_message, step := 4, return 1;
  *   - step 11: D_80098A58 negative: state := 3 and bit 0 of the byte D_800C1B92 set; return 1.
  * Two independent views: the model, and literal rows (below): each is a COMPLETE expected image of all 2 MiB of ps1ram (ramimg.h: the pre-image plus explicit deltas
  * from the asm: work block, text records, flag word, buffers, sound queue, the saved file) that the C and the model must both equal byte for byte, with the
@@ -586,7 +586,7 @@ static void literal_rows(void) {
     ri_set8(WORK + 6, 1);
     lit_judge("Card_slot_save_load literal 1");
     FT_CHECK(oc.v[0] == 1);
-    /* 1b: state 2 and the chosen slot 1: text 0 from D_8008CB40, text 1 from Card_port_messages[1] */
+    /* 1b: state 2 and the chosen slot 1: text 0 from Card_load_heading_message, text 1 from Card_port_messages[1] */
     p.state = 2;
     p.slot = 1;
     lit_run(&p);
@@ -629,7 +629,7 @@ static void literal_rows(void) {
         lit_judge("Card_slot_save_load literal 2");
         FT_CHECK(oc.v[0] == 1);
     }
-    /* 3: state 2 with +0x109 = 2: refused (state 2 needs 0): the sound 0x83 and Save_selected_slot := 2 only; with +0x109 = 0: taken (texts 2 and 3 from Card_chosen_slot_message, D_8008CB4C);
+    /* 3: state 2 with +0x109 = 2: refused (state 2 needs 0): the sound 0x83 and Save_selected_slot := 2 only; with +0x109 = 0: taken (texts 2 and 3 from Card_chosen_slot_message, Card_load_confirm_prompt);
      * state 1 with +0x109 = 3: refused (it needs below 3) */
     for (k = 0; k < 3; k++) {
         u8 rec[0x180];
@@ -702,7 +702,7 @@ static void literal_rows(void) {
     ri_set8(WORK + 7, 0);
     lit_judge("Card_slot_save_load literal 5c");
     FT_CHECK(oc.v[0] == 1);
-    /* 6: step 2: a nonzero choice: sub 5 again, step and flag cleared; choice 0 in state 1: text 3 from Card_save_wait_message, step 3, timer 0xF; in state 2: D_8008CB50, step 10 */
+    /* 6: step 2: a nonzero choice: sub 5 again, step and flag cleared; choice 0 in state 1: text 3 from Card_save_wait_message, step 3, timer 0xF; in state 2: Card_load_wait_message, step 10 */
     p = lit();
     p.step = 2;
     p.state = 1;
@@ -776,7 +776,7 @@ static void literal_rows(void) {
         FT_CHECK(oc.v[0] == 0);
     }
     /* 8: step 10, the timer 1, the file DASH01 holds the literal valid image (the first of savesum.h's literal images, from the original asm): the load puts the 0x1F00 bytes in the
-     * ring, the verify gives 0: text 3 from D_8008CB54 and step 11; with one word of the image changed the verify gives 3: text 3 from D_8008CB58 and step 4; both return 1 */
+     * ring, the verify gives 0: text 3 from Card_load_success_message and step 11; with one word of the image changed the verify gives 3: text 3 from Card_load_failure_message and step 4; both return 1 */
     ss_lit_pre(&ss_lit[0]);
     ss_lit_expect(&ss_lit[0], limg_ram);
     memcpy(limg_bad_ram, limg_ram, PS1_RAM_SIZE);
@@ -808,7 +808,7 @@ static void literal_rows(void) {
         FT_CHECK(oc.v[0] == 1);
     }
     /* 8b: the file absent, or too short for the load, or a good file of other bytes (a record, not a save image: the verify gives 3): the default path, text 3 from
-     * D_8008CB58, step 4; the ring unchanged for the absent and the short file (nothing was read), the file's bytes for the third */
+     * Card_load_failure_message, step 4; the ring unchanged for the absent and the short file (nothing was read), the file's bytes for the third */
     for (k = 0; k < 3; k++) {
         int i;
 

@@ -7,7 +7,7 @@
  * The expectation is the original asm, read instruction by instruction (Card_load_slots.s of the matching build's split), written as `model()` below in the asm's
  * order, a client of the card layer MODEL (cardfix.c: Card_file_read written again from the asm, not from the C) and of the real text helpers:
  *   - step = the SIGNED byte +6: 1 the wait, 0 the start, 2, 3, anything else returns 1 at once;
- *   - step 0: Moji_work_stop_all(); text 0 from Card_save_heading_message when the signed state is 1 else D_8008CB40; text 1 from the word Card_port_messages[Card_selected_port]; text 2 from
+ *   - step 0: Moji_work_stop_all(); text 0 from Card_save_heading_message when the signed state is 1 else Card_load_heading_message; text 1 from the word Card_port_messages[Card_selected_port]; text 2 from
  *     Card_reading_slots_message (all func_8005382C(slot, word, -1)); the timer (+0xC) := 0xF; the step byte + 1 stored; Save_slots_init(); return 1;
  *   - step 1: the timer (a signed word) - 1 is stored; nonzero: return 1; else for each of the five records (0xBAF38 + 0x180 * i): the result of
  *     Card_file_read(Card_selected_port, name Save_file_names[i], record, 0x180) + 1 selects (unsigned < 6): 0 byte +0x109 := 1, missing count++; 1 the 13-byte buffer of the slot
@@ -15,7 +15,7 @@
  *     (step and flag byte), return 0; 3 bad count++, at 5 sub := 3 (as 2), else the 13 bytes from Save_slot_no_space_label and the 8 bytes of Save_slot_blank_time_glyphs to both the record's
  *     +0x101.. and the 8-byte buffer, +0x109 := 2, +0x100 := 0; 4 and anything else: the 13 bytes of Save_slot_read_error_label, the 8 of Save_slot_blank_time_glyphs to both, the flag byte
  *     +7 := 1, +0x109 := 3; 5 sub := 4 (as 2); after the loop: the signed state 2 with all five missing: sub := 6 (as 2); else step + 1, return 1;
- *   - step 2: flag byte nonzero: func_8005382C(2, D_8008CB38, -1) and step + 1; else sub := 5 and the halfword +6 := 0; return 1;
+ *   - step 2: flag byte nonzero: func_8005382C(2, Card_slot_read_error_message, -1) and step + 1; else sub := 5 and the halfword +6 := 0; return 1;
  *   - step 3: D_80098A58 & 0x80000: sub := 5 and the halfword +6 := 0; return 1.
  * Two independent views: the model, and literal rows (below): each is a COMPLETE expected image of all 2 MiB of ps1ram (ramimg.h: the pre-image plus explicit deltas
  * from the asm: the work bytes and timer, the text records and flag word, the five records, the buffers, the sound/other words untouched) that the C and the model must
@@ -429,7 +429,7 @@ static void literal_rows(void) {
     d_work(3, 0, 0, 0);
     lit_judge("Card_load_slots literal 6");
     FT_CHECK(oc.v[0] == 0 && oc.v[2] == 3 && oc.v[3] == 0 && oc.v[4] == 0);
-    /* 7: step 2 with the flag byte set: func_8005382C(2, D_8008CB38, -1) starts text 2 (the record, the flag word 0x80000000 | 0x02000000, slot 4's halfword) and the
+    /* 7: step 2 with the flag byte set: func_8005382C(2, Card_slot_read_error_message, -1) starts text 2 (the record, the flag word 0x80000000 | 0x02000000, slot 4's halfword) and the
      * step becomes 3; clear: sub 5, step and flag cleared, no text */
     p = base();
     p.step = 2;
@@ -497,7 +497,7 @@ static void literal_rows(void) {
     d_work(-1, 2, 0, 0);
     lit_judge("Card_load_slots literal 10");
     FT_CHECK(oc.v[0] == 1 && oc.v[3] == 2);
-    /* 11: step 0 with the chosen slot 1: text 1 comes from Card_port_messages[1]; state 0: text 0 from D_8008CB40 */
+    /* 11: step 0 with the chosen slot 1: text 1 comes from Card_port_messages[1]; state 0: text 0 from Card_load_heading_message */
     p = base();
     p.slot = 1;
     p.state = 0;

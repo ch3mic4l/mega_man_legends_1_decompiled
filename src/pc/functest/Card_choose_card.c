@@ -6,7 +6,7 @@
  *
  *   - step = the SIGNED byte +6 (lb): 0 starts the screen, 1 goes to the choice test, anything else returns 1 at once (v0 = 1 from the delay slot);
  *   - step 0: Moji_work_stop_all(); then the SIGNED byte +4 (the state) is compared with 1: equal: func_8005382C(0, word Card_save_heading_message, -1), (1, Card_save_choose_card_message_1, -1),
- *     (2, Card_save_choose_card_message_2, -1); else (0, D_8008CB40, -1), (1, D_8008CB44, -1), (2, D_8008CB48, -1); then the byte +6 (lbu) + 1 is stored (sb) and the code runs on
+ *     (2, Card_save_choose_card_message_2, -1); else (0, Card_load_heading_message, -1), (1, Card_load_choose_card_message_1, -1), (2, Card_load_choose_card_message_2, -1); then the byte +6 (lbu) + 1 is stored (sb) and the code runs on
  *     into the choice test;
  *   - the choice test: D_80098A58 is loaded again (after the calls) and ANDed with 0x40000000: clear: return 1; set: the low byte (andi 0xFF, so 0..255; the
  *     bltz after it never fires) is the choice: below 2 (slti): byte +5 := 1, halfword +6 := 0 (step and flag byte at once), byte Card_selected_port := the choice
@@ -36,7 +36,7 @@
 s32 Card_choose_card(void *w);
 
 #define WORK SF_WORK
-#define TXT 0x0008CAE0u /* the six text words Card_save_heading_message .. D_8008CB48 */
+#define TXT 0x0008CAE0u /* the six text words Card_save_heading_message .. Card_load_choose_card_message_2 */
 #define TXT_LEN 0x80u
 #define A_CAEC 0x0008CAECu
 #define A_CAF0 0x0008CAF0u

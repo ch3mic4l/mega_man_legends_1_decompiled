@@ -1000,7 +1000,7 @@ s32 Start_down_menu_step(u32 *state_word) {
     return 0;
 }
 
-extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
+extern u32 Pad_layout_message[]; /* a data word read as the message text address; unsized, so not gp-relative */
 
 /* Runs the START pad layout screen while the CD loads its text.
  * On exit, applies the selected layout to the player's button masks before
@@ -1016,7 +1016,7 @@ s32 Start_pad_layout_step(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            func_8005382C(0, D_8008CB64[0], -1);
+            func_8005382C(0, Pad_layout_message[0], -1);
             ST(1)++;
         }
         break;
