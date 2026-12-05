@@ -123,7 +123,7 @@ void Moji_draw_E5_short_list_text_request(MojiSlot *slot);
 s32 Moji_cmd_E4_answer_swap(MojiSlot *slot);
 /* Opcode 0xEC marks the chosen answer in Moji_scenario_list or swaps it with the marked entry, a MojiCmdFn (the sibling of Moji_cmd_E4_answer_swap; FAKEMATCH, test src/pc/functest/Moji_cmd_EC_swap_answers.c). */
 s32 Moji_cmd_EC_swap_answers(MojiSlot *slot);
-/* The command that builds the answer list of the list D_80098850 from scene flags, a MojiCmdFn (FUNCTIONAL, test src/pc/functest/Moji_cmd_B8_answer_list_build.c). */
+/* The command that builds the answer list of the list Moji_list_index from scene flags, a MojiCmdFn (FUNCTIONAL, test src/pc/functest/Moji_cmd_B8_answer_list_build.c). */
 s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot);
 /* The name entry command, a MojiCmdFn (the table entry 0xCE; FUNCTIONAL, test src/pc/functest/Moji_cmd_CE_name_entry.c). */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot);

@@ -32,7 +32,7 @@
  *   - Start_buster_bars_blend (C, FTG_D: the hook replaces it in this test): +5, +6 and the record's bytes in +0x10 .. +0x36 (the first branch reads the pairs below +0x35, the second +0x12 .. +0x36); it writes +0x12 .. +0x35 and +6; its callees
  *     Start_bar_draw / Start_buster_bar_draw / Start_weapon_charge_draw draw;
  *   - Start_choice_cycle (C, FTG_D: the hook replaces it in this test): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
- *   - Start_load_bar_targets (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
+ *   - Start_load_bar_targets (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (Start_bar_row_by_slot, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
  *   - Screen_fx_stop, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, Sound_queue_command, Sce_flag_test, func_8005382C, Moji_work_stop_all, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
  *     the message windows: state this caller never writes. Moji_set_call_index: its argument only (it stores the byte Moji_call_index).
  * So the windows are the record through +0x37 (every byte the three asm routines and Start_buster_bars_begin_blend touch), the player bytes +0x170 .. +0x172 and +0x44E, +0x44F (the ones the caller reads and writes),

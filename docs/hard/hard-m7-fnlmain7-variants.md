@@ -3150,7 +3150,7 @@ Linked comparison: 17/694, 168/168. Normal ELF: 25/42 words, 168/168 B, differs.
 +++ cursor-index/src/main/game_80017618.c
 @@ -1,12 +1,13 @@
  void Sound_stop_used_slots(void) {
-     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
 +    SepSlot *slot = slots;
      s32 i;
 
@@ -3179,7 +3179,7 @@ Linked comparison: 25/1763, 168/168. Normal ELF: 10/42 words, 168/168 B, differs
 +++ end-index/src/main/game_80017618.c
 @@ -1,12 +1,13 @@
  void Sound_stop_used_slots(void) {
-     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
 +    SepSlot *slot = slots;
      s32 i;
 
@@ -3208,7 +3208,7 @@ Linked comparison: 24/1718, 176/168. Normal ELF: 3/44 words, 176/168 B, differs.
 +++ last-slot/src/main/game_80017618.c
 @@ -1,14 +1,16 @@
  void Sound_stop_used_slots(void) {
-     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
 +    SepSlot *slot = slots;
      s32 i;
 
@@ -3240,7 +3240,7 @@ Linked comparison: 31/1450, 176/168. Normal ELF: 2/44 words, 176/168 B, differs.
 +++ remaining/src/main/game_80017618.c
 @@ -1,12 +1,13 @@
  void Sound_stop_used_slots(void) {
-     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
 +    SepSlot *slot = slots;
      s32 i;
 
@@ -5684,7 +5684,7 @@ Linked comparison: 23/825, 436/436. Normal ELF: 80/109 words, 436/436 B, differs
 -        D_80098AFA[i] = -1;
 -        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
 +    for (i = 0; i < 4; ++i) {
-+        D_80098AF8[i].mode = -1;
++        Sound_player_slots[i].mode = -1;
 +        D_80098AD0[i].id = 0xFF;
      }
      D_80098A50 = PS1_A(D_800B51B0);
@@ -5706,7 +5706,7 @@ Linked comparison: 39/2145, 436/436. Normal ELF: 66/109 words, 436/436 B, differ
 -        D_80098AFA[i] = -1;
 -        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
 +    {
-+        SepSlot *player = D_80098AF8;
++        SepSlot *player = Sound_player_slots;
 +        SeqSlot *seq = D_80098AD0;
 +        for (i = 0; i < 4; ++i) {
 +            player->mode = -1;
@@ -5734,7 +5734,7 @@ Linked comparison: 37/3050, 436/436. Normal ELF: 67/109 words, 436/436 B, differ
 -        D_80098AFA[i] = -1;
 -        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
 +    {
-+        SepSlot *player = D_80098AF8;
++        SepSlot *player = Sound_player_slots;
 +        SeqSlot *seq = D_80098AD0;
 +        for (i = 0; seq != D_80098AD0 + 4; ++i) {
 +            player->mode = -1;
@@ -6282,10 +6282,10 @@ Linked comparison: 78/1513, 1020/1024. Normal ELF: 64/256 words, 1020/1024 B, di
 @@ -49,9 +50,8 @@
          SsSetStereo();
      }
--    sl = D_80098AF8;
+-    sl = Sound_player_slots;
 -    for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
-+    for (sl = D_80098AF8; sl != D_80098AF8 + 4; sl++) {
++    for (sl = Sound_player_slots; sl != Sound_player_slots + 4; sl++) {
 +        if (sl->acc != -1 && sl->mode != -1) {
              v = (s16)s->levelA * (s16)s->fade12 / 127;
 -            if (D_80098AFA[i * 8] == 0) {
@@ -6331,11 +6331,11 @@ Linked comparison: 66/1923, 1000/1024. Normal ELF: 9/256 words, 1000/1024 B, dif
 @@ -49,9 +50,9 @@
          SsSetStereo();
      }
--    sl = D_80098AF8;
+-    sl = Sound_player_slots;
 -    for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +    for (i = 0; i < 4; i++) {
-+        sl = &D_80098AF8[i];
++        sl = &Sound_player_slots[i];
 +        if (sl->acc != -1 && sl->mode != -1) {
              v = (s16)s->levelA * (s16)s->fade12 / 127;
 -            if (D_80098AFA[i * 8] == 0) {
@@ -6409,7 +6409,7 @@ Linked comparison: 55/528, 1024/1024. Normal ELF: 133/256 words, 1024/1024 B, di
 --- BASE/src/main/game_80017618.c
 +++ record/src/main/game_80017618.c
 @@ -51,7 +51,7 @@
-     sl = D_80098AF8;
+     sl = Sound_player_slots;
      for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +        if (sl->acc != -1 && sl->mode != -1) {
@@ -6436,7 +6436,7 @@ Linked comparison: 56/433, 1020/1024. Normal ELF: 101/256 words, 1020/1024 B, di
      SepSlot *sl;
      u8 bits;
 @@ -51,7 +52,7 @@
-     sl = D_80098AF8;
+     sl = Sound_player_slots;
      for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +        if (sl->acc != -1 && sl->mode != -1) {
@@ -6482,7 +6482,7 @@ Linked comparison: 13/95, 1024/1024. Normal ELF: 243/256 words, 1024/1024 B, dif
      SepSlot *sl;
      u8 bits;
 @@ -51,10 +52,10 @@
-     sl = D_80098AF8;
+     sl = Sound_player_slots;
      for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +        if (sl->acc != -1 && sl->mode != -1) {

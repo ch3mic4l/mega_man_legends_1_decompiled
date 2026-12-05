@@ -10,14 +10,14 @@ needed: each miss below is a form question or a known regalloc residual, not a n
 
 - **`func_8001B33C`**: FUNCTIONAL again (m7-names16-r1fix2, option B). The only matching form walks one sequence
   pointer 8 bytes a slot: whether it starts as `D_80098AFC` (mode read as `seq[-2]`, before that array) or as
-  `(u8 *)D_80098AFA + 2` (r1fix), it steps from +4 to +0x24 of the slot table at `D_80098AF8`, so it reaches
+  `(u8 *)D_80098AFA + 2` (r1fix), it steps from +4 to +0x24 of the slot table at `Sound_player_slots`, so it reaches
   0x80098B1C, past both the 2-byte symbols it is derived from and the 32-byte table itself (AF8..B17; its one-past
   end B18 is the unrelated flag word `D_80098B18`). r1fix's "in-bounds" claim was wrong. Option A (one object over
   offsets 0..34 from AFA) was rejected: it would have to absorb `D_80098B18`, used as its own flag in
   `game_8003BE40.c` and `game_800485E4.c`, so it would not be an honest object. The FUNCTIONAL C reads the slots
-  through `SepSlot *slots = (SepSlot *)D_80098AF8` (`slots[i].acc/.mode/.seq`, the view its siblings use, not the
+  through `SepSlot *slots = (SepSlot *)Sound_player_slots` (`slots[i].acc/.mode/.seq`, the view its siblings use, not the
   first FUNCTIONAL's `seq[-2]` form): 20 lines, 152 of 168 B, score 682; its functest (unchanged) passes. The other
-  forms measured: a `SepSlot *` with `(u8 *)slot + 4` (also `&slot->seq`, `(u8 *)D_80098AF8 + 4`) 164 B, 13 lines
+  forms measured: a `SepSlot *` with `(u8 *)slot + 4` (also `&slot->seq`, `(u8 *)Sound_player_slots + 4`) 164 B, 13 lines
   (gcc derives the second pointer from the first, `addiu s0,s1,4`); per-field indexed externs 33 lines. A matching
   form needs a ruling on a cursor past its object or a real table symbol.
 - **`Dbg_menu_step_headgear`** (question, not committed): the only match reuses the loop counter as the constant 2

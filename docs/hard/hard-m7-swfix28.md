@@ -16,7 +16,7 @@ base is the master merge `a32332ff`.
 ## func_800598C8 and the -G0 block (measured, not cut)
 
 The user approved a `-G0` block around it if the measurement gains. It cannot: **the function itself reads four globals through `$gp`**
-(`D_8009899C` 4 times, `D_800989D4`, `D_80098A58`, `D_80098B30` twice each, `%gp_rel` in the target), so any `-G0` unit that holds it
+(`Moji_list_scroll` 4 times, `D_800989D4`, `D_80098A58`, `D_80098B30` twice each, `%gp_rel` in the target), so any `-G0` unit that holds it
 turns those into `lui` pairs. Measured in this tree, `--nonmatching`:
 
 | `D_80098B2D` spelling | `-G32` | `-G0` |

@@ -7170,7 +7170,7 @@ Individual link 22 / 502 / 628 of 636 B.
              return 0;
          }
 +    idle:
-         if (D_8009899C != 0 && D_8009899C < D_800989D4) {
+         if (Moji_list_scroll != 0 && Moji_list_scroll < D_800989D4) {
              Screen_fx_start(0, 0x20018);
 ```
 
@@ -9683,7 +9683,7 @@ Individual link 73 / 3060 / 912 of 928 B.
 +++ b/src/main/game_800485E4.c
 @@ -6367,6 +6367,6 @@
      Moji_list_count = 0;
-     D_8009899C = D_800988F4;
+     Moji_list_scroll = Moji_list_saved_scroll;
 -    seen = PS1_A(Sce_flag) + (first >> 3);
 -    known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
 +    seen = first >> 3;
@@ -9691,11 +9691,11 @@ Individual link 73 / 3060 / 912 of 928 B.
      h = (s16)D_800B5260[0];
      if (h >= 0xA0) {
 @@ -6384,5 +6384,5 @@
-     for (i = 0; i < Moji_list_lengths[D_80098850]; i++) {
+     for (i = 0; i < Moji_list_lengths[Moji_list_index]; i++) {
          if (Sce_flag_test(0x2EE) == 0) {
 -            if (((*PS1_P(u8, known + (i >> 3)) | ~*PS1_P(u8, seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
 +            if (((*PS1_P(u8, PS1_A(Sce_flag) + known + (i >> 3)) | ~*PS1_P(u8, PS1_A(Sce_flag) + seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
-                 if (D_80098850 != 1) {
+                 if (Moji_list_index != 1) {
                      continue;
 @@ -6397,5 +6397,5 @@
              }

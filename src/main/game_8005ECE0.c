@@ -72,7 +72,7 @@ s32 Start_select_main_step(u32 *state_word) {
     return 0;
 }
 
-extern u16 D_8008DB08[];
+extern u16 Start_bar_row_by_slot[];
 extern u8 D_8008D7EC[];
 s32 Start_cancel_check(void);
 
@@ -133,7 +133,7 @@ s32 Start_choice_list_step(u32 *state_word) {
         case 0x41: {
             /* (s8) kept: without it 44 differing lines (1140 -> 1144 B) (formlint) */
             s32 slot_index = (s8)((PL_WORK *)player)->f172;
-            s32 table_offset = D_8008DB08[slot_index] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
+            s32 table_offset = Start_bar_row_by_slot[slot_index] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
             u8 *player_row;
             u8 *list_table;
 
@@ -1409,7 +1409,7 @@ static inline u8 *Table_add(s32 offset, u8 *base) {
     return offset + base;
 }
 
-extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by D_8008DB08[slot] and a signed byte of the player record */
+extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by Start_bar_row_by_slot[slot] and a signed byte of the player record */
 
 /* Loads the selected slot's five target widths for the START-DOWN bars.
  * A table value of 0xFF marks that bar empty and uses width 0x58.
@@ -1434,7 +1434,7 @@ void Start_load_bar_targets(u32 *state_word, s32 selected_slot) {
         ST(0x31) = 0;
         return;
     }
-    row_index = &D_8008DB08[selected_slot];
+    row_index = &Start_bar_row_by_slot[selected_slot];
     row_offset = *row_index * 20; /* artificial local: with the product inline in the first column the registers differ */
     picks = player + selected_slot * 8; /* PS1-layout: per-player words 8 bytes apart */
     bar_table = D_8008D7E8;

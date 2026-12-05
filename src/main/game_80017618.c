@@ -1481,7 +1481,7 @@ typedef struct {
 } SeqSlot;
 PS1_LAYOUT(SeqSlot, 8);
 
-/* One 8-byte slot of the sequence players at D_80098AF8 (four): the access number (-1 = free), the mode byte (-1 = none, 0 = a sequence,
+/* One 8-byte slot of the sequence players at Sound_player_slots (four): the access number (-1 = free), the mode byte (-1 = none, 0 = a sequence,
  * else a sequence of a SEP), the priority it was started with, the sequence number, a played flag and the command id that started it. */
 typedef struct {
     s16 acc;
@@ -1493,7 +1493,7 @@ typedef struct {
 } SepSlot;
 PS1_LAYOUT(SepSlot, 8);
 extern SeqSlot Sound_sequence_slots[5];
-extern SepSlot D_80098AF8[4];
+extern SepSlot Sound_player_slots[4];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
@@ -1637,8 +1637,8 @@ s32 Sound_seq_slot_is_playing(s32 slot_index) {
     s32 playing = 0;
 
     if (Sound_player_slot_mode[slot_index * 8] != -1) {
-        if (D_80098AF8[slot_index].acc != -1) {
-            playing = SsIsEos(D_80098AF8[slot_index].acc, Sound_player_slot_sequence[slot_index * 8]);
+        if (Sound_player_slots[slot_index].acc != -1) {
+            playing = SsIsEos(Sound_player_slots[slot_index].acc, Sound_player_slot_sequence[slot_index * 8]);
         }
     }
     return playing;
@@ -1959,7 +1959,7 @@ void Sound_command_start_sequence(u8 *request) {
     if (bank == -1) return;
     sequence = Sound_find_sequence_slot(command[1] & 0x7F);
     if (sequence == -1) return;
-    slot = &D_80098AF8[command[2] >> 4];
+    slot = &Sound_player_slots[command[2] >> 4];
     if (PS1_GET_BYTE_QUAD_WORD(request[4], request[5], request[6], request[7]) == 0 &&
         slot->played && slot->cmd == (s16)PS1_GET_BYTES_HALF(request + 2)) return;
     if ((command[2] & 15) < slot->prio) return;
@@ -2014,7 +2014,7 @@ void Sound_command_start_sep(u8 *request) {
     if (sep_index == -1) {
         return;
     }
-    slot = D_80098AF8 + (cmd[2] >> 4); /* PS1-layout: player slot from the high nibble at +2. */
+    slot = Sound_player_slots + (cmd[2] >> 4); /* PS1-layout: player slot from the high nibble at +2. */
     if (*(s32 *)(request + 4) == 0 && slot->played != 0 && slot->cmd == *(s16 *)(request + 2)) { /* PS1-layout */
         PS1_RAM_REF(s16, Sound_sequence_fade[0]) = 0x7F;
         return;
@@ -2150,7 +2150,7 @@ void Sound_mixer_step(void) {
     } else {
         SsSetStereo();
     }
-    sl = D_80098AF8;
+    sl = Sound_player_slots;
     for (i = 0; i < 4; i++, sl++) {
         if (sl->acc != -1 && Sound_player_slot_mode[i * 8] != -1) {
             v = (s16)s->levelA * (s16)s->fade12 / 127;
@@ -2211,10 +2211,10 @@ void Sound_key_off_voices_15_to_23(void) {
 /* FUNCTIONAL (m7-names16-r1fix2): the matching form walks one sequence pointer 8 bytes a slot from +4 to +0x24 (0x80098B1C), past the
  * 32-byte slot table that ends at the flag word D_80098B18, and no honest C object covers that; the slot-record forms miss (this one
  * 20 lines, 152 of 168 B; the +4 field form 13 lines, 164 B). Checked by its functest. Stops the sequence player of each of the four
- * 8-byte slots at D_80098AF8 that is in use: func_80070114 by access number when the mode byte (+2) is 0 (a SEQ), else
+ * 8-byte slots at Sound_player_slots that is in use: func_80070114 by access number when the mode byte (+2) is 0 (a SEQ), else
  * _SsSndPlay_8007013c with its sequence number (+4) (a SEP): the stop calls Sound_command_start_sequence makes before SsSeqClose / SsSepClose. */
 void Sound_stop_used_slots(void) {
-    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+    SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
     s32 i;
 
     for (i = 0; i < 4; i++) {

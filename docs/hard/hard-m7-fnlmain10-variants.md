@@ -981,7 +981,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80017618.c
 @@ -2216,12 +2216,13 @@
  void Sound_stop_used_slots(void) {
-     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
 +    SepSlot *seq_slot = slots;
      s32 i;
 
@@ -3761,13 +3761,13 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -        D_80098AFA[i] = -1;
 -        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
 +    {
-+    SepSlot *sep = D_80098AF8;
++    SepSlot *sep = Sound_player_slots;
 +    SeqSlot *seq = D_80098AD0;
 +    do {
 +        sep->mode = -1;
 +        seq->id = 0xFF;
 +        seq++;
-+    } while (++sep != D_80098AF8 + 4);
++    } while (++sep != Sound_player_slots + 4);
      }
      D_80098A50 = PS1_A(D_800B51B0);
 ```
@@ -3787,7 +3787,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
 +    {
 +    for (i = 0; i < 4; i++) {
-+        D_80098AF8[i].mode = -1;
++        Sound_player_slots[i].mode = -1;
 +        D_80098AD0[i].id = 0xFF;
 +    }
      }
@@ -3808,7 +3808,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -        D_80098AFA[i] = -1;
 -        ((u8 *)&D_80098AD0)[i] = 0xFF; /* PS1-layout */
 +    {
-+    SepSlot *sep = D_80098AF8;
++    SepSlot *sep = Sound_player_slots;
 +    SeqSlot *seq = D_80098AD0;
 +    do {
 +        sep->mode = -1;
@@ -3940,10 +3940,10 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80017618.c
 @@ -2152,8 +2152,8 @@
      }
-     sl = D_80098AF8;
+     sl = Sound_player_slots;
 -    for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
-+    for (; sl != D_80098AF8 + 4; sl++) {
++    for (; sl != Sound_player_slots + 4; sl++) {
 +        if (sl->acc != -1 && sl->mode != -1) {
              v = (s16)s->levelA * (s16)s->fade12 / 127;
 -            if (D_80098AFA[i * 8] == 0) {
@@ -3960,7 +3960,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2153,7 +2153,7 @@
-     sl = D_80098AF8;
+     sl = Sound_player_slots;
      for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +        if (sl->acc != -1 && sl->mode != -1) {
@@ -3979,7 +3979,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2153,7 +2153,7 @@
-     sl = D_80098AF8;
+     sl = Sound_player_slots;
      for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
 +        if (sl->acc != -1 && sl->mode != -1) {
@@ -4015,13 +4015,13 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2153,7 +2153,7 @@
-     sl = D_80098AF8;
+     sl = Sound_player_slots;
      for (i = 0; i < 4; i++, sl++) {
 -        if (sl->acc != -1 && D_80098AFA[i * 8] != -1) {
-+        if (sl->acc != -1 && D_80098AF8[i].mode != -1) {
++        if (sl->acc != -1 && Sound_player_slots[i].mode != -1) {
              v = (s16)s->levelA * (s16)s->fade12 / 127;
 -            if (D_80098AFA[i * 8] == 0) {
-+            if (D_80098AF8[i].mode == 0) {
++            if (Sound_player_slots[i].mode == 0) {
                  func_80070634(sl->acc, v, v);
              } else {
 ```

@@ -215,7 +215,7 @@ No source, fixture or unsupported form is retained. No new ruling question.
 Earlier: `hard-m7-retry3a.md`, `hard-m7-mainsixteenth1.md`,
 `hard-m7-solsw26.md`, and `hard-m7-solsw56.md`.
 The sequence cursor ending at +36 remains excluded. Fresh alternatives use a
-truthful block-scope completion `s16 D_80098AF8[16]`: exactly 32 bytes for four
+truthful block-scope completion `s16 Sound_player_slots[16]`: exactly 32 bytes for four
 slots. Character indexing starts from the complete array's address, and an
 access-number cursor advances within the sixteen-element s16 array. No source
 pointer is formed beyond +32, and every mode/sequence read is at a live slot.

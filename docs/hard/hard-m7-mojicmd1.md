@@ -109,10 +109,10 @@ through the pad tests. The two scheduling devices are marked in the source.
 
 ## F086 Moji_cmd_B8_answer_list_build (64 → 49)
 
-42 forms. The gap at the start was one constant: cc1 hoists the `1` of the two list-number tests (`D_80098850 != 1` before the
+42 forms. The gap at the start was one constant: cc1 hoists the `1` of the two list-number tests (`Moji_list_index != 1` before the
 known/seen test, `== 1` in the add path) into `s5` for the whole loop, one more saved register (`s6`), where the target
 rematerialises `li v0,1` in a delay slot each time.
-- The `== 1` test written as a range, `D_80098850 >= 1 && D_80098850 <= 1` (committed, marked in the source): 64 → 49. The equal
+- The `== 1` test written as a range, `Moji_list_index >= 1 && Moji_list_index <= 1` (committed, marked in the source): 64 → 49. The equal
   forms `!(< 1 || > 1)` and `> 0 && < 2` give 49 too; the first test so written gives 50, both so written 55.
 - No effect: the test through a `switch`, the add path through a `goto`, the range tests as two compares, the base test inverted.
 - Worse: `^ 1` (52), the count `++` with `--` on a rejected entry (62), the add test negated (78), the loop counter `u32` (68) or

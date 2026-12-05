@@ -8,15 +8,15 @@
  *       & 0x10080000 (the halfword +0xBA & 0x1008): Sound_queue_command(0x83, 1, 0), then text = the word +0x44, the byte +0x79 = the byte +0x71 (read now), the word +0 &= 0xFEFFFFFF, p = the word +0x6C,
  *       func_8005382C(p[1], text, p[2]) (bytes), Moji_answer_marked_index = 0xFF, returns 0;
  *       else if the halfword +0xBA & 0x4000: Sound_queue_command(0x82, 1, 0), THEN m = Moji_answer_marked_index is read:
- *         m == 0xFF: Moji_answer_marked_index = the byte +0x71 + D_8009899C (bytes, the low byte kept);
- *         else the signed byte +0x71 and D_8009899C are read: e = &L4[(s8)(+0x71) + D_8009899C] (L4 = Moji_scenario_list); old = *e; *e = L4[m] (m unsigned); L4[Moji_answer_marked_index read again] = old; Buster_levels_rebuild() (no
+ *         m == 0xFF: Moji_answer_marked_index = the byte +0x71 + Moji_list_scroll (bytes, the low byte kept);
+ *         else the signed byte +0x71 and Moji_list_scroll are read: e = &L4[(s8)(+0x71) + Moji_list_scroll] (L4 = Moji_scenario_list); old = *e; *e = L4[m] (m unsigned); L4[Moji_answer_marked_index read again] = old; Buster_levels_rebuild() (no
  *         argument); the byte +0x79 = the byte +0x71 (read now); Moji_answer_marked_index = 0xFF; returns 0;
- *       else, x = D_8009899C, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
+ *       else, x = Moji_list_scroll, y = D_800989D4 (bytes, unsigned compares): x != 0 and x < y: Screen_fx_start(0, 0x20018), Screen_fx_start(1, 0x20019); x != 0 otherwise: Screen_fx_start(0, 0x20018);
  *       x == 0 and 0 < y: Screen_fx_start(0, 0x20019); the call returns 0.
  *
  * The calls are **recording doubles** (wraps.c: the generic hook ft_gen_hook with the kinds FTG_63F28, FTG_A008, FTG_61320, FTG_SCRFX, FTG_5382C): each logs (kind, a, b, c), takes a snapshot of the whole RAM and scratchpad
  * (model run) or compares with it (C run), so a store before a call or a different argument is seen, and **changes what the asm reads afterwards** when the case says so (`scr`): the slot's +0x44, +0x71, +0xB8, +0xBA,
- * Moji_answer_marked_index, D_8009899C, D_800989D4 and the command's bytes 1 and 2 get new values after every call (a C that read one of them too early, or again after a call the asm does not, differs).
+ * Moji_answer_marked_index, Moji_list_scroll, D_800989D4 and the command's bytes 1 and 2 get new values after every call (a C that read one of them too early, or again after a call the asm does not, differs).
  *
  * Expectations: (1) the literal rows `rows`: the whole RAM and scratchpad after the call = the entry image plus the row's stores, the call log literal, the return value 0, and the far-store controls rejected;
  * (2) `model()` against the C on seeded random cases (every branch; the counter negative, zero and positive; the signed bytes; the unsigned limits above 0x7F; the mark 0xFF and not): images, call logs, return values and
@@ -32,7 +32,7 @@
 _Static_assert(FT_SAME_TYPE(Moji_cmd_EC_swap_answers, MojiCmdFn), "Moji_cmd_EC_swap_answers vs MojiCmdFn");
 
 #define O_L4 0x000B5604u   /* Moji_scenario_list */
-#define O_X 0x0009899Cu    /* D_8009899C */
+#define O_X 0x0009899Cu    /* Moji_list_scroll */
 #define O_Y 0x000989D4u    /* D_800989D4 */
 #define O_MARK 0x00098851u /* Moji_answer_marked_index */
 #define ROW_SLOT 0x00130000u
@@ -69,13 +69,13 @@ enum {
     F_MARK_NZ,        /* "no mark" is 0 */
     F_MARK_SIGNED,    /* the mark compared as a signed byte */
     F_SET_B71_EARLY,  /* the mark set from +0x71 as read before the sound */
-    F_SET_X_EARLY,    /* the mark set from D_8009899C as read before the sound */
+    F_SET_X_EARLY,    /* the mark set from Moji_list_scroll as read before the sound */
     F_SET_NO_X,       /* the mark set from +0x71 alone */
-    F_SET_NO_B71,     /* the mark set from D_8009899C alone */
+    F_SET_NO_B71,     /* the mark set from Moji_list_scroll alone */
     F_SWAP_NONE,      /* no swap (the sound and the routine stay) */
     F_SWAP_B71_EARLY, /* +0x71 for the swap index read before the sound */
     F_SWAP_B71_UNS,   /* +0x71 for the swap index unsigned */
-    F_SWAP_X_EARLY,   /* D_8009899C for the swap index read before the sound */
+    F_SWAP_X_EARLY,   /* Moji_list_scroll for the swap index read before the sound */
     F_SWAP_M_SIGNED,  /* the mark as a signed index */
     F_SWAP_REV,       /* the entries swapped the wrong way (both get the same) */
     F_NO_61320,       /* the routine after the swap is not called */
@@ -114,7 +114,7 @@ typedef struct {
     u32 w44;        /* the data word */
     u32 hb8, hba;   /* the pad halfwords */
     u32 cb[5];      /* the command bytes */
-    u32 x, y;       /* D_8009899C, D_800989D4 */
+    u32 x, y;       /* Moji_list_scroll, D_800989D4 */
     u32 mark;       /* Moji_answer_marked_index */
     u32 sw_e, sw_m; /* L4[x + (s8)b71] and L4[mark], the bytes the swap exchanges */
     int scr;        /* the hook changes what the asm reads afterwards */

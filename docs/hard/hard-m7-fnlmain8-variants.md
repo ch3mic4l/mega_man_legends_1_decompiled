@@ -5318,19 +5318,19 @@ Linked figure: 32/2022, 156/168 B.
 +++ sss-direct/src/main/game_80017618.c
 @@ -2216,3 +2216,2 @@
  void Sound_stop_used_slots(void) {
--    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+-    SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
      s32 i;
 @@ -2220,7 +2219,7 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
 -            if (slots[i].mode == 0) {
 -                func_80070114(slots[i].acc);
-+        if (D_80098AF8[i].acc != -1 && D_80098AF8[i].mode != -1) {
-+            if (D_80098AF8[i].mode == 0) {
-+                func_80070114(D_80098AF8[i].acc);
++        if (Sound_player_slots[i].acc != -1 && Sound_player_slots[i].mode != -1) {
++            if (Sound_player_slots[i].mode == 0) {
++                func_80070114(Sound_player_slots[i].acc);
              } else {
 -                _SsSndPlay_8007013c(slots[i].acc, slots[i].seq);
-+                _SsSndPlay_8007013c(D_80098AF8[i].acc, D_80098AF8[i].seq);
++                _SsSndPlay_8007013c(Sound_player_slots[i].acc, Sound_player_slots[i].seq);
              }
 ```
 
@@ -5343,19 +5343,19 @@ Linked figure: 32/1384, 168/168 B.
 +++ sss-direct-mode-view/src/main/game_80017618.c
 @@ -2216,3 +2216,2 @@
  void Sound_stop_used_slots(void) {
--    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+-    SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
      s32 i;
 @@ -2220,7 +2219,7 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
 -            if (slots[i].mode == 0) {
 -                func_80070114(slots[i].acc);
-+        if (D_80098AF8[i].acc != -1 && D_80098AFA[i * 8] != -1) {
++        if (Sound_player_slots[i].acc != -1 && D_80098AFA[i * 8] != -1) {
 +            if (D_80098AFA[i * 8] == 0) {
-+                func_80070114(D_80098AF8[i].acc);
++                func_80070114(Sound_player_slots[i].acc);
              } else {
 -                _SsSndPlay_8007013c(slots[i].acc, slots[i].seq);
-+                _SsSndPlay_8007013c(D_80098AF8[i].acc, D_80098AF8[i].seq);
++                _SsSndPlay_8007013c(Sound_player_slots[i].acc, Sound_player_slots[i].seq);
              }
 ```
 
@@ -5368,19 +5368,19 @@ Linked figure: 32/1384, 168/168 B.
 +++ sss-direct-both-views/src/main/game_80017618.c
 @@ -2216,3 +2216,2 @@
  void Sound_stop_used_slots(void) {
--    SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+-    SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
      s32 i;
 @@ -2220,7 +2219,7 @@
      for (i = 0; i < 4; i++) {
 -        if (slots[i].acc != -1 && slots[i].mode != -1) {
 -            if (slots[i].mode == 0) {
 -                func_80070114(slots[i].acc);
-+        if (D_80098AF8[i].acc != -1 && D_80098AFA[i * 8] != -1) {
++        if (Sound_player_slots[i].acc != -1 && D_80098AFA[i * 8] != -1) {
 +            if (D_80098AFA[i * 8] == 0) {
-+                func_80070114(D_80098AF8[i].acc);
++                func_80070114(Sound_player_slots[i].acc);
              } else {
 -                _SsSndPlay_8007013c(slots[i].acc, slots[i].seq);
-+                _SsSndPlay_8007013c(D_80098AF8[i].acc, D_80098AFC[i * 8]);
++                _SsSndPlay_8007013c(Sound_player_slots[i].acc, D_80098AFC[i * 8]);
              }
 ```
 
@@ -5435,7 +5435,7 @@ Linked figure: 21/1500, 176/168 B.
 --- BASE/src/main/game_80017618.c
 +++ sss-ptr-walk/src/main/game_80017618.c
 @@ -2217,10 +2217,10 @@
-     SepSlot *slots = (SepSlot *)D_80098AF8; /* PS1-layout */
+     SepSlot *slots = (SepSlot *)Sound_player_slots; /* PS1-layout */
 -    s32 i;
 -
 -    for (i = 0; i < 4; i++) {

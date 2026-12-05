@@ -967,14 +967,14 @@ void Game_reset_start_work(void) {
 }
 
 extern s16 D_80098910;
-extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Card_screen_state[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Boot and both paths back to the title clear the card screen's
  * active halfword and the word containing its state, substate, step
  * and flag bytes. Card_screen_step uses the state to select a handler. */
 void Card_clear_screen_work(void) {
     D_80098910 = 0;
-    D_80098914[0] = 0;
+    Card_screen_state[0] = 0;
 }
 
 typedef s32 ScreenFn(ScreenWork *w);
@@ -1017,7 +1017,7 @@ extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte bu
 s32 Card_screen_step(s32 mode) {
     u32 edge = D_800C0C2A[0];
     u32 pad = D_800C0C26[0];
-    s32 state = PS1_RAM_REF(s8, *(s8 *)D_80098914);
+    s32 state = PS1_RAM_REF(s8, *(s8 *)Card_screen_state);
 
     PS1_RAM_REF(s16, Card_screen_mode[0]) = mode;
     PS1_RAM_REF(u16, Card_screen_pad_edge[0]) = edge;

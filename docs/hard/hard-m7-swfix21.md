@@ -54,7 +54,7 @@ with a source the same as the input apart from the order of three statements: no
 
 ### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`): 10 -> 4 differing lines, not applied
 
-The sum `+0x71 + D_8009899C` written straight into the store (`Moji_answer_marked_index = slot->b71 + D_8009899C;`, no shared `old` local): 4
+The sum `+0x71 + Moji_list_scroll` written straight into the store (`Moji_answer_marked_index = slot->b71 + Moji_list_scroll;`, no shared `old` local): 4
 lines (score 30); what is left is its registers (`v1` / `a0` where the original has `v0` / `v1`). Not changed by a casted or swapped sum,
 a byte or word local, or `other` declared in the inner block. A 15-min farm permuter run (job `mbuc2yc4`) from the 4-line form reached
 score 0 only with the swap block inside a `do { } while (0)`: a device.

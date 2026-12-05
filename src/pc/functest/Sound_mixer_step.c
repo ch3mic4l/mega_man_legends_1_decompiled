@@ -13,7 +13,7 @@
  *   - when the u16 at C+2 has bit 15 clear: SsSetSerialVol(0, s, s) with s from C+6 and C+0xE the same way; then the four bytes C+0x14..0x17
  *     are 7F 7F 7F 7F when the signed byte Game_sound_mono is nonzero, else 7F 00 7F 00, and CdMix(C+0x14);
  *   - SsSetMono() when Game_sound_mono is nonzero, else SsSetStereo();
- *   - the four 8-byte slots at D_80098AF8: a slot whose halfword +0 (lh) is -1, or whose signed byte +2 is -1, is skipped; else v from C+0xA
+ *   - the four 8-byte slots at Sound_player_slots: a slot whose halfword +0 (lh) is -1, or whose signed byte +2 is -1, is skipped; else v from C+0xA
  *     and C+0x12 (the third fade's value after its step) as above, and func_80070634(acc, v, v) for mode 0, func_80070694(acc, byte +4 (lbu),
  *     v, v) otherwise;
  *   - W &= ~0x400; when the signed bytes C+0x18 and C+0x19 differ, func_80070974(0) and SsSetReservedVoice(C+0x18, lbu); C+0x19 = C+0x18;
@@ -45,7 +45,7 @@ void Sound_mixer_step(void);
 #define WORD 0x00098958u  /* D_80098958 */
 #define STEP 0x00098840u  /* D_80098840 */
 #define MONO 0x000C1B68u  /* Game_sound_mono */
-#define SLOTS 0x00098AF8u /* D_80098AF8, four 8-byte slots */
+#define SLOTS 0x00098AF8u /* Sound_player_slots, four 8-byte slots */
 #define QUEUE 0x000A3A40u /* Cd_request_queue, 16 x 16 bytes */
 #define TAIL 0x000989A4u  /* Cd_request_tail */
 #define REVS 0x00123000u  /* the reverb records of the test (three bytes each, 8 apart) */
