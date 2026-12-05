@@ -283,7 +283,8 @@ def test_the_real_baseline_loads():
 
 def test_a_second_st06_row_cannot_use_the_rename_revision(monkeypatch):
     entries = lint_accepted.Baseline(root=str(ROOT)).entries()
-    pinned = next(entry for entry in entries if entry["id"] == ST06_PICK_BASELINE_ID)
+    pinned = next((entry for entry in entries if entry["id"] == ST06_PICK_BASELINE_ID), None)
+    assert pinned is not None, f"missing pinned st06 baseline row {ST06_PICK_BASELINE_ID}"
     second = {**pinned, "id": "bl-fakematch-ovl.st06-Stg_near_mode2_pick-2"}
     monkeypatch.setattr(lint_accepted.Baseline, "entries", lambda self: [*entries, second])
     with pytest.raises(AssertionError, match=second["id"]):
