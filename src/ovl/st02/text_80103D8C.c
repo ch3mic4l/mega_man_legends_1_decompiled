@@ -23,19 +23,19 @@ void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_801067A4[];
-extern u8 D_80106844[];
-extern u8 D_80106864[];
-extern u8 D_80106868[];
-extern u8 D_8010688C[];
-extern u8 D_801068A8[];
+extern u8 St02_pool_20_handler_rows[];
+extern u8 St02_pool_40_handler_rows[];
+extern u8 St02_pool_60_handlers[];
+extern u8 St02_effect_kind_handlers[];
+extern u8 St02_pool_C0_handlers[];
+extern u8 St02_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
 void St02_set_scene_flag_600(void);
 s32 Sce_flag_test(u32 arg0);
 void Scene_start_transition(s32 arg0);
-extern u8 D_80106C28[];
+extern u8 St02_scene_flag_transition_rows[];
 void St02_start_transition_by_scene_flag(void);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -46,15 +46,15 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 void St02_request_stage_2_entry(s8 arg0);
-extern u32 D_8010A5D4;
+extern u32 St02_start_scene_effect;
 extern s8 D_800BBB00;
 extern s8 D_800BBAC8;
 extern s8 D_800BBA90;
-extern s8 D_8010A5E4;
-extern s8 D_8010A5E8;
-extern s8 D_8010A5EC;
-extern s8 D_8010A5F0;
-extern s8 D_8010A5F4;
+extern s8 St02_color_overlay_on;
+extern s8 St02_color_overlay_r;
+extern s8 St02_color_overlay_g;
+extern s8 St02_color_overlay_b;
+extern s8 St02_color_overlay_blend_mode;
 void Stg_step_opening_actor_cues(StgHdlRec *h);
 void func_8010068C(void);
 void St02_idle_flight_cue_4(StgHdlRec *arg0);
@@ -87,7 +87,7 @@ void St02_flight_scene_E_1_place_actor_mode_7(StgHdlRec *h);
 extern s8 D_800BBC50;
 extern s8 D_800BBC88;
 void func_80101588(StgHdlRec *h);
-extern s8 D_8010A5E0;
+extern s8 St02_start_scene_camera_offset_mode;
 void St02_cue_entry_1_linked_actors(StgHdlRec *h);
 void St02_flight_scene_13_1_two_actors_mode_9(StgHdlRec *h);
 void Stg_scene_start_actor_with_fill(StgHdlRec *h);
@@ -169,7 +169,7 @@ extern u32 St02_scene_anim_02_04_state_handlers[];
 void Stg_dispatch_state_c(StgRec *arg0);
 void St02_scene_start_animation_03_at_frame_00(StgRec *arg0);
 void St02_idle_animation_03_01_2(StgRec *arg0);
-extern u32 D_801079A0[];
+extern u32 St02_scene_anim_03_01_state_handlers[];
 void Stg_dispatch_state_d(StgRec *arg0);
 void Stg_start_animation_5(StgRec *arg0);
 void Stg_start_animation_6(StgRec *arg0);
@@ -179,7 +179,7 @@ void St02_scene_start_animation_09(StgRec *h);
 void St02_scene_wait_animation_frame_12(StgRec *arg0);
 void St02_scene_move_z_until_frame_17(StgRec *arg0);
 void St02_idle_animation_09_3(StgRec *arg0);
-extern u32 D_801079AC[];
+extern u32 St02_scene_anim_09_state_handlers[];
 void Stg_dispatch_state_e(StgRec *arg0);
 extern u32 St02_animation_phase_mode_handlers[];
 void St02_dispatch_animation_phase(StgRec *arg0);
@@ -189,9 +189,9 @@ void Stg_init_sequence_actor_cd(StgRec *h);
 void Stg_sync_linked_roll_to_anim(StgRec *);
 void St02_step_sequence_actor_cd(ObjHdr *h);
 extern u32 D_800C4C7C; /* the address of a stage-object record (PS1_P) */
-extern s16 D_801079E4[];
-extern s16 D_80107A26[];
-extern s16 D_80107A6C[];
+extern s16 St02_linked_roll_anim_1_3_angles[];
+extern s16 St02_linked_roll_anim_4_angles[];
+extern s16 St02_linked_roll_anim_7_angles[];
 
 /* Drives the linked actor roll from the source animation and frame.
  * The closing frames in two sequences also clear its enable byte. */
@@ -207,20 +207,20 @@ void Stg_sync_linked_roll_to_anim(StgRec *source) {
     case 0:
         return;
     case 1:
-        sample = D_801079E4[*PS1_P(u8, source->f98)]; /* NEEDED: reread source->f98 x6 cached in a new local of the field's own type; 58 differing lines, size 380 -> 340 B (formlint). */
+        sample = St02_linked_roll_anim_1_3_angles[*PS1_P(u8, source->f98)]; /* NEEDED: reread source->f98 x6 cached in a new local of the field's own type; 58 differing lines, size 380 -> 340 B (formlint). */
         target->rot_z = -sample;
         return;
     case 2: /* the same body as case 1, kept as its own arm: merging the labels changes 56 listing lines */
-        sample = D_801079E4[*PS1_P(u8, source->f98)];
+        sample = St02_linked_roll_anim_1_3_angles[*PS1_P(u8, source->f98)];
         target->rot_z = -sample;
         return;
     case 3: /* as case 1 and 2, through the shared samples pointer */
-        samples = &D_801079E4[*PS1_P(u8, source->f98)];
+        samples = &St02_linked_roll_anim_1_3_angles[*PS1_P(u8, source->f98)];
         sample = *samples;
         target->rot_z = -sample;
         return;
     case 4:
-        sample = D_80107A26[*PS1_P(u8, source->f98)];
+        sample = St02_linked_roll_anim_4_angles[*PS1_P(u8, source->f98)];
         target->rot_z = -sample;
         return;
     case 5:
@@ -231,7 +231,7 @@ void Stg_sync_linked_roll_to_anim(StgRec *source) {
         return;
     case 7:
         frame = *PS1_P(u8, source->f98);
-        samples = D_80107A6C;
+        samples = St02_linked_roll_anim_7_angles;
         if (frame < 0x1F) {
             sample = samples[frame];
             target->rot_z = -sample;
@@ -472,21 +472,21 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s
 
 /* A table of ten 8-byte entries (PS1-layout); the word stores below name the words by their own symbols, as the original references them. */
 extern u8 St02_glow_entries[0x50];
-extern u32 D_8010A62C;
-extern u32 D_8010A630;
-extern u32 D_8010A634;
-extern u32 D_8010A638;
-extern u32 D_8010A63C;
-extern u32 D_8010A640;
-extern u32 D_8010A644;
-extern u32 D_8010A648;
-extern u32 D_8010A64C;
-extern u32 D_8010A650;
-extern u32 D_8010A654;
-extern u32 D_8010A658;
-extern u32 D_8010A65C;
-extern u32 D_8010A660;
-extern u32 D_8010A664;
+extern u32 St02_glow_entry_0_size_rgb;
+extern u32 St02_glow_entry_1_on_tile_scale;
+extern u32 St02_glow_entry_1_size_rgb;
+extern u32 St02_glow_entry_2_on_tile_scale;
+extern u32 St02_glow_entry_2_size_rgb;
+extern u32 St02_glow_entry_3_on_tile_scale;
+extern u32 St02_glow_entry_3_size_rgb;
+extern u32 St02_glow_entry_4_on_tile_scale;
+extern u32 St02_glow_entry_4_size_rgb;
+extern u32 St02_glow_entry_5_on_tile_scale;
+extern u32 St02_glow_entry_5_size_rgb;
+extern u32 St02_glow_entry_6_on_tile_scale;
+extern u32 St02_glow_entry_6_size_rgb;
+extern u32 St02_glow_entry_7_on_tile_scale;
+extern u32 St02_glow_entry_7_size_rgb;
 
 /* Initializes the ten glow entries at St02_glow_entries and advances the record state.
  * Called once by Stg_glow_update before the glow drawing phase. */
@@ -497,21 +497,21 @@ void Stg_glow_init(StgRec *rec) {
         St02_glow_entries[offset] = 0;
     }
     *(u32 *)St02_glow_entries = 0x500201; /* PS1-layout */
-    PS1_RAM_REF(u32, D_8010A62C) = 0x20204028;
-    PS1_RAM_REF(u32, D_8010A630) = 0x1E0101;
-    PS1_RAM_REF(u32, D_8010A634) = 0x28283808;
-    PS1_RAM_REF(u32, D_8010A638) = 0xFFEC0101;
-    PS1_RAM_REF(u32, D_8010A63C) = 0x10101004;
-    PS1_RAM_REF(u32, D_8010A640) = 0xFFE20201;
-    PS1_RAM_REF(u32, D_8010A644) = 0x38383808;
-    PS1_RAM_REF(u32, D_8010A648) = 0xFFCE0101;
-    PS1_RAM_REF(u32, D_8010A64C) = 0x4040400A;
-    PS1_RAM_REF(u32, D_8010A650) = 0xFF9C0201;
-    PS1_RAM_REF(u32, D_8010A654) = 0x20203012;
-    PS1_RAM_REF(u32, D_8010A658) = 0xFF7E0101;
-    PS1_RAM_REF(u32, D_8010A65C) = 0x1010101A;
-    PS1_RAM_REF(u32, D_8010A660) = 0xFF6A0201;
-    PS1_RAM_REF(u32, D_8010A664) = 0x28282824;
+    PS1_RAM_REF(u32, St02_glow_entry_0_size_rgb) = 0x20204028;
+    PS1_RAM_REF(u32, St02_glow_entry_1_on_tile_scale) = 0x1E0101;
+    PS1_RAM_REF(u32, St02_glow_entry_1_size_rgb) = 0x28283808;
+    PS1_RAM_REF(u32, St02_glow_entry_2_on_tile_scale) = 0xFFEC0101;
+    PS1_RAM_REF(u32, St02_glow_entry_2_size_rgb) = 0x10101004;
+    PS1_RAM_REF(u32, St02_glow_entry_3_on_tile_scale) = 0xFFE20201;
+    PS1_RAM_REF(u32, St02_glow_entry_3_size_rgb) = 0x38383808;
+    PS1_RAM_REF(u32, St02_glow_entry_4_on_tile_scale) = 0xFFCE0101;
+    PS1_RAM_REF(u32, St02_glow_entry_4_size_rgb) = 0x4040400A;
+    PS1_RAM_REF(u32, St02_glow_entry_5_on_tile_scale) = 0xFF9C0201;
+    PS1_RAM_REF(u32, St02_glow_entry_5_size_rgb) = 0x20203012;
+    PS1_RAM_REF(u32, St02_glow_entry_6_on_tile_scale) = 0xFF7E0101;
+    PS1_RAM_REF(u32, St02_glow_entry_6_size_rgb) = 0x1010101A;
+    PS1_RAM_REF(u32, St02_glow_entry_7_on_tile_scale) = 0xFF6A0201;
+    PS1_RAM_REF(u32, St02_glow_entry_7_size_rgb) = 0x28282824;
     rec->f08 += 1;
 }
 
@@ -684,8 +684,8 @@ void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f08++;
 }
 
-extern u8 D_80107AC4[];
-extern u8 D_80107AC5[];
+extern u8 St02_particle_emitter_frames[];
+extern u8 St02_particle_emitter_frames_second[];
 
 /* Follows the parent with a yaw-rotated offset, advances the four-frame texture and
  * emits a detached child every fourth call: the emitter's per-frame step after StgFx_init_particle_emitter.
@@ -724,8 +724,8 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     }
     fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */ /* NEEDED: reread fx->f26 x3 cached in a new local of the field's own type; 12 differing lines, size 532 -> 524 B (formlint). */
     fx->f24 = (s32)fx->f34 >> 16;
-    fx->f22 = D_80107AC4[fx->f26 * 4];
-    fx->f23 = D_80107AC5[fx->f26 * 4];
+    fx->f22 = St02_particle_emitter_frames[fx->f26 * 4];
+    fx->f23 = St02_particle_emitter_frames_second[fx->f26 * 4];
     fx->f0E++;
     if ((s8)fx->f0E == 4) { /* NEEDED: cast (s8) removed (expression); 18 differing lines (formlint). */
         StgFx *child = (StgFx *)func_80031618();
@@ -838,10 +838,10 @@ void Stg_fx_parent_sprite_update(StgRec *rec) {
     }
 }
 
-extern s32 D_80107AE4[];
+extern s32 St02_growing_fade_frame_values[];
 
 /* The stage copy of st16 StgFx_step_growing_fade: grows and fades the sprite.
- * Advances a kind-6 child through D_80107AE4 colours, expands its size up to 0x120,
+ * Advances a kind-6 child through St02_growing_fade_frame_values colours, expands its size up to 0x120,
  * and releases it on frame 8. */
 void StgFx_step_growing_fade(StgRec *rec) {
     s32 frame;
@@ -851,7 +851,7 @@ void StgFx_step_growing_fade(StgRec *rec) {
     if (frame == 8) {
         func_80031988((u8 *)rec);
     } else {
-        ((StgFx *)rec)->f18 = D_80107AE4[frame];
+        ((StgFx *)rec)->f18 = St02_growing_fade_frame_values[frame];
         ((StgFx *)rec)->f24 = ((StgFx *)rec)->f24 + 0x10;
         if ((u16)((StgFx *)rec)->f24 >= 0x121) { /* NEEDED: cast (u16) removed (expression); 4 differing lines, size 128 -> 132 B (formlint). */
             ((StgFx *)rec)->f24 = 0x120;
@@ -1538,10 +1538,10 @@ void Stg_texture_cycle_pair4(StgRec *rec) {
 }
 
 extern u8 St02_texture_frame_cells[];
-extern u8 D_80107E4D[];
+extern u8 St02_texture_frame_ticks[];
 
 /* The Stg_texture_sequence_pair4 family (pair 4, a 14-frame U sequence on the copied row; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * Animates tile 4 with 14 timed frames from St02_texture_frame_cells/D_80107E4D; writes the
+ * Animates tile 4 with 14 timed frames from St02_texture_frame_cells/St02_texture_frame_ticks; writes the
  * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair4(StgRec *rec) {
     u8 uv[8];
@@ -1553,7 +1553,7 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
     Table_copy_row8(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
-    if ((s8)tick == D_80107E4D[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
+    if ((s8)tick == St02_texture_frame_ticks[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 0xE) {
@@ -1568,10 +1568,10 @@ void Stg_texture_sequence_pair4(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80107E69[];
+extern u8 St02_texture_pair5_ticks[];
 
 /* The Stg_texture_sequence_pair5 family (pair 5, a 5-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * Animates tile 5 with five timed frames from St02_texture_frame_cells/D_80107E69; writes the
+ * Animates tile 5 with five timed frames from St02_texture_frame_cells/St02_texture_pair5_ticks; writes the
  * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair5(StgRec *rec) {
     u8 uv[8];
@@ -1583,7 +1583,7 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
     Table_copy_row8(uv, tile_info[2], 0);
     tick = (u8)rec->f0C + 1;
     rec->f0C = tick;
-    if ((s8)tick == D_80107E69[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
+    if ((s8)tick == St02_texture_pair5_ticks[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 5) {
@@ -1598,10 +1598,10 @@ void Stg_texture_sequence_pair5(StgRec *rec) {
     Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)tile_info[2]), 0, (s32 *)uv);
 }
 
-extern u8 D_80107E75[];
+extern u8 St02_texture_pair6_ticks[];
 
 /* The Stg_texture_sequence_pair6 family (pair 6, a 9-frame sequence; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * Animates tile 6 with nine timed frames from St02_texture_frame_cells/D_80107E75; writes the
+ * Animates tile 6 with nine timed frames from St02_texture_frame_cells/St02_texture_pair6_ticks; writes the
  * selected UV columns through Table_set_row8. */
 void Stg_texture_sequence_pair6(StgRec *rec) {
     u8 uv[8];
@@ -1613,7 +1613,7 @@ void Stg_texture_sequence_pair6(StgRec *rec) {
     Table_copy_row8(uv, tile_info[2], 0);
     tick = rec->f0C + 1;
     rec->f0C = tick;
-    if ((s8)tick == D_80107E75[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
+    if ((s8)tick == St02_texture_pair6_ticks[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 224 -> 220 B (formlint). */
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 9) {
@@ -1629,10 +1629,10 @@ void Stg_texture_sequence_pair6(StgRec *rec) {
 }
 
 extern u8 St02_texture_pair7_cells[];
-extern u8 D_80107E89[];
+extern u8 St02_texture_pair7_ticks[];
 
 /* The Stg_texture_sequence_pair7 family (pair 7, a 12-frame sequence that changes rows 0 and 1; the m7-stgapply15 r1 proposal, applied in m7-extfam4 r1): also st17, st1e.
- * f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
+ * f0C += 1; when (s8)f0C equals St02_texture_pair7_ticks[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
  * reaching 0xC. With k = St02_texture_pair7_cells[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
  * Stage_node_pair_read(tile_info, f1C, 0, 7); then for slot 0 and slot 1 in turn: Table_copy_row8(uv, tile_info[2],
  * slot), sets the eight bytes of uv from s0 (even bytes) and s1 (odd bytes) plus constants, and
@@ -1646,7 +1646,7 @@ void Stg_texture_sequence_pair7(StgRec *rec) {
 
     tick = (u8)rec->f0C + 1; /* NEEDED: cast (u8) removed (expression); 1 differing line (formlint). */
     rec->f0C = tick;
-    if ((s8)tick == D_80107E89[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 432 -> 424 B (formlint). */
+    if ((s8)tick == St02_texture_pair7_ticks[rec->f0D * 2]) { /* NEEDED: cast (s8) removed (expression); 10 differing lines, size 432 -> 424 B (formlint). */
         rec->f0D = rec->f0D + 1;
         rec->f0C = 0;
         if (rec->f0D == 0xC) {
