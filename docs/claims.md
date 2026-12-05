@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane4 | m7-namepass44fix1 r1 (mml-m7-namepass44fix1-r1, 2026-12-05, BASE `636c738acd`), evidence fix round of m7-namepass44 r1, names only, byte-identical: `docs/claims.md` (own row), `docs/claims-archive.md` (claimslint --archive only), `tools/naming_evidence.py` (new helper), `docs/naming/st02.md`, `docs/naming/st06.md`, `docs/naming/st13.md`, `docs/naming-log/st02.md` (the table-extent rows and log section only); if a name reverts: `config/symbols.us.ovl.st02.txt`, `src/ovl/st02/text.c` and `src/pc/functest/st02_*` (that name's declarations and readers only) | live |
+| lane4 | m7-namepass44fix1 r1 (mml-m7-namepass44fix1-r1, 2026-12-05, BASE `636c738acd`), evidence fix round of m7-namepass44 r1, names only, byte-identical: `docs/claims.md` (own row), `docs/claims-archive.md` (claimslint --archive only), `tools/naming_evidence.py` (new helper), `docs/naming/st02.md`, `docs/naming/st06.md`, `docs/naming/st13.md`, `docs/naming-log/st02.md` (the table-extent rows and log section only); if a name reverts: `config/symbols.us.ovl.st02.txt`, `src/ovl/st02/text.c` and `src/pc/functest/st02_*` (that name's declarations and readers only) | released; local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
