@@ -1756,7 +1756,7 @@ void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
 void Stg_step_sprite_sequences(StgRec *obj) {
     StgSeq *entry, *id_entry;
     u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
-    s16 next_ticks;
+    s32 next_ticks;
     s32 count;
 
     count = *(volatile u16 *)&St00_sprite_sequence_a_tick_count + 1;
@@ -2169,7 +2169,7 @@ void Stg_start_sprite_alt_sequence_b(StgRec *obj, s32 idx) {
 void Stg_step_sprite_sequences_alt(StgRec *obj) {
     StgSeq *entry, *id_entry;
     u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
-    s16 next_ticks;
+    s32 next_ticks;
     s32 count;
 
     count = *(volatile u16 *)&D_80122494 + 1;
