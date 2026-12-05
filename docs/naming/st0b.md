@@ -764,13 +764,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0b 0x8011A394` | `St0b_boat_shop_scene_after_fade_cues` (was `D_8011A394`) | data | address stored in fA4 when `Fade_timer` is 0. (`src/ovl/st0b/text_80101270.c:751`) |
 | `st0b 0x8011A3C4` | `St0b_boat_shop_scene_camera_commands` (was `D_8011A3C4`) | data | address stored in `D_800BC7F0` before the fade. (`src/ovl/st0b/text_80101270.c:739`) |
 | `st0b 0x8011A410` | `St0b_boat_shop_scene_cues` (was `D_8011A410`) | data | address stored in fA4 before the fade. (`src/ovl/st0b/text_80101270.c:740`) |
-| `st0b 0x8011A420` | `St0b_variant_script_actor_mode_handlers` (was `D_8011A420`) | data | handlers by f09 of `St0b_variant_script_actor_update`. (`src/ovl/st0b/text_80101270.c:920`) |
 | `st0b 0x8011A520` | `St0b_first_model_row_sequences` (was `D_8011A520`) | data | sequence addresses loaded into f0C of the cursor; family stem. (`src/ovl/st0b/text_80101270.c:1067`) |
 | `st0b 0x8011A548` | `St0b_second_model_row_sequences` (was `D_8011A548`) | data | sequence addresses loaded into f10 of the cursor; family stem. (`src/ovl/st0b/text_80101270.c:1068`) |
-| `st0b 0x8011A570` | `St0b_script_actor_A570_mode_handlers` (was `D_8011A570`) | data | handlers by f09 of `St0b_script_actor_A570_update`. (`src/ovl/st0b/text_80101270.c:1132`) |
 | `st0b 0x8011A6E4` | `St0b_first_model_row_sequences_b` (was `D_8011A6E4`) | data | as `St0b_first_model_row_sequences`, for `Stg_init_script_pair_cursor_b`. (`src/ovl/st0b/text_80101270.c:1276`) |
 | `st0b 0x8011A720` | `St0b_second_model_row_sequences_b` (was `D_8011A720`) | data | as `St0b_second_model_row_sequences`, for `Stg_init_script_pair_cursor_b`. (`src/ovl/st0b/text_80101270.c:1277`) |
-| `st0b 0x8011A75C` | `St0b_lake_cued_actor_mode_handlers` (was `D_8011A75C`) | data | handlers by f09 of `St0b_lake_cued_actor_update`. (`src/ovl/st0b/text_80101270.c:1337`) |
 | `st0b 0x8011A8D0` | `St0b_first_model_row_sequences_c` (was `D_8011A8D0`) | data | as `St0b_first_model_row_sequences`, for `Stg_init_script_pair_cursor_c`. (`src/ovl/st0b/text_80101270.c:1534`) |
 | `st0b 0x8011A904` | `St0b_second_model_row_sequences_c` (was `D_8011A904`) | data | as `St0b_second_model_row_sequences`, for `Stg_init_script_pair_cursor_c`. (`src/ovl/st0b/text_80101270.c:1535`) |
 | `st0b 0x8011A938` | `St0b_payload_script_actor_mode_handlers` (was `D_8011A938`) | data | handlers by f09 of `St0b_step_mode_and_payload`. (`src/ovl/st0b/text_80101270.c:1595`) |
