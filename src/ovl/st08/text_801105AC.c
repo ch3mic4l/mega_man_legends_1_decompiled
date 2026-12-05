@@ -330,8 +330,8 @@ extern u8 D_80098788;
 void Stg_step_trial_start(StgRec *arg0);
 extern s16 D_800AD146;
 extern s32 D_800C1C60[];
-extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C */
-extern u8 D_80118598;
+extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of D_8011422C */
+extern u8 St08_trial_time_rank;
 void Cd_enqueue_4_id(u32);
 void func_80042314(u8 *);
 void Moji_set_timer_value(s32);
@@ -340,11 +340,11 @@ void St08_set_trial_message_value(StgRec *);
 s32 St08_trial_round_over(StgRec *);
 /*
  * Step handler (`obj->f09` is the step, 0..9) of a stage-8 object that walks through a small table indexed by D_800C1C60 (0..3; rows of
- * two words at D_80114230 + 8 * index) and puts up numbered messages (func_80053A08: slot 0 the main line, slots 2 and 3 a pair set
+ * two words at St08_trial_round_time_limits + 8 * index) and puts up numbered messages (func_80053A08: slot 0 the main line, slots 2 and 3 a pair set
  * up in step 1 and taken down in step 3). Step 0 first line; 1 reset the counter word at +0x48, queue the CD request 0x2001000E and
  * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
- * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
- * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
+ * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> St08_trial_time_rank, 0xFF when no judgement was made), pick the
+ * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(St08_trial_time_rank + 0xC) when the judgement is under 3; 6 wait for
  * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call Fade_start_task(9); 7 func_8002EE90(0x18, 0x80);
  * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and Fade_start_task(1); 9 wait for Fade_timer to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to Moji_set_timer_value. What the scene is (the meaning of the messages and judgements) is not known from the code.
@@ -395,7 +395,7 @@ void Stg_step_timed_trial(StgRec *trial) {
             Moji_stop_slot(2);
             Moji_stop_slot(3);
             /* two calls: the original sets the message number in each arm and shares one jal */
-            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[D_800C1C60[0] * 2]) { /* PS1-layout */
+            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)St08_trial_round_time_limits[D_800C1C60[0] * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x20);
             } else {
                 func_80053A08(0, 0x1F);
@@ -406,10 +406,10 @@ void Stg_step_timed_trial(StgRec *trial) {
     case 4:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             round_ptr = D_800C1C60;
-            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[*round_ptr * 2]) { /* PS1-layout */
+            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)St08_trial_round_time_limits[*round_ptr * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x10);
                 Sound_queue_command(0x22, 1, 0);
-                D_80118598 = 0xFF;
+                St08_trial_time_rank = 0xFF;
             } else {
                 Scene_add_fade_step(7);
                 if (Sce_flag_test(0x315) == 0) {
@@ -422,10 +422,10 @@ void Stg_step_timed_trial(StgRec *trial) {
                         func_80053A08(0, 0x11);
                     }
                     Sound_queue_command(0x23, 1, 0);
-                    D_80118598 = 0xFF;
+                    St08_trial_time_rank = 0xFF;
                 } else {
                     verdict = St08_insert_trial_time_rank(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
-                    D_80118598 = verdict;
+                    St08_trial_time_rank = verdict;
                     if (verdict == 0) {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x13);
@@ -447,8 +447,8 @@ void Stg_step_timed_trial(StgRec *trial) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
-            if (D_80118598 < 3) {
-                Moji_set_text_param(D_80118598 + 0xC);
+            if (St08_trial_time_rank < 3) {
+                Moji_set_text_param(St08_trial_time_rank + 0xC);
                 func_80053A08(0, 0x24);
             } else {
                 func_80053A08(0, 0x1D);
@@ -1019,11 +1019,11 @@ void Stg_five_tile_anim_init(StgRec *h) {
 }
 
 typedef struct { u8 frame; u8 ticks; } StgFramePair;
-extern StgFramePair D_80118344[][29];
-extern u8 D_80118468[];
-extern u8 D_80118469[];
-extern u8 D_8011846A[];
-extern u8 D_8011846B[];
+extern StgFramePair St08_five_tile_frame_pairs[][29];
+extern u8 St08_five_tile_base_u0[];
+extern u8 St08_five_tile_base_u1[];
+extern u8 St08_five_tile_base_u2[];
+extern u8 St08_five_tile_base_u3[];
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
@@ -1044,15 +1044,15 @@ void Stg_step_uptown_texture_frames(StgRec *r) {
         if (--slot[0x19] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
             slot[0x14] = next; /* PS1-layout */
-            if (D_80118344[i][next].frame == 0xFF) {
+            if (St08_five_tile_frame_pairs[i][next].frame == 0xFF) {
                 slot[0x14] = 0; /* PS1-layout */
             }
-            slot[0x19] = D_80118344[i][slot[0x14]].ticks; /* PS1-layout */
+            slot[0x19] = St08_five_tile_frame_pairs[i][slot[0x14]].ticks; /* PS1-layout */
             Table_copy_row8(buf, vec[2], i);
-            buf[0] = D_80118468[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            buf[2] = D_80118469[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            buf[4] = D_8011846A[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            buf[6] = D_8011846B[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[0] = St08_five_tile_base_u0[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[2] = St08_five_tile_base_u1[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[4] = St08_five_tile_base_u2[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[6] = St08_five_tile_base_u3[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
             Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }
@@ -1099,14 +1099,14 @@ void Stg_two_tile_anim_init(StgRec *h) {
 
 /* One table per slot, 29 (frame, ticks) pairs; a frame of 0xFF wraps the slot to its first pair. As a pair array the
    second read of the frame is not hoisted into a register, as in the original (a plain u8 array: 14 to 21 differing lines). */
-extern StgFramePair D_80118484[][29];
-extern u8 D_801184F8[];
-extern u8 D_801184FA[];
-extern u8 D_801184FB[];
-extern u8 D_80118500[];
-extern u8 D_80118501[];
-extern u8 D_80118502[];
-extern u8 D_80118503[];
+extern StgFramePair St08_two_tile_frame_pairs[][29];
+extern u8 St08_two_tile_base_u0[];
+extern u8 St08_two_tile_base_u2[];
+extern u8 St08_two_tile_base_u3[];
+extern u8 St08_two_tile_base_v0[];
+extern u8 St08_two_tile_base_v1[];
+extern u8 St08_two_tile_base_v2[];
+extern u8 St08_two_tile_base_v3[];
 
 /* Per-frame step of the two animated tiles of this object: each slot counts its ticks down and, at zero, takes the next
    (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame: frame & 3 selects the
@@ -1128,25 +1128,25 @@ void Stg_tile_anim_step(StgRec *r) {
         if (--slot[0x16] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
             slot[0x14] = next; /* PS1-layout */
-            if (D_80118484[i][next].frame == 0xFF) {
+            if (St08_two_tile_frame_pairs[i][next].frame == 0xFF) {
                 slot[0x14] = 0; /* PS1-layout */
             }
-            slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
+            slot[0x16] = St08_two_tile_frame_pairs[i][slot[0x14]].ticks; /* PS1-layout */
             Stage_node_pair_read(vec, r->f1C, 0, 5);
             Table_copy_row8(buf, vec[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */
-            frame16 = D_80118484[i][slot[0x14]].frame << 16; /* PS1-layout */
+            frame16 = St08_two_tile_frame_pairs[i][slot[0x14]].frame << 16; /* PS1-layout */
             col = frame16 >> 10;
             row = (frame16 >> 18) * 3 << 4;
-            buf[0] = D_801184F8[i * 4] + col;
+            buf[0] = St08_two_tile_base_u0[i * 4] + col;
             buf[2] = D_801184F9[i * 4] + col;
-            buf[4] = D_801184FA[i * 4] + col;
-            buf[6] = D_801184FB[i * 4] + col;
-            buf[1] = D_80118500[i * 4] + row;
-            buf[3] = D_80118501[i * 4] + row;
-            buf[5] = D_80118502[i * 4] + row;
-            buf[7] = D_80118503[i * 4] + row;
+            buf[4] = St08_two_tile_base_u2[i * 4] + col;
+            buf[6] = St08_two_tile_base_u3[i * 4] + col;
+            buf[1] = St08_two_tile_base_v0[i * 4] + row;
+            buf[3] = St08_two_tile_base_v1[i * 4] + row;
+            buf[5] = St08_two_tile_base_v2[i * 4] + row;
+            buf[7] = St08_two_tile_base_v3[i * 4] + row;
             Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }
