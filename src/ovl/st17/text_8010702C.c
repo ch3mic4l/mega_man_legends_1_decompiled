@@ -418,10 +418,10 @@ void St17_step_timed_paired_script_cues(StgRec *actor) {
     }
 }
 
-extern u32 D_8011B700[];
-extern u32 D_8011B71C[];
+extern u32 St17_first_model_row_sequences[];
+extern u32 St17_second_model_row_sequences[];
 
-/* Resets the halfword scripts of t: f04 = f00 = f0A = f06 = 0, f08 = f02 = -1, f0C = D_8011B700[script_index], f10 = D_8011B71C[script_index]. */
+/* Resets the halfword scripts of t: f04 = f00 = f0A = f06 = 0, f08 = f02 = -1, f0C = St17_first_model_row_sequences[script_index], f10 = St17_second_model_row_sequences[script_index]. */
 void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 script_index) {
     t->f04 = 0;
     t->f00 = 0;
@@ -429,8 +429,8 @@ void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 script_index)
     t->f06 = 0;
     t->f08 = -1;
     t->f02 = -1;
-    t->f0C = D_8011B700[script_index];
-    t->f10 = D_8011B71C[script_index];
+    t->f0C = St17_first_model_row_sequences[script_index];
+    t->f10 = St17_second_model_row_sequences[script_index];
 }
 
 /* Steps the two halfword scripts of the block at the record's +0x4E0 (St17_timed_paired_script_actor_update, every frame):

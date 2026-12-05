@@ -36,9 +36,9 @@ void Stg_spark_class_run(ObjHdr *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
-extern u16 D_8011AF58[104];
+extern u16 St17_table_roll_actor_angles[104];
 
-/* Drives the actor's roll from D_8011AF58, then starts clip 8.
+/* Drives the actor's roll from St17_table_roll_actor_angles, then starts clip 8.
  * At animation frame 8, reinitializes the model and restarts the clip at frame 8. */
 void St17_step_table_roll_actor(ObjHdr *header) {
     StgRec *actor = (StgRec *)header;
@@ -70,7 +70,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
         /* fallthrough */
     case 1:
         /* f0E runs 0..0x67 (an index into the 104-entry table); the table lookup is written before the increment, which the asm reloads separately */
-        actor->rot_z = D_8011AF58[(s8)actor->f0E] - 0x222;
+        actor->rot_z = St17_table_roll_actor_angles[(s8)actor->f0E] - 0x222;
         roll_index = actor->f0E + 1;
         actor->f0E = roll_index;
         if ((s8)actor->f0F < 2) {
@@ -157,7 +157,7 @@ void St17_step_timed_model_animation(StgRec *actor) {
 }
 
 extern u32 St17_model_actor_states[];
-extern u16 D_8011B060[36];
+extern u16 St17_model_actor_roll_angles[36];
 
 /* The sub-record at 0x308 of the stage record. The chase helper uses
  * all 16 bytes at offsets 0x30 through 0x3F. */
@@ -230,7 +230,7 @@ void St17_step_model_actor_and_register_near(ObjHdr *header) {
                 }
                 work->f0C = mode;
             } else {
-                actor->rot_z = D_8011B060[motion_index % 36];
+                actor->rot_z = St17_model_actor_roll_angles[motion_index % 36];
                 work->f0C = (work->f0C + 1) & 0x7FFF;
             }
         } else {
@@ -267,7 +267,7 @@ anim_done:
 
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
-extern u8 D_8011B054[];
+extern u8 St17_model_actor_collision_bounds[];
 
 /* Initializes the actor and its work block for the f08 dispatcher.
  * Loads the model and the initial values for f6E, fB0 and fB2 from the
@@ -306,7 +306,7 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
     actor->vel_y = 0;
     actor->vel_x = 0;
     scaled_value = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xC] << 4;
-    actor->f78 = PS1_A(D_8011B054);
+    actor->f78 = PS1_A(St17_model_actor_collision_bounds);
     actor->f08 = 1;
     actor->f09 = 0;
     actor->state = 0;
