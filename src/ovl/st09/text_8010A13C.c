@@ -1179,7 +1179,7 @@ void Stg_actor_approach_chase(StgRec *r) {
         r->fCA |= 2;
         func_800322A8((u8 *)r, (u8)r->anim_id, 0);
         func_8001A050(0x15B, &r->pos);
-        *(s16 *)((u8 *)r + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xC]; /* PS1-layout */
+        r->fC8 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xC]; /* PS1-layout: descriptor byte +0xC */
         Stg_actor_update_fade((u8 *)r);
         return;
     }
@@ -1294,7 +1294,7 @@ void Stg_actor_close_face_player(StgRec *r) {
         /* the descriptor byte is read before the state store, kept for the match */
         model = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
         r->state = 1;
-        *(s16 *)((u8 *)r + 0xC8) = model; /* PS1-layout */
+        r->fC8 = model;
     }
 }
 
@@ -1446,11 +1446,11 @@ extern u32 St09_actor_hop_handlers[];
 /* Runs the handler St09_actor_hop_handlers[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as Stg_actor_face_player_fadeout, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; ylevel = func_80048E6C. When the byte at +0xCA has no mask 0x40: if ylevel minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in that else branch, whichever of those happened, pos.y = ylevel, f20 = ylevel << 0x10. */
 void Stg_actor_hop_step(StgRec *r) {
     s32 ylevel;
-    u8 *blk;
+    StgHitC4 *blk;
     s8 b66; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */
     s32 dec;
 
-    blk = (u8 *)r + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
+    blk = (StgHitC4 *)((u8 *)r + 0xC4); /* PS1-layout: the hit group at 0xC4 (the result word, then the flags byte at +6) */
     PS1_FN(StgFn, St09_actor_hop_handlers[r->state])(r);
     if (r->f03 == 2) {
         b66 = *(s8 *)((u8 *)r + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
@@ -1483,9 +1483,9 @@ void Stg_actor_hop_step(StgRec *r) {
         }
     }
     func_80032488(r);
-    *(s32 *)blk = func_8004B414((u8 *)r);
+    blk->f0 = func_8004B414((u8 *)r);
     ylevel = func_80048E6C((u8 *)r);
-    if (!(blk[6] & 0x40)) {
+    if (!(blk->f4.b.flags & 0x40)) {
         if ((ylevel - *(s16 *)((u8 *)r + 0x2E)) >= 0x10) { /* PS1-layout: halfword at 0x2E */
             if (r->f09 != 5) {
                 r->f09 = 5;
@@ -1546,7 +1546,7 @@ void Stg_actor_hop_end(StgRec *r) {
         r->state = 0;
         r->f0F = 0;
         r->f385 = 0x78;
-        *(u8 *)((u8 *)r + 0x384) = 0; /* PS1-layout */
+        r->f384 = 0;
         r->fCA &= 0xFC;
     }
 }
@@ -2153,7 +2153,7 @@ void Stg_actor_dash_windup(StgRec *r) {
     u32 tblA;
 
     r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x40)) & 0xFFF;
-    byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
+    byteA4 = r->fA4;
     hit = byteA4 == 0;
     if (byteA4 == 4) {
         hit = 1;
@@ -2168,10 +2168,10 @@ void Stg_actor_dash_windup(StgRec *r) {
         r->vel_x = 0x200;
         r->vel_y = 0;
         r->accel_y = 0;
-        countA = *((u8 *)r + 0xA); /* PS1-layout */
+        countA = r->state;
         tblA = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xA];
-        *((u8 *)r + 0xA) = countA + 1; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x378) = tblA | 0x01000000; /* PS1-layout */
+        r->state = countA + 1;
+        STG_SET_HALF_PAIR_WORD(r->f378, r->f37A, tblA | 0x01000000);
     }
 }
 
