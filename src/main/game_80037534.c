@@ -1982,7 +1982,7 @@ void Stage_idx_save_choices(void) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
 
-extern s32 D_800BE1B4[], Save_image_stage_choices[], Stage_choice_words[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
+extern s32 D_800BE1B4[], D_800B6230[], Stage_choice_words[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
 
 /* Initializes the seven groups of packed stage record choices. A new game fills
  * them with -1. A load copies 0xE00 bytes from save image +0x480.
@@ -2000,7 +2000,7 @@ void Stage_choice_init(s32 restore) {
             *choice_word-- = fill;
         } while (--words_left >= 0);
     } else {
-        func_800176DC(Save_image_stage_choices, Stage_choice_words, 0x70);
+        func_800176DC(D_800B6230, Stage_choice_words, 0x70);
     }
 }
 
