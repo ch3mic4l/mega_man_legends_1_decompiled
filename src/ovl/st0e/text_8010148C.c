@@ -98,7 +98,7 @@ STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
  * f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the effect func_800341BC (0x28) with the group's word at
  * +0x320, cleared afterwards. Ported from st00's MATCHING C (the same locals: the group pointer first, the next state in a byte local, the kind an s8). */
 void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St0e_actor_slot_handlers passes a second argument */ {
-    u8 *grp = (u8 *)obj + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
+    StgEffect308 *grp = (StgEffect308 *)((u8 *)obj + 0x308); /* PS1-layout: group flags and effect vector (st00's form) */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 nextState; /* a byte (or s16): as an s32, 11 differing lines */
 
@@ -112,7 +112,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
-            *(u16 *)grp |= 2;
+            grp->f308 |= 2;
         }
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
@@ -143,7 +143,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
         obj->f08 = obj->f08 + 1;
         break;
     case 5:
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)obj, 1, 0);
             func_8001A050(0x103, &obj->pos);
         } else {
@@ -187,7 +187,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (!(*(u16 *)grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)obj, 2, 0);
             func_8001A050(0x104, &obj->pos);
         } else {
@@ -207,13 +207,13 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
         func_80042314((u8 *)player);
         player->f184 = 0;
         player->f00 = player->f00 | 2;
-        *(u16 *)grp &= 0xFFFD;
+        grp->f308 &= 0xFFFD;
         obj->f08 = 1;
         break;
     }
     func_80051B68((u8 *)obj, 1, 0, 0);
-    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
-    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
+    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80);
+    *(u32 *)&grp->f320 = 0; /* PS1-layout: one word over f320.vx and f320.vy */
 }
 
 /* Per-frame handler: fAD = fAC; f15E = 0x4210. When f08 is non-zero, the u16 at 0x308 gets mask 1 set or cleared by func_8003648C(rec + 0x328, rec).
@@ -221,11 +221,11 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
  * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
  * Slot 1 of the interactive object's two-entry table St0e_actor_slot_handlers (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
-    u8 *blk;
+    StgEffect308 *blk;
     u32 bits;
 
     rec->prev_anim_id = rec->anim_id;
-    blk = (u8 *)rec + 0x308; /* PS1-layout */
+    blk = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: the effect area */
     rec->f15E = 0x4210;
     if (rec->f08 != 0) {
         if (func_8003648C((u8 *)rec + 0x328, (u8 *)rec) != 0) { /* PS1-layout */
@@ -240,12 +240,12 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     if (rec->f08 == 0) {
         func_80051B68((u8 *)rec, 1, -1, 0x01000000);
     } else {
-        func_800341BC(blk + 8 /* PS1-layout */, *(s16 *)(blk + 0x16 /* PS1-layout */), 0, 0x8000, rec->f01, blk + 0x18 /* PS1-layout */, *(s32 *)(blk + 4 /* PS1-layout */), 0, 0);
+        func_800341BC((u8 *)&blk->f310, (s16)blk->f31E, 0, 0x8000, rec->f01, (u8 *)&blk->f320, *(s32 *)&blk->f30C /* PS1-layout: one word over f30C and f30E */, 0, 0);
     }
     if (rec->prev_anim_id == (u8)rec->anim_id) {
         func_80032488(rec);
     }
-    *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
+    *(u32 *)&blk->f320 = 0; /* PS1-layout: one word over f320.vx and f320.vy */
 }
 
 /* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
@@ -310,8 +310,8 @@ void Stg_interactive_object_countdown(StgRec *rec) {
     case 0:
         rec->f09 = step + 1;
     case 1:
-        left = *((u8 *)rec + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
-        *((u8 *)rec + 0xA) = left; /* PS1-layout */
+        left = rec->state - 1;
+        rec->state = left;
         if (left == 0) {
             rec->f08 = 3;
             rec->f09 = 0;
@@ -331,7 +331,7 @@ void Stg_interactive_object_countdown(StgRec *rec) {
 void Stg_interactive_object_spawn_three(StgRec *r) {
     /* Widening the state temporary gives 9 differing lines (220 to 212 B). */
     u8 remaining;
-    u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
+    u16 *flags = &r->f308;
 
     switch (r->f09) {
     case 0:
@@ -607,7 +607,7 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
             rec->vel_y = rec->vel_y + rec->accel_y;
             func_8004B414((u8 *)rec);
             ground = func_80048E6C((u8 *)rec);
-            if ((ground - *(s16 *)((u8 *)rec + 0x2E) /* PS1-layout */) < 0x10) {
+            if ((ground - ((StgMove *)rec)->pos2.y) < 0x10) {
                 rec->pos.y = ground;
                 rec->f20 = (u32)ground << 0x10;
                 rec->f74 = 0;
@@ -625,7 +625,7 @@ void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
     rec->f78 = PS1_A(St0e_scene_actor_ground_probe_vector);
     func_80051B68((u8 *)rec, 1, 0, 0);
     if (rec->f09 != 0) {
-        if (func_80048E6C((u8 *)rec) != *(s16 *)((u8 *)rec + 0x2E) /* PS1-layout */) {
+        if (func_80048E6C((u8 *)rec) != ((StgMove *)rec)->pos2.y) {
             rec->vel_y = rec->vel_y + 0xC;
         } else if (rec->vel_y != 0) {
             func_8001A050(0x187, &rec->pos);
