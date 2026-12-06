@@ -1278,7 +1278,7 @@ void Stg_hit_switch_frame_update(StgFx *h) {
  * into f00, calls func_8002F9C4(r, &f03), sets f08 = 1, f09 = 0, state = 0, f40 = 0x2C808080 and
  * f2C = 0x1000 (f2C is first cleared, then set last). */
 void Stg_hit_switch_init(StgRec *r) {
-    *(u32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* one word store: the matrix's first word (0x1000, 0) */
     r->f1C = 0;
     r->f20 = 0x1000;
     r->f24 = 0;
@@ -1312,7 +1312,7 @@ void Stg_hit_switch_step(StgRec *rec) {
     pos.z -= 0x80;
     func_800341BC((u8 *)&pos, 0x3C, 0, 0xC000, rec->f01, (u8 *)tail, 0x04000000, 0, 0x80);
     PS1_FN(StgFn, St13_hit_switch_state_handlers[rec->f09])(rec);
-    *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0); /* one word store (the +0x48 word) */
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -2152,14 +2152,14 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
             s32 rot;
 
             r->f0B = 0x10;
-            *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+            STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* one word store: the matrix's first word */
             r->f20 = 0x1000;
             r->f28 = 0x1000;
             n = (r->f08 + 1);
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
-            *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+            r->pos.z = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
@@ -2172,14 +2172,14 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         s32 rot;
 
         r->f0B = 0x10;
-        *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
+        STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* one word store: the matrix's first word */
         r->f20 = 0x1000;
         r->f28 = 0x1000;
         n = (r->f08 + 1);
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
-        *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+        r->pos.z = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
@@ -2200,12 +2200,12 @@ void Stg_obj_regrow_x(StgRec *rec) {
         Sce_flag_clear(0x7B2U);
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
-    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x18) = (u32)(0x10 - rec->f0B) << 8; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
+    rec->f20 = 0x1000;
+    rec->f28 = 0x1000;
+    *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout: an unsigned word store; StgRec's f1C is s32 */
+    rec->f24 = 0;
+    rec->pos.z = (u32)(0x10 - rec->f0B) << 8;
     RotMatrixY((u32)(s32)rec->f0C << 0xA, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
 }
 
