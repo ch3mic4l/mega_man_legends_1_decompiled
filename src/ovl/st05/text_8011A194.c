@@ -6000,12 +6000,12 @@ void Stg_facing_actor_run(StgFx *obj) {
     m->fix2 = m->fix;
     m->rot2 = m->rot;
     PS1_FN(StgFn, St05_facing_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&m->rot, &((St05ModelRec *)obj)->mtx);
     scale_words[0] = 0x200;
     scale_words[1] = 0x200;
     scale_words[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale_words); /* PS1-layout */
-    *(StgPos *)((u8 *)obj + 0xAC) = m->pos; /* PS1-layout */
+    ScaleMatrix(&((St05ModelRec *)obj)->mtx, (VECTOR *)scale_words);
+    ((St05ModelRec *)obj)->pos_copy = m->pos;
     if (((StgRec *)obj)->f00 & 1) {
         func_80051B68((u8 *)obj, 1, -1, 0x20000008);
     }
@@ -6020,7 +6020,7 @@ void Stg_facing_actor_run(StgFx *obj) {
  * Slot 0 of the facing actor's f08 table St05_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *obj) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
-    *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
+    ((St05ModelRec *)obj)->pos_copy = obj->pos;
     obj->rot_x = 0;
     obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
