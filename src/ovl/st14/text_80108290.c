@@ -1529,11 +1529,11 @@ extern u32 St14_actor_hop_handlers[];
  * val_y << 16. */
 void Stg_actor_hop_step(StgRec *rec) {
     s32 val_y;
-    u8 *blk;
+    StgHitC4 *blk;
     s8 b66;
     u8 b66_next;
 
-    blk = (u8 *)rec + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
+    blk = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the hit group at 0xC4 (the result word, then the flags byte at +6) */
     PS1_FN(StgFn, St14_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         b66 = *(s8 *)((u8 *)rec + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
@@ -1562,9 +1562,9 @@ void Stg_actor_hop_step(StgRec *rec) {
         }
     }
     func_80032488(rec);
-    *(s32 *)blk = func_8004B414((u8 *)rec);
+    blk->f0 = func_8004B414((u8 *)rec);
     val_y = func_80048E6C((u8 *)rec);
-    if (!(blk[6] & 0x40)) { /* PS1-layout */
+    if (!(blk->f4.b.flags & 0x40)) {
         if ((val_y - *(s16 *)((u8 *)rec + 0x2E)) >= 0x10) { /* PS1-layout: halfword at 0x2E */
             if (rec->f09 != 5) {
                 rec->f09 = 5;
@@ -1626,7 +1626,7 @@ void Stg_actor_hop_end(StgRec *rec) {
         rec->state = 0;
         rec->f0F = 0;
         rec->f385 = 0x78;
-        *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->f384 = 0;
         rec->fCA &= 0xFC;
     }
 }
@@ -1746,7 +1746,7 @@ extern u32 St14_actor_reaction_handlers[];
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
 void Stg_actor_reaction_step(StgRec *obj) {
-    u8 *chan;
+    StgBytes64 *chan;
     s32 red, green, blue;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
 
@@ -1754,22 +1754,22 @@ void Stg_actor_reaction_step(StgRec *obj) {
     hold = *(s8 *)&obj->f387;
     if (hold == 0) {
         /* PS1-layout: c[0..2] are the record's bytes 0x64..0x66 (colour channels) */
-        chan = (u8 *)obj + 0x64; /* PS1-layout */
-        red = chan[0] & 0x1F; /* PS1-layout */
-        green = chan[1] & 0x1F; /* PS1-layout */
-        blue = chan[2] & 0x1F; /* PS1-layout */
+        chan = (StgBytes64 *)((u8 *)obj + 0x64); /* PS1-layout */
+        red = chan->f0 & 0x1F;
+        green = chan->f1 & 0x1F;
+        blue = chan->f2 & 0x1F;
         obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
-        chan[0] -= 4; /* PS1-layout */
-        chan[1] -= 4; /* PS1-layout */
-        if ((s8)chan[0] < 0) { /* PS1-layout */
-            chan[0] = 0; /* PS1-layout */
-            chan[1] = 0; /* PS1-layout */
+        chan->f0 -= 4;
+        chan->f1 -= 4;
+        if (chan->f0 < 0) {
+            chan->f0 = 0;
+            chan->f1 = 0;
             obj->f15E |= 0x8000;
         }
         if ((s16)obj->f15E & 0x8000) {
-            chan[2] -= 1; /* PS1-layout */
-            if ((s8)chan[2] < 0) { /* PS1-layout */
-                chan[2] = 0; /* PS1-layout */
+            chan->f2 -= 1;
+            if (chan->f2 < 0) {
+                chan->f2 = 0;
             }
         }
     } else {
@@ -1819,15 +1819,18 @@ void Stg_actor_reaction_turn_hold_tint(StgRec *h) {
 /* fAC = 2, func_800322A8(rec, 2, 0), state = 3, f44 = 0x1E0, f382 = 0x10, f387 = 0xF, bytes
  * +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_run_start(StgRec *rec) {
+    StgBytes64 *fade;
+
     rec->anim_id = 2;
     func_800322A8((u8 *)rec, 2, 0);
     rec->state = 3;
     rec->vel_x = 0x1E0;
     rec->f382 = 0x10;
     rec->f387 = 0xF;
-    *(u8 *)((u8 *)rec + 0x64) = 0x10; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0x65) = 0x10; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0x66) = 0x10; /* PS1-layout */
+    fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
+    fade->f0 = 0x10;
+    fade->f1 = 0x10;
+    fade->f2 = 0x10;
 }
 
 /* When fC4 mask 0xF00 is set or (u32)f80 > 0x200000: f380 = (f56 + 0x800) & 0xFFF, fAC = 0xE
@@ -1865,7 +1868,7 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
         rec->f09 = 0;
         rec->state = 0;
         rec->f0F = 0;
-        *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->f384 = 0;
         rec->anim_id = 1;
         rec->fCA = rec->fCA & 0xFE;
         func_800322A8((u8 *)rec, 1, 0);
