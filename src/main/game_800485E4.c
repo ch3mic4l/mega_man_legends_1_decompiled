@@ -6927,8 +6927,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     if (slot->h86 < 0)
         slot->h86 = 0x24;
     if (committed == 0) { /* still editing: draw the cells, the current one blinking */
-        u32 step;
-        u8 blink; /* a byte: as u32 the sum's store differs by one line (formlint) */
+        u32 step, blink;
 
         for (i = 0; i < (s8)slot->b72; i++)
             MOJI_ENTRY_CELL(slot, i)->colour = 0x50;
