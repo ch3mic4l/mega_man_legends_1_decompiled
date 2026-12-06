@@ -369,8 +369,10 @@ static inline void ps1_set_bytes_word_(u8 *p, u32 word) {
 static inline u16 ps1_get_bytes_half_(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
 #define PS1_GET_SCRATCH_HALF(off) \
     ((u16)(ps1_get_bytes_half_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 1) != 0)])))
-/* ps1-split macros: PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03) */
-extern s32 D_800D9BE4[];
+/* ps1-split macros: PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03). The extern is spelled with the builtin type
+ * behind s32 (common.h: `typedef signed int sint32`), the same type as the units' own `extern s32 D_800D9BE4[]`, so this header still
+ * needs only u8, u16 and u32 from its includer (tests/test_pc_check.py, test_extern_bounds_exclusions_pass). */
+extern signed int D_800D9BE4[];
 #define PS1_DRAW_TIMER_LAST() (D_800D9BE4[0])
 /* the typed helper ps1_get_bytes_svector_ is in include/psyq/libgte.h, beside the SVECTOR layout it reads into */
 #define PS1_GET_BYTES_SVECTOR(p) ps1_get_bytes_svector_(p)
