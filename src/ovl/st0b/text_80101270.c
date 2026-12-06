@@ -2399,7 +2399,7 @@ void St0b_spawn_burst_near_player(StgRec *);
  * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
  * func_8001A050(0x153, pos) when it is 2. */
 void Stg_step_lake_actor_animation_attack(StgRec *rec) {
-    u8 *t = (u8 *)rec + 0x380; /* PS1-layout: the flag halfword f380 and the toggle byte at 0x38F */
+    StgSub380 *t = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 (flags f00, toggle byte f0F) */
     u32 fl;
     s32 hi;
     s32 idx;
@@ -2413,10 +2413,10 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
         rec->f380 |= 0x600;
         /* fallthrough */
     case 1:
-        fl = *(u16 *)t; /* PS1-layout: f380 through the 0x380 base, as the original reloads it */
+        fl = t->f00; /* f380 through the 0x380 base, as the original reloads it */
         if ((fl & 0xC) == 0xC) {
-            rec->anim_id = t[0xF] + 1; /* PS1-layout */
-            t[0xF] ^= 1; /* PS1-layout */
+            rec->anim_id = t->f0F + 1;
+            t->f0F ^= 1;
         } else {
             rec->anim_id = (fl & 4) ? 1 : 2;
         }
