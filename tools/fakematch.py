@@ -508,8 +508,11 @@ SCOPED_SPLIT = {
     "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "St05_finish_title_player_handoff")},
                          "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
     "PS1_COPY_OVERLAP": ({("src/main/game_800485E4.c", f) for f in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling",
-                                                                     "Map_wall_probe", "Map_probe_trigger_part")},
-                         "user FP8-Q1 2026-12-02 (func_80049C54) and MC-Q1 2026-12-04 (the four probes): the overlap-safe point copy"),
+                                                                     "Map_wall_probe", "Map_probe_trigger_part")}
+                         # F066-Q1 (a), user 2026-12-05 20:4x: Effect_scale_start's two child-position copies (m7-swfixhyg1)
+                         | {("src/main/game_80047318.c", "Effect_scale_start")},
+                         "user FP8-Q1 2026-12-02 (func_80049C54), MC-Q1 2026-12-04 (the four probes) and F066-Q1 (a) 2026-12-05 "
+                         "(Effect_scale_start's two child-position copies): the overlap-safe point copy"),
     "PS1_CALL_STALE_ARG": ({("src/main/game_800485E4.c", "Map_trigger_lookup")},
                            "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
 }

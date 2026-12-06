@@ -203,6 +203,11 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   (`unprototyped-args`), a parameter narrower than the callers pass (`narrow-param`), a call through an incompatible type
   (`incompatible-call`) and the device-unruled codegen-only tricks.
 
+2026-12-05, user 20:4x, F066-Q1 (a) (asked in m7-fablepass13's report; allow-list entry added in m7-swfixhyg1, 2026-12-06):
+`PS1_COPY_OVERLAP` (FP8-Q1, MC-Q1) is admitted also for the two child-position copies of main `Effect_scale_start`
+(`src/main/game_80047318.c`). `tools/fakematch.py` (`SCOPED_SPLIT`) had not yet named it, so the swfix tip cabf520d54 failed
+`make hygiene` (`fakematch --check: 1 finding`). [P5]'s `overlap` stays refused by hand and everywhere else.
+
 ### P6: FAKEMATCH: lints
 
 (old: `docs/lane-rules.md` lines 142-146)
