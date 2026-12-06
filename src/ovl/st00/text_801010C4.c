@@ -726,7 +726,7 @@ void St00_cue_set_actor_byte_128(TitleCtl *c) {
     StgRec *rec = (StgRec *)c;
 
     if (rec->f10 == 0x23) {
-        *((u8 *)PS1_P(StgRec, rec->f28) + 0x128) = 0xC; /* PS1-layout */
+        PS1_P(StgRec, rec->f28)->f128 = 0xC;
     }
 }
 
@@ -787,7 +787,7 @@ void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
         /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
         PS1_P(StgRec, c->f28)->f09 = 2;
         PS1_P(StgRec, c->f28)->state = 0;
-        *((u8 *)PS1_P(StgRec, c->f28) + 0x128) = 0xD; /* PS1-layout */
+        PS1_P(StgRec, c->f28)->f128 = 0xD;
         func_8002EE90(0x40, 0x80);
     }
 }

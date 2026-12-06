@@ -1329,6 +1329,12 @@ def test_mapcoll_split_macros_are_scoped():
     hits = fakematch.scoped_split_problems(texts={path: cp.format(name="Map_ground_height"),
                                                   "src/main/game_80010000.c": cp.format(name="func_80048EA4")})
     assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
+    # F066-Q1 (a) (user 2026-12-05): Effect_scale_start's two child-position copies, in its own file only
+    fx = "void {name}(u8 *rec) {{\n    PS1_COPY_OVERLAP((Bytes8 *)(rec + 0x38), (Bytes8 *)rec);\n}}\n"
+    assert fakematch.scoped_split_problems(texts={"src/main/game_80047318.c": fx.format(name="Effect_scale_start")}) == []
+    hits = fakematch.scoped_split_problems(texts={"src/main/game_80047318.c": fx.format(name="Effect_scale_spray_init"),
+                                                  path: fx.format(name="Effect_scale_start")})
+    assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
     st = "s32 {name}(s16 *box) {{\n    return PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0));\n}}\n"
     assert fakematch.scoped_split_problems(texts={path: st.format(name="Map_trigger_lookup")}) == []
     hits = fakematch.scoped_split_problems(texts={path: st.format(name="Map_collide_move")})

@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record offsets, flag bits and the values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Moji_run_windows` (src/main/game_800485E4.c): the message windows' once-a-frame step over the five 0xC4-byte text slots of Moji_work
+/* Equivalence test of `Moji_run_windows` (MATCHING since m7-fableswarm1; written for its FUNCTIONAL body) (src/main/game_800485E4.c): the message windows' once-a-frame step over the five 0xC4-byte text slots of Moji_work
  * (include/mojislot.h). The expectation comes from the original asm (Moji_run_windows.s of the matching build's split), read instruction by instruction; R is a slot, P the word
  * at scratchpad 0x70 (the next free primitive), B the scratchpad byte 0 (the display buffer), DB the display buffer whose address is the word D_80098934, ot[n] its word +0x70 + 4n:
  *
