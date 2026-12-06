@@ -396,25 +396,27 @@ void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     }
 }
 
-/* The byte at 0x107 = 0 when enabled is non-zero, else -1. */
+/* The slot flag byte f107 (0x107) = 0 when enabled is non-zero, else -1. */
 void Stg_set_slot2_flag(u8 *obj_bytes, u8 enabled) {
-    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
+    StgRec *rec = (StgRec *)obj_bytes; /* the callers (Stg_roaming_npc_step, Stg_npc_pick_mode_by_distance, Stg_npc_rise_away_init) pass their StgRec as bytes */
+
     if (enabled) {
-        *(s8 *)(obj_bytes + 0x107) = 0; /* PS1-layout: fields of the enclosing record */
+        rec->f107 = 0;
     } else {
-        *(s8 *)(obj_bytes + 0x107) = -1; /* PS1-layout: fields of the enclosing record */
+        rec->f107 = -1;
     }
 }
 
-/* The bytes at 0xFF and 0x103 = 0 when enabled is non-zero, else -1. */
+/* The slot flag bytes fFF and f103 (0xFF, 0x103) = 0 when enabled is non-zero, else -1. */
 void Stg_set_slot01_flags(u8 *obj_bytes, u8 enabled) {
-    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
+    StgRec *rec = (StgRec *)obj_bytes; /* the callers (Stg_roaming_npc_step, Stg_npc_pick_mode_by_distance, Stg_npc_rise_away_init) pass their StgRec as bytes */
+
     if (enabled) {
-        *(s8 *)(obj_bytes + 0xFF) = 0; /* PS1-layout: fields of the enclosing record */
-        *(s8 *)(obj_bytes + 0x103) = 0; /* PS1-layout: fields of the enclosing record */
+        rec->fFF = 0;
+        rec->f103 = 0;
     } else {
-        *(s8 *)(obj_bytes + 0xFF) = -1; /* PS1-layout: fields of the enclosing record */
-        *(s8 *)(obj_bytes + 0x103) = -1; /* PS1-layout: fields of the enclosing record */
+        rec->fFF = -1;
+        rec->f103 = -1;
     }
 }
 
