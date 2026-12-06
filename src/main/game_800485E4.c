@@ -6851,11 +6851,11 @@ extern u8 Moji_name_entry_blink_step;   /* its step (+2 or -2) */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
     u16 i;
-    u16 ret;
-    s32 cur;
-    u8 glyph;
+    u16 committed; /* 1 once the name is stored: the return value */
+    s32 position; /* the current character's index, read once (unused: below) */
+    u8 glyph; /* the current cell's character, looked up in the glyph list */
 
-    if (!(slot->flags & 0x1000000)) {
+    if (!(slot->flags & 0x1000000)) { /* first call: clear the state and fill the name with the first glyph */
         u8 len;
 
         slot->flags |= 0x1000000;
@@ -6870,21 +6870,21 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         for (i = 0; i < (s8)slot->b72; i++)
             MOJI_ENTRY_CELL(slot, i)->glyph = Moji_name_entry_glyphs[0];
     }
-    ret = 0;
+    committed = 0;
     slot->flags |= 0x10000000;
-    cur = slot->b71; /* an unused read [M3]: the original reads the position here, before the pad word and the first button test (asm: its
+    position = slot->b71; /* an unused read [M3]: the original reads the position here, before the pad word and the first button test (asm: its
                       * byte load and sign shift stand ahead of the test), and both arms below go on from that load */
     buttons = slot->pad.w; /* the pad word (MojiSlot +0xB8/+0xBA union, user ruling 2026-11-18 (d)) */
-    if (buttons & 0x40200000) {
+    if (buttons & 0x40200000) { /* forward: the next character, or commit after the last one */
         slot->b71++;
         if (slot->b71 >= (s8)slot->b72) {
-            u32 rec;
+            u32 name_rec;
 
             slot->flags &= 0xFEFFFFFF;
-            rec = PS1_A(D_800C1B94) + D_800989D4 * 16;
+            name_rec = PS1_A(D_800C1B94) + D_800989D4 * 16;
             for (i = 0; i < (s8)slot->b72; i++)
-                *PS1_P(u16, rec + i * 2 + 4) = MOJI_ENTRY_CELL(slot, i)->glyph; /* PS1-layout: a name of 7+ runs on into the next records */
-            ret = 1;
+                *PS1_P(u16, name_rec + i * 2 + 4) = MOJI_ENTRY_CELL(slot, i)->glyph; /* PS1-layout: a name of 7+ runs on into the next records */
+            committed = 1;
         } else {
             glyph = MOJI_ENTRY_CELL(slot, slot->b71)->glyph;
             for (i = 0; i < 0x25 && glyph != Moji_name_entry_glyphs[i]; i++)
@@ -6892,7 +6892,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
             slot->h86 = i;
         }
         Sound_queue_command(0x82, 1, 0);
-    } else if (buttons & 0x10800000) {
+    } else if (buttons & 0x10800000) { /* back: the previous character */
         if (slot->b71 != 0)
             slot->b71--;
         Sound_queue_command(0x83, 1, 0);
@@ -6900,7 +6900,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         for (i = 0; i < 0x25 && glyph != Moji_name_entry_glyphs[i]; i++)
             ;
         slot->h86 = i;
-    } else if (slot->pad.h.hBA & 0x10) {
+    } else if (slot->pad.h.hBA & 0x10) { /* a fresh press: the next glyph; held (below): repeats once the hold counter hBC passes 12 */
         slot->hBC = 0;
         slot->h86++;
         Sound_queue_command(0x81, 1, 0);
@@ -6912,7 +6912,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         } else {
             slot->hBC++;
         }
-    } else if (slot->pad.h.hBA & 0x40) {
+    } else if (slot->pad.h.hBA & 0x40) { /* the previous glyph, with the same repeat */
         slot->hBC = 0;
         slot->h86--;
         Sound_queue_command(0x81, 1, 0);
@@ -6929,7 +6929,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         slot->h86 = 0;
     if (slot->h86 < 0)
         slot->h86 = 0x24;
-    if (ret == 0) {
+    if (committed == 0) { /* still editing: draw the cells, the current one blinking */
         u8 step, blink;
 
         for (i = 0; i < (s8)slot->b72; i++)
@@ -6947,7 +6947,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         slot->w6C += 2;
     }
     slot->flags |= 0x800000;
-    return ret;
+    return committed;
 }
 
 extern u16 D_8008D8EC[];
