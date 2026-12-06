@@ -1096,7 +1096,7 @@ void Hud_life_gauge_blink_once(void);
  * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. */
 void St05_step_landing_actor_states(StgRec *obj) {
     s32 left;
-    LandingHitRow *row;
+    u8 *row;
 
     if (((LandingActor *)obj)->cycle.fE0 <= 0x1800) {
         Hud_life_gauge_blink_once();
@@ -1115,12 +1115,13 @@ void St05_step_landing_actor_states(StgRec *obj) {
     }
     func_80051B68((u8 *)obj, 1, 0, 0x01000008);
     left = 8;
-    row = &((LandingActor *)obj)->cycle.rows[7];
+    /* Byte walk kept: a typed LandingHitRow cursor ends before rows[0] (UB) and
+     * in-bounds index forms fold the base into the store (0x450(a0), not 0x10). */
+    row = (u8 *)obj + 0x4C0; /* PS1-layout */
     do {
-        row[1].hit = 0; /* rows[8] down to rows[0] */
+        *(s32 *)(row + 0x10) /* PS1-layout */ = 0;
         left -= 1;
-        row -= 1;
-
+        row -= 0x10;
     } while (left >= 0);
 }
 
