@@ -120,7 +120,7 @@ Sources: orchestrator-retained `~/.cache/mml-tmp/permsweep4-keep/summary.txt` an
 
 ## Refused score-zero device
 
-F210 `st14/text_8010CB98:St14_step_walk_and_turn`, search `261203-151957-49cdc9`, scored 0. The candidate redeclares `func_8002FEA4` as `volatile int`, a private prototype. This is the same refused device as the two November 30 hits recorded in [permsweep2](hard-m7-permsweep2.md#prepared-starting-forms), line 37: those used `unsigned int` / `volatile unsigned int` in place of the void declaration. Refused under [M11]/[P5]; no promotion or body edit.
+F210 `st14/text_8010CB98:St14_step_walk_and_turn`, search `261203-151957-49cdc9`, scored 0. The candidate redeclares `func_8002FEA4` as `volatile int`, a private prototype. This is the same refused device as the two November 30 hits recorded in [permsweep2](hard-m7-permsweep2.md) (the paragraph after the seed table): those used `unsigned int` / `volatile unsigned int` in place of the void declaration. Refused under [M11]/[P5]; no promotion or body edit.
 
 ## Preparation failures
 
@@ -178,4 +178,4 @@ Lowest non-zero priority rows from the brief:
 
 F064 `StgFx_spray` (46) was already promoted by opusform5: master `741b9f71c97c00df8d0ad7502aed7fca94938e34`, `src/main/game_80043F34.c`, has `FAKEMATCH(param-copy, edited body)` above its definition. Exclude it from new FUNCTIONAL retries.
 
-F162 `Stg_update_score_scene` (60) is **not** FAKEMATCH on that same verified master: `src/ovl/st08/text.c` still labels it FUNCTIONAL and retains its `NON_MATCHING` guard. The fp7symview1 work did not establish the promotion claimed in this brief; the comment holds the two-view device pending FP7-Q1. Keep it FUNCTIONAL until the ruling and promotion are established. No tier changes are made here.
+F162 `Stg_update_score_scene` (60) is **not** FAKEMATCH on that same verified master: `src/ovl/st08/text.c` still labels it FUNCTIONAL and retains its `NON_MATCHING` guard. The fp7symview1 work did not establish the promotion claimed in this brief; the comment holds the two-view device pending FP7-Q1. Keep it FUNCTIONAL until the ruling and promotion are established. No tier changes are made here. Update (m7-postsweep1, 2026-12-06): FP7-Q1 had been answered on 2026-12-02 14:2x, option (b) `symbol-view`; the promotion landed later in `97e2102597` (`FAKEMATCH(symbol-view, addr-across-call)`, body unchanged), so F162 is FAKEMATCH on master now.

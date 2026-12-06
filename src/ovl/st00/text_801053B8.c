@@ -380,7 +380,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
         }
         s->f4 = 0x10;
         s->f6 = 0;
-        *(s16 *)((u8 *)s + 8) = 0; /* PS1-layout */
+        s->f8 = 0;
         s->flags &= 0xFFD7;
         /* fall through */
     case 2:
@@ -793,8 +793,8 @@ void St00_step_actor_contact_dispatch(StgRec *rec) {
         St00_apply_hit_damage(rec);
     }
     PS1_FN(StgFn, St00_matrix_actor_mode_handlers[rec->f09])(rec);
-    if (*(s16 *)((u8 *)s + 0xA) != 0) {
-        *(s16 *)((u8 *)s + 0xA) -= 1; /* PS1-layout */
+    if (s->fA != 0) {
+        s->fA -= 1;
     }
     if (s->flags & 1) {
         /* f09 is read again here (the state step above may have changed it); a local copy taken before the call does not match (formlint) */

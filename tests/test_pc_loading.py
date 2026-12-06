@@ -23,6 +23,10 @@ PROBE = r'''
 #include <string.h>
 
 extern u8 ps1ram[];
+int __real_pc_loading_start(const u8 *file, size_t size);
+int __wrap_pc_loading_start(const u8 *file, size_t size) {
+    return getenv("PROBE_NOSTART") ? -1 : __real_pc_loading_start(file, size);
+}
 int __real_pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank);
 int __wrap_pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank) {
     return getenv("PROBE_OFF") ? 0 : __real_pc_loading_draw(rgb, w, h, vblank);
@@ -97,18 +101,18 @@ def probe(tmp_path_factory):
     link = shlex.split(lines[-1].replace(pkg, sdl.stdout.strip()))
     link[link.index("-o") + 1] = str(program)
     link.insert(link.index(front), str(obj))
-    link += ["-Wl,--wrap=pc_video_present", "-Wl,--wrap=pc_loading_draw"]
+    link += ["-Wl,--wrap=pc_video_present", "-Wl,--wrap=pc_loading_draw", "-Wl,--wrap=pc_loading_start"]
     result = run(link)
     assert result.returncode == 0, result.stderr
     return program
 
 
-def boot(program, shots, **env):
+def boot(program, shots, started=True, **env):
     shots.mkdir(parents=True, exist_ok=True)
     p = run([str(program), "--chd", str(DISC), "--window", "--no-card1", "--no-audio"],
             env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "PROBE_DIR": str(shots), **env})
     assert p.returncode == 0, (p.returncode, p.stdout[-500:], p.stderr)
-    assert "no Loading text" not in p.stderr
+    assert ("no Loading text" in p.stderr) != started, p.stderr[-500:]
     lines = p.stdout.splitlines()
     pictures = [line.split("black=")[1].split(" text=") for line in lines if line.startswith("picture ")]
     return [(b == "1", t == "1") for b, t in pictures], next(line for line in lines if line.startswith("state "))
@@ -124,3 +128,8 @@ def test_text_shows_while_the_first_load_is_black_and_changes_nothing_else(probe
     control, control_state = boot(probe, tmp_path / "off", PROBE_OFF="1")
     assert not any(text for _, text in control)
     assert state == control_state
+    # the font read and pc_loading_start leave the game alone too: the same state when the start is refused (no text at all;
+    # the read itself still happens, in the frontend before the call, so this control covers what the start does with it)
+    refused, refused_state = boot(probe, tmp_path / "nostart", started=False, PROBE_NOSTART="1")
+    assert not any(text for _, text in refused)
+    assert state == refused_state
