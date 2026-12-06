@@ -745,12 +745,12 @@ void Stg_gunner_update(StgRec *rec) {
     u16 t;
     u16 t2;
     u16 cnt;
-    u8 *e;
+    StgTmr *e;
     s16 y;
     u8 st;
 
     s = (StgActTail *)((u8 *)rec + 0x348); /* PS1-layout */
-    e = (u8 *)rec + 0x1D8; /* PS1-layout; set before the call: the original keeps this address in s2 from the start */
+    e = (StgTmr *)((u8 *)rec + 0x1D8); /* PS1-layout; set before the call: the original keeps this address in s2 from the start */
     if (func_8003648C((u8 *)rec + 0x360 /* PS1-layout */, (u8 *)rec) == 0) {
         s->f6C &= 0xEF;
     } else {
@@ -771,8 +771,8 @@ void Stg_gunner_update(StgRec *rec) {
             rec->f09 = 5;
             rec->prev_anim_id = 9;
             func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
-            *(s16 *)e = 0;
-            e[5] = 0; /* PS1-layout */
+            e->f0 = 0;
+            e->f5 = 0;
         } else {
             st = s->f6C;
             cnt = s->damage_total + step;
