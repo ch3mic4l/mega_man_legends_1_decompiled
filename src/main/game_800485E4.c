@@ -3227,13 +3227,6 @@ typedef struct {
 PS1_LAYOUT(Stg_ent, 0x18);
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Stage_trigger_test.c. Near-match:
- * 231 differing lines, same size (score 1065; it was 524 lines, 2176 vs 2256 bytes, score 28936; most of the lines are the jump table's .rodata
- * offsets in the nonmatching link, which move with other files' tables: 980 earlier the same day). What is left is register allocation only: the type
- * lives in s3 here and in s4 in the original, so its every use differs by a register name, and case 3's loop has a0 and a1 swapped (the entry pointer
- * and the hit's z). Not moved by where the type is read (four forms), q's type (four), case 3's tests (five forms) or the locals' order (41 orders);
- * the farm permuter (20 min, 8 cores, 38329 iterations) got 180 against its base 235 only inside a `do { } while (0)`, which is not kept. */
 extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble: views of one byte table whose reachable bytes overlap (D_8008AA58 is indexed by the type, 0x20..0x64) */
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
@@ -3254,12 +3247,17 @@ typedef struct {
  * rest call func_80063BC8 with a byte from the type's table or set a flag. Records whose high nibble of +1 is clear are checked for +0xBD (zero
  * here) and passed to Stage_trigger_actor_can_use (the gate), the others are not. Returns the type, or 0 when nothing was found. The raw record offsets (+0x14.. +0xBD)
  * are the actor record's PS1 layout. */
+
+/* Without the boundary the loop's entry cursor and the hit's z swap a0 and a1 (10 lines, score 55): it puts the loop one level deeper for cc1's use
+ * counts, which ranks the cursor ahead of the hit's z (docs/hard/hard-m7-fableswarm1.md). */
+
+/* FAKEMATCH(F1, edited body): the one-statement do/while boundary around case 3's entry loop (ruling 2026-11-18); functest Stage_trigger_test. */
 u16 Stage_trigger_test(u8 *rec) {
     Stg_hit h;
     u8 *gate; /* rec, or 0 when the record's high nibble of +1 is set: the gate is skipped then */
     Stg_ent *ent;
     u32 type;
-    u16 par;
+    u32 par;
 
     /* PS1-layout: the record's probe vector address +0x78 */
     if (Map_trigger_lookup(rec, *(u32 *)(rec + 0x78), &h) == 0) {
@@ -3315,43 +3313,42 @@ u16 Stage_trigger_test(u8 *rec) {
         }
         break;
     case 3: {
-        s32 hit_x, hit_z;
         if (Stage_trigger_actor_can_use(gate) == 0) {
             break;
         }
-        hit_x = h.pos[0];
-        hit_z = h.pos[2];
-        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
-            s32 q;
+        do {
+            for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
+                s32 q;
 
-            if (hit_x != ent->pos[0] || h.pos[1] != ent->pos[1] || hit_z != ent->pos[2]) {
-                continue;
-            }
-            if ((((h.pos[3] - ent->pos[3]) + 0x200) & 0x400) != 0) {
-                continue;
-            }
-            q = (((h.pos[3] + 0x200) / 1024)) & 3;
-            if (q == 0 && *(s16 *)(rec + 0x18) < hit_z) { /* PS1-layout */
-                continue;
-            }
-            if (q == 1 && *(s16 *)(rec + 0x14) < hit_x) { /* PS1-layout */
-                continue;
-            }
-            if (q == 2 && hit_z < *(s16 *)(rec + 0x18)) { /* PS1-layout */
-                continue;
-            }
-            if (q == 3 && hit_x < *(s16 *)(rec + 0x14)) { /* PS1-layout */
-                continue;
-            }
-            if (Stage_trigger_check_locked(ent) != 0) {
+                if (h.pos[0] != ent->pos[0] || h.pos[1] != ent->pos[1] || h.pos[2] != ent->pos[2]) {
+                    continue;
+                }
+                if ((((h.pos[3] - ent->pos[3]) + 0x200) & 0x400) != 0) {
+                    continue;
+                }
+                q = (((h.pos[3] + 0x200) / 1024)) & 3;
+                if (q == 0 && *(s16 *)(rec + 0x18) < h.pos[2]) { /* PS1-layout */
+                    continue;
+                }
+                if (q == 1 && *(s16 *)(rec + 0x14) < h.pos[0]) { /* PS1-layout */
+                    continue;
+                }
+                if (q == 2 && h.pos[2] < *(s16 *)(rec + 0x18)) { /* PS1-layout */
+                    continue;
+                }
+                if (q == 3 && h.pos[0] < *(s16 *)(rec + 0x14)) { /* PS1-layout */
+                    continue;
+                }
+                if (Stage_trigger_check_locked(ent) != 0) {
+                    break;
+                }
+                if (ent->flags & 0x8000) {
+                    goto transfer;
+                }
+                func_8001DA8C(0x7B1);
                 break;
             }
-            if (ent->flags & 0x8000) {
-                goto transfer;
-            }
-            func_8001DA8C(0x7B1);
-            break;
-        }
+        } while (0);
         break;
     }
     case 8:
@@ -3497,9 +3494,6 @@ u16 Stage_trigger_test(u8 *rec) {
     }
     return type;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
-#endif
 
 /* History (the FUNCTIONAL body, equivalence test src/pc/functest/Map_trigger_lookup.c): m7-lane6big6 brought it from
  * 243 differing lines, 1,068 of 1,140 bytes, score 14,680 to 47 lines, 1,144 bytes, score 925 (tools/diff.py --nonmatching): `mov` copied from the record and `pos` from it, the
