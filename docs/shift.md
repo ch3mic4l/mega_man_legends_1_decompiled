@@ -365,6 +365,16 @@ The `abs-sym` census kind is the `name = 0xADDR;` lines of splat's `*.undefined_
   section (`input_counts`; a `c` subsegment is not 1:1, splat adds the `.data`/`.rodata`/`.bss` inputs of every text file
   unless a subsegment of the same name holds that section) and `syms` predicts the same numbers from the yaml
   (`yaml_input_counts`, splat's sibling rule); a mismatch is refused naming the section and both numbers.
+* **The one accepted override: `linker_section: .sbss` on a `bss`/`.bss` subsegment** (m7-sbsstool1, for the F056 cut,
+  `docs/hard/hard-m7-sbss857c.md`). splat 0.50.0 takes the marker pair from `linker_section_order` (still the type's
+  `.bss`) and only the input section from `linker_section`, so it writes `file.o(.sbss);` between `main_BSS_START` and
+  `main_BSS_END`: the input is bss in `ld`'s structure check, in `input_counts` and in `yaml_input_counts`, and the yaml's
+  bss ranges and markers are unchanged. It lets a C file own its `.sbss` statics at their place in main's bss. Everything
+  else stays refused: the `sbss`/`.sbss` types (splat's own `main_SBSS_START` pair, which the shift has no pad for),
+  `linker_section_order: .sbss` (the same pair), `linker_section: .sbss` on any other type, and any other override. The
+  override must not be on the last bss row: `ld` trims the last `(.bss)` input before `main_BSS_END` (the asm blob with the
+  zero tail) and refuses a script whose last bss statement is anything else. `configure.py` takes the blob (`bss_source`)
+  from splat's script (`shift.last_bss_object`), so a split bss needs no change there (`tests/test_configure.py`).
 * **The zero tail** (the manifest's tail symbol to the end of `.main`) moves with bss, and an address in it that would move
   past the end of `.main` is an error naming the symbol. No symbol of the real lists is there.
 * **Ambiguous is an error, never a guess:** an address in a gap between sections, or the first byte of a section that is

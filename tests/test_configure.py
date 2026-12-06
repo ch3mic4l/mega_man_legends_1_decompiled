@@ -978,6 +978,41 @@ def test_a_shifted_main_links_the_shifted_script_and_the_trimmed_bss_object():
     assert f"-T {ALT}/main.ld" in flat
 
 
+def _shift_link(ld_path):
+    opts = yaml.safe_load((ROOT / "config/splat.us.main.yaml").read_text())["options"]
+    return configure.ShiftLink("main", ld_path, opts, ALT, "us", f"--pads {PADS_ARG}")
+
+
+@needs_splat
+def test_the_shift_links_bss_source_is_derived_from_splats_script_not_named():
+    # m7-sbsstool1: the blob is the source of the script's last `(.bss)` input; for today's yaml that is 88958.bss.s
+    cfg = _shift_link(ROOT / "build/us/main.ld")
+    assert cfg.bss_source == "asm/us/main/data/88958.bss.s"
+    assert cfg.trim_source == f"{ALT}/main/shift/88958.bss.trim.s"
+    assert cfg.trim_object == "build/us/main/shift/88958.bss.trim.s.o"
+
+
+@needs_splat
+def test_the_shift_links_bss_source_follows_a_split_bss(tmp_path):
+    # the F056 cut (docs/hard/hard-m7-sbss857c.md): main's bss as three rows, the middle one a C file's `.sbss` input;
+    # the blob to trim is then the last row's asm file, and nothing in configure.py names the old one
+    real = (ROOT / "build/us/main.ld").read_text()
+    blob = "build/us/main/asm/us/main/data/88958.bss.s.o(.bss);"
+    assert real.count(blob) == 1
+    indent = next(l for l in real.splitlines() if blob in l).split(blob)[0]
+    split = "\n".join(indent + l for l in ["build/us/main/asm/us/main/data/bss_80098158.bss.s.o(.bss);",
+                                            "build/us/main/src/main/actor_anim.c.o(.sbss);",
+                                            "build/us/main/asm/us/main/data/88e5c.bss.s.o(.bss);"])
+    ld = tmp_path / "main.ld"
+    ld.write_text(real.replace(indent + blob, split))
+    cfg = _shift_link(ld)
+    assert cfg.bss_source == "asm/us/main/data/88e5c.bss.s"
+    assert cfg.blob_object == "build/us/main/asm/us/main/data/88e5c.bss.s.o"
+    assert cfg.trim_source == f"{ALT}/main/shift/88e5c.bss.trim.s"
+    assert cfg.trim_object == "build/us/main/shift/88e5c.bss.trim.s.o"
+    assert "88958" not in Path(configure.__file__).read_text()
+
+
 @needs_splat
 def test_a_shifted_mains_absolute_symbol_lists_are_rebased_into_the_tree_and_linked_from_there():
     comp = configure.unit_compiler(COMPILERS, "main")

@@ -69,7 +69,8 @@ image (overlay windows, the SHL slot, hardware, scratchpad, KSEG1, ...) stays. T
 decided on the ORIGINAL layout, derived from the splat yaml that links main (`--splat config/splat.us.main.yaml`: each
 section starts where its first subsegment does, `.rodata`/`rodata` -> rodata, `c`/`asm`/`hasm` -> text, `data` -> data,
 `sdata` -> sdata, `bss` -> bss, any other type (`sbss` too) refused; a subsegment's `linker_section_order` or `linker_section`
-other than its type's own section, `linker_entry: false`, an `auto_link_sections` entry that is not one of the five
+other than its type's own section (one exception: `linker_section: .sbss` on a `bss`/`.bss` subsegment, an input that
+stays between the BSS markers and is counted as bss: a C file's `.sbss` statics at their place in bss), `linker_entry: false`, an `auto_link_sections` entry that is not one of the five
 sections and a noload bss refused too (`read_main` lists them); bss ends where `.main` does, the manifest's size, which
 must agree with the segment after main), never on a build output: no ELF is read, the shifted tree needs no default
 build. Sections out of order or in two runs are refused, and so is a tail outside bss. As a backstop the number of inputs per
@@ -926,6 +927,9 @@ def check_section_order(order, where):
 # subsegment's `linker_section_order` / `linker_section` that this implementation accepts
 NATURAL_SECTION = {"TEXT": ".text", "RODATA": ".rodata", "DATA": ".data", "SDATA": ".sdata", "BSS": ".bss"}
 SECTION_OF_NATURAL = {v: k for k, v in NATURAL_SECTION.items()}
+# the one override `read_main` accepts, as (key, section of the type, value): a bss subsegment's input named `file.o(.sbss)`;
+# its marker pair (`linker_section_order`) stays `.bss`, so it is linked between main_BSS_START and main_BSS_END
+SBSS_INPUT_ON_BSS = ("linker_section", "BSS", ".sbss")
 DEFAULT_AUTO_LINK = [".data", ".rodata", ".bss"]  # splat's `options.auto_link_sections` default
 
 
@@ -938,7 +942,10 @@ def read_main(splat_yaml):
         section, `.main_bss`);
       * a subsegment's `linker_section_order` (splat/segtypes/segment.py `get_linker_section_order`: the marker pair
         the input lands in) or `linker_section` (`get_linker_section_linksection`: the input section it names) other
-        than its type's own, and `linker_entry: false` (no input at all);
+        than its type's own, and `linker_entry: false` (no input at all). The one accepted override is `linker_section:
+        .sbss` on a `bss`/`.bss` subsegment (`SBSS_INPUT_ON_BSS`): splat writes `file.o(.sbss);` between the BSS markers
+        (the marker pair comes from `linker_section_order`, still `.bss`), so the input is bss in every count and range;
+        it lets a C file own its `.sbss` statics at their place in main's bss (F056, docs/hard/hard-m7-sbss857c.md);
       * an `auto_link_sections` entry other than the five sections (splat/segtypes/common/code.py
         `_insert_all_auto_sections` adds an input to that section for every text file);
       * a subsegment type that is not in `SECTION_OF_TYPE` (`sbss`, `pad`, `linker_offset`, `bin`, ...)."""
@@ -994,7 +1001,7 @@ def read_main(splat_yaml):
             natural = NATURAL_SECTION[sec]
             for key in ("linker_section_order", "linker_section"):
                 value = str(sub[key]) if key in sub else natural
-                if value != natural:
+                if value != natural and (key, sec, value) != SBSS_INPUT_ON_BSS:
                     raise ShiftError(f"{where}: subsegment {sub!r}: `{key}: {value}` links a {kind} subsegment other "
                                      f"than into {natural}; the sections' ranges are derived from the types, so only "
                                      f"{natural} (or nothing) is accepted")
