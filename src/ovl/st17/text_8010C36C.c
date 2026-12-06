@@ -1334,7 +1334,7 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
                     spawn->f3 = 0x41;
                     spawn->f38 = points->pts[point_index];
                     spawn->f0D = 1;
-                    ((StgRecF8 *)actor)->slot[point_index + 1][3] = -1; /* PS1-layout */
+                    ((StgRecF8 *)actor)->slot[point_index + 1][3] = -1;
                     func_8001A050(0xA1, &points->pts[point_index]);
                     break;
                 }
@@ -1359,27 +1359,27 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
             if (points->f130[point_index] != 0xFF) {
                 points->f130[point_index]++;
                 if (points->f130[point_index] == 0xFF) {
-                    ((StgRecF8 *)actor)->slot[point_index + 1][3] = 0; /* PS1-layout */
-                    *(u16 *)((u8 *)points + 0xA0 + point_index * 2) = *(u16 *)((u8 *)points + 0xB8 + point_index * 2); /* PS1-layout */
+                    ((StgRecF8 *)actor)->slot[point_index + 1][3] = 0;
+                    points->point_life[point_index] = points->initial_point_life[point_index];
                     /* the flag bytes are s8: through u8 the masks narrow to andi 0xFE/0xFD/0xFB instead of the hoisted -2/-3/-5 */
                     switch (point_index) {
                     case 3:
-                        PS1_P(s8, *(u32 *)((u8 *)points + 0x10))[0xC] &= ~1; /* PS1-layout */
+                        PS1_P(StgRec, points->row_handle)->f0C &= ~1;
                         break;
                     case 4:
-                        PS1_P(s8, *(u32 *)((u8 *)points + 0x10))[0xC] &= ~2; /* PS1-layout */
+                        PS1_P(StgRec, points->row_handle)->f0C &= ~2;
                         break;
                     case 5:
-                        PS1_P(s8, *(u32 *)((u8 *)points + 0x10))[0xC] &= ~4; /* PS1-layout */
+                        PS1_P(StgRec, points->row_handle)->f0C &= ~4;
                         break;
                     case 6:
-                        PS1_P(s8, *(u32 *)((u8 *)points + 0x10))[0xD] &= ~1; /* PS1-layout */
+                        PS1_P(StgRec, points->row_handle)->f0D &= ~1;
                         break;
                     case 7:
-                        PS1_P(s8, *(u32 *)((u8 *)points + 0x10))[0xD] &= ~2; /* PS1-layout */
+                        PS1_P(StgRec, points->row_handle)->f0D &= ~2;
                         break;
                     case 8:
-                        PS1_P(s8, *(u32 *)((u8 *)points + 0x10))[0xD] &= ~4; /* PS1-layout */
+                        PS1_P(StgRec, points->row_handle)->f0D &= ~4;
                         break;
                     }
                 }
@@ -1460,7 +1460,7 @@ void St17_step_pending_point_messages(StgRec *controller, StgPoints *points) {
  * when f09 is 2, else 1, and f4E = 1) and the counter is incremented. From 0x1BC on it is set to 0,
  * the halfword at +0x14 is ORed with 5 and f4C, f4E, f50 are zeroed. */
 void St17_step_path_2_4_acceleration(StgRec *obj, s32 *sub_words) {
-    s32 t = *(s16 *)((u8 *)sub_words + 0x18); /* PS1-layout */
+    s32 t = ((StgSubWords *)sub_words)->step;
     s32 v;
 
     if (t < 0x1BC) {
@@ -1500,11 +1500,11 @@ void St17_step_path_2_4_acceleration(StgRec *obj, s32 *sub_words) {
             obj->accel_y = 1;
             break;
         }
-        *(u16 *)((u8 *)sub_words + 0x18) = *(u16 *)((u8 *)sub_words + 0x18) + 1; /* PS1-layout */
+        ((StgSubWords *)sub_words)->step = (u16)((StgSubWords *)sub_words)->step + 1;
         return;
     }
-    *(s16 *)((u8 *)sub_words + 0x18) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)sub_words + 0x14) = *(u16 *)((u8 *)sub_words + 0x14) | 5; /* PS1-layout */
+    ((StgSubWords *)sub_words)->step = 0;
+    ((StgSubWords *)sub_words)->flags = ((StgSubWords *)sub_words)->flags | 5;
     obj->accel_x = 0;
     obj->accel_y = 0;
     obj->f50 = 0;
@@ -1732,7 +1732,7 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
     } else {
         idx = index + 6;
     }
-    if (((u8 *)source + idx)[0x130] == 0xFF) { /* PS1-layout */
+    if (((StgPoints *)source)->f130[idx] == 0xFF) {
         o = (StgRec *)func_80031518();
         if (o != NULL) {
             o->f00 = 1;
@@ -1750,8 +1750,8 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
             t = (s16)source->pos.y >> 4;
             o->f0E = 1;
             o->f0D = t % 3;
-            o->f0F = *((u8 *)source + 0x1E); /* PS1-layout */
-            o->pos = *(StgPos *)((u8 *)source + 0x20 + idx * 8); /* PS1-layout */
+            o->f0F = ((StgPoints *)source)->f1E;
+            o->pos = ((StgPoints *)source)->pts[idx];
             o->f1C = (u32)o->pos.x << 0x10;
             o->f20 = (u32)o->pos.y << 0x10;
             o->f24 = (u32)o->pos.z << 0x10;
@@ -1766,7 +1766,7 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
                 fx->f20 = o->pos.z;
             }
             func_8001A050(0x1A2, &o->pos);
-            *(s32 *)((u8 *)source + 0x144) += 1; /* PS1-layout */
+            ((StgPointsExt *)source)->f144 += 1;
         }
     }
 }
@@ -1790,7 +1790,7 @@ void St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *source, s32 inde
         o->f0C = index;
         o->f0D = ((u16)source->pos.y >> 2) & 1;
         o->f0E = 1;
-        o->f0F = *(u8 *)((u8 *)source + 0x1E); /* PS1-layout */
+        o->f0F = ((StgPoints *)source)->f1E;
         o->fCC = (s32)PS1_A(D_800B5558);
         o->pos.x = obj->pos.x + St17_kind_07_spawn_offset_x + ((s16)(index - ((index / 4) * 4)) * 0xC8);
         o->pos.y = obj->pos.y + St17_kind_07_spawn_offset_y;
@@ -4563,7 +4563,7 @@ extern u32 St17_texture_handlers[];
  * and then frees itself; otherwise it calls the
  * subtype's handler St17_texture_handlers[f03], which rewrites the UV bytes of one pair of that node's sublist 0 (texture animation). */
 void Stg_texture_update(ObjHdr *h) {
-    if (*(s8 *)((u8 *)h + 0x0F) /* PS1-layout */ == 0) {
+    if ((s8)((StgRec *)h)->f0F == 0) {
         Stg_texture_spawn_set((StgRec *)h);
         return;
     }
