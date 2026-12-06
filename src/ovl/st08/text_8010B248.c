@@ -1196,7 +1196,7 @@ void Stg_tile_cube_flatten(StgRec *rec) {
         FADE->m2 = 0x1000;
         FADE->m4 = 0x1000;
         *(s16 *)&FADE->m2 = (s32)((u32)FADE->f0B << 12) / 24;
-        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)&FADE->m0);
+        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
         i = 0;
         k = 0;
         j = 0;
@@ -1248,7 +1248,7 @@ void Stg_tile_cube_restore(StgRec *rec) {
         FADE->m2 = 0x1000;
         FADE->m4 = 0x1000;
         *(s16 *)&FADE->m2 = (s32)((u32)FADE->f0B << 12) / 24;
-        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)&FADE->m0);
+        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
         i = 0;
         k = 0;
         j = 0;
