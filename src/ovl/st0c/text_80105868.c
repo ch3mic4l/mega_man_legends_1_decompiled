@@ -232,7 +232,7 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 code) {
 
     /* matching form: the `(u16)` cast (without it: 1 differing line, same size) */
     v = (u16)rec->f362;
-    sub = (u8 *)rec + 0x348; /* PS1-layout */
+    sub = (u8 *)rec + 0x348; /* PS1-layout; NEEDED: f360/f362/f364 by name without this base register: 8 listing lines differ (m7-subrec9) */
     if (code == 0) {
         v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
