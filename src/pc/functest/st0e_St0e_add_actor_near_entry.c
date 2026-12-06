@@ -56,23 +56,23 @@ static void model(u8 *im) {
     u8 *r = im + REC;
     u32 n, bits, k;
 
-    wr32(r + 0x368, 0);
-    memcpy(r + 0x360, r + 0x14, 8);
+    wr32(r + 0x368, 0); /* PS1-layout */
+    memcpy(r + 0x360, r + 0x14, 8); /* PS1-layout */
     n = rd32(im + COUNT_P);
     if (n >= 0x40u)
         return;
-    memcpy(im + TAB_P + 12u * n, r + 0x360, 8);
+    memcpy(im + TAB_P + 12u * n, r + 0x360, 8); /* PS1-layout */
     wr16(im + TAB_P + 12u * n + 6, (0x40u >> 2) | 0x8000u);
     wr32(im + TAB_P + 12u * n + 8, ((u32)r[1] << 24) | ((REC + 0x368u) & 0x7FFFFFu));
-    wr32(im + GT_P + 4u * n, rd32(r + 0x370) | 0x04000000u);
-    bits = rd32(r + 0x36C) & rd32(im + MASK_P);
+    wr32(im + GT_P + 4u * n, rd32(r + 0x370) | 0x04000000u); /* PS1-layout */
+    bits = rd32(r + 0x36C) & rd32(im + MASK_P); /* PS1-layout */
     wr32(im + COUNT_P, n + 1u);
     if (bits & 0x80u)
         bits &= ~0xFFu;
-    wr32(r + 0x36C, bits);
+    wr32(r + 0x36C, bits); /* PS1-layout */
     for (k = 0; bits != 0 && k < 24; k++, bits <<= 1) {
         if (bits > 0x7FFFFFFFu)
-            memcpy(im + (rd32(im + PTRS_P + 4u * k) & 0x1FFFFFu) + 0xBC, r + 0x360, 8);
+            memcpy(im + (rd32(im + PTRS_P + 4u * k) & 0x1FFFFFu) + 0xBC, r + 0x360, 8); /* PS1-layout */
     }
 }
 
@@ -85,7 +85,7 @@ static int run_case(unsigned t, u8 *img, u8 *init) {
         r[k] = (u8)rnd();
     for (k = 0; k < 24; k++) {
         wr32(ps1ram + PTRS_P + 4u * k, PS1_KSEG0_BASE + OBJ + 0x100u * k);
-        memset(ps1ram + OBJ + 0x100u * k + 0xB8, (int)(0x11u * (k + 1)), 0x10);
+        memset(ps1ram + OBJ + 0x100u * k + 0xB8, (int)(0x11u * (k + 1)), 0x10); /* PS1-layout */
     }
     switch (t % 8) {
     case 0: n = 0x40u; break;
@@ -103,8 +103,8 @@ static int run_case(unsigned t, u8 *img, u8 *init) {
     }
     wr32(ps1ram + MASK_P, mask);
     owner2 = (t % 5 == 0) ? 0 : (rnd() ^ (rnd() << 12));
-    wr32(r + 0x36C, owner2);
-    f370 = rd32(r + 0x370);
+    wr32(r + 0x36C, owner2); /* PS1-layout */
+    f370 = rd32(r + 0x370); /* PS1-layout */
 
     memcpy(init, ps1ram, PS1_RAM_SIZE);
     memcpy(img, ps1ram, PS1_RAM_SIZE);
@@ -122,10 +122,10 @@ static int run_case(unsigned t, u8 *img, u8 *init) {
         ok = 0;
     }
     /* by construction */
-    ok &= rd32(r + 0x368) == 0;
-    ok &= memcmp(r + 0x360, init + REC + 0x14, 8) == 0;
-    ok &= memcmp(r + 0x358, init + REC + 0x358, 8) == 0;
-    ok &= memcmp(r + 0x370, init + REC + 0x370, 0x10) == 0;
+    ok &= rd32(r + 0x368) == 0; /* PS1-layout */
+    ok &= memcmp(r + 0x360, init + REC + 0x14, 8) == 0; /* PS1-layout */
+    ok &= memcmp(r + 0x358, init + REC + 0x358, 8) == 0; /* PS1-layout */
+    ok &= memcmp(r + 0x370, init + REC + 0x370, 0x10) == 0; /* PS1-layout */
     if (n < 0x40u) {
         u32 bits = owner2 & mask;
         const u8 *e = ps1ram + TAB_P + 12u * n;
@@ -133,13 +133,13 @@ static int run_case(unsigned t, u8 *img, u8 *init) {
         if (bits & 0x80u)
             bits &= ~0xFFu;
         ok &= memcmp(e, init + REC + 0x14, 6) == 0;
-        ok &= rd32(e + 8) == (((u32)init[REC + 1] << 24) | (REC + 0x368u));
-        ok &= rd32(r + 0x36C) == bits;
+        ok &= rd32(e + 8) == (((u32)init[REC + 1] << 24) | (REC + 0x368u)); /* PS1-layout */
+        ok &= rd32(r + 0x36C) == bits; /* PS1-layout */
         ok &= rd32(ps1ram + COUNT_P) == n + 1u;
         ok &= rd32(ps1ram + GT_P + 4u * n) == (f370 | 0x04000000u);
     } else {
         ok &= rd32(ps1ram + COUNT_P) == n;
-        ok &= rd32(r + 0x36C) == owner2;
+        ok &= rd32(r + 0x36C) == owner2; /* PS1-layout */
         ok &= memcmp(ps1ram + TAB_P, init + TAB_P, 0x300) == 0;
         ok &= memcmp(ps1ram + GT_P, init + GT_P, 0x100) == 0;
     }
