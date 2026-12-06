@@ -1751,6 +1751,18 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     PS1_FN(StgFn, St11_sprite_drop_states[obj->f08])(obj);
 }
 
+/* A sprite-drawing record past StgRec's words f88/f8C (the sprite packet's header and colour): the packet's position and texture bytes, its size and
+ * scroll halfwords, and the sprite drop's hit word func_800341BC fills (the layout st05 types as St05SpriteRec). Readers: Stg_sprite_drop_init and
+ * Stg_sprite_drop_step (each field). */
+typedef struct {
+    u8 head[0x90];
+    StgPosUV draw;  /* 0x90: x, y, z copied from pos; u, v the texture bytes (0x40/0x80 or the frame tables) */
+    u16 size;       /* 0x98: 0x20 or 0x10, also func_800341BC's second argument */
+    u16 scroll;     /* 0x9A: cleared at set-up, then (+8) & 0x3F each step when f0F bit 0 is clear */
+    u8 pad9C[0x20];
+    u32 hit;        /* 0xBC: the area word func_800341BC fills; mask 0x02000000 ends the drop */
+} St11SpriteRec;
+PS1_LAYOUT(St11SpriteRec, 0xC0);
 extern u8 D_8010A460[12];
 extern u8 D_8010A461[11];
 extern u8 D_8010A46C[12];
@@ -1764,12 +1776,12 @@ void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
 
     obj->f00 |= 0x22;
-    *(u16 *)((u8 *)obj + 0x9A) = 0; /* PS1-layout */
+    ((St11SpriteRec *)obj)->scroll = 0;
     /* `obj->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = obj->f0F;
     if (!(flags & 1)) {
-        *((u8 *)obj + 0x96) = 0x40; /* PS1-layout */
-        *((u8 *)obj + 0x97) = 0x80; /* PS1-layout */
+        ((St11SpriteRec *)obj)->draw.u = 0x40;
+        ((St11SpriteRec *)obj)->draw.v = 0x80;
         if (!(obj->f0F & 0x10)) {
             obj->f8C = 0x2C808080;
         } else {
@@ -1778,27 +1790,27 @@ void Stg_sprite_drop_init(StgRec *obj) {
         obj->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)obj + 0x96) = D_8010A460[0]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = D_8010A461[0]; /* PS1-layout */
+            ((St11SpriteRec *)obj)->draw.u = D_8010A460[0];
+            ((St11SpriteRec *)obj)->draw.v = D_8010A461[0];
         } else {
-            *((u8 *)obj + 0x96) = D_8010A46C[0]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = D_8010A46D[0]; /* PS1-layout */
+            ((St11SpriteRec *)obj)->draw.u = D_8010A46C[0];
+            ((St11SpriteRec *)obj)->draw.v = D_8010A46D[0];
         }
         obj->f8C = 0x2C808080;
         obj->f88 = 0x3D48000E;
     }
-    *(u16 *)((u8 *)obj + 0x90) = obj->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x94) = obj->pos.z; /* PS1-layout */
+    ((St11SpriteRec *)obj)->draw.x = obj->pos.x;
+    ((St11SpriteRec *)obj)->draw.y = obj->pos.y;
+    ((St11SpriteRec *)obj)->draw.z = obj->pos.z;
     if (!(obj->f0F & 2)) {
-        *(u16 *)((u8 *)obj + 0x98) = 0x20; /* PS1-layout */
+        ((St11SpriteRec *)obj)->size = 0x20;
         if (!(obj->f0F & 0x10)) {
             obj->f0E = 4;
         } else {
             obj->f0E = 0x20;
         }
     } else {
-        *(u16 *)((u8 *)obj + 0x98) = 0x10; /* PS1-layout */
+        ((St11SpriteRec *)obj)->size = 0x10;
         obj->f0E = 8;
     }
     if (!(obj->f0F & 0x20)) {
@@ -1809,7 +1821,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     obj->f10 = 0;
     obj->f78 = 0;
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
-    func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
+    func_800341BC((u8 *)&obj->pos, ((St11SpriteRec *)obj)->size, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
