@@ -67,32 +67,32 @@ void Effect_scale_start(u8 *rec) {
     default:
         vel[0] = 55;
         vel[1] = -5;
-        *(u32 *)(rec + 0x40) = 0x02808080;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
         break;
     case 1:
         vel[0] = 55;
         vel[1] = -5;
-        *(u32 *)(rec + 0x40) = 0x02808080;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
         break;
     case 2:
         vel[0] = 70;
         vel[1] = -5;
-        *(u32 *)(rec + 0x40) = 0x02808080;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
         break;
     case 4:
         vel[0] = 140;
         vel[1] = -5;
-        *(u32 *)(rec + 0x40) = 0x02808080;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
         break;
     case 5:
         vel[0] = 174;
         vel[1] = -6;
-        *(u32 *)(rec + 0x40) = 0x02808080;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
         break;
     case 6:
         vel[0] = 280;
         vel[1] = 0;
-        *(u32 *)(rec + 0x40) = 0x02808080;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
         break;
     }
     rec[0xA] = 0;
@@ -110,26 +110,26 @@ void Effect_scale_start(u8 *rec) {
     if (rec[3] & 0x80) {
         entry = 0;
         func_8002F9C4(rec, (u8 *)&entry);
-    } else if (rec[3] & 0x20) {
+    } else if (rec[3] /* PS1-layout */ & 0x20) {
         entry = 2;
         func_8002F9C4(rec, (u8 *)&entry);
         Camera_set_shake_offset(30);
         child = func_80031618();
         if (child != 0) {
-            child[0] = 5;
-            child[2] = 0x80;
-            child[3] = 5;
-            PS1_COPY_OVERLAP((SVECTOR *)(child + 0x38), (SVECTOR *)(rec + 0x38)); /* PS1-layout: the records may overlap */
+            child[0] /* PS1-layout */ = 5;
+            child[2] /* PS1-layout */ = 0x80;
+            child[3] /* PS1-layout */ = 5;
+            PS1_COPY_OVERLAP((SVECTOR *)(child + 0x38 /* PS1-layout */), (SVECTOR *)(rec + 0x38 /* PS1-layout: the records may overlap */));
         }
         child = func_80031618();
         if (child != 0) {
-            child[0] = 5;
-            child[2] = 0x80;
-            child[3] = 6;
-            PS1_COPY_OVERLAP((SVECTOR *)(child + 0x38), (SVECTOR *)(rec + 0x38)); /* PS1-layout: the records may overlap */
+            child[0] /* PS1-layout */ = 5;
+            child[2] /* PS1-layout */ = 0x80;
+            child[3] /* PS1-layout */ = 6;
+            PS1_COPY_OVERLAP((SVECTOR *)(child + 0x38 /* PS1-layout */), (SVECTOR *)(rec + 0x38 /* PS1-layout: the records may overlap */));
         }
     } else {
-        switch (rec[3] & 15) {
+        switch (rec[3] /* PS1-layout */ & 15) {
         case 4:
             entry = 4;
             func_8002F9C4(rec, (u8 *)&entry);
@@ -143,7 +143,7 @@ void Effect_scale_start(u8 *rec) {
             func_8002F9C4(rec, (u8 *)&entry);
             break;
         default:
-            if ((s32)((u32)Map_ground_height((s16 *)(rec + 0x38)) - (u32)*(s16 *)(rec + 0x3A)) < 30) {
+            if ((s32)((u32)Map_ground_height((s16 *)(rec + 0x38 /* PS1-layout */)) - (u32)*(s16 *)(rec + 0x3A /* PS1-layout */)) < 30) {
                 entry = 0;
                 func_8002F9C4(rec, (u8 *)&entry);
             } else {
@@ -153,11 +153,11 @@ void Effect_scale_start(u8 *rec) {
             break;
         }
     }
-    pos = (s16 *)(rec + 0x38);
+    pos = (s16 *)(rec + 0x38 /* PS1-layout */);
     rec[0xB] = 0;
     rec[8]++;
     entry = Math_distance_3s16(pos, D_800B51C4); /* the distance lands in the mode word and is not read again */
-    if (*(s8 *)(rec + 0xC) != 0) func_8001A050(0xA1, (StgPos *)pos);
+    if (*(s8 *)(rec + 0xC /* PS1-layout */) != 0) func_8001A050(0xA1, (StgPos *)pos);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", Effect_scale_start);
