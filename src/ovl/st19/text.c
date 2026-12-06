@@ -1847,7 +1847,9 @@ typedef struct {
     u16 f64, f66;
     s16 f68, f6A;
     u16 f6C, f6E, f70, f72;
-    u8 pad74[8];
+    s16 turn_step;      /* 0x74 (0x33C): yaw turn step in St19_step_linked_actor_turn (written 0xC / D_80117A44[i], read by func_80031BEC) */
+    s16 f76;            /* 0x76 (0x33E): written 8 in St19_step_linked_actor_turn */
+    u8 pad78[4];
     u16 f7C;
     u8 pad7E[3];
     u8 f81, f82, f83, f84, f85;
@@ -2365,8 +2367,8 @@ void St19_step_linked_actor_turn(StgRec *r) {
     if (r->state == 0) {
         if (r->f0D & 4) {
             r->state++;
-            *(s16 *)((u8 *)r + 0x33C) = 0xC; /* PS1-layout */
-            *(s16 *)((u8 *)r + 0x33E) = 8; /* PS1-layout */
+            ((St19PartRec *)r)->part.turn_step = 0xC;
+            ((St19PartRec *)r)->part.f76 = 8;
             r->f334 = 0;
             *(u8 *)&r->sub = 0;
             return;
@@ -2386,7 +2388,7 @@ void St19_step_linked_actor_turn(StgRec *r) {
         i = *(u8 *)&r->sub; /* matching: read again below, not cached (a cached local changes 41 lines and grows the function from 556 to 592 bytes) */
         if (i != 4) {
             if (r->f334 == D_80117A50[i]) {
-                *(u16 *)((u8 *)r + 0x33C) = D_80117A44[i]; /* PS1-layout */
+                ((St19PartRec *)r)->part.turn_step = D_80117A44[i];
                 (*(u8 *)&r->sub)++;
             }
         }
@@ -2394,7 +2396,7 @@ void St19_step_linked_actor_turn(StgRec *r) {
         s->target_pos = obj->pos;
         s->fix = ((StgMove *)obj)->fix;
         Position_add_rotated_offset((s16 *)&s->target_pos, (s32 *)&s->fix, obj->f56, 0xC00, 0, 0);
-        yaw = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&s->target_pos, r->f56, *(s16 *)((u8 *)s + 0x74) /* PS1-layout */)) & 0xFFF;
+        yaw = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&s->target_pos, r->f56, s->turn_step)) & 0xFFF;
         r->f56 = yaw;
         if (obj->f56 == yaw) {
             r->f0D = 0;
