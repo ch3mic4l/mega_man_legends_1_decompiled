@@ -107,21 +107,43 @@ def test_submit_plain_image_with_explicit_resources(repo, monkeypatch):
     assert "/opt/mml/entry.sh" not in " ".join(args)
 
 
-def test_publish_refuses_skipped_or_moving_lane(repo, monkeypatch):
+@pytest.mark.parametrize("refused", ["scratch-wip", "lane8"])
+def test_submit_with_refused_branch(repo, monkeypatch, capsys, refused):
     tree, _, tasks = repo
-    git(tree, "checkout", "-qb", "unmerged")
-    git(tree, "commit", "--allow-empty", "-qm", "unmerged work")
-    spec, _, _ = job.plan(tree, tasks_file=tasks)
-    monkeypatch.setattr(job.shared, "publish", lambda _: "image")
-    monkeypatch.setattr(job.subprocess, "check_output", lambda *a, **k: "")
-    with pytest.raises(job.shared.Refused, match="refused or moved"):
-        job.publish(spec)
+    git(tree, "worktree", "add", "-qb", "scratch-wip", str(tree.parent / "scratch"))
+    git(tree.parent / "scratch", "commit", "--allow-empty", "-qm", "scratch work")
+    git(tree, "branch", "lane8", "scratch-wip")  # fixed lane without a worktree
+    mirror = tree.parent / "mirror"
+    git(tree, "init", "-q", "--bare", str(mirror))
+    monkeypatch.setattr(job, "MIRROR", str(mirror))
+    submitted = []
+
+    def publish(spec):
+        assert set(spec["heads"]) == {"master", "lane8"}
+        assert "scratch-wip" not in spec["excluded"]
+        for name, sha in spec["heads"].items():
+            if name != refused:
+                git(tree, "push", "-q", str(mirror), f"{sha}:{spec['ref']}/heads/{name}")
+        return "test-image"
+
+    monkeypatch.setattr(job.shared, "publish", publish)
+    monkeypatch.setattr(job, "submit", lambda *args: submitted.append(args) or "test-id")
+    monkeypatch.setattr(job, "require_caller", lambda _: None)
+    result = job.main(["--tree", str(tree), "--tasks", str(tasks)])
+    err = capsys.readouterr().err
+    assert "note: skipping worktree branch scratch-wip" in err
+    if refused == "scratch-wip":
+        assert result == 0 and len(submitted) == 1
+    else:
+        assert result == 2 and not submitted
+        assert "lane lane8 was refused or moved" in err
 
 
 def test_merged_lane_excluded_before_publication(repo, monkeypatch):
     tree, _, tasks = repo
     sha = git(tree, "rev-parse", "master")
     git(tree, "checkout", "-qb", "relpath")
+    tasks.write_text(json.dumps([dict(json.loads(tasks.read_text())[0], lane="relpath")]))
     spec, _, _ = job.plan(tree, tasks_file=tasks)
     assert spec["heads"] == {"master": sha}
     assert spec["excluded"] == {"master": sha, "relpath": sha}
@@ -144,6 +166,7 @@ def test_merged_lane_live_claim_reaches_entry(repo, monkeypatch, capfd):
     git(tree, "add", "docs")
     git(tree, "commit", "-qm", "live claim on merged tip")
     git(tree, "checkout", "-qb", "merged")
+    tasks.write_text(json.dumps([dict(json.loads(tasks.read_text())[0], run_lane="merged")]))
     spec, inputs, key = job.plan(tree, tasks_file=tasks)
     assert "merged" in spec["excluded"] and "merged" not in spec["heads"]
     folder, _ = job.stage(spec, inputs, key)
@@ -176,6 +199,7 @@ def test_merged_lane_live_claim_reaches_entry(repo, monkeypatch, capfd):
 def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypatch):
     tree, brief, tasks = repo
     git(tree, "checkout", "-qb", "unmerged")
+    tasks.write_text(json.dumps([dict(json.loads(tasks.read_text())[0], lane="unmerged")]))
     # Synthetic tool checks the entry's contract without Servbot or host paths.
     (tree / "tools").mkdir()
     (tree / "tools/fnlcensus.py").write_text(
