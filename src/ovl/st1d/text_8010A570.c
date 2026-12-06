@@ -248,7 +248,7 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
         rec->f09 = 0;
         rec->state = 0;
         rec->f0F = 0;
-        *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->f384 = 0;
         rec->anim_id = 1;
         rec->fCA = rec->fCA & 0xFE;
         func_800322A8((u8 *)rec, 1, 0);
