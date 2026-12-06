@@ -1560,8 +1560,9 @@ typedef struct {
     u8 pad18[0x1C];
     u32 f34;        /* 0x34, address of an object (a StgRec) */
     u32 f38;        /* 0x38, address of an object (a StgRec) */
+    u8 pad3C[0x4];  /* 0x3C, the group goes on (Stg_cue_children_then_midpoint stores a halfword at 0x3C) */
 } StgSeq4E0;
-PS1_LAYOUT(StgSeq4E0, 0x3C);
+PS1_LAYOUT(StgSeq4E0, 0x40);
 extern u16 St00_defeat_burst_yaw_offsets[];
 /* Defeat state (entry 5 of its kind's f09 table) of an actor with two linked child records (+0x4E0 group, +0x34/+0x38):
  * kind 5 bursts at its f180 points every fourth frame, then it sinks while turning until the ground hit (func_8004B414),
