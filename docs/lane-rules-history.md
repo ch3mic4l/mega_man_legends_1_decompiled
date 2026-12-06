@@ -1261,3 +1261,9 @@ subrec11: every commit green but checked in batches after descendants existed). 
 a local rebuild of the lane before its tip merges (no push, no force-push); coders never rewrite history. `tools/commitgate.py` checks
 the timing (earliest green check's MJS submission at or before the first code descendant's committer time) and reportlint [H6] runs it
 from the saved snapshot when a brief or report asks for per-commit `make check`.
+m7-commitgate1fix1 (review commitgate1 r1): evidence collection and evaluation split. On the host only `--collect-only` (MJS client
+calls: job records, logs, the task's records into the snapshot; no verdict); classifying commits and the verdict run as a job
+(`--jobs FILE` in MJS, or reportlint [H6] in its MJS job; every computation is a job, user 2026-12-02). A job's exit status counts as
+its `make check` result only when the command propagates the check's own status (the check alone, or a top-level step of an
+errexit script, the script's last `&&`-chain, or a chain ending `|| { ...; exit N; }`); otherwise only a `CHECK SHA exit N` log line
+counts, and a failing line always wins over the job's status.

@@ -66,9 +66,10 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
 
 **Before the report.**
 - [C6] Run `git diff --check BASE HEAD`, `make check`, `make pc-check`, `make hygiene` and the brief's `Checks:`; each result goes in
-  the report. A range with code commits also runs `tools/commitgate.py --range BASE..TIP --task ID --save` on the host (it reads MJS job
-  records, so it is no job; its saved `.team/commitgate-<stem>.txt` is what reportlint [H6] reads in its MJS job); its last line goes in
-  the report. A promotion task runs that sheet's longer list [P19] instead.
+  the report. A range with code commits also collects its gate evidence on the host: `tools/commitgate.py --range BASE..TIP --task ID
+  --collect-only` (MJS client calls only: it writes the job records, logs and records to `.team/commitgate-<stem>.txt` and prints no
+  verdict); the evaluation is a job: reportlint [H6] does it in its MJS job, or `commitgate.py --range BASE..TIP --jobs FILE` in an MJS
+  job with that file as input; that job's summary line goes in the report. A promotion task runs that sheet's longer list [P19] instead.
 - [C7] A range touching `config/` or `tests/`: `make mergetests-range BASE=<BASE>` before STATUS; its last line in the report.
 - [C8] List-scoped retries: the brief's `## Retry pool` (one `- unit:function` per row, `Allowed exclusions:`, `Retry evidence:
   required`) gets a `Retry dispositions` table with result, evidence, counts and expected bytes per disposition, pending and excluded too.
