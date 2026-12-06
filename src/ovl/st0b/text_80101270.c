@@ -3190,7 +3190,7 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
         fx->f38 = *pos;
         fx->f38.y = -1;
     }
-    Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
+    Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&rec->pos);
     Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
@@ -3232,7 +3232,7 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     StgFx *fx;
 
     *(StgPos *)((u8 *)rec + 0x3C8) = ((StgMove *)rec)->pos; /* PS1-layout */
-    *(StgPos32 *)((u8 *)rec + 0x3D0) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    *(StgPos32 *)((u8 *)rec + 0x3D0) = ((StgMove *)rec)->fix; /* PS1-layout */
     pos = (StgPos *)((u8 *)rec + 0x3C8);                     /* PS1-layout */
     fix = (s32 *)((u8 *)rec + 0x3D0);                        /* PS1-layout */
     Position_add_rotated_offset((s16 *)pos, fix, rec->f56, 0x1000, 0, 0);
