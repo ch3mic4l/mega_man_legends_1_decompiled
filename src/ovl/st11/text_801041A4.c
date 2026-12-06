@@ -551,7 +551,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 
 extern u32 St11_turning_actor_handlers[];
 
-/* The sub-record at 0x2E8 of the record (PS1-layout, 0x54 bytes seen): the position copied for the near-object entry, the countdown, the state flags
+/* The sub-record at 0x2E8 of the record (PS1-layout, 0x55 bytes seen, padded to 0x58): the position copied for the near-object entry, the countdown, the state flags
  * and, from 0x334, the attack bytes: the mode and state to resume after a burst (Stg_turning_actor_check_attack saves them, Stg_turning_actor_fire_burst
  * restores them through StgBurstTail), the flag byte (bit 2 armed for throws, 4 bursting, 8 throwing), the throw counters and the burst timer and
  * cooldown. */
