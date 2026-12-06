@@ -1258,9 +1258,9 @@ void Stg_actor_variant_step(StgRec *rec) {
     SVECTOR sv;
     VECTOR out;
     u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
-    u8 *c4 = (u8 *)rec + 0xC4; /* PS1-layout: c4[6] is fCA and sub + 0x3A is f382; the original reaches them through these pointers in some arms and by name in others (same bytes), and the register choice follows */
+    St1dGrpC4 *c4 = (St1dGrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout: c4->f6 is fCA and sub + 0x3A is f382; the original reaches them through these pointers in some arms and by name in others (same bytes), and the register choice follows */
     u8 *cnt = (u8 *)rec + 0x1D8; /* PS1-layout: f1D8, f1DC, f1DD in the hit arm */
-    u8 *p64 = (u8 *)rec + 0x64; /* PS1-layout: three bytes cleared as p64[0..2] and the byte at +0x66 read through it */
+    StgBytes64 *p64 = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout: three bytes cleared as p64->f0..f2 and the byte at +0x66 read through it */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 dmg;
     s32 r;
@@ -1292,7 +1292,7 @@ void Stg_actor_variant_step(StgRec *rec) {
             if ((!(rec->fCA & 0x10) && (u16)rec->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) || (*(u32 *)((u8 *)rec + 0x350) /* PS1-layout: a word over f350 and f352 */ & 0x20000000)) {
                 if (rec->f09 != 5) {
                     func_8001A050(0xA2, &rec->pos);
-                    c4[6] = (c4[6] | 0x10) & 0xDF; /* PS1-layout */
+                    c4->f6 = (c4->f6 | 0x10) & 0xDF;
                     *(s16 *)cnt = 0; /* PS1-layout */
                     cnt[4] = 0; /* PS1-layout */
                     cnt[5] = 0x1E; /* PS1-layout */
@@ -1300,7 +1300,7 @@ void Stg_actor_variant_step(StgRec *rec) {
                     r = func_80031F84(&rec->pos, sub + 0x10 /* PS1-layout */, rec->f56, 0);
                     rec->vel_x = 0xC0;
                     rec->vel_y = -0xC0;
-                    c4[6] &= 0xFD; /* PS1-layout */
+                    c4->f6 &= 0xFD;
                     rec->f56 = (r + 0x800) & 0xFFF;
                     if ((r & 0xFFFF0000) == 0) {
                         rec->state = 0;
@@ -1353,23 +1353,23 @@ void Stg_actor_variant_step(StgRec *rec) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                p64[2] = 0; /* PS1-layout */
-                                p64[1] = 0; /* PS1-layout */
-                                p64[0] = 0; /* PS1-layout */
+                                p64->f2 = 0;
+                                p64->f1 = 0;
+                                p64->f0 = 0;
                             }
                             *(s16 *)(sub + 0x3A) = 0x80; /* PS1-layout */
                         } else {
                             rec->f09 = 0;
                             rec->state = 6;
-                            if (!(c4[6] & 0x80)) { /* PS1-layout */
-                                c4[7] = 0; /* PS1-layout */
-                                c4[6] |= 0x80; /* PS1-layout */
+                            if (!(c4->f6 & 0x80)) {
+                                c4->f7 = 0;
+                                c4->f6 |= 0x80;
                             }
                             *(s16 *)(sub + 0x3A) = 0x10; /* PS1-layout */
-                            if (rec->f03 != 2 && !(c4[6] & 1)) { /* PS1-layout */
+                            if (rec->f03 != 2 && !(c4->f6 & 1)) {
                                 rec->f09 = 4;
                                 rec->anim_id = 5;
-                                c4[6] = (c4[6] | 3) & 0x7F; /* PS1-layout */
+                                c4->f6 = (c4->f6 | 3) & 0x7F;
                                 func_800322A8((u8 *)rec, (u8)rec->anim_id, 0); /* fAC reread, not cached: a local gives 20 differing lines (2324 -> 2320 B) */
                             }
                         }
@@ -1388,11 +1388,11 @@ void Stg_actor_variant_step(StgRec *rec) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                p64[2] = 0; /* PS1-layout */
-                                p64[1] = 0; /* PS1-layout */
-                                p64[0] = 0; /* PS1-layout */
+                                p64->f2 = 0;
+                                p64->f1 = 0;
+                                p64->f0 = 0;
                             }
-                            c4[6] &= 0x7F; /* PS1-layout */
+                            c4->f6 &= 0x7F;
                             *(s16 *)(sub + 0x3A) = 0x80; /* PS1-layout */
                         }
                     }
@@ -1426,34 +1426,34 @@ void Stg_actor_variant_step(StgRec *rec) {
         Stg_actor_ground_follow(rec);
     }
     if (rec->f03 == 2) {
-        if (((s16)rec->f15E & 0x8000) && *(s8 *)(p64 + 2) /* PS1-layout: the byte at +0x66 */ == 0) {
+        if (((s16)rec->f15E & 0x8000) && p64->f2 == 0) {
             rec->f00 &= 0xFD;
         }
         if (!(rec->f00 & 2)) { /* the copy and the call are written in each arm (the original has both): a shared copy with the last argument chosen by the test is another sequence */
             *(SVECTOR *)sub = rec->f180[0]; /* PS1-layout */
-            func_800341BC(sub, 0x50, 0, 0x8000, rec->f01, sub + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) /* PS1-layout: a byte inside f70 */ | 0x04080000, 0x800000, 0x80);
+            func_800341BC(sub, 0x50, 0, 0x8000, rec->f01, sub + 8 /* PS1-layout */, (s8)rec->f73 | 0x04080000, 0x800000, 0x80);
         } else {
             *(SVECTOR *)sub = rec->f180[0]; /* PS1-layout */
-            func_800341BC(sub, 0x50, 0, 0x8000, rec->f01, sub + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) /* PS1-layout: a byte inside f70 */ | 0x04080000, 0x800000, 0);
+            func_800341BC(sub, 0x50, 0, 0x8000, rec->f01, sub + 8 /* PS1-layout */, (s8)rec->f73 | 0x04080000, 0x800000, 0);
         }
     } else {
         *(SVECTOR *)sub = rec->f180[0]; /* PS1-layout */
-        func_800341BC(sub, 0x50, 0, 0x8000, rec->f01, sub + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) /* PS1-layout: a byte inside f70 */ | 0x04080000, 0x800000, 0);
+        func_800341BC(sub, 0x50, 0, 0x8000, rec->f01, sub + 8 /* PS1-layout */, (s8)rec->f73 | 0x04080000, 0x800000, 0);
     }
-    if (c4[6] & 2) { /* PS1-layout */
+    if (c4->f6 & 2) {
         sv.vy = 0x4D0;
         sv.vx = 0;
         sv.vz = -0x20;
         ApplyMatrix((MATRIX *)((u8 *)rec + 0x228) /* PS1-layout */, &sv, &out);
-        ((StgPos *)sub)->x = *(u16 *)((u8 *)rec + 0x190) /* PS1-layout */ + out.vx;
-        ((StgPos *)sub)->y = *(u16 *)((u8 *)rec + 0x192) /* PS1-layout */ + out.vy;
-        ((StgPos *)sub)->z = *(u16 *)((u8 *)rec + 0x194) /* PS1-layout */ + out.vz;
-        func_800341BC(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, *(u16 *)(c4 + 4) /* PS1-layout: the halfword at +0xC8 */ | 0x05080000, 0, 0x80);
+        ((StgPos *)sub)->x = rec->f180[2].vx + out.vx;
+        ((StgPos *)sub)->y = rec->f180[2].vy + out.vy;
+        ((StgPos *)sub)->z = rec->f180[2].vz + out.vz;
+        func_800341BC(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x05080000, 0, 0x80);
         ApplyMatrix((MATRIX *)((u8 *)rec + 0x268) /* PS1-layout */, &sv, &out);
-        ((StgPos *)sub)->x = *(u16 *)((u8 *)rec + 0x1A0) /* PS1-layout */ + out.vx;
-        ((StgPos *)sub)->y = *(u16 *)((u8 *)rec + 0x1A2) /* PS1-layout */ + out.vy;
-        ((StgPos *)sub)->z = *(u16 *)((u8 *)rec + 0x1A4) /* PS1-layout */ + out.vz;
-        func_800341BC(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, *(u16 *)(c4 + 4) /* PS1-layout: the halfword at +0xC8 */ | 0x05080000, 0, 0x80);
+        ((StgPos *)sub)->x = rec->f180[4].vx + out.vx;
+        ((StgPos *)sub)->y = rec->f180[4].vy + out.vy;
+        ((StgPos *)sub)->z = rec->f180[4].vz + out.vz;
+        func_800341BC(sub, 0x28, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x05080000, 0, 0x80);
     }
     if (rec->f03 != 2 && (rec->f00 & 2)) {
         func_8002C8CC((u8 *)rec, 0xA0, 0x200, 0);
