@@ -3297,10 +3297,10 @@ void Stg_waypoint_actor_run(ObjHdr *obj) {
     ((StgMove *)stg)->pos2 = ((StgMove *)stg)->pos;
     ((StgMove *)stg)->fix2 = ((StgMove *)stg)->fix;
     ((StgMove *)stg)->rot2 = ((StgMove *)stg)->rot;
-    mtx = (MATRIX *)((u8 *)stg + 0x8C); /* PS1-layout */
+    mtx = &((St06ModelRec *)stg)->mtx;
     stg->fBE = rand();
     PS1_FN(StgFn, St06_waypoint_actor_handlers[stg->f08])(stg);
-    RotMatrixYXZ((SVECTOR *)((u8 *)stg + 0x54), mtx); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)stg)->rot, mtx);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -3352,7 +3352,7 @@ void Stg_run_route_phase(StgRec *r) {
         r->f00 |= 2;
     }
     PS1_FN(StgFn, St06_route_phase_mode_handlers[r->f09])(r);
-    *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
+    *(Bytes8 *)&((St06ModelRec *)r)->fAC = *(Bytes8 *)&((StgMove *)r)->pos;
     if (*(u16 *)&r->fBC & 1) {
         r->f09 = 0;
         ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
@@ -3539,7 +3539,7 @@ void Stg_wait_city_hall_bobbing_path(StgRec *actor, s32 *path) {
         ((StgMove *)actor)->rot.y = 0x400;
         ((StgMove *)actor)->rot.z = 0;
         actor->f00 |= 6;
-        *(StgPos *)((u8 *)actor + 0xAC) = actor->pos; /* PS1-layout */
+        ((St06ModelRec *)actor)->fAC = actor->pos;
         func_8002F9C4((u8 *)actor, NULL);
         actor->fB4 = 0x808080;
         actor->f78 = PS1_A(St06_bobbing_path_collision_bounds);
@@ -3572,7 +3572,7 @@ void Stg_wait_city_hall_bobbing_path(StgRec *actor, s32 *path) {
     ((StgMove *)actor)->fix.y = (u32)(s32)actor->pos.y << 16;
     ((StgMove *)actor)->fix.z = (u32)(s32)actor->pos.z << 16;
     St06_update_bobbing_actor_matrix(actor);
-    *(StgPos *)((u8 *)actor + 0xAC) = actor->pos; /* PS1-layout */
+    ((St06ModelRec *)actor)->fAC = actor->pos;
     func_8002C8CC((u8 *)actor, 0x12C, 0x200, 0);
 }
 
@@ -3639,7 +3639,7 @@ void Stg_step_city_hall_bobbing_path(StgRec *actor, s32 *path) {
     actor->f20 = (u32)(s32)actor->pos.y << 16;
     actor->f24 = (u32)(s32)actor->pos.z << 16;
     St06_update_bobbing_actor_matrix(actor);
-    *(StgPos *)((u8 *)actor + 0xAC) = actor->pos; /* PS1-layout */
+    ((St06ModelRec *)actor)->fAC = actor->pos;
 }
 
 /* pos2, fix2, rot2 = pos, fix, rot; St06_step_damage_and_death_fx(r, sub). With h = sub as halfwords: h[1] and f56 = (+ 2) & 0xFFF, pos.x = (u32)(rsin(h[1]) * 0xB)
@@ -3665,7 +3665,7 @@ void St06_step_bobbing_circle_path(StgRec *r, s32 *sub) {
     r->f20 = (u32)(s32)r->pos.y << 16;
     r->f24 = (u32)(s32)r->pos.z << 16;
     St06_update_bobbing_actor_matrix(r);
-    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    ((St06ModelRec *)r)->fAC = r->pos;
 }
 
 /* The hit-point sub-record St06_step_damage_and_death_fx reads (PS1-layout, the element of an array St06_step_bobbing_circle_path walks): a flag halfword, the hit points and their previous value,
