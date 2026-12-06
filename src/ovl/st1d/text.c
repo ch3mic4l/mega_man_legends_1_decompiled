@@ -1407,11 +1407,11 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_burst_then_fade);
  * the rows, and the words f1C and f20 from pos.x and pos.y (shifted up by 16). */
 void Stg_path_load_row_and_target(u8 *rec) {
     StgRec *r = (StgRec *)rec;
-
+    /* st1dFx.f58 is read again for each table: caching it in a local changes 39 lines (180 -> 140 B) */
     r->pos.x = *(u16 *)&Subcity_path_row_x[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
     r->pos.z = *(u16 *)&Subcity_path_row_z[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
     r->f20 = (u32)r->pos.y << 0x10;
-    r->f1C = (u32)r->pos.x << 0x10;
+    r->f1C = (u32)r->pos.x << 0x10; /* pos.x is read again below: caching it changes 23 lines (180 -> 184 B) */
     *(s16 *)&rec[0x420] = (u16)r->pos.x + *(u16 *)&St1d_path_target_x_offsets[r->st1dFx.f58 * 10]; /* PS1-layout: +0x420 has no field in St1dFx3E0 (pad38) */
     *(s16 *)&rec[0x424] = (u16)r->pos.z + *(u16 *)&St1d_path_target_z_offsets[r->st1dFx.f58 * 10]; /* PS1-layout: +0x424 has no field in St1dFx3E0 (pad44) */
 }
@@ -1439,7 +1439,7 @@ void St1d_path_step_arc(u8 *record_bytes) {
  * << 16. */
 void Stg_path_load_row_position(u8 *rec) {
     StgRec *r = (StgRec *)rec;
-
+    /* st1dFx.f58 is read again for the second table: caching it in a local changes 8 lines (100 -> 88 B) */
     r->pos.x = *(u16 *)&Subcity_path_row_x[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
     r->pos.z = *(u16 *)&Subcity_path_row_z[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
     r->f1C = (u32)r->pos.x << 0x10;
