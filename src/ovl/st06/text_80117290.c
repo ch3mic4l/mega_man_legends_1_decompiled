@@ -4050,20 +4050,20 @@ void Stg_route_walk_to_point(StgRec *r) {
     u8 new_idx;
 
     cur_f44 = r->vel_x;
-    if (cur_f44 != *(s16 *)((u8 *)r + 0xEA) /* PS1-layout */) {
+    if (cur_f44 != ((St06RouteRec *)r)->route.top_speed) {
         r->vel_x = cur_f44 + (u16)r->accel_x;
     }
     func_8002FEA4((u8 *)r, (s32) r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) r);
-    pos_ptr = (u8 *)r + 0x14 /* PS1-layout */;
+    pos_ptr = (u8 *)&r->pos;
     /* NEEDED: Assembling both distance reads from halfwords changes 10 lines (352 -> 372 B).
      * Byte copies change 25 lines (352 -> 360 B). The 2026-11-10 ruling retains word reads pending per-kind typing. */
     STG_SET_HALF_PAIR_WORD(r->fE0, r->fE2, *(s32 *)((u8 *)r + 0xDC)); /* PS1-layout: distance word over fDC and fDE */
-    waypoint_dist = func_800302E4(pos_ptr, St06_route_points + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
+    waypoint_dist = func_800302E4(pos_ptr, St06_route_points + ((St06RouteRec *)r)->route.point * 8);
     STG_SET_HALF_PAIR_WORD(r->fDC, r->fDE, waypoint_dist);
     if (*(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ < waypoint_dist) {
-        new_idx = *((u8 *)r + 0xEC) /* PS1-layout */ + 1;
-        *((u8 *)r + 0xEC) /* PS1-layout */ = new_idx;
+        new_idx = ((St06RouteRec *)r)->route.point + 1;
+        ((St06RouteRec *)r)->route.point = new_idx;
         if (new_idx == 0xD) {
             r->f09 = 3;
             r->accel_x = 0x200;
@@ -4071,15 +4071,15 @@ void Stg_route_walk_to_point(StgRec *r) {
             return;
         }
         r->f09 = 2;
-        ang12 = Bearing_between_svec((SVECTOR *) pos_ptr, (SVECTOR *) (St06_route_points + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
-        *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = ang12;
+        ang12 = Bearing_between_svec((SVECTOR *) pos_ptr, (SVECTOR *) (St06_route_points + ((St06RouteRec *)r)->route.point * 8)) & 0xFFF;
+        ((St06RouteRec *)r)->route.heading = ang12;
         delta = r->f56 - ang12;
         adiff = (delta < 0 ? -delta : delta) & 0xFFF;
-        *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = adiff;
+        ((St06RouteRec *)r)->route.turn_rem = adiff;
         if (adiff >= 0x800) {
-            *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = 0x1000 - adiff;
+            ((St06RouteRec *)r)->route.turn_rem = 0x1000 - adiff;
         }
-        *(s16 *)((u8 *)r + 0xE8) /* PS1-layout */ = *(s16 *)((u8 *)r + 0xE6) / 2; /* PS1-layout */
+        ((St06RouteRec *)r)->route.turn_half = ((St06RouteRec *)r)->route.turn_rem / 2;
     }
 }
 
