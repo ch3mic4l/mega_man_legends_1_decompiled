@@ -96,4 +96,9 @@ void pc_hook_stale_tail(const char *sym) __attribute__((noreturn));
  * file's folder (src/ovl/st13/x.c: "st13"), so the report's symbol is "<unit>:<name>", the form pc_hook_stale_tail takes. */
 void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__((noreturn));
 
+/* The entry of Math_steer_direction (src/main/actor_anim.c): the addresses of its seven scratch objects, file statics of that file (main's .sbss on the
+ * PS1, native statics here: SBSS-Q1 (a)), in the order matrix, the two SVECTORs, the four VECTORs. The runtime keeps the last ones it saw
+ * (pc_steer_scratch, src/pc/runtime/hooks.h) for the function test; nothing else reads them. */
+void pc_hook_steer_scratch(void *mat, void *va, void *vb, void *v0, void *v1, void *p, void *q);
+
 #endif /* PC_HOOKS_H */

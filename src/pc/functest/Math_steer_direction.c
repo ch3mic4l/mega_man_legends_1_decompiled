@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (synthetic vectors; the rows' numbers are hand-derived). */
-/* Equivalence test of the FUNCTIONAL `Math_steer_direction` (src/main/actor_anim.c; asm: asm/us/main/nonmatchings/actor_anim/Math_steer_direction.s of the matching build's
+/* Equivalence test of `Math_steer_direction` (FUNCTIONAL until m7-sbsscut1, MATCHING since; kept as the PC side's evidence) (src/main/actor_anim.c; asm: asm/us/main/nonmatchings/actor_anim/Math_steer_direction.s of the matching build's
  * split, 0x2B8 bytes): Math_steer_direction(out, dir, cur, a, b) steers the direction dir towards cur (halfword vectors) and returns out. From the asm:
  *   - dot = dir . cur from three halfword multiplies, added in 32 bits, shifted left by 4; **signed** `slt dot, b`: with dot >= b the 8 bytes of dir are copied to out
  *     (the pad halfword too: two word loads lwl/lwr, then two word stores swl/swr, so an out that overlaps dir gets the original dir) and nothing else is touched;
@@ -12,7 +12,8 @@
  *     ApplyMatrix(D_8009857C, D_80098604, D_8009861C), dot2 = dir . D_8009861C (dir loaded again); **dot2 < dot1 (signed): D_8009860C else D_8009861C** goes to
  *     VectorNormalS(., D_800985FC), and out gets the 8 bytes of D_800985FC (two word loads, then two word stores; the pad halfword at +6 stays whatever it was).
  * The libgte HLEs (OuterProduct12, ApplyMatrix, VectorNormalS) run for real, in both the C and the model (they are checked against Redux by `make pc-gtemat`); the
- * scratch globals live in `ps1ram` (window WLO..+WLEN, filled with a pattern, zero or random bytes). **dir, cur and out are placed either in host memory (three
+ * scratch globals are a window WLO..+WLEN (filled with a pattern, zero or random bytes): for the model a flat image, for the C the objects' native statics and
+ * ps1ram around them (see "the window as the C sees it" below). **dir, cur and out are placed either in host memory (three
  * separate buffers; out may be dir or cur) or anywhere in the window, on any halfword offset: on the matrix, on the SVECTORs, on D_8009860C, D_8009861C, P, Q, or on
  * each other (partly)**. Two independent expectations: (1) the literal rows (hand-derived: the changes to the window image, the output vector; no model; exits,
  * steering cases built from axis vectors whose products, outer products and normalisations are exact, a dir lying on D_8009860C (the vector words overwrite its
@@ -25,6 +26,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "hooks.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -233,8 +235,82 @@ static void fill_win(u8 *w, int mode, u32 *seed) {
     }
 }
 
-/* the vectors of `in` into the window image `win` and the host buffers, in the order out, cur, dir (dir wins where they overlap); the pointers they have */
-static void setup(u8 *win, Buf *bf, const In *in, Ptr *p) {
+/* ---- the window as the C sees it ----
+ * Since m7-sbsscut1 (SBSS-Q1 (a)) the seven scratch objects are file statics of actor_anim.c: on the PS1 they are main's .sbss at their old
+ * addresses (the byte-identical build proves it), on PC native statics that ps1ram no longer holds. The C's window is therefore a map: the bytes
+ * of an object are its native static (the addresses pc_hook_steer_scratch hands on, src/pc/runtime/hooks.h), every other byte of the window is
+ * ps1ram as before (the fillers and the neighbours' bytes, which the function never touches). The model and the literal rows keep the flat
+ * window image. A vector placed in the window is handed to the C as the host address of its first byte; that is only possible when its eight
+ * bytes are eight consecutive host bytes (inside one object, inside the ps1ram part, or across two objects the PC compiler happened to put
+ * next to each other). A placement that is not (a vector across the edge of a native object) is a pointer no PC caller can form, the objects
+ * being file statics: such a case still runs the model and the flawed models (the literal rows, the flaw rejections and the coverage counts
+ * are unchanged), only the C run is skipped and counted (`c_skips`). */
+static const u32 obj_lo[PC_STEER_SCRATCH_N] = {MAT, VA, VB, V0W, V1W, PW, QW};
+static const u32 obj_len[PC_STEER_SCRATCH_N] = {0x20, 8, 8, 0x10, 0x10, 0x10, 0x10};
+static u8 *obj_host[PC_STEER_SCRATCH_N];
+
+/* the host byte that holds window byte `off` for the C */
+static u8 *hp(u32 off) {
+    u32 a = WLO + off;
+    unsigned k;
+
+    for (k = 0; k < PC_STEER_SCRATCH_N; k++)
+        if (a >= obj_lo[k] && a < obj_lo[k] + obj_len[k])
+            return obj_host[k] + (a - obj_lo[k]);
+    return ps1ram + a;
+}
+static int in_obj(u32 off) {
+    return hp(off) != ps1ram + WLO + off;
+}
+/* 1 when the C can be handed a vector at placement `pos` (host buffers always) */
+static int contig(int pos) {
+    u8 *b;
+    int k;
+
+    if (pos < 0)
+        return 1;
+    b = hp((u32)pos);
+    for (k = 1; k < 8; k++)
+        if (hp((u32)pos + (u32)k) != b + k)
+            return 0;
+    return 1;
+}
+/* 1 when a vector at placement `pos` covers a byte of a native object */
+static int on_obj(int pos) {
+    int k;
+
+    if (pos < 0)
+        return 0;
+    for (k = 0; k < 8; k++)
+        if (in_obj((u32)pos + (u32)k))
+            return 1;
+    return 0;
+}
+static int c_can(const In *in) {
+    return contig(in->pd) && contig(in->pc) && contig(in->po);
+}
+/* the addresses of the native statics: one call on host vectors that exits at once (the hook runs at the function's entry) */
+static int obj_init(void) {
+    SVECTOR d = {1, 0, 0, 0}, c = {1, 0, 0, 0}, o;
+    unsigned k;
+
+    for (k = 0; k < PC_STEER_SCRATCH_N; k++)
+        pc_steer_scratch[k] = NULL;
+    Math_steer_direction(&o, &d, &c, 0, 0);
+    for (k = 0; k < PC_STEER_SCRATCH_N; k++) {
+        obj_host[k] = (u8 *)pc_steer_scratch[k];
+        if (obj_host[k] == NULL)
+            return 0;
+    }
+    return 1;
+}
+
+/* the vectors of `in` into the window image `win` (native: the C's mapped window, `win` unused) and the host buffers, in the order out, cur, dir (dir wins where
+ * they overlap); the pointers they have */
+static u8 *at(u8 *win, int native, int pos) {
+    return native ? hp((u32)pos) : win + pos;
+}
+static void setup_at(u8 *win, int native, Buf *bf, const In *in, Ptr *p) {
     SVECTOR dv = {in->dir[0], in->dir[1], in->dir[2], in->dpad};
     SVECTOR cv = {in->cur[0], in->cur[1], in->cur[2], in->cpad};
     SVECTOR ov = {0x5151, 0x5252, 0x5353, 0x7777};
@@ -242,15 +318,18 @@ static void setup(u8 *win, Buf *bf, const In *in, Ptr *p) {
     bf->dir = dv;
     bf->cur = cv;
     bf->out = ov;
-    p->d = in->pd >= 0 ? win + in->pd : (u8 *)&bf->dir;
-    p->c = in->pc >= 0 ? win + in->pc : (u8 *)&bf->cur;
-    p->o = in->po == ODIR ? p->d : in->po == OCUR ? p->c : in->po >= 0 ? win + in->po : (u8 *)&bf->out;
+    p->d = in->pd >= 0 ? at(win, native, in->pd) : (u8 *)&bf->dir;
+    p->c = in->pc >= 0 ? at(win, native, in->pc) : (u8 *)&bf->cur;
+    p->o = in->po == ODIR ? p->d : in->po == OCUR ? p->c : in->po >= 0 ? at(win, native, in->po) : (u8 *)&bf->out;
     if (in->po >= 0)
-        memcpy(win + in->po, &ov, 8);
+        memcpy(at(win, native, in->po), &ov, 8);
     if (in->pc >= 0)
-        memcpy(win + in->pc, &cv, 8);
+        memcpy(at(win, native, in->pc), &cv, 8);
     if (in->pd >= 0)
-        memcpy(win + in->pd, &dv, 8);
+        memcpy(at(win, native, in->pd), &dv, 8);
+}
+static void setup(u8 *win, Buf *bf, const In *in, Ptr *p) {
+    setup_at(win, 0, bf, in, p);
 }
 static void res_of(Res *r, const u8 *win, const Buf *bf) {
     memcpy(r->win, win, WLEN);
@@ -280,15 +359,20 @@ static const char *same(const Res *a, const Res *b) {
 static u8 pre_ram[PS1_RAM_SIZE];
 static u8 pre_sp[PS1_SCRATCH_SIZE];
 
-/* the C on the window `fill` (written into ps1ram first, the vectors set up on it); checks the return value and everything outside the window */
-static unsigned c_fails;
+/* the C on the window `fill` (written into the mapped window first, the vectors set up on it); checks the return value and everything outside the window:
+ * all of ps1ram but the window bytes the map gives to ps1ram (the old ps1ram bytes of the objects must stay as they were too) and the scratchpad */
+static unsigned c_fails, c_runs, c_skips, c_on_obj;
 static void run_c(Res *r, const u8 *fill, const In *in, const char *what) {
     Buf bf;
     Ptr p;
     SVECTOR *ret;
+    u32 k;
 
-    memcpy(ps1ram + WLO, fill, WLEN);
-    setup(ps1ram + WLO, &bf, in, &p);
+    c_runs++;
+    c_on_obj += (unsigned)(on_obj(in->pd) || on_obj(in->pc) || on_obj(in->po));
+    for (k = 0; k < WLEN; k++)
+        *hp(k) = fill[k];
+    setup_at(NULL, 1, &bf, in, &p);
     memcpy(pre_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(pre_sp, g_scratch, PS1_SCRATCH_SIZE);
     ret = Math_steer_direction((SVECTOR *)p.o, (SVECTOR *)p.d, (SVECTOR *)p.c, in->a, in->b);
@@ -296,7 +380,17 @@ static void run_c(Res *r, const u8 *fill, const In *in, const char *what) {
         fprintf(stderr, "Math_steer_direction %s: the returned pointer is not out\n", what);
         c_fails++;
     }
-    res_of(r, ps1ram + WLO, &bf);
+    for (k = 0; k < WLEN; k++)
+        r->win[k] = *hp(k);
+    r->dir = bf.dir;
+    r->cur = bf.cur;
+    r->out = bf.out;
+    for (k = 0; k < WLEN; k++)
+        if (in_obj(k) && ps1ram[WLO + k] != pre_ram[WLO + k]) {
+            fprintf(stderr, "Math_steer_direction %s: ps1ram byte 0x%X (an object's old PS1 address, not the C's storage any more) changed\n", what, WLO + k);
+            c_fails++;
+            break;
+        }
     if (memcmp(pre_ram, ps1ram, WLO) != 0 || memcmp(pre_ram + WLO + WLEN, ps1ram + WLO + WLEN, PS1_RAM_SIZE - WLO - WLEN) != 0) {
         fprintf(stderr, "Math_steer_direction %s: ps1ram outside the window changed\n", what);
         c_fails++;
@@ -453,7 +547,7 @@ static void want_of(Res *w, const Row *r) {
     res_of(w, w->win, &bf);
 }
 
-static unsigned fails;
+static unsigned fails, row_skips;
 
 static void rows_run(unsigned *mismatch_per_flaw) {
     static Res cs, ms, want, cm, cc;
@@ -469,8 +563,15 @@ static void rows_run(unsigned *mismatch_per_flaw) {
 
         want_of(&want, r);
         fill_win(win, (r->flags & R_ZERO) ? 1 : 0, &seed);
-        run_c(&cs, win, &r->in, r->name);
         run_m(&ms, win, &r->in, 0, &bad, &inf);
+        if (c_can(&r->in)) {
+            run_c(&cs, win, &r->in, r->name);
+        } else { /* see "the window as the C sees it": the model alone */
+            c_skips++;
+            row_skips++;
+            fprintf(stderr, "Math_steer_direction %s: a vector lies across the edge of a native static: the C run is skipped\n", r->name);
+            cs = ms;
+        }
         if (bad) {
             fprintf(stderr, "Math_steer_direction %s: the model's vectors cannot be normalised\n", r->name);
             fails++;
@@ -560,8 +661,9 @@ static int check_case(Stats *st, const In *in, const u8 *fill, const char *tag, 
     if (bad)
         return 0;
     st->valid++;
-    run_c(&cs, fill, in, tag);
-    if ((d = same(&cs, &ms)) != NULL) {
+    if (!c_can(in)) {
+        c_skips++;
+    } else if (run_c(&cs, fill, in, tag), (d = same(&cs, &ms)) != NULL) {
         fprintf(stderr, "Math_steer_direction %s %u (dir %d %d %d cur %d %d %d a %d b %d at %d %d %d): C differs from the model in the %s\n", tag, k, in->dir[0], in->dir[1], in->dir[2],
                 in->cur[0], in->cur[1], in->cur[2], in->a, in->b, in->pd, in->pc, in->po, d);
         fails++;
@@ -626,6 +728,10 @@ void functest_Math_steer_direction(void) {
     u32 fseed = 0x1F00Du;
 
     fails = c_fails = 0;
+    c_runs = c_skips = c_on_obj = row_skips = 0;
+    FT_CHECK(obj_init());
+    if (obj_host[0] == NULL)
+        return;
     memset(&sa, 0, sizeof(sa));
     memset(&sd, 0, sizeof(sd));
     rows_run(mism);
@@ -708,6 +814,11 @@ void functest_Math_steer_direction(void) {
 
     FT_CHECK(fails == 0);
     FT_CHECK(c_fails == 0);
+    /* the C ran on the native statics: every literal row, and many sweep cases with a vector on an object */
+    fprintf(stderr, "Math_steer_direction: C runs %u (%u with a vector on a native static), skipped %u (a vector across a native static's edge), literal rows skipped %u\n",
+            c_runs, c_on_obj, c_skips, row_skips);
+    FT_CHECK(row_skips == 0);
+    FT_CHECK(c_on_obj >= 1000);
     for (flaw = 1; flaw <= FLAW_MAX; flaw++) {
         if (sa.mism[flaw] + sd.mism[flaw] == 0)
             fprintf(stderr, "Math_steer_direction: the flawed model %d was not rejected by the sweeps\n", flaw);

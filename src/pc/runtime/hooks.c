@@ -314,3 +314,15 @@ void pc_hook_frame(void) {
         frame_limit_fn();
     }
 }
+
+void *pc_steer_scratch[PC_STEER_SCRATCH_N];
+
+void pc_hook_steer_scratch(void *mat, void *va, void *vb, void *v0, void *v1, void *p, void *q) {
+    pc_steer_scratch[0] = mat;
+    pc_steer_scratch[1] = va;
+    pc_steer_scratch[2] = vb;
+    pc_steer_scratch[3] = v0;
+    pc_steer_scratch[4] = v1;
+    pc_steer_scratch[5] = p;
+    pc_steer_scratch[6] = q;
+}

@@ -1075,18 +1075,22 @@ void Nearobj_state_clear(void) {
     Nearobj_switch_cooldown = 0;
 }
 
-#ifdef NON_MATCHING
-/* The original's scratch globals (main's bss): the matrix D_8009857C, the vectors D_800985FC and D_80098604 (halfwords), D_8009860C, D_8009861C, D_8009863C and
- * D_8009864C (words), laid out as the asm uses them. FUNCTIONAL (m7-fablepass13): with the seven objects as this file's own statics (a diagnostic) this body gives
- * the original's instructions exactly (51 lines left, all the names of the same addresses); as externs the member stores are not gp-relative. Landing needs the
- * file to own that part of main's .sbss, a structural cut: question F056-Q1, docs/hard/hard-m7-fablepass13.md. Equivalence test: src/pc/functest/Math_steer_direction.c. */
-extern MATRIX D_8009857C;
-extern SVECTOR D_800985FC;
-extern SVECTOR D_80098604;
-extern VECTOR D_8009860C;
-extern VECTOR D_8009861C;
-extern VECTOR D_8009863C;
-extern VECTOR D_8009864C;
+/* The original's scratch storage: this file's part of main's .sbss (D_8009857C to the end of D_8009864C), as file statics in address order (gcc 2.x emits them
+ * in declaration order; config/splat.us.main.yaml links this file's .sbss there, inside the bss markers). Only Math_steer_direction reads
+ * them. The four D_ fillers are read by nothing in this build (ruling SBSS-Q1 (a), user 2026-12-06): they keep the later objects at their
+ * original addresses (docs/hard/hard-m7-sbss857c.md). On PC these are native statics; the hook steer_scratch hands their addresses to the
+ * function test (src/pc/functest/Math_steer_direction.c). */
+static MATRIX D_8009857C;
+static s32 D_8009859C[8]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
+static s32 D_800985BC[8]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
+static s32 D_800985DC[8]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
+static SVECTOR D_800985FC;
+static SVECTOR D_80098604;
+static VECTOR D_8009860C;
+static VECTOR D_8009861C;
+static s32 D_8009862C[4]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
+static VECTOR D_8009863C;
+static VECTOR D_8009864C;
 
 /* Steers the direction dir towards cur: with (dir . cur) << 4 at or above b the result is dir itself. Else the frame (cur x (dir x cur), dir x cur, cur) (the columns
  * of the matrix) turns the two vectors (a, 0, b >> 16) and (-a, 0, b >> 16) to world axes, and the one that lies nearer to dir (the larger dot product; the second one
@@ -1096,6 +1100,7 @@ SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s
     u32 dot2;
     s16 hi;
 
+    PC_HOOK(steer_scratch, &D_8009857C, &D_800985FC, &D_80098604, &D_8009860C, &D_8009861C, &D_8009863C, &D_8009864C);
     if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
         *out = *dir;
     } else {
@@ -1136,6 +1141,3 @@ SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s
     }
     return out;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", Math_steer_direction);
-#endif
