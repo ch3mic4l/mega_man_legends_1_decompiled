@@ -1105,6 +1105,25 @@ void Stg_spark_emitter_release_when_idle(StgRec *rec) {
 void Hit_queue_target(u8 *);
 extern u32 St13_throwable_handlers[];
 
+/* The display block at +0x90 of the throwable and enemy-shot records (offsets from the record start; PS1-layout): the trail position x/y/z
+ * halfwords at +0x90..+0x94 (Stg_throwable_run reads them, Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still, Stg_enemy_shot_init
+ * and the Stg_enemy_shot_fly_* handlers write them; the fly handlers also read them into the trail effect), the two shape bytes at +0x96/+0x97
+ * (written by the same handlers from their frame tables), the halfword at +0x98 (set to 0x20/0x30 at set-up, read back plus 0x10 by the fly
+ * handlers), the frame counter at +0x9A (Stg_enemy_shot_init clears it, the fly handlers step it by 8) and the word at +0x9C (StgRec f9C, reached
+ * here only by address: func_800341BC uses 8 bytes from it). The same block as st09's St09Tail90 and st1d's StgTail90 (twin handlers). */
+typedef struct {
+    u8 pad0[0x90];
+    u16 f90;        /* 0x90 */
+    u16 f92;        /* 0x92 */
+    u16 f94;        /* 0x94 */
+    u8 f96;         /* 0x96 */
+    u8 f97;         /* 0x97 */
+    u16 f98;        /* 0x98 */
+    u16 f9A;        /* 0x9A */
+    u8 pad9C[0x4];  /* 0x9C, the word below: reached only by address (func_800341BC uses 8 bytes from it) */
+} St13Tail90;
+PS1_LAYOUT(St13Tail90, 0xA0);
+
 /* Calls St13_throwable_handlers[f08](rec) through a PS1_FN table. When mask 0x01 of f03 is clear: f0F += 1, and f0F = 0 once
  * (s8)f0F is 6. Copies the halfwords at +0x90/+0x92/+0x94 into a local vector; when mask 0x01 of f03 is clear,
  * calls func_800341BC(vec, 0x20, 0, 0x4000 if state != 0 else 0x8000, f01, rec+0x9C, 0x08000000, 0, 0x80) and
@@ -1120,9 +1139,9 @@ void Stg_throwable_run(ObjHdr *h) {
     if (*(s8 *)&((StgRec *)h)->f0F == 6) {
         ((StgRec *)h)->f0F = 0;
     }
-    sp[0] = *(u16 *)((u8 *)h + 0x90); /* PS1-layout */
-    sp[1] = *(u16 *)((u8 *)h + 0x92); /* PS1-layout */
-    sp[2] = *(u16 *)((u8 *)h + 0x94); /* PS1-layout */
+    sp[0] = ((St13Tail90 *)h)->f90;
+    sp[1] = ((St13Tail90 *)h)->f92;
+    sp[2] = ((St13Tail90 *)h)->f94;
     PS1_RESIDUE(sp[3]);
     if (!(((StgRec *)h)->f03 & 1)) {
         /* the call is written in both arms (matching form): one call with a selected argument compiles differently */
@@ -1167,29 +1186,29 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->accel_y = 0x200;
     rec->f8C = 0x2C808080;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x34) = rec->f1C - ((u32)rec->vel_x << 10); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x38) = rec->f20; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x3C) = rec->f24 - ((u32)rec->vel_z << 10); /* PS1-layout */
+    rec->f34 = rec->f1C - ((u32)rec->vel_x << 10);
+    STG_SET_HALF_PAIR_WORD(rec->f38.x, rec->f38.y, rec->f20);
+    STG_SET_HALF_PAIR_WORD(rec->f38.z, rec->f38.w, rec->f24 - ((u32)rec->vel_z << 10));
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
-        *((u8 *)rec + 0x96) = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2];
+        ((St13Tail90 *)rec)->f97 = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St13_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St13_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = St13_launched_shape_u[*(s8 *)&rec->f0F * 2];
+        ((St13Tail90 *)rec)->f97 = St13_launched_shape_v[*(s8 *)&rec->f0F * 2];
     }
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((St13Tail90 *)rec)->f98 = 0x20;
     rec->f74 = 1;
     rec->f00 |= 2;
     if ((s16)Stg_throwable_hit_bounce(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         rec->f08 = 3;
         rec->f0D = 0;
     }
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+    ((St13Tail90 *)rec)->f90 = rec->pos.x;
+    ((St13Tail90 *)rec)->f92 = rec->pos.y - 0x10;
+    ((St13Tail90 *)rec)->f94 = rec->pos.z;
     rec->f0E &= 0xFB;
     rec->f08++;
 }
@@ -1300,20 +1319,20 @@ void Stg_throwable_break(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->pos.x = x;
-    *(u16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((St13Tail90 *)rec)->f90 = x;
     rec->pos.y = y;
-    *(u16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((St13Tail90 *)rec)->f92 = y;
     rec->pos.z = z;
-    *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((St13Tail90 *)rec)->f94 = z;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 48 lines (268 -> 276 B) */
-        *((u8 *)rec + 0x96) = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2];
+        ((St13Tail90 *)rec)->f97 = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St13_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St13_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = St13_launched_shape_u[*(s8 *)&rec->f0F * 2];
+        ((St13Tail90 *)rec)->f97 = St13_launched_shape_v[*(s8 *)&rec->f0F * 2];
     }
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((St13Tail90 *)rec)->f98 = 0x20;
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         Stg_throwable_set_break_fx(rec, fx);
@@ -1425,20 +1444,20 @@ void Stg_throwable_draw_still(StgRec *rec) {
     rec->f7C = 0;
     rec->f76 = 0;
     func_80030150(((StgMotionArr *)m)->fix.values, ((StgMotionArr *)m)->pos.values); /* kept as written: reread `m->fix` x2 cached in a local changes 31 lines (332 -> 364 B) */
-    *(u16 *)((u8 *)rec + 0x90) = m->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = m->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = m->pos.z; /* PS1-layout */
+    ((St13Tail90 *)rec)->f90 = m->pos.x;
+    ((St13Tail90 *)rec)->f92 = m->pos.y - 0x10;
+    ((St13Tail90 *)rec)->f94 = m->pos.z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
-        *((u8 *)rec + 0x96) = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = St13_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2];
+        ((St13Tail90 *)rec)->f97 = St13_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St13_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St13_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = St13_launched_shape_u[*(s8 *)&rec->f0F * 2];
+        ((St13Tail90 *)rec)->f97 = St13_launched_shape_v[*(s8 *)&rec->f0F * 2];
     }
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((St13Tail90 *)rec)->f98 = 0x20;
     rec->f00 |= 2;
 }
 
