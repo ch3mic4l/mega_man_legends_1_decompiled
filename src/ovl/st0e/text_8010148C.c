@@ -3440,7 +3440,7 @@ extern u32 St0e_pool_60_kind_1C_subhandlers[];
 void St0e_step_object_kind_save_prev_pos(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
-    *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)obj)->pos2 = obj->pos;
     *(StgQuad *)((u8 *)obj + 0x34) = *(StgQuad *)&obj->f1C; /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
     PS1_FN(StgFn, St0e_pool_60_kind_1C_subhandlers[obj->f03])(obj);
     obj->fD4 = 0;
