@@ -210,8 +210,7 @@ extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x
  * records are visited. Differences are halved before squaring; equality at 0x10000000 is retained, strictly larger sums
  * become -1. Each pool is indexed by its record number (the asm's reduced record address, advanced before the flags test).
  * Independent whole-RAM fixture: src/pc/functest/Actor_pools_update_distances.c. */
-/* FAKEMATCH(frame-pad, edited body): pad[0..1] are never used: they give the original's 0x10 frame (the snapshot at sp+0 and
- * two empty words at sp+8 / sp+0xC; without them the frame is 8, 2 differing lines; unused pad locals refused 2026-11-01 / 11-07) */
+/* FAKEMATCH(frame-pad, edited body): pad[0..1] are never used: they give the original's 0x10 frame (snapshot at sp+0, empty words at sp+8 / sp+0xC; without them 2 differing lines); unused pad locals refused 2026-11-01 / 11-07 */
 void Actor_pools_update_distances(void) {
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x338]; } Pool16;
     PS1_LAYOUT(Pool16, 0x3C0);
