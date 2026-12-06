@@ -916,17 +916,10 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: the original never writes the vector's pad, which the second LWC2 reads (set to 0 here). 12 differing lines, score 260
- * before m7-fp8form1 (69 lines, 5,023, 428 B against 380 B before m7-lane6big14: the queue through a pointer, which cc1 strength-reduces to the
- * original's walker, the MAC stores by gte_swc2_mac, the translations by gte_ctc2_tv, the fog word through the 0x130 pointer, the tile word
- * taken once). */
-/* m7-fp8form1: 9 differing lines, score 240, 380 / 380 B. The node table is the HD2 chunk's 8-byte records at the chunk's fixed address (FP8-Q2 (c)),
- * which gives the original's `addu $at, idx, $at` (a numeric address's expansion, not a symbol's). The vector is loaded by gte_ldv0, one statement:
- * with the record form and two gte_lwc2 statements cc1 keeps the vector's address in a saved register across the loop (388 B). Left: the pad
- * store, one instruction where the original has its load-delay nop; the other 8 lines are jump targets and symbol displays. With the pad left
- * unwritten as in Tile_draw_by_depth (PS1_RESIDUE) no instruction differs (measured, not applied: FP8-Q2 (a) names Tile_draw_by_depth only). */
+/* Byte-identical since m7-fp8promo1 (FP8F-Q3, user 2026-12-04: the vector's pad left unwritten, as in Tile_draw_by_depth; 9 lines, score 240 with
+ * the pad store, of which that store was the one instruction). The other forms are m7-fp8form1's (docs/hard/hard-m7-fp8form1.md): the node table as
+ * the HD2 chunk's 8-byte records at the chunk's fixed address, which gives the original's `addu $at, idx, $at`, and the vector loaded by gte_ldv0, one
+ * statement (with two gte_lwc2 statements cc1 keeps the vector's address in a saved register across the loop, 388 B). */
 extern u32 Map_tile_queue_count, Map_tile_queue[];
 extern u8 D_800C0DC0[];
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
@@ -936,6 +929,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
  * STG chunk), takes the pointer at its +0x18 and calls Tile_draw_subdivided on the record behind it (+8) and the point, with the
  * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
+/* FAKEMATCH(ps1-split, edited body): the vector's pad halfword is never written, as in the original (PS1_RESIDUE: R2, user 2026-11-19; FP8F-Q3, user 2026-12-04). Functest src/pc/functest/Map_draw_queued_tiles.c. */
 void Map_draw_queued_tiles(void) {
     u32 n = Map_tile_queue_count;
     u32 i;
@@ -946,7 +940,7 @@ void Map_draw_queued_tiles(void) {
         u32 w = queue[i];
         SVECTOR v;
         s32 out[3];
-        u8 *rec;
+        StgNode *node;
         u32 p;
         s32 z;
         u32 tile;
@@ -955,16 +949,16 @@ void Map_draw_queued_tiles(void) {
         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
         v.vy = -((u32)(w & 0x1F00) >> 1);
         tile = w & 0xFFFF;
-        v.pad = 0;
+        PS1_RESIDUE(v.pad); /* the original never writes the pad halfword, which the second LWC2 loads with vz (stack residue on the PS1, zero on the host) */
         gte_ldv0(&v);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         if ((s8)tile < 0) {
-            rec = PS1_P(u8, ((HedRecord *)MEMMAP_PTR(STAGE_HD2))[(w >> 2) & 0x1F].node);
+            node = PS1_P(StgNode, ((HedRecord *)MEMMAP_PTR(STAGE_HD2))[(w >> 2) & 0x1F].node);
         } else {
-            rec = MEMMAP_PTR(STAGE_STG);
+            node = MEMMAP_PTR(STAGE_STG);
         }
-        p = *(u32 *)(rec + 0x18); /* PS1-layout */
+        p = node->sub[0];
         gte_swc2_mac(out);
         z = out[2];
         fog[2] = (u32)D_800C0DC0[(z / 0x200) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
@@ -973,9 +967,6 @@ void Map_draw_queued_tiles(void) {
         gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_draw_queued_tiles);
-#endif
 
 /* Tile_draw for a tile near the camera: a face of a tile with its own UVs (flags bit 7) goes to Tile_split_quad, which reads it from the scratchpad, links its
  * packets and returns the one that heads the chain. A culled one-sided quad ends the whole list. */
