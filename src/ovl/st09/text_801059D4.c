@@ -978,7 +978,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *r) {
     s32 ylevel;
 
     r->f330 = 0;
-    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, (STG_GET_BYTE_PAIR_HALF(r->f36E, r->f36F) + 0x40) & 0xFFF);
+    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, (*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
     ylevel = func_80048E6C((u8 *)r);
     r->pos.y = ylevel;
     r->f20 = (u32) ylevel << 0x10;
@@ -999,7 +999,7 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
     obj->f330 = 0;
     switch (obj->state) {
     case 0:
-        STG_SET_BYTE_PAIR_HALF(obj->f36E, obj->f36F, (STG_GET_BYTE_PAIR_HALF(obj->f36E, obj->f36F) + 0x40) & 0xFFF);
+        STG_SET_BYTE_PAIR_HALF(obj->f36E, obj->f36F, (*(u16 *)((u8 *)obj + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
         if (((obj->f56 + STG_GET_BYTE_PAIR_HALF(obj->f36E, obj->f36F)) & 0x3FF) == 0) {
             obj->state = 1;
             obj->f32C = 0xF;
