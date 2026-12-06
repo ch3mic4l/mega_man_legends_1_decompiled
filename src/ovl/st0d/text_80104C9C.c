@@ -3331,10 +3331,10 @@ void Stg_award_a_part_move(StgRec *rec) {
         /* fallthrough */
     case 2:
         reset_height = (s16)((u16)linked_rec->f38.y - 0x50);
-        STG_SET_HALF_PAIR_WORD(rec->vel_z, rec->f4A, *(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ - *(u32 *)((u8 *)rec + 0x4C) /* PS1-layout */);
+        STG_SET_HALF_PAIR_WORD(rec->vel_z, rec->f4A, ((St05Orb *)rec)->f48 - ((St05Orb *)rec)->f4C);
         height = rec->f4A;
         rec->f38.y = height;
-        STG_SET_HALF_PAIR_WORD(rec->accel_x, rec->accel_y, *(u32 *)((u8 *)rec + 0x4C) /* PS1-layout */ + 0xFFFC0000);
+        STG_SET_HALF_PAIR_WORD(rec->accel_x, rec->accel_y, ((St05Orb *)rec)->f4C + 0xFFFC0000);
         if (reset_height < (s16)height) {
             linked_rec->f03 = 0;
             linked_rec->f08 = 1;
@@ -3342,32 +3342,32 @@ void Stg_award_a_part_move(StgRec *rec) {
             STG_SET_HALF_PAIR_WORD(linked_rec->vel_z, linked_rec->f4A, 0);
             STG_SET_HALF_PAIR_WORD(linked_rec->accel_x, linked_rec->accel_y, 0);
             func_8002F9C4((u8 *)linked_rec, &linked_rec->f03);
-            linked_matrix_bytes = (u8 *)linked_rec + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            linked_matrix_bytes = (u8 *)((St05Orb *)linked_rec)->m;
             STG_SET_HALF_PAIR_WORD(linked_rec->pos.z, linked_rec->pos.w, 0x1000);
-            *(u32 *)((u8 *)linked_rec + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixX(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixY((u32)linked_rec->f0B << 6, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixZ(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            ((St05Orb *)linked_rec)->m[1] = 0;
+            ((St05Orb *)linked_rec)->m[2] = 0x1000;
+            ((St05Orb *)linked_rec)->m[3] = 0;
+            ((St05Orb *)linked_rec)->m[4] = 0x1000;
+            ((St05Orb *)linked_rec)->m[5] = 0;
+            ((St05Orb *)linked_rec)->m[6] = 0;
+            ((St05Orb *)linked_rec)->m[7] = 0;
+            RotMatrixX(0, (MATRIX *)linked_matrix_bytes);
+            RotMatrixY((u32)linked_rec->f0B << 6, (MATRIX *)linked_matrix_bytes);
+            RotMatrixZ(0, (MATRIX *)linked_matrix_bytes);
             Pool_defer_classE0_free((u8 *)rec);
             return;
         }
         STG_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, 0x1000);
-        *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        matrix_bytes = (u8 *)rec + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        RotMatrixZ(St0d_award_a_roll_angles[linked_rec->f0B & 7], (MATRIX *)matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        RotMatrixY((s32)((u32)(s8)rec->f0F << 6), (MATRIX *)matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        ((St05Orb *)rec)->m[1] = 0;
+        ((St05Orb *)rec)->m[2] = 0x1000;
+        ((St05Orb *)rec)->m[3] = 0;
+        ((St05Orb *)rec)->m[4] = 0x1000;
+        ((St05Orb *)rec)->m[5] = 0;
+        ((St05Orb *)rec)->m[6] = 0;
+        ((St05Orb *)rec)->m[7] = 0;
+        matrix_bytes = (u8 *)((St05Orb *)rec)->m;
+        RotMatrixZ(St0d_award_a_roll_angles[linked_rec->f0B & 7], (MATRIX *)matrix_bytes);
+        RotMatrixY((s32)((u32)(s8)rec->f0F << 6), (MATRIX *)matrix_bytes);
         linked_rec->f0B = linked_rec->f0B + 1;
         return;
     }
