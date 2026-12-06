@@ -825,6 +825,7 @@ static const struct {
     {"st0e_Stg_fx_spark_line", functest_st0e_Stg_fx_spark_line},
     {"st0e_St0e_step_hit_swing_decay", functest_st0e_St0e_step_hit_swing_decay},
     {"st0e_St0e_step_spawned_child_actor", functest_st0e_St0e_step_spawned_child_actor},
+    {"st0e_St0e_add_actor_near_entry", functest_st0e_St0e_add_actor_near_entry},
     {"st0e_Stg_hoverer_chase_player", functest_st0e_Stg_hoverer_chase_player},
     {"st0b_Stg_fx_spawn_arc_burst", functest_st0b_Stg_fx_spawn_arc_burst},
     {"st0b_St0b_step_grey_fade_out_effect", functest_st0b_St0b_step_grey_fade_out_effect},

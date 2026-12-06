@@ -337,6 +337,7 @@ void functest_st0e_Stg_fx_spawn_arc_burst(void);
 void functest_st0e_Stg_fx_spark_line(void);
 void functest_st0e_St0e_step_hit_swing_decay(void);
 void functest_st0e_St0e_step_spawned_child_actor(void);
+void functest_st0e_St0e_add_actor_near_entry(void);
 void functest_st0e_Stg_hoverer_chase_player(void);
 void functest_st0b_Stg_fx_spawn_arc_burst(void);
 void functest_st0b_St0b_step_grey_fade_out_effect(void);
