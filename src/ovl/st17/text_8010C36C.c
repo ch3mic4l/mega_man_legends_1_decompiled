@@ -2192,6 +2192,23 @@ extern u8 St17_homing_shot_end_masks[];
 extern u32 St17_homing_shot_flight_cues[];
 extern u32 St17_homing_effect_spawners[];
 
+/* Model/shot view of a StgRec (offsets in the comments; all fields >= 2 readers in st17):
+ *   mtx (+0x8C): Stg_homing_shot_init, Stg_homing_shot_face_velocity, Stg_shot_init
+ *   fAC (+0xAC): Stg_homing_shot_init, Stg_homing_shot_step, Stg_shot_init, Stg_update_aimed_shot
+ *   fC8 (+0xC8): Stg_homing_shot_init, Stg_shot_init, St17_init_random_drift_motion
+ *   heading (+0xCC): Stg_homing_shot_init, Stg_homing_shot_step
+ *   hist[4] (+0xD4..+0xF3): Stg_homing_shot_init, Stg_homing_shot_step, Stg_homing_shot_draw_quads */
+typedef struct {
+    u8 pad00[0x8C];
+    MATRIX mtx;      /* 0x8C */
+    u16 fAC;         /* 0xAC */
+    u8 padAE[0x1A];
+    s32 fC8;         /* 0xC8 */
+    SVECTOR heading; /* 0xCC */
+    StgPos hist[4];  /* 0xD4..0xF3 */
+} St17ModelRec;
+PS1_LAYOUT(St17ModelRec, 0xF4);
+
 /* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
  * Slot 1 of the homing projectile's state table (by f08) St17_homing_shot_states, after Stg_homing_shot_init. */
 void Stg_homing_shot_step(StgRec *proj) {
@@ -2219,10 +2236,10 @@ void Stg_homing_shot_step(StgRec *proj) {
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
     ((StgMove *)proj)->pos2 = ((StgMove *)proj)->pos;
-    *(StgPos *)((u8 *)proj + 0xEC) = *(StgPos *)((u8 *)proj + 0xE4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xE4) = *(StgPos *)((u8 *)proj + 0xDC); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
+    ((St17ModelRec *)proj)->hist[3] = ((St17ModelRec *)proj)->hist[2];
+    ((St17ModelRec *)proj)->hist[2] = ((St17ModelRec *)proj)->hist[1];
+    ((St17ModelRec *)proj)->hist[1] = ((St17ModelRec *)proj)->hist[0];
+    ((St17ModelRec *)proj)->hist[0] = proj->pos;
     if (proj->f0B-- != 0) {
         to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
@@ -2236,8 +2253,8 @@ void Stg_homing_shot_step(StgRec *proj) {
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(St17_homing_shot_turn_side_components + proj->f03 * 0x2C);
         turn_b = *(s32 *)(St17_homing_shot_turn_dot_limits + proj->f03 * 0x2C);
-        Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
-        *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
+        Math_steer_direction(&heading, &dir, &((St17ModelRec *)proj)->heading, turn_a, turn_b);
+        ((St17ModelRec *)proj)->heading = heading;
         speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->vel_x = (heading.vx * speed) >> 4;
         proj->vel_y = (heading.vy * speed) >> 4;
@@ -2257,7 +2274,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
         hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
         proj->pos.x = hx;
-        *(u16 *)((u8 *)proj + 0xAC) = hx; /* PS1-layout */
+        ((St17ModelRec *)proj)->fAC = hx;
         proj->pos.y = hy;
         proj->fAE = hy;
         proj->pos.z = hz;
@@ -2337,7 +2354,7 @@ void Stg_homing_shot_face_velocity(StgRec *obj) {
     velocity_x = obj->vel_x;
     velocity_z = obj->vel_z;
     rotation.vx = ratan2(obj->vel_y, SquareRoot0((velocity_x * velocity_x) + (velocity_z * velocity_z)));
-    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    matrix = &((St17ModelRec *)obj)->mtx;
     rotation.vy = ratan2(velocity_x, velocity_z) + 0x800;
     rotation.vz = 0;
     scale.vz = 0x200;
@@ -3431,7 +3448,7 @@ void Stg_shot_init(StgRec *r) {
     r->f00 |= 6;
     r->f06 |= 0x20;
     r->fC4 = 0;
-    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    ((St17ModelRec *)r)->fC8 = 0;
     r->f78 = PS1_A(St17_aimed_shot_collision_bounds);
     if (r->f03 & 0x40) {
         rot.vx = r->f66;
@@ -3461,7 +3478,7 @@ void Stg_shot_init(StgRec *r) {
             break;
         }
     }
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    mtx = &((St17ModelRec *)r)->mtx;
     RotMatrixYXZ(&rot, mtx);
     vec.vy = 0x1000;
     vec.vz = 0x1000;
@@ -3493,13 +3510,13 @@ void Stg_shot_init(StgRec *r) {
     y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
     r->pos.x = x;
-    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+    ((St17ModelRec *)r)->fAC = x;
     r->pos.y = y;
     r->fAE = y;
     r->pos.z = z;
     r->fB0 = z;
-    *(St17P16 *)((u8 *)r + 0x34) = *(St17P16 *)((u8 *)r + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = r->pos;
     r->fB4 = 0x02808080;
     r->f02 = 0x82;
     func_8002F9C4((u8 *)r, NULL);
@@ -3534,10 +3551,10 @@ void Stg_update_aimed_shot(StgRec *r) {
         return;
     }
     r->f34 = r->f1C;
-    *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
+    ((StgMove *)r)->fix2.y = r->f20;
+    ((StgMove *)r)->fix2.z = r->f24;
     r->f40 = r->f28;
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)r)->pos2 = r->pos;
     if (r->f0B-- != 0) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
@@ -3546,7 +3563,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
         r->pos.x = x;
-        *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+        ((St17ModelRec *)r)->fAC = x;
         r->pos.y = y;
         r->fAE = y;
         r->pos.z = z;
@@ -3574,18 +3591,18 @@ void Stg_near_obj_register(StgRec *obj) {
 
     PS1_RESIDUE(rel_pos[3]);
     player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
-    rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
-    rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
-    rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */
+    rel_pos[0] = obj->pos.x * 2 - (u16)((StgMove *)obj)->pos2.x;
+    rel_pos[1] = obj->pos.y * 2 - (u16)((StgMove *)obj)->pos2.y;
+    rel_pos[2] = obj->pos.z * 2 - (u16)((StgMove *)obj)->pos2.z;
     if (D_800B5321 == 0) {
         player_val = 0x1000;
     }
     if (obj->f03 & 0x40) {
-        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, 0x08000005, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)&obj->pos, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, 0x08000005, 0, 0x80);
     } else if (obj->f0C != 0) {
-        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)&obj->pos, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     } else {
-        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)&obj->pos, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     }
 }
 
