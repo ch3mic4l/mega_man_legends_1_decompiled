@@ -71,7 +71,7 @@ static void model(u8 *im) {
         bits &= ~0xFFu;
     wr32(r + 0x36C, bits);
     for (k = 0; bits != 0 && k < 24; k++, bits <<= 1) {
-        if (bits & 0x80000000u)
+        if (bits > 0x7FFFFFFFu)
             memcpy(im + (rd32(im + PTRS_P + 4u * k) & 0x1FFFFFu) + 0xBC, r + 0x360, 8);
     }
 }
