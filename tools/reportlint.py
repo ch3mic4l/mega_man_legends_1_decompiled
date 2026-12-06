@@ -3541,9 +3541,10 @@ def report_lines(text):
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
-def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None):
+def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=()):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
-    tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info])."""
+    tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info]).
+    UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence)."""
     notes = [] if notes is None else notes
     infos = [] if infos is None else infos
     lines = report_lines(text)
@@ -3682,11 +3683,11 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                     out.append(("V1", rline, f"{f}: cannot read it at {(eval_head or rtip)[:9]} ({bad}): its evidence claims are "
                                          "unchecked; commit it as UTF-8 text at the tip"))
                 if body_at:
-                    # Host logs deliberately absent from an MJS clone prove
-                    # nothing. Keep grammar/claim failures as findings; only
-                    # the exact missing-log diagnostic becomes an unchecked note.
-                    omitted = {p for p in evidence_paths(body_at, tree, absolute_only=True)
-                               if ".team" not in p.parts and pathroot.ROOT is not None and not p.exists()}
+                    # Host logs the MJS submit deliberately left out of the clone prove nothing. The submit lists them
+                    # (job.json `unchecked_evidence`, passed as --unchecked-evidence), so a host run and a job run judge
+                    # alike: no flag, no note, and a host lint never demotes a finding (m7-toolcarry9). Keep grammar/claim
+                    # failures as findings; only the exact missing-log diagnostic of a listed path becomes an unchecked note.
+                    omitted = {pathroot.job(Path(p)) for p in unchecked_evidence}
                     for n, x in evidence.check(body_at, tree, logs):
                         missing = any(x == f"evidence {pathroot.host(p)} is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"
                                       for p in omitted)
@@ -3958,6 +3959,10 @@ def main(argv=None):
                          "short output, exit 0/1 (Servbot's pre_review check)")
     ap.add_argument("--path-root", help="the host's / is at this folder (an MJS job: tools/mjs/reportlint_job.py); paths the "
                     "report names resolve under it, nothing else changes")
+    ap.add_argument("--unchecked-evidence", action="append", default=[], metavar="PATH",
+                    help="repeatable: a host log a changed document cites that the MJS submit left out on purpose "
+                         "(tools/mjs/reportlint_job.py's job.json `unchecked_evidence`); its missing-log [V1] becomes an "
+                         "unchecked note, not a finding. Absent (every host run): no such note")
     ap.add_argument("--list-inputs", action="store_true",
                     help="with REPORT: print the files outside git the lint would read (one absolute path a line), lint nothing")
     a = ap.parse_args(argv)
@@ -4005,7 +4010,8 @@ def main(argv=None):
             return print_findings(a.report, found)
         print(f"reportlint: review packet Tested {revision}")
     notes, infos = [], []
-    found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos)
+    found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos,
+                      unchecked_evidence=a.unchecked_evidence)
     if a.pre_review:
         return print_pre_review(a.report, found, inputs["report"], notes, infos)
     return print_findings(a.report, found, notes, infos)
