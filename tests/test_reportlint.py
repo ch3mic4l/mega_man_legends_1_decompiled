@@ -52,6 +52,69 @@ def test_audit_per_commit_does_not_accept_failed_exit(tree):
     assert ra.per_commit(tree, base, tip, [f"make check {tip}: exit 2"], "make check per commit")
 
 
+def gate_commit(tree, path, minute):
+    """A commit at a fixed committer time (minutes after 2026-01-01T00:00Z) for the [H6] timing cases."""
+    (tree / path).parent.mkdir(parents=True, exist_ok=True)
+    (tree / path).write_text(f"{path} {minute}\n")
+    git(tree, "add", path)
+    stamp = f"@{1767225600 + 60 * minute} +0000"
+    git(tree, "commit", "-qm", f"[main] {path}", env={"GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp})
+    return git(tree, "rev-parse", "HEAD")
+
+
+def gate_snapshot(tree, runs, stem="m7-x-r1"):
+    path = tree / ".team" / f"commitgate-{stem}.txt"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps({"runs": [{"rev": rev, "exit": 0, "job": f"j{i}", "source": "mjs",
+                                          "submitted": 1767225600 + 60 * minute} for i, (rev, minute) in enumerate(runs)]}))
+
+
+def test_audit_commit_gate_late_check(tree):
+    """[H6] (SR7-Q1 (b)): a check submitted after the next code commit is a finding naming the standing rule."""
+    base = git(tree, "rev-parse", "HEAD")
+    first = gate_commit(tree, "src/a.c", 10)
+    tip = gate_commit(tree, "src/b.c", 20)
+    gate_snapshot(tree, [(first, 25), (tip, 26)])
+    found = ra.commit_gate(tree, base, tip, [], "Checks: `make check` per commit", stem="m7-x-r1")
+    assert len(found) == 1 and found[0][0] == "H6" and first[:10] in found[0][2] and "SR7-Q1 (b)" in found[0][2]
+
+
+def test_audit_commit_gate_in_time_and_scope(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = gate_commit(tree, "src/a.c", 10)
+    gate_commit(tree, "docs/x.md", 12)
+    tip = gate_commit(tree, "include/b.h", 20)
+    gate_snapshot(tree, [(first, 11), (tip, 40)])
+    assert not ra.commit_gate(tree, base, tip, [], "Checks: `make check` per commit", stem="m7-x-r1")
+    # no per-commit ask: no [H6], whatever the timing
+    gate_snapshot(tree, [(first, 30), (tip, 40)])
+    assert not ra.commit_gate(tree, base, tip, [], "Checks: `make check`", stem="m7-x-r1")
+
+
+def test_audit_commit_gate_untimed_report_evidence(tree):
+    """A run cited only in the report text satisfies [H1] but has no start time: [H6] asks for the snapshot. A commit with no
+    run at all is [H1]'s finding only."""
+    base = git(tree, "rev-parse", "HEAD")
+    first = gate_commit(tree, "src/a.c", 10)
+    second = gate_commit(tree, "src/b.c", 20)
+    tip = gate_commit(tree, "src/c.c", 30)
+    lines = [f"make check at {first}: exit 0", f"make check at {tip}: exit 0"]
+    found = ra.commit_gate(tree, base, tip, lines, "make check per commit", stem="m7-x-r1")
+    assert [f[0] for f in found] == ["H6"] and first[:10] in found[0][2] and "--save" in found[0][2]
+    assert second[:10] not in found[0][2]
+
+
+def test_commit_gate_wired_into_lint(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = gate_commit(tree, "src/a.c", 10)
+    tip = gate_commit(tree, "src/b.c", 20)
+    gate_snapshot(tree, [(first, 25), (tip, 26)])
+    text = (f"# m7-x r1\nReview range: {base}..{tip}\nmake check per commit: {first} exit 0; {tip} exit 0\n"
+            f"Tested: {tip}\nSTATUS: DONE\n")
+    found = rp.lint_text(text, "Checks: `make check` per commit", tree, revision=tip)
+    assert any(f[0] == "H6" and first[:10] in f[2] for f in found)
+
+
 @pytest.mark.parametrize("offset", [2, 1])
 def test_audit_apply_diff_unbalanced_function_uses_exact_context(offset):
     source = "int Broken(void) {\n    return 1;\n"

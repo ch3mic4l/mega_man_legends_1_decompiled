@@ -90,12 +90,18 @@ def evidence_revisions(tree, lines, command):
     return found
 
 
+PER_COMMIT_RE = re.compile(r"(?:make check`?[^\n.]{0,90}(?:per[- ]commit|(?:each|every) commit)|"
+                           r"(?:per[- ]commit|(?:each|every) commit)[^\n.]{0,90}make check)", re.I)
+
+
+def asks_per_commit(lines, brief):
+    """True when the brief or the report requires or claims a per-commit `make check` ([H1], [H6])."""
+    return bool(PER_COMMIT_RE.search((brief or "") + "\n" + "\n".join(lines)))
+
+
 def per_commit(tree, base, tip, lines, brief, runs=()):
     """[H1] Require each covered commit's own tree, not a later combined tree."""
-    text = "\n".join(lines)
-    asks = re.compile(r"(?:make check`?[^\n.]{0,90}(?:per[- ]commit|(?:each|every) commit)|"
-                      r"(?:per[- ]commit|(?:each|every) commit)[^\n.]{0,90}make check)", re.I)
-    if not asks.search((brief or "") + "\n" + text):
+    if not asks_per_commit(lines, brief):
         return []
     checked = evidence_revisions(tree, lines, "make check")
     for run in runs:
@@ -528,6 +534,48 @@ def _names_header(text, header):
     stem = os.path.splitext(os.path.basename(header))[0]
     return (header in text or os.path.basename(header) in text
             or re.search(rf"(?<![A-Za-z0-9_]){re.escape(stem)}(?![A-Za-z0-9_])", text, re.I) is not None)
+
+
+def commit_gate(tree, base, tip, lines, brief, runs=(), stem=None):
+    """[H6] SR7-Q1 (b) (user 2026-12-06): each code commit's MJS `make check` started before its next code commit.
+
+    The evaluation is tools/commitgate.py's, over the evidence a lint can read without an MJS client (reportlint runs as an
+    MJS job): the snapshot `commitgate.py --task ID --save` wrote (`.team/commitgate-<stem>.txt`) and the task's retained
+    `make check` records. A commit with no green run at all is [H1]'s finding, not repeated here; a green run with no
+    recorded start time is one (save the snapshot)."""
+    if not asks_per_commit(lines, brief):
+        return []
+    import json
+    import commitgate
+    commits = commitgate.code_commits(tree, base, tip)
+    revs = {sha for sha, _ct, _c in commits}
+    found = []
+    snap = commitgate.default_snapshot(tree, stem) if stem else None
+    if snap and snap.is_file():
+        try:
+            found = [r for r in commitgate.load_snapshot(snap)[0] if r.get("rev") in revs]
+        except (ValueError, OSError, AttributeError) as error:
+            return [("H6", 1, f"commitgate snapshot {snap} cannot be read ({error}); rerun `tools/commitgate.py --range "
+                     f"{base[:10]}..{tip[:10]} --task ID --save`")]
+    for run in runs:
+        rev = checksummary.resolve(tree, run.get("rev")) if run.get("rev") else None
+        if (run.get("kind") == "make check" and run.get("exit") == 0 and str(run.get("dirty")) == "0" and rev in revs
+                and not run.get("failed_closed")):
+            times = next((r for r in found if r.get("job") and r.get("job") == run.get("mjs_job")), {})
+            found.append({"rev": rev, "exit": 0, "job": run.get("mjs_job"), "source": run.get("path"),
+                          "submitted": times.get("submitted"), "started": times.get("started")})
+    # report-text evidence ([H1]'s): a run with no recorded time, so a report that cites runs without the snapshot is untimed
+    found += [{"rev": rev, "exit": 0, "source": "report"} for rev in evidence_revisions(tree, lines, "make check") if rev in revs]
+    rule = ("standing rule SR7-Q1 (b), user 2026-12-06: submit each code commit's MJS `make check` before your next code "
+            "commit (tools/commitgate.py; a disclosed red or late run is squashed with its repair by the orchestrator)")
+    out = []
+    for kind, _sha, msg in commitgate.evaluate(commits, found):
+        if kind == "missing":
+            continue
+        fix = ("; save the timed evidence with `tools/commitgate.py --range BASE..TIP --task ID --save` before reportlint"
+               if kind == "untimed" else "")
+        out.append(("H6", 1, f"{msg}: {rule}{fix}"))
+    return out
 
 
 def item_rows(tree, base, tip, brief, rows):
