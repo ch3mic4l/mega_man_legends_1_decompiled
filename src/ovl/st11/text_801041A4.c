@@ -1331,7 +1331,7 @@ extern u32 St11_shooter_handlers[];
  * Last: the word at 0x330 = 0.
  * The shooter's per-frame wrapper (the same code as st0c Stg_shooter_run; no table or call in st11 refers to it): runs the three-entry state table St11_shooter_handlers (slot 0 Stg_shooter_init, slot 1 Stg_shooter_step). */
 void Stg_shooter_run(StgRec *obj) {
-    u8 *s = (u8 *)obj + 0x308; /* PS1-layout */
+    StgShooter308 *s = &((StgShooterRec *)obj)->shooter;
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -1355,10 +1355,10 @@ void Stg_shooter_run(StgRec *obj) {
             *(s8 *)&obj->f370 = 0;
         }
         *(StgPos *)s = *(StgPos *)((u8 *)obj + 0x190); /* PS1-layout */
-        func_800341BC(s, 0xA0, 0, 0x8000, obj->f01, s + 0x28 /* PS1-layout */,
-                     *(u16 *)(s + 0x5C) /* PS1-layout */ | 0x4080000, 0, 0);
+        func_800341BC((u8 *)s, 0xA0, 0, 0x8000, obj->f01, (u8 *)s + 0x28 /* PS1-layout */,
+                     (u16)s->f364 | 0x4080000, 0, 0);
     }
-    *(u32 *)(s + 0x28) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(s->f330, s->f332, 0, 0); /* one word store over f330 and f332 */
 }
 
 /* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
