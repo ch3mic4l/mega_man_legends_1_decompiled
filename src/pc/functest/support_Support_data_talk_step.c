@@ -3,9 +3,9 @@
  * split, the jump table jtbl_801D8100 and the code after it):
  *
  *   - S >= 12: nothing (the table is not entered). Otherwise the table: 0, 1 = 10, 2, 3, 4, 9, 11 below; 5, 6, 7, 8 do nothing.
- *   - 0: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); then the reads A = the word Support_view_distance, B = Support_view_yaw, C = Support_view_pitch, D = the halfword D_801EE014
+ *   - 0: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); then the reads A = the word Support_view_distance, B = Support_view_yaw, C = Support_view_pitch, D = the halfword Support_model_a_pos_x
  *     (sign-extended); Support_view_target_focus_y = -0x96, Support_view_target_distance = 0x100, Support_view_target_yaw = -0x150, Support_view_target_pitch = -0x20, the halfword D_801DC212 = 0x10; then the reads S' = the byte Support_step and
- *     E = the halfword D_801EE018 (sign-extended); Support_view_start_distance = A, Support_view_start_yaw = B, Support_view_start_pitch = C, Support_view_target_focus_x = D, Support_view_target_focus_z = E, Support_step = S' + 1.
+ *     E = the halfword Support_model_a_pos_z (sign-extended); Support_view_start_distance = A, Support_view_start_yaw = B, Support_view_start_pitch = C, Support_view_target_focus_x = D, Support_view_target_focus_z = E, Support_step = S' + 1.
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte Support_step (read AFTER the store) counts up;
  *     then Support_interpolate_view is called.
  *   - 2: func_8005382C(0, 0x801E4000, 0x8F); then the byte Support_step (read AFTER the call) counts up.
@@ -65,7 +65,7 @@ static const struct {
     u32 lo, len;
 } WIN[] = {
     {0x001DC200u, 0xB0u}, /* the state block 0x801DC208..0x801DC2AB and what lies around it */
-    {0x001EE010u, 0x10u}, /* the halfwords D_801EE014, 18 */
+    {0x001EE010u, 0x10u}, /* the halfwords Support_model_a_pos_x, 18 */
     {0x00098A50u, 0x10u}, /* D_80098A58 */
 };
 #define NWIN (sizeof(WIN) / sizeof(WIN[0]))

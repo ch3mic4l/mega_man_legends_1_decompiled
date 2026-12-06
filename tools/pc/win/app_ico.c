@@ -1,10 +1,11 @@
 /* app_ico OUT.ico: the Windows exe's icon (configure_win.py builds it with the host compiler and runs it; windres
- * embeds the result in pc_game.exe through src/pc/win/pc_game.rc). The drawing is pc_app_icon_pixels
- * (src/pc/sdl/app_identity.c; configure_win.py's host_cc rule passes -DPC_APP_ICON_PIXELS_ONLY to both files):
- * white MML on blue at 32, 48 and 256 pixels, and 16 as the 32 drawing halved (2x2 averages: the letters need 19
- * pixels). Each image is an uncompressed 32-bit BMP (BITMAPINFOHEADER, rows bottom up in B, G, R, A, an all-clear
- * AND mask), so the file holds no date, name or path and is the same bytes on every build. Exit 0 written, 1 a write
- * error, 2 usage. */
+ * embeds the result in pc_game.exe through src/pc/win/pc_game.rc), so Explorer and the desktop show it. The drawing is
+ * the desktop icon, pc_desktop_icon_pixels (src/pc/sdl/app_identity.c; configure_win.py's host_cc rule passes
+ * -DPC_APP_ICON_PIXELS_ONLY to both files): white MML1 on a cyan rounded square with transparent corners, at 16, 32,
+ * 48 and 256 pixels. The running game's window keeps the window icon (white MML on blue), which SDL sets. Each image
+ * is an uncompressed 32-bit BMP (BITMAPINFOHEADER, rows bottom up in B, G, R, A, an all-clear AND mask: the alpha
+ * channel is the transparency), so the file holds no date, name or path and is the same bytes on every build.
+ * Exit 0 written, 1 a write error, 2 usage. */
 #include "../../../src/pc/sdl/app_identity.h"
 
 #include <stdio.h>
@@ -26,23 +27,8 @@ static void put32(unsigned char *p, unsigned long v) {
     put16(p + 2, (unsigned)((v >> 16) & 0xFFFF));
 }
 
-/* The size x size RGBA drawing; 16 is the 32 drawing with each 2x2 block averaged. */
 static int draw(int size, unsigned char *rgba) {
-    static unsigned char big[32 * 32 * 4];
-    int x, y, k;
-
-    if (size != 16) return pc_app_icon_pixels(size, rgba);
-    if (pc_app_icon_pixels(32, big) != 0) return -1;
-    for (y = 0; y < 16; y++) {
-        for (x = 0; x < 16; x++) {
-            for (k = 0; k < 4; k++) {
-                int sum = big[((2 * y) * 32 + 2 * x) * 4 + k] + big[((2 * y) * 32 + 2 * x + 1) * 4 + k] +
-                          big[((2 * y + 1) * 32 + 2 * x) * 4 + k] + big[((2 * y + 1) * 32 + 2 * x + 1) * 4 + k];
-                rgba[(y * 16 + x) * 4 + k] = (unsigned char)((sum + 2) / 4);
-            }
-        }
-    }
-    return 0;
+    return pc_desktop_icon_pixels(size, rgba);
 }
 
 static unsigned long mask_bytes(int size) {
