@@ -1142,7 +1142,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
     s32 amount_for_9;
     u32 link;
     u32 amount;
-    u8 *linked_record;
+    StgFx *linked_record;
     u8 flags; /* stays u8: an s32 or u32 copy changes 10 lines and shrinks the function from 1108 to 1100 bytes */
 
     point = points->pts;
@@ -1169,38 +1169,38 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
                     amount_for_1 = amount;
                     break;
                 default:
-                    *(u16 *)((u8 *)points + 0xA0 + slot * 2) -= amount; /* PS1-layout */
-                    if ((s16)*(u16 *)((u8 *)points + 0xA0 + slot * 2) <= 0) { /* PS1-layout */
-                        *(u16 *)((u8 *)points + 0xA0 + slot * 2) = 0; /* PS1-layout */
+                    points->point_life[slot] -= amount;
+                    if ((s16)points->point_life[slot] <= 0) {
+                        points->point_life[slot] = 0;
                         points->f130[slot] = 0;
                         switch (slot) {
                         case 2:
-                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0xC)); /* PS1-layout */
-                            linked_record[0xC] |= 1; /* PS1-layout */
+                            linked_record = PS1_P(StgFx, (u32)points->effect_handle);
+                            linked_record->f0C |= 1;
                             break;
                         case 3:
-                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            linked_record[0xC] |= 1; /* PS1-layout */
+                            linked_record = PS1_P(StgFx, points->row_handle);
+                            linked_record->f0C |= 1;
                             break;
                         case 4:
-                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            linked_record[0xC] |= 2; /* PS1-layout */
+                            linked_record = PS1_P(StgFx, points->row_handle);
+                            linked_record->f0C |= 2;
                             break;
                         case 5:
-                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            linked_record[0xC] |= 4; /* PS1-layout */
+                            linked_record = PS1_P(StgFx, points->row_handle);
+                            linked_record->f0C |= 4;
                             break;
                         case 6:
-                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            linked_record[0xD] |= 1; /* PS1-layout */
+                            linked_record = PS1_P(StgFx, points->row_handle);
+                            linked_record->f0D |= 1;
                             break;
                         case 7:
-                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            linked_record[0xD] |= 2; /* PS1-layout */
+                            linked_record = PS1_P(StgFx, points->row_handle);
+                            linked_record->f0D |= 2;
                             break;
                         case 8:
-                            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0x10)); /* PS1-layout */
-                            linked_record[0xD] |= 4; /* PS1-layout */
+                            linked_record = PS1_P(StgFx, points->row_handle);
+                            linked_record->f0D |= 4;
                             break;
                         }
                     }
@@ -1215,48 +1215,48 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
         slot++;
     } while (slot < 0xC);
     if (amount_for_0 != 0) {
-        *(u16 *)((u8 *)points + 0xA0) -= amount_for_0; /* PS1-layout */
-        if ((s16)*(u16 *)((u8 *)points + 0xA0) <= 0) { /* PS1-layout */
-            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0xC)); /* PS1-layout */
-            *(u16 *)((u8 *)points + 0xA0) = 0; /* PS1-layout */
-            *((u8 *)points + 0x13A) = 0; /* PS1-layout */
+        points->point_life[0] -= amount_for_0;
+        if ((s16)points->point_life[0] <= 0) {
+            linked_record = PS1_P(StgFx, (u32)points->effect_handle);
+            points->point_life[0] = 0;
+            points->f130[10] = 0;
             points->f130[0] = 0;
-            linked_record[0xC] |= 2; /* PS1-layout */
+            linked_record->f0C |= 2;
         }
-        *(u16 *)((u8 *)points + 0xB4) = *(u16 *)((u8 *)points + 0xA0); /* PS1-layout */
-        func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x70)); /* PS1-layout */
+        points->point_life[10] = points->point_life[0];
+        func_8001A050(0xA0, &points->pts[10]);
         St17_set_point_brightness(actor, (u8 *)points, 0, 0x7FFF);
     }
     if (amount_for_1 != 0) {
-        *(u16 *)((u8 *)points + 0xA2) -= amount_for_1; /* PS1-layout */
-        if ((s16)*(u16 *)((u8 *)points + 0xA2) <= 0) { /* PS1-layout */
-            linked_record = PS1_P(u8, *(u32 *)((u8 *)points + 0xC)); /* PS1-layout */
-            *(u16 *)((u8 *)points + 0xA2) = 0; /* PS1-layout */
-            *((u8 *)points + 0x13B) = 0; /* PS1-layout */
+        points->point_life[1] -= amount_for_1;
+        if ((s16)points->point_life[1] <= 0) {
+            linked_record = PS1_P(StgFx, (u32)points->effect_handle);
+            points->point_life[1] = 0;
+            points->f130[11] = 0;
             points->f130[1] = 0;
-            linked_record[0xC] |= 4; /* PS1-layout */
+            linked_record->f0C |= 4;
         }
-        *(u16 *)((u8 *)points + 0xB6) = *(u16 *)((u8 *)points + 0xA2); /* PS1-layout */
-        func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x78)); /* PS1-layout */
+        points->point_life[11] = points->point_life[1];
+        func_8001A050(0xA0, &points->pts[11]);
         St17_set_point_brightness(actor, (u8 *)points, 1, 0x7FFF);
     }
     if (amount_for_9 != 0) {
         if (points->f14 & 0x80) {
-            *(u16 *)((u8 *)points + 0xB2) -= amount_for_9; /* PS1-layout */
-            if ((s16)*(u16 *)((u8 *)points + 0xB2) <= 0) { /* PS1-layout */
-                *(u16 *)((u8 *)points + 0xB2) = 0; /* PS1-layout */
-                *((u8 *)points + 0x139) = 0; /* PS1-layout */
+            points->point_life[9] -= amount_for_9;
+            if ((s16)points->point_life[9] <= 0) {
+                points->point_life[9] = 0;
+                points->f130[9] = 0;
                 points->f141 |= 0x70;
                 points->f14 |= 0x100;
             }
             St17_set_point_brightness(actor, (u8 *)points, 9, 0x7FFF);
-            func_8001A050(0xA0, (StgPos *)((u8 *)points + 0x68)); /* PS1-layout */
+            func_8001A050(0xA0, &points->pts[9]);
         } else {
             func_8001A050(0x9B, point);
         }
     }
     actor->fB2 = actor->f6E;
-    actor->f6E = *(u16 *)((u8 *)points + 0xA4) + (*(u16 *)((u8 *)points + 0xA2) + (*(u16 *)((u8 *)points + 0xB2) + *(u16 *)((u8 *)points + 0xA0))); /* PS1-layout */
+    actor->f6E = points->point_life[2] + (points->point_life[1] + (points->point_life[9] + points->point_life[0]));
     flags = points->f141;
     if ((flags & 1) && !(flags & 2) && actor->fB2 != actor->f6E) {
         points->f140 |= 2;
