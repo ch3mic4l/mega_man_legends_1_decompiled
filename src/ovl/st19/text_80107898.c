@@ -266,7 +266,7 @@ typedef struct {
 } StgTail107DD4;
 PS1_LAYOUT(StgTail107DD4, 0x48);
 
-/* The proximity actor's record (the kind St19_dispatch_proximity_actor runs) with its tail from +0x348 (PS1-layout; the bytes before 0x348
+/* The proximity actor's record (the kind St19_dispatch_proximity_actor runs) with its tail from +0x348 (the bytes before 0x348
  * are the common StgRec fields). The tail is one area that three views describe, so it is a union of them, each at the same offsets:
  * home (+0x348), the StgPos of the home box: St19_chase_offset_player_position and Stg_select_proximity_actor_cues hand it to
  *   St19_pos_in_xz_box (StgScr348's f00 and f04 are its x and z: St19_read_actor_script_commands' opcode 3 targets);
@@ -945,7 +945,7 @@ void Stg_homing_shot_init(StgRec *r) {
     PS1_FN(StgFn, St19_homing_shot_launch_cues[St19_homing_shot_cue_indices[r->f03 * 0x2C]])(r);
 }
 
-/* The homing projectile's record (the kind of St19_homing_shot_states) as its handlers see it (PS1-layout; the bytes before 0x8C are the
+/* The homing projectile's record (the kind of St19_homing_shot_states) as its handlers see it (the bytes before 0x8C are the
  * common StgRec fields):
  * mat (0x8C), the rotation Stg_homing_shot_init applies to (0, 0, -0x1000) and Stg_homing_shot_face_velocity builds (RotMatrixYXZ, ScaleMatrix);
  * pos_draw (0xAC), the copy of pos Stg_homing_shot_init and Stg_homing_shot_step write (x here; y and z are StgRec fAE and fB0);
@@ -1180,7 +1180,7 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     }
 }
 
-/* The sprite block at 0x90 of the sprite drop's and the homing orb's records (PS1-layout, offsets as in the record; the same block as st13's
+/* The sprite block at 0x90 of the sprite drop's and the homing orb's records (offsets as in the record; the same block as st13's
  * St13Tail90 and st1d's StgTail90): f90, f92, f94, the copy of pos Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_homing_orb_init,
  * Stg_homing_orb_grow and Stg_homing_orb_fly write; the texture bytes f96 and f97 (Stg_sprite_drop_init and Stg_sprite_drop_step from their
  * frame tables, Stg_homing_orb_init 0x60/0x20); the size f98 (Stg_sprite_drop_init sets it and hands it to func_800341BC, Stg_homing_orb_init
@@ -1196,14 +1196,14 @@ typedef struct {
 } St19Spr90;
 PS1_LAYOUT(St19Spr90, 0xC);
 
-/* The sprite drop's record (the kind of St19_sprite_drop_states; PS1-layout): the common StgRec fields, then the sprite block at 0x90. */
+/* The sprite drop's record (the kind of St19_sprite_drop_states): the common StgRec fields, then the sprite block at 0x90. */
 typedef struct {
     u8 pad00[0x90]; /* the common StgRec fields */
     St19Spr90 spr;  /* 0x90 */
 } St19DropRec;
 PS1_LAYOUT(St19DropRec, 0x9C);
 
-/* The homing orb's record (the kind of St19_homing_orb_handlers; PS1-layout): the common StgRec fields, the sprite block at 0x90,
+/* The homing orb's record (the kind of St19_homing_orb_handlers): the common StgRec fields, the sprite block at 0x90,
  * dir (0xA4), the flight direction Stg_homing_orb_grow sets from Stg_unit_dir_to_player and Stg_homing_orb_fly turns (Math_steer_direction),
  * and trail (0xD4), the six-entry position trail Stg_homing_orb_fly fills and shifts and Stg_row_prims_emit reads (two words per entry). */
 typedef struct {
@@ -1755,7 +1755,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, St19_route_and_facing_actor_subtypes[fx->f3])(fx);
 }
 
-/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC):
+/* The route block at 0xCC of the walker record (offsets from 0xCC):
  * dist (0x10, +0xDC) and prev_dist (0x14, +0xE0), the distances to the next route point Stg_route_aim_point sets and Stg_route_walk_to_point
  *   steps and compares;
  * heading (0x18, +0xE4), the bearing to the next point Stg_route_walk_to_point and Stg_route_turn_advance set and Stg_route_turn_advance turns to;
@@ -1782,7 +1782,7 @@ typedef struct {
 } St19Route;
 PS1_LAYOUT(St19Route, 0x28);
 
-/* The route actor's record (the kind of St19_route_actor_handlers; PS1-layout; the bytes before 0x8C are the common StgRec fields):
+/* The route actor's record (the kind of St19_route_actor_handlers; the bytes before 0x8C are the common StgRec fields):
  * mat (0x8C), the rotation Stg_route_actor_init and Stg_route_actor_run build (RotMatrixYXZ) and scale (ScaleMatrix);
  * pos_draw (0xAC), the copy of pos Stg_route_actor_init and Stg_route_actor_run make; route (0xCC), the route block above. */
 typedef struct {
