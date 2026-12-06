@@ -2206,7 +2206,7 @@ PS1_LAYOUT(StgQuad, 0x10);
  * then mode 1 (the turn-back step), state 0. Copies: st09, st0e, st13 (family 575). */
 void Stg_leaper_turn_back_start(StgRec *rec) {
     rec->pos = ((StgMove *)rec)->pos2;
-    *(StgQuad *)((u8 *)rec + 0x1C) = *(StgQuad *)((u8 *)rec + 0x34); /* PS1-layout */
+    ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2; /* a whole 16-byte StgPos32 copy: no signed access (BASE copied it as the u32 StgQuad) */
     rec->f09 = 1;
     rec->state = 0;
     *(s16 *)((u8 *)rec + 0xD6) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
