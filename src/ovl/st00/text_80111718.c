@@ -2556,13 +2556,12 @@ void St00_step_scene_flag_61D_prompt(StgRec *actor, u8 *entry) {
 
 /* Open the prompt inside the cue bounds and set scene flags 0x61E and 0x622. */
 void St00_step_scene_flag_61E_prompt(StgRec *actor, u8 *entry) {
-    /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61E) == 0) {
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(actor, entry) != 0) {
-                entry[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
+                func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 actor->f00 |= 1;
@@ -2583,15 +2582,15 @@ void St00_step_scene_flag_61E_prompt(StgRec *actor, u8 *entry) {
 
 /* Wait for event 0x620 and the cue delay before opening the prompt for flag 0x621. */
 void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
-    /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state), the halfword counter at +0xC */
+    /* PS1-layout: the table entry's halfword counter at +0xC (read as u16 here, as s16 by St00_step_scene_flag_618_pose_prompt: StgBoxEnt leaves it padding) */
     u16 *countdown = (u16 *)(entry + 0xC);
 
     if (Sce_flag_test(0x621) == 0) {
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(actor, entry) != 0) {
                 if (Sce_flag_test(0x620) != 0) {
-                    entry[8] = 1; /* PS1-layout */
+                    ((StgBoxEnt *)entry)->state = 1;
                     D_800B526D |= 0x40;
                     func_8002EE90(0x256, 1);
                     actor->f00 |= 1;
@@ -2603,9 +2602,9 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
         case 1:
             *countdown = *countdown - 1;
             if ((s16)*countdown < 0) {
-                entry[8] = 2; /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 2;
                 func_8002EE90(0x20, 1);
-                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                func_80053A08(0, ((StgBoxEnt *)entry)->f1);
             }
             break;
         case 2:
@@ -2631,15 +2630,15 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
 
     if (Sce_flag_test(0x608) == 0) {
         player = (PL_WORK *)D_800B51B0;
-        switch ((s8)cue[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)cue)->state) {
         case 0:
-            cue[8] = 1; /* PS1-layout */
+            ((StgBoxEnt *)cue)->state = 1;
             player->fBD |= 0x40;
             /* fall through */
         case 1:
             if (St00_disc_cue_wait_ticks >= 0x3D) {
                 if (St00_test_record_in_entry_box(rec, cue) != 0) {
-                    cue[8] = 2; /* PS1-layout */
+                    ((StgBoxEnt *)cue)->state = 2;
                     Fade_start_task(0xA);
                 }
             } else {
@@ -2648,14 +2647,14 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             break;
         case 2:
             if (Fade_timer == 0) {
-                cue[8] = 3; /* PS1-layout */
-                func_80053A08(0, (s8)cue[1]); /* PS1-layout */
+                ((StgBoxEnt *)cue)->state = 3;
+                func_80053A08(0, ((StgBoxEnt *)cue)->f1);
                 func_8002EE90(0x2FF, 5);
             }
             break;
         case 3:
             if (!(D_80098A58 & 0x08000000)) {
-                cue[8] = 4; /* PS1-layout */
+                ((StgBoxEnt *)cue)->state = 4;
                 track = D_80098A58 + 1;
                 Cd_enqueue_6(*(u32 *)((u8 *)St00_disc_cue_cd_requests + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
                 Cd_wait_idle();
