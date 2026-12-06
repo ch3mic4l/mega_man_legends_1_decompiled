@@ -98,7 +98,7 @@ PS1_LAYOUT(FxItemEntry, 16);
 
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): Screen_fx_step calls it through Screen_fx_handlers[kind]; draws the sprite table `rec->word` points at. */
 void Fx_strip_draw(EffectRec *rec);
-/* The screen-effect handler of the item grid (kind 1 of Screen_fx_handlers; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
+/* The screen-effect handler of the item grid (kind 1 of Screen_fx_handlers; src/main/game_80064060.c): draws the item table `rec->word` points at. */
 void Fx_grid_draw(EffectRec *rec);
 void Start_status_strip_draw(void);
 /* The number drawer Start_status_strip_draw calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
