@@ -4643,7 +4643,7 @@ void func_8002A158(void) {
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
-void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags);
+void Mesh_draw_textured(MeshList *mesh, s32 colour, s32 flags);
 
 /* Draws one placed model rec (+0 the address of its head, +4 a 3 x 3 halfword matrix, +0x24 its position, +0x2A a mesh index, +0x2C a colour) with
  * Mesh_draw_textured. The position is rotated into view (RTPS; its depth / 4 and screen xy decide): it is dropped when deeper than the halfword at scratchpad 6 or
@@ -4743,10 +4743,10 @@ void Model_draw_placed(u8 *rec, s32 flags) {
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
         /* PS1-layout: the placed record's mesh index +0x2A and colour word +0x2C */
-        Mesh_draw_textured(PS1_P(u8, SW(0xE8) + *(s16 *)(rec + 0x2A) * 20), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
+        Mesh_draw_textured(PS1_P(MeshList, SW(0xE8) + *(s16 *)(rec + 0x2A) * 20), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     } else {
         /* PS1-layout: the placed record's colour word +0x2C */
-        Mesh_draw_textured(PS1_P(u8, SW(0xE8)), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
+        Mesh_draw_textured(PS1_P(MeshList, SW(0xE8)), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     }
 }
 #undef SW
@@ -4762,7 +4762,7 @@ void Model_draw_placed(u8 *rec, s32 flags) {
  * place, the link mask and the scratchpad vertex buffer are locals (the asm holds each in a register of its own ahead of the loops), the
  * face is one MeshFace pointer, the three-vertex and the one-vertex load are each one statement of gte.h, and a culled face leaves by
  * `continue`. Equivalence test kept: src/pc/functest/Mesh_draw_textured.c. */
-void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
+void Mesh_draw_textured(MeshList *mesh, s32 colour, s32 flags) {
     u32 len = 7u << PSX_TAG_LEN_SHIFT;
     u32 addr_mask = PSX_TAG_ADDR_MASK;
     SVECTOR *corners = (SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x100));
@@ -4774,11 +4774,11 @@ void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
     SVECTOR *verts;
     u32 attr;
 
-    count = ((MeshList *)mesh)->ntri;
-    face = PS1_P(MeshFace, ((MeshList *)mesh)->tris);
+    count = mesh->ntri;
+    face = PS1_P(MeshFace, mesh->tris);
     code = colour | 0x24000000;
-    verts = PS1_P(SVECTOR, ((MeshList *)mesh)->verts);
-    attr = ((MeshList *)mesh)->attr;
+    verts = PS1_P(SVECTOR, mesh->verts);
+    attr = mesh->attr;
     gte_lwc2(6, &code, 0);
     for (; count != 0; face++) {
         u32 *packet, *slot;
@@ -4820,8 +4820,8 @@ void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
         packet[7] = face->uv[2];
     }
     len = 9u << PSX_TAG_LEN_SHIFT;
-    count = ((MeshList *)mesh)->nquad;
-    face = PS1_P(MeshFace, ((MeshList *)mesh)->quads);
+    count = mesh->nquad;
+    face = PS1_P(MeshFace, mesh->quads);
     code = colour | 0x2C000000;
     gte_lwc2(6, &code, 0);
     for (; count != 0; face++) {
