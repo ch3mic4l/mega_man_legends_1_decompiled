@@ -4039,7 +4039,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *);
  * Slot 3 of the interactive object's five-entry f08 table St13_interactive_object_handlers (slot 0 Stg_interactive_object_talk, slot 1 Stg_interactive_object_countdown): once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update until one succeeds (a failed allocation is retried on a later update); each success starts a four-update countdown in state before the next attempt, and after the third spawn's countdown it goes back to slot 1 with state 0x1E. */
 void Stg_interactive_object_spawn_three(StgRec *rec) {
     u32 left;
-    u16 *flags = (u16 *)((u8 *)rec + 0x308); /* PS1-layout */
+    u16 *flags = &rec->f308; /* the group flags at +0x308 */
 
     switch (rec->f09) {
     case 0:
@@ -4213,8 +4213,8 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
         new_move->fix.z = (s32)((u32)new_move->pos.z << 0x10);
         /* Carry Q1 (2026-11-11): read rec before the may-alias obj stores. */
         *(u16 *)(obj + 0x64) = rec->f56; /* PS1-layout */
-        *(u32 *)(obj + 0x9C) = 0x20; /* PS1-layout */
-        *(u32 *)(obj + 0xA0) = 0x10; /* PS1-layout */
+        ((StgRec *)obj)->f9C = 0x20; /* the new record's words f9C and fA0 (StgRec, form 2) */
+        ((StgRec *)obj)->fA0 = 0x10;
         source_move->pos = source_move->pos2;
         source_move->fix = source_move->fix2;
         func_8001A050(0xB2, &source_move->pos);
@@ -6575,7 +6575,7 @@ void Stg_walker_init(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x350) = 0x7FFFFFFF; /* PS1-layout */
     /* Word stores clear the two halves of f354: four halfword assignments change 6 listing lines and grow this function from 384 to 392 bytes. */
     *(u32 *)&rec->f354 = 0;
-    *(u32 *)((u8 *)rec + 0x358) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->f354.z, rec->f354.w, 0, 0);
     switch (rec->f03) {
     case 0: /* a case label shared with default: the original tests t < 2 after t == 1 */
     default:
