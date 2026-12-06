@@ -2878,9 +2878,9 @@ void Stg_throwable_run(ObjHdr *h) {
     if (*(s8 *)&stg->f0F == 6) {
         stg->f0F = 0;
     }
-    halves[0] = *(u16 *)((u8 *)stg + 0x90); /* PS1-layout */
-    halves[1] = *(u16 *)((u8 *)stg + 0x92); /* PS1-layout */
-    halves[2] = *(u16 *)((u8 *)stg + 0x94); /* PS1-layout */
+    halves[0] = ((St06RecView *)stg)->f90;
+    halves[1] = ((St06RecView *)stg)->f92;
+    halves[2] = ((St06RecView *)stg)->f94;
     PS1_RESIDUE(halves[3]); /* Original PS1 stack residue; zero on the host. */
     if (!(stg->f03 & 1)) {
         /* the call is in each arm: one hoisted call takes other registers */
@@ -2927,13 +2927,13 @@ void Stg_throwable_launch(StgRec *r) {
     r->f78 = 0;
     if (r->f03 & 0x80) {
         /* f0F is reread for each lookup as in the original; caching it in a local changes 13 lines and shrinks the function from 504 to 480 bytes */
-        *((u8 *)r + 0x96) = St06_launched_mask80_shape_u[(s8)r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St06_launched_mask80_shape_v[(s8)r->f0F * 2]; /* PS1-layout */
+        ((St06RecView *)r)->f96 = St06_launched_mask80_shape_u[(s8)r->f0F * 2];
+        ((St06RecView *)r)->f97 = St06_launched_mask80_shape_v[(s8)r->f0F * 2];
     } else {
-        *((u8 *)r + 0x96) = St06_launched_shape_u[(s8)r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St06_launched_shape_v[(s8)r->f0F * 2]; /* PS1-layout */
+        ((St06RecView *)r)->f96 = St06_launched_shape_u[(s8)r->f0F * 2];
+        ((St06RecView *)r)->f97 = St06_launched_shape_v[(s8)r->f0F * 2];
     }
-    *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
+    ((St06RecView *)r)->f98 = 0x20;
     r->f74 = 1;
     r->f00 |= 2;
     /* the original tests only the low halfword of the result; without the cast 2 lines differ and the function shrinks from 504 to 500 bytes */
@@ -2941,9 +2941,9 @@ void Stg_throwable_launch(StgRec *r) {
         r->f08 = 3;
         r->f0D = 0;
     }
-    *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
+    ((St06RecView *)r)->f90 = r->pos.x;
+    ((St06RecView *)r)->f92 = r->pos.y - 0x10;
+    ((St06RecView *)r)->f94 = r->pos.z;
     r->f0E &= 0xFB;
     r->f08++;
 }
@@ -3032,26 +3032,26 @@ void Stg_throwable_break(StgRec *r) {
     /* unused frame slot shared with the sibling functions St06_init_grounded_scene_actor, St06_init_grounded_scene_actor_b, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the locals need */
 
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = ((St06RecView *)r)->f1E;
+    y = ((St06RecView *)r)->f22;
+    z = ((St06RecView *)r)->f26;
     r->f88 = 0x3D48000E;
     r->f8C = 0x2C808080;
     r->pos.x = x;
-    *(u16 *)((u8 *)r + 0x90) = x; /* PS1-layout */
+    ((St06RecView *)r)->f90 = x;
     r->pos.y = y;
-    *(u16 *)((u8 *)r + 0x92) = y; /* PS1-layout */
+    ((St06RecView *)r)->f92 = y;
     r->pos.z = z;
-    *(u16 *)((u8 *)r + 0x94) = z; /* PS1-layout */
+    ((St06RecView *)r)->f94 = z;
     if (r->f03 & 0x80) {
         /* kept as written: reread `r->f0F` x4 cached in a local changes 48 lines (268 -> 276 B) */
-        *(u8 *)((u8 *)r + 0x96) = St06_launched_mask80_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x97) = St06_launched_mask80_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St06RecView *)r)->f96 = St06_launched_mask80_shape_u[*(s8 *)&r->f0F * 2];
+        ((St06RecView *)r)->f97 = St06_launched_mask80_shape_v[*(s8 *)&r->f0F * 2];
     } else {
-        *(u8 *)((u8 *)r + 0x96) = St06_launched_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x97) = St06_launched_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St06RecView *)r)->f96 = St06_launched_shape_u[*(s8 *)&r->f0F * 2];
+        ((St06RecView *)r)->f97 = St06_launched_shape_v[*(s8 *)&r->f0F * 2];
     }
-    *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
+    ((St06RecView *)r)->f98 = 0x20;
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         Stg_throwable_set_break_fx(r, fx);
@@ -3155,22 +3155,22 @@ void Stg_throwable_draw_still(StgRec *r) {
     r->f88 = 0x3D48000E;
     r->f8C = 0x2C808080;
     r->f7C = 0;
-    *(u8 *)((u8 *)r + 0x76) = 0; /* PS1-layout */
+    r->f76 = 0;
     func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
-    *(u16 *)((u8 *)r + 0x90) = ((StgMove *)r)->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = ((StgMove *)r)->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = ((StgMove *)r)->pos.z; /* PS1-layout */
+    ((St06RecView *)r)->f90 = ((StgMove *)r)->pos.x;
+    ((St06RecView *)r)->f92 = ((StgMove *)r)->pos.y - 0x10;
+    ((St06RecView *)r)->f94 = ((StgMove *)r)->pos.z;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     if (r->f03 & 0x80) {
         /* kept as written: reread `r->f0F` x4 cached in a local changes 31 lines (332 -> 336 B) */
-        *(u8 *)((u8 *)r + 0x96) = St06_launched_mask80_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x97) = St06_launched_mask80_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St06RecView *)r)->f96 = St06_launched_mask80_shape_u[*(s8 *)&r->f0F * 2];
+        ((St06RecView *)r)->f97 = St06_launched_mask80_shape_v[*(s8 *)&r->f0F * 2];
     } else {
-        *(u8 *)((u8 *)r + 0x96) = St06_launched_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x97) = St06_launched_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St06RecView *)r)->f96 = St06_launched_shape_u[*(s8 *)&r->f0F * 2];
+        ((St06RecView *)r)->f97 = St06_launched_shape_v[*(s8 *)&r->f0F * 2];
     }
-    *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
+    ((St06RecView *)r)->f98 = 0x20;
     r->f00 |= 2;
 }
 
