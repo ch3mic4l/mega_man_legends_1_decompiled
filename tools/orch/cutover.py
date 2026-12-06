@@ -214,11 +214,11 @@ class Cutover:
         new_sha = ref_sha(self.repo, f"refs/heads/{NEW}")
         if new_sha and new_sha != old_sha and not self.record.get("local", {}).get("new"):
             raise StepFailed(f"{NEW} already exists at {new_sha[:10]}, not at {self.old} {old_sha[:10]}")
-        heads = remote_heads(self.repo, self.a.remote)
+        heads = remote_heads(self.repo, self.a.remote_name)
         if heads.get(self.old) != old_sha:
-            raise StepFailed(f"{self.old} {old_sha[:10]} != {self.a.remote}/{self.old} {str(heads.get(self.old))[:10]} "
+            raise StepFailed(f"{self.old} {old_sha[:10]} != {self.a.remote_name}/{self.old} {str(heads.get(self.old))[:10]} "
                              "(push or fetch first)")
-        return f"{self.old} = {self.a.remote}/{self.old} = {old_sha[:10]}; {V2}, {', '.join(TAGS)} present; {NEW} free"
+        return f"{self.old} = {self.a.remote_name}/{self.old} = {old_sha[:10]}; {V2}, {', '.join(TAGS)} present; {NEW} free"
 
     def preflight_docs(self):
         sha = ref_sha(self.repo, self.a.docs_from)
@@ -237,7 +237,7 @@ class Cutover:
         self.step(phase, "preflight servbot", self.a.servbot_json or "servbot ls --json (role code, running/parked)",
                   self.preflight_servbot, mutating=False)
         if phase == "backup":
-            self.step(phase, "preflight refs", f"{self.old} == {self.a.remote}/{self.old} (ls-remote); {V2}, tags present",
+            self.step(phase, "preflight refs", f"{self.old} == {self.a.remote_name}/{self.old} (ls-remote); {V2}, tags present",
                       self.preflight_refs, mutating=False)
             self.step(phase, "preflight docs draft", f"git ls-tree {self.a.docs_from}", self.preflight_docs, mutating=False)
 
@@ -467,7 +467,7 @@ class Cutover:
         loc = self.record.get("local") or {}
         if not loc.get("done") and self.execute:
             raise StepFailed("remote: --local is not done in the record")
-        old_sha, r = b["refs"][f"refs/heads/{self.old}"], self.a.remote
+        old_sha, r = b["refs"][f"refs/heads/{self.old}"], self.a.remote_name
         orphan = loc.get("orphan", "<docs commit>")
         v2_sha = ref_sha(self.repo, f"refs/heads/{V2}")
         new_sha = ref_sha(self.repo, f"refs/heads/{NEW}") or "<mml1-1.0>"
@@ -529,7 +529,7 @@ def parse(argv):
     ap.add_argument("--record", help="JSON record of every step (outside the repository; required with --execute)")
     ap.add_argument("--repo", default=None, help="the repository (default: the main worktree of this script's repository)")
     ap.add_argument("--old", default=None, help="the branch that becomes docs-only (default: config/branches.yaml integration)")
-    ap.add_argument("--remote-name", dest="remote", default="origin")
+    ap.add_argument("--remote-name", dest="remote_name", default="origin")
     ap.add_argument("--docs-from", default=DOCS_FROM, help=f"the docs draft ref (default {DOCS_FROM})")
     ap.add_argument("--backup-dir", default="~/mml1-backups", help="copy 1's parent folder (default ~/mml1-backups)")
     ap.add_argument("--copy2-host", default=COPY2_HOST)
