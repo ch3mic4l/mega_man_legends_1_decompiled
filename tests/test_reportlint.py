@@ -3871,6 +3871,24 @@ def test_x1_a_claimed_range_passes_and_an_edit_after_the_release_fails(ntree):
     assert found and all("already released at the parent (an edit after the release commit)" in x[2] for x in found)
 
 
+def test_x1_a_brief_that_says_no_claim_rows_waives_the_rowless_edits(ntree):
+    # m7-rel10name1-r1-review.md:7 (26 [X1] on a scratch-worktree task whose brief said "NO master merge, no claim rows")
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    p = report(ntree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n")
+    lint = lambda brief: ([x for x in rp.lint_text(p.read_text(), brief, ntree, report_path=p, infos=infos) if x[0] == "X1"])
+    infos = []
+    assert lint("Work there. **Replace Step 0: NO master merge, no claim rows** (the orchestrator merges).\n") == []
+    assert any('[X1-info] the brief exempts claim rows ("NO master merge, no claim rows"): 2 path edit(s)' in x for x in infos)
+    infos = []
+    found = lint('This sweep teaches reportlint a brief\'s "no claim rows" exemption.\n')
+    assert len(found) == 2 and all("no row of m7-x r1 in docs/claims.md at the parent" in x[2] for x in found)
+    assert not any("exempts claim rows" in x for x in infos)
+    infos = []                                      # at the very beginning of the brief (m7-postsweep1-r1-review.md #1)
+    assert lint("No claim rows. Edit only docs/example.md.\n") == []
+    assert any('[X1-info] the brief exempts claim rows ("No claim rows"): 2 path edit(s)' in x for x in infos)
+
+
 def x1_commit(tree, subject, path=None, row=None):
     """One commit with SUBJECT that edits PATH and/or appends the claims ROW."""
     if path:

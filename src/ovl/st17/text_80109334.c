@@ -1328,19 +1328,22 @@ PS1_LAYOUT(StgEffectPoints, 0x1F8);
  * 0x11 and 0x13, then makes four records (Stg_particle_emitter_spawn_warmed) at the effect points named by D_8011BCC8[i].point, lowered by .drop, and keeps
  * their addresses at +0x504. Leaves f09 = 3 and state = 0. */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: 4 differing lines, 284 / 280 B (m7-fablepass13): the one difference is the store of the sixth argument. The
+ * original passes five, but this overlay's Stg_particle_emitter_spawn_warmed reads its sixth (the flag), so [M43] does not
+ * apply and a five-argument call is refused ([M7], [P5]): question F213-Q1, docs/hard/hard-m7-fablepass13.md. With five
+ * arguments the body builds byte-identical. Equivalence test: src/pc/functest/st17_St17_cursor_effect_start.c. */
 void St17_cursor_effect_start(StgRec *obj) {
     u16 point[4]; /* working copy of an effect point */
     u32 i;
-    StgCursorFx *cursor;
+    StgCursorFx *cursor = &((St17CursorRec *)obj)->cursor;
 
     func_800322A8((u8 *)obj, 9, 0);
-    *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ = 0x96;
+    cursor->f02 = 0x96;
     obj->vel_x = 0x280;
-    *(s16 *)((u8 *)obj + 0x4E4) /* PS1-layout */ = 0;
+    cursor->f04 = 0;
     obj->vel_y = 1;
     Sound_key_off_voice(0x11);
     Sound_key_off_voice(0x13);
-    cursor = (StgCursorFx *)((u8 *)obj + 0x4E0); /* PS1-layout */
     for (i = 0; i < 4; i++) {
         *(SVECTOR *)point = ((StgEffectPoints *)obj)->points[D_8011BCC8[i].point]; /* PS1-layout */
         point[1] -= D_8011BCC8[i].drop;

@@ -535,18 +535,40 @@ def staged_uncovered(cwd=None):
     return lane, [x for x in staged if x and x != CLAIMS and not covers(pats, spans, x)]
 
 
-def range_findings(base, tip, tid, cwd=None, skip=None):
+EXEMPT = re.compile(r"(?i)\bno\s+claim\s+rows?\b")
+
+
+def brief_exemption(text):
+    """The brief's explicit claim-row exemption (`**Replace Step 0: NO master merge, no claim rows**`, `No claim row (2.0-only
+    files).`; m7-postsweep1, rel10name1 review P3), as the words it said, or None. Only an instruction counts: the phrase must open a
+    sentence, a parenthesis, a paragraph or follow `master merge,` / `master merge and`; quoted (`no claim rows`, "no claim rows"),
+    and followed by `before` or `->` (a description of a missing row, a test case), it is not one."""
+    text = text or ""
+    for m in EXEMPT.finditer(text):
+        before, after = text[:m.start()], text[m.end():]
+        if (before and before[-1] in "`\"'\u201c\u2018") or re.match(r"\s*(?:before\b|->)", after):
+            continue
+        pre = before.rstrip(" \t*")
+        if (not pre.strip() or pre.rstrip()[-1] in ".:!(" or re.search(r"\n[ \t]*\n[ \t*]*$", before)
+                or re.search(r"(?i)master\s+merge\s*(?:,|\band)$", pre.rstrip())):
+            return " ".join((re.split(r"[.:!]\s|\*\*|\n", before)[-1] + m.group(0)).split())
+    return None
+
+
+def range_findings(base, tip, tid, cwd=None, skip=None, exempt=False):
     """(findings, counts) of the claim-coverage check: for each first-parent non-merge commit in BASE..TIP (merges, i.e. merges of
     master, are skipped), every path it changes (both sides of a rename) must be covered by a LIVE row of TID's own task in
     docs/claims.md as it stood at that commit's parent. docs/claims.md itself is always allowed (the claim, its extensions and the
     release). A row released at the parent is a finding of its own kind: an edit after the release commit. CWD: the repository
     (default the current directory). SKIP(sha, message) -> True leaves a commit out (counted in counts["skipped"]): reportlint's
-    [X1] passes one for commits of another task in a shared worktree (C20a); the command line skips nothing."""
+    [X1] passes one for commits of another task in a shared worktree (C20a); the command line skips nothing. EXEMPT (the brief says
+    "no claim rows", `brief_exemption`): a path edit of a commit whose parent holds no row of the task at all is waived (counted in
+    counts["waived"]); a task that claimed anyway is judged by its rows as usual."""
     key = task_key(tid)
     if key is None:
         raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
     commits = git("rev-list", "--reverse", "--first-parent", f"{base}..{tip}", cwd=cwd).split()
-    findings, counts = [], {"commits": 0, "merges": 0, "paths": 0, "skipped": 0}
+    findings, counts = [], {"commits": 0, "merges": 0, "paths": 0, "skipped": 0, "waived": 0}
     for c in commits:
         parents = git("rev-list", "--parents", "-n", "1", c, cwd=cwd).split()[1:]
         if len(parents) != 1:
@@ -566,6 +588,9 @@ def range_findings(base, tip, tid, cwd=None, skip=None):
         for path in paths:
             counts["paths"] += 1
             if path == CLAIMS or covers(pats, spans, path):
+                continue
+            if not rows and exempt:
+                counts["waived"] += 1
                 continue
             if not rows:
                 why = f"no row of {key} in {CLAIMS} at the parent (claim before the first edit)"
@@ -593,6 +618,8 @@ def main():
     ap.add_argument("--range", metavar="BASE..TIP", help="claim coverage: every path each own commit of the range changes must "
                     "be in the task's LIVE row as it stood at that commit's parent (needs --task)")
     ap.add_argument("--task", metavar="ID", help="with --range: the task (mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN')")
+    ap.add_argument("--brief", metavar="BRIEF", help="with --range: the task's brief; its explicit \"no claim rows\" waives the "
+                    "edits of commits whose parent holds no row of the task (m7-postsweep1)")
     ap.add_argument("file", nargs="?", default=CLAIMS)
     args = ap.parse_args()
     if args.staged_coverage:
@@ -608,13 +635,24 @@ def main():
             print("claimslint: --range BASE..TIP and --task ID go together", file=sys.stderr)
             return 2
         base, tip = args.range.split("..", 1)
+        exempt = None
+        if args.brief:
+            try:
+                with open(args.brief, encoding="utf-8", errors="replace") as f:
+                    exempt = brief_exemption(f.read())
+            except OSError as e:
+                print(f"claimslint: --brief: {e}", file=sys.stderr)
+                return 2
         try:
-            findings, n = range_findings(base, tip or "HEAD", args.task)
+            findings, n = range_findings(base, tip or "HEAD", args.task, exempt=bool(exempt))
         except (ValueError, subprocess.CalledProcessError) as e:
             print(f"claimslint: --range: {getattr(e, 'stderr', None) or e}".strip(), file=sys.stderr)
             return 2
         for f in findings:
             print(f"claimslint: range: {f}")
+        if exempt:
+            print(f"claimslint: --range: the brief exempts claim rows (\"{exempt[:100]}\"): {n['waived']} path edit(s) of "
+                  "commits with no row of the task waived")
         print(f"claimslint: --range {args.range}: {n['commits']} own commit(s), {n['merges']} merge(s) skipped, "
               f"{n['paths']} path edit(s), {len(findings)} finding(s)")
         return 1 if findings else 0

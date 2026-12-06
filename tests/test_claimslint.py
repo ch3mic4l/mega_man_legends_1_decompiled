@@ -521,6 +521,60 @@ def test_range_no_own_row_and_usage(tmp_path):
     assert run("--range", f"{w.base}..HEAD", "--task", "bogus", cwd=w.r)[0] == 2
 
 
+def test_range_brief_no_claim_rows_waives_only_rowless_edits(tmp_path):
+    # m7-rel10name1-r1-review.md:7: "Replace Step 0: NO master merge, no claim rows" gave 26 [X1] lines on a scratch-worktree task
+    w = Range(tmp_path)
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    w.commit("[tools] b", {"tools/b.py": "b2\n"})
+    brief = tmp_path / "brief.md"
+    brief.write_text("Work and commit there. **Replace Step 0: NO master merge, no claim rows** (the orchestrator merges).\n")
+    rc, out, err = run("--range", f"{w.base}..HEAD", "--task", TASK, "--brief", str(brief), cwd=w.r)
+    assert rc == 0 and findings(out) == [], out + err
+    assert 'exempts claim rows ("NO master merge, no claim rows"): 2 path edit(s)' in out
+    assert w.lint()[0] == 1                                              # without the brief: findings as before
+    quoted = tmp_path / "quoted.md"
+    quoted.write_text('reportlint does not honour a brief\'s explicit "no claim rows" exemption; footer `no claim rows`.\n')
+    rc, out, err = run("--range", f"{w.base}..HEAD", "--task", TASK, "--brief", str(quoted), cwd=w.r)
+    assert rc == 1 and len(findings(out)) == 2, out + err
+    # a task that claims anyway is judged by its row: an edit outside it still fails
+    w.claim("`docs/claims.md` (own row), `tools/a.py`")
+    w.commit("[tools] b again", {"tools/b.py": "b3\n"})
+    rc, out, err = run("--range", f"{w.base}..HEAD", "--task", TASK, "--brief", str(brief), cwd=w.r)
+    assert rc == 1 and len(findings(out)) == 1 and "tools/b.py: not in m7-demo r1's LIVE row" in findings(out)[0], out + err
+    assert run("--range", f"{w.base}..HEAD", "--task", TASK, "--brief", str(tmp_path / "none.md"), cwd=w.r)[0] == 2
+
+
+def test_range_brief_that_begins_with_no_claim_rows(tmp_path):
+    # m7-postsweep1-r1-review.md #1: an exemption at the very start of the brief was lost (empty `before` passed the quote guard)
+    w = Range(tmp_path)
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    brief = tmp_path / "brief.md"
+    brief.write_text("No claim rows. Edit only docs/example.md.\n")
+    rc, out, err = run("--range", f"{w.base}..HEAD", "--task", TASK, "--brief", str(brief), cwd=w.r)
+    assert rc == 0 and findings(out) == [], out + err
+    assert 'exempts claim rows ("No claim rows"): 1 path edit(s)' in out
+
+
+@pytest.mark.parametrize("text,said", [
+    ("**Replace Step 0: NO master merge, no claim rows** (the orchestrator merges `rel10name`)", "NO master merge, no claim rows"),
+    ("**Step 0: NONE.** No master merge and no claim rows (the branch must stay)", "No master merge and no claim rows"),
+    ("Edit only `docs/design-2.0/glyphs.md`. No claim row (2.0-only files).", "No claim row"),
+    ("the orchestrator's merge).\n\nNo claim row on that branch.", "No claim row"),
+    ("**Orchestrator 14:4x: NO claim row and NO commit in this task**", "NO claim row"),
+    ('do not honour a brief\'s explicit\n   "no claim rows" exemption', None),
+    ("accept namepreflight's output (footer `no claim rows`)", None),
+    ("which `ce8da1499f` changed with no claim row before that edit", None),
+    ("(b) the same with the report absent and no claim row ->\n   findings stay", None),
+    ("namepreflight: OK evidence (0 rename(s) in 0 file(s); no claim rows)", None),
+    ("Commit a LIVE claim row listing every file you will edit", None),
+    ("", None),
+    ("No claim rows. Edit only docs/example.md.", "No claim rows"),        # beginning of the brief (m7-postsweep1 review P2)
+    ("**No claim rows.** Edit only docs/example.md.", "No claim rows"),
+])
+def test_brief_exemption(text, said):
+    assert claimslint.brief_exemption(text) == said
+
+
 def test_claim_patterns_and_covers():
     pats, spans = claimslint.claim_patterns(
         "`docs/claims.md` (own row), `src/pc/runtime/pad.{h,c}`, `include/` decls, `config/symbols.us.ovl.st08.txt` to "
