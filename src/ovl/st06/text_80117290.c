@@ -2673,7 +2673,7 @@ typedef struct {
     s16 heading;   /* 0x18 (+0xE4) */
     s16 turn_rem;  /* 0x1A (+0xE6) */
     s16 turn_half; /* 0x1C (+0xE8) */
-    u8 pad1E[2];
+    s16 top_speed; /* 0x1E (+0xEA), the speed vel_x steps toward (Stg_route_actor_init sets 0x140, Stg_route_walk_to_point compares with it) */
     u8 point;      /* 0x20 (+0xEC) */
     u8 pad21[3];
 } St06RouteCC;
@@ -3871,7 +3871,7 @@ void Stg_route_actor_run(StgRec *r) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
+    *(Bytes8 *)&((StgMove *)r)->pos2 = *(Bytes8 *)&((StgMove *)r)->pos;
     fx = ((StgMove *)r)->fix.x;
     fy = ((StgMove *)r)->fix.y;
     fz = ((StgMove *)r)->fix.z;
@@ -3880,15 +3880,15 @@ void Stg_route_actor_run(StgRec *r) {
     ((StgMove *)r)->fix2.y = fy;
     ((StgMove *)r)->fix2.z = fz;
     r->f40 = saved_f28;
-    *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
+    *(Bytes8 *)&((StgMove *)r)->rot2 = *(Bytes8 *)&((StgMove *)r)->rot;
     PS1_FN(StgFn, St06_route_actor_handlers[r->f08])(r);
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), mtx); /* PS1-layout */
+    mtx = &((St06ModelRec *)r)->mtx;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)r)->rot, mtx);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(mtx, &scale);
-    *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
+    *(Bytes8 *)&((St06ModelRec *)r)->fAC = *(Bytes8 *)&((StgMove *)r)->pos;
     if (r->f00 & 1) {
         func_80051B68((u8 *)r, 1, -1, 0x01000008U);
     }
@@ -3904,7 +3904,7 @@ void Stg_route_actor_run(StgRec *r) {
 void Stg_route_actor_init(StgRec *r) {
     s32 scale_words[3];
 
-    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    ((St06ModelRec *)r)->fAC = r->pos;
     r->rot_x = 0;
     r->f56 = 0;
     r->rot_z = 0;
@@ -3915,13 +3915,13 @@ void Stg_route_actor_init(StgRec *r) {
     STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->accel_x = 2;
     func_8002F9C4((u8 *)r, NULL);
-    *(u8 *)((u8 *)r + 0xEC) = 1; /* PS1-layout */
-    *(s16 *)((u8 *)r + 0xEA) = 0x140; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54 /* PS1-layout: the SVECTOR at +0x54 passed to RotMatrixYXZ */), (MATRIX *)((u8 *)r + 0x8C /* PS1-layout: the MATRIX at +0x8C passed to RotMatrixYXZ */));
+    ((St06RouteRec *)r)->route.point = 1;
+    ((St06RouteRec *)r)->route.top_speed = 0x140;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)r)->rot, &((St06ModelRec *)r)->mtx);
     scale_words[0] = 0x200;
     scale_words[1] = 0x200;
     scale_words[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)r + 0x8C), (VECTOR *)scale_words); /* PS1-layout */
+    ScaleMatrix(&((St06ModelRec *)r)->mtx, (VECTOR *)scale_words);
     r->f6E = 0x400;
     r->f78 = (s32)PS1_A(St06_route_and_facing_collision_bounds);
     r->f10 = (s32)PS1_A(St06_route_and_facing_reach_box);
@@ -4025,9 +4025,9 @@ void Stg_route_aim_point(StgRec *r) {
     s32 byte_off;
     s32 retval;
 
-    r->f56 = Bearing_between_svec((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(St06_route_points + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
+    r->f56 = Bearing_between_svec((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)(St06_route_points + ((St06RouteRec *)r)->route.point * 8)) & 0xFFF;
     r->f09 = 1;
-    byte_off = *((u8 *)r + 0xEC) * 8; /* PS1-layout: the byte at the start of fEC */
+    byte_off = ((St06RouteRec *)r)->route.point * 8;
     retval = func_800302E4(St06_route_points + byte_off - 8, St06_route_points + byte_off);
     *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = retval;
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = retval;
@@ -4129,7 +4129,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */,
+    route->heading = Bearing_between_svec((SVECTOR *)&((StgMove *)rec)->pos,
                                           (SVECTOR *)(St06_route_points + route->point * 8)) & 0xFFF;
 }
 
