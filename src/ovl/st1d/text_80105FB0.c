@@ -358,7 +358,7 @@ void Stg_actor_hops_back(StgRec *rec) {
         flags = *(u16 *)grp;
         *(s16 *)(grp + 8) = 0; /* PS1-layout */
         *(u16 *)grp = flags & 0xFFF7;
-        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+        if (rec->f6E <= 0) {
             *(u16 *)grp = flags & 0xFFF3;
         }
     case 1:
@@ -388,7 +388,7 @@ void Stg_actor_hops_back(StgRec *rec) {
                 rec->anim_id += 1;
                 *(s16 *)(grp + 4) = St1d_backward_hop_steps[rec->f0B]; /* PS1-layout */
                 *(u16 *)grp |= 8;
-            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+            } else if (rec->f6E <= 0) {
                 *(u16 *)grp |= 1;
             } else {
                 rec->state = 3;
