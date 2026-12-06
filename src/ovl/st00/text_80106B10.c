@@ -505,8 +505,8 @@ void Stg_interactive_object_countdown(u8 *obj) {
     case 0:
         rec->f09 = step + 1;
     case 1:
-        left = *((u8 *)rec + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
-        *((u8 *)rec + 0xA) = left; /* PS1-layout */
+        left = rec->state - 1; /* the countdown byte (state) */
+        rec->state = left;
         if (left == 0) {
             rec->f08 = 3;
             rec->f09 = 0;
@@ -674,26 +674,26 @@ StgPos *Stg_turn_offset_by_heading(StgPos *out, s32 yaw, s16 x, s16 y, s16 z) {
  * Returns whether a record was taken. The same function as st09's Stg_interactive_object_spawn_ahead (identical asm: tools/families.py).
  * Called by Stg_interactive_object_spawn_three (slot 3 of the interactive object's f08 table) once per spawn. */
 s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
-    u8 *obj;
+    StgRec *obj;
     StgMove *r;
     StgMove *m;
 
-    obj = func_80031518();
+    obj = (StgRec *)func_80031518();
     if (obj != NULL) {
         m = (StgMove *)obj;
         r = (StgMove *)rec;
-        obj[0] = 3; /* PS1-layout */
-        obj[2] = 6; /* PS1-layout */
-        obj[3] = 0; /* PS1-layout */
+        obj->f00 = 3;
+        obj->f02 = 6;
+        obj->f03 = 0;
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
         r->pos.y -= 0x3C;
         m->pos = r->pos;
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
-        *(u16 *)(obj + 0x64) = rec->f56; /* PS1-layout */
-        *(u32 *)(obj + 0x9C) = 0x20; /* PS1-layout */
-        *(u32 *)(obj + 0xA0) = 0x10; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x64) = rec->f56; /* PS1-layout: a u16 store, f64 is s16 */
+        obj->f9C = 0x20;
+        obj->fA0 = 0x10;
         r->pos = r->pos2;
         r->fix = r->fix2;
         func_8001A050(0xB2, &r->pos);
