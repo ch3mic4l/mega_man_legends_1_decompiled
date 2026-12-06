@@ -2260,7 +2260,7 @@ void St00_step_scene_flag_615_stream_cue(StgRec *rec, u8 *entry) {
         if (state < 2) {
             if (state >= 0) {
                 if (St00_test_record_in_entry_box(rec, entry) != 0) {
-                    entry[8] = 1; /* PS1-layout */
+                    ((StgBoxEnt *)entry)->state = 1;
                     Cd_enqueue_7_id(0xA);
                 }
             }
@@ -2277,15 +2277,15 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
     u8 *slot;
 
     if (Sce_flag_test(0x60A) == 0) {
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 if (Sce_flag_test(0x607) != 0) {
-                    entry[8] = 1; /* PS1-layout */
+                    ((StgBoxEnt *)entry)->state = 1;
                     *(u16 *)(entry + 0xC) = 0; /* PS1-layout */
                     func_8001DA8C(0x615);
                     if (Sce_flag_test(0x622) == 0) {
-                        func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                        func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                     }
                 }
             }
@@ -2306,9 +2306,9 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
                     slot += 0x3C0;
                 }
                 if (i == 16) {
-                    entry[8] = 2; /* PS1-layout */
+                    ((StgBoxEnt *)entry)->state = 2;
                     if (Sce_flag_test(0x622) == 0) {
-                        func_80053A08(0, (s8)entry[1] + 1); /* PS1-layout */
+                        func_80053A08(0, ((StgBoxEnt *)entry)->f1 + 1);
                     }
                     func_8001DA8C(0x61F);
                 }
@@ -2316,7 +2316,7 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
             break;
         case 2:
             if (!(D_80098A58 & 0x08000000) || Sce_flag_test(0x622) != 0) {
-                entry[8] = 3; /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 3;
             }
             break;
         }
@@ -2327,11 +2327,11 @@ void Stg_step_area_clear_dialog(StgRec *rec, u8 *entry) {
  * The dismissal requests voice 0xE and advances sound 0x27E. */
 void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x616) == 0) {
-        switch ((s8)trigger[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)trigger)->state) {
         case 0:
             if (St00_test_record_in_entry_box(rec, trigger) != 0) {
-                trigger[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
+                ((StgBoxEnt *)trigger)->state = 1;
+                func_80053A08(0, ((StgBoxEnt *)trigger)->f1);
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
@@ -2354,11 +2354,11 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
  * The dismissal requests voice 7 and advances sound 0x27E. */
 void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x617) == 0) {
-        switch ((s8)trigger[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)trigger)->state) {
         case 0:
             if (St00_test_record_in_entry_box(rec, trigger) != 0) {
-                trigger[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)trigger[1]); /* PS1-layout */
+                ((StgBoxEnt *)trigger)->state = 1;
+                func_80053A08(0, ((StgBoxEnt *)trigger)->f1);
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
@@ -2380,14 +2380,14 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
 /* Wait for the player pose, then run the prompt that sets scene flag 0x618. */
 void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x618) == 0) {
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(actor, entry) != 0 && D_800B51C6[0] == -0xC1) {
                 /* s16 kept: widening `pose_frames` to s32 gives 19 differing lines (328 -> 324 B) (formlint) */
                 s16 pose_frames = *(s16 *)(entry + 0xC); /* PS1-layout */
                 if (pose_frames >= 0x5A) {
-                    entry[8] = 1; /* PS1-layout */
-                    func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                    ((StgBoxEnt *)entry)->state = 1;
+                    func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                     D_800B526D |= 0x40;
                     func_8002EE90(0x27E, 1);
                     actor->f00 |= 1;
