@@ -2420,7 +2420,7 @@ void St00_step_scene_flag_619_prompt(StgRec *rec, u8 *entry) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
-                entry[8] = 1; /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
                 func_8001DA8C(0x618);
                 func_8001DA8C(0x60B);
@@ -2443,10 +2443,10 @@ s32 func_80048E6C(u8 *);
  * opening its message. Releases the hold and sets flag 0x61A on close. */
 void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61A) == 0) {
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
-                entry[8] = 1; /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
                 D_800B526D |= 0x40;
                 func_8002EE90(0x256, 1);
                 rec->f00 |= 1;
@@ -2454,8 +2454,8 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
             break;
         case 1:
             if (D_800B51C6[0] == func_80048E6C(D_800B51B0)) {
-                entry[8] = 2; /* PS1-layout */
-                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 2;
+                func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                 return;
             }
             break;
@@ -2475,11 +2475,11 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
  * When the prompt closes, sets flag 0x61B and releases the hold. */
 void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61B) == 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
-                entry[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
+                func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 rec->f00 |= 1;
@@ -2502,14 +2502,14 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
 void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61C) == 0) {
         PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
-                entry[8] = 1; /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
                 if (Sce_flag_test(0x61B) != 0) {
-                    func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                    func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                 } else {
-                    func_80053A08(0, (s8)entry[1] + 1); /* PS1-layout */
+                    func_80053A08(0, ((StgBoxEnt *)entry)->f1 + 1);
                 }
                 player->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
@@ -2530,13 +2530,12 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
 
 /* Run the prompt for event 0x60E and set scene flag 0x61D. */
 void St00_step_scene_flag_61D_prompt(StgRec *actor, u8 *entry) {
-    /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61D) == 0) {
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (Sce_flag_test(0x60E) != 0) {
-                entry[8] = 1; /* PS1-layout */
-                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
+                func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
                 actor->f00 |= 1;
