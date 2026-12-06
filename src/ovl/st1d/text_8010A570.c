@@ -2431,14 +2431,14 @@ void Stg_actor_face_player_fadeout_alt(StgRec *r) {
  * switches the record to byte +9 = 5, state 0, animation 6 (once); otherwise the record is put on the ground (pos.y and the fixed-point y f20), and if it was in byte +9 = 5 and not
  * yet in state 2 it moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
 void Stg_actor_hop_step_alt(StgRec *obj) {
-    u8 *hit;
+    StgHitC4 *hit;
     u8 *red;
     u8 *green;
     u8 *blue;
     s8 blue_level;
     s32 ground_y;
 
-    hit = (u8 *)obj + 0xC4; /* PS1-layout */
+    hit = (StgHitC4 *)((u8 *)obj + 0xC4); /* PS1-layout */
     PS1_FN(StgFn, Subcity_alt_hop_states[obj->state])(obj);
     if (obj->f03 == 2) {
         red = (u8 *)&obj->f64;
@@ -2469,9 +2469,9 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
         }
     }
     func_80032488(obj);
-    *(s32 *)hit = func_8004B414((u8 *)obj);
+    hit->f0 = func_8004B414((u8 *)obj);
     ground_y = func_80048E6C((u8 *)obj);
-    if (!(hit[6] & 0x40)) { /* PS1-layout */
+    if (!(hit->f4.b.flags & 0x40)) {
         if (ground_y - ((StgMove *)obj)->pos2.y >= 0x10) {
             if (obj->f09 != 5) {
                 obj->f09 = 5;
