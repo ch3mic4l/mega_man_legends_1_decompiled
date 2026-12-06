@@ -1253,3 +1253,11 @@ narrow-counter ruling) and a comment cites the asm: [M44]. First use: main `Moji
 green: [C1], golden rule 3 and the Reviewer rules. reportlint [H1] already worked that way (`covered()` in `tools/reportaudit.py` decides
 which paths are inputs); the written rules still said "before every commit", so reviews of m7-of3arg1, m7-fp7symview1 and
 m7-lane6carry1 raised P2s for such commits.
+
+2026-12-06, user 10:2x, SR7-Q1 (b) ("Go with your recommendations"; rule and tool added in m7-commitgate1): 4 of the last 5 Opus
+subrec tasks broke the per-commit gate (subrec7: 40 commits that do not build, subrec8: 3 red, subrec9: 24 red, each repaired later;
+subrec11: every commit green but checked in batches after descendants existed). [C1] now says: submit each code commit's MJS
+`make check` before the next code commit; a red result is fixed first; the orchestrator squashes a disclosed red run with its repair in
+a local rebuild of the lane before its tip merges (no push, no force-push); coders never rewrite history. `tools/commitgate.py` checks
+the timing (earliest green check's MJS submission at or before the first code descendant's committer time) and reportlint [H6] runs it
+from the saved snapshot when a brief or report asks for per-commit `make check`.
