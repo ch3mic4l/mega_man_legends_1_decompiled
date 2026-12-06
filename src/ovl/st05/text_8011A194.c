@@ -6364,8 +6364,8 @@ void Stg_hoverer_run(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgFn, St05_hoverer_handlers[obj->f08])(obj);
-    *(StgPos *)((u8 *)obj + 0xAC) /* PS1-layout */ = ((StgMove *)obj)->pos;
-    orient = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    ((St05ModelRec *)obj)->pos_copy = ((StgMove *)obj)->pos;
+    orient = &((St05ModelRec *)obj)->mtx;
     size = *(s16 *)((u8 *)obj + 0xE6); /* PS1-layout */
     obj->f8C = 0x1000;
     obj->f90 = 0;
@@ -6373,7 +6373,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     obj->f98 = 0;
     obj->f9C = 0x1000;
     obj->fA0 = 0;
-    *(s32 *)((u8 *)obj + 0xA4) = 0; /* PS1-layout */
+    ((St05ModelRec *)obj)->mtx.t[1] = 0;
     obj->fA8 = 0;
     *(s32 *)((u8 *)obj + 0x100) = size; /* PS1-layout */
     *(s32 *)((u8 *)obj + 0xFC) = size; /* PS1-layout */
@@ -6387,10 +6387,10 @@ void Stg_hoverer_run(ObjHdr *h) {
     ident[5] = 0;
     ident[6] = 0;
     ident[7] = 0;
-    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), (MATRIX *)ident); /* PS1-layout */
+    RotMatrix((SVECTOR *)&((StgMove *)obj)->rot, (MATRIX *)ident);
     MulMatrix(orient, (MATRIX *)ident);
     if (obj->f00 & 2) {
-        Shadow_queue_at_ground((u8 *)obj + 0xAC, 0x30, 0x200, obj->f56); /* PS1-layout */
+        Shadow_queue_at_ground((u8 *)&((St05ModelRec *)obj)->pos_copy, 0x30, 0x200, obj->f56);
     }
 }
 
