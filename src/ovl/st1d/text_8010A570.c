@@ -17,6 +17,15 @@
 #include "playerpos.h"
 #include "ovl/st1d_decls.h"
 #include "stage_id.h"
+/* The three colour bytes at +0x64..+0x66 of the record (StgRec f64 and the low half of f66) as the handlers that load them unsigned (lbu) see them
+ * through one pointer (PS1-layout; m7-subrec3): StgBytes64 is the signed (lb) view. Readers: Stg_actor_knockback_step and
+ * Stg_actor_update_fade_alt (f0, f1, f2). */
+typedef struct {
+    u8 f0;          /* 0x00 (StgRec 0x64) */
+    u8 f1;          /* 0x01 (StgRec 0x65) */
+    u8 f2;          /* 0x02 (StgRec 0x66) */
+} St1dChan64;
+PS1_LAYOUT(St1dChan64, 3);
 /* Per frame. When f03 == 2, builds f15E from the 5-bit fields of the bytes at +0x64..+0x66; the
  * third byte counts up to 0x10, then the first two rise by 4 until the first is 0x10. Switch on
  * state. Cases 0 and 1 call Position_add_rotated_offset (then f46 += f4E); case 2 and cases 3/4 act when fA7 ==
@@ -2194,9 +2203,9 @@ void St1d_actor_count_f385_then_patrol(StgRec *rec) {
  * When fA7 is -1 it ends the fade: for f03 other than 2 it clears bit 1 and sets bit 0x80 of the flag byte at +0xCA, sets f44
  * to 0x80, f09 to 0, writes 0x10 (halfword +0x382) and 0x3C (byte +0x386) and returns; for f03 2 it sets f09 to 8. */
 void Stg_actor_update_fade_alt(StgRec *obj) {
-    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: three colour channel bytes */
-    u8 *tail = (u8 *)obj + 0x348; /* PS1-layout */
-    u8 *flags = (u8 *)obj + 0xC4; /* PS1-layout */
+    St1dChan64 *chan = (St1dChan64 *)((u8 *)obj + 0x64); /* PS1-layout: three colour channel bytes */
+    St1dTail348 *tail = (St1dTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    St1dGrpC4 *flags = (St1dGrpC4 *)((u8 *)obj + 0xC4); /* PS1-layout */
     u32 color;
 
     if (obj->fA6 == 0) {
@@ -2205,38 +2214,38 @@ void Stg_actor_update_fade_alt(StgRec *obj) {
     }
     if (obj->f03 == 2) {
         /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); with s32 locals the loads are scheduled differently */
-        u8 b0 = chan[0] & 0x1F; /* PS1-layout */
-        u8 b1 = chan[1] & 0x1F; /* PS1-layout */
-        u8 b2 = chan[2] & 0x1F; /* PS1-layout */
+        u8 b0 = chan->f0 & 0x1F;
+        u8 b1 = chan->f1 & 0x1F;
+        u8 b2 = chan->f2 & 0x1F;
         u8 n; /* a u8 local: as an s32, 17 differing lines (formlint) */
 
         obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
-        n = chan[2] + 1; /* PS1-layout */
-        chan[2] = n; /* PS1-layout */
+        n = chan->f2 + 1;
+        chan->f2 = n;
         color = obj->f15E | (-0x8000);
         obj->f15E = color;
-        if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+        if ((s8)chan->f2 >= 0x10) {
             obj->f15E = color & 0x7FFF;
-            chan[2] = 0x10; /* PS1-layout */
-            if ((s8)chan[0] != 0x10) { /* PS1-layout */
-                chan[0] = chan[0] + 4; /* PS1-layout */
-                chan[1] = chan[1] + 4; /* PS1-layout */
+            chan->f2 = 0x10;
+            if ((s8)chan->f0 != 0x10) {
+                chan->f0 = chan->f0 + 4;
+                chan->f1 = chan->f1 + 4;
             }
         }
     }
     if (obj->fA7 == -1) {
         if (obj->f03 != 2) {
-            flags[6] &= 0xFD; /* PS1-layout */
+            flags->f6 &= 0xFD;
             obj->vel_x = 0x80;
             obj->f09 = 0;
-            *(s16 *)(tail + 0x3A) = 0x10; /* PS1-layout */
-            tail[0x3E] = 0x3C; /* PS1-layout */
-            flags[7] = 0; /* PS1-layout */
-            flags[6] |= 0x80; /* PS1-layout */
+            tail->f3A = 0x10;
+            tail->f3E = 0x3C;
+            flags->f7 = 0;
+            flags->f6 |= 0x80;
             return;
         }
         obj->f09 = 8;
-        *((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->state = 0;
     }
 }
 
