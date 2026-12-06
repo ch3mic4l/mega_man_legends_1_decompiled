@@ -4358,6 +4358,17 @@ typedef struct {
 } St13Grp1D8;
 PS1_LAYOUT(St13Grp1D8, 8);
 
+/* The three 5-bit colour channels at 0x64..0x66 of the record as the tint handlers read them, unsigned (lbu; PS1-layout: StgRec's f64 and the low
+ * byte of f66; StgBytes64 is the signed view of the same bytes, StgVariantRec's colour_r..colour_b the whole-record one). The handlers pack them
+ * into f15E (r | g << 5 | b << 10) and keep the address in a register. Readers (each field): Stg_actor_patrol_step, Stg_state_tint_step,
+ * Stg_actor_knockback_step, Stg_actor_reaction_step; Stg_actor_variant_wait_player_near clears them. */
+typedef struct {
+    u8 r;           /* 0x00 (0x64) */
+    u8 g;           /* 0x01 (0x65) */
+    u8 b;           /* 0x02 (0x66) */
+} St13Colour64;
+PS1_LAYOUT(St13Colour64, 3);
+
 /* Per-frame update of a st13 enemy: takes the damage word at 0x350 off the life (hit reactions by mode f09), picks the mode from the distance to the player
  * when it is not hit, runs the mode handler from St13_actor_variant_state_handlers, then plays the hit sounds, starts the 0x348 effect (and, with bit 2 of fCA, the two at the matrices
  * 0x228 and 0x268). The groups at 0xC4, 0x1D8 and 0x348 are reached through pointers the compiler keeps in registers; where the asm uses the record register
@@ -4584,11 +4595,11 @@ void Stg_actor_variant_release(StgRec *rec) {
  * 0, fAC = 6, func_800322A8(r, 6, 0), fCA |= 0x40; otherwise func_80032488(r). Then, in either
  * case, when f03 == 2: the halfword at f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void Stg_actor_variant_wait_player_near(StgRec *rec) {
-    u8 *b64;
+    St13Colour64 *b64;
 
     void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 
-    b64 = (u8 *)rec + 0x64; /* PS1-layout */
+    b64 = (St13Colour64 *)((u8 *)rec + 0x64); /* PS1-layout */
     if (((u32)rec->f80 <= 0x80000U) || (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
@@ -4601,9 +4612,9 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
-        b64[2] = 0;
-        b64[1] = 0;
-        b64[0] = 0;
+        b64->b = 0;
+        b64->g = 0;
+        b64->r = 0;
     }
 }
 
@@ -4614,26 +4625,26 @@ extern u32 St13_patrol_states[];
  * two channels by 4 each frame and, once the first drops below zero, zeroes both and sets bit 0x8000 of f15E; with that bit
  * set the third channel counts down by one to zero. The object's kind is not shown by the code. */
 void Stg_actor_patrol_step(StgRec *obj) {
-    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
+    St13Colour64 *chan = (St13Colour64 *)((u8 *)obj + 0x64); /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 red, green, blue;
 
     PS1_FN(StgFn, St13_patrol_states[obj->state])(obj);
     if (obj->f03 == 2) {
-        red = chan[0] & 0x1F; /* PS1-layout */
-        green = chan[1] & 0x1F; /* PS1-layout */
-        blue = chan[2] & 0x1F; /* PS1-layout */
+        red = chan->r & 0x1F;
+        green = chan->g & 0x1F;
+        blue = chan->b & 0x1F;
         obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
-        chan[0] -= 4; /* PS1-layout */
-        chan[1] -= 4; /* PS1-layout */
-        if ((s8)chan[0] < 0) { /* PS1-layout */
-            chan[0] = 0; /* PS1-layout */
-            chan[1] = 0; /* PS1-layout */
+        chan->r -= 4;
+        chan->g -= 4;
+        if ((s8)chan->r < 0) {
+            chan->r = 0;
+            chan->g = 0;
             obj->f15E |= 0x8000;
         }
         if ((s16)obj->f15E & 0x8000) {
-            chan[2]--; /* PS1-layout */
-            if ((s8)chan[2] < 0) { /* PS1-layout */
-                chan[2] = 0; /* PS1-layout */
+            chan->b--;
+            if ((s8)chan->b < 0) {
+                chan->b = 0;
             }
         }
     }
@@ -4840,45 +4851,45 @@ extern u32 St13_approach_states[];
  * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
  * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read. */
 void Stg_state_tint_step(StgRec *obj) {
-    u8 *ramp;
+    St13Colour64 *ramp;
     s8 hold; /* s32: 10 differing lines, 272 -> 268 B */
     s32 tint;
     u8 n; /* u32 or s32: 17 differing lines */
 
     PS1_FN(StgFn, St13_approach_states[obj->state])(obj);
     /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
-    ramp = (u8 *)obj + 0x64;
+    ramp = (St13Colour64 *)((u8 *)obj + 0x64);
     if (obj->f03 == 2) {
         hold = *(s8 *)&obj->f387;
         if (hold == 0) {
-            /* PS1-layout: the three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
+            /* the three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
              * as u32/s32: b0 12, b1 13, b2 4 differing lines; with the masks inline instead of locals: 13 to 16 lines. */
-            u8 b0 = ramp[0] & 0x1F;
-            u8 b1 = ramp[1] & 0x1F;
-            u8 b2 = ramp[2] & 0x1F; /* u8: see above */
+            u8 b0 = ramp->r & 0x1F;
+            u8 b1 = ramp->g & 0x1F;
+            u8 b2 = ramp->b & 0x1F; /* u8: see above */
             obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
-            /* PS1-layout: the +0x66 channel steps up */
-            n = ramp[2] + 1;
-            ramp[2] = n;
+            /* the +0x66 channel (b) steps up */
+            n = ramp->b + 1;
+            ramp->b = n;
             tint = obj->f15E | (-0x8000);
             obj->f15E = tint;
-            /* PS1-layout: the ramp bytes again */
-            if ((s8)ramp[2] >= 0x10) {
+            /* the ramp bytes again */
+            if ((s8)ramp->b >= 0x10) {
                 obj->f15E = tint & 0x7FFF;
-                ramp[2] = 0x10; /* PS1-layout */
-                /* PS1-layout: channels +0x64, +0x65 */
-                if ((s8)ramp[0] != 0x10) {
-                    ramp[0] = ramp[0] + 4; /* PS1-layout */
-                    ramp[1] = ramp[1] + 4; /* PS1-layout */
+                ramp->b = 0x10;
+                /* channels +0x64, +0x65 (r, g) */
+                if ((s8)ramp->r != 0x10) {
+                    ramp->r = ramp->r + 4;
+                    ramp->g = ramp->g + 4;
                 }
             }
         } else {
             obj->f387 = hold - 1;
             *(s16 *)&obj->f15E = -0x8000;
-            /* PS1-layout: the three channels cleared */
-            ramp[2] = 0;
-            ramp[1] = 0;
-            ramp[0] = 0;
+            /* the three channels cleared */
+            ramp->b = 0;
+            ramp->g = 0;
+            ramp->r = 0;
         }
     }
 }
