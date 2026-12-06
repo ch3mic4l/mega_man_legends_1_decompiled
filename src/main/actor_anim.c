@@ -1099,9 +1099,11 @@ static VECTOR Steer_axis_q;
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     u32 dot1;
     u32 dot2;
-    s16 hi;
+    s16 hi; /* s16 NEEDED: the asm stores the high half of b as a halfword; s32 gives 39 differing lines, 696 -> 704 B (formlint) */
 
     PC_HOOK(steer_scratch, &Steer_frame, &Steer_candidate1, &Steer_candidate2, &Steer_work1, &Steer_work2, &Steer_axis_p, &Steer_axis_q);
+    /* cur->vx, vy and vz are read again at each use, as the asm loads them (a store into the scratch objects may change a cur that lies on
+     * them): NEEDED: caching each in a local gives 43 / 56 / 65 differing lines, 696 -> 688 / 676 / 676 B (formlint) */
     if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
         *out = *dir;
     } else {
