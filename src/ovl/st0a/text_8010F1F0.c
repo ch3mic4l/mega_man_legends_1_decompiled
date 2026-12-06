@@ -2400,10 +2400,10 @@ void Stg_particle_fade_step(StgRec *r) {
         r->f08++;
     }
     c = r->f0D;
-    *(s32 *)((u8 *)r + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    ((StgFx *)r)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
-    *(u16 *)((u8 *)r + 0x24) += (s8)r->f0F; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x1E) += r->f28; /* PS1-layout */
+    ((StgFx *)r)->f24 += (s8)r->f0F;
+    ((StgFx *)r)->f1E += r->f28;
 }
 
 /* Mask 2 set in f00; f08 advances; Stg_particle_fade_step (record). */
@@ -2428,33 +2428,33 @@ void Stg_dispatch_fading_particle_state(StgRec *obj) {
 
 /* f0B counts up; at 8 a func_80031618 effect (when not NULL) gets bytes 0 = 1, 3 = 1, 6 = f06, 0xC = 0, 0xD = (rand () & 7) * 2 + 0x40, the halfwords at +0x1C = the record's +0x1C + (rand () & 0xF), +0x1E = its +0x1E, +0x20 = its +0x20 + (rand () & 0xF), the word at +0x14 = 0x3D48004E, the byte at +0x22 = (rand () & 3) * 0x20 + 0x20, +0x23 = 0, the halfword at +0x24 = (s8) f0E, the byte at +0xF = f0F, the word at +0x28 = f28 and the word at +0x2C = the PS1 address of the record; Stg_dispatch_fading_particle_state (effect) runs once per count in the halfword at +0x26 of the record, which is then 0; f0B = rand () & 3. */
 void Stg_particle_emitter_step(StgRec *rec) {
-    u8 *p;
+    StgFx *p;
     s32 i;
     s32 r;
 
     if (++rec->f0B == 8) {
-        p = func_80031618();
+        p = (StgFx *)func_80031618();
         if (p != NULL) {
-            p[0] = 1;
-            p[3] = 1;
-            p[6] = rec->f06; /* PS1-layout */
-            p[0xC] = 0;
-            p[0xD] = (rand() & 7) * 2 + 0x40;
-            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF); /* PS1-layout */
-            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
+            p->kind = 1;
+            p->f3 = 1;
+            p->f06 = rec->f06;
+            p->f0C = 0;
+            p->f0D = (rand() & 7) * 2 + 0x40;
+            p->f1C = ((StgFx *)rec)->f1C + (rand() & 0xF);
+            p->f1E = ((StgFx *)rec)->f1E;
             r = rand() & 0xF;
-            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)rec + 0x20) + r; /* PS1-layout */
-            *(u32 *)(p + 0x14) = 0x3D48004E;
-            p[0x22] = (rand() & 3) * 0x20 + 0x20;
-            p[0x23] = 0;
-            *(u16 *)(p + 0x24) = (s8)rec->f0E; /* PS1-layout */
-            p[0xF] = rec->f0F; /* PS1-layout */
-            *(u32 *)(p + 0x28) = rec->f28; /* PS1-layout */
-            *(u32 *)(p + 0x2C) = PS1_A(rec); /* PS1-layout */
-            for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
+            p->f20 = ((StgFx *)rec)->f20 + r;
+            p->f14 = 0x3D48004E;
+            p->f22 = (rand() & 3) * 0x20 + 0x20;
+            p->f23 = 0;
+            p->f24 = (s8)rec->f0E;
+            p->f0F = rec->f0F;
+            p->f28 = rec->f28;
+            p->f2C = PS1_A(rec);
+            for (i = 0; i < ((StgFx *)rec)->f26; i++) {
                 Stg_dispatch_fading_particle_state((StgRec *)p);
             }
-            *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
+            ((StgFx *)rec)->f26 = 0;
             rec->f0B = rand() & 3;
         }
     }
@@ -2475,31 +2475,31 @@ void Stg_particle_emitter_run(ObjHdr *h) {
 
 /* Makes an effect record with func_80031618 and returns it (NULL when none). When it gets one: bytes 0 = 1, 2 = 0, 3 = 0, 0xC = 0, 0xE = a, 0xF = b; the halfwords at +0x1C, +0x1E and +0x20 = pos[0..2], the halfword at +0x26 = n; mask 0x20 of byte 6 set when flag is not 0, else cleared; the word at +0x28 = w; then Stg_particle_emitter_step (effect) n times. */
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
-    u8 *p = func_80031618();
+    StgFx *p = (StgFx *)func_80031618();
     s32 i;
 
     if (p != NULL) {
-        p[0] = 1;
-        p[2] = 0;
-        p[3] = 0;
-        p[0xC] = 0;
-        p[0xE] = a;
-        p[0xF] = b;
-        *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
-        *(u16 *)(p + 0x1E) = pos[1];
-        *(u16 *)(p + 0x20) = pos[2];
-        *(u16 *)(p + 0x26) = n;
+        p->kind = 1;
+        p->f2 = 0;
+        p->f3 = 0;
+        p->f0C = 0;
+        p->f0E = a;
+        p->f0F = b;
+        p->f1C = pos[0];
+        p->f1E = pos[1];
+        p->f20 = pos[2];
+        p->f26 = n;
         if (flag != 0) {
-            p[6] |= 0x20;
+            p->f06 |= 0x20;
         } else {
-            p[6] &= 0xDF;
+            p->f06 &= 0xDF;
         }
-        *(u32 *)(p + 0x28) = w;
+        p->f28 = w;
         for (i = 0; i < n; i++) {
             Stg_particle_emitter_step((StgRec *)p);
         }
     }
-    return p;
+    return (u8 *)p;
 }
 
 extern u32 St0a_sprite_fx_handlers[];
