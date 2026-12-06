@@ -1468,11 +1468,11 @@ void Stg_actor_variant_release(StgRec *rec) {
 
 /* If f80 (unsigned) <= 0x80000 or the halfword Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), sets mask 0x40 of fCA; else calls func_80032488(rec). If f03 is 2: f15E = -0x8000 and clears the bytes at +0x64 to +0x66. */
 void Stg_actor_variant_wait_player_near(StgRec *rec) {
-    u8 *channels;
+    StgBytes64 *channels;
 
     void func_800322A8(u8 *rec, s32 animation_index, s32 frame_index);
 
-    channels = (u8 *)rec + 0x64; /* PS1-layout */
+    channels = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     if (((u32)rec->f80 <= 0x80000U) || (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
@@ -1485,9 +1485,9 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
-        channels[2] = 0; /* PS1-layout: record +0x66: the byte at the start of f66 */
-        channels[1] = 0; /* PS1-layout: record +0x65: a byte inside f64 */
-        channels[0] = 0; /* PS1-layout: record +0x64: the byte at the start of f64 */
+        channels->f2 = 0;
+        channels->f1 = 0;
+        channels->f0 = 0;
     }
 }
 
@@ -1915,7 +1915,7 @@ void Stg_actor_close_face_player(StgRec *rec) {
         /* the descriptor byte is read before the state store, kept for the match */
         model = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
         rec->state = 1;
-        *(s16 *)((u8 *)rec + 0xC8) = model; /* PS1-layout */
+        rec->fC8 = model;
     }
 }
 
