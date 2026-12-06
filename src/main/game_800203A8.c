@@ -3688,55 +3688,56 @@ void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
         gte_rtpt(); \
     } while (0)
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 63 differing lines, 396 / 436 B (the original walks the index word and the packet as cursors of one record stride, outside their
- * members in C; docs/hard/hard-m7-tilestudy1fix1.md); equivalence test: src/pc/functest/Mesh_draw_gouraud_tris.c. */
 /* Projects and queues the mesh's Gouraud triangles for the current buffer: the vertex table is the word at *verts (an address of 0 reads low RAM on the
  * console, as the first record's RTPT does for an empty list: `PS1_KUSEG_P` translates that address on the PC). Every record's three vertices go through
  * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
  * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus D_80098550 as the index into `ot`, the length 7 and the
  * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
-void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts) {
-    MeshTriRec *rec = PS1_KUSEG_P(MeshTriRec, mesh->tris);
-    s32 n = mesh->ntri;
-    s32 buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+/* FAKEMATCH(ps1-split, edited body): the scratchpad's colour and fog words through PS1_GET_SCRATCH_WORD (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the mesh's header and its triangle list are walked as words, the cursor form of Tile_draw (fsw1-W5). Functest src/pc/functest/Mesh_draw_gouraud_tris.c. */
+void Mesh_draw_gouraud_tris(void *mesh, u32 *ot, u32 *verts) {
+    /* PS1-layout: p is first the mesh header as words (MeshHdr; the caller passes it typed), then the packet being drawn; the triangle list as words,
+     * MESH_TRI_REC_WORDS a record (MeshTriRec); corner_word stands on a record's index word and p on its packet of the current buffer, two cursors of
+     * one stride, as the original's are (it moves the header's address into the packet cursor's register on entry) */
+    u32 *p = mesh;
+    u32 *list = PS1_KUSEG_P(u32, p[MESH_HDR_TRIS_WORD]);
+    s32 n = p[MESH_HDR_COUNTS_WORD] & 0xFF; /* the triangle count, the word's low byte (one lbu in the asm) */
     SVECTOR *vertex = PS1_KUSEG_P(SVECTOR, *verts);
+    u32 *corner_word = list + MESH_TRI_IDX_WORD;
     u32 corners;
     u32 rgb0;
-    u32 addr_mask, len;
+    u32 addr_mask, len; /* not const: the asm holds each in its own register through the loop */
+    u32 addr;
     s32 nclip, otz;
 
-    corners = rec->idx;
+    p = list + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * MESH_TRI_PRIM_WORDS;
+    corners = *corner_word;
     gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners & 0xFF0000) >> 16]);
     gte_rtpt_wait();
     addr_mask = PSX_TAG_ADDR_MASK;
-    rgb0 = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4));
+    rgb0 = PS1_GET_SCRATCH_WORD(0xE4);
     len = 7u << PSX_TAG_LEN_SHIFT;
     while (n != 0) {
-        MeshTri *p = &rec->prim[buffer];
-
-        corners = rec->idx;
+        corners = *corner_word;
         gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners & 0xFF0000) >> 16]);
         gte_rtpt_wait();
         gte_nclip_wait();
         n--;
         gte_swc2(24, &nclip, 0);
         if (nclip > 0) {
-            gte_swc2_sxy3_at(p, 8, 0x10, 0x18);
+            gte_swc2_sxy3_at(p, MESH_TRI_XY0_WORD * 4, MESH_TRI_XY1_WORD * 4, MESH_TRI_XY2_WORD * 4);
             gte_avsz3_wait();
-            p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            p[MESH_TRI_RGB1_WORD] = (p[MESH_TRI_RGB1_WORD] & 0xFFF8FFFF) | PS1_GET_SCRATCH_WORD(0xE0);
             gte_swc2(7, &otz, 0);
-            p->tag = len | ot[otz - D_80098550];
+            p[MESH_TRI_TAG_WORD] = len | ot[otz - D_80098550];
             PS1_ORDER(); /* the bias is loaded again: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-            ot[otz - D_80098550] = PS1_A(p) & addr_mask;
-            p->rgb0 = rgb0;
+            addr = PS1_A(p); /* the packet's address */
+            ot[otz - D_80098550] = addr & addr_mask;
+            p[MESH_TRI_RGB0_WORD] = rgb0;
         }
-        rec++;
+        corner_word += MESH_TRI_REC_WORDS;
+        p += MESH_TRI_REC_WORDS;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_tris);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 31 differing lines, 464 / 484 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t0
