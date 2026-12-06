@@ -1,7 +1,8 @@
 # m7-pitchtail1: Stg_track_player_pitch (st0a, st0c, st10) through the shooter record
 
-Result: F175 st0a, F187 st0c and F195 st10 `Stg_track_player_pitch` are MATCHING (17 -> 0 lines each), with the bodies
-unchanged in logic and their one functest kept (`st0a_Stg_track_player_pitch`, which runs all four copies).
+Result: F175 st0a, F187 st0c and F195 st10 `Stg_track_player_pitch` matched (17 -> 0 lines each) through `StgShooter308`, but
+the fix round m7-pitchtail1fix1 returned them to FUNCTIONAL (see "Fix round" at the end): `prev_f80` and `f368` have no reader
+outside this function. The functest `st0a_Stg_track_player_pitch` (all four copies) is kept.
 
 ## The +0x308 area: readers and writers (the shooter kind of st0a, st0c, st10, st11)
 
@@ -35,3 +36,28 @@ original's code. Form C landed first; `tools/formlint.py` reported caching the t
 type as PLAIN MATCHES, so the final body is form A: plain C, one pointer to a real member used for four distinct fields across calls ([M4]),
 no one-field view ([M34]), no callee prototype changed. The 17 lines of the old FUNCTIONAL body came from the entry read
 through the record base instead of the pointer.
+
+## Fix round (m7-pitchtail1fix1): readers outside `Stg_track_player_pitch`
+
+The review of m7-pitchtail1 r1 ([P2]) asked for one reader of each shooter-tail field this function touches, outside this
+function (a store in `Stg_shooter_init` does not count). Searched: the C of every function in st0a, st0c, st10 and st11 for
+`prev_f80`, `f348`, `f368`, `0x348`, `0x368`, `+ 0x40` and `+ 0x60`, and the assembly of every function still `INCLUDE_ASM` in
+those four overlays for `0x348(` / `0x368(` (only the three `Stg_track_player_pitch.s` have them). The angle step helpers
+(`Stg_step_angle_*`, `Stg_retarget_angle_*`) take the angles as arguments and only write f328.
+
+| Field | Offset | Width | Reader outside this function (shooter kind) | Writers |
+|---|---|---|---|---|
+| `f328` | +0x328 | halfword | `Stg_shooter_init` reads it for `f368 = f328` (st0a `src/ovl/st0a/text_80108794.c:1461`, st0c `text_80105868.c:1249`, st10 `text_8010558C.c:1405`) | init pair clear, the four step helpers |
+| `f366` | +0x366 | halfword | `Stg_shooter_fire` (`sh->f366`, `src/ovl/st0a/text_80108794.c:1592`) | `Stg_shooter_init` (0x28) |
+| `prev_f80` | +0x348 | word | **none** | `Stg_shooter_init` (`sw 0x348`), this function |
+| `f368` | +0x368 | halfword | **none** | `Stg_shooter_init` (= f328), this function |
+
+The other +0x348 / +0x368 accesses in these overlays belong to other actor kinds with their own tails (servbot link word,
+near actor box half-width, hopper and NPC sub-blocks, walker flags) and are not readers of the shooter's fields.
+
+Outcome: no form of this body matches without the store `sw 0x40(s4)` to `prev_f80` through the +0x308 pointer (the old
+FUNCTIONAL body's 17 lines came from avoiding it), so every matching form uses the unproven field. [M4]/[M33] do not ask for
+an outside reader, but this task's brief ("type a tail record only if the fields have proven readers") and its review do; by
+the fix brief's default the three bodies are FUNCTIONAL again (no reader invented). Lever: a reader of `prev_f80` or `f368`
+in a shooter-kind function not yet decompiled elsewhere, or a ruling that a field read and written by one function of an
+existing type is honest under [M4].
