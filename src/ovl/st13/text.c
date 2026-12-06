@@ -1622,22 +1622,22 @@ void Stg_enemy_shot_init(StgRec *rec) {
     y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
     rec->pos.x = x;
-    *(u16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((St13Tail90 *)rec)->f90 = x;
     rec->pos.y = y;
-    *(u16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((St13Tail90 *)rec)->f92 = y;
     rec->pos.z = z;
-    *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((St13Tail90 *)rec)->f94 = z;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     mode = rec->f03;
-    *((u8 *)rec + 0x96) = 0xE0; /* PS1-layout */
-    *((u8 *)rec + 0x97) = 0x20; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((St13Tail90 *)rec)->f96 = 0xE0;
+    ((St13Tail90 *)rec)->f97 = 0x20;
+    ((St13Tail90 *)rec)->f98 = 0x20;
     rec->f0D = 0x14;
-    *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
+    ((St13Tail90 *)rec)->f9A = 0;
     switch (mode) {
     case 3:
-        *(u16 *)((u8 *)rec + 0x98) = 0x30; /* PS1-layout */
+        ((St13Tail90 *)rec)->f98 = 0x30;
         rec->f8C = 0x2C8080FF;
         rec->f0D = 0x28;
         /* fallthrough */
@@ -1723,9 +1723,9 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
             next = rec->state + 2;
         }
         rec->state = next;
-        *((u8 *)rec + 0x96) = St13_enemy_shot_frame_pairs[(u8)next]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St13_enemy_shot_frame_pairs_second[rec->state]; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = St13_enemy_shot_frame_pairs[(u8)next];
+        ((St13Tail90 *)rec)->f97 = St13_enemy_shot_frame_pairs_second[rec->state];
+        ((St13Tail90 *)rec)->f9A = (((St13Tail90 *)rec)->f9A + 8) & 0x3F;
         ((StgMove *)rec)->fix.x += (u32)(rec->vel_x + rec->accel_x) << 16;
         ((StgMove *)rec)->fix.y += (u32)rec->vel_y << 16;
         ((StgMove *)rec)->fix.z += (u32)(rec->vel_z + rec->f50) << 16;
@@ -1737,22 +1737,22 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = *(u16 *)((u8 *)rec + 0x90); /* PS1-layout */
-                fx->f1E = *(u16 *)((u8 *)rec + 0x92); /* PS1-layout */
-                fx->f20 = *(u16 *)((u8 *)rec + 0x94); /* PS1-layout */
+                fx->f1C = ((St13Tail90 *)rec)->f90;
+                fx->f1E = ((St13Tail90 *)rec)->f92;
+                fx->f20 = ((St13Tail90 *)rec)->f94;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)((u8 *)rec + 0x90) = ((StgMove *)rec)->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
+        ((St13Tail90 *)rec)->f90 = ((StgMove *)rec)->pos.x;
+        ((St13Tail90 *)rec)->f92 = ((StgMove *)rec)->pos.y;
+        ((St13Tail90 *)rec)->f94 = ((StgMove *)rec)->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *((u8 *)rec + 0x96) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = 0;
+        ((St13Tail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&((StgMove *)rec)->pos, *(u16 *)((u8 *)rec + 0x98 /* PS1-layout */) + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&((StgMove *)rec)->pos, ((St13Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -1783,9 +1783,9 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
             next = rec->state + 2;
         }
         rec->state = next;
-        *((u8 *)rec + 0x96) = St13_enemy_shot_frame_pairs[(u8)next]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St13_enemy_shot_frame_pairs_second[rec->state]; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = St13_enemy_shot_frame_pairs[(u8)next];
+        ((St13Tail90 *)rec)->f97 = St13_enemy_shot_frame_pairs_second[rec->state];
+        ((St13Tail90 *)rec)->f9A = (((St13Tail90 *)rec)->f9A + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E -= 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)func_80031618();
@@ -1794,22 +1794,22 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = *(u16 *)((u8 *)rec + 0x90); /* PS1-layout */
-                fx->f1E = *(u16 *)((u8 *)rec + 0x92); /* PS1-layout */
-                fx->f20 = *(u16 *)((u8 *)rec + 0x94); /* PS1-layout */
+                fx->f1C = ((St13Tail90 *)rec)->f90;
+                fx->f1E = ((St13Tail90 *)rec)->f92;
+                fx->f20 = ((St13Tail90 *)rec)->f94;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)((u8 *)rec + 0x90) = ((StgMove *)rec)->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
+        ((St13Tail90 *)rec)->f90 = ((StgMove *)rec)->pos.x;
+        ((St13Tail90 *)rec)->f92 = ((StgMove *)rec)->pos.y;
+        ((St13Tail90 *)rec)->f94 = ((StgMove *)rec)->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *((u8 *)rec + 0x96) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = 0;
+        ((St13Tail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&((StgMove *)rec)->pos, *(u16 *)((u8 *)rec + 0x98 /* PS1-layout */) + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&((StgMove *)rec)->pos, ((St13Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -1840,9 +1840,9 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
             next = rec->state + 2;
         }
         rec->state = next;
-        *((u8 *)rec + 0x96) = St13_enemy_shot_frame_pairs[(u8)next]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St13_enemy_shot_frame_pairs_second[rec->state]; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = St13_enemy_shot_frame_pairs[(u8)next];
+        ((St13Tail90 *)rec)->f97 = St13_enemy_shot_frame_pairs_second[rec->state];
+        ((St13Tail90 *)rec)->f9A = (((St13Tail90 *)rec)->f9A + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E -= 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)func_80031618();
@@ -1851,22 +1851,22 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = *(u16 *)((u8 *)rec + 0x90); /* PS1-layout */
-                fx->f1E = *(u16 *)((u8 *)rec + 0x92); /* PS1-layout */
-                fx->f20 = *(u16 *)((u8 *)rec + 0x94); /* PS1-layout */
+                fx->f1C = ((St13Tail90 *)rec)->f90;
+                fx->f1E = ((St13Tail90 *)rec)->f92;
+                fx->f20 = ((St13Tail90 *)rec)->f94;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)((u8 *)rec + 0x90) = ((StgMove *)rec)->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
+        ((St13Tail90 *)rec)->f90 = ((StgMove *)rec)->pos.x;
+        ((St13Tail90 *)rec)->f92 = ((StgMove *)rec)->pos.y;
+        ((St13Tail90 *)rec)->f94 = ((StgMove *)rec)->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *((u8 *)rec + 0x96) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
+        ((St13Tail90 *)rec)->f96 = 0;
+        ((St13Tail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&((StgMove *)rec)->pos, *(u16 *)((u8 *)rec + 0x98 /* PS1-layout */) + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&((StgMove *)rec)->pos, ((St13Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
