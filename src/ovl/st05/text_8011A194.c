@@ -5876,7 +5876,7 @@ void Stg_route_point_event(StgRec *obj) {
             }
             if (!(D_80098A58 & 0x08000000)) {
                 s32 dist;
-                u8 point;
+                u32 point;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
                 point = sub->point;
@@ -6099,6 +6099,7 @@ void Stg_facing_check(StgRec *obj) {
 void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 state_byte = obj->state;
+    /* NEEDED (formlint): mask `& 0xFF` removed: 10 differing lines, size 188 -> 184 B. */
     s32 state = state_byte & 0xFF;
 
     switch (state) {
