@@ -6096,8 +6096,8 @@ void Stg_facing_actor_select_request(StgRec *obj) {
     switch (state) {
     case 0:
         obj->state = (u8)(state_byte + 1);
-        *(u32 *)((u8 *)obj + 0x44) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(obj)) {
