@@ -419,8 +419,16 @@ def test_marker_body_key_printer_names_the_exact_event_not_the_current_body(tmp_
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 33
-    assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
+    assert len(entries) == 37
+    assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == (
+        ["Stg_actor_queue_hit_test", "Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3 + ["Stg_spark_emitter_spawn_step"] * 3)
+    # st13's four restored D22 reads (orchestrator 2026-12-06 10:3x, SR8F-Q1 (a); m7-subrec12fix1 r1): exact text, current body hash
+    d22 = {e["id"]: e for e in entries if e["rule"] == "D22 byte-offset-read"}
+    assert sorted(d22) == ["d22-st13-queue-hit-test-510", "d22-st13-spark-spawn-188", "d22-st13-spark-spawn-18a", "d22-st13-spark-spawn-18c"]
+    for e in d22.values():
+        assert e["file"] == "src/ovl/st13/text.c" and e["text"].startswith("M39 byte-offset cast read on typed object: "), e["id"]
+        assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_bytes().decode("latin-1"), e["function"]), e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-subrec8fix1-r1-review.md" and "SR8F-Q1 (a)" in e["ruling"], e["id"]
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
     assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
     assert palette["body_sha256"] == lint_accepted.body_sha256((ROOT / palette["file"]).read_text(), palette["function"])
