@@ -35,6 +35,15 @@ def snapshot(tasks):
             for t in tasks if t.get("state") in LIVE]
 
 
+def worktree_branch(worktree):
+    """The branch checked out in WORKTREE, or None (no worktree, a detached HEAD, or a folder that is gone)."""
+    if not worktree:
+        return None
+    r = subprocess.run(["git", "-C", str(worktree), "branch", "--show-current"], capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL)
+    return r.stdout.strip() or None if r.returncode == 0 else None
+
+
 def plan(tree, rev="HEAD", tasks_file=None):
     tree = Path(tree).resolve()
     if tasks_file:
@@ -54,7 +63,22 @@ def plan(tree, rev="HEAD", tasks_file=None):
     wanted = {integration, *DEFAULT_LANES}
     wanted.update(t[k] for t in tasks for k in ("run_lane", "lane") if t.get(k))
     refs = shared.git(tree, "for-each-ref", "--format=%(refname:lstrip=2) %(objectname)", "refs/heads/")
-    heads = {name: sha for name, sha in (line.split() for line in refs.splitlines()) if name in wanted}
+    local = dict(line.split() for line in refs.splitlines())
+    # A live task whose lane names no branch (a queue lane such as lane1) is the branch checked out in its
+    # worktree (fnlcensus.resolve_lanes' fallback): plan that branch too, or its holds would be dropped.
+    fallback = {}
+    for i, t in enumerate(tasks):
+        names = [t[k] for k in ("run_lane", "lane") if t.get(k)]
+        if any(n in local for n in names):
+            continue
+        candidate = worktree_branch(t.get("worktree"))
+        if candidate in local:
+            fallback[i] = candidate
+            wanted.add(candidate)
+        else:
+            for name in dict.fromkeys(names):
+                print(f"fnlcensus-job: note: planned lane {name} has no local branch", file=sys.stderr)
+    heads = {name: sha for name, sha in local.items() if name in wanted}
     if integration not in heads:
         raise shared.Refused(f"missing integration branch {integration}")
     for name in sorted(shared.published_heads(tree).keys() - wanted):
@@ -68,11 +92,9 @@ def plan(tree, rev="HEAD", tasks_file=None):
             excluded[name] = heads.pop(name)
         elif result.returncode != 1:
             raise shared.Refused(f"cannot determine whether lane {name} is merged: {result.stderr.strip()}")
-    for t in tasks:
-        if not any(t.get(k) in heads or t.get(k) in excluded for k in ("run_lane", "lane")) and t.get("worktree"):
-            candidate = shared.git(t["worktree"], "branch", "--show-current")
-            if candidate in heads or candidate in excluded:
-                t["run_lane"] = candidate
+    for i, t in enumerate(tasks):
+        if i in fallback:
+            t["run_lane"] = fallback[i]
         t.pop("worktree", None)
     branch = shared.git(tree, "branch", "--show-current") or None
     job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch,

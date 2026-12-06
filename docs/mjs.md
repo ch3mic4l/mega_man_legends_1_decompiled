@@ -750,8 +750,11 @@ snapshot (a guarded `.team/*.txt` file); `--tree DIR` chooses the source repo;
 
 The wrapper imports reportlint_job's publish, staging, guard and terminal-state
 cleanup helpers. The plan selects the integration branch, existing branches in the census default
-lane list and branches named by live tasks in `run_lane` or `lane`. The caller prints
-a `note:` for each other worktree branch it skips. The selected tips, census REV and tool
+lane list and branches named by live tasks in `run_lane` or `lane`. A live task whose
+names are no local branch (a queue lane such as `lane1`) plans the branch checked out in
+its `worktree` instead, as `fnlcensus.resolve_lanes` does, and gets that branch as its
+`run_lane`. A task lane that neither resolves prints `note: planned lane X has no local
+branch`; the caller also prints a `note:` for each other worktree branch it skips. The selected tips, census REV and tool
 HEAD go under private `refs/mjs/fnlcensus-<hash>/...` refs in `/mjs/repos/mml.git`.
 Before publication, tips already ancestral to the plan's pinned integration
 tip are excluded: they contain no unmerged work. The output lists each excluded

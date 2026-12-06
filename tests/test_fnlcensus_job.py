@@ -139,6 +139,46 @@ def test_submit_with_refused_branch(repo, monkeypatch, capsys, refused):
         assert "lane lane8 was refused or moved" in err
 
 
+def test_queue_lane_resolves_through_worktree(repo, capsys):
+    """A task whose lane names no branch (queue lane1) plans the branch its worktree has checked out (review
+    censusjob2 finding 1); a scratch worktree no task names still gets the skip note."""
+    tree, _, tasks = repo
+    git(tree, "worktree", "add", "-qb", "rel10wip", str(tree.parent / "relwt"))
+    git(tree.parent / "relwt", "commit", "--allow-empty", "-qm", "release work")
+    git(tree, "worktree", "add", "-qb", "scratch-wip", str(tree.parent / "scratch"))
+    git(tree.parent / "scratch", "commit", "--allow-empty", "-qm", "scratch work")
+    task = json.loads(tasks.read_text())[0]
+    tasks.write_text(json.dumps([dict(task, lane="lane1", worktree=str(tree.parent / "relwt"))]))
+    spec, _, _ = job.plan(tree, tasks_file=tasks)
+    err = capsys.readouterr().err
+    assert spec["heads"]["rel10wip"] == git(tree, "rev-parse", "rel10wip")
+    assert "scratch-wip" not in spec["heads"]
+    assert spec["tasks"][0]["run_lane"] == "rel10wip" and "worktree" not in spec["tasks"][0]
+    assert "skipping worktree branch rel10wip" not in err
+    assert "note: skipping worktree branch scratch-wip outside the census lane list" in err
+    assert "has no local branch" not in err
+
+
+def test_unresolved_task_lane_is_noted(repo, capsys):
+    """A task-named lane that is no branch and that no worktree resolves is named (review censusjob2 finding 2);
+    a task with one resolvable name, or the integration branch, is not."""
+    tree, _, tasks = repo
+    git(tree, "checkout", "-q", "--detach")
+    task = json.loads(tasks.read_text())[0]
+    tasks.write_text(json.dumps([
+        dict(task, id="mml-m7-typo-r1", run_lane="lane8-typo"),
+        dict(task, id="mml-m7-detached-r1", lane="lane1", worktree=str(tree)),
+        dict(task, id="mml-m7-gone-r1", lane="lane2", worktree=str(tree.parent / "gone")),
+        dict(task, id="mml-m7-ok-r1", lane="lane3", run_lane="master")]))
+    spec, _, _ = job.plan(tree, tasks_file=tasks)
+    err = capsys.readouterr().err
+    for name in ("lane8-typo", "lane1", "lane2"):
+        assert f"fnlcensus-job: note: planned lane {name} has no local branch" in err
+    assert "planned lane lane3" not in err and "planned lane master" not in err
+    assert set(spec["heads"]) == {"master"}
+    assert all("run_lane" not in t or t["run_lane"] in ("lane8-typo", "master") for t in spec["tasks"])
+
+
 def test_merged_lane_excluded_before_publication(repo, monkeypatch):
     tree, _, tasks = repo
     sha = git(tree, "rev-parse", "master")
