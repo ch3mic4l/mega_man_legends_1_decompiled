@@ -398,9 +398,10 @@ PS1_LAYOUT(StgActorTail4E0, 0x3C);
 
 /* The chaser's record as the handlers that reach its +0x4E0 sub-record from the record base see it (PS1-layout; the bytes before 0x4E0 are the
  * common StgRec fields): Stg_actor_chaser_init clears tail.f20 and tail.f30, Stg_actor_charge_until_anim_end clears tail.f30 and sets tail.f3A,
- * Stg_actor_queue_hit_test clears tail.f20 (Stg_take_hit_knock_back and Stg_actor_chase_player hold the sub-record's address instead).
+ * Stg_actor_queue_hit_test clears tail.f20, Stg_actor_chaser_init clears tail.f10 and Stg_actor_idle_until_hit and Stg_actor_walk_toward_player
+ * test it (u32, as their word accesses at +0x4F0; StgTabRec f10 is s32) (Stg_take_hit_knock_back and Stg_actor_chase_player hold the sub-record's address instead).
  * Signed accesses stay raw, since the fields are unsigned: Stg_actor_start_charge's s16 store at +0x516 and s32 store at +0x510, and
- * Stg_actor_queue_hit_test's s32 read of +0x510; so do the u32 accesses at +0x4F0 (StgTabRec f10 is s32). */
+ * Stg_actor_queue_hit_test's s32 read of +0x510. */
 typedef struct {
     u8 pad0[0x4E0];        /* the common StgRec fields */
     StgActorTail4E0 tail;  /* 0x4E0 */
@@ -434,7 +435,7 @@ void Stg_actor_chaser_init(StgRec *rec) {
     v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
     rec->f74 = 0;
-    *(u32 *)((u8 *)rec + 0x4F0) = 0; /* PS1-layout */
+    ((St13ChaserRec *)rec)->tail.f10 = 0;
     rec->f4F4 = 0;
     ((St13ChaserRec *)rec)->tail.f20 = 0;
     *(u32 *)((u8 *)rec + 0x504) = 0; /* PS1-layout */
@@ -617,7 +618,7 @@ void Stg_actor_idle_until_hit(StgRec *r) {
 
     flag = 0;
     if (r->f0D != 0) {
-        flag = *(u32 *)((u8 *)r + 0x4F0) != 0; /* PS1-layout */
+        flag = ((St13ChaserRec *)r)->tail.f10 != 0;
     }
     if (r->f6E != r->fB0) {
         flag = 1;
@@ -752,7 +753,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
     u32 kind;
 
     rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
-    if ((*(u32 *)((u8 *)rec + 0x4F0) != 0) && (rec->f06 & 0x80)) { /* PS1-layout */
+    if ((((St13ChaserRec *)rec)->tail.f10 != 0) && (rec->f06 & 0x80)) {
         if (rand() & 1) {
             Stg_actor_start_spark_attack(rec);
             return;
