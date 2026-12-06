@@ -94,7 +94,7 @@ s32 Stg_interactive_object_facing_test(StgRec *arg0);
  * The state handler of an interactive stage object (PS1-layout: the group flags are the halfword at +0x308), state byte +8. */
 void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table passes a second argument */ {
     PL_WORK *pl; /* assigned after st, see below */
-    u16 *grp = (u16 *)((u8 *)obj + 0x308); /* PS1-layout: the group flags */
+    StgEffect308 *grp = (StgEffect308 *)((u8 *)obj + 0x308); /* PS1-layout: group flags and effect vector */
 
     s32 st = obj->f08; /* read before pl is set: with the initialiser or switch (obj->f08) the player address is loaded first (frame order) */
 
@@ -109,7 +109,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
             func_800322A8((u8 *)obj, 0, 0);
         } else {
             func_800322A8((u8 *)obj, 2, 0x10);
-            *grp = *grp | 2;
+            grp->f308 = grp->f308 | 2;
         }
         obj->f08 = obj->f08 + 1;
         /* fallthrough */
@@ -142,7 +142,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         obj->f08 = obj->f08 + 1;
         break;
     case 5:
-        if (!(*grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)obj, 1, 0);
             func_8001A050(0x103, &obj->pos);
         } else {
@@ -187,7 +187,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        if (!(*grp & 2)) {
+        if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)obj, 2, 0);
             func_8001A050(0x104, &obj->pos);
         } else {
@@ -207,13 +207,13 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
-        *grp = *grp & 0xFFFD;
+        grp->f308 = grp->f308 & 0xFFFD;
         obj->f08 = 1;
         break;
     }
     func_80051B68((u8 *)obj, 1, 0, 0);
-    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)grp + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
-    *(u32 *)((u8 *)grp + 0x18) = 0; /* PS1-layout: the word +0x320 */
+    func_800341BC((u8 *)&obj->pos, 0x28, 0, 0x8000, obj->f01, (u8 *)&grp->f320, 0x04000000, 0, 0x80);
+    STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
 }
 
 extern u32 St14_interactive_object_handlers[];
@@ -315,8 +315,8 @@ void Stg_interactive_object_countdown(StgRec *rec) {
     case 0:
         rec->f09 = step + 1;
     case 1:
-        left = *((u8 *)rec + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
-        *((u8 *)rec + 0xA) = left; /* PS1-layout */
+        left = rec->state - 1; /* the countdown byte (state) */
+        rec->state = left;
         if (left == 0) {
             rec->f08 = 3;
             rec->f09 = 0;
@@ -335,7 +335,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *arg0);
  * Slot 3 of the interactive object's f08 table St14_interactive_object_handlers: once group flag 1 of +0x308 is set it tries a spawn (Stg_interactive_object_spawn_ahead) on each update; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_spawn_three(StgRec *r) {
     u8 left;
-    u16 *flags = (u16 *)((u8 *)r + 0x308); /* PS1-layout */
+    u16 *flags = &r->f308;
 
     switch (r->f09) {
     case 0:
