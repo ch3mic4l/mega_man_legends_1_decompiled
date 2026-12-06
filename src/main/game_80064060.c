@@ -129,20 +129,20 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * fallback when none), 2 dropped when none; 3 the entry's word plus 8 per flag set beyond the first (dropped when none); 4 plus 32 per flag set beyond the first (the fallback when none); 5 and 7
  * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
  * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in Fx_strip_draw). The original reads the cell and the mode as one halfword
- * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count n from one entry to the next (a mode 9..12 that sets none would
+ * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count from one entry to the next (a mode 9..12 that sets none would
  * test the one before; none does). */
 void Fx_grid_draw(EffectRec *rec) {
     FxItemEntry *ent = PS1_P(FxItemEntry, rec->word);
     u32 *prim;
-    /* NEEDED: the per-entry locals stand at function scope, before start. cc1 folds cm's sign extension into mode's shift and
-     * keeps the spill slot it gave cm, in declaration order: the original's untouched 8 bytes at 0x18 between rec (0x10) and
+    /* NEEDED: the per-entry locals stand at function scope, before start. cc1 folds cell_mode's sign extension into mode's shift and
+     * keeps the spill slot it gave cell_mode, in declaration order: the original's untouched 8 bytes at 0x18 between rec (0x10) and
      * start (0x20). Declared in the loop, the frame is 0x48 instead of 0x50 (m7-opusswarm2 W7, MJS 261205-171526-bea4b6). */
-    s32 cm, cell;
+    s32 cell_mode, cell;
     u32 mode;
     s32 flag, first, sum;
     u32 *start;
-    u32 buf;
-    u32 n = 0; /* the count or byte a mode tests (kept from the entry before for a mode 9..12 that has none) */
+    u32 display;
+    u32 count = 0; /* the count or byte a mode tests (kept from the entry before for a mode 9..12 that has none) */
 
     prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     PSX_TAG_WORD(prim) = 2 << PSX_TAG_LEN_SHIFT;
@@ -152,26 +152,26 @@ void Fx_grid_draw(EffectRec *rec) {
     start = prim;
     prim += 10;
     do {
-        s32 x, y, ox, oy;
+        s32 x, y, x_offset, y_offset;
 
-        cm = (s16)ent->cellmode;
-        cell = cm & 0xFF;
+        cell_mode = (s16)ent->cellmode;
+        cell = cell_mode & 0xFF;
         flag = ent->flag;
         PSX_TAG_WORD(prim) = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(prim + 10);
         prim[1] = 0x64808080;
         /* NEEDED: the offsets are added after the products (the original loads dx and dy late); one expression per
          * coordinate re-associates the constant into the product, 26 to 30 lines (MJS 261205-172542-597172) */
         x = cell % 6 * 0x2C;
-        ox = ent->dx + 0x22;
-        x += ox;
+        x_offset = ent->dx + 0x22;
+        x += x_offset;
         y = cell / 6 * 0x28;
-        oy = ent->dy + 0x3C;
-        y += oy;
+        y_offset = ent->dy + 0x3C;
+        y += y_offset;
         prim[2] = (u32)x | ((u32)y << 16);
         prim[4] = ent->size;
         first = Sce_flag_test(flag);
         sum = first + Sce_flag_test(flag + 1) + Sce_flag_test(flag + 2);
-        mode = cm >> 8;
+        mode = cell_mode >> 8;
         switch (mode) {
         case 0:
         case 13:
@@ -214,24 +214,24 @@ void Fx_grid_draw(EffectRec *rec) {
         case 5:
         case 7:
             if (mode == 5) {
-                n = D_800C1B8C[0];
+                count = D_800C1B8C[0];
             } else {
-                n = D_800C1B8D[0];
+                count = D_800C1B8D[0];
             }
-            if (first != 0 && n >= 10) {
-                prim[3] = ent->tex + n / 10 * 8;
+            if (first != 0 && count >= 10) {
+                prim[3] = ent->tex + count / 10 * 8;
                 prim += 10;
             }
             break;
         case 6:
         case 8:
             if (mode == 6) {
-                n = D_800C1B8C[0];
+                count = D_800C1B8C[0];
             } else {
-                n = D_800C1B8D[0];
+                count = D_800C1B8D[0];
             }
             if (first != 0) {
-                prim[3] = ent->tex + n % 10 * 8;
+                prim[3] = ent->tex + count % 10 * 8;
                 prim += 10;
             }
             break;
@@ -241,19 +241,19 @@ void Fx_grid_draw(EffectRec *rec) {
         case 12:
             switch (mode) {
             case 9:
-                n = D_800B531A[0];
+                count = D_800B531A[0];
                 break;
             case 10:
-                n = D_800B531B[0] & 2;
+                count = D_800B531B[0] & 2;
                 break;
             case 11:
-                n = D_800B531B[0] & 1;
+                count = D_800B531B[0] & 1;
                 break;
             case 12:
-                n = D_800B531C[0];
+                count = D_800B531C[0];
                 break;
             }
-            if (first != 0 && n != 0) {
+            if (first != 0 && count != 0) {
                 prim[3] = ent->tex;
                 prim += 10;
             }
@@ -261,9 +261,9 @@ void Fx_grid_draw(EffectRec *rec) {
         }
         ent++;
     } while ((s16)ent->cellmode >= 0);
-    buf = D_80098934[0];
+    display = D_80098934[0];
     {
-        FxDB *db = PS1_P(FxDB, buf);
+        FxDB *db = PS1_P(FxDB, display);
         u32 *last = prim - 10;
 
         addPrims(&db->ot[rec->mode], start, last);
