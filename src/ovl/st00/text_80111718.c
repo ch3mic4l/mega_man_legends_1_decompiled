@@ -4196,6 +4196,20 @@ void St00_spawn_drifting_effect_at_angles(StgPos *src, s16 ang_x, s16 ang_y) {
     }
 }
 
+/* The integer halves of the 16.16 position words +0x28, +0x2C and +0x30 of an effect piece or its emitter (StgFx f28/f2C/f30; the upper halfwords of
+ * the little-endian words, read `lh`): St00_step_drifting_effect_piece copies them to the display halfwords f1C..f20, St00_step_effect_piece_emitter into the
+ * position it hands St00_spawn_emitter_piece_fx. */
+typedef struct {
+    u8 pad0[0x2A];
+    s16 x;          /* 0x2A */
+    u8 pad2C[0x2];
+    s16 y;          /* 0x2E */
+    u8 pad30[0x2];
+    s16 z;          /* 0x32 */
+    u8 pad34[0x14];
+} St00FxPosInt;
+PS1_LAYOUT(St00FxPosInt, 0x48);
+
 /* Updates the effect piece and frees it when its lifetime expires.
  * Moving pieces use the emitter's reach and their saved angles. Copies
  * the resulting position into the display coordinates. */
@@ -4221,10 +4235,10 @@ void St00_step_drifting_effect_piece(StgRec *obj) {
         func_80031988((u8 *)obj);
         return;
     }
-    age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout */
-    colour = *(s32 *)((u8 *)obj + 0x18) + 0xFFFEFEFF; /* PS1-layout */
-    *(s32 *)((u8 *)obj + 0x18) = colour; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x24) = age; /* PS1-layout */
+    age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
+    colour = ((StgFx *)obj)->f18 + 0xFFFEFEFF;
+    ((StgFx *)obj)->f18 = colour;
+    ((StgFx *)obj)->f24 = age;
     if (obj->f03 != 0) {
         step.vx = 0;
         step.vy = 0;
@@ -4246,12 +4260,12 @@ void St00_step_drifting_effect_piece(StgRec *obj) {
         obj->f2C += motion.vy;
         obj->f30 += motion.vz;
     }
-    x = *(s16 *)((u8 *)obj + 0x2A); /* PS1-layout */
-    y = *(s16 *)((u8 *)obj + 0x2E); /* PS1-layout */
-    z = *(s16 *)((u8 *)obj + 0x32); /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x1C) = x; /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x1E) = y; /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x20) = z; /* PS1-layout */
+    x = ((St00FxPosInt *)obj)->x;
+    y = ((St00FxPosInt *)obj)->y;
+    z = ((St00FxPosInt *)obj)->z;
+    ((StgFx *)obj)->f1C = x;
+    ((StgFx *)obj)->f1E = y;
+    ((StgFx *)obj)->f20 = z;
 }
 
 /* Emits one piece per frame until its timer advances the mode.
@@ -4267,11 +4281,11 @@ void St00_step_effect_piece_emitter(StgRec *rec) {
         emitter->f34 = 0x10000;
         emitter->f08++;
     }
-    x = *(s16 *)((u8 *)emitter + 0x2A); /* PS1-layout */
+    x = ((St00FxPosInt *)emitter)->x;
     pos[0] = x;
-    y = *(s16 *)((u8 *)emitter + 0x2E); /* PS1-layout */
+    y = ((St00FxPosInt *)emitter)->y;
     pos[1] = y;
-    z = *(s16 *)((u8 *)emitter + 0x32); /* PS1-layout */
+    z = ((St00FxPosInt *)emitter)->z;
     pos[2] = z;
     mode = emitter->f09;
     switch (mode) {
