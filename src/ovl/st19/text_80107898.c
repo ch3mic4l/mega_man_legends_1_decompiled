@@ -1180,6 +1180,42 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
     }
 }
 
+/* The sprite block at 0x90 of the sprite drop's and the homing orb's records (PS1-layout, offsets as in the record; the same block as st13's
+ * St13Tail90 and st1d's StgTail90): f90, f92, f94, the copy of pos Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_homing_orb_init,
+ * Stg_homing_orb_grow and Stg_homing_orb_fly write; the texture bytes f96 and f97 (Stg_sprite_drop_init and Stg_sprite_drop_step from their
+ * frame tables, Stg_homing_orb_init 0x60/0x20); the size f98 (Stg_sprite_drop_init sets it and hands it to func_800341BC, Stg_homing_orb_init
+ * sets it to 8); the frame cycle f9A (Stg_sprite_drop_init clears it, Stg_sprite_drop_step steps it by 8). */
+typedef struct {
+    u16 f90;        /* 0x90 */
+    u16 f92;        /* 0x92 */
+    u16 f94;        /* 0x94 */
+    u8 f96;         /* 0x96 */
+    u8 f97;         /* 0x97 */
+    u16 f98;        /* 0x98 */
+    u16 f9A;        /* 0x9A */
+} St19Spr90;
+PS1_LAYOUT(St19Spr90, 0xC);
+
+/* The sprite drop's record (the kind of St19_sprite_drop_states; PS1-layout): the common StgRec fields, then the sprite block at 0x90. */
+typedef struct {
+    u8 pad00[0x90]; /* the common StgRec fields */
+    St19Spr90 spr;  /* 0x90 */
+} St19DropRec;
+PS1_LAYOUT(St19DropRec, 0x9C);
+
+/* The homing orb's record (the kind of St19_homing_orb_handlers; PS1-layout): the common StgRec fields, the sprite block at 0x90,
+ * dir (0xA4), the flight direction Stg_homing_orb_grow sets from Stg_unit_dir_to_player and Stg_homing_orb_fly turns (Math_steer_direction),
+ * and trail (0xD4), the six-entry position trail Stg_homing_orb_fly fills and shifts and Stg_row_prims_emit reads (two words per entry). */
+typedef struct {
+    u8 pad00[0x90]; /* the common StgRec fields */
+    St19Spr90 spr;  /* 0x90 */
+    u8 pad9C[0x8];  /* 0x9C (StgRec f9C, the hit word func_800341BC fills; fA0) */
+    StgPos dir;     /* 0xA4 */
+    u8 padAC[0x28]; /* 0xAC */
+    StgPos trail[6]; /* 0xD4 */
+} St19OrbRec;
+PS1_LAYOUT(St19OrbRec, 0x104);
+
 extern u32 St19_sprite_drop_states[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, then calls the handler St19_sprite_drop_states[f08]
  * with the record.
@@ -1205,12 +1241,12 @@ void Stg_sprite_drop_init(StgRec *r) {
     u32 flags;
 
     r->f00 |= 0x22;
-    *(u16 *)((u8 *)r + 0x9A) = 0; /* PS1-layout */
+    ((St19DropRec *)r)->spr.f9A = 0;
     /* `r->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = r->f0F;
     if (!(flags & 1)) {
-        *((u8 *)r + 0x96) = 0x40; /* PS1-layout */
-        *((u8 *)r + 0x97) = 0x80; /* PS1-layout */
+        ((St19DropRec *)r)->spr.f96 = 0x40;
+        ((St19DropRec *)r)->spr.f97 = 0x80;
         if (!(r->f0F & 0x10)) {
             r->f8C = 0x2C808080;
         } else {
@@ -1219,27 +1255,27 @@ void Stg_sprite_drop_init(StgRec *r) {
         r->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)r + 0x96) = St19_sprite_drop_flag8_clear_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)r + 0x97) = St19_sprite_drop_flag8_clear_frame_bytes_97[0]; /* PS1-layout */
+            ((St19DropRec *)r)->spr.f96 = St19_sprite_drop_flag8_clear_frame_bytes_96[0];
+            ((St19DropRec *)r)->spr.f97 = St19_sprite_drop_flag8_clear_frame_bytes_97[0];
         } else {
-            *((u8 *)r + 0x96) = St19_sprite_drop_flag8_set_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)r + 0x97) = St19_sprite_drop_flag8_set_frame_bytes_97[0]; /* PS1-layout */
+            ((St19DropRec *)r)->spr.f96 = St19_sprite_drop_flag8_set_frame_bytes_96[0];
+            ((St19DropRec *)r)->spr.f97 = St19_sprite_drop_flag8_set_frame_bytes_97[0];
         }
         r->f8C = 0x2C808080;
         r->f88 = 0x3D48000E;
     }
-    *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = r->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
+    ((St19DropRec *)r)->spr.f90 = r->pos.x;
+    ((St19DropRec *)r)->spr.f92 = r->pos.y;
+    ((St19DropRec *)r)->spr.f94 = r->pos.z;
     if (!(r->f0F & 2)) {
-        *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
+        ((St19DropRec *)r)->spr.f98 = 0x20;
         if (!(r->f0F & 0x10)) {
             r->f0E = 4;
         } else {
             r->f0E = 0x20;
         }
     } else {
-        *(u16 *)((u8 *)r + 0x98) = 0x10; /* PS1-layout */
+        ((St19DropRec *)r)->spr.f98 = 0x10;
         r->f0E = 8;
     }
     if (!(r->f0F & 0x20)) {
@@ -1250,7 +1286,7 @@ void Stg_sprite_drop_init(StgRec *r) {
     r->f10 = 0;
     r->f78 = 0;
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
-    func_800341BC((u8 *)&r->pos, *(u16 *)((u8 *)r + 0x98) /* PS1-layout */, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
+    func_800341BC((u8 *)&r->pos, ((St19DropRec *)r)->spr.f98, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
                   *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)r) != 0) {
         r->f08 = 2;
@@ -1281,15 +1317,15 @@ void Stg_sprite_drop_step(StgRec *rec) {
     count = rec->f0B - 1;
     rec->f0B = count;
     if (!(bits & 1)) {
-        *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((St19DropRec *)rec)->spr.f9A = (((St19DropRec *)rec)->spr.f9A + 8) & 0x3F;
     } else {
         idx = (0xF0 - count) % 6;
         if (!(bits & 8)) {
-            *(u8 *)((u8 *)rec + 0x96) = St19_sprite_drop_flag8_clear_frame_bytes_96[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)rec + 0x97) = St19_sprite_drop_flag8_clear_frame_bytes_97[idx * 2]; /* PS1-layout */
+            ((St19DropRec *)rec)->spr.f96 = St19_sprite_drop_flag8_clear_frame_bytes_96[idx * 2];
+            ((St19DropRec *)rec)->spr.f97 = St19_sprite_drop_flag8_clear_frame_bytes_97[idx * 2];
         } else {
-            *(u8 *)((u8 *)rec + 0x96) = St19_sprite_drop_flag8_set_frame_bytes_96[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)rec + 0x97) = St19_sprite_drop_flag8_set_frame_bytes_97[idx * 2]; /* PS1-layout */
+            ((St19DropRec *)rec)->spr.f96 = St19_sprite_drop_flag8_set_frame_bytes_96[idx * 2];
+            ((St19DropRec *)rec)->spr.f97 = St19_sprite_drop_flag8_set_frame_bytes_97[idx * 2];
         }
         rec->f8C = 0x2C808080;
         Shadow_queue_at_ground(&rec->pos, 0x30, 0x200, 0);
@@ -1305,9 +1341,9 @@ void Stg_sprite_drop_step(StgRec *rec) {
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 8;
         ((StgMove *)rec)->fix.z += (u32)(s32)rec->vel_z << 8;
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-        *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+        ((St19DropRec *)rec)->spr.f90 = rec->pos.x;
+        ((St19DropRec *)rec)->spr.f92 = rec->pos.y;
+        ((St19DropRec *)rec)->spr.f94 = rec->pos.z;
     } else {
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
@@ -1394,9 +1430,9 @@ void Stg_homing_orb_init(StgRec *r) {
 
     r->f08 = 1;
     r->f0B = 0x18;
-    *(u8 *)((u8 *)r + 0x96) = 0x60; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0x97) = 0x20; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x98) = 8; /* PS1-layout */
+    ((St19OrbRec *)r)->spr.f96 = 0x60;
+    ((St19OrbRec *)r)->spr.f97 = 0x20;
+    ((St19OrbRec *)r)->spr.f98 = 8;
     r->f00 |= 2;
     r->f88 = 0x3D48002E;
     r->f8C = 0x2E40E040;
@@ -1410,11 +1446,11 @@ void Stg_homing_orb_init(StgRec *r) {
     r->f0F = 0;
     r->fCC = 0;
     r->pos.x = x;
-    *(u16 *)((u8 *)r + 0x90) = x; /* PS1-layout */
+    ((St19OrbRec *)r)->spr.f90 = x;
     r->pos.y = y;
-    *(u16 *)((u8 *)r + 0x92) = y; /* PS1-layout */
+    ((St19OrbRec *)r)->spr.f92 = y;
     r->pos.z = z;
-    *(u16 *)((u8 *)r + 0x94) = z; /* PS1-layout */
+    ((St19OrbRec *)r)->spr.f94 = z;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f9C = 0;
@@ -1435,15 +1471,15 @@ void Stg_homing_orb_grow(StgRec *r) {
     u16 posz;
 
     r->fCC = r->fCC + 1;
-    ((StgPos *)((u8 *)r + 0x90))->x = r->pos.x; /* PS1-layout */
-    ((StgPos *)((u8 *)r + 0x90))->y = r->pos.y; /* PS1-layout */
+    ((St19OrbRec *)r)->spr.f90 = r->pos.x;
+    ((St19OrbRec *)r)->spr.f92 = r->pos.y;
     posz = r->pos.z;
-    ((StgPos *)((u8 *)r + 0x90))->z = posz; /* PS1-layout */
+    ((St19OrbRec *)r)->spr.f94 = posz;
     if (r->f0B == 0) {
         r->f0C = 1;
         r->f08 = r->f08 + 1;
         Stg_unit_dir_to_player(&out, r);
-        *(StgPos *)((u8 *)r + 0xA4) = out; /* PS1-layout */
+        ((St19OrbRec *)r)->dir = out;
         func_8001A050(0xF1, &r->pos);
         return;
     }
@@ -1477,15 +1513,15 @@ void Stg_homing_orb_fly(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     if (rec->f0C >= 0) {
-        *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xD4) = rec->pos; /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xF4) = *(StgPos *)((u8 *)rec + 0xEC); /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xFC) = *(StgPos *)((u8 *)rec + 0xF4); /* PS1-layout */
+        ((St19OrbRec *)rec)->spr.f90 = rec->pos.x;
+        ((St19OrbRec *)rec)->spr.f92 = rec->pos.y;
+        ((St19OrbRec *)rec)->spr.f94 = rec->pos.z;
+        ((St19OrbRec *)rec)->trail[0] = rec->pos;
+        ((St19OrbRec *)rec)->trail[1] = ((St19OrbRec *)rec)->trail[0];
+        ((St19OrbRec *)rec)->trail[2] = ((St19OrbRec *)rec)->trail[1];
+        ((St19OrbRec *)rec)->trail[3] = ((St19OrbRec *)rec)->trail[2];
+        ((St19OrbRec *)rec)->trail[4] = ((St19OrbRec *)rec)->trail[3];
+        ((St19OrbRec *)rec)->trail[5] = ((St19OrbRec *)rec)->trail[4];
         return;
     }
     rec->f0B = rec->f0B - 1; /* reread, not cached in a local: a local is 14 differing lines, 1088 -> 1084 B (formlint) */
@@ -1493,8 +1529,8 @@ void Stg_homing_orb_fly(StgRec *rec) {
         func_800318D8((u8 *)rec);
     } else {
         Stg_unit_dir_to_player(&pt, rec);
-        Math_steer_direction(&vec, (SVECTOR *)&pt, (SVECTOR *)((u8 *)rec + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
-        *(StgPos *)((u8 *)rec + 0xA4) = *(StgPos *)&vec; /* PS1-layout */
+        Math_steer_direction(&vec, (SVECTOR *)&pt, (SVECTOR *)&((St19OrbRec *)rec)->dir, 0x32, 0x0FFFB10B);
+        ((St19OrbRec *)rec)->dir = *(StgPos *)&vec;
         rec->vel_x = (vec.vx * 0x19) >> 2;
         rec->vel_y = (vec.vy * 0x19) >> 2;
         rec->vel_z = (vec.vz * 0x19) >> 2; /* stored before the position update */
@@ -1503,15 +1539,15 @@ void Stg_homing_orb_fly(StgRec *rec) {
         rec->f24 = rec->f24 + ((u32)(s32)rec->vel_z << 8);
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         Stg_row_prims_emit((u8 *)rec);
-        *(StgPos *)((u8 *)rec + 0xFC) = *(StgPos *)((u8 *)rec + 0xF4); /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xF4) = *(StgPos *)((u8 *)rec + 0xEC); /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
-        *(StgPos *)((u8 *)rec + 0xD4) = rec->pos; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+        ((St19OrbRec *)rec)->trail[5] = ((St19OrbRec *)rec)->trail[4];
+        ((St19OrbRec *)rec)->trail[4] = ((St19OrbRec *)rec)->trail[3];
+        ((St19OrbRec *)rec)->trail[3] = ((St19OrbRec *)rec)->trail[2];
+        ((St19OrbRec *)rec)->trail[2] = ((St19OrbRec *)rec)->trail[1];
+        ((St19OrbRec *)rec)->trail[1] = ((St19OrbRec *)rec)->trail[0];
+        ((St19OrbRec *)rec)->trail[0] = rec->pos;
+        ((St19OrbRec *)rec)->spr.f90 = rec->pos.x;
+        ((St19OrbRec *)rec)->spr.f92 = rec->pos.y;
+        ((St19OrbRec *)rec)->spr.f94 = rec->pos.z;
     }
     if (rec->f00 & 1) {
         func_800341BC((u8 *)&rec->pos, 0xC0, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, St19_homing_orb_near_entry_bits[rec->f0D] | 0x49000000, 0, 0x80);
