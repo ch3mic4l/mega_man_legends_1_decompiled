@@ -82,14 +82,15 @@ void func_8001DA8C(u32);
  * At the end the four pad words are copied to their copies. */
 void Stg_watch_update(StgRec *rec) {
     StgWatchArea *watch = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout: the watch record's own fields, three of them used here, also across the calls; the asm keeps this address in its own register (addiu s7,fp,0x14) */
-    StgWatch *ent = PS1_P(StgWatch, watch->list);
+    u32 entry_addr = watch->list; /* the entry's address as stored (KSEG0 or KSEG1): `current` gets the same form */
     u8 *code, *slot;
     /* Two work words, each holding two values in turn (the asm keeps each in one register, $a1 and $v1, for both): the player's cell distances from
      * the box corner (x in work_a, z in work_b), then for a pair the bit number of its code (work_a) and the bits that were set and changed (work_b). */
     u32 work_a, work_b;
 
-    if (ent->end != -1) {
+    if (PS1_P(StgWatch, entry_addr)->end != -1) {
         do {
+            StgWatch *ent = PS1_P(StgWatch, entry_addr);
             s8 key = watch->key; /* the field's own type: read once per entry (one lb), compared sign-extended with the entry's key and with -1 */
 
             if (ent->key != key) {
@@ -167,7 +168,7 @@ void Stg_watch_update(StgRec *rec) {
                             slot += 2;
                         } while (*code != 0xFF);
                     }
-                    watch->current = PS1_A(ent);
+                    watch->current = entry_addr;
                     rec->f08 = 2;
                 }
             } else if (slot = St1d_watch_spawn_pairs, Subcity_watch_first_spawn_id != 0xFF) {
@@ -213,8 +214,8 @@ void Stg_watch_update(StgRec *rec) {
                     slot += 2;
                 } while (*code != 0xFF);
             }
-            ent++;
-        } while (ent->end != -1);
+            entry_addr += sizeof(StgWatch);
+        } while (PS1_P(StgWatch, entry_addr)->end != -1);
     }
     St1d_watch_previous_pool_20_mask = D_800987E8;
     St1d_watch_previous_pool_40_mask = D_80098B20[0];
