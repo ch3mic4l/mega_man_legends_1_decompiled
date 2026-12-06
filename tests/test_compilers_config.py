@@ -200,6 +200,58 @@ def test_file_override_path_must_be_spelt_repo_relative(spelling):
         configure.unit_compiler(with_files({spelling: {"g": 0}}), "main")
 
 
+# --- a stale local split (m7-pcresplit1): the error names the cause and the fix command ------------------------
+
+def stale_split(monkeypatch, by_time):
+    """A checkout whose last split predates LOADER: main's linker script lacks it, its splat yaml lists it. `by_time`:
+    what splat's own staleness test (input newer than the stamp) says; a raise stands for a missing input."""
+    real = configure.compiler_sources
+    monkeypatch.setattr(configure, "compiler_sources",
+                        lambda c, v="us": real(c, v) - {LOADER} if c == "main" else real(c, v))
+
+    def is_stale(yaml_path, force=False):
+        if isinstance(by_time, BaseException):
+            raise by_time
+        return by_time
+    monkeypatch.setattr(configure, "splat_is_stale", is_stale)
+
+
+def test_splat_c_sources_reads_the_c_segments_of_a_yaml():
+    main = configure.splat_c_sources("config/splat.us.main.yaml")
+    assert LOADER in main and "src/main/game.c" in main
+    assert all(s.startswith("src/main/") and s.endswith(".c") for s in main)
+
+
+def test_stale_split_names_the_cause_and_the_configure_command(monkeypatch):
+    stale_split(monkeypatch, by_time=True)
+    with pytest.raises(SystemExit) as err:
+        configure.unit_compiler(with_files({LOADER: {"g": 0}}), "main")
+    msg = str(err.value)
+    assert f"unit 'main' file '{LOADER}': not a C source this unit builds (the local split is stale" in msg
+    assert "config/splat.us.main.yaml lists it, but build/us/main.ld from the last split does not" in msg
+    assert "`.venv/bin/python configure.py --version us`, then run the command again (e.g. `make pc`)" in msg
+
+
+@pytest.mark.parametrize("by_time", [False, SystemExit("asm/us/main/.splat-stamp is missing")])
+def test_stale_split_with_current_timestamps_asks_for_force_splat(monkeypatch, by_time):
+    stale_split(monkeypatch, by_time)
+    with pytest.raises(SystemExit, match=r"re-split with `\.venv/bin/python configure\.py --version us --force-splat`"):
+        configure.unit_compiler(with_files({LOADER: {"g": 0}}), "main")
+
+
+def test_stale_split_through_the_real_config(monkeypatch):
+    """The user's case (12-04): the real compilers.yaml, whose `files:` names LOADER, on a split that predates it."""
+    stale_split(monkeypatch, by_time=True)
+    with pytest.raises(SystemExit, match=rf"'{LOADER}': not a C source this unit builds \(the local split is stale"):
+        configure.validate_file_overrides(CONFIG, "main")
+
+
+def test_a_file_no_splat_yaml_lists_keeps_the_config_error(monkeypatch):
+    stale_split(monkeypatch, by_time=True)
+    with pytest.raises(SystemExit, match=r"\(no such C source in its link units\)$"):
+        configure.unit_compiler(with_files({"src/main/does_not_exist.c": {"g": 0}}), "main")
+
+
 def test_the_real_config_validates_and_its_override_is_a_c_source_of_main():
     assert LOADER in configure.compiler_sources("main")
     configure.validate_file_overrides(CONFIG, "main")

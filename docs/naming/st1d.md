@@ -595,3 +595,23 @@ The st0e rename exposed four extentlint findings in the same indexed spawn-code 
 | `st1d 0x8011A6C8` | `St1d_watch_previous_pool_40_mask` (was `D_8011A6C8`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/text_801108AC.c`) keeps here the copy of the pool-class 0x40 bit word `D_80098B20[0]` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:115`, `:165`), and the function's last block stores the current word into it (`:195`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_40_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6C8` is st00's own data and keeps its name. |
 | `st1d 0x8011A6D0` | `St1d_watch_previous_pool_60_mask` (was `D_8011A6D0`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/text_801108AC.c`) keeps here the copy of the pool-class 0x60 bit word `D_800987CC` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:124`, `:169`), and the function's last block stores the current word into it (`:196`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_60_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6D0` is st00's own data and keeps its name. |
 | `st1d 0x8011A6D4` | `St1d_watch_previous_pool_E0_mask` (was `D_8011A6D4`) | data | behaviour (m7-namepass46 r1): `Stg_watch_update` (`src/ovl/st1d/text_801108AC.c`) keeps here the copy of the pool-class 0xE0 bit word `D_800989CC` (the class `Pool_class_of_id` returns for a pair's code): it is the `prev` operand of `STG_EDGE` (`:133`, `:173`), and the function's last block stores the current word into it (`:197`). Only reader and writer. Scalar u32, its own 4-byte linked fragment (0x8011A6C8-0x8011A6D8 holds the four). Applies the m7-namepass15-era proposal (`Subcity_watch_previous_pool_E0_mask`) with the `St1d_` prefix the applied `St1d_pool_*_handler_rows` use; st00's same-address `D_8011A6D4` is st00's own data and keeps its name. |
+
+### m7-subrec3 r1
+
+New sub-record views (PS1-layout; [M33]: each field cites at least two readers). No renames. The shared ones are in
+`include/ovl/st1d_decls.h` (two st1d files read them); `St1dChan64` is file-local.
+
+| Type / field | File | Readers | Source |
+|---|---|---|---|
+| `St1dGrpC4` (8 B view at +0xC4) | `include/ovl/st1d_decls.h` | `Stg_actor_variant_step`, `Stg_actor_variant_step_alt`, `Stg_actor_close_end`, `Stg_actor_close_end_alt`, `Stg_actor_update_fade`, `Stg_actor_update_fade_alt` | Same layout as st09's `St09GrpC4` and st13's `St13GrpC4` (twin handlers); `StgHitC4` has no fCB byte |
+| `.f4` (u16, StgRec fC8: the descriptor flags) | | `Stg_actor_variant_step`, `Stg_actor_variant_step_alt` (twice each) | OR-ed into func_800341BC's packet mode |
+| `.f6` (u8, StgRec fCA: flag bits) | | all six readers | masks 0x01, 0x02, 0x10, 0x20, 0x80 |
+| `.f7` (u8, StgRec fCB) | | all six readers | cleared when flag 0x80 is set |
+| `St1dTail348` (0x40 B view from +0x348) | `include/ovl/st1d_decls.h` | `Stg_actor_update_fade`, `Stg_actor_update_fade_alt` | `StgTail348` stops at 0x3C, before f386 |
+| `.f3A` (s16, StgRec f382) | | both readers | set to 0x10 when the fade ends |
+| `.f3E` (s8, StgRec f386) | | both readers | set to 0x3C when the fade ends |
+| `St1dSnd64` (4 B view at +0x64, signed) | `include/ovl/st1d_decls.h` | `Stg_actor_variant_run`, `Stg_actor_variant_run_alt` | the bytes StgBytes64 covers plus +0x67 |
+| `.f0`, `.f2` (s8, colour bytes 0x64 and 0x66) | | both readers | tested for zero / positive |
+| `.f3` (s8, +0x67) | | both readers | latch of the sound played last (0x190 / 0x191) |
+| `St1dChan64` (3 B view at +0x64, unsigned) | `src/ovl/st1d/text_8010A570.c` | `Stg_actor_knockback_step`, `Stg_actor_update_fade_alt` | the unsigned (lbu) twin of `StgBytes64` |
+| `.f0`, `.f1`, `.f2` (u8, colour bytes 0x64..0x66) | | both readers | masked to 5 bits and packed into f15E; f2 counts up to 0x10, f0 and f1 rise by 4 |
