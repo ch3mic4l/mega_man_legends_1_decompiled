@@ -4712,7 +4712,7 @@ void Moji_run_windows(void) {
     u32 *next; /* the scratchpad word of the next free primitive */
     u32 screen_area; /* PS1 address of the DR_AREA that sets the whole-screen clip: the next-primitive word before it is taken */
     u32 window_area; /* the same for the DR_AREA of the window's own rectangle */
-    u8 cmd;
+    u32 cmd;
 
     if ((D_80098A58 & 0x400000) != 0 || D_80098824[0] != 0) {
         return;
@@ -4778,7 +4778,7 @@ void Moji_run_windows(void) {
             r->hBE = 0;
             r->cy = r->y + r->lineh;
             r->color = r->colorSet;
-            while (r->draw != r->w6C) {
+            while (r->draw != r->w6C) { /* r->draw is read again at each use: cached in a local, 29 differing lines, 1,944 B (formlint) */
                 cmd = *PS1_P(u8, r->draw);
                 if (cmd < 0x84) {
                     if (!(r->flags & 0x100000)) {
@@ -4788,7 +4788,7 @@ void Moji_run_windows(void) {
                         *next = PS1_A(spr + 1);
                         ((u8 *)spr)[3] = 4;
                         spr->code = 0x64;
-                        spr->r0 = r->shade;
+                        spr->r0 = r->shade; /* the shade is read once per channel: cached, 21 differing lines, 1,964 B (formlint) */
                         spr->g0 = r->shade;
                         spr->b0 = r->shade;
                         spr->x0 = r->cx;
@@ -6850,10 +6850,10 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u16 i; /* a 16-bit counter: the asm masks it with `andi ..., 0xffff` at each compare and index (narrow counter, [M3]) */
     u16 committed; /* 1 once the name is stored: the return value */
     s32 position; /* the current character's index, read once (unused: below) */
-    u8 glyph; /* the current cell's character, looked up in the glyph list */
+    u32 glyph; /* the current cell's character, looked up in the glyph list */
 
     if (!(slot->flags & 0x1000000)) { /* first call: clear the state and fill the name with the first glyph */
-        u8 len;
+        u32 len;
 
         slot->flags |= 0x1000000;
         slot->hBC = 0;
@@ -6927,7 +6927,8 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     if (slot->h86 < 0)
         slot->h86 = 0x24;
     if (committed == 0) { /* still editing: draw the cells, the current one blinking */
-        u8 step, blink;
+        u32 step;
+        u8 blink; /* a byte: as u32 the sum's store differs by one line (formlint) */
 
         for (i = 0; i < (s8)slot->b72; i++)
             MOJI_ENTRY_CELL(slot, i)->colour = 0x50;
