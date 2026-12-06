@@ -2077,9 +2077,9 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
             nst = st + 2;
         }
         r->state = nst;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f96 = St0a_enemy_shot_frame_bytes_96[r->state];
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f97 = St0a_enemy_shot_frame_bytes_97[r->state];
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f9A = (((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f9A + 8) & 0x3F;
+        ((St0aRecView *)r)->fx.f96 = St0a_enemy_shot_frame_bytes_96[r->state];
+        ((St0aRecView *)r)->fx.f97 = St0a_enemy_shot_frame_bytes_97[r->state];
+        ((St0aRecView *)r)->fx.f9A = (((St0aRecView *)r)->fx.f9A + 8) & 0x3F;
         func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, r->vel_z);
         cnt = *(s8 *)&r->f0E;
         if (cnt == 0 || (dec = cnt - 1, *(s8 *)&r->f0E = dec, dec == 0)) {
@@ -2089,24 +2089,24 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f90;
-                fx->f1E = ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f92;
-                fx->f20 = ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f94;
+                fx->f1C = ((St0aRecView *)r)->fx.f90;
+                fx->f1E = ((St0aRecView *)r)->fx.f92;
+                fx->f20 = ((St0aRecView *)r)->fx.f94;
                 r->f0E = 2;
             }
         }
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f90 = r->pos.x;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f92 = r->pos.y;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f94 = r->pos.z;
+        ((St0aRecView *)r)->fx.f90 = r->pos.x;
+        ((St0aRecView *)r)->fx.f92 = r->pos.y;
+        ((St0aRecView *)r)->fx.f94 = r->pos.z;
     }
-    if (Contact_probe_actor((u8 *)r) != 0 || (*(u32 *)((u8 *)r + 0x9C) & 0x02000000)) { /* PS1-layout */
+    if (Contact_probe_actor((u8 *)r) != 0 || (r->f9C & 0x02000000)) {
         r->f08 = 4;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f96 = 0;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f97 = 0x40;
+        ((St0aRecView *)r)->fx.f96 = 0;
+        ((St0aRecView *)r)->fx.f97 = 0x40;
     } else if (r->f00 & 1) {
-        func_800341BC((u8 *)&r->pos, ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C, r->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&r->pos, ((St0aRecView *)r)->fx.f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C, r->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
     }
-    *(u32 *)((u8 *)r + 0x9C) = 0; /* PS1-layout */
+    r->f9C = 0;
 }
 
 /* Per-frame handler, same body as Stg_enemy_shot_fly_kind1: see there.
@@ -2132,9 +2132,9 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
             nst = st + 2;
         }
         r->state = nst;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f96 = St0a_enemy_shot_frame_bytes_96[r->state];
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f97 = St0a_enemy_shot_frame_bytes_97[r->state];
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f9A = (((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f9A + 8) & 0x3F;
+        ((St0aRecView *)r)->fx.f96 = St0a_enemy_shot_frame_bytes_96[r->state];
+        ((St0aRecView *)r)->fx.f97 = St0a_enemy_shot_frame_bytes_97[r->state];
+        ((St0aRecView *)r)->fx.f9A = (((St0aRecView *)r)->fx.f9A + 8) & 0x3F;
         func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, r->vel_z);
         cnt = *(s8 *)&r->f0E;
         if (cnt == 0 || (dec = cnt - 1, *(s8 *)&r->f0E = dec, dec == 0)) {
@@ -2144,24 +2144,24 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f90;
-                fx->f1E = ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f92;
-                fx->f20 = ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f94;
+                fx->f1C = ((St0aRecView *)r)->fx.f90;
+                fx->f1E = ((St0aRecView *)r)->fx.f92;
+                fx->f20 = ((St0aRecView *)r)->fx.f94;
                 r->f0E = 2;
             }
         }
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f90 = r->pos.x;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f92 = r->pos.y;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f94 = r->pos.z;
+        ((St0aRecView *)r)->fx.f90 = r->pos.x;
+        ((St0aRecView *)r)->fx.f92 = r->pos.y;
+        ((St0aRecView *)r)->fx.f94 = r->pos.z;
     }
-    if (Contact_probe_actor((u8 *)r) != 0 || (*(u32 *)((u8 *)r + 0x9C) & 0x02000000)) { /* PS1-layout */
+    if (Contact_probe_actor((u8 *)r) != 0 || (r->f9C & 0x02000000)) {
         r->f08 = 4;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f96 = 0;
-        ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f97 = 0x40;
+        ((St0aRecView *)r)->fx.f96 = 0;
+        ((St0aRecView *)r)->fx.f97 = 0x40;
     } else if (r->f00 & 1) {
-        func_800341BC((u8 *)&r->pos, ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C, r->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&r->pos, ((St0aRecView *)r)->fx.f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C, r->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
     }
-    *(u32 *)((u8 *)r + 0x9C) = 0; /* PS1-layout */
+    r->f9C = 0;
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
