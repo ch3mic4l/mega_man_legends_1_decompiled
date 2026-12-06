@@ -266,7 +266,7 @@ extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user r
 extern u32 D_8009884C[1];
 extern u32 D_80098928[1];
 extern u32 Stage_class_E0_kind_table[1];
-extern u8 D_8008EDC4[], D_8008EF64[], D_8008EFC4[], Stage_class_E0_kinds_normal[], D_8008F060[], D_8008F200[], D_8008F260[], Stage_class_E0_kinds_mode2[];
+extern u8 Stage_class_20_kinds_normal[], Stage_class_40_kinds_normal[], Stage_class_60_kinds_normal[], Stage_class_E0_kinds_normal[], Stage_class_20_kinds_mode2[], Stage_class_40_kinds_mode2[], Stage_class_60_kinds_mode2[], Stage_class_E0_kinds_mode2[];
 extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing */
 
 /* Selects the four tables of stage row lists, one per record class.
@@ -274,14 +274,14 @@ extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing 
  * Stage_pickup_drop_first and Stage_pickup_drop_row use the lists to dispatch row words. */
 void Stage_select_kind_tables(void) {
     if (D_800C1B6B[0] == 2) {
-        D_80098844 = PS1_A(D_8008F060);
-        D_8009884C[0] = PS1_A(D_8008F200);
-        D_80098928[0] = PS1_A(D_8008F260);
+        D_80098844 = PS1_A(Stage_class_20_kinds_mode2);
+        D_8009884C[0] = PS1_A(Stage_class_40_kinds_mode2);
+        D_80098928[0] = PS1_A(Stage_class_60_kinds_mode2);
         Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_mode2);
     } else {
-        D_80098844 = PS1_A(D_8008EDC4);
-        D_8009884C[0] = PS1_A(D_8008EF64);
-        D_80098928[0] = PS1_A(D_8008EFC4);
+        D_80098844 = PS1_A(Stage_class_20_kinds_normal);
+        D_8009884C[0] = PS1_A(Stage_class_40_kinds_normal);
+        D_80098928[0] = PS1_A(Stage_class_60_kinds_normal);
         Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_normal);
     }
 }
@@ -609,7 +609,7 @@ extern u8 Play_time_glyphs[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
 extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
 extern u8 D_800C1B10[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
-extern u8 Sce_flag[], D_800BD3B8[], D_800BC9B8[];
+extern u8 Sce_flag[], Stage_choice_words[], Map_visit_words[];
 typedef struct {
     u8 b[8];
 } Raw8;
@@ -699,8 +699,8 @@ void Save_image_build(void) {
     func_800176DC(((PL_WORK *)player)->f474, image + 0x1C80, 4);
     func_800176DC(&((PL_WORK *)player)->f4F4, image + 0x22C, 8);
     func_800176DC(Sce_flag, image + 0x380, 8);
-    func_800176DC(D_800BD3B8, image + 0x480, 0x70);
-    func_800176DC(D_800BC9B8, image + 0x1280, 0x50);
+    func_800176DC(Stage_choice_words, image + 0x480, 0x70);
+    func_800176DC(Map_visit_words, image + 0x1280, 0x50);
     Memory_copy_blocks16(game + 0x84, image + 0x1D40, 0xF);
 }
 
@@ -774,8 +774,8 @@ void Save_image_seal(void) {
  * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], D_800B5EDC[], D_800B5F30[], D_800B5F34[], D_800B5F38[], D_800B5F3C[], D_800B5F40[], D_800B5F90[], D_800B7AB0[];
-extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], D_800C1B2C[];
-extern s32 D_800C1B30[], D_800C1B34[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], Game_life_lost_total[];
+extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], Game_zenny[];
+extern s32 Game_zenny_spent_0[], Game_zenny_spent_1[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], Game_life_lost_total[];
 extern u8 D_800B5F70[], D_800C3560[]; /* eight bytes each, copied unaligned */
 extern u8 D_800C3570[];
 extern u16 D_800B5EE0[], D_800B5EE2[], D_800B5F78[], D_800B5F80[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
@@ -783,7 +783,7 @@ extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[],
 extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
 extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
-extern u8 D_800C1B62[], Game_pending_chapter[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
+extern u8 D_800C1B62[], Game_pending_chapter[], Game_aim_pitch_button_select[], Game_manual_aim_forced[], Game_sound_mono[], Game_map_marker_hidden[], Game_scene_skip_allowed[];
 extern u8 D_800C1B88[];
 extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 extern s8 D_800C356D[];
@@ -797,9 +797,9 @@ void Game_restore_saved_work(void) {
     D_800C1B28[0] = D_800B5EE0[0];
     D_800C1B2A[0] = D_800B5EE2[0];
     Game_play_frames[0] = D_800B5F30[0];
-    D_800C1B2C[0] = D_800B5F34[0];
-    D_800C1B30[0] = D_800B5F38[0];
-    D_800C1B34[0] = D_800B5F3C[0];
+    Game_zenny[0] = D_800B5F34[0];
+    Game_zenny_spent_0[0] = D_800B5F38[0];
+    Game_zenny_spent_1[0] = D_800B5F3C[0];
     D_800C1B38[0] = D_800B7AB0[0];
     D_800C1B3C[0] = D_800B7AB4[0];
     D_800C1B40[0] = D_800B7AB8[0];
@@ -837,11 +837,11 @@ void Game_restore_saved_work(void) {
     D_800C3570[0] = 2;
     D_800C356D[0] = 0;
     D_800C1B64[0] = D_800B5F48[0];
-    D_800C1B65[0] = D_800B5F49[0];
-    D_800C1B66[0] = D_800B5F4A[0];
-    D_800C1B68[0] = D_800B5F4C[0];
-    D_800C1B69[0] = D_800B5F4D[0];
-    D_800C1B6A[0] = D_800B5F4E[0];
+    Game_aim_pitch_button_select[0] = D_800B5F49[0];
+    Game_manual_aim_forced[0] = D_800B5F4A[0];
+    Game_sound_mono[0] = D_800B5F4C[0];
+    Game_map_marker_hidden[0] = D_800B5F4D[0];
+    Game_scene_skip_allowed[0] = D_800B5F4E[0];
     D_800C1B6B[0] = D_800B5F4F[0];
     D_800C356A[0] = D_800B5F78[0];
 }
@@ -967,14 +967,14 @@ void Game_reset_start_work(void) {
 }
 
 extern s16 D_80098910;
-extern s32 D_80098914[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Card_screen_state[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Boot and both paths back to the title clear the card screen's
  * active halfword and the word containing its state, substate, step
  * and flag bytes. Card_screen_step uses the state to select a handler. */
 void Card_clear_screen_work(void) {
     D_80098910 = 0;
-    D_80098914[0] = 0;
+    Card_screen_state[0] = 0;
 }
 
 typedef s32 ScreenFn(ScreenWork *w);
@@ -986,8 +986,8 @@ extern s16 Card_screen_mode[];
 extern u16 Card_screen_pad_state[], Card_screen_pad_edge[];
 
 /* Data the screens read (all PS1-layout; [] keeps absolute addressing). Texts are PS1 addresses of message data, passed on to func_8005382C. */
-extern u32 Card_no_saves_message[], Card_load_no_space_message[], D_8008CAEC[], D_8008CAF0[], D_8008CAF4[], D_8008CAF8[], D_8008CB00[], Card_unavailable_message[], Card_save_no_space_message[];
-extern u32 Card_format_prompt[], Card_format_wait_message[], Card_format_success_message[], Card_format_failure_message[], D_8008CB38[], D_8008CB40[], D_8008CB44[], D_8008CB48[], Card_load_format_message[];
+extern u32 Card_no_saves_message[], Card_load_no_space_message[], Card_save_heading_message[], Card_save_choose_card_message_1[], Card_save_choose_card_message_2[], Card_port_messages[], Card_reading_slots_message[], Card_unavailable_message[], Card_save_no_space_message[];
+extern u32 Card_format_prompt[], Card_format_wait_message[], Card_format_success_message[], Card_format_failure_message[], Card_slot_read_error_message[], Card_load_heading_message[], Card_load_choose_card_message_1[], Card_load_choose_card_message_2[], Card_load_format_message[];
 /* The 0x180-byte card slot record: Save_image_build writes the stage index
  * at +0x100 and the eight play-time glyphs at +0x101; the card UI keeps its
  * read-status byte at +0x109. The first 0x100 bytes are the card header. */
@@ -1017,7 +1017,7 @@ extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte bu
 s32 Card_screen_step(s32 mode) {
     u32 edge = D_800C0C2A[0];
     u32 pad = D_800C0C26[0];
-    s32 state = PS1_RAM_REF(s8, *(s8 *)D_80098914);
+    s32 state = PS1_RAM_REF(s8, *(s8 *)Card_screen_state);
 
     PS1_RAM_REF(s16, Card_screen_mode[0]) = mode;
     PS1_RAM_REF(u16, Card_screen_pad_edge[0]) = edge;
@@ -1085,13 +1085,13 @@ s32 Card_choose_card(ScreenWork *w) {
     case 0:
         Moji_work_stop_all();
         if (w->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
-            func_8005382C(1, D_8008CAF0[0], -1);
-            func_8005382C(2, D_8008CAF4[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
+            func_8005382C(1, Card_save_choose_card_message_1[0], -1);
+            func_8005382C(2, Card_save_choose_card_message_2[0], -1);
         } else {
-            func_8005382C(0, D_8008CB40[0], -1);
-            func_8005382C(1, D_8008CB44[0], -1);
-            func_8005382C(2, D_8008CB48[0], -1);
+            func_8005382C(0, Card_load_heading_message[0], -1);
+            func_8005382C(1, Card_load_choose_card_message_1[0], -1);
+            func_8005382C(2, Card_load_choose_card_message_2[0], -1);
         }
         w->step++;
         /* fall through */
@@ -1126,7 +1126,7 @@ s32 Card_choose_card(ScreenWork *w) {
  * -1 marks the record (+0x109) 1, 0 fills the slot's 13-byte buffer from the row for its +0x100 and its 8 bytes from the record's +0x101 and clears
  * +0x109, 1 leaves for sub-state 2, 2 (counted; the fifth time sub-state 3) resets the record to the defaults (+0x109 = 2, +0x100 = 0), 4 leaves for
  * sub-state 4, anything else (3) sets the defaults of Save_slot_read_error_label with +0x109 = 3 and the flag at +7; after the five slots, state 2 with all five
- * -1 goes to sub-state 6, else on to step 2; step 2 shows D_8008CB38 and goes on when the flag at +7 is set, else to sub-state 5; step 3 goes to
+ * -1 goes to sub-state 6, else on to step 2; step 2 shows Card_slot_read_error_message and goes on when the flag at +7 is set, else to sub-state 5; step 3 goes to
  * sub-state 5 once D_80098A58 holds bit 19. Returns 0 when it leaves for another sub-state from step 1, else 1.
  * MATCHING (m7-lane6big2): the steps end in `break` to one `return 1` (the asm shares the step++ and sub-state 5 tails), case 5 follows the
  * default, the chained stores write the record before the slot's buffer, the flag +7 is an s8 (lb). Equivalence test (kept from the FUNCTIONAL
@@ -1143,12 +1143,12 @@ s32 Card_load_slots(ScreenWork *w) {
     case 0:
         Moji_work_stop_all();
         if (w->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
         } else {
-            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(0, Card_load_heading_message[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
-        func_8005382C(2, D_8008CB00[0], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
+        func_8005382C(2, Card_reading_slots_message[0], -1);
         w->timer = 0xF;
         w->step++;
         Save_slots_init();
@@ -1222,7 +1222,7 @@ s32 Card_load_slots(ScreenWork *w) {
         break;
     case 2:
         if (w->flag7 != 0) {
-            func_8005382C(2, D_8008CB38[0], -1);
+            func_8005382C(2, Card_slot_read_error_message[0], -1);
             w->step++;
         } else {
             w->sub = 5;
@@ -1248,11 +1248,11 @@ s32 Card_show_unavailable_step(ScreenWork *screen) {
     case 0:
         Moji_work_stop_all();
         if (screen->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
         } else {
-            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(0, Card_load_heading_message[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
         func_8005382C(2, Card_unavailable_message[0], -1);
         screen->step++;
         break;
@@ -1275,13 +1275,13 @@ s32 Card_show_no_space_step(ScreenWork *screen) {
     case 0:
         Moji_work_stop_all();
         if (screen->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
             func_8005382C(2, Card_save_no_space_message[0], -1);
         } else {
-            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(0, Card_load_heading_message[0], -1);
             func_8005382C(2, Card_load_no_space_message[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
         screen->step++;
         break;
     case 1:
@@ -1303,13 +1303,13 @@ s32 Card_format_step(ScreenWork *w) {
     switch (w->step) {
     case 0:
         Moji_work_stop_all();
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
         if (w->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
             func_8005382C(2, Card_format_prompt[0], -1);
             w->step++;
         } else {
-            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(0, Card_load_heading_message[0], -1);
             func_8005382C(2, Card_load_format_message[0], -1);
             w->step = 5;
         }
@@ -1369,13 +1369,13 @@ s32 Card_format_step(ScreenWork *w) {
     return 1;
 }
 
-extern u32 D_8008CAEC[], D_8008CB20[], D_8008CB24[], D_8008CB28[], D_8008CB2C[], D_8008CB30[], D_8008CB34[], D_8008CB4C[], D_8008CB50[], D_8008CB54[], D_8008CB58[];
+extern u32 Card_save_heading_message[], Card_choose_slot_message[], Card_chosen_slot_message[], Card_save_confirm_prompt[], Card_save_wait_message[], Card_save_success_message[], Card_save_failure_message[], Card_load_confirm_prompt[], Card_load_wait_message[], Card_load_success_message[], Card_load_failure_message[];
 extern u8 Save_selected_slot;
 extern u8 D_800C1B92[]; /* a byte of Game_work */
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 s32 Save_image_check(void);
 
-/* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then D_8008CB20's)
+/* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then Card_choose_slot_message's)
  * and the wait (0x1E); step 1 waits for a choice in D_80098A58 (bit 29 or 30 with the choice in the low byte: 5 is back, to sub-state 0 with the sound
  * 0x83): the record of the choice (Save_slot_records + 0x180 * choice) must have +0x109 0 (state 2) or under 3 (state 1), else the sound 0x83; with the
  * choice the record's 13- and 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from D_8008D029, the texts follow,
@@ -1396,12 +1396,12 @@ s32 Card_slot_save_load(ScreenWork *w) {
     case 0:
         Moji_work_stop_all();
         if (w->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
         } else {
-            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(0, Card_load_heading_message[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
-        func_8005382C(2, D_8008CB20[0], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
+        func_8005382C(2, Card_choose_slot_message[0], -1);
         w->wait = 0x1E;
         w->step++;
         break;
@@ -1424,11 +1424,11 @@ s32 Card_slot_save_load(ScreenWork *w) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
                 PS1_P(u8, Save_slot_label_buffers[5])[-2] = D_8008D029[Save_selected_slot];
-                func_8005382C(2, D_8008CB24[0], -1);
+                func_8005382C(2, Card_chosen_slot_message[0], -1);
                 if (w->state == 1) {
-                    func_8005382C(3, D_8008CB28[0], -1);
+                    func_8005382C(3, Card_save_confirm_prompt[0], -1);
                 } else {
-                    func_8005382C(3, D_8008CB4C[0], -1);
+                    func_8005382C(3, Card_load_confirm_prompt[0], -1);
                 }
                 w->step++;
                 Sound_queue_command(0x82, 1, 0);
@@ -1455,10 +1455,10 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 PS1_SET_BYTE_PAIR(w->step, w->flag7, 0, 0);
             } else {
                 if (w->state == 1) {
-                    func_8005382C(3, D_8008CB2C[0], -1);
+                    func_8005382C(3, Card_save_wait_message[0], -1);
                     w->step++;
                 } else {
-                    func_8005382C(3, D_8008CB50[0], -1);
+                    func_8005382C(3, Card_load_wait_message[0], -1);
                     w->step = 10;
                 }
                 w->timer = 0xF;
@@ -1491,7 +1491,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
                 w->step++;
-                func_8005382C(3, D_8008CB30[0], -1);
+                func_8005382C(3, Card_save_success_message[0], -1);
                 break;
             case 1:
                 w->sub = 2;
@@ -1507,7 +1507,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 return 0;
             case -1:
             default:
-                func_8005382C(3, D_8008CB34[0], -1);
+                func_8005382C(3, Card_save_failure_message[0], -1);
                 w->step++;
                 break;
             }
@@ -1529,7 +1529,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             switch (result) {
             case 0:
                 w->step++;
-                func_8005382C(3, D_8008CB54[0], -1);
+                func_8005382C(3, Card_load_success_message[0], -1);
                 break;
             case 1:
                 w->sub = 2;
@@ -1538,7 +1538,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
             case -1:
             case 3:
             default:
-                func_8005382C(3, D_8008CB58[0], -1);
+                func_8005382C(3, Card_load_failure_message[0], -1);
                 w->step = 4;
                 break;
             case 4:
@@ -1567,11 +1567,11 @@ s32 Card_show_no_saves_step(ScreenWork *screen) {
     case 0:
         Moji_work_stop_all();
         if (screen->state == 1) {
-            func_8005382C(0, D_8008CAEC[0], -1);
+            func_8005382C(0, Card_save_heading_message[0], -1);
         } else {
-            func_8005382C(0, D_8008CB40[0], -1);
+            func_8005382C(0, Card_load_heading_message[0], -1);
         }
-        func_8005382C(1, D_8008CAF8[Card_selected_port], -1);
+        func_8005382C(1, Card_port_messages[Card_selected_port], -1);
         func_8005382C(2, Card_no_saves_message[0], -1);
         screen->step++;
         break;
@@ -1670,8 +1670,8 @@ void Moji_format_clear_time(void) {
 }
 
 extern u8 Play_time_digit_hours_tens[], Play_time_digit_hours_ones[], Play_time_digit_minutes_tens[], Play_time_digit_minutes_ones[], Play_time_digit_seconds_tens[], Play_time_digit_seconds_ones[]; /* the six digits */
-extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
-extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[], D_8008FA94[], D_8008FA96[]; /* seven halfword results; incomplete arrays keep absolute addressing */
+extern u16 Save_title_digit_glyphs[], Save_title_slot_glyphs[]; /* two names of one halfword table (the second is its entry 1) */
+extern u16 Save_title_slot_glyph[], Save_title_hours_tens_glyph[], Save_title_hours_ones_glyph[], Save_title_minutes_tens_glyph[], Save_title_minutes_ones_glyph[], Save_title_seconds_tens_glyph[], Save_title_seconds_ones_glyph[]; /* seven halfword results; incomplete arrays keep absolute addressing */
 
 /* Encode the save slot and six play-time digits into the save title.
  * The slot uses entry n + 1 of the halfword glyph table. The digits
@@ -1681,13 +1681,13 @@ extern u16 D_8008FA84[], D_8008FA88[], D_8008FA8A[], D_8008FA8E[], D_8008FA90[],
 void Save_encode_title_glyphs(void) {
     u8 pad[8]; /* unused: the original's frame is 8 bytes larger */
 
-    D_8008FA84[0] = D_80098126[Save_selected_slot];
-    D_8008FA96[0] = D_80098124[Play_time_digit_seconds_ones[0]];
-    D_8008FA94[0] = D_80098124[Play_time_digit_seconds_tens[0]];
-    D_8008FA90[0] = D_80098124[Play_time_digit_minutes_ones[0]];
-    D_8008FA8E[0] = D_80098124[Play_time_digit_minutes_tens[0]];
-    D_8008FA8A[0] = D_80098124[Play_time_digit_hours_ones[0]];
-    D_8008FA88[0] = D_80098124[Play_time_digit_hours_tens[0]];
+    Save_title_slot_glyph[0] = Save_title_slot_glyphs[Save_selected_slot];
+    Save_title_seconds_ones_glyph[0] = Save_title_digit_glyphs[Play_time_digit_seconds_ones[0]];
+    Save_title_seconds_tens_glyph[0] = Save_title_digit_glyphs[Play_time_digit_seconds_tens[0]];
+    Save_title_minutes_ones_glyph[0] = Save_title_digit_glyphs[Play_time_digit_minutes_ones[0]];
+    Save_title_minutes_tens_glyph[0] = Save_title_digit_glyphs[Play_time_digit_minutes_tens[0]];
+    Save_title_hours_ones_glyph[0] = Save_title_digit_glyphs[Play_time_digit_hours_ones[0]];
+    Save_title_hours_tens_glyph[0] = Save_title_digit_glyphs[Play_time_digit_hours_tens[0]];
 }
 
 /* Sce_flag_init sets these four defaults after clearing the flags on a
@@ -1710,11 +1710,11 @@ void Sce_flag_enable_initial_weapon(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Score_records_init.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 75 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
-extern u32 D_8008FF64[]; /* nine words */
-extern u32 D_8008D034[]; /* nine pairs */
-extern u32 D_8008D07C[]; /* six pairs */
-extern u32 D_8009813C[]; /* three words */
-extern u32 D_80098148[]; /* three words */
+extern u32 Score_default_values_0[]; /* nine words */
+extern u32 Score_default_names_0[]; /* nine pairs */
+extern u32 Score_default_names_9[]; /* six pairs */
+extern u32 Score_default_values_9[]; /* three words */
+extern u32 Score_default_values_12[]; /* three words */
 extern u8 D_800B7AF0[];  /* the saved copy of the fifteen records */
 void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
@@ -1733,21 +1733,21 @@ void Score_records_init(s32 restore) {
     if (restore == 0) {
         for (i = 0; i < 9; i++) {
             Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
-            D_800C1B94[i].a = D_8008FF64[i];
-            pair->b = D_8008D034[i * 2];
-            pair->c = D_8008D034[i * 2 + 1];
+            D_800C1B94[i].a = Score_default_values_0[i];
+            pair->b = Score_default_names_0[i * 2];
+            pair->c = Score_default_names_0[i * 2 + 1];
             D_800C1B94[i].zero = 0;
         }
         for (i = 0; i < 3; i++) {
             Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
             Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
-            D_800C1B94[9 + i].a = D_8009813C[i];
-            pair->b = D_8008D07C[i * 2];
-            pair->c = D_8008D07C[i * 2 + 1];
+            D_800C1B94[9 + i].a = Score_default_values_9[i];
+            pair->b = Score_default_names_9[i * 2];
+            pair->c = Score_default_names_9[i * 2 + 1];
             D_800C1B94[9 + i].zero = 0;
-            D_800C1B94[12 + i].a = D_80098148[i];
-            tail->b = D_8008D07C[i * 2 + 6];
-            tail->c = D_8008D07C[i * 2 + 7];
+            D_800C1B94[12 + i].a = Score_default_values_12[i];
+            tail->b = Score_default_names_9[i * 2 + 6];
+            tail->c = Score_default_names_9[i * 2 + 7];
             D_800C1B94[12 + i].zero = 0;
         }
     } else {

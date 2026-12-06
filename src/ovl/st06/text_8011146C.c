@@ -407,7 +407,7 @@ void St06_init_offset_waypoint_actor(StgRec *rec) {
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
-    rec->f10 = PS1_A(&D_80125390);
+    rec->f10 = PS1_A(&St06_offset_waypoint_actor_reach_box);
     if (rec->f03 != 0) {
         rec->f09 = 1;
     } else {
@@ -749,7 +749,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
 }
 
 /* Initialises the record: f56 = 0x12C, f64 = 0x80, f54, f58, f44, f46, f48, f6E, fB0, fB2, f78 = 0, ORs 2 into f00,
- * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f10 = &D_801253C4, pos.y =
+ * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f10 = &St06_dialog_npc_on_floor_reach_box, pos.y =
  * func_80048E6C(record) and f20 = pos.y << 16, func_800322A8(record, 0, 0), f09 = 0. */
 void St06_init_dialog_npc_on_floor(StgRec *r) {
     s32 t;
@@ -773,7 +773,7 @@ void St06_init_dialog_npc_on_floor(StgRec *r) {
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
-    r->f10 = PS1_A(&D_801253C4);
+    r->f10 = PS1_A(&St06_dialog_npc_on_floor_reach_box);
     func_800322A8((u8 *)r, 0, 0);
     r->f09 = 0;
 }
@@ -834,10 +834,10 @@ void St06_dispatch_facing_talker_53DC(StgRec *obj) {
     PS1_FN(StgFn, St06_facing_talker_handlers_c[obj->f08])(obj);
 }
 
-extern u8 D_801253F8[];
+extern u8 St06_talker_53D0_reach_box[];
 
 /* State 0 of the talker table St06_moving_talker_handlers (then Stg_talker_wait_select_53D0 and func_80112ED0): the Stg_talker_init_keep_f09_* set-up that also
- * clears f09. Sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801253F8, f158 = 0x02000200, the word
+ * clears f09. Sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of St06_talker_53D0_reach_box, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E, f50 and f09. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
 void St06_talker_init_53D0(StgRec *rec) {
@@ -845,7 +845,7 @@ void St06_talker_init_53D0(StgRec *rec) {
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_801253F8);
+    rec->f10 = PS1_A(St06_talker_53D0_reach_box);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;
@@ -926,7 +926,7 @@ void Stg_move_forward_and_animate_c(StgRec *r) {
 }
 
 /* Initialisation: as St06_talker_init_53D0 but f09 is not cleared. Sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of
- * D_801253F8, f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is
+ * St06_talker_53D0_reach_box, f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is
  * pos shifted left 16 and pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and
  * adds 1 to f08. */
 void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
@@ -934,7 +934,7 @@ void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f10 = PS1_A(D_801253F8);
+    rec->f10 = PS1_A(St06_talker_53D0_reach_box);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     m->rot.x = 0;

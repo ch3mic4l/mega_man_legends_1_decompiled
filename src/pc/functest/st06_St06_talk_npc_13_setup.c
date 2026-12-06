@@ -63,6 +63,6 @@ static void run_case(void (*fn)(StgRec *), u32 data) {
 }
 
 void functest_st06_St06_talk_npc_13_setup(void) {
-    run_case(st06__St06_talk_npc_13_setup, PS1_A(ps1ram + 0x12540Cu)); /* &D_8012540C (overlay data lives in ps1ram) */
-    run_case(st06__St06_talk_npc_14_setup, PS1_A(ps1ram + 0x1251F8u)); /* &D_801251F8 */
+    run_case(st06__St06_talk_npc_13_setup, PS1_A(ps1ram + 0x12540Cu)); /* &St06_talk_npc_13_reach_box (overlay data lives in ps1ram) */
+    run_case(st06__St06_talk_npc_14_setup, PS1_A(ps1ram + 0x1251F8u)); /* &St06_talk_npc_14_reach_box */
 }

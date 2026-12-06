@@ -10,7 +10,7 @@
  *       b = (pad & 0x480) == 0: a == b returns 0 at once (no sound, no store); b set (a clear): the cursor D_800987F5 (lbu) + 1 stored; the mode D_800987F4 (lb) above 0: the sign-extended
  *       cursor 3 or more clears it, else (mode 0 or below) 2 or more; b clear (a set): the cursor - 1 stored, and when it is negative (as a signed byte) it becomes 2 when the mode (lb) is above
  *       0, else 1. Both then Sound_queue_command(0x82, 1, 0) and the step byte (lbu, read AFTER the calls) + 1, returns 0.
- *       step 1: the mode (lb) zero: Cd_enqueue_6 of the halfword (lh) D_8008DB28[(s8)cursor], else of D_8008DB2C[(s8)cursor]; then the step (read after) + 1; returns 0.
+ *       step 1: the mode (lb) zero: Cd_enqueue_6 of the halfword (lh) Island_map_page_files_mode0[(s8)cursor], else of Island_map_page_files[(s8)cursor]; then the step (read after) + 1; returns 0.
  *       step 2: Cd_is_busy() zero: the step byte := 0; returns 0 either way (the delay slot of the branch clears v0 after the test).
  *
  * The callees are recording doubles (wraps.h, the generic hook): each call logs its kind and arguments and the menu bytes and the pad as they are AT the call, then WRITES (cases with `pert`): two
@@ -45,8 +45,8 @@ _Static_assert(FT_SAME_TYPE(Island_map_draw, void (void)), "Island_map_draw (inc
 #define MENU 0x000987F0u /* D_800987F0: +0 the step, +4 the mode, +5 the cursor */
 #define PADA 0x000C0C2Au /* D_800C0C2A */
 #define STG 0x000C1B62u  /* D_800C1B62: the game byte b52 */
-#define T28 0x0008DB28u  /* D_8008DB28: the halfwords of the mode-0 list */
-#define T2C 0x0008DB2Cu  /* D_8008DB2C: the mode-1 list (the tables overlap: the cursor is signed) */
+#define T28 0x0008DB28u  /* Island_map_page_files_mode0: the halfwords of the mode-0 list */
+#define T2C 0x0008DB2Cu  /* Island_map_page_files: the mode-1 list (the tables overlap: the cursor is signed) */
 
 #define SNAPSZ 10 /* the menu bytes and the pad halfword at a call */
 #define MAXEV 8

@@ -90,6 +90,21 @@ on the submitting host is left out and the job fails as a local run would.
 No other `.team/` file, game data or asm is published. Entries are never
 deleted; a changed verdict file gets a new object.
 
+## Servbot snapshot
+
+A job has no Servbot. `run.py REV --servbot-snapshot ...` (opt-in,
+m7-evidsnap1) runs the read-only `servbot ls --all --json` and
+`servbot tip ls --all --json` on the submitting host, publishes each output
+unchanged and write-once at `/mjs/data/mml-verdicts/servbot/<sha256>.json`
+(the verdict store above) and gives the job `MML_SERVBOT_TASKS`,
+`MML_SERVBOT_TIPS` (those paths) and `MML_SERVBOT_CAPTURED` (UTC capture
+time). `tools/namepreflight.py` takes them as the defaults of
+`--servbot-state` / `--servbot-tips`, checks each file's hash against its
+name, and names the snapshot and its capture time in its heading. A failed
+capture or publication is a submit error (exit 2, nothing submitted). Use it
+for a naming report's `namepreflight --evidence` or `--manifest` run in MJS;
+the nonportable route only (a portable kind refuses it).
+
 ## Job environment
 
 The entry gives jobs a generic git identity (`MML MJS job <mjs@localhost>`,
@@ -812,6 +827,11 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   listed unchecked [V1]; other evidence outside `.team/` is refused like any other input.
 - **Servbot's pre-review gate** can call the helper as its command (same arguments plus `--wait`; exit 0 clean, 1 findings,
   2 setup); MJS queue time counts against its timeout.
+
+**Citing an MJS result in a report.** After the job ends, retain it with `.venv/bin/python tools/checksummary.py record --task ID
+--check NAME --mjs-job JOB_ID` (once per check the job ran; `docs/commands.md`) and paste `checksummary.py summary`'s line: the record
+is a retained run like a `run` record, so reportlint's [U1]/[K3]/[K4] accept its PASS and `exit 0` (m7-checksumjob1 r1). The
+record lives in `.team/`, so this helper stages it like any other retained run.
 
 ## Name preflight in MJS
 

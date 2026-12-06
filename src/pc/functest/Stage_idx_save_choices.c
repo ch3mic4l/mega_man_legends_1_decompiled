@@ -3,9 +3,9 @@
  * 2-bit choices of the stage's group. The asm is Stage_idx_save_choices.s of the matching build's split. In words:
  *
  *   - Stage_prepare_downtown_city_hall() first (C since m7-userpath3; it does something only in stage 5 and 6, where it calls asm functions, so the test keeps the stage out of {5, 6}).
- *   - grp = the signed byte D_80089F04[Game_stage]; negative: nothing more happens (D_8015C008's first word is not written).
+ *   - grp = the signed byte Stage_choice_group_by_stage[Game_stage]; negative: nothing more happens (D_8015C008's first word is not written).
  *   - the first record's address word D_8015C008[0] = 1 (so the walk's null test passes for record 0); then for each block g = 0, 16, ..., 0x7F0: bits = the word
- *     D_800BD3B8[grp * 0x80 + g / 16]; for the 16 records n = g + s of the block, with o = n * 12: obj = the word at D_8015C008 + o; obj == 0 ends the whole function
+ *     Stage_choice_words[grp * 0x80 + g / 16]; for the 16 records n = g + s of the block, with o = n * 12: obj = the word at D_8015C008 + o; obj == 0 ends the whole function
  *     at once (return: the block's bits are NOT stored, the first word stays 1); the record 0 changes nothing (its 2 bits keep their value); else w = the word at the address
  *     (the word at obj + 0x18) & 0xFFFFFF (the PC adds the KSEG0 bit: the high byte of the stored word does not matter): w & 0xF0000000 == 0 sets the choice (bits 2s, 2s + 1)
  *     to 3; else the record's halfword at D_8015C006 + o with (& 0xFFF) == 0 clears the choice; else nothing. After the block the bits word is stored.
@@ -36,9 +36,9 @@ void Stage_idx_save_choices(void);
 #define K(x) (SGN + (x))
 
 #define STAGE 0x000C1B60u /* Game_stage */
-#define TABLE 0x00089F04u /* D_80089F04 */
+#define TABLE 0x00089F04u /* Stage_choice_group_by_stage */
 #define NTAB 0x40u
-#define GROUPS 0x000BD3B8u /* D_800BD3B8: 4 groups of 0x80 words */
+#define GROUPS 0x000BD3B8u /* Stage_choice_words: 4 groups of 0x80 words */
 #define NGRP 4u
 #define RECS 0x0015C000u /* D_8015C008 - 8 */
 #define NREC 0x800u

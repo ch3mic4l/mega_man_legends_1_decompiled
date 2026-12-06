@@ -45,7 +45,7 @@ void st08__St08_step_painter_talk_camera_on_kind_50(StgRec *rec);
 #define PTR_B8 0x000987B8u /* D_800987B8, the pointer to the script's target */
 #define SCENE 0x000C4C48u  /* D_800C4C48 (scene flag byte) */
 #define PL 0x000B51B0u     /* the player record; pos at +0x14, f00 at +0, fBD at +0xBD */
-#define CB34 0x0011CB34u   /* st03 D_8011CB34 (the first actor's address) */
+#define CB34 0x0011CB34u   /* st03 St03_spawned_slot_1_actor (the first actor's address) */
 
 #define SLOT 0x00130000u   /* the Moji slot */
 #define SCRIPT 0x00130100u /* its script */
@@ -211,7 +211,7 @@ static void run_title(u32 cur_yaw_word) {
 }
 
 /* st0d's Stg_near_mode7_camera_begin: the object looks at the player. Target = the object's position with y - 0x30, distance 0x100, yaw = the bearing from the object to the player (0x800: the player is
- * ahead in z, dx = 0), pitch = D_800A396C + 0x6C. Camera_move_start_scene_hold first saves the scene bytes (Scene_mode to D_80098674, D_800C4C48 to D_80098670), sets Scene_mode = 0xFF and D_800C4C48 = 1. */
+ * ahead in z, dx = 0), pitch = D_800A396C + 0x6C. Camera_move_start_scene_hold first saves the scene bytes (Scene_mode to Camera_held_scene_mode, D_800C4C48 to Camera_held_scene_byte), sets Scene_mode = 0xFF and D_800C4C48 = 1. */
 static void run_stg_anim(u32 cur_yaw_word) {
     s32 cur = (s32)(cur_yaw_word & 0xFFF);
 

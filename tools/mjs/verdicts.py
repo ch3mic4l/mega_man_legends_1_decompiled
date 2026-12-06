@@ -55,6 +55,14 @@ def write_once(path, data):
         raise
 
 
+def publish_blob(data, kind, store=None):
+    """Publish DATA (bytes, unchanged) write-once at STORE/KIND/<sha256>.json and return that path (m7-evidsnap1: the Servbot
+    snapshots tools/mjs/run.py --servbot-snapshot captures; the reader checks the name against the content)."""
+    path = (store or STORE) / kind / (sha256(data) + '.json')
+    write_once(path, data)
+    return path
+
+
 def named_reviews(list_text):
     """The review paths the list names, in order, once each."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))

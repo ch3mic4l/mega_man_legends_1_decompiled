@@ -59,7 +59,7 @@ BASE `1afb92d2f65d5adee0b1dbb2dd68aebef9f04ce9`. 449 FUNCTIONAL entries, 306,692
 
 ## Ruling questions
 
-- Can the named halfword-read macro cover two adjacent constant-index bytes of one array when the base, alignment and extent are proven, as in `D_800B5600[0..1]`? 1 function, 172 B.
+- Can the named halfword-read macro cover two adjacent constant-index bytes of one array when the base, alignment and extent are proven, as in `Moji_scenario_short_list[0..1]`? 1 function, 172 B.
 - Should fixed game addresses stay held while a symbol-preserving D1 or relocation form is measured with the actual extern type? 2 functions, 944 B.
 - Can the post-increment copy idiom be admitted for the two measured copy wrappers if the transfer extent, order and outputs agree? 2 functions, 44 B.
 - Should the forced branch in the two thin wrappers stay held until a real predicate or existing F2 form gives an exact result? 2 functions, 72 B.

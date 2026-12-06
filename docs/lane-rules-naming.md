@@ -37,7 +37,9 @@ no reason to demote or to drop the rename (user 2026-11-26 "Baseline them").
 - Apply it through three checks: **task** (each claim row's task, from `servbot ls --all --json`), **review** (any CHANGES verdict and
   whether its work is in master), **section** (`tools/branchclash.py` clean for the section on every open lane branch, and no rename
   hunk inside a function a live row claims). Also required: the range lint-clean at BASE (a `BASELINE` finding, [P20], does not count) and your own claim row before the first edit.
-- **Advisory evidence:** at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id>` (table and
+- **Advisory evidence:** at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id>` (in MJS:
+  `.venv/bin/python tools/mjs/run.py <tip> --servbot-snapshot -c 1 -m 2G -t 30m --key mml-<task>-evidence-<tip> -- .venv/bin/python
+  tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id>`, which reads the Servbot snapshot taken at submit; table and
   last line, or the full output attached under `.team/` and named), with the revision and lane refs it ran at (`lane refs: lane3
   1a2b3c4d5e, ...`). It is advisory: for each `LIVE` row state your ruling-23 classification and why.
 - **`--skipped`:** also paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --skipped <your report>` (table, skipped-file list,

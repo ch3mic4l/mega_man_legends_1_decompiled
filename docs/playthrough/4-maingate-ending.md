@@ -2164,7 +2164,7 @@ listed only once the canteen is owned (m7-segroute76: after the canteen it is th
 **Special Items 0x540..0x543** (1,000 / 3,000 / 5,000 / 10,000). From the code (`game_8005ECE0.c` case 4), each is used once from
 the START screen: 0x543 makes `D_800BBD94` 900, and while it is above 0 `Player_hit_react` takes no life (900 passes without
 damage); 0x541 re-reads the special weapon's slot (`func_80037594`); 0x542 sets `D_800BBD96` (1,800), read only by an enemy
-tracking check that st1a does not call; 0x540 clears `D_800BBD87`. Not measured in phase 2: a card owning one shortens the shop's
+tracking check that st1a does not call; 0x540 clears `Hud_life_gauge_close_inhibit`. Not measured in phase 2: a card owning one shortens the shop's
 list, so the shop's presses drift and the route dies in the Main Gate. After the gauge and canteen (2,950) only 0x540 (1,000) is
 affordable; the other three are not (correction: this file said none).
 
@@ -2320,7 +2320,7 @@ the main loss in P-S76, is never reached here (m7-segroute78 review F2).
 
 **The 1,000z item (review P2 #2).** 0x540 is the **Shield Repair** ("Repairs damaged Life Shield"; the Buy / Item list:
 Extra Pack, Shield Repair 1,000, Hyper Cartridge 3,000, Chameleon Net 5,000, Defense Shield 10,000). Its use clears
-`D_800BBD87`, the flag `Player_hit_react` sets when the shield's halfword runs out; without the Defense Shield there is no
+`Hud_life_gauge_close_inhibit`, the flag `Player_hit_react` sets when the shield's halfword runs out; without the Defense Shield there is no
 shield to repair. Bought by inputs after the Extra Pack (8,150 left: the Item/Parts prompt's text takes one CROSS first),
 it costs 200 shop passes and 205 `rand()` calls: the door is passed at 12,766 instead of 12,561 and the pressed stages after
 the shop stall in stage 4. With the Buy-list gaps (cd:28+1001..1557) scaled by 0.6 (at least 14 passes) the same purchases

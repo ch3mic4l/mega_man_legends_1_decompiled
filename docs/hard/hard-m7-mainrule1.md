@@ -48,7 +48,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_8002D4B8` | `game_8002D004.c` | 84 | 6 lines | compiler,mainsixteenth1,functd7 | array extern lui/addiu base sharing | - | y | excluded: D1 array extern addressing (scalar form UB) |
 | `Title_toggle_stage` | `game.c` | 100 | 6-8 (mainsixteenth1) | mainsixteenth1 | scheduler lifts constant; R1 swap tried | - | y | excluded: ruling form tried mainsixteenth1 |
 | `func_8001B33C` | `game_80017618.c` | 168 | 6-9 (mainsixteenth1) | mainsixteenth1 | hoisted -1 load order; device | - | y | excluded: parked constant device |
-| `func_8005DE28` | `game_800485E4.c` | 276 | 6 mainsecond1 | mainsecond1,mainfix1,mainleast1 | D_80098034 store scheduled after wrong load | - | y | excluded: scheduling, 13 store orders tried |
+| `func_8005DE28` | `game_800485E4.c` | 276 | 6 mainsecond1 | mainsecond1,mainfix1,mainleast1 | Map_view_cell_size store scheduled after wrong load | - | y | excluded: scheduling, 13 store orders tried |
 | `func_80031F84` | `game_80031618.c` | 308 | 6 lines | stops9 | prologue store order, result=0 place; permuter used unset local | - | y | excluded: UB/scheduling |
 | `func_8001782C` | `game_80017618.c` | 52 | 7-8 (mainretry3) | mainretry3 | register allocation | - | y | excluded: regalloc dead end |
 | `Moji_write_number` | `game_800485E4.c` | 176 | 7 (measured) | mainsecond1,lane4l,hard-ptrorder | li t2,1 hoisted above setup; parked const before loop | R7 named const local | y | in: **MATCH** (`c976ad3f7`) |

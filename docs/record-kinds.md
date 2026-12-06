@@ -222,8 +222,8 @@ misses 21 (344 vs 356 B). The st1a copy now uses the same owning layout and
 FAKEMATCH(D7) form (m7-swpromo5 r1); its linked comparison is MATCH and the
 section-level branch clash check replaces the former file-level exclusion.
 For both initializers the class-0x20 kind is 0x57, below the 104 entries in
-either kind table selected by `Stage_select_kind_tables` (`D_8008EDC4` to
-`D_8008EF64`, or `D_8008F060` to `D_8008F200`). `Table_lookup_entry`, called by
+either kind table selected by `Stage_select_kind_tables` (`Stage_class_20_kinds_normal` to
+`Stage_class_40_kinds_normal`, or `Stage_class_20_kinds_mode2` to `Stage_class_40_kinds_mode2`). `Table_lookup_entry`, called by
 `func_8002F9C4`, leaves the kind byte unchanged; `Chase_init` only writes its
 16-byte chase record. Thus both descriptor reads retain the dispatched kind.
 The fixture's extended synthetic kind table tests callback reloads separately

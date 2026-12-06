@@ -24,7 +24,7 @@ orchestrator's ruling FP2-Q1 (2026-12-01) accepts the exclusion on the precedent
 shows no game input can lay a `MojiSlot` over `D_80098A58`. The audit (a script over `asm/us/**`, `src/**` and the 46 built binaries;
 output in the fix round's report) shows it: the function is named only by the words `D_8008AAC0[2]` and `[4]`; the table's readers are
 `Moji_cmd_84_wait_stop`, `Moji_cmd_93_sub` and `Moji_cmd_A8_wait_on_draw_handler`, which pass on the slot they were given; only the
-command table `D_8008A91C` names those, and only `Moji_run_windows` reads it, with the slot `Moji_work + n * 0xC4` (n = 0..4,
+command table `Moji_command_handlers` names those, and only `Moji_run_windows` reads it, with the slot `Moji_work + n * 0xC4` (n = 0..4,
 0x800BB6B8..0x800BBA8B). Promotion count and yield are unchanged (2 promoted / 7 tried). The difference on the overlap layout stays
 documented: `PC_FUNCTEST_PROBE_MOJI_OVERLAP=1` runs one labelled probe row (asm corners `[-5, -32, 36, -32, 0, 56, 36, 56]`; this host
 build's C gave `[-5, -5, 41, -5, -5, 29, 41, 29]`, the review derived `[-5, -37, 41, -37, -5, 61, 41, 61]` from the source order: the

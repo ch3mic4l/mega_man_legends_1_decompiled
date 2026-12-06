@@ -544,7 +544,7 @@ Farm submissions. The scheduler recorded no start time for either seed.
 
 ## func_80060DB8
 
-Triage only. The 172 B historical match reads the first two elements of the one three-byte D_800B5600 array as a halfword. D16 only covers two real adjacent byte objects in this case. D_800B5601 has no independent symbol. The split comparisons were historically 8 differing lines at 196/172 B. See docs/hard/hard-m7-bytepair3.md:8.
+Triage only. The 172 B historical match reads the first two elements of the one three-byte Moji_scenario_short_list array as a halfword. D16 only covers two real adjacent byte objects in this case. D_800B5601 has no independent symbol. The split comparisons were historically 8 differing lines at 196/172 B. See docs/hard/hard-m7-bytepair3.md:8.
 
 | Form | Linked result |
 | --- | --- |

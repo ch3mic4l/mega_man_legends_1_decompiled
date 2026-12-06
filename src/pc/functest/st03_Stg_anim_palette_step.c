@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and colour words derived by hand from the asm. */
 /* Equivalence test of the (MATCHING again since m7-stagerule1) `Stg_anim_palette_step` of the st03 overlay (src/ovl/st03/text_80111524.c; the C symbol of the PC build is st03__Stg_anim_palette_step; m7-card-t9zm): the palette step
  * of an animation slot (the slot record R: f03 the script number, fC the ticks of the entry, fD the ticks shown, f14 and f18 the addresses of two arrays of 15-bit colour words). The table
- * D_8011C758 has three halfwords per script number: S (the first word of the image-word table D_800AD168 to write), N (how many words) and M (the mode). The expectation comes from the original
+ * St03_anim_palette_bases has three halfwords per script number: S (the first word of the image-word table D_800AD168 to write), N (how many words) and M (the mode). The expectation comes from the original
  * asm (Stg_anim_palette_step.s of the matching build's split), read instruction by instruction, in this order:
  *
- *   - S, M and N are loaded (lhu) from D_8011C758, D_8011C75C and D_8011C75A at the index f03 * 6 bytes; M != 0 (the whole halfword) selects the blend;
+ *   - S, M and N are loaded (lhu) from St03_anim_palette_bases, St03_anim_palette_fades and St03_anim_palette_counts at the index f03 * 6 bytes; M != 0 (the whole halfword) selects the blend;
  *   - the blend (only when N != 0, a do-while after a test): for i = 0 .. N - 1 (signed compare) **every iteration loads** fD (lb), f14 and f18 (lw) and fC (lb) **again**, so a word written
  *     to D_800AD168 that lies over the record changes the next iteration's values; from = halfword f14[i], to = halfword f18[i]; per channel (r bits 0..4, g bits 5..9, b bits 10..14)
  *     c = from_c + (((to_c - from_c) * fD) / fC) with the division towards zero (div); D_800AD168[S + i] = r | g << 5 | b << 10 | 0x8000 (bit 15 set; the high bits of the 32-bit or are
@@ -29,7 +29,7 @@
 
 void st03__Stg_anim_palette_step(StgAnim *arg0);
 
-#define TABLE 0x0011C758u /* D_8011C758: per script number S, N, M (6 bytes each); D_8011C75A = N, D_8011C75C = M */
+#define TABLE 0x0011C758u /* St03_anim_palette_bases: per script number S, N, M (6 bytes each); St03_anim_palette_counts = N, St03_anim_palette_fades = M */
 #define IMG 0x000AD168u   /* D_800AD168: the image-word table */
 #define REC 0x00180000u   /* a record, away from every table */
 #define SRC 0x001B0000u   /* the colour array f14 points to */

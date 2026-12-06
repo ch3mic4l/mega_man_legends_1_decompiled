@@ -116,7 +116,7 @@ game never calls it). **30 of the 36 are reached** in at least one capture. The 
 `SsSeqOpen`, `SsSeqPlay`, `SsSeqClose`, `func_80070114`, `func_80070634` and `SsSetMono`. The first five belong to the SEQ slot
 (the slot's mode byte is 0: `Sound_command_start_sequence`, the `mode == 0` arms of `Sound_command_start_sep`, `Sound_mixer_step` and `func_8001B33C`), and
 **the disc holds no SEQ file** (`sound_census`: `SEQ occurrences=0`), so with the disc's data no SEQ slot can open. `SsSetMono` runs
-only with the game's mono option (`D_800C1B68`), which no capture sets.
+only with the game's mono option (`Game_sound_mono`), which no capture sets.
 
 | class | entry points (game calls: plain / pass 7700 / game over) | `pc_game` today |
 |---|---|---|

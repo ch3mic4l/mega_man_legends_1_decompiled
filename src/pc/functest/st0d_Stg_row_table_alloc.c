@@ -7,7 +7,7 @@
  *     kind 3: +0x88 = 4, +0x8B = 6, +0x93 = 2, +0x98 = 0x2E404040; any other kind (signed byte): func_80031824(slot), return NULL;
  *   - T = slot + 0x88: T[1] = 0x3F, T[2] = actor byte +1, word T+0xC = 0;
  *   - for each row r below T[3]: T[4 + r] = 7, then 8 entries of 16 bytes at T + 0x14 + 0x80 r + 16 e: word = entry_val + 8 r, bytes +4 and +5 = 0, halfword +6 = 0.
- * Expectation: `expect()` applies the list above to an image of the touched RAM (the whole 16-slot pool, the in-use word, the pending word D_8009880C and the actor) by construction,
+ * Expectation: `expect()` applies the list above to an image of the touched RAM (the whole 16-slot pool, the in-use word, the pending word Pool_class20_pending and the actor) by construction,
  * allocator and release included. The C's whole image and its return value afterwards must equal it. Model-only controls (each must differ from the asm model on at least three
  * cases): the row step 4 or 16, 7 entries a row, the marker 6, the actor byte +0 in place of +1, T[1] = 0x3E, a missing zero of entry byte +5, kind 3 with +0x93 = 1 or +0x88 = 1,
  * kind 1 with the word of kind 0, the row count of kind 1 at 5, +2 = 0x11, the release forgotten. */

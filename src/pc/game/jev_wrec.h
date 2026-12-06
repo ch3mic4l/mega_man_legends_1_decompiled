@@ -62,7 +62,7 @@ static inline int jev_wrcut_count(const IdxRecord *idx, JevWrcutFlagTop flag_top
 }
 
 /* --jev-wrec's fields (jev_link.c; m7-uptown2): ` wr<G>_<R>=<state> wd<G>_<R>=<d>` for each of the `n` names in `wrec` (G = name >> 11,
- * R = name & 0x7FF): the record's 2-bit state in group G of `states` (D_800BD3B8: 0x80 words a group, 16 records a word) and, when the
+ * R = name & 0x7FF): the record's 2-bit state in group G of `states` (Stage_choice_words: 0x80 words a group, 16 records a word) and, when the
  * stage's window group `group` is G, its live d in `idx` (jev_wrec_live_d), else -1. Header-only, so that pc_selftest checks the state
  * line's tail (with the pieces below) at the buffer's end (m7-segroute114fix). */
 static inline void jev_wrec_text(char *buf, size_t size, const u16 *wrec, int n, const s32 *states, int group, const IdxRecord *idx) {

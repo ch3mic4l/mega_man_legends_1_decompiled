@@ -64,7 +64,7 @@ void St06_step_talk_npc_message_14(StgRec *actor) {
 
 /* State 0 of St06_step_talk_npc_message_14 (also run by St06_talk_npc_14_init_mode); St06_talk_npc_13_setup is the same function. */
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
- * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_801251F8, f6E, fB0,
+ * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &St06_talk_npc_14_reach_box, f6E, fB0,
  * fB2 and fAC = 0, fAD = 0xFF. */
 void St06_talk_npc_14_setup(StgRec *r) {
     s32 ypos;
@@ -78,7 +78,7 @@ void St06_talk_npc_14_setup(StgRec *r) {
     ypos = func_80048E6C((u8 *)r);
     r->pos.y = ypos;
     r->f20 = (s32)((u32)ypos << 0x10);
-    r->f10 = (s32)PS1_A(D_801251F8);
+    r->f10 = (s32)PS1_A(St06_talk_npc_14_reach_box);
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;

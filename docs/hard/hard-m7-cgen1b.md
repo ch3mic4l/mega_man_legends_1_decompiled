@@ -38,11 +38,11 @@ no ruling covers (question below). Figures are `tools/diff.py --nonmatching` on 
 Base `5da1faf77` (no master merge). No other open branch (farmhits, lane3, lane4, swfix, lane6) changes `game_80037534.c` or
 `game_8002D004.c`.
 
-- **`func_80039A60`, typed externs (P1).** `Camera_work` and `D_8009A478` are now one `extern CameraWork Camera_work, D_8009A478;`
+- **`func_80039A60`, typed externs (P1).** `Camera_work` and `Camera_saved_work` are now one `extern CameraWork Camera_work, Camera_saved_work;`
   (`CameraWork` and `Vec16` moved ahead of their first user). Sizes: `Camera_work` starts the 0xE4-byte camera block (splat cuts it into
-  field symbols, all inside 0xE4); `D_8009A478` is 0x120 bytes of bss up to `D_8009A598`, and only `func_80039A60` uses it, as this
+  field symbols, all inside 0xE4); `Camera_saved_work` is 0x120 bytes of bss up to `D_8009A598`, and only `func_80039A60` uses it, as this
   record. `CameraWork` holds no pointer type (the target object's address at +0xE0 sits in a `u8` pad), so C8 needs no native
-  definition. The copies are plain assignments (`D_8009A478 = Camera_work;` and back). The `CameraWork *camera = &Camera_work;` users
+  definition. The copies are plain assignments (`Camera_saved_work = Camera_work;` and back). The `CameraWork *camera = &Camera_work;` users
   (`func_800394AC`, `func_80039630`, FUNCTIONAL `func_8003A264`) lose their casts. The PS1-layout byte-offset macros of the FUNCTIONAL
   camera functions and of MATCHING `func_800392CC` address `(u8 *)&Camera_work` and are otherwise unchanged. No other file declares either
   symbol. Result: `func_80039A60` MATCH; `make check` all 251 files byte-identical (`cd7c99923`). It stays MATCHING; its functest stays

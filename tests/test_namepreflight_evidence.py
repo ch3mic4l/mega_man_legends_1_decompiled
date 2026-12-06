@@ -1706,3 +1706,107 @@ def test_a_row_master_archived_is_cited_in_the_archive(tmp_path, capsys, servbot
     code, out, table = check(repo, base, capsys)
     (row,) = table
     assert "docs/claims-archive.md:5 at master" in row and "not on master" not in row, row
+
+
+# --- m7-evidsnap1: Servbot tasks + tips snapshots (tools/mjs/run.py --servbot-snapshot) in place of live Servbot ---------------
+def snap_files(tmp_path, tasks, tips):
+    import json
+    t, p = tmp_path / "tasks.json", tmp_path / "tips.json"
+    t.write_text(json.dumps(tasks))
+    p.write_text(json.dumps(tips))
+    return str(t), str(p)
+
+
+def merged_tip_case(tmp_path):
+    repo, base, rev = lane_tip(tmp_path)
+    recs = [task("mml-m7-families5-r1", lane="lane1"), task("mml-m7-families5-r1-review", of="mml-m7-families5-r1", note=CHG)]
+    tips = [{"id": "t1", "lane": "lane1", "rev": rev, "state": "merged", "tasks": ["mml-m7-families5-r1"], "fixes": []}]
+    return repo, base, recs, tips
+
+
+def forbid_live(monkeypatch):
+    def forbidden():
+        pytest.fail("snapshot mode consulted live Servbot")
+    monkeypatch.setattr(namepreflight, "servbot_tasks", forbidden)
+    monkeypatch.setattr(namepreflight, "servbot_tips", forbidden)
+
+
+def test_evidsnap_tips_snapshot_proves_a_merged_tip_as_live_servbot(tmp_path, capsys, servbot, monkeypatch):
+    repo, base, recs, tips = merged_tip_case(tmp_path)
+    servbot += recs
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: list(tips))
+    code, out, live_table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(live_table) == ["**historical**"] and "tip `t1`" in live_table[0], out
+    assert "Servbot: live" in out
+    t, p = snap_files(tmp_path, recs, tips)
+    forbid_live(monkeypatch)
+    code, out, table = check(repo, base, capsys, "--servbot-state", t, "--servbot-tips", p, rule="23")
+    assert code == 0 and table == live_table, out                       # the same verdict and citations as live
+    assert "Servbot: SNAPSHOT, not live" in out and f"tips `{p}`" in out and "(file time)" in out, out
+
+
+def test_evidsnap_tasks_only_snapshot_still_cannot_prove_a_merged_tip(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("SERVBOT_TASK", raising=False)
+    repo, base, recs, tips = merged_tip_case(tmp_path)
+    t, _p = snap_files(tmp_path, recs, tips)
+    forbid_live(monkeypatch)
+    code, out, table = check(repo, base, capsys, "--servbot-state", t, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "no merged tips" in table[0], out
+    assert "no tips: merged tips unproved" in out
+
+
+def test_evidsnap_environment_is_the_default(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("SERVBOT_TASK", raising=False)
+    repo, base, recs, tips = merged_tip_case(tmp_path)
+    t, p = snap_files(tmp_path, recs, tips)
+    forbid_live(monkeypatch)
+    monkeypatch.setenv("MML_SERVBOT_TASKS", t)
+    monkeypatch.setenv("MML_SERVBOT_TIPS", p)
+    monkeypatch.setenv("MML_SERVBOT_CAPTURED", "2026-12-05T10:00:00Z")
+    code, out, table = check(repo, base, capsys, rule="23")
+    assert code == 0 and verdicts(table) == ["**historical**"], out
+    assert "captured 2026-12-05T10:00:00Z" in out, out
+
+
+@pytest.mark.parametrize("which", ["tasks", "tips"])
+@pytest.mark.parametrize("payload", [None, "not json", "{}", "[{}]"], ids=["missing", "not-json", "not-list", "no-id"])
+def test_evidsnap_bad_file_is_live(tmp_path, capsys, monkeypatch, which, payload):
+    monkeypatch.delenv("SERVBOT_TASK", raising=False)
+    repo, base, recs, tips = merged_tip_case(tmp_path)
+    t, p = snap_files(tmp_path, recs, tips)
+    bad = Path(t if which == "tasks" else p)
+    if payload is None:
+        bad.unlink()
+    else:
+        bad.write_text(payload)
+    forbid_live(monkeypatch)
+    code, out, table = check(repo, base, capsys, "--servbot-state", t, "--servbot-tips", p, rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "unknown = LIVE" in table[0], out
+
+
+def test_evidsnap_content_address_mismatch_is_live(tmp_path, capsys, monkeypatch):
+    import hashlib
+    import json
+    monkeypatch.delenv("SERVBOT_TASK", raising=False)
+    repo, base, recs, tips = merged_tip_case(tmp_path)
+    t, _p = snap_files(tmp_path, recs, tips)
+    good = json.dumps(tips).encode()
+    p = tmp_path / (hashlib.sha256(good).hexdigest() + ".json")
+    p.write_bytes(good)
+    forbid_live(monkeypatch)
+    code, out, _table = check(repo, base, capsys, "--servbot-state", t, "--servbot-tips", str(p), rule="23")
+    assert code == 0, out                                                # a matching content address reads
+    p.write_bytes(good + b" ")
+    code, out, table = check(repo, base, capsys, "--servbot-state", t, "--servbot-tips", str(p), rule="23")
+    assert code == 1 and verdicts(table) == ["**LIVE**"] and "unknown = LIVE" in table[0], out
+    from types import SimpleNamespace
+    _tasks, err, _tips, _terr = namepreflight.claim_state(SimpleNamespace(servbot_state=t, servbot_tips=str(p)))
+    assert "content does not match its content address" in err
+
+
+def test_evidsnap_tips_without_tasks_is_a_usage_error(tmp_path, capsys, monkeypatch):
+    repo, base, recs, tips = merged_tip_case(tmp_path)
+    _t, p = snap_files(tmp_path, recs, tips)
+    forbid_live(monkeypatch)
+    code, out, _table = check(repo, base, capsys, "--servbot-tips", p, rule="23")
+    assert code == 2 and "--servbot-tips needs --servbot-state" in out

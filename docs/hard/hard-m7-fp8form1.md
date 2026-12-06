@@ -174,6 +174,8 @@ Named FP8F so they cannot be taken for FP8-Q3 and FP8-Q4 of `docs/hard/hard-m7-f
   MATCHING function yet, so until its promotion the entry stands on the user's ruling.
 - `PS1_COPY_OVERLAP` is admitted for `func_80049C54` only (FP8-Q1). Its three siblings with the same snapshot copies
   (`func_800497CC`, `func_80049470`, `func_8004AF28`) are a question for their own rows.
+  Later (user 2026-12-04 MC-Q1, m7-mapcoll2): also admitted for `func_80048EA4`, `Map_probe_ceiling`, `Map_wall_probe` and
+  `Map_probe_trigger_part` (`hard-m7-mapcoll1-variants.md`).
 - A lesson for the check jobs: keep the PC build's output (`make pc > pc.log 2>&1; echo "exit=$?"`), never `>/dev/null && ...`.
   Two jobs here reported green checks and silently skipped their functests.
 - The permuter was not run: nothing is left that a rule-clean source change could reach (F028's last line is the assembler's
