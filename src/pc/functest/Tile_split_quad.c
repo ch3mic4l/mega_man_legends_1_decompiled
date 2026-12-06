@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, scratchpad offsets, screen words, depths and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `Tile_split_quad` (src/main/game_800203A8.c; m7-card-t9v): the second half of the subdividing tile draw. Tile_faces (Tile_draw_subdivided) leaves a
+/* Equivalence test of `Tile_split_quad` (MATCHING since m7-fableswarm1) (src/main/game_800203A8.c; m7-card-t9v): the second half of the subdividing tile draw. Tile_faces (Tile_draw_subdivided) leaves a
  * quad in scratchpad (the corners' halfwords at 0x1A0, 8 bytes each; their screen words at 0x150..0x15C; the uv bytes at 0x180..0x187; the colour word at 0x144; the clut / tpage /
  * fog words at 0x1C0 / 0x1C4 / 0x138; the ordering-table slot, or the head primitive of the chain, at the address in 0x178; the write pointer at 0x70) and this function draws it as a
  * 3 x 3 grid. Stage21 fixture rule (rendtest.h): complete images, literal rows, the asm model, random sweeps, controls.
@@ -536,8 +536,12 @@ static void row_run(const Row *r) {
 }
 
 /* ---- random scenes ---- */
+/* The index lists hold 0..8 only, as Model_split_quad's test draws them: the game's lists at 0x1D0 / 0x1E0 are the constant table
+ * D_80097C90 (largest byte 8), which Scene_draw_step copies there each frame just before Map_draw_tiles / Map_window_draw, and nothing
+ * in that draw writes them (m7-f031chk1, MJS 261206-094513-ca4a61, 261206-100530-b4295d). An index past 8 leaves the C's TileSplitWork
+ * arrays (UB there); the asm would read further into the scratchpad. */
 static u32 pick_index(void) {
-    return mt_rng() % 8 == 0 ? (u32)mt_rnd(0, 0x5F) : (u32)mt_rnd(0, 8);
+    return (u32)mt_rnd(0, 8);
 }
 static void sweep_scene(void) {
     u32 i, wp = LT_PRIM + 4u * (u32)mt_rnd(0, (int)((LT_PRIM_LEN - 0x120u) / 4u)), slot;
