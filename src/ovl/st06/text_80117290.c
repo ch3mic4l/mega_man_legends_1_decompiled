@@ -3780,7 +3780,7 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
         actor->rot_z = St06_bobbing_roll_angles[(u8)((u8)actor->f0D % 36)];
         actor->f0D = (u8)actor->f0D + 1;
     }
-    matrix = (MATRIX *)((u8 *)actor + 0x8C); /* PS1-layout */
+    matrix = &((St06ModelRec *)actor)->mtx;
     actor->f8C = 0x1000;
     actor->f90 = 0;
     actor->f94 = 0x1000;
@@ -3823,8 +3823,8 @@ void Stg_follow_slot0_init(StgRec *r) {
     *(u32 *)((u8 *)r + 0xA4) = 0; /* PS1-layout; the four bytes fA4..fA7 cleared by one word store */
     r->fA8 = 0;
     r->f08 += 1;
-    ScaleMatrix((MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */, St06_slot0_follower_scale);
-    *(StgPos *)((u8 *)r + 0xAC) = ((StgMove *)r)->pos; /* PS1-layout */
+    ScaleMatrix(&((St06ModelRec *)r)->mtx, St06_slot0_follower_scale);
+    ((St06ModelRec *)r)->fAC = ((StgMove *)r)->pos;
 }
 
 /* src = the record in Scene_slot_actors[0]; pos and fix copied from it, rot.z = 0, +0xAC = pos. */
@@ -3833,7 +3833,7 @@ void Stg_follow_slot0_step(StgRec *r) {
     ((StgMove *)r)->pos = src->pos;
     ((StgMove *)r)->fix = src->fix;
     ((StgMove *)r)->rot.z = 0;
-    *(StgPos *)((u8 *)r + 0xAC) = ((StgMove *)r)->pos; /* PS1-layout */
+    ((St06ModelRec *)r)->fAC = ((StgMove *)r)->pos;
 }
 
 /* src = the record in Scene_slot_actors[0]; pos copied from it, the 16 bytes at +0x1C from src's +0x1C, f0C ^= 1, +0xAC = pos; the halfword at +0xAC then gets +8 when f0C has mask 1 or else -8. */
@@ -3845,14 +3845,14 @@ void Stg_follow_slot0_jitter_step(StgRec *r) {
     ((StgMove *)r)->pos = src->pos;
     *(StgQuad *)((u8 *)r + 0x1C) = *(StgQuad *)((u8 *)s + 0x1C); /* PS1-layout */
     r->f0C = (u8)r->f0C ^ 1;
-    *(StgPos *)((u8 *)r + 0xAC) = ((StgMove *)r)->pos; /* PS1-layout */
+    ((St06ModelRec *)r)->fAC = ((StgMove *)r)->pos;
     /* matching form: `r->f0C` read twice (cached in a local: 13 differing lines, 176 -> 168 B) */
     if (r->f0C & 1) {
-        v = *(u16 *)((u8 *)r + 0xAC) /* PS1-layout */ + 8;
+        v = (u16)((St06ModelRec *)r)->fAC.x + 8;
     } else {
-        v = *(u16 *)((u8 *)r + 0xAC) /* PS1-layout */ - 8;
+        v = (u16)((St06ModelRec *)r)->fAC.x - 8;
     }
-    *(u16 *)((u8 *)r + 0xAC) /* PS1-layout */ = v;
+    ((St06ModelRec *)r)->fAC.x = v;
 }
 
 /* Calls the handler St06_route_and_facing_actor_subtypes[f3](r). */
