@@ -6,7 +6,7 @@
 #include "psyq/libgte.h"
 
 /* The records of the map's tile drawing functions (src/main/game_800203A8.c), one layout for all of them. Every address in them is a PS1 address
- * (a u32). Field readers (D = Tile_draw, S = Tile_draw_subdivided; Q = Tile_split_quad reads the same words through its own view of the block, TileSplitWork in the C file):
+ * (a u32). Field readers (D = Tile_draw, S = Tile_draw_subdivided; Q = Tile_split_quad reads the same words through its own scratchpad pointers):
  *
  *   (the tile)  three words, read through the callers' byte pointer (src, at the second one) with PS1_GET_BYTE_QUAD_WORD: D, S
  *     src - 4   the CLUT (high half) and texture page (low half) word of a tile with its own UVs (draw flag 0x80)
