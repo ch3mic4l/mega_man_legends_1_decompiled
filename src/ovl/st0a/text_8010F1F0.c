@@ -633,6 +633,42 @@ void St0a_init_scripted_actor_timer_rows(StgRec *actor, StgTimerRec *timer) {
     }
 }
 
+/* The motion block's view from 0x8C (PS1-layout): the colour word, the saved position halfwords, two table bytes, the hit radius and the animation phase. */
+typedef struct {
+    u32 f8C;        /* 0x8C */
+    u16 f90;        /* 0x90 */
+    u16 f92;        /* 0x92 */
+    u16 f94;        /* 0x94 */
+    u8 f96;         /* 0x96 */
+    u8 f97;         /* 0x97 */
+    u16 f98;        /* 0x98 */
+    u16 f9A;        /* 0x9A */
+} StgFxView;
+PS1_LAYOUT(StgFxView, 0x10);
+
+/* st0a's view of the stage record for the handlers that reach its halfwords where StgRec keeps words (PS1-layout: offsets from the record start).
+ * f1E/f22/f26: the high halfwords of the 16.16 position words f1C/f20/f24, i.e. the whole x/y/z (read by Stg_homing_orb_init,
+ * Stg_step_woods_homing_object_launch, Stg_step_woods_homing_object, Stg_throwable_break, Stg_enemy_shot_init, Stg_shot_init and Stg_update_aimed_shot).
+ * fx: the display block StgFxView at 0x8C (the sprite drop, homing orb, throwable and enemy-shot handlers write the position halfwords, the two
+ * shape bytes, the size halfword and the frame counter; Stg_throwable_run and the enemy-shot fly handlers read the position back).
+ * fA4: the homing orb's steering direction (Stg_homing_orb_grow stores it, Stg_homing_orb_fly reads it into Math_steer_direction and stores it).
+ * trail: the homing orb's six-slot position history at 0xD4 (Stg_homing_orb_fly fills and shifts it; Stg_row_prims_emit reads its words into
+ * its six packets, by address arithmetic it needs for codegen). */
+typedef struct {
+    u8 pad0[0x1E];
+    u16 f1E;        /* 0x1E, the high half of StgRec f1C */
+    u8 pad20[0x2];
+    u16 f22;        /* 0x22, the high half of StgRec f20 */
+    u8 pad24[0x2];
+    u16 f26;        /* 0x26, the high half of StgRec f24 */
+    u8 pad28[0x64];
+    StgFxView fx;   /* 0x8C */
+    u8 pad9C[0x8];  /* 0x9C, StgRec f9C/fA0 */
+    StgPos fA4;     /* 0xA4 */
+    u8 padAC[0x28];
+    StgPos trail[6]; /* 0xD4 */
+} St0aRecView;
+PS1_LAYOUT(St0aRecView, 0x104);
 extern u32 St0a_sprite_drop_states[];
 /* Per-frame update. pos2, fix2 and rot2 = pos, fix and rot, then runs the handler St0a_sprite_drop_states[f08]. */
 void Stg_sprite_drop_run(ObjHdr *h) {
@@ -656,12 +692,12 @@ void Stg_sprite_drop_init(StgRec *r) {
     u32 flags;
 
     r->f00 |= 0x22;
-    *(u16 *)((u8 *)r + 0x9A) = 0; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f9A = 0;
     /* `r->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = r->f0F;
     if (!(flags & 1)) {
-        *((u8 *)r + 0x96) = 0x40; /* PS1-layout */
-        *((u8 *)r + 0x97) = 0x80; /* PS1-layout */
+        ((St0aRecView *)r)->fx.f96 = 0x40;
+        ((St0aRecView *)r)->fx.f97 = 0x80;
         if (!(r->f0F & 0x10)) {
             r->f8C = 0x2C808080;
         } else {
@@ -670,27 +706,27 @@ void Stg_sprite_drop_init(StgRec *r) {
         r->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)r + 0x96) = St0a_sprite_drop_flag8_clear_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)r + 0x97) = St0a_sprite_drop_flag8_clear_frame_bytes_97[0]; /* PS1-layout */
+            ((St0aRecView *)r)->fx.f96 = St0a_sprite_drop_flag8_clear_frame_bytes_96[0];
+            ((St0aRecView *)r)->fx.f97 = St0a_sprite_drop_flag8_clear_frame_bytes_97[0];
         } else {
-            *((u8 *)r + 0x96) = St0a_sprite_drop_flag8_set_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)r + 0x97) = St0a_sprite_drop_flag8_set_frame_bytes_97[0]; /* PS1-layout */
+            ((St0aRecView *)r)->fx.f96 = St0a_sprite_drop_flag8_set_frame_bytes_96[0];
+            ((St0aRecView *)r)->fx.f97 = St0a_sprite_drop_flag8_set_frame_bytes_97[0];
         }
         r->f8C = 0x2C808080;
         r->f88 = 0x3D48000E;
     }
-    *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = r->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f90 = r->pos.x;
+    ((St0aRecView *)r)->fx.f92 = r->pos.y;
+    ((St0aRecView *)r)->fx.f94 = r->pos.z;
     if (!(r->f0F & 2)) {
-        *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
+        ((St0aRecView *)r)->fx.f98 = 0x20;
         if (!(r->f0F & 0x10)) {
             r->f0E = 4;
         } else {
             r->f0E = 0x20;
         }
     } else {
-        *(u16 *)((u8 *)r + 0x98) = 0x10; /* PS1-layout */
+        ((St0aRecView *)r)->fx.f98 = 0x10;
         r->f0E = 8;
     }
     if (!(r->f0F & 0x20)) {
@@ -701,7 +737,7 @@ void Stg_sprite_drop_init(StgRec *r) {
     r->f10 = 0;
     r->f78 = 0;
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
-    func_800341BC((u8 *)&r->pos, *(u16 *)((u8 *)r + 0x98) /* PS1-layout */, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
+    func_800341BC((u8 *)&r->pos, ((St0aRecView *)r)->fx.f98, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */,
                   *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)r) != 0) {
         r->f08 = 2;
@@ -713,19 +749,6 @@ void Stg_sprite_drop_init(StgRec *r) {
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Contact_probe_actor(u8 *);
 void Shadow_queue_at_ground(void *, s32, s32, s32);
-
-/* The motion block's view from 0x8C (PS1-layout): the colour word, the saved position halfwords, two table bytes, the hit radius and the animation phase. */
-typedef struct {
-    u32 f8C;        /* 0x8C */
-    u16 f90;        /* 0x90 */
-    u16 f92;        /* 0x92 */
-    u16 f94;        /* 0x94 */
-    u8 f96;         /* 0x96 */
-    u8 f97;         /* 0x97 */
-    u16 f98;        /* 0x98 */
-    u16 f9A;        /* 0x9A */
-} StgFxView;
-PS1_LAYOUT(StgFxView, 0x10);
 
 /* A timed flying piece (f0B counts down, f0F bit 0 selects the flashing look): while the count runs, bit 0 of f0F set picks the colour bytes from the two-byte table entry
  * (0xF0 - count) % 6 (St0a_sprite_drop_flag8_clear_frame_bytes_96 or, with bit 3, St0a_sprite_drop_flag8_set_frame_bytes_96) and sets the colour word 0x2C808080 and the effect Shadow_queue_at_ground; bit 0 clear only advances the phase f9A by 8 (mod 0x40).
@@ -740,17 +763,17 @@ void Stg_sprite_drop_step(StgRec *r) {
 
     r->f0B = r->f0B - 1;
     if (!(flags & 1)) {
-        ((StgFxView *)((u8 *)r + 0x8C))->f9A = (((StgFxView *)((u8 *)r + 0x8C))->f9A + 8) & 0x3F; /* PS1-layout */
+        ((St0aRecView *)r)->fx.f9A = (((St0aRecView *)r)->fx.f9A + 8) & 0x3F;
     } else {
         idx = (0xF0 - r->f0B) % 6; /* the index doubled in each arm's expression: a shared idx * 2 changes the frame */
         if (!(flags & 8)) {
-            ((StgFxView *)((u8 *)r + 0x8C))->f96 = St0a_sprite_drop_flag8_clear_frame_bytes_96[idx * 2]; /* PS1-layout */
-            ((StgFxView *)((u8 *)r + 0x8C))->f97 = St0a_sprite_drop_flag8_clear_frame_bytes_97[idx * 2]; /* PS1-layout */
+            ((St0aRecView *)r)->fx.f96 = St0a_sprite_drop_flag8_clear_frame_bytes_96[idx * 2];
+            ((St0aRecView *)r)->fx.f97 = St0a_sprite_drop_flag8_clear_frame_bytes_97[idx * 2];
         } else {
-            ((StgFxView *)((u8 *)r + 0x8C))->f96 = St0a_sprite_drop_flag8_set_frame_bytes_96[idx * 2]; /* PS1-layout */
-            ((StgFxView *)((u8 *)r + 0x8C))->f97 = St0a_sprite_drop_flag8_set_frame_bytes_97[idx * 2]; /* PS1-layout */
+            ((St0aRecView *)r)->fx.f96 = St0a_sprite_drop_flag8_set_frame_bytes_96[idx * 2];
+            ((St0aRecView *)r)->fx.f97 = St0a_sprite_drop_flag8_set_frame_bytes_97[idx * 2];
         }
-        ((StgFxView *)((u8 *)r + 0x8C))->f8C = 0x2C808080; /* PS1-layout: the view starts at 0x8C */
+        ((St0aRecView *)r)->fx.f8C = 0x2C808080;
         Shadow_queue_at_ground(&r->pos, 0x30, 0x200, 0);
     }
     if (r->f0B != 0 && r->pos.y < 0) {
@@ -764,9 +787,9 @@ void Stg_sprite_drop_step(StgRec *r) {
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
         func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
-        ((StgFxView *)((u8 *)r + 0x8C))->f90 = r->pos.x; /* PS1-layout */
-        ((StgFxView *)((u8 *)r + 0x8C))->f92 = r->pos.y; /* PS1-layout */
-        ((StgFxView *)((u8 *)r + 0x8C))->f94 = r->pos.z; /* PS1-layout */
+        ((St0aRecView *)r)->fx.f90 = r->pos.x;
+        ((St0aRecView *)r)->fx.f92 = r->pos.y;
+        ((St0aRecView *)r)->fx.f94 = r->pos.z;
     } else {
         r->f00 = 0;
         func_800318D8((u8 *)r);
@@ -776,7 +799,7 @@ void Stg_sprite_drop_step(StgRec *r) {
         r->f08 = r->f08 + 1;
         return;
     }
-    func_800341BC((u8 *)&r->pos, ((StgFxView *)((u8 *)r + 0x8C /* PS1-layout */))->f98, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */, (s8)r->f0E | 0x08000000, 0, 0x80);
+    func_800341BC((u8 *)&r->pos, ((St0aRecView *)r)->fx.f98, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */, (s8)r->f0E | 0x08000000, 0, 0x80);
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     ret = Contact_probe_actor((u8 *)r);
     if (ret != 0) {
