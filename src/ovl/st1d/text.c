@@ -684,18 +684,17 @@ void Stg_path_step_by_position(StgRec *record) {
 /* Turn at the current route row and advance when its yaw target allows it.
  * The linked actor changes animation at the turn timing marks. */
 void Stg_path_step_by_angle(StgRec *record) {
-    u8 *bytes = (u8 *)record; /* PS1-layout: the record is untyped here */
     St1dFx3E0 *path;
-    u8 *animated_actor;
+    StgRec *animated_actor;
     s32 row_kind;
 
     path = &record->st1dFx;
-    if (bytes[0xC] & 1) { /* PS1-layout */
+    if (record->f0C & 1) {
         return;
     }
-    animated_actor = func_80036294(bytes[0x439]); /* PS1-layout */
+    animated_actor = (StgRec *)func_80036294(path->f59);
     /* the store is written in each arm: a shared store of one selected value compiles to a skipped load of the constant */
-    if (*(s16 *)&bytes[0x64] == 0) { /* PS1-layout */
+    if (record->f64 == 0) {
         record->st1dFx.f426 = 4;
     } else {
         record->st1dFx.f426 = -4;
@@ -703,169 +702,169 @@ void Stg_path_step_by_angle(StgRec *record) {
     path->f428 = (path->f428 + path->f426) & 0xFFF;
     path->f42C = path->f42C + 1;
     if (path->f42C == 0x40) {
-        if (*(s16 *)&bytes[0x64] == 0) { /* PS1-layout */
-            animated_actor[0xAC] = 2; /* PS1-layout */
+        if (record->f64 == 0) {
+            animated_actor->anim_id = 2;
         } else {
-            animated_actor[0xAC] = 5; /* PS1-layout */
+            animated_actor->anim_id = 5;
         }
-        func_800322A8(animated_actor, animated_actor[0xAC], 0); /* PS1-layout */
+        func_800322A8((u8 *)animated_actor, (u8)animated_actor->anim_id, 0); /* (u8): the unsigned reload (lbu) of the s8 field, as the original */
     } else if (path->f42C == 0x100) {
-        if (*(s16 *)&bytes[0x64] == 0) { /* PS1-layout */
-            animated_actor[0xAC] = 3; /* PS1-layout */
+        if (record->f64 == 0) {
+            animated_actor->anim_id = 3;
         } else {
-            animated_actor[0xAC] = 6; /* PS1-layout */
+            animated_actor->anim_id = 6;
         }
-        func_800322A8(animated_actor, animated_actor[0xAC], 0); /* PS1-layout */
+        func_800322A8((u8 *)animated_actor, (u8)animated_actor->anim_id, 0); /* (u8): as above */
     }
-    if (*(s16 *)&bytes[0x64] == 0) { /* PS1-layout */
+    if (record->f64 == 0) {
         row_kind = Subcity_path_row_kinds[path->f58 * 10];
         if (row_kind == 2) {
             if (path->f428 >= 0xC00) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 + 1;
-            *(s16 *)&bytes[0x56] = 0xC00; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0xC00;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 0) {
             if (path->f428 < 0x400) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 + 1;
-            *(s16 *)&bytes[0x56] = 0; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 3) {
             if (path->f428 < 0x800) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 + 1;
-            *(s16 *)&bytes[0x56] = 0x400; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0x400;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 1) {
             if (path->f428 <= 0xC00) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = 0;
-            *(s16 *)&bytes[0x56] = 0x800; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0x800;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 7) {
             if (path->f428 <= 0xC00) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 - 1;
-            *(s16 *)&bytes[0x56] = 0x800; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0x800;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 4) {
             if (path->f428 >= 0xC00) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 - 1;
-            *(s16 *)&bytes[0x56] = 0xC00; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0xC00;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 6) {
             if (path->f428 <= 0x400) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = 0xF;
-            *(s16 *)&bytes[0x56] = 0; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 5) {
             if (path->f428 <= 0x800) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 - 1;
-            *(s16 *)&bytes[0x56] = 0x400; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0x400;
+            record->f09 = record->f09 - 1;
         }
     } else {
         row_kind = Subcity_path_row_kinds[path->f58 * 10];
         if (row_kind == 1) {
             if (path->f428 >= 0x800) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 - 1;
-            *(s16 *)&bytes[0x56] = 0xC00; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0xC00;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 3) {
             if (path->f428 >= 0x400) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 - 1;
-            *(s16 *)&bytes[0x56] = 0x800; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0x800;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 0) {
             if (path->f428 <= 0x400) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 - 1;
-            *(s16 *)&bytes[0x56] = 0x400; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0x400;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 2) {
             if (path->f428 >= 0xC00) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = 7;
-            *(s16 *)&bytes[0x56] = 0; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 4) {
             if (path->f428 >= 0xC00) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 + 1;
-            *(s16 *)&bytes[0x56] = 0; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 7) {
             if (path->f428 >= 0x800) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 + 1;
-            *(s16 *)&bytes[0x56] = 0xC00; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0xC00;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 5) {
             if (path->f428 >= 0x400) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = 8;
-            *(s16 *)&bytes[0x56] = 0x800; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0x800;
+            record->f09 = record->f09 - 1;
         } else if (row_kind == 6) {
             if (path->f428 <= 0x400) {
-                St1d_path_step_arc(bytes);
+                St1d_path_step_arc((u8 *)record);
                 return;
             }
-            Stg_path_load_row_position(bytes);
+            Stg_path_load_row_position((u8 *)record);
             path->f58 = path->f58 + 1;
-            *(s16 *)&bytes[0x56] = 0x400; /* PS1-layout */
-            bytes[9] = bytes[9] - 1; /* PS1-layout */
+            record->f56 = 0x400;
+            record->f09 = record->f09 - 1;
         }
     }
 }
