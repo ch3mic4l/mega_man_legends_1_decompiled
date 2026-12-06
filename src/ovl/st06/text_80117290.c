@@ -737,6 +737,38 @@ typedef struct {
     StgPos fAC;     /* 0xAC */
 } St06ModelRec;
 PS1_LAYOUT(St06ModelRec, 0xB4);
+
+/* st06's view of the throwable and homing-shot records where StgRec keeps words (PS1-layout: offsets from the record start). f1E/f22/f26: the
+ * high halfwords of the 16.16 position words f1C/f20/f24 (Stg_homing_shot_step and Stg_throwable_break read them). f90..f9A: the display block
+ * (Stg_throwable_launch, Stg_throwable_break and Stg_throwable_draw_still write the position halfwords, the two shape bytes and the size halfword;
+ * Stg_throwable_run reads the position back; the same block as st0a's StgFxView and st09's St09Tail90). */
+typedef struct {
+    u8 pad0[0x1E];
+    u16 f1E;        /* 0x1E, the high half of StgRec f1C */
+    u8 pad20[0x2];
+    u16 f22;        /* 0x22, the high half of StgRec f20 */
+    u8 pad24[0x2];
+    u16 f26;        /* 0x26, the high half of StgRec f24 */
+    u8 pad28[0x68];
+    u16 f90;        /* 0x90 */
+    u16 f92;        /* 0x92 */
+    u16 f94;        /* 0x94 */
+    u8 f96;         /* 0x96 */
+    u8 f97;         /* 0x97 */
+    u16 f98;        /* 0x98 */
+} St06RecView;
+PS1_LAYOUT(St06RecView, 0x9A);
+
+/* The homing shot's steering block (PS1-layout: offsets from the record start; StgRec keeps words there). heading: the unit direction it flies
+ * along (Stg_homing_shot_init sets it from the launch matrix, Stg_homing_shot_step steers it with Math_steer_direction). trail: its four-slot
+ * position history (both handlers fill and shift it, each slot copied from the one before). */
+typedef struct {
+    u8 pad0[0xCC];
+    SVECTOR heading; /* 0xCC */
+    StgPos trail[4]; /* 0xD4 */
+} St06ShotRec;
+PS1_LAYOUT(St06ShotRec, 0xF4);
+
 /* Spawns six small objects (func_80031518; any that cannot be allocated are skipped) around the owner. Each gets f00 = 1, f03 = 3,
  * f02 = 0, fB8 set to the address of D_800B5558, and a position copied from the owner's joint table f180 at the index St06_flyer_piece_joints[n].
  * Its rotation is X from the owner's f54 plus St06_flyer_piece_rot_x[n], Y from the owner's f56 plus 0x400 for the first three and minus 0x400 for the
@@ -2077,13 +2109,13 @@ void Stg_homing_shot_init(StgRec *r) {
     sv.vx = 0;
     sv.vy = 0;
     sv.vz = -0x1000;
-    ApplyMatrix((MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */, &sv, &out);
+    ApplyMatrix(&((St06ModelRec *)r)->mtx, &sv, &out);
     VectorNormal(&out, &dir);
     sv.vx = dir.vx;
     sv.vy = dir.vy;
     sv.vz = dir.vz;
     PS1_RESIDUE(sv.pad); /* the copy below takes all eight bytes: the original leaves the fourth halfword as stack residue */
-    *(SVECTOR *)((u8 *)r + 0xCC) = sv; /* PS1-layout */
+    ((St06ShotRec *)r)->heading = sv;
     tv = *(u16 *)(St06_homing_shot_speeds + r->f03 * 0x2C);
     r->f6E = tv;
     m = (s16)tv; /* kept as written: cast `(s16)` removed changes 13 lines (936 -> 932 B) */
@@ -2096,7 +2128,7 @@ void Stg_homing_shot_init(StgRec *r) {
     r->f50 = (sv.vz * m) >> 4;
     r->f02 = St06_homing_shot_kinds[r->f03 * 0x2C];
     func_8002F9C4((u8 *)r, PS1_P(u8, PS1_A(St06_homing_shot_collision_bounds) - 0xF + r->f03 * 0x2C)); /* PS1-layout: St06_homing_shot_collision_bounds - 0xF is St06_homing_shot_kinds + 1, byte +1 of the 0x2C-byte descriptor rows that start at St06_homing_shot_kinds */
-    *(u16 *)((u8 *)r + 0xAC) = r->pos.x; /* PS1-layout */
+    ((St06ModelRec *)r)->fAC.x = r->pos.x;
     r->fAE = r->pos.y;
     r->fB0 = r->pos.z;
     r->f1C = (u32)(s32)r->pos.x << 0x10; /* store order kept for the match (the halfword copies first) */
@@ -2106,10 +2138,10 @@ void Stg_homing_shot_init(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     /* each slot is copied from the one before it, not all from arg0->pos: that changes 12 lines */
-    *(StgPos *)((u8 *)r + 0xD4) = r->pos; /* PS1-layout */
-    *(StgPos *)((u8 *)r + 0xDC) = *(StgPos *)((u8 *)r + 0xD4); /* PS1-layout */
-    *(StgPos *)((u8 *)r + 0xE4) = *(StgPos *)((u8 *)r + 0xDC); /* PS1-layout */
-    *(StgPos *)((u8 *)r + 0xEC) = *(StgPos *)((u8 *)r + 0xE4); /* PS1-layout */
+    ((St06ShotRec *)r)->trail[0] = r->pos;
+    ((St06ShotRec *)r)->trail[1] = ((St06ShotRec *)r)->trail[0];
+    ((St06ShotRec *)r)->trail[2] = ((St06ShotRec *)r)->trail[1];
+    ((St06ShotRec *)r)->trail[3] = ((St06ShotRec *)r)->trail[2];
     r->fB4 = 0x808080;
     r->f08 = r->f08 + 1;
     r->f0B = St06_homing_shot_homing_frames[r->f03 * 0x2C];
@@ -2154,10 +2186,10 @@ void Stg_homing_shot_step(StgRec *proj) {
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
     ((StgMove *)proj)->pos2 = ((StgMove *)proj)->pos;
-    *(StgPos *)((u8 *)proj + 0xEC) = *(StgPos *)((u8 *)proj + 0xE4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xE4) = *(StgPos *)((u8 *)proj + 0xDC); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
+    ((St06ShotRec *)proj)->trail[3] = ((St06ShotRec *)proj)->trail[2];
+    ((St06ShotRec *)proj)->trail[2] = ((St06ShotRec *)proj)->trail[1];
+    ((St06ShotRec *)proj)->trail[1] = ((St06ShotRec *)proj)->trail[0];
+    ((St06ShotRec *)proj)->trail[0] = proj->pos;
     if (proj->f0B-- != 0) {
         to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
@@ -2171,8 +2203,8 @@ void Stg_homing_shot_step(StgRec *proj) {
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(St06_homing_shot_turn_side_components + proj->f03 * 0x2C);
         turn_b = *(s32 *)(St06_homing_shot_turn_dot_limits + proj->f03 * 0x2C);
-        Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
-        *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
+        Math_steer_direction(&heading, &dir, &((St06ShotRec *)proj)->heading, turn_a, turn_b);
+        ((St06ShotRec *)proj)->heading = heading;
         speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->vel_x = (heading.vx * speed) >> 4;
         proj->vel_y = (heading.vy * speed) >> 4;
@@ -2188,11 +2220,11 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->f1C += (u32)(s32)proj->vel_x << 8;
         proj->f20 += (u32)(s32)proj->vel_y << 8;
         proj->f24 += (u32)(s32)proj->vel_z << 8;
-        hx = *(u16 *)((u8 *)proj + 0x1E); /* PS1-layout: the high halfword of the word at +0x1C */
-        hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
-        hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
+        hx = ((St06RecView *)proj)->f1E;
+        hy = ((St06RecView *)proj)->f22;
+        hz = ((St06RecView *)proj)->f26;
         proj->pos.x = hx;
-        *(u16 *)((u8 *)proj + 0xAC) = hx; /* PS1-layout */
+        ((St06ModelRec *)proj)->fAC.x = hx;
         proj->pos.y = hy;
         proj->fAE = hy;
         proj->pos.z = hz;
@@ -2266,7 +2298,7 @@ void Stg_homing_shot_face_velocity(StgRec *r) {
     d_x = r->vel_x;
     d_z = r->vel_z;
     rotation.vx = ratan2(r->vel_y, SquareRoot0((d_x * d_x) + (d_z * d_z)));
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    mtx = &((St06ModelRec *)r)->mtx;
     rotation.vy = ratan2(d_x, d_z) + 0x800;
     rotation.vz = 0;
     scl.vz = 0x200;
