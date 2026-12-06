@@ -666,7 +666,7 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
     StgPos ref = St09_ground_offset_actor_hit_origin;
     u32 w = *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */;
     s32 a = w & PSX_TAG_ADDR_MASK;
-    StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    u8 *s = (u8 *)rec + 0x348; /* PS1-layout */
     u32 sum;
     s16 ang; /* NEEDED: s32 changes 30 lines, 688 -> 664 B; the asm sign-extends the bearing. */
     s32 id;
@@ -691,15 +691,15 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
                     }
                 } else {
                     func_8001A050(0xA2, &rec->pos);
-                    if (*(u16 *)((u8 *)s + 0x22) & 1) { /* PS1-layout: StgRec f36A..f36B as one halfword */
-                        ang = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)s + 0x1C)); /* PS1-layout */
+                    if (*(u16 *)(s + 0x22) & 1) { /* PS1-layout */
+                        ang = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C)); /* PS1-layout */
                         if ((((rec->f56 - ang) + 0x400) & 0xFFF) < 0x800) {
                             rec->f56 = ang;
                         } else {
                             rec->f56 = (ang + 0x800) & 0xFFF;
                         }
                     } else {
-                        ang = Bearing_between_svec((SVECTOR *)&ref, (SVECTOR *)((u8 *)s + 0x1C)); /* PS1-layout */
+                        ang = Bearing_between_svec((SVECTOR *)&ref, (SVECTOR *)(s + 0x1C)); /* PS1-layout */
                         if ((((ang - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                             rec->f56 = (ang + 0x800) & 0xFFF;
                         } else {
@@ -708,7 +708,7 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
                     }
                     rec->f09 = 4;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-                    s->fA = 0;
+                    *(u16 *)(s + 0xA) = 0; /* PS1-layout */
                 }
             } else {
                 id = 0xA2;
@@ -1027,7 +1027,7 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
  * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, Stage_pickup_drop_first on +0x180 and, unless f0F
  * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
 void Stg_actor_with_children_defeat(StgRec *r) {
-    StgGrp328 *g = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the group at +0x328 (the words at +0x50 and +0x54, inside its padding, stay byte offsets) */
+    u8 *g = (u8 *)r + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
     StgFx *fx;
     u32 t;
 
@@ -1048,8 +1048,8 @@ void Stg_actor_with_children_defeat(StgRec *r) {
         r->f32C = 0xA;
         r->f328 = (r->f328 & 0xFFFB) | 8;
     case 1:
-        t = (u16)g->f04 - 1;
-        g->f04 = t;
+        t = *(u16 *)(g + 4) - 1; /* PS1-layout: StgGrp328 f04 */
+        *(u16 *)(g + 4) = t; /* PS1-layout */
         if ((s16)t < 0) {
             r->state = 2;
             r->f00 &= 0xFD;
@@ -1063,7 +1063,7 @@ void Stg_actor_with_children_defeat(StgRec *r) {
             }
             Stage_pickup_drop_first(r, (u8 *)r + 0x180); /* PS1-layout */
             if (!(r->f0F & 0x42)) {
-                PS1_P(u8, (u32)g->f4C)[8] = 4; /* PS1-layout */
+                PS1_P(u8, *(u32 *)(g + 0x4C))[8] = 4; /* PS1-layout */
             }
         } else {
             func_8002FEA4((u8 *)r, 0, r->vel_y * 16, 0);
@@ -1075,8 +1075,8 @@ void Stg_actor_with_children_defeat(StgRec *r) {
         if (!(r->f0F & 0x40)) {
             if (r->f0F & 2) {
                 func_80031824((u8 *)r);
-                func_80031988(PS1_P(u8, *(u32 *)((u8 *)g + 0x50))); /* PS1-layout */
-                func_80031988(PS1_P(u8, *(u32 *)((u8 *)g + 0x54))); /* PS1-layout */
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
+                func_80031988(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
             }
         } else {
             func_80031824((u8 *)r);
