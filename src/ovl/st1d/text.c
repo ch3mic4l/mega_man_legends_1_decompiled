@@ -1161,45 +1161,43 @@ void Stg_link_wait_step(StgRec *rec) {
 /* Wait for the record or its linked actor to reach the release state.
  * Clear the link state and update the affected actor flags, including stale links. */
 void Stg_path_step_clear_link(StgRec *record) {
-    u8 *bytes = (u8 *)record;
-    u8 *linked_actor; /* the object the link byte names */
+    StgRec *linked_actor; /* the object the link byte names */
 
-    /* PS1-layout: record +0x43A (pad3B4), +0x0A byte, +0x42E halfword: unnamed */
-    if (bytes[0x43A] == 0xFF) {
+    if (record->st1dFx.f5A == 0xFF) {
         if (record->fA6 & 8) {
             func_8001A050(0x1C5, &record->pos);
         }
         if (record->fA7 == -1) {
-            bytes[0xA] = 0; /* PS1-layout */
-            *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
+            record->state = 0;
+            record->st1dFx.f42E = 0;
             record->anim_id = 1;
             record->f0C = record->f0C & 0xFE;
-            func_800322A8(bytes, 1, 0);
+            func_800322A8((u8 *)record, 1, 0);
         }
-    } else if (((s8)record->f0E == bytes[0x43A]) || (record->f0D == bytes[0x43A])) { /* PS1-layout */
-        linked_actor = func_80036294(bytes[0x43A]); /* PS1-layout */
-        if (linked_actor[0xA6] & 8) { /* PS1-layout: func_80036294 returns a u8 *: no record type */
-            func_8001A050(0x1C5, (StgPos *)(linked_actor + 0x14)); /* PS1-layout */
+    } else if (((s8)record->f0E == record->st1dFx.f5A) || (record->f0D == record->st1dFx.f5A)) {
+        linked_actor = (StgRec *)func_80036294(record->st1dFx.f5A);
+        if (linked_actor->fA6 & 8) {
+            func_8001A050(0x1C5, &linked_actor->pos);
         }
-        if ((s8)linked_actor[0xA7] == -1) { /* PS1-layout */
-            linked_actor[0xE] = linked_actor[0xE] & 0xDF; /* PS1-layout */
-            bytes[0xA] = 0; /* PS1-layout */
-            *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
+        if (linked_actor->fA7 == -1) {
+            linked_actor->f0E = linked_actor->f0E & 0xDF;
+            record->state = 0;
+            record->st1dFx.f42E = 0;
             record->anim_id = 1;
             record->f0C = record->f0C & 0xFE;
-            func_800322A8(bytes, 1, 0);
-            if ((s8)record->f0E == bytes[0x43A]) { /* PS1-layout */
-                linked_actor = func_80036294(record->f0D);
-                linked_actor[0xE] = linked_actor[0xE] & 0xFB; /* PS1-layout */
+            func_800322A8((u8 *)record, 1, 0);
+            if ((s8)record->f0E == record->st1dFx.f5A) {
+                linked_actor = (StgRec *)func_80036294(record->f0D);
+                linked_actor->f0E = linked_actor->f0E & 0xFB;
             }
         }
     } else {
         if (record->f0D > 0) {
-            linked_actor = func_80036294(record->f0D);
-            linked_actor[0xE] = linked_actor[0xE] & 0xFB; /* PS1-layout */
+            linked_actor = (StgRec *)func_80036294(record->f0D);
+            linked_actor->f0E = linked_actor->f0E & 0xFB;
         }
-        bytes[0xA] = 0; /* PS1-layout */
-        *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
+        record->state = 0;
+        record->st1dFx.f42E = 0;
         record->f0C = ((u8)record->f0C & 0xFE) | 0x40;
     }
 }
