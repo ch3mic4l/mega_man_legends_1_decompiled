@@ -1974,7 +1974,7 @@ void Stg_shot_init(StgRec *rec) {
     u32 c;
 
     rec->fC4 = 0;
-    *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0); /* one word store over fC8, fCA and fCB */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     rec->f78 = (s32)PS1_A(D_8010A484);
@@ -2038,7 +2038,7 @@ void Stg_shot_init(StgRec *rec) {
     b = (u32)rec->f20 >> 16;
     c = (u32)rec->f24 >> 16;
     rec->pos.x = a;
-    *(u16 *)((u8 *)rec + 0xAC) = a; /* PS1-layout: fAC and fAD as one halfword */
+    STG_SET_BYTE_PAIR_HALF(rec->anim_id, rec->prev_anim_id, a); /* fAC and fAD as one halfword */
     rec->pos.y = b;
     rec->fAE = b;
     rec->pos.z = c;
