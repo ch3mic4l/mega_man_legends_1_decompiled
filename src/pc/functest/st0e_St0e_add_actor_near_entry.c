@@ -57,13 +57,13 @@ static void model(u8 *im) {
     u32 n, bits, k;
 
     wr32(r + 0x368, 0); /* PS1-layout */
-    memcpy(r + 0x360, r + 0x14, 8); /* PS1-layout */
+    memcpy(r + 0x360 /* PS1-layout */, r + 0x14, 8); /* PS1-layout */
     n = rd32(im + COUNT_P);
     if (n >= 0x40u)
         return;
     memcpy(im + TAB_P + 12u * n, r + 0x360, 8); /* PS1-layout */
     wr16(im + TAB_P + 12u * n + 6, (0x40u >> 2) | 0x8000u);
-    wr32(im + TAB_P + 12u * n + 8, ((u32)r[1] << 24) | ((REC + 0x368u) & 0x7FFFFFu));
+    wr32(im + TAB_P + 12u * n + 8, ((u32)r[1] << 24) | ((REC + 0x368u) & 0x7FFFFFu)); /* PS1-layout */
     wr32(im + GT_P + 4u * n, rd32(r + 0x370) | 0x04000000u); /* PS1-layout */
     bits = rd32(r + 0x36C) & rd32(im + MASK_P); /* PS1-layout */
     wr32(im + COUNT_P, n + 1u);
