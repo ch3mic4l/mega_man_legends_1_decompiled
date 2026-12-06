@@ -131,28 +131,28 @@ void Stg_actor_defeat_release(StgRec *rec) {
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. Otherwise f387 -= 1 and f15E = 0x4210. */
 void Stg_actor_reaction_step(StgRec *rec) {
-    u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
+    StgBytes64 *c = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s8 v; /* kept s8: s32 gives 10 differing lines (256 -> 252 B) */
     s32 r, g, b;
 
     PS1_FN(StgFn, St1d_actor_reaction_handlers[rec->state])(rec);
     v = *(s8 *)&rec->f387;
     if (v == 0) {
-        r = c[0] & 0x1F; /* PS1-layout */
-        g = c[1] & 0x1F; /* PS1-layout */
-        b = c[2] & 0x1F; /* PS1-layout */
+        r = c->f0 & 0x1F;
+        g = c->f1 & 0x1F;
+        b = c->f2 & 0x1F;
         rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c[0] -= 4; /* PS1-layout */
-        c[1] -= 4; /* PS1-layout */
-        if ((s8)c[0] < 0) { /* PS1-layout */
-            c[0] = 0; /* PS1-layout */
-            c[1] = 0; /* PS1-layout */
+        c->f0 -= 4;
+        c->f1 -= 4;
+        if (c->f0 < 0) {
+            c->f0 = 0;
+            c->f1 = 0;
             rec->f15E |= 0x8000;
         }
         if ((s16)rec->f15E & 0x8000) {
-            c[2]--; /* PS1-layout */
-            if ((s8)c[2] < 0) { /* PS1-layout */
-                c[2] = 0; /* PS1-layout */
+            c->f2--;
+            if (c->f2 < 0) {
+                c->f2 = 0;
             }
         }
     } else {
