@@ -403,3 +403,31 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0c 0x8010C0B0` | `St0c_pool_20_kind_33_subhandlers` (was `D_8010C0B0`) | data | Reached through `St0c_pool_20_handler_rows`[0x33] (the only words of that row table equal to this address in the linked image). `Actor_step_pool_20` (`src/main/game_800155A4.c:1078`) calls `rows[actor->kind][actor->sub]` through scratchpad 0x58, where `Stg_install_kind_handlers` installs `St0c_pool_20_handler_rows` (`src/ovl/st0c/text.c:357`). Extent: 0x8010C0B0..0x8010C0B3 (one word, sub 0); slot [0] `Stg_turning_actor_run` (also renamed in `docs/playthrough/1-forest-cardon.md`). |
 | `st0c 0x8010C0B4` | `St0c_pool_20_kind_3B_subhandlers` (was `D_8010C0B4`) | data | Reached through `St0c_pool_20_handler_rows`[0x3B] (the only words of that row table equal to this address in the linked image). `Actor_step_pool_20` (`src/main/game_800155A4.c:1078`) calls `rows[actor->kind][actor->sub]` through scratchpad 0x58, where `Stg_install_kind_handlers` installs `St0c_pool_20_handler_rows` (`src/ovl/st0c/text.c:357`). Extent: 0x8010C0B4..0x8010C0B7 (one word, sub 0); slot [0] `Stg_shooter_run` (as `St10_pool_20_kind_3B_subhandlers`). |
 | `st0c 0x8010C0B8` | `St0c_pool_20_kind_4E_subhandlers` (was `D_8010C0B8`) | data | Reached through `St0c_pool_20_handler_rows`[0x4E] (the only words of that row table equal to this address in the linked image). `Actor_step_pool_20` (`src/main/game_800155A4.c:1078`) calls `rows[actor->kind][actor->sub]` through scratchpad 0x58, where `Stg_install_kind_handlers` installs `St0c_pool_20_handler_rows` (`src/ovl/st0c/text.c:357`). Extent: 0x8010C0B8..0x8010C0BB (one word, sub 0; `St0c_pool_20_handler_rows` starts at 0x8010C0BC); slot [0] `Stg_leash_obj_run` (as `St10_pool_20_kind_4E_subhandlers`). |
+
+### m7-subrec9 r1
+
+Sub-record typing of `src/ovl/st0c/text_80105868.c` (PS1-layout views; [M33]: each new field cites at least two readers). No renames
+of existing names. All types are file-local to `text_80105868.c`; the existing `StgShooter308`/`StgShooterRec` (`include/ovl/stgrec.h`)
+now also type the shooter's +0x308 block in `Stg_shooter_run`, `Stg_shooter_watch` and `Stg_shooter_wait_next_shot` (`Stg_shooter_step` stays a byte view: its word read over f330/f332 is devicelint D22 through a typed base).
+
+| Type / field | Readers | Source |
+|---|---|---|
+| `StgTalkSub.resume_mode` (u8, +0x2E8 + 0x4C) | `Stg_turning_actor_check_attack` (stores f09), `Stg_turning_actor_fire_burst` (as `StgBurstTail.resume_mode`, restores f09); `StgSub2E8.f4C` in `Stg_turning_actor_update` | the same byte saved before state 3 / 5 |
+| `StgTalkSub.resume_state` (u8, 0x4D) | `Stg_turning_actor_check_attack` (stores the state byte), `Stg_turning_actor_fire_burst` (`StgBurstTail.resume_state`, restores it) | |
+| `StgTalkSub.throws_left` (u8, 0x4F) | `Stg_turning_actor_check_attack` (= 3), `Stg_turning_actor_throw_fragments` (tests, counts down) | |
+| `StgTalkSub.throw_delay` (u8, 0x51) | `Stg_turning_actor_check_attack` (= 0), `Stg_turning_actor_throw_fragments` (tests, = 5, counts down) | |
+| `StgTalkSub.burst_timer` (u8, 0x52) | `Stg_turning_actor_check_attack` (= 3), `Stg_turning_actor_fire_burst` (`StgBurstTail.timer`, counts down) | |
+| `St0cRoute` (block at +0xCC; moved above its new readers, size 0x22 -> 0x28) | `Stg_route_aim_point`, `Stg_route_walk_to_point`, `Stg_route_turn_advance`, `Stg_route_actor_init` | as st03's St03Route |
+| `.dist` (s32, 0x10 = StgRec 0xDC) | `Stg_route_aim_point` (stores), `Stg_route_walk_to_point` (reads, stores) | the distance to the current route point (func_800302E4) |
+| `.prev_dist` (s32, 0x14 = 0xE0) | `Stg_route_aim_point`, `Stg_route_walk_to_point` (compared with the new dist) | |
+| `.top_speed` (s16, 0x1E = 0xEA) | `Stg_route_actor_init` (= 0x140), `Stg_route_walk_to_point` (f44 accelerates until equal) | |
+| `.f25`, `.f26` (u8, 0x25/0x26 = 0xF1/0xF2) | `Stg_route_actor_init` (cleared), `Stg_route_actor_step` (as `StgSubCC.f25/f26`) | the message flag and index |
+| `St0cRouteRec` (whole-record view of the route actor) | `Stg_route_actor_run`, `Stg_route_actor_init`, `Stg_route_aim_point`, `Stg_route_walk_to_point`, `Stg_route_turn_advance` | |
+| `.matrix` (MATRIX, 0x8C) | `Stg_route_actor_run`, `Stg_route_actor_init` (RotMatrixYXZ output, ScaleMatrix) | |
+| `.pos_copy` (StgPos, 0xAC) | `Stg_route_actor_run`, `Stg_route_actor_init` (= pos) | |
+| `.route` (St0cRoute, 0xCC) | as St0cRoute above | |
+| `St0cDropRec` (whole-record view of the dropping sprite) | `Stg_sprite_drop_init`, `Stg_sprite_drop_step` | the sprite packet after f88 (header) and f8C (colour) |
+| `.sprite_x`, `.sprite_y`, `.sprite_z` (s16, 0x90..0x94) | both (copied from pos) | |
+| `.tex_u`, `.tex_v` (u8, 0x96/0x97) | both (from `St0c_sprite_drop_frame_u/v` and the mask-8 tables) | |
+| `.size` (u16, 0x98) | `Stg_sprite_drop_init` (stores 0x20 / 0x10, passes it to func_800341BC), `Stg_sprite_drop_step` (passes `(u16)f98`, the same halfword) | |
+| `.scroll` (u16, 0x9A) | `Stg_sprite_drop_init` (= 0), `Stg_sprite_drop_step` ((+ 8) & 0x3F) | |
