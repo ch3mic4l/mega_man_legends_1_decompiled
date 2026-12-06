@@ -3933,14 +3933,14 @@ void Stg_turn_to_box_midpoint(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 3;
         if (rec->f56 > 0x800) {
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) == 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) == 0) {
                 goal.vy = 0;
                 goal.vx = St09_turn_to_midpoint_alternate_box[0] + ((s16)St09_turn_to_midpoint_alternate_box[2] >> 1); /* NEEDED: signed box extent; plain form differs by 17 lines, 568 -> 572 B. */
                 goal.vz = St09_turn_to_midpoint_alternate_box[1] + ((s16)St09_turn_to_midpoint_alternate_box[3] >> 1); /* NEEDED: signed box extent; plain form differs by 21 lines, 568 -> 576 B. */
             } else {
                 goto near_box; /* both branches reach one shared copy of the near-box code */
             }
-        } else if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
+        } else if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
             goal.vy = 0;
             goal.vx = St09_turn_to_midpoint_alternate_box[0] + ((s16)St09_turn_to_midpoint_alternate_box[2] >> 1); /* NEEDED: signed box extent; plain form differs by 14 lines, 568 -> 572 B. */
             goal.vz = St09_turn_to_midpoint_alternate_box[1] + ((s16)St09_turn_to_midpoint_alternate_box[3] >> 1); /* NEEDED: signed box extent; plain form differs by 15 lines, 568 -> 576 B. */
@@ -4023,8 +4023,8 @@ void Stg_timed_ground_walk(StgRec *r) {
         func_8002FEA4((u8 *)r, (s32)((u32)(s32)r->vel_x << 3), 0, 0);
         func_8004B414((u8 *)r);
         v = func_80048E6C((u8 *)r);
-        ((StgMove *)r)->pos.y = v; /* PS1-layout */
-        ((StgMove *)r)->fix.y = (s32)((u32)v << 0x10); /* PS1-layout */
+        r->pos.y = v;
+        r->f20 = (u32)v << 0x10;
         d = ((StgMove *)r)->pos.y - ((StgMove *)r)->pos2.y; /* PS1-layout */
         if (d >= 0) {
             if (d < 0x21) {
