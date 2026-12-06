@@ -1214,9 +1214,9 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
     StgFx *fx;
     u32 point_index;
     u32 animation_marker;
-    u8 *animation_bytes;
+    StgTmr *animation_bytes;
 
-    animation_bytes = (u8 *)r + 0x1D8; /* PS1-layout */
+    animation_bytes = (StgTmr *)((u8 *)r + 0x1D8); /* PS1-layout */
     if (r->f1D8 == 0) {
         animation_marker = r->f1DD;
         if (animation_marker == 8) {
@@ -1245,8 +1245,8 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
                 fx->f38.z = r->f180[point_index].vz;
             }
         }
-        *(s16 *)animation_bytes = 4;
-        animation_bytes[5] = animation_bytes[5] + 1; /* PS1-layout: record +0x1DD: the byte at the start of f1DD; the typed field access changes the code */
+        animation_bytes->f0 = 4;
+        animation_bytes->f5 = animation_bytes->f5 + 1; /* through the timer pointer: the access by the record field f1DD changes the code */
         return;
     }
     r->f1D8 = r->f1D8 - 1;
