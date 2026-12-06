@@ -544,6 +544,17 @@ def test_range_brief_no_claim_rows_waives_only_rowless_edits(tmp_path):
     assert run("--range", f"{w.base}..HEAD", "--task", TASK, "--brief", str(tmp_path / "none.md"), cwd=w.r)[0] == 2
 
 
+def test_range_brief_that_begins_with_no_claim_rows(tmp_path):
+    # m7-postsweep1-r1-review.md #1: an exemption at the very start of the brief was lost (empty `before` passed the quote guard)
+    w = Range(tmp_path)
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    brief = tmp_path / "brief.md"
+    brief.write_text("No claim rows. Edit only docs/example.md.\n")
+    rc, out, err = run("--range", f"{w.base}..HEAD", "--task", TASK, "--brief", str(brief), cwd=w.r)
+    assert rc == 0 and findings(out) == [], out + err
+    assert 'exempts claim rows ("No claim rows"): 1 path edit(s)' in out
+
+
 @pytest.mark.parametrize("text,said", [
     ("**Replace Step 0: NO master merge, no claim rows** (the orchestrator merges `rel10name`)", "NO master merge, no claim rows"),
     ("**Step 0: NONE.** No master merge and no claim rows (the branch must stay)", "No master merge and no claim rows"),
@@ -557,6 +568,8 @@ def test_range_brief_no_claim_rows_waives_only_rowless_edits(tmp_path):
     ("namepreflight: OK evidence (0 rename(s) in 0 file(s); no claim rows)", None),
     ("Commit a LIVE claim row listing every file you will edit", None),
     ("", None),
+    ("No claim rows. Edit only docs/example.md.", "No claim rows"),        # beginning of the brief (m7-postsweep1 review P2)
+    ("**No claim rows.** Edit only docs/example.md.", "No claim rows"),
 ])
 def test_brief_exemption(text, said):
     assert claimslint.brief_exemption(text) == said

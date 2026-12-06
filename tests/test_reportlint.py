@@ -3884,6 +3884,9 @@ def test_x1_a_brief_that_says_no_claim_rows_waives_the_rowless_edits(ntree):
     found = lint('This sweep teaches reportlint a brief\'s "no claim rows" exemption.\n')
     assert len(found) == 2 and all("no row of m7-x r1 in docs/claims.md at the parent" in x[2] for x in found)
     assert not any("exempts claim rows" in x for x in infos)
+    infos = []                                      # at the very beginning of the brief (m7-postsweep1-r1-review.md #1)
+    assert lint("No claim rows. Edit only docs/example.md.\n") == []
+    assert any('[X1-info] the brief exempts claim rows ("No claim rows"): 2 path edit(s)' in x for x in infos)
 
 
 def x1_commit(tree, subject, path=None, row=None):

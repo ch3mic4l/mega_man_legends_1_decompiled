@@ -546,7 +546,7 @@ def brief_exemption(text):
     text = text or ""
     for m in EXEMPT.finditer(text):
         before, after = text[:m.start()], text[m.end():]
-        if before[-1:] in "`\"'\u201c\u2018" or re.match(r"\s*(?:before\b|->)", after):
+        if (before and before[-1] in "`\"'\u201c\u2018") or re.match(r"\s*(?:before\b|->)", after):
             continue
         pre = before.rstrip(" \t*")
         if (not pre.strip() or pre.rstrip()[-1] in ".:!(" or re.search(r"\n[ \t]*\n[ \t*]*$", before)
