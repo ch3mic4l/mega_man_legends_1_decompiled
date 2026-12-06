@@ -2892,6 +2892,33 @@ void Stg_sprite_drop_run(ObjHdr *h) {
 }
 
 s32 Contact_probe_actor(u8 *rec);
+/* The billboard-sprite kinds of this file (the sprite drop, the homing orb, the throwable, the homing trail) keep one sprite at
+ * 0x88: the GPU tag word f88 and colour word f8C of the generic record, then the sprite's position halfwords, its texture
+ * frame bytes (u, v), its size and the halfword f9A (m7-subrec2). Form 2 of docs/record-kinds.md: the handlers keep StgRec *rec
+ * and cast at each access. Readers: sprite_x..z Stg_sprite_drop_init, Stg_homing_orb_init, Stg_throwable_run, _launch, _break
+ * and _draw_still, St0b_step_homing_trail (pos x, y, z copied in); sprite_u/v and sprite_size Stg_sprite_drop_init and _step,
+ * Stg_homing_orb_init, Stg_throwable_launch, _break and _draw_still; f9A Stg_sprite_drop_init (cleared) and Stg_sprite_drop_step
+ * ((it + 8) & 0x3F). */
+typedef struct St0bSpriteRec {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;           /* 0x0F */
+    STG_REC_010_A
+    STG_REC_048_GENERIC
+    s16 accel_x;      /* 0x4C */
+    STG_REC_04E_TO_090
+    u16 sprite_x;     /* 0x90 */
+    u16 sprite_y;     /* 0x92 */
+    u16 sprite_z;     /* 0x94 */
+    u8 sprite_u;      /* 0x96, the texture frame column */
+    u8 sprite_v;      /* 0x97, the texture frame row */
+    u16 sprite_size;  /* 0x98 */
+    u16 f9A;          /* 0x9A */
+} St0bSpriteRec;
+PS1_LAYOUT(St0bSpriteRec, 0x9C);
+STATIC_ASSERT(STG_OFF(St0bSpriteRec, f8C) == 0x8C, st0b_sprite_rec_f8c);
+STATIC_ASSERT(STG_OFF(St0bSpriteRec, sprite_x) == 0x90, st0b_sprite_rec_x);
+STATIC_ASSERT(STG_OFF(St0bSpriteRec, f9A) == 0x9A, st0b_sprite_rec_f9a);
+
 /* Two tables of 2-byte rows (PS1-layout: St0b_sprite_drop_flag8_clear_frame_bytes_97 and St0b_sprite_drop_flag8_set_frame_bytes_97 are the second column of St0b_sprite_drop_flag8_clear_frame_bytes_96 and St0b_sprite_drop_flag8_set_frame_bytes_96) */
 extern u8 St0b_sprite_drop_flag8_clear_frame_bytes_96[11];
 extern u8 St0b_sprite_drop_flag8_clear_frame_bytes_97[11];
@@ -2905,11 +2932,11 @@ void Stg_sprite_drop_init(StgRec *rec) {
     s32 next;
 
     rec->f00 |= 0x22;
-    *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->f9A = 0;
     /* NEEDED (formlint plain variants): f0F is read at each test, as the original: caching it changes 27 lines, 452 -> 432 B. */
     if (!(rec->f0F & 1)) {
-        *(u8 *)((u8 *)rec + 0x96) = 0x40; /* PS1-layout */
-        *(u8 *)((u8 *)rec + 0x97) = 0x80; /* PS1-layout */
+        ((St0bSpriteRec *)rec)->sprite_u = 0x40;
+        ((St0bSpriteRec *)rec)->sprite_v = 0x80;
         if (!(rec->f0F & 0x10)) {
             rec->f8C = 0x2C808080;
         } else {
@@ -2918,27 +2945,27 @@ void Stg_sprite_drop_init(StgRec *rec) {
         rec->f88 = 0x3D08000E;
     } else {
         if (!(rec->f0F & 8)) {
-            *(u8 *)((u8 *)rec + 0x96) = St0b_sprite_drop_flag8_clear_frame_bytes_96[0]; /* PS1-layout */
-            *(u8 *)((u8 *)rec + 0x97) = St0b_sprite_drop_flag8_clear_frame_bytes_97[0]; /* PS1-layout */
+            ((St0bSpriteRec *)rec)->sprite_u = St0b_sprite_drop_flag8_clear_frame_bytes_96[0];
+            ((St0bSpriteRec *)rec)->sprite_v = St0b_sprite_drop_flag8_clear_frame_bytes_97[0];
         } else {
-            *(u8 *)((u8 *)rec + 0x96) = St0b_sprite_drop_flag8_set_frame_bytes_96[0]; /* PS1-layout */
-            *(u8 *)((u8 *)rec + 0x97) = St0b_sprite_drop_flag8_set_frame_bytes_97[0]; /* PS1-layout */
+            ((St0bSpriteRec *)rec)->sprite_u = St0b_sprite_drop_flag8_set_frame_bytes_96[0];
+            ((St0bSpriteRec *)rec)->sprite_v = St0b_sprite_drop_flag8_set_frame_bytes_97[0];
         }
         rec->f8C = 0x2C808080;
         rec->f88 = 0x3D48000E;
     }
-    *(u16 *)((u8 *)rec + 0x90) = ((StgMove *)rec)->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_x = ((StgMove *)rec)->pos.x;
+    ((St0bSpriteRec *)rec)->sprite_y = ((StgMove *)rec)->pos.y;
+    ((St0bSpriteRec *)rec)->sprite_z = ((StgMove *)rec)->pos.z;
     if (!(rec->f0F & 2)) {
-        *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+        ((St0bSpriteRec *)rec)->sprite_size = 0x20;
         if (!(rec->f0F & 0x10)) {
             rec->f0E = 4;
         } else {
             rec->f0E = 0x20;
         }
     } else {
-        *(u16 *)((u8 *)rec + 0x98) = 0x10; /* PS1-layout */
+        ((St0bSpriteRec *)rec)->sprite_size = 0x10;
         rec->f0E = 8;
     }
     if (!(rec->f0F & 0x20)) {
@@ -2949,7 +2976,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     rec->f10 = 0;
     rec->f78 = 0;
     *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: fBC and fBE as one word */
-    func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
+    func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, ((St0bSpriteRec *)rec)->sprite_size /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     /* the call result is reused as the new state (a separate local puts the 2 in another register: 3 lines differ) */
     next = Contact_probe_actor((u8 *)rec);
@@ -2986,15 +3013,15 @@ void Stg_sprite_drop_step(StgRec *rec) {
     timer = rec->f0B - 1;
     rec->f0B = timer;
     if (!(flags & 1)) {
-        *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((St0bSpriteRec *)rec)->f9A = (((St0bSpriteRec *)rec)->f9A + 8) & 0x3F;
     } else {
         idx = (0xF0 - timer) % 6;
         if (!(flags & 8)) {
-            *(u8 *)((u8 *)rec + 0x96) = St0b_sprite_drop_flag8_clear_frame_bytes_96[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)rec + 0x97) = St0b_sprite_drop_flag8_clear_frame_bytes_97[idx * 2]; /* PS1-layout */
+            ((St0bSpriteRec *)rec)->sprite_u = St0b_sprite_drop_flag8_clear_frame_bytes_96[idx * 2];
+            ((St0bSpriteRec *)rec)->sprite_v = St0b_sprite_drop_flag8_clear_frame_bytes_97[idx * 2];
         } else {
-            *(u8 *)((u8 *)rec + 0x96) = St0b_sprite_drop_flag8_set_frame_bytes_96[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)rec + 0x97) = St0b_sprite_drop_flag8_set_frame_bytes_97[idx * 2]; /* PS1-layout */
+            ((St0bSpriteRec *)rec)->sprite_u = St0b_sprite_drop_flag8_set_frame_bytes_96[idx * 2];
+            ((St0bSpriteRec *)rec)->sprite_v = St0b_sprite_drop_flag8_set_frame_bytes_97[idx * 2];
         }
         rec->f8C = 0x2C808080;
         Shadow_queue_at_ground(&((StgMove *)rec)->pos, 0x30, 0x200, 0);
@@ -3008,7 +3035,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f24 += (u32)(s32)rec->vel_z << 8;
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         *(u16 *)&rec->f90 = rec->pos.x;
-        *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+        ((St0bSpriteRec *)rec)->sprite_y = rec->pos.y;
         *(u16 *)&rec->f94 = rec->pos.z;
     } else {
         rec->f00 = 0;
@@ -3019,7 +3046,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08 += 1;
         return;
     }
-    func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01,
+    func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, ((St0bSpriteRec *)rec)->sprite_size /* PS1-layout */, 0, 0xA000, rec->f01,
                   (u8 *)rec + 0xBC /* PS1-layout */, (s8)rec->f0E | 0x08000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
     hit = Contact_probe_actor((u8 *)rec);
@@ -3093,9 +3120,9 @@ void Stg_homing_orb_init(StgRec *rec) {
 
     rec->f08 = 1;
     rec->f0B = 0x18;
-    *(u8 *)((u8 *)rec + 0x96) = 0x60; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0x97) = 0x20; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x98) = 8; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_u = 0x60;
+    ((St0bSpriteRec *)rec)->sprite_v = 0x20;
+    ((St0bSpriteRec *)rec)->sprite_size = 8;
     rec->f00 |= 2;
     rec->f88 = 0x3D48002E;
     rec->f8C = 0x2E40E040;
@@ -3109,11 +3136,11 @@ void Stg_homing_orb_init(StgRec *rec) {
     rec->f0F = 0;
     rec->fCC = 0;
     rec->pos.x = x;
-    *(u16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_x = x;
     rec->pos.y = y;
-    *(u16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_y = y;
     rec->pos.z = z;
-    *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_z = z;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f9C = 0;
@@ -4618,11 +4645,11 @@ void St0b_step_homing_trail(StgRec *rec) {
     rec->f20 += (u32)(s32)rec->vel_y << 8;
     rec->f24 += (u32)(s32)rec->vel_z << 8;
     rec->pos.x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_x = rec->pos.x;
     rec->pos.y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_y = rec->pos.y;
     rec->pos.z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_z = rec->pos.z;
     rec->f56 = rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B5558, rec->f56 & 0xFFF, 0x40);
     rec->vel_x = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->vel_y = 0;
