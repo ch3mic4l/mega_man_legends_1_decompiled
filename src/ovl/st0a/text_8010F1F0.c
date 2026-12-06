@@ -669,6 +669,18 @@ typedef struct {
     StgPos trail[6]; /* 0xD4 */
 } St0aRecView;
 PS1_LAYOUT(St0aRecView, 0x104);
+
+/* The model block at 0x88 of st0a's model-drawn records, the same bytes as StgFxView and fA4 above in other kinds (PS1-layout: offsets from the
+ * record start). mtx: the rotation-scale matrix (Stg_init_woods_homing_object scales it, St0a_prepare_pose_or_destroy and Stg_shot_init build it with
+ * RotMatrixYXZ). fAC: the position copy the model is drawn at (Stg_step_woods_homing_object_launch, Stg_step_woods_homing_object, Stg_shot_init
+ * and Stg_update_aimed_shot write x here and y, z in StgRec fAE, fB0). */
+typedef struct {
+    u8 pad0[0x8C];
+    MATRIX mtx;     /* 0x8C */
+    StgPos fAC;     /* 0xAC */
+} St0aModelRec;
+PS1_LAYOUT(St0aModelRec, 0xB4);
+
 extern u32 St0a_sprite_drop_states[];
 /* Per-frame update. pos2, fix2 and rot2 = pos, fix and rot, then runs the handler St0a_sprite_drop_states[f08]. */
 void Stg_sprite_drop_run(ObjHdr *h) {
@@ -1228,11 +1240,11 @@ void Stg_init_woods_homing_object(StgRec *rec) {
     rec->f24 = (u32)(s32)rec->pos.z << 16;
     *(Bytes8 *)(model_block + 0x24) = *(Bytes8 *)&rec->pos; /* PS1-layout */
     *(s32 *)(model_block + 0x2C) = 0x808080; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, (MATRIX *)(model_block + 4) /* PS1-layout */);
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, (MATRIX *)(model_block + 4) /* PS1-layout */);
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), &scale); /* PS1-layout */
+    ScaleMatrix(&((St0aModelRec *)rec)->mtx, &scale);
     rec->vel_x = (u32)(-rsin(rec->f56) * 5) >> 2;
     rec->vel_y = 0;
     rec->vel_z = (u32)(-rcos(rec->f56) * 5) >> 2;
@@ -1261,11 +1273,11 @@ void Stg_step_woods_homing_object_launch(StgRec *obj) {
     obj->f24 += (u32)(s32)obj->vel_z << 8;
     ticks_left = obj->f0B - 1;
     obj->f0B = ticks_left;
-    pos_x = *(u16 *)((u8 *)obj + 0x1E) /* PS1-layout */;
-    pos_y = *(u16 *)((u8 *)obj + 0x22) /* PS1-layout */;
-    pos_z = *(u16 *)((u8 *)obj + 0x26) /* PS1-layout */;
+    pos_x = ((St0aRecView *)obj)->f1E;
+    pos_y = ((St0aRecView *)obj)->f22;
+    pos_z = ((St0aRecView *)obj)->f26;
     obj->pos.x = pos_x;
-    *(u16 *)((u8 *)obj + 0xAC) = pos_x; /* PS1-layout */
+    ((St0aModelRec *)obj)->fAC.x = pos_x;
     obj->pos.y = pos_y;
     obj->fAE = pos_y;
     obj->pos.z = pos_z;
@@ -1318,11 +1330,11 @@ void Stg_step_woods_homing_object(StgRec *obj) {
     obj->f1C += (u32)(s32)obj->vel_x << 8;
     obj->f20 += (u32)(s32)obj->vel_y << 8;
     obj->f24 += (u32)(s32)obj->vel_z << 8;
-    obj->pos.x = *(u16 *)((u8 *)obj + 0x1E); /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0xAC) = obj->pos.x; /* PS1-layout */
-    obj->pos.y = *(u16 *)((u8 *)obj + 0x22); /* PS1-layout */
+    obj->pos.x = ((St0aRecView *)obj)->f1E;
+    ((St0aModelRec *)obj)->fAC.x = obj->pos.x;
+    obj->pos.y = ((St0aRecView *)obj)->f22;
     obj->fAE = obj->pos.y;
-    obj->pos.z = *(u16 *)((u8 *)obj + 0x26); /* PS1-layout */
+    obj->pos.z = ((St0aRecView *)obj)->f26;
     obj->fB0 = obj->pos.z;
     obj->f0B--;
     radius = obj->f0C * 4;
@@ -1403,7 +1415,7 @@ void St0a_prepare_pose_or_destroy(StgMove *motion) {
     }
     motion->fix2 = motion->fix;
     motion->pos2 = motion->pos;
-    mtx = (MATRIX *)((u8 *)motion + 0x8C); /* PS1-layout */
+    mtx = &((St0aModelRec *)motion)->mtx;
     RotMatrixYXZ((SVECTOR *)&motion->rot, mtx);
     /* Matching form: the scale vector is stored z, y, x (x, y, z order changes three store instructions). */
     vec.vz = 0x200;
@@ -1415,7 +1427,7 @@ void St0a_prepare_pose_or_destroy(StgMove *motion) {
 
 /* func_800341BC (record + 0x14, 0x20, 0, 0x8000, f01, record + 0xC4, 0x04000005, 0, 0). */
 void St0a_register_woods_homing_object_near(StgRec *r) {
-    func_800341BC((u8 *)r + 0x14 /* PS1-layout */, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, 0x04000005, 0, 0);
+    func_800341BC((u8 *)&r->pos, 0x20, 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout */, 0x04000005, 0, 0);
 }
 
 /* func_80031618 () gives an effect record; when it is not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the 8 bytes at record + 0x14. */
