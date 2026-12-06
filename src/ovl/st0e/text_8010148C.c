@@ -1957,6 +1957,7 @@ void St0e_dispatch_spawned_child_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, St0e_spawned_child_actor_states[obj->f08])(obj);
 }
+
 /* The spawned child actor's words after the generic record's sub (m7-subrec2; form 2 of docs/record-kinds.md, its handlers keep
  * StgRec *rec and cast at each access). contact: St0e_init_spawned_child_actor and St0e_update_move_contact_flags clear it, the
  * latter sets bit 1 (func_8004B414 mask 0xF00) and bit 2 (f74 zero); St0e_step_timed_substate, St0e_test_child_move_end and
