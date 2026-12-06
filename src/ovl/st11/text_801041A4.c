@@ -141,16 +141,29 @@ s32 Stg_npc_move_or_free(StgRec *arg0, u32 *arg1);
 void Stg_npc_set_turn_rate(StgRec *, s32);
 void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *, s32);
+/* The roaming NPC's group at +0x348 of its record as Stg_roaming_npc_step and Stg_npc_set_turn_rate reach it from one base held in a
+ * register (PS1-layout: offsets from 0x348 in the comments): the StgSub group, which Stg_roaming_npc_step clears as one word at the end
+ * of each frame (as Stg_talk_npc_setup in text.c clears it at set-up), and the three per-frame turn steps (StgRec f360, f362, f364),
+ * which Stg_npc_set_turn_rate sets (0, the turn rate, 0) and Stg_roaming_npc_step adds to rot_x, f56 and rot_z (modes 1 and 6). */
+typedef struct {
+    StgSub sub;     /* 0x00 (StgRec sub) */
+    u8 pad8[0x10];
+    u16 turn_x;     /* 0x18 (StgRec f360), the step added to rot_x */
+    u16 turn_y;     /* 0x1A (StgRec f362), the step added to f56: the turn rate */
+    u16 turn_z;     /* 0x1C (StgRec f364), the step added to rot_z */
+} St11NpcTurn348;
+PS1_LAYOUT(St11NpcTurn348, 0x1E);
+
 /* The same function as st05's Stg_roaming_npc_step (identical asm: tools/families.py). */
 void Stg_roaming_npc_step(StgRec *obj, s32 unused) {
     u32 record;
-    u8 *sub;
+    St11NpcTurn348 *turn;
     PL_WORK *pl;
     s32 y;
     s32 fa4;
     s32 py;
 
-    sub = (u8 *)obj + 0x348; /* PS1-layout */
+    turn = (St11NpcTurn348 *)((u8 *)obj + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
     case 0:
@@ -161,9 +174,9 @@ void Stg_roaming_npc_step(StgRec *obj, s32 unused) {
         obj->f08 = 1;
         break;
     case 1:
-        obj->rot_x = ((u16)obj->rot_x + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
-        obj->f56 = ((u16)obj->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        obj->rot_z = ((u16)obj->rot_z + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        obj->rot_x = ((u16)obj->rot_x + turn->turn_x) & 0xFFF;
+        obj->f56 = ((u16)obj->f56 + turn->turn_y) & 0xFFF;
+        obj->rot_z = ((u16)obj->rot_z + turn->turn_z) & 0xFFF;
         /* the & 0xFF on Stg_npc_move_or_free's result is kept in all five tests of this function: without it 44 lines change (1088 -> 1068 bytes) */
         if (Stg_npc_move_or_free(obj, &record) & 0xFF) {
             return;
@@ -246,7 +259,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 unused) {
         }
         break;
     case 6:
-        obj->f56 = ((u16)obj->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        obj->f56 = ((u16)obj->f56 + turn->turn_y) & 0xFFF;
         /* the (s16) is kept: without it 33 lines change (1088 -> 1080 bytes) */
         record = (s16)func_80048E6C((u8 *)obj) - 0x258;
         py = obj->pos.y;
@@ -276,7 +289,7 @@ animate:
         func_80032488(obj);
         break;
     }
-    *(u32 *)sub = 0; /* PS1-layout: the word over flags, f2 and cnt of the StgSub tail */
+    STG_SET_HALF_BYTE_BYTE(turn->sub.flags, turn->sub.f2, turn->sub.cnt, 0, 0, 0); /* one word store over flags, f2 and cnt */
 }
 
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -333,10 +346,10 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     s32 direction_flags;
     s32 signed_velocity;
     u16 velocity;
-    u8 *sub_bytes;
+    St11NpcTurn348 *turn;
 
     velocity = (u16)obj->f362;
-    sub_bytes = (u8 *)obj + 0x348; /* PS1-layout */
+    turn = (St11NpcTurn348 *)((u8 *)obj + 0x348); /* PS1-layout */
     if (hit_flags == 0) {
         velocity = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -352,9 +365,9 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
             velocity = -signed_velocity;
         }
     }
-    *(s16 *)(sub_bytes + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(sub_bytes + 0x1A) = velocity; /* PS1-layout */
-    *(s16 *)(sub_bytes + 0x1C) = 0; /* PS1-layout */
+    turn->turn_x = 0;
+    turn->turn_y = velocity;
+    turn->turn_z = 0;
 }
 
 /* dist = Actor_position_distance(D_800B51B0, obj). dist < 0x258: when dist < 0x190, f08 = 4; otherwise, when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1). dist >= 0x258: when f08 is not 1 or 2: f08 = 1, func_800322A8(obj, 1, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1).
