@@ -3483,9 +3483,9 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->accel_y = 0x200;
     rec->f8C = 0x2C808080;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x34) = rec->f1C - ((u32)rec->vel_x << 10); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x38) = rec->f20; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x3C) = rec->f24 - ((u32)rec->vel_z << 10); /* PS1-layout */
+    ((StgMove *)rec)->fix2.x = rec->f1C - ((u32)rec->vel_x << 10);
+    ((StgMove *)rec)->fix2.y = rec->f20;
+    ((StgMove *)rec)->fix2.z = rec->f24 - ((u32)rec->vel_z << 10);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
@@ -3730,7 +3730,7 @@ void Stg_throwable_draw_still(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->f7C = 0;
-    *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
+    rec->f76 = 0;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     *(u16 *)((u8 *)rec + 0x90) = ((StgMove *)rec)->pos.x; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y - 0x10; /* PS1-layout */
@@ -5438,9 +5438,9 @@ void St0b_init_matrix_effect(StgRec *rec) {
         func_8002F9C4((u8 *)rec, (u8 *)&frame);
         *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
+        rec->f20 = 0x1000;
+        rec->f24 = 0;
+        rec->f28 = 0x1000;
         /* The three scale words are stored as 0x1000 and then their low halves as 0: both stores stay for the match. */
         *(u16 *)((u8 *)rec + 0x28) = 0; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x20) = 0; /* PS1-layout */
@@ -5460,11 +5460,11 @@ void St0b_init_matrix_effect(StgRec *rec) {
     }
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
+    rec->f20 = 0x1000;
+    rec->f28 = 0x1000;
     rec->f40 = 0x02808080;
     *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
+    rec->f24 = 0;
     /* Low halves cleared after the 0x1000 word stores; both stores stay for the match. */
     *(u16 *)((u8 *)rec + 0x28) = 0; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x20) = 0; /* PS1-layout */
@@ -5594,11 +5594,11 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
     u8 next; /* formlint: local `next` as u32 would give 27 differing lines, 280 -> 276 B, as s32 27 differing lines, 280 -> 276 B */
 
     *(s32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
+    ((StgMove *)rec)->fix.y = 0x1000;
+    ((StgMove *)rec)->fix.w = 0x1000;
     st = rec->state;
-    *(s32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
+    rec->f1C = 0;
+    ((StgMove *)rec)->fix.z = 0;
     next = rec->f09 + 1;
     rec->f09 = next;
     cnt = next; /* widened before the switch: matching form (cc1 hoists the mask above the compares) */
@@ -5606,17 +5606,17 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
     switch (k) {
     case 0:
         *(s16 *)((u8 *)rec + 0x28) = 0x300; /* PS1-layout; matching form: the +0x28 scale halfword is stored before +0x18 in every arm (reversed pairs change the codegen) */
-        *(s16 *)((u8 *)rec + 0x18) = 0x300; /* PS1-layout */
+        rec->pos.z = 0x300;
         *(s16 *)((u8 *)rec + 0x20) = st * 0xC; /* PS1-layout */
         break;
     case 1:
         *(s16 *)((u8 *)rec + 0x28) = 0x200; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x18) = 0x200; /* PS1-layout */
+        rec->pos.z = 0x200;
         *(s16 *)((u8 *)rec + 0x20) = st * 0x10; /* PS1-layout */
         break;
     case 2:
         *(s16 *)((u8 *)rec + 0x28) = 0x300; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x18) = 0x300; /* PS1-layout */
+        rec->pos.z = 0x300;
         break;
     case 3:
         if (cnt >= 0x20U) {
@@ -5624,7 +5624,7 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
             return;
         }
         *(s16 *)((u8 *)rec + 0x28) = 0x300; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x18) = 0x300; /* PS1-layout */
+        rec->pos.z = 0x300;
         *(s16 *)((u8 *)rec + 0x20) = St0b_spinning_effect_y_scales[rec->f09] * 0x10; /* PS1-layout */
         break;
     }
@@ -5649,7 +5649,7 @@ void St0b_step_grey_fade_out_effect(StgRec *rec) {
         if (rec->f03 == 4) {
             size = (rec->f09 + 0xC) << 6;
             *(s16 *)((u8 *)rec + 0x28) = size; /* PS1-layout */
-            *(s16 *)((u8 *)rec + 0x18) = size; /* PS1-layout */
+            rec->pos.z = size;
         }
         rec->f40 = 0x02000000 | (grey << 16) | (grey << 8) | grey;
     }
