@@ -1976,16 +1976,15 @@ void Stg_award_a_turn(StgRec *r) {
     case 2:
         if ((s8)r->f0F != r->f0B) {
             STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* the mover matrix at 0x18 */
-            /* PS1-layout: +0x1C, +0x20, +0x24, +0x28, +0x2C, +0x30, +0x34 */
-            *(u32 *)((u8 *)r + 0x1C) = 0;
-            *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
-            RotMatrixZ((s32)((u32)D_80114190[r->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
-            RotMatrixY(r->f0B << 6, (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
+            ((St05Orb *)r)->m[1] = 0;
+            ((St05Orb *)r)->m[2] = 0x1000;
+            ((St05Orb *)r)->m[3] = 0;
+            ((St05Orb *)r)->m[4] = 0x1000;
+            ((St05Orb *)r)->m[5] = 0;
+            ((St05Orb *)r)->m[6] = 0;
+            ((St05Orb *)r)->m[7] = 0;
+            RotMatrixZ((s32)((u32)D_80114190[r->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((St05Orb *)r)->m);
+            RotMatrixY(r->f0B << 6, (MATRIX *)((St05Orb *)r)->m);
             r->f0B = (r->f0B + 1) & 0x3F;
             return;
         }
@@ -2029,20 +2028,19 @@ void Stg_award_a_part_spawn(StgRec *r) {
         child->f38.y = r->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        *(u32 *)((u8 *)child + 0x44) = PS1_A(r); /* PS1-layout */
+        ((St05Orb *)child)->f44 = (s32)PS1_A(r);
         func_8002F9C4((u8 *)child, &child->f03);
         r->f03 = 1;
-        /* PS1-layout: +0x3, +0x1C, +0x20, +0x24, +0x28, +0x2C, +0x30, +0x34, +0xF, +0x18 */
-        func_8002F9C4((u8 *)r, (u8 *)r + 3);
+        func_8002F9C4((u8 *)r, &r->f03);
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
-        RotMatrixY(((s32)*(s8 *)((u8 *)r + 0xF)) * 64, (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
+        ((St05Orb *)r)->m[1] = 0;
+        ((St05Orb *)r)->m[2] = 0x1000;
+        ((St05Orb *)r)->m[3] = 0;
+        ((St05Orb *)r)->m[4] = 0x1000;
+        ((St05Orb *)r)->m[5] = 0;
+        ((St05Orb *)r)->m[6] = 0;
+        ((St05Orb *)r)->m[7] = 0;
+        RotMatrixY(((s32)(s8)r->f0F) * 64, (MATRIX *)((St05Orb *)r)->m);
         r->f09 = 0;
     }
 }
@@ -2051,15 +2049,15 @@ void Stg_award_a_part_spawn(StgRec *r) {
 void Stg_award_a_part_pose(StgRec *r) {
     /* the identity matrix is built with word stores, as in the original: typed MATRIX component stores (with the padding halfword and translation) change 16 lines */
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* the mover matrix at 0x18 */
-    *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
-    RotMatrixZ((s32)((u32)D_80114190[r->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
-    RotMatrixY((u32)r->f0B << 6, (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
+    ((St05Orb *)r)->m[1] = 0;
+    ((St05Orb *)r)->m[2] = 0x1000;
+    ((St05Orb *)r)->m[3] = 0;
+    ((St05Orb *)r)->m[4] = 0x1000;
+    ((St05Orb *)r)->m[5] = 0;
+    ((St05Orb *)r)->m[6] = 0;
+    ((St05Orb *)r)->m[7] = 0;
+    RotMatrixZ((s32)((u32)D_80114190[r->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((St05Orb *)r)->m);
+    RotMatrixY((u32)r->f0B << 6, (MATRIX *)((St05Orb *)r)->m);
 }
 
 void Stg_award_a_burst_spawn(StgRec *arg0);
@@ -2136,7 +2134,7 @@ void Stg_award_a_part_move(StgRec *r) {
 s32 Stg_award_a_ready(StgRec *r) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)r + 0x44) /* PS1-layout */;
+    flag = ((St05Orb *)r)->f44;
     if ((*(u32 *)((u8 *)r + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
         if (flag == 0 || Sce_flag_test(flag) != 0) {
             if (Sce_flag_test((s8)r->f0C + 0x400) == 0) {
