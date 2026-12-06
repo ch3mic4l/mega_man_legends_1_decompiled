@@ -297,7 +297,7 @@ extern u8 St08_route_segment_origins[];
  *   link_mask (+0x22 / +0xEE): Stg_route_point_event, Stg_route_actor_check_links, Stg_route_actor_init
  *   paused (+0x23 / +0xEF): Stg_route_point_event, Stg_route_actor_init */
 typedef struct {
-    u8 pad00[0x10];
+    u32 links[4];   /* 0x00..0x0F (StgRec +0xCC..+0xDB): four linked actor handles checked by Stg_route_actor_check_links */
     s32 dist;       /* 0x10 (StgRec +0xDC) */
     s32 prev_dist;  /* 0x14 (StgRec +0xE0) */
     u8 pad18[0x6];
@@ -516,16 +516,16 @@ void Stg_route_actor_hit_on_contact(StgMove *mv) {
 /* Checks the four object words at +0xCC, +0xD0, +0xD4 and +0xD8: when the byte 2 of the object is not 0x33 the matching mask (1, 2, 4, 8) is cleared from the byte at +0xEE.
  * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
 void Stg_route_actor_check_links(StgRec *rec) {
-    if (PS1_P(StgRec, (u32)rec->fCC)->f02 != 0x33) {
+    if (PS1_P(StgRec, ((St08RouteRec *)rec)->route.links[0])->f02 != 0x33) {
         ((St08RouteRec *)rec)->route.link_mask &= 0xFE;
     }
-    if (PS1_P(StgRec, (u32)rec->fD0)->f02 != 0x33) {
+    if (PS1_P(StgRec, ((St08RouteRec *)rec)->route.links[1])->f02 != 0x33) {
         ((St08RouteRec *)rec)->route.link_mask &= 0xFD;
     }
-    if (PS1_P(StgRec, (u32)rec->fD4)->f02 != 0x33) {
+    if (PS1_P(StgRec, ((St08RouteRec *)rec)->route.links[2])->f02 != 0x33) {
         ((St08RouteRec *)rec)->route.link_mask &= 0xFB;
     }
-    if (PS1_P(StgRec, *(u32 *)((u8 *)rec + 0xD8))->f02 != 0x33) { /* PS1-layout */
+    if (PS1_P(StgRec, ((St08RouteRec *)rec)->route.links[3])->f02 != 0x33) {
         ((St08RouteRec *)rec)->route.link_mask &= 0xF7;
     }
 }
