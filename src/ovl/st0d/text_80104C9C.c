@@ -3429,7 +3429,7 @@ void Stg_award_b_update(ObjHdr *h) {
     p = arg0->f38;
     p.y -= 0x2D;
     func_800341BC((u8 *)&p, 0x32, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to func_800341BC (reads/writes block +4) */
-    *(u32 *)&arg0->vel_z = 0; /* PS1-layout */
+    ((St05Orb *)arg0)->f48 = 0;
 }
 
 extern u8 D_8011249C[];
@@ -3441,24 +3441,24 @@ void Stg_award_b_init(StgRec *rec) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     rec->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = *(s16 *)((u8 *)rec + 0x3E); /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x3E) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x44) = saved; /* PS1-layout */
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
-    /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
-    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
-    RotMatrixY((u32)(s32)(s8)rec->f0F << 0xA, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
+    saved = ((St05Orb *)rec)->f3E;
+    ((St05Orb *)rec)->f3E = 0;
+    ((St05Orb *)rec)->f44 = saved;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    /* the identity matrix as the original's word stores (sw of 0x1000 / 0), through St05Orb's m[] words: typed halfword stores would emit sh stores */
+    ((St05Orb *)rec)->m[0] = 0x1000;
+    ((St05Orb *)rec)->m[1] = 0;
+    ((St05Orb *)rec)->m[2] = 0x1000;
+    ((St05Orb *)rec)->m[3] = 0;
+    ((St05Orb *)rec)->m[4] = 0x1000;
+    ((St05Orb *)rec)->m[5] = 0;
+    ((St05Orb *)rec)->m[6] = 0;
+    ((St05Orb *)rec)->m[7] = 0;
+    RotMatrixY((u32)(s32)(s8)rec->f0F << 0xA, (MATRIX *)((St05Orb *)rec)->m);
     rec->f40 = 0x808080;
     rec->f10 = (s32)PS1_A(D_8011249C);
-    *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x4C) = 0; /* PS1-layout */
+    ((St05Orb *)rec)->f48 = 0;
+    ((St05Orb *)rec)->f4C = 0;
     rec->f08++;
 }
 
@@ -3551,7 +3551,7 @@ void Stg_award_b_end(StgRec *rec) {
 s32 Stg_award_b_ready(StgRec *rec) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)rec + 0x44) /* PS1-layout */;
+    flag = ((St05Orb *)rec)->f44;
     if (flag == 0 || Sce_flag_test(flag) != 0) {
         if (Sce_flag_test(rec->f0C + 0x400) == 0) {
             if ((s8)rec->f0E != -1) {
