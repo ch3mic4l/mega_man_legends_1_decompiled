@@ -224,7 +224,7 @@ void Actor_pools_update_distances(void) {
     u32 player_offset; /* byte offset of player k's record in Player_work (the asm's t4, added to the symbol) */
     for (k = 0; k < 2; k++) {
         player_offset = k * sizeof(PL_WORK);
-        at = ((PL_WORK *)(D_800B51B0 + player_offset))->pos; /* PS1-layout: Player_work holds the two 0x5F4-byte player records */
+        at = ((PL_WORK *)&D_800B51B0[player_offset])->pos; /* PS1-layout: Player_work holds the two 0x5F4-byte player records */
         for (i = 0; i < 16; ) {
             Pool16 *r = &((Pool16 *)D_8009F108)[i];
             i++;
