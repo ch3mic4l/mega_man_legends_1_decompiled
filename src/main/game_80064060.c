@@ -117,7 +117,6 @@ void Fx_strip_draw(EffectRec *rec) {
     }
 }
 
-#ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard/hard-m7-lane6.md); equiv: src/pc/functest/Fx_grid_draw.c */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
@@ -135,29 +134,44 @@ extern s8 D_800B531C[]; /* mode 12's byte */
 void Fx_grid_draw(EffectRec *rec) {
     FxItemEntry *ent = PS1_P(FxItemEntry, rec->word);
     u32 *prim;
+    /* NEEDED: the per-entry locals stand at function scope, before start. cc1 folds cm's sign extension into mode's shift and
+     * keeps the spill slot it gave cm, in declaration order: the original's untouched 8 bytes at 0x18 between rec (0x10) and
+     * start (0x20). Declared in the loop, the frame is 0x48 instead of 0x50 (m7-opusswarm2 W7, MJS 261205-171526-bea4b6). */
+    s32 cm, cell;
+    u32 mode;
+    s32 flag, first, sum;
     u32 *start;
     u32 buf;
     u32 n = 0; /* the count or byte a mode tests (kept from the entry before for a mode 9..12 that has none) */
 
     prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    prim[1] = 0xE100000C;
     PSX_TAG_WORD(prim) = 2 << PSX_TAG_LEN_SHIFT;
+    prim[1] = 0xE100000C;
     prim[2] = 0;
-    catPrim(prim, prim + 10);
+    catPrimLen(prim, prim + 10, 2);
     start = prim;
     prim += 10;
     do {
-        s32 cell = ent->cellmode & 0xFF;
-        u32 mode = (s16)ent->cellmode >> 8;
-        s32 flag = ent->flag;
-        s32 first, sum;
+        s32 x, y, ox, oy;
 
+        cm = (s16)ent->cellmode;
+        cell = cm & 0xFF;
+        flag = ent->flag;
         PSX_TAG_WORD(prim) = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(prim + 10);
         prim[1] = 0x64808080;
-        prim[2] = (u32)(cell % 6 * 0x2C + (ent->dx + 0x22)) | ((u32)(cell / 6 * 0x28 + (ent->dy + 0x3C)) << 16);
+        /* NEEDED: the offsets are added after the products (the original loads dx and dy late); one expression per
+         * coordinate re-associates the constant into the product, 26 to 30 lines (MJS 261205-172542-597172) */
+        x = cell % 6 * 0x2C;
+        ox = ent->dx + 0x22;
+        x += ox;
+        y = cell / 6 * 0x28;
+        oy = ent->dy + 0x3C;
+        y += oy;
+        prim[2] = (u32)x | ((u32)y << 16);
         prim[4] = ent->size;
         first = Sce_flag_test(flag);
         sum = first + Sce_flag_test(flag + 1) + Sce_flag_test(flag + 2);
+        mode = cm >> 8;
         switch (mode) {
         case 0:
         case 13:
@@ -256,9 +270,6 @@ void Fx_grid_draw(EffectRec *rec) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Fx_grid_draw);
-#endif
 
 /* Four pointers (PS1 addresses, kept as words) to one of two sets of data tables, chosen by the mode byte. */
 /* one word each: $gp-relative here; game_80043F34.c declares them unsized (absolute addressing), a compatible type */
