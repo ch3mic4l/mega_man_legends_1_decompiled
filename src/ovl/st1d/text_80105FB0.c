@@ -1652,7 +1652,7 @@ void Stg_actor_patrol_turn_back(StgRec *h) {
         r->vel_x = 0x50;
         r->state = 0;
         r->f0F = 0;
-        *((u8 *)r + 0x384) = 0; /* PS1-layout */
+        r->f384 = 0;
         r->anim_id = 1;
         r->fCA = r->fCA & 0xFE;
         func_800322A8(rec, 1, 0);
@@ -2161,7 +2161,7 @@ void Stg_actor_hop_end(StgRec *rec) {
         rec->state = 0;
         rec->f0F = 0;
         rec->f385 = 0x78;
-        *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->f384 = 0;
         rec->fCA &= 0xFC;
     }
 }
