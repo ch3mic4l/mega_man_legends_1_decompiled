@@ -1178,6 +1178,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
                             linked_record = PS1_P(StgFx, (u32)points->effect_handle);
                             linked_record->f0C |= 1;
                             break;
+                        /* NEEDED (formlint): reread `points->row_handle` x6 cached in a new local gives 86 differing lines, size 1108 -> 1104 B */
                         case 3:
                             linked_record = PS1_P(StgFx, points->row_handle);
                             linked_record->f0C |= 1;
@@ -1361,7 +1362,8 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
                 if (points->f130[point_index] == 0xFF) {
                     ((StgRecF8 *)actor)->slot[point_index + 1][3] = 0;
                     points->point_life[point_index] = points->initial_point_life[point_index];
-                    /* the flag bytes are s8: through u8 the masks narrow to andi 0xFE/0xFD/0xFB instead of the hoisted -2/-3/-5 */
+                    /* the flag bytes are s8: through u8 the masks narrow to andi 0xFE/0xFD/0xFB instead of the hoisted -2/-3/-5;
+                     * NEEDED (formlint): reread `points->row_handle` x6 cached in a new local gives 89 differing lines, size 944 -> 912 B */
                     switch (point_index) {
                     case 3:
                         PS1_P(StgRec, points->row_handle)->f0C &= ~1;
