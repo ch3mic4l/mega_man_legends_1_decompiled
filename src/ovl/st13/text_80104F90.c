@@ -3739,13 +3739,35 @@ extern u8 St13_variant_actor_ground_probe_vector[];
 extern u8 St13_interactive_object_reach_box[];
 extern u8 St13_interactive_object_ground_probe_vector[];
 
+/* The interactive object's record through its position copy at +0x310 (a kind type, docs/record-kinds.md form 2: the handlers keep the
+ * table's StgRec * and cast at the access; PS1_LAYOUT below). `near_pos` is the box corner turned by the heading plus the position:
+ * Stg_interactive_object_setup builds it, Stg_interactive_object_destroy drops its effect there (Stg_interactive_object_run hands its
+ * address to func_800341BC). The generic StgRec has the halfwords f310, f312 and the word f314 there. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    STG_REC_2C8
+    u16 f308;       /* 0x308, the group flags */
+    u16 f30A;       /* 0x30A */
+    s16 f30C;       /* 0x30C */
+    s16 f30E;       /* 0x30E */
+    StgPos near_pos; /* 0x310 */
+} St13InteractRec;
+PS1_LAYOUT(St13InteractRec, 0x318);
+STATIC_ASSERT(STG_OFF(St13InteractRec, f308) == 0x308, st13_interact_off_308);
+STATIC_ASSERT(STG_OFF(St13InteractRec, near_pos) == 0x310, st13_interact_off_310);
+
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
  * plus the record's position; f6E, fB0 and fB2 = descriptor byte 8 of D_80098844 (by f02).
  * Called by the object's slot 0 state (Stg_interactive_object_state in st00) and Stg_interactive_object_talk (f09 0): sets the interactive object's flags, box and animation rows. */
 void Stg_interactive_object_setup(StgRec *rec) {
     StgBox318 *box = (StgBox318 *)((u8 *)rec + 0x318); /* PS1-layout: the box halfwords from +0x318 */
-    StgPos *sum = (StgPos *)((u8 *)rec + 0x310); /* PS1-layout: the position copy at +0x310 */
+    StgPos *sum = &((St13InteractRec *)rec)->near_pos; /* the position copy at +0x310 */
     StgPos turned;
     s32 height;
     s32 descriptor_value;
@@ -4086,7 +4108,7 @@ void Stg_interactive_object_destroy(StgRec *rec) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
+        fx->f38 = ((St13InteractRec *)rec)->near_pos;
         Stage_pickup_drop_first(rec, &rec->pos);
         func_80031824((u8 *)rec);
     }
