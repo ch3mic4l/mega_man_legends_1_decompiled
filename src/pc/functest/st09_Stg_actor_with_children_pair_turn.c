@@ -50,18 +50,18 @@ static u32 pt_pair(u8 *r, int flaw) {
 
     switch (flaw) {
     case 1: /* low byte only, no carry into the high byte */
-        r[0x36E] = (u8)(r[0x36E] + 0x40);
+        r[0x36E] = (u8)(r[0x36E] + 0x40); /* PS1-layout */
         return pt_rd16(r, 0x36E);
     case 2: /* high byte untouched */
         nw = (old + 0x40) & 0xFFF;
-        r[0x36E] = (u8)nw;
+        r[0x36E] = (u8)nw; /* PS1-layout */
         return pt_rd16(r, 0x36E);
     case 3: /* no 12-bit wrap */
         nw = (old + 0x40) & 0xFFFF;
         break;
     case 4: /* spills a zero into the byte after the pair */
         nw = (old + 0x40) & 0xFFF;
-        r[0x370] = 0;
+        r[0x370] = 0; /* PS1-layout */
         break;
     default:
         nw = (old + 0x40) & 0xFFF;
@@ -77,11 +77,11 @@ static void pt_model(u8 *img, int which, int flaw, s32 height) {
     pt_wr16(r, 0x330, 0);
     if (which == 0) {
         pt_pair(r, flaw);
-    } else if (r[0xA] == 0) {
+    } else if (r[0xA] == 0) { /* PS1-layout */
         u32 nw = pt_pair(r, flaw);
 
         if ((((u32)(s32)(s16)pt_rd16(r, 0x56) + nw) & 0x3FF) == 0) {
-            r[0xA] = 1;
+            r[0xA] = 1; /* PS1-layout */
             pt_wr16(r, 0x32C, 0xE);
         }
     }
@@ -99,7 +99,7 @@ static void pt_load(u8 *img, u32 seed, u32 half, u32 h56, u8 state) {
     pt_wr16(r, 0x36E, half);
     pt_wr16(r, 0x56, h56);
     pt_wr16(r, 0x32C, 0x1234);
-    r[0xA] = state;
+    r[0xA] = state; /* PS1-layout */
 }
 
 
