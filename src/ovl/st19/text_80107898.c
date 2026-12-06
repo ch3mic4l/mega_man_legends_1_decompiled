@@ -249,6 +249,43 @@ typedef struct {
 } StgScr348;
 PS1_LAYOUT(StgScr348, 0x38);
 
+/* The tail group at +0x348 as St19_update_proximity_actor sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
+ * word at +0x34, the eight-byte vector copied from +0x180 at +0x38 and the word cleared at +0x40. */
+typedef struct {
+    u8 pad0[0x14];
+    u8 flags;       /* 0x14 */
+    u8 hasFx;       /* 0x15 */
+    u8 pad16[2];
+    u32 status;     /* 0x18 */
+    u8 pad1C[2];
+    s16 target_z;   /* 0x1E */
+    u8 pad20[0x14];
+    u32 word34;     /* 0x34 */
+    SVECTOR vec38;  /* 0x38 */
+    u32 word40[2];  /* 0x40, 0x44: func_800341BC reads and writes both words through the address of the first */
+} StgTail107DD4;
+PS1_LAYOUT(StgTail107DD4, 0x48);
+
+/* The proximity actor's record (the kind St19_dispatch_proximity_actor runs) with its tail from +0x348 (PS1-layout; the bytes before 0x348
+ * are the common StgRec fields). The tail is one area that three views describe, so it is a union of them, each at the same offsets:
+ * home (+0x348), the StgPos of the home box: St19_chase_offset_player_position and Stg_select_proximity_actor_cues hand it to
+ *   St19_pos_in_xz_box (StgScr348's f00 and f04 are its x and z: St19_read_actor_script_commands' opcode 3 targets);
+ * scr, the script state: St19_read_actor_script_commands; table (+0x354) and cur (+0x358) are also set by St19_chase_offset_player_position
+ *   and Stg_select_proximity_actor_cues, flags (+0x35C) tested and set by Stg_select_proximity_actor_cues, ent (+0x374) stepped by
+ *   St19_step_sound_script, whose frame counter is on (+0x378, StgRec f378);
+ * tail, the update view: St19_update_proximity_actor, St19_steer_actor_toward_waypoint and St19_step_actor_ground_countdown (status, +0x360);
+ *   hasFx (+0x35D) also counted down by St19_step_actor_retreat_jump and tested by Stg_select_proximity_actor_cues; word40[0] (+0x388), the
+ *   hit word func_800341BC fills, tested by Stg_select_proximity_actor_cues. */
+typedef struct {
+    u8 pad00[0x348];        /* the common StgRec fields */
+    union {
+        StgPos home;        /* 0x348 */
+        StgScr348 scr;      /* 0x348 */
+        StgTail107DD4 tail; /* 0x348 */
+    } t;
+} St19ProxRec;
+PS1_LAYOUT(St19ProxRec, 0x390);
+
 /* Fetch the next script byte: read the cursor, step it, read the byte. Inlined, so every fetch has its own pointer register (one shared pointer
  * variable takes a0 instead of the v0/v1 of the original). */
 static inline u32 Scr_next(StgScr348 *sc) {
@@ -267,7 +304,7 @@ static inline u32 Scr_next(StgScr348 *sc) {
 /* Read actor script commands for movement, sound and control flow.
  * Advance to the timed handler when the cursor reaches the end-of-block flag. */
 void St19_read_actor_script_commands(StgRec *actor) {
-    StgScr348 *script = (StgScr348 *)((u8 *)actor + 0x348); /* PS1-layout */
+    StgScr348 *script = &((St19ProxRec *)actor)->t.scr;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 *operand;
     u32 opcode;
@@ -390,23 +427,6 @@ void St19_read_actor_script_commands(StgRec *actor) {
     }
 }
 
-/* The tail group at +0x348 as St19_update_proximity_actor sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
- * word at +0x34, the eight-byte vector copied from +0x180 at +0x38 and the word cleared at +0x40. */
-typedef struct {
-    u8 pad0[0x14];
-    u8 flags;       /* 0x14 */
-    u8 hasFx;       /* 0x15 */
-    u8 pad16[2];
-    u32 status;     /* 0x18 */
-    u8 pad1C[2];
-    s16 target_z;   /* 0x1E */
-    u8 pad20[0x14];
-    u32 word34;     /* 0x34 */
-    SVECTOR vec38;  /* 0x38 */
-    u32 word40[2];  /* 0x40, 0x44: func_800341BC reads and writes both words through the address of the first */
-} StgTail107DD4;
-PS1_LAYOUT(StgTail107DD4, 0x48);
-
 extern u32 St19_proximity_actor_phases[];
 extern u8 D_8011F494;
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -418,7 +438,7 @@ void Stg_select_proximity_actor_cues(StgRec *arg0);
  * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with St19_restore_blocked_actor_axes's when D_8011F494 is set). */
 void St19_update_proximity_actor(StgRec *actor) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
+    StgTail107DD4 *tail = &((St19ProxRec *)actor)->t.tail;
 
     /* the asm tests only the low byte of the result (andi 0xFF) */
     if (St19_pos_in_xz_box(pl->pos, actor->pos, 0x1F40, 0x1F40) & 0xFF) {
@@ -495,7 +515,7 @@ void St19_step_sound_script_after_first_tick(StgRec *r) {
  * it reaches the waypoint, nears the player or receives a movement status. */
 void St19_steer_actor_toward_waypoint(StgRec *actor) {
     SVECTOR target;
-    StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
+    StgTail107DD4 *tail = &((St19ProxRec *)actor)->t.tail;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s16 turn_rate = 0x20; /* matching form: widening to s32 changes 2 listing lines (the narrowing of the limit argument) */
     s32 dx;
@@ -548,7 +568,7 @@ void St19_step_actor_ground_countdown(StgRec *actor) {
         actor->f08 = 1;
     }
     /* matching form: the test consumes the low byte of the result (& 0xFF); without the mask the function shrinks 260 to 256 B */
-    if (((StgTail107DD4 *)((u8 *)actor + 0x348))->status != 0 /* PS1-layout: actor tail starts at +0x348 */ || (St19_pos_in_xz_box(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
+    if (((St19ProxRec *)actor)->t.tail.status != 0 || (St19_pos_in_xz_box(player->pos, actor->pos, 0x64, 0x64) & 0xFF)) {
         actor->f08 = 1;
     }
 }
@@ -566,8 +586,8 @@ void St19_step_actor_retreat_jump(StgRec *actor) {
         actor->vel_z = 0x5A;
         actor->anim_id = 5;
         actor->f56 = actor->f56 + turn;
-        if (*(u8 *)((u8 *)actor + 0x35D) != 0) { /* PS1-layout */
-            *(u8 *)((u8 *)actor + 0x35D) -= 1; /* PS1-layout */
+        if (((St19ProxRec *)actor)->t.tail.hasFx != 0) {
+            ((St19ProxRec *)actor)->t.tail.hasFx -= 1;
         }
         actor->state++;
         return;
