@@ -1514,7 +1514,7 @@ PS1_LAYOUT(St1dLinks, 8);
  * at +0x368, +0x36C and f370. f6E/fB0/fB2 = the row's byte 8 * 0x10, f78 = St1d_linked_object_ground_probe_vector, mode 1, animation 0. The records are not known. */
 void Stg_obj_init_links(StgRec *obj) {
     s32 scale;
-    u8 *link_a;
+    StgRec *link_a;
     St1dLinks *links = (St1dLinks *)((u8 *)obj + 0x368); /* PS1-layout */
 
     obj->rot_x = 0;
@@ -1536,10 +1536,10 @@ void Stg_obj_init_links(StgRec *obj) {
     obj->f35E = 0;
     obj->f364 = 0;
     obj->f360 = 4;
-    link_a = func_80036294(obj->f0D);
+    link_a = (StgRec *)func_80036294(obj->f0D);
     links->link_a = PS1_A(link_a);
-    links->link_b = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
-    obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, links->link_a)[0xE])); /* PS1-layout */
+    links->link_b = PS1_A(func_80036294(link_a->f0D));
+    obj->f370 = PS1_A(func_80036294((s8)PS1_P(StgRec, links->link_a)->f0E));
     scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
     obj->f78 = PS1_A(St1d_linked_object_ground_probe_vector);
     obj->f10 = 0;
