@@ -343,7 +343,7 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
  * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
 void Stg_actor_hops_back(StgRec *rec) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
     s32 step;
     s32 hit;
     s32 count;
@@ -354,57 +354,57 @@ void Stg_actor_hops_back(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 7;
         rec->vel_x = -0x10;
-        grp->f04 = St1d_backward_hop_steps[0];
-        flags = grp->f00;
-        grp->f08 = 0;
-        grp->f00 = flags & 0xFFF7;
-        if (rec->f6E <= 0) {
-            grp->f00 = flags & 0xFFF3;
+        *(s16 *)(grp + 4) = St1d_backward_hop_steps[0]; /* PS1-layout */
+        flags = *(u16 *)grp;
+        *(s16 *)(grp + 8) = 0; /* PS1-layout */
+        *(u16 *)grp = flags & 0xFFF7;
+        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+            *(u16 *)grp = flags & 0xFFF3;
         }
     case 1:
-        if (grp->f04 < 0) {
+        if (*(s16 *)(grp + 4) < 0) { /* PS1-layout */
             rec->state = 2;
         }
     case 2:
-        count = (u16)grp->f04 - 1;
-        grp->f04 = count;
+        count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
+        *(s16 *)(grp + 4) = count; /* PS1-layout */
         step = Subcity_back_hop_vertical_steps[rec->f0B] - count;
         rec->vel_y = step * 8;
         func_8002FEA4((u8 *)rec, rec->vel_x * 16, rec->vel_y * 16, 0);
         hit = func_8004B414((u8 *)rec);
-        grp->f48 = hit;
+        *(s32 *)(grp + 0x48) = hit; /* PS1-layout */
         if (hit == 0) {
             return;
         }
         if (hit & 0xF00) {
             rec->vel_x = 0;
         }
-        if (grp->f48 & 0x1000) {
+        if (*(s32 *)(grp + 0x48) & 0x1000) { /* PS1-layout */
             func_8001A050(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
                 rec->state = 1;
                 rec->vel_x = -0x10;
                 rec->anim_id += 1;
-                grp->f04 = St1d_backward_hop_steps[rec->f0B];
-                grp->f00 |= 8;
-            } else if (rec->f6E <= 0) {
-                grp->f00 |= 1;
+                *(s16 *)(grp + 4) = St1d_backward_hop_steps[rec->f0B]; /* PS1-layout */
+                *(u16 *)grp |= 8;
+            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+                *(u16 *)grp |= 1;
             } else {
                 rec->state = 3;
                 rec->anim_id = 0x11;
-                grp->f04 = 0x12;
+                *(s16 *)(grp + 4) = 0x12; /* PS1-layout */
             }
         }
         break;
     case 3:
-        grp->f04 -= 1;
-        if (grp->f04 < 0) {
-            grp->f00 |= 9;
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+            *(u16 *)grp |= 9;
             return;
         }
-        grp->f44 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
-        rec->f56 = (rec->f56 + grp->f44) & 0xFFF;
+        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80); /* PS1-layout */
+        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
