@@ -1961,10 +1961,10 @@ void St0e_dispatch_spawned_child_actor_state(ObjHdr *hdr) {
 /* The spawned child actor's words after the generic record's sub (m7-subrec2; form 2 of docs/record-kinds.md, its handlers keep
  * StgRec *rec and cast at each access). contact: St0e_init_spawned_child_actor and St0e_update_move_contact_flags clear it, the
  * latter sets bit 1 (func_8004B414 mask 0xF00) and bit 2 (f74 zero); St0e_step_timed_substate, St0e_test_child_move_end and
- * St0e_step_child_death_fall test it. fx_pos and fx_word: St0e_add_actor_near_entry copies pos to fx_pos and hands fx_pos and
- * fx_word to func_800341BC (with f370 | 0x04000000); St0e_init_spawned_child_actor and that handler clear fx_word,
- * St0e_apply_child_hit_damage and St0e_test_child_move_end read it. The words at 0x358 and 0x36C have one reader each (cleared by the
- * init) and stay pads. */
+ * St0e_step_child_death_fall test it. fx_pos and fx_word: St0e_add_actor_near_entry copies pos to fx_pos, clears fx_word and
+ * calls func_800341BC with &fx_pos and the eight-byte owner block at (u8 *)rec + 0x368 (fx_word plus the 0x36C slot word, with
+ * f370 | 0x04000000); St0e_init_spawned_child_actor clears fx_word and 0x36C, and St0e_apply_child_hit_damage and
+ * St0e_test_child_move_end read fx_word. The words at 0x358 and 0x36C stay pads in this view. */
 typedef struct St0eChildRec {
     STG_REC_HEAD
     STG_REC_350_GENERIC
@@ -2104,7 +2104,7 @@ void St0e_update_move_contact_flags(StgRec *rec) {
 void St0e_add_actor_near_entry(StgRec *rec) {
     ((St0eChildRec *)rec)->fx_word = 0;
     ((St0eChildRec *)rec)->fx_pos = ((StgMove *)rec)->pos;
-    func_800341BC((u8 *)&((St0eChildRec *)rec)->fx_pos, 0x40, 0, 0x8000, rec->f01, (u8 *)&((St0eChildRec *)rec)->fx_word,
+    func_800341BC((u8 *)&((St0eChildRec *)rec)->fx_pos, 0x40, 0, 0x8000, rec->f01, (u8 *)rec + 0x368 /* PS1-layout */,
                   rec->f370 | 0x04000000, 0, 0);
 }
 
