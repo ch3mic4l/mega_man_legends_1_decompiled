@@ -424,9 +424,7 @@ void Stg_watch_init(StgRec *obj) {
     Stg_watch_update(obj);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_watch_update.c). A match attempt (a short one, by the user's ruling
- * of 2026-10-07 for this function) is in docs/hard-ptrorder.md. */
+/* MATCHING since m7-fableswarm1 (FUNCTIONAL before); its functest is kept (src/pc/functest/st00_Stg_watch_update.c). */
 extern u8 St00_watch_spawn_pairs[], St00_watch_first_spawn_id[];
 extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
@@ -443,124 +441,146 @@ void func_8001DA8C(u32);
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
 void Stg_watch_update(StgRec *rec) {
-    /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *watch_fields = (u32 *)((u8 *)rec + 0x14);
-    u32 entry_addr = watch_fields[0]; /* the entry's address as stored (KSEG0 or KSEG1): watch_fields[1] gets the same form */
-    StgWatch *ent = PS1_P(StgWatch, entry_addr);
+    StgWatchArea *watch = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout: the watch record's own fields, three of them used here, also across the calls; the asm keeps this address in its own register (addiu s7,fp,0x14) */
+    StgWatch *ent = PS1_P(StgWatch, watch->list);
     u8 *code, *slot;
+    /* Two work words, each holding two values in turn (the asm keeps each in one register, $a1 and $v1, for both): the player's cell distances from
+     * the box corner (x in work_a, z in work_b), then for a pair the bit number of its code (work_a) and the bits that were set and changed (work_b). */
+    u32 work_a, work_b;
 
     if (ent->end != -1) {
         do {
-            if (ent->key != (s8)((u8 *)watch_fields)[8]) { /* PS1-layout */
-                u32 dx = (D_800B51C4[0] >> 9) - ent->x;
-                u32 dz = (D_800B51C8[0] >> 9) - ent->z;
+            s8 key = watch->key; /* the field's own type: read once per entry (one lb), compared sign-extended with the entry's key and with -1 */
 
-                if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St00_watch_spawn_pairs, St00_watch_first_spawn_id[0] != 0xFF)) { /* PS1-layout */
-                        code = slot + 1;
+            if (ent->key != key) {
+                work_a = (D_800B51C4[0] >> 9) - ent->x;
+                work_b = (D_800B51C8[0] >> 9) - ent->z;
+                if (work_a < ent->w && work_b < ent->h) {
+                    if (key != -1 && (slot = St00_watch_spawn_pairs, St00_watch_first_spawn_id[0] != 0xFF)) {
+                        code = slot + 1; /* PS1-layout: a pair is two bytes (slot, code); `code` walks the code bytes */
                         do {
-                            ObjHdr *object;
+                            switch (Pool_class_of_id(*code)) {
+                            case 0x20: {
+                                StgRec *object = (StgRec *)func_80036294(*code);
 
-                            switch (Pool_class_of_id(code[0])) {
-                            case 0x20:
-                                object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800987E8, D_801224E0, code[0]) != 0) {
-                                    goto notify;
-                                }
-                                ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
-                                code += 2;
-                                break;
-                            case 0x40:
-                                object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_80098B20, D_801224DC, code[0]) != 0) {
-                                    goto notify;
-                                }
-                                ((u8 *)object)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[object->kind])[object->sub])(object);
-                                code += 2;
-                                break;
-                            case 0x60:
-                                object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800987CC, D_801224E4, code[0]) != 0) {
-                                    goto notify;
-                                }
-                                ((u8 *)object)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[object->kind])(object);
-                                code += 2;
-                                break;
-                            case 0xE0:
-                                object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800989CC, D_801224E8, code[0]) != 0) {
-                                notify:
+                                work_b = (D_800987E8 ^ D_801224E0) & D_801224E0;
+                                work_a = *code & 0x1F;
+                                if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
-                                ((u8 *)object)[8] = 2; /* PS1-layout */
-                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[object->kind])(object);
+                                object->f08 = 2;
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->f02])[object->f04])((ObjHdr *)object);
                                 code += 2;
                                 break;
+                            }
+                            case 0x40: {
+                                StgRec *object = (StgRec *)func_80036294(*code);
+
+                                work_b = (D_80098B20 ^ D_801224DC) & D_801224DC;
+                                work_a = *code & 0x1F;
+                                if ((work_b & ((1u << 31) >> work_a)) != 0) {
+                                    code += 2;
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    break;
+                                }
+                                object->f08 = 2;
+                                PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[object->f02])[object->f04])((ObjHdr *)object);
+                                code += 2;
+                                break;
+                            }
+                            case 0x60: {
+                                StgRec *object = (StgRec *)func_80036294(*code);
+
+                                work_b = (D_800987CC ^ D_801224E4) & D_801224E4;
+                                work_a = *code & 0x1F;
+                                if ((work_b & ((1u << 31) >> work_a)) != 0) {
+                                    code += 2;
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    break;
+                                }
+                                object->f08 = 2;
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[object->f02])((ObjHdr *)object);
+                                code += 2;
+                                break;
+                            }
+                            case 0xE0: {
+                                StgRec *object = (StgRec *)func_80036294(*code);
+
+                                work_b = (D_800989CC ^ D_801224E8) & D_801224E8;
+                                work_a = *code & 0x1F;
+                                if ((work_b & ((1u << 31) >> work_a)) != 0) {
+                                    code += 2;
+                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    break;
+                                }
+                                object->f08 = 2;
+                                PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[object->f02])((ObjHdr *)object);
+                                code += 2;
+                                break;
+                            }
                             default:
                                 code += 2;
                                 break;
                             }
                             slot += 2;
-                        } while (code[0] != 0xFF);
+                        } while (*code != 0xFF);
                     }
-                    watch_fields[1] = entry_addr;
+                    watch->current = PS1_A(ent);
                     rec->f08 = 2;
                 }
             } else if (slot = St00_watch_spawn_pairs, St00_watch_first_spawn_id[0] != 0xFF) {
-                code = slot + 1;
+                code = slot + 1; /* PS1-layout: as above */
                 do {
-                    u32 cur, prev;
-
-                    switch (Pool_class_of_id(code[0])) {
+                    switch (Pool_class_of_id(*code)) {
                     case 0x20:
-                        cur = D_800987E8;
-                        prev = D_801224E0;
+                        work_b = (D_800987E8 ^ D_801224E0) & D_801224E0;
+                        work_a = *code & 0x1F;
+                        if ((work_b & ((1u << 31) >> work_a)) != 0) {
+                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                        }
+                        code += 2;
                         break;
                     case 0x40:
-                        cur = D_80098B20;
-                        prev = D_801224DC;
+                        work_b = (D_80098B20 ^ D_801224DC) & D_801224DC;
+                        work_a = *code & 0x1F;
+                        if ((work_b & ((1u << 31) >> work_a)) != 0) {
+                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                        }
+                        code += 2;
                         break;
                     case 0x60:
-                        cur = D_800987CC;
-                        prev = D_801224E4;
+                        work_b = (D_800987CC ^ D_801224E4) & D_801224E4;
+                        work_a = *code & 0x1F;
+                        if ((work_b & ((1u << 31) >> work_a)) != 0) {
+                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                        }
+                        code += 2;
                         break;
                     case 0xE0:
-                        cur = D_800989CC;
-                        prev = D_801224E8;
+                        work_b = (D_800989CC ^ D_801224E8) & D_801224E8;
+                        work_a = *code & 0x1F;
+                        if ((work_b & ((1u << 31) >> work_a)) != 0) {
+                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                        }
+                        code += 2;
                         break;
                     default:
                         code += 2;
-                        goto next;
+                        break;
                     }
-                    if (STG_EDGE(cur, prev, code[0]) != 0) {
-                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
-                    }
-                    code += 2;
-                next:
                     slot += 2;
-                } while (code[0] != 0xFF);
+                } while (*code != 0xFF);
             }
-            entry_addr += 0xC;
-            ent = PS1_P(StgWatch, entry_addr);
+            ent++;
         } while (ent->end != -1);
     }
-    {
-        u32 pad_word_20 = D_800987E8, pad_word_40 = D_80098B20, pad_word_60 = D_800987CC, pad_word_e0 = D_800989CC;
-
-        D_801224E0 = pad_word_20;
-        D_801224DC = pad_word_40;
-        D_801224E4 = pad_word_60;
-        D_801224E8 = pad_word_e0;
-    }
+    D_801224E0 = D_800987E8;
+    D_801224DC = D_80098B20;
+    D_801224E4 = D_800987CC;
+    D_801224E8 = D_800989CC;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_watch_update);
-#endif
 
 /* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
 extern u8 St00_watch_spawn_pairs[];
