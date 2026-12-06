@@ -373,17 +373,16 @@ void Stg_run_queued_obj_handlers(void) {
     if (St09_spawned_slot_mask != 0) {
         do {
             if (St09_spawned_slot_mask & ((1u << 31) >> i)) {
-                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-                u8 *p = PS1_P(u8, St09_spawned_slot_actors[i]);
+                StgRec *obj = PS1_P(StgRec, St09_spawned_slot_actors[i]);
 
-                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
+                switch (Pool_class_of_id(obj->f01)) {
                 case 0x20:
-                    p[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+                    obj->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[obj->f02])[obj->f04])((ObjHdr *)obj);
                     break;
                 case 0x60:
-                    p[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+                    obj->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[obj->f02])((ObjHdr *)obj);
                     break;
                 }
                 St09_spawned_slot_mask &= ~((1u << 31) >> i);
@@ -979,7 +978,7 @@ void Stg_timed_turn_to_target(StgRec *actor) {
  * done flag. Also in st1d. */
 void Stg_obj_links_spin_16_frames(StgRec *r) {
     u32 t;
-    u8 *p328 = (u8 *)r + 0x328; /* PS1-layout */
+    StgGrp328 *p328 = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the group at +0x328 */
 
     switch (r->state) {
     case 0:
@@ -990,10 +989,10 @@ void Stg_obj_links_spin_16_frames(StgRec *r) {
         /* fallthrough */
     case 1:
         r->f56 = ((u16)r->f56 + 0x80) & 0xFFF;
-        t = *(u16 *)(p328 + 4) - 1; /* PS1-layout */
-        *(u16 *)(p328 + 4) = t; /* PS1-layout */
+        t = (u16)p328->f04 - 1;
+        p328->f04 = t;
         if ((s16)t <= 0) {
-            *(u16 *)p328 = *(u16 *)p328 | 1;
+            p328->f00 = p328->f00 | 1;
         }
         break;
     }
@@ -1687,7 +1686,7 @@ extern u8 St09_linked_actor_hit_origin[];
 /* The hit check of the linked-object actor, run by Stg_obj_links_step_head_track and Stg_obj_links_step_spin on group flag 2
  * (same asm as the st1d copy). Takes the count in f33C & PSX_TAG_ADDR_MASK (stored at +0x374); if nonzero and mask 0x38000000 of f33C is set: saves f6E in fB2, subtracts the count from f6E (when f6E <= 0 sets mask 0x820 and clears mask 2 of the group flags, count = byte +9 of the descriptor D_80098844[f02]), and if mask 0x20 is set adds the count to f332 and, when mask 0x20000000 is set or f332 has reached byte +9 of the descriptor, plays func_8001A050(0xA2), turns the record toward the source (Bearing_between_svec, f09 = 6 or 7, f56 set from the bearing) and clears the halfwords at +0xA and +0x332; otherwise plays 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF whether or not mask 0x20 was set. If the count is nonzero but mask 0x38000000 is clear it plays 0xA3; with a zero count nothing happens. Returns 1. */
 s32 Stg_obj_links_check_hit(StgRec *r) {
-    u8 *group = (u8 *)r + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the group at +0x328 */
     s32 id;
     s32 tick;
 
@@ -1698,14 +1697,15 @@ s32 Stg_obj_links_check_hit(StgRec *r) {
             r->fB2 = r->f6E;
             r->f6E -= *(u32 *)((u8 *)r + 0x374); /* PS1-layout */
             if (r->f6E <= 0) {
-                *(u16 *)group = (*(u16 *)group & 0xFFFD) | 0x820;
+                /* NEEDED (formlint): reread group->f00 x2 cached in a new local of the field's own type: 20 differing lines, size 616 -> 604 B. */
+                group->f00 = (group->f00 & 0xFFFD) | 0x820;
                 STG_SET_HALF_PAIR_WORD(r->f374, r->f376, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[9]);
             }
-            if (*(u16 *)group & 0x20) {
+            if (group->f00 & 0x20) {
                 r->f332 += *(u32 *)((u8 *)r + 0x374); /* PS1-layout */
                 if ((r->f33C & 0x20000000) || !(r->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
                     func_8001A050(0xA2, &r->pos);
-                    if (*(u16 *)(group + 0x22) & 1) { /* PS1-layout */
+                    if (group->f22 & 1) {
                         r->f64 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x344)); /* PS1-layout */
                         if ((((r->f56 - r->f64) + 0x400) & 0xFFF) < 0x800) {
                             r->f09 = 6;
@@ -1725,7 +1725,7 @@ s32 Stg_obj_links_check_hit(StgRec *r) {
                         }
                     }
                     STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
-                    *(u16 *)(group + 0xA) = 0; /* PS1-layout */
+                    group->f0A = 0;
                 } else {
                     func_8001A050(0xA0, &r->pos);
                 }
@@ -1832,7 +1832,7 @@ void Stg_actor_setup(u8 *h) {
     if (rec->f03 & 0x40) {
         rec->f08 = 1;
         rec->f09 = 8;
-        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         ((StgMove *)rec)->pos.y += 0x20;
         ((StgMove *)rec)->fix.y = ((u32)((StgMove *)rec)->pos.y) << 16;
         func_800322A8((u8 *)rec, 0xC, 0);
@@ -1842,7 +1842,7 @@ void Stg_actor_setup(u8 *h) {
         ((StgMove *)rec)->fix.y = (u32)height << 16;
         rec->f08 = 1;
         rec->f09 = 0;
-        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         func_800322A8((u8 *)rec, 0, 0);
     }
     rec->f15E = 0x4210;
@@ -2005,8 +2005,7 @@ block_16:
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */
 void Stg_actor_turn_to_player(StgRec *rec) {
-    /* PS1-layout: +0x328 */
-    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the group at +0x328 */
     s16 step;
 
     switch (rec->state) {
@@ -2015,15 +2014,15 @@ void Stg_actor_turn_to_player(StgRec *rec) {
         rec->anim_id = 1;
         rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
                                                                                       : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
-        *(s16 *)(grp + 4) = 8; /* PS1-layout */
-        *(s16 *)(grp + 8) = 0; /* PS1-layout */
+        grp->f04 = 8;
+        grp->f08 = 0;
     case 1:
-        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
-            *(u16 *)grp |= 1;
+        grp->f04 -= 1;
+        if ((s16)(u16)grp->f04 < 0) {
+            grp->f00 |= 1;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
-        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
+        grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         break;
     }
@@ -2031,7 +2030,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 
 /* State machine on state. 0: state = 1, fAC = 1, halfword +0x330 = 0, falls into 1: plays func_8001A050(0xB0) when fA6 == 1; f56 += f66 (mod 0x1000); follows the ground (func_8002FEA4(0x34), func_8004B414 into +0x370, func_80048E6C into pos.y and fix.y). If pos.y differs from pos2.y by more than 0x20 it restores pos and fix from pos2 and fix2, else if the +0x370 value has mask 0xF00 it leaves them; both set f09 = 1, clear the halfword at +0xA and set f0E = 4 if mask 0x10 of the group flags is set, else 2. Otherwise, if mask 0x10 is set it sets mask 1. */
 void Stg_actor_wander_walk(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the group at +0x328 */
     s32 height;
     s32 y;
 
@@ -2039,14 +2038,14 @@ void Stg_actor_wander_walk(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+        rec->f330 = 0;
     case 1:
         if (rec->fA6 == 1) {
             func_8001A050(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
-        *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        group->f48 = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
@@ -2056,21 +2055,21 @@ void Stg_actor_wander_walk(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one halfword store over state and f0B (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
-            if (*(u16 *)group & 0x10) {
+            if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
+        } else if (group->f48 & 0xF00) { /* the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one halfword store over state and f0B (splitting both clears into named byte clears changes nine listing lines and adds 8 bytes) */
-            if (*(u16 *)group & 0x10) {
+            if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(u16 *)group & 0x10) {
-            *(u16 *)group |= 1;
+        } else if (group->f00 & 0x10) {
+            group->f00 |= 1;
         }
         break;
     }
