@@ -884,7 +884,7 @@ s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s
  * more sends it to f09 0xA, a wall to f09 0xB, and far from its target (f80 above 0x480000) facing it to f09 0xD. Without flag 0x100
  * it is done (flag 1). */
 void Stg_obj_links_charge_forward(StgRec *obj) {
-    StgGrp328 *group = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout: the group at +0x328 */
+    u8 *group = (u8 *)obj + 0x328; /* PS1-layout */
     StgRec *target;
 
     STG_SET_HALF_PAIR_WORD(obj->f380, obj->f382, PS1_A(D_800B51B0));
@@ -900,12 +900,12 @@ void Stg_obj_links_charge_forward(StgRec *obj) {
         if (obj->fA6 == 2) {
             func_8001A050(0xB6, &obj->pos);
         }
-        if (!(group->f00 & 0x100)) {
-            group->f00 |= 1;
+        if (!(*(u16 *)group & 0x100)) {
+            *(u16 *)group |= 1;
             break;
         }
         func_8002FEA4((u8 *)obj, 0x200, 0, 0);
-        group->f5C = func_8004B414((u8 *)obj);
+        *(s32 *)(group + 0x5C) = func_8004B414((u8 *)obj); /* PS1-layout */
         obj->pos.y = func_80048E6C((u8 *)obj);
         ((StgMove *)obj)->fix.y = (u32)(s32)obj->pos.y << 16;
         /* NEEDED: arg0->pos.y is re-read at each use; cached in a local it is 17 differing lines */
@@ -914,20 +914,20 @@ void Stg_obj_links_charge_forward(StgRec *obj) {
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             obj->pos.y = ((StgMove *)obj)->pos2.y;
             ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix2.y;
-        } else if ((group->f5C & 0xF00) || (group->f14 & 0x02000000)) {
+        } else if ((*(s32 *)(group + 0x5C) & 0xF00) || (*(u32 *)(group + 0x14) & 0x02000000)) { /* PS1-layout */
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             obj->f09 = 0xB;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
         } else if ((u32)obj->f80 > 0x480000U) {
-            target = PS1_P(StgRec, *(u32 *)((u8 *)group + 0x58)); /* PS1-layout */
+            target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
             if (Bearing_in_windows_vec((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
                 obj->f09 = 0xD;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                 if (obj->fA6 == 1) {
-                    group->f00 |= 8;
+                    *(u16 *)group |= 8;
                 } else {
-                    group->f00 &= 0xFFF7;
+                    *(u16 *)group &= 0xFFF7;
                 }
             }
         }
@@ -950,7 +950,7 @@ void Stg_obj_links_idle_hold(StgRec *r) {
  * then the done flag. Also in st1d. */
 void Stg_timed_turn_to_target(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
-    StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the group at +0x328 */
+    u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
 
     STG_SET_HALF_PAIR_WORD(actor->f380, actor->f382, PS1_A(D_800B51B0));
     switch (actor->state) {
@@ -964,12 +964,12 @@ void Stg_timed_turn_to_target(StgRec *actor) {
         PS1_P(u8, *(u32 *)((u8 *)actor + 0x36C /* PS1-layout */))[9] = 0;
         PS1_P(u8, actor->f370)[9] = 0;
     case 1:
-        group->f04 -= 1;
-        if (group->f04 < 0) {
-            group->f00 |= 1;
+        *(s16 *)(group + 4) -= 1; /* PS1-layout */
+        if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
+            *(u16 *)group |= 1;
         }
         step = actor->f66;
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)((u8 *)group + 0x58)) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout */
         break;
     }
 }
@@ -1697,6 +1697,7 @@ s32 Stg_obj_links_check_hit(StgRec *r) {
             r->fB2 = r->f6E;
             r->f6E -= *(u32 *)((u8 *)r + 0x374); /* PS1-layout */
             if (r->f6E <= 0) {
+                /* NEEDED (formlint): reread group->f00 x2 cached in a new local of the field's own type: 20 differing lines, size 616 -> 604 B. */
                 group->f00 = (group->f00 & 0xFFFD) | 0x820;
                 STG_SET_HALF_PAIR_WORD(r->f374, r->f376, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[9]);
             }
