@@ -84,6 +84,23 @@ static inline SVECTOR ps1_get_bytes_svector_(const u8 *p) {
     v.pad = (s16)(u16)((u32)p[6] | (u32)p[7] << 8);
     return v;
 }
+/* The PC arm of include/ps1ops.h's PS1_SET_BYTES_MATRIX: a MATRIX object's members filled from the eight words
+ * (ps1_matrix_set_words_: words 0..4 the rotation halfword pairs, m[2][2] and the padding, 5..7 the translation), then its 32
+ * bytes written to the byte array in the PS1 layout, each word read back from the members (ps1_matrix_get_word_) and stored
+ * low byte first. Every word is evaluated once, before the first store. */
+static inline void ps1_set_bytes_matrix_(u8 *p, u32 w0, u32 w1, u32 w2, u32 w3, u32 w4, u32 w5, u32 w6, u32 w7) {
+    MATRIX mat;
+    u32 n, word;
+
+    ps1_matrix_set_words_(&mat, w0, w1, w2, w3, w4, w5, w6, w7);
+    for (n = 0; n < 8; n++) {
+        word = ps1_matrix_get_word_(&mat, n);
+        p[4 * n] = (u8)word;
+        p[4 * n + 1] = (u8)(word >> 8);
+        p[4 * n + 2] = (u8)(word >> 16);
+        p[4 * n + 3] = (u8)(word >> 24);
+    }
+}
 #endif
 
 /* a colour with its code byte */
