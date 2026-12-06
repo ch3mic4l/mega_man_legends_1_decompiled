@@ -1787,11 +1787,11 @@ void St1d_defer_record_3C0_free_DD38(u8 *rec) {
  * func_80032488. Then, when f03 == 2, f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void St1d_wait_actor_f80_or_area_2(u8 *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *channels;
+    StgBytes64 *channels;
 
     void func_800322A8(u8 *rec, s32 animation_index, s32 frame_index);
 
-    channels = (u8 *)rec + 0x64; /* PS1-layout */
+    channels = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     if (((u32)rec->f80 <= 0x120000U) || (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
@@ -1804,9 +1804,9 @@ void St1d_wait_actor_f80_or_area_2(u8 *h) {
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
-        channels[2] = 0; /* PS1-layout: record +0x66: the byte at the start of f66 */
-        channels[1] = 0; /* PS1-layout: record +0x65: a byte inside f64 */
-        channels[0] = 0; /* PS1-layout: record +0x64: the byte at the start of f64 */
+        channels->f2 = 0;
+        channels->f1 = 0;
+        channels->f0 = 0;
     }
 }
 
