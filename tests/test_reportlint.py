@@ -65,8 +65,9 @@ def gate_commit(tree, path, minute):
 def gate_snapshot(tree, runs, stem="m7-x-r1"):
     path = tree / ".team" / f"commitgate-{stem}.txt"
     path.parent.mkdir(exist_ok=True)
-    path.write_text(json.dumps({"runs": [{"rev": rev, "exit": 0, "job": f"j{i}", "source": "mjs",
-                                          "submitted": 1767225600 + 60 * minute} for i, (rev, minute) in enumerate(runs)]}))
+    path.write_text(json.dumps({"version": 2, "logs": {}, "records": {}, "jobs": [
+        {"id": f"j{i}", "state": "done", "exit": 0, "cmd": f"/opt/mml/entry.sh {rev} bash -ec 'make check'",
+         "submitted": 1767225600 + 60 * minute} for i, (rev, minute) in enumerate(runs)]}))
 
 
 def test_audit_commit_gate_late_check(tree):
@@ -100,8 +101,20 @@ def test_audit_commit_gate_untimed_report_evidence(tree):
     tip = gate_commit(tree, "src/c.c", 30)
     lines = [f"make check at {first}: exit 0", f"make check at {tip}: exit 0"]
     found = ra.commit_gate(tree, base, tip, lines, "make check per commit", stem="m7-x-r1")
-    assert [f[0] for f in found] == ["H6"] and first[:10] in found[0][2] and "--save" in found[0][2]
+    assert [f[0] for f in found] == ["H6"] and first[:10] in found[0][2] and "--collect-only" in found[0][2]
     assert found[0][2].startswith(first[:10]) and not any(f[2].startswith(second[:10]) for f in found)
+
+
+def test_audit_commit_gate_old_snapshot_refused(tree):
+    """[H6] refuses a pre-evaluated `runs` snapshot (the old --save format, whole-job attribution): collect it again."""
+    base = git(tree, "rev-parse", "HEAD")
+    first = gate_commit(tree, "src/a.c", 10)
+    tip = gate_commit(tree, "src/b.c", 20)
+    path = tree / ".team" / "commitgate-m7-x-r1.txt"
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps({"runs": [{"rev": first, "exit": 0, "job": "j0", "source": "mjs", "submitted": 1767225600}]}))
+    found = ra.commit_gate(tree, base, tip, [], "Checks: `make check` per commit", stem="m7-x-r1")
+    assert len(found) == 1 and found[0][0] == "H6" and "--collect-only" in found[0][2] and "cannot be read" in found[0][2]
 
 
 def test_commit_gate_wired_into_lint(tree):

@@ -540,9 +540,9 @@ def commit_gate(tree, base, tip, lines, brief, runs=(), stem=None):
     """[H6] SR7-Q1 (b) (user 2026-12-06): each code commit's MJS `make check` started before its next code commit.
 
     The evaluation is tools/commitgate.py's, over the evidence a lint can read without an MJS client (reportlint runs as an
-    MJS job): the snapshot `commitgate.py --task ID --save` wrote (`.team/commitgate-<stem>.txt`) and the task's retained
-    `make check` records. A commit with no green run at all is [H1]'s finding, not repeated here; a green run with no
-    recorded start time is one (save the snapshot)."""
+    MJS job): the raw snapshot `commitgate.py --task ID --collect-only` wrote on the host (`.team/commitgate-<stem>.txt`:
+    job records, logs, records; evaluated here, in the lint's job) and the task's retained `make check` records. A commit with no green run at all is [H1]'s finding, not repeated here; a green run with no
+    recorded start time is one (collect the snapshot)."""
     if not asks_per_commit(lines, brief):
         return []
     import json
@@ -553,10 +553,10 @@ def commit_gate(tree, base, tip, lines, brief, runs=(), stem=None):
     snap = commitgate.default_snapshot(tree, stem) if stem else None
     if snap and snap.is_file():
         try:
-            found = [r for r in commitgate.load_snapshot(snap)[0] if r.get("rev") in revs]
+            found = [r for r in commitgate.load_snapshot(snap, revs, tree)[0] if r.get("rev") in revs]
         except (ValueError, OSError, AttributeError) as error:
             return [("H6", 1, f"commitgate snapshot {snap} cannot be read ({error}); rerun `tools/commitgate.py --range "
-                     f"{base[:10]}..{tip[:10]} --task ID --save`")]
+                     f"{base[:10]}..{tip[:10]} --task ID --collect-only` on the host")]
     for run in runs:
         rev = checksummary.resolve(tree, run.get("rev")) if run.get("rev") else None
         if (run.get("kind") == "make check" and run.get("exit") == 0 and str(run.get("dirty")) == "0" and rev in revs
@@ -572,7 +572,8 @@ def commit_gate(tree, base, tip, lines, brief, runs=(), stem=None):
     for kind, _sha, msg in commitgate.evaluate(commits, found):
         if kind == "missing":
             continue
-        fix = ("; save the timed evidence with `tools/commitgate.py --range BASE..TIP --task ID --save` before reportlint"
+        fix = ("; collect the timed evidence with `tools/commitgate.py --range BASE..TIP --task ID --collect-only` on the "
+               "host before reportlint"
                if kind == "untimed" else "")
         out.append(("H6", 1, f"{msg}: {rule}{fix}"))
     return out

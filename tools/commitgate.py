@@ -2,8 +2,9 @@
 """Per-commit `make check` gate (SR7-Q1 (b), user 2026-12-06): every code commit's own MJS `make check` was started before
 the next code commit was built on it.
 
-    .venv/bin/python tools/commitgate.py --range BASE..TIP [--tree PATH] [--task ID] [--jobs FILE] [--save [FILE]]
-                                         [--time submitted|started]
+    .venv/bin/python tools/commitgate.py --range BASE..TIP [--tree PATH] [--task ID] --collect-only [FILE]   (host)
+    .venv/bin/python tools/commitgate.py --range BASE..TIP [--tree PATH] [--task ID] --jobs FILE [--time submitted|started]
+                                                                                                      (MJS job)
 
 The commits are BASE..TIP's first-parent non-merge commits (merges from master and master's own commits are exempt, as in
 reportlint [H1]). A commit is a code commit when it changes a make-check input: the `covered()` test of tools/reportaudit.py,
@@ -14,16 +15,21 @@ so a commit of documents only is exempt (RETRO-Q1). For each code commit:
   its first descendant code commit in the range (`late` otherwise; a run that started in time but ended later is fine: the rule
   is "started before building on it"); a green run with no recorded start time is `untimed`.
 
-Evidence (each run: revision, exit status, start time, source):
-- MJS jobs, read through the `mjs` client (`mjs ls -a --json`; `$CHECKSUMMARY_MJS` names another client, for tests) or from a
-  snapshot `--jobs FILE` that an earlier `--save` wrote. A job counts when its state is `done` and its command runs
-  `make check`. A job that runs at one revision (`/opt/mml/entry.sh SHA ...`) and checks out no other revision is a run at SHA
-  with the job's exit status. A job that checks out other revisions (`git checkout`/`switch`/`reset`/`worktree`) proves only
-  the revisions its log reports, one line each in the lanes' form `CHECK [HEAD] SHA exit N` (or `make check SHA: exit N`); the
-  rest of such a job is unattributed (listed, never a pass). A job in state `failed` is the scheduler's failure verdict and
-  proves nothing (tools/checksummary.py).
-- tools/checksummary.py records of the task (`--task ID`: `.team/<stem>-*` in the tree) whose check is `make check`, exit 0
-  and clean tree; their start time comes from the MJS job they name, else they are untimed.
+Evidence (each run: revision, exit status, start time, source), read from a snapshot (`--jobs FILE`) only:
+- MJS jobs. A job counts when its state is `done` and it gives an attributable per-check result for a revision it names:
+  (1) a log line in the lanes' form `CHECK [HEAD] SHA exit N` (or `make check SHA: exit N`); such lines always win over the
+  job's exit status, and a failing line for a revision makes that job red for it; else (2) the job's own exit status, only
+  for a job at one revision (`/opt/mml/entry.sh SHA ...`, no `git checkout`/`switch`/`reset`/`worktree`) whose command
+  demonstrably propagates the check's status (`propagates()`): `make check` run as the whole command, or as a top-level step
+  of a bash script where a failure ends the script non-zero (`bash -e`/`set -e` and a step of its own, or the last
+  `&&`-chain of the script, or an `&&`-chain ending in `|| { ...; exit N; }` with N > 0); never inside a pipe (without
+  `pipefail`), a conditional, a loop, a group, after `!` or in the background, and never a mere mention (echo, grep, comment,
+  an argument of another tool). A job that names a range revision and mentions `make check` but proves nothing for it is an
+  `unattributed` note, never a pass. A job in state `failed` is the scheduler's failure verdict and proves nothing
+  (tools/checksummary.py).
+- tools/checksummary.py records of the task (`.team/<stem>-*` in the tree with `--task ID`, and the copies a snapshot
+  embeds) whose check is `make check`, exit 0 and clean tree; their start time comes from the MJS job they name, else they
+  are untimed.
 
 Start time: MJS job records carry `submitted` (when the coder's submit reached MJS), `started` (when a host picked it up) and
 `ended`. The default `--time submitted` takes the submission as the run's start: the coder rule is "submit each code commit's
@@ -31,9 +37,13 @@ MJS make check before your next code commit", and a queue wait is not the coder'
 (falling back to `submitted` when a record has no `started`). Both times are printed on a failure line. A loop job's revisions
 all take the job's time (the earliest time the records carry for them).
 
---save [FILE] writes the evidence at the range's revisions as JSON (default `.team/commitgate-<stem>.txt` with --task) so the
-check can run where no MJS client exists (an MJS job, reportlint [H6] in its job); --jobs FILE reads it back instead of the
-client. Without a client or a snapshot every code commit is missing (fail closed).
+Collection and evaluation are separate (user 2026-12-02: every computation is an MJS job; an MJS job has no MJS client):
+- `--collect-only [FILE]` (alias `--save [FILE]`; default `.team/commitgate-<stem>.txt` with --task) runs on the submitting
+  host as an MJS client call: it writes the raw records of the `done` jobs that mention `make check` and name a revision of
+  the range (`mjs ls -a --json`; `$CHECKSUMMARY_MJS` names another client, for tests), their logs (`mjs logs ID`) and the
+  task's checksummary records, as JSON, and evaluates nothing (no verdict, no FAIL line; exit 0 written, 2 no client).
+- `--jobs FILE` evaluates that snapshot: run it as an MJS job (or let reportlint [H6] do it in its MJS job). Without
+  `--jobs` and without `--collect-only` the tool refuses (exit 2): no verdict is ever computed from a live client.
 
 Output: one `commitgate: FAIL ...` line per failing commit, `commitgate: note ...` lines for unattributed jobs, then
 `commitgate: N code commit(s) in BASE..TIP (D documents-only exempt): P pass, F fail (L late, M missing, U untimed); evidence:
@@ -88,6 +98,209 @@ def entry_rev(job):
     return None
 
 
+SEPS = {";", "&", "&&", "||", "|", "|&", ";;"}
+OPENERS = {"(", "{", "if", "for", "while", "until", "select", "function"}
+CLOSERS = {")", "}", "fi", "done"}
+REDIRS = {">", ">>", "<", ">&", "<&", "&>", "&>>", ">|", "<>", "<<", "<<-", "<<<"}
+HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
+
+
+def shell_tokens(script):
+    """SCRIPT's shell words and operators (newline = `;`), heredoc bodies dropped; None when it cannot be read."""
+    lines, out, skip = script.split("\n"), [], None
+    for line in lines:
+        if skip is not None:
+            if line.strip() == skip:
+                skip = None
+            continue
+        out.append(line)
+        m = HEREDOC_RE.search(line)
+        if m:
+            skip = m.group(2)
+    lx = shlex.shlex("\n".join(out), posix=True, punctuation_chars="();<>|&\n")
+    lx.whitespace, lx.whitespace_split = " \t\r", True
+    try:
+        raw = list(lx)
+    except ValueError:
+        return None
+    toks = []
+    for t in raw:
+        if "\n" in t and not t.strip("();<>|&\n"):
+            for piece in re.split(r"(\n)", t):
+                if piece == "\n":
+                    if not (toks and toks[-1] in ("&&", "||", "|", "|&")):
+                        toks.append(";")
+                elif piece:
+                    toks.append(piece)
+        else:
+            toks.append(t)
+    return toks
+
+
+def is_make_check(words):
+    """WORDS (one simple command) runs `make check` itself: [nice [-n N]] make [-opts] check [VAR=VAL] [redirections]."""
+    i = 0
+    if words[:1] == ["nice"]:
+        i = 1
+        while i < len(words) and words[i].startswith("-"):
+            i += 2 if words[i] == "-n" else 1
+    if words[i:i + 1] != ["make"]:
+        return False
+    i += 1
+    while i < len(words) and words[i].startswith("-") and len(words[i]) > 1:
+        i += 1
+    if words[i:i + 1] != ["check"]:
+        return False
+    i += 1
+    while i < len(words):
+        w = words[i]
+        if w in REDIRS:
+            i += 2
+        elif w.isdigit() and i + 1 < len(words) and words[i + 1] in REDIRS:
+            i += 1
+        elif re.fullmatch(r"[A-Za-z_]\w*=\S*", w):
+            i += 1
+        else:
+            return False
+    return True
+
+
+def set_flags(words, flags):
+    """Apply a `set -e`/`set +e`/`set -o pipefail` command (WORDS) to FLAGS {errexit, pipefail}."""
+    if words[:1] != ["set"]:
+        return
+    i = 1
+    while i < len(words):
+        w = words[i]
+        if w in ("-o", "+o") and i + 1 < len(words):
+            name = {"errexit": "errexit", "pipefail": "pipefail"}.get(words[i + 1])
+            if name:
+                flags[name] = w == "-o"
+            i += 2
+            continue
+        if re.fullmatch(r"[-+][a-zA-Z]+", w):
+            if "e" in w:
+                flags["errexit"] = w[0] == "-"
+            if "o" in w and i + 1 < len(words):
+                if words[i + 1] in ("errexit", "pipefail"):
+                    flags[words[i + 1]] = w[0] == "-"
+                i += 1
+        i += 1
+
+
+def script_propagates(toks, flags):
+    """True when a run of the shell script TOKS that ends with status 0 must have run a top-level `make check` that passed."""
+    if toks is None or {"case", "esac", "trap"} & set(toks):
+        return False
+    # split into top-level lists (separated by ; or &) of pipelines (joined by && / ||); nested tokens stay in their command
+    lists, cur_list, cur_cmd, depth, ops, at_start = [], [], [], 0, [], True
+    for t in toks + [";"]:
+        if depth == 0 and t in (";", "&", ";;"):
+            cur_list.append(cur_cmd)
+            lists.append((cur_list, ops, t == "&"))
+            cur_list, cur_cmd, ops, at_start = [], [], [], True
+            continue
+        if depth == 0 and t in ("&&", "||", "|", "|&"):
+            cur_list.append(cur_cmd)
+            ops.append(t)
+            cur_cmd, at_start = [], True
+            continue
+        if t == "(" or (at_start and t in OPENERS):
+            depth += 1
+        elif t == ")" or (at_start and t in CLOSERS):
+            if not depth:
+                return False
+            depth -= 1
+        elif t in ("then", "do", "else", "elif") and depth == 0:
+            return False
+        at_start = t in SEPS or t in ("(", "{", "then", "do", "else", "elif", "!")
+        cur_cmd.append(t)
+    if depth:
+        return False
+    lists = [(cmds, ops, bg) for cmds, ops, bg in lists if any(cmds)]
+    for n, (cmds, ops, bg) in enumerate(lists):
+        hits = [k for k, c in enumerate(cmds) if is_make_check(c)]
+        if hits and not bg:
+            k = hits[0]
+            # pipes join neighbours into one pipeline: its status is the last member's unless pipefail
+            piped = (k > 0 and ops[k - 1] in ("|", "|&")) or (k < len(ops) and ops[k] in ("|", "|&"))
+            if piped and not flags["pipefail"]:
+                pass
+            elif cmds[k][:1] == ["!"]:
+                pass
+            else:
+                andor = [o for o in ops if o not in ("|", "|&")]
+                final = n == len(lists) - 1
+                handler = cmds[-1] if ops and ops[-1] == "||" else None
+                if handler is not None:
+                    andor = andor[:-1]
+                if all(o == "&&" for o in andor):
+                    if handler is not None and exits_nonzero(handler):
+                        return True
+                    if handler is None and (final or (flags["errexit"] and not andor)):
+                        return True
+        for c in cmds:
+            set_flags(c, flags)
+    return False
+
+
+def exits_nonzero(words):
+    """A `{ ...; exit N; }` group (N > 0) or a bare `exit N` / `false`: it always ends the script with a failure."""
+    if words[:1] == ["{"] and words[-1:] == ["}"]:
+        body = [w for w in words[1:-1]]
+        while body and body[-1] == ";":
+            body.pop()
+        cut = max((i for i, w in enumerate(body) if w in SEPS), default=-1)
+        words = body[cut + 1:]
+    if words == ["false"]:
+        return True
+    return len(words) == 2 and words[0] == "exit" and words[1].isdigit() and int(words[1]) > 0
+
+
+def propagates(job):
+    """True when JOB's exit status is its `make check`'s: the command after `entry.sh SHA` is that check itself, or a
+    `bash`/`sh` script that runs it as a top-level step whose failure ends the script non-zero (script_propagates)."""
+    argv = job.get("argv") if isinstance(job.get("argv"), list) else None
+    if argv is None or len(argv) == 1:
+        try:
+            argv = shlex.split(str(job.get("cmd") or (argv or [""])[0]))
+        except ValueError:
+            return False
+    argv = [str(a) for a in argv]
+    if len(argv) < 3 or Path(argv[0]).name != "entry.sh":
+        return False
+    rest = argv[2:]
+    if is_make_check(rest):
+        return True
+    if Path(rest[0]).name not in ("bash", "sh"):
+        return False
+    flags, i = {"errexit": False, "pipefail": False}, 1
+    while i < len(rest) and rest[i].startswith(("-", "+")):
+        w = rest[i]
+        if w.startswith("--"):
+            i += 1
+            continue
+        if w in ("-o", "+o") and i + 1 < len(rest):
+            if rest[i + 1] in ("errexit", "pipefail"):
+                flags[rest[i + 1]] = w == "-o"
+            i += 2
+            continue
+        if "c" in w and w.startswith("-"):
+            if "e" in w:
+                flags["errexit"] = True
+            if i + 1 >= len(rest):
+                return False
+            return script_propagates(shell_tokens(rest[i + 1]), flags)
+        if "e" in w:
+            flags["errexit"] = w[0] == "-"
+        if "o" in w and i + 1 < len(rest):
+            if rest[i + 1] in ("errexit", "pipefail"):
+                flags[rest[i + 1]] = w[0] == "-"
+            i += 1
+        i += 1
+    return False
+
+
 def mjs_jobs():
     """Every MJS job record (`mjs ls -a --json`), or None when the client cannot be read."""
     out = checksummary.mjs_out("ls", "-a", "--json")
@@ -99,40 +312,62 @@ def mjs_jobs():
     return [j for j in jobs if isinstance(j, dict)] if isinstance(jobs, list) else None
 
 
+def job_cmd(job):
+    return str(job.get("cmd") or " ".join(map(str, job.get("argv") or [])))
+
+
+def candidates(jobs, revs):
+    """The jobs that may hold evidence for REVS: `done`, mentioning `make check`, naming a revision of REVS."""
+    out = []
+    for job in jobs:
+        cmd = job_cmd(job)
+        if job.get("state") == "done" and MAKE_CHECK_RE.search(cmd) and any(
+                r.startswith(tok) for tok in HEX_RE.findall(cmd) for r in revs):
+            out.append(job)
+    return out
+
+
 def job_runs(jobs, revs, logs=None):
     """(runs, notes) from MJS job records: each run {rev, exit, submitted, started, job, source}; REVS the range's full SHAs.
-    LOGS(job_id) returns a job's log text (default: `mjs logs ID`)."""
+    LOGS(job_id) returns a job's log text (default: `mjs logs ID`). Per job and revision an explicit `CHECK SHA exit N` log
+    line decides (a red one wins); else the job's exit status counts only at its own revision when propagates() holds."""
     logs = logs or (lambda jid: checksummary.mjs_out("logs", jid))
     runs, notes = [], []
-    for job in jobs:
-        cmd = str(job.get("cmd") or " ".join(map(str, job.get("argv") or [])))
-        if job.get("state") != "done" or not MAKE_CHECK_RE.search(cmd):
-            continue
+    for job in candidates(jobs, revs):
+        cmd = job_cmd(job)
         named = {r for tok in HEX_RE.findall(cmd) for r in revs if r.startswith(tok)}
-        if not named:
-            continue
         base = {"submitted": job.get("submitted"), "started": job.get("started"), "job": job.get("id"), "source": "mjs"}
         at = entry_rev(job)
-        if not MOVES_RE.search(cmd):
-            if at in revs and isinstance(job.get("exit"), int):
-                runs.append({**base, "rev": at, "exit": job["exit"]})
-            continue
-        found = LOG_RE.findall(logs(job.get("id")) or "")
-        for sha, code in found:
-            if sha in revs:
-                runs.append({**base, "rev": sha, "exit": int(code)})
-        missing = sorted(named - {s for s, _ in found} - {at})
+        lines = {}
+        for sha, code in LOG_RE.findall(logs(job.get("id")) or ""):
+            if sha in revs and (sha in named or sha == at):
+                lines.setdefault(sha, []).append(int(code))
+        for sha, codes in lines.items():
+            runs.append({**base, "rev": sha, "exit": next((c for c in codes if c != 0), 0), "via": "log line"})
+        if (at in revs and at not in lines and not MOVES_RE.search(cmd) and isinstance(job.get("exit"), int)
+                and propagates(job)):
+            runs.append({**base, "rev": at, "exit": job["exit"], "via": "exit status"})
+            lines[at] = [job["exit"]]
+        missing = sorted(named - set(lines))
         if missing:
-            notes.append(f"MJS job {job.get('id')} runs make check and names {', '.join(m[:10] for m in missing)} but its log "
-                         "reports no `CHECK SHA exit N` line for it: unattributed, no pass")
+            notes.append(f"MJS job {job.get('id')} mentions make check and names {', '.join(m[:10] for m in missing)} but "
+                         "gives no attributable result for it (no `CHECK SHA exit N` log line, and its command does not "
+                         "propagate the check's own status): unattributed, no pass")
     return runs, notes
 
 
-def record_runs(tree, task, revs, jobs_by_id):
-    """Runs from tools/checksummary.py records of TASK at the range's revisions (make check, exit 0 or not, clean tree)."""
+def record_runs(tree, task, revs, jobs_by_id, texts=None):
+    """Runs from tools/checksummary.py records at the range's revisions (make check, exit 0 or not, clean tree): TASK's
+    `.team/<stem>-*` files in TREE, and TEXTS {name: text} (the copies a snapshot embeds)."""
+    found = {}
+    if task:
+        for p in checksummary.retained_files(tree, task):
+            found[checksummary.rel(tree, p)] = Path(p).read_text(errors="replace")
+    for name, text in (texts or {}).items():
+        found.setdefault(name, text)
     runs = []
-    for p in checksummary.retained_files(tree, task):
-        o = checksummary.parse_output(p, Path(p).read_text(errors="replace"), tree, None)
+    for name, text in found.items():
+        o = checksummary.parse_output(name, text, tree, None)
         if o["kind"] != "make check" or not o["recorded"] or str(o.get("dirty")) != "0" or o.get("failed_closed"):
             continue
         rev = checksummary.resolve(tree, o["rev"]) if o.get("rev") else None
@@ -140,7 +375,7 @@ def record_runs(tree, task, revs, jobs_by_id):
             continue
         job = jobs_by_id.get(o.get("mjs_job")) or {}
         runs.append({"rev": rev, "exit": o["exit"], "submitted": job.get("submitted"), "started": job.get("started"),
-                     "job": o.get("mjs_job"), "source": checksummary.rel(tree, p)})
+                     "job": o.get("mjs_job"), "source": name})
     return runs
 
 
@@ -186,22 +421,55 @@ def default_snapshot(tree, task):
     return Path(tree) / ".team" / f"commitgate-{checksummary.task_stem(task)}.txt"
 
 
-def load_snapshot(path):
+SNAPSHOT_VERSION = 2
+
+
+def collect(tree, base, tip, task, jobs, logs=None):
+    """The raw evidence snapshot (host side, MJS client calls only): candidate job records, their logs, the task's records."""
+    revs = {sha for sha, _ct, _c in code_commits(tree, base, tip)}
+    logs = logs or (lambda jid: checksummary.mjs_out("logs", jid))
+    cand = candidates(jobs, revs)
+    texts = {}
+    if task:
+        for p in checksummary.retained_files(tree, task):
+            texts[checksummary.rel(tree, p)] = Path(p).read_text(errors="replace")
+    return {"version": SNAPSHOT_VERSION, "range": f"{base}..{tip}", "collected": time.time(), "jobs": cand,
+            "logs": {str(j.get("id")): logs(j.get("id")) or "" for j in cand}, "records": texts}
+
+
+def load_snapshot(path, revs, tree=".", task=None):
+    """(runs, notes) evaluated from a --collect-only snapshot at REVS. An older snapshot of pre-evaluated runs is refused."""
     data = json.loads(Path(path).read_text())
-    return list(data.get("runs") or []), list(data.get("notes") or [])
+    if not isinstance(data, dict) or data.get("version") != SNAPSHOT_VERSION or not isinstance(data.get("jobs"), list):
+        raise ValueError("not a raw evidence snapshot (version 2); collect it again with `tools/commitgate.py --range "
+                         "BASE..TIP --task ID --collect-only`")
+    jobs = [j for j in data["jobs"] if isinstance(j, dict)]
+    logs = data.get("logs") or {}
+    runs, notes = job_runs(jobs, revs, lambda jid: logs.get(str(jid), ""))
+    runs += record_runs(tree, task, revs, {j.get("id"): j for j in jobs}, data.get("records") or {})
+    return runs, notes
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--range", required=True, metavar="BASE..TIP")
     ap.add_argument("--tree", default=".")
-    ap.add_argument("--task", help="servbot task id: its checksummary records count, and --save's default path")
-    ap.add_argument("--jobs", metavar="FILE", help="read MJS evidence from a --save snapshot instead of the mjs client")
-    ap.add_argument("--save", nargs="?", const="", metavar="FILE", help="write the evidence at the range's revisions")
+    ap.add_argument("--task", help="servbot task id: its checksummary records count, and --collect-only's default path")
+    ap.add_argument("--jobs", metavar="FILE", help="evaluate a --collect-only snapshot (run this as an MJS job)")
+    ap.add_argument("--collect-only", "--save", dest="collect", nargs="?", const="", metavar="FILE",
+                    help="host side: write the raw evidence snapshot and evaluate nothing")
     ap.add_argument("--time", choices=("submitted", "started"), default="submitted")
     a = ap.parse_args(argv)
     if ".." not in a.range:
         ap.error("--range takes BASE..TIP")
+    if a.collect is not None and a.jobs:
+        ap.error("--collect-only collects; --jobs evaluates: one at a time")
+    if a.collect is None and not a.jobs:
+        print("commitgate: no --jobs snapshot: evaluation reads one (collect it on the host with --collect-only, then run "
+              "`--jobs FILE` as an MJS job); no verdict", file=sys.stderr)
+        return 2
+    if a.collect == "" and not a.task:
+        ap.error("--collect-only without FILE needs --task")
     tree = Path(a.tree).resolve()
     base, tip = a.range.split("..", 1)
     try:
@@ -210,29 +478,25 @@ def main(argv=None):
     except (ValueError, subprocess.SubprocessError) as error:
         print(f"commitgate: {error}", file=sys.stderr)
         return 2
-    revs = {sha for sha, _ct, _c in commits}
-    notes = []
-    if a.jobs:
-        runs, notes = load_snapshot(a.jobs)
-        runs = [r for r in runs if r.get("rev") in revs]
-        jobs = []
-    else:
+    if a.collect is not None:
         jobs = mjs_jobs()
         if jobs is None:
-            notes.append("no MJS client could be read and no --jobs snapshot was given: MJS evidence unchecked (fail closed)")
-            jobs = []
-        runs, more = job_runs(jobs, revs)
-        notes += more
-    if a.task:
-        runs += record_runs(tree, a.task, revs, {j.get("id"): j for j in jobs})
-    if a.save is not None:
-        if not a.save and not a.task:
-            ap.error("--save without FILE needs --task")
-        path = Path(a.save) if a.save else default_snapshot(tree, a.task)
+            print("commitgate: no MJS client could be read: nothing collected", file=sys.stderr)
+            return 2
+        snap = collect(tree, base, tip, a.task, jobs)
+        path = Path(a.collect) if a.collect else default_snapshot(tree, a.task)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"range": f"{base}..{tip}", "saved": time.time(), "runs": runs, "notes": notes},
-                                   indent=1) + "\n")
-        print(f"commitgate: saved {len(runs)} run(s) to {path}")
+        path.write_text(json.dumps(snap, indent=1) + "\n")
+        print(f"commitgate: collected {len(snap['jobs'])} job record(s), {len(snap['logs'])} log(s), "
+              f"{len(snap['records'])} record(s) for {base[:10]}..{tip[:10]} to {path}; no verdict here: evaluate with "
+              f"`--jobs {path}` in an MJS job (or reportlint [H6])")
+        return 0
+    revs = {sha for sha, _ct, _c in commits}
+    try:
+        runs, notes = load_snapshot(a.jobs, revs, tree, a.task)
+    except (ValueError, OSError) as error:
+        print(f"commitgate: snapshot {a.jobs}: {error}", file=sys.stderr)
+        return 2
     fails = evaluate(commits, runs, a.time)
     for kind, _sha, msg in fails:
         print(f"commitgate: FAIL {kind}: {msg}")
