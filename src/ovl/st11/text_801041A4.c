@@ -578,8 +578,10 @@ typedef struct {
     u8 throw_interval; /* 0x339, frames between throws (_check_attack clears it, _throw_fragments sets 5 and counts down) */
     u8 timer;       /* 0x33A (Stg_turning_actor_check_attack sets 3; StgBurstTail timer in Stg_turning_actor_fire_burst) */
     u8 cooldown;    /* 0x33B, frames before the next burst (Stg_turning_actor_check_attack, Stg_turning_actor_recoil; StgBurstTail cooldown) */
+    u8 throw_high;  /* 0x33C, 1 when f80 <= 0x1FFFFF: the fragments start 0x78 above the hand, not 0x22 (Stg_turning_actor_throw_fragments;
+                     * Stg_turning_actor_init clears it as StgTalkSub f54) */
 } StgSub2E8;
-PS1_LAYOUT(StgSub2E8, 0x54);
+PS1_LAYOUT(StgSub2E8, 0x58);
 STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
 STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
 STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
@@ -590,7 +592,7 @@ typedef struct {
     u8 head[0x2E8];
     StgSub2E8 s;    /* 0x2E8 */
 } St11TurnRec;
-PS1_LAYOUT(St11TurnRec, 0x33C);
+PS1_LAYOUT(St11TurnRec, 0x340);
 
 /* Per-frame wrapper of an st11 stage object (installed through the object table; caller not visible in C): saves the previous-frame position, fixed-point position and
  * rotation (pos2, fix2, rot2), sets f15E to 0x4210, runs the phase handler St11_turning_actor_handlers[f08] and clears the word at +0x2F0 (a per-frame input word, meaning unknown).
@@ -1270,11 +1272,10 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
     s16 y; /* NEEDED: a halfword (5 listing lines differ as an s32) */
     s8 i; /* NEEDED: a byte counter, the loop tests `sll 24` (as an s32 528 B against 544, 23 lines differ) */
 
-    /* the byte at +0x54 (0x33C) is read and written only here, so it has no field (two readers needed) */
     if ((u32)obj->f80 <= 0x1FFFFF) {
-        ((u8 *)s)[0x54] = 1; /* PS1-layout */
+        s->throw_high = 1;
     } else {
-        ((u8 *)s)[0x54] = 0; /* PS1-layout */
+        s->throw_high = 0;
     }
     if (s->flags & 0xA) {
         if (s->throw_delay == 0) {
@@ -1295,7 +1296,7 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
                             o->pos.z = obj->f180[1].vz;
                             o->f1C = (u32)(s32)o->pos.x << 16;
                             o->f24 = (u32)(s32)o->pos.z << 16;
-                            if (((u8 *)s)[0x54] == 0) { /* PS1-layout */
+                            if (s->throw_high == 0) {
                                 y = obj->f180[1].vy + 0x22;
                                 o->f66 = 0x80;
                                 o->pos.y = y;
