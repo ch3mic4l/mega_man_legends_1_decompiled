@@ -1680,7 +1680,9 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the promoted form reached the watched word (+0x348) through a one-field view, which [M34] refuses; functest st0a_Stg_track_player_pitch runs every copy. */
+/* FUNCTIONAL: the promoted form reached the watched word (+0x348) through a one-field view, which [M34] refuses; functest st0a_Stg_track_player_pitch runs every copy.
+ * A form through StgShooter308 (prev_f80, f328, f366, f368) matches, but prev_f80 and f368 have no reader outside this function
+ * (m7-pitchtail1fix1, docs/hard/hard-m7-pitchtail1.md). */
 void Stg_track_player_pitch(StgRec *r) {
     u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
     /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
