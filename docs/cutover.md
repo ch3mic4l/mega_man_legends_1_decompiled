@@ -29,7 +29,12 @@ cutover touches none of them; every lane must be committed and clean so nothing 
 4. `master` pushed: equal to the remote's (`git ls-remote`). The preflight refuses otherwise.
 5. The draft `mml1-docs-draft` reviewed (README, LICENSE, LEGAL.md, banner). The preflight checks it holds `README.md` and
    `LICENSE` and no code path (`src/`, `tools/`, `config/`, `asm/`, ...).
-6. Run every phase once as a dry run (no `--execute`): read-only checks run, the rest is printed.
+6. **`mml1-2.0` merged up from `master`** (`git merge --no-ff master` on `mml1-2.0`, the usual one-way merge). Its base predates
+   pubaudit1 (`6cb71b84dd`, 2026-12-02), so its tip still tracks `.team/m7-stgfam5plus5fix-r1-report.md` and
+   `.team/m7-stgfam5plus5fix-r1-old-name-grep-after.txt`, and the pre-push hook refuses to push it (the rehearsal stopped there).
+   The preflight runs the repository's own `tools/check_hygiene.py --pre-push` on the three pushes the remote phase makes
+   (`mml1-1.0`, `mml1-2.0`, the docs draft, each as a new remote branch) and names any file it would refuse.
+7. Run every phase once as a dry run (no `--execute`): read-only checks run, the rest is printed.
 
 ## Phase 1: backup (`--backup`)
 
@@ -106,7 +111,7 @@ m7-cutprep1 ran the whole tool against copies: a mirror clone of the repository 
 repository as `origin`, `--gh-stub` standing for GitHub's default branch, `--copy2-dir` for chris-compiler and
 `--servbot-json` with an empty task list. Its transcript is in the task report. `tests/test_cutover.py` repeats it on invented
 repositories (and the refusals: a dirty worktree, an open merge, a parked code task, an unpushed `master`, a draft with code,
-no backup, a moved remote `master`, a force-push refspec).
+no backup, a moved remote `master`, a force-push refspec, a branch tip the pre-push hook refuses).
 
 ## Files that still say `master` (inventory, m7-cutprep1)
 
