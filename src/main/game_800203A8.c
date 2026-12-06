@@ -2123,68 +2123,68 @@ void Model_draw_entry_mode0(u8 *pair) {
  * bit cleared), the clut word 0x158 | 0x148 and the tpage word 0x15C. The chain is linked in the ordering table slot whose address is at 0x13C. Returns
  * the address of the last quad (the first plus 0x78). The texture bytes of the last midpoint overwrite corner A's x (a shared scratchpad area). */
 u32 Model_split_quad(void) {
-    SplitWork *w = SPAD(0x100);
-    /* VZ0..VZ2 take only the low half of each Z word, leaving sv[3], sv[7] and sv[11] unused. */
-    s16 sv[12];
-    s32 mac0;
-    s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
-    s32 mx, my, mz, nx, ny, nz;
-    u32 clut, prim, lastq, last;
-    u8 *list;
-    s32 k;
-    u32 j, i0, i1, i2;
-    u32 *p;
+    SplitWork *work = SPAD(0x100);
+    /* VZ0..VZ2 take only the low half of each Z word, leaving halfwords 3, 7 and 11 unused. */
+    s16 vectors[12];
+    s32 clip_area;
+    s32 corner_ax, corner_ay, corner_az, corner_bx, corner_by, corner_bz, corner_cx, corner_cy, corner_cz, corner_dx, corner_dy, corner_dz;
+    s32 left_x, left_y, left_z, right_x, right_y, right_z;
+    u32 clut_fog, prim_address, last_quad, last_prim;
+    u8 *indices;
+    s32 list_offset;
+    u32 corner0, index0, index1, index2;
+    u32 *prim;
     u8 *uv;
 
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
-    ax = *(s16 *)SPAD(0x198);
-    ay = *(s16 *)SPAD(0x19A);
-    az = *(s16 *)SPAD(0x19C);
-    bx = *(s16 *)SPAD(0x1A0);
-    by = *(s16 *)SPAD(0x1A2);
-    bz = *(s16 *)SPAD(0x1A4);
-    cx = *(s16 *)SPAD(0x1A8);
-    cy = *(s16 *)SPAD(0x1AA);
-    cz = *(s16 *)SPAD(0x1AC);
-    dx = *(s16 *)SPAD(0x1B0);
-    dy = *(s16 *)SPAD(0x1B2);
-    dz = *(s16 *)SPAD(0x1B4);
-    sv[0] = (ax + bx) >> 1;
-    sv[1] = (ay + by) >> 1;
-    sv[2] = (az + bz) >> 1;
-    mx = (ax + cx) >> 1;
-    my = (ay + cy) >> 1;
-    mz = (az + cz) >> 1;
-    nx = (dx + bx) >> 1;
-    ny = (dy + by) >> 1;
-    nz = (dz + bz) >> 1;
-    sv[4] = mx;
-    sv[5] = my;
-    sv[6] = mz;
-    sv[8] = nx;
-    sv[9] = ny;
-    sv[10] = nz;
-    gte_lwc2(0, sv, 0);
-    gte_lwc2(1, sv, 4);
-    gte_lwc2(2, sv, 8);
-    gte_lwc2(3, sv, 12);
-    gte_lwc2(4, sv, 16);
-    gte_lwc2(5, sv, 20);
+    corner_ax = *(s16 *)SPAD(0x198);
+    corner_ay = *(s16 *)SPAD(0x19A);
+    corner_az = *(s16 *)SPAD(0x19C);
+    corner_bx = *(s16 *)SPAD(0x1A0);
+    corner_by = *(s16 *)SPAD(0x1A2);
+    corner_bz = *(s16 *)SPAD(0x1A4);
+    corner_cx = *(s16 *)SPAD(0x1A8);
+    corner_cy = *(s16 *)SPAD(0x1AA);
+    corner_cz = *(s16 *)SPAD(0x1AC);
+    corner_dx = *(s16 *)SPAD(0x1B0);
+    corner_dy = *(s16 *)SPAD(0x1B2);
+    corner_dz = *(s16 *)SPAD(0x1B4);
+    vectors[0] = (corner_ax + corner_bx) >> 1;
+    vectors[1] = (corner_ay + corner_by) >> 1;
+    vectors[2] = (corner_az + corner_bz) >> 1;
+    left_x = (corner_ax + corner_cx) >> 1;
+    left_y = (corner_ay + corner_cy) >> 1;
+    left_z = (corner_az + corner_cz) >> 1;
+    right_x = (corner_dx + corner_bx) >> 1;
+    right_y = (corner_dy + corner_by) >> 1;
+    right_z = (corner_dz + corner_bz) >> 1;
+    vectors[4] = left_x;
+    vectors[5] = left_y;
+    vectors[6] = left_z;
+    vectors[8] = right_x;
+    vectors[9] = right_y;
+    vectors[10] = right_z;
+    gte_lwc2(0, vectors, 0);
+    gte_lwc2(1, vectors, 4);
+    gte_lwc2(2, vectors, 8);
+    gte_lwc2(3, vectors, 12);
+    gte_lwc2(4, vectors, 16);
+    gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
-    sv[0] = (mx + nx) >> 1;
-    sv[1] = (my + ny) >> 1;
-    sv[2] = (mz + nz) >> 1;
-    sv[4] = (dx + cx) >> 1;
-    sv[5] = (dy + cy) >> 1;
-    sv[6] = (dz + cz) >> 1;
+    vectors[0] = (left_x + right_x) >> 1;
+    vectors[1] = (left_y + right_y) >> 1;
+    vectors[2] = (left_z + right_z) >> 1;
+    vectors[4] = (corner_dx + corner_cx) >> 1;
+    vectors[5] = (corner_dy + corner_cy) >> 1;
+    vectors[6] = (corner_dz + corner_cz) >> 1;
     gte_swc2_sxy3(SPAD(0x170), SPAD(0x174), SPAD(0x17C));
-    gte_lwc2(0, sv, 0);
-    gte_lwc2(1, sv, 4);
-    gte_lwc2(2, sv, 8);
-    gte_lwc2(3, sv, 12);
-    gte_lwc2(4, sv, 16);
-    gte_lwc2(5, sv, 20);
+    gte_lwc2(0, vectors, 0);
+    gte_lwc2(1, vectors, 4);
+    gte_lwc2(2, vectors, 8);
+    gte_lwc2(3, vectors, 12);
+    gte_lwc2(4, vectors, 16);
+    gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
     uv = SPAD(0x188);
@@ -2200,59 +2200,59 @@ u32 Model_split_quad(void) {
     uv[0xD] = (((uv[1] + uv[5]) >> 1) + ((uv[3] + uv[7]) >> 1)) >> 1;
     gte_swc2(12, SPAD(0x178), 0);
     gte_swc2(13, SPAD(0x180), 0);
-    list = w->list;
-    clut = w->clut | w->fog;
-    for (k = 0; k < 16; k += 4) {
-        j = list[k];
-        i0 = list[k + 1];
-        i1 = list[k + 2];
-        i2 = list[k + 3];
-        prim = *(u32 *)SPAD(0x70);
-        *(u32 *)SPAD(0x70) = prim + 0x28;
-        lastq = prim;
-        p = PS1_P(u32, lastq);
-        catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
-        p[2] = w->sxy[j];
-        p[4] = w->sxy[i0];
-        p[6] = w->sxy[i1];
-        p[8] = w->sxy[i2];
-        p[1] = w->code;
-        p[3] = w->uv[j] | clut;
-        p[5] = w->uv[i0] | w->tpage;
-        p[7] = w->uv[i1];
-        p[9] = w->uv[i2];
+    indices = work->list;
+    clut_fog = work->clut | work->fog;
+    for (list_offset = 0; list_offset < 16; list_offset += 4) {
+        corner0 = indices[list_offset];
+        index0 = indices[list_offset + 1];
+        index1 = indices[list_offset + 2];
+        index2 = indices[list_offset + 3];
+        prim_address = *(u32 *)SPAD(0x70);
+        *(u32 *)SPAD(0x70) = prim_address + 0x28;
+        last_quad = prim_address;
+        prim = PS1_P(u32, last_quad);
+        catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
+        prim[2] = work->sxy[corner0];
+        prim[4] = work->sxy[index0];
+        prim[6] = work->sxy[index1];
+        prim[8] = work->sxy[index2];
+        prim[1] = work->code;
+        prim[3] = work->uv[corner0] | clut_fog;
+        prim[5] = work->uv[index0] | work->tpage;
+        prim[7] = work->uv[index1];
+        prim[9] = work->uv[index2];
     }
-    last = lastq;
-    k = 16;
+    last_prim = last_quad;
+    list_offset = 16;
     do {
-        i0 = list[k];
-        i1 = list[k + 1];
-        i2 = list[k + 2];
-        k += 3;
-        gte_mtc2_sxy3(w->sxy[i0], w->sxy[i1], w->sxy[i2]);
+        index0 = indices[list_offset];
+        index1 = indices[list_offset + 1];
+        index2 = indices[list_offset + 2];
+        list_offset += 3;
+        gte_mtc2_sxy3(work->sxy[index0], work->sxy[index1], work->sxy[index2]);
         gte_ld_wait();
         gte_nclip();
-        gte_swc2(24, &mac0, 0);
-        if (mac0 > 0) {
+        gte_swc2(24, &clip_area, 0);
+        if (clip_area > 0) {
             /* The triangle's address is a local of this block: with the quad loop's address local used again here, 10 lines differ (m7-fableswarm1). */
             u32 tri = *(u32 *)SPAD(0x70);
 
             *(u32 *)SPAD(0x70) = tri + 0x20;
-            last = tri;
-            p = PS1_P(u32, last);
-            catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
-            p[2] = w->sxy[i0];
-            p[4] = w->sxy[i1];
-            p[6] = w->sxy[i2];
-            p[1] = w->code3;
-            p[3] = w->uv[i0] | clut;
-            p[5] = w->uv[i1] | w->tpage;
-            p[7] = w->uv[i2];
+            last_prim = tri;
+            prim = PS1_P(u32, last_prim);
+            catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
+            prim[2] = work->sxy[index0];
+            prim[4] = work->sxy[index1];
+            prim[6] = work->sxy[index2];
+            prim[1] = work->code3;
+            prim[3] = work->uv[index0] | clut_fog;
+            prim[5] = work->uv[index1] | work->tpage;
+            prim[7] = work->uv[index2];
         }
-    } while (k < 28);
+    } while (list_offset < 28);
     /* PS1-layout: first of the four 0x28-byte quads. */
-    addPrims(PS1_P(u32, w->slot), PS1_P(u32, lastq - 0x78), PS1_P(u32, last));
-    return lastq;
+    addPrims(PS1_P(u32, work->slot), PS1_P(u32, last_quad - 0x78), PS1_P(u32, last_prim));
+    return last_quad;
 }
 #undef SPAD
 
@@ -3019,7 +3019,7 @@ void Model_draw_entry_mode2(u8 *pair) {
 
 /* Emits a textured grid from scratchpad corners/UVs, links its primitive chain
  * into the scratchpad OT slot, and returns the last quad's PS1 address.
- * The same asm as Model_split_quad, but no caller is known (every entry draw calls Model_split_quad), so it keeps func_. */
+ * The same asm as Model_split_quad, but no caller is known (every entry draw calls Model_split_quad), so the name says only that it is the copy. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* MATCHING since m7-fableswarm1 (FUNCTIONAL before, 13 differing lines): asm-identical to Model_split_quad, and the same statements. Equivalence test kept:
  * src/pc/functest/Model_split_quad_copy.c. An unreferenced copy: no jal and no table word in main or an overlay names it, so the name says only that. */
