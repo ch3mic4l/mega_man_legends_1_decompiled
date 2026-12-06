@@ -1244,7 +1244,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_landing_sequence_s
 
 /* Entry 0 of St05_landing_actor_mode_handlers (the handler table of St05_step_landing_actor_states, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
 void St05_step_landing_actor_wait(StgRec *obj) {
-    s16 count = (s16)((St05LandingRec *)obj)->route.wait;
+    s16 count = ((St05LandingRec *)obj)->route.wait;
 
     if (count != 0) {
         ((St05LandingRec *)obj)->route.wait = count - 1;
@@ -1414,6 +1414,7 @@ void Stg_step_targeted_jump(StgRec *actor) {
     St05RouteState *work = &((St05LandingRec *)actor)->route; /* the counter is wait (+4), the start from (+0xB8), the target to (+0xC0) */
     s16 duration; /* narrow local: with an s32 the divisor is copied into a0 and the code differs */
     s16 vertical_speed; /* narrow local: a wider one changes four lines even with the explicit (s16) truncation */
+    s16 from_heading; /* the start heading, read once (formlint: plain) */
     u16 start_heading; /* u16: keeps the unsigned halfword load; a u32 changes 16 lines (1020 -> 1024 bytes) */
     s16 target_heading; /* narrow local: the heading to blend towards, 0x1000 added when the short way round wraps; an s32 shrinks the function to 1008 bytes */
 
@@ -1469,21 +1470,25 @@ void Stg_step_targeted_jump(StgRec *actor) {
         vertical_speed = actor->vel_y + 0x80;
         actor->vel_y = vertical_speed;
         func_8002FEA4((u8 *)actor, 0, vertical_speed, 0);
+        /* Caching work->wait: formlint 52 differing lines. */
         actor->pos.x = ((s16)work->wait * work->to.x + (duration - (s16)work->wait) * work->from.x) / duration;
         actor->pos.z = ((s16)work->wait * work->to.z + (duration - (s16)work->wait) * work->from.z) / duration;
-        start_heading = (u16)work->from.w;
+        from_heading = work->from.w;
+        start_heading = from_heading;
+        /* Caching work->to.w: formlint 60 differing lines. */
         target_heading = work->to.w;
-        if (target_heading - work->from.w >= 0x800) {
+        if (target_heading - from_heading >= 0x800) {
             start_heading += 0x1000;
-        } else if (work->from.w - target_heading >= 0x800) {
+        } else if (from_heading - target_heading >= 0x800) {
             target_heading += 0x1000;
         }
         actor->f56 = ((s16)work->wait * target_heading + (duration - (s16)work->wait) * (s16)start_heading) / duration;
         work->wait += 1;
         if (actor->pos.y >= 0) {
+            /* Caching work->to: formlint 27 differing lines, size 1020 -> 1052 B. */
             actor->pos = work->to;
             actor->pos.w = 0;
-            actor->f56 = (u16)work->to.w;
+            actor->f56 = work->to.w;
             work->from = work->to;
 
             actor->state = 3;
@@ -2782,7 +2787,7 @@ extern s32 St05_kind9_anim_row_10;
  * and 16 only move to the next row; row 17 and others do nothing. When the count is not reached, a row whose animation is not
  * -1 gets func_80032488(rec), else the animation fAC is started again with fA4 (func_800322A8). */
 void St05_step_kind9_animation_rows(StgRec *obj) {
-    u8 e = obj->f0E++;
+    u32 e = obj->f0E++;
     /* NEEDED (formlint): local `d`: s8 -> s32: 36 differing lines, size 348 -> 344 B. */
     s8 d; /* a signed byte, with the casts below: an s32 local changes the code */
 
@@ -5871,9 +5876,11 @@ void Stg_route_point_event(StgRec *obj) {
             }
             if (!(D_80098A58 & 0x08000000)) {
                 s32 dist;
+                u8 point;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(St05_route_segment_origins + sub->point * 8, St05_route_segment_origins + 0x10 + sub->point * 8); /* PS1-layout: 8-byte entries */
+                point = sub->point;
+                dist = func_800302E4(St05_route_segment_origins + point * 8, St05_route_segment_origins + 0x10 + point * 8); /* PS1-layout: 8-byte entries */
                 sub->dist = dist;
                 sub->prev_dist = dist;
                 obj->vel_x = 0;
@@ -6091,12 +6098,12 @@ void Stg_facing_check(StgRec *obj) {
  * Slot 3 of the facing actor's f08 table (the second entry of St05_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 state_byte = obj->state;
+    u32 state_byte = obj->state;
     s32 state = state_byte & 0xFF;
 
     switch (state) {
     case 0:
-        obj->state = (u8)(state_byte + 1);
+        obj->state = state_byte + 1;
         STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
         STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
         /* fallthrough */
