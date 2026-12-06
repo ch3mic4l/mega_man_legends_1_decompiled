@@ -1175,10 +1175,34 @@ def test_a_bss_subsegment_naming_its_input_sbss_is_accepted_and_stays_between_th
     hi = next(i for i, l in enumerate(lines) if "main_BSS_END = ." in l)
     sbss = [i for i, l in enumerate(lines) if "(.sbss);" in l]
     assert sbss and all(lo < i < hi for i in sbss), sbss
-    assert shift.read_main(yaml_path)[5][-2][1:] == (kind, "BSS", 0x80098158)
+    assert shift.read_main(yaml_path)[5][-2][1:] == (kind, "BSS", 0x80098158, ".sbss")
     assert shift.scan_main(lines).counts == shift.yaml_input_counts(yaml_path)
     assert shift.yaml_markers(yaml_path, 0xC8800) == shift.yaml_markers(REAL_YAML, 0xC8800)
     assert "(.bss);" in lines[shift.last_bss_object(script)[1]]    # the tail is still the plain bss row's input
+
+
+# the F056 cut's rows (docs/hard/hard-m7-sbss857c.md, MJS 261206-074239-aa8721): the middle row is named like the text
+# file `actor_anim`, whose own `.bss` input splat still adds (its siblings are keyed by input section, `.sbss` here)
+F056_ROWS = ("      - { start: 0x88958, type: bss, vram: 0x80098158, name: bss_80098158 }\n"
+             "      - { start: 0x88d7c, type: .bss, vram: 0x8009857C, name: actor_anim, linker_section: .sbss }\n"
+             "      - { start: 0x88e5c, type: bss, vram: 0x8009865C }")
+
+
+@needs_real_yaml
+def test_the_f056_rows_counts_and_per_object_inputs_follow_splat(tmp_path):
+    script, yaml_path = splat_script(tmp_path, real_yaml(F056_ROWS))
+    lines = script.splitlines()
+    assert sum("/actor_anim.c.o(.bss);" in l for l in lines) == 1 and sum("/actor_anim.c.o(.sbss);" in l for l in lines) == 1
+    scan = shift.scan_main(lines)
+    assert scan.counts == shift.yaml_input_counts(yaml_path)
+    assert scan.counts["bss"] == PLAIN["bss"] + 2
+    orig = shift.original_inputs(yaml_path, 0xC8800, [(pair, o, secs) for _, pair, o, secs in scan.inputs])
+    mine = {i.secname: i for i in orig if i.object.endswith("/actor_anim.c.o") and i.section == "BSS"}
+    assert sorted(mine) == [".bss", ".sbss"]
+    assert (mine[".sbss"].lo, mine[".sbss"].hi, mine[".sbss"].held) == (0x8009857C, 0x8009865C, True)
+    assert mine[".bss"].lo == mine[".bss"].hi and not mine[".bss"].held       # the file's own (empty) .bss input
+    assert [i.object.rsplit("/", 1)[1] for i in orig if i.section == "BSS" and i.held] == \
+        ["bss_80098158.bss.s.o", "actor_anim.c.o", "88E5C.bss.s.o"]
 
 
 @needs_real_yaml

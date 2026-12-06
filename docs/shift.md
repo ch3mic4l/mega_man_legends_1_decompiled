@@ -373,7 +373,11 @@ The `abs-sym` census kind is the `name = 0xADDR;` lines of splat's `*.undefined_
   else stays refused: the `sbss`/`.sbss` types (splat's own `main_SBSS_START` pair, which the shift has no pad for),
   `linker_section_order: .sbss` (the same pair), `linker_section: .sbss` on any other type, and any other override. The
   override must not be on the last bss row: `ld` trims the last `(.bss)` input before `main_BSS_END` (the asm blob with the
-  zero tail) and refuses a script whose last bss statement is anything else. `configure.py` takes the blob (`bss_source`)
+  zero tail) and refuses a script whose last bss statement is anything else. Per-object mode (`original_inputs`, `make
+  nonmatching`) and the counts (`yaml_input_counts`) match by input section, as splat keys a file's siblings: a bss row
+  named like a text file (`actor_anim`) holds that file's `.sbss` input, and splat still adds the file's own empty `.bss`
+  input, which is counted and left unheld (first seen in the F056 probe: `make check` passed, `make nonmatching` refused
+  it; MJS 261206-105718-485b0f). `configure.py` takes the blob (`bss_source`)
   from splat's script (`shift.last_bss_object`), so a split bss needs no change there (`tests/test_configure.py`).
 * **The zero tail** (the manifest's tail symbol to the end of `.main`) moves with bss, and an address in it that would move
   past the end of `.main` is an error naming the symbol. No symbol of the real lists is there.
