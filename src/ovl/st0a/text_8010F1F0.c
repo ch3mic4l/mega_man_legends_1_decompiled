@@ -1439,7 +1439,7 @@ void St0a_spawn_kind_5_fx_at_actor(StgRec *r) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x42;
-        *(Bytes8 *)&fx->f38 = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
+        *(Bytes8 *)&fx->f38 = *(Bytes8 *)&r->pos;
     }
 }
 
@@ -1460,9 +1460,9 @@ void Stg_throwable_run(ObjHdr *h) {
     if ((s8)r->f0F == 6) {
         r->f0F = 0;
     }
-    at[0] = *(u16 *)((u8 *)r + 0x90); /* PS1-layout */
-    at[1] = *(u16 *)((u8 *)r + 0x92); /* PS1-layout */
-    at[2] = *(u16 *)((u8 *)r + 0x94); /* PS1-layout */
+    at[0] = ((St0aRecView *)r)->fx.f90;
+    at[1] = ((St0aRecView *)r)->fx.f92;
+    at[2] = ((St0aRecView *)r)->fx.f94;
     if (!(r->f03 & 1)) { /* kept as a reread: a cached local changes 9 lines (296 -> 276 bytes) */
         if (r->state != 0) {
             func_800341BC((u8 *)at, 0x20, 0, 0x4000, r->f01, (u8 *)r + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
@@ -1504,30 +1504,30 @@ void Stg_throwable_launch(StgRec *r) {
     r->f88 = 0x3D48000E;
     r->accel_y = 0x200;
     r->f8C = 0x2C808080;
-    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x34) = r->f1C - ((u32)r->vel_x << 10); /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x3C) = r->f24 - ((u32)r->vel_z << 10); /* PS1-layout */
-    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values); /* PS1-layout */
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+    ((StgMove *)r)->fix2.x = r->f1C - ((u32)r->vel_x << 10);
+    ((StgMove *)r)->fix2.y = r->f20;
+    ((StgMove *)r)->fix2.z = r->f24 - ((u32)r->vel_z << 10);
+    func_80030150(((StgMoveArr *)r)->fix2.values, ((StgMoveArr *)r)->pos2.values);
     r->f78 = 0;
     if (r->f03 & 0x80) {
         /* kept as written: reread `r->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
-        *((u8 *)r + 0x96) = St0a_launched_mask80_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St0a_launched_mask80_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St0aRecView *)r)->fx.f96 = St0a_launched_mask80_shape_u[*(s8 *)&r->f0F * 2];
+        ((St0aRecView *)r)->fx.f97 = St0a_launched_mask80_shape_v[*(s8 *)&r->f0F * 2];
     } else {
-        *((u8 *)r + 0x96) = St0a_launched_shape_u[*(s8 *)&r->f0F * 2]; /* PS1-layout */
-        *((u8 *)r + 0x97) = St0a_launched_shape_v[*(s8 *)&r->f0F * 2]; /* PS1-layout */
+        ((St0aRecView *)r)->fx.f96 = St0a_launched_shape_u[*(s8 *)&r->f0F * 2];
+        ((St0aRecView *)r)->fx.f97 = St0a_launched_shape_v[*(s8 *)&r->f0F * 2];
     }
-    *(u16 *)((u8 *)r + 0x98) = 0x20; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f98 = 0x20;
     r->f74 = 1;
     r->f00 |= 2;
     if ((s16)Stg_throwable_hit_bounce(r)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         r->f08 = 3;
         r->f0D = 0;
     }
-    *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x92) = r->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f90 = r->pos.x;
+    ((St0aRecView *)r)->fx.f92 = r->pos.y - 0x10;
+    ((St0aRecView *)r)->fx.f94 = r->pos.z;
     r->f0E &= 0xFB;
     r->f08++;
 }
@@ -1628,9 +1628,9 @@ void Stg_throwable_break(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_step_woods_partner_descent, Stg_throwable_launch, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
-    tx = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
-    ty = *(u16 *)((u8 *)r + 0x22) /* PS1-layout */;
-    tz = *(u16 *)((u8 *)r + 0x26) /* PS1-layout */;
+    tx = ((St0aRecView *)r)->f1E;
+    ty = ((St0aRecView *)r)->f22;
+    tz = ((St0aRecView *)r)->f26;
     r->f88 = 0x3D48000E;
     FX(r)->f8C = 0x2C808080;
     r->pos.x = tx;
@@ -1757,23 +1757,23 @@ void Stg_throwable_draw_still(StgRec *r) {
     r->f88 = 0x3D48000E;
     r->f8C = 0x2C808080;
     r->f7C = 0;
-    *((u8 *)r + 0x76) = 0; /* PS1-layout */
-    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
+    r->f76 = 0;
+    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     /* the saved halfwords are stored x, y, z */
-    ((StgFxView *)((u8 *)r + 0x8C))->f90 = r->pos.x; /* PS1-layout */
-    ((StgFxView *)((u8 *)r + 0x8C))->f92 = r->pos.y - 0x10; /* PS1-layout */
-    ((StgFxView *)((u8 *)r + 0x8C))->f94 = r->pos.z; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f90 = r->pos.x;
+    ((St0aRecView *)r)->fx.f92 = r->pos.y - 0x10;
+    ((St0aRecView *)r)->fx.f94 = r->pos.z;
     *(Words16 *)((u8 *)r + 0x34) = *(Words16 *)((u8 *)r + 0x1C); /* PS1-layout: the 16-byte copy of the fix block 0x1C..0x28 */
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)r)->pos2 = r->pos; /* the copy of the position at +0x2C */
     /* f0F is read again from the record for each table entry: caching it in a local changes 13 lines and shrinks the function from 332 to 300 bytes */
     if (r->f03 & 0x80) {
-        ((StgFxView *)((u8 *)r + 0x8C))->f96 = St0a_launched_mask80_shape_u[(s8)r->f0F * 2]; /* PS1-layout */
-        ((StgFxView *)((u8 *)r + 0x8C))->f97 = St0a_launched_mask80_shape_v[(s8)r->f0F * 2]; /* PS1-layout */
+        ((St0aRecView *)r)->fx.f96 = St0a_launched_mask80_shape_u[(s8)r->f0F * 2];
+        ((St0aRecView *)r)->fx.f97 = St0a_launched_mask80_shape_v[(s8)r->f0F * 2];
     } else {
-        ((StgFxView *)((u8 *)r + 0x8C))->f96 = St0a_launched_shape_u[(s8)r->f0F * 2]; /* PS1-layout */
-        ((StgFxView *)((u8 *)r + 0x8C))->f97 = St0a_launched_shape_v[(s8)r->f0F * 2]; /* PS1-layout */
+        ((St0aRecView *)r)->fx.f96 = St0a_launched_shape_u[(s8)r->f0F * 2];
+        ((St0aRecView *)r)->fx.f97 = St0a_launched_shape_v[(s8)r->f0F * 2];
     }
-    ((StgFxView *)((u8 *)r + 0x8C))->f98 = 0x20; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f98 = 0x20;
     r->f00 = r->f00 | 2;
 }
 
