@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, screen words, depths and masks of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Mesh_draw_gouraud_tris` (src/main/game_800203A8.c): queues the Gouraud triangles of one mesh (a header of counts and three addresses, a
+/* Equivalence test of `Mesh_draw_gouraud_tris` (src/main/game_800203A8.c): queues the Gouraud triangles of one mesh (a header of counts and three addresses, a
  * list of 0x44-byte records, a vertex table of 8-byte entries) into an ordering table. Stage rung of `build/pc/fncov/default.json`, the callee of `Player_draw_mesh_parts`.
  * The GTE is the PC's (`src/pc/gte`, tested by its own programs); the asm model and the C run the same commands through the same register interface.
  *
@@ -64,6 +64,11 @@ static const MtFx fixtures[] = {
              {.idx = 0x00020100, .drawn = 1, .xy = {0, 0x00000100, 0x01000000}, .otz = 0x300}}},
 };
 
+/* The function takes the header untyped (it reads it as words); the harness's MtFn takes the typed header. */
+static void tris_entry(MeshHdr *mesh, u32 *ot, u32 *verts) {
+    Mesh_draw_gouraud_tris(mesh, ot, verts);
+}
+
 void functest_Mesh_draw_gouraud_tris(void) {
     static MtImg saved;
     static MtCounts ct;
@@ -71,10 +76,10 @@ void functest_Mesh_draw_gouraud_tris(void) {
 
     mt_grab(&saved);
     for (i = 0; i < sizeof(fixtures) / sizeof(fixtures[0]); i++)
-        mt_fixture(3, Mesh_draw_gouraud_tris, fixtures[i].name, &fixtures[i]);
+        mt_fixture(3, tris_entry, fixtures[i].name, &fixtures[i]);
     FT_CHECK(mt_fx_fail == 0);
     for (i = 0; i < 3000; i++)
-        mt_random(3, Mesh_draw_gouraud_tris, &ct);
+        mt_random(3, tris_entry, &ct);
     FT_CHECK(ct.drawn > 1000 && ct.back > 1000 && ct.n0 > 200 && ct.list0 > 50 && ct.buf1 > 800 && ct.rec > 5000);
     FT_CHECK(ct.oob_skipped < 300);
     mt_put(&saved);
