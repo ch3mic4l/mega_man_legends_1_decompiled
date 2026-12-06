@@ -551,6 +551,47 @@ void Stg_npc_rise_away_step(StgRec *r) {
 
 extern u32 St11_turning_actor_handlers[];
 
+/* The sub-record at 0x2E8 of the record (PS1-layout, 0x54 bytes seen): the position copied for the near-object entry, the countdown, the state flags
+ * and, from 0x334, the attack bytes: the mode and state to resume after a burst (Stg_turning_actor_check_attack saves them, Stg_turning_actor_fire_burst
+ * restores them through StgBurstTail), the flag byte (bit 2 armed for throws, 4 bursting, 8 throwing), the throw counters and the burst timer and
+ * cooldown. */
+typedef struct {
+    u16 f0;         /* 0x2E8 */
+    s16 f2;         /* 0x2EA */
+    u16 f4;         /* 0x2EC */
+    u8 pad6[2];
+    u32 f8;         /* 0x2F0, the low 24 bits are subtracted from the record's f6E each tick */
+    u8 padC[0x34];
+    u16 f40;        /* 0x328 */
+    u16 f42;        /* 0x32A */
+    u16 f44;        /* 0x32C */
+    u16 countdown;  /* 0x32E */
+    s8 sound_timer; /* 0x330 */
+    s8 side_sound_timer; /* 0x331 */
+    u8 f4A;         /* 0x332 */
+    u8 f4B;         /* 0x333 */
+    u8 f4C;         /* 0x334, the f09 mode to resume after the burst (Stg_turning_actor_update, _check_attack; StgBurstTail resume_mode) */
+    u8 resume_state; /* 0x335, the state byte to resume (Stg_turning_actor_check_attack; StgBurstTail resume_state in Stg_turning_actor_fire_burst) */
+    u8 flags;       /* 0x336 (Stg_turning_actor_check_attack, Stg_turning_actor_throw_fragments; StgBurstTail flags) */
+    u8 throws_left; /* 0x337, fragment throws left (Stg_turning_actor_check_attack sets 3, Stg_turning_actor_throw_fragments counts down) */
+    u8 throw_delay; /* 0x338, frames before the first throw (_check_attack sets 0x14, _throw_fragments counts down) */
+    u8 throw_interval; /* 0x339, frames between throws (_check_attack clears it, _throw_fragments sets 5 and counts down) */
+    u8 timer;       /* 0x33A (Stg_turning_actor_check_attack sets 3; StgBurstTail timer in Stg_turning_actor_fire_burst) */
+    u8 cooldown;    /* 0x33B, frames before the next burst (Stg_turning_actor_check_attack, Stg_turning_actor_recoil; StgBurstTail cooldown) */
+} StgSub2E8;
+PS1_LAYOUT(StgSub2E8, 0x54);
+STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
+STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
+STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
+
+/* The turning actor's record seen from its base, for the handlers that reach the +0x2E8 sub-record without a pointer to it (PS1-layout: the
+ * StgRec head, then StgSub2E8). Readers: Stg_turning_actor_run (clears s.f8 each frame), Stg_turning_actor_wait (tests s.f4A). */
+typedef struct {
+    u8 head[0x2E8];
+    StgSub2E8 s;    /* 0x2E8 */
+} St11TurnRec;
+PS1_LAYOUT(St11TurnRec, 0x33C);
+
 /* Per-frame wrapper of an st11 stage object (installed through the object table; caller not visible in C): saves the previous-frame position, fixed-point position and
  * rotation (pos2, fix2, rot2), sets f15E to 0x4210, runs the phase handler St11_turning_actor_handlers[f08] and clears the word at +0x2F0 (a per-frame input word, meaning unknown).
  * Argument: the object record. No return value. */
@@ -562,7 +603,7 @@ void Stg_turning_actor_run(ObjHdr *obj) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     PS1_FN(StgFn, St11_turning_actor_handlers[rec->f08])(rec);
-    *(u32 *)((u8 *)rec + 0x2F0) = 0; /* PS1-layout */
+    ((St11TurnRec *)rec)->s.f8 = 0;
 }
 
 typedef struct {
@@ -663,39 +704,6 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80098844; /* the stored address of a table */
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 St11_turning_actor_mode_handlers[];
-
-/* The sub-record at 0x2E8 of the record (PS1-layout, 0x54 bytes seen): the position copied for the near-object entry, the countdown, the state flags
- * and, from 0x334, the attack bytes: the mode and state to resume after a burst (Stg_turning_actor_check_attack saves them, Stg_turning_actor_fire_burst
- * restores them through StgBurstTail), the flag byte (bit 2 armed for throws, 4 bursting, 8 throwing), the throw counters and the burst timer and
- * cooldown. */
-typedef struct {
-    u16 f0;         /* 0x2E8 */
-    s16 f2;         /* 0x2EA */
-    u16 f4;         /* 0x2EC */
-    u8 pad6[2];
-    u32 f8;         /* 0x2F0, the low 24 bits are subtracted from the record's f6E each tick */
-    u8 padC[0x34];
-    u16 f40;        /* 0x328 */
-    u16 f42;        /* 0x32A */
-    u16 f44;        /* 0x32C */
-    u16 countdown;  /* 0x32E */
-    s8 sound_timer; /* 0x330 */
-    s8 side_sound_timer; /* 0x331 */
-    u8 f4A;         /* 0x332 */
-    u8 f4B;         /* 0x333 */
-    u8 f4C;         /* 0x334, the f09 mode to resume after the burst (Stg_turning_actor_update, _check_attack; StgBurstTail resume_mode) */
-    u8 resume_state; /* 0x335, the state byte to resume (Stg_turning_actor_check_attack; StgBurstTail resume_state in Stg_turning_actor_fire_burst) */
-    u8 flags;       /* 0x336 (Stg_turning_actor_check_attack, Stg_turning_actor_throw_fragments; StgBurstTail flags) */
-    u8 throws_left; /* 0x337, fragment throws left (Stg_turning_actor_check_attack sets 3, Stg_turning_actor_throw_fragments counts down) */
-    u8 throw_delay; /* 0x338, frames before the first throw (_check_attack sets 0x14, _throw_fragments counts down) */
-    u8 throw_interval; /* 0x339, frames between throws (_check_attack clears it, _throw_fragments sets 5 and counts down) */
-    u8 timer;       /* 0x33A (Stg_turning_actor_check_attack sets 3; StgBurstTail timer in Stg_turning_actor_fire_burst) */
-    u8 cooldown;    /* 0x33B, frames before the next burst (Stg_turning_actor_check_attack, Stg_turning_actor_recoil; StgBurstTail cooldown) */
-} StgSub2E8;
-PS1_LAYOUT(StgSub2E8, 0x54);
-STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
-STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
-STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
 
 /* func_8003648C(rec + 0x300, rec) is 0: byte f332 &= 0xEF; else byte f332 |= 0x10. When s->f40 (s = rec + 0x2E8) is non-zero: s->f40--. dmg = s->f8 & 0xFFFFFF; when it is non-zero: fB2 = f6E; f6E -= dmg.
  * f6E <= 0 (signed): s->f4A &= 0xF7; f09 = 6.
@@ -804,10 +812,10 @@ void St11_defer_record_3C0_free_5214(StgRec *rec) {
  * Slot 0 of the turning actor's f09 table St11_turning_actor_mode_handlers: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
 void Stg_turning_actor_wait(StgRec *obj) {
     if (!(obj->f03 & 0xF0)) {
-        if (*((u8 *)obj + 0x332) & 0x10) { /* PS1-layout */
+        if (((St11TurnRec *)obj)->s.f4A & 0x10) {
             obj->f09 = 1;
         }
-    } else if (*((u8 *)obj + 0x332) & 0x10) { /* PS1-layout */
+    } else if (((St11TurnRec *)obj)->s.f4A & 0x10) {
         obj->f09 = 2;
         obj->f32E = (u16) (s16) (obj->f0D * 0x3C);
     }
