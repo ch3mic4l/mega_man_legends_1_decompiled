@@ -3099,7 +3099,8 @@ typedef struct {
     s16 f4;         /* 0x04, the step counter */
     u8 pad6[2];
     s16 x_threshold; /* 0x08, for the kind 7 variant 1 X gate */
-    u8 padA[4];
+    s16 fA;         /* 0x0A, X bound (readers: St17_init_random_drift_motion, St17_check_kind_07_drift_contact) */
+    s16 fC;         /* 0x0C, near-entry mask (readers: St17_init_random_drift_motion, St17_check_kind_07_drift_contact) */
     u8 fE;          /* 0x0E */
     u8 padF;
     u16 dx;         /* 0x10, the offset to the target (from the record fCC) */
@@ -3247,9 +3248,9 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
     s32 colour_index;
 
     /* fCC is read again for each axis: one pointer local changes 53 lines (1404 -> 1396 B) */
-    drift->dx = *(u16 *)PS1_P(u8, actor->fCC) /* PS1-layout */ - ((StgMove *)actor)->pos.x;
-    drift->dy = *(u16 *)(PS1_P(u8, actor->fCC) + 2) /* PS1-layout */ - ((StgMove *)actor)->pos.y;
-    drift->dz = *(u16 *)(PS1_P(u8, actor->fCC) + 4) /* PS1-layout */ - ((StgMove *)actor)->pos.z;
+    drift->dx = (u16)PS1_P(StgPos, actor->fCC)->x - ((StgMove *)actor)->pos.x;
+    drift->dy = (u16)PS1_P(StgPos, actor->fCC)->y - ((StgMove *)actor)->pos.y;
+    drift->dz = (u16)PS1_P(StgPos, actor->fCC)->z - ((StgMove *)actor)->pos.z;
     switch (actor->f09) {
     case 0:
         if (drift->f4 < 0x10) {
@@ -3350,13 +3351,13 @@ void St17_step_target_drift(StgRec *actor, StgDrift *drift) {
     ((StgMove *)actor)->pos.y += (actor->vel_y + ((drift->f2 >> 4) & 3));
     ((StgMove *)actor)->pos.z += actor->vel_z;
     if (actor->f09 == 0) {
-        *((u8 *)actor + 0x96) /* PS1-layout */ = St17_drift_alternate_frame_u[0];
-        *((u8 *)actor + 0x97) /* PS1-layout */ = St17_drift_alternate_frame_v[0];
+        ((St17SpriteRec *)actor)->u = St17_drift_alternate_frame_u[0];
+        ((St17SpriteRec *)actor)->v = St17_drift_alternate_frame_v[0];
         return;
     }
     colour_index = drift->f1 & 0x1E;
-    *((u8 *)actor + 0x96) /* PS1-layout */ = St17_drift_alternate_frame_u[colour_index];
-    *((u8 *)actor + 0x97) /* PS1-layout */ = St17_drift_alternate_frame_v[colour_index];
+    ((St17SpriteRec *)actor)->u = St17_drift_alternate_frame_u[colour_index];
+    ((St17SpriteRec *)actor)->v = St17_drift_alternate_frame_v[colour_index];
     drift->f1 = drift->f1 + 1;
 }
 
@@ -3370,8 +3371,8 @@ void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
     s32 side;
     s32 kind;
 
-    if (*(u32 *)((u8 *)obj + 0xBC) & 0x0A000000) { /* PS1-layout: a word over fBC and fBE */
-        sub_bytes[0] = sub_bytes[0] | 1; /* PS1-layout */
+    if (((St17SpriteRec *)obj)->hit_flags & 0x0A000000) {
+        ((StgDrift *)sub_bytes)->f0 = ((StgDrift *)sub_bytes)->f0 | 1;
     } else {
         shape_flag = (u32)(*(s8 *)&obj->f0E != 0) << 7;
         kind = obj->f03;
@@ -3381,18 +3382,18 @@ void St17_check_kind_07_drift_contact(StgRec *obj, u8 *sub_bytes) {
                 /* NEEDED (formlint plain variants): reread obj->pos.x x2 cached in a new local of
                  * the field's own type: 15 differing lines.
                  */
-                if ((side == 0 && obj->pos.x < *(s16 *)(sub_bytes + 0xA)) /* PS1-layout */
-                    || (side == 1 && obj->pos.x > *(s16 *)(sub_bytes + 0xA))) { /* PS1-layout */
-                    sub_bytes[0] = sub_bytes[0] | 1; /* PS1-layout */
+                if ((side == 0 && obj->pos.x < ((StgDrift *)sub_bytes)->fA)
+                    || (side == 1 && obj->pos.x > ((StgDrift *)sub_bytes)->fA)) {
+                    ((StgDrift *)sub_bytes)->f0 = ((StgDrift *)sub_bytes)->f0 | 1;
                 }
             }
         }
         effect_word_bytes = (u8 *)obj + 0xBC; /* PS1-layout */
-        func_800341BC((u8 *)&obj->pos, 0x40, 0, 0x8000, obj->f01, effect_word_bytes, *(s16 *)(sub_bytes + 0xC) | 0x04000000, 0, shape_flag); /* PS1-layout */
+        func_800341BC((u8 *)&obj->pos, 0x40, 0, 0x8000, obj->f01, effect_word_bytes, ((StgDrift *)sub_bytes)->fC | 0x04000000, 0, shape_flag);
     }
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+    ((St17SpriteRec *)obj)->hit_flags = 0;
     if (Contact_probe_actor((u8 *)obj) != 0) {
-        sub_bytes[0] = sub_bytes[0] | 1; /* PS1-layout */
+        ((StgDrift *)sub_bytes)->f0 = ((StgDrift *)sub_bytes)->f0 | 1;
     }
 }
 
