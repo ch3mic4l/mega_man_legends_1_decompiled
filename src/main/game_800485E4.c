@@ -4721,7 +4721,7 @@ void Moji_run_windows(void) {
     D_80098A58 &= 0x3043FFFF;
     Moji_window_answers = 0;
     for (; r < Moji_work + 5; r++) {
-        if (r->flags & 0x80000000) {
+        if (r->flags & (1u << 31)) { /* the slot is active */
             D_80098A58 |= 1u << 31;
             D_80098A58 |= 0x8000000 >> (r - Moji_work);
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
