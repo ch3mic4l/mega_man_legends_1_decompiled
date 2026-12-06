@@ -568,6 +568,22 @@ void Stg_facing_actor_run(StgFx *obj) {
     }
 }
 
+/* Model-actor view of a StgRec (offsets in the comments; all fields >= 3 readers in st08):
+ *   rot (+0x54): Stg_facing_actor_run, Stg_fx_matrix_build, St08_build_thrown_object_matrix, Stg_route_actor_init
+ *   mtx (+0x8C): Stg_facing_actor_run, Stg_fx_matrix_build, St08_build_thrown_object_matrix, Stg_route_actor_init
+ *   fAC (+0xAC): Stg_facing_actor_run, Stg_facing_actor_init, Stg_fx_matrix_build, St08_build_thrown_object_matrix, Stg_route_actor_init
+ *   hit_flags (+0xBC): Stg_react_with_periodic_effect, St08_step_struck_object_flight, Stg_step_trial_thrown_object */
+typedef struct {
+    u8 pad00[0x54];
+    SVECTOR rot;    /* 0x54 */
+    u8 pad5C[0x30];
+    MATRIX mtx;     /* 0x8C */
+    StgPos fAC;     /* 0xAC */
+    u8 padB4[0x8];
+    u32 hit_flags;  /* 0xBC */
+} St08ModelRec;
+PS1_LAYOUT(St08ModelRec, 0xC0);
+
 extern u8 D_801140A8[];
 extern u8 D_801140B4[];
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py). */
@@ -576,7 +592,7 @@ extern u8 D_801140B4[];
  * Slot 0 of the facing actor's f08 table St08_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *rec, u32 unused) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
-    *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
+    ((St08ModelRec *)rec)->fAC = rec->pos;
     rec->rot_x = 0;
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
@@ -677,9 +693,9 @@ void Stg_fx_matrix_build(StgFx *fx, s16 factor) {
     VECTOR scale;
     MATRIX *m;
 
-    *(Bytes8 *)((u8 *)fx + 0xAC) = *(Bytes8 *)((u8 *)fx + 0x14); /* PS1-layout */
-    m = (MATRIX *)((u8 *)fx + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54), m);
+    ((St08ModelRec *)(StgRec *)fx)->fAC = ((StgRec *)fx)->pos;
+    m = &((St08ModelRec *)(StgRec *)fx)->mtx;
+    RotMatrixYXZ(&((St08ModelRec *)(StgRec *)fx)->rot, m);
     scale.vx = factor;
     scale.vy = factor;
     scale.vz = factor;
@@ -742,7 +758,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    if (*(u32 *)((u8 *)rec + 0xBC) & 0x20000000) { /* PS1-layout */
+    if (((St08ModelRec *)rec)->hit_flags & 0x20000000) {
         func_8001A050(0x160, &((StgMove *)rec)->pos);
         count = &D_800C4C58;
         /* add modulo 32 bits as the MIPS addiu does */
@@ -750,15 +766,15 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
         if (*count % 5 == 0) {
             spark = Pool_take_class20_actor();
             if (spark != NULL) {
-                spark[0] = 1; /* PS1-layout */
-                spark[2] = 8; /* PS1-layout */
-                spark[8] = 1; /* PS1-layout */
+                ((StgRec *)spark)->f00 = 1;
+                ((StgRec *)spark)->f02 = 8;
+                ((StgRec *)spark)->f08 = 1;
             }
         } else {
             spark2 = func_80031518(); /* a second local; with one shared pointer 4 lines differ (score 20) */
             if (spark2 != NULL) {
-                spark2[0] = 1; /* PS1-layout */
-                spark2[2] = 0x21; /* PS1-layout */
+                ((StgRec *)spark2)->f00 = 1;
+                ((StgRec *)spark2)->f02 = 0x21;
             }
         }
         D_800C4C53 = 0;
@@ -801,9 +817,9 @@ void St08_step_struck_object_flight(StgRec *r) {
     r->f1C = (u32)(s32)r->pos.x << 0x10;
     r->f20 = (u32)(s32)r->pos.y << 0x10;
     r->f24 = (u32)(s32)r->pos.z << 0x10; /* formlint: reread `r->pos.z` x2 cached in a new local of the field's own type would give 6 differing lines, 388 -> 384 B */
-    if (r->pos.z >= 0x400 || (*(u32 *)((u8 *)r + 0xBC) & 0x04000000)) { /* PS1-layout */
+    if (r->pos.z >= 0x400 || (((St08ModelRec *)r)->hit_flags & 0x04000000)) {
         id = 0x161;
-        if (*(u32 *)((u8 *)r + 0xBC) & 0x04000000) { /* PS1-layout */
+        if (((St08ModelRec *)r)->hit_flags & 0x04000000) {
             id = 0x162;
         }
         func_8001A050(id, &r->pos);
@@ -863,9 +879,9 @@ void St08_build_thrown_object_matrix(StgRec *r) {
     VECTOR v;
     MATRIX *m;
 
-    *(Bytes8 *)((u8 *)r + 0xAC) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-    m = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), m); /* PS1-layout */
+    ((St08ModelRec *)r)->fAC = r->pos;
+    m = &((St08ModelRec *)r)->mtx;
+    RotMatrixYXZ(&((St08ModelRec *)r)->rot, m);
     v.vx = sc[r->f0D]; /* arg0->f0D is read three times: cached in a local it is 13 differing lines, 212 -> 180 B */
     v.vy = sc[r->f0D];
     v.vz = sc[r->f0D];
