@@ -1220,9 +1220,41 @@ def test_ps1_split_is_an_allowed_class_and_an_excluded_form_points_to_it():
     assert fakematch.marker_problems(SPLIT_MARK + "void f(void) {}\n") == []
     probs = fakematch.marker_problems("/* FAKEMATCH(cast-read): x (refused 2026-11-03) */\nvoid f(void) {}\n")
     assert len(probs) == 1 and "FAKEMATCH(ps1-split)" in probs[0][1]
-    for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args", "incompatible-call"):
+    for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args"):
         probs = fakematch.marker_problems(f"/* FAKEMATCH({r3}): x (refused) */\nvoid f(void) {{}}\n")
         assert len(probs) == 1 and "excluded" in probs[0][1] and "ps1-split" not in probs[0][1]   # R3: still refused
+    # incompatible-call (R3) is open for main Map_trigger_lookup's one call alone (user 2026-12-04 MC-Q2): any other function is a finding
+    probs = fakematch.marker_problems("/* FAKEMATCH(incompatible-call): x (refused) */\nvoid f(void) {}\n")
+    assert len(probs) == 1 and "covers only Map_trigger_lookup, not f" in probs[0][1], probs
+
+
+def test_incompatible_call_is_one_call_of_map_trigger_lookup():
+    # MC-Q2 (user 2026-12-04): FAKEMATCH(incompatible-call) on Map_trigger_lookup, with exactly one PS1_CALL_STALE_ARG in its body
+    mark = "/* FAKEMATCH(incompatible-call, edited body): one-argument box test (MC-Q2 2026-12-04) */\n"
+    call = "    if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0)) == 0) { return 0; }\n"
+    body = "s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {{\n    s16 box[6];\n{calls}    return 1;\n}}\n"
+    assert fakematch.marker_problems(mark + body.format(calls=call)) == []
+    for calls, got in (("", 0), (call + call, 2)):
+        probs = fakematch.marker_problems(mark + body.format(calls=calls))
+        assert len(probs) == 1 and f"covers 1 use of PS1_CALL_STALE_ARG in Map_trigger_lookup, the body has {got}" in probs[0][1], probs
+    assert "incompatible-call" in fakematch.ALLOWED and "incompatible-call" not in fakematch.EXCLUDED
+    assert fakematch.accepted_rules(["incompatible-call"]) == set()
+
+
+def test_mapcoll_split_macros_are_scoped():
+    # MC-Q1/MC-Q2 (user 2026-12-04): PS1_COPY_OVERLAP in the five map probes, PS1_CALL_STALE_ARG in Map_trigger_lookup alone
+    path = "src/main/game_800485E4.c"
+    cp = "s32 {name}(u8 *pos) {{\n    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);\n    return 0;\n}}\n"
+    for name in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling", "Map_wall_probe", "Map_probe_trigger_part"):
+        assert fakematch.scoped_split_problems(texts={path: cp.format(name=name)}) == [], name
+    hits = fakematch.scoped_split_problems(texts={path: cp.format(name="Map_ground_height"),
+                                                  "src/main/game_80010000.c": cp.format(name="func_80048EA4")})
+    assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
+    st = "s32 {name}(s16 *box) {{\n    return PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0));\n}}\n"
+    assert fakematch.scoped_split_problems(texts={path: st.format(name="Map_trigger_lookup")}) == []
+    hits = fakematch.scoped_split_problems(texts={path: st.format(name="Map_collide_move")})
+    assert len(hits) == 1 and "Map_collide_move: uses PS1_CALL_STALE_ARG" in hits[0], hits
+    assert {"PS1_COPY_OVERLAP", "PS1_CALL_STALE_ARG"} <= set(fakematch.split_macros("include/"))
 
 
 def test_split_macro_registry(tmp_path):

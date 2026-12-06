@@ -2097,13 +2097,14 @@ def test_retrotool4_f1_tested_line_forms(tree):
                                         ("no memory cap (neither systemd-run --user --scope nor prlimit works)", True)])
 def test_retrotool4_item5_a_failed_closed_run_is_no_pass(tree, worker, bad):
     """Item 5 (the m7-parpytest1 r1 case): a mergetests run that exited 0 without its memory cap failed closed: its `passed`
-    line is U1, and a report that does not say so is K4; the capped run is silent."""
+    line is U1, and a report that does not say so is K4 (its `exit 0` citing the failed-closed output is K3 too since
+    m7-checksumjob1fix1); the capped run is silent."""
     head = git(tree, "rev-parse", "HEAD")
     rec(tree, "m7-x-r1-mergetests.txt", "make mergetests-range",
         f"mergetests: 8 xdist workers (-n 8 --dist loadgroup), {worker}\nmergetests: 3 test files passed (12 s)", rev=head)
     found, _ = new_rules(tree, "- make mergetests-range: `mergetests: 3 test files passed (12 s)` (exit 0; "
                                "`.team/m7-x-r1-mergetests.txt`)\n", "Checks: `make mergetests-range BASE=x`.\n")
-    assert sorted(r for r, _ in found) == (["K4", "U1"] if bad else []), found
+    assert sorted(r for r, _ in found) == (["K3", "K4", "U1"] if bad else []), found
 
 
 # --- m7-retrotool4fix r1 (retrotool4 review P2 #1, #2): exit claims with no output named; a PASS bound to the output it names ---
@@ -4010,3 +4011,85 @@ def test_x2_wider_base_run():
 
 def test_x2_through_lint_text():
     assert [x[0] for x in rp.lint_text("# r\n" + X2_TIP + "STATUS: DONE\n", None, None)].count("X2") == 1
+
+
+# --- m7-checksumjob1 r1 (retrodocs2 review P3 1): an MJS job record (`checksummary.py record`) backs a PASS like a `run` record --
+
+def mjs_record(tree, monkeypatch, tmp_path, jid, rev, state="done", exit=0, check="make check",
+               line="make check: all 12 files byte-identical"):
+    """Record fake MJS job JID (tests/fixtures/checksummary/fake_mjs.py) as the task's CHECK, through `checksummary record`."""
+    import checksummary
+    d = tmp_path / "mjs"
+    d.mkdir(exist_ok=True)
+    monkeypatch.setenv("FAKE_MJS_DIR", str(d))
+    monkeypatch.setenv("CHECKSUMMARY_MJS", f"{sys.executable} {ROOT / 'tests/fixtures/checksummary/fake_mjs.py'}")
+    argv = ["/opt/mml/entry.sh", rev, "bash", "-ec", check]
+    (d / f"{jid}.json").write_text(json.dumps({"id": jid, "state": state, "active": False, "exit": exit, "argv": argv,
+                                               "cmd": " ".join(argv), "cwd": "/w", "started": 1.0, "ended": 2.0}))
+    (d / f"{jid}.log").write_text(f"{line}\nmjs-entry: exit={exit} wall=1s rev={rev}\n")
+    assert checksummary.main(["record", "--task", "m7-x-r1", "--check", check, "--mjs-job", jid, "--tree", str(tree)]) \
+        in (0, 1)
+    return tree / ".team" / f"m7-x-r1-{check.replace(' ', '-')}.txt"
+
+
+def test_checksumjob1_u1_accepts_a_finished_mjs_job_record(tree, monkeypatch, tmp_path):
+    """Passing: a done job, exit 0, at the tip backs `make check: PASS` and `exit 0` (no U1, K3 or K4). Failing: the same claim
+    with the job failed (exit 1) is U1."""
+    head = git(tree, "rev-parse", "HEAD")
+    p = mjs_record(tree, monkeypatch, tmp_path, "jA", head)
+    brief = "Checks: `make check`.\n"
+    cite = f"`.team/{p.name}`"
+    for line in ("- make check: PASS\n", f"- make check: exit 0 ({cite})\n", f"- make check: green, MJS job jA ({cite})\n"):
+        assert new_rules(tree, line, brief)[0] == [], line
+    mjs_record(tree, monkeypatch, tmp_path, "jA", head, state="failed", exit=1, line="make: *** [check] Error 1")
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    # U1 for the claim; K4 for the failed run whose exit no line states
+    assert sorted(r for r, _ in found) == ["K4", "U1"] and "recorded exit 1" in found[1][1] + found[0][1], found
+
+
+def test_checksumjob1fix1_u1_k4_a_failed_job_with_exit_0_is_no_pass(tree, monkeypatch, tmp_path):
+    """m7-checksumjob1 r1 review P2 #1: a job MJS marked `failed` with exit 0 backs neither `make check: PASS` nor `exit 0`
+    (PASS: U1, and K4 for the failed-closed run no line states; `exit 0` citing the record: K3 on its line); the same job
+    `done` with exit 0 backs both."""
+    head = git(tree, "rev-parse", "HEAD")
+    brief = "Checks: `make check`.\n"
+    p = mjs_record(tree, monkeypatch, tmp_path, "jF", head, state="failed", exit=0)
+    cite = f"`.team/{p.name}`"
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert sorted(r for r, _ in found) == ["K4", "U1"] and all("MJS job jF is failed" in x for _r, x in found), found
+    found, _ = new_rules(tree, f"- make check: exit 0 ({cite})\n", brief)
+    assert "K3" in {r for r, _ in found} and all("failed closed (MJS job jF is failed" in x for r, x in found if r == "K3"), \
+        found
+    found, _ = new_rules(tree, "- make check: exit 0\n", brief)          # uncited: the tip's runs (K4)
+    assert "K4" in {r for r, _ in found} and any("but it failed closed (MJS job jF" in x for r, x in found if r == "K4"), found
+    mjs_record(tree, monkeypatch, tmp_path, "jF", head)
+    for line in ("- make check: PASS\n", f"- make check: exit 0 ({cite})\n"):
+        assert new_rules(tree, line, brief)[0] == [], line
+
+
+def test_checksumjob1_u1_flags_unfinished_missing_or_foreign_job_records(tree, monkeypatch, tmp_path):
+    """A record whose job is not finished (a hand-edited `mjs state`), a missing record of a required check, and a record of a
+    revision the tip does not contain each leave `make check: PASS` a U1 finding."""
+    head = git(tree, "rev-parse", "HEAD")
+    brief = "Checks: `make check`.\n"
+    p = mjs_record(tree, monkeypatch, tmp_path, "jB", head)
+    good = p.read_text()
+    p.write_text(good.replace("# mjs state: done", "# mjs state: running"))
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert sorted(r for r, _ in found) == ["K4", "U1"], found
+    assert all("MJS job jB is running" in x for _r, x in found), found
+    p.unlink()
+    rec(tree, "m7-x-r1-devicelint.txt", "devicelint", "devicelint --range: 0 finding(s)", rev=head)   # the task keeps records
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert [r for r, _ in found] == ["U1"] and "a check the brief requires" in found[0][1], found
+    # a job at a side commit, recorded there, then the tip moves back to master: the tip does not contain it
+    git(tree, "checkout", "-q", "-b", "side", "HEAD~1")
+    (tree / "a.txt").write_text("side\n")
+    git(tree, "commit", "-qam", "side")
+    side = git(tree, "rev-parse", "HEAD")
+    mjs_record(tree, monkeypatch, tmp_path, "jC", side)
+    git(tree, "checkout", "-q", "-")
+    assert git(tree, "rev-parse", "HEAD") == head
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    u1 = [x for r, x in found if r == "U1"]
+    assert len(u1) == 1 and "does not contain" in u1[0] and {r for r, _ in found} <= {"U1", "K4"}, found

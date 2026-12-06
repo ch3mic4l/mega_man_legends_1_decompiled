@@ -743,7 +743,7 @@ void St05_step_actor_turn_to_scene_mark(StgRec *actor) {
 }
 
 extern SVECTOR St05_delayed_walk_target[1];
-extern s16 D_80131864;
+extern s16 St05_delayed_walk_target_z;
 
 /* Waits for the opening animation, then walks to St05_delayed_walk_target.
  * The walking cue follows fA6 and the actor stops on arrival. */
@@ -777,7 +777,7 @@ void St05_step_delayed_waypoint_walk(StgRec *actor) {
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
         dx = actor->pos.x - PS1_RAM_REF(SVECTOR, St05_delayed_walk_target[0]).vx;
-        dz = actor->pos.z - PS1_RAM_REF(s16, D_80131864);
+        dz = actor->pos.z - PS1_RAM_REF(s16, St05_delayed_walk_target_z);
         if (dx * dx + dz * dz < 0x800) {
             actor->anim_id = 0;
             actor->vel_x = 0;
@@ -808,9 +808,9 @@ void St05_step_downtown_contact_actor(ObjHdr *header) {
     func_80051B68((u8 *)header, 3, -1, 0);
 }
 
-extern u8 D_801318C0[12];
+extern u8 St05_paprika_reach_box[12];
 extern u8 St05_paprika_collision_bounds[];
-extern u32 D_8013808C;
+extern u32 St05_paprika_record;
 extern s32 D_80131894[];
 
 /* Places Paprika on the ground and initializes its model, heading, motion and first idle
@@ -821,7 +821,7 @@ void St05_init_paprika(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
     obj->f78 = (s32)PS1_A(St05_paprika_collision_bounds);
-    obj->f10 = (s32)PS1_A(D_801318C0);
+    obj->f10 = (s32)PS1_A(St05_paprika_reach_box);
     /* the original's store order: f158 after the call, then pos.y (review m7-retry22b r1) */
     ground_y = func_80048E6C((u8 *)obj);
     obj->scale_xy = 0x02000200;
@@ -842,7 +842,7 @@ void St05_init_paprika(StgRec *obj) {
     obj->f24 = (u32)(s32)obj->pos.z << 16;
     obj->f0E = D_80131894[0];
     func_800322A8((u8 *)obj, *PS1_P(s32, PS1_A(D_80131894) + (obj->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
-    D_8013808C = PS1_A(obj);
+    St05_paprika_record = PS1_A(obj);
     obj->f08 = obj->f08 + 1;
 }
 
@@ -955,8 +955,8 @@ void St05_step_actor_hop_with_sound(StgRec *actor) {
 
 extern s32 D_800A3964;
 extern s32 D_800A3988;
-extern u8 D_80138034;
-extern u8 D_80138084;
+extern u8 St05_restore_camera_total_reduction;
+extern u8 St05_restore_camera_follow_weight;
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
 extern u8 Scene_mode;
@@ -999,8 +999,8 @@ void St05_step_message_0B_camera(StgRec *obj) {
         break;
     case 3:
         if (func_8003A13C() == 0) {
-            D_800A395A = D_80138084;
-            D_800A395B = D_80138034;
+            D_800A395A = St05_restore_camera_follow_weight;
+            D_800A395B = St05_restore_camera_total_reduction;
             D_800A3988 = D_800A3964;
             D_800B526D &= 0xDF;
             player->f00 |= 2;

@@ -7,7 +7,7 @@
  *   f0B != 0, by `st`:
  *     0: cnt is a signed halfword here: mix = cnt * (s16 +0x506) + (14 - cnt) * (s16 +0x4FE) (32-bit), f56 (+0x56) = mix / 14 (the PS1's division towards zero: the asm multiplies by 0x92492493);
  *        cnt = cnt + 1 (halfword); fA7 (+0xA7, signed byte) == -1: st = st + 1, f0B = 0, f56 = the halfword +0x506, cnt = the halfwords +6 of the position table entries (8 bytes each,
- *        D_80131A14) at the indices +0x52E and +0x52D added;
+ *        St05_dash_route_points) at the indices +0x52E and +0x52D added;
  *     1: cnt odd: St05_spawn_kind3_fx_at_four_points(R); then the halfword +0x44 = 0x400 and func_8002FEA4(R, 0x400, 0, 0); cnt = cnt - 1 (halfword); not 0: done. At 0: +0x44 = 0, the 8 bytes of the table entry at
  *        the index +0x52E go to R + 0x14, the 8 bytes of the player's position (PL_WORK + 0x14 = 0x800B51C4) to D_800B5274 (PL_WORK + 0xC4), the 8 bytes at R + 0x14 to R + 0xC4, the halfwords
  *        +0x508 = 2, +0x50A = 9, +0x50C = 4; hit = Actor_probe_target_direction(R, 0x800B51B0, R + 0x508, R + 0x510); bearing = Bearing_between_svec(R + 0x14, 0x800B51C4); ang = (bearing + 0x1000) & 0xFFF;
@@ -38,7 +38,7 @@ void st05__St05_step_dash_to_point_face_player(StgRec *obj);
 
 #define R 0x00180000u    /* the record's place in RAM */
 #define PLR 0x000B51B0u   /* the player record (D_800B51B0); its position at +0x14, D_800B5274 = +0xC4 */
-#define TAB 0x00131A14u  /* D_80131A14: the position table, 8 bytes per entry (the halfword at +6 is the weight w) */
+#define TAB 0x00131A14u  /* St05_dash_route_points: the position table, 8 bytes per entry (the halfword at +6 is the weight w) */
 #define WR_LEN 0x600u    /* the windows a case writes (and the model reads): the record, the player record, the table */
 #define WP_OFF 0x000B5100u
 #define WP_LEN 0x300u

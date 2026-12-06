@@ -12,7 +12,7 @@
 #include <string.h>
 void st05__Stg_throwable_fly(StgRec *);
 /* Six four-byte rows each: [C81C,C834) and [C834,C84C). */
-extern u16 D_80132140[],D_80132158[];
+extern u16 St05_launched_shape_u[],St05_launched_mask80_shape_u[];
 extern s16 D_800B5206[];
 #define BASE 0x140000u
 #define SIZE 0x620u
@@ -71,8 +71,8 @@ static void exercise(u32 contact,u8 state,u8 flags,u16 life,unsigned allocated,u
         model[R]=0;event(-1,ptr(R),0,0,0);
     }else{
         memcpy(model+R+0x34,model+R+0x1C,16);memcpy(model+R+0x2C,model+R+0x14,8);word(0x8C,0x2C808080);
-        model[R+0x96]=(u8)((flags&0x80?D_80132158:D_80132140)[row*2]);
-        model[R+0x97]=(u8)((flags&0x80?D_80132158:D_80132140)[row*2+1]);
+        model[R+0x96]=(u8)((flags&0x80?St05_launched_mask80_shape_u:St05_launched_shape_u)[row*2]);
+        model[R+0x97]=(u8)((flags&0x80?St05_launched_mask80_shape_u:St05_launched_shape_u)[row*2+1]);
         event(FTG_FM4_INTEG,ptr(R),0,0,0);
         event(FTG_30150,ptr(R+0x34),ptr(R+0x2C),0,0);
         event(FTG_30150,ptr(R+0x1C),ptr(R+0x14),0,0);
@@ -89,13 +89,13 @@ void functest_st05_Stg_throwable_fly(void){
     static const u8 states[]={0,1,0x80,0xFF},flags[]={0,1,0x80,0x81},timers[]={0,0x7F,0x95,0x96,0xFF};
     static const u16 lives[]={0,1,0x8000};static const s32 replies[]={0,1,-1,0x10000,0x18000};
     u8 saved[SIZE],saved_tables[48];s16 saved_angle=D_800B5206[0];unsigned c,s,f,l,a,r,v,t,m;
-    memcpy(saved,ps1ram+BASE,SIZE);memcpy(saved_tables,D_80132140,48);
-    for(r=0;r<12;r++){D_80132140[r]=(u16)(0xA100+r*7);D_80132158[r]=(u16)(0xB180+r*11);}
+    memcpy(saved,ps1ram+BASE,SIZE);memcpy(saved_tables,St05_launched_shape_u,48);
+    for(r=0;r<12;r++){St05_launched_shape_u[r]=(u16)(0xA100+r*7);St05_launched_mask80_shape_u[r]=(u16)(0xB180+r*11);}
     ft_gen_hook=call;ft_hook_debris=call;ft_hook_pool=release;ft_hook_fm4=call;
     for(c=0;c<10;c++)for(s=0;s<4;s++)for(f=0;f<4;f++)for(l=0;l<3;l++)for(a=0;a<2;a++)
         exercise(contacts[c],states[s],flags[f],lives[l],a,c%6,0,0x95,a);
     for(r=0;r<6;r++)for(v=0;v<5;v++)for(t=0;t<5;t++)for(m=0;m<2;m++)for(f=0;f<2;f++)
         exercise(0,1,(u8)(1|f*0x80),0,0,r,replies[v],timers[t],m);
     ft_gen_hook=NULL;ft_hook_debris=NULL;ft_hook_pool=NULL;ft_hook_fm4=NULL;
-    memcpy(ps1ram+BASE,saved,SIZE);memcpy(D_80132140,saved_tables,48);D_800B5206[0]=saved_angle;
+    memcpy(ps1ram+BASE,saved,SIZE);memcpy(St05_launched_shape_u,saved_tables,48);D_800B5206[0]=saved_angle;
 }

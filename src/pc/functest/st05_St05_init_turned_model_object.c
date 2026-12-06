@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 void st05__St05_init_turned_model_object(StgRec *);
-extern u32 D_801378B0[];
+extern u32 St05_turned_model_object_reach_box[];
 #define REC 0x1c0000u
 #define SIZE 0x50u
 static u8 model[SIZE];
@@ -48,7 +48,7 @@ void functest_st05_St05_init_turned_model_object(void){
     u8 initial[SIZE];unsigned yaw,st,i;u8 *saved=malloc(PS1_RAM_SIZE),*want=malloc(PS1_RAM_SIZE);
     FtGenHook *old_gen=ft_gen_hook;FtRotY *old_rot=ft_hook_RotMatrixY;FtScaleMat *old_scale=ft_hook_ScaleMatrix;
     FT_CHECK(saved&&want);if(!saved||!want){free(saved);free(want);return;}
-    FT_CHECK(PS1_A(D_801378B0)==PS1_KSEG0_BASE+0x1378b0);
+    FT_CHECK(PS1_A(St05_turned_model_object_reach_box)==PS1_KSEG0_BASE+0x1378b0);
     memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_gen_hook=lookup;ft_hook_RotMatrixY=rotate;ft_hook_ScaleMatrix=scale;
     for(yaw=0;yaw<256;yaw++)for(st=0;st<8;st++)for(mutate=0;mutate<2;mutate++){
         for(i=0;i<SIZE;i++)model[i]=(u8)(i*37+yaw*11+st);
