@@ -2135,7 +2135,7 @@ void Stg_actor_chase_until_dash_range(StgRec *r) {
     }
     r->f56 = ((u16)r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, 0x40)) & 0xFFF;
     func_8002FEA4((u8 *)r, (s32)r->vel_x, (s32)r->vel_y, (s32)r->vel_z);
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)r->f80 <= 0xF4240U)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)r)->fix, r->f56, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) && ((u32)r->f80 <= 0xF4240U)) {
         r->f380 = 0x10;
         r->anim_id = 2;
         r->f09 = 4;
@@ -2205,10 +2205,10 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         go = 1;
         if (r->f06 & 0x80) {
-            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)r + 0x14)); /* PS1-layout: position at +0x14 */
+            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)&r->pos);
         }
     }
-    byteA4 = *((u8 *)r + 0xA4); /* PS1-layout */
+    byteA4 = r->fA4;
     hit = byteA4 == 0;
     if (byteA4 == 4) {
         hit = 1;
@@ -2229,8 +2229,8 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
         tblB = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB];
         *(s16 *)(tail + 0x38) = 0x30; /* PS1-layout */
         *(u32 *)(tail + 0x30) = tblB | 0x01000000; /* PS1-layout */
-        countA = *((u8 *)r + 0xA); /* PS1-layout */
-        *((u8 *)r + 0xA) = countA + 1; /* PS1-layout */
+        countA = r->state;
+        r->state = countA + 1;
         return;
     }
     func_8002FEA4((u8 *)r, (s32)r->vel_x, (s32)r->vel_y, (s32)r->vel_z);
@@ -2649,22 +2649,22 @@ block_7:
 
 /* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, Position_add_rotated_offset (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
-    u8 *fx;
+    StgRec *fx;
     StgMove *m;
 
     if ((r->fA7 < 0) && (r->f350 == 0)) {
-        fx = func_80031518();
+        fx = (StgRec *)func_80031518();
         if (fx != NULL) {
             m = (StgMove *)fx;
-            fx[0] = 1; /* PS1-layout */
-            fx[2] = 9; /* PS1-layout */
-            fx[3] = 3; /* PS1-layout */
-            m->pos = *(StgPos *)((u8 *)r + 0x188); /* PS1-layout */
+            fx->f00 = 1;
+            fx->f02 = 9;
+            fx->f03 = 3;
+            m->pos = *(StgPos *)&r->f180[1];
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
             Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, r->f56 & 0xFFF, 0x800, 0x140, 0); /* r->f56 read twice: one cached local gives 41 differing lines */
-            *(u16 *)(fx + 0x64) = r->f56; /* PS1-layout */
+            fx->f64 = r->f56;
         }
         r->f350 = 0xF;
         r->anim_id = 4;
@@ -3246,10 +3246,10 @@ void Stg_two_child_actor_update(ObjHdr *h) {
         func_8002C8CC((u8 *)rec, 0x100, 0x200, 0);
     }
     if ((rec->f00 & 1) && (tail->f00 & 8)) {
-        *(Bytes8 *)((u8 *)tail + 0xC) = *(Bytes8 *)((u8 *)rec + 0x180); /* PS1-layout: the 8 bytes at 0x180 to 0x4EC */
+        *(Bytes8 *)tail->posblk = *(Bytes8 *)&rec->f180[0]; /* the 8 bytes at 0x180 to 0x4EC */
         func_800341BC((u8 *)tail + 0xC /* PS1-layout */, 0xD0, 0, 0x8000, rec->f01, (u8 *)tail + 0x14 /* PS1-layout */, (u16)tail->f08 | 0x04880008, 0x800000, 0);
     }
-    *(u32 *)((u8 *)tail + 0x14) = 0; /* PS1-layout: word at 0x4F4 */
+    tail->f14 = 0; /* the word at 0x4F4 */
 }
 
 typedef struct {
