@@ -284,6 +284,16 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     }
 }
 
+/* The model block of st0d's model-drawn records (PS1-layout: offsets from the record start; StgRec keeps words and bytes there). mtx: the
+ * rotation-scale matrix (Stg_bob_frame_update_no_hit and Stg_circle_around_start_point build it with RotMatrixYXZ and ScaleMatrix). fAC: the
+ * position copy the model is drawn at (the same two functions copy pos here). */
+typedef struct {
+    u8 pad0[0x8C];
+    MATRIX mtx;     /* 0x8C */
+    StgPos fAC;     /* 0xAC */
+} St0dModelRec;
+PS1_LAYOUT(St0dModelRec, 0xB4);
+
 extern u32 St0d_bob_no_hit_state_handlers[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls St0d_bob_no_hit_state_handlers[f08](rec, sub), then
@@ -299,10 +309,10 @@ void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *sub) {
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     PS1_FN(StgFn2, St0d_bob_no_hit_state_handlers[rec->f08])(rec, sub);
-    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    mtx = &((St0dModelRec *)rec)->mtx;
     RotMatrixYXZ((SVECTOR *)&m->rot, mtx);
     ScaleMatrix(mtx, &scale);
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    *(Bytes8 *)&((St0dModelRec *)rec)->fAC = *(Bytes8 *)&rec->pos;
 }
 
 extern s16 D_800BBCF8[];
@@ -367,7 +377,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         }
         m->pos.x = o->cx + ((o->radius * rsin(0x800)) >> 12);
         m->pos.z = o->cz + ((o->radius * rcos(0x800)) >> 12);
-        *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
+        ((St0dModelRec *)m)->fAC = m->pos;
         if (((StgRec *)m)->f0C == 0) {
             func_8002F9C4((u8 *)(StgRec *)m, 0);
         } else {
@@ -387,13 +397,13 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         m->pos.x = o->cx + ((o->radius * rsin(o->ang)) >> 12);
         m->pos.z = o->cz + ((o->radius * rcos(o->ang)) >> 12);
     }
-    mat = (MATRIX *)((u8 *)(StgRec *)m + 0x8C); /* PS1-layout */
+    mat = &((St0dModelRec *)m)->mtx;
     m->fix.x = (u32)m->pos.x << 0x10;
     m->fix.y = (u32)m->pos.y << 0x10;
     m->fix.z = (u32)m->pos.z << 0x10;
     RotMatrixYXZ((SVECTOR *)&m->rot, mat);
     ScaleMatrix(mat, &scale);
-    *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
+    ((St0dModelRec *)m)->fAC = m->pos;
 }
 
 /* Entry 0x25 of St0d_pool_60_handlers, the kind table Stg_install_kind_handlers puts at scratchpad 0x60; Actor_step_pool_60
@@ -925,7 +935,7 @@ void Stg_near_mode2_walk(StgRec *rec) {
         }
         /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as rec->f362, so this is always true here); rec->f362 compiles
          * differently, and StgSubTail has no f1A field */
-        if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
+        if (tail->f1A == 0) {
             goto step;
         }
     }
