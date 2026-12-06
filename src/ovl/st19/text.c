@@ -3311,11 +3311,11 @@ void St19_walk_and_snap_to_waypoint(StgRec *r) {
         r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
         if (((St19MuzzleRec *)r)->muzzle.flags & 8) {
-            r->f344 = func_800302E4((u8 *)&r->pos, (u8 *)&r->f30C);
+            r->f344 = func_800302E4((u8 *)&r->pos, (u8 *)&((St19MuzzleRec *)r)->muzzle.bounds);
             ((St19MuzzleRec *)r)->muzzle.flags = ((St19MuzzleRec *)r)->muzzle.flags & 0xF7;
         }
         *(s32 *)((u8 *)r + 0x348) = r->f344; /* PS1-layout: word +0x348 */
-        val = func_800302E4((u8 *)&r->pos, (u8 *)&r->f30C);
+        val = func_800302E4((u8 *)&r->pos, (u8 *)&((St19MuzzleRec *)r)->muzzle.bounds);
         r->f344 = val;
         if ((*(s32 *)((u8 *)r + 0x348) - val) < 0) { /* PS1-layout: word +0x348 */
             tx = *(u16 *)(D_80117AD8 + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
@@ -3365,7 +3365,7 @@ void St19_step_turn_to_waypoint(StgRec *r) {
         tz = *(u16 *)(D_80117ADA + ((u32)((St19MuzzleRec *)r)->muzzle.f7F << 2));
         r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&r->f30C, r->f56, ((St19MuzzleRec *)r)->muzzle.direction);
+        turn = func_80031BEC((SVECTOR *)&r->pos, &((St19MuzzleRec *)r)->muzzle.bounds, r->f56, ((St19MuzzleRec *)r)->muzzle.direction);
         turn16 = turn;
         if (!(((St19MuzzleRec *)r)->muzzle.flags & 0x10)) {
             r->f56 = ((u16)r->f56 + turn) & 0xFFF;
