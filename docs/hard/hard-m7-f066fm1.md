@@ -30,3 +30,5 @@ How should the remaining byte-offset casts be handled?
   `incompatible-call`, so this needs an exception like that neighbour's.
 - (d) register more byte-pointer split macros (word store and copy at a byte pointer, typed pointer views for calls); several
   new macros, each needing its own ruling.
+
+Ruled (a) by the user 2026-12-06 10:2x ("Go with your recommendations"): `Effect_scale_start` stays FUNCTIONAL; `PS1_SET_BYTES_MATRIX` stays for later use.
