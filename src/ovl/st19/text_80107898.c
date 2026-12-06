@@ -1182,8 +1182,8 @@ void Stg_homing_shot_draw_quads(u8 *rec) {
 }
 
 /* The sprite block at 0x90 of the sprite drop's and the homing orb's records (offsets as in the record; the same block as st13's
- * St13Tail90 and st1d's StgTail90): f90, f92, f94, the copy of pos Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_homing_orb_init,
- * Stg_homing_orb_grow and Stg_homing_orb_fly write; the texture bytes f96 and f97 (Stg_sprite_drop_init and Stg_sprite_drop_step from their
+ * St13Tail90 and st1d's StgTail90): f90, f92, f94, the copy of pos Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_homing_orb_init
+ * and Stg_homing_orb_fly write as u16 (Stg_homing_orb_grow writes the same three as a signed StgPos, so it keeps its tagged access); the texture bytes f96 and f97 (Stg_sprite_drop_init and Stg_sprite_drop_step from their
  * frame tables, Stg_homing_orb_init 0x60/0x20); the size f98 (Stg_sprite_drop_init sets it and hands it to func_800341BC, Stg_homing_orb_init
  * sets it to 8); the frame cycle f9A (Stg_sprite_drop_init clears it, Stg_sprite_drop_step steps it by 8). */
 typedef struct {
@@ -1472,10 +1472,10 @@ void Stg_homing_orb_grow(StgRec *r) {
     u16 posz;
 
     r->fCC = r->fCC + 1;
-    ((St19OrbRec *)r)->spr.f90 = r->pos.x;
-    ((St19OrbRec *)r)->spr.f92 = r->pos.y;
+    ((StgPos *)((u8 *)r + 0x90))->x = r->pos.x; /* PS1-layout */
+    ((StgPos *)((u8 *)r + 0x90))->y = r->pos.y; /* PS1-layout */
     posz = r->pos.z;
-    ((St19OrbRec *)r)->spr.f94 = posz;
+    ((StgPos *)((u8 *)r + 0x90))->z = posz; /* PS1-layout */
     if (r->f0B == 0) {
         r->f0C = 1;
         r->f08 = r->f08 + 1;
