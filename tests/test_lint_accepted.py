@@ -419,8 +419,17 @@ def test_marker_body_key_printer_names_the_exact_event_not_the_current_body(tmp_
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 33
-    assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
+    assert len(entries) == 35
+    assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == (
+        ["St05_step_actor_response_transition"] * 2 + ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3)
+    # DEV-Q1 (a) (orchestrator 2026-12-06 10:1x): the two D22 reads subrec7fix1 restored, keyed to the body they sit in
+    dev = sorted((e for e in entries if e["id"].startswith("d22-st05-response-transition-")), key=lambda e: e["id"])
+    assert [e["id"] for e in dev] == ["d22-st05-response-transition-442", "d22-st05-response-transition-520"]
+    for e, off in zip(dev, ("0x442", "0x520")):
+        assert e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st05/text_8011A194.c"
+        assert e["text"].endswith("( ( u8 * ) obj + " + off + " )"), e["id"]
+        assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_text(), e["function"]), e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-subrec7fix1-r1-review.md" and "DEV-Q1 (a)" in e["ruling"]
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
     assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
     assert palette["body_sha256"] == lint_accepted.body_sha256((ROOT / palette["file"]).read_text(), palette["function"])
