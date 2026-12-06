@@ -2399,7 +2399,7 @@ void St0b_spawn_burst_near_player(StgRec *);
  * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
  * func_8001A050(0x153, pos) when it is 2. */
 void Stg_step_lake_actor_animation_attack(StgRec *rec) {
-    u8 *t = (u8 *)rec + 0x380; /* PS1-layout: the flag halfword f380 and the toggle byte at 0x38F */
+    StgSub380 *t = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 (flags f00, toggle byte f0F) */
     u32 fl;
     s32 hi;
     s32 idx;
@@ -2413,10 +2413,10 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
         rec->f380 |= 0x600;
         /* fallthrough */
     case 1:
-        fl = *(u16 *)t; /* PS1-layout: f380 through the 0x380 base, as the original reloads it */
+        fl = t->f00; /* f380 through the 0x380 base, as the original reloads it */
         if ((fl & 0xC) == 0xC) {
-            rec->anim_id = t[0xF] + 1; /* PS1-layout */
-            t[0xF] ^= 1; /* PS1-layout */
+            rec->anim_id = t->f0F + 1;
+            t->f0F ^= 1;
         } else {
             rec->anim_id = (fl & 4) ? 1 : 2;
         }
@@ -2471,7 +2471,7 @@ s32 Math_horizontal_distance_squared(StgPos *, StgPos *);
  * clears mask 0x400 of f380. After the switch, in every state, increments the word at +0x3E4. */
 void St0b_step_timed_player_chase(StgRec *rec) {
     PL_WORK *pl;
-    u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
+    StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 */
 
     u32 st = rec->state;
 
@@ -2483,7 +2483,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
         rec->vel_x = 0x80;
         rec->accel_x = 0x20;
         *(s32 *)((u8 *)rec + 0x3E4) = 0; /* PS1-layout */
-        *(u16 *)sub |= 0x200;
+        sub->f00 |= 0x200;
         /* fallthrough */
     case 1:
         if (Math_horizontal_distance_squared(&rec->pos, &pl->pos) <= 0x7FFFFF) {
@@ -2497,12 +2497,12 @@ void St0b_step_timed_player_chase(StgRec *rec) {
         }
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x40)) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
-        if (*(u32 *)(sub + 0x64) >= 0x5AB) { /* PS1-layout */
-            *(u16 *)sub = (*(u16 *)sub | 1) & 0xFBFF;
+        if ((u32)sub->f64 >= 0x5AB) {
+            sub->f00 = (sub->f00 | 1) & 0xFBFF;
         }
         break;
     }
-    *(u32 *)(sub + 0x64) = *(u32 *)(sub + 0x64) + 1; /* PS1-layout */
+    sub->f64 = sub->f64 + 1;
 }
 
 /* Advances this actor along stage
@@ -2778,7 +2778,7 @@ s32 St0b_spawn_offset_child(StgRec *, s32);
  * halfword at +0x38C to 0x78, else it calls St0b_spawn_offset_child(rec, that byte & 1); the halfword at
  * +0x438 is then set from +0x43A. */
 void St0b_step_child_spawn_bursts(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
+    StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 */
     u8 *g = (u8 *)rec + 0x434; /* PS1-layout */
     u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout; NEEDED u8: u32 gives 14 differing lines (304 -> 280 B), s32 11 (304 -> 300 B) */
     u8 n; /* NEEDED u8: u32 or s32 gives 10 differing lines (304 -> 296 B) */
@@ -2790,11 +2790,11 @@ void St0b_step_child_spawn_bursts(StgRec *rec) {
         *(u8 *)((u8 *)rec + 0x436) = 0; /* PS1-layout */
         /* fallthrough */
     case 1:
-        if (*(u16 *)(sub + 0xC) == 0) { /* PS1-layout */
+        if (sub->f0C == 0) {
             g[1] += 1; /* PS1-layout */
-            g[3] = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[0] + 1; /* PS1-layout */
-            *(u16 *)(g + 4 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1]; /* PS1-layout */
-            *(u16 *)(g + 6 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1]; /* PS1-layout */
+            g[3] = PS1_P(u8, sub->fE0)[0] + 1; /* PS1-layout */
+            *(u16 *)(g + 4 /* PS1-layout */) = PS1_P(u8, sub->fE0)[1]; /* PS1-layout */
+            *(u16 *)(g + 6 /* PS1-layout */) = PS1_P(u8, sub->fE0)[1]; /* PS1-layout */
         }
         break;
     case 2:
@@ -2930,7 +2930,7 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
         (StgPart *)((u8 *)rec + 0x3E8), /* PS1-layout */
         (StgPart *)((u8 *)rec + 0x3FC), /* PS1-layout */
     };
-    u8 *base = (u8 *)rec + 0x380; /* PS1-layout */
+    StgSub380 *base = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 */
     s32 i;
     StgPart *p;
     s32 amt;
@@ -2953,25 +2953,25 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                     if (left <= 0) {
                         p->f10 = 0;
                         amt = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]; /* PS1-layout: byte 9 of the descriptor */
-                        *(u16 *)base &= ~(2 << i);
+                        base->f00 &= ~(2 << i);
                         PS1_FN(StgFn, St0b_part_destroyed_handlers[i])(rec);
-                        *(u16 *)(base + 0xDE) /* PS1-layout: the record view */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
+                        base->fDE = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
                     }
-                    if (*(u16 *)base & 0x800) {
-                        c = *(u16 *)(base + 0xDE) + 1; /* PS1-layout */
-                        *(u16 *)(base + 0xDE) = c; /* PS1-layout */
+                    if (base->f00 & 0x800) {
+                        c = base->fDE + 1;
+                        base->fDE = c;
                         if (c >= PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC] /* PS1-layout: byte 0xC of the descriptor */) {
-                            *(u16 *)(base + 0xDE) = 0; /* PS1-layout */
-                            func_800318D8(PS1_P(u8, *(u32 *)(base + 0x60))); /* PS1-layout */
-                            *(u16 *)base &= 0xF7FF;
+                            base->fDE = 0;
+                            func_800318D8(PS1_P(u8, base->f60));
+                            base->f00 &= 0xF7FF;
                         }
                     }
-                    if (*(u16 *)base & 0x80) {
-                        a = *(u16 *)(base + 0xA) + amt; /* PS1-layout */
-                        *(u16 *)(base + 0xA) = a; /* PS1-layout */
+                    if (base->f00 & 0x80) {
+                        a = *(u16 *)((u8 *)base + 0xA) + amt; /* PS1-layout: a halfword inside StgSub380 f08 */
+                        *(u16 *)((u8 *)base + 0xA) = a; /* PS1-layout: a halfword inside StgSub380 f08 */
                         if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */)) {
                             func_8001A050(0xA2, &rec->pos);
-                            *(u16 *)(base + 0xA) = 0; /* PS1-layout */
+                            *(u16 *)((u8 *)base + 0xA) = 0; /* PS1-layout: a halfword inside StgSub380 f08 */
                         } else {
                             func_8001A050(0xA0, &rec->pos);
                         }
@@ -2979,9 +2979,9 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         func_8001A050(0xA0, &rec->pos);
                     }
                     if (i != 0) {
-                        fl = *(u16 *)base;
+                        fl = base->f00;
                         if (!(fl & 0x3C)) {
-                            *(u16 *)base = fl | 0x1000;
+                            base->f00 = fl | 0x1000;
                         }
                         q = (u8 *)rec + St0b_part_damage_flash_points[i] * 8; /* PS1-layout */
                         *(s16 *)(q + 0x186) = 0x7FFF; /* PS1-layout */
@@ -2991,9 +2991,9 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                             *(s16 *)(q + 0x186) = 0x7FFF; /* PS1-layout */
                         }
                     } else {
-                        ((StgRec *)PS1_P(u8, *(u32 *)(base + 0xD0)))->f15E = 0x7FFF; /* PS1-layout */
+                        ((StgRec *)PS1_P(u8, base->fD0))->f15E = 0x7FFF; /* PS1-layout */
                         rec->f15E = 0x7FFF;
-                        rec->f6E = *(u16 *)(base + 0xA0); /* PS1-layout */
+                        rec->f6E = base->fA0;
                     }
                 } else {
                     func_8001A050(0xA3, &rec->pos);
