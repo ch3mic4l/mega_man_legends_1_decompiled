@@ -5861,9 +5861,9 @@ void Stg_ground_obj_mode2_run(StgRec *rec) {
         return;
     }
     PS1_FN(StgFn, St13_ground_obj_mode2_handlers[rec->f09])(rec);
-    timer = *(s16 *)((u8 *)rec + 0x34C); /* PS1-layout */
+    timer = rec->sub.f4;
     if (timer != 0) {
-        *(s16 *)((u8 *)rec + 0x34C) = timer - 1; /* PS1-layout */
+        rec->sub.f4 = timer - 1;
     }
     cooldown = rec->f350;
     if (cooldown != 0) {
@@ -5914,7 +5914,7 @@ void Stg_ground_obj_mode2_aim_at_player(StgRec *rec) {
 
     turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x34);
     rec->f56 = (rec->f56 + turn) & 0xFFF;
-    fa4 = *((u8 *)rec + 0xA4); /* PS1-layout */
+    fa4 = rec->fA4;
     if ((fa4 == 5) || (fa4 == 0x14)) {
         func_8001A050(0x1B6, &rec->pos);
     }
@@ -5999,8 +5999,8 @@ void Stg_ground_obj_mode3_run(StgRec *rec) {
             rec->f08 = 4;
             rec->f09 = 0;
             rec->anim_id = 9;
-            *(s16 *)((u8 *)rec + 0x34C) = 0; /* PS1-layout */
-            *(u16 *)((u8 *)rec + 0x348) &= 0xFFFD; /* PS1-layout */
+            rec->sub.f4 = 0;
+            rec->sub.flags &= 0xFFFD;
             return;
         }
     } else if ((s32)((u32)Stg_enemy_hit_step(rec) << 0x18) < 0) {
