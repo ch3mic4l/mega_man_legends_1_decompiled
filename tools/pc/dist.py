@@ -27,7 +27,7 @@ regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc head
 of either archive holds a build path (the checkout's root and the builder's home directory, as given and resolved, read at run
 time: `build_paths`; searched as UTF-8 and, in a Windows zip, also as UTF-16LE); the Linux program's SDL3 dlopen notes
 (`.note.dlopen`, FDO dlopen metadata) list every soname of `REQUIRED_DLOPEN` (`libdecor-0.so.0`: without it GNOME/Wayland shows
-no title bar; m7-reldecor1). The member list (mode, size, sha256) and the archive's sha256 are printed.
+no title bar, m7-reldecor1; `libusb-1.0.so.0`: without it SDL's HIDAPI drives no USB pad through libusb, m7-rellibusb1). The member list (mode, size, sha256) and the archive's sha256 are printed.
 
 Version: `--version`, else the platform's `v<version>-linux` or `v<version>-windows` tag on HEAD, else
 `dev-<12-hex commit>`; `-dirty` is added when the tracked tree has changes. Warnings (printed, not fatal): an untagged or dirty
@@ -62,9 +62,12 @@ RELEASE_EXE = {"linux": RELEASE_NAME, "windows": RELEASE_NAME + ".exe"}
 ALLOWED = (RELEASE_NAME, "THIRD_PARTY_NOTICES.txt", "LICENSE", "README-FIRST.txt")
 EXECUTABLE = set(RELEASE_EXE.values())
 MAX_MEMBER = 64 << 20
-# the sonames the Linux program's SDL3 must be able to load (its `.note.dlopen` lists them; m7-reldecor1): libdecor draws the
-# window's title bar on GNOME/Wayland, and SDL's configure step drops it silently when the build host lacks libdecor-0-dev
-REQUIRED_DLOPEN = ("libdecor-0.so.0",)
+# the sonames the Linux program's SDL3 must be able to load (its `.note.dlopen` lists them), with the build host's development
+# package SDL's configure step needs to find each (it drops a missing one silently) and what the player loses without it
+REQUIRED_DLOPEN = {
+    "libdecor-0.so.0": ("libdecor-0-dev", "GNOME/Wayland shows no title bar"),                       # m7-reldecor1
+    "libusb-1.0.so.0": ("libusb-1.0-0-dev", "SDL's HIDAPI drives no USB pad through libusb"),          # m7-rellibusb1
+}
 DLOPEN_NOTE_TYPE = 0x407C0C0A          # NT_FDO_DLOPEN_METADATA, owner "FDO" (systemd's ELF dlopen metadata spec)
 
 README = """Mega Man Legends PC {version} (Linux x86-64)
@@ -272,15 +275,16 @@ def dlopen_sonames(data):
 
 
 def check_dlopen(name, data, required=REQUIRED_DLOPEN):
-    """Refuse a Linux release program whose SDL3 dlopen notes lack one of `required` (m7-reldecor1). Returns the sonames found."""
+    """Refuse a Linux release program whose SDL3 dlopen notes lack one of `required` (m7-reldecor1, m7-rellibusb1). Returns the sonames found."""
     sonames = dlopen_sonames(data)
     if sonames is None:
         raise Refusal(f"{name}: no .note.dlopen section: cannot show that its SDL3 loads {', '.join(required)}")
     missing = [s for s in required if s not in sonames]
     if missing:
-        raise Refusal(f"{name}: its SDL3 dlopen notes (.note.dlopen) lack {', '.join(missing)}: SDL3 was built without libdecor, "
-                      "so GNOME/Wayland shows no title bar (needs libdecor-0-dev on the build host: tools/mjs/Containerfile, "
-                      "tools/pc/build_sdl3.py)")
+        why = "; ".join(f"without {s} {REQUIRED_DLOPEN[s][1]} (the build host needs {REQUIRED_DLOPEN[s][0]})"
+                        if s in REQUIRED_DLOPEN else f"no {s}" for s in missing)
+        raise Refusal(f"{name}: its SDL3 dlopen notes (.note.dlopen) lack {', '.join(missing)}: {why} "
+                      "(tools/mjs/Containerfile, tools/pc/build_sdl3.py)")
     return sonames
 
 
