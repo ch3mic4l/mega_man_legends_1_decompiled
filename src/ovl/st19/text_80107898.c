@@ -945,6 +945,22 @@ void Stg_homing_shot_init(StgRec *r) {
     PS1_FN(StgFn, St19_homing_shot_launch_cues[St19_homing_shot_cue_indices[r->f03 * 0x2C]])(r);
 }
 
+/* The homing projectile's record (the kind of St19_homing_shot_states) as its handlers see it (PS1-layout; the bytes before 0x8C are the
+ * common StgRec fields):
+ * mat (0x8C), the rotation Stg_homing_shot_init applies to (0, 0, -0x1000) and Stg_homing_shot_face_velocity builds (RotMatrixYXZ, ScaleMatrix);
+ * pos_draw (0xAC), the copy of pos Stg_homing_shot_init and Stg_homing_shot_step write (x here; y and z are StgRec fAE and fB0);
+ * heading (0xCC), the unit heading Stg_homing_shot_init sets and Stg_homing_shot_step turns (Math_steer_direction);
+ * trail (0xD4), the four-entry position trail Stg_homing_shot_init fills and Stg_homing_shot_step shifts. */
+typedef struct {
+    u8 pad00[0x8C];   /* the common StgRec fields */
+    MATRIX mat;       /* 0x8C */
+    StgPos pos_draw;  /* 0xAC */
+    u8 padB4[0x18];   /* 0xB4 (StgRec fB4 ... fC8) */
+    SVECTOR heading;  /* 0xCC */
+    StgPos trail[4];  /* 0xD4 */
+} St19ShotRec;
+PS1_LAYOUT(St19ShotRec, 0xF4);
+
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 St19_homing_shot_max_speeds[];
@@ -988,10 +1004,10 @@ void Stg_homing_shot_step(StgRec *proj) {
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
     ((StgMove *)proj)->pos2 = ((StgMove *)proj)->pos;
-    *(StgPos *)((u8 *)proj + 0xEC) = *(StgPos *)((u8 *)proj + 0xE4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xE4) = *(StgPos *)((u8 *)proj + 0xDC); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
+    ((St19ShotRec *)proj)->trail[3] = ((St19ShotRec *)proj)->trail[2];
+    ((St19ShotRec *)proj)->trail[2] = ((St19ShotRec *)proj)->trail[1];
+    ((St19ShotRec *)proj)->trail[1] = ((St19ShotRec *)proj)->trail[0];
+    ((St19ShotRec *)proj)->trail[0] = proj->pos;
     if (proj->f0B-- != 0) {
         to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
@@ -1005,8 +1021,8 @@ void Stg_homing_shot_step(StgRec *proj) {
         VectorNormalS((VECTOR *)to_target, &dir);
         turn_a = *(s32 *)(St19_homing_shot_turn_side_components + proj->f03 * 0x2C);
         turn_b = *(s32 *)(St19_homing_shot_turn_dot_limits + proj->f03 * 0x2C);
-        Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
-        *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
+        Math_steer_direction(&heading, &dir, &((St19ShotRec *)proj)->heading, turn_a, turn_b);
+        ((St19ShotRec *)proj)->heading = heading;
         speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
         proj->vel_x = (heading.vx * speed) >> 4;
         proj->vel_y = (heading.vy * speed) >> 4;
@@ -1026,7 +1042,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
         hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
         proj->pos.x = hx;
-        *(u16 *)((u8 *)proj + 0xAC) = hx; /* PS1-layout */
+        ((St19ShotRec *)proj)->pos_draw.x = hx;
         proj->pos.y = hy;
         proj->fAE = hy;
         proj->pos.z = hz;
@@ -1106,7 +1122,7 @@ void Stg_homing_shot_face_velocity(StgRec *r) {
     dx = r->vel_x;
     dz = r->vel_z;
     ang.vx = ratan2(r->vel_y, SquareRoot0((dx * dx) + (dz * dz)));
-    m = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    m = &((St19ShotRec *)r)->mat;
     ang.vy = ratan2(dx, dz) + 0x800;
     ang.vz = 0;
     scl.vz = 0x200;
