@@ -4679,10 +4679,8 @@ typedef struct {
     u32 ot[4]; /* 0x70..0x7C: ordering-table entries 0..3 of the display buffer, one per layer */
 } MojiDB;
 PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not the size of the display buffer */
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Moji_run_windows.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
- * docs/hard/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard/hard-m7-bigcodegen2.md; m7-mojicmd1: cy before color and the second clip rectangle's
- * next-primitive store after rect.x, 72 -> 57 differing lines (by name 43 -> 28), docs/hard/hard-m7-mojicmd1.md). The message windows, once a frame: for each active record, run the text script (a byte below
+/* MATCHING since m7-fableswarm1 (native test src/pc/functest/Moji_run_windows.c kept; history: docs/hard/hard-m7-lane6.md, hard-m7-bigcodegen2.md,
+ * hard-m7-mojicmd1.md, hard-m7-fableswarm1.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
@@ -4710,19 +4708,20 @@ void Moji_run_windows(void) {
     DR_MODE *mode;
     SPRT *spr;
     RECT rect;
-    s32 unused[2]; /* Original sibling: Start_buster_bars_sum (same file) leaves sp+0x10..0x27 unused, covering this function's
-                    * sp+0x20..0x27 above rect. */
     RECT *clip; /* the whole-screen clip rectangle of this display buffer */
     u32 *next; /* the scratchpad word of the next free primitive */
+    u32 old;  /* the next-primitive word before the first clip primitive takes its place */
+    u32 old2; /* the same before the window's own clip primitive */
     u8 cmd;
 
     if ((D_80098A58 & 0x400000) != 0 || D_80098824[0] != 0) {
         return;
     }
+    r = Moji_work;
     D_80098A58 &= 0x3043FFFF;
     Moji_window_answers = 0;
-    for (r = Moji_work; r < Moji_work + 5; r++) {
-        if ((s32)r->flags < 0) {
+    for (; r < Moji_work + 5; r++) {
+        if (r->flags & 0x80000000) {
             D_80098A58 |= 1u << 31;
             D_80098A58 |= 0x8000000 >> (r - Moji_work);
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
@@ -4766,9 +4765,10 @@ void Moji_run_windows(void) {
             }
             /* the clip rectangle of the whole screen, then the glyphs of this stretch */
             next = &MOJI_NEXT;
-            area = PS1_P(DR_AREA, *next);
             clip = &Moji_clip_rects[MOJI_BUF];
-            *next = PS1_A(area + 1);
+            old = *next; /* take the primitive: read the word, advance it, then use the old value */
+            *next = old + sizeof(DR_AREA);
+            area = PS1_P(DR_AREA, old);
             SetDrawArea(area, clip);
             MOJI_LINK_OWN(r->layer, area)
             r->shade = 0x80;
@@ -4807,13 +4807,13 @@ void Moji_run_windows(void) {
                 }
             }
             /* the window's own clip rectangle for what the handlers draw after this */
-            next = &MOJI_NEXT;
-            area = PS1_P(DR_AREA, *next);
             rect.x = r->x;
-            *next = PS1_A(area + 1);
             rect.y = r->y + (MOJI_BUF << 8);
             rect.w = r->wcells * 12;
             rect.h = r->hcells * 12;
+            old2 = MOJI_NEXT;
+            MOJI_NEXT = old2 + sizeof(DR_AREA);
+            area = PS1_P(DR_AREA, old2);
             SetDrawArea(area, &rect);
             MOJI_LINK_OWN(r->layer, area)
             if (r->flags & 0x4000000) {
@@ -4833,9 +4833,6 @@ void Moji_run_windows(void) {
     MOJI_LINK_OWN(3, mode)
     Moji_frame_counter++;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_run_windows);
-#endif
 
 /* A MojiDrawFn: steps the draw position by 1. */
 void Moji_draw_skip1(MojiSlot *slot) {
