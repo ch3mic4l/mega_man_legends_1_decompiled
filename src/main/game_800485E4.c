@@ -3248,9 +3248,10 @@ typedef struct {
  * here) and passed to Stage_trigger_actor_can_use (the gate), the others are not. Returns the type, or 0 when nothing was found. The raw record offsets (+0x14.. +0xBD)
  * are the actor record's PS1 layout. */
 
-/* FAKEMATCH(F1, edited body): the one-statement do/while boundary around case 3's entry loop (ruling 2026-11-18). Without it the loop's entry cursor and
- * the hit's z swap a0 and a1 (10 lines, score 55): the boundary puts the loop one level deeper for cc1's use counts, which ranks the cursor ahead of the
- * hit's z (docs/hard/hard-m7-fableswarm1.md). Functest Stage_trigger_test. */
+/* Without the boundary the loop's entry cursor and the hit's z swap a0 and a1 (10 lines, score 55): it puts the loop one level deeper for cc1's use
+ * counts, which ranks the cursor ahead of the hit's z (docs/hard/hard-m7-fableswarm1.md). */
+
+/* FAKEMATCH(F1, edited body): the one-statement do/while boundary around case 3's entry loop (ruling 2026-11-18); functest Stage_trigger_test. */
 u16 Stage_trigger_test(u8 *rec) {
     Stg_hit h;
     u8 *gate; /* rec, or 0 when the record's high nibble of +1 is set: the gate is skipped then */
