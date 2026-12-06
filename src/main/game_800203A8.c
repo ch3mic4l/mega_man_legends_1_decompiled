@@ -4747,31 +4747,31 @@ void Model_draw_placed(u8 *rec, s32 flags) {
 void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
     u32 len = 7u << PSX_TAG_LEN_SHIFT;
     u32 addr_mask = PSX_TAG_ADDR_MASK;
-    SVECTOR *vtx = (SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x100));
-    u32 col;
+    SVECTOR *corners = (SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 code; /* the colour word with the primitive's code (GTE register 6), replaced by DPCS's colour unless flags mask 0x08 */
     s32 nclip;
     s32 otz;
-    u32 n;
+    u32 count;
     MeshFace *face;
-    SVECTOR *table;
+    SVECTOR *verts;
     u32 attr;
 
-    n = ((MeshList *)mesh)->ntri;
+    count = ((MeshList *)mesh)->ntri;
     face = PS1_P(MeshFace, ((MeshList *)mesh)->tris);
-    col = colour | 0x24000000;
-    table = PS1_P(SVECTOR, ((MeshList *)mesh)->verts);
+    code = colour | 0x24000000;
+    verts = PS1_P(SVECTOR, ((MeshList *)mesh)->verts);
     attr = ((MeshList *)mesh)->attr;
-    gte_lwc2(6, &col, 0);
-    for (; n != 0; face++) {
+    gte_lwc2(6, &code, 0);
+    for (; count != 0; face++) {
         u32 *packet, *slot;
 
-        vtx[0] = table[face->vert[0]];
-        vtx[1] = table[face->vert[1]];
-        vtx[2] = table[face->vert[2]];
-        gte_ldv3(vtx);
+        corners[0] = verts[face->vert[0]];
+        corners[1] = verts[face->vert[1]];
+        corners[2] = verts[face->vert[2]];
+        gte_ldv3(corners);
         gte_ld_wait();
         gte_rtpt();
-        n--;
+        count--;
         if (!(flags & 0x40)) {
             gte_ld_wait();
             gte_nclip();
@@ -4794,29 +4794,29 @@ void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
         PSX_TAG_WORD(packet) = len | PSX_TAG_WORD(slot);
         PSX_TAG_WORD(slot) = PS1_A(packet) & addr_mask;
         if (!(flags & 8)) {
-            gte_swc2(22, &col, 0);
+            gte_swc2(22, &code, 0);
         }
-        packet[1] = col;
+        packet[1] = code;
         packet[3] = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
         packet[5] = (attr << 16) | face->uv[1];
         packet[7] = face->uv[2];
     }
     len = 9u << PSX_TAG_LEN_SHIFT;
-    n = ((MeshList *)mesh)->nquad;
+    count = ((MeshList *)mesh)->nquad;
     face = PS1_P(MeshFace, ((MeshList *)mesh)->quads);
-    col = colour | 0x2C000000;
-    gte_lwc2(6, &col, 0);
-    for (; n != 0; face++) {
+    code = colour | 0x2C000000;
+    gte_lwc2(6, &code, 0);
+    for (; count != 0; face++) {
         u32 *packet, *slot;
 
-        vtx[0] = table[face->vert[0]];
-        vtx[1] = table[face->vert[1]];
-        vtx[2] = table[face->vert[2]];
-        vtx[3] = table[face->vert[3]];
-        gte_ldv3(vtx);
+        corners[0] = verts[face->vert[0]];
+        corners[1] = verts[face->vert[1]];
+        corners[2] = verts[face->vert[2]];
+        corners[3] = verts[face->vert[3]];
+        gte_ldv3(corners);
         gte_ld_wait();
         gte_rtpt();
-        n--;
+        count--;
         if (!(flags & 0x40)) {
             gte_ld_wait();
             gte_nclip();
@@ -4832,7 +4832,7 @@ void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
         gte_swc2(12, packet, 0x08);
         gte_swc2(13, packet, 0x10);
         gte_swc2(14, packet, 0x18);
-        gte_ldv0(&vtx[3]);
+        gte_ldv0(&corners[3]);
         gte_ld_wait();
         gte_rtps();
         gte_swc2(14, packet + 8, 0);
@@ -4843,9 +4843,9 @@ void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
         PSX_TAG_WORD(packet) = len | PSX_TAG_WORD(slot);
         PSX_TAG_WORD(slot) = PS1_A(packet) & addr_mask;
         if (!(flags & 8)) {
-            gte_swc2(22, &col, 0);
+            gte_swc2(22, &code, 0);
         }
-        packet[1] = col;
+        packet[1] = code;
         packet[3] = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
         packet[5] = (attr << 16) | face->uv[1];
         packet[7] = face->uv[2];
