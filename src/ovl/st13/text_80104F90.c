@@ -1203,7 +1203,7 @@ void Stg_player_contact(StgRec *obj) {
     s16 fx_offset[3];
     PL_WORK *player = (PL_WORK *)D_800B51B0; /* kept across the calls */
 
-    if (func_800302E4((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
+    if (func_800302E4((u8 *)&player->pos, (u8 *)&obj->f38) < 0x384) { /* the position f38 */
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;
@@ -5797,10 +5797,10 @@ void Stg_ground_obj_init(StgRec *rec) {
     rec->f35C = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC];
     rec->f354.w = 0;
     rec->f35E = 0;
-    *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x36C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x378) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x37C) = 0; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(rec->f368, rec->f36A, rec->f36B, 0, 0, 0); /* one word store each (the two effect slots' heads) */
+    STG_SET_HALF_BYTE_BYTE(rec->f36C, rec->f36E, rec->f36F, 0, 0, 0);
+    STG_SET_HALF_PAIR(rec->f378, rec->f37A, 0, 0);
+    STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0, 0);
     rec->f350 = 0;
     *(StgPos *)((u8 *)rec + 0x398) = rec->pos; /* PS1-layout */
 }
@@ -5879,7 +5879,7 @@ void Stg_ground_obj_mode2_start(StgRec *rec) {
         rec->anim_id = 1;
         rec->f350 = 0;
         n++;
-        rec->sub.f4 = (*(u16 *)((u8 *)rec + 0x34A) /* PS1-layout */ & 0x1F) + 0x1E;
+        rec->sub.f4 = (STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt) /* the rand() halfword Stg_ground_obj_run stores */ & 0x1F) + 0x1E;
         rec->f09 = n;
     }
 }
@@ -6019,7 +6019,7 @@ void Stg_ground_obj_mode3_start(StgRec *rec) {
 
     rec->anim_id = 5;
     flags = rec->sub.flags;
-    seed = *(u16 *)((u8 *)rec + 0x34A); /* PS1-layout */
+    seed = STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt); /* the rand() halfword Stg_ground_obj_run stores */
     next_step++;
     rec->sub.flags = flags | 2;
     rec->sub.f4 = (seed & 0x1F) + 0x1E;
@@ -6334,7 +6334,7 @@ void Stg_ground_obj_mode6_set_walk_frames(StgRec *rec) {
                 sub->counters.f4 = vx;
             }
         } else {
-            rec->sub.f4 = (*(u16 *)((u8 *)rec + 0x34A) & 0x1F) + 0x1E; /* PS1-layout */
+            rec->sub.f4 = (STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt) & 0x1F) + 0x1E; /* the rand() halfword Stg_ground_obj_run stores */
         }
         rec->anim_id = 8;
         rec->f09 = rec->f09 + 1;
