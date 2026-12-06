@@ -1755,6 +1755,45 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, St19_route_and_facing_actor_subtypes[fx->f3])(fx);
 }
 
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC):
+ * dist (0x10, +0xDC) and prev_dist (0x14, +0xE0), the distances to the next route point Stg_route_aim_point sets and Stg_route_walk_to_point
+ *   steps and compares;
+ * heading (0x18, +0xE4), the bearing to the next point Stg_route_walk_to_point and Stg_route_turn_advance set and Stg_route_turn_advance turns to;
+ * f1A (0x1A, +0xE6) and f1C (0x1C, +0xE8), the turn left and half of it, set by Stg_route_walk_to_point and compared by Stg_route_turn_advance;
+ * speed_max (0x1E, +0xEA), the walking speed Stg_route_actor_init sets and Stg_route_walk_to_point accelerates f44 to;
+ * point (0x20, +0xEC), the index into St19_route_points (8 B each): Stg_route_actor_init, Stg_route_aim_point, Stg_route_walk_to_point and
+ *   Stg_route_turn_advance;
+ * f24 (0x24, +0xF0), the message-once byte Stg_route_actor_init clears and Stg_route_actor_step tests and sets (there as the low byte of StgRec fF0);
+ * f25 and f26 (0x25, 0x26: +0xF1, +0xF2), the player-contact message flag and counter (StgSubCC f25, f26) Stg_route_actor_init clears and
+ *   Stg_route_actor_step steps. */
+typedef struct {
+    u8 pad0[0x10];  /* 0x00 (StgRec fCC .. 0xDB) */
+    s32 dist;       /* 0x10 (StgRec +0xDC) */
+    s32 prev_dist;  /* 0x14 (+0xE0) */
+    s16 heading;    /* 0x18 (StgRec +0xE4) */
+    s16 f1A;        /* 0x1A */
+    s16 f1C;        /* 0x1C */
+    s16 speed_max;  /* 0x1E (+0xEA) */
+    u8 point;       /* 0x20, index into St19_route_points (8 B each) */
+    u8 pad21[0x3];  /* 0x21 (+0xED; +0xEE and +0xEF, only Stg_route_actor_init writes them) */
+    u8 f24;         /* 0x24 (+0xF0) */
+    u8 f25;         /* 0x25 (+0xF1) */
+    u8 f26;         /* 0x26 (+0xF2) */
+} St19Route;
+PS1_LAYOUT(St19Route, 0x28);
+
+/* The route actor's record (the kind of St19_route_actor_handlers; PS1-layout; the bytes before 0x8C are the common StgRec fields):
+ * mat (0x8C), the rotation Stg_route_actor_init and Stg_route_actor_run build (RotMatrixYXZ) and scale (ScaleMatrix);
+ * pos_draw (0xAC), the copy of pos Stg_route_actor_init and Stg_route_actor_run make; route (0xCC), the route block above. */
+typedef struct {
+    u8 pad00[0x8C];   /* the common StgRec fields */
+    MATRIX mat;       /* 0x8C */
+    StgPos pos_draw;  /* 0xAC */
+    u8 padB4[0x18];   /* 0xB4 (StgRec fB4 ... fC8) */
+    St19Route route;  /* 0xCC */
+} St19RouteRec;
+PS1_LAYOUT(St19RouteRec, 0xF4);
+
 extern u32 St19_route_actor_handlers[];
 /* The state handlers of this table are declared on a bare record pointer (St19_defer_record_10C_free_B320 takes u8 *). */
 typedef void StgRawFn(u8 *);
@@ -1772,13 +1811,13 @@ void Stg_route_actor_run(StgFx *h) {
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgRawFn, St19_route_actor_handlers[((StgRec *)h)->f08])((u8 *)h);
-    m = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    m = &((St19RouteRec *)h)->mat;
     RotMatrixYXZ((SVECTOR *)&((StgMove *)h)->rot, m);
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
     ScaleMatrix(m, (VECTOR *)scale);
-    *(StgPos *)((u8 *)h + 0xAC) = ((StgRec *)h)->pos; /* PS1-layout */
+    ((St19RouteRec *)h)->pos_draw = ((StgRec *)h)->pos;
     if (((StgRec *)h)->f00 & 1) {
         func_80051B68((u8 *)h, 1, -1, 0x01000008);
     }
@@ -1801,7 +1840,7 @@ void Stg_route_actor_init(u8 *h) {
     StgRec *r = (StgRec *)h;
     s32 scale[3];
 
-    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+    ((St19RouteRec *)r)->pos_draw = r->pos;
     r->rot_x = 0;
     r->f56 = 0;
     r->rot_z = 0;
@@ -1812,13 +1851,13 @@ void Stg_route_actor_init(u8 *h) {
     STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->accel_x = 2;
     func_8002F9C4((u8 *)r, NULL);
-    *(u8 *)((u8 *)r + 0xEC) = 1; /* PS1-layout */
-    *(s16 *)((u8 *)r + 0xEA) = 0x140; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout */
+    ((St19RouteRec *)r)->route.point = 1;
+    ((St19RouteRec *)r)->route.speed_max = 0x140;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)r)->rot, &((St19RouteRec *)r)->mat);
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)r + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    ScaleMatrix(&((St19RouteRec *)r)->mat, (VECTOR *)scale);
     r->f6E = 0x400;
     r->f78 = (s32)PS1_A(St19_route_and_facing_collision_bounds);
     r->f10 = (s32)PS1_A(St19_route_and_facing_reach_box);
@@ -1827,9 +1866,9 @@ void Stg_route_actor_init(u8 *h) {
     r->fB4 = 0x808080;
     *(u8 *)((u8 *)r + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xEF) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0xF0) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0xF1) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0xF2) = 0; /* PS1-layout */
+    ((St19RouteRec *)r)->route.f24 = 0;
+    ((St19RouteRec *)r)->route.f25 = 0;
+    ((St19RouteRec *)r)->route.f26 = 0;
     Stg_route_actor_step((u8 *)r);
 }
 
@@ -1849,14 +1888,14 @@ extern u8 St19_route_actor_message_ids[];
  * Slot 1 of the route actor's f08 table St19_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(u8 *h) {
     StgRec *r = (StgRec *)h;
-    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
+    St19Route *sub = &((St19RouteRec *)r)->route;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 cnt; /* matching form: a byte local for f26 (u32 or s32: 4 differing lines, 456 -> 452 B) */
 
     if (r->f0C == 0) {
         Stg_route_actor_check_links(r);
         PS1_FN(StgFn, St19_route_actor_mode_handlers[r->f09])(r);
-        if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)r->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }
@@ -2008,17 +2047,6 @@ void Stg_route_walk_to_point(StgRec *r) {
         *(s16 *)((u8 *)r + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ / 2;
     }
 }
-
-/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
-typedef struct {
-    u8 pad0[0x18];
-    s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
-    u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into St19_route_points (8 B each) */
-} St19Route;
-PS1_LAYOUT(St19Route, 0x22);
 
 void Stg_route_point_event(StgRec *obj);
 
