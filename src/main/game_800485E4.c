@@ -6850,7 +6850,7 @@ extern u8 Moji_name_entry_blink_step;   /* its step (+2 or -2) */
  * docs/hard/hard-m7-mojicmd1.md, docs/hard/hard-m7-fableswarm1.md. */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
-    u16 i;
+    u16 i; /* a 16-bit counter: the asm masks it with `andi ..., 0xffff` at each compare and index (narrow counter, [M3]) */
     u16 committed; /* 1 once the name is stored: the return value */
     s32 position; /* the current character's index, read once (unused: below) */
     u8 glyph; /* the current cell's character, looked up in the glyph list */
