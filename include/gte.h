@@ -50,7 +50,7 @@
  *                               statement: a packet's three screen points off one use of its address
  *   gte_swc2_sz3(p0, p1, p2)    SWC2 of SZ1..SZ3 (data registers 17..19) to three addresses in one statement (as gte_swc2_sz4)
  *   gte_cmd_wait(imm25)         gte_ld_wait() and the command in one statement (two nops, then the COP2 word). cc1's loop pass counts a
- *   gte_rtpt_wait(), gte_nclip_wait(), gte_avsz3_wait()
+ *   gte_rtpt_wait(), gte_nclip_wait(), gte_avsz3_wait(), gte_rtps_wait(), gte_avsz4_wait()
  *                               loop's instructions, an asm statement as one: with separate statements it leaves constants in the loop
  *                               that the original moves out (main Mesh_draw_gouraud_tris)
  *   gte_ld_wait()               the two-instruction spacing between a LWC2 (or MTC2) and the command that reads that register
@@ -301,6 +301,8 @@ void gte_mtc2_4_(u32 a, u32 b, u32 c, u32 d);
 #define gte_rtpt_wait() gte_cmd_wait(GTE_IMM(0x02, 0x30, 1, 0, 0, 0, 0))
 #define gte_nclip_wait() gte_cmd_wait(GTE_IMM(0x14, 0x06, 0, 0, 0, 0, 0))
 #define gte_avsz3_wait() gte_cmd_wait(GTE_IMM(0x15, 0x2D, 1, 0, 0, 0, 0))
+#define gte_rtps_wait() gte_cmd_wait(GTE_IMM(0x01, 0x01, 1, 0, 0, 0, 0))
+#define gte_avsz4_wait() gte_cmd_wait(GTE_IMM(0x16, 0x2E, 1, 0, 0, 0, 0))
 #define gte_mvmva(sf, mx, v, cv, lm) gte_cmd(GTE_IMM(0x04, 0x12, sf, mx, v, cv, lm))
 #define gte_sqr(sf) gte_cmd(GTE_IMM(0x0A, 0x28, sf, 0, 0, 0, 1))
 #define gte_op(sf) gte_cmd(GTE_IMM(0x17, 0x0C, sf, 0, 0, 0, 0))

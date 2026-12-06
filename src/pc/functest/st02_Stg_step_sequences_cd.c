@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `Stg_step_sequences_cd` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_step_sequences_cd): two sequence players
+/* Equivalence test of the FUNCTIONAL `Stg_step_sequences_cd` (FAKEMATCH from m7-fablepass10 until m7-fablepass10fix1) of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_step_sequences_cd): two sequence players
  * (cursor word St02_sequence_c_cursor / counter halfword St02_sequence_c_tick_count, and St02_sequence_d_cursor / St02_sequence_d_tick_count) that each advance one step per call. The expectation comes from the original asm
  * (Stg_step_sequences_cd.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C (an entry is {u8 id; u8 pad; s16 ticks}):
  *   per half: c := the cursor word; t := the signed halfword at c+2; if t <= 0: the counter := 0 and the cursor word := (the cursor word, read again) + t * 4;

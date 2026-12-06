@@ -156,6 +156,9 @@ Calls, prototypes, externs:
   FM8-R R3: a named fault address holding no game variable is outside M27; the PC arm traps or logs (user 2026-11-30 FM8-R).
   TG1-Q1 (b) (user 2026-12-03): exception for `src/main/model_jointed_unflagged.c` only, three addresses: `JOINTREC_A_END` and
   `JOINTREC_B_END` (Model_draw_jointed_pools_unflagged), `FOG_FACTOR_TABLE` (Model_draw_jointed_unflagged).
+  [M27] exception (FP6S-Q1, user 2026-12-03): the draw timer's last reading `D_800D9BE4` may be reached through the registered
+  ps1-split macro `PS1_DRAW_TIMER_LAST()` alone: PS1 arm the word at its fixed address through a `memmap.h` constant, as the original
+  addresses it; PC arm the extern `D_800D9BE4[0]`. Any other game variable through a fixed address stays refused.
 - [M7] Retyping a shared field is struct work: its own commit, kept only if `make check` stays green with no other function changed.
 
 Word stores, pairs and views (no hand cast; the named macro holds the cast on PS1, plain stores on PC):
@@ -234,6 +237,8 @@ Shifts, asm and compiler settings:
   `Map_probe_ceiling`, `Map_wall_probe` and `Map_probe_trigger_part` (`game_800485E4.c`), whose functests pass the overlapping 0xBC.
   A byte-identical body is FAKEMATCH(ps1-split, edited body), functest kept; otherwise it stays FUNCTIONAL. `tools/fakematch.py`
   (`SCOPED_SPLIT`) holds the macro to these four and `func_80049C54`.
+- F066-Q1 (a) (user 2026-12-05 20:4x): `PS1_COPY_OVERLAP` is admitted also for the two child-position copies of main
+  `Effect_scale_start` (`game_80047318.c`); `SCOPED_SPLIT` names it. Its tier is m7-f066fm1's decision, not this line's.
 - MC-Q2 (user 2026-12-04): class `incompatible-call`, opened for ONE call: main `Map_trigger_lookup`'s box test, which the
   original calls with the box alone while a1 still holds the probe copy's scratchpad address. It is written
   `PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1)` (`include/ps1ops.h`, in its `ps1-split macros:` list): PS1 arm the call through the
