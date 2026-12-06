@@ -964,16 +964,17 @@ void Stg_turning_actor_wait(StgRec *arg0);
 /* The same function as st0c's Stg_turning_actor_approach (identical asm: tools/families.py).
  * Slot 2 of the turning actor's f09 table St11_turning_actor_mode_handlers: turns toward the player and walks at 0xA0 while f32E counts down. */
 void Stg_turning_actor_approach(StgRec *obj) {
+    StgSub2E8 *s = (StgSub2E8 *)((u8 *)obj + 0x2E8); /* PS1-layout */
     SVECTOR *pos;
     s32 turn;
     u16 ang; /* matching: ang stays u16 (widening it turns the heading load at 0x56 from lhu into lh) */
     s32 cur;
 
     if (*(s16 *)&obj->f32E != 0) { /* lh: the timer is tested signed */
-        if ((*((u8 *)obj + 0x333) /* PS1-layout */ & 0x18) == 0x18) {
+        if ((s->f4B & 0x18) == 0x18) {
             func_8001A050(0xDB, &obj->pos);
         }
-        pos = (SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */;
+        pos = (SVECTOR *)&obj->pos;
         turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56 & 0xFFF, 0xC);
         ang = (obj->f56 + turn) & 0xFFF;
         obj->f56 = ang;
@@ -983,13 +984,13 @@ void Stg_turning_actor_approach(StgRec *obj) {
         obj->f32C = (obj->f32C + turn) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0xA0, 0, 0);
         obj->f32E = obj->f32E - 1;
-        if (*((u8 *)obj + 0x332) /* PS1-layout */ & 0x10) {
+        if (s->f4A & 0x10) {
             obj->f09 = 1;
             Stg_turning_actor_step(obj);
         }
     } else {
         obj->f09 = 0;
-        *((u8 *)obj + 0x330) /* PS1-layout */ = 0;
+        s->sound_timer = 0;
         Stg_turning_actor_wait(obj);
     }
 }
