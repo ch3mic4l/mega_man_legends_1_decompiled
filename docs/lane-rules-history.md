@@ -1253,3 +1253,9 @@ narrow-counter ruling) and a comment cites the asm: [M44]. First use: main `Moji
 green: [C1], golden rule 3 and the Reviewer rules. reportlint [H1] already worked that way (`covered()` in `tools/reportaudit.py` decides
 which paths are inputs); the written rules still said "before every commit", so reviews of m7-of3arg1, m7-fp7symview1 and
 m7-lane6carry1 raised P2s for such commits.
+
+2026-12-06, user 10:2x, SBSS-Q1 (a) ("Go with your recommendations"; asked in m7-sbss857c1's report, rule added in m7-sbsscut1): unread
+file statics that hold an original `.sbss` layout are MATCHING (comment required): [M45]. Each is a plain file static named `D_<addr>`
+at its place in address order, with the comment "no reader in this build; holds the original .sbss layout". First use: main
+`Math_steer_direction` (`src/main/actor_anim.c`, `D_8009859C`, `D_800985BC`, `D_800985DC`, `D_8009862C`; design
+`docs/hard/hard-m7-sbss857c.md`).
