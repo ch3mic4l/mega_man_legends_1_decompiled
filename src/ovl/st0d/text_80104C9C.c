@@ -3058,7 +3058,7 @@ void Stg_award_a_update(StgRec *rec) {
         p = rec->f38;
         p.y -= 0x2D;
         func_800341BC((u8 *)&p, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to func_800341BC (reads/writes block +4) */
-        *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+        ((St05Orb *)rec)->f48 = 0;
     }
 }
 
@@ -3211,8 +3211,8 @@ void Stg_award_a_turn(StgRec *rec) {
             rec->f2C = 0;
             rec->f30 = 0;
             rec->f34 = 0;
-            RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((St05Orb *)rec)->m);
+            RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((St05Orb *)rec)->m);
             rec->f0B = (rec->f0B + 1) & 0x3F;
             return;
         }
@@ -3234,7 +3234,7 @@ void Stg_award_a_turn(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             rec->f09 = 0;
             rec->state = 0;
-            *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: word over f48 and f4A */
+            ((St05Orb *)rec)->f48 = 0;
         }
         break;
     }
@@ -3273,7 +3273,7 @@ void Stg_award_a_part_spawn(StgRec *rec) {
         rec->f30 = 0;
         rec->f34 = 0;
         /* NEEDED (formlint): removing the signed-byte cast changes 1 instruction line. */
-        RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
+        RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((St05Orb *)rec)->m);
         rec->f09 = 0;
     }
 }
@@ -3291,8 +3291,8 @@ void Stg_award_a_part_pose(StgRec *rec) {
     rec->f2C = 0;
     rec->f30 = 0;
     rec->f34 = 0;
-    RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-    RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+    RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((St05Orb *)rec)->m);
+    RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((St05Orb *)rec)->m);
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -3379,7 +3379,7 @@ void Stg_award_a_part_move(StgRec *rec) {
 s32 Stg_award_a_ready(StgRec *rec) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)rec + 0x44) /* PS1-layout */;
+    flag = ((St05Orb *)rec)->f44;
     if ((*(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
         if (flag == 0 || Sce_flag_test(flag) != 0) {
             if (Sce_flag_test((s8)rec->f0C + 0x400) == 0) {
