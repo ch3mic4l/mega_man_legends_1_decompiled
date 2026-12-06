@@ -2040,6 +2040,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
         shot->f02 = 1;
         shot->f04 = 0;
         shot->f0F = rec->pad502[0x26] & 1;
+        /* Caching flags->f02: formlint 18 differing lines, size 692 -> 676 B. */
         spread = shot->f0F == 0 ? (!(rec->pad502[0x26] & 2) ? (flags->f02 & 0x1F) - 0x10 : (flags->f02 & 0x7F) - 0x40) : 0;
         angle_offset = spread + 0x800;
         cos_yaw = rcos(rec->f56 + angle_offset);
@@ -2069,7 +2070,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
         player->fC4.y = ((St05LandingRec *)rec)->probe.y;
         player->fC4.z = ((St05LandingRec *)rec)->probe.z;
         if ((s8)shot->f0F != 0) {
-            Math_aim_at_target((u8 *)shot, (u8 *)player, (flags->fE8 & 2) ? 0x78 : 0x28, flags->fE6 << 9);
+            Math_aim_at_target((u8 *)shot, (u8 *)player, (flags->fE8 & 2) ? 0x78 : 0x28, (u32)(s32)flags->fE6 << 9);
             func_8001A050(0xCE, &rec->pos);
         } else {
             Effect_set_velocity_toward_point((u8 *)shot, &player->fC4, (flags->fE8 & 2) ? 0x80 : 0x60);
@@ -3723,11 +3724,11 @@ void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
         ex->f15 = 0;
-        obj->f09 = (u8)(obj->f09 + 1);
+        obj->f09 = obj->f09 + 1;
     } else {
         if (obj->fA7 == -1) {
             obj->f09 = 0;
-            obj->f08 = (u8)(obj->f08 + 1);
+            obj->f08 = obj->f08 + 1;
         } else {
             t = ex->f15;
             if (t < 0x28) {
