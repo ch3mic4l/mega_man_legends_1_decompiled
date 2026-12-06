@@ -4,14 +4,14 @@
  * instruction by instruction:
  *
  *   Camera_init_scene_motion(0, 0, 0); Sce_flag_test(0x641) (byte 0xC8 of Sce_flag, mask 0x40); set: word D_800BC7F0 = &St05_flag_641_set_camera_commands, then word +0xA4 = &St05_flag_641_set_scene_cues (in the
- *   j's delay slot); clear: D_800BC7F0 = &St05_flag_641_clear_camera_commands, +0xA4 = &St05_flag_641_clear_scene_cues; then v0 = word D_80138088, word +0x24 = v0, v1 = word D_8013808C (loaded after that
+ *   j's delay slot); clear: D_800BC7F0 = &St05_flag_641_clear_camera_commands, +0xA4 = &St05_flag_641_clear_scene_cues; then v0 = word St05_kind9_scene_actor_record, word +0x24 = v0, v1 = word St05_paprika_record (loaded after that
  *   store), byte +0xB = 0, byte +0xA = 0, word +0xC = 0, byte +0xA = 1, word +0x28 = v1.
  *
  * Camera_init_scene_motion is a recording double (wraps.h: the generic hook `ft_gen_hook`, FTG_E6C0; test doubles of pc_functest only): one log record per call (its three
  * arguments, and a snapshot at the call of D_800BC7F0 and of the record's +0x24/+0xA4 words, so a call made later than the stores is seen); Sce_flag_test is
  * the production C. Two independent expectations: literal rows (the words written out) and `model()`, the asm in its order over an image of ps1ram, for a seeded
- * sweep that includes records lying over the globals: +0x24 on D_8013808C (the load must come after the store), +0xA4 on D_800BC7F0 (the record's store is the
- * later one), +0x28 on D_80138088 and +0xC on D_800BC7F0. Model-only controls (`g_wrong` 1..11) must each be rejected. ps1ram and the scratchpad are restored at
+ * sweep that includes records lying over the globals: +0x24 on St05_paprika_record (the load must come after the store), +0xA4 on D_800BC7F0 (the record's store is the
+ * later one), +0x28 on St05_kind9_scene_actor_record and +0xC on D_800BC7F0. Model-only controls (`g_wrong` 1..11) must each be rejected. ps1ram and the scratchpad are restored at
  * the end and checked byte for byte. */
 #include "functest.h"
 #include "wraps.h"
@@ -29,8 +29,8 @@ void st05__Title_init_object_tables(StgRec *obj);
 
 #define FLAGS 0x000BE378u   /* Sce_flag */
 #define G_7F0 0x000BC7F0u   /* D_800BC7F0: the text table pointer */
-#define G_088 0x00138088u   /* D_80138088 */
-#define G_08C 0x0013808Cu   /* D_8013808C */
+#define G_088 0x00138088u   /* St05_kind9_scene_actor_record */
+#define G_08C 0x0013808Cu   /* St05_paprika_record */
 #define T_4DC (PS1_KSEG0_BASE + 0x0012E4DCu)  /* &St05_flag_641_set_camera_commands (flag set) */
 #define T_740 (PS1_KSEG0_BASE + 0x0012E740u)  /* &St05_flag_641_set_scene_cues (flag set) */
 #define T_60C (PS1_KSEG0_BASE + 0x0012E60Cu)  /* &St05_flag_641_clear_camera_commands (flag clear) */
@@ -185,7 +185,7 @@ static u32 rnd(void) { /* xorshift32 */
     return rng_state;
 }
 
-/* the records over the globals: +0x24 on D_8013808C, +0xA4 on D_800BC7F0, +0x28 on D_80138088, +0xC on D_800BC7F0 */
+/* the records over the globals: +0x24 on St05_paprika_record, +0xA4 on D_800BC7F0, +0x28 on St05_kind9_scene_actor_record, +0xC on D_800BC7F0 */
 static const u32 OVER[] = {G_08C - 0x24, G_7F0 - 0xA4, G_088 - 0x28, G_7F0 - 0xC};
 
 void functest_st05_Title_init_object_tables(void) {
@@ -196,8 +196,8 @@ void functest_st05_Title_init_object_tables(void) {
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     memcpy(ssaved, g_scratch, PS1_SCRATCH_SIZE);
 
-    /* 1. literal rows: the flag set and clear, a record clear of the globals; then the record whose +0x24 lies on D_8013808C (so +0x28 gets the word
-     * just stored there, D_80138088's) and the record whose +0xA4 lies on D_800BC7F0 (the record's word wins) */
+    /* 1. literal rows: the flag set and clear, a record clear of the globals; then the record whose +0x24 lies on St05_paprika_record (so +0x28 gets the word
+     * just stored there, St05_kind9_scene_actor_record's) and the record whose +0xA4 lies on D_800BC7F0 (the record's word wins) */
     for (k = 0; k < 4; k++) {
         u32 rec = k < 2 ? REC_A : OVER[k - 2];
         int on = k != 1;

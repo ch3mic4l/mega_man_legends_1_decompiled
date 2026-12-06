@@ -31,19 +31,19 @@ extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_80114350[];
-extern u8 D_801144E4[];
-extern u8 D_801144E8[];
-extern u8 D_80114568[];
-extern u8 D_8011458C[];
-extern u8 D_801145E0[];
+extern u8 St03_pool_20_handler_rows[];
+extern u8 St03_pool_40_handler_rows[];
+extern u8 St03_pool_60_handlers[];
+extern u8 St03_effect_kind_handlers[];
+extern u8 St03_pool_C0_handlers[];
+extern u8 St03_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
-extern u32 D_801150E4[];
-extern u32 D_80115124[];
+extern u32 St03_area_handler_rows[];
+extern u32 St03_entry_scene_handlers[];
 typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
@@ -75,7 +75,7 @@ void St03_spawn_area_list_22_b(TitleCtl *h);
 void St03_spawn_actor_list_23_509C_1(TitleCtl *h);
 void St03_spawn_actor_list_24_509C_2(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
-extern u32 D_8011CA70[];
+extern u32 St03_landing_effect_handles[];
 void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
 void Stg_dispatch_f04(StgRec *obj);
@@ -86,7 +86,7 @@ extern u32 D_801166B4[];
 void Stg_dispatch_f04_c(StgRec *obj);
 void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u8 D_800C4C48[];
-extern SVECTOR D_80100108;
+extern SVECTOR St03_forest_approach_turn_target;
 
 /* Set the player's starting pose, wait for the scene cue, then
  * turn toward the target and start the scripted walk. */
@@ -120,7 +120,7 @@ void Stg_step_forest_approach_player(StgRec *rec) {
         }
         break;
     case 3:
-        target = D_80100108;
+        target = St03_forest_approach_turn_target;
         turn = func_80031BEC((SVECTOR *)&player->pos, &target, player->rot.y, 0x40);
         player->savedRot.y = (player->savedRot.y + turn) & 0xFFF;
         if ((s16)turn == 0) {
@@ -1636,18 +1636,18 @@ void Stg_roamer_throw_child(StgRec *obj) {
     }
 }
 
-extern u32 D_80138094;
-extern u32 D_801380A0[];
+extern u32 St03_paired_throw_object;
+extern u32 St03_paired_companions[];
 void Math_aim_at_target(u8 *, u8 *, s32, s32);
-/* Roaming actor behaviour f09 0x12 (st03 St03_roamer_mode_handlers entry 18): as Stg_roamer_throw_child with the companion record D_80138094 in place
- * of a pool child. It lifts it 0x50 above while turning toward the record D_801380A0[f0E], aims it there (Math_aim_at_target, speed 0x18)
+/* Roaming actor behaviour f09 0x12 (st03 St03_roamer_mode_handlers entry 18): as Stg_roamer_throw_child with the companion record St03_paired_throw_object in place
+ * of a pool child. It lifts it 0x50 above while turning toward the record St03_paired_companions[f0E], aims it there (Math_aim_at_target, speed 0x18)
  * and drops back; ends in f09 0xF with f0D = 1. */
 void Stg_roamer_throw_companion(StgRec *rec) {
     StgRec *obj;
     StgSub *sub;
     StgRec *tgt;
 
-    obj = PS1_P(StgRec, D_80138094);
+    obj = PS1_P(StgRec, St03_paired_throw_object);
     sub = &rec->sub;
     switch (rec->state) {
     case 0:
@@ -1665,7 +1665,7 @@ void Stg_roamer_throw_companion(StgRec *rec) {
     case 1:
         sub->f4--;
         if (sub->f4 >= 0) {
-            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(StgRec, D_801380A0[(s8)rec->f0E])->pos, rec->f56, 0x40)) & 0xFFF;
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E])->pos, rec->f56, 0x40)) & 0xFFF;
             rec->pos.y -= 4;
             rec->f20 = (u32)(s32)rec->pos.y << 0x10;
             obj->pos.x = rec->pos.x;
@@ -1683,11 +1683,11 @@ void Stg_roamer_throw_companion(StgRec *rec) {
         obj->f09 = 2;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* the table entry is looked up again for each use (a kept pointer takes another register) */
-        tgt = PS1_P(StgRec, D_801380A0[(s8)rec->f0E]);
+        tgt = PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E]);
         *(SVECTOR *)((u8 *)tgt + 0xC4) = tgt->f180[0]; /* PS1-layout */
-        *(u16 *)((u8 *)PS1_P(StgRec, D_801380A0[(s8)rec->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
-        Math_aim_at_target((u8 *)obj, (u8 *)PS1_P(StgRec, D_801380A0[(s8)rec->f0E]), 0x18, 0);
-        PS1_P(StgRec, D_801380A0[(s8)PS1_P(StgRec, D_801380A0[(s8)rec->f0E])->f0D])->f0F &= 0xBF;
+        *(u16 *)((u8 *)PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
+        Math_aim_at_target((u8 *)obj, (u8 *)PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E]), 0x18, 0);
+        PS1_P(StgRec, St03_paired_companions[(s8)PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E])->f0D])->f0F &= 0xBF;
         /* fallthrough */
     case 2:
         sub->f4--;
@@ -1774,7 +1774,7 @@ s32 Stg_drift_pick_weighted(StgRec *rec) {
     return 1;
 }
 
-extern SVECTOR D_80100244;
+extern SVECTOR St03_roamer_hit_bearing_origin;
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
 /* Hit check of the roaming actor, run by Stg_roamer_step while group flag 0x04 is set; returns 1. On damage this frame (the low 24
@@ -1782,7 +1782,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
  * reaching the knock-back threshold (byte 9 of D_80098844[f02]) or being off the ground gives f09 0xA (Stg_roamer_hop_forward) or 0xB
  * (Stg_roamer_hop_back) by the side of the hit, else the flinch f09 9. Hit points at 0 or less clear flag 0x04 and set 0x08. */
 s32 Stg_roamer_check_hit(StgRec *rec) {
-    SVECTOR reference_pos = D_80100244;
+    SVECTOR reference_pos = St03_roamer_hit_bearing_origin;
     u32 flags = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: a word over f35C and f35E */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
@@ -1845,7 +1845,7 @@ void Stg_near_actor_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St03_near_actor_handlers[obj->f08])(obj);
 }
 
-extern u8 D_80116E1C[];
+extern u8 St03_near_actor_reach_box[];
 void Stg_near_actor_step(StgRec *);
 
 /* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
@@ -1906,7 +1906,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_80116E1C);
+    actor->f10 = PS1_A(St03_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
@@ -2293,8 +2293,8 @@ void Stg_near_mode2_begin(StgRec *rec) {
     rec->state = state;
 }
 
-extern u8 D_80116F70[][16];
-extern u8 D_80116F60[];
+extern u8 St03_near_mode2_delays[][16];
+extern u8 St03_near_mode2_action_choices[];
 /* Tail fields used by the random action chooser (PS1-layout, offsets from record +0x348). */
 typedef struct {
     u8 pad0[8];
@@ -2307,15 +2307,15 @@ typedef struct {
 PS1_LAYOUT(StgChoiceTail, 0x1E);
 
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
- * Chooses a state action from D_80116F60, updating the actor's animation and turn target.
+ * Chooses a state action from St03_near_mode2_action_choices, updating the actor's animation and turn target.
  * Case 0 uses f35E and mask 0x08 of f0D; case 2 stores the opposite heading.
- * A second random draw from the selected D_80116F70 row sets the countdown.
+ * A second random draw from the selected St03_near_mode2_delays row sets the countdown.
  * The actor and table meanings are unknown, so their address names remain. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void Stg_near_mode2_pick(StgRec *rec) {
     StgChoiceTail *tail;
-    u8 *countdowns = D_80116F70[0];
-    s32 action = D_80116F60[rand() & 0xF];
+    u8 *countdowns = St03_near_mode2_delays[0];
+    s32 action = St03_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgChoiceTail *)((u8 *)rec + 0x348); /* PS1-layout: f16, heading and countdown are distinct fields (D7 ruling). */
     switch (action) {
@@ -2332,16 +2332,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->vel_x = Stg_near_move_speed(rec, 1);
             rec->anim_id = Stg_near_walk_anim(rec->f02);
         }
-        countdowns = D_80116F70[0];
+        countdowns = St03_near_mode2_delays[0];
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        countdowns = D_80116F70[1];
+        countdowns = St03_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        countdowns = D_80116F70[2];
+        countdowns = St03_near_mode2_delays[2];
         tail->heading = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
@@ -2498,7 +2498,7 @@ void Stg_wander_init(StgRec *rec) {
     rec->state++;
 }
 
-extern u8 St03_wander_action_choices[], St03_wander_kind_2A_action_choices[], St03_wander_fast_walk_choices[], St03_wander_kind_2A_fast_walk_choices[], D_80116FFC[];
+extern u8 St03_wander_action_choices[], St03_wander_kind_2A_action_choices[], St03_wander_fast_walk_choices[], St03_wander_kind_2A_fast_walk_choices[], St03_wander_delays[];
 
 /* The tail at 0x348 of the record as Stg_wander_pick sees it (PS1-layout: offsets from 0x348 in the comments): the home position at +0xC (StgRec f354) and the
  * box width / depth at +0x14 / +0x16 (f35C / f35E; inside means |pos - home| < size / 2), the countdown at +8 (f350) and the flag at +0x1E (f366). */
@@ -2532,11 +2532,11 @@ void Stg_wander_pick(StgRec *enemy) {
     if (enemy->f02 == 0x2A) {
         row = St03_wander_kind_2A_action_choices;
         away = St03_wander_kind_2A_fast_walk_choices;
-        pause_row = D_80116FFC; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
+        pause_row = St03_wander_delays; /* set in each arm: cc1 cross-jumps the two loads to the join, before rand() (one assignment after the if is scheduled after the call) */
     } else {
         row = St03_wander_action_choices;
         away = St03_wander_fast_walk_choices;
-        pause_row = D_80116FFC;
+        pause_row = St03_wander_delays;
     }
     action = row[rand() & 0xF];
     switch (action) {
@@ -3285,4 +3285,4 @@ void St03_dispatch_forest_script_actor(ObjHdr *hdr) {
     PS1_FN(StgFn, St03_forest_script_actor_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_801048E0", D_80100244);
+INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_801048E0", St03_roamer_hit_bearing_origin);

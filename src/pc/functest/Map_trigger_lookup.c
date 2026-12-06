@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Map_trigger_lookup` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
+/* Equivalence test of the FAKEMATCH(incompatible-call) `Map_trigger_lookup` (src/main/game_800485E4.c): the trigger lookup of an actor record. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339 after Stage_trigger_test). Its callees run for real: Map_cells_around_point, Map_tile_by_index, Map_set_probe_vector,
  * Map_part_slope_height, Map_clip_box (through the box-test table D_8008AA24), RotMatrixY and ApplyMatrixSV (the libgte HLE).
  * The expectation comes from the original asm, read instruction by instruction (Map_trigger_lookup.s of the matching build's split), record R:
@@ -14,8 +14,8 @@
  *   - a box entry is 0x10 bytes: halfwords x0 x1 z0 z1 (each added to origin x or z in 16 bits and stored as the test's box), the part list address at +8 and
  *     the sub-part count at +0xC; the list ends at the first following entry with zero at +8. A part is 8 bytes: y0 y1 type param. When the FIRST part's
  *     halfword at +4 is below 0x100 (unsigned) the box is skipped. Otherwise the probe is `mov` when bit 15 of that part's +6 is set, else `pos`: its 8
- *     bytes are copied to scratchpad 0xC0, and the box test D_8008AA24[(type & 0xF0) >> 4] is called with the box (four halfwords at the stack) and the
- *     scratchpad address of the probe as its second argument. Zero rejects the box;
+ *     bytes are copied to scratchpad 0xC0, and the box test D_8008AA24[(type & 0xF0) >> 4] is called with the box (four halfwords at the stack) and, in a1, the
+ *     scratchpad address of the probe left by the copy (the PS1 call passes the box alone; the PC passes the address: the spy row below). Zero rejects the box;
  *   - on acceptance the sub-parts run, `cnt` of them, each: box[4] = origin y + y0 - (halfword at 0x12E) and box[5] = origin y + y1 - (halfword at 0x12C),
  *     16-bit; Map_part_slope_height(box, low byte of the part's type) (for the type bytes used here, 0..7 and 0x14..0x17, it subtracts the same two scratchpad
  *     halfwords once more and stores 0 at scratchpad 0xFE); the signed halfword at scratchpad 0xC2 (the probe's y) must lie STRICTLY between box[4] and
@@ -66,10 +66,25 @@ s32 Map_clip_box(s16 *box, s32 arg1);
 #define SP_LO 0x30u
 #define SP_LEN 0x110u
 
-/* the box test is called through a code address in the scene's table: a table of one entry, the function at its own (made-up) address */
-static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box}};
-static const char *const r4_n[] = {"Map_clip_box"};
-static const Ps1FnTable r4_t = {r4_e, r4_n, 1, NULL, 0};
+/* The spy row (m7-mapcoll2, MC-Q2 user 2026-12-04): the PS1 calls the box test with the box alone (PS1_CALL_STALE_ARG), a1 still holding the
+ * scratchpad address 0x1F8000C0 of the probe copy; the PC arm passes that address as the second argument. box_spy stands in the table for
+ * Map_clip_box in the spy cases, counts the calls whose second argument is not SCRATCHPAD(0xC0) (or whose probe bytes there are not the
+ * case's pos or mov), then runs Map_clip_box with the same arguments. Mutation: the PC arm passing 0 as a1 fails this row. */
+static unsigned n_spy, n_spy_bad, spy_on;
+static u8 spy_pos[8], spy_mov[8];
+static s32 box_spy(s16 *box, s32 arg1) {
+    const u8 *p = g_scratch + 0xC0;
+
+    n_spy++;
+    if ((u32)arg1 != (u32)SCRATCHPAD(0xC0) || (memcmp(p, spy_pos, 8) != 0 && memcmp(p, spy_mov, 8) != 0))
+        n_spy_bad++;
+    return Map_clip_box(box, arg1);
+}
+
+/* the box test is called through a code address in the scene's table: Map_clip_box and the spy, each at its own (made-up) address */
+static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box}, {PS1_KSEG0_BASE + 0x4E400u, (void (*)(void))box_spy}};
+static const char *const r4_n[] = {"Map_clip_box", "box_spy"};
+static const Ps1FnTable r4_t = {r4_e, r4_n, 2, NULL, 0};
 
 typedef struct {
     int orgx, orgz;
@@ -195,6 +210,8 @@ static Exp by_construction(const TsScene *s, const Case *c, const Hit *out_in, c
     mov[1] = pos[1];
     mov[2] = s16of(pos[2] + rz);
     mov[3] = pos[3];
+    memcpy(spy_pos, pos, 8); /* the two probes the spy row accepts at scratchpad 0xC0 */
+    memcpy(spy_mov, mov, 8);
     m_vec(c, e.sc);
     memcpy(&sp124, e.sc + 0x124, 2);
     memcpy(&sp126, e.sc + 0x126, 2);
@@ -523,7 +540,7 @@ static void gen_case(TsScene *s, Case *c, int mode) {
         gen_list(&q->l4, q, c, mov);
         gen_list(&q->l8, q, c, mov);
     }
-    s->table[c->nib] = PS1_FN_ADDR(Map_clip_box);
+    s->table[c->nib] = spy_on ? PS1_FN_ADDR(box_spy) : PS1_FN_ADDR(Map_clip_box);
 }
 
 static unsigned n_cases, n_hit, n_miss, n_mov, n_pos, n_sub, n_sub0, n_cell0, n_cell1, n_edge, n_skip, n_neg, n_alt, n_floor, n_rej, n_vec;
@@ -632,6 +649,11 @@ void functest_Map_trigger_lookup(void) {
         run_case(0);
     for (i = 0; i < 1500; i++)
         run_case(1); /* positions in and out of the grid */
+    spy_on = 1;
+    for (i = 0; i < 1500; i++)
+        run_case(0); /* the spy row: the PC arm's second argument is the probe copy's address */
+    spy_on = 0;
+    FT_CHECK(n_spy > 100 && n_spy_bad == 0);
     /* every named case was reached (the by-construction walk counts them) */
     FT_CHECK(n_hit > 100 && n_miss > 100);
     FT_CHECK(n_mov > 20 && n_pos > 20);   /* both probes */

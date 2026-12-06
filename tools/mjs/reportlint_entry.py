@@ -2,7 +2,8 @@
 absolute paths, then run reportlint there (docs/mjs.md, "Report lint in MJS"). Usage: python entry.py STAGE_DIR.
 
 STAGE_DIR (the job's `--input` copy) holds job.json and files/<absolute path>. No disc data, no make extract: the job needs only
-git (/mjs/repos) and the image's Python. Its last lines are `reportlint-job: begin`, reportlint's output, one
+git (/mjs/repos) and the image's Python. Each `unchecked_evidence` path goes to reportlint as `--unchecked-evidence PATH`
+(m7-toolcarry9). Its last lines are `reportlint-job: begin`, reportlint's output, one
 `reportlint-job: unchecked [V1] evidence PATH ...` note per job.json `unchecked_evidence` path, `reportlint-job: exit=N`; the job
 exits N."""
 import json
@@ -70,7 +71,14 @@ def main(stage):
         run("git", "-C", main_tree, "worktree", "add", "-q", "--detach", linter, job["linter"], env=env)
     cwd = jp(job["cwd"]) if jp(job["cwd"]).is_dir() else tree
     argv = [str(jp(x)) if x.startswith("/") else x for x in job["argv"]] + ["--path-root", str(root)]
-    r = subprocess.run([sys.executable, str(linter_script(linter)), *argv], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+    # The linter judges only the host logs the submit listed as left out (m7-toolcarry9): one flag per job.json entry, host
+    # paths as written (the linter maps them under --path-root). A linter revision from before the flag gets none (its own
+    # heuristic stands); the job's own lines below name each path either way.
+    script = linter_script(linter)
+    if "--unchecked-evidence" in script.read_text(errors="replace"):
+        for path in job.get("unchecked_evidence", []):
+            argv += ["--unchecked-evidence", path]
+    r = subprocess.run([sys.executable, str(script), *argv], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                        capture_output=True, text=True)
     host = lambda text: text.replace(str(root) + "/", "/")  # noqa: E731
     print("reportlint-job: begin", flush=True)
