@@ -2224,7 +2224,7 @@ void Stg_shot_init(StgRec *r) {
             break;
         }
     }
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
+    mtx = &((St0aModelRec *)r)->mtx;
     RotMatrixYXZ(&rot, mtx);
     vec.vy = 0x1000;
     vec.vz = 0x1000;
@@ -2252,11 +2252,11 @@ void Stg_shot_init(StgRec *r) {
         r->f20 = (u32)r->f20 + r->vel_y * 0x1C0;
         r->f24 = (u32)r->f24 + r->vel_z * 0x1C0;
     }
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = ((St0aRecView *)r)->f1E; /* the high halfwords of the fixed-point words */
+    y = ((St0aRecView *)r)->f22;
+    z = ((St0aRecView *)r)->f26;
     r->pos.x = x;
-    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+    ((St0aModelRec *)r)->fAC.x = x;
     r->pos.y = y;
     r->fAE = y;
     r->pos.z = z;
@@ -2296,19 +2296,19 @@ void Stg_update_aimed_shot(StgRec *r) {
         return;
     }
     r->f34 = r->f1C;
-    *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
+    ((StgMove *)r)->fix2.y = r->f20; /* the words at +0x38 and +0x3C */
+    ((StgMove *)r)->fix2.z = r->f24;
     r->f40 = r->f28;
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)r)->pos2 = r->pos; /* the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+        x = ((St0aRecView *)r)->f1E; /* the high halfwords of the fixed-point words */
+        y = ((St0aRecView *)r)->f22;
+        z = ((St0aRecView *)r)->f26;
         r->pos.x = x;
-        *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+        ((St0aModelRec *)r)->fAC.x = x;
         r->pos.y = y;
         r->fAE = y;
         r->pos.z = z;
@@ -2336,18 +2336,18 @@ void Stg_near_obj_register(StgRec *obj) {
 
     PS1_RESIDUE(rel_pos[3]);
     player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
-    rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
-    rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
-    rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */
+    rel_pos[0] = obj->pos.x * 2 - (u16)((StgMove *)obj)->pos2.x; /* the copy of the position at +0x2C */
+    rel_pos[1] = obj->pos.y * 2 - (u16)((StgMove *)obj)->pos2.y;
+    rel_pos[2] = obj->pos.z * 2 - (u16)((StgMove *)obj)->pos2.z;
     if (D_800B5321 == 0) {
         player_val = 0x1000;
     }
     if (obj->f03 & 0x40) {
-        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, 0x08000005, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)&obj->pos, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, 0x08000005, 0, 0x80);
     } else if (obj->f0C != 0) {
-        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)&obj->pos, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     } else {
-        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)&obj->pos, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     }
 }
 
