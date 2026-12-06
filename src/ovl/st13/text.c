@@ -1904,15 +1904,17 @@ void Stg_leaper_pick_action(StgRec *);
  * bytes before 0x8C are the common StgRec fields; the same layout as st09's leaper copies, cf. St09Tail8C there):
  * mat (0x8C), the rotation Stg_leaper_frame_update builds (RotMatrixYXZ) and scales (ScaleMatrix);
  * pos_draw (0xAC), the 8 bytes of pos Stg_leaper_frame_update copies after the mode handler;
- * fCD (0xCD), the turn side Stg_leaper_pick_action draws (rand() & 1) and Stg_leaper_walk_step tests;
+ * fCD (0xCD), the turn side Stg_leaper_walk_step tests (s8); Stg_leaper_pick_action draws it (rand() & 1) through a u8 store, kept raw;
  * fCE (0xCE), the walk time Stg_leaper_pick_action sets and Stg_leaper_walk_step counts down;
  * fD0 (0xD0), the wait time Stg_leaper_pick_action, Stg_leaper_approach_step, Stg_leaper_leap_air and Stg_leaper_leap_rebound_fall set and
- *   Stg_leaper_wait_step counts down (its StgSubCC f04 low half);
- * fD2 (0xD2), the approach count Stg_leaper_start_approach sets and Stg_leaper_approach_step counts down;
- * fF0 (0xF0), the hit-test position Stg_leaper_queue_hit_test copies from pos (y less 0x28) and hands to func_800341BC;
+ *   Stg_leaper_wait_step counts down (its StgSubCC f04 low half); Stg_leaper_leap_air's s16 store stays raw;
+ * fD2 (0xD2), the approach count Stg_leaper_approach_step counts down (Stg_leaper_start_approach sets it through an s16 store, kept raw);
+ * fF0 (0xF0), the hit-test position Stg_leaper_queue_hit_test copies from pos and hands to func_800341BC (its u16 y less 0x28 at +0xF2
+ *   stays raw: StgPos y is s16);
  * f108 (0x108), the hit flags Stg_leaper_queue_hit_test ORs into func_800341BC's mask, set by Stg_leaper_leap_start and cleared by
  *   Stg_leaper_init and Stg_leaper_leap_air;
- * f10A (0x10A), the rock step Stg_leaper_start_approach sets and Stg_leaper_approach_step adds to f54 and flips. */
+ * f10A (0x10A), the rock step Stg_leaper_approach_step adds to f54 and flips (Stg_leaper_start_approach sets it through an s16 store,
+ *   kept raw). */
 typedef struct {
     u8 pad00[0x8C];  /* the common StgRec fields */
     MATRIX mat;      /* 0x8C */
@@ -2013,7 +2015,7 @@ void Stg_leaper_pick_action(StgRec *rec) {
     u32 pick_d0;
 
     if ((rand() & 0xF) < 0xE) {
-        ((St13LeaperRec *)rec)->fCD = rand() & 1;
+        *(u8 *)((u8 *)rec + 0xCD) /* PS1-layout */ = rand() & 1;
         rec->vel_x = 0x64;
         rec->vel_y = 0;
         rec->accel_y = 0;
@@ -2036,8 +2038,8 @@ void Stg_leaper_start_approach(StgRec *rec) {
     if (rec->fE8 != 0) {
         rec->rot_x = 0x40;
         rec->vel_x = 0xC8;
-        ((St13LeaperRec *)rec)->f10A = 0x20;
-        ((St13LeaperRec *)rec)->fD2 = 0x5A;
+        *(s16 *)((u8 *)rec + 0x10A) = 0x20; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0xD2) = 0x5A; /* PS1-layout */
         rec->vel_y = 0;
         rec->accel_y = 0;
         rec->f09 = 4;
@@ -2117,7 +2119,7 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
 void Stg_leaper_queue_hit_test(StgRec *rec) {
     rec->fF8 = 0;
     ((St13LeaperRec *)rec)->fF0 = ((StgMove *)rec)->pos;
-    ((St13LeaperRec *)rec)->fF0.y -= 0x28;
+    *(u16 *)((u8 *)rec + 0xF2) -= 0x28; /* PS1-layout */
     func_800341BC((u8 *)&((St13LeaperRec *)rec)->fF0, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0xF8 /* PS1-layout: func_800341BC uses 8 bytes from here */, ((St13LeaperRec *)rec)->f108 | 0x04080000, 0x800000, 0);
 }
 
@@ -2377,7 +2379,7 @@ void Stg_leaper_leap_air(StgRec *rec) {
         rec->vel_x = 0;
     }
     if ((s8) rec->f74 == 0) {
-        ((St13LeaperRec *)rec)->fD0 = 0x1E;
+        *(s16 *)((u8 *)rec + 0xD0) = 0x1E; /* PS1-layout */
         ((St13LeaperRec *)rec)->f108 = 0;
         rec->f09 = 3;
         rec->state = 0;
