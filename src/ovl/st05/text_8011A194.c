@@ -2428,27 +2428,26 @@ extern u8 St05_response_transition_actions[][4];
 /* Keep the permuter's separate action_row, self and actor_bytes
  * spellings, including the direct casts at the other accesses. */
 void St05_step_actor_response_transition(StgRec *obj) {
-    u8 *actor_bytes = (u8 *)obj;
+    u8 *actor_bytes = (u8 *)obj; /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 *action_row;
     StgRec *self;
-    s32 row = (s32)(((LandingActor *)obj)->cycle.fE0 << 6) >> 16;
+    s32 row = (s32)(*(u32 *)((u8 *)obj + 0x520) << 6) >> 16; /* PS1-layout */
 
     if (row >= 6) {
         obj->f09 = 1;
     } else {
-        obj->f09 = (action_row = St05_response_transition_actions[row])[((LandingActor *)obj)->cycle.f02 & 3];
+        obj->f09 = (action_row = St05_response_transition_actions[row])[*(u16 *)((u8 *)obj + 0x442) & 3]; /* PS1-layout */
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         if (obj->f09 != 9 && !(St05_turn_by_direction_test(obj, 9, 0) & 2)) {
-            ((St05LandingRec *)obj)->route.from = obj->pos;
-            ((St05LandingRec *)actor_bytes)->route.to = St05_dash_route_points[((St05LandingRec *)obj)->route.goal];
-            ((St05LandingRec *)obj)->route.to.w = Bearing_between_svec((SVECTOR *)&((St05LandingRec *)obj)->route.to, (SVECTOR *)&player->pos);
-            ((St05LandingRec *)obj)->route.fE8 = 0;
+            *(StgPos *)((u8 *)obj + 0x4F8) = obj->pos; /* PS1-layout */
+            *(StgPos *)(actor_bytes + 0x500) = St05_dash_route_points[((u8 *)obj)[0x52E]]; /* PS1-layout */
+            *(s16 *)((u8 *)obj + 0x506) = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x500), (SVECTOR *)&player->pos); /* PS1-layout */
+            ((u8 *)obj)[0x528] = 0; /* PS1-layout */
             obj->f09 = 5;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             self = obj;
-            ((St05LandingRec *)obj)->route.from.w = self->f56;
-
+            *(u16 *)((u8 *)obj + 0x4FE) = self->f56; /* PS1-layout */
         }
     }
 }
