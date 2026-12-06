@@ -2068,12 +2068,12 @@ void Stg_award_a_part_move(StgRec *r) {
     s32 lim;
     u32 y;
 
-    child = PS1_P(StgRec, *(u32 *)((u8 *)r + 0x44)); /* PS1-layout */
+    child = PS1_P(StgRec, ((St05Orb *)r)->f44);
     switch (r->f09) {
     case 0:
         STG_SET_HALF_PAIR(r->accel_x, r->accel_y, 0, 0x20);
         r->f09 = 1;
-        *(s32 *)((u8 *)r + 0x48) = (s32)((u32)r->f38.y << 0x10); /* PS1-layout */
+        ((St05Orb *)r)->f48 = (u32)r->f38.y << 0x10;
         /* fallthrough */
     case 1:
         if ((*(u32 *)((u8 *)child + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout */
@@ -2083,27 +2083,27 @@ void Stg_award_a_part_move(StgRec *r) {
         /* fallthrough */
     case 2:
         lim = (s16)(child->f38.y - 0x50); /* read before the 0x48 store: the original loads the child's height first */
-        *(s32 *)((u8 *)r + 0x48) = *(s32 *)((u8 *)r + 0x48) - *(s32 *)((u8 *)r + 0x4C); /* PS1-layout */
-        y = *(u16 *)((u8 *)r + 0x4A); /* PS1-layout */
+        ((St05Orb *)r)->f48 = ((St05Orb *)r)->f48 - ((St05Orb *)r)->f4C;
+        y = (u16)r->f4A;
         r->f38.y = y;
-        *(s32 *)((u8 *)r + 0x4C) = *(s32 *)((u8 *)r + 0x4C) + (s32)0xFFFC0000; /* PS1-layout */
+        ((St05Orb *)r)->f4C = ((St05Orb *)r)->f4C + 0xFFFC0000U;
         if (lim < (s16)y) {
-            u8 *m = (u8 *)child + 0x18; /* PS1-layout */
+            u8 *m = (u8 *)((St05Orb *)child)->m;
             /* matching form: the child matrix is cleared with word stores (halfword stores of the same values change the code) */
             child->f03 = 0;
             child->f08 = 1;
             child->f09 = 0;
             STG_SET_HALF_PAIR(child->vel_z, child->f4A, 0, 0);
             STG_SET_HALF_PAIR(child->accel_x, child->accel_y, 0, 0);
-            func_8002F9C4((u8 *)child, (u8 *)child + 3); /* PS1-layout */
+            func_8002F9C4((u8 *)child, &child->f03);
             STG_SET_HALF_PAIR(child->pos.z, child->pos.w, 0x1000, 0);
-            *(s32 *)((u8 *)child + 0x1C) = 0; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x20) = 0x1000; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x24) = 0; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x28) = 0x1000; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x2C) = 0; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x30) = 0; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x34) = 0; /* PS1-layout */
+            ((St05Orb *)child)->m[1] = 0;
+            ((St05Orb *)child)->m[2] = 0x1000;
+            ((St05Orb *)child)->m[3] = 0;
+            ((St05Orb *)child)->m[4] = 0x1000;
+            ((St05Orb *)child)->m[5] = 0;
+            ((St05Orb *)child)->m[6] = 0;
+            ((St05Orb *)child)->m[7] = 0;
             RotMatrixX(0, (MATRIX *)m);
             RotMatrixY((u32)child->f0B << 6, (MATRIX *)m);
             RotMatrixZ(0, (MATRIX *)m);
@@ -2112,15 +2112,15 @@ void Stg_award_a_part_move(StgRec *r) {
         }
         /* matching form: the parent matrix is cleared with word stores too (halfword blocks change the code) */
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-        *(s32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-        *(s32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-        *(s32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-        *(s32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
-        *(s32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
-        *(s32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
-        *(s32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
+        ((St05Orb *)r)->m[1] = 0;
+        ((St05Orb *)r)->m[2] = 0x1000;
+        ((St05Orb *)r)->m[3] = 0;
+        ((St05Orb *)r)->m[4] = 0x1000;
+        ((St05Orb *)r)->m[5] = 0;
+        ((St05Orb *)r)->m[6] = 0;
+        ((St05Orb *)r)->m[7] = 0;
         {
-            u8 *m2 = (u8 *)r + 0x18; /* PS1-layout */
+            u8 *m2 = (u8 *)((St05Orb *)r)->m;
 
             RotMatrixZ((s16)D_80114190[child->f0B & 7], (MATRIX *)m2);
             RotMatrixY((u32)(s32)(s8)r->f0F << 6, (MATRIX *)m2);
