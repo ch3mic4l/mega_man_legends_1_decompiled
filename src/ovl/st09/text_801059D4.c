@@ -91,6 +91,23 @@ typedef struct {
 } Stg09Tail;
 PS1_LAYOUT(Stg09Tail, 0x48); /* 0x46 bytes seen, padded to the word */
 
+/* The tail of the record from +0x348 as the ground-offset actor's sink and rise modes (St09_step_actor_sink_below_ground and
+ * St09_step_actor_rise_and_face_player, below) see it (PS1-layout, offsets from 0x348): the StgSub flags and countdown f4, the halfword
+ * f8 (StgRec f350) both clear on entry, the word f38 (StgRec 0x380) both step from 0x1000 with their St09_*_sub38_steps tables, and the
+ * ground offset f44 (StgRec f38C) both move with pos.y. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[0x2];
+    s16 f4;         /* 0x04 */
+    u8 pad6[0x2];
+    s16 f8;         /* 0x08 */
+    u8 padA[0x2E];
+    s32 f38;        /* 0x38 */
+    u8 pad3C[0x8];
+    s16 f44;        /* 0x44 */
+} St09GroundTail;
+PS1_LAYOUT(St09GroundTail, 0x48);
+
 /* Per-frame update; the sub-record at +0x348 holds the flags. Mask 0x100 with func_8003648C (+0x36C, rec) != 0 sets
  * mask 0x10, else it is cleared. Mask 0x02 calls St09_damage_take_with_stun; masks 0x40 and 0x80 move f09 to 5 or 7. Then the
  * handler St09_ground_offset_actor_mode_handlers[f09] runs; mask 0x01 picks the next f09. fA and the St09_ground_offset_group_timers entry count down; with mask 0x200,
@@ -190,14 +207,14 @@ extern s8 St09_sink_y_steps[];
  * frames of pos.y += 0x11, then pos.y = the ground height + 0x32 and sub flags |= 1 (done). In full, on the sub-record at
  * +0x348 (countdown in its f4): State 0: fAC = 0xB, countdown 0xB, sub flags mask 8 cleared, sound 0xBC at pos. State 1: counts down, then state 2 with countdown 4, the word at sub +0x38 = 0x1000, sub flags |= 0x20. State 2: pos.y += St09_sink_y_steps[count], the sub word +0x38 = St09_sink_sub38_steps[count]; at the end state 3, countdown 3, sound 0xBB. State 3: pos.y += 0x11 per frame, the sub word +0x38 -= 0x555; at the end state 4, f108 = 4, the sub word +0x38 = 1, countdown 0. State 4: when the countdown is negative, pos.y = func_80048E6C + 0x32, sub f44 = -0x32, sub flags |= 1. f20 is rebuilt from pos.y after each change. */
 void St09_step_actor_sink_below_ground(StgRec *r) {
-    Stg09Tail *sub;
+    St09GroundTail *sub;
 
-    sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+    sub = (St09GroundTail *)((u8 *)r + 0x348); /* PS1-layout */
     switch (r->state) {
     case 0:
         r->state = 1;
         r->anim_id = 0xB;
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout; stored before f4 to keep the original store order */
+        sub->f8 = 0; /* stored before f4 to keep the original store order */
         sub->f4 = 0xB;
         sub->flags &= 0xFFF7;
         func_8001A050(0xBC, &r->pos);
@@ -206,15 +223,15 @@ void St09_step_actor_sink_below_ground(StgRec *r) {
         if (sub->f4 < 0) {
             r->state = 2;
             sub->f4 = 4;
-            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = 0x1000;
+            sub->f38 = 0x1000;
             sub->flags |= 0x20;
     case 2:
             sub->f4--;
             if (sub->f4 >= 0) {
                 r->pos.y += St09_sink_y_steps[sub->f4];
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
-                sub->f44 -= St09_sink_y_steps[sub->f4]; /* PS1-layout */
-                *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = St09_sink_sub38_steps[sub->f4];
+                sub->f44 -= St09_sink_y_steps[sub->f4];
+                sub->f38 = St09_sink_sub38_steps[sub->f4];
                 return;
             }
             r->state = 3;
@@ -225,20 +242,20 @@ void St09_step_actor_sink_below_ground(StgRec *r) {
             if (sub->f4 >= 0) {
                 r->pos.y += 0x11;
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
-                sub->f44 -= 0x11; /* PS1-layout */
-                *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ -= 0x555;
+                sub->f44 -= 0x11;
+                sub->f38 -= 0x555;
                 return;
             }
             r->state = 4;
             r->f108 = 4;
-            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = 1;
+            sub->f38 = 1;
             sub->f4 = 0;
     case 4:
             sub->f4--;
             if (sub->f4 < 0) {
-                r->pos.y = func_80048E6C((u8 *)r) + 0x32; /* PS1-layout */
+                r->pos.y = func_80048E6C((u8 *)r) + 0x32;
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
-                sub->f44 = -0x32; /* PS1-layout */
+                sub->f44 = -0x32;
                 sub->flags |= 1;
             }
         }
@@ -252,12 +269,12 @@ extern s8 St09_rise_y_steps[];
  * negative Y is up), a table-driven bob, turns toward the player for 0xB frames, stands on the ground and ends (sub flags |= 1) after
  * 0x3C frames or on mask 0x10. In full, on the sub-record at +0x348: State 0: the sub flags = (flags & 0xFFF7) | 0x400; waits while St09_ground_offset_group_timers[f0D * 2] is 0 and f80 > 0x20000; then state 1, f108 = 5, countdown 3, flags |= 0x100, Chase_reset on the area at sub +0x24, sound 0xBB. State 1: pos.y -= 0x11 per frame, the sub word +0x38 += 0x555; then state 2, f108 = 6, countdown 4, the word +0x38 = 0x1000. State 2: pos.y += St09_rise_y_steps[count], the word +0x38 = St09_rise_sub38_steps[count]; then state 3 (countdown 5, waits). State 3 ends in state 4: countdown 0xB, fAC = 0, sound 0xBC, flags = (flags | 8) & 0xFBDF. State 4: f56 turned toward the player with func_80031BEC (step 0x80); then state 5, pos.y = func_80048E6C, countdown 0x3C. State 5: when the countdown is negative or flags mask 0x10 is set, flags = (flags | 1) & 0xFEFF. */
 void St09_step_actor_rise_and_face_player(StgRec *r) {
-    Stg09Tail *sub;
+    St09GroundTail *sub;
 
-    sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+    sub = (St09GroundTail *)((u8 *)r + 0x348); /* PS1-layout */
     switch (r->state) {
     case 0:
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->f8 = 0;
         sub->flags = (sub->flags & 0xFFF7) | 0x400;
         if (St09_ground_offset_group_timers[r->f0D * 2] == 0 && (u32)r->f80 > 0x20000) {
             return;
@@ -273,21 +290,21 @@ void St09_step_actor_rise_and_face_player(StgRec *r) {
         if (sub->f4 >= 0) {
             r->pos.y -= 0x11;
             r->f20 = (u32)(s32)r->pos.y << 0x10;
-            sub->f44 += 0x11; /* PS1-layout */
-            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ += 0x555;
+            sub->f44 += 0x11;
+            sub->f38 += 0x555;
             return;
         }
         r->state = 2;
         r->f108 = 6;
         sub->f4 = 4;
-        *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = 0x1000;
+        sub->f38 = 0x1000;
     case 2:
         sub->f4--;
         if (sub->f4 >= 0) {
             r->pos.y += St09_rise_y_steps[sub->f4];
             r->f20 = (u32)(s32)r->pos.y << 0x10;
-            sub->f44 -= St09_rise_y_steps[sub->f4]; /* PS1-layout */
-            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = St09_rise_sub38_steps[sub->f4];
+            sub->f44 -= St09_rise_y_steps[sub->f4];
+            sub->f38 = St09_rise_sub38_steps[sub->f4];
             return;
         }
         r->state = 3;
@@ -311,7 +328,7 @@ void St09_step_actor_rise_and_face_player(StgRec *r) {
         r->state = 5;
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 0x10;
-        sub->f44 = 0; /* PS1-layout */
+        sub->f44 = 0;
         sub->f4 = 0x3C;
     case 5:
         sub->f4--;
