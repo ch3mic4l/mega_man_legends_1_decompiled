@@ -47,7 +47,7 @@ extern u8 D_80098788;
 extern u32 D_80098934; /* the address of the buffer being filled (a scalar: at -G0 each read is its own lui/lw) */
 extern s8 Support_player_start_by_stage[];
 extern s32 Support_view_focus_x, Support_view_focus_y, Support_view_focus_z, Support_view_distance, Support_view_yaw, Support_view_pitch;
-extern s32 D_801EE000, D_801EE004, D_801EE008, D_801EE800, D_801EE804, D_801EE808;
+extern s32 D_801EE000, D_801EE004, Support_model_a_step, D_801EE800, D_801EE804, Support_model_b_step;
 void Support_set_player_start(s32 entry);
 void Sound_key_off_voices_15_to_23(void);
 
@@ -75,9 +75,9 @@ void Support_open_step(void) {
         Support_view_focus_y = -0x96;
         Support_view_yaw = 0;
         Support_view_focus_z = 0;
-        D_801EE008 = 0;
+        Support_model_a_step = 0;
         D_801EE004 = 0x30000;
-        D_801EE808 = 0;
+        Support_model_b_step = 0;
         D_801EE800 = 0x52003;
         D_801EE804 = 0x30000;
         Support_set_player_start(Support_player_start_by_stage[*(s8 *)&Game_stage]); /* PS1-layout: the stage byte of Game_stage */
@@ -196,10 +196,10 @@ void Support_draw_models(void) {
 
 extern u32 Support_model_a_handlers[];
 
-/* Calls the handler the table Support_model_a_handlers gives for the byte at +8 of the first command buffer (SUPPORT_CMD_A; the byte is the low byte of the word D_801EE008), with the buffer's
+/* Calls the handler the table Support_model_a_handlers gives for the byte at +8 of the first command buffer (SUPPORT_CMD_A; the byte is the low byte of the word Support_model_a_step), with the buffer's
  * address as its one argument. It is the first of the four routines the screen's draw (Support_draw_frame) runs every frame. Name source: behaviour. */
 void Support_call_handler_a(void) {
-    PS1_FN(SupCmdFn, Support_model_a_handlers[*(u8 *)&D_801EE008])(MEMMAP_PTR(SUPPORT_CMD_A)); /* PS1-layout: the low byte of the word D_801EE008 */
+    PS1_FN(SupCmdFn, Support_model_a_handlers[*(u8 *)&Support_model_a_step])(MEMMAP_PTR(SUPPORT_CMD_A)); /* PS1-layout: the low byte of the word Support_model_a_step */
 }
 
 void func_8002F9C4(u8 *, u8 *);
@@ -238,9 +238,9 @@ void Support_model_a_idle(void *rec) {}
 
 extern u32 Support_model_b_handlers[];
 
-/* Like Support_call_handler_a (the second of the draw's four routines), for the second command buffer: calls the handler the table Support_model_b_handlers gives for the byte D_801EE808 (the buffer's +8), with SUPPORT_CMD_B as its argument. */
+/* Like Support_call_handler_a (the second of the draw's four routines), for the second command buffer: calls the handler the table Support_model_b_handlers gives for the byte Support_model_b_step (the buffer's +8), with SUPPORT_CMD_B as its argument. */
 void Support_call_handler_b(void) {
-    PS1_FN(SupCmdFn, Support_model_b_handlers[*(u8 *)&D_801EE808])(MEMMAP_PTR(SUPPORT_CMD_B)); /* PS1-layout: the low byte of the word D_801EE808 */
+    PS1_FN(SupCmdFn, Support_model_b_handlers[*(u8 *)&Support_model_b_step])(MEMMAP_PTR(SUPPORT_CMD_B)); /* PS1-layout: the low byte of the word Support_model_b_step */
 }
 
 
@@ -317,9 +317,9 @@ extern s32 Support_view_target_focus_z;
 extern s32 Support_view_target_distance;
 extern s32 Support_view_target_yaw;
 extern s32 Support_view_target_pitch;
-extern s16 D_801EE814;
-extern s16 D_801EE816;
-extern s16 D_801EE818;
+extern s16 Support_model_b_pos_x;
+extern s16 Support_model_b_pos_y;
+extern s16 Support_model_b_pos_z;
 
 /* The old live camera words (the four words at Support_view_focus_x: the position and one more) are kept at Support_view_start_focus_x as the start of a move: word by word, ascending. (A macro: it is not a function of the
  * original, and the words are reached through the state block's array, since D_801DC220 and D_801DC23C have no symbol of their own.) */
@@ -332,7 +332,7 @@ PS1_LAYOUT(Support_quad, 0x10);
 /* The SUPPORT screen's third step (named Support_roll_talk_step since m7-swfix16: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9r; step 2 starts Roll's talk): a state machine
  * on the step byte Support_step (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from Support_view_start_focus_x.. / Support_view_start_distance..
  * to the live Support_view_focus_x.. / Support_view_distance.., Support_interpolate_view, Support_view_or_scroll_frames counting 16 frames down). Step 0 and step 9 start a 16-frame move (the old live words copied to Support_view_start_focus_x..,
- * the targets set: step 0 from the command buffer's halfwords D_801EE814.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
+ * the targets set: step 0 from the command buffer's halfwords Support_model_b_pos_x.. and the live words, step 9 to constants) and step 1, 10 run it (when the counter reaches 0 the step byte
  * counts up); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 5) and the halfword Support_model_b_anim_request = 8; step 3 waits for the text state D_80098A58 (not negative) and takes 4 + it as the
  * next step; steps 4, 5, 6 call Support_roll_menu_talk, Support_roll_weapons_menu, Support_roll_item_menu; step 7 skips two steps when the stage word is 0xB13, else calls Support_roll_car_menu; step 11 puts the word 1 into the
  * state block's first word (the next screen handler). Then, whatever the step, Support_draw_frame (the draw) runs when the halfword Support_screen_result is not negative. No arguments, no result.
@@ -347,11 +347,11 @@ void Support_roll_talk_step(void) {
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
-        Support_view_target_focus_x = D_801EE814;
+        Support_view_target_focus_x = Support_model_b_pos_x;
         Support_view_target_yaw = Support_view_yaw;
         Support_view_target_pitch = Support_view_pitch;
-        Support_view_target_focus_y = D_801EE816 - 0x76;
-        Support_view_target_focus_z = D_801EE818;
+        Support_view_target_focus_y = Support_model_b_pos_y - 0x76;
+        Support_view_target_focus_z = Support_model_b_pos_z;
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 2:
@@ -517,14 +517,14 @@ void Support_roll_weapons_menu(void) {
     }
 }
 
-extern s16 Support_weapon_panel_x, D_801DC26E, D_801DC290, D_801DC292, D_801DC294, Support_list_answer; /* Support_list_answer: the weapon screens' answer halfword (0 browsing; the cursors set 1 on a taken weapon, 2 on pad mask 0x1000 (back); Support_roll_enhance_choice 1 short of Zenny, 3 paid) */
-extern s32 Support_weapon_list_scale_x, D_801DC274, Support_weapon_list_scale_z, D_801DC280, D_801DC284, D_801DC288;
+extern s16 Support_weapon_panel_x, Support_weapon_panel_y, Support_selected_weapon_rot_x, Support_selected_weapon_rot_y, Support_selected_weapon_rot_z, Support_list_answer; /* Support_list_answer: the weapon screens' answer halfword (0 browsing; the cursors set 1 on a taken weapon, 2 on pad mask 0x1000 (back); Support_roll_enhance_choice 1 short of Zenny, 3 paid) */
+extern s32 Support_weapon_list_scale_x, Support_weapon_list_scale_y, Support_weapon_list_scale_z, Support_selected_weapon_scale_x, Support_selected_weapon_scale_y, Support_selected_weapon_scale_z;
 
 /* The "Change Weapon" choice of Roll's "Special Weapons" menu (Support_roll_weapons_menu's sub-step 2, run every frame): a state
  * machine on the second sub-step byte Support_sub_step_2 (ten steps; any other value does nothing). The screen's camera is interpolated between two sets of six words as in Support_roll_talk_step (Support_interpolate_view,
  * Support_view_or_scroll_frames counting 16 frames down, the command buffer SUPPORT_CMD_B's halfword +0x56 moving 0x24 a frame): step 0 and step 7 start a move (the live words Support_view_focus_x.. copied to Support_view_start_focus_x.., the targets set:
- * step 0 to D_801EE814 - 0x40 and the camera's own words with 0xE0, step 7 to D_801EE814 with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
- * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords Support_weapon_panel_x = -0xD0, D_801DC26E = 8, the words Support_weapon_list_scale_x.. D_801DC288, three more halfwords cleared), calls Support_build_weapon_list
+ * step 0 to Support_model_b_pos_x - 0x40 and the camera's own words with 0xE0, step 7 to Support_model_b_pos_x with 0x100), steps 1 and 8 run it (the byte counts up when the counter is 0; the +0x56 halfword moves by +0x24 in
+ * step 1 and -0x24 in step 8); step 2 sets up a scroll (the halfwords Support_weapon_panel_x = -0xD0, Support_weapon_panel_y = 8, the words Support_weapon_list_scale_x.. Support_selected_weapon_scale_z, three more halfwords cleared), calls Support_build_weapon_list
  * and starts the 16-frame count; step 3 advances the scroll (+0x100 on two words, +0xD on the halfword Support_weapon_panel_x) and, once that halfword is not negative, counts the byte up and starts the text
  * at SUPPORT_TEXT (slot 0, entry 0x64) with Support_model_b_anim_request = 8 and Support_list_answer = 0, and calls Support_weapon_list_frame every frame; step 4 calls Support_weapon_list_frame too and, while the CD is idle (Cd_is_busy), takes
  * Support_list_answer: 1 makes the byte 6, 2 makes it 7, anything else runs Support_roll_change_weapon_cursor; step 6 calls Support_weapon_list_frame and falls into step 5 (the byte counts up) when the text state D_80098A58 is not negative; step 9 puts
@@ -543,11 +543,11 @@ void Support_roll_change_weapon(void) {
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
-        Support_view_target_focus_x = D_801EE814 - 0x40;
+        Support_view_target_focus_x = Support_model_b_pos_x - 0x40;
         Support_view_target_yaw = Support_view_yaw;
         Support_view_target_pitch = Support_view_pitch;
-        Support_view_target_focus_y = D_801EE816 - 0x76;
-        Support_view_target_focus_z = D_801EE818;
+        Support_view_target_focus_y = Support_model_b_pos_y - 0x76;
+        Support_view_target_focus_z = Support_model_b_pos_z;
         PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 1:
@@ -560,16 +560,16 @@ void Support_roll_change_weapon(void) {
         break;
     case 2:
         Support_weapon_panel_x = -0xD0;
-        D_801DC26E = 8;
-        D_801DC274 = 0x1000;
+        Support_weapon_panel_y = 8;
+        Support_weapon_list_scale_y = 0x1000;
         Support_weapon_list_scale_x = 0;
         Support_weapon_list_scale_z = 0;
-        D_801DC280 = 0x100;
-        D_801DC284 = 0x100;
-        D_801DC288 = 0x100;
-        D_801DC294 = 0;
-        D_801DC292 = 0;
-        D_801DC290 = 0;
+        Support_selected_weapon_scale_x = 0x100;
+        Support_selected_weapon_scale_y = 0x100;
+        Support_selected_weapon_scale_z = 0x100;
+        Support_selected_weapon_rot_z = 0;
+        Support_selected_weapon_rot_y = 0;
+        Support_selected_weapon_rot_x = 0;
         Support_build_weapon_list();
         Support_view_or_scroll_frames[0] = 0x10;
         PS1_RAM_REF(u8, Support_sub_step_2) += 1;
@@ -623,11 +623,11 @@ void Support_roll_change_weapon(void) {
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
-        Support_view_target_focus_x = D_801EE814;
+        Support_view_target_focus_x = Support_model_b_pos_x;
         Support_view_target_yaw = Support_view_yaw;
         Support_view_target_pitch = Support_view_pitch;
-        Support_view_target_focus_y = D_801EE816 - 0x76;
-        Support_view_target_focus_z = D_801EE818;
+        Support_view_target_focus_y = Support_model_b_pos_y - 0x76;
+        Support_view_target_focus_z = Support_model_b_pos_z;
         PS1_RAM_REF(u8, Support_sub_step_2)++;
         break;
     case 8:
@@ -666,7 +666,7 @@ typedef struct {
 PS1_LAYOUT(SupWorkRec, 0x50);
 extern SupBytes8 Support_weapon_list_templates[];
 extern u16 Support_weapon_list_lookup_keys[][4];
-extern u16 D_801DC0AE[], Support_weapon_list_position_by_slot[];
+extern u16 Support_weapon_list_weapon_ids_minus_13[], Support_weapon_list_position_by_slot[];
 extern s8 D_800B5322[];
 extern s16 Support_weapon_list_dir; /* the list cursor's move this frame: -1 up, +1 down, 0 none (the two weapon cursors) */
 extern u32 Support_menu_selection; /* the selection word of two of Roll's menus: the weapon list's cursor position (wraps 0..12; Support_build_weapon_list sets it from Support_weapon_list_position_by_slot at the player slot, the weapon cursors move it, the weapon steps read it) and Support_roll_car_menu's destination answer (0..8, its low byte of D_80098A58; sub-step 2 switches on it) */
@@ -689,7 +689,7 @@ void Support_build_weapon_list(void) {
         rec->b1 = 0xE0;
         rec->b2 = 0x11;
         rec->b3 = Support_weapon_list_lookup_keys[index][0];
-        if ((u32)(index - 13) < 13u && Sce_flag_test(D_801DC0AE[index] + 0x4C0) == 0) {
+        if ((u32)(index - 13) < 13u && Sce_flag_test(Support_weapon_list_weapon_ids_minus_13[index] + 0x4C0) == 0) {
             rec->b3 = 5;
         } else {
             rec->b3 = Support_weapon_list_lookup_keys[index][0];
@@ -723,7 +723,7 @@ void func_801D9524(void) {}
 
 extern u16 D_800C0C26, D_800C0C2A;
 extern u16 Support_weapon_list_text_entries[];
-extern u16 D_801DC0C8[];
+extern u16 Support_weapon_list_weapon_ids[];
 extern s8 D_800B55FE;
 extern u8 D_800B55FF;
 extern u8 D_800B5320;
@@ -752,7 +752,7 @@ void Support_roll_change_weapon_cursor(void) {
         if ((s32)Support_menu_selection < 0) {
             Support_menu_selection = 12;
         }
-        if (Sce_flag_test(D_801DC0C8[Support_menu_selection] + 0x4C0) == 0) {
+        if (Sce_flag_test(Support_weapon_list_weapon_ids[Support_menu_selection] + 0x4C0) == 0) {
             Support_view_or_scroll_frames[0] = PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]) * 16;
         } else {
             if (PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]) != 0) {
@@ -760,9 +760,9 @@ void Support_roll_change_weapon_cursor(void) {
                 PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]) = 0;
                 Moji_stop_slot(0);
                 func_8005382C(0, SUPPORT_TEXT, (u8)Support_weapon_list_text_entries[Support_menu_selection]);
-                D_801DC294 = 0;
-                D_801DC292 = 0;
-                D_801DC290 = 0;
+                Support_selected_weapon_rot_z = 0;
+                Support_selected_weapon_rot_y = 0;
+                Support_selected_weapon_rot_x = 0;
             }
             if (D_800C0C2A & 0x1000) {
                 Support_list_answer = 2;
@@ -774,7 +774,7 @@ void Support_roll_change_weapon_cursor(void) {
                 Sound_queue_command(0x88, 0, 0);
                 Support_model_b_anim_request = 8;
                 position = Support_menu_selection;
-                weapon_ptr = &D_801DC0C8[position];
+                weapon_ptr = &Support_weapon_list_weapon_ids[position];
                 Support_list_answer = 1;
                 D_800B5322[0] = *weapon_ptr;
                 Player_refill_selected_weapon();
@@ -820,7 +820,7 @@ void Support_roll_enhance_weapon_cursor(void) {
         if ((s32)*(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) < 0) {
             *(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) = 12;
         }
-        if (Sce_flag_test(D_801DC0C8[PS1_RAM_REF(u32, Support_menu_selection)] + 0x4C0) == 0) {
+        if (Sce_flag_test(Support_weapon_list_weapon_ids[PS1_RAM_REF(u32, Support_menu_selection)] + 0x4C0) == 0) {
             Support_view_or_scroll_frames[0] = Support_view_or_scroll_frames[0x44] * 16;
         } else {
             if (Support_view_or_scroll_frames[0x44] != 0) {
@@ -829,9 +829,9 @@ void Support_roll_enhance_weapon_cursor(void) {
                 Moji_stop_slot(0);
                 Moji_set_text_param(*(s32 *)((u8 *)Support_view_or_scroll_frames + 0x56)); /* PS1-layout: the word at Support_menu_selection (0x56 on from Support_view_or_scroll_frames), passed whole */
                 func_8005382C(0, SUPPORT_TEXT, 0x83);
-                D_801DC294 = 0;
-                D_801DC292 = 0;
-                D_801DC290 = 0;
+                Support_selected_weapon_rot_z = 0;
+                Support_selected_weapon_rot_y = 0;
+                Support_selected_weapon_rot_x = 0;
             }
             if (D_800C0C2A & 0x1000) {
                 Support_list_answer = 2;
@@ -842,7 +842,7 @@ void Support_roll_enhance_weapon_cursor(void) {
             if (D_800C0C2A & 0x4008) {
                 Moji_stop_slot(0);
                 position = PS1_RAM_REF(u32, Support_menu_selection);
-                Moji_set_price(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[D_801DC0C8[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
+                Moji_set_price(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[Support_weapon_list_weapon_ids[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
                 func_8005382C(0, SUPPORT_TEXT, 0x99);
                 Support_model_b_anim_request = 8;
                 Support_list_answer = 1;
@@ -898,7 +898,7 @@ void Support_roll_enhance_choice(void) {
     }
     position = Support_menu_selection;
     col = &Support_enhance_column;
-    off = D_800B56A4[D_801DC0C8[position] * 8 + *col] * 2;
+    off = D_800B56A4[Support_weapon_list_weapon_ids[position] * 8 + *col] * 2;
     price = *PS1_P(u16, PS1_A(D_8008D8EC) + ((*col + position * 5) << 3) + off) * 10;
     if (moved != 0) {
         Moji_stop_slot(0);
@@ -947,7 +947,7 @@ void Support_roll_enhance_choice(void) {
 extern s16 Support_enhance_column;
 extern u8 D_800B56A4[];
 extern u8 D_8008D7E8[], D_8008D7E9[];
-extern u8 D_801DC158[], D_801DC159[];
+extern u8 Support_weapon_list_tex_u[], Support_weapon_list_tex_v[];
 
 /* The part of the SUPPORT state block (Support_state_block, PS1-layout, 0xA4 bytes) that the weapon list's draw reads. The original reaches these words as members of one block: the compiler then reloads them
  * after each store into a primitive (read as separate scalars it keeps the first load). The other routines of this file declare the words one by one (Support_sub_step, Support_view_or_scroll_frames, ...; same addresses). */
@@ -959,12 +959,12 @@ typedef struct {
     s16 f0A;            /* 0x0A: Support_view_or_scroll_frames[0] */
     u8 pad0C[0x60 - 0xC];
     u32 sel;            /* 0x60: Support_menu_selection */
-    s16 x, y;           /* 0x64: Support_weapon_panel_x, D_801DC26E */
+    s16 x, y;           /* 0x64: Support_weapon_panel_x, Support_weapon_panel_y */
     s32 scale0[3];      /* 0x68: Support_weapon_list_scale_x */
     s32 pad74;
-    s32 scale[3];       /* 0x78: D_801DC280 */
+    s32 scale[3];       /* 0x78: Support_selected_weapon_scale_x */
     s32 pad84;
-    s16 ax, ay, az;     /* 0x88: D_801DC290 */
+    s16 ax, ay, az;     /* 0x88: Support_selected_weapon_rot_x */
     u8 pad8E[8];
     s16 col;            /* 0x96: Support_enhance_column */
     u8 pad98[0xA4 - 0x98];
@@ -1106,8 +1106,8 @@ void Support_draw_weapon_list(void) {
         display_buffer = (sup_order(), D_80098934);
         sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
-    if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
-        u16 *entry = &D_801DC0C8[selected];
+    if (Sce_flag_test(Support_weapon_list_weapon_ids[SUPSCR->sel] + 0x4C0) != 0) {
+        u16 *entry = &Support_weapon_list_weapon_ids[selected];
         u32 gauge_index, selected_index;
         s16 x, y;
         u8 tex_coord;
@@ -1137,20 +1137,20 @@ void Support_draw_weapon_list(void) {
         SH(primitive, y3, y + 0x58);
         SH(primitive, y2, y + 0x58);
         selected_index = sup_ld32(&SUPSCR->sel);
-        tex_coord = sup_ld8(&D_801DC158[selected_index * 2]);
+        tex_coord = sup_ld8(&Support_weapon_list_tex_u[selected_index * 2]);
         SB(primitive, u2, tex_coord);
         SB(primitive, u0, tex_coord);
         selected_index = sup_ld32(&SUPSCR->sel);
-        tex_coord = sup_ld8(&D_801DC158[selected_index * 2]);
+        tex_coord = sup_ld8(&Support_weapon_list_tex_u[selected_index * 2]);
         SB(primitive, u3, tex_coord + 0x48);
         SB(primitive, u1, tex_coord + 0x48);
         selected_index = sup_ld32(&SUPSCR->sel);
-        tex_coord = sup_ld8(&D_801DC159[selected_index * 2]);
+        tex_coord = sup_ld8(&Support_weapon_list_tex_v[selected_index * 2]);
         SB(primitive, v1, tex_coord);
         SB(primitive, v0, tex_coord);
         selected_index = sup_ld32(&SUPSCR->sel);
         tag_word = sup_ld32((u32 *)primitive);
-        tex_coord = sup_ld8(&D_801DC159[selected_index * 2]);
+        tex_coord = sup_ld8(&Support_weapon_list_tex_v[selected_index * 2]);
         SH(primitive, clut, 0x3D08);
         SB(primitive, v3, tex_coord + 7);
         SB(primitive, v2, tex_coord + 7);
@@ -1161,7 +1161,7 @@ void Support_draw_weapon_list(void) {
     if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 3) {
         s32 gauge_row = SUPSCR->col;
 
-        value = *SUP_AT(D_8008D7E9, (((u32)gauge_row + (u32)selected * 5) << 2) + *SUP_AT(D_800B56A4, (u32)D_801DC0C8[selected] * 8 + (u32)gauge_row));
+        value = *SUP_AT(D_8008D7E9, (((u32)gauge_row + (u32)selected * 5) << 2) + *SUP_AT(D_800B56A4, (u32)Support_weapon_list_weapon_ids[selected] * 8 + (u32)gauge_row));
         if (value != 0) {
             Support_draw_weapon_gauge(value, gauge_row * 12, 1);
         }
@@ -1256,7 +1256,7 @@ void Support_draw_weapon_list(void) {
     record = records;
     for (record_index = 0; record_index < 13; record_index++, record++) {
         if (record_index == selected && SUPSCR->x >= 0) {
-            if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+            if (Sce_flag_test(Support_weapon_list_weapon_ids[SUPSCR->sel] + 0x4C0) != 0) {
                 if (SUPSCR->f0A != 0) {
                     value = SUPSCR->f0A;
                     if (value < 0) {
@@ -1368,7 +1368,7 @@ PS1_LAYOUT(SupPanel, 4);
  * Reads panel position and scroll, scales the gauge width, and emits a box for the full-length entry.
  * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap.
  * Called by Support_draw_weapon_list: five ordinary gauges (highlighted 0, rows 0..4) when the selected weapon is owned, and one highlighted gauge
- * (highlighted 1, row D_801DC29E) when Support_sub_step is 3, Support_sub_step_2 is 5..7 and its value is not 0. */
+ * (highlighted 1, row Support_enhance_column) when Support_sub_step is 3, Support_sub_step_2 is 5..7 and its value is not 0. */
 /* FAKEMATCH(carry-temp): each `bottom` holds the panel's y across the texture stores, which may lie over it, as the asm does (carry temp refused 2026-11-02, [M15]; docs/hard/hard-m7-supgauge1.md; SUP-Q1 (a), user 2026-12-04). */
 void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
     POLY_FT4 *poly;
@@ -1493,7 +1493,7 @@ void Support_draw_weapon_gauge(s32 length, s32 row_offset, s32 highlighted) {
  * step 4 starts the text in slot 3 (entry 2), runs Support_roll_enhance_weapon_cursor and Support_weapon_list_frame_2 and takes the halfword Support_list_answer: 1 starts slot 1's entry 0x84, goes to step 5 and clears Support_list_answer and Support_enhance_column and
  * sets Support_enhance_choice_first_frame to 1, 2 goes to step 10 and clears Support_list_answer; step 5 runs Support_roll_enhance_choice, clears Support_enhance_choice_first_frame, runs Support_weapon_list_frame_2 and takes Support_list_answer: 1 goes to step 6 (Moji_stop_slot(1)), 2 starts both
  * texts again (as step 3) and goes to step 4, 3 goes to step 7 (Moji_stop_slot(1)); steps 6 and 9 run Support_weapon_list_frame_2 and, unless the text state D_80098A58 has bit 0x08000000, start slot 1's entry 0x84, go
- * to step 5 and set Support_enhance_choice_first_frame = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row D_801DC0C8[Support_menu_selection],
+ * to step 5 and set Support_enhance_choice_first_frame = 1; step 7 does the same but, when the low byte of D_80098A58 is 0, goes to step 8 instead; step 8 adds one to a byte of the table D_800B56A4 (the row Support_weapon_list_weapon_ids[Support_menu_selection],
  * eight bytes a row, the column Support_enhance_column), calls Game_zenny_add with the cost Support_enhance_purchase_price taken off, runs Support_weapon_list_frame_2 and Player_refill_selected_weapon, starts slot 0's entry 0x87, requests the sound 0x89 and goes on;
  * step 10 calls Moji_stop_slot(3) and starts the move back (as step 7 of Support_roll_change_weapon); step 11 runs it (-0x24 on the second command buffer's +0x56 halfword); step 12 puts the word 0x503 into the state
  * block's first word (back to the weapons menu). No arguments, no result. Named Support_roll_enhance_weapon since m7-swfix16 (the "Enhance Weapon" choice, from the menu text and the sub-step table of Support_roll_weapons_menu;
@@ -1511,11 +1511,11 @@ void Support_roll_enhance_weapon(void) {
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
-        Support_view_target_focus_x = D_801EE814 - 0x40;
+        Support_view_target_focus_x = Support_model_b_pos_x - 0x40;
         Support_view_target_yaw = Support_view_yaw;
         Support_view_target_pitch = Support_view_pitch;
-        Support_view_target_focus_y = D_801EE816 - 0x76;
-        Support_view_target_focus_z = D_801EE818;
+        Support_view_target_focus_y = Support_model_b_pos_y - 0x76;
+        Support_view_target_focus_z = Support_model_b_pos_z;
         Support_sub_step_2++;
         break;
     case 1:
@@ -1528,16 +1528,16 @@ void Support_roll_enhance_weapon(void) {
         break;
     case 2:
         Support_weapon_panel_x = -0xD0;
-        D_801DC26E = 8;
-        D_801DC274 = 0x1000;
+        Support_weapon_panel_y = 8;
+        Support_weapon_list_scale_y = 0x1000;
         Support_weapon_list_scale_x = 0;
         Support_weapon_list_scale_z = 0;
-        D_801DC280 = 0x100;
-        D_801DC284 = 0x100;
-        D_801DC288 = 0x100;
-        D_801DC294 = 0;
-        D_801DC292 = 0;
-        D_801DC290 = 0;
+        Support_selected_weapon_scale_x = 0x100;
+        Support_selected_weapon_scale_y = 0x100;
+        Support_selected_weapon_scale_z = 0x100;
+        Support_selected_weapon_rot_z = 0;
+        Support_selected_weapon_rot_y = 0;
+        Support_selected_weapon_rot_x = 0;
         Support_build_weapon_list();
         Support_view_or_scroll_frames[0] = 0x10;
         Support_sub_step_2 += 1;
@@ -1620,7 +1620,7 @@ void Support_roll_enhance_weapon(void) {
         }
         goto start_text;
     case 8:
-        D_800B56A4[(D_801DC0C8[Support_menu_selection] << 3) + Support_enhance_column] += 1; /* PS1-layout: eight-byte rows */
+        D_800B56A4[(Support_weapon_list_weapon_ids[Support_menu_selection] << 3) + Support_enhance_column] += 1; /* PS1-layout: eight-byte rows */
         Game_zenny_add(-Support_enhance_purchase_price, 0, 0);
         Support_weapon_list_frame_2();
         Player_refill_selected_weapon();
@@ -1647,11 +1647,11 @@ void Support_roll_enhance_weapon(void) {
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
-        Support_view_target_focus_x = D_801EE814;
+        Support_view_target_focus_x = Support_model_b_pos_x;
         Support_view_target_yaw = Support_view_yaw;
         Support_view_target_pitch = Support_view_pitch;
-        Support_view_target_focus_y = D_801EE816 - 0x76;
-        Support_view_target_focus_z = D_801EE818;
+        Support_view_target_focus_y = Support_model_b_pos_y - 0x76;
+        Support_view_target_focus_z = Support_model_b_pos_z;
         Support_sub_step_2++;
         break;
     case 11:
@@ -1922,11 +1922,11 @@ void Support_roll_car_leave(void) {
     }
 }
 
-extern s16 D_801EE014;
-extern s16 D_801EE018;
+extern s16 Support_model_a_pos_x;
+extern s16 Support_model_a_pos_z;
 
 /* The SUPPORT screen's "Talk to Data" step (named Support_data_talk_step since m7-swfix16: it is the "Talk to Data" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9s; the sibling of Support_roll_talk_step, which is Roll's): a state machine on the step byte Support_step (twelve steps).
- * Step 0 starts a 16-frame camera move (the old live words copied to Support_view_start_focus_x.., the targets from the command buffer's halfwords D_801EE014/D_801EE018 and constants), step 9 the move back to
+ * Step 0 starts a 16-frame camera move (the old live words copied to Support_view_start_focus_x.., the targets from the command buffer's halfwords Support_model_a_pos_x/Support_model_a_pos_z and constants), step 9 the move back to
  * constants, steps 1 and 10 run it (Support_view_or_scroll_frames counts down, at 0 the step byte counts up; Support_interpolate_view); step 2 starts the text at SUPPORT_TEXT (slot 0, entry 0x8F); step 3 waits for the text
  * state D_80098A58 (not negative) and goes to step 4 when its low byte is 1, to step 9 when it is 3, else back to step 2; step 4 is Support_data_save_step (the card screens: reached from Data's menu entry "Save"); step 11 puts the word 1
  * into the state block's first word (the next screen handler). Then, whatever the step, Support_draw_frame (the draw). No arguments, no result.
@@ -1943,8 +1943,8 @@ void Support_data_talk_step(void) {
         Support_view_start_distance = Support_view_distance;
         Support_view_start_yaw = Support_view_yaw;
         Support_view_start_pitch = Support_view_pitch;
-        Support_view_target_focus_x = D_801EE014;
-        Support_view_target_focus_z = D_801EE018;
+        Support_view_target_focus_x = Support_model_a_pos_x;
+        Support_view_target_focus_z = Support_model_a_pos_z;
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 2:

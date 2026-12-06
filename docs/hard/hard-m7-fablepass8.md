@@ -80,7 +80,7 @@ view it is refused (C7), so it was only measured.
   Recommendation: yes, as a struct task of its own; until then the committed body stays as it is (MATCHING, form 2 above).
 - **FP8-Q4: the 16-word table that `Camera_scene_reset` clears.** It has no symbol of its own: the body reaches it as 15 words
   below `D_8009A598`, its last word (the form `Game_display_setup` uses for `D_800C0C5C`). The 16 words start where the saved camera
-  copy `D_8009A478` ends (0x8009A55C). A symbol there (`s32 D_8009A55C[16]`, in `config/symbols.us.main.txt`) would make the loop a
+  copy `Camera_saved_work` ends (0x8009A55C). A symbol there (`s32 D_8009A55C[16]`, in `config/symbols.us.main.txt`) would make the loop a
   plain array clear. Recommendation: add it in a naming task that also says what the table is; no caller of it is decompiled yet.
   **Done in the fix round** (orchestrator's ruling, 2026-12-02): symbol `D_8009A55C`, default name kept; see the last section.
 

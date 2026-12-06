@@ -77,8 +77,6 @@ typedef struct {
 } PadState;
 PS1_LAYOUT(PadState, 0x168);
 
-extern u8 Game_db0_draw[]; /* the first GameDB's .draw; extent unknown, incomplete array keeps absolute addressing */
-
 extern u8 D_800C0C00[], Pad_state_port2[]; /* two PadState; incomplete arrays keep absolute addressing */
 void Pad_double_tap_update(PadState *pad);
 
@@ -87,7 +85,7 @@ void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 extern s32 Thread_reopen_pending;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern s32 Debug_trap_enabled; /* the debug flag; at gp itself */
-extern GameDB D_800C0C48[]; /* the two display buffers */
+extern GameDB Display_buffers[]; /* the two display buffers */
 /* D1 amendment, user 2026-11-11 11:25 Q-F1: scalar display-buffer address,
  * reached absolutely through game.c absolute_externs. */
 extern u32 D_80098934; /* the address of the buffer being filled */
@@ -165,7 +163,7 @@ void Game_run_frame_loop(void) {
         Pads_update();
         /* flip the buffer: the other display buffer and ordering tables are cleared and become current */
         buf = *cur_buf ^ 1;
-        db = &D_800C0C48[buf];
+        db = &Display_buffers[buf];
         *cur_buf = buf;
         D_80098934 = PS1_A(db);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
@@ -230,7 +228,7 @@ void Game_system_init(void) {
     ChangeClearPAD(0);
     Game_display_setup();
     Thread_init_slots();
-    D_80098934 = PS1_A(D_800C0C48);
+    D_80098934 = PS1_A(Display_buffers);
     D_800D9B00[0] = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
@@ -247,19 +245,15 @@ void Game_system_init(void) {
 
 void Game_buf_reset(GameDB *db);
 
-/* Sets up the two 320 x 240 display buffers: buffer 0 draws at y 0 and shows y 0x100, buffer 1 the reverse, then resets each (Game_buf_reset). */
+/* Sets up the two 320 x 240 display buffers (Display_buffers): buffer 0 draws at y 0 and shows y 0x100, buffer 1 the reverse, then resets each
+ * (Game_buf_reset). The compiler addresses all four environments from one register holding &Display_buffers[0].draw. */
 void Game_display_setup(void) {
-    GameDB *db0;
-    GameDB *db1;
-
-    SetDefDrawEnv(Game_db0_draw, 0, 0, 0x140, 0xF0);
-    db0 = (GameDB *)(&PS1_RAM_REF(u8, Game_db0_draw[0]) - 0x14); /* PS1-layout: Game_db0_draw is db0->draw */
-    SetDefDispEnv(db0, 0, 0x100, 0x140, 0xF0);
-    SetDefDrawEnv(Game_db0_draw + sizeof(GameDB), 0, 0x100, 0x140, 0xF0); /* PS1-layout: db1->draw */
-    db1 = db0 + 1;
-    SetDefDispEnv(db1, 0, 0, 0x140, 0xF0);
-    Game_buf_reset(db0);
-    Game_buf_reset(db1);
+    SetDefDrawEnv(&Display_buffers[0].draw, 0, 0, 0x140, 0xF0);
+    SetDefDispEnv(&Display_buffers[0].disp, 0, 0x100, 0x140, 0xF0);
+    SetDefDrawEnv(&Display_buffers[1].draw, 0, 0x100, 0x140, 0xF0);
+    SetDefDispEnv(&Display_buffers[1].disp, 0, 0, 0x140, 0xF0);
+    Game_buf_reset(&Display_buffers[0]);
+    Game_buf_reset(&Display_buffers[1]);
 }
 
 /* Empties the buffer's 8-entry ordering table, sets its display y to 0 and its drawing environment to clear to black (isbg 1, colour 0, dtd and dfe 0). */
@@ -399,18 +393,18 @@ s32 Debug_draw_crash_screen(void) {
     memory_region = 0;
     cursors[0] = PS1_KSEG0_BASE;
     cursors[1] = PS1_SCRATCH_BASE;
-    D_800C0C48[0].draw.ofs[1] = 0;
-    D_800C0C48[0].draw.clip.y = 0;
-    D_800C0C48[0].disp.disp.y = 0x100;
-    D_800C0C48[0].draw.isbg = 1;
-    D_800C0C48[0].draw.dtd = 0;
-    D_800C0C48[0].draw.dfe = 1;
-    D_800C0C48[1].draw.ofs[1] = 0x100;
-    D_800C0C48[1].draw.clip.y = 0x100;
-    D_800C0C48[1].disp.disp.y = 0;
-    D_800C0C48[1].draw.isbg = 1;
-    D_800C0C48[1].draw.dtd = 0;
-    D_800C0C48[1].draw.dfe = 1;
+    Display_buffers[0].draw.ofs[1] = 0;
+    Display_buffers[0].draw.clip.y = 0;
+    Display_buffers[0].disp.disp.y = 0x100;
+    Display_buffers[0].draw.isbg = 1;
+    Display_buffers[0].draw.dtd = 0;
+    Display_buffers[0].draw.dfe = 1;
+    Display_buffers[1].draw.ofs[1] = 0x100;
+    Display_buffers[1].draw.clip.y = 0x100;
+    Display_buffers[1].disp.disp.y = 0;
+    Display_buffers[1].draw.isbg = 1;
+    Display_buffers[1].draw.dtd = 0;
+    Display_buffers[1].draw.dfe = 1;
     D_80098824[0] = 0;
     func_80020A40();
     page = 0;
@@ -425,10 +419,10 @@ s32 Debug_draw_crash_screen(void) {
         DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         Pads_update();
         buf = *cur_buf ^ 1;
-        D_80098934 = PS1_A(&D_800C0C48[buf]);
+        D_80098934 = PS1_A(&Display_buffers[buf]);
         *cur_buf = buf;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
-        ClearOTagR(D_800C0C48[buf].ot, 8);
+        ClearOTagR(Display_buffers[buf].ot, 8);
         ClearOTagR(D_800A4D40 + ((u32)*cur_buf << 12), 0x1000);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
         Debug_draw_text();
@@ -787,7 +781,7 @@ extern TILE Fade_overlay_tiles[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
-extern u8 D_800C1B65[], D_800C1B68[], D_800C1B69[];
+extern u8 Game_aim_pitch_button_select[], Game_sound_mono[], Game_map_marker_hidden[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void Card_clear_screen_work(void);
@@ -822,9 +816,9 @@ void Boot_init_task(TaskStateRec *rec) {
     D_800C1B28[0] = 0;
     D_800C1B2A[0] = 0;
     D_800C1B64[0] = 0;
-    D_800C1B65[0] = 0;
-    D_800C1B68[0] = 0;
-    D_800C1B69[0] = 0;
+    Game_aim_pitch_button_select[0] = 0;
+    Game_sound_mono[0] = 0;
+    Game_map_marker_hidden[0] = 0;
     Game_sound_last_headwear[0] = -1;
     Game_sound_last_mode[0] = -1;
     Game_sound_last_slot[0] = -1;
@@ -1233,10 +1227,10 @@ void Title_continue_step(u8 *task) {
 }
 
 extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
-extern u32 D_8008CB64[]; /* the text handed to func_8005382C */
+extern u32 Pad_layout_message[]; /* the text handed to func_8005382C */
 
 /* The object of a message screen: step 0 waits for the fade Fade_timer to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
- * the text D_8008CB64 in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
+ * the text Pad_layout_message in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
  * with the sound 0x83 on the button. The step is the byte at +1. */
 void Title_message_step(u8 *task) {
     switch ((s8)task[1]) { /* PS1-layout: the step at +1 */
@@ -1251,7 +1245,7 @@ void Title_message_step(u8 *task) {
         /* fall through */
     case 1:
         Moji_work_stop_all();
-        func_8005382C(0, D_8008CB64[0], -1);
+        func_8005382C(0, Pad_layout_message[0], -1);
         *(u16 *)(task + 4) = 0x384; /* PS1-layout */
         task[1]++; /* PS1-layout */
         Title_update_scene_frame();

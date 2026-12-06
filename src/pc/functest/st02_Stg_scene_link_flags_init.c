@@ -2,12 +2,12 @@
 /* Equivalence test of the FAKEMATCH(D7) `Stg_scene_link_flags_init` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_link_flags_init): when the word at record +0x10
  * is 0 it sets up a state and starts an effect. The expectation comes from the original asm (the st02 split function at 0x80100694), read instruction by instruction and
  * written as `model()` over an image of ps1ram, independent of the C:
- *   byte D_8010A5E4 := 0; the byte at +0x0D of the record whose address is the word D_8010A5D4 := 0; halfwords D_800BBC3A := 0x80 and D_800BBCE2 := 0x100;
+ *   byte St02_color_overlay_on := 0; the byte at +0x0D of the record whose address is the word St02_start_scene_effect := 0; halfwords D_800BBC3A := 0x80 and D_800BBCE2 := 0x100;
  *   bytes D_800BBAC8 := 0, D_800BBA90 := 0, D_800BBC18 := 3, D_800BBCC0 := 3, D_800BBCF0 := 1;
  *   then Stg_fx_follow_spawn(the word at record +0x30, 0x3E8, 0, -0x1F4): it takes the first free record of the 0x48-byte pool at Pool_class80_records (two banks of 32; in-use words
  *   Pool_class80_in_use and D_8009883C; func_80031618: the record's bit is set, +2 halfword, +4, +8, +0xC and +0x10 words zeroed, byte +6 := 3), and when there is one sets byte +0 := 1,
  *   +2 := 7, +3 := 2, +6 |= 0x20, +0xC := 7, the words +0x28 := arg0, +0x2C := 0x3E8, +0x30 := 0, +0x34 := the sign-extended -0x1F4.
- * Both callees run for real (the allocator has its own test); the whole of ps1ram and the scratchpad are compared after each call. NOT covered: a record at D_8010A5D4 that overlaps
+ * Both callees run for real (the allocator has its own test); the whole of ps1ram and the scratchpad are compared after each call. NOT covered: a record at St02_start_scene_effect that overlaps
  * the pool or the globals (the PC gcc assumes ps1ram-derived pointers do not alias named overlay globals). Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
 
@@ -24,7 +24,7 @@
 void st02__Stg_scene_link_flags_init(StgHdlRec *h);
 
 #define REC 0x00170000u
-#define R2 0x00172000u /* the record at D_8010A5D4 */
+#define R2 0x00172000u /* the record at St02_start_scene_effect */
 #define PSMASK 0x1FFFFFu
 #define A5E4 0x0010A5E4u
 #define A5D4 0x0010A5D4u
@@ -42,7 +42,7 @@ enum {
     F_GATEINV, F_NOA5E4, F_NOF0D, F_F0D_REC, F_C3A, F_CE2, F_NOAC8, F_NOA90, F_C18, F_CC0, F_CF0, F_ARG0, F_ARG1, F_ARG2, F_ARG3, F_ARG3U, F_NOCALL, F_NOKIND, F_F3, F_F06, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {
-    "gate inverted", "D_8010A5E4 not cleared", "f0D not cleared", "f0D cleared in the record at +0x30", "D_800BBC3A wrong", "D_800BBCE2 wrong", "D_800BBAC8 not cleared",
+    "gate inverted", "St02_color_overlay_on not cleared", "f0D not cleared", "f0D cleared in the record at +0x30", "D_800BBC3A wrong", "D_800BBCE2 wrong", "D_800BBAC8 not cleared",
     "D_800BBA90 not cleared", "D_800BBC18 wrong", "D_800BBCC0 wrong", "D_800BBCF0 wrong", "arg0 not the word at +0x30", "arg1 0x3E7", "arg2 1", "arg3 +0x1F4", "arg3 zero-extended",
     "no call", "effect kind not set", "effect f3 wrong", "effect f06 not or'ed",
 };
@@ -191,7 +191,7 @@ static void run_case(void) {
     ncases++;
 }
 
-/* f10 of the record, the two in-use words, the word at +0x30; the record at D_8010A5D4 is R2 */
+/* f10 of the record, the two in-use words, the word at +0x30; the record at St02_start_scene_effect is R2 */
 static void setup_case(u32 f10, u32 w0, u32 w1, u32 w30) {
     memcpy(ps1ram, base_ram, PS1_RAM_SIZE);
     wr32(ps1ram, REC + 0x10, f10);

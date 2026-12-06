@@ -2,6 +2,7 @@
 throwaway share (no game data, no MJS, no Servbot)."""
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -113,14 +114,23 @@ def local(lane, capfd, monkeypatch, tasks, tips):
     out = capfd.readouterr().out.splitlines()
     monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
     monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
-    return code, out
+    return code, [same_verdicts(x) for x in out]
+
+
+SERVBOT_SOURCE = re.compile(r"Servbot: (?:live|SNAPSHOT, not live) \((?:[^()]|\([^()]*\))*\)")
+
+
+def same_verdicts(text):
+    """TEXT with the heading's Servbot-source clause (m7-evidsnap1: live or the snapshot's files and capture time) made generic,
+    so a snapshot run can be compared with a live run of the same moment."""
+    return SERVBOT_SOURCE.sub("Servbot: <source>", text)
 
 
 def body(lines):
     """The job output without its header: namepreflight's own lines."""
     rest = [x for x in lines if not x.startswith(("namepreflight-job: master ", "lane refs: ", "servbot snapshot: ",
                                                    "  not staged: "))]
-    return rest
+    return [same_verdicts(x) for x in rest]
 
 
 def test_a_clone_without_master_gets_the_ref_from_the_helper(lane, capfd):

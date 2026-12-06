@@ -4,7 +4,7 @@
  * `SfImg` of ps1ram windows plus the primitive write pointer (the word at scratchpad 0x70, kept in a variable and compared through the scratchpad's shadow).
  * What the asm does, instruction by instruction:
  *   - v = the write pointer; the pointer := v + 0x18, then slot[0x98] := v, the pointer := v + 0x30, slot[0x9C] := v + 0x18;
- *   - the flat quad at slot[0x98]: byte +3 := 5, byte +7 := 0x28, byte +7 := byte +7 | 2, then bytes +4/+5/+6 := the colour entry arg1 of the table at D_80097F6C
+ *   - the flat quad at slot[0x98]: byte +3 := 5, byte +7 := 0x28, byte +7 := byte +7 | 2, then bytes +4/+5/+6 := the colour entry arg1 of the table at Moji_window_colours
  *     (6 bytes per entry: the first three bytes for this quad, the next three for the second one);
  *   - the same for slot[0x9C] with the entry's bytes 3, 4, 5;
  *   - four times (i = 0..3): v = the write pointer, the pointer := v + 0x24, slot[0xA0 + 4i] := v, byte +3 := 8, byte +7 := 0x38, then the intensities of the table
@@ -25,10 +25,10 @@
 
 #define TOPB (~(u32)PSX_TAG_ADDR_MASK) /* the tag word's length byte */
 
-#define MP_TBL 0x00097F6Cu    /* D_80097F6C: the colour entries (6 bytes each) */
+#define MP_TBL 0x00097F6Cu    /* Moji_window_colours: the colour entries (6 bytes each) */
 #define MP_GRAD 0x00097F78u   /* the gradient intensities (4 bytes per quad) */
 #define MP_TBLLEN 0x600u      /* the window of both tables: entry numbers up to 255 */
-#define MP_ENDTBL 0x0008AF18u /* D_8008AF18: the colour entry number by the end index */
+#define MP_ENDTBL 0x0008AF18u /* Moji_window_colour_by_end: the colour entry number by the end index */
 #define MP_SP70 0x70u
 /* the image offset of a PS1 address; an address that is not KSEG0/KSEG1 aborts in the PC build (ps1_to_host), so it counts as an access outside the windows */
 static __attribute__((unused)) u32 mp_off(u32 a) {

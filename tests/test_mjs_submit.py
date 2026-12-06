@@ -364,3 +364,104 @@ def test_submit_pins_submodule_and_releases_lock_before_mjs(mirror, monkeypatch)
     assert ref.startswith('refs/mjs/')
     assert git('rev-parse', ref, cwd=target) == sha
     assert git('rev-parse', ref, cwd=target.parent / 'mml-submodules/pinned.git') == pin
+
+
+# --- m7-evidsnap1: `--servbot-snapshot` (Servbot tasks + tips for namepreflight in an MJS job) ------------------------------------
+TASKS_JSON = '[{"id": "mml-m7-x-r1", "state": "running"}]'
+TIPS_JSON = '[{"id": "t1", "state": "merged", "rev": "abc", "tasks": [], "fixes": []}]'
+
+
+def snapshot_submit(mirror, monkeypatch, tmp_path, servbot_out):
+    """Submit with --servbot-snapshot against a fake Servbot (SERVBOT_OUT: argv tuple -> (rc, stdout)) and a fake mjs;
+    returns (exit, the Servbot commands run, the mjs argv or None, the verdict store)."""
+    source, target = mirror
+    (source / 'requirements.txt').write_text('')
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    sha = commit(source, 'snapshot')
+    git = mjs_run.git
+    monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
+    store = tmp_path / 'verdicts'
+    monkeypatch.setattr(mjs_run.verdicts, 'STORE', store)
+    monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
+    monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
+    real_run = subprocess.run
+    seen = {'servbot': [], 'mjs': None}
+
+    def fake(args, **kwargs):
+        if args[:1] == ['servbot']:
+            seen['servbot'].append(tuple(args))
+            rc, out = servbot_out[tuple(args)]
+            return subprocess.CompletedProcess(args, rc, out, 'boom' if rc else '')
+        if args[:1] == ['mjs']:
+            seen['mjs'] = args
+            return subprocess.CompletedProcess(args, 0)
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(subprocess, 'run', fake)
+    code = mjs_run.main([sha, '--servbot-snapshot', '-d', '-c', '1', '-m', '1G', '-t', '1m', '--key', 'k', '--', 'true'])
+    return code, seen['servbot'], seen['mjs'], store
+
+
+LS = ('servbot', 'ls', '--all', '--json')
+TIP_LS = ('servbot', 'tip', 'ls', '--all', '--json')
+
+
+def test_servbot_snapshot_captures_publishes_and_names_both_lists(mirror, monkeypatch, tmp_path):
+    import hashlib
+    code, cmds, mjs, store = snapshot_submit(mirror, monkeypatch, tmp_path, {LS: (0, TASKS_JSON), TIP_LS: (0, TIPS_JSON)})
+    assert code == 0 and cmds == [LS, TIP_LS]
+    env = dict(mjs[i + 1].split('=', 1) for i, v in enumerate(mjs) if v == '-e')
+    assert '--servbot-snapshot' not in mjs and set(env) == {'MML_SERVBOT_TASKS', 'MML_SERVBOT_TIPS', 'MML_SERVBOT_CAPTURED'}
+    for name, text in (('MML_SERVBOT_TASKS', TASKS_JSON), ('MML_SERVBOT_TIPS', TIPS_JSON)):
+        path = Path(env[name])
+        assert path.parent == store / 'servbot' and path.read_text() == text          # bytes unchanged
+        assert path.name == hashlib.sha256(text.encode()).hexdigest() + '.json'      # content-addressed
+        assert not os.access(path, os.W_OK) or os.geteuid() == 0                      # write-once (read-only)
+    assert env['MML_SERVBOT_CAPTURED'].endswith('Z')
+    # a second submit of the same data reuses the same objects
+    code, _cmds, mjs2, _store = snapshot_submit(mirror, monkeypatch, tmp_path, {LS: (0, TASKS_JSON), TIP_LS: (0, TIPS_JSON)})
+    assert code == 0 and [v for v in mjs2 if 'TASKS=' in v] == [v for v in mjs if 'TASKS=' in v]
+
+
+@pytest.mark.parametrize('outs', [
+    {LS: (1, ''), TIP_LS: (0, TIPS_JSON)},
+    {LS: (0, TASKS_JSON), TIP_LS: (3, '')},
+    {LS: (0, 'not json'), TIP_LS: (0, TIPS_JSON)},
+    {LS: (0, TASKS_JSON), TIP_LS: (0, '{"id": "t1"}')},
+], ids=['tasks-exit', 'tips-exit', 'tasks-not-json', 'tips-not-list'])
+def test_servbot_snapshot_failure_is_exit_2_and_nothing_submitted(mirror, monkeypatch, tmp_path, outs, capsys):
+    code, _cmds, mjs, _store = snapshot_submit(mirror, monkeypatch, tmp_path, outs)
+    assert code == 2 and mjs is None
+    assert '--servbot-snapshot failed' in capsys.readouterr().err
+
+
+def test_without_the_option_no_servbot_and_no_snapshot_env(mirror, monkeypatch):
+    source, target = mirror
+    (source / 'requirements.txt').write_text('')
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    sha = commit(source, 'plain')
+    git = mjs_run.git
+    monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
+    monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
+    monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
+    real_run = subprocess.run
+    seen = []
+
+    def fake(args, **kwargs):
+        if args[:1] == ['servbot']:
+            pytest.fail('servbot called without --servbot-snapshot')
+        if args[:1] == ['mjs']:
+            seen.append(args)
+            return subprocess.CompletedProcess(args, 0)
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(subprocess, 'run', fake)
+    assert mjs_run.main([sha, '-d', '-c', '1', '-m', '1G', '-t', '1m', '--key', 'k', '--', 'true']) == 0
+    assert not any('MML_SERVBOT' in v for v in seen[0])
+
+
+def test_servbot_snapshot_refused_on_portable_kinds():
+    with pytest.raises(ValueError, match='nonportable route only'):
+        mjs_run.main(['HEAD', '--servbot-snapshot', '--kind', 'pytest', '--portable', '--', 'x'])

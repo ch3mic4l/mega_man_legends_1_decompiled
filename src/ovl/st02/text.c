@@ -53,8 +53,8 @@ void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801068A8);
 }
 
-extern u32 D_801068E0[], D_80106940[], D_80106968[], D_80106C18[];
-extern u8 D_80106978[], D_80106A18[];
+extern u32 St02_entry_backdrop_lists[], St02_entry_spawn_lists[], St02_entry_scratchpad50_words[], St02_entry_environment_indices[];
+extern u8 St02_entry_environment_records[], St02_environment_blocks[];
 
 extern s8 D_800C356D;
 
@@ -67,7 +67,7 @@ void Stg_entry_setup(void) {
     s32 x, y, w, h;
     u32 *extra;
     s32 entry;
-    Backdrop_load_layers(PS1_P(u32, D_801068E0[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St02_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -81,12 +81,12 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     off = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80106968[D_800C1B61[0]];
+    extra = &St02_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80106940[D_800C1B61[0]]), D_800C356D);
+    func_8002EA50(PS1_P(u8, St02_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_80106A18[D_80106C18[entry] * 8], &D_80106978[entry * 40]);
+    Scene_apply_environment((u8 *)&St02_environment_blocks[St02_entry_environment_indices[entry] * 8], &St02_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
 }
 
@@ -105,10 +105,10 @@ void St02_set_scene_flag_600(void) {
 s32 Sce_flag_test(u32 arg0);
 void Scene_start_transition(s32 arg0);
 void St02_set_scene_flag_600(void);
-extern u8 D_80106C28[];
+extern u8 St02_scene_flag_transition_rows[];
 
 /* When the byte D_800989FC is 0 calls St02_set_scene_flag_600(); then walks the 4-byte entries of
- * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
+ * St02_scene_flag_transition_rows (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
  * which Sce_flag_test(halfword) is nonzero, calls Scene_start_transition(byte at +2) and returns. */
 void St02_start_transition_by_scene_flag(void) {
     u8 *entry;
@@ -118,7 +118,7 @@ void St02_start_transition_by_scene_flag(void) {
     if (D_800989FC == 0) {
         St02_set_scene_flag_600();
     }
-    entry = D_80106C28;
+    entry = St02_scene_flag_transition_rows;
     scene_flag = *(u16 *)entry;
     if (scene_flag != 0xFFFF) {
         do {
@@ -191,15 +191,15 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 blend_mode) {
     addPrim(ot, draw_mode);
 }
 
-extern u32 D_8010A5D4;
+extern u32 St02_start_scene_effect;
 extern s8 D_800BBB00;
 extern s8 D_800BBAC8;
 extern s8 D_800BBA90;
-extern u8 D_8010A5E4;
-extern u8 D_8010A5E8;
-extern u8 D_8010A5EC;
-extern u8 D_8010A5F0;
-extern u8 D_8010A5F4;
+extern u8 St02_color_overlay_on;
+extern u8 St02_color_overlay_r;
+extern u8 St02_color_overlay_g;
+extern u8 St02_color_overlay_b;
+extern u8 St02_color_overlay_blend_mode;
 
 /* Sets up the opening scene values, then repositions the f30-linked actor
  * at frame 0xBF. At frame 0x15D, disables the scene overlay and changes the
@@ -209,13 +209,13 @@ void Stg_step_opening_actor_cues(StgHdlRec *scene) {
 
     if (((StgRec *)scene)->f10 == 0) {
         D_800BBB00 = 3;
-        D_8010A5F0 = 0x60;
-        D_8010A5EC = 0x60;
-        D_8010A5E8 = 0x60;
+        St02_color_overlay_b = 0x60;
+        St02_color_overlay_g = 0x60;
+        St02_color_overlay_r = 0x60;
         D_800BBAC8 = 0;
         D_800BBA90 = 0;
-        D_8010A5E4 = 1;
-        D_8010A5F4 = 1;
+        St02_color_overlay_on = 1;
+        St02_color_overlay_blend_mode = 1;
     }
     if (((StgRec *)scene)->f10 == 0xBF) {
         actor = PS1_P(StgRec, ((StgRec *)scene)->f30);
@@ -227,9 +227,9 @@ void Stg_step_opening_actor_cues(StgHdlRec *scene) {
         actor->f00 |= 2;
     }
     if (((StgRec *)scene)->f10 == 0x15D) {
-        PS1_P(StgRec, D_8010A5D4)->f0D = 0;
+        PS1_P(StgRec, St02_start_scene_effect)->f0D = 0;
         actor = PS1_P(StgRec, ((StgRec *)scene)->f30);
-        D_8010A5E4 = 0;
+        St02_color_overlay_on = 0;
         actor->f15E = 0x1884;
     }
 }
@@ -237,12 +237,12 @@ void Stg_step_opening_actor_cues(StgHdlRec *scene) {
 extern s32 D_800BBA98;
 extern s32 D_800BBAD0;
 extern u32 D_8010A5D8;
-extern u32 D_8010A5DC;
+extern u32 St02_start_scene_effect_f1E_accum;
 
 /* Scene handler: initializes the linked record and display controls on frame zero,
  * then interpolates their positions and shared phase during the first 180 frames.
- * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown.
- * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late. */
+ * The display controls are the St02_color_overlay_* bytes and the St02_start_scene_effect record (m7-namepass44 r1).
+ * FUNCTIONAL: 10 lines, 360 / 360 B; the St02_start_scene_effect_f1E_accum load schedules two slots late. */
 #ifdef NON_MATCHING
 void Stg_scene_phase_step(StgHdlRec *scene) {
     StgRec *rec;
@@ -257,28 +257,28 @@ void Stg_scene_phase_step(StgHdlRec *scene) {
         D_800BBAD0 = 0xF00000;
         rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
         D_8010A5D8 = 0x500000;
-        D_8010A5DC = 0xFF060000;
+        St02_start_scene_effect_f1E_accum = 0xFF060000;
         rec->f09 = 6;
         rec->f1C = 0;
         rec->f20 = 0;
         rec->f24 = 0;
         rec->state = 0;
         rec->f15E = 0x4210;
-        PS1_P(StgRec, D_8010A5D4)->f0D = 1;
-        D_8010A5E4 = 1;
+        PS1_P(StgRec, St02_start_scene_effect)->f0D = 1;
+        St02_color_overlay_on = 1;
     }
     if (((StgRec *)scene)->f10 < 0xB4) {
         display_y = &D_800BBA98;
         *display_y += (s32)0xFFFEAAAB;
         D_800BBAD0 += (s32)0xFFFEAAAB;
-        phase = D_8010A5DC + 0x15555;
-        *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = phase >> 16; /* PS1-layout: the high half of f1C */
-        D_8010A5DC = phase;
-        D_8010A5E4 = 1;
-        D_8010A5F4 = 1;
-        D_8010A5F0 = ((StgRec *)scene)->f10 * 96 / 180;
-        D_8010A5EC = D_8010A5F0;
-        D_8010A5E8 = D_8010A5F0;
+        phase = St02_start_scene_effect_f1E_accum + 0x15555;
+        *(u16 *)((u8 *)PS1_P(StgRec, St02_start_scene_effect) + 0x1E) = phase >> 16; /* PS1-layout: the high half of f1C */
+        St02_start_scene_effect_f1E_accum = phase;
+        St02_color_overlay_on = 1;
+        St02_color_overlay_blend_mode = 1;
+        St02_color_overlay_b = ((StgRec *)scene)->f10 * 96 / 180;
+        St02_color_overlay_g = St02_color_overlay_b;
+        St02_color_overlay_r = St02_color_overlay_b;
     }
 }
 #else
@@ -295,7 +295,7 @@ extern s8 D_800BBCC0[];
 extern s16 D_800BBCE2;
 extern s8 D_800BBCF0;
 
-/* Flight scene 2 callback in D_8010738C. At phase zero, initialize the scene globals,
+/* Flight scene 2 callback in St02_start_scene_cues. At phase zero, initialize the scene globals,
  * clear the linked actor's f0D, and start the effect on the f30 actor. */
 /* FAKEMATCH(D7, edited body): one-use f30 field address formed at entry for the late load (ruling 2026-11-02; R1 2026-11-11 requires an early addiu in the original). */
 void Stg_scene_link_flags_init(StgHdlRec *scene) {
@@ -303,8 +303,8 @@ void Stg_scene_link_flags_init(StgHdlRec *scene) {
     u32 *target_address = &rec->f30;
 
     if (rec->f10 == 0) {
-        D_8010A5E4 = 0;
-        PS1_P(StgRec, D_8010A5D4)->f0D = 0;
+        St02_color_overlay_on = 0;
+        PS1_P(StgRec, St02_start_scene_effect)->f0D = 0;
         D_800BBAC8 = 0;
         D_800BBA90 = 0;
         D_800BBC18 = 3;
@@ -352,7 +352,7 @@ void Stg_setup_flight_scene_3(StgHdlRec *scene) {
     }
 }
 
-/* The flight cue table D_8010738C uses this empty callback in row 4. */
+/* The flight cue table St02_start_scene_cues uses this empty callback in row 4. */
 void St02_idle_flight_cue_4(StgHdlRec *scene) {}
 
 /* When f10 == 0: the record at f24 gets f24 = 0xF7000000, f20 = 0xFE8D0000, f24 = 0xFFA80000, f09 = 0 and state = 0. */
@@ -372,7 +372,7 @@ void St02_cue_place_link24_actor_mode_0(StgHdlRec *scene) {
     }
 }
 
-/* The flight cue table D_8010738C uses this empty callback in row 6. */
+/* The flight cue table St02_start_scene_cues uses this empty callback in row 6. */
 void St02_idle_flight_cue_6(StgHdlRec *scene) {}
 
 /* When f10 == 0: the record at f24 gets f1C = 0xF6C10000, f20 = 0xFF9F0000, f24 = 0xFEA00000, f09 = 1, state = 0, f56 = 0;
@@ -467,7 +467,7 @@ void St02_step_flight_actor_modes_5_and_3(StgHdlRec *scene) {
 
 extern s16 D_800BBAB0;
 
-/* Scene 3 step 9 of the st02 step table D_8010738C (header 0x003C0903). On the step's first tick (f10 == 0) it sets
+/* Scene 3 step 9 of the st02 step table St02_start_scene_cues (header 0x003C0903). On the step's first tick (f10 == 0) it sets
  * D_800BBAB0, the x scroll step (+0x20) of backdrop layer 0 of D_800BBA90, to -0x50: Backdrop_draw_layers adds that
  * step to the layer's x position every frame. Step 0xA (St02_cue_link28_actor_mode_5) sets it to 0x50. */
 void St02_flight_scene_3_9_set_backdrop_x_step(StgHdlRec *scene) {
@@ -537,7 +537,7 @@ void Stg_step_scene_start_fx7(StgHdlRec *scene) {
 u8 * Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* Scene step of an st02 handler; acts only on its first frame (f10 == 0): St02_request_stage_2_entry(1), D_800BBCC0[0] = 0, mask 0x02 set in the
- * first byte of the f2C record and cleared in the f30 one, D_8010A5E4..F4 set (1, 0x20 x3, 2), the actors of pool mask 0x40 killed
+ * first byte of the f2C record and cleared in the f30 one, St02_color_overlay_on..F4 set (1, 0x20 x3, 2), the actors of pool mask 0x40 killed
  * (func_8002EE90(0x40, 0x80)) and Stg_particle_emitter_spawn_warmed called for two fixed positions (0x18, 0, 0x1E, -3, 1). Caller and object unknown. */
 void Stg_scene_pair_spawn(StgHdlRec *scene) {
     s16 spawn_pos[3];
@@ -553,11 +553,11 @@ void Stg_scene_pair_spawn(StgHdlRec *scene) {
         obj_b = PS1_P(u8, ((StgRec *)scene)->f30);
         flags = *obj_b & ~2;
         *obj_b = flags;
-        D_8010A5E4 = 1;
-        D_8010A5F0 = 0x20;
-        D_8010A5EC = 0x20;
-        D_8010A5E8 = 0x20;
-        D_8010A5F4 = 2;
+        St02_color_overlay_on = 1;
+        St02_color_overlay_b = 0x20;
+        St02_color_overlay_g = 0x20;
+        St02_color_overlay_r = 0x20;
+        St02_color_overlay_blend_mode = 2;
         func_8002EE90(0x40, 0x80);
         spawn_pos[0] = -0x7DA;
         spawn_pos[1] = -0x17;
@@ -580,7 +580,7 @@ void St02_step_flight_effect_handoff(StgHdlRec *scene) {
     if (((StgRec *)scene)->f10 == 0) {
         St02_request_stage_2_entry(0);
         first_actor_flags = PS1_P(u8, ((StgRec *)scene)->f2C);
-        D_8010A5E4 = 0;
+        St02_color_overlay_on = 0;
         *first_actor_flags &= 0xFD;
         second_actor_flags = PS1_P(u8, ((StgRec *)scene)->f30);
         *second_actor_flags |= 2;
@@ -687,7 +687,7 @@ void St02_flight_scene_A_set_actor_and_layer_flags(StgHdlRec *scene) {
     }
 }
 
-/* Flight scene table D_8010738C selects this empty callback in cue row 20. */
+/* Flight scene table St02_start_scene_cues selects this empty callback in cue row 20. */
 void St02_idle_flight_cue_20(StgHdlRec *scene) {}
 
 extern s8 D_800BBBE0;
@@ -817,7 +817,7 @@ void St02_flight_scene_C_2_spawn_fx7(StgHdlRec *scene) {
 
 /* When f10 == 0: calls St02_request_stage_2_entry(1); mask 0x02 of the first byte of the record at f2C is set; func_8002EE90(0x40, 0x80); then three calls
  * Stg_particle_emitter_spawn_warmed(pos, 0x18, 0, 0x1E, -3, 1) with pos = (-0x7DA, -0x17, 0x82A), (-0x7BC, -0x64, 0x88E) and (-0x794, -0x14, 0x834).
- * Every frame: D_8010A5E4 = 1, D_8010A5E8/EC/F0 = 0x20, D_8010A5F4 = 2. */
+ * Every frame: St02_color_overlay_on = 1, St02_color_overlay_r/EC/F0 = 0x20, St02_color_overlay_blend_mode = 2. */
 /* Enables the linked actor and spawns three effects on entry.
  * Updates the scene fill color and blend on every frame. */
 void Stg_scene_enable_actor_with_fill(StgHdlRec *scene) {
@@ -842,15 +842,15 @@ void Stg_scene_enable_actor_with_fill(StgHdlRec *scene) {
         pos[2] = 0x834;
         Stg_particle_emitter_spawn_warmed(pos, 0x18, 0, 0x1E, -3, 1);
     }
-    D_8010A5E4 = 1;
-    D_8010A5F0 = 0x20;
-    D_8010A5EC = 0x20;
-    D_8010A5E8 = 0x20;
-    D_8010A5F4 = 2;
+    St02_color_overlay_on = 1;
+    St02_color_overlay_b = 0x20;
+    St02_color_overlay_g = 0x20;
+    St02_color_overlay_r = 0x20;
+    St02_color_overlay_blend_mode = 2;
 }
 
 /* When f10 == 0: f00 |= 2 on the records at f24 and f28, bit 1 set in the byte at f34; the record at f28 gets f09 = 0, state = 0;
- * D_800BBC00 = -0x50, D_800BBC02 = 0; func_8002EE90(0x40, 0x80). Always D_8010A5E4 = 0. */
+ * D_800BBC00 = -0x50, D_800BBC02 = 0; func_8002EE90(0x40, 0x80). Always St02_color_overlay_on = 0. */
 /* The original comment's bit 1 is mask 0x02. */
 void St02_activate_flight_scene_links(StgHdlRec *scene) {
     StgRec *linked_actor;
@@ -869,7 +869,7 @@ void St02_activate_flight_scene_links(StgHdlRec *scene) {
         D_800BBC02 = 0;
         func_8002EE90(0x40, 0x80);
     }
-    D_8010A5E4 = 0;
+    St02_color_overlay_on = 0;
 }
 
 /* When f10 == 0: the record at f24 gets f09 = 7, f1C = 0xF6C00000, f20 = 0xFF9F0000, state = 0, f24 = 0xFE620000 and f56 = 0. */
@@ -896,7 +896,7 @@ extern s32 D_800BBC90;
 extern s16 D_800BBCAA;
 extern s8 D_800BBC50;
 extern s8 D_800BBC88;
-extern u8 D_8010A5E0;
+extern u8 St02_start_scene_camera_offset_mode;
 
 /* Set up layer records 2, 4 and 5 relative to D_800BBB70 and
  * advance the flight layer at frame 0x28. Moving entry 4 halfword
@@ -915,7 +915,7 @@ void St02_step_flight_scene_layers(StgHdlRec *scene) {
         D_800BBCAA = 0x10;
     }
     if (((StgRec *)scene)->f10 == 0x28) {
-        D_8010A5E0 = 2;
+        St02_start_scene_camera_offset_mode = 2;
     }
 }
 
@@ -974,7 +974,7 @@ void Stg_step_scene_paired_sweep(StgHdlRec *scene) {
         linked_actor->f00 &= mask;
         linked_actor = PS1_P(StgRec, ((StgRec *)scene)->f34);
         linked_actor->f00 &= mask;
-        D_8010A5E0 = 0;
+        St02_start_scene_camera_offset_mode = 0;
     }
     if (((StgRec *)scene)->f10 < 0x16) {
         D_800BBB92[0] += 0xFE;
@@ -1015,7 +1015,7 @@ void St02_flight_scene_12_place_actor_mode_5(StgHdlRec *scene) {
 }
 
 /* At the opening frame, request entry 1 and start the two linked
- * actors in mode 8. Enable the third linked actor and set D_8010A5E0. */
+ * actors in mode 8. Enable the third linked actor and set St02_start_scene_camera_offset_mode. */
 void St02_cue_entry_1_linked_actors(StgHdlRec *scene) {
     StgRec *scene_state = (StgRec *)scene;
     StgRec *linked_actor;
@@ -1031,13 +1031,13 @@ void St02_cue_entry_1_linked_actors(StgHdlRec *scene) {
         linked_actor->f09 = 8;
         linked_actor->state = 0;
         *PS1_P(u8, scene_state->f34) |= 2;
-        D_8010A5E0 = 1;
+        St02_start_scene_camera_offset_mode = 1;
     }
 }
 
-extern u8 D_8010A5E0;
+extern u8 St02_start_scene_camera_offset_mode;
 
-/* When f10 == 0: the records at f24 and f28 each get f09 = 9 and state = 0; D_8010A5E0 = 0. */
+/* When f10 == 0: the records at f24 and f28 each get f09 = 9 and state = 0; St02_start_scene_camera_offset_mode = 0. */
 void St02_flight_scene_13_1_two_actors_mode_9(StgHdlRec *scene) {
     StgRec *scene_rec = (StgRec *)scene;
     StgRec *linked_actor;
@@ -1049,7 +1049,7 @@ void St02_flight_scene_13_1_two_actors_mode_9(StgHdlRec *scene) {
         linked_actor = PS1_P(StgRec, scene_rec->f28);
         linked_actor->f09 = 9;
         linked_actor->state = 0;
-        D_8010A5E0 = 0;
+        St02_start_scene_camera_offset_mode = 0;
     }
 }
 
@@ -1086,7 +1086,7 @@ void Stg_scene_pair_start(StgHdlRec *scene) {
 
 /* When f10 == 0: calls St02_request_stage_2_entry(1); the record at f2C gets f09 = 2, f1C = 0xF8680000, f24 = 0x08000000, state = 0, f20 = 0, f56 = 0x130 and
  * mask 0x02 of f00 set; Stg_particle_emitter_spawn_warmed(pos, 0x10, 0, 0x1E, -2, 1) is called three times, with pos (-0x7EE, -0x17, 0x802), (-0x76C, -0xA, 0x7EE) and
- * (-0x7C6, 0, 0x866). Always (also when f10 != 0): D_8010A5E4 = 1, D_8010A5F0, D_8010A5EC and D_8010A5E8 = 0x20, D_8010A5F4 = 2. */
+ * (-0x7C6, 0, 0x866). Always (also when f10 != 0): St02_color_overlay_on = 1, St02_color_overlay_b, St02_color_overlay_g and St02_color_overlay_r = 0x20, St02_color_overlay_blend_mode = 2. */
 /* Starts linked actor movement and animation and spawns three effects.
  * Updates the scene fill color and blend on every frame. */
 void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
@@ -1117,25 +1117,25 @@ void Stg_scene_start_actor_with_fill(StgHdlRec *scene) {
         pos[2] = 0x866;
         Stg_particle_emitter_spawn_warmed(pos, 0x10, 0, 0x1E, -2, 1);
     }
-    D_8010A5E4 = 1;
-    D_8010A5F0 = 0x20;
-    D_8010A5EC = 0x20;
-    D_8010A5E8 = 0x20;
-    D_8010A5F4 = 2;
+    St02_color_overlay_on = 1;
+    St02_color_overlay_b = 0x20;
+    St02_color_overlay_g = 0x20;
+    St02_color_overlay_r = 0x20;
+    St02_color_overlay_blend_mode = 2;
 }
 
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 u8 *Pool_take_classC0_object(void);
 extern u32 D_800BC7F0;
-extern u32 D_80106C30[];
-extern u8 D_80107328[5 * 0x14];
-extern u32 D_8010738C[];
+extern u32 St02_start_scene_camera_commands[];
+extern u8 St02_start_scene_spawn_records[5 * 0x14];
+extern u32 St02_start_scene_cues[];
 
-/* Calls Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; Scene_spawn_record on the five 0x14-byte entries of D_80107328. The record
- * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
+/* Calls Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the PS1 address of St02_start_scene_camera_commands; Scene_spawn_record on the five 0x14-byte entries of St02_start_scene_spawn_records. The record
+ * from func_80031618 (when not NULL) is kept as St02_start_scene_effect and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
  * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
- * and mask 0x20 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
+ * and mask 0x20 of f06 set. Then St02_start_scene_camera_offset_mode = 0 and fA4 = the PS1 address of St02_start_scene_cues. */
 /* FAKEMATCH(frame-pad): inherited unused 8-byte frame slot; siblings in other overlays (refused for MATCHING, user 2026-11-07). */
 void Stg_scene_init_script(StgHdlRec *scene) {
     s32 effect_index;
@@ -1145,15 +1145,15 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     s32 unused_frame[2]; /* unused: the original frame is 8 bytes larger than the locals need */
 
     Camera_init_scene_motion(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_80106C30);
-    Scene_spawn_record(D_80107328);
-    Scene_spawn_record(D_80107328 + 0x14);
-    Scene_spawn_record(D_80107328 + 0x28);
-    Scene_spawn_record(D_80107328 + 0x3C);
-    Scene_spawn_record(D_80107328 + 0x50);
+    D_800BC7F0 = PS1_A(St02_start_scene_camera_commands);
+    Scene_spawn_record(St02_start_scene_spawn_records);
+    Scene_spawn_record(St02_start_scene_spawn_records + 0x14);
+    Scene_spawn_record(St02_start_scene_spawn_records + 0x28);
+    Scene_spawn_record(St02_start_scene_spawn_records + 0x3C);
+    Scene_spawn_record(St02_start_scene_spawn_records + 0x50);
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        D_8010A5D4 = PS1_A(fx);
+        St02_start_scene_effect = PS1_A(fx);
         fx->kind = 1;
         fx->f2 = 1;
         fx->f0C = 1;
@@ -1177,8 +1177,8 @@ void Stg_scene_init_script(StgHdlRec *scene) {
             node->f06 |= 0x20;
         }
     }
-    D_8010A5E0 = 0;
-    scene->fA4 = PS1_A(D_8010738C);
+    St02_start_scene_camera_offset_mode = 0;
+    scene->fA4 = PS1_A(St02_start_scene_cues);
 }
 
 /* When f08 is not 0xFF, calls the handler at word 1 of the table whose address is in fA4, with
@@ -1201,8 +1201,8 @@ void Cd_enqueue_2(s32, s32, s32);
 extern s16 Fade_timer;
 extern s32 D_800BC7D0;
 extern s32 D_800BC7D4;
-extern s16 D_801074B4[4];
-extern s16 D_801074BC[2];
+extern s16 St02_start_scene_camera_y_offsets[4];
+extern s16 St02_start_scene_camera_x_offsets[2];
 
 /* Updates the stage-2 start scene through its step byte and countdown.
  * Waits for player/CD readiness, runs the script and optional fade, and applies
@@ -1251,19 +1251,19 @@ void Stg_scene_step_start(StgHdlRec *scene) {
     case 6:
         Stg_run_row_handler(scene);
         Camera_step_scene_script();
-        if (D_8010A5E4 != 0) {
-            Stg_draw_color_overlay(D_8010A5E8, D_8010A5EC, D_8010A5F0, D_8010A5F4);
+        if (St02_color_overlay_on != 0) {
+            Stg_draw_color_overlay(St02_color_overlay_r, St02_color_overlay_g, St02_color_overlay_b, St02_color_overlay_blend_mode);
             cd_extra = PSX_TAG_ADDR_MASK;
         }
-        switch (D_8010A5E0) {
+        switch (St02_start_scene_camera_offset_mode) {
         case 0:
             D_800BC7D4 = 0;
             break;
         case 1:
-            D_800BC7D4 = D_801074B4[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] * 0x10000;
+            D_800BC7D4 = St02_start_scene_camera_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] * 0x10000;
             break;
         case 2:
-            D_800BC7D0 = D_801074BC[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000;
+            D_800BC7D0 = St02_start_scene_camera_x_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000;
             break;
         }
         Scene_step_script_record();
@@ -2205,16 +2205,16 @@ void St02_scene_start_animation_01_at_frame_00(StgRec *rec) {
     }
 }
 
-/* Slot 2 of the animation 03 01 table D_801079A0 returns without updating the record. */
+/* Slot 2 of the animation 03 01 table St02_scene_anim_03_01_state_handlers returns without updating the record. */
 void St02_idle_animation_03_01_2(StgRec *rec) {}
 
-extern u32 D_801079A0[];
+extern u32 St02_scene_anim_03_01_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801079A0 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St02_scene_anim_03_01_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_d(StgRec *rec) {
-    PS1_FN(StgFn, D_801079A0[rec->state])(rec);
+    PS1_FN(StgFn, St02_scene_anim_03_01_state_handlers[rec->state])(rec);
 }
 
 /* When state is 0: func_800322A8(rec, 5, 0) and state += 1. */
@@ -2254,7 +2254,7 @@ void Stg_start_animation_8(StgRec *rec) {
     }
 }
 
-/* State 0 of D_801079AC: starts animation 9 (func_800322A8(rec, 9, 0)) and steps state (the byte at +0xA), with no
+/* State 0 of St02_scene_anim_09_state_handlers: starts animation 9 (func_800322A8(rec, 9, 0)) and steps state (the byte at +0xA), with no
  * test first; St02_scene_wait_animation_frame_12 (state 1) then waits on its frame. */
 /* PS1-layout: state byte at +0x0A. */
 void St02_scene_start_animation_09(StgRec *rec) {
@@ -2284,16 +2284,16 @@ void St02_scene_move_z_until_frame_17(StgRec *rec) {
     }
 }
 
-/* Slot 3 of the animation 09 table D_801079AC returns without updating the record. */
+/* Slot 3 of the animation 09 table St02_scene_anim_09_state_handlers returns without updating the record. */
 void St02_idle_animation_09_3(StgRec *rec) {}
 
-extern u32 D_801079AC[];
+extern u32 St02_scene_anim_09_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_801079AC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St02_scene_anim_09_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Proposed: Stg_scene_dispatch_actor_state. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state_e(StgRec *rec) {
-    PS1_FN(StgFn, D_801079AC[rec->state])(rec);
+    PS1_FN(StgFn, St02_scene_anim_09_state_handlers[rec->state])(rec);
 }
 
 extern u32 St02_animation_phase_mode_handlers[];

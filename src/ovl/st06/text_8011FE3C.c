@@ -268,7 +268,7 @@ void Stg_facing_actor_run(StgRec *r) {
 
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py). */
 /* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls func_8002F9C4, points f78/f10 at
- * St06_route_and_facing_collision_bounds/D_8012B904 and starts at f08 3 when f0D is set, else 1.
+ * St06_route_and_facing_collision_bounds/St06_route_and_facing_reach_box and starts at f08 3 when f0D is set, else 1.
  * Slot 0 of the facing actor's f08 table St06_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *rec) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
@@ -283,7 +283,7 @@ void Stg_facing_actor_init(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f78 = (s32)PS1_A(St06_route_and_facing_collision_bounds);
-    rec->f10 = (s32)PS1_A(D_8012B904);
+    rec->f10 = (s32)PS1_A(St06_route_and_facing_reach_box);
     if (rec->f0D != 0) {
         rec->f08 = 3;
     } else {

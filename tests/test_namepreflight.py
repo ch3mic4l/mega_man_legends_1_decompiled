@@ -1,4 +1,5 @@
 """tools/namepreflight.py: renames against docs/claims.md rows, on throwaway repositories (no game data)."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -59,6 +60,15 @@ def rename(repo, old="func_80031734", new="Pool_take_object", move_test=False, m
         run(repo, "mv", "src/pc/functest/func_80031734.c", f"src/pc/functest/{new}.c")
     run(repo, "commit", "-q", "-am", msg)
     return run(repo, "rev-parse", "HEAD")
+
+
+SERVBOT_SOURCE = re.compile(r"Servbot: (?:live|SNAPSHOT, not live) \((?:[^()]|\([^()]*\))*\)")
+
+
+def same_verdicts(text):
+    """TEXT with the heading's Servbot-source clause (m7-evidsnap1: live or the snapshot's files and capture time) made generic,
+    so a snapshot run can be compared with a live run of the same moment."""
+    return SERVBOT_SOURCE.sub("Servbot: <source>", text)
 
 
 def check(repo, base, capsys, *extra):
@@ -525,7 +535,7 @@ def test_servbot_snapshot_object_matches_a_live_read(tmp_path, capsys, monkeypat
     monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
     monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
     staged = check(repo, base, capsys, "--evidence", "--servbot-state", str(snapshot))
-    assert staged == live, (live, staged)
+    assert (staged[0], same_verdicts(staged[1]), staged[2]) == (live[0], same_verdicts(live[1]), live[2]), (live, staged)
     assert "no merged tips" not in staged[1] and "cannot be read" not in staged[1]
 
 

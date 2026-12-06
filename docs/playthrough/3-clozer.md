@@ -1429,7 +1429,7 @@ Zenny, inventory, weapon, flags and chapter; the next leg replays state for stat
 too: it is not on a card, the Continue starts it at 0 from either). Saved bytes compared (m7-pcplay69, old card from release run
 vi64f5nx, new from zjedh2qs, checksum words left out): the boss card differs in life (+0x1CC) and image +0x18D2..+0x18E1; the
 console card in life, the play time (+0x35..+0x37, +0x107..+0x108) and image +0x18A7, +0x18D2..+0x18E1 and +0x1918..+0x191A.
-The +0x18xx bytes are the map visit record (m7-pcplay69fix): image +0x1280..+0x1C7F is `D_800BC9B8`, the sub-ruin maps'
+The +0x18xx bytes are the map visit record (m7-pcplay69fix): image +0x1280..+0x1C7F is `Map_visit_words`, the sub-ruin maps'
 visited-cell bitmaps (`docs/key-facts.md`). +0x18A7 lies in stage 19 area 5's map, +0x18D2..+0x18E1 in area 7's, +0x1918..+0x191A
 in area 9's: the new runs walked other cells there. Only `Map_clear_near_bits` writes the bits (the 3x3 cells around the player, each
 frame) and only the SELECT screen's map (`Map_view_draw_cells`) reads them; no enemy, pickup, door or event code does.
@@ -1501,7 +1501,7 @@ the leg its own file, `config/pc_play_seg_lake_earned_mb_clozer_area9.press` (th
   (`build/pc/p72fix/a9-diff.txt`, 112 bytes): life +0x1CC (0x28 → 0x50), the play-time counter +0x180, 109 seal bytes (the seed
   and result words of `savesum_check.BLOCKS`: +0x170..+0x17F, +0x1B0..+0x1BF, +0x1F0..+0x1FF, +0x370..+0x37F, +0x1D30..+0x1D3F,
   +0x1EE0..+0x1EFF) and one map visit byte, **+0x18A8** (0x1F → 0x7F: masks 0x20 and 0x40 go from clear to set; `Map_clear_near_bits` clears a cell's bit when it is visited, so
-  these are two cells, in row 14 of stage 19 area 5's map, stage-table row 24 of `D_8008D19C`, that the old route visited and the
+  these are two cells, in row 14 of stage 19 area 5's map, stage-table row 24 of `Map_stage_rows`, that the old route visited and the
   new one does not; m7-pcplay72fix2 corrected the direction). No `Sce_flag` bit, no load counter, no other field differs.
   The milestone check rows (passes 8276 and 8290, both at z −672, 74 fields) differ only in `pass`, `hp` (40 → 80) and
   `rand_calls` (10038 → 9522); the terminal `end` records (passes 8278 and 8292, z −768) differ the same way (`rand_calls`
