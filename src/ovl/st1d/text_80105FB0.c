@@ -1150,7 +1150,7 @@ extern u32 Subcity_variant_actor_states[];
  * clears that tail word. */
 void Stg_actor_variant_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    s8 *snd;
+    St1dSnd64 *snd;
     u8 *tail;
 
     *(Bytes8U *)((u8 *)obj + 0x2C) = *(Bytes8U *)((u8 *)obj + 0x14); /* PS1-layout */
@@ -1162,22 +1162,22 @@ void Stg_actor_variant_run(ObjHdr *h) {
     obj->f15E = 0x4210;
     tail = (u8 *)obj + 0x348; /* PS1-layout: tail view at +0x348, word at tail +8 */
     obj->f1DA = rand();
-    snd = (s8 *)obj + 0x64; /* PS1-layout: byte view at +0x64 */
+    snd = (St1dSnd64 *)((u8 *)obj + 0x64); /* PS1-layout: byte view at +0x64 */
     if (obj->f03 == 2 && obj->f08 != 0) { /* f08 is read three times: cached in a local it gives 27 differing lines, size 472 -> 464 B */
         obj->f00 |= 2;
     }
     PS1_FN(StgFn, Subcity_variant_actor_states[obj->f08])(obj);
     if (obj->f03 == 2) {
         if (obj->f08 != 0) {
-            if (snd[3] != 0 && snd[0] == 0) { /* PS1-layout */
+            if (snd->f3 != 0 && snd->f0 == 0) {
                 func_8001A050(0x190, &((StgMove *)obj)->pos);
-                snd[3] = 0; /* PS1-layout */
+                snd->f3 = 0;
             }
-            if (snd[3] == 0 && snd[0] > 0) { /* PS1-layout */
+            if (snd->f3 == 0 && snd->f0 > 0) {
                 func_8001A050(0x191, &((StgMove *)obj)->pos);
-                snd[3] = 1; /* PS1-layout */
+                snd->f3 = 1;
             }
-            if ((*(s16 *)&obj->f15E & 0x8000) && (snd[2] == 0)) { /* PS1-layout; the signed halfword read (lh) */
+            if ((*(s16 *)&obj->f15E & 0x8000) && (snd->f2 == 0)) { /* the signed halfword read (lh) */
                 obj->f00 &= 0xFD;
             }
         }

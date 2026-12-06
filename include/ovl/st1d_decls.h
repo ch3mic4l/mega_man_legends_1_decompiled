@@ -415,4 +415,16 @@ typedef struct {
 } St1dTail348;
 PS1_LAYOUT(St1dTail348, 0x40);
 
+
+/* The four bytes at +0x64..+0x67 of the record as the variant foe's per-frame run handlers read them through one signed pointer (PS1-layout,
+ * offsets from 0x64; m7-subrec3): f0 and f2 are the first and third colour bytes (as StgBytes64), f3 a latch that remembers which of the two
+ * sounds 0x190 / 0x191 played last. Readers: Stg_actor_variant_run and Stg_actor_variant_run_alt (f0, f2, f3). */
+typedef struct {
+    s8 f0;          /* 0x00 (StgRec 0x64) */
+    u8 pad1;        /* 0x01 (StgRec 0x65) */
+    s8 f2;          /* 0x02 (StgRec 0x66) */
+    s8 f3;          /* 0x03 (StgRec 0x67) */
+} St1dSnd64;
+PS1_LAYOUT(St1dSnd64, 4);
+
 #endif
