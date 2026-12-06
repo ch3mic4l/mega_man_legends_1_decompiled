@@ -1064,9 +1064,9 @@ void Hud_life_gauge_blink_once(void);
  * down to zero, a hit test is queued (func_80051B68), and the nine words at +0x450, +0x460 .. +0x4D0 (every 0x10) are cleared. */
 void St05_step_landing_actor_states(StgRec *obj) {
     s32 left;
-    u8 *row;
+    LandingHitRow *row;
 
-    if (*(u32 *)((u8 *)obj + 0x520) /* PS1-layout */ <= 0x1800) {
+    if (((LandingActor *)obj)->cycle.fE0 <= 0x1800) {
         Hud_life_gauge_blink_once();
     }
     if (obj->f440 & 2) {
@@ -1078,16 +1078,17 @@ void St05_step_landing_actor_states(StgRec *obj) {
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         obj->f440 &= 0xFFFE;
     }
-    if (*(s16 *)((u8 *)obj + 0x44A) /* PS1-layout */ != 0) {
-        *(s16 *)((u8 *)obj + 0x44A) /* PS1-layout */ -= 1;
+    if ((s16)((LandingActor *)obj)->cycle.sum != 0) {
+        ((LandingActor *)obj)->cycle.sum -= 1;
     }
     func_80051B68((u8 *)obj, 1, 0, 0x01000008);
     left = 8;
-    row = (u8 *)obj + 0x4C0; /* PS1-layout */
+    row = &((LandingActor *)obj)->cycle.rows[7];
     do {
-        *(s32 *)(row + 0x10) /* PS1-layout */ = 0;
+        row[1].hit = 0; /* rows[8] down to rows[0] */
         left -= 1;
-        row -= 0x10;
+        row -= 1;
+
     } while (left >= 0);
 }
 
