@@ -1675,28 +1675,33 @@ void Stg_start_sequence_b(StgRec *rec, s32 sequence_index) {
 /* Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and
  * starting the next effect at each duration.
  */
-#ifdef NON_MATCHING
 /* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect; an
  * entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor of 0 reads low RAM (PS1_P_LOW); a step adds to the stored address, keeping its alias. Same code as
- * st00 Stg_step_sequences_ab. FUNCTIONAL: 39 differing lines, 356 B against the 360 B symbol; the original keeps the counter's address in a3 and updates
- * the cursor through its address, which only an early `&counter` local and a volatile cursor pointer reach (devices; docs/hard/hard-m7-swfix14.md). */
+ * st00 Stg_step_sequences_ab. */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm (functest st02_Stg_step_sequences_ab). Device-free form: 46 differing lines, 356 B against the
+ * 360 B symbol. The original keeps the counter's address in a3 for its three accesses and adds to the cursor through its address
+ * with the shift in the branch's delay slot. A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
+ * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
+ * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
 void Stg_step_sequences_ab(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
     s16 duration;
-    u16 elapsed_ticks;
+    u16 count;
+
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_a_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_a_tick_count = 0;
         St02_sequence_a_cursor += duration * 4;
     }
-    elapsed_ticks = St02_sequence_a_tick_count + 1;
-    St02_sequence_a_tick_count = elapsed_ticks;
+    count = St02_sequence_a_tick_count + 1;
+    St02_sequence_a_tick_count = count;
     cursor = St02_sequence_a_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
-    if ((s16)elapsed_ticks == entry->ticks) {
+    if ((s16)count == entry->ticks) {
         St02_sequence_a_cursor = cursor + 4;
         St02_sequence_a_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
@@ -1706,11 +1711,11 @@ void Stg_step_sequences_ab(StgRec *rec) {
         St02_sequence_b_tick_count = 0;
         St02_sequence_b_cursor += duration * 4;
     }
-    elapsed_ticks = St02_sequence_b_tick_count + 1;
-    St02_sequence_b_tick_count = elapsed_ticks;
+    count = St02_sequence_b_tick_count + 1;
+    St02_sequence_b_tick_count = count;
     cursor = St02_sequence_b_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
-    if ((s16)elapsed_ticks == entry->ticks) {
+    if ((s16)count == entry->ticks) {
         St02_sequence_b_cursor = cursor + 4;
         St02_sequence_b_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
@@ -1993,24 +1998,29 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
 /* Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
  * next effect.
  */
+/* The twin of Stg_step_sequences_ab over cursors St02_sequence_c_cursor and St02_sequence_d_cursor (id call 0x33, 0x37, 5), in its form. */
 #ifdef NON_MATCHING
-/* The twin of Stg_step_sequences_ab over cursors St02_sequence_c_cursor and St02_sequence_d_cursor (id call 0x33, 0x37, 5), in its form. FUNCTIONAL: 39 lines, 356 B vs
- * the 360 B original; the rest needs the counter's address held early (the refused `&counter` device); docs/hard/hard-m7-stagesingle1.md. */
+/* FUNCTIONAL: equivalence checked against the asm (functest st02_Stg_step_sequences_cd). Device-free form: 46 differing lines, 356 B against the
+ * 360 B symbol. The original keeps the counter's address in a3 for its three accesses and adds to the cursor through its address
+ * with the shift in the branch's delay slot. A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
+ * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
+ * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
 void Stg_step_sequences_cd(StgRec *rec) {
     StgSeqEnt *entry;
-    u32 cursor;
+    u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
     s16 duration;
-    u16 elapsed_ticks;
+    u16 count;
+
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_c_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_c_tick_count = 0;
         St02_sequence_c_cursor += duration * 4;
     }
-    elapsed_ticks = St02_sequence_c_tick_count + 1;
-    St02_sequence_c_tick_count = elapsed_ticks;
+    count = St02_sequence_c_tick_count + 1;
+    St02_sequence_c_tick_count = count;
     cursor = St02_sequence_c_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
-    if ((s16)elapsed_ticks == entry->ticks) {
+    if ((s16)count == entry->ticks) {
         St02_sequence_c_cursor = cursor + 4;
         St02_sequence_c_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
@@ -2020,11 +2030,11 @@ void Stg_step_sequences_cd(StgRec *rec) {
         St02_sequence_d_tick_count = 0;
         St02_sequence_d_cursor += duration * 4;
     }
-    elapsed_ticks = St02_sequence_d_tick_count + 1;
-    St02_sequence_d_tick_count = elapsed_ticks;
+    count = St02_sequence_d_tick_count + 1;
+    St02_sequence_d_tick_count = count;
     cursor = St02_sequence_d_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
-    if ((s16)elapsed_ticks == entry->ticks) {
+    if ((s16)count == entry->ticks) {
         St02_sequence_d_cursor = cursor + 4;
         St02_sequence_d_tick_count = 0;
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));

@@ -1174,46 +1174,50 @@ void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
     Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St00_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
-#ifdef NON_MATCHING
 /* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor St00_sequence_a_cursor / St00_sequence_b_cursor stays
  * on an entry for `ticks` calls (counter St00_sequence_a_tick_count / St00_sequence_b_tick_count), then moves to the next one and sets that entry's sprite id;
  * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
  * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
- * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
- * counter's address in a3 for its three accesses and updates the cursor through its address; reaching that needs an early
- * `&counter` local and a volatile cursor pointer (20 lines, docs/hard/hard-m7-swfix14.md), both devices. */
-void Stg_step_sequences_ab(StgRec *a) {
-    StgSeq *p;
-    u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */
-    s16 d;
-    u16 n;
-    d = PS1_P_LOW(StgSeq, St00_sequence_a_cursor)->ticks;
-    if (d <= 0) {
+ */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sequences_ab). Device-free form: 40 differing lines, 356 B against the
+ * 360 B symbol. The original keeps the counter's address in a3 for its three accesses and adds to the cursor through its address
+ * with the shift in the branch's delay slot. A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
+ * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
+ * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
+void Stg_step_sequences_ab(StgRec *rec) {
+    StgSeq *entry;
+    u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
+    s16 duration;
+    u16 count;
+
+    duration = PS1_P_LOW(StgSeq, St00_sequence_a_cursor)->ticks;
+    if (duration <= 0) {
         St00_sequence_a_tick_count = 0;
-        St00_sequence_a_cursor += d * 4;
+        St00_sequence_a_cursor += duration * 4;
     }
-    n = St00_sequence_a_tick_count + 1;
-    St00_sequence_a_tick_count = n;
-    c = St00_sequence_a_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        St00_sequence_a_cursor = c + 4;
+    count = St00_sequence_a_tick_count + 1;
+    St00_sequence_a_tick_count = count;
+    cursor = St00_sequence_a_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        St00_sequence_a_cursor = cursor + 4;
         St00_sequence_a_tick_count = 0;
-        Model_rows_copy_with_delta(a->f88, 0x110010, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
-    d = PS1_P_LOW(StgSeq, St00_sequence_b_cursor)->ticks;
-    if (d <= 0) {
+    duration = PS1_P_LOW(StgSeq, St00_sequence_b_cursor)->ticks;
+    if (duration <= 0) {
         St00_sequence_b_tick_count = 0;
-        St00_sequence_b_cursor += d * 4;
+        St00_sequence_b_cursor += duration * 4;
     }
-    n = St00_sequence_b_tick_count + 1;
-    St00_sequence_b_tick_count = n;
-    c = St00_sequence_b_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        St00_sequence_b_cursor = c + 4;
+    count = St00_sequence_b_tick_count + 1;
+    St00_sequence_b_tick_count = count;
+    cursor = St00_sequence_b_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        St00_sequence_b_cursor = cursor + 4;
         St00_sequence_b_tick_count = 0;
-        Model_rows_copy_with_delta(a->f88, 0x130012, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
 }
 #else
@@ -1743,53 +1747,61 @@ void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
     Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St00_sprite_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences). Best device-free form: 31 differing lines, 316 B against
- * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
- * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
- * (22 lines, 312 B) but is the early-address device. */
 /* Steps the two sprite-id sequences of Stg_step_sequences_ab's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
  * St00_sprite_sequence_a_cursor / St00_sprite_sequence_b_cursor stays on an entry for `ticks` calls (counter St00_sprite_sequence_a_tick_count / St00_sprite_sequence_b_tick_count), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
+/* The three devices of the marker below, none changing what runs: (1) the counter is reached through `*(volatile u16 *)&counter`,
+ * which keeps its address in a3 for the three accesses as the original does (the plain global is 31 lines off, 316 B against
+ * 312 B); (2) the first cursor store stands in a one-statement `do { } while (0)`, which keeps the next entry's tick read after
+ * it (without it: 18 lines, 304 B); (3) the id read, the counter clear and the two calls are written in both arms of the
+ * `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7 lines, 320 B). */
+/* FAKEMATCH(volatile, F1, D12, edited body): volatile view of the counter, one-statement block around the first cursor store, the tail written in both arms of the jump test (m7-fablepass10; promoted afresh with its final body in m7-fablepass10fix1; linked comparison MATCH; functest kept). */
 void Stg_step_sprite_sequences(StgRec *obj) {
-    StgSeq *p;
-    u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
-    s16 t;
-    u16 n;
+    StgSeq *entry, *id_entry;
+    u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
+    s32 next_ticks;
+    s32 count;
 
-    n = St00_sprite_sequence_a_tick_count + 1;
-    St00_sprite_sequence_a_tick_count = n;
-    c = St00_sprite_sequence_a_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        next = c + 4;
-        St00_sprite_sequence_a_cursor = next;
-        t = p[1].ticks;
-        if (t <= 0) {
-            St00_sprite_sequence_a_cursor = next + t * 4;
+    count = *(volatile u16 *)&St00_sprite_sequence_a_tick_count + 1;
+    *(volatile u16 *)&St00_sprite_sequence_a_tick_count = count;
+    cursor = St00_sprite_sequence_a_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        next = cursor + 4;
+        do { St00_sprite_sequence_a_cursor = next; } while (0);
+        next_ticks = entry[1].ticks;
+        if (next_ticks <= 0) {
+            St00_sprite_sequence_a_cursor = next + next_ticks * 4;
+            id_entry = PS1_P_LOW(StgSeq, St00_sprite_sequence_a_cursor);
+            *(volatile u16 *)&St00_sprite_sequence_a_tick_count = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
+        } else {
+            id_entry = PS1_P_LOW(StgSeq, St00_sprite_sequence_a_cursor);
+            *(volatile u16 *)&St00_sprite_sequence_a_tick_count = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
         }
-        St00_sprite_sequence_a_tick_count = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, St00_sprite_sequence_a_cursor)->id, 0x2A, 0x33, 6));
     }
-    n = St00_sprite_sequence_b_tick_count + 1;
-    St00_sprite_sequence_b_tick_count = n;
-    c = St00_sprite_sequence_b_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        next = c + 4;
-        St00_sprite_sequence_b_cursor = next;
-        t = p[1].ticks;
-        if (t <= 0) {
-            St00_sprite_sequence_b_cursor = next + t * 4;
+    count = *(volatile u16 *)&St00_sprite_sequence_b_tick_count + 1;
+    *(volatile u16 *)&St00_sprite_sequence_b_tick_count = count;
+    cursor = St00_sprite_sequence_b_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        next = cursor + 4;
+        do { St00_sprite_sequence_b_cursor = next; } while (0);
+        next_ticks = entry[1].ticks;
+        if (next_ticks <= 0) {
+            St00_sprite_sequence_b_cursor = next + next_ticks * 4;
+            id_entry = PS1_P_LOW(StgSeq, St00_sprite_sequence_b_cursor);
+            *(volatile u16 *)&St00_sprite_sequence_b_tick_count = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
+        } else {
+            id_entry = PS1_P_LOW(StgSeq, St00_sprite_sequence_b_cursor);
+            *(volatile u16 *)&St00_sprite_sequence_b_tick_count = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
         }
-        St00_sprite_sequence_b_tick_count = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, St00_sprite_sequence_b_cursor)->id, 0x2A, 0x33, 6));
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences);
-#endif
 
 extern u32 St00_sprite_sequence_a_trigger_cursor;
 void Stg_start_sprite_sequence_a(StgRec *, s32);
@@ -2148,53 +2160,61 @@ void Stg_start_sprite_alt_sequence_b(StgRec *obj, s32 idx) {
     Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences_alt). Best device-free form: 31 differing lines, 316 B against
- * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
- * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
- * (22 lines, 312 B) but is the early-address device. */
 /* Steps the two sprite-id sequences of Stg_step_sequences_ab's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
  * D_80122490 / D_80122498 stays on an entry for `ticks` calls (counter D_80122494 / D_8012249C), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
+/* The three devices of the marker below, none changing what runs: (1) the counter is reached through `*(volatile u16 *)&counter`,
+ * which keeps its address in a3 for the three accesses as the original does (the plain global is 31 lines off, 316 B against
+ * 312 B); (2) the first cursor store stands in a one-statement `do { } while (0)`, which keeps the next entry's tick read after
+ * it (without it: 18 lines, 304 B); (3) the id read, the counter clear and the two calls are written in both arms of the
+ * `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7 lines, 320 B). */
+/* FAKEMATCH(volatile, F1, D12, edited body): volatile view of the counter, one-statement block around the first cursor store, the tail written in both arms of the jump test (m7-fablepass10; promoted afresh with its final body in m7-fablepass10fix1; linked comparison MATCH; functest kept). */
 void Stg_step_sprite_sequences_alt(StgRec *obj) {
-    StgSeq *p;
-    u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
-    s16 t;
-    u16 n;
+    StgSeq *entry, *id_entry;
+    u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
+    s32 next_ticks;
+    s32 count;
 
-    n = D_80122494 + 1;
-    D_80122494 = n;
-    c = D_80122490;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        next = c + 4;
-        D_80122490 = next;
-        t = p[1].ticks;
-        if (t <= 0) {
-            D_80122490 = next + t * 4;
+    count = *(volatile u16 *)&D_80122494 + 1;
+    *(volatile u16 *)&D_80122494 = count;
+    cursor = D_80122490;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        next = cursor + 4;
+        do { D_80122490 = next; } while (0);
+        next_ticks = entry[1].ticks;
+        if (next_ticks <= 0) {
+            D_80122490 = next + next_ticks * 4;
+            id_entry = PS1_P_LOW(StgSeq, D_80122490);
+            *(volatile u16 *)&D_80122494 = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
+        } else {
+            id_entry = PS1_P_LOW(StgSeq, D_80122490);
+            *(volatile u16 *)&D_80122494 = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
         }
-        D_80122494 = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122490)->id, 0x2A, 0x33, 6));
     }
-    n = D_8012249C + 1;
-    D_8012249C = n;
-    c = D_80122498;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        next = c + 4;
-        D_80122498 = next;
-        t = p[1].ticks;
-        if (t <= 0) {
-            D_80122498 = next + t * 4;
+    count = *(volatile u16 *)&D_8012249C + 1;
+    *(volatile u16 *)&D_8012249C = count;
+    cursor = D_80122498;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        next = cursor + 4;
+        do { D_80122498 = next; } while (0);
+        next_ticks = entry[1].ticks;
+        if (next_ticks <= 0) {
+            D_80122498 = next + next_ticks * 4;
+            id_entry = PS1_P_LOW(StgSeq, D_80122498);
+            *(volatile u16 *)&D_8012249C = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
+        } else {
+            id_entry = PS1_P_LOW(StgSeq, D_80122498);
+            *(volatile u16 *)&D_8012249C = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
         }
-        D_8012249C = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122498)->id, 0x2A, 0x33, 6));
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences_alt);
-#endif
 
 extern u32 D_801224A0;
 void Stg_start_sprite_alt_sequence_a(StgRec *, s32);

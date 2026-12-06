@@ -78,7 +78,7 @@ void pc_hook_stage_entry_register(void *rec);
  * alone), through an unprototyped declaration so the PS1 build keeps the original call; the PC build makes the typed one-argument call here. `rec` is the stage record (`StgRec *`). */
 int pc_hook_st06_ray_hit(void *rec);
 
-/* Model_draw_entry_mode0 / mode2 / mode3 (src/main/game_800203A8.c), at a chained face (flag bit 28), which links right after the last head primitive: `head` is the word the
+/* Model_draw_entry_mode0 / mode1 / mode2 / mode3 (src/main/game_800203A8.c), at a chained face (flag bit 28), which links right after the last head primitive: `head` is the word the
  * loop keeps for that primitive. It starts as 1 and stays 1 until a head face is drawn; the PS1 code has no test for it and would link through address 1 (an address error
  * the game's data never causes). Nonzero: there is no head yet, and the PC build skips the face's link or its hand-off to Model_split_quad. */
 int pc_hook_model_chain_no_head(unsigned head);

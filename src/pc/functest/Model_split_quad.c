@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived scratchpad offsets, tag words, index lists and texture bytes of the rows. */
-/* Equivalence test of the FUNCTIONAL `Model_split_quad` (src/main/game_800203A8.c): the 3 x 3 split of a big textured quad, called by Model_draw_entry_mode0, Model_draw_entry_mode1 and
+/* Equivalence test of `Model_split_quad` (MATCHING since m7-fableswarm1) (src/main/game_800203A8.c): the 3 x 3 split of a big textured quad, called by Model_draw_entry_mode0, Model_draw_entry_mode1 and
  * Model_draw_entry_mode2 with every input in the scratchpad (no argument). Until this test its only coverage was Model_draw_entry_mode0's, which runs the production function on both
  * sides; here the asm is transcribed as `model()` and run against the real C on the same state (rendtest.h's runner: the window and the whole scratchpad, all 64 GTE
  * registers, and everything outside them unchanged), plus the return value.

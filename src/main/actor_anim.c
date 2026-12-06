@@ -1077,8 +1077,9 @@ void Nearobj_state_clear(void) {
 
 #ifdef NON_MATCHING
 /* The original's scratch globals (main's bss): the matrix D_8009857C, the vectors D_800985FC and D_80098604 (halfwords), D_8009860C, D_8009861C, D_8009863C and
- * D_8009864C (words), laid out as the asm uses them. The matching form (single-member structs, one gp-relative symbol per member: the code is the original's except
- * the registers, 40 lines of register numbering, permuter best 180) is in docs/hard-ptrorder.md. */
+ * D_8009864C (words), laid out as the asm uses them. FUNCTIONAL (m7-fablepass13): with the seven objects as this file's own statics (a diagnostic) this body gives
+ * the original's instructions exactly (51 lines left, all the names of the same addresses); as externs the member stores are not gp-relative. Landing needs the
+ * file to own that part of main's .sbss, a structural cut: question F056-Q1, docs/hard/hard-m7-fablepass13.md. Equivalence test: src/pc/functest/Math_steer_direction.c. */
 extern MATRIX D_8009857C;
 extern SVECTOR D_800985FC;
 extern SVECTOR D_80098604;
@@ -1097,38 +1098,42 @@ SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s
 
     if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
         *out = *dir;
-        return out;
+    } else {
+        D_8009857C.m[0][2] = cur->vx;
+        D_8009857C.m[1][2] = cur->vy;
+        D_8009857C.m[2][2] = cur->vz;
+        D_8009860C.vx = dir->vx;
+        D_8009860C.vy = dir->vy;
+        D_8009860C.vz = dir->vz;
+        D_8009861C.vx = cur->vx;
+        D_8009861C.vy = cur->vy;
+        D_8009861C.vz = cur->vz;
+        OuterProduct12(&D_8009860C, &D_8009861C, &D_8009863C);
+        OuterProduct12(&D_8009861C, &D_8009863C, &D_8009864C);
+        hi = (u32)b >> 16;
+        D_800985FC.vx = a;
+        D_80098604.vx = -(u32)a;
+        D_80098604.vy = 0;
+        D_800985FC.vy = 0;
+        D_80098604.vz = hi;
+        D_800985FC.vz = hi;
+        D_8009857C.m[0][1] = D_8009863C.vx;
+        D_8009857C.m[1][1] = D_8009863C.vy;
+        D_8009857C.m[2][1] = D_8009863C.vz;
+        D_8009857C.m[0][0] = D_8009864C.vx;
+        D_8009857C.m[1][0] = D_8009864C.vy;
+        D_8009857C.m[2][0] = D_8009864C.vz;
+        ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
+        dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
+        ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
+        dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
+        if ((s32)dot2 < (s32)dot1) {
+            VectorNormalS(&D_8009860C, &D_800985FC);
+        } else {
+            VectorNormalS(&D_8009861C, &D_800985FC);
+        }
+        *out = D_800985FC;
     }
-    D_8009857C.m[0][2] = cur->vx;
-    D_8009857C.m[1][2] = cur->vy;
-    D_8009857C.m[2][2] = cur->vz;
-    D_8009860C.vx = dir->vx;
-    D_8009860C.vy = dir->vy;
-    D_8009860C.vz = dir->vz;
-    D_8009861C.vx = cur->vx;
-    D_8009861C.vy = cur->vy;
-    D_8009861C.vz = cur->vz;
-    OuterProduct12(&D_8009860C, &D_8009861C, &D_8009863C);
-    OuterProduct12(&D_8009861C, &D_8009863C, &D_8009864C);
-    hi = (u32)b >> 16;
-    D_800985FC.vx = a;
-    D_800985FC.vy = 0;
-    D_800985FC.vz = hi;
-    D_80098604.vx = -(u32)a;
-    D_80098604.vy = 0;
-    D_80098604.vz = hi;
-    D_8009857C.m[0][1] = D_8009863C.vx;
-    D_8009857C.m[1][1] = D_8009863C.vy;
-    D_8009857C.m[2][1] = D_8009863C.vz;
-    D_8009857C.m[0][0] = D_8009864C.vx;
-    D_8009857C.m[1][0] = D_8009864C.vy;
-    D_8009857C.m[2][0] = D_8009864C.vz;
-    ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
-    dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
-    ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
-    dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
-    VectorNormalS((s32)dot2 < (s32)dot1 ? &D_8009860C : &D_8009861C, &D_800985FC);
-    *out = D_800985FC;
     return out;
 }
 #else
