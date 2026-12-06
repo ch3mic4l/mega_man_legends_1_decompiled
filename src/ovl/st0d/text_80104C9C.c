@@ -3769,7 +3769,7 @@ PS1_LAYOUT(Stg115570Slot, 2);
 
 /* The slot emitter record of Stg_slot_emitter_spread_step and Stg_slot_emitter_single_step (PS1-layout: offsets from the record start; StgRec
  * keeps words there): the draw centre x/y/z halfwords at 0x1C..0x20 (both handlers set them from the owner's position plus a turned offset;
- * the FAKEMATCH draw functions read them) and the 2-byte slot entries from 0x28 (both handlers walk them; Stg_slot_emitter_init clears sixteen). */
+ * the slot draw functions read them) and the 2-byte slot entries from 0x28 (both handlers walk them; Stg_slot_emitter_init clears sixteen). */
 typedef struct {
     u8 pad0[0x1C];
     u16 x;          /* 0x1C */
