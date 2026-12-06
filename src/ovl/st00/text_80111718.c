@@ -2076,11 +2076,14 @@ void St00_init_entry_op_lists(StgRec *rec) {
     }
 }
 
-/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of St00_run_entry_op_list steps by 0x10 and passes it): the opcode and a byte, the offsets from
- * the record's position, then the extents, the state byte the handlers keep at +8 (St00_step_scene_flag_610_stream_cue and St00_step_scene_flag_610_prompt read and set it through the byte pointer)
- * and seven bytes nothing here reads. */
+/* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of St00_run_entry_op_list steps by 0x10 and passes it): the opcode and the message
+ * byte f1 (signed: the prompt handlers St00_step_scene_flag_614_prompt, Stg_step_area_clear_dialog, St00_step_scene_flag_616_prompt and the others hand it to
+ * func_80053A08 through `lb`), the offsets from the record's position, then the extents, the state byte the handlers keep at +8 (read signed by the prompt
+ * handlers' switches, set by them and by the two stream-cue handlers) and seven bytes: the halfword +0xC is a counter of two handlers that read it with
+ * different signedness (St00_step_scene_flag_618_pose_prompt `lh`, St00_step_scene_flag_621_delayed_prompt `lhu`), so it stays padding. */
 typedef struct {
-    u8 f0, f1;
+    u8 f0;
+    s8 f1;
     s8 ox, oy;
     u16 w, h;
     s8 state;
@@ -2134,7 +2137,7 @@ void St00_step_scene_flag_610_stream_cue(StgRec *rec, u8 *entry) {
         if (state < 2) {
             if (state >= 0) {
                 if (St00_test_record_in_entry_box(rec, entry) != 0) {
-                    entry[8] = 1; /* PS1-layout */
+                    ((StgBoxEnt *)entry)->state = 1;
                     Cd_enqueue_7_id(0);
                 }
             }
@@ -2153,7 +2156,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
-                entry[8] = 1; /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
                 D_800B526D |= 0x40;
                 func_8002EE90(0x27E, 1);
@@ -2180,7 +2183,7 @@ void St00_step_scene_flag_612_prompt(StgRec *rec, u8 *entry) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
-                entry[8] = 1; /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
             }
             break;
@@ -2201,7 +2204,7 @@ void St00_step_scene_flag_613_prompt(StgRec *rec, u8 *entry) {
         switch ((s8)entry[8]) { /* PS1-layout. NEEDED: removing the signed state cast changes one instruction. */
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
-                entry[8] = 1; /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
             }
             break;
@@ -2221,14 +2224,14 @@ extern s16 D_800B5206[];
 void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x614) == 0) {
         PL_WORK *player = PS1_P(PL_WORK, PS1_A(D_800B51B0));
-        switch ((s8)entry[8]) { /* PS1-layout */
+        switch (((StgBoxEnt *)entry)->state) {
         case 0:
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
-                entry[8] = 1; /* PS1-layout */
+                ((StgBoxEnt *)entry)->state = 1;
                 if (((D_800B5206[0] - 0x200) & 0xFFF) < 0x400) {
-                    func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                    func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                 } else {
-                    func_80053A08(0, (s8)entry[1] + 1); /* PS1-layout */
+                    func_80053A08(0, ((StgBoxEnt *)entry)->f1 + 1);
                 }
                 player->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
