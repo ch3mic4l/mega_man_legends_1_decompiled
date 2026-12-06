@@ -335,7 +335,7 @@ def stale_split_hint(compiler, version, path):
         if unit["compiler"] != compiler or path not in splat_c_sources(unit["splat"]):
             continue
         _, base, opts = splat_inputs(unit["splat"])
-        ld = splat_outputs(base, opts)[1]
+        ld = Path(os.path.normpath(splat_outputs(base, opts)[1]))  # base is `config/..`: say build/us/main.ld
         try:
             by_time = splat_is_stale(unit["splat"])
         except SystemExit:  # an input is missing (a code-only checkout): the timestamps say nothing
