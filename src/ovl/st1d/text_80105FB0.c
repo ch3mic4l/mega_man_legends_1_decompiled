@@ -2066,11 +2066,11 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
  * animations or ground placement; the actor identity is unknown. */
 void Stg_actor_hop_step(StgRec *rec) {
     s32 ground_height;
-    u8 *blk;
+    StgHitC4 *blk;
     s8 blue; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */
     s32 next_blue;
 
-    blk = (u8 *)rec + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
+    blk = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the hit group at 0xC4 (the result word, then the flags byte at +6) */
     PS1_FN(StgFn, St1d_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         blue = *(s8 *)((u8 *)rec + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
@@ -2098,9 +2098,9 @@ void Stg_actor_hop_step(StgRec *rec) {
         }
     }
     func_80032488(rec);
-    *(s32 *)blk = func_8004B414((u8 *)rec);
+    blk->f0 = func_8004B414((u8 *)rec);
     ground_height = func_80048E6C((u8 *)rec);
-    if (!(blk[6] & 0x40)) { /* PS1-layout */
+    if (!(blk->f4.b.flags & 0x40)) {
         if ((ground_height - *(s16 *)((u8 *)rec + 0x2E)) >= 0x10) { /* PS1-layout: halfword at 0x2E */
             if (rec->f09 != 5) {
                 rec->f09 = 5;
