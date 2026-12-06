@@ -1447,7 +1447,7 @@ void Stg_track_player_pitch(StgRec *);
 /* The same body as st0c Stg_shooter_watch (a per-frame step of an actor with a timer, a flag byte and a probe; see there).
  * Action 0 of the shooter's four-entry action table St11_shooter_mode_handlers (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
 void Stg_shooter_watch(StgRec *actor) {
-    u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
+    StgShooter308 *sub = &((StgShooterRec *)actor)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s8 *)&actor->f36C != 0) {
@@ -1469,14 +1469,14 @@ void Stg_shooter_watch(StgRec *actor) {
                 && *(s8 *)&actor->f36C == 0) {
                 actor->f09 = 1;
                 actor->f36E = 0;
-                *((u8 *)actor + 0x36D) = 3; /* PS1-layout */
+                ((StgShooterRec *)actor)->shooter.burst = 3;
             }
         }
     }
-    if (sub[0x62] & 0x14) { /* PS1-layout */
-        s32 base = actor->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
+    if (sub->f36A & 0x14) {
+        s32 base = actor->f56 + sub->f320.vy;
 
-        *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
+        sub->f320.vy = (sub->f320.vy + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF;
         Stg_track_player_pitch(actor);
     }
 }
