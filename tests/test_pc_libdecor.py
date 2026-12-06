@@ -47,19 +47,22 @@ def elf_image(notes=(), section=".note.dlopen", cut=0):
     return image + b"\0" * (sh_off - len(image)) + shdr
 
 
-# an image like the dev build's: libdecor and the other desktop libraries (several notes, one with two sonames)
-GOOD = elf_image([note(["libwayland-client.so.0"]), note(["libdecor-0.so.0"]), note(["libGL.so.1", "libOpenGL.so.0"])])
-# an image like the e0caf90bed release's: Wayland and X11 but no libdecor
-NO_DECOR = elf_image([note(["libwayland-client.so.0"]), note(["libX11.so.6"])])
+# an image like the dev build's: libdecor, libusb (m7-rellibusb1) and the other desktop libraries (several notes, one with two
+# sonames)
+GOOD = elf_image([note(["libwayland-client.so.0"]), note(["libdecor-0.so.0"]), note(["libGL.so.1", "libOpenGL.so.0"]),
+                  note(["libusb-1.0.so.0"], feature="libusb")])
+# an image like the e0caf90bed release's: Wayland and X11 but no libdecor (libusb present, so only libdecor is missing)
+NO_DECOR = elf_image([note(["libwayland-client.so.0"]), note(["libX11.so.6"]), note(["libusb-1.0.so.0"])])
 
 
 def test_sonames_are_read_from_every_fdo_note():
-    assert dist.dlopen_sonames(GOOD) == {"libwayland-client.so.0", "libdecor-0.so.0", "libGL.so.1", "libOpenGL.so.0"}
+    assert dist.dlopen_sonames(GOOD) == {"libwayland-client.so.0", "libdecor-0.so.0", "libGL.so.1", "libOpenGL.so.0",
+                                         "libusb-1.0.so.0"}
     assert dist.check_dlopen("p", GOOD) >= {"libdecor-0.so.0"}
 
 
 def test_missing_libdecor_is_refused():
-    with pytest.raises(dist.Refusal, match="lack libdecor-0.so.0"):
+    with pytest.raises(dist.Refusal, match="lack libdecor-0.so.0: without libdecor-0.so.0 GNOME/Wayland shows no title bar"):
         dist.check_dlopen("p", NO_DECOR)
 
 
@@ -117,7 +120,9 @@ def test_archive_check_positive_and_negative_control(tmp_path):
 
 # --- tools/pc/build_sdl3.py --------------------------------------------------------------------------------------------
 
-DEV_SUMMARY = """--   SDL_WAYLAND                 (Wanted: ON): ON
+DEV_SUMMARY = """--   SDL_HIDAPI_LIBUSB           (Wanted: ON): ON
+--   SDL_HIDAPI_LIBUSB_SHARED    (Wanted: ON): ON
+--   SDL_WAYLAND                 (Wanted: ON): ON
 --   SDL_WAYLAND_LIBDECOR        (Wanted: ON): ON
 --   SDL_WAYLAND_LIBDECOR_SHARED (Wanted: ON): ON
 """

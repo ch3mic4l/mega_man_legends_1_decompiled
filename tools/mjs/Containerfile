@@ -5,10 +5,12 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
     gdb-multiarch libfuse2t64 rsync git curl ca-certificates zstd xz-utils texinfo bison flex \
     libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev liblzma-dev libncurses-dev \
     tk-dev libgdbm-dev uuid-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxss-dev \
-    libxfixes-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libdrm-dev libgbm-dev libasound2-dev \
+    libxfixes-dev libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libusb-1.0-0-dev libdrm-dev libgbm-dev libasound2-dev \
     libpulse-dev libudev-dev libdbus-1-dev libegl-dev libgl-dev coreutils util-linux && rm -rf /var/lib/apt/lists/*
 # libdecor-0-dev (m7-reldecor1): SDL3 finds libdecor only through its pkg-config file and drops it silently when it is
 # missing; without it a release window has no title bar on GNOME/Wayland. tools/pc/build_sdl3.py now refuses that build.
+# libusb-1.0-0-dev (m7-rellibusb1): the same for SDL's HIDAPI libusb backend (some USB pads); without it the 1.0 release's
+# SDL3 had SDL_HIDAPI_LIBUSB OFF. build_sdl3.py refuses that build too.
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 RUN curl -fsSL https://github.com/Kitware/CMake/releases/download/v3.28.3/cmake-3.28.3-linux-x86_64.tar.gz -o /tmp/cmake.tar.gz \
     && echo '804d231460ab3c8b556a42d2660af4ac7a0e21c98a7f8ee3318a74b4a9a187a6  /tmp/cmake.tar.gz' | sha256sum -c - \
