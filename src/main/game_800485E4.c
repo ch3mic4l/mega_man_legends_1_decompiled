@@ -6839,7 +6839,6 @@ fill:
     slot->draw += 3;
 }
 
-#ifdef NON_MATCHING
 extern u8 Moji_name_entry_glyphs[]; /* the 37 characters of the name entry ([]: lui addressing) */
 extern u8 Moji_name_entry_blink_colour;   /* the blinking colour of the current character (0x60..0x90) */
 extern u8 Moji_name_entry_blink_step;   /* its step (+2 or -2) */
@@ -6847,16 +6846,15 @@ extern u8 Moji_name_entry_blink_step;   /* its step (+2 or -2) */
 /* A MojiCmdFn (opcode 0xCE): the name entry. Byte +1 of the command is the name length; the characters are byte +2 of the 3-byte cells
  * before the parse position, cycled through Moji_name_entry_glyphs by the pad while the current one blinks (Moji_name_entry_blink_colour). Returns 0 while editing,
  * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. m7-mainfm2: 41 differing lines, 1,308/1,316 B, score 833 (was 47, 1,473): register choice
- * all through (docs/hard/hard-m7-mainfm2.md). m7-mojicmd1: 48 -> 27 differing lines, by name 41 -> 21, 1,312/1,316 B: ret a u16 and cleared again
- * at the end of the set-up, the opuspass4 seed's devices and blink local, the glyph search compares written glyph-first (docs/hard/hard-m7-mojicmd1.md). */
+ * MATCHING since m7-fableswarm1 (native test src/pc/functest/Moji_cmd_CE_name_entry.c kept). History: docs/hard/hard-m7-mainfm2.md,
+ * docs/hard/hard-m7-mojicmd1.md, docs/hard/hard-m7-fableswarm1.md. */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
     u16 i;
     u16 ret;
-    u8 cur;
+    s32 cur;
+    u8 glyph;
 
-    ret = 0;
     if (!(slot->flags & 0x1000000)) {
         u8 len;
 
@@ -6871,34 +6869,35 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         Moji_name_entry_blink_step = 2;
         for (i = 0; i < (s8)slot->b72; i++)
             MOJI_ENTRY_CELL(slot, i)->glyph = Moji_name_entry_glyphs[0];
-        ret = 0; /* again: the clear cc1 schedules here */
     }
-    do { cur = slot->b71; } while (0); /* scheduling device (opuspass4 F088 seed): the two loads stay in this order */
-    do { buttons = slot->pad.w; } while (0); /* scheduling device, as above; the pad word (MojiSlot +0xB8/+0xBA union, user ruling 2026-11-18 (d)) */
+    ret = 0;
     slot->flags |= 0x10000000;
+    cur = slot->b71; /* an unused read [M3]: the original reads the position here, before the pad word and the first button test (asm: its
+                      * byte load and sign shift stand ahead of the test), and both arms below go on from that load */
+    buttons = slot->pad.w; /* the pad word (MojiSlot +0xB8/+0xBA union, user ruling 2026-11-18 (d)) */
     if (buttons & 0x40200000) {
-        slot->b71 = cur + 1;
-        if ((s8)slot->b71 >= (s8)slot->b72) {
+        slot->b71++;
+        if (slot->b71 >= (s8)slot->b72) {
             u32 rec;
 
             slot->flags &= 0xFEFFFFFF;
-            rec = PS1_A(D_800C1B94) + D_800989D4 * 16 + 4;
+            rec = PS1_A(D_800C1B94) + D_800989D4 * 16;
             for (i = 0; i < (s8)slot->b72; i++)
-                *PS1_P(u16, rec + i * 2) = MOJI_ENTRY_CELL(slot, i)->glyph; /* PS1-layout: a name of 7+ runs on into the next records */
+                *PS1_P(u16, rec + i * 2 + 4) = MOJI_ENTRY_CELL(slot, i)->glyph; /* PS1-layout: a name of 7+ runs on into the next records */
             ret = 1;
         } else {
-            cur = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph;
-            for (i = 0; i < 0x25 && cur != Moji_name_entry_glyphs[i]; i++)
+            glyph = MOJI_ENTRY_CELL(slot, slot->b71)->glyph;
+            for (i = 0; i < 0x25 && glyph != Moji_name_entry_glyphs[i]; i++)
                 ;
             slot->h86 = i;
         }
         Sound_queue_command(0x82, 1, 0);
     } else if (buttons & 0x10800000) {
-        if (cur != 0)
-            slot->b71 = cur - 1;
+        if (slot->b71 != 0)
+            slot->b71--;
         Sound_queue_command(0x83, 1, 0);
-        cur = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph;
-        for (i = 0; i < 0x25 && cur != Moji_name_entry_glyphs[i]; i++)
+        glyph = MOJI_ENTRY_CELL(slot, slot->b71)->glyph;
+        for (i = 0; i < 0x25 && glyph != Moji_name_entry_glyphs[i]; i++)
             ;
         slot->h86 = i;
     } else if (slot->pad.h.hBA & 0x10) {
@@ -6930,7 +6929,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         slot->h86 = 0;
     if (slot->h86 < 0)
         slot->h86 = 0x24;
-    if ((u16)ret == 0) {
+    if (ret == 0) {
         u8 step, blink;
 
         for (i = 0; i < (s8)slot->b72; i++)
@@ -6950,9 +6949,6 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     slot->flags |= 0x800000;
     return ret;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_CE_name_entry);
-#endif
 
 extern u16 D_8008D8EC[];
 extern u8 D_8008D029[];
