@@ -92,7 +92,7 @@ void Stg_area_row_handler_run(void) {
     PS1_FN(StgFn, PS1_P(u32, St1d_area_handler_rows[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
-/* PS1-layout: the byte at +4 is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */
+/* The byte f04 (+4) is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */
 void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
     switch (h->f04) {
     case 0:
@@ -112,7 +112,7 @@ void Subcity_area_0_enable_slot_0_until_flag_616(StgRec *h) {
     }
 }
 
-/* PS1-layout: the byte at +4 is a state (0: wait for flag 0x67 and step to 1, 1: wait for flag 0x617 and end at 0xFF) */
+/* The byte f04 (+4) is a state (0: wait for flag 0x67 and step to 1, 1: wait for flag 0x617 and end at 0xFF) */
 void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
     switch (h->f04) {
     case 0:
@@ -132,7 +132,7 @@ void Subcity_area_1_enable_slot_0_until_flag_617(StgRec *h) {
     }
 }
 
-/* PS1-layout: the byte at +4 is a state (0: wait for flag 0x68 and step to 1, 1: wait for flag 0x618 and end at 0xFF) */
+/* The byte f04 (+4) is a state (0: wait for flag 0x68 and step to 1, 1: wait for flag 0x618 and end at 0xFF) */
 void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
     switch (h->f04) {
     case 0:
@@ -417,7 +417,7 @@ void Stg_dispatch_f0B_handler(StgRec *rec) {
 
 extern u8 Subcity_path_row_kinds[];
 
-/* PS1-layout: per-frame step of the same kind of stage object as Stg_path_step_by_angle, walking the table rows by position (+0x14/+0x18 against the row's halfwords
+/* Per-frame step of the same kind of stage object as Stg_path_step_by_angle, walking the table rows by position (+0x14/+0x18 against the row's halfwords
  * at Subcity_path_row_x and Subcity_path_row_z) instead of by angle. It moves the object by func_8002FEA4 (offset +0x44 times 16), restarts animation 0 when the frame counter at
  * +0x42C reaches 0x140 (counting from 0x100 to 0x140 otherwise), and, by the direction halfword at +0x64, takes the row's kind (byte 0, mode 0 or 1): once the
  * position has reached the row's, Stg_path_load_row_and_target loads the next row and the row index (+0x438), the byte at +9, the angle at +0x428 and the animation (1 or 4)
@@ -677,7 +677,7 @@ void Stg_path_step_by_position(StgRec *record) {
         }
     }
 }
-/* PS1-layout: per-frame step of a stage object that steps through the rows of a table (rows of 10 bytes at Subcity_path_row_kinds, the row index is the byte at +0x438) while the
+/* Per-frame step of a stage object that steps through the rows of a table (rows of 10 bytes at Subcity_path_row_kinds, the row index is the byte at +0x438) while the
  * angle at +0x428 turns by the rate at +0x426 (always +-4, by the direction halfword at +0x64). The frame counter at +0x42C starts the animation change of the
  * object found by func_80036294 at frames 0x40 and 0x100. The row's kind (byte 0) decides, for the angle reached, whether the object moves on to the next
  * row (Stg_path_load_row_position, then the row index, the heading at +0x56 and the byte at +9 change) or goes on turning (St1d_path_step_arc). */
@@ -1273,7 +1273,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
     }
 }
 
-/* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
+/* The halfword st1dFx.f430 (+0x430) counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * Subcity_path_motion_handlers[byte +9] runs on the record. */
 void St1d_path_step_90_frames_then_anim_4(StgRec *h) {
     if (h->st1dFx.f430 >= 0x5A) {
