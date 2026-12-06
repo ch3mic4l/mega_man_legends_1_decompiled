@@ -1179,7 +1179,7 @@ void Stg_tile_cube_flatten(StgRec *rec) {
 void Stg_tile_cube_wait_event_clear(StgRec *r) {
     s32 tile;
 
-    tile = Map_cell_tile((s16 *)&r->f38); /* PS1-layout */
+    tile = Map_cell_tile((s16 *)&r->f38);
     if ((tile == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         r->f0B = 0;
         r->f08 =  (r->f08 + 1);
@@ -2194,20 +2194,20 @@ void Stg_award_b_init(StgRec *r) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     r->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = *(s16 *)((u8 *)r + 0x3E); /* PS1-layout */
-    *(s16 *)((u8 *)r + 0x3E) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x44) = saved; /* PS1-layout */
-    func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
+    saved = ((St05Orb *)r)->f3E;
+    ((St05Orb *)r)->f3E = 0;
+    ((St05Orb *)r)->f44 = saved;
+    func_8002F9C4((u8 *)r, &r->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
-    RotMatrixY((u32)(s32)(s8)r->f0F << 0xA, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
+    ((St05Orb *)r)->m[1] = 0;
+    ((St05Orb *)r)->m[2] = 0x1000;
+    ((St05Orb *)r)->m[3] = 0;
+    ((St05Orb *)r)->m[4] = 0x1000;
+    ((St05Orb *)r)->m[5] = 0;
+    ((St05Orb *)r)->m[6] = 0;
+    ((St05Orb *)r)->m[7] = 0;
+    RotMatrixY((u32)(s32)(s8)r->f0F << 0xA, (MATRIX *)((St05Orb *)r)->m);
     r->f40 = 0x808080;
     r->f10 = (s32)PS1_A(D_801141B0);
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
@@ -2302,7 +2302,7 @@ void Stg_award_b_end(StgRec *r) {
 s32 Stg_award_b_ready(StgRec *r) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)r + 0x44) /* PS1-layout */;
+    flag = ((St05Orb *)r)->f44;
     if (flag == 0 || Sce_flag_test(flag) != 0) {
         if (Sce_flag_test(r->f0C + 0x400) == 0) {
             if ((s8)r->f0E != -1) {
@@ -2754,7 +2754,7 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
     SVECTOR rot;
     St08Parent *parent;
 
-    if (PS1_P(St08Parent, *(u32 *)((u8 *)rec + 0x44))->f00 == 0) { /* PS1-layout */
+    if (PS1_P(St08Parent, ((St05Orb *)rec)->f44)->f00 == 0) {
         Pool_defer_classE0_free((u8 *)rec);
         return;
     }
@@ -2766,11 +2766,11 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        parent = PS1_P(St08Parent, *(u32 *)((u8 *)rec + 0x44)); /* PS1-layout */
+        parent = PS1_P(St08Parent, ((St05Orb *)rec)->f44);
         rot = *(SVECTOR *)&parent->rot;
         rot.vx = 0;
         rot.vz = 0;
-        RotMatrixYXZ(&rot, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+        RotMatrixYXZ(&rot, (MATRIX *)((St05Orb *)rec)->m);
         scale.vx = 0x600;
         if (parent->f03 == 0) { /* the store in each arm: a default store then an override changes the register of the 0x600 constants */
             scale.vy = 0x200;
@@ -2778,7 +2778,7 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
             scale.vy = 0x400;
         }
         scale.vz = 0x600;
-        ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &scale); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((St05Orb *)rec)->m, &scale);
         rec->f38 = parent->pos;
         rec->f38.y = -1;
         return;
@@ -2800,8 +2800,8 @@ void St08_init_static_model_once(StgFx *h) {
     }
     if (obj->f08 == 0) {
         obj->f00 |= 6;
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
-        mat = (u8 *)obj + 0x18; /* PS1-layout */
+        func_8002F9C4((u8 *)obj, &obj->f03);
+        mat = (u8 *)((St05Orb *)obj)->m;
         obj->f40 = 0x808080;
         rot.vx = 0;
         rot.vy = 0;
