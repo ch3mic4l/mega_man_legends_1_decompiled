@@ -5922,10 +5922,10 @@ extern u8 St05_route_segment_targets[];
  * the halfword +0xEA to 0x400 and f44 to 0.
  * Slot 4 of the route actor's mode table St05_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
-    u8 *sub;
+    St05RouteActorCC *sub;
     s32 v;
 
-    sub = (u8 *)r + 0xCC /* PS1-layout */;
+    sub = &((St05RouteActorRec *)r)->cc;
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + (u16)r->accel_x;
     }
@@ -5935,17 +5935,17 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)&((StgMove *)r)->fix /* three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, St05_route_segment_targets + sub[0x20] * 8);
-    *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
+    v = func_800302E4((u8 *)&r->pos, St05_route_segment_targets + sub->point * 8);
+    sub->dist = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St05_route_segment_targets + sub[0x20] * 8 - 8);
-        *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
-        *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
+        v = func_800302E4((u8 *)&r->pos, St05_route_segment_targets + sub->point * 8 - 8);
+        sub->dist = v;
+        sub->prev_dist = v;
         r->f09 = 3;
-        sub[0x21] = 0x3C;
-        *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
+        sub->wait = 0x3C;
+        sub->speed = 0x400;
         r->vel_x = 0;
     }
 }
@@ -5973,16 +5973,16 @@ void Stg_route_actor_hit_on_contact(StgMove *obj) {
  * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
 void Stg_route_actor_check_links(StgRec *obj) {
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)obj + 0xEE) &= 0xFE; /* PS1-layout */
+        ((St05RouteActorRec *)obj)->cc.contact &= 0xFE;
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD0))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)obj + 0xEE) &= 0xFD; /* PS1-layout */
+        ((St05RouteActorRec *)obj)->cc.contact &= 0xFD;
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD4))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)obj + 0xEE) &= 0xFB; /* PS1-layout */
+        ((St05RouteActorRec *)obj)->cc.contact &= 0xFB;
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD8))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)obj + 0xEE) &= 0xF7; /* PS1-layout */
+        ((St05RouteActorRec *)obj)->cc.contact &= 0xF7;
     }
 }
 
