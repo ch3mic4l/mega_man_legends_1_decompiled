@@ -2091,7 +2091,7 @@ void Stg_update_aimed_shot(StgRec *r) {
     STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, r->f20); /* the words at +0x38 and +0x3C */
     STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, r->f24);
     r->f40 = r->f28;
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)r)->pos2 = r->pos; /* the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
