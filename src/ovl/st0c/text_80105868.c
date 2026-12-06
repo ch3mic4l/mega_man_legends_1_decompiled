@@ -1092,7 +1092,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
     }
     if (actor->f09 != 3) {
         ((StgProbeRec *)actor)->probe = actor->f180[0];
-        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, &s->f28, (s32 *)((u8 *)s + 0x30) /* PS1-layout */) & 2) && !(s->f4E & 0xA)) {
+        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)((u8 *)s + 0x28) /* PS1-layout */, (s32 *)((u8 *)s + 0x30) /* PS1-layout */) & 2) && !(s->f4E & 0xA)) {
             s->f4E |= 2;
             s->f50 = 0x14;
             s->throws_left = 3;
