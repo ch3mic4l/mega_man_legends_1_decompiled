@@ -1855,8 +1855,8 @@ void Stg_actor_approach_return_after_wait(StgRec *rec) {
  * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
 void Stg_actor_update_fade(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
-    u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
-    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+    St1dTail348 *group = (St1dTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    St1dGrpC4 *flags = (St1dGrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
     u32 tint;
 
     if (rec->fA6 == 0) {
@@ -1879,13 +1879,13 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
     if (rec->fA7 == -1) {
         if (rec->f03 != 2) {
-            flags[6] &= 0xFD; /* PS1-layout */
+            flags->f6 &= 0xFD;
             rec->vel_x = 0x50;
             rec->f09 = 0;
-            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
-            group[0x3E] = 0x3C; /* PS1-layout */
-            flags[6] |= 0x80; /* PS1-layout */
-            flags[7] = 0; /* PS1-layout */
+            group->f3A = 0x10;
+            group->f3E = 0x3C;
+            flags->f6 |= 0x80;
+            flags->f7 = 0;
         } else {
             rec->f09 = 8;
             rec->state = 0;

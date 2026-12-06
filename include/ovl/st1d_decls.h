@@ -403,4 +403,16 @@ typedef struct {
 } St1dGrpC4;
 PS1_LAYOUT(St1dGrpC4, 8);
 
+
+/* The record tail from +0x348 as the foe's fade handlers address it through one pointer (PS1-layout, offsets from 0x348 with the StgRec
+ * offsets the same bytes have; m7-subrec3): f3A is StgRec f382 and f3E is f386, both set when the fade ends. Readers: Stg_actor_update_fade and
+ * Stg_actor_update_fade_alt (f3A, f3E). StgTail348 stops at 0x3C, before f3E. */
+typedef struct {
+    u8 pad0[0x3A];
+    s16 f3A;        /* 0x3A (StgRec f382) */
+    u8 pad3C[0x2];
+    s8 f3E;         /* 0x3E (StgRec f386) */
+} St1dTail348;
+PS1_LAYOUT(St1dTail348, 0x40);
+
 #endif
