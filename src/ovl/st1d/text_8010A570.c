@@ -199,13 +199,13 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 
 /* Calls Stg_actor_reaction_turn_quarter(rec), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
-    u8 *c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
+    StgBytes64 *c = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout: three colour channel bytes */
 
     Stg_actor_reaction_turn_quarter((StgRec *)rec);
     rec->f387 = 1;
-    c[0] = 0x10; /* PS1-layout */
-    c[1] = 0x10; /* PS1-layout */
-    c[2] = 0x10; /* PS1-layout */
+    c->f0 = 0x10;
+    c->f1 = 0x10;
+    c->f2 = 0x10;
 }
 
 /* Sets fAC = 2, calls func_800322A8(rec, 2, 0), then state = 3, f44 = 0x1E0, f382 = 0x10, f387 =
