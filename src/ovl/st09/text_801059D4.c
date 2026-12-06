@@ -1390,8 +1390,8 @@ void Stg_step_husband_scene_approach(StgRec *r) {
             }
             r->vel_y = 0x180;
         }
-        dx = r->pos.x - *(s16 *)((u8 *)s + 0x34); /* PS1-layout */
-        dz = r->pos.z - *(s16 *)((u8 *)s + 0x38); /* PS1-layout */
+        dx = r->pos.x - s->f34;
+        dz = r->pos.z - s->f38;
         if (s->f4 == 0 || --s->f4 == 0) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
@@ -1400,8 +1400,8 @@ void Stg_step_husband_scene_approach(StgRec *r) {
                 fx->f3 = 0;
                 St09_husband_effect_pos[0] = r->pos;
                 St09_husband_effect_fix[0] = ((StgMove *)r)->fix;
-                Position_add_rotated_offset((s16 *)St09_husband_effect_pos, (s32 *)St09_husband_effect_fix, (r->f56 + 0x800) & 0xFFF, St09_husband_effect_offsets[*(u16 *)((u8 *)s + 2) & 3][0], /* PS1-layout: the halfword over f2 and cnt (the asm reads it with lhu) */
-                              -((rand() & 0x1F) * 0x10), St09_husband_effect_offsets[*(u16 *)((u8 *)s + 2) & 3][2]); /* PS1-layout */
+                Position_add_rotated_offset((s16 *)St09_husband_effect_pos, (s32 *)St09_husband_effect_fix, (r->f56 + 0x800) & 0xFFF, St09_husband_effect_offsets[STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) & 3][0], /* the halfword over f2 and cnt (the asm reads it with lhu) */
+                              -((rand() & 0x1F) * 0x10), St09_husband_effect_offsets[STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) & 3][2]);
                 fx->f1C = St09_husband_effect_pos[0].x;
                 fx->f1E = St09_husband_effect_pos[0].y;
                 fx->f20 = St09_husband_effect_pos[0].z;
@@ -1445,7 +1445,7 @@ void Stg_kind_actor_step(ObjHdr *h) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
     if ((rec->f00 & 1) && (s->flags & 4)) {
-        s->fC = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
+        s->fC = *(P8 *)rec->f180;
         func_800341BC((u8 *)s + 0xC /* PS1-layout */, 0x30, 0, 0x8000, rec->f01, (u8 *)s + 0x14 /* PS1-layout */, s->f8 | 0x4880000, 0x800000, 0);
     }
     s->f14.w0 = 0;
@@ -1794,11 +1794,11 @@ void Stg_kind_actor_back_off_advance(StgRec *r) {
         }
         r->state = 3;
         r->anim_id += 2;
-        sub->f4 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout: f2 and cnt read together as a halfword (lhu) */ & 7) + 8;
+        sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) /* f2 and cnt read together as a halfword (lhu) */ & 7) + 8;
         if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout */, r->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
-            sub->f6 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 3) + 1;
+            sub->f6 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 3) + 1;
         } else {
-            sub->f6 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 7) + 3;
+            sub->f6 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 7) + 3;
         }
     case 3:
         sub->f4--;
@@ -1810,7 +1810,7 @@ void Stg_kind_actor_back_off_advance(StgRec *r) {
                 sub->f4 = 0xD;
             } else {
                 r->anim_id ^= 1;
-                sub->f4 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 7) + 7;
+                sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 7) + 7;
                 return;
             }
         } else {
@@ -1858,10 +1858,9 @@ void Stg_kind_actor_fall(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 4;
         if (s->flags & 0x40) {
-            rec->vel_x = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
-            /* PS1-layout: +0x2 */
-            rec->vel_y = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
-            rec->accel_y = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
+            rec->vel_x = (STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) & 3) << 7;
+            rec->vel_y = (s32)((u32)(-(STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) & 0x30) + 1) << 4);
+            rec->accel_y = (((STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) >> 3) & 6) + 1) << 4;
             s->flags &= 0xFFBF;
         } else {
             rec->vel_x = 0x200;
@@ -1871,7 +1870,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
         }
         s->f4 = 0x10;
         s->f6 = 0;
-        *(s16 *)((u8 *)s + 8) = 0; /* PS1-layout */
+        s->f8 = 0;
         s->flags &= 0xFFD7;
         /* fall through */
     case 2:
