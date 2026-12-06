@@ -310,7 +310,8 @@ def history_repo(tmp_path):
 
 
 def fm(repo, base):
-    return py(repo, "fakematch.py", "--check", "--range", base, "src")
+    # --all-bodies (m7-fmrange1): these cases test the baseline's history key on an empty range, so every marked body is judged.
+    return py(repo, "fakematch.py", "--check", "--range", base, "--all-bodies", "src")
 
 
 def test_a_history_finding_is_skipped_on_an_unchanged_body_and_counts_after_an_edit(tmp_path):
