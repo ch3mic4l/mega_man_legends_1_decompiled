@@ -2301,8 +2301,8 @@ void Stg_actor_close_ramp_down_b(StgRec *rec) {
  * f09 = 8 and state = 0. If mask 0x80 of fCA is set, the byte at +0xCB = 0 and fCA keeps mask
  * 0x80. Then the halfword at +0x382 = 0x10, fAC = 1 and func_800322A8(rec, 1, 0). */
 void Stg_actor_close_end_alt(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
-    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+    StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    St1dGrpC4 *flags = (St1dGrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
 
     if (rec->fA7 == -1) {
         *((u8 *)rec + 0x386) = 0x3C; /* PS1-layout */
@@ -2313,11 +2313,11 @@ void Stg_actor_close_end_alt(StgRec *rec) {
             rec->f09 = 8;
             rec->state = 0;
         }
-        if (flags[6] & 0x80) { /* PS1-layout */
-            flags[7] = 0; /* PS1-layout */
-            flags[6] = flags[6] | 0x80; /* PS1-layout */
+        if (flags->f6 & 0x80) {
+            flags->f7 = 0;
+            flags->f6 = flags->f6 | 0x80;
         }
-        *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
+        grp->u38.h.f382 = 0x10;
         rec->anim_id = 1;
         func_800322A8((u8 *)rec, 1, 0);
     }
