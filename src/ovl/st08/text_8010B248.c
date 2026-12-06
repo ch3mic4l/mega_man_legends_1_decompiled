@@ -981,7 +981,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         }
         func_8002F9C4((u8 *)thrown, &thrown->f03);
     }
-    flags = *(u32 *)((u8 *)thrown + 0xBC); /* PS1-layout */
+    flags = ((St08ModelRec *)thrown)->hit_flags;
     if (flags & 0x20000000) {
         thrown->fCC = (rand() & 3) * 10 + 300;
         bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
@@ -1001,7 +1001,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         }
         if (thrown->f0D == 2) {
             if (thrown->f0C != 0) {
-                near_obj[0xC] += 1; /* PS1-layout */
+                ((StgRec *)near_obj)->f0C += 1;
             } else {
                 *(s32 *)(near_obj + 0x48) += 0x1E; /* PS1-layout */
                 func_80053A08(4, 0x2C);
@@ -1196,7 +1196,7 @@ void Stg_tile_cube_flatten(StgRec *rec) {
         FADE->m2 = 0x1000;
         FADE->m4 = 0x1000;
         *(s16 *)&FADE->m2 = (s32)((u32)FADE->f0B << 12) / 24;
-        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)&FADE->m0);
         i = 0;
         k = 0;
         j = 0;
@@ -1248,7 +1248,7 @@ void Stg_tile_cube_restore(StgRec *rec) {
         FADE->m2 = 0x1000;
         FADE->m4 = 0x1000;
         *(s16 *)&FADE->m2 = (s32)((u32)FADE->f0B << 12) / 24;
-        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)FADE->f0C << 10), (MATRIX *)&FADE->m0);
         i = 0;
         k = 0;
         j = 0;
