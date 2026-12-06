@@ -393,6 +393,8 @@ class Cutover:
             if not have:
                 git(self.repo, "branch", NEW, old_sha)
             loc["new"] = old_sha
+            if have and have != old_sha:
+                return f"{NEW} already at {have[:10]} ({old_sha[:10]} + the flip)"
             return f"{NEW} at {old_sha[:10]}" + (" (already)" if have else "")
         self.step("local", f"create {NEW}", f"git branch {NEW} {old_sha[:10]}", create_new)
 
@@ -463,7 +465,9 @@ class Cutover:
             print(f"[local] DONE. Next: make check in MJS at {NEW} {str(loc.get('flip'))[:10]}; lanes merge {NEW} once.")
 
     # -- phase (e): remote -------------------------------------------------------------------------------------------------
-    def set_default(self, branch):
+    def set_default(self, branch, orphan=None):
+        if orphan and branch == NEW and remote_heads(self.repo, self.a.remote_name).get(self.old) == orphan:
+            return f"skipped: {self.a.remote_name}/{self.old} is already the docs commit (a rerun)"
         if self.a.gh_stub:
             git(self.a.gh_stub, "symbolic-ref", "HEAD", f"refs/heads/{branch}")
             got = git(self.a.gh_stub, "symbolic-ref", "--short", "HEAD").strip()
@@ -506,7 +510,7 @@ class Cutover:
             return f"{NEW} {new_sha[:10]}, {V2} {str(v2_sha)[:10]} pushed"
         self.step("remote", f"push {NEW} and {V2}", f"git push -u {r} {NEW} {V2}", push_branches)
         self.step("remote", f"default -> {NEW}", f"gh api -X PATCH repos/{{owner}}/{{repo}} -f default_branch={NEW}{stub}",
-                  lambda: self.set_default(NEW))
+                  lambda: self.set_default(NEW, loc.get("orphan")))
 
         def delete_old():
             heads = remote_heads(self.repo, r)
