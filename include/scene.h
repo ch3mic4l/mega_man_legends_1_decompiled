@@ -19,7 +19,7 @@ void Scene_start_transition(s32 arg0);
 /* Scene flag n (a bit of the table at Sce_flag); nonzero when set. */
 s32 Sce_flag_test(u32 n);
 
-/* Clears scene flag n (for the flags 0x500..0x51F also removes its entry from the two lists D_800B5604 / D_800B5600). The reverse of func_8001DA8C. */
+/* Clears scene flag n (for the flags 0x500..0x51F also removes its entry from the two lists Moji_scenario_list / Moji_scenario_short_list). The reverse of func_8001DA8C. */
 void Sce_flag_clear(u32 n);
 
 /* Applies the pairs of bytes of the table a, the flag parameters taken from the matching entries of the table b, up to the first zero byte of a. */
@@ -87,7 +87,7 @@ extern s8 D_800C1B64[];
  * record through their own `extern u8 D_800C4C48[]` (the byte-array declaration of each overlay unit) with a `(SceneRec *)D_800C4C48` view.
  * f04 is the state word (D_800C4C4C), f08 / f09 the two bytes at D_800C4C50 / D_800C4C51 (f0A / f0B: D_800C4C52 / D_800C4C53), f10 the scene
  * counter word (D_800C4C58), f14 / f18 Scene_script_total_frames / Scene_script_first_selector_frames, f1C Scene_script_second_selector_frames (the stage triggers read it).
- * f24 and f28[] are the slot table D_800C4C6C (f24 is slot 0, the object address the stage triggers read; f28[6] is D_800C4C88, f28[14]
+ * f24 and f28[] are the slot table Scene_slot_actors (f24 is slot 0, the object address the stage triggers read; f28[6] is D_800C4C88, f28[14]
  * D_800C4CA8), f64 the record address st00 passes to func_80031988 (D_800C4CAC), fA0 the record St17_alloc_kind_effect makes for st17's
  * linked object, fA4 Scene_script_record_address. Every address word is C1 (a PS1 address, followed with PS1_P). The rest is padding. */
 typedef struct {

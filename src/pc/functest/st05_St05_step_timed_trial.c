@@ -2,12 +2,12 @@
 /* Equivalence test of st05's St05_step_timed_trial (text_8012BD2C.c, FUNCTIONAL): the timed step of the st05 record. Modelled from the asm, in
  * its order: lbu +0xD as a signed byte; zero: lw/+1/sw +0x48; else when it is a multiple of 7 (signed), jal func_8001A050(0x169,
  * &D_800B51C4), then lbu +0xD again, -1, sb. jal St05_test_gate_crossed(rec), andi 0xFF. 1: lbu +9, sb 0 at +0xA, sb f09 + 1. 2: jal
- * func_8001A050(0x16A, &D_800B51C4), jal St05_insert_trial_time(rec), sb v0 to D_80138018, lbu/+1/sb +9, lbu D_80138018; lb +0xF, lw
+ * func_8001A050(0x16A, &D_800B51C4), jal St05_insert_trial_time(rec), sb v0 to St05_trial_time_rank, lbu/+1/sb +9, lbu St05_trial_time_rank; lb +0xF, lw
  * D_800C1BA0[f0F].count (rows of 0x30); only when it is 3, jal Sce_flag_test(f0F + 0x201); state (+0xA) 3/5 when that returns 0, else
- * 2/4 (D_80138018 nonzero/zero). 3: jal func_8001A050(0x167, ...), then case 0. 0: lb +0xF, the count, lw D_801379EC[f0F].limit[count]
+ * 2/4 (St05_trial_time_rank nonzero/zero). 3: jal func_8001A050(0x167, ...), then case 0. 0: lb +0xF, the count, lw D_801379EC[f0F].limit[count]
  * (entries of 0x34), lw +0x48; when not below (unsigned), sb 1 at +0xA and f09 + 1. Others: nothing. Then lbu +9; when 2, jal
- * func_80053AA4(2), func_80053AA4(3), Sound_request_mix_fade(0x40). All callees are recording doubles (order, arguments, the record, the count
- * rows and D_80138018 at each call); each rewrites +9, +0xD, +0xF, +0x48, a count and D_80138018, so a read hoisted above a call or
+ * Moji_stop_slot(2), Moji_stop_slot(3), Sound_request_mix_fade(0x40). All callees are recording doubles (order, arguments, the record, the count
+ * rows and St05_trial_time_rank at each call); each rewrites +9, +0xD, +0xF, +0x48, a count and St05_trial_time_rank, so a read hoisted above a call or
  * a store sunk below one shows. Cases: every f0D sign and residue, every St05_test_gate_crossed result, byte-truncated St05_insert_trial_time results,
  * Sce_flag_test results, the entry indexes 0..2, counts 0..3, +0x48 below, at and above the limit; branch coverage is checked. */
 #include "ftcov.h"
@@ -21,17 +21,17 @@ void st05__St05_step_timed_trial(StgRec *);
 #define CNT 0x000C1BA0u   /* D_800C1BA0: rows of 0x30 bytes, the count word first */
 #define CLO (CNT - 0x1800u) /* row -128 */
 #define CLEN 0x3000u      /* rows -128..127 */
-#define LIM 0x001379ECu   /* limit[0] of row 0 of D_801379E4 (rows of 0x34 bytes, limit[4] at +8) */
-#define D18 0x00138018u   /* D_80138018 */
+#define LIM 0x001379ECu   /* limit[0] of row 0 of St05_timed_trial_courses (rows of 0x34 bytes, limit[4] at +8) */
+#define D18 0x00138018u   /* St05_trial_time_rank */
 
 enum { K_SND = FTG_N, K_FLAG };
 
-static const u8 ixs[] = {0, 1, 2}; /* the game's entry indexes (D_801379E4 has three rows; the counts are D_800C1B94[f0F * 3], Rec16[15]) */
+static const u8 ixs[] = {0, 1, 2}; /* the game's entry indexes (St05_timed_trial_courses has three rows; the counts are D_800C1B94[f0F * 3], Rec16[15]) */
 static u32 lim0;          /* the case's base limit */
 static unsigned seed;     /* varies the effects per case */
 static u32 r788, rba14, rflag;
 
-/* the effect of call n on a record image, a count-row image and D_80138018 (used live and to build the expectation) */
+/* the effect of call n on a record image, a count-row image and St05_trial_time_rank (used live and to build the expectation) */
 static void apply(unsigned n, u8 *r, u8 *c, u8 *d18) {
     u8 ix = ixs[(seed + n) % 3];
     r[9] = (u8)((seed / 4 + n) & 3); /* PS1-layout */
@@ -46,7 +46,7 @@ static long long result(int kind) {
     return kind == FTG_ST05_B788 ? r788 : kind == FTG_ST05_BA14 ? rba14 : kind == K_FLAG ? rflag : 0;
 }
 
-/* the counts, the record and D_80138018 at each call (live) */
+/* the counts, the record and St05_trial_time_rank at each call (live) */
 static u8 cs[FTC_MAX][CLEN], ds[FTC_MAX];
 
 static long long effect(unsigned n, int kind, long long a, long long b, long long c) {
@@ -155,7 +155,7 @@ static void model(void) {
 
 static u8 saved[FTC_SNAP], csave[CLEN], lsave[4][16], dsave;
 
-/* the limit words of entry ixs[i] (only the three used entries are touched: D_80138018 lies inside entry 30) */
+/* the limit words of entry ixs[i] (only the three used entries are touched: St05_trial_time_rank lies inside entry 30) */
 static u8 *lim(unsigned i) { return ps1ram + LIM + (s8)ixs[i] * 0x34; }
 
 void functest_st05_St05_step_timed_trial(void) {

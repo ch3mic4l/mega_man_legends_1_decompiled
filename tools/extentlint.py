@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """extentlint.py --range A B     : the functions of every .c file under src/ that changed between the commits A and B (B's text against A's), in every unit
                                   they touch. Reads B's files and B's include/ from git, so it runs from any checkout that has both commits; the working tree is
-                                  not looked at. Exit 0 clean, 1 findings, 2 usage or setup error (a commit that does not resolve, git missing).
+                                  not looked at. Proven renames preserve inherited declaration shapes/counts (visible, not counted). Exit 0 clean,
+                                  1 findings, 2 usage or setup error (a commit that does not resolve, git missing).
    extentlint.py ORIG NEW FUNC... : lint the new C of the listed functions for the review classes of swarm runs 3 to 6c (the swarm's call).
    extentlint.py --tree DIR...   : the same over every function of every .c file under the directories (ORIG empty: every line counts as added).
    extentlint.py --selftest      : the recall cases of the review waves and their fixed forms.
@@ -861,6 +862,19 @@ VIEW_RE = [          # (what, pattern): `NAME` is group 1, the constant group 2
 
 
 CAST_PTR = r"(?:\(\s*(?:(?:const|volatile)\s+)*\w+\s*\*+\s*\)\s*)"            # `(u8 *)`, `(StgRec *)`
+STRING_SEARCH = r"(?:strr?chr|strstr|strpbrk)"                             # libc searches that return a cursor into their first argument
+
+
+def close_paren(text, i):
+    """The index of the parenthesis that closes the one at TEXT[I], or -1."""
+    depth = 0
+    for j in range(i, len(text)):
+        depth += (text[j] == "(") - (text[j] == ")")
+        if depth == 0:
+            return j
+    return -1
+
+
 ALIAS_RE = re.compile(r"(?:&\s*)?(\w+)\s*(?:\[.*\]|[-+](?![-+=>]).*)?", re.S)
 
 
@@ -869,7 +883,8 @@ def byte_pointer_info(func_text, file_arrays=()):
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
     its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)D_800B51B0`
-    is a record view). Char pointers returned by strchr/strrchr are string cursors; their aliases remain strings."""
+    is a record view). Char pointers returned by strchr/strrchr/strstr/strpbrk over a string (a char pointer or array, plus or minus an offset, or
+    another such search) are string cursors; their aliases remain strings (m7-toolcarry5)."""
     text = blank_noncode(func_text)
     brace = text.find("{")
     head = text[:brace] if brace >= 0 else text
@@ -911,16 +926,57 @@ def byte_pointer_info(func_text, file_arrays=()):
     for m in re.finditer(r"\(\s*(\w+)\s*=\s*([^;=,()][^;=,()]*),", body):
         inits[m.group(1)] = (inits[m.group(1)] + " | " if m.group(1) in inits else "") + m.group(2).strip()
 
+    # A char pointer set from a cast (`char *rec = (char *)r;`) is a byte view of a record, not a string, and so is a copy of
+    # one: the strchr cursor exemption below never takes it as its source (toolcarry1 review #2, m7-toolcarry2). Enclosing
+    # parentheses hide neither (`((char *)r)`, a copy `(v)`; toolcarry2 review #2, m7-decompprep1).
+    def cast_view(n, seen=()):
+        for r in (unwrap(x) for x in inits.get(n, "").split(" | ")):
+            if re.match(r"\(\s*(?:const\s+|volatile\s+|unsigned\s+|signed\s+)*char\s*\*", r):
+                return True
+            if r in charptrs and r not in seen and r != n and cast_view(r, seen + (n,)):
+                return True
+        return False
+
+    def plain_offset(suffix):
+        """SUFFIX (the text after a string base) is empty or a plain `+ n` / `- n` offset: outside parentheses and brackets it
+        holds only names, numbers, member access and arithmetic, so no conditional, comma, assignment, comparison or logical
+        operator can swap the whole argument for another pointer (`s + n ? rec : s`; toolcarry5 review #1, m7-toolcarry5fix1).
+        When in doubt it is not one, and the search is no string cursor."""
+        if not suffix.strip():
+            return True
+        flat, prev = suffix, None
+        while flat != prev:                                     # collapse groups, innermost first
+            prev, flat = flat, re.sub(r"\([^()\[\]]*\)|\[[^()\[\]]*\]", "0", flat)
+        flat = flat.replace("->", ".")
+        return (re.fullmatch(r"\s*[-+](?![-+=])[\w\s.+\-*/%]*", flat, re.S) is not None
+                and not re.search(r"[-+*/%]\s*$|\+\+|--", flat))
+
+    def string_cursor(expr, depth=0):
+        """EXPR is a string search over a string: `strchr(s, c)`, `strstr(s + n, "..")`, `strpbrk(strchr(s, c), "..")` (also
+        strrchr), its first argument a char pointer or array (not a cast record view), that pointer plus or minus an offset, or
+        another such search (m7-toolcarry5: carried row 201 #1, the shapes beyond the first exemption)."""
+        call = re.match(STRING_SEARCH + r"\s*\(", expr)
+        if not call or depth > 4 or close_paren(expr, call.end() - 1) != len(expr) - 1:
+            return False
+        first = unwrap(split_top(expr[call.end():-1])[0].strip())
+        base = re.fullmatch(r"([A-Za-z_]\w*)(.*)", first, re.S)
+        if base and plain_offset(base.group(2)):
+            return base.group(1) in (charptrs | arrays) and not cast_view(base.group(1))
+        inner = re.match(STRING_SEARCH + r"\s*\(", first)              # another search, bare or plus an offset
+        end = close_paren(first, inner.end() - 1) if inner else -1
+        if end < 0 or not plain_offset(first[end + 1:]):
+            return False
+        return string_cursor(first[:end + 1], depth + 1)
+
     def is_alias(n):
         for r in (x.strip() for x in inits.get(n, "").split(" | ")):
             core = unwrap(re.sub(CAST_PTR + "+", "", r.strip()))         # `(u8 *)(D_x + 4)`: the cast goes, then the parentheses
             core = unwrap(re.sub(CAST_PTR + "+", "", core))
             if core.startswith('"'):
                 return True
-            # strchr/strrchr return cursors into a string. Keep this exemption
+            # strchr/strrchr/strstr/strpbrk return cursors into a string. Keep this exemption
             # on char pointers; an arbitrary byte view of a record is not one.
-            search = re.fullmatch(r"strr?chr\s*\(\s*([A-Za-z_]\w*)\s*,.*\)", core, re.S)
-            if n in charptrs and search and search.group(1) in (charptrs | arrays):
+            if n in charptrs and string_cursor(core):
                 return True
             am = ALIAS_RE.fullmatch(core)
             if am and ((re.fullmatch(r"D_\w+", am.group(1)) and (n in ptrs or am.group(1) in file_arrays)) or am.group(1) in arrays):
@@ -2247,6 +2303,8 @@ def lint_range(args):
         try:
             for c in (a, b):
                 git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
+            import xdeclcheck
+            steps, origins = xdeclcheck.rename_steps(a, b)
             names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
             tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
             if tar.returncode:
@@ -2256,8 +2314,9 @@ def lint_range(args):
             print(f"extentlint --range: {e}", file=sys.stderr)
             return 2
         ROOT_OVERRIDE = tmp
-        import lint_accepted
+        import filecut, lint_accepted
         total, baseline = 0, lint_accepted.Baseline()
+        cuts = filecut.cut_texts(lambda *c: git_out(*c).stdout, a, b)       # a file cut out of another: its moved functions are not new
         head_sha = git_out("rev-parse", "--verify", b + "^{commit}").stdout.strip()
         for p in names:
             if not p.endswith(".c"):
@@ -2266,8 +2325,14 @@ def lint_range(args):
             if new.returncode:
                 continue
             old = git_out("show", f"{a}:{p}", check=False)
+            decl_old = git_out("show", f"{a}:{origins.get(p, p)}", check=False)
+            inherited_names = xdeclcheck.inherited_declaration_names(
+                decl_old.stdout if decl_old.returncode == 0 else "", new.stdout, steps.get(p, []))
             overlay = not (p.startswith("src/") and not p.startswith("src/ovl/"))
-            for h in lint(old.stdout if old.returncode == 0 else "", new.stdout, overlay=overlay, path=p):
+            for h in lint(old.stdout if old.returncode == 0 else cuts.get(p, (None, ""))[1], new.stdout, overlay=overlay, path=p):
+                if xdeclcheck.declaration_hit_name(h) in inherited_names:
+                    print(f"inherited: LINT {p}: {h}")
+                    continue
                 # the baseline (config/lint_baseline/, user 2026-11-26 "Baseline them"): a hit of master's census on a function whose
                 # body is unchanged or a proven rename (tools/lint_accepted.py) is printed and not counted
                 func = hit_function(new.stdout, h)

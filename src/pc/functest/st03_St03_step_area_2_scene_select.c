@@ -1,27 +1,27 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, state numbers and masks derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `St03_step_area_2_scene_select` of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__St03_step_area_2_scene_select; m7-card-t9zx): the state
  * handler of stage 3's title-style controller (a switch on the state byte at +4: 0 picks the next screen from the scene-flag queries, 2 and 3 wait for a flag, 4 saves the
- * first slot of the actor table D_800C4C6C across a scene change and 5 frees the record the slot names).
+ * first slot of the actor table Scene_slot_actors across a scene change and 5 frees the record the slot names).
  *
  * **Callees.** The scene-flag query Sce_flag_test (ft_hook_Sce_flag_test), func_80053A08, func_8001DA8C and Sce_flag_clear (the generic hook ft_gen_hook), func_80031824 (its own
  * hook) and the asm routine Stg_run_queued_obj_slot of the overlay (a strong definition here: the stub is weak) are **recording doubles** (test doubles of pc_functest, not the production
  * functions; the hooks are NULL outside this test), and so are the overlay's C functions Stg_spawn_list_by_index (queues and spawns the entry's objects) and Stg_run_queued_obj_handlers (runs the queued
  * objects' handlers): both are in the same translation unit as St03_step_area_2_scene_select, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens them and wraps.c defines the strong
  * st03__Stg_spawn_list_by_index / st03__Stg_run_queued_obj_handlers (the generic hook, FTG_ST03_AB0 / FTG_ST03_BA0). A double logs one record at entry: the kind, both arguments (a pointer as the RAM
- * offset it points to) and a snapshot of the state the function's stores depend on (the scene record D_800C4C48 up to +0x2F, which holds the slot D_800C4C6C, the controller's state
+ * offset it points to) and a snapshot of the state the function's stores depend on (the scene record D_800C4C48 up to +0x2F, which holds the slot Scene_slot_actors, the controller's state
  * byte and the player's life). The flag query answers a case's scripted value (any nonzero pattern is true). **Everything else runs for real, in the C run and in the model**:
- * Scene_start_transition (the scene change: it clears the 16 words of the record from +0x24, the slot D_800C4C6C among them), Scene_spawn_record (the spawn of the flag 0xC branch, with the four
+ * Scene_start_transition (the scene change: it clears the 16 words of the record from +0x24, the slot Scene_slot_actors among them), Scene_spawn_record (the spawn of the flag 0xC branch, with the four
  * pool allocators) and Pool_class_of_id. Their effects are in the image, so a wrong call, argument or order shows in the final RAM image or in a snapshot of the next logged call.
  * (Stg_spawn_list_by_index and Stg_run_queued_obj_handlers ran for real here until m7-card-t9zz2; their own bodies are MATCHING C without a test of their own now, and a bug in them is not seen here.)
  *
- * **Fixtures.** The record D_80116754 the state 0 branch of flag 0xC spawns from has a class byte (a valid pool class) and a kind byte; the four pools' in-use words always have at
- * least two free slots (that spawn needs a free slot). The slot table D_800C4C6C holds valid RAM addresses. The controller sits at an unrelated address (placement 0), with its state
+ * **Fixtures.** The record St03_area_2_spawn_record the state 0 branch of flag 0xC spawns from has a class byte (a valid pool class) and a kind byte; the four pools' in-use words always have at
+ * least two free slots (that spawn needs a free slot). The slot table Scene_slot_actors holds valid RAM addresses. The controller sits at an unrelated address (placement 0), with its state
  * byte on the first byte of the scene record (placement 1) or on D_800C4C4C (placement 2): the stores of the scene change and the controller's own state store then overlap, which
  * tells their order.
  *
  * **Expectation.** `model()` is the asm of St03_step_area_2_scene_select step by step in its order (St03_step_area_2_scene_select.s of the matching build's split) on a copy of the start image, with its
  * registers: the state byte is loaded once for the dispatch; **the state store sits in the delay slot of the call in the branch of flags 1 and 2 (before Scene_start_transition)**; the
- * slot D_800C4C6C is loaded before the scene change of state 4 and stored back after it, and loaded for the test and the argument of the free in state 5. It calls the doubles through
+ * slot Scene_slot_actors is loaded before the scene change of state 4 and stored back after it, and loaded for the test and the argument of the free in state 5. It calls the doubles through
  * the same record function and the real callees directly, so the call log (count, order, arguments, snapshots) and the final 2 MiB image and scratchpad must equal the C run's.
  *
  * Independent of the model, `literal rows` state the expected call list, the controller's state byte, the scene record bytes the scene change writes and D_800C4C4C by
@@ -49,9 +49,9 @@ void Scene_start_transition(s32 mode);
 #define O_CTL 0x001A8000u    /* placement 0 of the controller */
 #define O_SCN 0x000C4C48u    /* D_800C4C48, the scene record (byte 0 is the placement 1 state byte) */
 #define O_C4C4C 0x000C4C4Cu  /* D_800C4C4C: SCENE_STATE_BYTE, the placement 2 state byte */
-#define O_SLOT 0x000C4C6Cu   /* D_800C4C6C, slot 0 of the actor table (32 words) */
+#define O_SLOT 0x000C4C6Cu   /* Scene_slot_actors, slot 0 of the actor table (32 words) */
 #define O_LIFE 0x000B521Eu   /* the player's life (PL_WORK + 0x6E) */
-#define O_P754 0x00116754u   /* D_80116754: the spawn record state 0's branch of flag 0xC spawns from */
+#define O_P754 0x00116754u   /* St03_area_2_spawn_record: the spawn record state 0's branch of flag 0xC spawns from */
 #define SREC(i) (0x001B0000u + (i) * 0x100u) /* what slot i of the actor table holds when no spawn replaced it */
 #define QBIT(n) ((1u << 31) >> (n)) /* the bit of slot n in a pool's in-use word */
 

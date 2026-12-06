@@ -30,12 +30,12 @@ extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8011206C[];
-extern u8 D_8011220C[];
-extern u8 D_80112210[];
-extern u8 D_801122D0[];
-extern u8 D_80112300[];
-extern u8 D_8011234C[];
+extern u8 St08_pool_20_handler_rows[];
+extern u8 St08_pool_40_handler_rows[];
+extern u8 St08_pool_60_handlers[];
+extern u8 St08_effect_kind_handlers[];
+extern u8 St08_pool_C0_handlers[];
+extern u8 St08_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Sce_flag_clear(u32);
 void Scene_clear_spawned_actor_tracking(void);
@@ -48,7 +48,7 @@ extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 void St08_setup_area_locks(void);
 extern u8 D_800989F8[];
-extern u32 D_801130D0[];
+extern u32 St08_area_handler_rows[];
 extern u32 D_80113110[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
@@ -104,7 +104,7 @@ void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void St08_idle_fade_cue(StgRec *arg0);
 void func_8001F158();
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
@@ -122,7 +122,7 @@ extern s16 D_800B55F4;
 extern s8 D_80118514;
 s32 func_80042238(u8 *);
 void Stg_setup_painter_scene(StgRec *arg0);
-extern u32 D_8011330C[];
+extern u32 St08_painter_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 extern u32 St08_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -139,10 +139,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St08_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_80113960[][16];
-extern u8 D_80113920[];
+extern u8 St08_near_mode1_delays[][16];
+extern u8 St08_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80113980[];
+extern u8 St08_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -158,8 +158,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St08_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_801139BC[][16];
-extern u8 D_801139AC[];
+extern u8 St08_near_mode2_delays[][16];
+extern u8 St08_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -207,7 +207,7 @@ void Stg_near_mode8_face_end(StgRec *arg0);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 St08_near_walk_speeds[];
-extern u32 D_80113AAC[];
+extern u32 St08_paired_mover_states[];
 void Stg_paired_mover_run(StgRec *arg0);
 typedef struct {
     u8 b[8];
@@ -219,11 +219,11 @@ typedef struct {
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
-extern u32 D_80113AB4[];
+extern u32 St08_react_or_slide_states[];
 void Stg_react_or_slide_run(StgRec *arg0);
-extern u32 D_80113AC4[];
+extern u32 St08_inward_slide_states[];
 void Stg_inward_slide_run(StgRec *arg0);
-extern u32 D_80113ACC[];
+extern u32 St08_scene_mover_run_handlers[];
 void Stg_run_scene_object_until_phase_B_a(ObjHdr *h);
 typedef void StgFnRecU32(StgRec *, u32);
 extern u32 St08_actor_slot_handlers[];
@@ -234,7 +234,7 @@ extern u32 St08_npc_rise_away_handlers[];
 void Stg_npc_rise_away_run(StgRec *arg0);
 void St08_init_fade_message_actor(StgRec *);
 void St08_step_actor_motion_with_fade_message(StgRec *arg0);
-extern u32 D_80113AF8[];
+extern u32 St08_introduction_actor_states[];
 typedef void StgFnPA(StgRec *, u32);
 void func_80032488(void *);
 void Stg_state_dispatch_frame_update_b(ObjHdr *arg0);
@@ -256,11 +256,11 @@ StgPoolSlot0 *St08_find_actor_kind_50(void);
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void St08_step_painter_move_and_anim(StgRec *arg0);
-extern u32 D_80113B30[];
+extern u32 St08_painter_mode1_states[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
 void St08_defer_record_3C0_free_857C(StgRec *h);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_80113B3C[];
+extern u32 St08_painter_handlers[];
 void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void St08_defer_record_3C0_free_88EC(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
@@ -276,14 +276,14 @@ extern u8 D_80113FEC[];
 void St08_init_eighth_scale_actor(StgRec *arg0, u32 arg1);
 void St08_idle_eighth_scale_actor_1(StgRec *h, u32 arg1);
 void St08_defer_record_10C_free_A8F0(StgRec *h, u32 arg1);
-extern u32 D_80113FF8[];
+extern u32 St08_route_and_facing_actor_subtypes[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St08_defer_record_10C_free_AD74(StgRec *arg0);
 extern u32 St08_facing_actor_handlers[];
 void Stg_facing_actor_run(StgFx *arg0);
 void St08_defer_record_10C_free_BC9C(StgRec *arg0);
 void St08_add_struck_object_near_entry(StgRec *arg0);
-extern u32 D_801140C0[];
+extern u32 St08_struck_object_handlers[];
 void Stg_run_scene_object_until_phase_B_b(ObjHdr *h);
 void St08_add_thrown_object_near_entry(StgRec *arg0);
 extern u32 St08_trial_thrown_object_handlers[];
@@ -320,7 +320,7 @@ extern u8 D_8009CF88[];
 extern u8 D_80118588[];
 void Stg_route_group_check_stops(StgRec *arg0);
 void St08_init_static_model_once(StgFx *h);
-extern u32 D_80114224[];
+extern u32 St08_ground_effect_and_static_model_kinds[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
 void Sound_queue_command(u16, s32, s32);
 void Sound_request_mix_fade(u8);
@@ -330,8 +330,8 @@ extern u8 D_80098788;
 void Stg_step_trial_start(StgRec *arg0);
 extern s16 D_800AD146;
 extern s32 D_800C1C60[];
-extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C */
-extern u8 D_80118598;
+extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of D_8011422C */
+extern u8 St08_trial_time_rank;
 void Cd_enqueue_4_id(u32);
 void func_80042314(u8 *);
 void Moji_set_timer_value(s32);
@@ -340,13 +340,13 @@ void St08_set_trial_message_value(StgRec *);
 s32 St08_trial_round_over(StgRec *);
 /*
  * Step handler (`obj->f09` is the step, 0..9) of a stage-8 object that walks through a small table indexed by D_800C1C60 (0..3; rows of
- * two words at D_80114230 + 8 * index) and puts up numbered messages (func_80053A08: slot 0 the main line, slots 2 and 3 a pair set
+ * two words at St08_trial_round_time_limits + 8 * index) and puts up numbered messages (func_80053A08: slot 0 the main line, slots 2 and 3 a pair set
  * up in step 1 and taken down in step 3). Step 0 first line; 1 reset the counter word at +0x48, queue the CD request 0x2001000E and
  * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
- * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> D_80118598, 0xFF when no judgement was made), pick the
- * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(D_80118598 + 0xC) when the judgement is under 3; 6 wait for
+ * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> St08_trial_time_rank, 0xFF when no judgement was made), pick the
+ * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(St08_trial_time_rank + 0xC) when the judgement is under 3; 6 wait for
  * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call Fade_start_task(9); 7 func_8002EE90(0x18, 0x80);
- * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and Fade_start_task(1); 9 wait for D_80098A72 to clear and restart at 0. Every frame ends by handing the
+ * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and Fade_start_task(1); 9 wait for Fade_timer to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to Moji_set_timer_value. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
 /* Start a round, count its frames and compare the result with its time limit.
@@ -372,7 +372,7 @@ void Stg_step_timed_trial(StgRec *trial) {
             func_8001A050(0x16D, &player->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
-            STG_SET_HALF_PAIR(trial->f48, trial->f4A, 0, 0);
+            STG_SET_HALF_PAIR(trial->vel_z, trial->f4A, 0, 0);
             trial->f0C = 0;
             func_80053A08(2, 0x1A);
             func_80053A08(3, D_800C1C60[0] + 0x28);
@@ -392,10 +392,10 @@ void Stg_step_timed_trial(StgRec *trial) {
         if (func_80042238((u8 *)player) != 0) {
             func_8001A050(0x16D, &player->pos);
             Sound_request_mix_fade(0x40);
-            func_80053AA4(2);
-            func_80053AA4(3);
+            Moji_stop_slot(2);
+            Moji_stop_slot(3);
             /* two calls: the original sets the message number in each arm and shares one jal */
-            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[D_800C1C60[0] * 2]) { /* PS1-layout */
+            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)St08_trial_round_time_limits[D_800C1C60[0] * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x20);
             } else {
                 func_80053A08(0, 0x1F);
@@ -406,10 +406,10 @@ void Stg_step_timed_trial(StgRec *trial) {
     case 4:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             round_ptr = D_800C1C60;
-            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)D_80114230[*round_ptr * 2]) { /* PS1-layout */
+            if (*(u32 *)((u8 *)trial + 0x48) >= (u32)St08_trial_round_time_limits[*round_ptr * 2]) { /* PS1-layout */
                 func_80053A08(0, 0x10);
                 Sound_queue_command(0x22, 1, 0);
-                D_80118598 = 0xFF;
+                St08_trial_time_rank = 0xFF;
             } else {
                 Scene_add_fade_step(7);
                 if (Sce_flag_test(0x315) == 0) {
@@ -422,10 +422,10 @@ void Stg_step_timed_trial(StgRec *trial) {
                         func_80053A08(0, 0x11);
                     }
                     Sound_queue_command(0x23, 1, 0);
-                    D_80118598 = 0xFF;
+                    St08_trial_time_rank = 0xFF;
                 } else {
                     verdict = St08_insert_trial_time_rank(PS1_P(u32, PS1_A(round_ptr) - 12), *(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
-                    D_80118598 = verdict;
+                    St08_trial_time_rank = verdict;
                     if (verdict == 0) {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x13);
@@ -447,8 +447,8 @@ void Stg_step_timed_trial(StgRec *trial) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
-            if (D_80118598 < 3) {
-                Moji_set_text_param(D_80118598 + 0xC);
+            if (St08_trial_time_rank < 3) {
+                Moji_set_text_param(St08_trial_time_rank + 0xC);
                 func_80053A08(0, 0x24);
             } else {
                 func_80053A08(0, 0x1D);
@@ -468,7 +468,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         }
         break;
     case 7:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(0x18, 0x80);
             trial->f09 = trial->f09 + 1;
         }
@@ -480,7 +480,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         trial->f09 = trial->f09 + 1;
         break;
     case 9:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             trial->f09 = 0;
         }
         break;
@@ -488,10 +488,10 @@ void Stg_step_timed_trial(StgRec *trial) {
     Moji_set_timer_value(*(u32 *)((u8 *)trial + 0x48)); /* PS1-layout */
 }
 
-extern u8 D_800C356E;
-extern u8 D_800C356F;
+extern u8 Stage_request_stage;
+extern u8 Stage_request_entry;
 
-/* Row 2 of the timed-trial step table D_80114394, after Stg_step_timed_trial: puts up message 0x15, then (with the
+/* Row 2 of the timed-trial step table St08_timed_trial_states, after Stg_step_timed_trial: puts up message 0x15, then (with the
  * D_80098A58 bit 0x08000000 clear) requests stage 8 entry 2 at (-0xBE, -0x41, 0x296), angle 0x800, through the Stg_req
  * record; once that request reaches state 2 it advances it, stops the player, sets D_800AD146 to 0x7F and frees the object.
  */
@@ -504,8 +504,8 @@ void St08_step_trial_exit_request(StgRec *obj) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             D_800C356C = 1;
-            D_800C356E = 8;
-            D_800C356F = 2; /* stored in the order of the other request fillers (356C, 356E, 356F, then the position): written after D_800C356A, the li v1,2 lands later than in the original (3 differing lines) */
+            Stage_request_stage = 8;
+            Stage_request_entry = 2; /* stored in the order of the other request fillers (356C, 356E, 356F, then the position): written after D_800C356A, the li v1,2 lands later than in the original (3 differing lines) */
             D_800C3560 = -0xBE;
             D_800C3562 = -0x41;
             D_800C3564 = 0x296;
@@ -527,21 +527,21 @@ void St08_step_trial_exit_request(StgRec *obj) {
     }
 }
 
-extern u32 D_80114394[];
+extern u32 St08_timed_trial_states[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80114394 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St08_timed_trial_states holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void St08_dispatch_timed_trial(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
-    PS1_FN(StgFn, D_80114394[obj->f08])(obj);
+    PS1_FN(StgFn, St08_timed_trial_states[obj->f08])(obj);
 }
 
-extern u32 D_801143A0[];
+extern u32 St08_drop_selection_object_handlers[];
 
-/* Calls the handler D_801143A0[f08] with the record, then clears the word at +0x48 (f48 and the 2 pad bytes after it). */
+/* Calls the handler St08_drop_selection_object_handlers[f08] with the record, then clears the word at +0x48 (f48 and the 2 pad bytes after it). */
 void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_801143A0[rec->f08])(rec);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    PS1_FN(StgFn, St08_drop_selection_object_handlers[rec->f08])(rec);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
 extern u8 D_801143A8[];
@@ -606,19 +606,19 @@ void St08_step_contact_object_drop_selection(StgRec *r) {
     func_800341BC((u8 *)r + 0x38, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0x48, 0x04000000, 0, 0x80);
 }
 
-extern u32 D_80118054[];
-extern u32 D_80118064[];
+extern u32 St08_puff_emitters[];
+extern u32 St08_puff_particles[];
 
-/* Dispatches on f0D and f03: D_80118054[f03] when f0D == 0, else D_80118064[f03]; the handler gets the record.
+/* Dispatches on f0D and f03: St08_puff_emitters[f03] when f0D == 0, else St08_puff_particles[f03]; the handler gets the record.
  * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
 void Stg_puff_fx_step(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 fn;
 
     if (rec->f0D == 0) {
-        fn = D_80118054[rec->f03]; /* NEEDED (formlint): `rec->f03` is read in each arm; caching it in one local gives 10 differing lines, size 108 -> 84 B */
+        fn = St08_puff_emitters[rec->f03]; /* NEEDED (formlint): `rec->f03` is read in each arm; caching it in one local gives 10 differing lines, size 108 -> 84 B */
     } else {
-        fn = D_80118064[rec->f03];
+        fn = St08_puff_particles[rec->f03];
     }
     PS1_FN(StgFn, fn)(rec);
 }
@@ -895,7 +895,7 @@ void Stg_anim_start(StgRec *obj) {
     if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
-    ((StgAnim *)obj)->f08 = 1;
+    ((StgAnim *)obj)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgAnim *);
@@ -911,11 +911,11 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step((StgAnim *)rec);
 }
 
-extern u16 D_80118298[];
-extern u16 D_8011829A[];
-extern u16 D_8011829C[];
+extern u16 St08_anim_palette_bases[];
+extern u16 St08_anim_palette_counts[];
+extern u16 St08_anim_palette_fades[];
 
-/* Per-frame step of an animation slot (the same as st17 Stg_anim_palette_step): the script number (byte +3) selects a row of three halfwords in D_80118298: the index of the first
+/* Per-frame step of an animation slot (the same as st17 Stg_anim_palette_step): the script number (byte +3) selects a row of three halfwords in St08_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
@@ -923,9 +923,9 @@ void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 base = D_80118298[a->script_id * 3];
-    s32 fade = D_8011829C[a->script_id * 3];
-    s32 n = D_8011829A[a->script_id * 3];
+    s32 base = St08_anim_palette_bases[a->script_id * 3];
+    s32 fade = St08_anim_palette_fades[a->script_id * 3];
+    s32 n = St08_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {
@@ -1019,11 +1019,11 @@ void Stg_five_tile_anim_init(StgRec *h) {
 }
 
 typedef struct { u8 frame; u8 ticks; } StgFramePair;
-extern StgFramePair D_80118344[][29];
-extern u8 D_80118468[];
-extern u8 D_80118469[];
-extern u8 D_8011846A[];
-extern u8 D_8011846B[];
+extern StgFramePair St08_five_tile_frame_pairs[][29];
+extern u8 St08_five_tile_base_u0[];
+extern u8 St08_five_tile_base_u1[];
+extern u8 St08_five_tile_base_u2[];
+extern u8 St08_five_tile_base_u3[];
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
@@ -1044,15 +1044,15 @@ void Stg_step_uptown_texture_frames(StgRec *r) {
         if (--slot[0x19] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
             slot[0x14] = next; /* PS1-layout */
-            if (D_80118344[i][next].frame == 0xFF) {
+            if (St08_five_tile_frame_pairs[i][next].frame == 0xFF) {
                 slot[0x14] = 0; /* PS1-layout */
             }
-            slot[0x19] = D_80118344[i][slot[0x14]].ticks; /* PS1-layout */
+            slot[0x19] = St08_five_tile_frame_pairs[i][slot[0x14]].ticks; /* PS1-layout */
             Table_copy_row8(buf, vec[2], i);
-            buf[0] = D_80118468[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            buf[2] = D_80118469[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            buf[4] = D_8011846A[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
-            buf[6] = D_8011846B[i * 4] + D_80118344[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[0] = St08_five_tile_base_u0[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[2] = St08_five_tile_base_u1[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[4] = St08_five_tile_base_u2[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
+            buf[6] = St08_five_tile_base_u3[i * 4] + St08_five_tile_frame_pairs[i][slot[0x14]].frame * 0x30; /* PS1-layout */
             Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }
@@ -1099,14 +1099,14 @@ void Stg_two_tile_anim_init(StgRec *h) {
 
 /* One table per slot, 29 (frame, ticks) pairs; a frame of 0xFF wraps the slot to its first pair. As a pair array the
    second read of the frame is not hoisted into a register, as in the original (a plain u8 array: 14 to 21 differing lines). */
-extern StgFramePair D_80118484[][29];
-extern u8 D_801184F8[];
-extern u8 D_801184FA[];
-extern u8 D_801184FB[];
-extern u8 D_80118500[];
-extern u8 D_80118501[];
-extern u8 D_80118502[];
-extern u8 D_80118503[];
+extern StgFramePair St08_two_tile_frame_pairs[][29];
+extern u8 St08_two_tile_base_u0[];
+extern u8 St08_two_tile_base_u2[];
+extern u8 St08_two_tile_base_u3[];
+extern u8 St08_two_tile_base_v0[];
+extern u8 St08_two_tile_base_v1[];
+extern u8 St08_two_tile_base_v2[];
+extern u8 St08_two_tile_base_v3[];
 
 /* Per-frame step of the two animated tiles of this object: each slot counts its ticks down and, at zero, takes the next
    (frame, ticks) pair of its table and rewrites the slot's four texture corners from the frame: frame & 3 selects the
@@ -1128,25 +1128,25 @@ void Stg_tile_anim_step(StgRec *r) {
         if (--slot[0x16] == 0) {
             next = slot[0x14] + 1; /* PS1-layout */
             slot[0x14] = next; /* PS1-layout */
-            if (D_80118484[i][next].frame == 0xFF) {
+            if (St08_two_tile_frame_pairs[i][next].frame == 0xFF) {
                 slot[0x14] = 0; /* PS1-layout */
             }
-            slot[0x16] = D_80118484[i][slot[0x14]].ticks; /* PS1-layout */
+            slot[0x16] = St08_two_tile_frame_pairs[i][slot[0x14]].ticks; /* PS1-layout */
             Stage_node_pair_read(vec, r->f1C, 0, 5);
             Table_copy_row8(buf, vec[2], i);
             /* the frame goes through a left shift by 16 first: with plain shifts (frame << 6, (frame >> 2) * 48) the original's
                sll/srl pair is lost (16 differing lines) */
-            frame16 = D_80118484[i][slot[0x14]].frame << 16; /* PS1-layout */
+            frame16 = St08_two_tile_frame_pairs[i][slot[0x14]].frame << 16; /* PS1-layout */
             col = frame16 >> 10;
             row = (frame16 >> 18) * 3 << 4;
-            buf[0] = D_801184F8[i * 4] + col;
+            buf[0] = St08_two_tile_base_u0[i * 4] + col;
             buf[2] = D_801184F9[i * 4] + col;
-            buf[4] = D_801184FA[i * 4] + col;
-            buf[6] = D_801184FB[i * 4] + col;
-            buf[1] = D_80118500[i * 4] + row;
-            buf[3] = D_80118501[i * 4] + row;
-            buf[5] = D_80118502[i * 4] + row;
-            buf[7] = D_80118503[i * 4] + row;
+            buf[4] = St08_two_tile_base_u2[i * 4] + col;
+            buf[6] = St08_two_tile_base_u3[i * 4] + col;
+            buf[1] = St08_two_tile_base_v0[i * 4] + row;
+            buf[3] = St08_two_tile_base_v1[i * 4] + row;
+            buf[5] = St08_two_tile_base_v2[i * 4] + row;
+            buf[7] = St08_two_tile_base_v3[i * 4] + row;
             Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)vec[2]), i, (s32 *)buf);
         }
     }

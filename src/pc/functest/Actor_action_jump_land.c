@@ -52,9 +52,9 @@ void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table */
 
-#define QBASE 0x000BE4F8u /* D_800BE4F8: the 0x14-byte request records */
+#define QBASE 0x000BE4F8u /* Sound_command_queue: the 0x14-byte request records */
 #define QSENT 0x000BE6D8u /* D_800BE6D8: the sentinel (the write pointer may not reach it) */
-#define QPTR 0x00098938u  /* D_80098938: the write pointer, a PS1 address */
+#define QPTR 0x00098938u  /* Sound_queue_tail: the write pointer, a PS1 address */
 #define QLEN 0x3Cu        /* three slots */
 #define QELEN 0x14u       /* the slot at the sentinel */
 #define QA(off) (PS1_KSEG0_BASE + (off))

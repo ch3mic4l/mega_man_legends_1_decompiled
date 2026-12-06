@@ -25,7 +25,7 @@
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
-extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], St00_descent_shake_state_handlers[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], St00_texture_scroll_state_handlers[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 void Stg_dispatch_subtype(StgRec *);
 void St00_spawn_effect_random_x(StgRec *);
@@ -33,36 +33,36 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
-extern volatile u32 D_80122468; /* a stored address (u32 slot) */
-extern u16 D_8012246C;
-extern volatile u32 D_80122460; /* stored address (u32 slot) */
-extern u16 D_80122464;
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], St00_sequence_b_scripts[], St00_sequence_a_scripts[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern volatile u32 St00_sequence_b_cursor; /* a stored address (u32 slot) */
+extern u16 St00_sequence_b_tick_count;
+extern volatile u32 St00_sequence_a_cursor; /* stored address (u32 slot) */
+extern u16 St00_sequence_a_tick_count;
 typedef struct { u8 id; u8 pad1; s16 ticks; } StgSeq; /* PS1-layout, 4 bytes */
 PS1_LAYOUT(StgSeq, 4);
-extern u32 D_8011A4D0[], D_8011A5B0[], D_8011A5D4[], D_8011A604[], D_8011A644[], D_8011A6CC[];
+extern u32 St00_pool_20_handler_rows[], St00_pool_40_handler_rows[], St00_pool_60_handlers[], St00_effect_kind_handlers[], St00_pool_C0_handlers[], St00_pool_E0_handlers[];
 typedef struct {
     u16 flag;
     u8 val;
     u8 pad3;
 } Ent4;
-extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
+extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
-extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
-extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
+extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
+extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
-extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
+extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
-extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
+extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
@@ -70,14 +70,14 @@ extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
 void Stg_start_sequence_a(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
-extern s32 D_8011CD74[]; /* a table of s32 steps */
+extern s32 St00_pulse_effect_steps[]; /* a table of s32 steps */
 extern u8 D_80122424;
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pool_id; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern u8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
-extern u32 D_8011C338[], D_8011C3A4[];
-extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
+extern u32 St00_sequence_a_triggers[], St00_sequence_b_triggers[];
+extern u32 St00_sequence_a_trigger_cursor, St00_sequence_b_trigger_cursor; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
 void St00_step_effect_piece_emitter(StgRec *);
 void St00_step_drifting_effect_piece(StgRec *);
@@ -96,7 +96,7 @@ void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
-extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
+extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
 /* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
  * word; the original addresses each field as a symbol of its own. */
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
@@ -113,10 +113,10 @@ typedef struct {
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 extern u32 D_800BC7F0;
-extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
+extern u32 St00_title_camera_commands[], St00_title_spawn_records[], St00_title_scene_cues[];
 extern u8 D_8011B377[];
-void func_8001E6C0(s32, s32, s32);
-extern s16 D_80098A72;
+void Camera_init_scene_motion(s32, s32, s32);
+extern s16 Fade_timer;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
@@ -154,9 +154,9 @@ void St00_step_intro_cue_10_slot0_mode_C_shift_z(TitleCtl *c);
 void St00_step_title_sprite_effects(TitleCtl *c);
 void Title_cue_reset_actor_state_b(TitleCtl *c);
 void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c);
-/* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
+/* Title controller state 5: sets up the 16 records of St00_title_spawn_records (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
- * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
+ * controller keeps at 0x64 and points the callback record at St00_title_scene_cues. */
 void St00_init_title_scene_records(TitleCtl *c);
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 /* Scene mode 1's handler: slot 1 of main's scene-mode table Scene_mode_handlers, which Scene_step_transition calls each frame with the
@@ -167,7 +167,7 @@ void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
 void St00_step_scene_01(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             ctl->state++;
         }
         return;
@@ -202,7 +202,7 @@ void St00_step_scene_01(TitleCtl *ctl) {
         St00_step_cue_callback_with_scroll_sway(ctl);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             if ((ctl->f09 == 0x13 && ctl->f10 == 0x2C) || Scene_check_skip_request() != 0) {
                 Fade_start_task(10);
                 ctl->state++;
@@ -213,13 +213,13 @@ void St00_step_scene_01(TitleCtl *ctl) {
         St00_step_cue_callback_with_scroll_sway(ctl);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_800C356C[0] = 2;
-            D_800C356F = 1;
+            Stage_request_entry = 1;
             D_800C3560[0] = 0xB06;
             D_800C3562[0] = -1;
             D_800C3564[0] = -0x12E1;
-            D_800C356E = 0;
+            Stage_request_stage = 0;
             D_800C356A[0] = 0;
             D_800C356D[0] = 0;
             D_800C3571[0] = 0xFF;
@@ -382,7 +382,7 @@ void Title_step_cue_07_turn_and_advance_actors(TitleCtl *scene) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x08.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x08.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_08(TitleCtl *scene) {}
 
@@ -402,19 +402,19 @@ void St00_cue_set_actor_modes_8_and_0(TitleCtl *c) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x0A.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x0A.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_0A(TitleCtl *scene) {
 
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x0B.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x0B.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_0B(TitleCtl *scene) {
 
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x0C.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x0C.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_0C(TitleCtl *scene) {
 
@@ -481,7 +481,7 @@ void St00_cue_child_mode_A(TitleCtl *c) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x12.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x12.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_12(TitleCtl *scene) {
 
@@ -519,7 +519,7 @@ void St00_step_scene2_cue_15_slot1_mode_2(TitleCtl *c) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x16.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x16.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_16(TitleCtl *scene) {
 
@@ -535,33 +535,33 @@ void Title_step_cue_17_reset_actor_states(TitleCtl *scene) {
     }
 }
 
-/* The second scene table (D_8011BA4C) selects this callback for selectors 0 and 0x18.
+/* The second scene table (St00_second_scene_cues) selects this callback for selectors 0 and 0x18.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_scene2_cue_18(TitleCtl *scene) {
 
 }
 
-extern u8 D_8011B388[0x12C];
-extern u8 D_8011B4B4[];
-extern u8 D_8011BA4C[];
+extern u8 St00_second_scene_spawn_records[0x12C];
+extern u8 St00_second_scene_camera_commands[];
+extern u8 St00_second_scene_cues[];
 u8 *Scene_spawn_record(u8 *);
 
-/* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls Scene_spawn_record for the 14 entries of 0x14 bytes
- * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
+/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of St00_second_scene_camera_commands in D_800BC7F0, calls Scene_spawn_record for the 14 entries of 0x14 bytes
+ * from St00_second_scene_spawn_records, then stores the address of St00_second_scene_cues in the controller's callback field cb. */
 void St00_init_scene_camera_and_records(TitleCtl *c) {
     s32 i;
     u8 *p;
 
-    func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_8011B4B4);
+    Camera_init_scene_motion(0, 0, 0);
+    D_800BC7F0 = PS1_A(St00_second_scene_camera_commands);
     i = 0;
-    p = D_8011B388;
+    p = St00_second_scene_spawn_records;
     do {
         Scene_spawn_record(p);
         i += 1;
         p += 0x14;
     } while (i < 0xE);
-    c->cb = PS1_A(D_8011BA4C);
+    c->cb = PS1_A(St00_second_scene_cues);
 }
 
 
@@ -574,19 +574,19 @@ void Stg_run_row_handler(TitleCtl *c) {
     }
 }
 
-/* State machine on the state byte, states 0..7 (an unknown state returns). 0 steps once D_80098A72
+/* State machine on the state byte, states 0..7 (an unknown state returns). 0 steps once Fade_timer
  * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
  * byte f00; 2 calls Sound_stop_used_slots and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
  * to 0x1E once Cd_is_reading returns nonzero; 4 counts f0C down and, at 0, calls Fade_start_task(2)
- * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once D_80098A72 == 0 and
+ * and steps; 5 calls St00_init_scene_camera_and_records and steps. State 6 steps once Fade_timer == 0 and
  * (Scene_check_skip_request() != 0 or f08 == 0xFF), calling Fade_start_task(10), and then falls into state 7,
  * which runs Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record; if the state is 7 by then and
- * D_80098A72 == 0 it sets the D_800C3560 work block, calls Sce_flag_clear(0x605), clears f00,
+ * Fade_timer == 0 it sets the D_800C3560 work block, calls Sce_flag_clear(0x605), clears f00,
  * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
 void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             ctl->state++;
         }
         return;
@@ -621,7 +621,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         ctl->state++;
         return;
     case 6:
-        if (D_80098A72 == 0 && (Scene_check_skip_request() != 0 || ctl->f08 == 0xFF)) {
+        if (Fade_timer == 0 && (Scene_check_skip_request() != 0 || ctl->f08 == 0xFF)) {
             Fade_start_task(10);
             ctl->state++;
         }
@@ -630,10 +630,10 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
         Stg_run_row_handler(ctl);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (ctl->state == 7 && D_80098A72 == 0) {
+        if (ctl->state == 7 && Fade_timer == 0) {
             D_800C356C[0] = 2;
-            D_800C356E = 2;
-            D_800C356F = 0;
+            Stage_request_stage = 2;
+            Stage_request_entry = 0;
             D_800C3560[0] = 0;
             D_800C3562[0] = 0;
             D_800C3564[0] = 0;
@@ -715,7 +715,7 @@ void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
     }
 }
 
-/* The ruin scene table (D_8011BE44) selects this callback for selectors 0 and 0x02.
+/* The ruin scene table (St00_ruin_exit_scene_cues) selects this callback for selectors 0 and 0x02.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_ruin_scene_cue_02_group0(TitleCtl *scene) {
 
@@ -738,7 +738,7 @@ void St00_step_ruin_scene_cue_slot0_mode_1(TitleCtl *c) {
     }
 }
 
-/* The ruin scene table (D_8011BE44) selects this callback for selectors 1 and 0x03.
+/* The ruin scene table (St00_ruin_exit_scene_cues) selects this callback for selectors 1 and 0x03.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_ruin_scene_cue_03_group1(TitleCtl *scene) {
 
@@ -792,7 +792,7 @@ void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
     }
 }
 
-/* Slot 19 of the cue table D_8011BE44 (installed below as the callback table): the same code as
+/* Slot 19 of the cue table St00_ruin_exit_scene_cues (installed below as the callback table): the same code as
  * Title_cue_reset_actor_state (on tick 0 the cued record c->obj gets f09 = 0 and state = 0). */
 void Title_cue_reset_actor_state_c(TitleCtl *c) {
     if (c->f10 == 0) {
@@ -802,19 +802,19 @@ void Title_cue_reset_actor_state_c(TitleCtl *c) {
     }
 }
 
-/* The ruin scene table (D_8011BE44) selects this callback for selectors 1 and 0x02.
+/* The ruin scene table (St00_ruin_exit_scene_cues) selects this callback for selectors 1 and 0x02.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_ruin_scene_cue_02_group1(TitleCtl *scene) {
 
 }
 
 extern s8 D_800C3588;
-extern u8 D_8011BB14[0x28];
-extern u8 D_8011BB3C[];
-extern u8 D_8011BE44[];
+extern u8 St00_ruin_exit_spawn_records[0x28];
+extern u8 St00_ruin_exit_camera_commands[];
+extern u8 St00_ruin_exit_scene_cues[];
 
-/* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
- * sets D_800C3588 to 2, calls Scene_spawn_record for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
+/* Clears the low two bits of f00 in the record D_800B51B0, calls Camera_init_scene_motion(0, 0, 0), stores the address of St00_ruin_exit_camera_commands in D_800BC7F0,
+ * sets D_800C3588 to 2, calls Scene_spawn_record for St00_ruin_exit_spawn_records and St00_ruin_exit_spawn_records + 0x14, stores the address of St00_ruin_exit_scene_cues in the callback field
  * cb and clears f0B, f0A and f0C. */
 /* FAKEMATCH(frame-pad): unused 8-byte frame slot; sibling Stg_kind_actor_update in another st00 file (refused for MATCHING, user 2026-11-07). */
 void St00_setup_ruin_exit_scene(TitleCtl *c) {
@@ -823,12 +823,12 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     pl->f00 &= 0xFC;
-    func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_8011BB3C);
+    Camera_init_scene_motion(0, 0, 0);
+    D_800BC7F0 = PS1_A(St00_ruin_exit_camera_commands);
     D_800C3588 = 2;
-    Scene_spawn_record(D_8011BB14);
-    Scene_spawn_record(D_8011BB14 + 0x14);
-    c->cb = PS1_A(D_8011BE44);
+    Scene_spawn_record(St00_ruin_exit_spawn_records);
+    Scene_spawn_record(St00_ruin_exit_spawn_records + 0x14);
+    c->cb = PS1_A(St00_ruin_exit_scene_cues);
     c->f0B = 0;
     c->f0A = 0;
     c->f0C = 0;
@@ -851,9 +851,9 @@ void Player_refill_life(void);
  * and steps once func_80042238 on the player record returns nonzero; 1 calls Sound_stop_used_slots and
  * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once Cd_is_reading returns
  * nonzero; 3 counts f0C down and steps at 0; 4 calls St00_setup_ruin_exit_scene, steps and falls into 5. State
- * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or Scene_check_skip_request() != 0), calling
+ * 5 steps once Fade_timer == 0 and (f08 == 0xFF or Scene_check_skip_request() != 0), calling
  * Fade_start_task(10), and falls into state 6, which runs Stg_run_row_handler_b, Camera_step_scene_script and
- * Scene_step_script_record; if the state is 6 by then and D_80098A72 == 0 it calls Player_refill_life, sets the
+ * Scene_step_script_record; if the state is 6 by then and Fade_timer == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls Sce_flag_clear(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
  * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
 void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
@@ -885,7 +885,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         ctl->state++;
         /* fallthrough */
     case 5:
-        if (D_80098A72 == 0 && (ctl->f08 == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (ctl->f08 == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(10);
             ctl->state++;
         }
@@ -894,11 +894,11 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
         Stg_run_row_handler_b(ctl);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (ctl->state == 6 && D_80098A72 == 0) {
+        if (ctl->state == 6 && Fade_timer == 0) {
             Player_refill_life();
             D_800C356C[0] = 2;
-            D_800C356F = 4;
-            D_800C356E = 0;
+            Stage_request_entry = 4;
+            Stage_request_stage = 0;
             D_800C3560[0] = 0;
             D_800C3562[0] = 0;
             D_800C3564[0] = 0;
@@ -931,7 +931,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *grp;
 
-    rec->fAD = rec->fAC;
+    rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -939,8 +939,8 @@ void Stg_actor_frame_update(ObjHdr *h) {
     *(u16 *)((u8 *)rec + 0x32A) = rand(); /* PS1-layout */
     PS1_FN(StgFn, St00_actor_frame_handlers[rec->f08])(rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
-    if (rec->fAD != *(u8 *)&rec->fAC) {
-        func_800322A8((u8 *)rec, *(u8 *)&rec->fAC, 0);
+    if (rec->prev_anim_id != *(u8 *)&rec->anim_id) {
+        func_800322A8((u8 *)rec, *(u8 *)&rec->anim_id, 0);
     } else {
         func_80032488(rec);
     }
@@ -956,13 +956,13 @@ void Stg_actor_frame_update(ObjHdr *h) {
 }
 
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
-extern u8 D_8011BED4[];
+extern u8 St00_hopping_actor_ground_probe_vector[];
 s32 func_80048E6C(u8 *);
 void Chase_init(u8 *, u8, u32);
 
 /* Outer handler 0 (init) of the hopping +0x328 actor: clears the motion words and the group, sets the size words 0x200, group
  * flags 0 (f03 mask 0x20) or 0xE, the kind index +0x32E = 1 when f0C has mask 0x10, the contact record +0x34C (Chase_init,
- * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st00 D_8011BED4 (a data row; its use is not read here).
+ * byte 0xF of the kind row), the HP f6E = fB0 = fB2 = (byte 8 of the kind row << 4) * ((f0F & 0x7F) + 1) and f78 = st00 St00_hopping_actor_ground_probe_vector (a data row; its use is not read here).
  * Then f08 = 1 (Stg_actor_mode_update) with, for f03 mask 0x40, mode 8 (Stg_actor_hops_forward), pos.y += 0x20 (0x20 lower,
  * negative Y is up) and animation 0xC; else mode 0 (Stg_actor_wait_or_wake) on the ground (func_80048E6C) with animation 0. */
 void Stg_actor_setup(StgRec *rec) {
@@ -970,14 +970,14 @@ void Stg_actor_setup(StgRec *rec) {
     s32 hit_points;
     s32 height;
 
-    rec->f54 = 0;
-    rec->f58 = 0;
+    rec->rot_x = 0;
+    rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     ((StgMove *)rec)->ang.x = 0;
     ((StgMove *)rec)->ang.y = 0;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     if (rec->f03 & 0x20) {
@@ -1003,7 +1003,7 @@ void Stg_actor_setup(StgRec *rec) {
     group->f48 = 0;
     hit_points = (PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 8] << 4) * ((rec->f0F & 0x7F) + 1);
     rec->f10 = 0;
-    rec->f78 = PS1_A(D_8011BED4);
+    rec->f78 = PS1_A(St00_hopping_actor_ground_probe_vector);
     rec->f6E = hit_points;
     rec->fB0 = hit_points;
     rec->fB2 = hit_points;
@@ -1126,7 +1126,7 @@ void Stg_actor_wait_or_wake(StgRec *rec) {
         if (rec->f03 & 0x80) {
             rec->state = 2;
         }
-        rec->fAC = 0;
+        rec->anim_id = 0;
         *(s16 *)((u8 *)rec + 0x32C) = 0x1E; /* PS1-layout */
         *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
         rec->f03 &= 0x7F;
@@ -1168,7 +1168,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
     switch (rec->state) {
     case 0:
         rec->state = 1;
-        rec->fAC = 1;
+        rec->anim_id = 1;
         rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
                                                                                       : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
         *(s16 *)(grp + 4) = 8; /* PS1-layout */
@@ -1197,7 +1197,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
     switch (rec->state) {
     case 0:
         rec->state = 1;
-        rec->fAC = 1;
+        rec->anim_id = 1;
         *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
     case 1:
         if (rec->fA6 == 1) {

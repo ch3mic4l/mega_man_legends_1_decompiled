@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import install
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import demotecheck as dc  # noqa: E402
@@ -332,6 +334,10 @@ sys.exit(rc)
 def mt_repo(tmp_path):
     r = tmp_path / "mt"
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
+    shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    (r / "config").mkdir(exist_ok=True)
+    (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     sh(r, "git", "init", "-q", "-b", "master")
     sh(r, "git", "config", "user.name", "Demotecheck test")
     sh(r, "git", "config", "user.email", "demotecheck@example.invalid")
@@ -374,7 +380,7 @@ def test_mergetip_holds_an_unnamed_demotion_before_any_merge(mt_repo):
     last = res.stdout.strip().splitlines()[-1]
     assert last.startswith("CHECK FAILED (demotions no brief names: st05:func_80112345) in lane (nothing merged"), res.stdout
     assert not (r / ".git/MERGE_HEAD").exists() and sh(r, "git", "rev-parse", "HEAD") == head
-    assert json.loads(argv.read_text()) == [tip, "--against", "HEAD", "--find-tip"]
+    assert json.loads(argv.read_text()) == [tip, "--against", head]
     assert "DEMOTED st05:func_80112345" in (r / ".team/orch/mergetip.log").read_text()
 
 
@@ -389,7 +395,7 @@ def test_mergetip_merges_a_clean_tip_and_passes_allow(mt_repo):
     r, fake, tip, argv = mt_repo
     res = mergetip(r, fake, tip, argv, 0, MERGETIP_ALLOW_DEMOTE="st05:func_80112345 Foo")
     assert res.returncode == 0, res.stdout + res.stderr
-    assert json.loads(argv.read_text()) == [tip, "--against", "HEAD", "--find-tip", "--allow", "st05:func_80112345", "--allow", "Foo"]
+    assert json.loads(argv.read_text()) == [tip, "--against", sh(r, "git", "rev-parse", "HEAD^1"), "--allow", "st05:func_80112345", "--allow", "Foo"]
     assert sh(r, "git", "log", "-1", "--format=%s").startswith("Merge lane at ")
 
 

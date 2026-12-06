@@ -28,20 +28,20 @@ void func_80031824(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-extern u8 D_8011607C[];
-extern u8 D_8011621C[];
-extern u8 D_80116264[];
-extern u8 D_801162B4[];
-extern u8 D_80116304[];
-extern u8 D_8011638C[];
+extern u8 St13_pool_20_handler_rows[];
+extern u8 St13_pool_40_handler_rows[];
+extern u8 St13_pool_60_handlers[];
+extern u8 St13_stage_effect_kind_handlers[];
+extern u8 St13_pool_C0_handlers[];
+extern u8 St13_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void St13_idle_area_0A_and_0D(TitleCtl *);
 void Scene_spawn_list(void *);
-extern u8 D_80117294[];
+extern u8 St13_area_11_spawn_list[];
 void St13_spawn_list_set_FF_72A4_11(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
-extern s32 D_8011729C;
+extern s32 St13_area_12_spawn_list;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void Sce_flag_clear(u32 arg0);
@@ -57,7 +57,7 @@ void Stg_step_actor_chaser_mode_03_idle(StgRec *);
 void Stg_actor_charge_until_anim_end(StgRec *);
 void Stg_actor_turn_until_anim_end(StgRec *);
 void Stg_dispatch_zero_or_other_state_c(StgRec *arg0);
-extern u32 D_80117534[];
+extern u32 St13_actor_chaser_knockdown_handlers[];
 void Stg_dispatch_state(StgRec *arg0);
 void Stg_actor_return_to_chase(u8 *arg0);
 void St13_defer_class40_free_1D1C(StgRec *arg0);
@@ -89,19 +89,19 @@ extern u32 St13_wandering_spark_handlers[];
 void St13_dispatch_wandering_spark(StgFx *arg0);
 extern u32 St13_watch_handlers[];
 void St13_dispatch_watch(ObjHdr *arg0);
-extern u32 D_80117720[];
+extern u32 St13_object_subtype_handlers[];
 void Stg_dispatch_subtype_b(ObjHdr *arg0);
 extern u32 St13_entry_object_handlers[];
 void St13_dispatch_entry_object(StgFx *arg0);
 void St13_defer_classE0_free_5EF4(StgRec *arg0);
 extern u32 St13_burst_object_handlers[];
 void St13_dispatch_burst_object(StgFx *arg0);
-extern u32 D_80117770[];
+extern u32 St13_burst_object_phase_handlers[];
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
 void St13_defer_classE0_free_69F4(StgRec *arg0);
 void St13_dispatch_burst_object_b(StgFx *arg0);
 void Stg_step_subtype_3_idle(StgFx *arg0);
-extern u32 D_80117784[];
+extern u32 St13_player_contact_state_handlers[];
 void Stg_player_contact_state_run(StgRec *arg0);
 void Stg_player_contact_idle_after_tip_over(StgRec *arg0);
 void Stg_player_contact_release(StgRec *arg0);
@@ -109,7 +109,7 @@ void Stg_step_subtype_5_idle(StgFx *arg0);
 void St13_defer_classE0_free_7318(StgRec *);
 void Stg_hit_switch_idle_unpressed(StgRec *);
 void Stg_obj_child_release(u8 *arg0);
-extern u32 D_80117838[];
+extern u32 St13_player_area_trigger_handlers[];
 void St13_dispatch_player_area_trigger_states(ObjHdr *arg0);
 void Stg_obj_squash_init(StgRec *arg0);
 extern u32 St13_near_actor_handlers[];
@@ -118,7 +118,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 St13_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 St13_idle_wait_delays[][16];
-s32 func_8010B7DC(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -127,10 +127,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St13_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_801182F4[][16];
-extern u8 D_801182B4[];
+extern u8 St13_near_mode1_delays[][16];
+extern u8 St13_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80118314[];
+extern u8 St13_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -146,8 +146,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St13_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80118350[][16];
-extern u8 D_80118340[];
+extern u8 St13_near_mode2_delays[][16];
+extern u8 St13_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -208,22 +208,22 @@ void Stg_actor_close_ramp_up(StgRec *arg0);
 void Stg_actor_close_ramp_down(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(StgRec *arg0);
-extern u32 D_80118570[];
+extern u32 St13_ground_obj_mode5_handlers[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void St13_defer_record_3C0_free_09F0(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
 void St13_defer_class40_free_1E70(StgRec *arg0);
-extern u8 D_80118D42;
-extern u8 D_80118D40;
-extern s8 D_80118D41;
-extern u32 D_801186E0[];
-extern u32 D_80118D38;
+extern u8 St13_script_cursor1_position;
+extern u8 St13_script_cursor1_byte;
+extern s8 St13_script_cursor1_byte_copy;
+extern u32 St13_script_cursor1_scripts[];
+extern u32 St13_script_cursor1_script;
 void Stg_script_cursor1_select(s32 arg0);
-extern u8 D_80118D45;
-extern u8 D_80118D43;
-extern s8 D_80118D44;
-extern u32 D_801186F0[];
-extern u32 D_80118D3C;
+extern u8 St13_script_cursor2_position;
+extern u8 St13_script_cursor2_byte;
+extern s8 St13_script_cursor2_byte_copy;
+extern u32 St13_script_cursor2_scripts[];
+extern u32 St13_script_cursor2_script;
 void Stg_script_cursor2_select(s32 arg0);
 void func_801138B8(void);
 void Stg_run_row_handler(StgHdlRec *arg0);
@@ -291,12 +291,12 @@ void Stg_tile_script_event_run(StgRec *rec) {
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-extern u8 D_80118AE8[];
-extern u8 D_801189E8[][8];
+extern u8 St13_tile_script_pair_indices[];
+extern u8 St13_tile_script_uv_rows[][8];
 
 /* One tick of a tile script (byte pairs at St13_tile_scripts[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
- * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_801189E8
- * into row 0 of pair D_80118AE8[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_80118AA8; also steps 1 and 4 of Stg_tile_script_event_run. */
+ * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of St13_tile_script_uv_rows
+ * into row 0 of pair St13_tile_script_pair_indices[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of St13_tile_script_plain_states; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
     s32 pair_info[4];
@@ -305,7 +305,7 @@ void Stg_tile_script_step(StgRec *rec) {
     /* PS1-layout: entry walks the script's byte pairs (a go/stop/loop byte, then the tile index entry[1]) by 2 */
     entry = PS1_P(u8, St13_tile_scripts[rec->f0C]) + rec->f0D * 2;
     if (*entry != 0) {
-        Stage_node_pair_read(pair_info, rec->f20, 0, D_80118AE8[rec->f03]);
+        Stage_node_pair_read(pair_info, rec->f20, 0, St13_tile_script_pair_indices[rec->f03]);
         rec->f0E = rec->f0E - 1;
         if ((s8)rec->f0E == 0) { /* narrow test: the plain u8 compare masks with andi, the original shifts left 24 */
             entry += 2;
@@ -319,15 +319,15 @@ void Stg_tile_script_step(StgRec *rec) {
             rec->f0E = *PS1_P(u8, St13_tile_scripts[rec->f0C]);
         }
         Table_copy_row8(uvs, pair_info[2], 0);
-        /* PS1-layout: entry[1] is the tile index (read as s8), the row of D_801189E8 copied into uvs[0..7] */
-        uvs[0] = D_801189E8[(s8)entry[1]][0];
-        uvs[1] = D_801189E8[(s8)entry[1]][1];
-        uvs[2] = D_801189E8[(s8)entry[1]][2];
-        uvs[3] = D_801189E8[(s8)entry[1]][3];
-        uvs[4] = D_801189E8[(s8)entry[1]][4];
-        uvs[5] = D_801189E8[(s8)entry[1]][5];
-        uvs[6] = D_801189E8[(s8)entry[1]][6];
-        uvs[7] = D_801189E8[(s8)entry[1]][7];
+        /* PS1-layout: entry[1] is the tile index (read as s8), the row of St13_tile_script_uv_rows copied into uvs[0..7] */
+        uvs[0] = St13_tile_script_uv_rows[(s8)entry[1]][0];
+        uvs[1] = St13_tile_script_uv_rows[(s8)entry[1]][1];
+        uvs[2] = St13_tile_script_uv_rows[(s8)entry[1]][2];
+        uvs[3] = St13_tile_script_uv_rows[(s8)entry[1]][3];
+        uvs[4] = St13_tile_script_uv_rows[(s8)entry[1]][4];
+        uvs[5] = St13_tile_script_uv_rows[(s8)entry[1]][5];
+        uvs[6] = St13_tile_script_uv_rows[(s8)entry[1]][6];
+        uvs[7] = St13_tile_script_uv_rows[(s8)entry[1]][7];
         Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
     }
 }
@@ -394,11 +394,11 @@ void St13_dispatch_five_tile_animation(ObjHdr *hdr) {
 }
 
 s32 func_8003AC24(s32 arg0);
-extern u8 D_80118AED;
-extern u8 D_80118B27[];
-extern u8 D_80118B61[];
-extern u8 D_80118B9B[];
-extern u8 D_80118BD5[];
+extern u8 St13_tile_strip_0_ticks;
+extern u8 St13_tile_strip_1_ticks[];
+extern u8 St13_tile_strip_2_ticks[];
+extern u8 St13_tile_strip_3_ticks[];
+extern u8 St13_tile_strip_4_ticks[];
 
 /* Mode 0 of the five-tile animation (f08 table St13_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
  * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
@@ -421,12 +421,12 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     record_bytes[0xF] = 0;
     record_bytes[0xE] = 0;
     record_bytes[0xC] = 0;
-    record_bytes[0x11] = D_80118AED;
-    record_bytes[0x12] = D_80118B27[record_bytes[0xD] * 2];
-    record_bytes[0x13] = D_80118B61[record_bytes[0xE] * 2];
-    record_bytes[0x14] = D_80118B9B[record_bytes[0xF] * 2];
+    record_bytes[0x11] = St13_tile_strip_0_ticks;
+    record_bytes[0x12] = St13_tile_strip_1_ticks[record_bytes[0xD] * 2];
+    record_bytes[0x13] = St13_tile_strip_2_ticks[record_bytes[0xE] * 2];
+    record_bytes[0x14] = St13_tile_strip_3_ticks[record_bytes[0xF] * 2];
     /* 2026-11-02 field-order ruling: neither moved statement reads a field the other writes. */
-    record_bytes[0x15] = D_80118BD5[record_bytes[0x10] * 2]; /* PS1-layout: animation countdown byte +0x15 */
+    record_bytes[0x15] = St13_tile_strip_4_ticks[record_bytes[0x10] * 2]; /* PS1-layout: animation countdown byte +0x15 */
     record_bytes[0x8] = record_bytes[0x8] + 1;
 }
 
@@ -435,10 +435,10 @@ typedef struct {
     u8 time;
 } AnimStep;
 PS1_LAYOUT(AnimStep, 2);
-extern AnimStep D_80118AEC[][29];
-extern u8 D_80118C10[][4];
-extern u8 D_80118C24[];
-extern u8 D_80118C2C[];
+extern AnimStep St13_tile_strip_frames[][29];
+extern u8 St13_tile_strip_u_bases[][4];
+extern u8 St13_tile_strip_rows[];
+extern u8 St13_tile_strip_node_indices[];
 
 /* Mode 1 of the five-tile animation (f08 table St13_five_tile_animation_handlers): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
@@ -458,17 +458,17 @@ void Stg_five_tile_anim_step(StgRec *rec) {
         strip_bytes[0x11] = strip_bytes[0x11] - 1;
         if (strip_bytes[0x11] == 0) {
             strip_bytes[0xC] = strip_bytes[0xC] + 1; /* PS1-layout */
-            if (D_80118AEC[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
+            if (St13_tile_strip_frames[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
                 strip_bytes[0xC] = 0; /* PS1-layout */
             }
-            strip_bytes[0x11] = D_80118AEC[strip][strip_bytes[0xC]].time; /* PS1-layout */
-            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + D_80118C2C[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            Table_copy_row8(uvs, pair_info[2], D_80118C24[strip]);
-            uvs[0] = D_80118C10[strip][0] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[2] = D_80118C10[strip][1] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[4] = D_80118C10[strip][2] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[6] = D_80118C10[strip][3] + ((u32)D_80118AEC[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), D_80118C24[strip], (s32 *)uvs);
+            strip_bytes[0x11] = St13_tile_strip_frames[strip][strip_bytes[0xC]].time; /* PS1-layout */
+            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + St13_tile_strip_node_indices[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Table_copy_row8(uvs, pair_info[2], St13_tile_strip_rows[strip]);
+            uvs[0] = St13_tile_strip_u_bases[strip][0] + ((u32)St13_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[2] = St13_tile_strip_u_bases[strip][1] + ((u32)St13_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[4] = St13_tile_strip_u_bases[strip][2] + ((u32)St13_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[6] = St13_tile_strip_u_bases[strip][3] + ((u32)St13_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), St13_tile_strip_rows[strip], (s32 *)uvs);
         }
         strip_count++;
     } while (strip_count < 5);
@@ -574,14 +574,14 @@ typedef struct {
     u16 z;
 } HPair;
 PS1_LAYOUT(HPair, 4);
-extern HPair D_80118C54[3];
-extern u32 D_80118D50[3];
-extern u32 D_80118D54;
-extern u32 D_80118D58;
+extern HPair St13_boss_trio_spawn_positions[3];
+extern u32 St13_boss_trio_actors[3];
+extern u32 St13_boss_trio_actor_1;
+extern u32 St13_boss_trio_actor_2;
 void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 
 /* Spawns and places three kind-0x11 boss actors while flag 0x53 is clear.
- * Keeps their addresses in D_80118D50 through D_80118D58 for the battle controller. */
+ * Keeps their addresses in St13_boss_trio_actors through St13_boss_trio_actor_2 for the battle controller. */
 void St13_spawn_boss_actor_trio(StgRec *stage) {
     u32 slot;
 
@@ -589,9 +589,9 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
         stage->f08 = 2;
         return;
     }
-    (&PS1_RAM_REF(u32, D_80118D50[0]))[0] = 0;
-    D_80118D54 = 0;
-    D_80118D58 = 0;
+    (&PS1_RAM_REF(u32, St13_boss_trio_actors[0]))[0] = 0;
+    St13_boss_trio_actor_1 = 0;
+    St13_boss_trio_actor_2 = 0;
     for (slot = 0; slot < 3; slot++) {
         StgRec *actor = (StgRec *)Pool_take_class40_actor();
 
@@ -601,16 +601,16 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
             actor->f03 = slot;
             actor->f0C = 0;
             actor->f0D = 0;
-            actor->pos.x = D_80118C54[slot].x;
+            actor->pos.x = St13_boss_trio_spawn_positions[slot].x;
             actor->pos.y = -1;
-            actor->pos.z = D_80118C54[slot].z;
+            actor->pos.z = St13_boss_trio_spawn_positions[slot].z;
             actor->f1C = actor->pos.x * 65536;
             actor->f20 = actor->pos.y * 65536;
             actor->f24 = actor->pos.z * 65536;
-            actor->f54 = 0;
+            actor->rot_x = 0;
             actor->f56 = 0;
-            actor->f58 = 0;
-            (&PS1_RAM_REF(u32, D_80118D50[0]))[slot] = PS1_A(actor);
+            actor->rot_z = 0;
+            (&PS1_RAM_REF(u32, St13_boss_trio_actors[0]))[slot] = PS1_A(actor);
         }
     }
     Scene_update_paired_slot_flags(0xC, 1, 3);
@@ -618,11 +618,11 @@ void St13_spawn_boss_actor_trio(StgRec *stage) {
     stage->f09 = 0;
 }
 
-extern u32 D_80118C60[];
+extern u32 St13_boss_trio_controller_phase_handlers[];
 
-/* Calls the handler whose address is D_80118C60[f09] with the record. */
+/* Calls the handler whose address is St13_boss_trio_controller_phase_handlers[f09] with the record. */
 void St13_dispatch_boss_trio_controller_phase(StgRec *rec) {
-    PS1_FN(StgFn, D_80118C60[rec->f09])(rec);
+    PS1_FN(StgFn, St13_boss_trio_controller_phase_handlers[rec->f09])(rec);
 }
 void Hud_life_gauge_blink_hold(void);
 
@@ -672,12 +672,12 @@ void St13_activate_boss_actor_trio(StgRec *controller) {
     if (!(D_80098A58 & 0x08000000)) {
         func_80042314(D_800B51B0);
         ((PL_WORK *)D_800B51B0)->fBD &= 0xBF;
-        PS1_P(StgRec, D_80118D50[0])->f0D = 1;
-        PS1_P(StgRec, D_80118D54)->f0D = 1;
-        PS1_P(StgRec, D_80118D58)->f0D = 1;
-        Hud_row_take(PS1_P(u8, D_80118D50[0]), 0, 0, 0x51, D_80118C74);
-        Hud_row_take(PS1_P(u8, D_80118D54), 0, 0x14, 0x51, D_80118C78);
-        Hud_row_take(PS1_P(u8, D_80118D58), 0, 0x28, 0x51, D_80118C7C);
+        PS1_P(StgRec, St13_boss_trio_actors[0])->f0D = 1;
+        PS1_P(StgRec, St13_boss_trio_actor_1)->f0D = 1;
+        PS1_P(StgRec, St13_boss_trio_actor_2)->f0D = 1;
+        Hud_row_take(PS1_P(u8, St13_boss_trio_actors[0]), 0, 0, 0x51, D_80118C74);
+        Hud_row_take(PS1_P(u8, St13_boss_trio_actor_1), 0, 0x14, 0x51, D_80118C78);
+        Hud_row_take(PS1_P(u8, St13_boss_trio_actor_2), 0, 0x28, 0x51, D_80118C7C);
         controller->f09++;
     }
 }
@@ -685,7 +685,7 @@ void Sound_request_mix_fade(u8 arg0);
 void Hud_life_gauge_blink_clear(void);
 void Hud_rows_clear(void);
 
-/* ORs the halfwords at +0x6E of the three records at D_80118D50[0..2]. If that value is 0 as a
+/* ORs the halfwords at +0x6E of the three records at St13_boss_trio_actors[0..2]. If that value is 0 as a
  * halfword and D_80098788 == 0: Sound_request_mix_fade(0x10), Sce_flag_clear(0x64B), func_8001DA8C(0x53),
  * Hud_life_gauge_blink_clear(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
@@ -697,7 +697,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
 
     acc = 0;
     i = 0;
-    cur = D_80118D50;
+    cur = St13_boss_trio_actors;
     do {
         w = *cur;
         cur++;
@@ -733,21 +733,21 @@ void St13_finish_boss_controller(StgRec *controller) {
     }
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St13_defer_record_24_free_50D4(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }
 
 void Fade_start_task(u32 arg0);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C;
 extern s8 D_800C356D[], D_800C3570[], D_800C3571[];
-extern u32 D_80118C80[];
+extern u32 St13_stage16_exit_flags[];
 
-/* Switch on f08. 0: if Sce_flag_test(D_80118C80[f03]) != 0: player fBD |= 0x40, f08++. 1: if
+/* Switch on f08. 0: if Sce_flag_test(St13_stage16_exit_flags[f03]) != 0: player fBD |= 0x40, f08++. 1: if
  * D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA), Sound_request_mix_fade(0x10), f08++. 2: if
- * D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2, D_800C356E = 0x16, D_800C356F = 2 if f03 ==
+ * Fade_timer == 0 and D_80098788 == 0: D_800C356C = 2, Stage_request_stage = 0x16, Stage_request_entry = 2 if f03 ==
  * 0 else 0, D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and
  * D_800C3570 = 0xFF, func_800319F4(rec). */
 void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
@@ -756,7 +756,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
 
     switch (rec->f08) {
     case 0:
-        if (Sce_flag_test(D_80118C80[rec->f03]) != 0) {
+        if (Sce_flag_test(St13_stage16_exit_flags[rec->f03]) != 0) {
             /* the flag byte through a pointer: cc1 shares its address between the load and the store; PL_WORK->fBD |= 0x40 forms it twice */
             flags = &((PL_WORK *)D_800B51B0)->fBD;
             *flags |= 0x40;
@@ -771,10 +771,10 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
         }
         break;
     case 2:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             D_800C356C = 2;
-            D_800C356E = 0x16;
-            D_800C356F = (rec->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
+            Stage_request_stage = 0x16;
+            Stage_request_entry = (rec->f03 == 0) * 2; /* stored here, not last: this order makes cc1 load f03 before the halfword stores */
             D_800C3560[0] = 0;
             D_800C3562[0] = 0;
             D_800C3564[0] = 0;

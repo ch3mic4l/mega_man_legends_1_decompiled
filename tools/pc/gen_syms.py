@@ -27,7 +27,7 @@ Which symbols (all four must hold):
     bytes). That includes addresses in the overlay windows (0x80100000, 0x800D8800) that main's symbol lists name:
     chunk data lands at the same `ps1ram` offsets (docs/PLAN.md section 2.7).
 The overlays' data (`--overlay-elf FILE`, repeatable: the 44 `build/us/ovl/<id>.elf`) is added by the same rules, for the names main's ELF
-does not have: an overlay's own data symbols (`D_80100C88`) and the main addresses only overlay code names. Data lives in `ps1ram` at the
+does not have: an overlay's own data symbols (`St01_pool_20_handler_rows`) and the main addresses only overlay code names. Data lives in `ps1ram` at the
 same address whichever overlay is loaded, and a data name is the same name at the same address in every overlay that has it (2,947 names are
 defined by more than one overlay, all at one address), so the names stay unprefixed (only functions are prefixed, tools/pc/ovl_link.py). A
 name at two addresses, in two ELFs or against main's, is an error.

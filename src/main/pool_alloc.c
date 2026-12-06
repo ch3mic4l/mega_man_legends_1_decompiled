@@ -25,7 +25,7 @@ extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (the pool Pool_reset_actor_po
 extern u8 D_800C3580[]; /* 4 records of 0x5A4 bytes */
 extern u8 D_8009CF88[]; /* 32 slots of 0x10C bytes */
 extern u8 D_800BFB20[]; /* 16 slots of 0x10C bytes */
-extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989F0; /* the pools' in-use bits (bit 31 - n: slot n) */
+extern u32 D_800987E8, D_80098B20, D_800987CC, Pool_child_effect_in_use; /* the pools' in-use bits (bit 31 - n: slot n) */
 
 /* The head of a pool slot, as the four allocators below clear it: the two words they reach through the type (the other header fields
  * are written by byte offset, tagged PS1-layout; the slot types of the pools differ past this head). */
@@ -118,7 +118,7 @@ u8 *func_80031518(void) {
  * Returns 0 when all 16 slots are in use. */
 u8 *Pool_take_child_effect_slot(void) {
     s32 slot_index;
-    u32 in_use = D_800989F0;
+    u32 in_use = Pool_child_effect_in_use;
 
     for (slot_index = 0; slot_index < 0x10; slot_index++) {
         if ((s32)(in_use << slot_index) >= 0) {
@@ -126,7 +126,7 @@ u8 *Pool_take_child_effect_slot(void) {
 
             ((PoolSlotHdr *)slot)->f10 = 0;
             ((PoolSlotHdr *)slot)->f78 = 0;
-            D_800989F0 |= (1u << 31) >> slot_index;
+            Pool_child_effect_in_use |= (1u << 31) >> slot_index;
             *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;

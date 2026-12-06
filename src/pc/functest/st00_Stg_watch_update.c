@@ -6,12 +6,12 @@
  *   - the record R (the argument): the word +0x14 is the address E of a list of 12-byte entries, the halfword -1 at +0 of an entry ends it; the signed byte +0x1C is R's key.
  *     Each entry has the halfword +2 (its key), the signed bytes +4 and +5 (x, z), the bytes +6 and +7 (w, h) and the word +8 (the address of 24-byte target records, whose
  *     word +0x14 is a flag number). A list whose first halfword is -1 does nothing but the final copies;
- *   - an entry whose key (signed halfword) equals R's key (the signed byte): branch A, when the byte D_801224ED is not 0xFF: for each pair of the array at St00_watch_spawn_pairs (a signed
+ *   - an entry whose key (signed halfword) equals R's key (the signed byte): branch A, when the byte St00_watch_first_spawn_id is not 0xFF: for each pair of the array at St00_watch_spawn_pairs (a signed
  *     slot byte, a code byte; the list ends at the code 0xFF, read after every pair) the class of the code (Pool_class_of_id) names a pad word and its copy (0x20: D_800987E8 /
  *     D_801224E0, 0x40: D_80098B20 / D_801224DC, 0x60: D_800987CC / D_801224E4, 0xE0: D_800989CC / D_801224E8; any other class skips the pair); when ((cur ^ prev) & prev) has
  *     the bit PS1_KSEG0_BASE >> (code & 0x1F), func_8001DA8C sets the flag at +0x14 of the entry's target record `slot` (the entry's own target address);
  *   - any other entry, when the player's cell is inside its box ((s16 D_800B51C4 >> 9) - x below w and (s16 D_800B51C8 >> 9) - z below h, both unsigned): branch B: unless R's key
- *     is -1 or D_801224ED is 0xFF, for each pair of a class, the object o = func_80036294(code) (read before the pad words): with the edge above, the same flag as in A; else o's
+ *     is -1 or St00_watch_first_spawn_id is 0xFF, for each pair of a class, the object o = func_80036294(code) (read before the pad words): with the edge above, the same flag as in A; else o's
  *     byte +8 = 2 and its handler (a code address read from the scratchpad tables 0x58 / 0x5C by o's byte +2 and then +4 for the classes 0x20 / 0x40, from 0x60 / 0x6C by +2
  *     for 0x60 / 0xE0) is called with o; then R's word +0x18 = E (as stored) and R's byte +8 = 2;
  *   - each entry is followed by the next (E + 12); at the end the four pad words are copied to their copies (read after the loop).
@@ -19,7 +19,7 @@
  * Expectations. (1) The literal rows `lits`: the complete image (the record, the entry list, three target areas, the flag array, the pad copies and the pair array, the four
  * pad words, the player's halfwords, the scratchpad, the handler tables and the first 16 bytes of every pool slot of the four classes) = the initial image with only the changes
  * listed by hand (patches; the flag bytes are ORed, so no sentinel is assumed), plus the list of the handler calls (handler, object address, the object's state byte seen) derived
- * by hand: the object addresses are pool base + slot * stride (D_8009F108 + 0x3C0 * slot, D_800C3580 + 0x5A4 * slot, D_8009CF88 + 0x10C * slot, D_800BF118 + 0x50 * slot), the
+ * by hand: the object addresses are pool base + slot * stride (D_8009F108 + 0x3C0 * slot, D_800C3580 + 0x5A4 * slot, D_8009CF88 + 0x10C * slot, Pool_classE0_records + 0x50 * slot), the
  * flag numbers are 0x100 + 0x20 * area + 3 * (slot + 7) and are below 0x500 (func_8001DA8C has its own test; below 0x500 it sets exactly one bit). (2) `model()`, the asm in its
  * own order (registers as variables, the asm's labels as gotos, loads and stores where the asm has them, the real callees Pool_class_of_id, func_80036294, func_8001DA8C and the
  * handlers through the scratchpad tables), run on the initial image, then the image rebuilt and the C run: model == literal == C on the whole image and on the call log. The

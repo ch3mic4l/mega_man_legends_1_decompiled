@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL stage spawn pass: `Stg_spawn_pass` (was `func_80108B70`) of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_spawn_pass),
- * `Stg_spawn_pass` of st14 (st14__Stg_spawn_pass), `Stg_spawn_pass_class21` of st09 (st09__Stg_spawn_pass_class21) and `Stg_spawn_pass` of st1d (st1d__Stg_spawn_pass; class byte 0x34 where st13 and st14 have 0x2F) and `Stg_spawn_pass` of st09 (st09__Stg_spawn_pass, the same body as st13's with the tables D_8011E7C4 / D_8011E904), `Stg_spawn_pass` of st0e (st0e__Stg_spawn_pass, tables D_801109D4 / D_80110B14) and `Stg_spawn_pass` of st1a (st1a__Stg_spawn_pass, D_80133458 / D_80133598; class 0x2F both). st13, st14, st1d, st09's Stg_spawn_pass, st0e's and st1a's have
+ * `Stg_spawn_pass` of st14 (st14__Stg_spawn_pass), `Stg_spawn_pass_class21` of st09 (st09__Stg_spawn_pass_class21) and `Stg_spawn_pass` of st1d (st1d__Stg_spawn_pass; class byte 0x34 where st13 and st14 have 0x2F) and `Stg_spawn_pass` of st09 (st09__Stg_spawn_pass, the same body as st13's with the tables D_8011E7C4 / D_8011E904), `Stg_spawn_pass` of st0e (st0e__Stg_spawn_pass, tables D_801109D4 / St0e_spawn_pass_offsets) and `Stg_spawn_pass` of st1a (st1a__Stg_spawn_pass, D_80133458 / D_80133598; class 0x2F both). st13, st14, st1d, st09's Stg_spawn_pass, st0e's and st1a's have
  * the same asm under masking of the relocations (one C body); **st09 does not** (the review of m7-sweep72 found it): its objects get the class 0x21, the object index k (0 or 1) as f03 and the whole byte kind[k] as f0C
  * (the turn, a signed byte), and its table is indexed by the byte offset 4 * f03 + 8 * (s8)f0C (0x801198A8..0x801198C4, 0x801198EC..0x80119954), not by 4 * (turn) alone; the pass around that is the same
  * (its running count is in $fp, so its frame is 8 bytes smaller). One test calls all seven with each unit's own data symbols (the stage table and the offset table) and class byte; the `st9` flag of the unit
@@ -18,7 +18,7 @@
  *     RotMatrixY(s8 s1[0xC] << 10, s1 + 0x18); sw s1[0x44] = cell; sw s1[0x2C] = the word D_8015C008[off]; sw s1[0x30] = func_8003AC24(the word at row + 0);
  *   - after the two objects: sp40 += 1 and D_800C1B8E = lbu D_800C1B8E + 1 (a byte store), whatever the number of objects made. Row step 0x10.
  * Nothing else is written but the stack. All four callees go through recording hooks (wraps.h) that log each call with its arguments in one ordered trace: Pool_take_classE0_object (ALLOC, its result) and
- * func_8002F9C4 (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (Pool_take_classE0_object: the first free record of the pool D_800BF118 and its in-use
+ * func_8002F9C4 (F9C4, both pointers) and RotMatrixY (ROTY, the angle and the matrix pointer) run **for real** behind their hooks (Pool_take_classE0_object: the first free record of the pool Pool_classE0_records and its in-use
  * word D_800989CC; func_8002F9C4: the entry lookup in the table at 0x8016C000, whose fixture has one entry for each f03 value 0..15 so that a hit stores the entry's word at record + 0x88; RotMatrixY, the
  * library routine); func_8003AC24 is a double (LOOKUP: it logs its key and returns key * 0x101 + 0x7000 + the number of calls so far). The order per object comes from the asm (st13: jal Pool_take_classE0_object,
  * jal func_8002F9C4, jal RotMatrixY at 0x80108E40, jal func_8003AC24 at 0x80108E64): ALLOC(0) alone, or ALLOC(r), F9C4(r, r + 3), ROTY((s8) r[0xC] << 10, r + 0x18), LOOKUP(key) with its result in r[0x30].
@@ -60,7 +60,7 @@ void func_8002F9C4(u8 *, u8 *);
 #define O_STAGE 0x000C1B60u /* Game_stage (the stage byte, then the entry byte) */
 #define O_CNT 0x000C1B8Eu   /* D_800C1B8E */
 #define O_USED 0x000989CCu  /* D_800989CC, the in-use word of the pool */
-#define O_POOL 0x000BF118u  /* D_800BF118: 32 records of 0x50 bytes */
+#define O_POOL 0x000BF118u  /* Pool_classE0_records: 32 records of 0x50 bytes */
 #define O_IDX 0x0015C000u   /* D_8015C000: the 12-byte tile records */
 #define O_NODE 0x00170000u  /* the nodes (0x10 bytes each; the first word is the key) */
 #define O_ROWS 0x00171000u  /* the spawn row lists (0x100 bytes each) */
@@ -72,8 +72,8 @@ void func_8002F9C4(u8 *, u8 *);
 
 typedef struct {
     const char *name;
-    u32 map; /* the stage table (D_80117B44 / D_80115878 / D_8011E55C / Subcity_spawn_maps) */
-    u32 ofs; /* the offset table (D_80117C84 / D_801159B8 / D_8011E5AC / Subcity_spawn_turn_offsets) */
+    u32 map; /* the stage table (D_80117B44 / St14_spawn_maps / St09_class21_spawn_maps / Subcity_spawn_maps) */
+    u32 ofs; /* the offset table (D_80117C84 / St14_spawn_turn_offsets / St09_class21_spawn_offsets / Subcity_spawn_turn_offsets) */
     u32 cls; /* the class byte the objects get (+2) */
     int st9; /* st09's encoding: f03 = the object index, f0C = the whole kind byte, the table at 4 * f03 + 8 * (s8)f0C */
 } Unit;

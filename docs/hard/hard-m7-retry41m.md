@@ -15,11 +15,11 @@ lane6 or swfix. (A triple-dot `--name-only` listing had shown lane3 on three of 
 
 | Row | B | In place on the baseline | Forms measured (this task) | Permuter | Result |
 |---|---:|---|---|---|---|
-| `func_800316BC` | 120 | 26 lines (124 / 120 B) | The pool word read once into `used` before the loop, the slot indexed `D_800A2D08 + i * 0x24` in the found arm: **3 lines in place, 120 / 120 B** (nm 2 / 60). Left: the +0x10 clear is scheduled before the in-use word's reload (the asm puts it after the `srlv`). The clear moved last or after the bit set: 3 lines, scores 120 / 215; `used` assigned apart from its declaration ties. | `naep11np` (8 cores, 1500 s, 79,785 iterations): best 60 = the start | FUNCTIONAL, body kept closer (4f5b3de8b). Same form and leftover as retry36b's "indexed slot" (3 / 65). |
+| `func_800316BC` | 120 | 26 lines (124 / 120 B) | The pool word read once into `used` before the loop, the slot indexed `Pool_classC0_records + i * 0x24` in the found arm: **3 lines in place, 120 / 120 B** (nm 2 / 60). Left: the +0x10 clear is scheduled before the in-use word's reload (the asm puts it after the `srlv`). The clear moved last or after the bit set: 3 lines, scores 120 / 215; `used` assigned apart from its declaration ties. | `naep11np` (8 cores, 1500 s, 79,785 iterations): best 60 = the start | FUNCTIONAL, body kept closer (4f5b3de8b). Same form and leftover as retry36b's "indexed slot" (3 / 65). |
 | `func_80031734` | 120 | 26 lines (124 / 120 B) | The same form as `func_800316BC`: **3 lines in place, 120 / 120 B**, the same leftover. | (shares `naep11np`'s answer: same code shape) | FUNCTIONAL, body kept closer (4f5b3de8b). |
 | `func_80012BC4` | 188 | 26 lines (192 / 188 B) | Not retried: retry36b (2026-11-17) measured three forms (24..40 lines) and found register and initialization scheduling. | none | FUNCTIONAL, unchanged. |
 | `func_8005DE28` | 276 | n/a | Excluded: no longer FUNCTIONAL on the baseline (MATCHING as `Map_stage_marker_draw`, retry36b). | none | excluded |
-| `func_80046A0C` | 296 | **MATCH** (as `Stage_effect_pickup_test`) | The FUNCTIONAL body already built byte-identical; its device was the cast-read of byte arrays as halfwords (not a FAKEMATCH class). Retyped the tables honestly: `Pickup_reach` `u16 [][4]` and `Pickup_amounts` rows `PickupAmounts { u16 zenny[4]; u16 other[4]; }` (splat's `D_8008A680` is the `other` half): **MATCH** linked, no cast. devicelint 0, formlint clean. | none needed | **MATCHING** (f891ff535), naming pass 64c2e2d69 |
+| `func_80046A0C` | 296 | **MATCH** (as `Stage_effect_pickup_test`) | The FUNCTIONAL body already built byte-identical; its device was the cast-read of byte arrays as halfwords (not a FAKEMATCH class). Retyped the tables honestly: `Pickup_reach` `u16 [][4]` and `Pickup_amounts` rows `PickupAmounts { u16 zenny[4]; u16 other[4]; }` (splat's `Pickup_life_amounts` is the `other` half): **MATCH** linked, no cast. devicelint 0, formlint clean. | none needed | **MATCHING** (f891ff535), naming pass 64c2e2d69 |
 | `func_80031AA4` | 328 | 42 lines | Not retried: only the scalar extern for an array object matches (refused UB, user 2026-10-28, named for this function). | none | FUNCTIONAL, unchanged. |
 | `Cd_supervise` | 336 | 17 lines (340 / 336 B) | Not retried: matches only in a one-function file with `-fno-expensive-optimizations` and a scalar `D_80098A98` (refused UB; `docs/hard.md`, 2026-10-28). The original rematerializes `D_80098A98`'s address before each call; the C keeps it in s0. | none | FUNCTIONAL, unchanged. |
 | `func_8003A264` | 336 | 5 lines | Only the `D_80098688` load: the target loads it after the two 0x200 stores, cc1 hoists it above them (and 0x200 moves to v0). The permuter's best (height stored before f24): 5 lines in place, the same. | `nbbsp1mv` (1500 s, 30,030 iterations): best 160 against 170 unlinked, no linked gain | FUNCTIONAL, unchanged. |
@@ -40,7 +40,7 @@ lane6 or swfix. (A triple-dot `--name-only` listing had shown lane3 on three of 
 - `Stage_effect_pickup_test`: the first MATCH form typed the tables as rows (`u16 [][4]`, `PickupAmounts { zenny[4]; other[4]; }`). The
   sanitizer suite (`make pc-san-test-farm`) then failed its functest: `index 4 out of bounds for type 'u16 [4]'` (the asm does not bound the
   entry f0A to 4, and the fixture drives larger entries). The committed form keeps flat `u16 []` arrays with row pointers
-  (`kind_row = table + kind * 4`, `amounts = Pickup_amounts + row * 8`, `D_8008A680` its own `u16 []`): MATCH, no casts, no bound.
+  (`kind_row = table + kind * 4`, `amounts = Pickup_amounts + row * 8`, `Pickup_life_amounts` its own `u16 []`): MATCH, no casts, no bound.
 - The permuter's isolated compile of `func_80019210`'s unchanged body: 42 lines unlinked (`--nonmatching`), 15 linked; the search hit 0
   only with the address local above.
 - `docs/naming.md` is 49 bytes under the 512 KiB hygiene cap: the naming pass's two rows are in `docs/naming-log.md` (m7-retry41m r1).
@@ -51,8 +51,8 @@ Baseline `d9e280fa106c9add1e3bba2cc721043772752c70`. Forms measured with `tools/
 farm permuter runs `tools/permute_farm.py --where nfs --cores 8 --time 25m`, one at a time.
 
 - `Stage_effect_pickup_test` (296 B) is **FUNCTIONAL again** (88994f5c7): it builds byte-identical, but its indexes leave the linked
-  objects (mode byte D_800C1B6B 1 reads `Pickup_amounts + 8` = 0x8008A688, the fixture's mode -2 reads before `D_8008A680`, kind 1
-  entry 4 reads 0x80097EFC inside `D_80097EFA`). No linked object covers those extents, so the flat tables are a bound overrun, not an
+  objects (mode byte D_800C1B6B 1 reads `Pickup_amounts + 8` = 0x8008A688, the fixture's mode -2 reads before `Pickup_life_amounts`, kind 1
+  entry 4 reads 0x80097EFC inside `Stage_pickup_spray_angle_steps`). No linked object covers those extents, so the flat tables are a bound overrun, not an
   honest representation. Body, fixture and names kept.
 
 | Row | B | Forms measured (this round) | Permuter | Result |

@@ -17,7 +17,7 @@
  * +0x14..+0x18. The real libgte reads the quarter-wave table D_80092348, which is zero in the test's RAM: the test writes the formula 4096 * sin(2 pi i / 4096) there and restores it.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x180 bytes, the first three queue slots and the slot at the sentinel, the queue's write pointer
- * D_80098938 and all 64 GTE registers) = the initial snapshot plus only the changes listed by hand (`out`, little-endian stores; unchanged bytes included). The hand derivation of
+ * Sound_queue_tail and all 64 GTE registers) = the initial snapshot plus only the changes listed by hand (`out`, little-endian stores; unchanged bytes included). The hand derivation of
  * the chain: angles 0, 0x400, 0x800 (and 0xC00 = 0x400 + the half turn of a negative +0x44) give the rotation matrices of RotMatrixY on the identity (sin 0 / 4096, cos 4096 / 0 / -4096:
  * by hand, the table's entries 0 and 1023 and the library's reflection); the offset is (the rotated (+0x48 << 12, +0x46 << 12, -(+0x44) << 12)) and adds to the position words
  * +0x1C..+0x24, +0x14.. = (v >> 16) + ((v >> 15) & 1); with every component a multiple of 8 the low part of ApplyMatrixLV's second pass is zero, so IR1..3, MAC1..3, IRGB, ORGB and FLAG
@@ -43,9 +43,9 @@ void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 
-#define QBASE 0x000BE4F8u /* D_800BE4F8: the 0x14-byte request records */
+#define QBASE 0x000BE4F8u /* Sound_command_queue: the 0x14-byte request records */
 #define QSENT 0x000BE6D8u /* D_800BE6D8: the sentinel (the write pointer may not reach it) */
-#define QPTR 0x00098938u  /* D_80098938: the write pointer, a PS1 address */
+#define QPTR 0x00098938u  /* Sound_queue_tail: the write pointer, a PS1 address */
 #define QLEN 0x3Cu        /* three slots */
 #define QELEN 0x14u       /* the slot at the sentinel */
 #define QA(off) (PS1_KSEG0_BASE + (off))

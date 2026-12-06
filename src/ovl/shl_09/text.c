@@ -38,10 +38,10 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Shl09_update_attachment_matrix(StgRec *);
 void Shl09_register_flying_collision(StgRec *rec);
 void Shl09_calculate_forward_step(s16 *out, s32 length);
-extern u8 D_800D96F8[];
+extern u8 Shl09_collision_bounds[];
 extern u8 D_800B5578[];
 
-/* Sets the word f78 to the address of D_800D96F8, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
+/* Sets the word f78 to the address of Shl09_collision_bounds, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
  * calls Nearobj_mask_clear(f0D) and Shl09_copy_attachment_position, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
  * (record, record + 3), Shl09_update_attachment_matrix and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
 /* Initializes an effect at the player attachment position and copies its motion history.
@@ -49,7 +49,7 @@ extern u8 D_800B5578[];
  * Runs as state 0 of the first effect mode.
  * The fBC/fBE pair is cleared through the named pair macro (one word store on the PS1). */
 void Shl09_initialize_attached_effect(StgRec *rec) {
-    rec->f78 = (s32)PS1_A(D_800D96F8);
+    rec->f78 = (s32)PS1_A(Shl09_collision_bounds);
     PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
     rec->fC4 = 0;
@@ -115,7 +115,8 @@ void Shl09_dispatch_flying_state(StgFx *header) {
     PS1_FN(StgFn, Shl09_flying_states[effect->f08])(effect);
 }
 
-/* Spawns the record: the handler table D_800D96F8, the child words +0xC4/+0xC8 cleared, flags 6 and 0x20; its rotation (+0x54) is the facing of
+/* Spawning the record stores the address of Shl09_collision_bounds at +0x78, clears the child words +0xC4/+0xC8 and sets flags 6 and 0x20.
+ * Its rotation (+0x54) is the facing of
  * Camera_get_shot_pitch, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
  * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
  * (func_8002F9C4), the near-object entry (Shl09_register_flying_collision), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
@@ -132,20 +133,20 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
 
     PS1_RESIDUE(rotation.pad);
     PS1_RESIDUE(scale.pad);
-    rec->f78 = (s32)PS1_A(D_800D96F8);
+    rec->f78 = (s32)PS1_A(Shl09_collision_bounds);
     rec->fC4 = 0;
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     pitch = Camera_get_shot_pitch();
-    rec->f54 = pitch;
+    rec->rot_x = pitch;
     /* matching: the halfword through an address formed from the symbol; a plain `pl->rot.y` reads it from the constant address and the call
      * to Weapon_get_slot_range below then loads the record address again instead of deriving it from the one kept in a register */
     yaw = *(u16 *)&((PL_WORK *)D_800B51B0)->rot.y;
     rotation.vx = pitch;
     rec->f56 = yaw;
     rotation.vy = yaw;
-    rec->f58 = 0x680;
+    rec->rot_z = 0x680;
     rotation.vz = 0x680;
     RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout */
     scale.vz = 0x200; /* stored z, y, x: the original's store order */
@@ -194,9 +195,9 @@ void Shl09_update_flying_effect(StgRec *rec) {
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix.x += (u32)(s32)rec->f44 << 8;
-    ((StgMove *)rec)->fix.y += (u32)(s32)rec->f46 << 8;
-    ((StgMove *)rec)->fix.z += (u32)(s32)rec->f48 << 8;
+    ((StgMove *)rec)->fix.x += (u32)(s32)rec->vel_x << 8;
+    ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 8;
+    ((StgMove *)rec)->fix.z += (u32)(s32)rec->vel_z << 8;
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
     y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
@@ -321,7 +322,7 @@ typedef struct {
 } Shl09MatrixRec;
 PS1_LAYOUT(Shl09MatrixRec, 0xC4);
 STATIC_ASSERT(STG_OFF(Shl09MatrixRec, matrix) == 0x8C, shl09_matrix_off_8c);
-STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fAC) == 0xAC, shl09_matrix_off_ac);
+STATIC_ASSERT(STG_OFF(Shl09MatrixRec, anim_id) == 0xAC, shl09_matrix_off_ac);
 STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
 
 #ifdef NON_MATCHING

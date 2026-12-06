@@ -48,7 +48,7 @@ The door object's state 1 (the record's notes are at the definition and in `docs
 - Without the scalar view (the same C with `D_800988FC[0]`) it is 15 lines (score 530): the array base held in a register changes the head.
 
 **Question (answered by the orchestrator, 2026-10-22): may MATCHING C use an asm-label scalar view of a global (`extern s32 X_view
-__asm__("D_800988FC");`) when the shared header declares the global as an array?** No, not for now: the one precedent (`D_800987D8_view`,
+__asm__("D_800988FC");`) when the shared header declares the global as an array?** No, not for now: the one precedent (`Shadow_queue_count_view`,
 `src/main/game_8002C794.c`) is PC-side, and a second name for `D_800988FC` with another type is an aliasing hazard the PC build would carry
 (the host compiler may assume the two names never alias). The function stays FUNCTIONAL; a later decision (for example `stgmodel.h`
 declaring the count as a scalar for all its users) would reopen it.

@@ -88,6 +88,43 @@ def test_d2_different_amounts_are_clean():
     assert rules(fn("    a->f00 += 4;\n    a->f00 -= 2;")) == []
 
 
+# Stg_hit_spin_step as first promoted (m7-opusform2 review 1): the calls kept, their results multiplied away.
+@pytest.mark.parametrize("stmt", [
+    "pos.x += (rsin((s16)heading) * 0) >> 12;",
+    "pos.x += (0 * rsin((s16)heading)) >> 12;",
+    "a->f00 += next() * (0);",
+    "a->f00 += (0) * next();",
+    "a->f00 += next() * ((0x0));",
+    "a->f00 += ((0)) * next();",
+    "a->f00 = a->f04 + a->f08 - a->f08;",
+    "a->f00 = (a->f04 - step * 4 + step * 4) & 0xFF;",
+])
+def test_d2_a_term_that_cancels_inside_one_expression(stmt):
+    assert "D2" in rules(fn("    StgPos pos = a->pos;\n    " + stmt + "\n    use(&pos);", "void f(StgRec *a, s32 heading, s32 step)"))
+
+
+@pytest.mark.parametrize("stmt", [
+    "pos.x += (rsin((s16)heading) * 10) >> 12;",
+    "a->f00 += next() * (10);",
+    "a->f00 += (10) * next();",
+    "a->f00 += next() * (0 + step);",
+    "a->f00 += rsin(0) * step;",                             # a call's argument
+    "a->f00 += rsin((0)) * step;",
+    "a->f00 += sizeof(0) * step;",
+    "if (0) *p = step;",
+    "a->f00 = a->f04 + a->f08 - a->f0A;",
+    "a->f00 = rand() - rand();",                             # two values, not one
+    "a->f00 = (a->f04 << 2) - (a->f08 << 2);",
+    "a->f00 = a->f04 + step, a->f08 = a->f0A - step;",       # two expressions
+    "a->f00 = (a->f04 + step) * (a->f08 - step);",
+    "a->f00 = a->f04 + step < a->f08 - step;",
+    "a->f00 = table[step + 1] - table[step];",
+    "a->f00 = -step - (s16)-step;",
+])
+def test_d2_terms_that_do_not_cancel_are_clean(stmt):
+    assert "D2" not in rules(fn("    StgPos pos = a->pos;\n    " + stmt + "\n    use(&pos);", "void f(StgRec *a, s32 heading, s32 step)"))
+
+
 # --- D3 volatile locals ---------------------------------------------------------------------------------------
 
 def test_d3_volatile_local():
@@ -2618,3 +2655,128 @@ def test_range_switch_to_existing_typed_object_is_not_a_rename(repo):
     tip = commit(repo, 'src/main/a.c', text.replace('(u8 *)table', '(u8 *)other'), 'different object')
     code, out, err = run('--range', base, tip, cwd=repo)
     assert code == 1 and '[D22 ' in out, out + err
+
+
+# --- the retro 2026-12-03 gaps (m7-retrotool18): each reviewed body's shape, and a near-miss ------------------------------------------
+
+# Stg_draw_slot_pair_spiral (m7-fablepass6 review 1): the halfword radius kept a second time for the second point.
+SPIRAL = """    SVECTOR pos;
+    s16 radius;
+    s16 radius2;
+    radius = step * 15;
+    radius2 = radius;
+    pos.vx = a->x + ((rsin(angle) * radius) >> 12);
+    draw(&pos);
+    pos.vx = a->x + ((rsin(angle + 0x800) * radius2) >> 12);
+    draw(&pos);"""
+
+
+@pytest.mark.parametrize("wide,narrow", [("s16", "s16"), ("s16", "s8"), ("u16", "u8"), ("s32", "s16")])
+def test_d20_copy_of_a_live_halfword_local(wide, narrow):
+    head = "void f(StgRec *a, s32 angle, s32 step)"
+    text = fn(SPIRAL.replace("s16 radius;", wide + " radius;").replace("s16 radius2;", narrow + " radius2;"), head)
+    assert "D20" in rules(text)
+    assert "D20" in rules("/* FAKEMATCH(parked-const): other device 2026-11-18 */\n" + text)
+    assert "D20" not in rules("/* FAKEMATCH(narrow-latch): bounded copy, P-Q1 2026-11-29 */\n" + text)
+    assert "D20" not in rules(text.replace("radius2 = radius;", "radius2 = a->radius;"))                        # a load
+    assert "D20" not in rules(text.replace("draw(&pos);\n    pos", "radius = next();\n    pos", 1).replace("* radius)", "* 3)"))   # the source ends
+
+
+# Stg_player_in_box (m7-opusform3 review 1): (s8) of a halfword shifted right by 9, which fits a byte already.
+BOX_PRE = "typedef struct { u8 b[4]; } Blob;\nextern s16 D_800B51C4[];\nextern s32 D_800B51D0[];\n"
+
+
+def test_d20_narrowing_cast_of_a_value_that_already_fits():
+    text = BOX_PRE + fn("    return (u16)((s8)(D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2];", "s32 f(StgRec *a, Blob *rect)")
+    assert "D20" in rules(text)
+    assert "D20" in rules(text.replace("s32 f(", "/* FAKEMATCH(narrow-latch): no local copy here, P-Q1 2026-11-29 */\ns32 f("))
+    assert "D20" not in rules(text.replace("(s8)(D_800B51C4[0] >> 9)", "(D_800B51C4[0] >> 9)"))                 # the byte loads' casts stay
+    assert "D20" not in rules(text.replace("D_800B51C4[0] >> 9", "D_800B51C4[0] >> 4"))                         # a real truncation
+    assert "D20" not in rules(text.replace("D_800B51C4[0] >> 9", "D_800B51D0[0] >> 9"))
+
+
+def test_d20_narrowing_cast_of_a_live_wider_local():
+    text = fn("    s32 wide = next();\n    a->f00 = (s16)wide + a->f04;\n    use(wide);")
+    assert "D20" in rules(text)
+    assert "D20" not in rules(text.replace("    use(wide);", ""))                                               # the local ends here
+    assert "D20" not in rules(text.replace("(s16)wide + a->f04", "(s16)wide"))                                  # stored at its narrow width
+    assert "D20" not in rules(text.replace("(s16)wide + a->f04", "(s16)a->f08 + a->f04"))                       # a narrowing load
+    assert "D20" not in rules(text.replace("s32 wide", "s16 wide"))
+    assert "D20" not in rules(text.replace("a->f04;", "a->f04; /* the asm sign-extends it (sll/sra 16) */"))
+    assert "D20" in rules(text.replace("a->f04;", "a->f04; /* NEEDED: 4 differing lines */"))
+
+
+@pytest.mark.parametrize("expr", ["(s16)i + 1", "(s16)(i >> 16) + 1"])
+def test_d20_a_cast_of_a_loop_counter_is_clean(expr):
+    head = "void f(s32 *out, s32 n)"
+    text = fn("    s32 i;\n    for (i = 0; i < 10; i++) {\n        out[i] = " + expr + ";\n        use(i);\n    }", head)
+    assert "D20" not in rules(text)
+    assert "D20" in rules(text.replace("for (i = 0; i < 10; i++) {", "i = next();\n    if (n) {"))               # the same cast, no counter
+
+
+def test_d20_a_truncation_in_place_and_a_selected_minimum_are_not_copies():
+    assert "D20" not in rules(fn("    s16 step = next();\n    step = (s8)step;\n    a->f00 = step;\n    use(step);"))
+    assert "D20" not in rules(fn("    s16 x = next(); s16 y = next(); s16 lo;\n    if (x < y) { lo = x; } else { lo = y; }\n    use(lo);\n    use(x + y);"))
+
+
+# Stage_fade_step (m7-fablepass7 review 1): two scalar members through a halfword cursor.
+FADE_PRE = "typedef struct { u8 pad0[0x44]; s16 f44; s16 f46; } FadeRec;\ntypedef struct { s16 grow; s16 step; } Rates;\n"
+FADE = "    FadeRec *fx = (FadeRec *)rec;\n    s16 *rates = (s16 *)((u8 *)fx + 0x44); /* PS1-layout: f44, then f46 */\n    rates[0] += rates[1];"
+
+
+def test_d22_byte_offset_cast_kept_in_a_cursor():
+    text = FADE_PRE + fn(FADE, "void f(u8 *rec)")
+    assert "D22" in rules(text)
+    assert "D22" in rules(text.replace("rates[0] += rates[1]", "*rates = 0"))
+    assert "D22" in rules(text.replace("s16 *rates = (s16", "s16 *rates;\n    rates = (s16"))
+    assert "D22" in rules(text.replace("void f", "/* FAKEMATCH(D7): other device 2026-11-02 */\nvoid f"))
+    assert "D22" not in rules(text.replace("(s16 *)((u8 *)fx + 0x44)", "&fx->f44"))
+    assert "D22" not in rules(text.replace("(u8 *)fx + 0x44", "rec + 0x44"))                                    # a byte buffer, no typed object
+    sub = text.replace("s16 *rates = (s16 *)", "Rates *rates = (Rates *)").replace("rates[0] += rates[1]", "rates->grow += rates->step")
+    assert "D22" not in rules(sub)                                                                              # a typed sub-record (M12)
+
+
+# Camera_scene_reset (m7-fablepass8 review 1): the extern stands at the table's last word.
+@pytest.mark.parametrize("expr,bad", [
+    ("(&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0", True),
+    ("(&D_8009A598[0] - 15)[i] = 0", True),
+    ("a->p = D_8009A598 - 1", True),
+    ("a->p = &D_8009A598[-1]", True),
+    ("a->p = &D_8009A598[2] - 3", True),
+    ("a->p = (s32 *)D_8009A598 - 0x10", True),
+    ("a->p = &D_8009A598[3] - 3", False),
+    ("a->p = &PS1_RAM_REF(s32, D_8009A598[15]) - 15", False),
+    ("a->p = &D_8009A598[i] - 1", False),
+    ("a->f00 = D_8009A598[0] - 15", False),
+    ("a->f00 = *D_8009A598 - 15", False),
+    ("a->f00 = sizeof(D_8009A598) - 15", False),
+    ("a->f00 = (u32)D_8009A598 - 15", False),
+    ("a->f00 = a->p - D_8009A598 - 1", False),
+    ("a->p = D_8009A598 + i - 1", False),
+    ("a->p = cursor - 1", False),
+])
+def test_d23_pointer_before_the_start_of_an_array(expr, bad):
+    text = "extern s32 D_8009A598[];\n" + fn("    " + expr + ";", "void f(StgRec *a, s32 *cursor, s32 i)")
+    assert ("D23" in rules(text)) == bad
+    if bad:
+        assert "D23" in rules(text.replace("void f", "/* FAKEMATCH(D7): other device 2026-11-02 */\nvoid f"))
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+ENTRY_ALIAS_SRC = """typedef struct { int a; } StgRec;
+void f_tail(StgRec *a);
+void f_host(StgRec *a) {
+    a->a = 1;
+}
+
+/* the second entry: the last 12 bytes of f_host */
+PS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);
+PS1_ENTRY_ALIAS(f_face, f_host, 28, 192, FORWARD(f_body));
+"""
+
+
+def test_an_entry_alias_line_is_not_a_device():
+    """Neither a whole file with the lines nor a change that adds them is a finding: the line is a declaration, not a body."""
+    assert lint(ENTRY_ALIAS_SRC) == []
+    assert lint(ENTRY_ALIAS_SRC, ENTRY_ALIAS_SRC.split("/* the second")[0]) == []

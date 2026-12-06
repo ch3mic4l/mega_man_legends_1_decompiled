@@ -125,3 +125,21 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1c 0x80104454` | `St1c_near_mode8_step_handlers` (was `Museum_near_mode8_step_handlers`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `near_mode8_step_handlers` from `St03_near_mode8_step_handlers` (docs/naming/st03.md:637); stem choice: namepass11 st00..st05; evidence: slots. Old row: docs/naming/st1c.md:91. |
 | `st1c 0x801043A0` | `St1c_wander_state_handlers` (was `D_801043A0`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `wander_state_handlers` from `St03_wander_state_handlers` (docs/naming/st03.md:632); stem choice: namepass11 st00..st05; evidence: slots. Old row: none (was an address name). |
 | `st1c 0x80104234` | `St1c_near_actor_mode_handlers` (was `Museum_near_actor_mode_handlers`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `near_actor_mode_handlers` from `St03_near_actor_mode_handlers` (docs/naming/st03.md:628); stem choice: namepass11 st00..st05; evidence: slots. Old row: docs/naming/st1c.md:73. |
+
+### m7-namepass21 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80103940` | `St1c_entry_scratchpad50_words` (was `D_80103940`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1c/text.c:56`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
+
+### m7-xfamname1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80102CB0` | `Stg_near_stand_anim` (was `func_80102CB0`) | func | Applied by m7-xfamname2 r1. The selector returns 1 when the low byte of the kind equals 0x11 and 0 otherwise (`src/ovl/st1c/text.c:1545`). `Stg_idle_wait_start` stores the result in anim_id. All 18 linked copies of the 16-byte function now use this name. |
+
+### m7-xfamname2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80102CB0` | `Stg_near_stand_anim` (was `func_80102CB0`) | func | `Stg_idle_wait_start` selects the standing animation with this 16-byte stage function. It returns 1 when the low byte equals 0x11 and 0 otherwise. (`src/ovl/st1c/text.c:335`, `:1545`) |

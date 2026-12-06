@@ -15,21 +15,21 @@
 #include "psyq/libgpu.h"
 #include "ovl/st1d_decls.h"
 
-/* Stores the addresses of D_801140A4, D_80114244, Subcity_pool_60_handlers, Subcity_stage_effect_kind_handlers, Subcity_pool_C0_handlers,
- * D_80114394 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C; D_800B5320 =
+/* Stores the addresses of St1d_pool_20_handler_rows, St1d_pool_40_handler_rows, Subcity_pool_60_handlers, Subcity_stage_effect_kind_handlers, Subcity_pool_C0_handlers,
+ * St1d_pool_E0_handlers as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C; D_800B5320 =
  * 0. */
 void Stg_install_object_tables(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&D_801140A4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&D_80114244);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&St1d_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&St1d_pool_40_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&Subcity_pool_60_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&Subcity_stage_effect_kind_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&Subcity_pool_C0_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_80114394);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&St1d_pool_E0_handlers);
     D_800B5320 = 0;
 }
 
 void Stg_clear_entry_word(void);
-extern u32 Subcity_entry_backdrop_layers[], Subcity_entry_spawn_lists[], D_80114858[], Subcity_entry_environment_block_indices[];
+extern u32 Subcity_entry_backdrop_layers[], Subcity_entry_spawn_lists[], St1d_entry_scratchpad50_words[], Subcity_entry_environment_block_indices[];
 extern u8 Subcity_entry_environment_records[], Subcity_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -66,7 +66,7 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off);
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80114858[D_800C1B61[0]];
+    extra = &St1d_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, Subcity_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
@@ -153,15 +153,15 @@ void Subcity_area_2_enable_slot_0_until_flag_618(StgRec *h) {
 }
 
 /* The area table selects this empty callback.
- * D_801149F8 word 3. */
+ * St1d_shared_area_scene_handlers word 3. */
 void Subcity_step_area_03_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_801149F8 word 4. */
+ * St1d_shared_area_scene_handlers word 4. */
 void Subcity_step_area_04_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_801149F8 word 5. */
+ * St1d_shared_area_scene_handlers word 5. */
 void Subcity_step_area_05_idle(StgRec *unused) {}
 
 /* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
@@ -185,14 +185,14 @@ void St1d_init_actor_and_child(StgRec *actor) {
     u32 kinds; /* D_8009884C, the kind descriptor table, read once for both lookups */
     StgRec *child;
 
-    actor->f54 = 0;
-    actor->f58 = 0;
+    actor->rot_x = 0;
+    actor->rot_z = 0;
     actor->f00 |= 2;
     func_8002F9C4((u8 *)actor, NULL);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
     actor->f08 = 1;
-    actor->fAC = 0;
+    actor->anim_id = 0;
     func_800322A8((u8 *)actor, 0, 0);
     actor->f15E = 0x4210;
     actor->f78 = 0;
@@ -209,7 +209,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
     actor->st1dFx.f42E = 0x3C;
     actor->st1dFx.f5A = 0xFF;
     actor->st1dFx.f5C = 7;
-    actor->f44 = 0xC;
+    actor->vel_x = 0xC;
     actor->st1dFx.f42C = 0;
     actor->st1dFx.f5B = 0;
     actor->st1dFx.f422 = 0;
@@ -242,26 +242,23 @@ void St1d_init_actor_and_child(StgRec *actor) {
     actor->st1dFx.eff30.word = 0;
 }
 
-#ifdef NON_MATCHING
 extern u32 Subcity_damage_phase_handlers[];
 
 /* Applies damage and dispatches the state handler, then updates the linked object and effects. */
+/* FAKEMATCH(ps1-split, edited body): the eight bytes at +0x54 (rot_x, f56, rot_z, f5A) copy to the linked object as one unaligned block (lwl/lwr/swl/swr) through PS1_COPY_BYTES8_HALVES; a cast eight-byte view was refused ([P4]/[P5]), ruling OF1-Q1 (b), user 2026-12-02. Functest: st1d_St1d_step_damage_dispatch. */
 void St1d_step_damage_dispatch(StgRec *rec) {
     St1dFx3E0 *fx = &rec->st1dFx;
     s32 damage;
-    u16 health;
+    u16 health; /* NEEDED (formlint): local health: u16 -> u32: 1 differing line; u16 -> s32: 1 differing line. */
     s32 accumulated;
     StgPos *sound_pos;
     s32 sound_id;
-    u8 *linked;
-    s16 anchor[3];
-    s8 effect_flags;
-    u8 copy[8];
+    StgRec *linked;
 
     if (!(rec->f0C & 2)) {
         damage = (s32)fx->eff20.word;
-        if ((damage & 0xFFFF) != 0) {
-            rec->fB2 = rec->f6E;
+        if ((s16)damage != 0) {
+            rec->fB2 = rec->f6E; /* NEEDED (formlint): reread rec->f6E x2 cached in a new local of the field's own type: 3 differing lines. */
             health = (u32)rec->f6E - (u32)damage;
             rec->f6E = health;
             if ((s16)health < 0) {
@@ -271,13 +268,13 @@ void St1d_step_damage_dispatch(StgRec *rec) {
             } else {
                 accumulated = (u32)fx->f434 + (u32)damage;
                 fx->f434 = accumulated;
-                sound_id = 0xA0;
                 if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
                     sound_id = 0xA2;
                     sound_pos = &rec->pos;
                     fx->f434 = 0;
                     rec->f0C |= 0x40;
                 } else {
+                    sound_id = 0xA0;
                     sound_pos = &rec->pos;
                 }
                 func_8001A050(sound_id, sound_pos);
@@ -316,11 +313,9 @@ void St1d_step_damage_dispatch(StgRec *rec) {
     }
     PS1_FN(StgFn, Subcity_damage_phase_handlers[fx->f5B])(rec);
     if (fx->f5B != 2) {
-        linked = func_80036294(fx->f59);
-        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
-        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
-        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
-        memcpy(linked + 0x14, copy, 8); /* PS1-layout */
+        linked = (StgRec *)func_80036294(fx->f59);
+        PS1_COPY_BYTES8_HALVES(linked->rot_x, linked->f56, linked->rot_z, linked->f5A, rec->rot_x, rec->f56, rec->rot_z, rec->f5A);
+        linked->pos = rec->pos;
         fx->pos[0] = rec->f180[0].vx;
         fx->pos[1] = rec->f180[0].vy + 0x28;
         fx->pos[2] = rec->f180[0].vz;
@@ -328,38 +323,31 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
         Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0x320, 0, 0);
-        memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
-        func_800341BC((u8 *)fx->pos, 0xC8, 0, 0x8000, rec->f01, (u8 *)&fx->eff18, effect_flags | 0x04080000, 0, 0x80);
-        memcpy(anchor, rec->pad1E0, 6);
-        fx->pos[0] = anchor[0];
-        fx->pos[1] = anchor[1] + 0x78;
-        fx->pos[2] = anchor[2];
+        func_800341BC((u8 *)fx->pos, 0xC8, 0, 0x8000, rec->f01, (u8 *)&fx->eff18, (s8)rec->f73 | 0x04080000, 0, 0x80);
+        fx->pos[0] = PS1_GET_BYTES_S16(rec->pad1E0 + 0);
+        fx->pos[1] = PS1_GET_BYTES_S16(rec->pad1E0 + 2) + 0x78;
+        fx->pos[2] = PS1_GET_BYTES_S16(rec->pad1E0 + 4);
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
         Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0x820);
-        memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
-        func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff28, effect_flags | 0x04080000, 0, 0x80);
-        memcpy(anchor, rec->pad1E0, 6);
-        fx->pos[0] = anchor[0];
-        fx->pos[1] = anchor[1] + 0x78;
-        fx->pos[2] = anchor[2];
+        func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff28, (s8)rec->f73 | 0x04080000, 0, 0x80);
+        fx->pos[0] = PS1_GET_BYTES_S16(rec->pad1E0 + 0);
+        fx->pos[1] = PS1_GET_BYTES_S16(rec->pad1E0 + 2) + 0x78;
+        fx->pos[2] = PS1_GET_BYTES_S16(rec->pad1E0 + 4);
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
         Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, -0x820);
-        memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
-        func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff30, effect_flags | 0x04080000, 0, 0x80);
-        memcpy(anchor, rec->pad1E0, 6);
-        fx->pos[0] = anchor[0];
-        fx->pos[1] = anchor[1] + 0x78;
-        fx->pos[2] = anchor[2];
+        func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff30, (s8)rec->f73 | 0x04080000, 0, 0x80);
+        fx->pos[0] = PS1_GET_BYTES_S16(rec->pad1E0 + 0);
+        fx->pos[1] = PS1_GET_BYTES_S16(rec->pad1E0 + 2) + 0x78;
+        fx->pos[2] = PS1_GET_BYTES_S16(rec->pad1E0 + 4);
         fx->fix[0] = (u32)(s32)fx->pos[0] << 16;
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
         Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0);
-        memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
-        func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff20, effect_flags | 0x04080000, 0, 0);
+        func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff20, (s8)rec->f73 | 0x04080000, 0, 0);
         if (!(rec->f0C & 1) && (rec->fA6 & 2)) {
             func_8001A050(0x1C3, &rec->pos);
         }
@@ -371,22 +359,17 @@ void St1d_step_damage_dispatch(StgRec *rec) {
     fx->eff30.word = 0;
 }
 
-
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_damage_dispatch);
-#endif
-
 /* Calls Pool_defer_class40_free(h). */
 void St1d_defer_class40_free_0E38(StgRec *h) {
     u8 *rec = (u8 *)h;
     Pool_defer_class40_free(rec);
 }
-extern u32 D_80114A94[];
+extern u32 St1d_path_population_state_handlers[];
 
 extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
 /* Counts the used slots of the pool D_8009F108 (byte +0 nonzero) whose byte +2 is 0x37 (c37) or 3 (c3); sub = h + 0x3E0.
- * When the halfword sub + 0x4E is 0x3C: f0C |= mask 0x01, calls D_80114A94[state](h) and returns. Otherwise calls
+ * When the halfword sub + 0x4E is 0x3C: f0C |= mask 0x01, calls St1d_path_population_state_handlers[state](h) and returns. Otherwise calls
  * Subcity_path_motion_handlers[f09](h), sets byte sub + 0x5C to 9 when f0D < 0, else to 8 when (s8)f0E < 0, and adds 1 to the halfword
  * sub + 0x4E when c37 + c3 < byte sub + 0x5C. */
 /* Step the route until the 60-tick population gate opens. The counts cover
@@ -413,7 +396,7 @@ void Stg_path_step_population_gate(StgRec *record) {
     } while (slot < 16);
     if (*(s16 *)(path + 0x4E) == 0x3C) { /* PS1-layout */
         record->f0C |= 1;
-        PS1_FN(StgFn, D_80114A94[record->state])(record);
+        PS1_FN(StgFn, St1d_path_population_state_handlers[record->state])(record);
         return;
     }
     PS1_FN(StgFn, Subcity_path_motion_handlers[record->f09])(record);
@@ -427,9 +410,9 @@ void Stg_path_step_population_gate(StgRec *record) {
     }
 }
 
-/* Calls D_80114A80[f0B](rec). */
+/* Calls St1d_path_anim_handlers[f0B](rec). */
 void Stg_dispatch_f0B_handler(StgRec *rec) {
-    PS1_FN(StgFn, D_80114A80[rec->f0B])(rec);
+    PS1_FN(StgFn, St1d_path_anim_handlers[rec->f0B])(rec);
 }
 
 extern u8 Subcity_path_row_kinds[];
@@ -897,11 +880,11 @@ void St1d_path_start_link_wait(StgRec *rec) {
     StgRec *other;
 
     if ((rec->f0D < 0) && ((s8)rec->f0E < 0)) {
-        rec->fAC = 5;
+        rec->anim_id = 5;
         fx->f5A = 0xFF;
-        func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+        func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
     } else {
-        rec->fAC = 0;
+        rec->anim_id = 0;
         func_800322A8((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
             fx->f5A = rec->f0E;
@@ -936,7 +919,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
             rec->f0C = rec->f0C & 0xFD;
         }
         if (rec->fA7 == -1) {
-            rec->fAC = 6;
+            rec->anim_id = 6;
             rec->state = rec->state + 1;
             func_800322A8((u8 *)rec, 6, 0);
         }
@@ -1155,7 +1138,7 @@ void Stg_link_wait_step(StgRec *rec) {
     if (timer >= 0x3C) {
         target = rec->st1dFx.f5A;
         if (target == 0xFF) {
-            rec->fAC = 7;
+            rec->anim_id = 7;
             func_800322A8(rec_b, 7, 0);
             rec->f0C |= 2;
         } else if ((s8)rec->f0E == target || rec->f0D == target) {
@@ -1191,7 +1174,7 @@ void Stg_path_step_clear_link(StgRec *record) {
         if (record->fA7 == -1) {
             bytes[0xA] = 0; /* PS1-layout */
             *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
-            record->fAC = 1;
+            record->anim_id = 1;
             record->f0C = record->f0C & 0xFE;
             func_800322A8(bytes, 1, 0);
         }
@@ -1204,7 +1187,7 @@ void Stg_path_step_clear_link(StgRec *record) {
             linked_actor[0xE] = linked_actor[0xE] & 0xDF; /* PS1-layout */
             bytes[0xA] = 0; /* PS1-layout */
             *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
-            record->fAC = 1;
+            record->anim_id = 1;
             record->f0C = record->f0C & 0xFE;
             func_800322A8(bytes, 1, 0);
             if ((s8)record->f0E == bytes[0x43A]) { /* PS1-layout */
@@ -1231,12 +1214,12 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
     u8 temp; /* kept u8: u32 or s32 gives 2 differing lines */
 
     if (raw[0x43A] == 0xFF) { /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
-        h->fAC = 7;
+        h->anim_id = 7;
         h->f0C |= 2;
         func_800322A8(raw, 7, 0);
         h->f0B = 3;
     } else {
-        h->fAC = 2;
+        h->anim_id = 2;
         func_800322A8(raw, 2, 0);
         temp = raw[0x43A]; /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
         if (((s8)h->f0E == temp) || ((s8)(u8)h->f0D == temp)) {
@@ -1265,12 +1248,12 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
                 func_8001A050(0x1C5, (StgPos *)(linked_record + 0x14)); /* PS1-layout */
             }
             if ((s8)linked_record[0xA7] == completion_marker) { /* PS1-layout */
-                rec->fAC = 3;
+                rec->anim_id = 3;
                 func_800322A8((u8 *)rec, 3, 0);
                 rec->st1dFx.f430 = 0;
                 /* The unsigned halfword loads (lhu) match. Removing either cast gives
                  * one differing instruction in the 400-byte function. */
-                rec->f44 = (u16)rec->f44 * 2;
+                rec->vel_x = (u16)rec->vel_x * 2;
                 rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
                 linked_record[0xE] = linked_record[0xE] & 0xBF; /* PS1-layout */
                 rec->f0B++;
@@ -1281,12 +1264,12 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
                 }
             }
         } else {
-            rec->fAC = 3;
+            rec->anim_id = 3;
             func_800322A8((u8 *)rec, 3, 0);
             rec->st1dFx.f430 = 0;
             /* The unsigned halfword loads (lhu) match. Removing either cast gives
              * one differing instruction in the 400-byte function. */
-            rec->f44 = (u16)rec->f44 * 2;
+            rec->vel_x = (u16)rec->vel_x * 2;
             rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
             rec->f0B++;
             rec->f0C |= 0x80;
@@ -1298,7 +1281,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
  * Subcity_path_motion_handlers[byte +9] runs on the record. */
 void St1d_path_step_90_frames_then_anim_4(StgRec *h) {
     if (h->st1dFx.f430 >= 0x5A) {
-        h->fAC = 4;
+        h->anim_id = 4;
         func_800322A8((u8 *)h, 4, 0);
         h->f0B = h->f0B + 1;
         return;
@@ -1317,9 +1300,9 @@ void St1d_path_wait_fa7_then_reset(StgRec *h) {
 
     /* PS1-layout: bytes at +0x0A, +0x0B, +0x0C, +0xAC, +0x42E, +0x43B and +0xA7 (signed), a halfword at +0x44 and +0x426 (halved, rounded toward zero) */
     if ((s8)record_bytes[0xA7] == -1) {
-        h->fAC = 1;
+        h->anim_id = 1;
         func_800322A8(record_bytes, 1, 0);
-        h->f44 = 0xC;
+        h->vel_x = 0xC;
         stored_value = (u16)h->st1dFx.f426; /* The unsigned halfword load matches; a signed load differs by 1 instruction. */
         h->state = 0;
         h->f0B = 0;
@@ -1334,7 +1317,7 @@ void St1d_path_wait_fa7_then_reset(StgRec *h) {
 /* When fA7 == -1: fAC = 2, func_800322A8(rec, 2, 0), f0B = 1. */
 void St1d_path_wait_fa7_then_anim_2(StgRec *rec) {
     if (rec->fA7 == -1) {
-        rec->fAC = 2;
+        rec->anim_id = 2;
         func_800322A8((u8 *)rec, 2, 0);
         rec->f0B = 1;
     }
@@ -1353,7 +1336,7 @@ typedef struct {
 PS1_LAYOUT(St1dFxGrp, 0x54);
 
 void Hud_row_remove_object(void *);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 
 /* PS1-layout: 10-byte rows of Subcity_linked_actor_effect_point_offsets (8 of them, picked by the low three bits of the flag at +0x432): a vector index, a byte and the 8-byte position the effect starts at. */
 typedef struct {
@@ -1365,7 +1348,7 @@ PS1_LAYOUT(St1dFxRow, 0x0A);
 extern St1dFxRow Subcity_linked_actor_effect_point_offsets[8];
 
 /* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[Subcity_linked_actor_effect_point_offsets[+0x432 & 7].idx] plus the row
- * offset. Then Hud_row_remove_object, a screen-fade request Fade_start_task(0xE), a wait for the fade timer D_80098A72 and mask 0x02 of f00
+ * offset. Then Hud_row_remove_object, a screen-fade request Fade_start_task(0xE), a wait for the fade timer Fade_timer and mask 0x02 of f00
  * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of Subcity_damage_phase_handlers. */
 #ifdef NON_MATCHING
 void St1d_step_burst_then_fade(StgRec *rec) {
@@ -1405,7 +1388,7 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         rec->state = rec->state + 1;
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->state = rec->state + 1;
             rec->f00 = rec->f00 & 0xFD;
         }
@@ -1415,7 +1398,7 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         rec->state = rec->state + 1;
         break;
     case 4:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f08 = 2;
         }
         break;
@@ -1432,8 +1415,8 @@ void Stg_path_load_row_and_target(u8 *rec) {
     *(u16 *)&rec[0x18] = *(u16 *)&Subcity_path_row_z[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x20] = (u32)*(s16 *)&rec[0x16] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
     *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x420] = *(u16 *)&rec[0x14] + *(u16 *)&D_80114AB4[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x424] = *(u16 *)&rec[0x18] + *(u16 *)&D_80114AB6[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x420] = *(u16 *)&rec[0x14] + *(u16 *)&St1d_path_target_x_offsets[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    *(s16 *)&rec[0x424] = *(u16 *)&rec[0x18] + *(u16 *)&St1d_path_target_z_offsets[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
 }
 
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
@@ -1465,7 +1448,7 @@ void Stg_path_load_row_position(u8 *rec) {
 }
 
 /* The linked-object actor's per-frame entry (the one-word kind table st1d Subcity_pool_20_kind_02_subhandlers): saves the motion block, runs its mode
- * handler (D_80114BA0[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
+ * handler (St1d_obj_links_handlers[f08]: Stg_obj_init_links, Stg_obj_links_step_head_track, ...), steps or restarts its animation
  * (Actor_anim_step_pose / Actor_anim_select_no_yaw_pose) and draws it (Actor_pose_build_yaw). Then moves each of its two linked records to the point
  * Subcity_child_side_offsets[i] turned by its heading, and queues func_800341BC above f180[0] when f00 mask 0x02 and group flag 0x04 are set. */
 void Stg_obj_links_update(ObjHdr *h) {
@@ -1473,16 +1456,16 @@ void Stg_obj_links_update(ObjHdr *h) {
     St1dRec328 *sub;
     u8 *child;
 
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     obj->f32A = rand();
-    PS1_FN(StgFn, D_80114BA0[obj->f08])(obj);
+    PS1_FN(StgFn, St1d_obj_links_handlers[obj->f08])(obj);
     sub = (St1dRec328 *)((u8 *)obj + 0x328); /* PS1-layout */
-    if (obj->fAD != *(u8 *)&obj->fAC) {
-        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->fAC, 0);
+    if (obj->prev_anim_id != *(u8 *)&obj->anim_id) {
+        Actor_anim_select_no_yaw_pose((u8 *)obj, *(u8 *)&obj->anim_id, 0);
     } else {
         Actor_anim_step_pose(obj);
     }
@@ -1529,20 +1512,20 @@ PS1_LAYOUT(St1dLinks, 8);
 
 /* First-mode handler of a stage record: func_8002F9C4, the scale, colour and group constants, Chase_init on +0x34C with byte 0xF of
  * its kind row (D_80098844[f02]), and three records found by func_80036294 (by f0D, then by the first one's bytes +0xD and +0xE) stored
- * at +0x368, +0x36C and f370. f6E/fB0/fB2 = the row's byte 8 * 0x10, f78 = D_80114BEC, mode 1, animation 0. The records are not known. */
+ * at +0x368, +0x36C and f370. f6E/fB0/fB2 = the row's byte 8 * 0x10, f78 = St1d_linked_object_ground_probe_vector, mode 1, animation 0. The records are not known. */
 void Stg_obj_init_links(StgRec *obj) {
     s32 scale;
     u8 *link_a;
     St1dLinks *links = (St1dLinks *)((u8 *)obj + 0x368); /* PS1-layout */
 
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again below */
     obj->f328 = 0x26;
     STG_SET_HALF_PAIR(obj->f32C, obj->f32E, 0, 0);
@@ -1559,7 +1542,7 @@ void Stg_obj_init_links(StgRec *obj) {
     links->link_b = PS1_A(func_80036294((s8)link_a[0xD])); /* PS1-layout */
     obj->f370 = PS1_A(func_80036294((s8)PS1_P(u8, links->link_a)[0xE])); /* PS1-layout */
     scale = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[8] * 0x10;
-    obj->f78 = PS1_A(D_80114BEC);
+    obj->f78 = PS1_A(St1d_linked_object_ground_probe_vector);
     obj->f10 = 0;
     obj->f08 = 1;
     obj->f09 = 0;

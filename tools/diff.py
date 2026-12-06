@@ -133,6 +133,35 @@ def function_symbols(path):
     return set(function_table(path))
 
 
+def alias_extents(built, expected):
+    """The expected object's function table with dual entries laid out as the C lays them out ([M42], include/entryalias.h).
+    The split gave each second entry its own symbol; with a PS1_ENTRY_ALIAS line the C functions cover those bytes and the entry
+    is an alias symbol inside them, so a function is compared over what its C emits. The lines are read off the built object
+    itself (a function symbol that starts inside another one is an alias), so every caller's scratch object works alike:
+      form (i)   the alias ends inside its owner: the owner's expected extent grows to the alias's end (a 268 B host against
+                 268 B, not the split's 208);
+      form (ii)  the alias runs past its owner's end: the owner's extent grows by the prefix it shares with the alias, and the
+                 function that starts at the owner's end (the target, which the split has no symbol for) is the rest of the alias.
+    `built` and `expected` are `function_table` results; names missing on the expected side change nothing."""
+    table = dict(expected)
+    for alias, (a_start, a_size) in built.items():
+        for owner, (o_start, o_size) in built.items():
+            if not o_start < a_start < o_start + o_size or owner not in table:
+                continue
+            start, size = table[owner]
+            offset = a_start - o_start
+            if a_start + a_size <= o_start + o_size:             # form (i)
+                table[owner] = (start, max(size, offset + a_size))
+                continue
+            prefix = o_size - offset                             # form (ii): the owner's words the alias starts with
+            table[owner] = (start, max(size, o_size))
+            if alias in expected:
+                for target, (t_start, t_size) in built.items():
+                    if t_start == o_start + o_size and target != alias and target not in expected:
+                        table[target] = (expected[alias][0] + prefix, a_size - prefix)
+    return table
+
+
 def find_units(root, func, units):
     """Units whose expected object defines `func`. Units without an expected object are skipped, but if no
     unit has an expected object at all that is an error (`make expected` was not run)."""
@@ -250,15 +279,21 @@ def trim_dump(dump, start, size):
     return "\n".join(out)
 
 
-def linked_elf(root, unit):
-    """The linked ELF of the unit's executable or overlay in the build tree (build/us/main.elf, logo.elf,
-    ovl/<id>.elf), which gives the addresses of the symbols an object only names; None if there is none."""
+def linked_elf_path(root, unit):
+    """Where the unit's linked ELF is built (build/us/main.elf, logo.elf, ovl/<id>.elf), whether or not it exists yet;
+    None for a base path of another shape."""
     parts = Path(unit["base"]).parts
     if len(parts) < 4:
         return None
     build = Path(root, *parts[:2])
-    elf = build / "ovl" / f"{parts[3]}.elf" if parts[2] == "ovl" else build / f"{parts[2]}.elf"
-    return elf if elf.is_file() else None
+    return build / "ovl" / f"{parts[3]}.elf" if parts[2] == "ovl" else build / f"{parts[2]}.elf"
+
+
+def linked_elf(root, unit):
+    """The linked ELF of the unit's executable or overlay in the build tree (build/us/main.elf, logo.elf,
+    ovl/<id>.elf), which gives the addresses of the symbols an object only names; None if there is none."""
+    elf = linked_elf_path(root, unit)
+    return elf if elf is not None and elf.is_file() else None
 
 
 def current_linked_elf(root, unit):
@@ -383,7 +418,8 @@ def diff_function(root, func, base, target, context=3, width=None, color=False, 
     a difference in the listing; None lists every line. Relocations are compared by the place they point at
     (tools/reloc_resolve.py): `elf` is the linked ELF that gives undefined symbols their addresses (None: by name;
     `original` is `original_symbols`),
-    and the `.rodata` jump tables the function uses are compared entry by entry."""
+    and the `.rodata` jump tables the function uses are compared entry by entry. With a PS1_ENTRY_ALIAS line in the built
+    object the expected side's extents follow it (`alias_extents`)."""
     m = load_asm_differ(root)
     argv = ["-o", "-f", str(base), "-F", str(target), "--no-pager", "--max-lines", str(1 << 20),
             "--format", "color" if color else "plain"]
@@ -403,8 +439,12 @@ def diff_function(root, func, base, target, context=3, width=None, color=False, 
         dumps, sizes, ranges = [], [], {}
         resolver = reloc_resolve.Resolver(reloc_resolve.Obj(base), reloc_resolve.Obj(target),
                                           reloc_resolve.linked_names(elf, original) if elf else None)
+        tables = {"built": function_table(base)}
+        tables["expected"] = alias_extents(tables["built"], function_table(target))
+        if func not in tables["expected"]:
+            raise DiffError(f"the expected object has no function {func}")
         for cmd, path, side in ((basecmd, target, "expected"), (mycmd, base, "built")):
-            start, size = function_table(path)[func]
+            start, size = tables[side][func]
             sizes.append(size)
             ranges[side] = (start, size)
             dumps.append(reloc_resolve.rewrite_dump(trim_dump(m.run_objdump(cmd, config, project), start, size),

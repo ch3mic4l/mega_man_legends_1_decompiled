@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, flag numbers, in-use words and expected bytes of the truth table
  * (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `func_8002EE90` (src/main/game_8002D004.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
+/* Equivalence test of the MATCHING `func_8002EE90` (src/main/game_8002E3D0.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
  * boot rungs (called as func_8002EE90(0x56, 5), (0x56, 0x80), (0x200, 0x80), (2, 0x80), (0x3FE, 0x80)). Its callees run for real: Contact_clear_carry_links (the holders'
  * reference clear, tested by Contact_clear_carry_links.c), func_80031824 / Pool_defer_class40_free / func_800318D8 / Pool_defer_child_effect_free / func_80031988 / func_800319F4 / Pool_defer_classE0_free
  * (the pool frees, each with its own test), Pool_apply_hold_flags (plain C). The expectation comes from the original asm of func_8002EE90 (func_8002EE90.s of the
@@ -16,20 +16,20 @@
  *       0    D_800B51B0 (players)    2   0x5F4   D_8009888C     the word is loaded again, bit 0x80000000 >> s2 cleared and stored, record byte 0 = 0
  *       1    D_8009F108              16  0x3C0   D_800987E8     Contact_clear_carry_links(rec), func_80031824(rec)
  *       2    D_800C3580              4   0x5A4   D_80098B20     Contact_clear_carry_links(rec), Pool_defer_class40_free(rec)
- *       3    D_800BFB20              16  0x10C   D_800989F0     Contact_clear_carry_links(rec), Pool_defer_child_effect_free(rec)
- *       7    D_800A2D08              16  0x24    D_800987EC     func_800319F4(rec)
- *       8    D_800BF118              32  0x50    D_800989CC     Contact_clear_carry_links(rec), Pool_defer_classE0_free(rec)
+ *       3    D_800BFB20              16  0x10C   Pool_child_effect_in_use     Contact_clear_carry_links(rec), Pool_defer_child_effect_free(rec)
+ *       7    Pool_classC0_records              16  0x24    Pool_classC0_in_use     func_800319F4(rec)
+ *       8    Pool_classE0_records              32  0x50    D_800989CC     Contact_clear_carry_links(rec), Pool_defer_classE0_free(rec)
  *
  *   - bit 4: D_8009CF88, 32 records of 0x10C, word D_800987CC: a record is live when the word's bit is set (signed test of s4 << s2) or, when it is not, when
  *     byte 0 & 3 is nonzero (lbu, andi 3); kill: Contact_clear_carry_links(rec), func_800318D8(rec); else Pool_apply_hold_flags(rec, flags);
- *   - bits 5 and 6: the 64 records of 0x48 at D_800A3B40 as two groups of 32 (s5 walks D_80098838, one word per group, loaded at the start of each group; s1 runs
+ *   - bits 5 and 6: the 64 records of 0x48 at Pool_class80_records as two groups of 32 (s5 walks Pool_class80_in_use, one word per group, loaded at the start of each group; s1 runs
  *     on over the 64 records), live by the group's word bit; bit 5 takes the live records whose byte +2 is 0x80 or more (sltiu v0, v0, 0x80; skip when set),
  *     bit 6 those below 0x80 (skip when clear); kill: func_80031988(rec); else Pool_apply_hold_flags(rec, flags);
  *   - bit 9: the 11 title records of 0x38 at D_800BBA90 (no word): a record is live when byte 0 & 3 is nonzero; with flags & 0x80 byte 0 = 0; else, in this
  *     order, flags & 1: byte 0 ^= 1 (xori of the loaded byte, stored), flags & 4: byte 0 ^= 2, flags & 2: byte 0 |= 1, flags & 8: byte 0 |= 2 (each reloaded);
  *   - Pool_apply_hold_flags(rec, flags): the same four steps on byte +6;
  *   - the callees' effects, for the model and the literal rows: free(rec) (31824 / 3187C / 318D8 / 31930 / 319F4 / 31A4C): pending word = (pending | 0x80000000 >> k)
- *     & in-use word, k the record's index, and byte 0 = 0; func_80031988(rec): the same with the pending word D_800988C8[g] and in-use word D_80098838[g] of the
+ *     & in-use word, k the record's index, and byte 0 = 0; func_80031988(rec): the same with the pending word Pool_class80_pending[g] and in-use word Pool_class80_in_use[g] of the
  *     record's group g = index / 32, bit by index & 31; Contact_clear_carry_links(a): for the in-use records of the four pools players, D_8009F108, D_800C3580, D_8009CF88 (in
  *     this order, each word loaded just before its loop): when byte +0x76 is nonzero and the word +0xC0 equals a (the freed record's PS1 address), both are
  *     cleared. The in-use words are only changed by the player kill.
@@ -38,7 +38,7 @@
  * 31 - k; the expected image is the initial image plus exactly those changes, so every other byte of the six windows below, GTE-free, must stay as it was),
  * `model()` (the asm's control flow on a shadow copy of the windows, with its own implementation of the callees' effects) and the C. model == literal == C is
  * required of each row (windows: the in-use and pending words' page, the contiguous region D_8009CF88 .. D_800A4D40 (pools 4, 1, 7 and the 64 records), the
- * players, the title records, D_800BF118 with D_800BFB20, and D_800C3580, each with 0x40 margin bytes). The seeded random sweeps compare model and C over
+ * players, the title records, Pool_classE0_records with D_800BFB20, and D_800C3580, each with 0x40 margin bytes). The seeded random sweeps compare model and C over
  * all windows and assert that every path of the asm was taken (counters in the model). Controls: a stray store applied to both results must be rejected by
  * the literal image (collateral); each of six flawed models must fail at least one literal row; the title-record rows put a record beyond the 11th
  * and a dead record in. Fills: every byte of a window has its bit 7 set and its low two bits clear unless a row sets it (so byte 0 & 3 is 0, byte +2 is 0x80 or
@@ -676,7 +676,7 @@ static const Row rows[] = {
       B(P5(0) + 2, 0x80), B(P5(1) + 2, 0x7F), B(P5(31) + 2, 0xFF), B(P5(32) + 2, 0x00), B(P5(33) + 2, 0x90),
       B(P5(0) + 6, 0x00), B(P5(1) + 6, 0x01), B(P5(31) + 6, 0x01), B(P5(32) + 6, 0x01), B(P5(33) + 6, 0x30), END},
      {B(P5(0) + 6, 0x03), B(P5(31) + 6, 0x02), B(P5(33) + 6, 0x33), END}},
-    /* ---- bit 7, D_800A2D08 ---- */
+    /* ---- bit 7, Pool_classC0_records ---- */
     {"p7 kill slots 0 and 15 (bit 15 is slot 16: not looked at), no holder scan", 0x80, 0x80,
      {L(W7, (S31 | 0x18000u)), L(PE7, 0x0000FFFFu), L(W4, S31), B(P4(0) + 0x76, 1), L(P4(0) + 0xC0, A(P7(0))),
       B(P7(0), 0xFF), B(P7(15), 0xFF), B(P7(1), 0xFF), END},
@@ -684,7 +684,7 @@ static const Row rows[] = {
     {"p7 handoff 0x09", 0x80, 0x09,
      {L(W7, S31), B(P7(0) + 6, 0x00), END},
      {B(P7(0) + 6, 0x03), END}},
-    /* ---- bit 8, D_800BF118 ---- */
+    /* ---- bit 8, Pool_classE0_records ---- */
     {"p8 kill slots 0 and 31, holder in pool 2", 0x100, 0x80,
      {L(W8, (S31 | 1u)), L(PE8, 0), L(W2, 0x10000000u), B(P8(0), 0xFF), B(P8(31), 0xFF), B(P8(1), 0xFF),
       B(P2(3) + 0x76, 1), L(P2(3) + 0xC0, A(P8(31))), END},

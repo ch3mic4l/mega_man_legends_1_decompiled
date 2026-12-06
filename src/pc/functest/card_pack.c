@@ -48,8 +48,8 @@ void Stage_count_tagged_records(u8 *count, s32 tagA, u32 tagB);
 #define PW 0x000B51B0u     /* Player_work, the first record, 0x5F4 bytes */
 #define RING 0x000B5DB0u   /* Cd_sector_ring */
 #define STAGE 0x000C1B60u  /* Game_stage: GW + 0x50 */
-#define GRPTAB 0x00089F04u /* D_80089F04: the group byte per stage */
-#define GROUPS 0x000BD3B8u /* D_800BD3B8: 0x200 bytes a group */
+#define GRPTAB 0x00089F04u /* Stage_choice_group_by_stage: the group byte per stage */
+#define GROUPS 0x000BD3B8u /* Stage_choice_words: 0x200 bytes a group */
 #define SCEFLAG 0x000BE378u
 #define BLK3 0x000BC9B8u
 #define RECS 0x0015C000u   /* the 12-byte records of the stage's list; word +8 the node, halfword +6 */
@@ -64,7 +64,7 @@ void Stage_count_tagged_records(u8 *count, s32 tagA, u32 tagB);
 #define GLYPHS 0x00097FD4u
 #define DIGITS 0x00098800u /* Play_time_digit_hours_tens..Play_time_digit_seconds_ones */
 #define IDXB 0x00098A04u
-#define HTAB 0x00098124u   /* the halfword table (D_80098126 is its entry 1) */
+#define HTAB 0x00098124u   /* the halfword table (Save_title_slot_glyphs is its entry 1) */
 #define W5 0x00089F7Cu     /* Downtown and City Hall reset and count tags, six consecutive words */
 #define IMG 0x1F00u
 

@@ -37,7 +37,7 @@ Fresh `tools/diff.py func_80011C90 --nonmatching` measurements on the current li
 | After Q-F1/Q-F2, forced by-name diagnostic | 9 | 195 | 624 / 628 B |
 
 The six extra address-resolved lines are numeric low halves versus equivalent `%lo(symbol)` operands for `D_80098810`,
-`D_800C0C48`, `D_80098934`, `D_8009BF88`, `D_8009AE48` and `D_80098864`. The by-name diagnostic reproduces the study's
+`Display_buffers`, `D_80098934`, `Player0_ordering_tables`, `Player1_ordering_tables` and `D_80098864`. The by-name diagnostic reproduces the study's
 9-line figure; neither result is a MATCH. The remaining instruction-order difference is still the DrawSync store/move delay
 slot described above. The other by-name differences are seven references into the scratch object's shifted `.text`.
 For the diagnostic, `tools.diff.diff_elf` was supplied `(None, None, True)` before calling its normal CLI entry point with

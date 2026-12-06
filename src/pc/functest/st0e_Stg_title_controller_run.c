@@ -17,7 +17,7 @@
 void st0e__Stg_title_controller_run(ObjHdr *);
 void __real_st0e__Stg_step_model_row_sequence_pair(void *, void *);
 
-#define TAB 0x110150u /* D_80110150 */
+#define TAB 0x110150u /* St0e_title_controller_phases */
 #define SIZE 0x540u
 #define HANDLER (PS1_KSEG0_BASE + 0x12340u)
 typedef struct { u32 kind, a, b; u8 rec[SIZE]; } Call;

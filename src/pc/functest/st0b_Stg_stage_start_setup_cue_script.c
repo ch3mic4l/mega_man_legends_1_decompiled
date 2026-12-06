@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic records only. m7-d16sweep6 r1: st0b Stg_stage_start_setup_cue_script, a scene handler's set-up.
- * ASM: func_8001E6C0(0, 0, 0); func_8002EE90(0x56, 0x80); D_800BC7F0[0] = &D_80120214 when Game_stage[0] is 0xB (Lake
- * Jyun), else &D_80120114; the handler's word +0xA4 = &D_80120324; Scene_spawn_record on each of the ten 0x14-byte records
- * at D_801200D8, in order; then the player's +8 = 3, +9 = 1 and one zero word at +0xC (f0C..f0F: the D16 site,
+ * ASM: Camera_init_scene_motion(0, 0, 0); func_8002EE90(0x56, 0x80); D_800BC7F0[0] = &St0b_stage_start_lake_jyun_camera_commands when Game_stage[0] is 0xB (Lake
+ * Jyun), else &St0b_stage_start_other_camera_commands; the handler's word +0xA4 = &St0b_stage_start_scene_cues; Scene_spawn_record on each of the ten 0x14-byte records
+ * at St0b_stage_start_spawn_records, in order; then the player's +8 = 3, +9 = 1 and one zero word at +0xC (f0C..f0F: the D16 site,
  * STG_SET_BYTE_QUAD), the function's last store.
  * The test runs the callees through the generic hook (ft_st1a_wrap on, for Scene_spawn_record), checks their arguments and
  * order, the global and the handler's window, and the player's bytes +0..+0x1F one by one (the four fields start
@@ -18,10 +18,10 @@
 void st0b__Stg_stage_start_setup_cue_script(StgHdlRec *);
 extern u32 D_800BC7F0[];
 extern u8 Game_stage[];
-extern u8 D_80120214[];
-extern u8 D_80120114[];
-extern u8 D_80120324[];
-extern u8 D_801200D8[];
+extern u8 St0b_stage_start_lake_jyun_camera_commands[];
+extern u8 St0b_stage_start_other_camera_commands[];
+extern u8 St0b_stage_start_scene_cues[];
+extern u8 St0b_stage_start_spawn_records[];
 
 #define H_REC 0x140000u
 #define H_PL 0xB51B0u
@@ -59,7 +59,7 @@ void functest_st0b_Stg_stage_start_setup_cue_script(void) {
         D_800BC7F0[0] = 0x2468ACE0u + seed;
         memcpy(want_rec, ps1ram + H_REC, H_WIN); memcpy(before_pl, ps1ram + H_PL, H_PLWIN);
         memcpy(want_pl, before_pl, H_PLWIN);
-        table = PS1_A(D_80120324);
+        table = PS1_A(St0b_stage_start_scene_cues);
         memcpy(want_rec + 0xA4, &table, 4);
         want_pl[8] = 3; want_pl[9] = 1;
         want_pl[0xC] = want_pl[0xD] = want_pl[0xE] = want_pl[0xF] = 0;
@@ -69,9 +69,9 @@ void functest_st0b_Stg_stage_start_setup_cue_script(void) {
         FT_CHECK(h_kind[0] == FTG_E6C0 && h_arg[0][0] == 0 && h_arg[0][1] == 0);
         FT_CHECK(h_kind[1] == FTG_EE90 && h_arg[1][0] == 0x56 && h_arg[1][1] == 0x80);
         for (i = 0; i < 10; i++) {
-            FT_CHECK(h_kind[2 + i] == FTG_EAE8 && (u8 *)(intptr_t)h_arg[2 + i][0] == D_801200D8 + i * 0x14);
+            FT_CHECK(h_kind[2 + i] == FTG_EAE8 && (u8 *)(intptr_t)h_arg[2 + i][0] == St0b_stage_start_spawn_records + i * 0x14);
         }
-        FT_CHECK(D_800BC7F0[0] == (stages[st] == 0x0B ? PS1_A(D_80120214) : PS1_A(D_80120114)));
+        FT_CHECK(D_800BC7F0[0] == (stages[st] == 0x0B ? PS1_A(St0b_stage_start_lake_jyun_camera_commands) : PS1_A(St0b_stage_start_other_camera_commands)));
         FT_CHECK(memcmp(ps1ram + H_REC, want_rec, H_WIN) == 0);
         FT_CHECK(memcmp(ps1ram + H_PL, want_pl, H_PLWIN) == 0);
         /* negative controls */

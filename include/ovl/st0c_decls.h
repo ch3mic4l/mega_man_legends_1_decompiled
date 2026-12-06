@@ -23,7 +23,7 @@
 #include "stgreq_ids.h"
 
 /* The declarations shared by the code files of the st0c overlay (src/ovl/st0c/): its types, the data its code reads and every function it calls. */
-/* The handlers of D_8010C888 return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
+/* The handlers of St0c_entry_scene_handlers return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
 typedef s32 StgFnR(StgRec *);
 typedef void StgU8Fn(u8 *);
 typedef struct {
@@ -79,7 +79,7 @@ extern u32 D_80098844;
 extern u8 D_800989F8[];
 extern s32 D_800989FC;
 extern u32 D_80098A58;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s32 D_800A396C;
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
@@ -87,7 +87,7 @@ extern s16 D_800B5206[];
 extern s32 D_800B51CC, D_800B51D0, D_800B51D4; /* Player_work + 0x1C, +0x20, +0x24: symbols of their own in the original */
 extern s32 D_800B55D8, D_800B55DC, D_800B55E0;
 extern s16 D_800B55E8, D_800B55EA, D_800B55EC, D_800B55F0, D_800B55F2, D_800B55F4;
-extern u32 D_801129A0; /* the address of the stage record (a StgRec) */
+extern u32 St0c_subgate_scene_lead_actor; /* the address of the stage record (a StgRec) */
 extern s8 D_800B5321;
 extern u32 D_800B5334;
 extern s8 D_800C1B10;
@@ -101,31 +101,31 @@ extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-extern Tri3 D_801000E4;
-extern Tri3 D_801000E8;
-extern u8 D_8010C0BC[];
-extern u8 D_8010C1FC[];
-extern u8 D_8010C200[];
-extern u8 D_8010C2BC[];
-extern u8 D_8010C2FC[];
-extern u8 D_8010C300[];
-extern u32 D_8010C848[];
-extern u32 D_8010C888[];
-extern u8 D_8010CB40[];
-extern u8 D_8010CB48[];
-extern u8 D_8010CB50[];
-extern u8 D_8010CB58[];
-extern u8 D_8010CB60[];
-extern u8 D_8010CB68[];
-extern u8 D_8010CB70[];
-extern u8 D_8010CB98[8];
-extern StgEnt8 D_8010CBA0[];
-extern u8 D_8010CBC0[];
-extern u32 D_8010CE74[];
-extern u8 D_8010CEA0[4];
-extern u8 D_8010CEA4[][4];
-extern u8 D_8010CEB4[4];
-extern s32 D_8010CEB8[][3];
+extern Tri3 St0c_sprite_fx_case3_f24_bytes;
+extern Tri3 St0c_sprite_fx_case3_f0C_bytes;
+extern u8 St0c_pool_20_handler_rows[];
+extern u8 St0c_pool_40_handler_rows[];
+extern u8 St0c_pool_60_handlers[];
+extern u8 St0c_effect_kind_handlers[];
+extern u8 St0c_pool_C0_handlers[];
+extern u8 St0c_pool_E0_handlers[];
+extern u32 St0c_area_handler_rows[];
+extern u32 St0c_entry_scene_handlers[];
+extern u8 St0c_spawn_list_C7A8_C7B8[];
+extern u8 St0c_scene_spawn_list_ab[];
+extern u8 St0c_scene_spawn_list_c[];
+extern u8 St0c_scene_spawn_list_d[];
+extern u8 St0c_scene_spawn_list_e[];
+extern u8 St0c_scene_spawn_list_f[];
+extern u8 St0c_area0_spawn_record[];
+extern u8 St0c_scene_lock_slot_ids[8];
+extern StgEnt8 St0c_area_lock_flag_rows[];
+extern u8 St0c_flag30_lock_flags[];
+extern u32 St0c_hopper_handlers[];
+extern u8 St0c_hopper_puff_frames[4];
+extern u8 St0c_hopper_puff_points[][4];
+extern u8 St0c_hopper_burst_points[4];
+extern s32 St0c_near_actor_draw_parameters[][3];
 extern u8 St0c_near_walk_speeds[];
 extern u8 D_8010D408[];
 extern u32 St0c_near_actor_handlers[];
@@ -133,12 +133,12 @@ extern u32 St0c_near_actor_mode_handlers[];
 extern u32 St0c_idle_state_handlers[];
 extern u8 St0c_idle_wait_delays[][16];
 extern u32 St0c_near_mode1_state_handlers[];
-extern u8 D_8010D4C0[];
-extern u8 D_8010D500[][16];
-extern u8 D_8010D520[];
+extern u8 St0c_near_mode1_action_choices[];
+extern u8 St0c_near_mode1_delays[][16];
+extern u8 St0c_near_mode1_turn_delays[];
 extern u32 St0c_near_mode2_state_handlers[];
-extern u8 D_8010D54C[];
-extern u8 D_8010D55C[][16];
+extern u8 St0c_near_mode2_action_choices[];
+extern u8 St0c_near_mode2_delays[][16];
 extern u32 St0c_wander_state_handlers[];
 extern u32 St0c_near_mode4_step_handlers[];
 extern u32 St0c_near_mode5_step_handlers[];
@@ -147,24 +147,24 @@ extern u32 St0c_near_mode7_step_handlers[];
 extern u32 St0c_near_mode8_step_handlers[];
 extern u32 St0c_actor_slot_handlers[];
 extern u32 St0c_npc_rise_away_handlers[];
-extern u32 D_8010D674[];
-extern u32 D_8010D69C[];
-extern u32 D_8010D6A8[];
+extern u32 St0c_turning_actor_handlers[];
+extern u32 St0c_shooter_handlers[];
+extern u32 St0c_shooter_mode_handlers[];
 extern u32 St0c_leash_obj_handlers[];
-extern u8 D_8010D6D8[12];
-extern u8 D_8010D6D9[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010D6D8 */
-extern u8 D_8010D6E4[12];
-extern u8 D_8010D6E5[11]; /* PS1-layout: the same for the table D_8010D6E4 */
-extern u32 D_8010D6F0[];
-extern u32 D_8010D6FC[];
+extern u8 St0c_sprite_drop_frame_u[12];
+extern u8 St0c_sprite_drop_frame_v[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table St0c_sprite_drop_frame_u */
+extern u8 St0c_sprite_drop_mask8_frame_u[12];
+extern u8 St0c_sprite_drop_mask8_frame_v[11]; /* PS1-layout: the same for the table St0c_sprite_drop_mask8_frame_u */
+extern u32 St0c_sprite_drop_states[];
+extern u32 St0c_route_and_facing_actor_subtypes[];
 extern u32 St0c_route_actor_handlers[];
 extern u32 St0c_route_actor_mode_handlers[];
 extern u32 St0c_facing_actor_handlers[];
 extern u8 St0c_route_segment_origins[];
 extern u8 St0c_route_points[];
 extern u8 St0c_route_segment_targets[];
-extern u8 D_8010D7A8[];
-extern u8 D_8010D7AC[];
+extern u8 St0c_route_actor_message_ids[];
+extern u8 St0c_route_and_facing_collision_bounds[];
 extern u8 D_8010D7B8[];
 extern u32 St0c_aimed_shot_handlers[];
 /* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
@@ -172,16 +172,16 @@ extern u32 St0c_aimed_shot_handlers[];
  * 0x08000005 when bit 6 of the byte +3 is set, otherwise 0x6000 when the signed byte +0xC is not 0 and 0x4000 when it is, and the tag is the player's table
  * value (Weapon_get_slot_hit_value(Player_work, 2), 0x1000 when D_800B5321 is 0) | 0x08000000. The other arguments are 0x200, the record's byte +1, its area +0xC4, 0 and
  * 0x80. Called directly by other functions of the overlay. */
-extern u32 D_8010D7D8[];
+extern u32 St0c_colour_pulse_fx_handlers[];
 extern u32 St0c_colour_pulse_source_handlers[];
-extern s32 D_8010D7E8[];
+extern s32 St0c_colour_pulse_fade_steps[];
 extern u32 St0c_sprite_fx_handlers[];
-extern u32 D_8010D81C[];
-extern u32 D_8010D82C[];
-extern u32 D_8010D83C[];
-extern u32 D_8010D848[];
-extern u32 D_8010D8B0[];
-extern u32 D_8010D8F0[];
+extern u32 St0c_turn_z_offset_xplus_phases[];
+extern u32 St0c_turn_z_offset_xminus_phases[];
+extern u32 St0c_turn_z_variant_handlers[];
+extern u32 St0c_hold_marker_handlers[];
+extern u32 St0c_hold_marker_set_flags[];
+extern u32 St0c_hold_marker_message_ids[];
 extern s8 Game_stage[];
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 s32 func_8001A050(s32 id, StgPos *pos);
@@ -408,13 +408,13 @@ void Stg_near_obj_register(StgRec *obj);
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj);
-extern u8 D_8010D5B8[];
-extern u8 D_8010D5D8[];
-extern u8 D_8010D5A8[];
-extern u8 D_8010D5C8[];
-extern u8 D_8010D5E8[];
+extern u8 St0c_wander_kind_2A_action_choices[];
+extern u8 St0c_wander_kind_2A_fast_walk_choices[];
+extern u8 St0c_wander_action_choices[];
+extern u8 St0c_wander_fast_walk_choices[];
+extern u8 St0c_wander_delays[];
 void Chase_init(u8 *, u8, u32);
-extern u8 D_8010CE94[]; /* data whose address goes to +0x78 */
+extern u8 St0c_hopper_collision_bounds[]; /* data whose address goes to +0x78 */
 void Stg_actor_shadow_step(u8 *obj);
 extern s32 St0c_talk_camera_target[4];
 

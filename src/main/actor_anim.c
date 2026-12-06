@@ -1,3 +1,4 @@
+#include "version.h"
 #include "poseangles.h"
 #include "common.h"
 #include "memmap.h"
@@ -479,43 +480,7 @@ void Actor_pose_build(void *rec) {
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the native test compares two independent packed-frame models.
- * Explicit vectors improve 522 to 474 lines off, 2008/1996 B; the assembly's
- * in-place unpacking and register allocation still differ. */
-/* Selects a frame-list slot by animation number and the record's bank flags. */
-/* PS1-layout */
-static inline u32 Pose_slot(u8 *r, u32 num_off) {
-    u8 sel = r[num_off];
-    u32 base;
-    u32 idx;
-    switch ((s8)sel >> 4) {
-    case 0:
-    case 1:
-    case 2:
-    case 3:
-        base = POSE_TABLE_0;
-        idx = sel;
-        break;
-    case 4:
-    case 5:
-        base = (r[0x170] != 0) ? POSE_TABLE_4B : POSE_TABLE_4A;
-        idx = sel - 0x40;
-        break;
-    case 6:
-    case 7:
-        base = (r[0x171] != 0) ? POSE_TABLE_6B : POSE_TABLE_6A;
-        idx = sel - 0x60;
-        break;
-    default:
-        base = POSE_TABLE_8;
-        idx = sel - 0x80;
-        break;
-    }
-    return base + idx * 4;
-}
-
-/* The frame list of slot `slot` (the PS1 address of a word holding the list's address): its entry number is the byte the word at r + ent_off
+/* PS1-layout: the frame list of slot `slot` (the PS1 address of a word holding the list's address): its entry number is the byte the word at r + ent_off
  * points to, and the frame is the address stored at list + 4 * entry. */
 static inline s32 *Pose_frame(u8 *r, u32 slot, u32 ent_off) {
     u32 frames = *PS1_P(u32, slot);
@@ -526,122 +491,219 @@ static inline s32 *Pose_frame(u8 *r, u32 slot, u32 ent_off) {
     return PS1_P_LOW(s32, *PS1_P_LOW(u32, frames + f * 4));
 }
 
-/* The 12-bit little-endian field k of a packed byte stream. */
-static inline u32 Pose_field(const u32 *s, u32 k) {
-    u32 bit = k * 12;
-    u32 word = bit >> 5;
-    u32 shift = bit & 31;
-    u32 value = s[word] >> shift;
-
-    if (shift > 20)
-        value |= s[word + 1] << (32 - shift);
-    return value & 0xFFF;
+/* Read the bits of a 12-bit component that fit in this word. At shifts 24 and 28 the rest comes from the next word. */
+static inline u16 Pose_word_field(u32 word, u32 shift) {
+    return (word & (0xFFFu << shift)) >> shift;
 }
 
-/* PS1_LAYOUT: each decoded vector occupies eight bytes; the pad is preserved. */
-typedef struct PoseVector8 {
-    u16 x, y, z, pad;
-} PoseVector8;
-PS1_LAYOUT(PoseVector8, 8);
+/* Actor_anim_start, Actor_anim_step_primary and Actor_frame_update call this to rebuild both poses.
+ * It copies the packed frames to scratchpad, decodes their 12-bit coordinates and sign-extends the first pose’s three root coordinates.
+ * The first pose overwrites part of its packed input before the final component reads it. */
+void Actor_anim_decode_frames(void *record) {
+    u8 *actor = record;
+    s32 *primary_frame, *secondary_frame;
+    u32 primary_index, secondary_index;
+    u32 primary_bank, secondary_bank;
+    u32 *packed;
+    u16 *out, *root;
 
-/* Copies both selected frames, then decodes 12-bit fields into scratchpad
- * vectors while preserving their pads. Root coordinates are signed. The last
- * first-frame component retains the original in-place overwrite quirk. */
-void Actor_anim_decode_frames(void *rec) {
-    u8 *r = rec;
-    u32 slot1 = Pose_slot(r, 0xAC);
-    u32 slot2 = Pose_slot(r, 0x104);
-    s32 *f1 = Pose_frame(r, slot1, 0x98);
-    s32 *f2 = Pose_frame(r, slot2, 0xFC);
-    PoseVector8 *out1;
-    PoseVector8 *out2;
+    /* PS1-layout: selectors at +0xAC and +0x104 use signed bank nibbles. Both ninth jump-table entries share the default. */
+    primary_index = actor[0xAC];
+    /* Unsigned bank selection differs by 26 lines and shortens the function by four bytes. */
+    switch ((s8)primary_index >> 4) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        primary_bank = POSE_TABLE_0;
+        break;
+    case 4:
+    case 5:
+        primary_bank = POSE_TABLE_4A;
+        if (((s8 *)actor)[0x170]) /* PS1-layout: alternate animation bank flag */
+            primary_bank = POSE_TABLE_4B;
+        primary_index -= 0x40;
+        break;
+    case 6:
+    case 7:
+        primary_bank = POSE_TABLE_6A;
+        if (((s8 *)actor)[0x171]) /* PS1-layout: alternate animation bank flag */
+            primary_bank = POSE_TABLE_6B;
+        primary_index -= 0x60;
+        break;
+    case 8:
+    default:
+        primary_bank = POSE_TABLE_8;
+        primary_index -= 0x80;
+        break;
+    }
+    secondary_index = actor[0x104]; /* PS1-layout: second frame selector */
+    /* Unsigned bank selection here differs by 14 lines and shortens the function by four bytes. */
+    switch ((s8)secondary_index >> 4) {
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+        secondary_bank = POSE_TABLE_0;
+        break;
+    case 4:
+    case 5:
+        secondary_bank = POSE_TABLE_4A;
+        if (((s8 *)actor)[0x170]) /* PS1-layout: alternate animation bank flag */
+            secondary_bank = POSE_TABLE_4B;
+        secondary_index -= 0x40;
+        break;
+    case 6:
+    case 7:
+        secondary_bank = POSE_TABLE_6A;
+        if (((s8 *)actor)[0x171]) /* PS1-layout: alternate animation bank flag */
+            secondary_bank = POSE_TABLE_6B;
+        secondary_index -= 0x60;
+        break;
+    case 8:
+    default:
+        secondary_bank = POSE_TABLE_8;
+        secondary_index -= 0x80;
+        break;
+    }
 
-    Memory_copy_words(f1, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
-    Memory_copy_words(f2, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
-    out1 = MEMMAP_PTR(SCRATCHPAD(0x120));
-    out1[0].x = Pose_field((u32 *)f1, 0);
-    out1[0].y = Pose_field((u32 *)f1, 1);
-    out1[0].z = Pose_field((u32 *)f1, 2);
-    out1[1].x = Pose_field((u32 *)f1, 3);
-    out1[1].y = Pose_field((u32 *)f1, 4);
-    out1[1].z = Pose_field((u32 *)f1, 5);
-    out1[2].x = Pose_field((u32 *)f1, 6);
-    out1[2].y = Pose_field((u32 *)f1, 7);
-    out1[2].z = Pose_field((u32 *)f1, 8);
-    out1[3].x = Pose_field((u32 *)f1, 9);
-    out1[3].y = Pose_field((u32 *)f1, 10);
-    out1[3].z = Pose_field((u32 *)f1, 11);
-    out1[4].x = Pose_field((u32 *)f1, 12);
-    out1[4].y = 0;
-    out1[4].z = 0;
-    out1[5].x = 0;
-    out1[5].y = Pose_field((u32 *)f1, 13);
-    out1[5].z = Pose_field((u32 *)f1, 14);
-    out1[6].x = Pose_field((u32 *)f1, 15);
-    out1[6].y = Pose_field((u32 *)f1, 16);
-    out1[6].z = Pose_field((u32 *)f1, 17);
-    out1[7].x = Pose_field((u32 *)f1, 18);
-    out1[7].y = 0;
-    out1[7].z = 0;
-    out1[8].x = 0;
-    out1[8].y = Pose_field((u32 *)f1, 19);
-    out1[8].z = Pose_field((u32 *)f1, 20);
-    out1[9].x = Pose_field((u32 *)f1, 21);
-    out1[9].y = Pose_field((u32 *)f1, 22);
-    out1[9].z = Pose_field((u32 *)f1, 23);
-    out1[10].x = Pose_field((u32 *)f1, 24);
-    out1[10].y = Pose_field((u32 *)f1, 25);
-    out1[10].z = Pose_field((u32 *)f1, 26);
-    out1[11].x = Pose_field((u32 *)f1, 27);
-    out1[11].y = 0;
-    out1[11].z = 0;
-    out1[12].x = Pose_field((u32 *)f1, 28);
-    out1[12].y = Pose_field((u32 *)f1, 29);
-    out1[12].z = Pose_field((u32 *)f1, 30);
-    out1[13].x = Pose_field((u32 *)f1, 31);
-    out1[13].y = Pose_field((u32 *)f1, 32);
-    out1[13].z = Pose_field((u32 *)f1, 33);
-    out1[14].x = Pose_field((u32 *)f1, 34);
-    out1[14].y = 0;
-    out1[14].z = 0;
-    out1[15].x = Pose_field((u32 *)f1, 35);
-    out1[15].y = Pose_field((u32 *)f1, 36);
-    out1[15].z = ((u8 *)f1)[0x38] << 4; /* PS1-layout: packed stream byte 0x38. */
-    out2 = MEMMAP_PTR(SCRATCHPAD(0x1A0));
-    out2[0].x = Pose_field((u32 *)f2, 0);
-    out2[0].y = Pose_field((u32 *)f2, 1);
-    out2[0].z = Pose_field((u32 *)f2, 2);
-    out2[1].x = Pose_field((u32 *)f2, 3);
-    out2[1].y = Pose_field((u32 *)f2, 4);
-    out2[1].z = Pose_field((u32 *)f2, 5);
-    out2[2].x = Pose_field((u32 *)f2, 6);
-    out2[2].y = Pose_field((u32 *)f2, 7);
-    out2[2].z = Pose_field((u32 *)f2, 8);
-    out2[3].x = Pose_field((u32 *)f2, 9);
-    out2[3].y = Pose_field((u32 *)f2, 10);
-    out2[3].z = Pose_field((u32 *)f2, 11);
-    out2[4].x = Pose_field((u32 *)f2, 12);
-    out2[4].y = 0;
-    out2[4].z = 0;
-    out2[5].x = 0;
-    out2[5].y = Pose_field((u32 *)f2, 13);
-    out2[5].z = Pose_field((u32 *)f2, 14);
-    out2[6].x = Pose_field((u32 *)f2, 15);
-    out2[6].y = Pose_field((u32 *)f2, 16);
-    out2[6].z = Pose_field((u32 *)f2, 17);
-    out2[7].x = Pose_field((u32 *)f2, 18);
-    out2[7].y = 0;
-    out2[7].z = 0;
-    out2[8].x = 0;
-    out2[8].y = Pose_field((u32 *)f2, 19);
-    out2[8].z = Pose_field((u32 *)f2, 20);
-    out1[0].x = (s16)(out1[0].x << 4) >> 4;
-    out1[0].y = (s16)(out1[0].y << 4) >> 4;
-    out1[0].z = (s16)(out1[0].z << 4) >> 4;
+    /* Each bank holds four-byte addresses indexed by a signed byte. Dropping the primary conversion differs by two lines and four bytes. */
+    primary_frame = Pose_frame(actor, primary_bank + (s8)primary_index * 4, 0x98);
+    Memory_copy_words(primary_frame, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
+    /* The secondary bank uses the same signed index. Dropping this conversion also differs by two lines and four bytes. */
+    secondary_frame = Pose_frame(actor, secondary_bank + (s8)secondary_index * 4, 0xFC);
+    Memory_copy_words(secondary_frame, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
+
+    /* PS1-layout: write x, y and z while preserving each fourth halfword. */
+    packed = MEMMAP_PTR(SCRATCHPAD(0x164));
+    out = MEMMAP_PTR(SCRATCHPAD(0x120));
+    *out++ = *packed & 0xFFF;
+    *out++ = Pose_word_field(*packed, 12);
+    *out = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
+    packed++;
+    out += 2;
+    *out++ = Pose_word_field(*packed, 4);
+    *out++ = Pose_word_field(*packed, 16);
+    *out = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    packed++;
+    out += 2;
+    *out++ = Pose_word_field(*packed, 8);
+    *out++ = Pose_word_field(*packed, 20);
+    packed++;
+    *out = *packed & 0xFFF;
+    out += 2;
+    *out++ = Pose_word_field(*packed, 12);
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
+    packed++;
+    *out = Pose_word_field(*packed, 4);
+    out += 2;
+    *out++ = Pose_word_field(*packed, 16);
+    *out++ = 0;
+    *out = 0;
+    out += 2;
+    *out++ = 0;
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    packed++;
+    *out = Pose_word_field(*packed, 8);
+    out += 2;
+    *out++ = Pose_word_field(*packed, 20);
+    packed++;
+    *out++ = *packed & 0xFFF;
+    *out = Pose_word_field(*packed, 12);
+    out += 2;
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
+    packed++;
+    *out++ = 0;
+    *out = 0;
+    out += 2;
+    *out++ = 0;
+    *out++ = Pose_word_field(*packed, 4);
+    *out = Pose_word_field(*packed, 16);
+    out += 2;
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    packed++;
+    *out++ = Pose_word_field(*packed, 8);
+    *out = Pose_word_field(*packed, 20);
+    packed++;
+    out += 2;
+    *out++ = *packed & 0xFFF;
+    *out++ = Pose_word_field(*packed, 12);
+    *out = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
+    packed++;
+    out += 2;
+    *out++ = Pose_word_field(*packed, 4);
+    *out++ = 0;
+    *out = 0;
+    out += 2;
+    *out++ = Pose_word_field(*packed, 16);
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    packed++;
+    *out = Pose_word_field(*packed, 8);
+    out += 2;
+    *out++ = Pose_word_field(*packed, 20);
+    packed++;
+    *out++ = *packed & 0xFFF;
+    *out = Pose_word_field(*packed, 12);
+    out += 2;
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
+    packed++;
+    *out++ = 0;
+    *out = 0;
+    out += 2;
+    *out++ = Pose_word_field(*packed, 4);
+    *out++ = Pose_word_field(*packed, 16);
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+
+    packed = MEMMAP_PTR(SCRATCHPAD(0x1D0));
+    out = MEMMAP_PTR(SCRATCHPAD(0x1A0));
+    *out++ = *packed & 0xFFF;
+    *out++ = Pose_word_field(*packed, 12);
+    *out = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
+    packed++;
+    out += 2;
+    *out++ = Pose_word_field(*packed, 4);
+    *out++ = Pose_word_field(*packed, 16);
+    *out = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    packed++;
+    out += 2;
+    *out++ = Pose_word_field(*packed, 8);
+    *out++ = Pose_word_field(*packed, 20);
+    packed++;
+    *out = *packed & 0xFFF;
+    out += 2;
+    *out++ = Pose_word_field(*packed, 12);
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
+    packed++;
+    *out = Pose_word_field(*packed, 4);
+    out += 2;
+    *out++ = Pose_word_field(*packed, 16);
+    *out++ = 0;
+    *out = 0;
+    out += 2;
+    *out++ = 0;
+    *out++ = Pose_word_field(*packed, 28) | (((u8 *)packed)[4] << 4); /* PS1-layout: the split field ends in the next packed byte. */
+    packed++;
+    *out = Pose_word_field(*packed, 8);
+    out += 2;
+    *out++ = Pose_word_field(*packed, 20);
+    packed++;
+    *out++ = *packed & 0xFFF;
+    *out = Pose_word_field(*packed, 12);
+    out += 2;
+    *out++ = Pose_word_field(*packed, 24) | ((packed[1] & 0xF) << 8);
+    packed++;
+    *out++ = 0;
+    *out = 0;
+    out += 2;
+    *out++ = 0;
+    *out++ = Pose_word_field(*packed, 4);
+    *out++ = Pose_word_field(*packed, 16);
+
+    root = MEMMAP_PTR(SCRATCHPAD(0x120));
+    root[0] = (s32)((u32)root[0] << 20) >> 20;
+    root[1] = (s32)((u32)root[1] << 20) >> 20;
+    root[2] = (s32)((u32)root[2] << 20) >> 20;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", Actor_anim_decode_frames);
-#endif
 
 extern s32 Actor_pose_scale; /* a scale (the unit of the pose matrices' 4.12 numbers, in shift-byte steps) */
 
@@ -690,13 +752,13 @@ void Actor_bone_pose_build(u8 *actor, s32 bone_index, SVECTOR *rotation, SVECTOR
 }
 
 
-extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u32 Actor_pose_stack_top; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
+extern u8 Actor_pose_stack_base[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern u32 Actor_pose_stack_top; /* the PS1 address of Actor_pose_stack_base, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
 
 /* Starts an empty matrix stack for Actor_pose_build and Actor_joint_pose_build.
- * The top address starts at D_800BC728 and grows down as matrices are saved. */
+ * The top address starts at Actor_pose_stack_base and grows down as matrices are saved. */
 void Actor_pose_stack_reset(void) {
-    Actor_pose_stack_top = PS1_A(D_800BC728);
+    Actor_pose_stack_top = PS1_A(Actor_pose_stack_base);
 }
 
 /* Saves a parent matrix before descending to child bones. Moves the pose
@@ -725,6 +787,7 @@ void Actor_pose_build_yaw(u8 *rec) {
     yaw.vx = 0;
     yaw.vy = *(u16 *)(rec + 0x56); /* PS1-layout */
     yaw.vz = 0;
+    PC_HOOK(pose_matrix_init, &rot_matrix);
     RotMatrix(&yaw, &rot_matrix);
     Actor_joint_pose_build(rec, &rot_matrix);
 }
@@ -734,6 +797,7 @@ void Actor_pose_build_yaw(u8 *rec) {
 void Actor_pose_build_yxz(u8 *rec) {
     MATRIX rot_matrix;
 
+    PC_HOOK(pose_matrix_init, &rot_matrix);
     RotMatrixYXZ((SVECTOR *)(rec + 0x54), &rot_matrix);
     Actor_joint_pose_build(rec, &rot_matrix);
 }
@@ -992,21 +1056,21 @@ void Actor_pose_compose(MATRIX *src, MATRIX *dst, SVECTOR *rot, SVECTOR *offs) {
     *dst = *POSE_MAT;
 }
 
-extern s32 D_800988E0[], D_80098798[]; /* [] keeps lui addressing (outside the gp window) */
+extern s32 Nearobj_count[], Nearobj_slot_mask[]; /* [] keeps lui addressing (outside the gp window) */
 
-/* Clears the near-object state: the record count D_800988E0 (Nearobj_collide_pairs's), the slot mask D_80098798 set to 0xFF (the 24 top bits that
- * select near objects all clear: every slot free), the ids (byte +6) of the four 0x14-byte entries of the list D_8009A300, its count D_80098560 and the two
+/* Clears the near-object state: the record count Nearobj_count (Nearobj_collide_pairs's), the slot mask Nearobj_slot_mask set to 0xFF (the 24 top bits that
+ * select near objects all clear: every slot free), the ids (byte +6) of the four 0x14-byte entries of the list Nearobj_list, its count Nearobj_list_count and the two
  * words after it.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
 void Nearobj_state_clear(void) {
-    D_800988E0[0] = 0;
-    D_80098798[0] = 0xFF;
-    D_8009A306[0] = 0;
-    D_8009A31A[0] = 0;
-    D_8009A32E[0] = 0;
-    D_8009A342[0] = 0;
-    D_80098560 = 0;
+    Nearobj_count[0] = 0;
+    Nearobj_slot_mask[0] = 0xFF;
+    Nearobj_list_id0[0] = 0;
+    Nearobj_list_id1[0] = 0;
+    Nearobj_list_id2[0] = 0;
+    Nearobj_list_id3[0] = 0;
+    Nearobj_list_count = 0;
     Nearobj_selected_id = 0;
     Nearobj_switch_cooldown = 0;
 }

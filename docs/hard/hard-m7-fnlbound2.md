@@ -43,7 +43,7 @@ inspection alone does not certify all earlier slot-1 execution.
 
 The game runs pad handling, the thread slots, then `Moji_run_windows`
 (`src/main/game.c:165–184`). Step 4 enters step 5 with column 0 and a forced
-refresh. On a movement or forced refresh, step 5 calls `func_80053AA4(0)`
+refresh. On a movement or forced refresh, step 5 calls `Moji_stop_slot(0)`
 before opening the new column and before testing buy input
 (`support/text.c:875–943,1590–1649`). The stop clears the shared bit with
 mask `0xBFC1FFFF`. The start initializes the cursor and sets the open flags,
@@ -80,7 +80,7 @@ itself adds no value bound.
 
 | E4 operation | INCLUDE_ASM evidence (`asm/us/main/nonmatchings/game_800485E4/Moji_cmd_E4_answer_swap.s`) | C evidence (`src/main/game_800485E4.c`) |
 |---|---|---|
-| Preliminary pad word | Lines 30–49, 0x8005992C–0x80059978. Signed `lb` of slot 1 and slot 2 cursors; unsigned `lbu` of scroll and list values; the second list value is shifted eight bits. | 7702–7704, `D_800B5600[slot1.b71]` and `D_800B5604[scroll + slot2.b71]`. |
+| Preliminary pad word | Lines 30–49, 0x8005992C–0x80059978. Signed `lb` of slot 1 and slot 2 cursors; unsigned `lbu` of scroll and list values; the second list value is shifted eight bits. | 7702–7704, `Moji_scenario_short_list[slot1.b71]` and `Moji_scenario_list[scroll + slot2.b71]`. |
 | Confirm addresses and order | Lines 75–93, 0x800599DC–0x80059A24. Sign-extend current cursor with `lb`, add unsigned scroll and list-4 base. Read answer byte 1 via `lbu` at 0x80098B2D; load old list-4 byte and replacement list-0 byte. `sb` replacement to list 4, reload answer byte 1, then `sb` old byte to list 0 and call `Buster_levels_rebuild`. | 7714–7718, same arithmetic, byte widths, order and second answer-byte read. |
 
 E4 waits or cancels without storing a list byte. The main window pass clears

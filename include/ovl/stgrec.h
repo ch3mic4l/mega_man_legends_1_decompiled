@@ -119,7 +119,7 @@ typedef struct {
 PS1_LAYOUT(St1dFx3E0, 0x60);
 
 /* The halfwords at 0x158..0x15F of a StgRec: scale x, y, z (0x200 is the usual size) and a colour (0x4210 a mid grey).
- * StgRec keeps the fields f158 (a word over x and y) and f15C/f15E there, which every overlay uses (the PS1 compiler
+ * StgRec keeps the fields scale_xy (a word over x and y) and f15C/f15E there, which every overlay uses (the PS1 compiler
  * has no anonymous unions): code that reads the halfwords takes this view of the record, (StgScale *)((u8 *)r + 0x158), tagged PS1-layout. */
 typedef struct StgScale {
     s16 x;          /* 0x0 (StgRec 0x158) */
@@ -193,8 +193,8 @@ PS1_LAYOUT(StgArea308, 0x8);
 #define STG_REC_038 \
     StgPos f38;     /* 0x38 */ \
     u32 f40;        /* 0x40 */ \
-    s16 f44;        /* 0x44 */ \
-    s16 f46;        /* 0x46 */
+    s16 vel_x;      /* 0x44, velocity (main Motion_step_object: added << 12 to the fixed position f1C, or moved by through func_8002FEA4) */ \
+    s16 vel_y;      /* 0x46, velocity y (f20; func_8002FEA4's up argument) */
 /* StgRec 0x010..0x047. */
 #define STG_REC_010_A \
     STG_REC_010_B \
@@ -202,11 +202,11 @@ PS1_LAYOUT(StgArea308, 0x8);
     STG_REC_038
 /* StgRec 0x048..0x04B in the generic layout. */
 #define STG_REC_048_GENERIC \
-    s16 f48;        /* 0x48 */ \
+    s16 vel_z;      /* 0x48, velocity z (f24) */ \
     s16 f4A;        /* 0x4A */
 /* StgRec 0x04C..0x0C3. */
 #define STG_REC_04C \
-    s16 f4C;        /* 0x4C */ \
+    s16 accel_x;    /* 0x4C, acceleration: Motion_step_object adds it to vel_x each frame */ \
     STG_REC_04E_TO_090 \
     STG_REC_090_GENERIC
 #define STG_REC_04E_TO_090 \
@@ -215,16 +215,16 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 f66;        /* 0x66 */ \
     STG_REC_068_TO_090
 #define STG_REC_04E_TO_064 \
-    s16 f4E;        /* 0x4E */ \
+    s16 accel_y;    /* 0x4E, acceleration added to vel_y (Motion_step_object; the z term is f50) */ \
     s16 f50;        /* 0x50 */ \
     s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */ \
-    s16 f54;        /* 0x54 */ \
-    s16 f56;        /* 0x56 */ \
-    s16 f58;        /* 0x58 */ \
+    s16 rot_x;      /* 0x54, rotation angle x (main Actor_pose_build_yxz hands rot_x..rot_z to RotMatrixYXZ; Actor_pose_build_yaw uses f56 alone) */ \
+    s16 f56;        /* 0x56, rotation angle y: the heading (kept to 12 bits; func_8002FEA4 turns its offset by it) */ \
+    s16 rot_z;      /* 0x58, rotation angle z */ \
     s16 f5A;        /* 0x5A */ \
-    s16 f5C;        /* 0x5C */ \
-    s16 f5E;        /* 0x5E */ \
-    s16 f60;        /* 0x60 */ \
+    s16 prev_rot_x; /* 0x5C, rot_x of the previous frame (main Motion_step_object copies rot_x..rot_z and the pad halfword here before it moves) */ \
+    s16 prev_rot_y; /* 0x5E, f56 of the previous frame */ \
+    s16 prev_rot_z; /* 0x60, rot_z of the previous frame */ \
     s16 f62;        /* 0x62 */
 #define STG_REC_068_TO_090 \
     STG_REC_068_TO_08C \
@@ -263,8 +263,8 @@ PS1_LAYOUT(StgArea308, 0x8);
     u32 fA8;        /* 0xA8 */
 /* The region from fAC on, for a kind with its own fields before it (shl_09's effect MATRIX, Shl09MatrixRec). */
 #define STG_REC_0AC_GENERIC \
-    s8 fAC;         /* 0xAC */ \
-    u8 fAD;         /* 0xAD */ \
+    s8 anim_id;     /* 0xAC, the animation number (main Actor_anim_start stores it; Motion_step_object restarts the animation through func_800322A8 when it differs from prev_anim_id) */ \
+    u8 prev_anim_id; /* 0xAD, anim_id of the previous frame (Motion_step_object copies it; -1 forces a restart) */ \
     s16 fAE;        /* 0xAE */ \
     s16 fB0;        /* 0xB0 */ \
     s16 fB2;        /* 0xB2 */ \
@@ -344,11 +344,11 @@ PS1_LAYOUT(StgArea308, 0x8);
     u8 pad14C[0x3]; \
     s8 f14F;        /* 0x14F */ \
     u8 pad150[0x8]; \
-    u32 f158;       /* 0x158, the scale x and y halfwords (StgScale, the view of 0x158..0x15F, taken from the record base); every overlay stores them as one word */ \
+    u32 scale_xy;   /* 0x158, the scale x and y halfwords (main Actor_joint_pose_build scales the joints by them and f15C) (StgScale, the view of 0x158..0x15F, taken from the record base); every overlay stores them as one word */ \
     u16 f15C;       /* 0x15C, the scale z (StgScale.z). The original often stores z and the colour (f15E) as one word: write \
                      * that with STG_SET_SCALEZ_COLOUR (below; ruling 2026-11-07); a hand-written cast word store is refused (D14) */ \
     u16 f15E;       /* 0x15E, the colour (StgScale.colour, 0x4210 a mid grey) */ \
-    MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */
+    MATRIX root_matrix; /* 0x160, the root rotation matrix: main Actor_joint_pose_build keeps its matrix argument here and builds joint 0 from it (st1d hands &root_matrix to it; st06 passes it to ApplyMatrix) */
 /* StgRec 0x180..0x2C7 in the generic layout. */
 #define STG_REC_180_GENERIC \
     SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */ \
@@ -538,21 +538,21 @@ STATIC_ASSERT(STG_OFF(StgRec, f30) == 0x30, stgrec_off_f30);
 STATIC_ASSERT(STG_OFF(StgRec, f34) == 0x34, stgrec_off_f34);
 STATIC_ASSERT(STG_OFF(StgRec, f38) == 0x38, stgrec_off_f38);
 STATIC_ASSERT(STG_OFF(StgRec, f40) == 0x40, stgrec_off_f40);
-STATIC_ASSERT(STG_OFF(StgRec, f44) == 0x44, stgrec_off_f44);
-STATIC_ASSERT(STG_OFF(StgRec, f46) == 0x46, stgrec_off_f46);
-STATIC_ASSERT(STG_OFF(StgRec, f48) == 0x48, stgrec_off_f48);
+STATIC_ASSERT(STG_OFF(StgRec, vel_x) == 0x44, stgrec_off_vel_x);
+STATIC_ASSERT(STG_OFF(StgRec, vel_y) == 0x46, stgrec_off_vel_y);
+STATIC_ASSERT(STG_OFF(StgRec, vel_z) == 0x48, stgrec_off_vel_z);
 STATIC_ASSERT(STG_OFF(StgRec, f4A) == 0x4A, stgrec_off_f4A);
-STATIC_ASSERT(STG_OFF(StgRec, f4C) == 0x4C, stgrec_off_f4C);
-STATIC_ASSERT(STG_OFF(StgRec, f4E) == 0x4E, stgrec_off_f4E);
+STATIC_ASSERT(STG_OFF(StgRec, accel_x) == 0x4C, stgrec_off_accel_x);
+STATIC_ASSERT(STG_OFF(StgRec, accel_y) == 0x4E, stgrec_off_accel_y);
 STATIC_ASSERT(STG_OFF(StgRec, f50) == 0x50, stgrec_off_f50);
 STATIC_ASSERT(STG_OFF(StgRec, f52) == 0x52, stgrec_off_f52);
-STATIC_ASSERT(STG_OFF(StgRec, f54) == 0x54, stgrec_off_f54);
+STATIC_ASSERT(STG_OFF(StgRec, rot_x) == 0x54, stgrec_off_rot_x);
 STATIC_ASSERT(STG_OFF(StgRec, f56) == 0x56, stgrec_off_f56);
-STATIC_ASSERT(STG_OFF(StgRec, f58) == 0x58, stgrec_off_f58);
+STATIC_ASSERT(STG_OFF(StgRec, rot_z) == 0x58, stgrec_off_rot_z);
 STATIC_ASSERT(STG_OFF(StgRec, f5A) == 0x5A, stgrec_off_f5A);
-STATIC_ASSERT(STG_OFF(StgRec, f5C) == 0x5C, stgrec_off_f5C);
-STATIC_ASSERT(STG_OFF(StgRec, f5E) == 0x5E, stgrec_off_f5E);
-STATIC_ASSERT(STG_OFF(StgRec, f60) == 0x60, stgrec_off_f60);
+STATIC_ASSERT(STG_OFF(StgRec, prev_rot_x) == 0x5C, stgrec_off_prev_rot_x);
+STATIC_ASSERT(STG_OFF(StgRec, prev_rot_y) == 0x5E, stgrec_off_prev_rot_y);
+STATIC_ASSERT(STG_OFF(StgRec, prev_rot_z) == 0x60, stgrec_off_prev_rot_z);
 STATIC_ASSERT(STG_OFF(StgRec, f62) == 0x62, stgrec_off_f62);
 STATIC_ASSERT(STG_OFF(StgRec, f64) == 0x64, stgrec_off_f64);
 STATIC_ASSERT(STG_OFF(StgRec, f66) == 0x66, stgrec_off_f66);
@@ -580,8 +580,8 @@ STATIC_ASSERT(STG_OFF(StgRec, fA5) == 0xA5, stgrec_off_fA5);
 STATIC_ASSERT(STG_OFF(StgRec, fA6) == 0xA6, stgrec_off_fA6);
 STATIC_ASSERT(STG_OFF(StgRec, fA7) == 0xA7, stgrec_off_fA7);
 STATIC_ASSERT(STG_OFF(StgRec, fA8) == 0xA8, stgrec_off_fA8);
-STATIC_ASSERT(STG_OFF(StgRec, fAC) == 0xAC, stgrec_off_fAC);
-STATIC_ASSERT(STG_OFF(StgRec, fAD) == 0xAD, stgrec_off_fAD);
+STATIC_ASSERT(STG_OFF(StgRec, anim_id) == 0xAC, stgrec_off_anim_id);
+STATIC_ASSERT(STG_OFF(StgRec, prev_anim_id) == 0xAD, stgrec_off_prev_anim_id);
 STATIC_ASSERT(STG_OFF(StgRec, fAE) == 0xAE, stgrec_off_fAE);
 STATIC_ASSERT(STG_OFF(StgRec, fB0) == 0xB0, stgrec_off_fB0);
 STATIC_ASSERT(STG_OFF(StgRec, fB2) == 0xB2, stgrec_off_fB2);
@@ -635,10 +635,10 @@ STATIC_ASSERT(STG_OFF(StgRec, f143) == 0x143, stgrec_off_f143);
 STATIC_ASSERT(STG_OFF(StgRec, f147) == 0x147, stgrec_off_f147);
 STATIC_ASSERT(STG_OFF(StgRec, f14B) == 0x14B, stgrec_off_f14B);
 STATIC_ASSERT(STG_OFF(StgRec, f14F) == 0x14F, stgrec_off_f14F);
-STATIC_ASSERT(STG_OFF(StgRec, f158) == 0x158, stgrec_off_f158);
+STATIC_ASSERT(STG_OFF(StgRec, scale_xy) == 0x158, stgrec_off_scale_xy);
 STATIC_ASSERT(STG_OFF(StgRec, f15C) == 0x15C, stgrec_off_f15C);
 STATIC_ASSERT(STG_OFF(StgRec, f15E) == 0x15E, stgrec_off_f15E);
-STATIC_ASSERT(STG_OFF(StgRec, f160) == 0x160, stgrec_off_f160);
+STATIC_ASSERT(STG_OFF(StgRec, root_matrix) == 0x160, stgrec_off_root_matrix);
 STATIC_ASSERT(STG_OFF(StgRec, f180) == 0x180, stgrec_off_f180);
 STATIC_ASSERT(STG_OFF(StgRec, f1D8) == 0x1D8, stgrec_off_f1D8);
 STATIC_ASSERT(STG_OFF(StgRec, f1DA) == 0x1DA, stgrec_off_f1DA);
@@ -752,8 +752,8 @@ STATIC_ASSERT(STG_OFF(StgLeashRec, home_dist) == 0x350, stgleashrec_off_home_dis
 STATIC_ASSERT(STG_OFF(StgLeashRec, home) == 0x364, stgleashrec_off_home);
 #endif
 
-/* The child-link kind (st0e kind 7 of D_80110604; st13 and st14 copies): its update (st0e Stg_switch_gate_frame_update) runs the states
- * D_8011068C (st13 D_801177A8, st14 St14_switch_gate_states). State 0, Stg_obj_init_child, creates a child object and stores its address at
+/* The child-link kind (st0e kind 7 of St0e_object_subtype_handlers; st13 and st14 copies): its update (st0e Stg_switch_gate_frame_update) runs the states
+ * D_8011068C (st13 St13_switch_gate_handlers, st14 St14_switch_gate_states). State 0, Stg_obj_init_child, creates a child object and stores its address at
  * 0x48 as one word; state 1 (st0e Stg_scene_flag_wait_and_shrink) reads that word back and sets the child's f08. */
 typedef struct StgChildLinkRec {
     STG_REC_HEAD_PREFIX
@@ -766,7 +766,7 @@ PS1_LAYOUT(StgChildLinkRec, 0x4C);
 STATIC_ASSERT(STG_OFF(StgChildLinkRec, child) == 0x48, stgchildlinkrec_off_child);
 #endif
 
-/* The turning-gate kind (st0e kind 0 of D_80110604; st13 and st14 copies), an 0x50-byte actor (D_800BF118 pool): its state 0
+/* The turning-gate kind (st0e kind 0 of St0e_object_subtype_handlers; st13 and st14 copies), an 0x50-byte actor (Pool_classE0_records pool): its state 0
  * (st0e Stg_init_entry_object) stores 0 at +0x30 and +0x34 and the heading f0F << 24 >> 20 at +0x32, passes +0x30 to RotMatrixYXZ as an
  * SVECTOR, and later stores a ground height word at +0x2C; the f09 handlers (D_80110630) read the heading at +0x32 back. */
 typedef struct StgTurnGate2C {
@@ -1313,7 +1313,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgStateHw) == 0x0C, stgstatehw_size);
 
 /* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
- * D_800A3B40 that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
+ * Pool_class80_records that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {
     u8 kind;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
@@ -1383,7 +1383,7 @@ typedef void StgFxFn(StgFx *);
 /* A stage-object handler that is also handed the address of the record's word at 0x88 (the second argument). */
 typedef void StgFn2(StgRec *, s32 *);
 
-/* A handler that is also handed a second record (st1a's D_801321D0: the dispatcher func_801124D0 passes its own two arguments on). */
+/* A handler that is also handed a second record (st1a's St1a_actor_track_cue_handlers: the dispatcher func_801124D0 passes its own two arguments on). */
 typedef void StgFnRec2(StgRec *, StgRec *);
 
 /* A handler of a per-state table whose caller keeps the record in a0 and hands two more records on in a1 and a2 (st1a's D_80132200 and D_80132208: the dispatcher passes its own three arguments on). */

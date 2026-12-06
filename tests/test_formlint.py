@@ -569,6 +569,30 @@ def test_range_lists_a_promotion_whose_body_is_unchanged(tmp_path):
     assert [f for _, f in found] == ["keep"]
 
 
+@needs_pipeline
+def test_range_a_function_moved_by_a_file_cut_is_not_new(tmp_path):
+    keep = "s32 keep(s32 a) {\n    return a;\n}\n"
+    moved = "s32 moved(s16 *p) {\n    s16 h = *p;\n    return h;\n}\n"
+    root = make_root(tmp_path, TYPES + keep + moved)
+    git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, capture_output=True, text=True)  # noqa: E731
+    git("init", "-q")
+    git("config", "user.email", "t@example.com")
+    git("config", "user.name", "t")
+    git("add", "src")
+    git("commit", "-q", "-m", "base")
+    rev = git("rev-parse", "HEAD").stdout.strip()
+    (root / "src/main/syn.c").write_text(TYPES + keep)
+    (root / "src/main/cut.c").write_text(TYPES + moved)
+    git("add", "src")
+    units = json.loads((root / "objdiff.json").read_text())
+    units["units"].append({"name": "main/cut", "base_path": "build/us/main/cut.c.o", "target_path": "expected/us/main/cut.c.o",
+                           "metadata": {"source_path": "src/main/cut.c"}})
+    (root / "objdiff.json").write_text(json.dumps(units))
+    assert formlint.functions_changed(root, rev, None)[0] == []
+    (root / "src/main/cut.c").write_text(TYPES + moved.replace("return h;", "return h + 1;"))
+    assert formlint.functions_changed(root, rev, None)[0] == [("src/main/cut.c", "moved")]
+
+
 # --- real functions of the swarm commit d48e5653 (reviewers' hand measurements) ------------------------------------
 
 REV = "d48e5653"
@@ -1036,3 +1060,15 @@ def test_camera_probe_marks_only_destinations_as_stored_lvalues():
     args = formlint.lvalue_arguments(src)
     assert [(src.lit[a:b], stored) for a, b, stored in args] == [
         ("r->f64", True), ("r->f66", True), ("r->v", True)]
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+def test_an_entry_alias_line_after_the_function_changes_no_variant():
+    """The host's variants are the same with and without the alias line after it; the line itself is never edited."""
+    body = "    s16 h;\n    h = a;"
+    plain = src_of(body)
+    with_alias = formlint.Source(plain.text + "\nPS1_ENTRY_ALIAS(f_tail, f, 8, 12, STOP);\n", "f")
+    v = formlint.narrow_locals(with_alias, True)
+    assert descs(v) == descs(formlint.narrow_locals(plain, True)) == ["local `h`: s16 -> s32"]
+    assert formlint.apply_edits(with_alias.text, v[0].edits).endswith("PS1_ENTRY_ALIAS(f_tail, f, 8, 12, STOP);\n")

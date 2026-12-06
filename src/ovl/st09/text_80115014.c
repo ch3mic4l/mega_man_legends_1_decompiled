@@ -27,12 +27,12 @@ void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8011CCBC[];
-extern u8 D_8011CDCC[];
-extern u8 D_8011CDD8[];
-extern u8 D_8011CE28[];
-extern u8 D_8011CE68[];
-extern u8 D_8011CEF0[];
+extern u8 St09_pool_20_handler_rows[];
+extern u8 St09_pool_40_handler_rows[];
+extern u8 St09_pool_60_handlers[];
+extern u8 St09_effect_kind_handlers[];
+extern u8 St09_pool_C0_handlers[];
+extern u8 St09_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern s32 D_800989FC;
 void St09_entry_setup_set_flag_16(void);
@@ -42,12 +42,12 @@ extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
-extern u32 D_8011DD64[];
+extern u32 St09_scene_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 Pool_class_of_id(u32 arg0);
-extern s32 D_8011DD60;
-extern u32 D_8011EA60[];
+extern s32 St09_spawned_slot_mask;
+extern u32 St09_spawned_slot_actors[];
 void Stg_spawn_queue_run_slot(s8 arg0);
 void St09_defer_record_3C0_free_3A48(u8 *arg0);
 extern u8 St09_turn_choice_weights[];
@@ -58,19 +58,19 @@ u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
-extern u8 D_8011DF08[];
+extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
-extern u32 D_8011DF34[];
+extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void St09_defer_record_3C0_free_8C70(u8 *arg0);
-extern u8 D_8011DFB8[];
+extern u8 St09_reaction_weights[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
@@ -93,9 +93,9 @@ extern u32 St09_actor_hop_handlers[];
 void Stg_actor_hop_step(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
-extern u32 D_8011E09C[];
+extern u32 St09_chase_actor_states[];
 void Stg_actor_run(ObjHdr *h);
-extern u32 D_8011E0D8[];
+extern u32 St09_dash_states[];
 void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
@@ -103,21 +103,21 @@ void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void Stg_idle_chase_actor_7(StgRec *arg0);
 void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
-extern u32 D_8011E110[];
+extern u32 St09_ground_object_mode2_phases[];
 void Stg_ground_obj_mode2_run(StgRec *arg0);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
-extern u32 D_8011E128[];
+extern u32 St09_ground_object_mode3_phases[];
 void Stg_ground_obj_mode3_run(StgRec *arg0);
-extern u32 D_8011E134[];
+extern u32 St09_ground_object_mode5_phases[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
-extern u32 D_8011E154[];
+extern u32 St09_two_child_actor_handlers[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void Hud_row_remove_object(void *);
 s32 Stg_take_hit_mark_children(StgRec *);
 void func_8001DA8C(u32 n);
-extern u32 D_8011E168[];
+extern u32 St09_two_child_actor_mode_handlers[];
 extern s8 Game_stage[];
 void Stg_two_child_actor_step_hud(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
@@ -167,9 +167,9 @@ void Stg_child_dash_and_return(StgRec *r) {
     switch (r->state) {
     case 0:
         r->state = 1;
-        r->f54 = 0;
+        r->rot_x = 0;
         r->f56 = PS1_P(StgRec, blk->f34)->f56;
-        r->f58 = 0xC00;
+        r->rot_z = 0xC00;
         r->f0E |= 0x10;
         blk->f04 = 0xA;
         blk->f06 = 0;
@@ -180,7 +180,7 @@ void Stg_child_dash_and_return(StgRec *r) {
         blk->f04 = t;
         if ((s16)t < 0) {
             r->state = 2;
-            r->f44 = 0x100;
+            r->vel_x = 0x100;
             blk->f08 = 0x20;
             blk->f04 = 0x14;
         } else {
@@ -197,23 +197,23 @@ void Stg_child_dash_and_return(StgRec *r) {
         blk->f04 = t;
         if ((s16)t >= 0) {
             /* matching: the halfword is read unsigned (lhu), then halved with its sign */
-            s32 h = (s32)((u32)(u16)r->f44 << 16) >> 17;
-            r->f44 = h;
+            s32 h = (s32)((u32)(u16)r->vel_x << 16) >> 17;
+            r->vel_x = h;
             func_8002FEA4((u8 *)r, (h + 8) * 0x10, 0xA0, 0);
             break;
         }
         r->state = 3;
-        r->f46 = 0xC;
-        r->f4E = 4;
-        r->f44 = 0x30;
-        r->f4C = 0x10;
+        r->vel_y = 0xC;
+        r->accel_y = 4;
+        r->vel_x = 0x30;
+        r->accel_x = 0x10;
         blk->f04 = 8;
     case 3:
         if (blk->f04 != 0) {
-            r->f44 = r->f44 + r->f4C;
+            r->vel_x = r->vel_x + r->accel_x;
             blk->f04 = blk->f04 - 1;
         }
-        func_8002FEA4((u8 *)r, r->f44 * 0x10, 0, 0);
+        func_8002FEA4((u8 *)r, r->vel_x * 0x10, 0, 0);
         if ((func_8004B414((u8 *)r) & 0x3F00) || (blk->f14 & 0x02000000)) {
             if (blk->f04 == 0) {
                 r->state = 5;
@@ -227,16 +227,16 @@ void Stg_child_dash_and_return(StgRec *r) {
         }
         break;
     case 4:
-        func_8002FEA4((u8 *)r, (r->f44 + 8) * 0x10, 0, 0);
+        func_8002FEA4((u8 *)r, (r->vel_x + 8) * 0x10, 0, 0);
         hitMask = func_8004B414((u8 *)r);
-        r->f44 = (s32)((u32)(u16)r->f44 << 16) >> 17; /* matching: unsigned read (lhu) of f44, halved with its sign; stored after the call */
+        r->vel_x = (s32)((u32)(u16)r->vel_x << 16) >> 17; /* matching: unsigned read (lhu) of f44, halved with its sign; stored after the call */
         if (hitMask & 0x3F00) {
             r->state = 5;
             r->f0E |= 4;
             Camera_set_shake_offset(0xA);
             func_8001A050(0xC6, &r->pos);
         }
-        if (r->f44 == 0) {
+        if (r->vel_x == 0) {
             r->state = 5;
             r->f0E |= 4;
         }
@@ -260,9 +260,9 @@ void Stg_child_dash_and_return(StgRec *r) {
         ((StgMove *)r)->fix.y = (s32)((u32)r->pos.y << 16);
         ((StgMove *)r)->fix.z = (s32)((u32)r->pos.z << 16);
         func_8002FEA4((u8 *)r, 0x400, 0, 0);
-        r->f44 = (r->pos.x - savePos.x) / 32;
-        r->f46 = (r->pos.y - savePos.y) / 32;
-        r->f48 = (r->pos.z - savePos.z) / 32;
+        r->vel_x = (r->pos.x - savePos.x) / 32;
+        r->vel_y = (r->pos.y - savePos.y) / 32;
+        r->vel_z = (r->pos.z - savePos.z) / 32;
         r->pos = savePos;
         ((StgMove *)r)->fix = saveFix;
         ((StgMove *)r)->rot = saveRot;
@@ -274,18 +274,18 @@ void Stg_child_dash_and_return(StgRec *r) {
             goto move_step; /* the same step as case 7's: one shared block in the original */
         }
         r->state = 7;
-        r->f44 = (PS1_P(StgRec, blk->f34)->f180[r->f0D].vx - r->pos.x) / 16;
-        r->f46 = (PS1_P(StgRec, blk->f34)->f180[r->f0D].vy - r->pos.y) / 16;
-        r->f48 = (PS1_P(StgRec, blk->f34)->f180[r->f0D].vz - r->pos.z) / 16;
+        r->vel_x = (PS1_P(StgRec, blk->f34)->f180[r->f0D].vx - r->pos.x) / 16;
+        r->vel_y = (PS1_P(StgRec, blk->f34)->f180[r->f0D].vy - r->pos.y) / 16;
+        r->vel_z = (PS1_P(StgRec, blk->f34)->f180[r->f0D].vz - r->pos.z) / 16;
         blk->f04 = 0x10;
     case 7:
         t = blk->f04 - 1;
         blk->f04 = t;
         if ((s16)t >= 0) {
 move_step:
-            r->pos.x = r->pos.x + r->f44;
-            r->pos.y = r->pos.y + r->f46;
-            r->pos.z = r->pos.z + r->f48;
+            r->pos.x = r->pos.x + r->vel_x;
+            r->pos.y = r->pos.y + r->vel_y;
+            r->pos.z = r->pos.z + r->vel_z;
             ((StgMove *)r)->fix.x = (s32)((u32)r->pos.x << 16);
             ((StgMove *)r)->fix.y = (s32)((u32)r->pos.y << 16);
             ((StgMove *)r)->fix.z = (s32)((u32)r->pos.z << 16);
@@ -357,11 +357,11 @@ s32 Stg_child_take_hit(StgRec *r) {
     return 1;
 }
 
-extern u32 D_8011E304[];
+extern u32 St09_pacing_object_handlers[];
 
 /* ObjCallR handler (objhdr.h): no result. */
 void St09_step_mode_handler(ObjHdr *h) {
-    PS1_FN(StgFn, D_8011E304[((StgRec *)h)->f08])((StgRec *)h);
+    PS1_FN(StgFn, St09_pacing_object_handlers[((StgRec *)h)->f08])((StgRec *)h);
     STG_SET_HALF_PAIR(((StgRec *)h)->fBC, ((StgRec *)h)->fBE, 0, 0);
 }
 
@@ -377,8 +377,8 @@ void St09_init_pacing_object(StgRec *obj) {
     flag = 0;
     obj->f00 |= 6;
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&obj->pos; /* PS1-layout: the 8 bytes at 0xAC */
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
@@ -408,10 +408,10 @@ void St09_init_pacing_object(StgRec *obj) {
     St09_update_pacing_object(obj);
 }
 
-extern u32 D_8011E310[];
-extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
-extern s32 D_8011E9BC;
-extern s32 D_8011E9C0;
+extern u32 St09_pacing_object_mode_handlers[];
+extern s32 St09_pacing_object_scale[3]; /* the scale vector: x here, y = St09_pacing_object_scale_vy, z = St09_pacing_object_scale_vz (each also stored through its own symbol) */
+extern s32 St09_pacing_object_scale_vy;
+extern s32 St09_pacing_object_scale_vz;
 /* This object kind's record as St09_update_pacing_object sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
  * words at 0xBC are its own fields: the init above clears 0xCC as a halfword and 0xBC as a word, Stg_step_pacing_object tests masks of the 0xBC word. */
 typedef struct {
@@ -427,7 +427,7 @@ typedef struct {
 PS1_LAYOUT(St09Tail8C, 0xD0);
 
 /* Per-frame step of one st09 object kind: saves pos/fix/rot to their copies, sets the colour and a rand() noise halfword, plays
- * sound 0xA3 on flag bits 0x39000000, runs the handler D_8011E310[f09], then copies pos for drawing, builds the scaled matrix
+ * sound 0xA3 on flag bits 0x39000000, runs the handler St09_pacing_object_mode_handlers[f09], then copies pos for drawing, builds the scaled matrix
  * and, by f00 mask 2 / mask 1, calls func_8002C8CC and adds a near-object record (func_800341BC). */
 void St09_update_pacing_object(StgRec *rec) {
     StgMove *move = (StgMove *)rec;
@@ -441,13 +441,13 @@ void St09_update_pacing_object(StgRec *rec) {
     if (kind->near[0] & 0x39000000) {
         func_8001A050(0xA3, &move->pos);
     }
-    PS1_FN(StgFn, D_8011E310[rec->f09])(rec);
+    PS1_FN(StgFn, St09_pacing_object_mode_handlers[rec->f09])(rec);
     kind->pos_draw = *(Bytes8 *)&move->pos;
     RotMatrix((SVECTOR *)&move->rot, &kind->mat);
-    PS1_RAM_REF(s32, D_8011E9B8[0]) = 0x200;
-    PS1_RAM_REF(s32, D_8011E9BC) = 0x200;
-    PS1_RAM_REF(s32, D_8011E9C0) = 0x200;
-    ScaleMatrix(&kind->mat, (VECTOR *)&PS1_RAM_REF(s32, D_8011E9B8[0]));
+    PS1_RAM_REF(s32, St09_pacing_object_scale[0]) = 0x200;
+    PS1_RAM_REF(s32, St09_pacing_object_scale_vy) = 0x200;
+    PS1_RAM_REF(s32, St09_pacing_object_scale_vz) = 0x200;
+    ScaleMatrix(&kind->mat, (VECTOR *)&PS1_RAM_REF(s32, St09_pacing_object_scale[0]));
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x50, 0x200, 0);
     }
@@ -519,23 +519,23 @@ void St09_dispatch_leaper(ObjHdr *hdr) {
 }
 
 void Chase_init(u8 *, u8, u32);
-extern u8 D_8011E320[];
+extern u8 St09_leaper_ground_probe_vector[];
 void Stg_leaper_pick_action(StgRec *);
-/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; Chase_init(+0xD8, 9, -0x60); f78 = the address of D_8011E320; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with Stg_leaper_pick_action. */
+/* Init: f54, f58, f48, f46, f44, f50, f4E, f4C = 0; mask 6 ORed into f00; func_8002F9C4 with NULL; Chase_init(+0xD8, 9, -0x60); f78 = the address of St09_leaper_ground_probe_vector; f74 = 0; the byte at +0xCC, fE8, the words at +0xEC and +0xFC, fF8, the halfword at +0x108 = 0; f08 = 1; f09, state, f0B = 0; ends with Stg_leaper_pick_action. */
 void Stg_leaper_init(StgRec *r) {
-    r->f54 = 0;
-    r->f58 = 0;
-    r->f48 = 0;
-    r->f46 = 0;
-    r->f44 = 0;
+    r->rot_x = 0;
+    r->rot_z = 0;
+    r->vel_z = 0;
+    r->vel_y = 0;
+    r->vel_x = 0;
     r->f50 = 0;
-    r->f4E = 0;
-    r->f4C = 0;
+    r->accel_y = 0;
+    r->accel_x = 0;
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, NULL);
     /* PS1-layout: +0xD8 */
     Chase_init((u8 *)r + 0xD8, 9, -0x60);
-    r->f78 = (s32)PS1_A(&D_8011E320);
+    r->f78 = (s32)PS1_A(&St09_leaper_ground_probe_vector);
     r->f74 = 0;
     *(u8 *)((u8 *)r + 0xCC) = 0; /* PS1-layout */
     r->fE8 = 0;
@@ -553,13 +553,13 @@ void Stg_leaper_init(StgRec *r) {
 void Stg_start_hit_knockback(StgRec *);
 void Stg_leaper_check_wall_and_ground(StgRec *r);
 void Stg_leaper_queue_hit_test(StgRec *arg0);
-extern u32 D_8011E32C[];
-extern u16 D_8011E348[];
+extern u32 St09_leaper_mode_handlers[];
+extern u16 St09_leaper_bob_steps[];
 
 /* Per-frame step of a stage object (kind not shown): saves the previous position, fixed-point position and rotation, sets fB4
  * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores func_8003648C's result at fE8, runs the state
- * handler D_8011E32C[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
- * D_8011E348 into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls Stg_leaper_check_wall_and_ground,
+ * handler St09_leaper_mode_handlers[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
+ * St09_leaper_bob_steps into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls Stg_leaper_check_wall_and_ground,
  * Stg_leaper_queue_hit_test (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set. */
 void Stg_leaper_frame_update(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
@@ -574,13 +574,13 @@ void Stg_leaper_frame_update(StgRec *obj) {
     *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
     Stg_start_hit_knockback((StgRec *)obj);
     ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
-    PS1_FN(StgFn, D_8011E32C[((StgRec *)obj)->f09])((StgRec *)obj);
+    PS1_FN(StgFn, St09_leaper_mode_handlers[((StgRec *)obj)->f09])((StgRec *)obj);
     if (((StgRec *)obj)->f08 != 2) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
         mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: the matrix from 0x8C */
         phase = *(u8 *)((u8 *)obj + 0xCC); /* PS1-layout */
         *(u8 *)((u8 *)obj + 0xCC) = phase + 1; /* PS1-layout */
-        ((StgRec *)obj)->fAE += D_8011E348[phase];
+        ((StgRec *)obj)->fAE += St09_leaper_bob_steps[phase];
         *(u8 *)((u8 *)obj + 0xCC) &= 0x1F; /* PS1-layout */
         RotMatrixYXZ((SVECTOR *)&m->rot, mat);
         scale[0] = 0x200;
@@ -597,10 +597,10 @@ void Stg_leaper_frame_update(StgRec *obj) {
     }
 }
 
-extern u16 D_8011E388[];
+extern u16 St09_leaper_action_durations[];
 
 /* Picks the next action: 14 times in 16 (rand() & 0xF below 0xE) walk (mode 0, f44 = 0x64, f46 = f4E = 0, a random
- * turn side at +0xCD, a duration from D_8011E388 at +0xCE); otherwise wait (mode 2, a duration from the same table at
+ * turn side at +0xCD, a duration from St09_leaper_action_durations at +0xCE); otherwise wait (mode 2, a duration from the same table at
  * fD0). Then state 0 and one Stg_leaper_frame_update. Called by the init and at the end of every mode.
  * Copies: st09, st0e, st13 (family 531). */
 void Stg_leaper_pick_action(StgRec *r) {
@@ -609,14 +609,14 @@ void Stg_leaper_pick_action(StgRec *r) {
 
     if ((rand() & 0xF) < 0xE) {
         *(u8 *)((u8 *)r + 0xCD) = rand() & 1; /* PS1-layout: the byte at 0xCD inside fCC */
-        r->f44 = 0x64;
-        r->f46 = 0;
-        r->f4E = 0;
-        pick_a = D_8011E388[rand() & 7];
+        r->vel_x = 0x64;
+        r->vel_y = 0;
+        r->accel_y = 0;
+        pick_a = St09_leaper_action_durations[rand() & 7];
         r->f09 = 0;
         *(u16 *)((u8 *)r + 0xCE) = pick_a; /* PS1-layout: the halfword at 0xCE inside fCC */
     } else {
-        pick_b = D_8011E388[rand() & 7];
+        pick_b = St09_leaper_action_durations[rand() & 7];
         r->f09 = 2;
         *(u16 *)&r->fD0 = pick_b;
     }
@@ -629,12 +629,12 @@ void Stg_leaper_pick_action(StgRec *r) {
  * mode-2 wait. Copies: st09, st0e, st13 (family 604). */
 void Stg_leaper_start_approach(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0xE8) != 0) { /* PS1-layout */
-        r->f54 = 0x40;
-        r->f44 = 0xC8;
+        r->rot_x = 0x40;
+        r->vel_x = 0xC8;
         *(s16 *)((u8 *)r + 0x10A) = 0x20; /* PS1-layout */
         *(s16 *)((u8 *)r + 0xD2) = 0x5A; /* PS1-layout */
-        r->f46 = 0;
-        r->f4E = 0;
+        r->vel_y = 0;
+        r->accel_y = 0;
         r->f09 = 4;
         r->state = 0;
     }
@@ -659,15 +659,15 @@ void Stg_start_hit_knockback(StgRec *rec) {
         } else {
             rec->f56 = facing;
         }
-        rec->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
-        rec->f46 = -0x300;
-        rec->f4E = 0x80;
+        rec->vel_x = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
+        rec->vel_y = -0x300;
+        rec->accel_y = 0x80;
         motion->hit_countdown = 8;
         rec->f74 = 1;
-        func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
+        func_8002FEA4((u8 *)rec, (s32) rec->vel_x, (s32) rec->vel_y, (s32) rec->vel_z);
         rec->f09 = 6;
         rec->state = 0;
-        rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
+        rec->vel_y = (u16) rec->vel_y + (u16) rec->accel_y;
     }
 }
 
@@ -681,8 +681,8 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
     StgTurnMotionCC *motion;
     s32 ground_y;
 
-    saved_f54 = rec->f54;
-    rec->f54 = 0;
+    saved_f54 = rec->rot_x;
+    rec->rot_x = 0;
     rec->fEC = 0;
     motion = &((StgTurnMotionRec *)rec)->motion;
     if (func_8004B414((u8 *)rec) & 0xF00) {
@@ -703,7 +703,7 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
         }
         motion->ground_flags |= 2;
     }
-    rec->f54 = saved_f54;
+    rec->rot_x = saved_f54;
 }
 
 /* fF8 = 0; the StgPos at +0xF0 = pos, its halfword at +0xF2 -= 0x28; func_800341BC (+0xF0, 0x28, 0, 0x8000, f01, +0xF8,
@@ -733,12 +733,12 @@ void Stg_dispatch_zero_or_other_state_b(StgRec *rec) {
 void Stg_leaper_tilt_forward(StgRec *r) {
     s16 cur;
 
-    cur = r->f54;
+    cur = r->rot_x;
     if (cur == 0xC0) {
         r->state += 1;
         return;
     }
-    r->f54 = cur + 0x20;
+    r->rot_x = cur + 0x20;
 }
 
 s32 Stg_leaper_check_blocked(StgRec *);
@@ -763,7 +763,7 @@ void Stg_leaper_walk_step(StgRec *r) {
             }
             r->f56 = r->f56 & 0xFFF;
         }
-        func_8002FEA4((u8 *)r, (s32)r->f44, (s32)r->f46, (s32)r->f48);
+        func_8002FEA4((u8 *)r, (s32)r->vel_x, (s32)r->vel_y, (s32)r->vel_z);
         Stg_leaper_start_approach(r);
     }
 }
@@ -807,14 +807,14 @@ extern u32 D_80098928;
 void Stg_leaper_leap_start(StgRec *r) {
     u32 st;
 
-    r->f44 = 0x180;
-    r->f46 = -0x200;
-    r->f4E = 0x50;
-    r->f54 = 0xE80;
+    r->vel_x = 0x180;
+    r->vel_y = -0x200;
+    r->accel_y = 0x50;
+    r->rot_x = 0xE80;
     func_8001A050(0x15C, (StgPos *)((u8 *)r + 0x14)); /* PS1-layout */
     r->f74 = 1;
-    func_8002FEA4((u8 *)r, (s32)r->f44, (s32)r->f46, (s32)r->f48);
-    r->f46 += r->f4E;
+    func_8002FEA4((u8 *)r, (s32)r->vel_x, (s32)r->vel_y, (s32)r->vel_z);
+    r->vel_y += r->accel_y;
     st = PS1_P(StgRec, PS1_P(u32, D_80098928)[r->f02])->state;
     r->f09 = 5;
     r->state = 0;
@@ -832,14 +832,14 @@ void Stg_leaper_turn_back_step(StgRec *r) {
         Stg_leaper_pick_action(r);
         return;
     }
-    angle = r->f54;
+    angle = r->rot_x;
     if (angle != 0) {
         if (angle >= 0x800) {
-            r->f54 += 0x20;
+            r->rot_x += 0x20;
         } else {
-            r->f54 -= 0x20;
+            r->rot_x -= 0x20;
         }
-        r->f54 &= 0xFFF;
+        r->rot_x &= 0xFFF;
     }
     if (cc->f0A < r->f56) {
         r->f56 -= 0x40;
@@ -857,14 +857,14 @@ void Stg_leaper_wait_step(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
     s32 tilt;
 
-    tilt = r->f54;
+    tilt = r->rot_x;
     if (tilt != 0) {
         if (tilt >= 0x800) {
-            r->f54 += 0x20;
+            r->rot_x += 0x20;
         } else {
-            r->f54 -= 0x20;
+            r->rot_x -= 0x20;
         }
-        r->f54 &= 0xFFF;
+        r->rot_x &= 0xFFF;
     }
     if (*(u16 *)&sub->f04 == 0) { /* PS1-layout: the low halfword of the word at +0xD0 is the counter */
         Stg_leaper_pick_action(r);
@@ -911,19 +911,19 @@ void Stg_leaper_approach_step(StgRec *r) {
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
     if (Stg_leaper_check_blocked(r) == 0) {
-        new_f54 = (u16) r->f54 + *(u16 *)((u8 *)r + 0x10A); /* PS1-layout */
-        r->f54 = new_f54;
+        new_f54 = (u16) r->rot_x + *(u16 *)((u8 *)r + 0x10A); /* PS1-layout */
+        r->rot_x = new_f54;
         if (new_f54 == 0x40) {
             *(u16 *)((u8 *)r + 0x10A) = 0x20; /* PS1-layout */
         }
-        if (r->f54 == 0x180) {
+        if (r->rot_x == 0x180) {
             *(s16 *)((u8 *)r + 0x10A) = -0x20; /* PS1-layout */
         }
         counter = *(u16 *)((u8 *)r + 0xD2); /* PS1-layout */
         if (counter != 0) {
             counter = counter - 1;
             *(u16 *)((u8 *)r + 0xD2) = counter; /* PS1-layout */
-            func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
+            func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, r->vel_z);
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) r->f80 <= 0x9C40U) {
                     Stg_leaper_leap_start(r);
@@ -959,7 +959,7 @@ void Stg_dispatch_zero_or_other_state_d(StgRec *rec) {
  * Copies: st09, st0e, st13 (family 524). */
 void Stg_leaper_leap_air(StgRec *r) {
     if (r->fEC & 1) {
-        r->f44 = 0;
+        r->vel_x = 0;
     }
     if ((s8) r->f74 == 0) {
         *(s16 *)((u8 *)r + 0xD0) = 0x1E; /* PS1-layout */
@@ -976,14 +976,14 @@ void Stg_leaper_leap_air(StgRec *r) {
         r->state = st;
         return;
     }
-    func_8002FEA4((u8 *)r, (s32) r->f44, (s32) r->f46, (s32) r->f48);
-    r->f46 += r->f4E;
+    func_8002FEA4((u8 *)r, (s32) r->vel_x, (s32) r->vel_y, (s32) r->vel_z);
+    r->vel_y += r->accel_y;
 }
 
 /* The word at +0xEC with mask 1 -> f44 = 0. When (s8)f74 is 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0, return. Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
 void Stg_leaper_leap_rebound_fall(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0xEC) & 1) { /* PS1-layout */
-        r->f44 = 0;
+        r->vel_x = 0;
     }
     if ((s8) r->f74 == 0) {
         *(s16 *)((u8 *)r + 0xD0) = 0x1E; /* PS1-layout */
@@ -991,8 +991,8 @@ void Stg_leaper_leap_rebound_fall(StgRec *r) {
         r->state = 0;
         return;
     }
-    func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
-    r->f46 = (u16) r->f46 + (u16) r->f4E;
+    func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, r->vel_z);
+    r->vel_y = (u16) r->vel_y + (u16) r->accel_y;
 }
 
 void Stage_pickup_drop_first(void *, void *);
@@ -1004,7 +1004,7 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
 
     cnt = *(u16 *)&r->fD4 - 1;
     done = cnt == 0;
-    r->f54 = (r->f54 + 0x200) & 0xFFF;
+    r->rot_x = (r->rot_x + 0x200) & 0xFFF;
     *(u16 *)&r->fD4 = cnt;
     if (r->fEC & 1) {
         done = 1;
@@ -1026,8 +1026,8 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
         r->state = 0;
         return;
     }
-    func_8002FEA4((u8 *)r, r->f44, r->f46, r->f48);
-    r->f46 = (u16)r->f46 + r->f4E;
+    func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, r->vel_z);
+    r->vel_y = (u16)r->vel_y + r->accel_y;
 }
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1043,6 +1043,6 @@ void St09_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St09_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_80115014", D_8010029C);
+INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_80115014", St09_sprite_fx_case3_f24_bytes);
 
-INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_80115014", D_801002A0);
+INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_80115014", St09_sprite_fx_case3_f0C_bytes);

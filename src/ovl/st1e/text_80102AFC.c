@@ -13,16 +13,16 @@
 #include "psyq/libgpu.h"
 #include "stage_id.h"
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-extern u32 D_801098F0;
-extern s16 D_801098F4;
-extern u32 D_801098E8;
-extern s16 D_801098EC;
-extern u32 D_80109908;
-extern s16 D_8010990C;
+extern u32 Ending_slot5_pair_12_script_cursor;
+extern s16 Ending_slot5_pair_12_elapsed_ticks;
+extern u32 Ending_slot5_pair_10_script_cursor;
+extern s16 Ending_slot5_pair_10_elapsed_ticks;
+extern u32 Ending_slot6_pair_12_script_cursor;
+extern s16 Ending_slot6_pair_12_elapsed_ticks;
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-extern u32 D_80109900;
-extern s16 D_80109904;
+extern u32 Ending_slot6_pair_10_script_cursor;
+extern s16 Ending_slot6_pair_10_elapsed_ticks;
 void Stg_actor_run_step_and_animate(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
@@ -53,7 +53,7 @@ void Ending_cue_18_place_actor(StgRec *arg0);
 void Ending_cue_19_toggle_actor_motion(StgRec *arg0);
 void Stg_request_entry(s32);
 void Ending_cue_1B_set_actor_pose(StgRec *arg0);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
@@ -68,7 +68,7 @@ void Ending_move_actor_forward_slow(StgRec *h);
 void Ending_turn_and_move_actor(StgRec *arg0);
 void func_80030150(s32 *, s16 *);
 void func_80032488(void *);
-extern u32 D_80104A24[];
+extern u32 St1e_actor_movement_handlers[];
 void Stg_init_and_run_object(ObjHdr *h);
 void Ending_refresh_model_and_step_actor(StgRec *arg0);
 void Ending_init_entry_mode_actor(StgRec *arg0);
@@ -471,7 +471,7 @@ void Stg_anim_start(StgRec *obj) {
     if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
-    ((StgAnim *)obj)->f08 = 1;
+    ((StgAnim *)obj)->mode = 1;
 }
 void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.

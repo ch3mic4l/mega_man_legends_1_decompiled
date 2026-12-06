@@ -3,30 +3,30 @@
  * split, the jump table jtbl_801D8088 and the code after it):
  *
  *   - S >= 13: nothing. Otherwise the table: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 (the code of 6), 10, 11, 12 below.
- *   - 0 and 10: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); Support_view_target_distance = 0xE0 (0) or 0x100 (10); D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814
- *     (sign-extended), B = Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_sub_step_2 (for 10 AFTER the call below); Support_view_target_focus_x = A - 0x40 (0) or A (10); E = the halfword D_801EE816, Support_view_start_distance = B,
- *     F = the halfword D_801EE818; Support_view_start_yaw = C, Support_view_start_pitch = D, Support_view_target_yaw = C, Support_view_target_pitch = D, Support_sub_step_2 = S' + 1, Support_view_target_focus_y = E - 0x76, Support_view_target_focus_z = F. Step 10 starts with func_80053AA4(3).
- *   - 1 and 11: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte Support_sub_step_2 (read AFTER the store) counts up; then
+ *   - 0 and 10: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); Support_view_target_distance = 0xE0 (0) or 0x100 (10); Support_view_or_scroll_frames (halfword) = 0x10; then the reads A = the halfword Support_model_b_pos_x
+ *     (sign-extended), B = Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_sub_step_2 (for 10 AFTER the call below); Support_view_target_focus_x = A - 0x40 (0) or A (10); E = the halfword Support_model_b_pos_y, Support_view_start_distance = B,
+ *     F = the halfword Support_model_b_pos_z; Support_view_start_yaw = C, Support_view_start_pitch = D, Support_view_target_yaw = C, Support_view_target_pitch = D, Support_sub_step_2 = S' + 1, Support_view_target_focus_y = E - 0x76, Support_view_target_focus_z = F. Step 10 starts with Moji_stop_slot(3).
+ *   - 1 and 11: the halfword Support_view_or_scroll_frames is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte Support_sub_step_2 (read AFTER the store) counts up; then
  *     Support_interpolate_view is called; then the halfword at 0x801EE856 (read AFTER the call) gets +0x24 (1) or -0x24 (11), stored as a halfword.
- *   - 2: D_801DC26C (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, D_801DC270 = 0, D_801DC278 = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
- *     D_801DC292, D_801DC290 = 0; Support_build_weapon_list(); D_801DC212 = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
- *   - 3: D_801DC270 += 0x100 (word); D_801DC278 += 0x100 (word); the halfword D_801DC26C += 0xD (stored as a halfword); when the stored halfword is not negative: Support_sub_step_2 counts up, then
+ *   - 2: Support_weapon_panel_x (halfword) = -0xD0, Support_weapon_panel_y (halfword) = 8, Support_weapon_list_scale_y = 0x1000, Support_weapon_list_scale_x = 0, Support_weapon_list_scale_z = 0, Support_selected_weapon_scale_x = Support_selected_weapon_scale_y = Support_selected_weapon_scale_z = 0x100, the halfwords Support_selected_weapon_rot_z,
+ *     Support_selected_weapon_rot_y, Support_selected_weapon_rot_x = 0; Support_build_weapon_list(); Support_view_or_scroll_frames = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
+ *   - 3: Support_weapon_list_scale_x += 0x100 (word); Support_weapon_list_scale_z += 0x100 (word); the halfword Support_weapon_panel_x += 0xD (stored as a halfword); when the stored halfword is not negative: Support_sub_step_2 counts up, then
  *     Moji_set_text_param(Support_menu_selection as a word), func_8005382C(0, 0x801E4000, 0x83), func_8005382C(1, 0x801E4000, 0x82), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
  *   - 4: func_8005382C(3, 0x801E4000, 2), Support_roll_enhance_weapon_cursor(), Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER the calls): 1: func_8005382C(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, Support_list_answer = 0,
- *     D_801DC29E = 0, D_801DC2A4 = 1 (halfwords); 2: Support_sub_step_2 = 0xA, Support_list_answer = 0; else nothing.
- *   - 5: Support_roll_enhance_choice(); D_801DC2A4 = 0; Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER): 1: Support_list_answer = 0, Support_sub_step_2 = 6, func_80053AA4(1); 2: Moji_set_text_param(Support_menu_selection), the two texts of
- *     step 3 (0x83, 0x82), Support_model_b_anim_request = 8, Support_list_answer = 0, Support_sub_step_2 = 4; 3: Support_list_answer = 0, Support_sub_step_2 = 7, func_80053AA4(1); else nothing.
- *   - 6 and 9: Support_weapon_list_frame_2(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, D_801DC2A4 = 1.
+ *     Support_enhance_column = 0, Support_enhance_choice_first_frame = 1 (halfwords); 2: Support_sub_step_2 = 0xA, Support_list_answer = 0; else nothing.
+ *   - 5: Support_roll_enhance_choice(); Support_enhance_choice_first_frame = 0; Support_weapon_list_frame_2(); then the halfword Support_list_answer (read AFTER): 1: Support_list_answer = 0, Support_sub_step_2 = 6, Moji_stop_slot(1); 2: Moji_set_text_param(Support_menu_selection), the two texts of
+ *     step 3 (0x83, 0x82), Support_model_b_anim_request = 8, Support_list_answer = 0, Support_sub_step_2 = 4; 3: Support_list_answer = 0, Support_sub_step_2 = 7, Moji_stop_slot(1); else nothing.
+ *   - 6 and 9: Support_weapon_list_frame_2(); the word D_80098A58 (read AFTER): when bit 0x08000000 is set nothing more; else func_8005382C(1, 0x801E4000, 0x84), Support_sub_step_2 = 5, Support_enhance_choice_first_frame = 1.
  *   - 7: Support_weapon_list_frame_2(); the word D_80098A58 (read once, AFTER): bit 0x08000000 set: nothing more; low byte not 0: as 6 and 9 from the text start on; else Support_sub_step_2 = 8.
- *   - 8: the byte at D_800B56A4 + (D_801DC0C8[Support_menu_selection] << 3) + (the halfword D_801DC29E, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-D_801DC2A0, 0, 0);
+ *   - 8: the byte at D_800B56A4 + (Support_weapon_list_weapon_ids[Support_menu_selection] << 3) + (the halfword Support_enhance_column, sign-extended) counts up (the table is 16 bits an entry, the row eight bytes); Game_zenny_add(-Support_enhance_purchase_price, 0, 0);
  *     Support_weapon_list_frame_2(); Player_refill_selected_weapon(); func_8005382C(0, 0x801E4000, 0x87); Sound_queue_command(0x89, 0, 0); Support_sub_step_2 (read AFTER the calls) counts up.
  *   - 12: the WORD Support_state_block = 0x503.
  *
  * Two independent expectations per case: (1) `construct()`, step by step from the description (final image and call kinds); (2) `asm_model()`, the asm's loads and stores in order on a shadow image
  * (the same, and the memory at each call). Neither calls the C. The callees are doubles that record their call (kind, arguments, the windows at the call) and then WRITE: the step byte Support_sub_step_2, the halfword
  * Support_list_answer, the word D_80098A58 and the halfword at 0x801EE856 with values of their own (random per case and call, both signs), so that an early read of any of them is seen. Synthetic data in `ps1ram`
- * at the data symbols' offsets, every byte of the windows a sentinel from a seeded generator (the 16-bit table D_801DC0C8 gets rows below 0x30 so that the counted byte lies in the window D_800B56A4's rows
- * occupy; Support_menu_selection is 0..7 as the menu's answer, D_801DC29E -8..9, D_801DC2A0 a price). Model-only controls (a wrong bound, constant, width, sign, an early read, a missing or swapped call, a wrong
+ * at the data symbols' offsets, every byte of the windows a sentinel from a seeded generator (the 16-bit table Support_weapon_list_weapon_ids gets rows below 0x30 so that the counted byte lies in the window D_800B56A4's rows
+ * occupy; Support_menu_selection is 0..7 as the menu's answer, Support_enhance_column -8..9, Support_enhance_purchase_price a price). Model-only controls (a wrong bound, constant, width, sign, an early read, a missing or swapped call, a wrong
  * argument) are each rejected by the cases. Not covered: a row or column address outside the window (the C does the same arithmetic as the asm). */
 #include "functest.h"
 #include "fullmem.h"
@@ -50,7 +50,7 @@ _Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_weapon, Support
 
 #define O_IDX 0x001DC208u  /* Support_state_block: the state block's first word */
 #define O_B 0x001DC20Bu    /* Support_sub_step_2: u8 */
-#define O_CNT 0x001DC212u  /* D_801DC212: s16 */
+#define O_CNT 0x001DC212u  /* Support_view_or_scroll_frames: s16 */
 #define O_V214 0x001DC214u
 #define O_V224 0x001DC224u
 #define O_V228 0x001DC228u
@@ -82,7 +82,7 @@ _Static_assert(FT_SAME_TYPE(__real_support__Support_roll_enhance_weapon, Support
 #define O_H29E 0x001DC29Eu
 #define O_W2A0 0x001DC2A0u
 #define O_H2A4 0x001DC2A4u
-#define O_TBL 0x001DC0C8u /* D_801DC0C8: u16 table */
+#define O_TBL 0x001DC0C8u /* Support_weapon_list_weapon_ids: u16 table */
 #define O_ROWS 0x000B56A4u /* D_800B56A4: the byte rows */
 #define O_E814 0x001EE814u
 #define O_E816 0x001EE816u
@@ -94,10 +94,10 @@ static const struct {
     u32 lo, len;
 } WIN[] = {
     {0x001DC200u, 0xB0u},  /* the state block 0x801DC208..0x801DC2AB and what lies around it */
-    {0x001EE810u, 0x10u},  /* the halfwords D_801EE814, 16, 18 */
+    {0x001EE810u, 0x10u},  /* the halfwords Support_model_b_pos_x, 16, 18 */
     {0x001EE850u, 0x10u},  /* the halfword +0x56 of the second command buffer */
     {0x00098A50u, 0x10u},  /* D_80098A58 */
-    {0x001DC0C0u, 0x20u},  /* the table D_801DC0C8 */
+    {0x001DC0C0u, 0x20u},  /* the table Support_weapon_list_weapon_ids */
     {0x000B5680u, 0x200u}, /* the byte rows of D_800B56A4 */
 };
 #define NWIN (sizeof(WIN) / sizeof(WIN[0]))

@@ -16,8 +16,8 @@
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_80109BB4;
-extern StgEnt8 D_80109BBC[];
+extern s32 St11_scene_lock_slot_ids;
+extern StgEnt8 St11_area_lock_flag_rows[];
 extern u8 D_80109BAC[];
 extern u8 D_80109BA4[];
 extern u8 D_80109B9C[];
@@ -30,12 +30,12 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031824(u8 *arg0);
-extern u8 D_8010945C[];
-extern u8 D_80109568[];
-extern u8 D_80109584[];
-extern u8 D_80109644[];
-extern u8 D_80109684[];
-extern u8 D_801096C4[];
+extern u8 St11_pool_20_handler_rows[];
+extern u8 St11_pool_40_handler_rows[];
+extern u8 St11_pool_60_handlers[];
+extern u8 St11_effect_kind_handlers[];
+extern u8 St11_pool_C0_handlers[];
+extern u8 St11_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void St11_spawn_list_9B8C_once(StgRec *arg0);
@@ -59,10 +59,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010A2A8[][16];
-extern u8 D_8010A268[];
+extern u8 St11_near_mode1_delays[][16];
+extern u8 St11_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010A2C8[];
+extern u8 St11_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -78,8 +78,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8010A304[][16];
-extern u8 D_8010A2F4[];
+extern u8 St11_near_mode2_delays[][16];
+extern u8 St11_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -413,9 +413,9 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
 }
 
 extern u8 St11_tile_vertex_0_v_offsets[13];
-extern u8 D_8010E169[13];
-extern u8 D_8010E16A[13];
-extern u8 D_8010E16B[13];
+extern u8 St11_tile_vertex_1_v_offsets[13];
+extern u8 St11_tile_vertex_2_v_offsets[13];
+extern u8 St11_tile_vertex_3_v_offsets[13];
 /* The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
  * Slot 2 of the tile cube's handler table St11_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
@@ -443,10 +443,10 @@ void Stg_tile_cube_flatten(StgRec *obj) {
 
             p[1] = p[1] + St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p[3] = p[3] + D_8010E169[tab]; /* PS1-layout */
+            p[3] = p[3] + St11_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p[5] = p[5] + D_8010E16A[tab]; /* PS1-layout */
-            p[7] = p[7] + D_8010E16B[tab]; /* PS1-layout */
+            p[5] = p[5] + St11_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] + St11_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {
@@ -495,10 +495,10 @@ void Stg_tile_cube_restore(StgRec *obj) {
 
             p[1] = p[1] - St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p[3] = p[3] - D_8010E169[tab]; /* PS1-layout */
+            p[3] = p[3] - St11_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p[5] = p[5] - D_8010E16A[tab]; /* PS1-layout */
-            p[7] = p[7] - D_8010E16B[tab]; /* PS1-layout */
+            p[5] = p[5] - St11_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] - St11_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {
@@ -512,20 +512,20 @@ void Stg_idle_tile_cube_5(StgRec *unused) {}
 /* Slot 6 of the tile cube table St11_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-extern u32 D_8010E178[];
+extern u32 St11_hold_marker_handlers[];
 
-/* Calls D_8010E178[f08](rec), then the word at 0x48 = 0. */
+/* Calls St11_hold_marker_handlers[f08](rec), then the word at 0x48 = 0. */
 void Stg_run_state_clear_f48(ObjHdr *hdr) {
     StgRec *r = (StgRec *)hdr;
-    PS1_FN(StgFn, D_8010E178[r->f08])(r);
-    STG_SET_HALF_PAIR(r->f48, r->f4A, 0, 0);
+    PS1_FN(StgFn, St11_hold_marker_handlers[r->f08])(r);
+    STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
 
 void Pool_defer_classE0_free(u8 *arg0);
 extern u8 D_8010E184[];
 extern s8 Game_stage[];
 
-/* A row of the table at D_8010E1F0 (8 bytes, ended by a negative stage byte; PS1-layout). */
+/* A row of the table at St11_hold_marker_stage_rows (8 bytes, ended by a negative stage byte; PS1-layout). */
 typedef struct {
     s8 stage;   /* 0x00 */
     u8 f1;      /* 0x01 */
@@ -535,11 +535,11 @@ typedef struct {
     s16 f6;     /* 0x06 */
 } StgFxRow;
 PS1_LAYOUT(StgFxRow, 8);
-extern StgFxRow D_8010E1F0[];
-extern u8 D_8010E210[][4];
+extern StgFxRow St11_hold_marker_stage_rows[];
+extern u8 St11_hold_marker_kind_params[][4];
 
 /* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the words at 0x18, 0x20, 0x28 = 0x1000 and at 0x1C, 0x24, 0x2C, 0x30, 0x34 = 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
- * Otherwise: idx = the first entry of D_8010E1F0 whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = D_8010E210[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that D_8010E1F0 entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
+ * Otherwise: idx = the first entry of St11_hold_marker_stage_rows whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = St11_hold_marker_kind_params[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that St11_hold_marker_stage_rows entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
  * In both cases (unless it returned above): f10 = the address of D_8010E184; the words at 0x48, 0x4C = 0; f08++. */
 void Stg_hold_marker_init(StgRec *obj) {
     VECTOR sc;
@@ -568,40 +568,40 @@ void Stg_hold_marker_init(StgRec *obj) {
         obj->f40 = 0x808080;
     } else {
         idx = 0;
-        while (D_8010E1F0[idx].stage != Game_stage[0]) {
-            if (D_8010E1F0[idx].stage < 0) {
+        while (St11_hold_marker_stage_rows[idx].stage != Game_stage[0]) {
+            if (St11_hold_marker_stage_rows[idx].stage < 0) {
                 Pool_defer_classE0_free((u8 *)obj);
                 return;
             }
             idx++;
         }
         obj->f00 |= 0x28;
-        *(u8 *)((u8 *)obj + 0x22) = D_8010E210[obj->f03][0]; /* PS1-layout */
-        *(u8 *)((u8 *)obj + 0x23) = D_8010E210[obj->f03][1]; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x24) = D_8010E210[obj->f03][2]; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x26) = D_8010E210[obj->f03][3]; /* PS1-layout */
+        *(u8 *)((u8 *)obj + 0x22) = St11_hold_marker_kind_params[obj->f03][0]; /* PS1-layout */
+        *(u8 *)((u8 *)obj + 0x23) = St11_hold_marker_kind_params[obj->f03][1]; /* PS1-layout */
+        *(s16 *)((u8 *)obj + 0x24) = St11_hold_marker_kind_params[obj->f03][2]; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x26) = St11_hold_marker_kind_params[obj->f03][3]; /* PS1-layout */
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x8080, 0x80); /* the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
         *(s16 *)((u8 *)obj + 0x1C) = obj->f38.x; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x1E) = obj->f38.y; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) = obj->f38.z; /* PS1-layout */
         if (obj->f03 != 3) {
             *(u32 *)((u8 *)obj + 0x14) = /* PS1-layout */
-                ((((u32)(s32)D_8010E1F0[idx].f6 << 6) | (u32)(D_8010E1F0[idx].f4 / 16)) << 0x10) |
-                (((u32)D_8010E1F0[idx].f1 << 7) | ((u32)D_8010E1F0[idx].f2 << 5) | D_8010E1F0[idx].f3);
+                ((((u32)(s32)St11_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St11_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
+                (((u32)St11_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St11_hold_marker_stage_rows[idx].f2 << 5) | St11_hold_marker_stage_rows[idx].f3);
         } else {
             *(u32 *)((u8 *)obj + 0x14) = /* PS1-layout */
-                ((u32)D_8010E1F0[idx].f1 << 7) | ((u32)D_8010E1F0[idx].f2 << 5) | D_8010E1F0[idx].f3 | 0x3EC00000;
+                ((u32)St11_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St11_hold_marker_stage_rows[idx].f2 << 5) | St11_hold_marker_stage_rows[idx].f3 | 0x3EC00000;
             *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout */
         }
     }
     obj->f10 = (s32)PS1_A(D_8010E184);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
 }
 
 void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
-/* Step 1 of the hold marker's f08 table (D_8010E178[1], after Stg_hold_marker_init): f08++ once the player's current selection
+/* Step 1 of the hold marker's f08 table (St11_hold_marker_handlers[1], after Stg_hold_marker_init): f08++ once the player's current selection
  * (D_800B5334) is this record. Every frame its point is f38 when f3 is 0, else the halfwords +0x1C/+0x1E/+0x20, and for f3
  * nonzero and not 3 it first steps the sprite (Stg_hold_marker_cycle_sprite_u); then it queues the marker at that point as a near
  * object (func_800341BC). Same family as the

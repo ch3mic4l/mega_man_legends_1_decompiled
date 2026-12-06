@@ -15,12 +15,12 @@ variables, not the code shape. Measured by name (`tools/diff.py --nonmatching --
 | form | lines | score |
 | --- | --- | --- |
 | committed FUNCTIONAL C (one `rec`, `bank` pointer) | 71 | 813 |
-| bank word as `D_80098838[j]` | 89 | 563 |
+| bank word as `Pool_class80_in_use[j]` | 89 | 563 |
 | that, outer `i` / inner `j` in the 64-record loops | 110 | 720 |
 | that, one `obj` pointer for the 64-record loops only | 179 to 199 | 2,907 to 4,612 |
 | one record pointer per block (8 pointers), inner `i` | 79 | 483 |
 | one pointer per block, outer `i` / inner `j` | 34 | 210 |
-| one pointer per pool (the two 64-record blocks share theirs), outer `i` / inner `j`, `D_80098838[i]` | 16 (relocation offsets only) | 80 -> MATCH in the real build |
+| one pointer per pool (the two 64-record blocks share theirs), outer `i` / inner `j`, `Pool_class80_in_use[i]` | 16 (relocation offsets only) | 80 -> MATCH in the real build |
 
 The last form is plain C: each pool's record pointer is its own local (`rec02` .. `rec100`, named by the pool's bit), the two loops over
 the same 64-record pool share one, and the bank word is the array element. devicelint and formlint: no findings.

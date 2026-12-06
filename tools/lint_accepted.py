@@ -4,7 +4,8 @@ No lint rule is relaxed for a shape a reviewer has cleared: the one finding is l
 
   id           the entry's name (printed as `ACCEPTED (<id>)`)
   tool         `devicelint` or `fakematch`
-  rule         the finding's rule: devicelint `<Dn> <name>` (e.g. `D7 early-address`), fakematch `fakematch history`
+  rule         the finding's rule: devicelint `<Dn> <name>` (e.g. `D7 early-address`), fakematch `fakematch history` or
+               `fakematch marker-body`
   file         the source file, repository-relative (`src/ovl/st09/text_8010A13C.c`)
   function     the function the finding names
   text         the finding's text exactly as the tool prints it after `file:line: FUNC: [rule] ` (devicelint) or `file: ` (fakematch)
@@ -15,7 +16,11 @@ No lint rule is relaxed for a shape a reviewer has cleared: the one finding is l
   commits      fakematch history: the full shas, space-separated, of the finding's causal commits: the promotion and every later
                commit on the history walk that changed the definition's tokens (m7-linttool1fix3 #1). The walk at the checked head
                must give exactly this set, and the text must name each commit it cites (first 12 digits) from it
-  review       the reviewer verdict file that cleared the finding (it must exist)
+  commit       fakematch marker-body only: the full sha of the commit that changed both marker and body after promotion.
+               This immutable event uses `commit` instead of `body_sha256` and `commits`; `--marker-body-key FILE FUNC [REV]`
+               prints its exact key, or exits 2 when REV has no such event for FILE/FUNC
+  review       the reviewer verdict file that cleared the finding (it must exist; in an MJS job, its published copy, checked by hash:
+               tools/mjs/verdicts.py)
   ruling       the orchestrator ruling that accepted it
 
 A finding matches an entry only when tool, rule, file, function and text are all equal and the body hash (and, for a history finding,
@@ -23,6 +28,8 @@ the causal commit set) still holds; then the tool prints it as `ACCEPTED (<id>):
 changes by one token (devicelint: one byte), the text changes (a line shift in the message included) or a later commit changes the
 definition, the finding counts again, even when the printed first-difference excerpt is the same (m7-linttool1fix3 #1: never a match on
 commit reachability alone). Nothing else is accepted.
+Marker/body entries accept only the exact file, function, text and full event commit. They never accept a later event or a
+separate body-history finding, even for the same function.
 
 The file is a restricted YAML subset read with the standard library (devicelint is stdlib-only): `#` comment lines, and a list of
 mappings written `- key: "value"` / `  key: "value"`, every value a double-quoted JSON string. It is read only when a finding is about
@@ -38,7 +45,9 @@ import re
 PATH = os.path.join("config", "lint_accepted.yaml")
 DEVICE_HINT = " -- to clear: "     # devicelint prints this after a finding's text (m7-reportfill1); an entry copied with it still matches
 COMMON = ("id", "tool", "rule", "file", "function", "text", "review", "ruling")
-KEYED = {"devicelint": ("body_sha256",), "fakematch": ("body_sha256", "commits")}
+MARKER_BODY_RULE = "fakematch marker-body"
+HISTORY_KEYS = {"fakematch history": ("body_sha256", "commits"), MARKER_BODY_RULE: ("commit",)}
+KEYED = {"devicelint": ("body_sha256",), "fakematch": ()}
 
 
 class LoadError(Exception):
@@ -77,7 +86,9 @@ def validate(entries, where=PATH, root="."):
         tool = e.get("tool")
         if tool not in KEYED:
             raise LoadError(f"{where}: entry {name}: tool must be devicelint or fakematch, not {tool!r}")
-        want = set(COMMON) | set(KEYED[tool])
+        if tool == "fakematch" and e.get("rule") not in HISTORY_KEYS:
+            raise LoadError(f"{where}: entry {name}: fakematch rule must be `fakematch history` or `{MARKER_BODY_RULE}`")
+        want = set(COMMON) | set(HISTORY_KEYS[e["rule"]] if tool == "fakematch" else KEYED[tool])
         if set(e) != want:
             missing, extra = sorted(want - set(e)), sorted(set(e) - want)
             raise LoadError(f"{where}: entry {name}: " + "; ".join(
@@ -88,20 +99,36 @@ def validate(entries, where=PATH, root="."):
         if name in ids:
             raise LoadError(f"{where}: entry id {name} given twice")
         ids.add(name)
-        if not re.fullmatch(r"[0-9a-f]{64}", e["body_sha256"]):
+        if "body_sha256" in e and not re.fullmatch(r"[0-9a-f]{64}", e["body_sha256"]):
             raise LoadError(f"{where}: entry {name}: body_sha256 is not 64 lower-case hex digits")
-        if tool == "fakematch" and not all(re.fullmatch(r"[0-9a-f]{40}", c) for c in e["commits"].split(" ")):
+        if "commits" in e and not all(re.fullmatch(r"[0-9a-f]{40}", c) for c in e["commits"].split(" ")):
             raise LoadError(f"{where}: entry {name}: commits is not a list of full 40-digit shas, one space apart")
-        if tool == "fakematch" and len(set(e["commits"].split())) != len(e["commits"].split()):
+        if "commits" in e and len(set(e["commits"].split())) != len(e["commits"].split()):
             raise LoadError(f"{where}: entry {name}: a commit is given twice in commits")
-        if tool == "fakematch" and e["rule"] != "fakematch history":
-            raise LoadError(f"{where}: entry {name}: the only fakematch rule is `fakematch history`")
+        if "commit" in e and not re.fullmatch(r"[0-9a-f]{40}", e["commit"]):
+            raise LoadError(f"{where}: entry {name}: commit is not a full 40-digit lower-case sha")
         if tool == "devicelint" and not re.fullmatch(r"D\d+ [\w-]+", e["rule"]):
             raise LoadError(f"{where}: entry {name}: rule must be `<Dn> <name>`")
         review = e["review"] if os.path.isabs(e["review"]) else os.path.join(root, e["review"])
-        if not os.path.isfile(review):
+        if not os.path.isfile(review) and not published_verdict(e["review"], where, name):
             raise LoadError(f"{where}: entry {name}: no reviewer verdict file {e['review']}")
     return entries
+
+
+def published_verdict(review, where, name):
+    """In an MJS job (`MML_VERDICTS` set by tools/mjs/run.py): True when the job's content-addressed manifest names `review` and both the
+    manifest and the file's bytes match their hashes (tools/mjs/verdicts.py, docs/mjs.md). Outside a job: False. A hash mismatch is a
+    load error; the rule itself (the verdict file must exist, unchanged) is the same."""
+    if not os.environ.get("MML_VERDICTS"):
+        return False
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mjs_verdicts", os.path.join(os.path.dirname(os.path.abspath(__file__)), "mjs", "verdicts.py"))
+    verdicts = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verdicts)
+    try:
+        return verdicts.resolve(review) is not None
+    except verdicts.VerdictError as err:
+        raise LoadError(f"{where}: entry {name}: {err}") from None
 
 
 def body_sha256(source_text, func):
@@ -152,9 +179,19 @@ class Accepted:
             return None
         walk = set(trace["commits"])
         for e in self.entries():
-            if (e["tool"] == "fakematch" and os.path.normpath(e["file"]) == path and e["function"] == func and e["text"] == text
+            if (e["tool"] == "fakematch" and e["rule"] == "fakematch history"
+                    and os.path.normpath(e["file"]) == path and e["function"] == func and e["text"] == text
                     and e["body_sha256"] == trace["body"] and set(e["commits"].split()) == walk
                     and cited(text) <= {c[:12] for c in walk}):
+                return e["id"]
+        return None
+
+    def marker_body(self, path, func, text, commit):
+        """The id accepting this exact marker/body event, independent of the checked head's current body."""
+        path = os.path.normpath(path)
+        for e in self.entries():
+            if (e["tool"] == "fakematch" and e["rule"] == MARKER_BODY_RULE and os.path.normpath(e["file"]) == path
+                    and e["function"] == func and e["text"] == text and e["commit"] == commit):
                 return e["id"]
         return None
 
@@ -171,6 +208,19 @@ def history_key(path, func, rev="HEAD"):
     trace = {}
     msgs = fakematch.body_findings(path, func, text, rev, notices=[], base=None, trace=trace)
     return trace.get("body"), list(trace.get("commits", ())), msgs
+
+
+def marker_body_key(path, func, rev="HEAD"):
+    """The immutable event key for FILE/FUNC at REV, or None when that commit has no matching event."""
+    import fakematch
+    shas = fakematch.git_lines("rev-parse", "--verify", f"{rev}^{{commit}}")
+    if not shas or not fakematch.git_lines("rev-parse", f"{shas[0]}^@"):
+        return None
+    for p, name, commit in fakematch.marker_body_events(f"{shas[0]}^1", shas[0]):
+        if os.path.normpath(p) == os.path.normpath(path) and name == func:
+            return {"tool": "fakematch", "rule": MARKER_BODY_RULE, "file": p, "function": name,
+                    "text": fakematch.marker_body_text(name, commit), "commit": commit}
+    return None
 
 
 # --- the baseline (user 2026-11-26 "Baseline them"; m7-lintbase1) -------------------------------------------------------------------
@@ -787,6 +837,15 @@ def main(argv):
         for m in msgs:
             print(f"finding: {m}")
         return 0
+    if len(argv) in (3, 4) and argv[0] == "--marker-body-key":
+        key = marker_body_key(argv[1], argv[2], *argv[3:])
+        if key is None:
+            print(f"lint_accepted: no marker/body event for {argv[2]} in {argv[1]} at {argv[3] if len(argv) == 4 else 'HEAD'}",
+                  file=sys.stderr)
+            return 2
+        for field, value in key.items():
+            print(f"{field}: {json.dumps(value)}")
+        return 0
     if argv == ["--check"]:
         try:
             n = len(Accepted().entries())
@@ -798,7 +857,7 @@ def main(argv):
         return 0
     if argv[:1] == ["--baseline"] and len(argv) >= 2:
         return baseline_main(argv[1:])
-    print("usage: lint_accepted.py --body-hash FILE FUNC | --history-key FILE FUNC [REV] | --check\n"
+    print("usage: lint_accepted.py --body-hash FILE FUNC | --history-key FILE FUNC [REV] | --marker-body-key FILE FUNC [REV] | --check\n"
           "       lint_accepted.py --baseline REV [--tool TOOL]... [--split-casts] [-j N] [--write | --check]", file=sys.stderr)
     return 2
 

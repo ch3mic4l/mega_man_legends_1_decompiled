@@ -68,7 +68,7 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 St18_entry_backdrop_lists[], St18_entry_spawn_lists[], D_80101FC0[], St18_entry_environment_indices[];
+extern u32 St18_entry_backdrop_lists[], St18_entry_spawn_lists[], St18_entry_scratchpad50_words[], St18_entry_environment_indices[];
 extern u8 St18_entry_environment_records[], St18_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -104,7 +104,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_80101FC0[D_800C1B61[0]];
+    extra = &St18_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St18_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
@@ -144,11 +144,11 @@ void Stg_begin_transition_30(StgRec *r) {
 }
 
 /* The area table selects this empty callback.
- * D_801020D0 word 1. */
+ * St18_shared_area_scene_handlers word 1. */
 void St18_step_area_01_idle(StgRec *unused) {}
 
 /* The area table selects this empty callback.
- * D_801020D0 word 2. */
+ * St18_shared_area_scene_handlers word 2. */
 void St18_step_area_02_idle(StgRec *unused) {}
 
 void St18_step_type_0E_frame_pairs(StgRec *);
@@ -220,11 +220,11 @@ void Stg_step_rising_type_0E_effect(StgRec *r) {
 }
 
 extern u32 St18_type_0E_frame_pair_phases[]; /* a table of handler addresses (StgFn), indexed by f09 */
-extern u32 D_80102164[]; /* a table of byte-pair tables, indexed by f0F */
-extern u8 D_80102174[]; /* the frame count of each table, indexed by f0F */
+extern u32 St18_type_0E_frame_pair_lists[]; /* a table of byte-pair tables, indexed by f0F */
+extern u8 St18_type_0E_frame_pair_counts[]; /* the frame count of each table, indexed by f0F */
 
 extern u32 St18_type_0E_object_states[]; /* a table of handler addresses (StgFn), indexed by f08 */
-extern u32 D_80102184[]; /* a table of handler addresses (StgFn), indexed by f08 */
+extern u32 St18_type_0E_child_states[]; /* a table of handler addresses (StgFn), indexed by f08 */
 
 /* Signed upper halfwords of the three 16.16 positions in the 0x48-byte StgFx slot. */
 typedef struct {
@@ -258,10 +258,10 @@ void St18_step_type_0E_frame_pairs(StgRec *h) {
     ((StgFx *)h)->f26 = (s32)((u32)(u16)((StgFx *)h)->f38.z << 0x10) >> 0x18;
     ((StgFx *)h)->f0E = ((StgFx *)h)->f0E + 1;
     /* f0F is read again below, not cached in a local: caching it changes 14 lines and shrinks the function from 232 to 224 bytes */
-    if ((s8)((StgFx *)h)->f0E >= D_80102174[((StgFx *)h)->f0F]) {
+    if ((s8)((StgFx *)h)->f0E >= St18_type_0E_frame_pair_counts[((StgFx *)h)->f0F]) {
         ((StgFx *)h)->f0E = 0;
     }
-    pair = PS1_P(u8, D_80102164[((StgFx *)h)->f0F]);
+    pair = PS1_P(u8, St18_type_0E_frame_pair_lists[((StgFx *)h)->f0F]);
     ((StgFx *)h)->f22 = pair[(s8)((StgFx *)h)->f0E * 2];
     ((StgFx *)h)->f23 = pair[(s8)((StgFx *)h)->f0E * 2 + 1];
 }
@@ -316,7 +316,7 @@ void St18_defer_record_48_free_06A0(StgRec *h) {
     func_80031988(p);
 }
 
-/* Calls the handler at index f08 of St18_type_0E_object_states when f0C is 0, otherwise of D_80102184, with the
+/* Calls the handler at index f08 of St18_type_0E_object_states when f0C is 0, otherwise of St18_type_0E_child_states, with the
  * record. */
 void St18_run_type_0E_object(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
@@ -325,7 +325,7 @@ void St18_run_type_0E_object(ObjHdr *h) {
     if (r->f0C == 0) {
         fn = PS1_FN(StgFn, St18_type_0E_object_states[r->f08]); /* kept as written (formlint: reread `r->f08` x2 cached in a new local of the field's own type gives 12 differing lines, size 108 -> 84 B) */
     } else {
-        fn = PS1_FN(StgFn, D_80102184[r->f08]);
+        fn = PS1_FN(StgFn, St18_type_0E_child_states[r->f08]);
     }
     fn(r);
 }
@@ -474,7 +474,7 @@ void Stg_init_vertex_schedule_and_brightness(StgRec *r) {
     s32 i;
 
     func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     St18_vertex5_schedule_10 = PS1_A(St18_vertex5_schedule_10_entries);
     St18_vertex5_schedule_12 = PS1_A(St18_vertex5_schedule_12_entries);
@@ -684,16 +684,16 @@ void Stg_step_actor_negative_turn(StgRec *actor) {
 void func_80032488(void *rec);
 void Stg_trigger_slot5_vertex_scripts(StgRec *);
 extern u32 D_800C4C78;
-extern u16 D_8010214C[];
-extern u16 D_8010219E[];
-extern u16 D_801021C8[];
+extern u16 St18_phase_1_frame_linked_states[];
+extern u16 St18_phase_5_frame_linked_states[];
+extern u16 St18_phase_2_frame_linked_states[];
 extern u32 St18_slot5_actor_phases[];
 
 /* Calls the handler at index f09 of St18_slot5_actor_phases, then when f0D is 0 rounds the position with
  * func_80030150 and calls func_80032488. Calls Stg_trigger_slot5_vertex_scripts. Then by f09, using the byte at the
  * address in f98 as an index, stores a halfword table value at +0x0C of the record D_800C4C78
- * points to. Case 1 uses D_8010214C when the byte is at least 0x22, case 2 uses D_801021C8 when
- * it is below 5, case 5 uses D_8010219E when fAC is 0x15 and the byte is at least 0x1B. Finally,
+ * points to. Case 1 uses St18_phase_1_frame_linked_states when the byte is at least 0x22, case 2 uses St18_phase_2_frame_linked_states when
+ * it is below 5, case 5 uses St18_phase_5_frame_linked_states when fAC is 0x15 and the byte is at least 0x1B. Finally,
  * when the signed byte at +0x14B is not -1, steps f0E up or down between 0 and 0xF (f0F selects
  * the direction and flips at the ends) and stores f0E * 0x421 + 0x4210 as the halfword at
  * +0x226. */
@@ -734,20 +734,20 @@ void Stg_step_slot5_actor_and_brightness(StgRec *rec) {
     case 1:
         frame_phase1 = *PS1_P(u8, rec->f98);
         if (frame_phase1 >= 0x22U) {
-            ((St18StatePair *)linked_actor)->state.value = D_8010214C[frame_phase1];
+            ((St18StatePair *)linked_actor)->state.value = St18_phase_1_frame_linked_states[frame_phase1];
         }
         break;
     case 2:
         frame_phase2 = *PS1_P(u8, rec->f98);
         if (frame_phase2 < 5U) {
-            ((St18StatePair *)linked_actor)->state.value = D_801021C8[frame_phase2];
+            ((St18StatePair *)linked_actor)->state.value = St18_phase_2_frame_linked_states[frame_phase2];
         }
         break;
     case 5:
-        if ((u8) rec->fAC == 0x15) {
+        if ((u8) rec->anim_id == 0x15) {
             frame_phase5 = *PS1_P(u8, rec->f98);
             if (frame_phase5 >= 0x1BU) {
-                ((St18StatePair *)linked_actor)->state.value = D_8010219E[frame_phase5];
+                ((St18StatePair *)linked_actor)->state.value = St18_phase_5_frame_linked_states[frame_phase5];
             }
         }
         break;
@@ -995,7 +995,7 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
  * and f20 = 0xFE700000, calls func_800322A8(rec, 0, 0) and adds 1 to f08. */
 void St18_init_object_and_set_y_neg_190(StgRec *r) {
     func_8002F9C4((u8 *)r, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f20 = 0xFE700000;
     func_800322A8((u8 *)r, 0, 0);
@@ -1108,7 +1108,7 @@ void Stg_build_object_matrix(ObjHdr *obj) {
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_800319F4(u8 *arg0);
-extern s32 D_801027F4[4][2]; /* four 8-byte rows, next label D_80102814 */
+extern s32 St18_four_frame_uv_rows[4][2]; /* four 8-byte rows, next label D_80102814 */
 
 /* Class C0 kind 0x0B owns a complete 0x24-byte pool record. */
 typedef struct { STG_REC_HEAD_PREFIX u8 f0F; s32 f10; StgPos pos; s32 f1C; u32 f20; } St18UvOwned24;
@@ -1135,7 +1135,7 @@ void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
         }
     }
     Stage_node_pair_read(pair.words, rec->f1C, 0, 5);
-    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair.words[2]), 0, D_801027F4[(s8)rec->f0D]);
+    Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair.words[2]), 0, St18_four_frame_uv_rows[(s8)rec->f0D]);
 }
 
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */

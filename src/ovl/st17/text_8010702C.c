@@ -41,9 +41,9 @@ extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
-extern u32 D_8011B5A4[];
+extern u32 St17_first_script_cursor_scripts[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B5B4[];
+extern u32 St17_second_script_cursor_scripts[];
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
@@ -67,17 +67,17 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
+        obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
-        obj->fAC = 6;
-        obj->fAD = 0xFF;
+        obj->anim_id = 6;
+        obj->prev_anim_id = 0xFF;
         obj->f78 = 0;
         t->f02 = 0x37;
         t->f00 = 0;
@@ -91,7 +91,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         }
         break;
     case 2:
-        obj->fAC = 7;
+        obj->anim_id = 7;
         t->f02 = 0;
         obj->f08 += 1;
         break;
@@ -101,7 +101,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         }
         break;
     case 4:
-        obj->fAC = 8;
+        obj->anim_id = 8;
         obj->f08 += 1;
         break;
     case 5: /* empty arm kept: the jump table has six entries */
@@ -128,32 +128,32 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
         break;
     }
     Stg_step_model_row_script_pair_33_37_b((u8 *)obj, t);
-    a = obj->fAC;
-    if (a != obj->fAD) {
+    a = obj->anim_id;
+    if (a != obj->prev_anim_id) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
     func_80032488(obj);
 }
 
-extern u32 D_8011B5F8[];
-/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B5F8[script_index]. */
+extern u32 St17_first_script_cursor_scripts_b[];
+/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = St17_first_script_cursor_scripts_b[script_index]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_b(void *unused_owner, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_8011B5F8[script_index];
+    cursor->f04 = St17_first_script_cursor_scripts_b[script_index];
 }
 
-extern u32 D_8011B600[];
-/* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = D_8011B600[script_index]. */
+extern u32 St17_second_script_cursor_scripts_b[];
+/* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = St17_second_script_cursor_scripts_b[script_index]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_b(void *unused_owner, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_8011B600[script_index];
+    cursor->f08 = St17_second_script_cursor_scripts_b[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
@@ -223,25 +223,25 @@ typedef struct {
 } StgTxtCur;
 PS1_LAYOUT(StgTxtCur, 0x10);
 
-extern u32 D_8011B618[];
+extern u32 St17_text_pair_first_scripts[];
 
 /* Restarts the first text script of the cursor record: index f4 and delay f5
- * to 0, script address f8 from D_8011B618[script_index]. Group 06's copy (St17_group_06_step_text_cursors
- * steps the pair); _b (group 09, D_8011B820) and _c (group 0B, D_8011BACC) are the same code. */
+ * to 0, script address f8 from St17_text_pair_first_scripts[script_index]. Group 06's copy (St17_group_06_step_text_cursors
+ * steps the pair); _b (group 09, St17_text_pair_first_scripts_b) and _c (group 0B, St17_text_pair_first_scripts_c) are the same code. */
 void St17_text_pair_select_first(StgTxtCur *cursor, s32 script_index) {
     cursor->f4 = 0;
-    cursor->f8 = D_8011B618[script_index];
+    cursor->f8 = St17_text_pair_first_scripts[script_index];
     cursor->f5 = 0;
 }
 
-extern u32 D_8011B63C[];
+extern u32 St17_text_pair_second_scripts[];
 
 /* Restarts the second text script of the cursor record: index f6 and delay f7
- * to 0, script address fC from D_8011B63C[script_index]. Group 06's copy; _b (group 09, D_8011B83C)
- * and _c (group 0B, D_8011BAEC) are the same code. */
+ * to 0, script address fC from St17_text_pair_second_scripts[script_index]. Group 06's copy; _b (group 09, St17_text_pair_second_scripts_b)
+ * and _c (group 0B, St17_text_pair_second_scripts_c) are the same code. */
 void St17_text_pair_select_second(StgTxtCur *cursor, s32 script_index) {
     cursor->f6 = 0;
-    cursor->fC = D_8011B63C[script_index];
+    cursor->fC = St17_text_pair_second_scripts[script_index];
     cursor->f7 = 0;
 }
 
@@ -297,13 +297,13 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
     case 0:
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, 0);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->f44 = 0;
-        actor->f46 = 0;
-        actor->f48 = 0;
+        actor->vel_x = 0;
+        actor->vel_y = 0;
+        actor->vel_z = 0;
         actor->f0C = 0;
         actor->f0D = 0;
         St17_text_pair_select_first(cursor, 0);
@@ -312,11 +312,11 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         actor->f08 += 1;
         break;
     case 2:
-        actor->f48 = 0x20;
+        actor->vel_z = 0x20;
         actor->f08 += 1;
         /* fall through */
     case 3:
-        func_8002FEA4((u8 *)actor, actor->f48, 0, 0);
+        func_8002FEA4((u8 *)actor, actor->vel_z, 0, 0);
         func_80032488(actor);
         break;
     case 1:
@@ -354,16 +354,16 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
 }
 
 void St17_step_actor_script_pair(void *rec, void *block);
-extern u32 D_8011B648[];
+extern u32 St17_timed_paired_script_actor_handlers[];
 
-/* Per-frame update of the timed paired-script actor (state table D_8011B648, entry 0 St17_init_timed_paired_script_actor); D_8011A7CC +0x14. */
-/* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 when f0D is 0,
+/* Per-frame update of the timed paired-script actor (state table St17_timed_paired_script_actor_handlers, entry 0 St17_init_timed_paired_script_actor); St17_pool_40_kind_06_handlers +0x14. */
+/* Per-frame step of a stage object: runs the handler St17_timed_paired_script_actor_handlers[f09], calls func_80032488 when f0D is 0,
  * then calls St17_step_actor_script_pair with the record and the block at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St17_timed_paired_script_actor_update(ObjHdr *h) {
     u8 *sub = (u8 *)h + 0x4E0; /* PS1-layout */
 
-    PS1_FN(StgFn, D_8011B648[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St17_timed_paired_script_actor_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
@@ -372,10 +372,10 @@ void St17_timed_paired_script_actor_update(ObjHdr *h) {
 
 void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 arg2);
 
-/* State 0 of the timed paired-script actor (D_8011B648[0], before St17_step_timed_paired_script_cues): sets scale, colour
+/* State 0 of the timed paired-script actor (St17_timed_paired_script_actor_handlers[0], before St17_step_timed_paired_script_cues): sets scale, colour
  * 0x4210 and f00 mask 0x02, starts clip 1, cues paired script 6 on the +0x4E0 cursor (Stg_init_script_pair_cursor) and advances f09. */
 void St17_init_timed_paired_script_actor(StgRec *obj) {
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 0x2;
     func_8002F9C4((u8 *)obj, 0);
@@ -385,7 +385,7 @@ void St17_init_timed_paired_script_actor(StgRec *obj) {
     obj->f09 += 1;
 }
 
-/* Runs the timed cues from D_8011B648[1].
+/* Runs the timed cues from St17_timed_paired_script_actor_handlers[1].
  * At fixed scene ticks, loads paired halfword scripts 0–5 and starts clips 2 and 3.
  * The cursor is passed to six C calls that the compiler merges onto one jal
  * (user ruling 2026-11-10 counts the C calls). */
@@ -418,10 +418,10 @@ void St17_step_timed_paired_script_cues(StgRec *actor) {
     }
 }
 
-extern u32 D_8011B700[];
-extern u32 D_8011B71C[];
+extern u32 St17_first_model_row_sequences[];
+extern u32 St17_second_model_row_sequences[];
 
-/* Resets the halfword scripts of t: f04 = f00 = f0A = f06 = 0, f08 = f02 = -1, f0C = D_8011B700[script_index], f10 = D_8011B71C[script_index]. */
+/* Resets the halfword scripts of t: f04 = f00 = f0A = f06 = 0, f08 = f02 = -1, f0C = St17_first_model_row_sequences[script_index], f10 = St17_second_model_row_sequences[script_index]. */
 void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 script_index) {
     t->f04 = 0;
     t->f00 = 0;
@@ -429,8 +429,8 @@ void Stg_init_script_pair_cursor(StgRec *unused, StgTabRec *t, s32 script_index)
     t->f06 = 0;
     t->f08 = -1;
     t->f02 = -1;
-    t->f0C = D_8011B700[script_index];
-    t->f10 = D_8011B71C[script_index];
+    t->f0C = St17_first_model_row_sequences[script_index];
+    t->f10 = St17_second_model_row_sequences[script_index];
 }
 
 /* Steps the two halfword scripts of the block at the record's +0x4E0 (St17_timed_paired_script_actor_update, every frame):
@@ -491,25 +491,25 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     cursor = (StgInit *)actor->f4E0;
     switch (actor->f08) {
     case 0:
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, 0);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is stored again next, as in the original */
         actor->f15E = 0x4210;
-        actor->fAC = 1;
+        actor->anim_id = 1;
         actor->f78 = 0;
-        actor->fAD = 0xFF;
+        actor->prev_anim_id = 0xFF;
         cursor->f02 = 0;
         Stg_start_first_script_cursor_c(actor, cursor, 0);
         Stg_start_second_script_cursor_c(actor, cursor, 0);
         actor->f08 += 1;
         break;
     case 1:
-        actor->fAD = 0xFF;
+        actor->prev_anim_id = 0xFF;
         if (D_800C4C51 == 3 && D_800C4C58 == 0xA) {
             Stg_start_first_script_cursor_c(actor, cursor, 2);
             actor->f08 += 1;
@@ -536,32 +536,32 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
         break;
     }
     Stg_step_model_row_script_pair_rows_10_12_a((u8 *)actor, cursor);
-    clip = actor->fAC;
-    if (clip != actor->fAD) {
+    clip = actor->anim_id;
+    if (clip != actor->prev_anim_id) {
         func_800322A8((u8 *)actor, clip, cursor->f02);
         return;
     }
     func_80032488(actor);
 }
 
-extern u32 D_8011B774[];
-/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B774[script_index]. */
+extern u32 St17_first_script_cursor_scripts_c[];
+/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = St17_first_script_cursor_scripts_c[script_index]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_c(void *unused_owner, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_8011B774[script_index];
+    cursor->f04 = St17_first_script_cursor_scripts_c[script_index];
 }
 
-extern u32 D_8011B780[];
-/* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = D_8011B780[script_index]. */
+extern u32 St17_second_script_cursor_scripts_c[];
+/* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = St17_second_script_cursor_scripts_c[script_index]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_c(void *unused_owner, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_8011B780[script_index];
+    cursor->f08 = St17_second_script_cursor_scripts_c[script_index];
 }
 
 /* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls Model_rows_copy_with_delta(rec f88, 0x10000F, Math_pack_divmod_scaled(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
@@ -627,25 +627,25 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     scene = (SceneRec *)D_800C4C48;
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     t = (StgInit *)obj->f4E0;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
+        obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
-        obj->fAC = 1;
+        obj->anim_id = 1;
         obj->f78 = 0;
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         t->f02 = 0;
         Stg_start_first_script_cursor_d(obj, t, 1);
         Stg_start_second_script_cursor_d(obj, t, 0);
         obj->f08 += 1;
         break;
     case 1:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (D_800C4C51 == 3) {
             if (D_800C4C58 == 0x37) {
                 Stg_start_first_script_cursor_d(obj, t, 3);
@@ -660,7 +660,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
             Stg_start_second_script_cursor_d(obj, t, 0);
         } else if (scene->f09 == 4) {
             if (scene->f10 == 1) {
-                obj->fAC = 2;
+                obj->anim_id = 2;
                 Stg_start_first_script_cursor_d(obj, t, 1);
                 Stg_start_second_script_cursor_d(obj, t, 1);
                 obj->f08 += 1;
@@ -684,32 +684,32 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
         break;
     }
     Stg_step_model_row_script_pair_rows_10_12_b((u8 *)obj, t);
-    a = obj->fAC;
-    if (a != obj->fAD) {
+    a = obj->anim_id;
+    if (a != obj->prev_anim_id) {
         func_800322A8((u8 *)obj, a, t->f02);
         return;
     }
     func_80032488(obj);
 }
 
-extern u32 D_8011B7F4[];
-/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = D_8011B7F4[script_index]. */
+extern u32 St17_first_script_cursor_scripts_d[];
+/* Resets the first script cursor of cursor: fE = fC = 0, fD = -1, f04 = St17_first_script_cursor_scripts_d[script_index]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_d(void *unused_owner, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_8011B7F4[script_index];
+    cursor->f04 = St17_first_script_cursor_scripts_d[script_index];
 }
 
-extern u32 D_8011B804[];
-/* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = D_8011B804[script_index]. */
+extern u32 St17_second_script_cursor_scripts_d[];
+/* Resets the second script cursor of cursor: f11 = fF = 0, f10 = -1, f08 = St17_second_script_cursor_scripts_d[script_index]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_d(void *unused_owner, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_8011B804[script_index];
+    cursor->f08 = St17_second_script_cursor_scripts_d[script_index];
 }
 
 /* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls Model_rows_copy_with_delta(rec f88, 0x10000F, Math_pack_divmod_scaled(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
@@ -758,29 +758,29 @@ void Stg_step_model_row_script_pair_rows_10_12_b(u8 *rec, void *cur) {
     cursor->f10 = cursor->fF;
 }
 
-extern u32 D_8011B820[];
+extern u32 St17_text_pair_first_scripts_b[];
 
 /* Restarts the first text script of the cursor record: index f4 and delay f5
- * to 0, script address f8 from D_8011B820[script_index]. The second copy of St17_text_pair_select_first
+ * to 0, script address f8 from St17_text_pair_first_scripts_b[script_index]. The second copy of St17_text_pair_select_first
  * (suffix rule), group 09's; only the script table differs. */
 void St17_text_pair_select_first_b(u8 *cursor_bytes, s32 script_index) {
     StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
     cursor->f4 = 0;
-    cursor->f8 = D_8011B820[script_index];
+    cursor->f8 = St17_text_pair_first_scripts_b[script_index];
     cursor->f5 = 0;
 }
 
-extern u32 D_8011B83C[];
+extern u32 St17_text_pair_second_scripts_b[];
 
 /* Restarts the second text script of the cursor record: index f6 and delay f7
- * to 0, script address fC from D_8011B83C[script_index]. The second copy of St17_text_pair_select_second
+ * to 0, script address fC from St17_text_pair_second_scripts_b[script_index]. The second copy of St17_text_pair_select_second
  * (suffix rule), group 09's; only the script table differs. */
 void St17_text_pair_select_second_b(u8 *cursor_bytes, s32 script_index) {
     StgTxtCur *cursor = (StgTxtCur *)cursor_bytes;
 
     cursor->f6 = 0;
-    cursor->fC = D_8011B83C[script_index];
+    cursor->fC = St17_text_pair_second_scripts_b[script_index];
     cursor->f7 = 0;
 }
 
@@ -836,13 +836,13 @@ void St17_group_09_step_timed_text(ObjHdr *h) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
+        obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match (a single final word changes code generation) */
         obj->f15E = 0x4210;
         obj->f78 = 0;
-        obj->f44 = 0;
-        obj->f46 = 0;
-        obj->f48 = 0;
+        obj->vel_x = 0;
+        obj->vel_y = 0;
+        obj->vel_z = 0;
         obj->f0C = 0;
         obj->f0D = 0;
         St17_text_pair_select_first_b(tab, 0);
@@ -888,13 +888,13 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
     case 0:
         ((StgRec *)header)->f00 |= 2;
         func_8002F9C4((u8 *)header, 0);
-        ((StgRec *)header)->f158 = 0x02000200;
+        ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f15E = 0x4210;
         ((StgRec *)header)->f78 = 0;
-        ((StgRec *)header)->f44 = 0;
-        ((StgRec *)header)->f46 = 0;
-        ((StgRec *)header)->f48 = 0;
+        ((StgRec *)header)->vel_x = 0;
+        ((StgRec *)header)->vel_y = 0;
+        ((StgRec *)header)->vel_z = 0;
         ((StgRec *)header)->f0C = 0;
         ((StgRec *)header)->f0D = 0;
         func_800322A8((u8 *)header, 1, 0);
@@ -908,13 +908,13 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
     }
 }
 
-/* Group 0A actor row 1 (D_8011A7F4[1], after St17_step_gated_clip_01_actor): on the first frame sets f00 mask 0x02, scale
+/* Group 0A actor row 1 (St17_pool_40_kind_0A_handlers[1], after St17_step_gated_clip_01_actor): on the first frame sets f00 mask 0x02, scale
  * and colour 0x4210 and starts clip 0; afterwards ticks the clip (func_80032488). */
 void St17_step_clip_00_actor(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f08 == 0) {
         ((StgRec *)hdr)->f00 |= 0x2;
         func_8002F9C4((u8 *)hdr, NULL);
-        ((StgRec *)hdr)->f158 = 0x02000200;
+        ((StgRec *)hdr)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)hdr, 0x200, 0x4210);
         ((StgRec *)hdr)->f78 = 0;
         func_800322A8((u8 *)hdr, 0, 0);
@@ -940,12 +940,12 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    rec->fAD = rec->fAC;
+    rec->prev_anim_id = rec->anim_id;
     cursor = (StgTabRec *)rec->f4E0;
     PS1_FN(StgFnArgs, St17_scene_model_script_states[rec->f08])(rec, D_800C4C48, cursor);
     Stg_step_model_row_script_pair_2A_40_a(rec, cursor);
-    new_anim = rec->fAC;
-    if (new_anim != rec->fAD) {
+    new_anim = rec->anim_id;
+    if (new_anim != rec->prev_anim_id) {
         func_800322A8((u8 *)h, (s32)new_anim, (s32)cursor->f02);
     } else {
         func_80032488((StgRec *)h);
@@ -963,12 +963,12 @@ void St17_init_multi_phase_scene_actor(StgRec *rec, void *unused, void *cursor_a
 
     rec->f00 |= 0x2;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
+    rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is stored again next, as in the original */
     rec->f15E = 0x4210;
-    rec->fAC = 9;
+    rec->anim_id = 9;
     rec->f78 = 0;
-    rec->fAD = 0xFF;
+    rec->prev_anim_id = 0xFF;
     cursor->f00 = 0;
     cursor->f02 = 0;
     Stg_start_first_script_cursor_e(rec, cursor, 6);

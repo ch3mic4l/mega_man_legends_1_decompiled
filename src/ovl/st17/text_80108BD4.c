@@ -43,21 +43,21 @@ extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
-extern u32 D_8011B5A4[];
+extern u32 St17_first_script_cursor_scripts[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B5B4[];
+extern u32 St17_second_script_cursor_scripts[];
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B5F8[];
+extern u32 St17_first_script_cursor_scripts_b[];
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B600[];
+extern u32 St17_second_script_cursor_scripts_b[];
 void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B774[];
+extern u32 St17_first_script_cursor_scripts_c[];
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B780[];
+extern u32 St17_second_script_cursor_scripts_c[];
 void Stg_start_second_script_cursor_c(void *arg0, StgInitB *arg1, s32 arg2);
-extern u32 D_8011B7F4[];
+extern u32 St17_first_script_cursor_scripts_d[];
 void Stg_start_first_script_cursor_d(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8011B804[];
+extern u32 St17_second_script_cursor_scripts_d[];
 void Stg_start_second_script_cursor_d(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
@@ -89,13 +89,13 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
     switch (obj->f09) {
     case 0:
         if (obj->fA4 == 0xE) {
-            obj->fAD = 0xFF;
+            obj->prev_anim_id = 0xFF;
             cursor->f02 = 0xE;
             goto step;
         }
         break;
     case 1:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (scene_rec->f09 == 0) {
             switch (scene_rec->f10) {
             case 0x14:
@@ -129,7 +129,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         break;
     case 2:
         if (scene_rec->f09 == 1 && scene_rec->f10 == 1) {
-            obj->fAC = 0xA;
+            obj->anim_id = 0xA;
             cursor->f02 = 0;
             Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 2);
             Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 6);
@@ -147,7 +147,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         }
         break;
     case 4:
-        obj->fAC = 0xB;
+        obj->anim_id = 0xB;
         cursor->f02 = 0;
         Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 0);
         Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 0xB);
@@ -168,7 +168,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
             }
         } else if (scene_rec->f09 == 4) {
             if (scene_rec->f10 == 1) {
-                obj->fAC = 0xC;
+                obj->anim_id = 0xC;
                 cursor->f02 = 0;
                 Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 2);
                 Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 0xC);
@@ -177,7 +177,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         }
         break;
     case 6:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (cursor->f00 < 0xA) {
             cursor->f00++;
             break;
@@ -207,7 +207,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
             }
         } else if (scene_rec->f09 == 5) {
             if (scene_rec->f10 == 1) {
-                obj->fAC = 0xD;
+                obj->anim_id = 0xD;
                 cursor->f02 = 0;
                 Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 5);
                 Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 7);
@@ -217,7 +217,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         break;
     case 8:
         if (obj->fA4 == 0xE) {
-            obj->fAD = 0xFF;
+            obj->prev_anim_id = 0xFF;
             cursor->f02 = 0xE;
             /* the same two calls as case 9 / 0x78 and case 11 / 0xC8, repeated per arm: a goto into one of them changes the call setup */
             Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 7);
@@ -226,7 +226,7 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         }
         break;
     case 9:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         switch (scene_rec->f10) {
         case 0x32:
             Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 5);
@@ -246,13 +246,13 @@ void St17_step_multi_phase_scene_actor(StgRec *obj, void *scene, void *cur) {
         break;
     case 10:
         if (obj->fA4 == 0x20) {
-            obj->fAD = 0xFF;
+            obj->prev_anim_id = 0xFF;
             cursor->f02 = 0x20;
             goto step;
         }
         break;
     case 11:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (scene_rec->f10 == 0xAA) {
             Stg_start_first_script_cursor_e(obj, (StgInitA *)cursor, 5);
             Stg_start_second_script_cursor_e(obj, (StgInitB *)cursor, 7);
@@ -272,24 +272,24 @@ step:
     }
 }
 
-extern u32 D_8011B954[];
-/* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = D_8011B954[script_index]. */
+extern u32 St17_first_script_cursor_scripts_e[];
+/* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = St17_first_script_cursor_scripts_e[script_index]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_e(void *unused_owner, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_8011B954[script_index];
+    cursor->f04 = St17_first_script_cursor_scripts_e[script_index];
 }
 
-extern u32 D_8011B978[];
-/* Resets the second script cursor: f11 = 0, fF = 0, f10 = -1, f08 = D_8011B978[script_index]. */
+extern u32 St17_second_script_cursor_scripts_e[];
+/* Resets the second script cursor: f11 = 0, fF = 0, f10 = -1, f08 = St17_second_script_cursor_scripts_e[script_index]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_e(void *unused_owner, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_8011B978[script_index];
+    cursor->f08 = St17_second_script_cursor_scripts_e[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */

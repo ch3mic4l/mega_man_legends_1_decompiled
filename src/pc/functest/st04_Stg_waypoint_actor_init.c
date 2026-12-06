@@ -124,9 +124,9 @@ void functest_st04_Stg_waypoint_actor_init(void) {
     ft_gen_hook = wp_gen;
     ft_hook_RotMatrixYXZ = wp_rot;
     ft_hook_ScaleMatrix = wp_scale;
-    run(st03__Stg_waypoint_actor_init, PS1_KSEG0_BASE | 0x117268u); /* st03 D_80117268 */
-    run(st04__Stg_waypoint_actor_init, PS1_KSEG0_BASE | 0x10CAC0u); /* st04 D_8010CAC0 */
-    run(st06__Stg_waypoint_actor_init, PS1_KSEG0_BASE | 0x12B6E8u); /* st06 D_8012B6E8 */
+    run(st03__Stg_waypoint_actor_init, PS1_KSEG0_BASE | 0x117268u); /* st03 St03_waypoint_actor_collision_bounds */
+    run(st04__Stg_waypoint_actor_init, PS1_KSEG0_BASE | 0x10CAC0u); /* st04 St04_waypoint_actor_collision_bounds */
+    run(st06__Stg_waypoint_actor_init, PS1_KSEG0_BASE | 0x12B6E8u); /* st06 St06_waypoint_actor_collision_bounds */
     ft_gen_hook = old_gen;
     ft_hook_RotMatrixYXZ = old_rot;
     ft_hook_ScaleMatrix = old_scale;

@@ -41,7 +41,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `Stage_set_cardon_forest_sound_ids` (`game_8001F23C.c`): a `switch` on the Game_work byte +0x52 (case 0, 1, 2..5, default), as its sibling `func_8001FA94`.
   The if-chain laid the arms out in another order: 18 lines, 172 of 180 B. Both forms match: each arm writing its four stores, or one value
   local stored after the switch. The first, the sibling's form, is applied.
-- `func_800179FC` (`game_80017618.c`), 53 lines before. The run table `D_80097A38` is typed as `PalRun {u16 x, y}` and read per field, so
+- `func_800179FC` (`game_80017618.c`), 53 lines before. The run table `Fade_palette_runs` is typed as `PalRun {u16 x, y}` and read per field, so
   cc1 rebuilds each entry's address per load: 14 lines (cc1 computed the `lvl < 0x41` test once before the loops). Then the destination
   pointer is declared inside the inner loop, not beside `base`: MATCH, wherever in the loop body it is declared. This was the farm permuter's
   find (job `mtp1px39`, 155k iterations).
@@ -55,8 +55,8 @@ Improved, still FUNCTIONAL:
 - `func_80019DE0` (`game_80017618.c`), 39 -> 25 lines. The slot loop counts the byte offset (`i += 8` up to 0x20). Left: the order of the
   0x7F stores; chained or reordered stores don't change it. The 20-min farm permuter run (job `mu7o7dkm`, 168k iterations) reached
   score 130, but only through two devices: 0x7F parked in the loop counter `i`, and an empty `if (D_800821F8) { }`. Not applied.
-- `func_8002CB18` (`game_8002C794.c`), 35 -> 12 lines. The queue records are accessed as `D_800ACE00[i].f6 / .f8 / .fA`. Left: the original
-  loads +6 before +8. The permuter can't import this file: it rejects the `__asm__` label view of `D_800987D8` (base.c syntax error).
+- `func_8002CB18` (`game_8002C794.c`), 35 -> 12 lines. The queue records are accessed as `Shadow_queue[i].f6 / .f8 / .fA`. Left: the original
+  loads +6 before +8. The permuter can't import this file: it rejects the `__asm__` label view of `Shadow_queue_count` (base.c syntax error).
 - `Card_free_blocks` (`game_80064060.c`), 17 -> 10 lines (**RESOLVED, MATCHING since m7-swfix25**: the `.sdata` split per unit, docs/hard/hard-m7-swfix25.md). The pattern is copied with `memcpy(pat, D_8009808C, 7)` into a `u32 pat[6]`. With
   that, the 0x60 frame (the entry at 0x10, a 24-byte buffer at 0x38) and the lw/lh/lb block move are the asm's: the block move gcc expands
   for a `strcpy` of a string literal. Left: the asm reaches the pattern's halfword and byte (+4, +6) `$gp`-relative. maspsx, like aspsx, does
@@ -85,9 +85,9 @@ the form needs:
 - With the eight counters also declared `[]`: **MATCH**.
 
 The honest version needs two things:
-1. **Struct work:** retype the pools `D_800BFB20`, `D_8009F108`, `D_800C3580`, `D_8009CF88`, `D_800A3B40`, `D_800A2D08` and `D_800BF118`
+1. **Struct work:** retype the pools `D_800BFB20`, `D_8009F108`, `D_800C3580`, `D_8009CF88`, `Pool_class80_records`, `Pool_classC0_records` and `Pool_classE0_records`
    as record arrays across about 8 main files (about 280 uses).
-2. **A ruling:** declare the counters `D_80098A60`, `D_8009880C`, `D_80098B64`, `D_80098808`, `D_800988CC`, `D_80098818`, `D_80098A4C`
+2. **A ruling:** declare the counters `Pool_child_effect_pending`, `Pool_class20_pending`, `Pool_class40_pending`, `Pool_class60_pending`, `Pool_class80_pending_high`, `Pool_classC0_pending`, `Pool_classE0_pending`
    and `D_8009883C` as `[]`. `game_80031618.c` declares them as scalars, so this needs an extension of `config/xdecl_exceptions.yaml`.
 
 `func_80037440` walks the same pools and is the next candidate once they are typed. The file was restored.

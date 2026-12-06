@@ -3,7 +3,7 @@
  * record to the rotation of 0x400 about x and places the record by the actor of slot 0. The expectation comes from the original asm (St00_place_at_actor_point.s of the matching build's split),
  * read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C:
  *   words +0x18, +0x20, +0x28 := 0x1000; words +0x1C, +0x24, +0x2C, +0x30, +0x34 := 0; the SVECTOR {0x400, 0, 0} on the stack; RotMatrix(&vec, record + 0x18);
- *   with A = the word at D_800C4C6C: halfword +0x38 := lhu(A + 0x180) - 0x14, +0x3A := lhu(A + 0x182), +0x3C := lhu(A + 0x184); word +0x40 := 0x02808080.
+ *   with A = the word at Scene_slot_actors: halfword +0x38 := lhu(A + 0x180) - 0x14, +0x3A := lhu(A + 0x182), +0x3C := lhu(A + 0x184); word +0x40 := 0x02808080.
  * RotMatrix is a recording double here: it logs the vector and the matrix offset and combines the nine rotation halfwords with a pattern (the translation and the padding
  * halfword stay as the stores left them). The logs, ps1ram and the scratchpad are compared after each call. Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"

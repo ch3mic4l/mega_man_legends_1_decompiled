@@ -8,7 +8,7 @@
  * sb 0 at +0xD, sb (lbu +8, reloaded after the call) + 1 at +8. The doubles record order, arguments and the record at each call,
  * and change the record: func_8002F9C4 rewrites the fields read after it (+0xE, +0x14..+0x19, +0x56), func_800322A8 rewrites +8 and
  * +0xD, so a read hoisted above a call shows. Cases: halfword signs and the 16-bit top, a signed +0xE, +8 wrapping at 0xFF.
- * St06_init_moving_talk_npc differs only in its constants: sw 0x01D701D7 at +0x158, sw 0x1D7 at +0x15C, sw &D_80125440 at +0x10 (no sw 0 there);
+ * St06_init_moving_talk_npc differs only in its constants: sw 0x01D701D7 at +0x158, sw 0x1D7 at +0x15C, sw &St06_moving_and_facing_talk_npc_reach_box at +0x10 (no sw 0 there);
  * St06_init_facing_talk_npc as St06_init_moving_talk_npc without the sb 0 at +9. St06_init_interaction_actor_pose (text_80107B94.c) as St06_init_actor_pose_and_anim_f0E without the sw at +0x3C
  * (it stores +0x30 twice instead). */
 #include "ftcov.h"
@@ -113,7 +113,7 @@ static void run_case(void (*fn)(StgRec *), u32 w158, u32 w15c, u32 w10, int clr0
 }
 
 void functest_st06_St06_init_actor_pose_and_anim_f0E(void) {
-    u32 d440 = PS1_A(ps1ram + 0x125440u); /* &D_80125440 (overlay data lives in ps1ram) */
+    u32 d440 = PS1_A(ps1ram + 0x125440u); /* &St06_moving_and_facing_talk_npc_reach_box (overlay data lives in ps1ram) */
     run_case(st06__St06_init_actor_pose_and_anim_f0E, 0x02000200u, 0x200u, 0, 1, 1);
     run_case(st06__St06_init_moving_talk_npc, 0x01D701D7u, 0x1D7u, d440, 1, 1);
     run_case(st06__St06_init_facing_talk_npc, 0x01D701D7u, 0x1D7u, d440, 0, 1);

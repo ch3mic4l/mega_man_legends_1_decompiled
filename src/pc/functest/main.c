@@ -90,7 +90,7 @@ void functest_st14_Stg_title_controller_phase_4_start_row_5(void);
 void functest_st14_Stg_title_controller_phase_5_sequences(void);
 void functest_st05_St05_step_message_0B_camera(void);
 void functest_st05_Stg_talk_npc_wait_select_b(void);
-void functest_st05_func_801037CC(void);
+void functest_st05_St05_step_cursor_cue_scripts(void);
 void functest_st04_Stg_talk_npc_wait_select(void);
 void functest_st00_St00_step_scene_flag_614_prompt(void);
 void functest_st00_St00_step_scene_flag_61C_prompt(void);
@@ -101,7 +101,7 @@ void functest_Load_screen_expand_ring(void);
 void functest_Load_screen_step_grey_overlay(void);
 void functest_st00_Stg_child_actor_step(void);
 void functest_st09_St09_update_pacing_object(void);
-void functest_func_800665FC(void);
+void functest_Card_screen_step(void);
 void functest_st05_St05_init_turned_model_object(void);
 void functest_st03_Stg_step_forest_dialog_lead(void);
 void functest_st05_St05_step_paired_actor_wait_60_frames(void);
@@ -276,14 +276,14 @@ static const struct {
     {"support_Support_main_menu_step", functest_support_state_menus},
     {"st05_St05_step_message_0B_camera", functest_st05_St05_step_message_0B_camera},
     {"st05_Stg_talk_npc_wait_select_b", functest_st05_Stg_talk_npc_wait_select_b},
-    {"st05_func_801037CC", functest_st05_func_801037CC},
+    {"st05_St05_step_cursor_cue_scripts", functest_st05_St05_step_cursor_cue_scripts},
     {"st04_Stg_talk_npc_wait_select", functest_st04_Stg_talk_npc_wait_select},
     {"Moji_cmd_BD_apply_shop_price", functest_Moji_cmd_BD_apply_shop_price},
     {"Camera_step_behind_player", functest_Camera_step_behind_player},
     {"Sound_command_start_sep", functest_Sound_command_start_sep},
     {"Load_screen_expand_ring", functest_Load_screen_expand_ring},
     {"Load_screen_step_grey_overlay", functest_Load_screen_step_grey_overlay},
-    {"func_800665FC", functest_func_800665FC},
+    {"Card_screen_step", functest_Card_screen_step},
     {"st00_St00_step_scene_flag_614_prompt", functest_st00_St00_step_scene_flag_614_prompt},
     {"st00_St00_step_scene_flag_61C_prompt", functest_st00_St00_step_scene_flag_61C_prompt},
     {"st00_Stg_child_actor_step", functest_st00_Stg_child_actor_step},
@@ -521,7 +521,8 @@ static const struct {
     {"Map_walk_models_mode23", functest_Map_walk_models_mode23},
     {"Model_draw_entry_mode3", functest_Model_draw_entry_mode3},
     {"Tile_split_quad", functest_Tile_split_quad},
-    {"Tile_faces", functest_Tile_faces},
+    {"Tile_draw", functest_Tile_draw},
+    {"Tile_draw_subdivided", functest_Tile_draw_subdivided},
     {"Model_draw_billboard", functest_Model_draw_billboard},
     {"Mesh_draw_textured", functest_Mesh_draw_textured},
     {"Shadow_draw_queue", functest_Shadow_draw_queue},
@@ -840,6 +841,8 @@ static const struct {
     {"st1a_Stg_actor_init", functest_st1a_Stg_actor_init},
     {"st14_Stg_actor_init", functest_st14_Stg_actor_init},
     {"st0a_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},
+    {"st0c_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},
+    {"st10_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch},
     {"st11_Stg_track_player_pitch", functest_st0a_Stg_track_player_pitch}, /* the st0a test runs the st0a, st0c, st10 and st11 copies */
     {"st0a_Stg_shooter_fire", functest_st0a_Stg_shooter_fire},
     {"st0a_Stg_turning_actor_fire_burst", functest_st0a_Stg_turning_actor_fire_burst},

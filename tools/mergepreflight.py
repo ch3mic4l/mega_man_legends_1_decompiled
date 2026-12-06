@@ -44,6 +44,7 @@ be checked out. Tests: tests/test_mergepreflight.py.
 
 The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
+from branches import integration_branch
 import argparse
 import contextlib
 import io
@@ -194,13 +195,24 @@ def lint_failed(what, found, rc, raw):
             if x.startswith("routelint: note:") and "not checked" in x]
 
 
+def unchecked_notes(raw, notes):
+    """routelint's `unchecked` lines (an absolute host log its MJS job cannot read: routelint.split_host_evidence) as [M2]
+    notes, once each: no finding and no pass (m7-toolcarry8)."""
+    out = []
+    for x in raw:
+        if x.startswith("routelint: unchecked ") and (n := f"[M2] routelint {x[len('routelint: '):]}") not in notes + out:
+            out.append(n)
+    return out
+
+
 def brief_wants_release(brief_text):
     """-> the name of the first RELEASE_PATTERNS entry the brief matches, else None."""
     return next((name for name, pat in RELEASE_PATTERNS if pat.search(brief_text)), None)
 
 
-def preflight(report, brief=None, tree=None, into="master"):
+def preflight(report, brief=None, tree=None, into=None):
     """-> ([(rule, text)], [notes])."""
+    into = integration_branch() if into is None else into
     notes = []
     tip = git(tree, "rev-parse", "HEAD")
     text = read_doc(report, "report")
@@ -238,6 +250,7 @@ def lint_ranges(snap, tree, report, tip, mb, rr, into, notes):
         lines, rc, raw = run_routelint(snap, ["--range", mb, tip], tree)
         found += lint_failed(f"--range {mb[:9]} {tip[:9]}", lines, rc, raw)
         notes.append(f"[M2] merge range {mb[:9]}..{tip[:9]} (merge-base of {into} and HEAD): {raw[-1] if raw else 'no output'}")
+        notes += unchecked_notes(raw, notes)
         for x in lines:
             if (k := x.split(" (imported via ")[0]) not in seen:
                 seen.add(k)
@@ -246,6 +259,7 @@ def lint_ranges(snap, tree, report, tip, mb, rr, into, notes):
         lines, rc, raw = run_routelint(snap, ["--range", rr[0], tip, "--report", str(Path(report).resolve())], tree)
         found += lint_failed(f"--range {rr[0]} {tip[:9]} --report (the review range)", lines, rc, raw)
         notes.append(f"[M2] review range {rr[0]}..{rr[1]} with --report: {raw[-1] if raw else 'no output'}")
+        notes += unchecked_notes(raw, notes)
         for x in lines:
             if (k := x.split(" (imported via ")[0]) not in seen:
                 seen.add(k)
@@ -260,7 +274,7 @@ def main(argv=None):
     ap.add_argument("report")
     ap.add_argument("--brief")
     ap.add_argument("--tree", help="the worktree the report speaks of (default: the one the report lies in)")
-    ap.add_argument("--into", default="master", help="the branch the merge goes into (default: master)")
+    ap.add_argument("--into", default=integration_branch(), help="the branch the merge goes into (default: configured integration branch)")
     a = ap.parse_args(argv)
     print(f"mergepreflight: {ADVISORY}")
     try:

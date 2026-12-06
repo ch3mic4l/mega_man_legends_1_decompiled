@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, the constants and the expected stores of the truth table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `Stg_route_choose_move_state` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__Stg_route_choose_move_state; m7-card-t9zp): the object's next
  * move by its state f09, which St05_step_landing_actor_states calls while bit 0 of the flag halfword f440 is set. The expectation comes from the original asm (Stg_route_choose_move_state.s of the matching build's split),
- * read instruction by instruction. E = the record + 0x440; the table T = D_80131A14 (8-byte entries x, y, z, w); the player's position PL = D_800B51B0 + 0x14. The halfword E+4 (+0x444) is cleared
+ * read instruction by instruction. E = the record + 0x440; the table T = St05_dash_route_points (8-byte entries x, y, z, w); the player's position PL = D_800B51B0 + 0x14. The halfword E+4 (+0x444) is cleared
  * first (in the delay slot of the range test). f09 outside 1..10: nothing more. The states by f09:
  *
  *   1   wanted = byte E+0xEE, cur = byte E+0xED; equal: done. Else a = ((cur - wanted + 4) << 10, + 0x800 when wanted is 3) & 0xFFF; h = the signed halfword +0x56; around = a - (h - 0x1000), gap = a - h;
@@ -38,7 +38,7 @@ void st05__Stg_route_choose_move_state(StgRec *obj);
 _Static_assert(FT_SAME_TYPE(st05__Stg_route_choose_move_state, Stg_route_choose_move_state), "st05__Stg_route_choose_move_state vs Stg_route_choose_move_state");
 
 #define R 0x000C9000u  /* the record's place in RAM */
-#define TB 0x00131A14u /* D_80131A14 */
+#define TB 0x00131A14u /* St05_dash_route_points */
 #define PL 0x000B51C4u /* D_800B51B0 + 0x14, the player's position */
 #define E (R + 0x440u)
 #define RLO 0x000C8000u /* the windows the cases write: the record and the table */
@@ -174,9 +174,14 @@ static void apply_d6_fx(u8 *ram) {
     }
 }
 
+/* The PS1 passes the addresses E+0xC0 and PL; the C passes both through PS1_STGPOS_VECTOR_ARG, which on the PC hands the double
+ * copies of the eight bytes (R1, 2026-11-19). So the double checks what it is given against E+0xC0 and PL at the call, byte for byte,
+ * and logs those two offsets only when both agree. */
 static s32 h_bearing(SVECTOR *a, SVECTOR *b) {
-    pos_ok &= (u8 *)a == ps1ram + R + 0x500 && (u8 *)b == ps1ram + PL;
-    ev_add(&c_ev, ps1ram, 1, (long long)((u8 *)a - ps1ram), (long long)((u8 *)b - ps1ram));
+    int same = memcmp(a, ps1ram + R + 0x500, 8) == 0 && memcmp(b, ps1ram + PL, 8) == 0;
+
+    pos_ok &= same;
+    ev_add(&c_ev, ps1ram, 1, same ? (long long)(R + 0x500) : -1, same ? (long long)PL : -1);
     apply_bear_fx(ps1ram);
     return fx.bear_ret;
 }

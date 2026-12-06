@@ -1,0 +1,4 @@
+# The integration branch is the only branch setting. Cutover belongs to the user.
+integration: master
+# Reserved metadata; no tool uses this until the user decides the 1.0 cutover.
+release_1_0_tag: null

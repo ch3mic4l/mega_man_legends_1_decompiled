@@ -1,10 +1,10 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the MATCHING (m7-fablepass3; FUNCTIONAL before) `St00_palette_anim_step` of the st00 overlay (src/ovl/st00/text_80118B1C.c; the C symbol of the PC build is st00__St00_palette_anim_step): the palette/animation
+/* Equivalence test of the FUNCTIONAL `St00_palette_anim_step` (MATCHING for a while in m7-fablepass3; back to FUNCTIONAL in m7-fablepass3fix1, d3f48273f5: the body reads the typed table St00_palette_anim_baseline by index) of the st00 overlay (src/ovl/st00/text_80118B1C.c; the C symbol of the PC build is st00__St00_palette_anim_step): the palette/animation
  * step of an object. The expectation comes from the original asm (St00_palette_anim_step.s of the matching build's split), written as `model()` over an image of ps1ram, independent of the C:
  *   word +0x0C += 0x1000; when it is then above 0x3FFFF it loses 0x40000 and `wrapped` is set; add := (word +0x0C >> 12) & 0x3F; byte +0x0B := the byte + 1, or 0 when that is 16 or more;
  *   for k = 0..2: the set record at the word +0x18 + 4k has the source record at its word +0x18, whose word +8 (masked to 24 bits) addresses eight destination words; destination word i := the
- *   word (k * 16 + i) of the palette D_80122640 + (add | add << 16);
- *   for the four D_8011CE88 entries {key, sub, pair, count}: the HED lookup (func_8003AC24, run for real) gives a node; its word +0x18 + 4 * sub addresses a record whose head word's low byte h
+ *   word (k * 16 + i) of the palette St00_palette_anim_baseline + (add | add << 16);
+ *   for the four St00_palette_anim_image_lists entries {key, sub, pair, count}: the HED lookup (func_8003AC24, run for real) gives a node; its word +0x18 + 4 * sub addresses a record whose head word's low byte h
  *   offsets to the pair (words h + 2 * pair + 1 and + 2): the first (masked) addresses a table of 8-byte rows; for each row i < count its bytes 0, 2, 4, 6 gain 1, and lose 0x40 more when wrapped.
  * Every other byte of ps1ram stays as it was (all of it is compared after each call). Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
@@ -28,8 +28,8 @@ void st00__St00_palette_anim_step(StgRec *rec);
 #define NODES 0x00174000u /* four nodes, 0x100 apart */
 #define RECS 0x00175000u /* four sublist records, 0x100 apart */
 #define TBLS 0x00176000u /* four row tables, 0x100 apart */
-#define PAL 0x00122640u /* D_80122640 */
-#define IMG 0x0011CE88u /* D_8011CE88 */
+#define PAL 0x00122640u /* St00_palette_anim_baseline */
+#define IMG 0x0011CE88u /* St00_palette_anim_image_lists */
 #define HED 0x0013A000u /* STAGE_HED */
 #define PSMASK 0x1FFFFFu
 #define SGN (1u << 31)

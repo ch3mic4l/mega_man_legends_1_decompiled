@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Moji_cmd_E9_number_entry` (src/main/game_800485E4.c, 1828 bytes, the message command: the number entry, m7-mainbig2). The asm is Moji_cmd_E9_number_entry.s of the matching
+/* Equivalence test of `Moji_cmd_E9_number_entry` (src/main/game_800485E4.c, 1828 bytes, the message command: the number entry, m7-mainbig2). The asm is Moji_cmd_E9_number_entry.s of the matching
  * build's split. With s = the slot (Moji_work, 0xC4 bytes per slot), W = the word s+0x6C (the command pointer; W[1] is the cell count), n = (s8) the byte s+0x72, the cell k = W - (n - k) * 3
- * (a three-byte record; [1] is the shade, [2] the character), D = Moji_digit_glyphs (the digits), E8 = D_800986E8 (the cursor shade), EC = D_800986EC (its step), E0 = D_800987E0 (the value),
+ * (a three-byte record; [1] is the shade, [2] the character), D = Moji_digit_glyphs (the digits), E8 = Moji_number_entry_blink_colour (the cursor shade), EC = Moji_number_entry_blink_step (its step), E0 = D_800987E0 (the value),
  * h = the halfword s+0x86 (signed), cnt = the halfword s+4 (signed):
  *
  *   1. if !(flags & 0x1000000): flags |= 0x1000000, hBC = 0, h = 0, the byte +0x71 = 4, cnt = 5, the byte +0x73 = 0, n = W[1], E8 = 0x60, EC = 2, then cell k [2] = D[0] for k < n.
@@ -14,14 +14,14 @@
  *      down edge (hBA & 0x40) / down held (& 0x400040) == 0x40: the same with h - 1.
  *   3. h >= 10: h = 0; h < 0: h = 9.
  *   4. ret 0: cell k [1] = 0x50 for k < n, cell c [2] = D[h], cell c [1] = E8, E8 += EC (bytes), and EC = -EC when E8 is then 0x90 or 0x60; E0 = the decimal value of cell k [2] - D[0]
- *      for k < n - 1 (E0 * 10 + digit, wrapping); lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? D_800C1B2C : D_80098AF4; if (u32)lim < (u32)E0: Moji_write_number(2, lim, D_800BE2F8),
- *      cell k [2] = D_800BE2F8[1 + k] for k < n - 1, E0 = lim, h = (u16)(cell c [2] - D[0]).
- *      ret 1: Moji_write_number(2, E0, D_800BE2F8), the same copy, cell k [1] = 0x80 for k < n, W += 2.
+ *      for k < n - 1 (E0 * 10 + digit, wrapping); lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? Game_zenny : D_80098AF4; if (u32)lim < (u32)E0: Moji_write_number(2, lim, Moji_list_items),
+ *      cell k [2] = Moji_list_items[1 + k] for k < n - 1, E0 = lim, h = (u16)(cell c [2] - D[0]).
+ *      ret 1: Moji_write_number(2, E0, Moji_list_items), the same copy, cell k [1] = 0x80 for k < n, W += 2.
  *   5. flags |= 0x800000; return ret.
  *
  * Sound_queue_command (the sound call) and Game_zenny_cannot_pay (the price check) are recording doubles (wraps.c: ft_gen_hook, FTG_A008 and FTG_4327C; the price check answers the case's zret); each call
  * saves the whole RAM and scratchpad (model run) or compares with it (C run, flawed models) so that a store on the wrong side of a call is seen. Moji_write_number (FUNCTIONAL) runs for real; the
- * model has its own copy (D_8008AF24 the places, D_8008AF3C the blanks, D_800986F0 the leading-zero state).
+ * model has its own copy (Moji_decimal_places the places, Moji_blank_digit_glyphs the blanks, Moji_number_started the leading-zero state).
  *
  * Expectations: (1) the literal rows `rows` (complete expected images: the entry image plus exactly the row's stores, the call log, the return value, the far-store controls); (2) `model()` against
  * the C on seeded cases (slots 0..31, every input as an edge and as a hold, hBC around 13, h at both ends, the delay, signed cursor and count bytes, characters that are not digits, values on

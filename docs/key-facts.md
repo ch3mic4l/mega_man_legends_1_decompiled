@@ -24,14 +24,14 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   `Moji_work` 0x800BB6B8, `Scene_work` 0x800C4C48 (0xA8 B, `SceneRec` in `include/scene.h`; main's label is `D_800C4C48`, and
   `Scene_work` is the overlays' second link name for it, `config/link_aliases.us.txt`, m7-sceneal1).
 
-- Map visit record: `D_800BC9B8` (0xA00, saved at image +0x1280..+0x1C7F; loaded back from the image's copy `D_800B7030` =
+- Map visit record: `Map_visit_words` (0xA00, saved at image +0x1280..+0x1C7F; loaded back from the image's copy `D_800B7030` =
   `Cd_sector_ring` +0x1280 by `func_8005DBB4` mode 1, filled with -1 at mode 0, new game) is the sub-ruin maps' visited-cell
-  bitmaps, one bit per 0x200-unit cell, rows of `width` bits. The stage table `D_8008D19C` (12-byte rows: stage, area, width,
+  bitmaps, one bit per 0x200-unit cell, rows of `width` bits. The stage table `Map_stage_rows` (12-byte rows: stage, area, width,
   height, bitmap pointer, origin x/z) points each ruin area's map into it (39 populated rows, indices 0..38, then the 0xFF sentinel at index 39; areas of stages 0x00, 0x09, 0x0E, 0x13, 0x14, 0x1A).
   Only `Map_clear_near_bits` writes it (each frame: clears the 3x3 cells around the player = visited); only `Map_view_draw_cells` (the
   SELECT screen's map) reads it, drawing the visited cells. Cosmetic: no enemy, pickup, door or event code reads it (m7-pcplay69fix).
 - Save image +0x380..+0x47F is the `Sce_flag` copy (`D_800B6130`, restored by `func_8001D8C0` mode 1) and +0x480..+0x127F the stage
-  window records' 2-bit states `D_800BD3B8` (copy `D_800B6230`, restored by `func_8003B278`: `func_800176DC` count 0x70, units of 0x20
+  window records' 2-bit states `Stage_choice_words` (copy `D_800B6230`, restored by `func_8003B278`: `func_800176DC` count 0x70, units of 0x20
   bytes; read per record by `Stage_choice_get`). Not cosmetic: two Uptown fights that leave bytes +0x605..+0x610 of it in other
   states make the next leg's replay differ for a while (m7-uptown1). The records are the stage's destructible pieces: record n's live
   halfword d (stage index `0x8015C000` + n * 12 + 6, low 12 bits) is its strength, worn by shots; `Stage_idx_save_choices` (callers not traced; one
@@ -51,6 +51,6 @@ Moved from `CLAUDE.md` (2026-10-10). These come from exploration. M1 scripts mus
   before the terminator only (the walk returns at the terminator without storing the current word), and only in gmode 3 (`-1` for a stage
   without a valid group, checked first; `-3` for a stage with one outside gmode 3, e.g. during the stage load, when the index points
   at objects not yet set up); 0 on a route that keeps every piece.
-- Save image +0x180 (u32) = `Game_work` +0xC (`D_800C1B1C`), the play-time frame counter (`Save_image_build`, `SV(u32, 0x180) =
+- Save image +0x180 (u32) = `Game_work` +0xC (`Game_play_frames`), the play-time frame counter (`Save_image_build`, `SV(u32, 0x180) =
   GW(u32, 0xC)`), which counts every frame up to 0xA4CB7F; with the title text (+0x2F..+0x37) and +0x104..+0x108 it is the play
   time, so two saves of one route made at different passes differ there (m7-pcplay70).

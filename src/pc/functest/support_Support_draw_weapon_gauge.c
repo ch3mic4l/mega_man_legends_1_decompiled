@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, constants of the SUPPORT overlay and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Support_draw_weapon_gauge` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_weapon_gauge): the draw of one text line's bar of the
+/* Equivalence test of the FAKEMATCH(carry-temp) `Support_draw_weapon_gauge` of the SUPPORT overlay (src/ovl/support/text.c; the C symbol of the PC build is support__Support_draw_weapon_gauge): the draw of one text line's bar of the
  * weapon list (Support_draw_weapon_list calls it five times with flag 0 and once with 1). The expectation comes from the original asm, read instruction by instruction (Support_draw_weapon_gauge.s of the matching build):
  *
- *   - id == 0xFF (a full-register compare): when the scroll counter F (the halfword D_801DC212) is 0 and flag == 0, a POLY_FT4 from the scratchpad pool (the scratchpad word at +0x70, 0x28 bytes each) with
- *     colour word 0x2C808080: x0 = x2 = X + 0x4E, x1 = x3 = X + 0x76 (X = the halfword D_801DC26C, read afresh for each pair), y0 = y1 = Y + off + 0x60, y2 = y3 = Y + off + 0x68 (Y = D_801DC26E: read
+ *   - id == 0xFF (a full-register compare): when the scroll counter F (the halfword Support_view_or_scroll_frames) is 0 and flag == 0, a POLY_FT4 from the scratchpad pool (the scratchpad word at +0x70, 0x28 bytes each) with
+ *     colour word 0x2C808080: x0 = x2 = X + 0x4E, x1 = x3 = X + 0x76 (X = the halfword Support_weapon_panel_x, read afresh for each pair), y0 = y1 = Y + off + 0x60, y2 = y3 = Y + off + 0x68 (Y = Support_weapon_panel_y: read
  *     for the first pair, the tag word read, then read again after those two stores), u1 = u3 = 0x28, v0 = v1 = 0xE8, v2 = v3 = 0xF0, u0 = u2 = 0, clut 0x3D09, tpage 0xC; linked into ot[2] of the buffer
  *     the word D_80098934 points at (+0x78). Then id = 0x58 whatever F and flag were.
  *   - h = id * (16 - |F|) / 16 (the signed product shifted right 4 with the bias of 15 for a negative one; F >= 0: 16 - F, F < 0: F + 16). h < 4: nothing more.

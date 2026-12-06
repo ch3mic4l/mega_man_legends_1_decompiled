@@ -1,0 +1,5 @@
+/* The icon resource of pc_game.exe (tools/pc/win/configure_win.py: windres, the icon file found on its include
+ * path build/win/gen/): Explorer and the desktop show the first icon group: the desktop
+ * icon (white MML1 on a cyan rounded square, tools/pc/win/app_ico.c). The running game's window keeps the window
+ * icon (white MML on blue), which SDL sets. */
+1 ICON "pc_game.ico"

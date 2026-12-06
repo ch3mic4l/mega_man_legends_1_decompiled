@@ -33,3 +33,11 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `logo D_800461C4` | `Logo_launch_image_data` | data | `Logo_scene_launch` (`src/logo/main_80011A64.c:353-370`) loads the launch scene CLUT and pixels from this resource at +0x14 and +0x40. |
 | `logo D_8005A970` | `Logo_launch_sprites` | data | `Logo_scene_launch` (`src/logo/main_80011A64.c:371-394,411`) initializes the two textured sprite packets and submits the current buffer packet. |
 | `logo D_80059B40` | `Logo_launch_draw_modes` | data | `Logo_scene_launch` (`src/logo/main_80011A64.c:395-396,412`) initializes both draw-mode packets (the second retains its existing interior label D_80059B4C), then submits the selected packet. |
+
+### m7-shllogoname1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `logo D_80059B1C` | `Logo_init_clear_rect` | data | Eight-byte `RECT` that `Logo_system_init` passes to `ClearImage` with red, green and blue all zero. |
+| `logo D_80059B4C` | `Logo_launch_draw_mode1` | data | Twelve-byte draw-mode packet at `Logo_launch_draw_modes[1]`. `Logo_scene_launch` passes its address to the second `SetDrawMode` call and later submits the draw mode for the current buffer. |
+| `logo D_80059BA4` | `Logo_movie_stop_flag` | data | Four-byte flag cleared by `Logo_movie_read_start`. `Logo_movie_step` leaves the playback state when this flag or `Logo_cd_errors` is nonzero. |

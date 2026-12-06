@@ -14,18 +14,18 @@
 #include "stgmove.h"
 #include "ovl/stgrect.h"
 
-extern u32 D_801098F0;
-extern s16 D_801098F4;
+extern u32 Ending_slot5_pair_12_script_cursor;
+extern s16 Ending_slot5_pair_12_elapsed_ticks;
 
-extern u32 D_801098E8;
-extern s16 D_801098EC;
+extern u32 Ending_slot5_pair_10_script_cursor;
+extern s16 Ending_slot5_pair_10_elapsed_ticks;
 
-extern u32 D_80109908;
-extern s16 D_8010990C;
+extern u32 Ending_slot6_pair_12_script_cursor;
+extern s16 Ending_slot6_pair_12_elapsed_ticks;
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-extern u32 D_80109900;
-extern s16 D_80109904;
+extern u32 Ending_slot6_pair_10_script_cursor;
+extern s16 Ending_slot6_pair_10_elapsed_ticks;
 
 void Ending_init_forward_actor(StgRec *r);
 void Stg_actor_run_step_and_animate(StgRec *);
@@ -53,8 +53,8 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 Ending_entry_backdrop_layers[], Ending_entry_spawn_lists[], D_8010426C[], Ending_entry_environment_block_indices[];
-extern u8 Ending_entry_environment_records[], D_801043A0[];
+extern u32 Ending_entry_backdrop_layers[], Ending_entry_spawn_lists[], St1e_entry_scratchpad50_words[], Ending_entry_environment_block_indices[];
+extern u8 Ending_entry_environment_records[], St1e_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D;
 void Backdrop_load_layers(u32 *tab);
@@ -89,12 +89,12 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_8010426C[D_800C1B61[0]];
+    extra = &St1e_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, Ending_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_801043A0[Ending_entry_environment_block_indices[entry] * 8], &Ending_entry_environment_records[entry * 40]);
+    Scene_apply_environment((u8 *)&St1e_environment_blocks[Ending_entry_environment_block_indices[entry] * 8], &Ending_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
     Stg_clear_entry_word();
 }
@@ -140,8 +140,8 @@ extern u8 D_800C3571;
  * The stage and entry bytes are identified by include/stgreq_ids.h. No calls. */
 void Stg_request_entry(s32 value) {
     D_800C356C = -1;
-    D_800C356E = 0x1E;
-    D_800C356F = value;
+    Stage_request_stage = 0x1E;
+    Stage_request_entry = value;
     D_800C3560 = 0;
     D_800C3562 = 0;
     D_800C3564 = 0;
@@ -455,7 +455,7 @@ void Ending_cue_15_reposition_actors(StgRec *ctl) {
 
     /* NEEDED: caching ctl->f10 changes 6 listing lines, 124 -> 120 B (formlint). */
     if (ctl->f10 == 0) {
-        actor = PS1_P(StgRec, *(u32 *)&ctl->f44); /* PS1-layout: actor link at 0x44 */
+        actor = PS1_P(StgRec, *(u32 *)&ctl->vel_x); /* PS1-layout: actor link at 0x44 */
         actor->f56 = 0x4B0;
         actor->f1C = 0xF1DC0000; /* PS1-layout: fixed-point X at 0x1C */
         /* NEEDED: caching ctl->f24 changes 11 listing lines, 124 -> 112 B (formlint). */
@@ -636,9 +636,9 @@ void Ending_cue_1B_set_actor_pose(StgRec *ctl) {
         actor = PS1_P(StgRec, ctl->f24);
         actor->f09 = 2;
         actor->f15C = 0x200;
-        /* NEEDED: caching actor->f158 changes 11 listing lines, 116 -> 128 B (formlint). */
-        ((u16 *)&actor->f158)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
-        ((u16 *)&actor->f158)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
+        /* NEEDED: caching actor->scale_xy changes 11 listing lines, 116 -> 128 B (formlint). */
+        ((u16 *)&actor->scale_xy)[1] = 0x200; /* PS1-layout: the half-word at 0x15A, the top half of f158 */
+        ((u16 *)&actor->scale_xy)[0] = 0x200; /* PS1-layout: the half-word at 0x158, the bottom half of f158 */
         actor->f20 = 0xFEA20000;
         actor->state = 0;
         actor->f1C = 0;
@@ -656,7 +656,7 @@ s32 Cd_is_reading(void);
 u8 *func_80031618(void);
 extern u8 D_80098788;
 extern u8 D_80098840;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u16 D_800AD146;
 extern u8 D_800BBA90[];
 
@@ -671,7 +671,7 @@ void Ending_step_script_close(StgRec *rec) {
         rec->f05++;
         break;
     case 1:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             *PS1_P(u8, rec->f24) &= 0xFD;
             D_800BBA90[0] &= 0xFC;
             Cd_enqueue_6(0xCB);
@@ -712,7 +712,7 @@ void Ending_step_script_close(StgRec *rec) {
         }
         break;
     case 7:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f04++;
         }
         break;
@@ -721,7 +721,7 @@ void Ending_step_script_close(StgRec *rec) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *);
 void Scene_start_script(u8 *, u8 *);
 u8 *Pool_take_classC0_object(void);
@@ -737,7 +737,7 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
     s32 i;
     u8 *fx;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
     Scene_start_script(Ending_scene_script, Ending_scene_script_stop_word);
     spawn_row = Ending_scene_spawn_records;
@@ -773,9 +773,9 @@ void func_80042314(u8 *);
 /* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for Cd_is_reading and arms a 30-frame
  * countdown (f0C); state 2 counts it down and plays Fade_start_task with 2; state 3 runs Stg_start_scene_script for the controller; state
- * 4 waits for D_80098A72 to be zero and the callback's first byte to be 0xFF and plays Fade_start_task with 0xB; state 5 runs
- * Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record and, when the state is still 5 and D_80098A72 is zero, hands over to the
- * next scene: it sets D_800C356C to 2 and D_800C356E to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
+ * 4 waits for Fade_timer to be zero and the callback's first byte to be 0xFF and plays Fade_start_task with 0xB; state 5 runs
+ * Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record and, when the state is still 5 and Fade_timer is zero, hands over to the
+ * next scene: it sets D_800C356C to 2 and Stage_request_stage to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
  * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
 void Stg_step_scene_controller(TitleCtl *ctl) {
     switch (ctl->state) {
@@ -803,7 +803,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         ctl->state++;
         /* fall through */
     case 4:
-        if (D_80098A72 == 0 && *PS1_P(u8, ctl->cb) == 0xFF) {
+        if (Fade_timer == 0 && *PS1_P(u8, ctl->cb) == 0xFF) {
             Fade_start_task(0xB);
             ctl->state++;
         }
@@ -812,10 +812,10 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         Stg_run_row_handler((StgHdlRec *)ctl);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (ctl->state == 5 && D_80098A72 == 0) {
+        if (ctl->state == 5 && Fade_timer == 0) {
             D_800C356C = 2;
-            D_800C356E = 0x15;
-            D_800C356F = 0;
+            Stage_request_stage = 0x15;
+            Stage_request_entry = 0;
             D_800C3560 = 0;
             D_800C3562 = 0;
             D_800C3564 = 0;
@@ -840,7 +840,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
 void Ending_step_kind_09_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -858,7 +858,7 @@ void Ending_step_kind_09_effect(ObjHdr *effect) {
 void Ending_step_kind_13_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -876,7 +876,7 @@ void Ending_step_kind_13_effect(ObjHdr *effect) {
 void Ending_step_kind_17_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -894,7 +894,7 @@ void Ending_step_kind_17_effect(ObjHdr *effect) {
 void Ending_step_kind_26_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -915,7 +915,7 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
 
     if (effect->f08 == 0) {
         func_8002F9C4((u8 *)effect, (u8 *)0);
-        effect->f158 = 0x02000200;
+        effect->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
         effect->f08 += 1;
     }
@@ -943,7 +943,7 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
 void Ending_step_kind_34_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -961,7 +961,7 @@ void Ending_step_kind_34_effect(ObjHdr *effect) {
 void Ending_step_kind_38_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
         func_8002F9C4((u8 *)effect, 0);
-        ((StgRec *)effect)->f158 = 0x02000200;
+        ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
@@ -982,7 +982,7 @@ void Ending_step_kind_5C_effect(ObjHdr *header) {
 
     if (effect->f08 == 0) {
         func_8002F9C4((u8 *)effect, (u8 *)0);
-        effect->f158 = 0x02000200;
+        effect->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
         effect->f08 += 1;
     }
@@ -1069,14 +1069,14 @@ void Stg_step_radial_effect(ObjHdr *obj) {
  * 0 before the actor begins dispatching its movement modes. */
 void Ending_init_forward_actor(StgRec *actor) {
     func_8002F9C4((u8 *)actor, 0);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     func_800322A8((u8 *)actor, 0, 0);
     actor->f08 += 1;
 }
 
 /* The actor movement mode table selects this empty callback.
- * D_80104A24 word 0. */
+ * St1e_actor_movement_handlers word 0. */
 void Ending_step_actor_movement_mode_00_idle(StgRec *unused) {}
 
 
@@ -1101,19 +1101,19 @@ void Ending_turn_and_move_actor(StgRec *actor) {
     func_8002FEA4((u8 *)actor, 0x80, 0, 0);
 }
 
-/* Phase handler D_80104A24[4]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
+/* Phase handler St1e_actor_movement_handlers[4]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
  * which the dispatcher copies to pos (when f0D is 0), so the actor slides about 12.6 units toward -Z per call (no end
  * test). Same family as st02 Stg_scene_actor_slide_neg_z. */
 void Stg_scene_actor_slide_neg_z(StgRec *r) {
     r->f24 += 0xFFF36886;
 }
 
-extern u32 D_80104A24[];
+extern u32 St1e_actor_movement_handlers[];
 
-/* Calls the handler at D_80104A24[f09] with the record. Afterwards, when f0D is 0, runs
+/* Calls the handler at St1e_actor_movement_handlers[f09] with the record. Afterwards, when f0D is 0, runs
  * func_80030150 on the three words from 0x1C and pos, then func_80032488. */
 void Stg_actor_run_step_and_animate(StgRec *rec) {
-    PS1_FN(StgFn, D_80104A24[rec->f09])(rec);
+    PS1_FN(StgFn, St1e_actor_movement_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)rec);
@@ -1133,7 +1133,7 @@ void Ending_refresh_model_and_step_actor(StgRec *arg0);
 /* Sets the actor's scale and colour, advances its update state, and
  * runs the entry-mode driver for its first tick. */
 void Ending_init_entry_mode_actor(StgRec *actor) {
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f08 += 1;
     Ending_refresh_model_and_step_actor(actor);
@@ -1175,7 +1175,7 @@ void Stg_start_animation_3(StgRec *r) {
 
 /* Advances the epilogue actor's Z rotation by 0x11C per tick. */
 void Ending_step_actor_z_rotation(StgRec *actor) {
-    actor->f58 =  (actor->f58 + 0x11C);
+    actor->rot_z =  (actor->rot_z + 0x11C);
 }
 
 extern u32 Ending_model_actor_mode_handlers[];
@@ -1214,19 +1214,19 @@ void Ending_step_actor_pose(ObjHdr *hdr) {
 }
 
 /* The copy of st18 Stg_apply_slot5_vertex_pair_10.
- * Clears the halfword D_801098EC, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
- * the address D_801098E8, 0x2A, 0x33, 6)). */
+ * Clears the halfword Ending_slot5_pair_10_elapsed_ticks, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
+ * the address Ending_slot5_pair_10_script_cursor, 0x2A, 0x33, 6)). */
 void Stg_apply_slot5_vertex_pair_10(StgRec *r) {
-    D_801098EC = 0;
-    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_801098E8), 0x2A, 0x33, 6));
+    Ending_slot5_pair_10_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, Ending_slot5_pair_10_script_cursor), 0x2A, 0x33, 6));
 }
 
 /* The copy of st18 Stg_apply_slot5_vertex_pair_12.
- * Clears the halfword D_801098F4, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
- * the address D_801098F0, 0x2A, 0x33, 6)). */
+ * Clears the halfword Ending_slot5_pair_12_elapsed_ticks, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
+ * the address Ending_slot5_pair_12_script_cursor, 0x2A, 0x33, 6)). */
 void Stg_apply_slot5_vertex_pair_12(StgRec *r) {
-    D_801098F4 = 0;
-    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_801098F0), 0x2A, 0x33, 6));
+    Ending_slot5_pair_12_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, Ending_slot5_pair_12_script_cursor), 0x2A, 0x33, 6));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -1238,38 +1238,38 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, D_801098E8)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, Ending_slot5_pair_10_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_801098E8; /* read-modify-write through the global's address, as the original does (plain `D_801098E8 += ...` is cached) */
+            u32 *cursor_address = &Ending_slot5_pair_10_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot5_pair_10_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_apply_slot5_vertex_pair_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_801098EC; /* through the counter's address, as the original */
+            s16 *counter = &Ending_slot5_pair_10_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_801098E8)[1]) { /* PS1-layout: duration halfword */
-                D_801098E8 += 4;
+            if (count == PS1_P_LOW(s16, Ending_slot5_pair_10_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                Ending_slot5_pair_10_script_cursor += 4;
                 Stg_apply_slot5_vertex_pair_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, D_801098F0)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, Ending_slot5_pair_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_801098F0; /* read-modify-write through the global's address, as the original does (plain `D_801098F0 += ...` is cached) */
+            u32 *cursor_address = &Ending_slot5_pair_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot5_pair_12_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_apply_slot5_vertex_pair_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_801098F4; /* through the counter's address, as the original */
+            s16 *counter = &Ending_slot5_pair_12_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_801098F0)[1]) { /* PS1-layout: duration halfword */
-                D_801098F0 += 4;
+            if (count == PS1_P_LOW(s16, Ending_slot5_pair_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                Ending_slot5_pair_12_script_cursor += 4;
                 Stg_apply_slot5_vertex_pair_12(record);
             }
         }
@@ -1279,7 +1279,7 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 extern u8 D_800C4C48[];
 extern s32 Scene_script_second_selector_frames;
 extern u32 Ending_slot5_pair_10_cue_cursor, Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor, Ending_slot6_pair_12_cue_cursor;
-extern u32 D_80104C54[], Ending_slot5_pair_12_scripts[], Ending_slot6_pair_10_scripts[], Ending_slot6_pair_12_scripts[];
+extern u32 Ending_slot5_pair_10_scripts[], Ending_slot5_pair_12_scripts[], Ending_slot6_pair_10_scripts[], Ending_slot6_pair_12_scripts[];
 
 /* One entry of the two trigger schedules (Ending_slot5_pair_10_cue_cursor and Ending_slot5_pair_12_cue_cursor, Ending_slot6_pair_10_cue_cursor and Ending_slot6_pair_12_cue_cursor point into them; the stage sets them): f0's low byte is 0xFF at the end, f0 and f2 are the
  * scene keys a trigger waits for, f4 selects the table word to hand on. */
@@ -1302,13 +1302,13 @@ void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, Ending_slot5_pair_10_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        D_801098E8 = D_80104C54[entry->f4];
+        Ending_slot5_pair_10_script_cursor = Ending_slot5_pair_10_scripts[entry->f4];
         Stg_apply_slot5_vertex_pair_10(rec);
         Ending_slot5_pair_10_cue_cursor += 6;
     }
     entry = PS1_P(SceneEnt, Ending_slot5_pair_12_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_801098F0 = Ending_slot5_pair_12_scripts[entry->f4];
+        Ending_slot5_pair_12_script_cursor = Ending_slot5_pair_12_scripts[entry->f4];
         Stg_apply_slot5_vertex_pair_12(rec);
         Ending_slot5_pair_12_cue_cursor += 6;
     }
@@ -1493,19 +1493,19 @@ void St1e_step_vertex_schedule_actor(ObjHdr *h) {
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_10.
- * Clears the halfword D_80109904, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
- * the address D_80109900, 0x33, 0x37, 5)). */
+ * Clears the halfword Ending_slot6_pair_10_elapsed_ticks, then calls Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at
+ * the address Ending_slot6_pair_10_script_cursor, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_10(StgRec *r) {
-    D_80109904 = 0;
-    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_80109900), 0x33, 0x37, 5));
+    Ending_slot6_pair_10_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(r->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, Ending_slot6_pair_10_script_cursor), 0x33, 0x37, 5));
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_12.
- * Clears the halfword D_8010990C, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
- * the address D_80109908, 0x33, 0x37, 5)). */
+ * Clears the halfword Ending_slot6_pair_12_elapsed_ticks, then calls Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at
+ * the address Ending_slot6_pair_12_script_cursor, 0x33, 0x37, 5)). */
 void Stg_apply_slot6_vertex_pair_12(StgRec *r) {
-    D_8010990C = 0;
-    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80109908), 0x33, 0x37, 5));
+    Ending_slot6_pair_12_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, Ending_slot6_pair_12_script_cursor), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -1517,38 +1517,38 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, D_80109900)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, Ending_slot6_pair_10_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_80109900; /* read-modify-write through the global's address, as the original does (plain `D_80109900 += ...` is cached) */
+            u32 *cursor_address = &Ending_slot6_pair_10_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot6_pair_10_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_apply_slot6_vertex_pair_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_80109904; /* through the counter's address, as the original */
+            s16 *counter = &Ending_slot6_pair_10_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_80109900)[1]) { /* PS1-layout: duration halfword */
-                D_80109900 += 4;
+            if (count == PS1_P_LOW(s16, Ending_slot6_pair_10_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                Ending_slot6_pair_10_script_cursor += 4;
                 Stg_apply_slot6_vertex_pair_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, D_80109908)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, Ending_slot6_pair_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_80109908; /* read-modify-write through the global's address, as the original does (plain `D_80109908 += ...` is cached) */
+            u32 *cursor_address = &Ending_slot6_pair_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot6_pair_12_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_apply_slot6_vertex_pair_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_8010990C; /* through the counter's address, as the original */
+            s16 *counter = &Ending_slot6_pair_12_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_80109908)[1]) { /* PS1-layout: duration halfword */
-                D_80109908 += 4;
+            if (count == PS1_P_LOW(s16, Ending_slot6_pair_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                Ending_slot6_pair_12_script_cursor += 4;
                 Stg_apply_slot6_vertex_pair_12(record);
             }
         }
@@ -1564,13 +1564,13 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, Ending_slot6_pair_10_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->f2 == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of f0, the scene record's key halfword (+8, +9) */
-        D_80109900 = Ending_slot6_pair_10_scripts[entry->f4];
+        Ending_slot6_pair_10_script_cursor = Ending_slot6_pair_10_scripts[entry->f4];
         Stg_apply_slot6_vertex_pair_10(rec);
         Ending_slot6_pair_10_cue_cursor += 6;
     }
     entry = PS1_P(SceneEnt, Ending_slot6_pair_12_cue_cursor);
     if ((*(u8 *)&entry->f0 != 0xFF) && (entry->f0 == *(u16 *)&scene_rec[8]) && ((s32)entry->f2 == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_80109908 = Ending_slot6_pair_12_scripts[entry->f4];
+        Ending_slot6_pair_12_script_cursor = Ending_slot6_pair_12_scripts[entry->f4];
         Stg_apply_slot6_vertex_pair_12(rec);
         Ending_slot6_pair_12_cue_cursor += 6;
     }

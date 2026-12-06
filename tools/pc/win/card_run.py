@@ -4,7 +4,7 @@
 Configure with --repo-root /MML1/mml-wincard1, build both platforms, then:
   .venv/bin/python tools/pc/win/card_run.py --dir 'C:\\MML1\\mml-wincard1' --tests
   .venv/bin/python tools/pc/win/card_run.py --dir 'C:\\MML1\\mml-wincard1' --route
-All remote writes stay inside --dir. The address is read from local config only.
+All remote writes stay inside --dir. MJS selects the Windows PC.
 Images and logs stay in ignored build/wincard1; nothing is downloaded as source.
 """
 import argparse
@@ -21,17 +21,17 @@ def main():
     ap.add_argument('--dir', required=True)
     ap.add_argument('--tests', action='store_true')
     ap.add_argument('--route', action='store_true')
+    ap.add_argument('--rerun', action='store_true', help='submit fresh Windows jobs')
     args = ap.parse_args()
     if not args.tests and not args.route:
         ap.error('choose --tests or --route')
-    dest, wdir = rr.target(args)
-    remote = wdir.replace('\\', '/')
+    wdir = rr.target(args)
     out = rr.ROOT / 'build/wincard1'
     out.mkdir(exist_ok=True)
 
-    def run(command, log):
-        print('$ ssh <configured-Windows-PC> ' + shlex.quote(command), flush=True)
-        rc, lines = rr.ssh(dest, command)
+    def run(command, log, *, inputs=None, outputs=None, home_only=False):
+        print(command, flush=True)
+        rc, lines = rr.win.step(log.split('.')[0], wdir, [command], home_only=home_only, rerun=args.rerun, inputs=inputs, outputs=outputs, memory='2G', limit='30m')
         (out / log).write_text('\n'.join(lines) + '\n')
         for line in lines:
             if any(s in line for s in ('PASS', 'FAIL', 'win-cardhost:', 'saved ', 'error:')):
@@ -43,21 +43,12 @@ def main():
             raise RuntimeError(f'remote exit {rc}; {out / log}')
         return lines
 
-    run(f'if not exist {wdir}\\bin mkdir {wdir}\\bin & if not exist {wdir}\\build mkdir {wdir}\\build', 'setup.log')
     if args.tests:
-        rr.scp(dest, [rr.BUILD / 'pc_cardtest.exe'], remote + '/bin/')
-        lines = run(f'cd /d {wdir} && bin\\pc_cardtest.exe', 'cardtest.log')
+        lines = run(r'bin\pc_cardtest.exe', 'cardtest.log', inputs={'bin/pc_cardtest.exe': rr.BUILD / 'pc_cardtest.exe'})
         if not any(line.startswith('pc-cardtest: PASS') for line in lines):
             raise RuntimeError('native pc-cardtest PASS missing')
     if not args.route:
         return 0
-    run(f'if not exist {wdir}\\config mkdir {wdir}\\config & if not exist {wdir}\\disks mkdir {wdir}\\disks', 'route-setup.log')
-    rr.scp(dest, [rr.BUILD / 'pc_game.exe'], remote + '/bin/')
-    presses = ['pc_play_attack.press', 'pc_play_attack_card.press']
-    rr.scp(dest, [rr.ROOT / 'config' / p for p in presses], remote + '/config/')
-    rc, lines = rr.ssh(dest, f'if exist {wdir}\\disks\\MEGAMAN_LEGENDS.chd for %F in ({wdir}\\disks\\MEGAMAN_LEGENDS.chd) do @echo %~zF')
-    if rc or not lines or lines[-1].strip() != str(rr.DISC.stat().st_size):
-        rr.scp(dest, [rr.DISC], remote + '/disks/')
     name = 'wincard1-parity.mcd'
     local_card = rr.ROOT / 'build/pc/cards' / name
     if local_card.exists():
@@ -66,13 +57,13 @@ def main():
     save = ['--frames', '87284', '--press-file', 'config/pc_play_attack.press', '--save-at', 'pass:87281', '0', '--save-card', name]
     cont = ['--frames', '6000', '--press-file', 'config/pc_play_attack_card.press', '--card1', 'build/pc/cards/' + name]
     prefix = f'cd /d {wdir} && set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& bin\\pc_game.exe '
-    run(prefix + shlex.join(common + ['--chd', 'disks/MEGAMAN_LEGENDS.chd'] + save).replace("'", '"'), 'win-save.log')
-    def fetch_card(suffix):
-        p = out / ('windows-' + suffix + '.mcd')
-        if not rr.fetch(dest, remote + '/build/pc/cards/' + name, p):
-            raise RuntimeError('card fetch failed')
-        return p.read_bytes()
-    win = fetch_card('save')
+    card = 'build/pc/cards/' + name
+    inputs = {'bin/pc_game.exe': rr.BUILD / 'pc_game.exe', 'disks/' + rr.DISC.name: rr.DISC,
+              'config/pc_play_attack.press': rr.ROOT / 'config/pc_play_attack.press'}
+    win_card = out / 'windows-save.mcd'
+    run(prefix + ' '.join(common + ['--chd', 'disks/MEGAMAN_LEGENDS.chd'] + save), 'win-save.log',
+        home_only=True, inputs=inputs, outputs={card: win_card})
+    win = win_card.read_bytes()
     env = dict(os.environ, SDL_VIDEO_DRIVER='dummy', SDL_AUDIO_DRIVER='dummy')
     def linux(opts, log):
         cmd = [str(rr.ROOT / 'build/pc/pc_game'), *common, '--chd', str(rr.DISC), *opts]
@@ -88,9 +79,12 @@ def main():
         print(f'{label} save: {len(data)} bytes SHA256 {hashlib.sha256(data).hexdigest()}', flush=True)
     if win != lin or len(win) != 131072:
         raise RuntimeError('saved images differ')
-    run(prefix + shlex.join(common + ['--chd', 'disks/MEGAMAN_LEGENDS.chd'] + cont).replace("'", '"'), 'win-continue.log')
+    continued = out / 'windows-continued.mcd'
+    run(prefix + ' '.join(common + ['--chd', 'disks/MEGAMAN_LEGENDS.chd'] + cont), 'win-continue.log',
+        home_only=True, inputs={card: win_card, 'config/pc_play_attack_card.press': rr.ROOT / 'config/pc_play_attack_card.press'},
+        outputs={card: continued})
     linux(cont, 'linux-continue.log')
-    if fetch_card('continued') != win or local_card.read_bytes() != lin:
+    if continued.read_bytes() != win or local_card.read_bytes() != lin:
         raise RuntimeError('Continue unexpectedly changed image')
     # Assert the game's loaded stage/area from the ordinary trace, on both hosts.
     for platform in ['win', 'linux']:
@@ -104,4 +98,11 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except (OSError, rr.win.SetupError, subprocess.SubprocessError) as error:
+        print(f'card_run: {error}')
+        raise SystemExit(2)
+    except RuntimeError as error:
+        print(f'card_run: {error}')
+        raise SystemExit(1)

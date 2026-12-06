@@ -22,11 +22,11 @@ extern s16 D_800B55EA;
 /* Steps the staged transition through music, owner release and disc readiness.
  * Spawns one of fourteen owner points every fourth frame after age 200.
  * The point copy is one whole StgPos assignment: the effect is a 0x48-byte record
- * of the pool at D_800A3B40 (func_80031618) and the owner f24 a 0x5A4-byte record
+ * of the pool at Pool_class80_records (func_80031618) and the owner f24 a 0x5A4-byte record
  * of the pool at D_800C3580 (Pool_defer_class40_free releases it in case 2), two distinct
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
  * is populated. FUNCTIONAL (m7-ubmisc1fix): f24 is the scene's actor slot 0
- * (D_800C4C6C[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
+ * (Scene_slot_actors[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
  * zeroed by Scene_start_transition's 16-word scene clear, +0x60 down through +0x24); a zero
  * f24 when this runs is not ruled out, and PS1_P rejects the low-RAM point it would read. */
 #ifdef NON_MATCHING
@@ -40,11 +40,11 @@ void Stg_transition_step(StgRec *record) {
     switch (record->f06) {
     case 1:
         Fade_start_task(0xF);
-        D_80139710 |= 0x80;
+        St1a_title_flags |= 0x80;
         record->f06++;
         return;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Pool_defer_class40_free((u8 *)PS1_P(StgRec, record->f24));
             func_8002EE90(0x60, 0x80);
             record->state = 0x3C;
@@ -150,10 +150,10 @@ void Stg_intro_effect_step(StgRec *obj) {
         obj->f06++;
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Stg_sequence_pair_select_first_9714(4);
             obj->f05++;
-            D_80139710 &= ~0x80;
+            St1a_title_flags &= ~0x80;
             obj->f06++;
         }
         break;
@@ -205,7 +205,7 @@ void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
 
     if (scene->f10 == 0) {
         MainGate_set_stage1A_entry_request_at(2, 0, 0, 0, 0U);
-        Scene_spawn_record(D_8012FF78);
+        Scene_spawn_record(St1a_title_cue_03_spawn_record);
         return;
     }
     if (scene->f10 < 0x40) {
@@ -220,7 +220,7 @@ void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
 }
 
 /* The title cue table selects this empty callback.
- * D_80130498 word 9. */
+ * St1a_title_after_load_cues word 9. */
 void MainGate_step_title_cue_04_idle(StgRec *unused) {}
 
 /* Title actor linked in scene slot 0. The title cues use its current
@@ -256,7 +256,7 @@ void MainGate_title_cue_05_start_actor_motion(StgRec *scene) {
     if (scene->f10 == 0) {
         MainGate_set_stage1A_entry_request_at(0xB, 0, 0, 0, 0U);
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        Scene_spawn_record(D_8012FF8C);
+        Scene_spawn_record(St1a_title_cue_05_spawn_record);
         actor->pos.y = -0x64;
         actor->pos.x = 0;
         actor->pos.z = -0xC8;
@@ -282,7 +282,7 @@ void MainGate_step_camera_entry(StgRec *scene) {
         *PS1_P(u8, scene->f28) &= lock_clear;
         /* f24 is read twice: one cached local is 26 differing lines, 528 B (formlint). */
         *PS1_P(u8, scene->f24) &= lock_clear;
-        PS1_P(StgRec, scene->f24)->f46 = 0;
+        PS1_P(StgRec, scene->f24)->vel_y = 0;
         MainGate_set_stage1A_entry_request_at(2, 0, -0xC1, 0x780, 0x800U);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
@@ -383,7 +383,7 @@ void MainGate_title_cue_08_place_actor(StgRec *scene) {
     }
 }
 
-extern u8 D_8012FFA0[];
+extern u8 St1a_title_cue_09_spawn_record[];
 
 /* Clears the linked actors and starts the next title scene step.
  * For 150 frames, lowers the left tile and raises the right tile. */
@@ -395,7 +395,7 @@ void MainGate_title_cue_09_shift_tiles(StgRec *scene) {
     case 0:
         Pool_defer_classE0_free(PS1_P(u8, scene->f28));
         func_80031824(PS1_P(u8, scene->f24));
-        Scene_spawn_record(D_8012FFA0);
+        Scene_spawn_record(St1a_title_cue_09_spawn_record);
         scene->f06 = scene->f06 + 1;
         return;
     case 1:
@@ -428,7 +428,7 @@ void MainGate_title_cue_0A_set_actor_motion(StgRec *scene) {
         scene->f06 = 0;
         return;
     case 0x96:
-        actor->f44 = 0x50;
+        actor->vel_x = 0x50;
         actor->f0C = 1;
         actor->f0D = 0x15;
         return;
@@ -505,9 +505,9 @@ void MainGate_title_cue_0C_place_actor_and_shift_tiles(StgRec *scene) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[right_tile].a -= 3;
 }
 
-extern u8 D_8012FF64[];
-extern u8 D_8012FFB4[];
-extern u8 D_80130000[];
+extern u8 St1a_title_spawn_record[];
+extern u8 St1a_title_camera_commands[];
+extern u8 St1a_title_scene_cues[];
 
 /* Installs the title controller callback and sets up the scene.
  * After the player is ready, queues the CD operation and advances
@@ -521,12 +521,12 @@ void MainGate_begin_title_sequence(StgRec *record) {
         D_800B5320 = 0;
         player->f00 &= 0xFD;
         func_8002EE90(0x7E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request_at(0xF, 0, 0, 0, 0U);
-        D_800BC7F0 = PS1_A(D_8012FFB4);
-        controller->cb = PS1_A(D_80130000);
+        D_800BC7F0 = PS1_A(St1a_title_camera_commands);
+        controller->cb = PS1_A(St1a_title_scene_cues);
         controller->f0C = 0;
-        Scene_spawn_record(D_8012FF64);
+        Scene_spawn_record(St1a_title_spawn_record);
         controller->sub++;
         break;
     case 1:
@@ -535,7 +535,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
         }
         break;
     case 2:
-        D_80139710 = 0;
+        St1a_title_flags = 0;
         Cd_enqueue_4_id(0x20010021U);
         controller->sub = 0;
         controller->f06 = 0;
@@ -547,11 +547,11 @@ void MainGate_begin_title_sequence(StgRec *record) {
     Scene_step_script_record();
 }
 
-extern u8 D_80130010[];
-extern u8 D_80130498[];
+extern u8 St1a_title_after_load_camera_commands[];
+extern u8 St1a_title_after_load_cues[];
 
 /* Sets up the screen callback and polls controller input.
- * Uses the flags in D_80139710 to advance the controller. */
+ * Uses the flags in St1a_title_flags to advance the controller. */
 void MainGate_step_title_input(StgRec *record) {
     TitleCtl *ctl = (TitleCtl *)record; /* PS1-layout: the title controller record */
 
@@ -560,16 +560,16 @@ void MainGate_step_title_input(StgRec *record) {
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(D_80130010);
-            D_80139710 &= ~0x80;
-            ctl->cb = PS1_A(D_80130498);
+            D_800BC7F0 = PS1_A(St1a_title_after_load_camera_commands);
+            St1a_title_flags &= ~0x80;
+            ctl->cb = PS1_A(St1a_title_after_load_cues);
             ctl->sub++;
         }
         break;
     case 1:
         PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
-        if (!(D_80139710 & 0x80) && (D_80139710 & 1)) {
-            D_80139710 |= 2;
+        if (!(St1a_title_flags & 0x80) && (St1a_title_flags & 1)) {
+            St1a_title_flags |= 2;
             Fade_start_task(8);
             func_8002EE90(0x17E, 0x80);
             ctl->sub = 0;
@@ -584,7 +584,7 @@ void MainGate_step_title_input(StgRec *record) {
     case 3:
         if (ctl->f08 != 0xFF) {
             PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
-            if (!(D_80139710 & 0x80) && (D_80139710 & 1)) {
+            if (!(St1a_title_flags & 0x80) && (St1a_title_flags & 1)) {
                 Fade_start_task(8);
                 func_8002EE90(0x17E, 0x80);
                 ctl->sub = 0;
@@ -598,7 +598,7 @@ void MainGate_step_title_input(StgRec *record) {
         break;
     }
     if (Scene_check_skip_request() != 0) {
-        D_80139710 |= 1;
+        St1a_title_flags |= 1;
     }
     Scene_step_script_record();
 }
@@ -618,7 +618,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_800B51B8 = 3;
             D_800B51B9 = 1;
             D_800B55EA = -1;
@@ -636,14 +636,14 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
             player->f00 |= 3;
             D_800B526D |= 0x10;
             Cd_enqueue_2(0, 1, 0);
-            if (D_80139710 & 2) {
+            if (St1a_title_flags & 2) {
                 Cd_enqueue_6(0xBF);
             }
             scene->f05++;
         }
         return;
     case 1:
-        if (D_80139710 & 2) {
+        if (St1a_title_flags & 2) {
             scene->f05 = 2;
             return;
         }
@@ -655,13 +655,13 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         }
         break;
     case 3:
-        if (!(D_80139710 & 2)) {
+        if (!(St1a_title_flags & 2)) {
             func_8002EE90(0x17E, 0x80);
         }
         Fog_first_setup();
         D_800A395C = 1;
         Camera_reset_to_player();
-        if (D_80139710 != 0) {
+        if (St1a_title_flags != 0) {
             Fade_start_task(0);
         }
         effect_pos[0] = -0x100;
@@ -675,8 +675,8 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         Stage_idx_swap_node(Map_tile_in_stage_rect(2, effect_pos), 0x40B00);
         Stage_idx_swap_node(Map_tile_in_stage_rect(0xF, effect_pos), 0x40B00);
         D_800C356C = -1;
-        D_800C356E = 0x1A;
-        D_800C356F = 0xF;
+        Stage_request_stage = 0x1A;
+        Stage_request_entry = 0xF;
         D_800C3562 = -1;
         D_800C356A = 0x800;
         D_800C3560 = 0;

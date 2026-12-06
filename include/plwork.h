@@ -13,7 +13,9 @@ typedef struct {
     s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by Buster_levels_rebuild */
     s8 f4FE;        /* 0x4FE, signed: indexes Projectile_homing_speed_table */
     s8 f4FF;        /* 0x4FF */
-    u8 pad500[0x3C];
+    u8 pad500[0x1E];
+    s8 f51E;        /* 0x51E, signed: byte 2 of weapon slot 5, the level the support screen's enhancement raises (src/ovl/support/text.c, step 8); indexes shl_05's eight-row D_80089C6C (velocity scale) */
+    u8 pad51F[0x1D];
     s8 attachment_level;        /* 0x53C (record offset), signed: shl_09's attachment level (indexes Shl09_attachment_offsets / _scales / _radii) */
     u8 pad53D[0xB7];
 } PlTail;
@@ -103,9 +105,11 @@ typedef struct {
     u32 f184;       /* 0x184, the address of the object the player is bound to (compared with a record's address; PS1_P / PS1_A) */
     u8 pad188[0xC0];
     MATRIX matrix;    /* 0x248, the player's matrix (shl_09 copies it whole) */
-    u8 pad268[0x142];
+    u8 pad268[0x140];
+    u16 f3A8;       /* 0x3A8, the draw vertex: x, y (f3AA), z (f3AC); Player_draw_prepare projects it */
     u16 f3AA;       /* 0x3AA */
-    u8 pad3AC[0x1C];
+    u16 f3AC;       /* 0x3AC */
+    u8 pad3AE[0x1A];
     StgPos f3C8;    /* 0x3C8, a position the sound requests are queued at */
     u8 pad3D0[0x1A];
     s16 f3EA;       /* 0x3EA */
@@ -199,7 +203,9 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f171) == 0x171, plwork_off_f171);
 STATIC_ASSERT(STG_OFF(PL_WORK, f172) == 0x172, plwork_off_f172);
 STATIC_ASSERT(STG_OFF(PL_WORK, f173) == 0x173, plwork_off_f173);
 STATIC_ASSERT(STG_OFF(PL_WORK, f184) == 0x184, plwork_off_f184);
+STATIC_ASSERT(STG_OFF(PL_WORK, f3A8) == 0x3A8, plwork_off_f3A8);
 STATIC_ASSERT(STG_OFF(PL_WORK, f3AA) == 0x3AA, plwork_off_f3AA);
+STATIC_ASSERT(STG_OFF(PL_WORK, f3AC) == 0x3AC, plwork_off_f3AC);
 STATIC_ASSERT(STG_OFF(PL_WORK, f3EA) == 0x3EA, plwork_off_f3EA);
 STATIC_ASSERT(STG_OFF(PL_WORK, savedFix) == 0x428, plwork_off_savedFix);
 STATIC_ASSERT(STG_OFF(PL_WORK, savedPos) == 0x438, plwork_off_savedPos);
@@ -217,6 +223,7 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f474) == 0x474, plwork_off_f474);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4F4) == 0x4F4, plwork_off_f4F4);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FC) == 0x4FC, plwork_off_f4FC);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FE) == 0x4FE, plwork_off_f4FE);
+STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f51E) == 0x51E, plwork_off_f51E);
 #endif
 
 extern u8 D_800B51B0[];
@@ -233,7 +240,7 @@ extern u8 D_800B51B0[];
 #define PL_BASE_FROM_F09(pl, f09_ptr) ((f09_ptr) - 9)
 #endif
 
-/* A per-frame step of the player's record (src/main/game_8002D004.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
+/* A per-frame step of the player's record (src/main/game_8002E3D0.c, asm): the stage objects' cut-scene handlers call it with the record, a speed-like value (0x50, 0x200) and two zeros. */
 void Player_move_saved_position(PL_WORK *pl, s32 a1, s32 a2, s32 a3);
 
 #endif /* PLWORK_H */

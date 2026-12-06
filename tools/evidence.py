@@ -31,8 +31,11 @@ and unqualified `KEY=V` claims are not checked (the log cannot support them). `K
 for: segroute102's review (a doc said one phase-1 hit; the retained log has two, at 9772 and 19336) and segroute100's
 (the fight was declared at attack 5; the retained fight log holds buster_attack=3 part0=14). Tests: tests/test_evidence.py.
 """
+import os
 import re
 from pathlib import Path
+
+import pathroot
 
 PREFIX = r"^[\s#>*_`-]*Evidence:[*_`]*\s*"
 LOG_PATH = r"`?(?P<path>[^\s`]+\.log)`?"
@@ -152,8 +155,37 @@ def uncovered(rows, end, win):
 
 
 def resolve(path, tree):
-    p = Path(path).expanduser()
+    p = pathroot.expand(path)
     return p if p.is_absolute() else Path(tree) / p
+
+
+NOT_THERE_RE = re.compile(r"(?:^|: )evidence (?P<path>\S+) is not there: keep the cited log")
+
+
+def in_job():
+    """Is this process an MJS job? (tools/mjs/host.py's test: MJS_NODE or MJS_JOB_ID set.)"""
+    return bool(os.environ.get("MJS_NODE") or os.environ.get("MJS_JOB_ID"))
+
+
+def host_only(path, tree):
+    """Is PATH, as an Evidence line writes it, a host log this MJS job cannot read? True only in a job, for a path written
+    absolute (or `~/...`) that resolves outside TREE and is not there: a log kept in another worktree's build/ or elsewhere
+    on the host, which the job's clone never holds (m7-toolcarry8, namepass31 review finding 2). Its claims are unchecked
+    there, neither a pass nor a [V1] finding; a log the job can read, or any log on the host itself, keeps the full check."""
+    if not in_job() or not path.startswith(("/", "~")):
+        return False
+    full = resolve(path, tree)
+    if full.exists():
+        return False
+    real, base = Path(os.path.realpath(full)), Path(os.path.realpath(tree))
+    return not (real == base or base in real.parents)
+
+
+def unreachable(finding, tree):
+    """The host log path of FINDING (a check() text, perhaps behind an `entry ID: ` prefix) when it says only that a
+    host_only() log is not there; else None."""
+    m = NOT_THERE_RE.search(finding)
+    return m.group("path") if m and host_only(m.group("path"), tree) else None
 
 
 def check(text, tree, cache=None):

@@ -54,7 +54,9 @@ def start(job):
     if cfg.get("hold"):
         job.update(state="running")
         return
-    env = dict(os.environ, FARM_NODE="fake-node", FARM_CPUS=job["opts"]["-c"])
+    # a farm job sees the farm's variables only: a test run inside an MJS job must not hand its own MJS_CPUS/MJS_NODE to pfjob.sh, which reads them first
+    env = {{k: v for k, v in os.environ.items() if k not in ("MJS_CPUS", "MJS_NODE")}}
+    env.update(FARM_NODE="fake-node", FARM_CPUS=job["opts"]["-c"])
     run_cwd = job["cwd"]
     where = job["opts"].get("--where")
     if where == "local" or (where == "any" and cfg.get("node_all")):
@@ -223,7 +225,7 @@ class Env:
         # the sweep lists the node's copy whatever the placement: an nfs run finds this fake node too, never the real default one
         node = () if "--node-host" in extra else ("--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs), "--node-tool-dir", str(self.node_tool))
         argv = ["func_X", "--time", "60s", "--runs-dir", str(self.runs), "--tool-dir", str(self.tool), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs")), *node, *extra]
-        return pf.main(argv, root=self.tmp)
+        return pf.legacy_main(argv, root=self.tmp)
 
 
 @pytest.fixture
@@ -263,6 +265,14 @@ def test_compile_sh_is_rewritten_and_cores_reach_the_permuter(env):
     assert "\ncd /farm/home/chris/mml\n" in new and "/home/someone" not in new
     with pytest.raises(ff.FarmError):
         pf.farm_compile_sh(b"#!/bin/bash\n", "/farm/home/chris/mml")
+
+
+def test_scheduler_cpus_in_the_parent_env_do_not_reach_the_job(env, monkeypatch):
+    monkeypatch.setenv("MJS_CPUS", "7")                                         # what an MJS job running this suite exports
+    monkeypatch.setenv("MJS_NODE", "mjs-host")
+    env.cfg(expect_j=3, scores=[10])
+    assert env.run("--cores", "3") == 0
+    assert env.st()["jobs"][0]["opts"]["-c"] == "3"
 
 
 def test_lost_job_is_resubmitted_once(env, capsys):
@@ -332,7 +342,7 @@ def test_wait_timeouts_never_resubmit(env):
 def test_toolchain_mismatch_is_refused_before_any_submit(env, capsys):
     (env.tool / "tools/maspsx/maspsx.py").write_text("other\n")
     assert env.run() == 2
-    assert "differs from the toolchain folder" in capsys.readouterr().err
+    assert "differs from the historical toolchain folder" in capsys.readouterr().err
     assert env.st()["jobs"] == [] and list(env.runs.iterdir()) == []
 
 
@@ -925,7 +935,7 @@ def add_record(env, job="j0000002", token=TOKEN, key=None, ended=None):
 
 def collect(env, *extra):
     argv = [*extra, "--runs-dir", str(env.runs), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs"))]
-    return pf.main(argv, root=env.tmp)
+    return pf.legacy_main(argv, root=env.tmp)
 
 
 def test_collect_by_the_farms_record_lands_in_the_prepared_folder(env, capsys):

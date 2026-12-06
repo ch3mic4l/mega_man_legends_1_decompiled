@@ -16,7 +16,7 @@
 #include <stdint.h>
 #include <string.h>
 void st09__Stg_two_child_actor_update(ObjHdr *);
-extern u32 D_8011E154[];
+extern u32 St09_two_child_actor_handlers[];
 #define REC 0x140000u
 #define SPAN 0x600u
 #define K_HANDLER 9101
@@ -53,7 +53,7 @@ void functest_st09_Stg_two_child_actor_update(void) {
     u32 saved_table[3];
     unsigned s, t, ch, r, i;
     memcpy(saved, ps1ram + REC, SPAN);
-    memcpy(saved_table, D_8011E154, sizeof(saved_table));
+    memcpy(saved_table, St09_two_child_actor_handlers, sizeof(saved_table));
     pc_r4_install(&table);
     ft_gen_hook = hook;
     for (s = 0; s < 3; s++) for (t = 0; t < 2; t++) for (ch = 0; ch < 2; ch++) for (r = 0; r < 2; r++) {
@@ -62,8 +62,8 @@ void functest_st09_Stg_two_child_actor_update(void) {
         initial[8] = (u8)(s % 3);                  /* PS1-layout: f08, the mode index */
         memcpy(initial + 0x15C, seeds[s], 4);      /* PS1-layout: f15C and f15E, distinct non-zero bytes */
         if (t) initial[0x4E0] |= 0x10; else initial[0x4E0] &= (u8)~0x10; /* PS1-layout: tail f00 */
-        for (i = 0; i < 3; i++) D_8011E154[i] = 0x9000u + i; /* only the selected slot is valid */
-        D_8011E154[initial[8]] = entries[0].addr;
+        for (i = 0; i < 3; i++) St09_two_child_actor_handlers[i] = 0x9000u + i; /* only the selected slot is valid */
+        St09_two_child_actor_handlers[initial[8]] = entries[0].addr;
         change_anim = ch;
         rand_result = rands[r];
         memcpy(expected, initial, SPAN);
@@ -95,6 +95,6 @@ void functest_st09_Stg_two_child_actor_update(void) {
     }
     ft_gen_hook = NULL;
     pc_r4_install(NULL);
-    memcpy(D_8011E154, saved_table, sizeof(saved_table));
+    memcpy(St09_two_child_actor_handlers, saved_table, sizeof(saved_table));
     memcpy(ps1ram + REC, saved, SPAN);
 }

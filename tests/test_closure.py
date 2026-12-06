@@ -349,6 +349,29 @@ def test_an_r4_entry_alias_is_a_second_entry_of_the_function_inside_it(ovl_built
         assert len(c.ovl["st01"].r4) == 3
 
 
+def test_an_overlays_own_entries_are_added_like_the_hook_table(ovl_built):
+    """`OvlIn.entries` (what `overlay_inputs` reads from the dual-entry allowlist, tools/dualentry.py `r4_entries`) gives the same
+    second entry as the R4_ENTRY_ALIASES hook, which is empty by default; a bad one is the same error."""
+    assert closure.R4_ENTRY_ALIASES == {}
+    st01 = OVL_FUNCS["st01"]
+    with_entry = {**OVL_FUNCS, "st01": closure.OvlIn(st01.window, st01.tag, st01.funcs, st01.tiers, {0x80100014: "func_80100010"})}
+    c = run_ovl(ovl_built, with_entry)
+    assert c.errors == []
+    assert (0x80100014, "st01__func_80100010") in c.ovl["st01"].r4 and len(c.ovl["st01"].r4) == 4
+    assert "{0x80100014u, st01__func_80100010}," in closure.render_r4_ovl(c)
+    bad = {**OVL_FUNCS, "st01": closure.OvlIn(st01.window, st01.tag, st01.funcs, st01.tiers, {0x80100020: "func_80100010"})}
+    assert any("R4 entry alias" in e for e in run_ovl(ovl_built, bad).errors)
+
+
+def test_the_st03_table_word_comes_from_the_dual_entry_allowlist():
+    """The real tree, when built: st03's D404 word (docs/dualentry-survey.md DE1) is an entry of Stg_face_near_obj_step while the
+    site is pending, read from config/dualentry.us.yaml and the ELF, not from a table in closure.py."""
+    elf = ROOT / "build/us/ovl/st03.elf"
+    if not elf.is_file() or "PS1_ENTRY_ALIAS" in (ROOT / "src/ovl/st03/text_8010CD68.c").read_text():
+        pytest.skip("no build, or DE1 is live")
+    assert closure.dualentry.r4_entries(ROOT, "us", "st03", elf) == {0x8010D404: "Stg_face_near_obj_step"}
+
+
 def test_every_overlay_function_is_in_its_own_table_c_or_stub_under_the_prefixed_name(ovl_built):
     c = run_ovl(ovl_built)
     assert c.errors == []
@@ -688,9 +711,9 @@ def test_a_bad_survey_value_is_loud(cprog):
 
 # --- the closure end to end on a scratch tree ---------------------------------------------------------------------------------
 
-def tiny_elf(tmp, funcs=None, name="main.elf"):
+def tiny_elf(tmp, funcs=None, name="main.elf", extra=()):
     """A 64-bit ELF with the function symbols and one data symbol of GAME/LIBRARY (or `funcs`) at their addresses (the closure reads names,
-    addresses and sizes only)."""
+    addresses and sizes only), and the asm lines `extra`."""
     asm = [".text"]
     for fname, (addr, size) in (funcs or {**GAME, **LIBRARY}).items():
         asm += [f".globl {fname}", f".type {fname},@function", f".size {fname},{size}", f"{fname} = {addr}"]
@@ -699,6 +722,7 @@ def tiny_elf(tmp, funcs=None, name="main.elf"):
                 "D_80001000 = 0x80001000"]
     else:
         asm += [".globl D_80100800", ".type D_80100800,@object", ".size D_80100800,4", "D_80100800 = 0x80100800"]
+    asm += list(extra)
     s = tmp / (name + ".s")
     s.write_text("\n".join(asm) + "\n")
     elf = tmp / name
@@ -707,7 +731,9 @@ def tiny_elf(tmp, funcs=None, name="main.elf"):
     return elf
 
 
-def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built, tmp_path, monkeypatch, capsys):
+def cli_tree(tmp_path, monkeypatch, st01_src=ST01, st01_elf_extra=()):
+    """The tree `closure.main` reads, under tmp_path (main_a/main_b, the three overlays; st01's source and extra asm lines of its ELF may be
+    given); returns the per-unit tiers the patched `source_tiers` serves."""
     for rel in ("src/main/main_a.c", "src/main/main_b.c", "src/ovl/st01/text.c", "src/ovl/st02/text.c", "src/ovl/shl_02/text.c"):
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text("int x;\n")
@@ -722,10 +748,10 @@ def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built
     (tmp_path / "build/us/ovl").mkdir(parents=True)
     make_archive(tmp_path / "build/pc", objs)
     make_archive(tmp_path / "build/pc", [compile_obj(tmp_path / "stage", "rt", "void hle_call(void) {}")], "libpcrt.a")
-    for oid, src in (("st01", ST01), ("st02", ST02), ("shl_02", SHL02)):
+    for oid, src in (("st01", st01_src), ("st02", ST02), ("shl_02", SHL02)):
         o = OVL_FUNCS[oid]
         subprocess.run(["gcc", *CFLAGS, "-x", "c", "-", "-o", str(tmp_path / f"build/pc/ovl/{oid}.o")], input=src, text=True, check=True)
-        shutil.copy(tiny_elf(tmp_path, o.funcs, f"{oid}.elf"), tmp_path / f"build/us/ovl/{oid}.elf")
+        shutil.copy(tiny_elf(tmp_path, o.funcs, f"{oid}.elf", st01_elf_extra if oid == "st01" else ()), tmp_path / f"build/us/ovl/{oid}.elf")
         (tmp_path / f"build/us/ovl/{oid}.bin").write_bytes(o.tag.to_bytes(4, "little") + b"\0" * 12)
     shutil.copy(tiny_elf(tmp_path), tmp_path / "build/us/main.elf")
     (tmp_path / "objdiff.json").write_text("{}")
@@ -738,6 +764,11 @@ def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built
     monkeypatch.setattr(closure.redux_fncov, "source_tiers", lambda unit, root=None: dict(tiers[unit]))
     monkeypatch.setattr(closure.redux_fncov, "hle_names", lambda *a: {"hle_call"})
     monkeypatch.setattr(closure, "host_libc_names", lambda: {"memcpy"})
+    return tiers
+
+
+def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built, tmp_path, monkeypatch, capsys):
+    tiers = cli_tree(tmp_path, monkeypatch)
     assert closure.main(["--entry", "entry_marker"]) == 0
     out = capsys.readouterr().out
     assert "5 game functions (3 C, 2 stubs), 2 library stubs, R4 table 6 entries" in out and "4 of 4 files rewritten" in out
@@ -768,6 +799,26 @@ def test_the_command_line_end_to_end_writes_once_and_fails_on_an_error(ovl_built
     assert closure.main(["--entry", "entry_marker"]) == 2 and "st02.bin not found" in capsys.readouterr().err
     (tmp_path / "src/main/main_c.c").write_text("int y;\n")
     assert closure.main(["--entry", "entry_marker"]) == 2 and "stale archive" in capsys.readouterr().err
+
+
+# st01's C reads a renamed global of the overlay's data: splat's absolute NOTYPE symbol (0x80100900) of a name that is not `D_<ADDR>`
+# (m7-closurenamed2: namepass42's St03_paired_companions, read by st03 C, failed `make pc`)
+ST01_NAMED = ST01.replace("extern int D_80001000", "extern int St01_named_datum, D_80001000").replace(
+    "{ st01__func_80100010(); }", "{ St01_named_datum = st01__func_80100010(); }")
+NAMED_ABS = [".globl St01_named_datum", "St01_named_datum = 0x80100900"]
+
+
+def test_a_renamed_absolute_overlay_datum_is_data_when_a_symbols_file_names_it(ovl_built, tmp_path, monkeypatch, capsys):
+    assert "St01_named_datum = st01__func_80100010()" in ST01_NAMED
+    cli_tree(tmp_path, monkeypatch, ST01_NAMED, NAMED_ABS)
+    (tmp_path / "config/symbols.us.ovl.st01.txt").write_text("St01_named_datum = 0x80100900; // size:0x4\n")
+    assert closure.main(["--entry", "entry_marker"]) == 0, capsys.readouterr().err
+
+
+def test_a_renamed_absolute_overlay_datum_no_symbols_file_names_is_defined_nowhere(ovl_built, tmp_path, monkeypatch, capsys):
+    cli_tree(tmp_path, monkeypatch, ST01_NAMED, NAMED_ABS)
+    assert closure.main(["--entry", "entry_marker"]) == 1
+    assert "St01_named_datum: referenced by overlay st01" in (err := capsys.readouterr().err) and "defined nowhere" in err, err
 
 
 # --- the report ------------------------------------------------------------------------------------------------------------------
@@ -872,9 +923,28 @@ def test_game_run_forces_the_aborting_mode(tmp_path, monkeypatch):
 def alive(pid):
     try:
         os.kill(pid, 0)
-    except ProcessLookupError:
+        state = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    except (ProcessLookupError, FileNotFoundError):
         return False
-    return "Z" not in Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    return state != "Z"
+
+
+@pytest.mark.parametrize("error", [ProcessLookupError, FileNotFoundError])
+def test_alive_handles_a_process_reaped_after_kill_zero(monkeypatch, error):
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+
+    def reaped(path):
+        raise error("process reaped")
+
+    monkeypatch.setattr(Path, "read_text", reaped)
+    assert not alive(12345)
+
+
+@pytest.mark.parametrize("state,expected", [("S", True), ("Z", False)])
+def test_alive_distinguishes_running_and_zombie_processes(monkeypatch, state, expected):
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+    monkeypatch.setattr(Path, "read_text", lambda path: f"12345 (name with ) spaces) {state} 1")
+    assert alive(12345) is expected
 
 
 def wait_dead(pid, secs=5):

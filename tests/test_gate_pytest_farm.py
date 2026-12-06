@@ -159,7 +159,7 @@ def env(tmp_path, monkeypatch):
 
     def main(*files, extra=()):
         files = files or ("tests/test_a.py", "tests/test_b.py", "tests/test_c.py")
-        return gpf.main(["--runs-dir", str(runs), "--tag", "", "--out", str(out), "--times", str(times), *extra, *files], root=tree)
+        return gpf.legacy_main(["--runs-dir", str(runs), "--tag", "", "--out", str(out), "--times", str(times), *extra, *files], root=tree)
 
     return {"tree": tree, "runs": runs, "out": out, "fake": fake, "main": main}
 

@@ -47,27 +47,27 @@ void func_80031988(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
-extern u8 D_80119D28[];
+extern u8 St0b_boat_arrival_second_spawn_record[];
 
-extern u8 D_801190DC[];
-extern u8 D_801191A8[];
-extern u8 D_801191DC[];
-extern u8 D_80119260[];
-extern u8 D_801192C8[];
-extern u8 D_801192FC[];
-/* Stores the addresses of D_801190DC, D_801191A8, D_801191DC, D_80119260, D_801192C8 and D_801192FC into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
+extern u8 St0b_pool_20_handler_rows[];
+extern u8 St0b_pool_40_handler_rows[];
+extern u8 St0b_pool_60_handlers[];
+extern u8 St0b_effect_kind_handlers[];
+extern u8 St0b_pool_C0_handlers[];
+extern u8 St0b_pool_E0_handlers[];
+/* Stores the addresses of St0b_pool_20_handler_rows, St0b_pool_40_handler_rows, St0b_pool_60_handlers, St0b_effect_kind_handlers, St0b_pool_C0_handlers and St0b_pool_E0_handlers into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801190DC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_801191A8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_801191DC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80119260);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_801192C8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801192FC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St0b_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St0b_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St0b_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St0b_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St0b_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St0b_pool_E0_handlers);
 }
 
 void St0b_reset_spawn_tracking_and_entry_word(void);
-extern u32 D_80119354[], D_80119554[], D_801195EC[], D_80119774[];
-extern u8 D_8011960C[], D_8011974C[];
+extern u32 St0b_entry_backdrop_lists[], St0b_entry_spawn_lists[], St0b_entry_scratchpad50_words[], St0b_entry_environment_indices[];
+extern u8 St0b_entry_environment_records[], St0b_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B88;
 extern s8 D_800C356D;
@@ -85,7 +85,7 @@ void Stg_entry_setup(void) {
     s32 entry, rec;
     u32 *extra;
 
-    Backdrop_load_layers(PS1_P(u32, D_80119354[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St0b_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     rect_off = entry * 8;
     w = STAGE_RECT_W(rect_off);
@@ -106,11 +106,11 @@ void Stg_entry_setup(void) {
         D_800C1B89[0] = 8;
         D_800C1B8A[0] = 0;
     }
-    extra = &D_801195EC[entry];
+    extra = &St0b_entry_scratchpad50_words[entry];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80119554[entry]), D_800C356D);
+    func_8002EA50(PS1_P(u8, St0b_entry_spawn_lists[entry]), D_800C356D);
     rec = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_8011974C[D_80119774[rec] * 8], &D_8011960C[rec * 40]);
+    Scene_apply_environment((u8 *)&St0b_environment_blocks[St0b_entry_environment_indices[rec] * 8], &St0b_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
     St0b_reset_spawn_tracking_and_entry_word();
 }
@@ -162,7 +162,7 @@ void St0b_step_lake_flag_transition(StgRec *scene) {
     }
 }
 
-/* Lake Jyun transition table D_80119794[3] (after St0b_step_lake_flag_transition at [2]). While its step byte f05 is 0,
+/* Lake Jyun transition table St0b_area5_entry_handlers[3] (after St0b_step_lake_flag_transition at [2]). While its step byte f05 is 0,
  * waits for scene flag 0x1D, then starts transition 0x23 (Scene_start_transition) and marks the step 0xFF (done). */
 void St0b_step_lake_flag_1D_transition(StgRec *area) {
     if (area->f05 == 0 && Sce_flag_test(0x1D) != 0) {
@@ -172,10 +172,10 @@ void St0b_step_lake_flag_1D_transition(StgRec *area) {
 }
 
 void Scene_spawn_list(void *);
-extern u8 D_80119890[];
-extern u8 D_80119898[];
+extern u8 St0b_entry_2_spawn_list[];
+extern u8 St0b_area_6_entry_2_flag_54_clear_spawn_list[];
 
-/* Lake Jyun battle setup in D_801197B4[2]. Selects an actor list
+/* Lake Jyun battle setup in St0b_area6_entry_handlers[2]. Selects an actor list
  * using flags 0x27 and 0x54. If the scene is pending, waits for
  * flag 0x29 before requesting scene 0x27. */
 void St0b_step_lake_battle_setup(StgRec *rec) {
@@ -189,10 +189,10 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
             return;
         }
         if (Sce_flag_test(0x27) != 0) {
-            Scene_spawn_list(Sce_flag_test(0x54) != 0 ? D_80119890 : D_80119898);
+            Scene_spawn_list(Sce_flag_test(0x54) != 0 ? St0b_entry_2_spawn_list : St0b_area_6_entry_2_flag_54_clear_spawn_list);
             rec->f04 = 0xFF;
         } else {
-            Scene_spawn_list(D_80119890);
+            Scene_spawn_list(St0b_entry_2_spawn_list);
             if (Sce_flag_test(0x29) != 0) {
                 rec->f04 = 0xFF;
             } else {
@@ -207,20 +207,20 @@ void St0b_step_lake_battle_setup(StgRec *rec) {
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_80119890) and f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(St0b_entry_2_spawn_list) and f04 = 0xFF. */
 void St0b_spawn_list_set_FF_97D4_2(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_80119890);
+        Scene_spawn_list(St0b_entry_2_spawn_list);
         rec->f04 = 0xFF;
     }
 }
 
-extern u32 D_801198A0[];
+extern u32 St0b_lake_entry_scene_phases[];
 
-/* Runs the handler of a stage record: calls the function that the table D_801198A0 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St0b_lake_entry_scene_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_801198A0[obj->f04])(obj);
+    PS1_FN(StgFn, St0b_lake_entry_scene_phases[obj->f04])(obj);
 }
 
 void Cd_enqueue_4_id(u32);
@@ -230,7 +230,7 @@ void Fade_start_task(u32);
 void func_8002EE90(s32 a, s32 b);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
@@ -238,14 +238,14 @@ s32 func_80042238(u8 *);
 void Pool_defer_class40_free(u8 *arg0);
 void St0b_load_lake_stage_request_placed(s32, s32);
 void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t);
-extern s16 D_80098A72;
-extern u8 D_80119D04;
-extern u8 D_801198AC[];
+extern s16 Fade_timer;
+extern u8 St0b_scene_overlay_level;
+extern u8 St0b_lake_entry_scene_spawn_records[];
 extern u32 D_800BC7F0;
-extern u8 D_80119960[];
-extern u8 D_801199B0[];
-extern u8 D_80119C9C[];
-extern u8 D_80119CAC[];
+extern u8 St0b_lake_entry_scene_camera_commands[];
+extern u8 St0b_lake_entry_scene_after_load_camera_commands[];
+extern u8 St0b_lake_entry_scene_cues[];
+extern u8 St0b_lake_entry_scene_after_load_cues[];
 
 /* Starts the Lake Jyun entry load and prepares the player and linked object. Advances when disc
  * and stage setup finish. */
@@ -257,12 +257,12 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
     switch (rec->f05) {
     case 0:
         func_8002EE90(0x7E, 0x80);
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
-        D_800BC7F0 = PS1_A(&D_80119960);
-        ((StgHdlRec *)rec)->fA4 = PS1_A(&D_80119C9C); /* PS1-layout */
-        Scene_spawn_record(D_801198AC);
+        D_800BC7F0 = PS1_A(&St0b_lake_entry_scene_camera_commands);
+        ((StgHdlRec *)rec)->fA4 = PS1_A(&St0b_lake_entry_scene_cues); /* PS1-layout */
+        Scene_spawn_record(St0b_lake_entry_scene_spawn_records);
         obj = PS1_P(StgRec, rec->f24);
         obj->f09 = 9;
         obj->state = 0;
@@ -284,27 +284,27 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         rec->f05++;
         break;
     case 3:
-        if ((D_80098A72 == 0) && (Cd_is_busy() == 0)) {
+        if ((Fade_timer == 0) && (Cd_is_busy() == 0)) {
             Cd_enqueue_4_id(0x2000000D);
             Pool_defer_class40_free(PS1_P(u8, rec->f24));
-            Scene_spawn_record(D_801198AC);
-            Scene_spawn_record(D_801198AC + 0x14);
-            Scene_spawn_record(D_801198AC + 0x28);
+            Scene_spawn_record(St0b_lake_entry_scene_spawn_records);
+            Scene_spawn_record(St0b_lake_entry_scene_spawn_records + 0x14);
+            Scene_spawn_record(St0b_lake_entry_scene_spawn_records + 0x28);
             rec->f05++;
         }
         break;
     case 4:
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(&D_801199B0);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(&D_80119CAC); /* PS1-layout */
+            D_800BC7F0 = PS1_A(&St0b_lake_entry_scene_after_load_camera_commands);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(&St0b_lake_entry_scene_after_load_cues); /* PS1-layout */
             rec->f05 = 0;
             rec->state &= 1;
             rec->f04++;
         }
         break;
     }
-    Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2);
+    Stg_draw_color_overlay_a(St0b_scene_overlay_level, St0b_scene_overlay_level, St0b_scene_overlay_level, 2);
     if (Scene_check_skip_request() != 0) {
         rec->state |= 1;
     }
@@ -341,11 +341,11 @@ void func_80042314(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
 
-/* While D_80098A72 is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: Fog_first_setup(), f05++.
+/* While Fade_timer is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: Fog_first_setup(), f05++.
  * 2: D_800A395C = 1, Camera_reset_to_player(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: St0b_load_lake_stage_request_placed(1, 2) and f00 = 0.
  * When state is not 0 it ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void St0b_step_lake_stage_reload_request(StgRec *rec) {
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         switch (rec->f05) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
@@ -383,9 +383,9 @@ void St0b_step_lake_stage_reload_request(StgRec *rec) {
 /* Draw and decrement the grayscale scene overlay while its level
  * is nonzero. At scene frame 0x64, reset the linked actor cue byte. */
 void St0b_step_scene_overlay_fade(StgHdlRec *scene) {
-    if (D_80119D04 != 0) {
-        Stg_draw_color_overlay_a(D_80119D04, D_80119D04, D_80119D04, 2);
-        D_80119D04 -= 1;
+    if (St0b_scene_overlay_level != 0) {
+        Stg_draw_color_overlay_a(St0b_scene_overlay_level, St0b_scene_overlay_level, St0b_scene_overlay_level, 2);
+        St0b_scene_overlay_level -= 1;
     }
     if (((StgRec *)scene)->f10 == 0x64) {
         PS1_P(StgRec, ((StgRec *)scene)->f24)->f0D = 0;
@@ -456,23 +456,23 @@ void Stg_emit_lake_scene_effect_pair(StgHdlRec *handler) {
     }
 }
 
-extern u8 D_801198FC[];
+extern u8 St0b_lake_entry_scene_cue_spawn_records[];
 
-/* When f10 is 0: Scene_spawn_record at D_801198FC, +0x14, +0x28, +0x3C and +0x50. */
+/* When f10 is 0: Scene_spawn_record at St0b_lake_entry_scene_cue_spawn_records, +0x14, +0x28, +0x3C and +0x50. */
 void St0b_cue_spawn_five_entries(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
-        Scene_spawn_record(D_801198FC);
-        Scene_spawn_record(D_801198FC + 0x14);
-        Scene_spawn_record(D_801198FC + 0x28);
-        Scene_spawn_record(D_801198FC + 0x3C);
-        Scene_spawn_record(D_801198FC + 0x50);
+        Scene_spawn_record(St0b_lake_entry_scene_cue_spawn_records);
+        Scene_spawn_record(St0b_lake_entry_scene_cue_spawn_records + 0x14);
+        Scene_spawn_record(St0b_lake_entry_scene_cue_spawn_records + 0x28);
+        Scene_spawn_record(St0b_lake_entry_scene_cue_spawn_records + 0x3C);
+        Scene_spawn_record(St0b_lake_entry_scene_cue_spawn_records + 0x50);
     }
 }
 
 
 /* When f10 is 0: Pool_defer_class40_free on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: Scene_spawn_record at
- * D_801198AC, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
+ * St0b_lake_entry_scene_spawn_records, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
 void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h) {
     u8 *p;
     u8 *q;
@@ -487,15 +487,15 @@ void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h) {
         ((StgRec *)h)->f06 = 0;
     }
     if (((StgRec *)h)->f06 == 0) {
-        Scene_spawn_record(D_801198AC);
+        Scene_spawn_record(St0b_lake_entry_scene_spawn_records);
         p = PS1_P(u8, ((StgRec *)h)->f24);
         p[9] = 3;
         p[10] = 0;
-        Scene_spawn_record(D_801198AC + 0x14);
+        Scene_spawn_record(St0b_lake_entry_scene_spawn_records + 0x14);
         p = PS1_P(u8, ((StgRec *)h)->f28);
         p[9] = 2;
         p[10] = 0;
-        Scene_spawn_record(D_801198AC + 0x28);
+        Scene_spawn_record(St0b_lake_entry_scene_spawn_records + 0x28);
         q = PS1_P(u8, ((StgRec *)h)->f2C);
         q[9] = 0;
         q[10] = 0;
@@ -568,13 +568,13 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
-/* Fills the stage request (Stg_req at D_800C3558) for Lake Jyun like St0b_load_lake_stage_request: mode -1, stage 0xB,
+/* Fills the stage request (Stg_req at Stage_request) for Lake Jyun like St0b_load_lake_stage_request: mode -1, stage 0xB,
  * the given entry, b15 = 0, branch bytes b18/b19 = 0xFF. When `placed` is non-zero the destination is (0xA00, -0x262,
  * -0x2000) with angle 0x600; otherwise destination and angle are 0. The lake callbacks in text.c pass (0, 0), (0, 2), (1, 2). */
 void St0b_load_lake_stage_request_placed(s32 placed, s32 entry) {
     D_800C356C = -1;
-    D_800C356E = 0xB;
-    D_800C356F = entry;
+    Stage_request_stage = 0xB;
+    Stage_request_entry = entry;
     D_800C356D = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
@@ -625,10 +625,10 @@ void Stg_draw_color_overlay_a(u8 r, u8 g, u8 b, u16 t) {
     addPrim(ot, dm);
 }
 
-extern u32 D_80119D08[];
+extern u32 St0b_boat_arrival_scene_phases[];
 
-/* Runs the handler of a stage record: calls the function that the table D_80119D08 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St0b_boat_arrival_scene_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_b(StgRec *obj) {
-    PS1_FN(StgFn, D_80119D08[obj->f04])(obj);
+    PS1_FN(StgFn, St0b_boat_arrival_scene_phases[obj->f04])(obj);
 }

@@ -13,3 +13,43 @@ def fake_farm_opt_in(request, monkeypatch):
         "test_reportlint_packet",
     }:
         monkeypatch.setenv("MML_FARM", "1")
+
+
+# The CPU allocation an MJS job exports (tools/mjs/entry.sh: MAKEFLAGS="JOBS=N PC_JOBS=N", MML_*_JOBS; MJS: MJS_CPUS, MJS_JOB_ID) is the
+# job's, not a test's: tests that read the defaults (configure_pc's 16-job cap, the permuter fake jobs' FARM_CPUS) would see the job's
+# share instead. Each test starts without it, as on a workstation; a test that wants a value sets it itself (m7-mjsenv1).
+ALLOCATION = ("MJS_CPUS", "MJS_NODE", "MJS_JOB_ID", "JOBS", "PC_JOBS", "MML_SPLAT_JOBS", "MML_ARC_JOBS")
+
+
+# Every MJS_* and FARM_* variable too (m7-retrotool16, retro 2026-12-02 #2): the scheduler's and the farm's whole environment is the
+# job's, and the synthetic jobs the tests start inherit os.environ (mjswire1fix1: an inherited MJS_CPUS overrode the count a
+# fake permuter job asked for, 56 tip-only failures). A test that wants one sets it itself, after this fixture.
+SCHEDULER_PREFIXES = ("MJS_", "FARM_")
+
+
+@pytest.fixture(autouse=True)
+def no_job_allocation(monkeypatch):
+    import os
+    for name in ALLOCATION:
+        monkeypatch.delenv(name, raising=False)
+    for name in [n for n in os.environ if n.startswith(SCHEDULER_PREFIXES)]:
+        monkeypatch.delenv(name, raising=False)
+    flags = os.environ.get("MAKEFLAGS")
+    if flags is not None:
+        kept = " ".join(w for w in flags.split() if not w.startswith(("JOBS=", "PC_JOBS=")))
+        if kept:
+            monkeypatch.setenv("MAKEFLAGS", kept)
+        else:
+            monkeypatch.delenv("MAKEFLAGS")
+
+
+@pytest.fixture(autouse=True)
+def synthetic_orch_mjs(request, monkeypatch):
+    if request.module.__name__.split(".")[-1] in {
+        "test_orch_mjs", "test_orch_gate_rev", "test_orch_gatelock", "test_orch_mergefail",
+        "test_orch_mergeguard", "test_orch_mergetests", "test_orch_submodule", "test_orch_claimsunion",
+        "test_orch_docunion", "test_orch_regcheck", "test_orch_renamemerge", "test_mergeharden",
+        "test_namingsplit", "test_playthrough_split", "test_symmerge", "test_demotecheck",
+    }:
+        from orch_mjs import setup
+        setup(request.getfixturevalue("tmp_path") / "mjs", monkeypatch)

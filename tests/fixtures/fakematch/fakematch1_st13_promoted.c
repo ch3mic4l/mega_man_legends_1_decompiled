@@ -23,7 +23,7 @@ void func_80109BEC(StgRec *rec) {
         row = D_80118350[0];
         break;
     case 1:
-        rec->fAC = func_8010B7DC(rec->f02);
+        rec->fAC = Stg_near_stand_anim(rec->f02);
         row = D_80118350[1];
         rec->state += 3;
         break;

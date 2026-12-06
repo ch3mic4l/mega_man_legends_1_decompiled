@@ -67,25 +67,25 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     scene = (SceneRec *)D_800C4C48;
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     tab = (StgTabRec *)((u8 *)obj + 0x4E0) /* PS1-layout */;
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        obj->f158 = 0x02000200;
+        obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         obj->f15E = 0x4210;
-        obj->fAC = 4;
+        obj->anim_id = 4;
         obj->f78 = 0;
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         tab->f02 = 0;
         Stg_start_first_script_cursor(obj, (StgInitA *)tab, 0);
         Stg_start_second_script_cursor(obj, (StgInitB *)tab, 0);
         obj->f08 += 1;
         break;
     case 1:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (scene->f09 == 3 && scene->f10 == 0xA) {
             Stg_start_second_script_cursor(obj, (StgInitB *)tab, 2);
             obj->f08 += 1;
@@ -98,12 +98,12 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
         } else if (scene->f09 == 4 && scene->f10 == 1) {
             Stg_start_first_script_cursor(obj, (StgInitA *)tab, 1);
             Stg_start_second_script_cursor(obj, (StgInitB *)tab, 1);
-            obj->fAC = 5;
+            obj->anim_id = 5;
             obj->f08 += 1;
         }
         break;
     case 3:
-        obj->fAD = 0xFF;
+        obj->prev_anim_id = 0xFF;
         if (scene->f09 == 4 && scene->f10 == 0xA) {
             obj->f08 += 1;
         }
@@ -134,32 +134,32 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
         break;
     }
     Stg_step_model_row_script_pair_33_37_a((u8 *)obj, tab);
-    anim = obj->fAC;
-    if (anim != obj->fAD) {
+    anim = obj->anim_id;
+    if (anim != obj->prev_anim_id) {
         func_800322A8((u8 *)obj, anim, tab->f02);
         return;
     }
     func_80032488(obj);
 }
 
-extern u32 D_8011B5A4[];
-/* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = D_8011B5A4[script_index]. */
+extern u32 St17_first_script_cursor_scripts[];
+/* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = St17_first_script_cursor_scripts[script_index]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *unused_owner, StgInitA *cursor, s32 script_index) {
     cursor->fE = 0;
     cursor->fC = 0;
     cursor->fD = -1;
-    cursor->f04 = D_8011B5A4[script_index];
+    cursor->f04 = St17_first_script_cursor_scripts[script_index];
 }
 
-extern u32 D_8011B5B4[];
-/* Resets the second script cursor: f11 = 0, fF = 0, f10 = -1, f08 = D_8011B5B4[script_index]. */
+extern u32 St17_second_script_cursor_scripts[];
+/* Resets the second script cursor: f11 = 0, fF = 0, f10 = -1, f08 = St17_second_script_cursor_scripts[script_index]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *unused_owner, StgInitB *cursor, s32 script_index) {
     cursor->f11 = 0;
     cursor->fF = 0;
     cursor->f10 = -1;
-    cursor->f08 = D_8011B5B4[script_index];
+    cursor->f08 = St17_second_script_cursor_scripts[script_index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */

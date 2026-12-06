@@ -48,7 +48,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_8002D4B8` | `game_8002D004.c` | 84 | 6 lines | compiler,mainsixteenth1,functd7 | array extern lui/addiu base sharing | - | y | excluded: D1 array extern addressing (scalar form UB) |
 | `Title_toggle_stage` | `game.c` | 100 | 6-8 (mainsixteenth1) | mainsixteenth1 | scheduler lifts constant; R1 swap tried | - | y | excluded: ruling form tried mainsixteenth1 |
 | `func_8001B33C` | `game_80017618.c` | 168 | 6-9 (mainsixteenth1) | mainsixteenth1 | hoisted -1 load order; device | - | y | excluded: parked constant device |
-| `func_8005DE28` | `game_800485E4.c` | 276 | 6 mainsecond1 | mainsecond1,mainfix1,mainleast1 | D_80098034 store scheduled after wrong load | - | y | excluded: scheduling, 13 store orders tried |
+| `func_8005DE28` | `game_800485E4.c` | 276 | 6 mainsecond1 | mainsecond1,mainfix1,mainleast1 | Map_view_cell_size store scheduled after wrong load | - | y | excluded: scheduling, 13 store orders tried |
 | `func_80031F84` | `game_80031618.c` | 308 | 6 lines | stops9 | prologue store order, result=0 place; permuter used unset local | - | y | excluded: UB/scheduling |
 | `func_8001782C` | `game_80017618.c` | 52 | 7-8 (mainretry3) | mainretry3 | register allocation | - | y | excluded: regalloc dead end |
 | `Moji_write_number` | `game_800485E4.c` | 176 | 7 (measured) | mainsecond1,lane4l,hard-ptrorder | li t2,1 hoisted above setup; parked const before loop | R7 named const local | y | in: **MATCH** (`c976ad3f7`) |
@@ -244,8 +244,8 @@ none of the others was within 8 lines with an honest form not searched before.
 - `func_8002CB18` (196 B): MATCH held, not committed. The asm reads +6 before +8 because one local holds +6 and is then reused for +8
   (`v = rec.f6; b = ...; c = ...; v = rec.f8;`). The committed FUNCTIONAL is 18 lines off; a dead var is allowed only as a loop
   counter, so the reuse needs a ruling.
-- `func_800664BC` (300 B): MATCH held, not committed. It matches with `u8 *rec = D_800C3558;` set at the top and used once at the end
-  (`rec[0x15] = 1;`): a one-use pointer, though it survives no call (D7 covers the call case). The honest form (`D_800C3558[0x15] = 1;`)
+- `func_800664BC` (300 B): MATCH held, not committed. It matches with `u8 *rec = Stage_request;` set at the top and used once at the end
+  (`rec[0x15] = 1;`): a one-use pointer, though it survives no call (D7 covers the call case). The honest form (`Stage_request[0x15] = 1;`)
   is 11 lines off (score 635), the committed FUNCTIONAL 24.
 - `func_80042094` (192 B): no MATCH, 27 lines (184 vs 192 B, score 752). Tried the plain form and a `register u16` for the held
   value. Not within 8 lines, so no permuter run.

@@ -309,7 +309,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Cd_enqueue_4_id | main | c FUNCTIONAL | kept at r2, the code holds a device: word accesses to the request node instead of its fields, with the index, selector and flag computed into locals ahead of the stores; m7-repromote2 r2: field form (CdRequest kind/file/arg8/argC, values inline, no locals) 38 differing lines, 180 vs 188 B (score 1765); m7-mainsecond3 r1: five more field forms (typed CdRequest tail, with and without sel/idx/flag locals, Cd_request_tail stored before or after D_800989C0) all 37 differing lines, 184 vs 188 B (scores 1980-2175): cc1 schedules the field stores differently from the target (a2 loaded early, D_800989B8 stored before kind), so only the word form matches | 9c82f0984 |
 | Load_screen_expand_ring | main | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `s8` counter and extra pointer locals (`init`, `db2`) that only steer the allocation | 9c82f0984 |
 | Music_start_area_sequence | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c82f0984 |
-| func_8001E6C0 | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after; m7-repromote2: plain form 23 differing lines, 2 with two moves | 226662797 |
+| Camera_init_scene_motion | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after; m7-repromote2: plain form 23 differing lines, 2 with two moves | 226662797 |
 | func_8002DD1C | main | c FUNCTIONAL | kept at r2, the code holds a device: a copy through a local pair and a local struct (`t0`, `t1`, `t`) before the store; m7-repromote1: `Row8 t; t = tbl[i];` 2 lines off (score 60), direct stores to the struct 5 lines (265), an initialiser 9 lines and 96 vs 76 bytes | 962584ce5 |
 | StgFx_init_effect | main | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register); m7-repromote2 r2: plain form (one store per matrix word, f0D read twice, no copy local, reads at their uses) is 37 differing lines, 592 vs 604 B; with the original matrix stores and the reads moved, 32 differing lines | 72bbaa67a |
 | Moji_cmd_A5_aim_camera | main | c FUNCTIONAL | kept at r2, the code holds a device: a stack-residue word (`PS1_RESIDUE`) and casts and masks kept because dropping one changes the code | 167278d7a |
@@ -642,7 +642,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 - st00: Title_step_cue_00_timed_actor_modes, func_80101F7C, func_80106218, func_8010F47C, func_8010F674, func_8010F9F4, func_80113354, func_80116750
 - st02: func_80101B2C, func_80105E60
 - st03: func_8010B444, func_8010CD68, func_80112348, func_80112FF4, func_80113188, func_801134F4
-- st04: func_801083E4, func_801085EC, func_80108D18, func_80108EAC, func_8010901C, func_80109BE8
+- st04: St04_thrown_object_update, func_801085EC, func_80108D18, func_80108EAC, func_8010901C, func_80109BE8
 - st05: func_80101330, func_801178EC, func_80121D68, func_80121FDC, func_8012237C, func_801244DC, func_80127610, func_801277A4, func_80127D08, func_80128B0C, func_801296D8, func_8012B0B4
 - st06: func_80113DE4, func_801141EC, func_80119210, func_801193A4, func_8011B5F0, func_8011D2B4, func_8011D4AC, func_8011D720, func_8011DAC0
 - st07: func_80105034

@@ -134,6 +134,10 @@ DATACHECK_NAME = "pc_datacheck"
 SANTEST_NAME = "pc_santest"
 THREADTEST_NAME = "pc_threadtest"
 PCGAME_NAME = "pc_game"
+# the release program (`make dist-linux` ships it; user ruling RP-Q2 (b), 2026-12-01): pc_game's link with its own sources compiled with
+# -DPC_RELEASE and no PC_REPO_ROOT, and no debug sections (their DW_AT_comp_dir is the build checkout); tools/pc/dist.py checks the result
+# holds neither the checkout path nor the builder's home directory
+PCGAME_RELEASE = "release/pc_game"
 FUNCTEST_NAME = "pc_functest"
 CARDTEST_NAME = "pc_cardtest"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/card", "-Isrc/pc/sdl", "-Isrc/pc/spu"]
@@ -159,7 +163,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
-# Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in game_800203A8.c, Bearing_between_svec and Bearing_between_vec in game_8002D004.c).
+# Several entries may name the same source: its one functest-only copy has each of their symbols weakened (Debug_text_format_number in game_800203A8.c, Bearing_between_svec and Bearing_between_vec in game_8002E3D0.c).
 FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_off", "real"),("src/main/game_800155A4.c", "Player_place_at_spawn", "real"), ("src/main/game_800485E4.c", "Moji_write_number", "real"),
     ("src/main/game.c", "Game_buf_reset", "real"),
     ("src/main/game_8003B8B0.c", "Stage_reset_tagged_counter", "real"),
@@ -183,7 +187,7 @@ FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_of
                     ("src/main/game_800203A8.c", "Actor_draw_pool_50", "real"),
 
     ("src/main/game_800203A8.c", "Tile_split_quad", "real"),
-                    ("src/main/game_8002D004.c", "Pool_shift_dual_positions", "real"), ("src/main/game_8002D004.c", "Pool_shift_selected_position", "real"), ("src/main/game_8002D004.c", "Pool_shift_short_position", "real"),
+                    ("src/main/game_8002E3D0.c", "Pool_shift_dual_positions", "real"), ("src/main/game_8002E3D0.c", "Pool_shift_selected_position", "real"), ("src/main/game_8002E3D0.c", "Pool_shift_short_position", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
                     ("src/main/game_80017618.c", "Sound_voice_can_start", "real"),
                     ("src/main/game_80017618.c", "Sound_voice_start", "real"),
@@ -198,7 +202,7 @@ FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_of
                     ("src/main/game_800155A4.c", "Actor_step_pool_10", "real"),
                     ("src/main/game_800155A4.c", "Effect_step_main_pool", "real"),
                     ("src/main/game_800155A4.c", "Stack_restore_scratchpad", "real"),
-                    ("src/main/game_8002C794.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/game_800203A8.c", "Debug_text_format_number"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "Map_scan_columns", "real"), ("src/main/game_800203A8.c", "Map_scan_rows", "real"), ("src/main/game_800203A8.c", "Map_draw_queued_tiles", "real"), ("src/main/game_800203A8.c", "Mesh_draw_indexed_colours", "real"), ("src/main/game_800203A8.c", "Mesh_draw_sequential_colours", "real"), ("src/main/game_800203A8.c", "Model_draw_jointed_block", "real"), ("src/main/game_8002D004.c", "Bearing_between_svec", "real"), ("src/main/game_8002D004.c", "Model_block_draw", "real"), ("src/main/game_8002D004.c", "Bearing_between_vec", "real"), ("src/main/game_8002D004.c", "Model_draw_jointed_unflagged", "real"),
+                    ("src/main/game_8002C794.c", "Shadow_draw_queued_quad", "real"), ("src/main/game_80047318.c", "Effect_scale_spray_init", "real"), ("src/main/game_8005ECE0.c", "Start_pair_digits_draw", "real"), ("src/main/game_800203A8.c", "Debug_text_format_number"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "Map_scan_columns", "real"), ("src/main/game_800203A8.c", "Map_scan_rows", "real"), ("src/main/game_800203A8.c", "Map_draw_queued_tiles", "real"), ("src/main/game_800203A8.c", "Mesh_draw_indexed_colours", "real"), ("src/main/game_800203A8.c", "Mesh_draw_sequential_colours", "real"), ("src/main/game_800203A8.c", "Model_draw_jointed_block", "real"), ("src/main/game_8002E3D0.c", "Bearing_between_svec", "real"), ("src/main/game_8002E3D0.c", "Model_block_draw", "real"), ("src/main/game_8002E3D0.c", "Bearing_between_vec", "real"), ("src/main/model_jointed_unflagged.c", "Model_draw_jointed_unflagged", "real"),
                     ("src/main/actor_anim.c", "Math_steer_direction", "real"), ("src/main/game_8003545C.c", "Player_start_hit_effect", "real"), ("src/main/game_8003545C.c", "Nearobj_slot_take", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "Stage_idx_push_break_cell", "real"), ("src/main/game_80037534.c", "Stage_idx_break_record", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "Camera_set_shake_from_distance", "real"),
                     # the camera aim: Scene_view_draw (cross-object) and Camera_scene_step (its own unit; src/pc/functest/Camera_scene_step.c) replace it through ft_hook_Camera_build_orbit_matrix
                     ("src/main/game_80037534.c", "Camera_build_orbit_matrix", "real"),
@@ -301,7 +305,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
                         # the bearing turn of st13's Stg_start_hit_knockback (src/pc/functest/st13_Stg_start_hit_knockback.c; ft_hook_func_80031F84)
                         "func_80031F84",
                         # the five asm callees of Actor_action_aim_target (src/pc/functest/Actor_action_aim_target.c; one hook, ft_hook_Actor_action_aim_target; Actor_manual_aim_requested and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
-                        # Math_bearing_between_positions and Math_pitch_between_positions are in game_8002D004.c, Camera_set_aim_pitch in game_80037534.c
+                        # Math_bearing_between_positions and Math_pitch_between_positions are in game_8002E3D0.c, Camera_set_aim_pitch in game_80037534.c
                         "Camera_set_aim_pitch", "Math_bearing_between_positions", "Math_pitch_between_positions",
                         # Scene_view_draw itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_Support_draw_frame.c)
                         "Scene_view_draw",
@@ -321,7 +325,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
 # The first three hand wrappers are gated on ft_st05_collision_wrap; the first also serves st1a's tone fixture.
-FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_rows_clear", "Stage_trigger_test", "Sound_request_mix_fade", "Scene_add_fade_step", "Contact_reflect_speed", "func_80042238", "func_80042314", "Scene_reset_script_counters", "func_8001E6C0", "Sound_queue_command", "func_80030150", "Scene_check_skip_request", "Player_clear_request", "Actor_has_weapon_action", "Camera_scene_reset", "Stage_enter_selected_area", "Hud_life_gauge_blink_hold", "SetDefDrawEnv", "SetDefDispEnv", "SetFarColor", "SetFogNear", "Pool_take_class40_actor", "Scene_spawn_preserving_slot", "pc_ps1_fn_as", "Scene_update_paired_slot_flags", "Scene_spawn_list", "Scene_clear_spawned_actor_tracking", "Scene_start_transition", "Map_cell_tile_attr",
+FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_rows_clear", "Stage_trigger_test", "Sound_request_mix_fade", "Scene_add_fade_step", "Contact_reflect_speed", "func_80042238", "func_80042314", "Scene_reset_script_counters", "Camera_init_scene_motion", "Sound_queue_command", "func_80030150", "Scene_check_skip_request", "Player_clear_request", "Actor_has_weapon_action", "Camera_scene_reset", "Stage_enter_selected_area", "Hud_life_gauge_blink_hold", "SetDefDrawEnv", "SetDefDispEnv", "SetFarColor", "SetFogNear", "Pool_take_class40_actor", "Scene_spawn_preserving_slot", "pc_ps1_fn_as", "Scene_update_paired_slot_flags", "Scene_spawn_list", "Scene_clear_spawned_actor_tracking", "Scene_start_transition", "Map_cell_tile_attr",
                       "Cd_enqueue_2", "Stage_idx_save_choices", "Sound_key_off_voices_15_to_23", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "Sce_flag_clear", "func_8001F158",
                       "psyq_rand", "func_800322A8", "Actor_anim_select_no_yaw_pose", "func_80032488", "Actor_anim_step_pose", "Actor_pose_build_yaw", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "Nearobj_append_pair", "Chase_init", "func_8002F9C4",
@@ -340,10 +344,10 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       # Support_roll_change_weapon's test (src/pc/functest/support_Support_roll_change_weapon.c): the CD query and the two asm routines of the SUPPORT overlay it calls
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
-                      "Moji_set_text_param", "func_80053AA4", "Game_zenny_add", "Player_refill_selected_weapon",
+                      "Moji_set_text_param", "Moji_stop_slot", "Game_zenny_add", "Player_refill_selected_weapon",
                       # Scene_door_phase2's test (src/pc/functest/Scene_door_phase2.c): the camera set-up Camera_reset_to_player (func_80042314 and Sce_flag_clear are above)
                       "Camera_reset_to_player",
-                      # Support_roll_enhance_choice's test (src/pc/functest/support_Support_roll_enhance_choice.c): the price setter and the Zenny test of main (C), and func_80053AA4 and the text starter from above
+                      # Support_roll_enhance_choice's test (src/pc/functest/support_Support_roll_enhance_choice.c): the price setter and the Zenny test of main (C), and Moji_stop_slot and the text starter from above
                       "Moji_set_price", "Game_zenny_cannot_pay",
                       # st05 Stg_turn_shoot_substate's test (src/pc/functest/st05_Stg_turn_shoot_substate.c): the pitch turn and the model-block routine of main (func_80031BEC, func_80031518 and func_8001A050 have their own hooks)
                       "Bearing_step_pitch", "Chase_reset",
@@ -445,7 +449,7 @@ FUNCTEST_FX_WRAPS = ["Pool_take_child_effect_slot", "Weapon_dispatch_normal", "W
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 # st05_Stg_route_check_entry.c: retain its next-cell recording double after the callee becomes C (st05, and since m7-lastasm3 st06 and st08 for the two copies).
 # st05_Stg_update_paired_actor.c: paired actor helpers; st05_Stg_hit_spin_step.c: hit/spin helpers.
-FUNCTEST_OVL_DOUBLES = [("st08", ["St08_trial_round_over", "St08_set_trial_message_value", "St08_insert_trial_time_rank", "Stg_spawn_trial_round_objects", "St08_place_player_at_saved_pose_b"]), ("st0b", ["Stg_lake_trigger_row_reached", "Stg_spawn_lake_encounter_actor", "St0b_enter_mode_5_when_health_bar_empty"]), ("st07", ["Stg_clear_entry_word", "Stg_step_optional_actor_animation", "Stg_step_actor_animation_b", "Stg_step_actor_animation", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["Stg_fx7_spawn", "St02_request_stage_2_entry", "Stg_particle_emitter_spawn_warmed", "Stg_scene_init_script", "Stg_run_row_handler", "Stg_draw_color_overlay"]), ("st06", ["St06_actor_append_near_object_b", "St06_spawn_list_into_slots", "Stg_run_queued_obj_slot", "Stg_near_move_speed", "Stg_near_walk_anim", "func_8010BC10", "Stg_cell_select_next", "St06_setup_intro_scene_cues", "Stg_run_row_handler", "Stg_step_model_row_halfword_script_pair_2A_40",
+FUNCTEST_OVL_DOUBLES = [("st08", ["St08_trial_round_over", "St08_set_trial_message_value", "St08_insert_trial_time_rank", "Stg_spawn_trial_round_objects", "St08_place_player_at_saved_pose_b"]), ("st0b", ["Stg_lake_trigger_row_reached", "Stg_spawn_lake_encounter_actor", "St0b_enter_mode_5_when_health_bar_empty"]), ("st07", ["Stg_clear_entry_word", "Stg_step_optional_actor_animation", "Stg_step_actor_animation_b", "Stg_step_actor_animation", "Stg_step_scheduled_actor", "Stg_step_scheduled_actor_alt", "Stg_reset_byte_scripts", "Stg_step_byte_scripts"]), ("st02", ["Stg_fx7_spawn", "St02_request_stage_2_entry", "Stg_particle_emitter_spawn_warmed", "Stg_scene_init_script", "Stg_run_row_handler", "Stg_draw_color_overlay"]), ("st06", ["St06_actor_append_near_object_b", "St06_spawn_list_into_slots", "Stg_run_queued_obj_slot", "Stg_near_move_speed", "Stg_near_walk_anim", "Stg_near_stand_anim", "Stg_cell_select_next", "St06_setup_intro_scene_cues", "Stg_run_row_handler", "Stg_step_model_row_halfword_script_pair_2A_40",
                                     "St06_select_scene_script_by_flag_629",
                                     "Stg_run_row_handler_b",
                                     "Stg_init_script_pair_cursor",
@@ -453,7 +457,7 @@ FUNCTEST_OVL_DOUBLES = [("st08", ["St08_trial_round_over", "St08_set_trial_messa
                                     "Stg_throwable_hit_bounce",
                                     "Stg_throwable_set_break_fx",
                                   "Stg_near_actor_step",
-                                  "Stg_actor_shadow_step", "St06_step_state_object_and_draw", "Stg_update_flyer"]), ("st05", ["St05_test_flag_200_and_arm_object", "St05_spawn_tron_talk_point_and_paprika", "St05_spawn_uptown_kind_32_pair", "Stg_run_queued_obj_slot_a", "Stg_distance_3s16", "Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "func_8010FCC8", "Stg_spawn_list_by_index", "Stg_run_queued_obj_handlers", "Stg_run_queued_obj_slot_b", "Stg_scene_slot_start", "Stg_scene_slot_stop", "Stg_scene_slots_reset", "Stg_bind_window_node_to_tile", "Stg_actor_shadow_take_hit", "St05_update_mode_object", "St05_update_support_choice_actor", "St05_spawn_kind3_fx_at_four_points", "St05_step_actor_response_transition", "Stg_route_point_event", "Stg_route_actor_hit_on_contact", "Stg_hoverer_chase_step_zero", "Stg_dispatch_f0B_handler", "St05_dispatch_f0C_handler_b", "St05_spawn_timed_offset_effect", "St05_paired_actor_take_hit", "St05_swap_route_descriptors", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
+                                  "Stg_actor_shadow_step", "St06_step_state_object_and_draw", "Stg_update_flyer"]), ("st05", ["St05_test_flag_200_and_arm_object", "St05_spawn_tron_talk_point_and_paprika", "St05_spawn_uptown_kind_32_pair", "Stg_run_queued_obj_slot_a", "Stg_distance_3s16", "Stg_integrate_clamped_velocity", "Stg_throwable_hit_bounce", "Stg_throwable_set_break_fx", "Stg_cell_select_next", "Stg_player_in_front_box", "Stg_near_stand_anim", "Stg_spawn_list_by_index", "Stg_run_queued_obj_handlers", "Stg_run_queued_obj_slot_b", "Stg_scene_slot_start", "Stg_scene_slot_stop", "Stg_scene_slots_reset", "Stg_bind_window_node_to_tile", "Stg_actor_shadow_take_hit", "St05_update_mode_object", "St05_update_support_choice_actor", "St05_spawn_kind3_fx_at_four_points", "St05_step_actor_response_transition", "Stg_route_point_event", "Stg_route_actor_hit_on_contact", "Stg_hoverer_chase_step_zero", "Stg_dispatch_f0B_handler", "St05_dispatch_f0C_handler_b", "St05_spawn_timed_offset_effect", "St05_paired_actor_take_hit", "St05_swap_route_descriptors", "St05_select_actor_exit_direction", "St05_select_adjacent_route_exit",
                                   "St05_step_halfword_table_pair",
                                   "St05_init_halfword_table_pair",
                                   "St05_spawn_eight_effects",
@@ -477,7 +481,7 @@ FUNCTEST_OVL_DOUBLES = [("st08", ["St08_trial_round_over", "St08_set_trial_messa
                                   "Stg_throwable_hit_bounce",
                                   "Stg_throwable_set_break_fx", "Stg_take_hit_mark_children"]),
                         # st13_Stg_actor_chaser_frame_update.c: actor handlers.
-                        ("st13", ["Stg_actor_ground_follow", "Stg_actor_return_to_chase", "Stg_turn_offset_by_heading", "Stg_take_hit_knock_back", "Stg_actor_chaser_check_wall_and_ground", "Stg_actor_queue_hit_test", "Stg_integrate_clamped_velocity", "Stg_throwable_set_break_fx", "Stg_throwable_hit_bounce", "Stg_leaper_pick_action", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "Stg_interactive_object_available", "Stg_enemy_hit_step", "Stg_near_move_speed", "func_8010B7DC", "Stg_near_walk_anim", "Stg_actor_variant_step", "Stg_scene_flag_wait_and_shrink",
+                        ("st13", ["Stg_actor_ground_follow", "Stg_actor_return_to_chase", "Stg_turn_offset_by_heading", "Stg_take_hit_knock_back", "Stg_actor_chaser_check_wall_and_ground", "Stg_actor_queue_hit_test", "Stg_integrate_clamped_velocity", "Stg_throwable_set_break_fx", "Stg_throwable_hit_bounce", "Stg_leaper_pick_action", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "Stg_interactive_object_available", "Stg_enemy_hit_step", "Stg_near_move_speed", "Stg_near_stand_anim", "Stg_near_walk_anim", "Stg_actor_variant_step", "Stg_scene_flag_wait_and_shrink",
                                   "Stg_actor_set_anim_keep_frame",
                                   "Stg_actor_enter_phase2_clip_01",
                                   "Stg_actor_start_spark_attack",
@@ -928,6 +932,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # the static SDL3 (the window and the pad input, src/pc/sdl/: only `pc_game --window` starts its video)
     n.rule("linkpcgame", command=f"$driver {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
                                  f"$syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
+    n.rule("linkpcgame_release", command=f"$driver {' '.join(link_flags)} -Wl,--gc-sections -Wl,--strip-debug -o $out $objs -Wl,--start-group "
+                                         f"$libs -Wl,--end-group $chdr $syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
     # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
     # Debug_text_format_number (the number formatter) is replaced by Debug_text_append's test double, src/pc/functest/Debug_text_append.c: the formatter is defined in the
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
@@ -1025,6 +1031,13 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     with_launcher = not callmap and (root / launcher / "launcher.cpp").is_file()
     pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define] +
                        (["-DPC_GAME_LAUNCHER"] if with_launcher else []))
+    release_objs = []
+    if pcgame and not sanitize and not callmap:
+        # PCGAME_RELEASE's own objects: no root define, -DPC_RELEASE (pc_main.c finds its root at start-up through SDL_GetBasePath)
+        for rel in pcgame:
+            fl = rt_flags + ["-DPC_RELEASE", f"-I{sdl_install}/include"] + (["-DPC_GAME_LAUNCHER"] if with_launcher else [])
+            release_objs.append(edge(f"{b}/obj-release/{rel[:-2]}.o", "cc", rel, variables={"cflags": " ".join(unique(fl))},
+                                     order_only=sdl_stamp[1]))
     if callmap:     # the hooks, in pc_game's link only (the call-map tree)
         pcg_objs += objects(sorted(p.relative_to(root).as_posix() for p in (root / CALLMAP_DIR).glob("*.c")), lambda rel: rt_flags)
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
@@ -1136,6 +1149,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         imgui_objects = [launcher_object(rel, rel, []) for rel in upstream]
         libimgui = edge(f"{b}/libimgui.a", "ar", imgui_objects)
         launcher_object_file = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher", OWN_WARN)
+        desktop_object = launcher_object(f"{launcher}/desktop_install", f"{launcher}/desktop_install", OWN_WARN)
         # the banner drawn above the launcher pages: the committed README art, embedded at build time (no copy in src/)
         banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg",
                         implicit=["tools/pc/embed_file.py"], variables={"symbol": "pc_launcher_banner_jpg"})
@@ -1148,14 +1162,14 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         demo_libs = [libimgui, libpcsdl, libpcrt]
         notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
         config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")]
-        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, banner_object, *config_objects],
+        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
         if pcgame and not sanitize:
             # the desktop entry and icons for `make install-desktop` (tools/pc/install_desktop.py), named after PC_APP_ID
             # (src/pc/sdl/app_identity.h): written under build/ only, never installed by the build
             entry_tool = edge(f"{b}/pc_desktop_entry", "launcher_link",
-                              [launcher_object(f"{launcher}/desktop_entry", f"{launcher}/desktop_entry", OWN_WARN)],
+                              [launcher_object(f"{launcher}/desktop_entry", f"{launcher}/desktop_entry", OWN_WARN), desktop_object],
                               implicit=[libpcsdl, *sdl_stamp], variables={"libs": libpcsdl})
             desktop_id = re.search(r'#define PC_APP_ID "([^"]+)"', (Path(root) / "src/pc/sdl/app_identity.h").read_text()).group(1)
             desktop_outs = [f"{b}/desktop/applications/{desktop_id}.desktop",
@@ -1163,17 +1177,24 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             n.build(desktop_outs, "desktop_entry", entry_tool,
                     variables={"dir": f"{b}/desktop", "exec": shlex.quote(str((Path(repo_root or root) / b / PCGAME_NAME).resolve()))})
             outputs.extend(desktop_outs)
+            progs.extend(desktop_outs)   # so the default `make pc` builds them and `make install-desktop` works on a clean build
     if pcgame:
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         driver = "gcc"
         if with_launcher:
-            pcg_objs.extend([launcher_object_file, banner_object])
+            pcg_objs.extend([launcher_object_file, desktop_object, banner_object])
             game_libs.append(libimgui)
             driver = "g++ -static-libstdc++ -static-libgcc"
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
                           order_only=[notice] if with_launcher else [],
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms,
                                      "driver": driver}))
+        if release_objs:
+            rel_objs = release_objs + ([launcher_object_file, desktop_object, banner_object] if with_launcher else [])
+            progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
+                              order_only=[notice] if with_launcher else [],
+                              variables={"objs": " ".join(rel_objs), "libs": " ".join(game_libs), "syms": syms,
+                                         "driver": driver}))
     if functest:
         state = f"{b}/functest-build-state"
         n.build(f"{b}/force-build-state", "phony")

@@ -53,10 +53,10 @@ and nm). The two generators run on the Windows build's own COFF objects (depende
 | `pc_cdcheck.exe`, `pc_xacheck.exe`, `pc_datacheck.exe` | yes | input-driven diagnostic tools, outside `--tests`; no native correctness claim |
 | `pc_santest` | Linux sanitizer build | deliberate ASan/UBSan faults, excluded from the ordinary Windows build |
 
-The exact remote commands are those `run_remote.py` prints, for example
-`ssh user@host "cd /d C:\mml && bin\pc_selftest.exe"` and
-`ssh user@host "cd /d C:\mml && ... set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& bin\pc_game.exe --play --headless --no-card1 --no-card2 --no-audio --frames 3000 --chd disks/MEGAMAN_LEGENDS.chd --ramhash build/winrun.hash"`.
-Not tried: a window, real audio output, a pad, memory cards (refused with a message naming `--no-card1`).
+Native Windows runs use MJS. Configure the developer binaries for the same task folder you pass with `--dir`.
+The helper prints the native command, the submit command, and the MJS job ID. It stages the binaries and any
+disc with `--input` on a house Windows job. MJS returns the step's output and logs after the game exits.
+Each replay milestone reserves one CPU, including when several milestones run concurrently.
 
 ## Dependencies on Linux, with their fix or plan
 
@@ -81,7 +81,7 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 17 | memory card host (flock, signals) | `card_host_win.c`: `LockFileEx` sidecar, `FlushFileBuffers`, same-directory `MoveFileEx(REPLACE_EXISTING\|WRITE_THROUGH)`; native `pc_cardtest` | file-backed cards and save/Continue parity; see Windows memory cards below; output-alias confinement still depends on rows 8/10 |
 | 18 | the Jev link (FIFOs, `poll`) | `jev_link_win.c` refuses `--jev-live` | named pipes, or leave Linux-only (a developer tool) |
 | 19 | player paths from `HOME`/XDG | absolute XDG then HOME as before; with HOME absent, `SHGetKnownFolderPath(FOLDERID_RoamingAppData)` supplies `mml-pc/config.ini` and the data directory | native HOME-set and HOME-cleared runs recorded below (winpaths1) |
-| 20 | `PC_REPO_ROOT` is a compile-time absolute Linux path | Windows game data root is the executable directory, overridden by `--data-root DIR`; bundled `disks/us` takes priority over the saved disc default; Linux keeps `PC_REPO_ROOT` | native relocated and explicit-root title hashes compared with Linux (winpaths1) |
+| 20 | `PC_REPO_ROOT` is a compile-time absolute Linux path | Windows game data root is the executable directory, overridden by `--data-root DIR`; bundled `disks/us` takes priority over the saved disc default; Linux developer builds keep `PC_REPO_ROOT`. Release builds take none (RP-Q2 (b), m7-relpath1 / m7-relpath1fix1): `build/pc/release/pc_game` finds its folder with `SDL_GetBasePath`, `build/win/release/pc_game.exe` (`-DPC_RELEASE`, `--strip-debug`) through `pc_win_data_root`, a drive-letter root that `pc_out_confine_dir` accepts | native relocated and explicit-root title hashes compared with Linux (winpaths1); `pc_winpathstest` drive-letter root controls (574 checks) and the release exe's own-folder title run, ramhash and frame dump IDENTICAL to Linux (`run_remote.py --release`, relpath1fix1); `tools/pc/dist.py --check-exe` clean on the release exe |
 | 21 | the generators `gen_syms.py` and `closure.py` read ELF | **done (m7-wincfg1):** `gen_syms.py --nm` and `closure.py --binutils --libc mingw --rename` read the COFF objects through MinGW's nm/objdump; the Windows build configures and builds alone, its generated files byte-identical to Linux's | none |
 | 22 | `pc_functest`: objcopy `--weaken-symbol`, `--add-symbol` aliases, `ld --wrap` | not built | decided: Linux-only (user 2026-12-01); tests C equivalence against original behaviour, independent of the host platform |
 | 23 | the ImGui launcher (`-DPC_GAME_LAUNCHER`) | **done (m7-winwindow1):** Dear ImGui's core and SDL3 backends from the pinned `tools/imgui` are compiled by MinGW's g++ in `build/win/build.ninja` (no CMake), `pc_game.exe` links with g++ `-static` (system DLLs only) and `LICENSE.imgui.txt` is copied beside it; `launcher.cpp` takes paths as UTF-8 through `utf8()` (`path::c_str()` is `wchar_t *` on Windows). The launcher window shows in the user's session | non-ASCII paths in the config's disc field (`fs::path(char *)` reads the ANSI code page on Windows): with the data-root task |
@@ -119,9 +119,16 @@ Not tried: a window, real audio output, a pad, memory cards (refused with a mess
 | 5 | Data root and player paths (dependencies 19, 20): implemented by winpaths1; native portable and explicit roots, HOME and AppData checked below | S |
 | 6 | Output reparse refusal, full file identity, and offset writes (dependencies 8, 10, 12): implemented by winpaths1; WAV junction and synthetic native controls below | S |
 | 7 | wintests1 implemented: child processes and remaining tests built/run; cardtest belongs to wincard1; SIGTERM WAV needs 17; CD/video failures carried as 26/27 | implemented, follow-ups named |
-| 8 | Release replay on Windows: `release_check` milestones through `run_remote.py`, comparing ramhash logs with Linux's | M |
+| 8 | Release replay on Windows via `tools/pc/win/release_replay.py` ([commands](commands.md)). Compares complete RAM-hash files against Linux at the same revision. Linux checks Jev facts. Windows checks presses, windows, frame/save endpoints and its own card chain | At `8f88f01f71` all first 42 Windows milestones reached their release endpoints. Only `boot-title` matched Linux byte for byte. The other 41 first differed on RAM page 159 at CD finish 8 (vblank 517 or 6663). Linux passed 372/373 together and passed `long-play` separately on MJS. Full cross-platform parity remains open. |
 | 9 | `pc_functest`: decided: Linux-only (dependency 22, user 2026-12-01) | decided |
-| 10 | Backtraces and Windows portability audit implemented (m7-winpack1); zip packaging awaits the relpack1 shared packager and wave 1 launcher/data-root dependencies on master | integration pending |
+| 10 | Backtraces and Windows portability audit (m7-winpack1); shared release zip packager and portable launcher/data-root integration (m7-winpack2) | implemented; graphical click-through remains with user |
+
+At CD finish 8 the title sprite occupies the first class-0x20 actor slot. Its
+pose builder copies a 32-byte matrix to slot offset `0x160`. The rotation
+routine writes 18 bytes, leaving two padding bytes and three translation words
+from the host stack. The native yaw and YXZ builders now initialize their local
+matrix before computing the rotation. This covers bytes `0x8009F27A–0x8009F287`
+across both differing hash lines. The six-milestone Windows comparison remains open.
 
 ## Standalone configure (m7-wincfg1, 2026-12-01)
 
@@ -154,22 +161,9 @@ when MinGW is installed. `tests/test_configure_win.py` checks the ninja file nee
   PE x86-64 image, one `win-check: PASS|FAIL` line), `make win-run` (`run_remote.py --no-build --tests --game`). `WIN_DIR` is the
   folder on the PC and also sets the programs' `PC_REPO_ROOT` (`C:\MML1\mml-x` → `/MML1/mml-x`). The default folder is
   `C:\MML1\mml` (`run_remote.py`; winspike1's `C:\mml` moved there on 2026-12-01). Each task uses its own `C:\MML1\mml-<task>`.
-- **Farm:** `tools/pc/pc_farm_build.py --win-check` runs `win_check.sh` from the packed tree alone (no `build/pc`) with the farm's
-  MinGW-w64 at `/farm/home/chris/tools/mingw-w64`, `--where nfs`. It fetches `build/win/*.exe`. `tools/ci_local.sh --steps
-  ...,win-check` runs it, and so does `tools/servbot_farmtest.sh REV STEPS`. It is not in the default farmtest steps; the
-  orchestrator decides that.
-- **Farm to the PC in one command** (m7-winspike1fix1): build on the farm, fetch, copy, run, compare:
-
-  ```
-  .venv/bin/python tools/pc/win/run_remote.py --farm --tests --game --dir 'C:\MML1\mml-<task>'
-  ```
-
-  `--farm` deletes `build/win/pc_*.exe`, runs `tools/pc/pc_farm_build.py --win-check --repo-root /MML1/mml-<task>` (the folder's
-  drive-less path, the programs' `PC_REPO_ROOT`), prints its `pc-farm-build: PASS (...)` line and then does the usual copy and runs.
-  It needs `make` (build/us, packed for the job) and, for `--game`, `make pc` (`build/pc/pc_game`, the Linux side of the ramhash
-  comparison); no local MinGW or `build/win/build.ninja`. A farm verdict other than PASS is a setup error (exit 2; nothing is copied).
-  `tests/test_run_remote.py` covers the path with the farm and ssh stubbed.
-
+- **Native Windows tests and game comparison.** After building at the committed revision, run
+  `.venv/bin/python tools/pc/win/run_remote.py --no-build --tests --game --dir 'C:\MML1\mml-<task>'`.
+  The game comparison also requires the matching Linux `build/pc/pc_game`. The legacy `--farm` flag exits 2.
 
 Runs (2026-12-01, commit `79eca0d705`):
 
@@ -253,12 +247,12 @@ both images unchanged. Its logs/images remain ignored under `build/wincard1`.
 Reruns require removing only this task's previous `wincard1-parity.mcd` and sidecar
 on both machines; generated cards are deliberately never overwritten.
 
-Integration still requires the separate m7-winpaths1 output-confinement work
-(rows 8/10): the inherited common output-name comparison is case sensitive and
-its stat identity is folded. The card host itself checks full 64-bit file indexes
-and case-insensitive reserved names between slots; that does not repair the
-program's cross-subsystem output comparisons. Do not treat this task as evidence
-that every Windows output alias is safe. Native host tests cover file size,
+The merged m7-winpaths1 work supplies common output confinement, case-insensitive
+reserved-name comparisons and full volume/index identity for output aliases
+(rows 8/10). The card host separately checks full 64-bit file indexes and
+case-insensitive reserved names between slots. These checks cover the implemented
+paths; they do not establish safety for every possible Windows output alias.
+Native host tests cover file size,
 read-only images, junction refusal, hardlinks, locked second openers, scratch,
 write failure/retry, interruption boundaries and deferred/ignored CRT signals.
 
@@ -405,12 +399,8 @@ executables build but need explicit input-driven invocations; they are not autom
 
 ## A real window on the PC (m7-winwindow1, 2026-12-01)
 
-An ssh session on Windows runs in a service session with no desktop: a window created there exists but nobody sees it, and
-`EnumWindows` from ssh lists only that session's windows. `tools/pc/win/win_window.py` starts the program through a scheduled task
-that runs **interactively as the ssh user in the logged-on user's session** (`schtasks /Create /TN <folder name> /TR <folder>\x.bat /SC ONCE
-/ST 00:00 /IT /F`, then `schtasks /Run`; no password is needed for `/IT` as the same user; the task is deleted at the end). It needs
-a logged-on user (`query user` shows `Active`). psexec was not needed. The window check runs as a second interactive task (an
-`EnumWindows` PowerShell probe) for the same reason.
+The game and launcher use native MJS jobs with `--desktop`. A logged-on user is required.
+The launcher probe enumerates windows for its own child PID and stops that child after inspection.
 
 Measured on 2026-12-01 (`win_window.py --no-build --dir C:\MML1\mml-winwindow1`, i5-1135G7, the user logged on at the console):
 
@@ -443,3 +433,47 @@ Ready in `C:\MML1\mml-winwindow1` on the Windows PC (written by `win_window.py`,
    game's messages and its exit code (`pc_game exit code 0`); send it along with anything that looked wrong.
 
 `C:\MML1\mml-winwindow1` (the disc and the programs) stays on the PC until you report this look done; then the orchestrator's cleanup task deletes it (or you may delete it yourself). Orchestrator ruling WW1-R1, 2026-12-01.
+
+
+## Windows release zip (m7-winpack2)
+
+`make dist-windows DIST_VERSION=1.0` builds the launcher with the standalone
+MinGW configuration and writes `build/dist/mml-pc-1.0-windows-x86_64.zip`.
+It ships the release program `build/win/release/pc_game.exe` (`-DPC_RELEASE`,
+no `PC_REPO_ROOT`, m7-relpath1fix1), not the developer `build/win/pc_game.exe`,
+and like `dist-linux` refuses an exe or zip member holding a build path (the
+checkout root or the builder's home, as UTF-8 or UTF-16LE; m7-winproof1).
+Like `dist-linux`, it replays the link into a map, requires a byte-identical
+executable and generates notices from the archives actually linked, including
+MinGW-w64 CRT/winpthreads and GCC runtime terms. All runtimes are statically
+linked; Windows system DLLs remain operating-system dependencies. The shared
+allow-list check refuses a stray file, duplicate, symlink, oversized member,
+invalid executable or non-text notice. Synthetic controls live beside Linux's
+in `tests/test_pc_dist.py`.
+
+The same commit, version and toolchain give the same zip, byte for byte: the release link writes no link time
+into the PE header (`--no-insert-timestamp`, m7-winrepro1). Another MinGW version may give other bytes.
+
+The zip contains one folder with exactly `Mega Man Legends.exe` (the release
+`pc_game.exe` under the player's name; the build output keeps its name, which the
+tools and tests use; m7-rel10name1), `THIRD_PARTY_NOTICES.txt`, `LICENSE` and
+`README-FIRST.txt`. Both `pc_game.exe` programs carry an icon resource, so Explorer,
+the desktop and the taskbar show white MML on blue: `tools/pc/win/app_ico.c`, built
+and run with the host gcc, writes `build/win/gen/pc_game.ico` (16, 32, 48 and 256
+pixels; 16 is the 32 drawing halved) from the window icon's drawing
+(`pc_app_icon_pixels`, `src/pc/sdl/app_identity.c`), and MinGW's `windres` compiles
+`src/pc/win/pc_game.rc` with it into `build/win/obj/gen/pc_game_rc.o`. The icon file
+and the resource hold no date or path. Expand it into a writable folder. Put the
+user-owned CHD in `disks/us/MEGAMAN_LEGENDS.chd` beside the executable (or select
+a CHD/CUE with the launcher); the default data root is the executable's folder.
+The embedded Windows README explains first run, player settings/cards and
+`--data-root`. The archive contains no disc, BIOS, disc tools or build tree.
+GitHub releases and the user's graphical click-through are separate steps.
+
+The carried SIGBREAK regression now includes a record-only callback installed
+before `pc_cardhost_install()` and a second variant installed afterward. The
+before-install variant initialises the CRT early and therefore also passes the
+old registration order. The after-install variant preserves lazy CRT registration
+inside install: a scratch old-order binary on the native PC timed out after
+5000 ms with `exit=998 saved=0`; the fixed order exited `129 saved=1`. The fixed
+fixture passed 10180 checks (149 host checks), all on invented card images.

@@ -6,7 +6,7 @@
  *   - St0a_woods_boss_step_pick_side_anim, sub-state byte +0xA = 0: the state becomes 1; the bearing from the record's position (+0x1C) to the player's (Player_work + 0x1C) is tested against the
  *     windows (base1 = (the signed halfword +0x56 + 0x400) & 0xFFF, width 0x400; base2 = the signed halfword D_800B5206 (Player_work + 0x56), width 0x800, which contains every
  *     distance): inside -> +0xAC = 6, flags (+0x440) |= 0x40, &= ~0x20; outside -> +0xAC = 7, |= 0x20, &= ~0x40; then func_8001A050 (real) queues the id 0xFC with the
- *     two words at +0x14 (the queue record at D_80098938: byte 0 = 1, the halfword at +2, the words at +4 and +8, the write end advances by 0x14);
+ *     two words at +0x14 (the queue record at Sound_queue_tail: byte 0 = 1, the halfword at +2, the words at +4 and +8, the write end advances by 0x14);
  *   - St0a_woods_boss_update_turn_from_player (returns 1): when D_800B5226 != 0 and D_800B5270 equals the record's emulated address (an emulated address is what that word holds: a stored value, not a
  *     pointer), Bearing_in_opposed_windows_vec is not called and flags (+0x440) &= ~0x80; else Bearing_in_opposed_windows_vec(record + 0x1C, the halfword +0x484 (base1), 0x400, player + 0x1C, D_800B5206, 0x800)
  *     inside -> flags &= ~0x80, outside -> flags |= 0x80 and the halfword +0x482 = (+0x482 + 0x800) & 0xFFF.

@@ -151,7 +151,7 @@ void Player_start_hit_effect(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 si
     __real_Player_start_hit_effect(vec, found, rec, index, side);
 }
 
-/* FUNCTEST_DOUBLES builds a separate copy of Bearing_between_svec in game_8002D004.c. This strong definition takes its place in pc_functest. */
+/* FUNCTEST_DOUBLES builds a separate copy of Bearing_between_svec in game_8002E3D0.c. This strong definition takes its place in pc_functest. */
 FtBearing *ft_hook_Bearing_between_svec;
 s32 __real_Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
@@ -438,7 +438,7 @@ void Model_draw_jointed_block(void *head) {
     }
 }
 
-/* Model_block_draw is C (FUNCTIONAL) in its caller Model_draw_jointed_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_draw_jointed_block above): this strong definition is what the caller reaches, the recording
+/* Model_block_draw is C (FUNCTIONAL) in game_8002E3D0.c, its caller Model_draw_jointed_unflagged in model_jointed_unflagged.c (a FUNCTEST_DOUBLES entry, as Model_draw_jointed_block above): this strong definition is what the caller reaches, the recording
  * hook of Model_draw_jointed_unflagged's test when it is set, else the production function (the equivalence test of src/pc/functest/Model_block_draw.c) */
 FtModelBlock *ft_hook_Model_block_draw;
 void __real_Model_block_draw(void *head);
@@ -451,7 +451,7 @@ void Model_block_draw(void *head) {
     }
 }
 
-/* Model_draw_jointed_unflagged is C (FUNCTIONAL) in its caller Model_draw_jointed_pools_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
+/* Model_draw_jointed_unflagged is C (FAKEMATCH) in its caller Model_draw_jointed_pools_unflagged's unit (a FUNCTEST_DOUBLES entry, as Model_block_draw above): this strong definition is what the caller reaches, the recording
  * hook of Model_draw_jointed_pools_unflagged's test when it is set, else the production function (the equivalence test of the same file, src/pc/functest/Model_draw_jointed_unflagged.c) */
 FtModelBlock *ft_hook_Model_draw_jointed_unflagged;
 void __real_Model_draw_jointed_unflagged(u8 *obj);
@@ -680,7 +680,7 @@ _Static_assert(FT_SAME_TYPE(shl_0b__Shl_update_effect_contact, Shl_update_effect
 _Static_assert(FT_SAME_TYPE(shl_0b__Shl_spawn_ending_effect, Shl_spawn_ending_effect), "shl0b effect double type");
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, Scene_reset_script_counters, (void), (), 0, 0, 0)
-FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_V(FTG_E6C0, Camera_init_scene_motion, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 /* Sound_queue_command (the sound request) is also observed by Actor_action_jump_land's test (ft_obs_pre, below): the observer first, then the generic hook, else the production function */
 FtObsPre *ft_obs_pre;
 FtObsPost *ft_obs_post;
@@ -818,7 +818,7 @@ FTG_D(FTG_SUP_9794, support__Support_roll_enhance_weapon_cursor, (void), (), 0, 
 FTG_D(FTG_SUP_99CC, support__Support_roll_enhance_choice, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_B1C0, support__Support_weapon_list_frame_2, (void), (), 0, 0, 0)
 FTG_V(FTG_C24C, Moji_set_text_param, (s32 value), (value), value, 0, 0)
-FTG_V(FTG_53AA4, func_80053AA4, (s32 slot), (slot), slot, 0, 0)
+FTG_V(FTG_53AA4, Moji_stop_slot, (s32 slot), (slot), slot, 0, 0)
 /* Support_roll_enhance_choice's two main callees (support_Support_roll_enhance_choice.c): the price setter and the Zenny test (its result is the hook's) */
 FTG_V(FTG_5C224, Moji_set_price, (s32 value), (value), value, 0, 0)
 FTG_R(FTG_4327C, Game_zenny_cannot_pay, (s32 cost), (cost), cost, 0, 0)
@@ -1480,8 +1480,8 @@ _Static_assert(FT_SAME_TYPE(__real_Cd_is_busy, Cd_is_busy), "__real_Cd_is_busy v
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_is_busy, Cd_is_busy), "__wrap_Cd_is_busy vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Moji_set_text_param, Moji_set_text_param), "__real_Moji_set_text_param vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Moji_set_text_param, Moji_set_text_param), "__wrap_Moji_set_text_param vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80053AA4, func_80053AA4), "__real_func_80053AA4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80053AA4, func_80053AA4), "__wrap_func_80053AA4 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Moji_stop_slot, Moji_stop_slot), "__real_Moji_stop_slot vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Moji_stop_slot, Moji_stop_slot), "__wrap_Moji_stop_slot vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Bearing_step_pitch, Bearing_step_pitch), "__real_Bearing_step_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Bearing_step_pitch, Bearing_step_pitch), "__wrap_Bearing_step_pitch vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Chase_reset, Chase_reset), "__real_Chase_reset vs its declaration");
@@ -1738,9 +1738,9 @@ _Static_assert(FT_SAME_TYPE(__real_Math_pitch_between_positions, Math_pitch_betw
 /* St05_init_mode_object's step (its test was removed by eaa2f76679 at MATCHING): the overlay's step (the double and its real alias) has the production type St05_update_mode_object (include/ovl/st05obj.h), the dispatch type of the state table */
 _Static_assert(FT_SAME_TYPE(st05__Stg_run_queued_obj_handlers, Stg_run_queued_obj_handlers), "st05__Stg_run_queued_obj_handlers (the FTG_D double) vs Stg_run_queued_obj_handlers");
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_run_queued_obj_handlers, Stg_run_queued_obj_handlers), "__real_st05__Stg_run_queued_obj_handlers vs Stg_run_queued_obj_handlers");
-_Static_assert(FT_SAME_TYPE(Stg_roamer_frame, ObjCall), "Stg_roamer_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D8C4");
-_Static_assert(FT_SAME_TYPE(St05_step_paired_actor_frame, ObjCall), "St05_step_paired_actor_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D960");
-_Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012D95C");
+_Static_assert(FT_SAME_TYPE(Stg_roamer_frame, ObjCall), "Stg_roamer_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of St05_pool_20_kind_00_subhandlers");
+_Static_assert(FT_SAME_TYPE(St05_step_paired_actor_frame, ObjCall), "St05_step_paired_actor_frame (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of St05_pool_20_kind_1C_subhandlers");
+_Static_assert(FT_SAME_TYPE(Stg_update_actor_and_companion, ObjCall), "Stg_update_actor_and_companion (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of St05_pool_20_kind_1A_subhandlers");
 _Static_assert(FT_SAME_TYPE(Stg_eighth_scale_actor_frame_update, ObjCall), "Stg_eighth_scale_actor_frame_update (include/ovl/st05obj.h, as defined) vs the dispatch type ObjCall of D_8012DB2C");
 _Static_assert(FT_SAME_TYPE(St05_defer_record_10C_free_2C34, StgFn), "St05_defer_record_10C_free_2C34 (include/ovl/st05obj.h, as defined) vs the StgFn of the sub-handler table D_80132184");
 _Static_assert(FT_SAME_TYPE(st05__St05_update_mode_object, St05_update_mode_object), "st05__St05_update_mode_object (the FTG_D double) vs St05_update_mode_object");
@@ -2044,7 +2044,7 @@ void __wrap_StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 
 /* st1a actor-entry tests: preserve the production signatures, including the
  * two void-pointer arguments of the sub-record handler. */
-FTG_D(FTG_ST1A_7AB4, st1a__St1a_init_record_eighth_scale, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_7AB4, st1a__St1a_init_record_eighth_scale, (StgRec *a, void *b), (a, b), a, 0, 0)
 FTG_D(FTG_ST1A_8138, st1a__MainGate_step_kind_13_scene_indexed_mode, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7910, st1a__St1a_start_script_track_0_b, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_7930, st1a__St1a_start_script_track_1_b, (void *a, s32 b), (a, b), a, b, 0)
@@ -2361,13 +2361,13 @@ u8 st05__Stg_player_in_front_box(StgRec *r, s32 a, s32 b) {
     return ft_hook_st05_countdown ? (u8)ft_hook_st05_countdown(FTG_ST05_FRONT, FTG_ARG(r), a, b)
                                 : __real_st05__Stg_player_in_front_box(r, a, b);
 }
-s32 __real_st05__func_8010FCC8(s32);
-s32 st05__func_8010FCC8(s32 a) {
+s32 __real_st05__Stg_near_stand_anim(s32);
+s32 st05__Stg_near_stand_anim(s32 a) {
     return ft_hook_st05_countdown ? (s32)ft_hook_st05_countdown(FTG_ST05_ANIM, a, 0, 0)
-                                : __real_st05__func_8010FCC8(a);
+                                : __real_st05__Stg_near_stand_anim(a);
 }
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
-_Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
+_Static_assert(FT_SAME_TYPE(__real_st05__Stg_near_stand_anim, st05__Stg_near_stand_anim), "st05 animation lookup signature");
 
 /* st05_St05_step_phase_object_modes: the five helpers of the phase object's per-frame handler live in its own translation unit (text_80116F7C.c);
  * the functest-only overlay copy weakens them. NULL runs production code. St05_apply_hit_damage's production parameters are the unit's
@@ -2397,7 +2397,7 @@ _Static_assert(FT_SAME_TYPE(__real_st05__St05_is_outside_walk_bounds, st05__St05
 /* st03_Stg_near_mode2_pick (idle-choice families): the speed, walk-kind and idle-kind
  * helpers of each copy run for real; with the private hook set the call is also
  * reported with its arguments and the real result (c), and the hook's value is
- * returned. st05's idle-kind helper is the func_8010FCC8 double above. */
+ * returned. st05 uses the Stg_near_stand_anim double above for the idle-kind call. */
 FtGenHook *ft_hook_idle_choice;
 #define FT_IDLE_SPEED(NAME)                                                         \
     s16 __real_##NAME(StgRec *, s32);                                               \
@@ -2418,7 +2418,7 @@ FT_IDLE_SPEED(st04__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st04__Stg_n
 FT_IDLE_SPEED(st05__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st05__Stg_near_walk_anim, u8)
 FT_IDLE_SPEED(st08__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st08__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st08__Stg_near_stand_anim, s32)
 FT_IDLE_SPEED(st0b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0b__Stg_near_stand_anim, s32)
-FT_IDLE_SPEED(st06__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st06__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__func_8010BC10, s32)
+FT_IDLE_SPEED(st06__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st06__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st06__Stg_near_stand_anim, s32)
 FT_IDLE_SPEED(st0c__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st0c__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st0c__Stg_near_stand_anim, s32)
 FT_IDLE_SPEED(st1a__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1a__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1a__Stg_near_stand_anim, s32)
 FT_IDLE_SPEED(st1b__Stg_near_move_speed) FT_IDLE_KIND(FTG_IDLE_WALK, st1b__Stg_near_walk_anim, u8) FT_IDLE_KIND(FTG_IDLE_IDLE, st1b__Stg_near_stand_anim, s32)
@@ -2653,8 +2653,8 @@ s32 __real_st13__Stg_enemy_hit_step(StgRec *a);
 s32 st13__Stg_enemy_hit_step(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_1043C, FTG_ARG(a), 0, 0) : __real_st13__Stg_enemy_hit_step(a); }
 s16 __real_st13__Stg_near_move_speed(StgRec *a, s32 b);
 s16 st13__Stg_near_move_speed(StgRec *a, s32 b) { return ft_hook_solsw105 ? (s16)ft_hook_solsw105(FTG_ST13_B82C, FTG_ARG(a), FTG_ARG(b), 0) : __real_st13__Stg_near_move_speed(a,b); }
-s32 __real_st13__func_8010B7DC(s32 a);
-s32 st13__func_8010B7DC(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7DC, FTG_ARG(a), 0, 0) : __real_st13__func_8010B7DC(a); }
+s32 __real_st13__Stg_near_stand_anim(s32 a);
+s32 st13__Stg_near_stand_anim(s32 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7DC, FTG_ARG(a), 0, 0) : __real_st13__Stg_near_stand_anim(a); }
 s32 __real_st13__Stg_near_walk_anim(u8 a);
 s32 st13__Stg_near_walk_anim(u8 a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_B7EC, FTG_ARG(a), 0, 0) : __real_st13__Stg_near_walk_anim(a); }
 void __real_st13__Stg_actor_variant_step(StgRec *a);

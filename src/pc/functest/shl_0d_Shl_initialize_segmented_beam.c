@@ -17,7 +17,9 @@ void shl_0d__Shl_initialize_segmented_beam(StgRec *rec);
 #define PL 0xB51B0u          /* Player_work */
 #define ROW (PL + 0x550u)    /* the player's bytes around slot row 0xD (+0x55C..+0x563) */
 #define ROWSIZE 0x20u
-#define TABLES 0xD9258u      /* D_800D9258 / 9260 (u8[8]) and D_800D9268 / 9288 (s32[8]) */
+/* Shl0d_beam_step_factors and Shl0d_beam_length_scales have eight bytes each.
+ * Shl0d_beam_contact_radii and Shl0d_beam_width_scales have eight s32 entries each. */
+#define TABLES 0xD9258u
 #define TABSIZE 0x50u
 #define SLOTPTR (0x89EACu + 0xDu * 4)
 static int events[8], nevents;
@@ -42,10 +44,10 @@ void functest_shl_0d_Shl_initialize_segmented_beam(void) {
     memcpy(saved, ps1ram + REC, SIZE); memcpy(saved_row, ps1ram + ROW, ROWSIZE); memcpy(saved_tab, ps1ram + TABLES, TABSIZE);
     memcpy(saved_entry, ps1ram + ENTRY, sizeof(saved_entry)); memcpy(saved_slot, ps1ram + SLOTPTR, 4);
     for (i = 0; i < 8; i++) {
-        ps1ram[TABLES + i] = (u8)(0x40 + i);                    /* D_800D9258[i] -> +0xBF */
-        ps1ram[TABLES + 8 + i] = (u8)(0x60 + i);                /* D_800D9260[i] -> +0xBE */
-        w32(ps1ram + TABLES + 0x10 + i * 4, 0x11110000u + i);   /* D_800D9268[i] -> fC0 */
-        w32(ps1ram + TABLES + 0x30 + i * 4, 0x22220000u + i);   /* D_800D9288[i] -> +0xC8 */
+        ps1ram[TABLES + i] = (u8)(0x40 + i);                    /* Shl0d_beam_step_factors[i] -> +0xBF */
+        ps1ram[TABLES + 8 + i] = (u8)(0x60 + i);                /* Shl0d_beam_length_scales[i] -> +0xBE */
+        w32(ps1ram + TABLES + 0x10 + i * 4, 0x11110000u + i);   /* Shl0d_beam_contact_radii[i] -> fC0 */
+        w32(ps1ram + TABLES + 0x30 + i * 4, 0x22220000u + i);   /* Shl0d_beam_width_scales[i] -> +0xC8 */
     }
     w32(ps1ram + SLOTPTR, PS1_A(ps1ram + ENTRY));
     memset(ps1ram + ENTRY, 0, sizeof(saved_entry));

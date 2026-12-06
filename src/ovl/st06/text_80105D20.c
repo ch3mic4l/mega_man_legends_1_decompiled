@@ -14,22 +14,22 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-/* The request record at D_800C3558 (PS1-layout, the same fields as main's Stg_req in game_800485E4.c). */
+/* The request record at Stage_request (PS1-layout, the same fields as main's Stg_req in game_800485E4.c). */
 typedef struct {
-    s16 pos[4];  /* 0x00, D_800C3558 */
+    s16 pos[4];  /* 0x00, Stage_request */
     s16 dst[4];  /* 0x08, D_800C3560 */
     u16 h10;     /* 0x10, D_800C3568 */
     u16 ang;     /* 0x12, D_800C356A */
     s8 mode;     /* 0x14, D_800C356C */
     s8 b15;      /* 0x15, D_800C356D */
-    u8 b16;      /* 0x16, D_800C356E */
-    u8 b17;      /* 0x17, D_800C356F */
+    u8 b16;      /* 0x16, Stage_request_stage */
+    u8 b17;      /* 0x17, Stage_request_entry */
     u8 b18;      /* 0x18, D_800C3570 */
     u8 b19;      /* 0x19, D_800C3571 */
 } St06Req;
 PS1_LAYOUT(St06Req, 0x1A);
 
-extern St06Req D_800C3558[]; /* unsized: out of the gp window, as in main */
+extern St06Req Stage_request[]; /* unsized: out of the gp window, as in main */
 
 /* The record of St06_cutscene_stage_step's kind (PS1-layout): the generic head with the six scene objects' addresses at f24, f28,
  * f2C, f30, f34 and f38, where StgRec has the halfwords of a position at 0x38. A kind type (docs/record-kinds.md, form 2). */
@@ -47,7 +47,7 @@ STATIC_ASSERT(STG_OFF(St06CutsceneRec, f38) == 0x38, st06_cutscene_off_38);
 /* A stage handler (state byte f04, 17 states). It places the player and the stage objects f24..f34 for a cut scene: states 0 to 3 set the player up (flags,
  * saved position), 4 to 9 wait for the pad words and call the record's own handler through Stg_run_row_handler_b (the common tail of those states runs
  * Camera_step_scene_script and Scene_step_script_record), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
-/* FAKEMATCH(frame-pad, addr-across-call, edited body): pad[4] is an unused frame local for the original's 0x10 extra bytes (D5, refused 2026-11-01 / 11-07: no same-file frame sibling); in states 5 and 13 mode holds D_800C356C's address across the calls for its one read-modify-write (refused 2026-11-02 / 11-03). The word at +0x38 is read through the St06CutsceneRec kind type (form 2), records 4 and 5 through the one D_80123EFC table. Functest st06_St06_cutscene_stage_step stays registered. */
+/* FAKEMATCH(frame-pad, addr-across-call, edited body): pad[4] is an unused frame local for the original's 0x10 extra bytes (D5, refused 2026-11-01 / 11-07: no same-file frame sibling); in states 5 and 13 mode holds D_800C356C's address across the calls for its one read-modify-write (refused 2026-11-02 / 11-03). The word at +0x38 is read through the St06CutsceneRec kind type (form 2), records 4 and 5 through the one St06_cutscene_spawn_records table. Functest st06_St06_cutscene_stage_step stays registered. */
 void St06_cutscene_stage_step(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     St06Req *req;
@@ -86,7 +86,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         Scene_step_script_record();
         return;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f04 += 1;
         }
         Camera_step_scene_script();
@@ -104,7 +104,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 4:
         if (rec->f0B == 0) {
             if (Scene_check_skip_request() != 0 && rec->state == 1) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0xC;
             }
@@ -129,7 +129,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 6:
         if (D_800C356C == 0) {
             Fade_start_task(2);
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             rec->f04 += 1;
             func_8001F158();
         }
@@ -142,7 +142,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_8001F158();
         return;
     case 8:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->state = 1;
             rec->f04 += 1;
             func_8001F158();
@@ -154,7 +154,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 9:
         if (rec->f08 != 0xFF) {
             if (Scene_check_skip_request() != 0 && rec->state == 1) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04 = 0x10;
             }
@@ -166,7 +166,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         rec->f04 += 1;
         return;
     case 10:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             rec->f04 += 1;
         }
         return;
@@ -191,21 +191,21 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        Scene_spawn_record(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
-        Scene_spawn_record(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         func_8001DA8C(0x2C);
         Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
         return;
     case 12:
-        req = D_800C3558; /* Matching form: one base register for the three request bytes */
+        req = Stage_request; /* Matching form: one base register for the three request bytes */
         D_800C356C = 1;
-        D_800C356E = 6;
+        Stage_request_stage = 6;
         if (Sce_flag_test(0x629) != 0) {
-            D_800C356F = 4;
+            Stage_request_entry = 4;
         } else {
-            D_800C356F = 1;
+            Stage_request_entry = 1;
         }
         req->b19 = 9;
         req->b15 = 0;
@@ -241,7 +241,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             pl->rot.y = 0x800;
             pl->f448 = 0x30;
             ((PL_WORK *)D_800B51B0)->f00 |= 2;
-            Scene_spawn_record(D_80123EFC);
+            Scene_spawn_record(St06_cutscene_spawn_records);
             PS1_P(StgRec, rec->f24)->pos.x = 0x6F;
             PS1_P(StgRec, rec->f24)->pos.y = -1;
             PS1_P(StgRec, rec->f24)->pos.z = -0x65;
@@ -251,10 +251,10 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f24)->f56 = 0;
             PS1_P(StgRec, rec->f24)->f0E = 0;
             PS1_P(StgRec, rec->f24)->f0D = 1;
-            PS1_P(StgRec, rec->f24)->f44 = 0;
-            Scene_spawn_record(D_80123EFC + 0x50);
-            Scene_spawn_record(D_80123EFC + 0x64);
-            Scene_spawn_record(D_80123EFC + 0x3C);
+            PS1_P(StgRec, rec->f24)->vel_x = 0;
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x50);
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x64);
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x3C);
             PS1_P(StgRec, rec->f24)->f03 = PS1_P(StgRec, rec->f30)->f03 = 1;
             PS1_P(StgRec, rec->f30)->pos.x += 0xA;
             PS1_P(StgRec, rec->f30)->pos.z = -0x13D;
@@ -262,24 +262,24 @@ void St06_cutscene_stage_step(StgRec *rec) {
             PS1_P(StgRec, rec->f24)->f0C = 0x46;
             PS1_P(StgRec, rec->f30)->f0C = 0x47;
             PS1_P(StgRec, rec->f28)->f56 = 0;
-            PS1_P(StgRec, rec->f28)->f44 = 0;
+            PS1_P(StgRec, rec->f28)->vel_x = 0;
             PS1_P(StgRec, rec->f2C)->f56 = 0;
-            PS1_P(StgRec, rec->f2C)->f44 = 0;
+            PS1_P(StgRec, rec->f2C)->vel_x = 0;
             PS1_P(StgRec, rec->f30)->f56 = 0x800;
-            PS1_P(StgRec, rec->f30)->f44 = 0;
+            PS1_P(StgRec, rec->f30)->vel_x = 0;
             Fade_start_task(1);
             rec->f04 += 1;
         }
         return;
     case 15:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8001DA8C(0x2C);
             func_80042314(D_800B51B0);
             func_80031824(PS1_P(u8, rec->f34));
             func_80031824(PS1_P(u8, ((St06CutsceneRec *)rec)->f38));
             func_80031824(PS1_P(u8, rec->f30));
-            Scene_spawn_record(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
-            Scene_spawn_record(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+            Scene_spawn_record(St06_cutscene_spawn_records + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
             Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
@@ -300,20 +300,20 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f24)->f56 = 0;
         PS1_P(StgRec, rec->f24)->f0E = 0;
         PS1_P(StgRec, rec->f24)->f0D = 1;
-        PS1_P(StgRec, rec->f24)->f44 = 0;
+        PS1_P(StgRec, rec->f24)->vel_x = 0;
         PS1_P(StgRec, rec->f24)->f03 = PS1_P(StgRec, rec->f30)->f03 = 1;
         PS1_P(StgRec, rec->f30)->pos.x += 0xA;
         PS1_P(StgRec, rec->f30)->pos.z = -0x13D;
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        Scene_spawn_record(D_80123EFC + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
-        Scene_spawn_record(D_80123EFC + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
+        Scene_spawn_record(St06_cutscene_spawn_records + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
         PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
         PS1_P(StgRec, rec->f24)->f0C = 0x46;
         PS1_P(StgRec, rec->f30)->f0C = 0x47;
         PS1_P(StgRec, rec->f30)->f56 = 0x800;
-        PS1_P(StgRec, rec->f30)->f44 = 0;
+        PS1_P(StgRec, rec->f30)->vel_x = 0;
         func_8001DA8C(0x2C);
         func_80042314(D_800B51B0);
         func_80031824(PS1_P(u8, rec->f28));

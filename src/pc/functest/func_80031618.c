@@ -1,9 +1,9 @@
 /* Equivalence test of the `func_80031618` (MATCHING since m7-farmperm4) (src/main/game_80031618.c): takes the first free record of the two banks of 32 records of
- * 0x48 bytes at D_800A3B40, in-use words D_80098838 (bank 0) and D_8009883C (bank 1): the first record whose bit is clear (bank 0 first) is
+ * 0x48 bytes at Pool_class80_records, in-use words Pool_class80_in_use (bank 0) and D_8009883C (bank 1): the first record whose bit is clear (bank 0 first) is
  * marked in use and its header fields are cleared, its address is returned; 0 when all 64 are in use.
  * The expectation comes from the original asm, read instruction by instruction (func_80031618.s of the matching build's split):
  *
- *   - the bank counter runs 0..1 with the word pointer starting at D_80098838 and advancing 4 per bank (in the delay slot of the bank loop's
+ *   - the bank counter runs 0..1 with the word pointer starting at Pool_class80_in_use and advancing 4 per bank (in the delay slot of the bank loop's
  *     branch, so the second bank's word is the next word); at the start of a bank the word is loaded once and the index i runs 0..31 against
  *     that copy;
  *   - record i of the bank is free when the loaded word shifted left by i (variable shift, the low 5 bits of i) is not negative: bit 31 - i
@@ -32,10 +32,10 @@
 
 u8 *func_80031618(void);
 
-#define POOL_OFF 0x000A3B40u /* D_800A3B40: 2 banks of 32 records of 0x48 bytes */
+#define POOL_OFF 0x000A3B40u /* Pool_class80_records: 2 banks of 32 records of 0x48 bytes */
 #define STRIDE 0x48u
 #define POOL_LEN (64u * STRIDE)
-#define W0_OFF 0x00098838u   /* D_80098838: bank 0's in-use word; bank 1's is the next word, D_8009883C */
+#define W0_OFF 0x00098838u   /* Pool_class80_in_use: bank 0's in-use word; bank 1's is the next word, D_8009883C */
 #define AREA_LO 0x00098800u  /* the words around the two in-use words */
 #define AREA_LO_LEN 0x100u
 #define AREA_HI 0x000A3A00u  /* the pool with margins on both sides */

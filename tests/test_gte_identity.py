@@ -123,12 +123,18 @@ def c_source(commands):
         "void f_mfc2_sz3q(s32 *p) { gte_mfc2_sz3q(p); }",
         "void f_swc2_mac(s32 *p) { gte_swc2_mac(p); }",
         "void f_ldv0(s32 *p) { gte_ldv0(p); }",
-        "void f_ldv3c(s32 *p) { gte_ldv3c(p); }",
         "void f_swc2_sxy3(s32 *a, s32 *b, s32 *c) { gte_swc2_sxy3(a, b, c); }",
         # the multi-register moves: the values in the argument registers $4..$7, the moves in the macro's order
         "void f_mtc2_sxy3(u32 a, u32 b, u32 c) { gte_mtc2_sxy3(a, b, c); }",
         "void f_mtc2_sz3(u32 a, u32 b, u32 c) { gte_mtc2_sz3(a, b, c); }",
         "void f_mtc2_sz4(u32 a, u32 b, u32 c, u32 d) { gte_mtc2_sz4(a, b, c, d); }",
+        # the one-statement vector load, point and depth stores, and the commands with their load delay
+        "void f_ldv3p(s32 *a, s32 *b, s32 *c) { gte_ldv3p(a, b, c); }",
+        "void f_swc2_sxy3_at(u32 *p) { gte_swc2_sxy3_at(p, 8, 20, 32); }",
+        "void f_swc2_sz3(s32 *a, s32 *b, s32 *c) { gte_swc2_sz3(a, b, c); }",
+        "void f_rtpt_wait(void) { gte_rtpt_wait(); }",
+        "void f_nclip_wait(void) { gte_nclip_wait(); }",
+        "void f_avsz3_wait(void) { gte_avsz3_wait(); }",
     ]
     return "\n".join(lines) + "\n"
 
@@ -223,12 +229,16 @@ def expected_functions(commands):
         "f_mfc2_sz3q": SZ3Q_WORDS + [JR_RA, NOP],
         "f_swc2_mac": [mem(SWC2, 4, 25, 0), mem(SWC2, 4, 26, 4), mem(SWC2, 4, 27, 8), JR_RA, NOP],
         "f_ldv0": [mem(LWC2, 4, 0, 0), mem(LWC2, 4, 1, 4), JR_RA, NOP],
-        "f_ldv3c": [mem(LWC2, 4, 0, 0), mem(LWC2, 4, 1, 4), mem(LWC2, 4, 2, 8), mem(LWC2, 4, 3, 12), mem(LWC2, 4, 4, 16), mem(LWC2, 4, 5, 20), JR_RA, NOP],
         "f_swc2_sxy3": [mem(SWC2, 4, 12, 0), mem(SWC2, 5, 13, 0), mem(SWC2, 6, 14, 0), JR_RA, NOP],
         "f_mtc2_sxy3": [cop_move(MTC2, 4, 12), cop_move(MTC2, 6, 14), cop_move(MTC2, 5, 13), JR_RA, NOP],
         "f_mtc2_sz3": [cop_move(MTC2, 4, 17), cop_move(MTC2, 5, 18), cop_move(MTC2, 6, 19), JR_RA, NOP],
         "f_mtc2_sz4": [cop_move(MTC2, 4, 16), cop_move(MTC2, 5, 17), cop_move(MTC2, 6, 18), cop_move(MTC2, 7, 19), JR_RA, NOP],
+        "f_ldv3p": [mem(LWC2, 4, 0, 0), mem(LWC2, 4, 1, 4), mem(LWC2, 5, 2, 0), mem(LWC2, 5, 3, 4), mem(LWC2, 6, 4, 0),
+                    mem(LWC2, 6, 5, 4), JR_RA, NOP],
+        "f_swc2_sxy3_at": [mem(SWC2, 4, 12, 8), mem(SWC2, 4, 13, 20), mem(SWC2, 4, 14, 32), JR_RA, NOP],
+        "f_swc2_sz3": [mem(SWC2, 4, 17, 0), mem(SWC2, 5, 18, 0), mem(SWC2, 6, 19, 0), JR_RA, NOP],
     })
+    exp.update({f"f_{c}_wait": [NOP, NOP, COP2_PREFIX | PSX_SPX[c], JR_RA, NOP] for c in ("rtpt", "nclip", "avsz3")})
     return exp
 
 
@@ -286,9 +296,10 @@ def preprocess(flags, text):
 
 SNIPPET = ('#include "common.h"\n#include "gte.h"\n'
            "u32 f(u32 *p, u32 x) { gte_mtc2(12, x); gte_ctc2(31, x); gte_lwc2(0, p, 4); gte_lwc2_m(1, p, 8); gte_swc2(14, p, 8); gte_ctc2_rt(p); gte_ctc2_tr(p); gte_ctc2_tv(p);\n"
-           "    gte_mtc2_ircol((u16 *)p); gte_mfc2_ircol((u16 *)p); gte_mfc2_sz3q((s32 *)p); gte_swc2_mac((s32 *)p); gte_ldv0((s32 *)p); gte_ldv3c((s32 *)p);\n"
+           "    gte_mtc2_ircol((u16 *)p); gte_mfc2_ircol((u16 *)p); gte_mfc2_sz3q((s32 *)p); gte_swc2_mac((s32 *)p); gte_ldv0((s32 *)p);\n"
            "    gte_swc2_sxy3((s32 *)p, (s32 *)p + 1, (s32 *)p + 2);\n"
            "    gte_mtc2_sxy3(x, p[1], p[2]); gte_mtc2_sz3(x, p[3], p[4]); gte_mtc2_sz4(x, p[1], p[2], p[3]);\n"
+           "    gte_ldv3p(p, p + 2, p + 4); gte_swc2_sxy3_at(p, 8, 20, 32); gte_swc2_sz3(p, p + 1, p + 2); gte_cmd_wait(0x0180001); gte_nclip_wait();\n"
            "    gte_ld_wait(); gte_rtps(); gte_mvmva(1, 0, 0, 3, 0); gte_sqr(1); gte_cmd(GTE_IMM(1, 1, 1, 0, 0, 0, 0));\n"
            "    return gte_mfc2(25) + gte_cfc2(31) + gte_mfc2_nd(1) + gte_cfc2_nd(2); }\n")
 

@@ -29,7 +29,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
         ((StgRec *)ctl)->f08 = 1;
         return;
     case 1:
-        if (D_800B51C8[0] < D_80115598[D_800C1B61[0]]) {
+        if (D_800B51C8[0] < St1d_street_message_entry_z_thresholds[D_800C1B61[0]]) {
             func_80053A08(4, 1);
             func_8001DA8C(0x64U);
             ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
@@ -176,21 +176,21 @@ void Stg_interactive_object_setup(StgRec *obj) {
     StgPos turned;
     s32 descriptor_value;
 
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->pos.y = func_80048E6C((u8 *)obj);
     obj->f20 = (u32)(s32)obj->pos.y << 16;
-    obj->f78 = PS1_A(D_801155EC);
-    obj->f10 = PS1_A(D_801155E0);
-    obj->f44 = 0xA;
-    obj->f46 = 0;
-    obj->f48 = 0;
+    obj->f78 = PS1_A(St1d_interactive_object_ground_probe_vector);
+    obj->f10 = PS1_A(St1d_interactive_object_reach_box);
+    obj->vel_x = 0xA;
+    obj->vel_y = 0;
+    obj->vel_z = 0;
     obj->f74 = 0;
     obj->f308 = 0;
     *sum = obj->pos;

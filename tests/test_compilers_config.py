@@ -99,9 +99,11 @@ TASKREC = "src/main/game.c"               # D1 amendments 2026-11-04, twenty-fir
 TABLEREC = "src/main/game_80043F34.c"     # D1 amendment 2026-11-10, twenty-second (D_80098844 absolute: Stage_pickup_drop_first, Stage_pickup_drop_row)
 QUEUECNT = "src/main/game_8002D004.c"     # D1 amendment 2026-11-11, twenty-third (D_800988FC absolute: Effect_take_sprite_primitive, Effect_take_line_primitive)
 STREAM = "src/main/game_8001DD88.c"       # D1 amendment, user approval 2026-11-10 Q35 (D_80098B60 absolute: Load_read_stream_halfword)
-TEXTDRAW = "src/main/game_800203A8.c"     # D1 amendment, user approval 2026-11-10 Q35 (debug cursor and queue end)
+TEXTDRAW = "src/main/game_800203A8.c"     # D1 amendment, user approval 2026-11-10 Q35 (debug cursor and queue end); twenty-ninth, user 2026-12-02 FP8-Q2 (b) (Map_tile_queue_count scalar, absolute: Tile_draw_by_depth)
 REQREC = "src/main/game_80063BA8.c"       # D1 amendment 2026-11-19, twenty-seventh (D_800987B0 absolute: func_80063BC8; user 2026-11-19)
 MOJIFLASH = "src/main/game_800485E4.c"    # D1 amendment 2026-11-27, twenty-eighth (D_80098934 scalar, absolute: Moji_sub_0A_frame_flash; user 2026-11-27 mainq1 Q1)
+OLDASPSX = "src/main/model_jointed_unflagged.c"   # D1 amendment 2026-12-03, thirtieth (Model_draw_jointed_pools_unflagged, Model_draw_jointed_unflagged; user TG1-Q1 (b))
+SPAWNBIT = "src/main/game_8002E3D0.c"   # D1 amendment 2026-12-04, thirty-first (D_8009888C scalar, absolute: func_8002EA50 and func_8002EE90; user OF6-Q1)
 LOGOCUT = "src/logo/main_80011940.c"     # D1 amendment 2026-11-02 (logo func_80011940, its own opt)
 
 
@@ -114,12 +116,13 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
                                                   TABLEREC: {"absolute_externs": ["D_80098844"]},
                                                   QUEUECNT: {"absolute_externs": ["D_800988FC"]},
                                                   STREAM: {"absolute_externs": ["D_80098B60"]},
-                                                  TEXTDRAW: {"absolute_externs": ["D_800987DC", "D_8009893C"]},
+                                                  TEXTDRAW: {"absolute_externs": ["D_800987DC", "D_8009893C", "Map_tile_queue_count"]},
                                                   REQREC: {"absolute_externs": ["D_800987B0"]},
-                                                  MOJIFLASH: {"absolute_externs": ["D_80098934"]}}
+                                                  MOJIFLASH: {"absolute_externs": ["D_80098934"]},
+                                                  SPAWNBIT: {"absolute_externs": ["D_8009888C"]}, OLDASPSX: {"aspsx": "2.34"}}
     assert "files" not in CONFIG["units"]["overlays"]
     assert CONFIG["units"]["logo"]["files"] == {LOGOCUT: {"opt": "-O2 -fno-expensive-optimizations"}}
-    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, TABLEREC, QUEUECNT, STREAM, REQREC, TEXTDRAW, MOJIFLASH, LOGOCUT))
+    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, TABLEREC, QUEUECNT, STREAM, REQREC, TEXTDRAW, MOJIFLASH, SPAWNBIT, OLDASPSX, LOGOCUT))
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():
@@ -146,7 +149,7 @@ def test_file_override_reaches_every_stage_of_the_pipeline():
 
 def test_file_override_may_only_set_g_and_opt():
     bad = {"default": CONFIG["default"], "units": {"main": {**CONFIG["units"]["main"], "files": {LOADER: {"cc1": "x"}}}}}
-    with pytest.raises(SystemExit, match=r"unsupported key\(s\) \['cc1'\] \(only \['absolute_externs', 'g', 'opt'\]\)"):
+    with pytest.raises(SystemExit, match=r"unsupported key\(s\) \['cc1'\] \(only \['absolute_externs', 'aspsx', 'g', 'opt'\]\)"):
         configure.unit_compiler(bad, "main", LOADER)
 
 
@@ -271,3 +274,22 @@ def test_absolute_externs_wrap_maspsx_and_change_nothing_else():
     assert queue["absolute_externs"] == ["D_800988FC"] and queue["g"] == 32
     assert configure.cc_stages(queue, queue["g"])[2][:5] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "D_800988FC", "--"]
     assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), QUEUECNT) == "cc_main_abs_d_800988fc"
+
+
+# --- per-file aspsx (D1 amendment 2026-12-03, thirtieth) ----------------------------------------------------
+
+@pytest.mark.parametrize("ver", [2.34, "2", "", "2.3.4", "2.34 ", None, 234, ["2.34"]])
+def test_file_override_aspsx_must_be_a_quoted_version(ver):
+    with pytest.raises(SystemExit, match=rf"unit 'main' file '{LOADER}': aspsx must be a quoted version"):
+        configure.unit_compiler(with_files({LOADER: {"aspsx": ver}}), "main")
+
+
+def test_a_files_aspsx_reaches_only_maspsx_and_keeps_g_provisional():
+    config = with_files({LOADER: {"aspsx": "2.34"}})
+    over = configure.unit_compiler(config, "main", LOADER)
+    main = configure.unit_compiler(config, "main", "src/main/game_80014AC0.c")
+    assert over["aspsx"] == "2.34" and over["g"] == 32 and over["g_provisional"] is True
+    assert main["aspsx"] == "2.56"
+    a, b = configure.cc_stages(over, over["g"]), configure.cc_stages(main, main["g"])
+    assert (a[0], a[1], a[3]) == (b[0], b[1], b[3])
+    assert [x for x in a[2] if x not in b[2]] == ["--aspsx-version=2.34"]

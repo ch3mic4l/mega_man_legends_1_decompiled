@@ -40,21 +40,21 @@
 #define JEV_REPLY_MAX 4096
 
 extern s8 Game_stage;
-extern s8 D_80089F04[];          /* the stage's group of window records, -1 for none */
-extern s32 D_800BD3B8[];        /* the stage window records' 2-bit states, 4 groups of 0x80 words */
+extern s8 Stage_choice_group_by_stage[];          /* the stage's group of window records, -1 for none */
+extern s32 Stage_choice_words[];        /* the stage window records' 2-bit states, 4 groups of 0x80 words */
 extern u8 D_800B56AC[];          /* attack, energy, range, rapid */
 extern s16 D_800C1B6C;           /* Lake boat life */
 extern u16 D_800C1B6E;           /* Lake boat maximum life */
 extern s8 D_800C1B62[];          /* current chapter, Game_work +0x52 */
 extern u8 Game_pending_chapter[];         /* pending chapter, Game_work +0x53 */
 extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
-extern u8 D_800BBD78[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
+extern u8 Hud_work[];           /* the HUD block: six 0x24-byte rows (src/main/game_800485E4.c, Hud); rows 2..4 hold an enemy's object */
 extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn list's kind-0x20 entries), as main declares it */
 extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as main declares it */
 extern u8 D_800C3580[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
 extern u8 D_8009CF88[];           /* m7-segroute62: the pool of 32 records of 0x10C (func_80031518; the arena boss's kind-0x30 shots) */
 extern u8 D_800BFB20[];           /* m7-segroute62: the pool of 16 records of 0x10C (Pool_take_child_effect_slot) */
-extern u32 D_800987CC, D_800989F0; /* their in-use bits (bit 31 - n: record n) */
+extern u32 D_800987CC, Pool_child_effect_in_use; /* their in-use bits (bit 31 - n: record n) */
 extern u32 D_80098B20;            /* its in-use bits, as main declares it */
 extern s32 D_80097D08[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */
 
@@ -161,14 +161,14 @@ static void append_route_facts(char *buf, size_t size) {
         sp_energy = *(const s16 *)((const u8 *)pl + 0x4F4 + 8 * pl->f170 + 6);   /* PS1-layout */
     }
     /* m7-segroute113: wrcut, how many records of the stage index the next Stage_idx_save_choices (the save) would clear in the stage's group of
-     * window records (D_800BD3B8, saved at image +0x480): jev_wrec.h's jev_wrcut_count, a record whose object's flag word has a bit in its
+     * window records (Stage_choice_words, saved at image +0x480): jev_wrec.h's jev_wrcut_count, a record whose object's flag word has a bit in its
      * top nibble and whose halfword d (+6) has none in 0xFFF (a piece worn down), counted only in the 16-record words the walk stores
      * (m7-segroute113fix: not the last, partial one before the terminator). The states are cleared only when Stage_idx_save_choices runs (at the
      * save, not during the fight), so a route that keeps every piece keeps wrcut at 0. -1 with no group; -2 when an address is outside
      * RAM (an index not loaded); -3 while the stage is not running (Game_work +0, the state line's gmode, other than 3): during the stage
      * load the index is in place before the objects it points at are set up, so their flag words are not yet the game's (the intact route
      * read 31 from pass 4973 to 5112, gmode 1; the save runs only in gmode 3) */
-    group = D_80089F04[(u8)Game_stage];
+    group = Stage_choice_group_by_stage[(u8)Game_stage];
     if (group >= 0 && group < 4) {
         wrcut = (u8)D_800C1B10[0] != 3 ? -3 : jev_wrcut_count((const IdxRecord *)MEMMAP_PTR(STAGE_IDX), wrcut_flag_top, NULL);
     }
@@ -178,9 +178,9 @@ static void append_route_facts(char *buf, size_t size) {
              " part0=%u part1=%u part2=%u flag50b=%d flag50d=%d flag50f=%d hp_max=%d flag523=%d"
              " flag537=%d flag538=%d flag539=%d sp_energy=%d flag68=%d flag618=%d canteen=%u canteen_max=%u units5=%u units6=%u wrcut=%d",
              Sce_flag_test(0x53D) != 0, Sce_flag_test(0x521) != 0,
-             (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)D_800C1B2C[0],
+             (int)D_800C1B6C, (unsigned)D_800C1B6E, (int)Game_zenny[0],
              (unsigned)D_800B56AC[0], (unsigned)D_800B56AC[1], (unsigned)D_800B56AC[2], (unsigned)D_800B56AC[3],
-             (unsigned)D_800B5600[0], (unsigned)D_800B5600[1], (unsigned)D_800B5600[2],
+             (unsigned)Moji_scenario_short_list[0], (unsigned)Moji_scenario_short_list[1], (unsigned)Moji_scenario_short_list[2],
              Sce_flag_test(0x50B) != 0, Sce_flag_test(0x50D) != 0, Sce_flag_test(0x50F) != 0,
              (int)pl->fB0, Sce_flag_test(0x523) != 0,   /* m7-pcplay59: max life; 0x523 the Life Gauge */
              Sce_flag_test(0x537) != 0, Sce_flag_test(0x538) != 0, Sce_flag_test(0x539) != 0,   /* m7-pcplay60: the three keys */
@@ -222,7 +222,7 @@ static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
  * `pieces=-` with none, outside gmode 3 or with no window group (as wrcut's -3 / -1); a record whose flag word cannot be read ends the
  * list. Whole items only: a full buffer drops the rest. jev_state_tail writes it (jev_wrec.h); this is its `ok`. */
 static int pieces_ok(void) {
-    s8 group = D_80089F04[(u8)Game_stage];
+    s8 group = Stage_choice_group_by_stage[(u8)Game_stage];
 
     return group >= 0 && group < 4 && (u8)D_800C1B10[0] == 3;
 }
@@ -252,7 +252,7 @@ static void append_recs(char *buf, size_t size) {
     used = strlen(buf);
     snprintf(buf + used, size - used, " shots=");
     if (jev_recs_text(buf, size, 's', D_8009CF88, JEV_SHOT_POOL_RECORDS, JEV_SHOT_POOL_STRIDE, D_800987CC) +
-            jev_recs_text(buf, size, 't', D_800BFB20, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, D_800989F0) == 0) {
+            jev_recs_text(buf, size, 't', D_800BFB20, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, Pool_child_effect_in_use) == 0) {
         used = strlen(buf);
         snprintf(buf + used, size - used, "-");
     }
@@ -334,7 +334,7 @@ void pc_jev_state_text(char *buf, size_t size) {
             snprintf(buf + used, size - used, " foe=-1 fn=0 ftot=0 wen=%d", wen);
         }
     } else if (j.foe) {
-        const JevHudRow *rows = (const JevHudRow *)D_800BBD78;
+        const JevHudRow *rows = (const JevHudRow *)Hud_work;
         size_t used = strlen(buf);
 
         for (i = 2; i < 5; i++) {
@@ -353,11 +353,11 @@ void pc_jev_state_text(char *buf, size_t size) {
     if (j.recs) {
         append_recs(buf, size);
     }
-    /* --jev-wrec (m7-uptown2): ` wr<G>_<R>=<state>` per named stage window record, its 2-bit state in group G of D_800BD3B8 (0x200 bytes a
+    /* --jev-wrec (m7-uptown2): ` wr<G>_<R>=<state>` per named stage window record, its 2-bit state in group G of Stage_choice_words (0x200 bytes a
      * group, 16 records a word; what Stage_choice_get_for_stage reads and Stage_choice_set writes; saved at image +0x480); then, with --jev-recs, the
      * pieces as the line's last field, so a long list never crowds those fields out of the buffer (it writes only whole items;
      * m7-segroute114fix). jev_wrec.h's jev_state_tail holds that order, and pc_selftest checks it (m7-segroute114fix2). */
-    jev_state_tail(buf, size, j.wrec, j.wrec_n, D_800BD3B8, D_80089F04[(u8)Game_stage], (const IdxRecord *)MEMMAP_PTR(STAGE_IDX), j.recs,
+    jev_state_tail(buf, size, j.wrec, j.wrec_n, Stage_choice_words, Stage_choice_group_by_stage[(u8)Game_stage], (const IdxRecord *)MEMMAP_PTR(STAGE_IDX), j.recs,
                    j.recs ? pieces_ok() : 0, wrcut_flag_top, NULL);
 }
 

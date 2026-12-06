@@ -48,37 +48,37 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
     motion->rot2 = motion->rot;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     switch (actor->f08) {
     case 0:
         actor->f00 |= 2;
         Table_lookup_entry_alt((u8 *)actor, NULL);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->f44 = 0;
-        actor->f48 = 0xC0;
+        actor->vel_x = 0;
+        actor->vel_z = 0xC0;
         func_800322A8((u8 *)actor, 1, 0x2E);
         actor->f08++;
         break;
     case 2:
-        func_8002FEA4((u8 *)actor, actor->f44, 0, actor->f48);
+        func_8002FEA4((u8 *)actor, actor->vel_x, 0, actor->vel_z);
         /* fallthrough */
     case 1:
         func_80032488(actor);
         break;
     case 3:
         if (actor->f0C < 0x40) {
-            actor->f58 += 3;
+            actor->rot_z += 3;
             actor->f0C++;
         }
         if (actor->f0D < 0x3C) {
-            actor->f44 -= 8;
-            actor->f48 += 0x10;
+            actor->vel_x -= 8;
+            actor->vel_z += 0x10;
             actor->f0D++;
         }
-        func_8002FEA4((u8 *)actor, actor->f44, 0, actor->f48);
+        func_8002FEA4((u8 *)actor, actor->vel_x, 0, actor->vel_z);
         /* fallthrough */
     case 4:
         Actor_anim_step_pose(actor);
@@ -89,7 +89,7 @@ void St17_step_actor_positive_z_and_roll(ObjHdr *header) {
 }
 
 void Contact_carry_actor_pose(u8 *rec, u8 *o);
-extern u32 D_800C4C6C[];
+extern u32 Scene_slot_actors[];
 
 /* Snapshots the previous transform and initializes the actor on entry.
  * Moves five units along negative X in state one and steps its animation. */
@@ -104,13 +104,13 @@ void St17_step_actor_negative_x(ObjHdr *header) {
     case 0:
         actor->f00 |= 2;
         Table_lookup_entry_alt((u8 *)actor, NULL);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->f44 = 0;
-        actor->f46 = 0;
-        actor->f48 = 0;
+        actor->vel_x = 0;
+        actor->vel_y = 0;
+        actor->vel_z = 0;
         actor->f0C = 0;
         actor->f0D = 0;
         func_800322A8((u8 *)actor, 0, 0);
@@ -121,7 +121,7 @@ void St17_step_actor_negative_x(ObjHdr *header) {
         motion->fix.x = (u32)(u16)motion->pos.x << 16;
         motion->fix.y = (u32)(s32)motion->pos.y << 16;
         motion->fix.z = (u32)(s32)motion->pos.z << 16;
-        Contact_carry_actor_pose(PS1_P(u8, D_800C4C6C[2]), (u8 *)actor);
+        Contact_carry_actor_pose(PS1_P(u8, Scene_slot_actors[2]), (u8 *)actor);
         /* fallthrough */
     case 2:
         func_80032488(actor);
@@ -155,7 +155,7 @@ void St17_init_flyby_actor(StgRec *actor) {
     actor->f00 |= 2;
     switch (D_800C4C50) {
     case 0:
-        actor->f58 = 0x20;
+        actor->rot_z = 0x20;
         break;
     case 5:
         phase = 1;
@@ -167,7 +167,7 @@ void St17_init_flyby_actor(StgRec *actor) {
         break;
     case 0xA:
         phase = 3;
-        actor->f58 = 0x40;
+        actor->rot_z = 0x40;
         break;
     }
     actor->pos.y = -0x1F40;
@@ -175,7 +175,7 @@ void St17_init_flyby_actor(StgRec *actor) {
     actor->pos.z = 0;
     actor->f09 = phase + 1;
     Table_lookup_entry_alt((u8 *)actor, &actor->f03);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;
     func_800322A8((u8 *)actor, 0, 0);
@@ -189,14 +189,14 @@ extern s16 D_800BBCF8[];
 void St17_step_flyby_bob_and_roll(StgRec *actor) {
     actor->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
     if (actor->f0C != 0) {
-        actor->f58 -= D_800BBCF8[D_800C4C58 & 0x3F] >> 10;
+        actor->rot_z -= D_800BBCF8[D_800C4C58 & 0x3F] >> 10;
     }
 }
 
-extern u16 D_8011AF0C[];
+extern u16 St17_flyby_roll_steps[];
 
 /* Bobs the flyby actor using the scratchpad phase. At scene cue counts, enables or
- * clears a roll adjustment from the four-entry D_8011AF0C table. */
+ * clears a roll adjustment from the four-entry St17_flyby_roll_steps table. */
 void St17_step_flyby_bob_and_rock(StgRec *actor) {
     u32 scratch_phase;
 
@@ -215,7 +215,7 @@ void St17_step_flyby_bob_and_rock(StgRec *actor) {
     scratch_phase = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     actor->pos.y += D_800BBCF8[scratch_phase & 0x3F] >> 10;
     if (actor->f0C != 0) {
-        actor->f58 += D_8011AF0C[scratch_phase & 3];
+        actor->rot_z += St17_flyby_roll_steps[scratch_phase & 3];
     }
 }
 
@@ -223,11 +223,11 @@ void St17_step_flyby_bob_and_rock(StgRec *actor) {
  * when the turn ends. */
 void St17_step_flyby_right_turn(StgRec *actor) {
     if (D_800C4C58 < 0x18) {
-        actor->f58 -= 4;
+        actor->rot_z -= 4;
         return;
     }
     if (D_800C4C58 < 0x38) {
-        actor->f58 += 6;
+        actor->rot_z += 6;
         actor->pos.x += 0xA;
         return;
     }
@@ -241,7 +241,7 @@ void St17_step_flyby_right_then_back(StgRec *actor) {
         return;
     }
     if (D_800C4C58 < 0x7C) {
-        actor->f58 -= 4;
+        actor->rot_z -= 4;
         actor->pos.x += 8;
         return;
     }
@@ -255,9 +255,9 @@ void St17_step_flyby_back_with_level_rotation(StgRec *actor) {
         actor->pos.y = -0x7D0;
         actor->pos.x = 0;
         actor->pos.z = -0x4B0;
-        actor->f54 = 0;
+        actor->rot_x = 0;
         actor->f56 = 0;
-        actor->f58 = 0;
+        actor->rot_z = 0;
         actor->state++;
     }
     actor->pos.z -= 0x20;
@@ -277,11 +277,11 @@ void St17_step_flyby_left_exit(StgRec *actor) {
         return;
     }
     if (D_800C4C58 < 0x86) {
-        actor->f58 += 3;
+        actor->rot_z += 3;
         return;
     }
     if (D_800C4C58 < 0xA6) {
-        actor->f58 -= 6;
+        actor->rot_z -= 6;
         actor->pos.x -= 0xA;
         return;
     }

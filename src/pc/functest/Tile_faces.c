@@ -1,6 +1,8 @@
 /* DATA-OK: synthetic tile records, GTE inputs and scratchpad layouts derived from
- * the two assembly listings. The oracle uses addresses and word stores, independently
- * of Tile_faces. It deliberately retains dirty OT tag bytes and SLLV modulo 32. */
+ * the two assembly listings. Equivalence test of the FUNCTIONAL `Tile_draw` and
+ * `Tile_draw_subdivided` (src/main/game_800203A8.c). The oracle
+ * uses addresses and word stores, independently of the C. It deliberately retains dirty OT tag
+ * bytes and SLLV modulo 32. */
 #define LT_OTW 0x800u
 #include "rendtest.h"
 
@@ -162,15 +164,15 @@ static void setup(u32 flags, u32 bits, int n, int dirty, int y, int scale) {
     (void)flags;
 }
 
-void functest_Tile_faces(void) {
+static void tile_faces(u32 sub) {
     static RtImg before, expected, actual, mutated;
     RtReg regions[] = {{"UV table",PS1_A(D_800BADB0) & 0x1FFFFF,256}, {"input", IN-4, 0x204},
                        {"OT/packets",LT_WIN,LT_WIN_LEN}, {"scratch",RT_SP,0x400}};
     static const u32 flags[] = {0,1,2,3,0x80,0x81,0x82,0x83,0x8000,0x802C};
-    u32 f, sub, row, mut, sc, killed[6] = {0};
+    u32 f, row, mut, sc, killed[6] = {0};
     static const u8 scales[] = {0,30,31,32,33,255};
     rt_use(regions,4);
-    for (sc=0;sc<sizeof(scales);sc++) for (sub = 0; sub < 2; sub++) for (f = 0; f < sizeof(flags)/sizeof(flags[0]); f++) for (row = 0; row < 12; row++) {
+    for (sc=0;sc<sizeof(scales);sc++) for (f = 0; f < sizeof(flags)/sizeof(flags[0]); f++) for (row = 0; row < 12; row++) {
         const char *d;
         u32 bits = (row & 1 ? TRI : 0) | (row & 2 ? TWO : 0);
         int n = row == 0 ? 0 : sc ? 1 : row == 3 ? 6 : ((row & 2) || row == 8 ? 3 : 1);
@@ -208,8 +210,11 @@ void functest_Tile_faces(void) {
         }
     }
     for (mut=1;mut<=5;mut++) {
-        printf("Tile_faces mutant %u killed by %u cases\n",mut,killed[mut]);
+        printf("Tile_faces sub=%u mutant %u killed by %u cases\n",sub,mut,killed[mut]);
         FT_CHECK(killed[mut]>0);
     }
     FT_CHECK(!rt_fail);
 }
+
+void functest_Tile_draw(void) { tile_faces(0); }
+void functest_Tile_draw_subdivided(void) { tile_faces(1); }

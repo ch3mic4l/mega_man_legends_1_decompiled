@@ -79,9 +79,9 @@ void Stg_dispatch_and_queue_contact(u8 *rec) {
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Shl_update_effect_contact(ShlFxRec *rec, s32 flags);
 s32 func_8001A050(s32 id, StgPos *pos);
-extern u8 D_800D8F7C[0xC];
+extern u8 Shl0b_collision_bounds[0xC];
 
-/* Init of the SHL effect record (its handler 0): clears its near-object mask, sets its piece table D_800D8F7C,
+/* Handler 0 clears the SHL effect's near-object mask, stores the address of Shl0b_collision_bounds at +0x78 and sets
  * a 240-frame life (+0xCC), the player's byte +0x54C as the colour choice (+0xD0) and the player's value 0xB
  * (+0xD4); builds the matrix +0x8C from the record's yaw +0x64, derives the velocity +0x44..+0x48 (5/2 of the
  * rotated -0x1000 z unit), copies the 16.16 position into the halfword positions (+0x14, +0xAC), sets the saved
@@ -98,7 +98,7 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
 
     matrix = (MATRIX *)((u8 *)effect + 0x8C); /* PS1-layout */
     Nearobj_mask_clear(effect->f0D);
-    effect->f78 = PS1_A(D_800D8F7C);
+    effect->f78 = PS1_A(Shl0b_collision_bounds);
     effect->f74 = 1;
     effect->fCC = 0xF0;
     STG_SET_HALF_PAIR(effect->fBC, effect->fBE, 0, 0);
@@ -121,25 +121,25 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     angles.vy = 0;
     angles.vz = -0x1000;
     ApplyMatrix(matrix, &angles, &vector);
-    effect->f44 = (u32)(vector.vx * 5) >> 1;
-    effect->f46 = (u32)(vector.vy * 5) >> 1;
-    effect->f48 = (u32)(vector.vz * 5) >> 1;
-    effect->f4C = 0;
-    effect->f4E = 0x200;
+    effect->vel_x = (u32)(vector.vx * 5) >> 1;
+    effect->vel_y = (u32)(vector.vy * 5) >> 1;
+    effect->vel_z = (u32)(vector.vz * 5) >> 1;
+    effect->accel_x = 0;
+    effect->accel_y = 0x200;
     effect->f50 = 0;
     x = *(u16 *)((u8 *)effect + 0x1E); /* PS1-layout: the upper halves of fix */
     y = *(u16 *)((u8 *)effect + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)effect + 0x26); /* PS1-layout */
     ((StgMove *)effect)->pos.x = x;
-    PS1_SET_BYTE_PAIR_HALF(effect->fAC, effect->fAD, x); /* the halfword at +0xAC (fAC is a byte in StgRec) */
+    PS1_SET_BYTE_PAIR_HALF(effect->anim_id, effect->prev_anim_id, x); /* the halfword at +0xAC (fAC is a byte in StgRec) */
     ((StgMove *)effect)->pos.y = y;
     effect->fAE = y;
     ((StgMove *)effect)->pos.z = z;
     effect->fB0 = z;
     ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
-    ((StgMove *)effect)->fix2.x -= (u32)(s32)effect->f44 << 8;
-    ((StgMove *)effect)->fix2.y -= (u32)(s32)effect->f46 << 8;
-    ((StgMove *)effect)->fix2.z -= (u32)(s32)effect->f48 << 8;
+    ((StgMove *)effect)->fix2.x -= (u32)(s32)effect->vel_x << 8;
+    ((StgMove *)effect)->fix2.y -= (u32)(s32)effect->vel_y << 8;
+    ((StgMove *)effect)->fix2.z -= (u32)(s32)effect->vel_z << 8;
     /* The upper halves of fix2 as signed halfword loads (lh): the shift form gives them, a halfword view gives lhu. */
     ((StgMove *)effect)->pos2.x = ((StgMove *)effect)->fix2.x >> 16;
     ((StgMove *)effect)->pos2.y = ((StgMove *)effect)->fix2.y >> 16;
@@ -188,7 +188,7 @@ void Shl_update_airborne_effect(u8 *effect_ptr) {
     effect->f3C = effect->f24;
     effect->f40 = effect->f28;
     *(B8 *)effect->f2C = *(B8 *)((u8 *)effect + 0x14); /* PS1-layout */
-    /* `effect->f46` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
+    /* `effect->vel_y` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
     effect->f46 = (effect->f46 + effect->f4E);
     effect->f1C = effect->f1C + (s32)((u32)(s32)effect->f44 << 8);
     effect->f24 = effect->f24 + (s32)((u32)(s32)effect->f48 << 8);

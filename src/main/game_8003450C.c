@@ -12,7 +12,7 @@
 #include "plwork.h"
 #include "nearobj.h"
 
-extern s32 D_800988E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
+extern s32 Nearobj_count[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: direct asm-derived fixture src/pc/functest/Nearobj_collide_pairs.c checks
@@ -26,7 +26,7 @@ void Nearobj_pick_screen_centre(void);
 u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
 void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of Nearobj_pair_collide's stack slots +8..+0xE, see there */
 
-/* Runs Nearobj_pick_screen_centre and Nearobj_pick_nearest (its result goes to D_80097D08), then, when D_800988E0 (the record count, cleared here) is 2 or more,
+/* Runs Nearobj_pick_screen_centre and Nearobj_pick_nearest (its result goes to D_80097D08), then, when Nearobj_count (the record count, cleared here) is 2 or more,
  * pairs every record i with every later j: when the table D_80097D00 lets the class (halfword +0 >> 13) of i, shifted by the class of j,
  * set bit 7 and the high bytes of the words at +2 differ, calls Nearobj_pair_collide with the two indices (it may move them). The frame counts
  * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls Nearobj_pair_collide at one stack depth with no other call in between, so
@@ -40,8 +40,8 @@ void Nearobj_collide_pairs(void) {
     D_800D9BE4[0] = VSync(1);
     Nearobj_pick_screen_centre();
     D_80097D08 = Nearobj_pick_nearest(D_800B51B0);
-    n = D_800988E0[0];
-    D_800988E0[0] = 0;
+    n = Nearobj_count[0];
+    Nearobj_count[0] = 0;
     if (n < 2) {
         return;
     }
@@ -69,13 +69,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_collide_pairs);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (model and literal rows over one memory image); no match was
- * found (docs/hard-ptrorder.md). The two records i = *pi and j = *pj of D_800A2F48 (the second record of a pair is the next one when the flag halfword's bits 10..9
+ * found (docs/hard-ptrorder.md). The two records i = *pi and j = *pj of Nearobj_table (the second record of a pair is the next one when the flag halfword's bits 10..9
  * are set) are two spheres whose radius is the flag halfword's low 9 bits times 4. When the boxes of the first points do not overlap by the three unsigned
  * compares, each merged record's index is advanced and the function returns. Otherwise the segments (the record and, when merged, the next one) are walked in
  * eighths: first_end_weight (steps of 8 >> the first merge bits, or 9 for no merge) along the first, second_end_weight (steps of 8 >> the second merge bits) along the second, the interpolated centres' distance
  * (each component / 8, truncating) against the interpolated radius (/ 8); the first sample with radius^2 >= distance^2 (32-bit wrapping sums, signed compare)
  * ORs the other record's top byte into the word at the object address of the record (low 23 bits of its link word), adds the other's low halfword unless
- * bit (7 - class of the other) of the third byte of the own object's G word (D_800A32E0[], first_gword / second_gword) is set, and, when the link has bit 0x800000, stores at +8, +0xA, +0xC the second
+ * bit (7 - class of the other) of the third byte of the own object's G word (Nearobj_entry_value[], first_gword / second_gword) is set, and, when the link has bit 0x800000, stores at +8, +0xA, +0xC the second
  * record's centre difference (merged) or the interpolated centre (halfwords) and at +0xE 0 / 1; then the same for the first record. The interpolated centre of
  * the second half uses the weights (second_start_weight, second_end_weight) of the SECOND record's walk for the first record's two points too, as the asm does. The first record's second point
  * (first_end) lives in stack slots +8..+0xE that the asm writes only when that record is merged and never clears: when it is not merged the slots keep what the
@@ -96,8 +96,8 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
 
     memcpy(&first_end, keep, sizeof(first_end));
     second_end.x = second_end.y = second_end.z = second_end.w = 0;
-    first_start = *(NearPt *)&D_800A2F48[*pi];
-    second_start = *(NearPt *)&D_800A2F48[*pj];
+    first_start = *(NearPt *)&Nearobj_table[*pi];
+    second_start = *(NearPt *)&Nearobj_table[*pj];
     first_flags = (u16)first_start.w;
     second_flags = (u16)second_start.w;
     first_radius = first_flags & 0x1FF;
@@ -119,10 +119,10 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
     }
     first_step = 9;
     if (first_merge != 0) {
-        first_end.x = D_800A2F48[*pi + 1].x;
-        first_end.y = D_800A2F48[*pi + 1].y;
-        first_end.z = D_800A2F48[*pi + 1].z;
-        first_end.w = (D_800A2F48[*pi + 1].flags & 0x1FF) * 4;
+        first_end.x = Nearobj_table[*pi + 1].x;
+        first_end.y = Nearobj_table[*pi + 1].y;
+        first_end.z = Nearobj_table[*pi + 1].z;
+        first_end.w = (Nearobj_table[*pi + 1].flags & 0x1FF) * 4;
         keep[0] = first_end.x;
         keep[1] = first_end.y;
         keep[2] = first_end.z;
@@ -132,10 +132,10 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
     }
     second_step = 9;
     if (second_merge != 0) {
-        second_end.x = D_800A2F48[*pj + 1].x;
-        second_end.y = D_800A2F48[*pj + 1].y;
-        second_end.z = D_800A2F48[*pj + 1].z;
-        second_end.w = (D_800A2F48[*pj + 1].flags & 0x1FF) * 4;
+        second_end.x = Nearobj_table[*pj + 1].x;
+        second_end.y = Nearobj_table[*pj + 1].y;
+        second_end.z = Nearobj_table[*pj + 1].z;
+        second_end.w = (Nearobj_table[*pj + 1].flags & 0x1FF) * 4;
         second_step = 8 >> second_merge;
         *pj += 1;
     }
@@ -150,13 +150,13 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
             if ((s32)((u32)r * (u32)r) < (s32)((u32)dx * (u32)dx + (u32)dy * (u32)dy + (u32)dz * (u32)dz)) {
                 continue;
             }
-            link = D_800A2F48[*pi].link;
-            second_gword = D_800A32E0[*pj];
-            first_gword = D_800A32E0[*pi];
+            link = Nearobj_table[*pi].link;
+            second_gword = Nearobj_entry_value[*pj];
+            first_gword = Nearobj_entry_value[*pi];
             obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
             memcpy(&word, obj, 4);
             word |= second_gword & (0xFFu << 24);
-            cls = D_800A2F48[*pj].flags >> 13;
+            cls = Nearobj_table[*pj].flags >> 13;
             if ((s32)((first_gword & 0xFF0000) << (cls + 8)) >= 0) {
                 word += second_gword & 0xFFFF;
             }
@@ -180,13 +180,13 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
                 memcpy(obj + 8, hit_pos, 8); /* PS1-layout */
             }
             PS1_ORDER();
-            link = D_800A2F48[*pj].link;
-            first_gword = D_800A32E0[*pi];
-            second_gword = D_800A32E0[*pj];
+            link = Nearobj_table[*pj].link;
+            first_gword = Nearobj_entry_value[*pi];
+            second_gword = Nearobj_entry_value[*pj];
             obj = PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE);
             memcpy(&word, obj, 4);
             word |= first_gword & (0xFFu << 24);
-            cls = D_800A2F48[*pi].flags >> 13;
+            cls = Nearobj_table[*pi].flags >> 13;
             if ((s32)((second_gword & 0xFF0000) << (cls + 8)) >= 0) {
                 word += first_gword & 0xFFFF;
             }
@@ -222,20 +222,20 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
  * 1,352 B before m7-lane6big13: the frame's slots in the asm's order, the screen point as two halfwords, the two window tests as two separate ifs, the
  * player's record read by index). Still off: cc1 derives the record pointer from the flag walker (the original keeps a byte offset from 0 on
  * D_800B51B0), the mode table's row offset is hoisted and spilled (the original recomputes it per record), and the table's flags are read through
- * D_800A2F48 + 6 where the original holds &flags and &D_800A2F48 in registers. */
-extern s16 D_8008994C[];     /* per mode (6 halfwords): depth limit, then x min / max and y min / max of the window */
+ * Nearobj_table + 6 where the original holds &flags and &Nearobj_table in registers. */
+extern s16 Nearobj_pick_windows[];     /* per mode (6 halfwords): depth limit, then x min / max and y min / max of the window */
 extern s8 D_800B5320[], D_800B56E8[]; /* [] for the NON_MATCHING link (outside the gp window) */
-extern u8 D_80097D02, D_80097D03;
+extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1;
 void Nearobj_project_and_clear_vertices(void);
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define ABS(x) ((x) < 0 ? -(x) : (x))
 
 /* For the player record (D_800B51B0; the loop's own test stops it after one record, as the original's does) it projects the record's position
- * (+0x14) and, over the D_800988E0 near records (joined pairs, bits 10..9 of the flag halfword, are replaced by their midpoint), keeps the two
+ * (+0x14) and, over the Nearobj_count near records (joined pairs, bits 10..9 of the flag halfword, are replaced by their midpoint), keeps the two
  * records whose projection lies closest to the screen's centre column (0xA0): the first with the depth under 0x500 inside the small window
- * (x 0x83..0xBD, y 1..0xEF), the second inside the window D_8008994C for the mode (D_800B56E8 while D_800B5320 is 8) -- both deeper than the
- * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from D_80097D02 / D_80097D03. Then Player_start_hit_effect is told
+ * (x 0x83..0xBD, y 1..0xEF), the second inside the window Nearobj_pick_windows for the mode (D_800B56E8 while D_800B5320 is 8) -- both deeper than the
+ * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from Nearobj_class_mask_mode0 / Nearobj_class_mask_mode1. Then Player_start_hit_effect is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
 void Nearobj_pick_screen_centre(void) {
     u32 i = 0;
@@ -249,7 +249,7 @@ void Nearobj_pick_screen_centre(void) {
     SVECTOR keepA, keepB, cur;
 
     Nearobj_project_and_clear_vertices();
-    n = D_800988E0[0]; /* after the call, as the asm: it zeroes the two words at +0xBC / +0xC0 of the marked objects (the counter can be one) */
+    n = Nearobj_count[0]; /* after the call, as the asm: it zeroes the two words at +0xBC / +0xC0 of the marked objects (the counter can be one) */
     if (D_800B5320[0] == 8) {
         mode = D_800B56E8[0];
     }
@@ -262,9 +262,9 @@ void Nearobj_pick_screen_centre(void) {
             gte_ctc2_rt(SPAD(0x08));
             gte_ctc2_tr(SPAD(0x08));
             if (fl != (PL_WORK *)D_800B51B0) {
-                cls = D_80097D03;
+                cls = Nearobj_class_mask_mode1;
             } else {
-                cls = D_80097D02;
+                cls = Nearobj_class_mask_mode0;
             }
             gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos); /* PS1-layout: Player_work's record i (i is 0) */
             gte_ld_wait();
@@ -274,16 +274,16 @@ void Nearobj_pick_screen_centre(void) {
             j = 0;
             if (n != 0) {
                 do {
-                    if (((cls << (D_800A2F48[j].flags >> 13)) & 0x80) != 0) { /* the flag halfword is unsigned */
-                        if ((D_800A2F48[j].flags & 0x600) != 0) {
-                            cur.vx = (D_800A2F48[j].x + D_800A2F48[j + 1].x) >> 1;
-                            cur.vy = (D_800A2F48[j].y + D_800A2F48[j + 1].y) >> 1;
-                            cur.vz = (D_800A2F48[j].z + D_800A2F48[j + 1].z) >> 1;
+                    if (((cls << (Nearobj_table[j].flags >> 13)) & 0x80) != 0) { /* the flag halfword is unsigned */
+                        if ((Nearobj_table[j].flags & 0x600) != 0) {
+                            cur.vx = (Nearobj_table[j].x + Nearobj_table[j + 1].x) >> 1;
+                            cur.vy = (Nearobj_table[j].y + Nearobj_table[j + 1].y) >> 1;
+                            cur.vz = (Nearobj_table[j].z + Nearobj_table[j + 1].z) >> 1;
                             j++;
                         } else {
-                            cur = *(SVECTOR *)&D_800A2F48[j];
+                            cur = *(SVECTOR *)&Nearobj_table[j];
                         }
-                        if ((*(u32 *)(PS1_KUSEG_P(u8, D_800A2F48[j].link & 0x7FFFFF) + 4) & 0x80) == 0) { /* PS1-layout */
+                        if ((*(u32 *)(PS1_KUSEG_P(u8, Nearobj_table[j].link & 0x7FFFFF) + 4) & 0x80) == 0) { /* PS1-layout */
                             gte_ldv0(&cur);
                             gte_ld_wait();
                             gte_rtps();
@@ -296,8 +296,8 @@ void Nearobj_pick_screen_centre(void) {
                                     keepA = cur;
                                 }
                             }
-                            if (zbase < zcur && zcur < D_8008994C[mode * 6] && D_8008994C[mode * 6 + 1] < sxy[0] && sxy[0] < D_8008994C[mode * 6 + 2]
-                                && D_8008994C[mode * 6 + 3] < sxy[1] && sxy[1] < D_8008994C[mode * 6 + 4]) {
+                            if (zbase < zcur && zcur < Nearobj_pick_windows[mode * 6] && Nearobj_pick_windows[mode * 6 + 1] < sxy[0] && sxy[0] < Nearobj_pick_windows[mode * 6 + 2]
+                                && Nearobj_pick_windows[mode * 6 + 3] < sxy[1] && sxy[1] < Nearobj_pick_windows[mode * 6 + 4]) {
                                 if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestB)) {
                                     idxB = j;
                                     bestB = sxy[0];

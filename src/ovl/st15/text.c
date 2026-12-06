@@ -17,12 +17,12 @@
 void func_80030150(s32 *, s16 *);
 void func_80032488(void *);
 
-extern u32 D_801084FC;
-extern s16 D_80108500;
+extern u32 St15_vertex_track_11_12_script_cursor;
+extern s16 St15_vertex_track_11_12_elapsed_ticks;
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-extern u32 D_801084F4;
-extern s16 D_801084F8;
+extern u32 St15_vertex_track_0F_10_script_cursor;
+extern s16 St15_vertex_track_0F_10_elapsed_ticks;
 
 void St15_init_actor_model_b(StgRec *arg0);
 void Stg_actor_run_step_and_animate_b(StgRec *);
@@ -55,7 +55,7 @@ void Stg_install_kind_handlers(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 St15_entry_backdrop_lists[], St15_entry_spawn_lists[], D_801026E0[], St15_entry_environment_indices[];
+extern u32 St15_entry_backdrop_lists[], St15_entry_spawn_lists[], St15_entry_scratchpad50_words[], St15_entry_environment_indices[];
 extern u8 St15_entry_environment_records[], St15_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -91,7 +91,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_801026E0[D_800C1B61[0]];
+    extra = &St15_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St15_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
@@ -129,7 +129,7 @@ void St15_start_scene_4A(StgRec *r) {
 }
 
 /* The area table selects this empty callback.
- * D_80102768 word 1. */
+ * St15_area11_entry_handlers word 1. */
 void St15_step_area_01_idle(StgRec *unused) {}
 
 extern s16 D_800C3560[];
@@ -140,11 +140,11 @@ extern s8 D_800C356C[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 
-/* D_800C356C[0] = -1, D_800C356E = 0x15, D_800C356F = value, D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0, D_800C3571[0] = D_800C3570[0] = 0xFF. */
+/* D_800C356C[0] = -1, Stage_request_stage = 0x15, Stage_request_entry = value, D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0, D_800C3571[0] = D_800C3570[0] = 0xFF. */
 void St15_set_stage15_entry_request(s8 value) {
     D_800C356C[0] = -1;
-    D_800C356E = 0x15;
-    D_800C356F = value;
+    Stage_request_stage = 0x15;
+    Stage_request_entry = value;
     D_800C3564[0] = 0;
     D_800C3562[0] = 0;
     D_800C3560[0] = 0;
@@ -381,7 +381,7 @@ void func_8002EE90(s32, s32);
 s32 func_8005382C(s32, u32, s32);
 void Moji_work_stop_all(void);
 void Moji_format_clear_time(void);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u32 D_8008CE90;
 extern u8 D_800BBA90[];
 extern u8 D_800BBAC8;
@@ -396,7 +396,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
 
     switch (scene->sub) {
     case 0:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             D_800BBA90[0] &= 0xFC;
             PS1_RAM_REF(u8, D_800BBAC8) |= 3;
             func_8002EE90(0x56, 0x80);
@@ -412,7 +412,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             u8 *flags = D_800BBA90 + 0x38; /* the title record D_800BBAC8; kept as a pointer: the plain `D_800BBAC8 &= 0xFC` reloads the address for the store */
 
             *flags &= 0xFC;
@@ -436,7 +436,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         }
         break;
     case 5:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             scene->state++;
             Moji_work_stop_all();
         }
@@ -445,23 +445,23 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
     scene->f0C = scene->f0C + 1u;
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Scene_start_script(u8 *, u8 *);
 u8 *Scene_spawn_record(u8 *);
-extern u8 D_801027B8[];
-extern u8 D_80102A00[];
-extern u8 D_80102A78[];
+extern u8 St15_scene_script_stop_word[];
+extern u8 St15_scene_spawn_records[];
+extern u8 St15_scene_script[];
 
-/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. func_8001E6C0(0, 0, 0),
- * Scene_start_script(D_80102A78, D_801027B8), then Scene_spawn_record on each of the 7 entries (0x14 bytes apart) from D_80102A00. */
+/* Case 3 of the scene controller (its argument, unused here): starts the scene script and spawns its 7 scene records. Camera_init_scene_motion(0, 0, 0),
+ * Scene_start_script(St15_scene_script, St15_scene_script_stop_word), then Scene_spawn_record on each of the 7 entries (0x14 bytes apart) from St15_scene_spawn_records. */
 void Stg_start_scene_script_and_spawn_7(StgRec *scene) {
     u8 *rec;
     s32 i;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
-    Scene_start_script(D_80102A78, D_801027B8);
-    rec = D_80102A00;
+    Scene_start_script(St15_scene_script, St15_scene_script_stop_word);
+    rec = St15_scene_spawn_records;
     do {
         Scene_spawn_record(rec);
         i += 1;
@@ -528,7 +528,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
         Stg_run_row_handler((StgHdlRec *)scene);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (scene->state == 5 && D_80098A72 == 0) {
+        if (scene->state == 5 && Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
             scene->f00 = 0;
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
@@ -543,16 +543,16 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
     }
 }
 
-/* D_801084F8 = 0; Model_rows_copy_with_delta(f88, 0x10000F, Math_pack_divmod_scaled(byte at D_801084F4, 0x33, 0x37, 5)). */
+/* St15_vertex_track_0F_10_elapsed_ticks = 0; Model_rows_copy_with_delta(f88, 0x10000F, Math_pack_divmod_scaled(byte at St15_vertex_track_0F_10_script_cursor, 0x33, 0x37, 5)). */
 void Stg_restart_track_0F_10(StgRec *rec) {
-    D_801084F8 = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x10000f, Math_pack_divmod_scaled(*PS1_P(u8, D_801084F4), 0x33, 0x37, 5));
+    St15_vertex_track_0F_10_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x10000f, Math_pack_divmod_scaled(*PS1_P(u8, St15_vertex_track_0F_10_script_cursor), 0x33, 0x37, 5));
 }
 
-/* D_80108500 = 0; Model_rows_copy_with_delta(f88, 0x120011, Math_pack_divmod_scaled(byte at D_801084FC, 0x33, 0x37, 5)). */
+/* St15_vertex_track_11_12_elapsed_ticks = 0; Model_rows_copy_with_delta(f88, 0x120011, Math_pack_divmod_scaled(byte at St15_vertex_track_11_12_script_cursor, 0x33, 0x37, 5)). */
 void Stg_restart_track_11_12(StgRec *rec) {
-    D_80108500 = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x120011, Math_pack_divmod_scaled(*PS1_P(u8, D_801084FC), 0x33, 0x37, 5));
+    St15_vertex_track_11_12_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x120011, Math_pack_divmod_scaled(*PS1_P(u8, St15_vertex_track_11_12_script_cursor), 0x33, 0x37, 5));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -564,38 +564,38 @@ void St15_step_vertex_scripts_0F_12(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, D_801084F4)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, St15_vertex_track_0F_10_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_801084F4; /* read-modify-write through the global's address, as the original does (plain `D_801084F4 += ...` is cached) */
+            u32 *cursor_address = &St15_vertex_track_0F_10_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St15_vertex_track_0F_10_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_restart_track_0F_10(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_801084F8; /* through the counter's address, as the original */
+            s16 *counter = &St15_vertex_track_0F_10_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_801084F4)[1]) { /* PS1-layout: duration halfword */
-                D_801084F4 += 4;
+            if (count == PS1_P_LOW(s16, St15_vertex_track_0F_10_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                St15_vertex_track_0F_10_script_cursor += 4;
                 Stg_restart_track_0F_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, D_801084FC)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, St15_vertex_track_11_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_801084FC; /* read-modify-write through the global's address, as the original does (plain `D_801084FC += ...` is cached) */
+            u32 *cursor_address = &St15_vertex_track_11_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St15_vertex_track_11_12_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_restart_track_11_12(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_80108500; /* through the counter's address, as the original */
+            s16 *counter = &St15_vertex_track_11_12_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_801084FC)[1]) { /* PS1-layout: duration halfword */
-                D_801084FC += 4;
+            if (count == PS1_P_LOW(s16, St15_vertex_track_11_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                St15_vertex_track_11_12_script_cursor += 4;
                 Stg_restart_track_11_12(record);
             }
         }
@@ -605,7 +605,7 @@ void St15_step_vertex_scripts_0F_12(StgRec *record) {
 extern u8 D_800C4C48[];
 extern s32 Scene_script_second_selector_frames;
 extern u32 St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12;
-extern u32 D_80102BFC[], D_80102C20[];
+extern u32 St15_vertex_track_0F_10_scripts[], St15_vertex_track_11_12_scripts[];
 void St15_step_vertex_scripts_0F_12(StgRec *arg0);
 
 /* One entry of the two trigger schedules (St15_vertex_schedule_0F_10 and St15_vertex_schedule_11_12 point into them; the stage sets them): scene_key's low byte is 0xFF at the end.
@@ -627,13 +627,13 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, St15_vertex_schedule_0F_10);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
-        D_801084F4 = D_80102BFC[entry->script_index];
+        St15_vertex_track_0F_10_script_cursor = St15_vertex_track_0F_10_scripts[entry->script_index];
         Stg_restart_track_0F_10(rec);
         St15_vertex_schedule_0F_10 += 6;
     }
     entry = PS1_P(SceneEnt, St15_vertex_schedule_11_12);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_801084FC = D_80102C20[entry->script_index];
+        St15_vertex_track_11_12_script_cursor = St15_vertex_track_11_12_scripts[entry->script_index];
         Stg_restart_track_11_12(rec);
         St15_vertex_schedule_11_12 += 6;
     }
@@ -641,7 +641,7 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_80102C54[], D_80102C8C[];
+extern u8 St15_vertex_schedule_0F_10_entries[], St15_vertex_schedule_11_12_entries[];
 
 /* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour to 0x4210 (the
  * StgScale halfwords at +0x158), points the stage's two schedule cursors (St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12) at their first entries and
@@ -653,8 +653,8 @@ void Stg_init_vertex_schedules(StgRec *rec) {
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
-    St15_vertex_schedule_0F_10 = PS1_A(D_80102C54);
-    St15_vertex_schedule_11_12 = PS1_A(D_80102C8C);
+    St15_vertex_schedule_0F_10 = PS1_A(St15_vertex_schedule_0F_10_entries);
+    St15_vertex_schedule_11_12 = PS1_A(St15_vertex_schedule_11_12_entries);
     rec->f08++;
 }
 
@@ -705,20 +705,20 @@ void Stg_init_and_run_object(ObjHdr *header) {
     Stg_step_scheduled_animation((StgRec *)header);
 }
 
-extern s16 D_80108510;
-extern u32 D_8010850C;
-/* D_80108510 = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at D_8010850C, 0x2A, 0x40, 6)). */
+extern s16 St15_vertex_track_10_11_elapsed_ticks;
+extern u32 St15_vertex_track_10_11_script_cursor;
+/* St15_vertex_track_10_11_elapsed_ticks = 0; Model_rows_copy_with_delta(f88, 0x110010, Math_pack_divmod_scaled(byte at St15_vertex_track_10_11_script_cursor, 0x2A, 0x40, 6)). */
 void Stg_restart_track_10_11(StgRec *rec) {
-    D_80108510 = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, D_8010850C), 0x2A, 0x40, 6));
+    St15_vertex_track_10_11_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(*PS1_P(u8, St15_vertex_track_10_11_script_cursor), 0x2A, 0x40, 6));
 }
 
-extern s16 D_80108518;
-extern u32 D_80108514;
-/* D_80108518 = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at D_80108514, 0x2A, 0x40, 6)). */
+extern s16 St15_vertex_track_12_13_elapsed_ticks;
+extern u32 St15_vertex_track_12_13_script_cursor;
+/* St15_vertex_track_12_13_elapsed_ticks = 0; Model_rows_copy_with_delta(f88, 0x130012, Math_pack_divmod_scaled(byte at St15_vertex_track_12_13_script_cursor, 0x2A, 0x40, 6)). */
 void Stg_restart_track_12_13(StgRec *rec) {
-    D_80108518 = 0;
-    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80108514), 0x2A, 0x40, 6));
+    St15_vertex_track_12_13_elapsed_ticks = 0;
+    Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St15_vertex_track_12_13_script_cursor), 0x2A, 0x40, 6));
 }
 
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
@@ -730,38 +730,38 @@ void St15_step_vertex_scripts_10_13(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, D_8010850C)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, St15_vertex_track_10_11_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_8010850C; /* read-modify-write through the global's address, as the original does (plain `D_8010850C += ...` is cached) */
+            u32 *cursor_address = &St15_vertex_track_10_11_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St15_vertex_track_10_11_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_restart_track_10_11(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_80108510; /* through the counter's address, as the original */
+            s16 *counter = &St15_vertex_track_10_11_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_8010850C)[1]) { /* PS1-layout: duration halfword */
-                D_8010850C += 4;
+            if (count == PS1_P_LOW(s16, St15_vertex_track_10_11_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                St15_vertex_track_10_11_script_cursor += 4;
                 Stg_restart_track_10_11(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, D_80108514)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(s16, St15_vertex_track_12_13_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
-            u32 *cursor_address = &D_80108514; /* read-modify-write through the global's address, as the original does (plain `D_80108514 += ...` is cached) */
+            u32 *cursor_address = &St15_vertex_track_12_13_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St15_vertex_track_12_13_script_cursor += ...` is cached) */
 
             *cursor_address += duration * 4;
             Stg_restart_track_12_13(record); /* the call is written in each arm: cc1 cross-jumps the tails */
         } else {
-            s16 *counter = &D_80108518; /* through the counter's address, as the original */
+            s16 *counter = &St15_vertex_track_12_13_elapsed_ticks; /* through the counter's address, as the original */
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, D_80108514)[1]) { /* PS1-layout: duration halfword */
-                D_80108514 += 4;
+            if (count == PS1_P_LOW(s16, St15_vertex_track_12_13_script_cursor)[1]) { /* PS1-layout: duration halfword */
+                St15_vertex_track_12_13_script_cursor += 4;
                 Stg_restart_track_12_13(record);
             }
         }
@@ -769,10 +769,10 @@ void St15_step_vertex_scripts_10_13(StgRec *record) {
 }
 
 extern u32 St15_vertex_schedule_10_11, St15_vertex_schedule_12_13;
-extern u32 D_80102DD0[];
+extern u32 St15_vertex_tracks_10_13_scripts[];
 void St15_step_vertex_scripts_10_13(StgRec *arg0);
 
-/* The same two schedules as St15_trigger_vertex_scripts_0F_12 with the other pair of handlers (Stg_restart_track_10_11, Stg_restart_track_12_13) and their one table, D_80102DD0. */
+/* The same two schedules as St15_trigger_vertex_scripts_0F_12 with the other pair of handlers (Stg_restart_track_10_11, Stg_restart_track_12_13) and their one table, St15_vertex_tracks_10_13_scripts. */
 void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
     u8 *scene_rec;
     SceneEnt *entry;
@@ -780,28 +780,28 @@ void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
     scene_rec = D_800C4C48;
     entry = PS1_P(SceneEnt, St15_vertex_schedule_10_11);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)(D_800C4C48 + 8)) && ((s32)entry->scene_word_key == Scene_script_second_selector_frames)) { /* PS1-layout: byte 0 of scene_key, the scene record's key halfword (+8, +9) */
-        D_8010850C = D_80102DD0[entry->script_index];
+        St15_vertex_track_10_11_script_cursor = St15_vertex_tracks_10_13_scripts[entry->script_index];
         Stg_restart_track_10_11(rec);
         St15_vertex_schedule_10_11 += 6;
     }
     entry = PS1_P(SceneEnt, St15_vertex_schedule_12_13);
     if ((*(u8 *)&entry->scene_key != 0xFF) && (entry->scene_key == *(u16 *)&scene_rec[8]) && ((s32)entry->scene_word_key == *(s32 *)&scene_rec[0x1C])) { /* PS1-layout */
-        D_80108514 = D_80102DD0[entry->script_index];
+        St15_vertex_track_12_13_script_cursor = St15_vertex_tracks_10_13_scripts[entry->script_index];
         Stg_restart_track_12_13(rec);
         St15_vertex_schedule_12_13 += 6;
     }
     St15_step_vertex_scripts_10_13(rec);
 }
 
-extern u8 D_80102E04[];
+extern u8 St15_vertex_schedules_10_13_entries[];
 
-/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of D_80102E04; func_800322A8(rec, 0, 0); f08++. */
+/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of St15_vertex_schedules_10_13_entries; func_800322A8(rec, 0, 0); f08++. */
 void St15_init_object_vertex_schedules_10_13(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
-    St15_vertex_schedule_10_11 = PS1_A(D_80102E04);
-    St15_vertex_schedule_12_13 = PS1_A(D_80102E04);
+    St15_vertex_schedule_10_11 = PS1_A(St15_vertex_schedules_10_13_entries);
+    St15_vertex_schedule_12_13 = PS1_A(St15_vertex_schedules_10_13_entries);
     func_800322A8((u8 *)r, 0, 0);
     r->f08 += 1;
 }
@@ -943,7 +943,7 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
  * St15_init_actor_model_b is the same code for Stg_init_and_run_object_d. */
 void St15_init_actor_model_a(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08 = r->f08 + 1;
 }
@@ -1001,7 +1001,7 @@ extern u32 St15_kind_0A_epilogue_phases[];
 void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
         func_8002F9C4((u8 *)header, 0);
-        ((StgRec *)header)->f158 = 0xC800C8;
+        ((StgRec *)header)->scale_xy = 0xC800C8;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0xC8, 0x4210);
         func_800322A8((u8 *)header, 0, 0);
         ((StgRec *)header)->f08++;
@@ -1015,7 +1015,7 @@ void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
  * code as St15_init_actor_model_a (model set-up, scale 0x200, colour 0x4210, f08++). */
 void St15_init_actor_model_b(StgRec *r) {
     func_8002F9C4((u8 *)r, (u8 *)0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08 = r->f08 + 1;
 }
@@ -1065,7 +1065,7 @@ void St15_init_spinning_actor(StgRec *actor) {
     s32 entry;
 
     func_8002F9C4((u8 *)actor, (u8 *)0);
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     func_800322A8((u8 *)actor, 0, 0);
     {
@@ -1205,11 +1205,11 @@ void Stg_anim_update(StgRec *r) {
     Stg_anim_palette_step(r);
 }
 
-extern u16 D_801030E8[];
+extern u16 St15_anim_palette_bases[];
 extern u16 St15_anim_palette_counts[];
 extern u16 St15_anim_palette_fades[];
 
-/* With k = f03 * 3, base = D_801030E8[k] and count = St15_anim_palette_counts[k] (halfwords). When St15_anim_palette_fades[k]
+/* With k = f03 * 3, base = St15_anim_palette_bases[k] and count = St15_anim_palette_counts[k] (halfwords). When St15_anim_palette_fades[k]
  * is nonzero and count is nonzero: for i < count, each of the three 5-bit channels (masks 0x1F,
  * 0x3E0, 0x7C00) of the halfwords prev_image[i] (c0) and cur_image[i] (c1) is blended as c0 + (c1
  * - c0) * f0D / f0C (signed division), and the result is stored with mask 0x8000 set in the
@@ -1218,7 +1218,7 @@ extern u16 St15_anim_palette_fades[];
 /* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
-    s32 base = D_801030E8[k];
+    s32 base = St15_anim_palette_bases[k];
     s32 count = St15_anim_palette_counts[k];
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */

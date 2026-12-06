@@ -1,66 +1,12 @@
 #!/usr/bin/env python3
-"""Run `pc_functest`'s functions on the compute farm (docs/commands.md, `make pc-test-farm` / `make pc-san-test-farm`; docs/team.md, "Coder brief").
-The same verdict as `functest_par.py`, computed from per-function result files that jobs on the farm wrote.
+"""Run function-test batches on MJS; report gaps instead of falling back locally.
 
-  .venv/bin/python tools/pc/functest_farm.py [--san] [--binary PATH] [--times FILE] [--timeout S] [--cap-times FILE] [--cap-factor K] [--list-timeout S] [--deadline S]
-                                             [--min-job S] [--mem SIZE] [--scale X] [--remote USER@HOST] [-v]
-                                             [--quick [--since REF] [--slow-over S]] [--local-in-window [--farm-wait S]]
-  .venv/bin/python tools/pc/functest_farm.py --gc N [--remote USER@HOST]
-
-Flow. `BINARY --list` runs here. The binary goes to the farm's data share once, content-addressed: `<data dir>/functest/pc_functest-<plain|san>-<sha256>`
-(game-derived, so the user's rule of 2026-10-23 applies: farm NFS only, kept across runs, `--gc N` keeps the newest N per kind). The functions are packed
-into jobs of roughly equal estimated time (`--min-job` seconds each at least, the long ones alone, at most `--max-jobs` and 24 concurrently per run)
-from the seconds of the last farm
-run (`functest-farm-times.json` beside the binary) or, the first time, the local `functest-times.json` times `--scale`. The batch set is submitted with
-`farm map -d --key mml-ft-<token>-aN` (one core each, `--mem`, `-t` from the estimate), from the run's own folder `<runs dir>/ft-<token>/` on the container
-(`chris@chris`: this machine only talks to it over ssh; the farm's jobs cannot reach the LAN). Each job runs `bash ftjob.sh bNNN`, which runs the functions
-one process each (`timeout`, `/usr/bin/time`, RLIMIT_AS 4 GiB for the plain build as in functest_par.py, none for `--san`) and writes `res/F.out`,
-`res/F.meta` (`rc=N secs=S node=X cap=C`) and `res/F.time` (peak KB, seconds) atomically. The jobs print one status line; the results are the files.
-
-Waiting costs nothing: `farm wait GROUP --timeout 300` over ssh in a loop; a wait that times out is never a resubmit. The farm's records are the truth: this
-run's jobs are the ones whose cwd is the run folder and whose key starts with `mml-ft-<token>-` (`farm ls -a --json`, then `farm status ID` for a known job past its cap). Every submit carries a key; a doubtful
-reply (ssh lost, unparsable) is settled by sending the identical command again (the farm prints the existing group) and then by the records; `lost` jobs
-and `out of memory` jobs are resubmitted once (next attempt key; memory doubled for OOM, at most 6G). A farm time limit or a logged
-container start failure (OCI/crun or keyring quota with exit 0 and missing results) also gets one retry of the missing functions.
-The farm places every attempt with the same data-copy mode and optional AVX2 requirement. Other missing results are errors.
-Cap outstanding jobs at 24 per run, and log the measured peak by node from the farm's timestamps.
-A function that hit its time limit (exit 124) can run once more, alone in its own job with RERUN_CAP_FACTOR times its own cap, unless its output already
-contains a failure (rerun -t = that cap + RERUN_MARGIN; a timeout's seconds never become its estimate). Submit these retries in waves of at most 24 one-core jobs, starting a wave only if its time limit fits the
-original deadline. A retry that leaves no result keeps the first timeout. The summary names where jobs and functions timed out.
-
-Verdicts (`functest_par.classify`, the same rules): a function passes only with exit 0, no `pc-functest: FAIL` line, exactly one `pc-functest: PASS (N checks,
-1 function(s))` with N > 0 and, with `--san`, no output line matching san_test.SANITIZER_REPORT; the sanitizer run sets san_test's ASAN_OPTIONS/UBSAN_OPTIONS.
-The last line: `pc-functest FARM: PASS (N checks, M function(s); J job(s) in group(s) G1,G2, W s wall, peak P MB, rev SHA12[+dirty])` or `pc-functest FARM: FAIL
-(F of N checks, M function(s); J job(s) in group(s) G1, W s wall, rev ...); failed: ...` (the group ids of every `farm map` this run submitted, retries
-included, and the binary's build revision from its `pc_functest.rev` sidecar (tools/pc/build_rev.py, written by the link step: HEAD at link time,
-`+dirty` with uncommitted or untracked files), left out when the sidecar is missing or names another binary's hash; m7-farmid1, m7-farmid1fix) (the prefix can never be mistaken for a local run's `pc-functest: PASS`). A failing function's whole output is printed, the others' only with `-v`.
-
-`--quick` (`make pc-test-quick-farm`): functest_par.py's quick tier, its own code (`quick_names`, functest_select.py), from the local times file; the line says
-`pc-functest FARM QUICK: PASS (N checks, M of L functions; K skipped, full run: make pc-test-farm; ...)`. The farm times file is merged, never replaced, after it.
-`--local-in-window` (the Makefile's `-farm` targets): the local window is always open (user 2026-12-01). Farm first: run here only
-when the farm is confirmed down (a `true` over the ssh before anything is uploaded, 4 tries
-over 4-7 min, each timed out or ssh's exit 255 with a network error; an ssh config, key or host key error is exit 2 at once, never a local run) or this run's
-jobs are all still queued `--farm-wait` (at least 1800 s, the default) after the submit (the observed wait: `farm nodes`/`farm ls` give no honest wait estimate).
-Then this run's jobs are cancelled, the clock hook is checked again (invalid: exit 2, no local run) and the functions run here (functest_par's
-runner, nice 19, at most 8 jobs, --local-timeout and its caps, not the farm's --timeout) after `functest_farm: local window (REASON), running locally -j N`; the line says `pc-functest LOCAL: ...; REASON)` or
-`pc-functest LOCAL QUICK: ...`, REASON `window + farm wait Nh` or `window + farm unreachable`. The always-open window permits any hour. $LOCAL_WINDOW_NOW sets the window's clock. TEST ONLY (never in production): FUNCTEST_FARM_TEST_FORCE_FULL=1
-takes the jobs as queued for the whole --farm-wait, FUNCTEST_FARM_TEST_CLOCK=S moves the queued wait's clock S seconds per look.
-
-Cleanup on every exit path (success, FAIL, error, Ctrl-C/SIGTERM): this run's active jobs are cancelled (`farm cancel --wait --timeout 60 ID`, only ids found in
-the records), the run folder is deleted and checked to be gone, the upload's temporary file is removed. A run killed with -9 leaves its folder (no game data in
-it, only scripts and results): the next run removes `ft-*` folders over 12 hours old that no active job uses. Nothing else on the share is touched.
-
-The node. `chris-box` (chris-compiler, `chris@192.168.0.108`) is a farm node with its OWN copy of the farm folder (`~/farm-mirror/chris` there is `/farm/home/chris` in a
-job) and its own data share (`data_root` in its `~/.config/farm-node/node.json`; `<data_root>/chris` is `/farm/data/chris`); it takes this user's jobs only when the job's
-folder exists in that copy. So with `--where any` (the default) and a node that answers, this script puts the run folder in BOTH copies (the same files, the same
-path), the binary in BOTH data shares (content-addressed: a file `pc_functest-<kind>-<sha256>` that is there is that binary, one that is not is uploaded from here,
-so the node's copy refreshes itself whenever the binary changes) and then lets the farm place each job; every submit says `--where` explicitly (`any`, `nfs` = the
-shared lab copy, or `local` = the node only). A job's results stay where the job ran: each function's result file is read from the side of the
-batch that ran it (`farm ls --json` has the job's `node`), and a function with no result on its side is an error like any other, never a pass. If the node cannot be
-used (ssh fails, no `data_root`) the run says so and goes on with `nfs`. The node's run folder is removed on every exit path like the NFS one.
-
-Exit 0 PASS, 1 FAIL (a function failed), 2 setup or farm error (no binary, farm unreachable, rejected submit, a function without a result after the one retry, a
-deadline, cleanup that could not be confirmed (also after an interrupt); retry the farm: local fallback at any hour, docs/lane-rules.md "Farm first"), 130 cancelled with the cleanup confirmed.
+The historical filename is retained for callers. One disc-reading build (or a
+verified caller binary) feeds portable plain batches; only the binary is staged.
+No farm/SSH/node-copy code is used by this entry point. Legacy protocol helpers
+remain below for synthetic regression controls and are not called by the CLI.
+The in-job backend requires --local and execution inside an MJS job.
+Dirty work, unavailable MJS and custom binaries otherwise stop with exit 2.
 """
 import argparse
 import hashlib
@@ -72,6 +18,7 @@ import os
 import re
 import secrets
 import shlex
+import shutil
 import signal
 import statistics
 import subprocess
@@ -108,20 +55,20 @@ RERUN_CAP_FACTOR = 2               # a clean timeout's rerun: this times the fun
 RERUN_MARGIN = 300                  # a rerun job's -t = its raised cap + this (timeout -k 10, the job's start and the result write; bounded: no estimate term,
                                     # since a timed-out function's estimate is unknown and its own cap already bounds it)
 DEADLINE = 28800.0                  # 8 h (m7-fttimeout4, user 2026-11-19; was 4 h): a deadline is for a hung farm, not a busy one (user 2026-10-24: longer runs are fine); a crowded farm with dl360 doing a share has taken 1900 s
-LOCAL_TIMEOUT = fp.TIMEOUT          # --local-in-window's fallback on this machine keeps the pre-m7-fttimeout4 policy (review r1): a function 1800 s,
-LOCAL_DEADLINE = 14400.0            # its adaptive caps at most the old 4 h --deadline; make pc-san-test-farm passes its own old values (san_test.py)
+LOCAL_TIMEOUT = fp.TIMEOUT          # legacy synthetic protocol controls only: pre-m7-fttimeout4 per-function cap (1800 s)
+LOCAL_DEADLINE = 14400.0            # legacy synthetic protocol controls only: old 4 h adaptive cap ceiling
 MIXED_CPU_SLOWDOWN = 3              # Allow up to 3x estimated work time when the farm can use older CPUs.
 WAIT_SECS = 300
 NODE_START_ERROR = re.compile(r"OCI runtime error|\bcrun:|(?:keyring.*quota|quota.*keyring)", re.I)
 BATCH_ID = r"b[0-9]{3,}"
 CHECK_FAILED_RE = re.compile(r"^\S+:\d+: FAILED: .*$", re.M)       # one failed check, as src/pc/functest/main.c functest_check() prints it (stderr)
-FARM_WAIT = 1800.0                  # --local-in-window: queued wait fallback after 30 min (2026-12-01)
+FARM_WAIT = 1800.0                  # legacy synthetic protocol only: queued-wait control (30 min)
 QUEUED_POLL = 15.0                  # seconds between two looks at the queued jobs
-REACH_PAUSES = (20.0, 60.0, 120.0)  # --local-in-window: seconds before the 2nd, 3rd and 4th `true` probe (an outage = 4 probes over about 4-7 min fail as one)
+REACH_PAUSES = (20.0, 60.0, 120.0)  # legacy synthetic protocol only: seconds before subsequent reachability probes
 REACH_TIMEOUT = 60.0                # one probe's limit (ssh's own ConnectTimeout is 20 s)
 SSH_OUTAGE_RE = re.compile(r"connection (?:refused|timed out|reset|closed)|timed out|no route to host|network is (?:unreachable|down)|host is down|broken pipe",
                            re.I)    # ssh exit 255 with one of these: the network or the container is down; any other failure is ssh's setup (config, key, host key)
-LOCAL_JOBS = 8                      # the local fallback's processes at once (at nice 19)
+LOCAL_JOBS = 8                      # legacy synthetic protocol only: local-backend process cap (at nice 19)
 STALE_RUN_SECS = 12 * 3600
 NODE_HOST = os.environ.get("FARM_NODE_HOST", "chris@192.168.0.108")      # chris-compiler, reachable from this machine only (the farm's jobs cannot reach the LAN)
 NODE_NAME = "chris-box"
@@ -1376,10 +1323,8 @@ def parse(argv):
     ap.add_argument("--times", default=None, help="the local run's seconds per function, the first run's estimates (default beside the binary: functest-times.json)")
     ap.add_argument("--farm-times", default=None, help="the farm run's seconds per function, kept after a complete run, inside build/ (default beside the binary: functest-farm-times.json)")
     ap.add_argument("--timeout", type=float, default=TIMEOUT, help="wall-clock seconds per function, the least cap with --cap-times (default %(default)s)")
-    ap.add_argument("--local-timeout", type=float, default=LOCAL_TIMEOUT, help="with --local-in-window: the local fallback's --timeout, the least cap with --cap-times "
-                    "(default %(default)s, functest_par's own; the farm's --timeout is not used here)")
-    ap.add_argument("--local-deadline", type=float, default=LOCAL_DEADLINE, help="with --local-in-window and --cap-times: the local fallback's largest cap "
-                    "(default %(default)s, the pre-m7-fttimeout4 --deadline)")
+    ap.add_argument("--local-timeout", type=float, default=LOCAL_TIMEOUT, help="legacy synthetic protocol control: local-backend per-function cap (default %(default)s)")
+    ap.add_argument("--local-deadline", type=float, default=LOCAL_DEADLINE, help="legacy synthetic protocol control: local-backend adaptive cap ceiling (default %(default)s)")
     ap.add_argument("--list-timeout", type=float, default=fp.LIST_TIMEOUT, help="wall-clock seconds for `--list` (default %(default)s)")
     ap.add_argument("--cap-times", default=None, metavar="FILE", help="a times file of the plain build (build/pc/functest-farm-times.json): each function's "
                     "timeout becomes --cap-factor times its seconds there, at least --timeout (make pc-san-test-farm passes it; default: --timeout for every function)")
@@ -1410,11 +1355,8 @@ def parse(argv):
                     "sources changed since --since plus every function under --slow-over seconds in the local times file; the line says FARM QUICK and the skipped count")
     ap.add_argument("--since", default=None, metavar="REF", help="with --quick: the git ref to compare with (default: the merge base with master)")
     ap.add_argument("--slow-over", type=float, default=fp.SLOW_OVER, metavar="S", help="with --quick: skip unchanged functions slower than S seconds (default %(default)s)")
-    ap.add_argument("--local-in-window", action="store_true", help="at any hour (user 2026-12-01; tools/local_window.py), when the farm is unreachable or all "
-                    "of the run's jobs are still queued after --farm-wait: cancel this run's jobs and run the same functions here with functest_par (nice 19, at most "
-                    f"{LOCAL_JOBS} jobs); the line then says LOCAL and the reason. Farm first; the window is always open. Unreachable = 4 failed probes "
-                    "(timeouts or network errors; an ssh setup error is exit 2). $LOCAL_WINDOW_NOW sets the window's clock")
-    ap.add_argument("--farm-wait", type=float, default=FARM_WAIT, metavar="S", help="with --local-in-window: seconds all jobs may stay queued, at least the default (%(default)g)")
+    ap.add_argument("--local-in-window", action="store_true", help="legacy synthetic protocol control; inert in the MJS CLI and does not opt into local execution")
+    ap.add_argument("--farm-wait", type=float, default=FARM_WAIT, metavar="S", help="legacy synthetic protocol control: queued-wait limit, at least the default (%(default)g)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print every function's output, not only a failure's")
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
@@ -1482,7 +1424,7 @@ def with_reason(line, why):
     return line
 
 
-def main(argv=None):
+def legacy_main(argv=None):
     farm_gate.require()
     a = parse(argv)
     sig_ = Signals()
@@ -1591,6 +1533,250 @@ def main(argv=None):
         # m7-tiptest1: the stdout line tools/ci_local.sh reads (neither PASS nor FAIL: the orchestrator's automerge tests the tip again)
         print(f"pc-functest FARM: NO VERDICT: {' '.join(str(why or 'see the lines above').split())[:300]}", flush=True)
     return code
+
+
+# MJS production entry. The legacy implementation above is test-only history.
+sys.path.insert(0, str(ROOT / 'tools/mjs'))
+import suite as mjs_suite  # noqa: E402
+import functest_mjs as mjs_binary  # noqa: E402
+
+
+def mjs_worker(payload):
+    import base64
+    spec = json.loads(base64.urlsafe_b64decode(payload).decode())
+    names = spec['names']
+    if not names or any(not NAME_RE.fullmatch(n) for n in names) or len(names) != len(set(names)):
+        raise ValueError('invalid batch names')
+    san = spec['san']
+    if 'binary' in spec:
+        binary = Path(spec['binary'])
+        if (binary.parent.parent != mjs_binary.RUNS or binary.is_symlink()
+                or not BIN_RE.fullmatch(binary.name)
+                or build_rev.sha256_file(binary) != spec['sha256']):
+            raise ValueError('invalid house binary/hash')
+    else:
+        # Compatibility for older committed callers; new batches supply the one
+        # verified build instead of building separately for each function group.
+        subprocess.run(['nice', 'make', 'all', 'pc-san' if san else 'pc'], check=True)
+        binary = ROOT / ('build/pc-san' if san else 'build/pc') / 'pc_functest'
+    fail_on = None
+    if san:
+        import san_test
+        os.environ.update(san_test.environment())
+        fail_on = san_test.SANITIZER_REPORT
+    mem = 0 if san else int(spec['mem_gb'] * (1 << 30))
+    with fp.Supervisor() as sup:
+        available, why = fp.discover(sup, binary, 60, mem)
+        if available is None or not set(names) <= set(available):
+            raise ValueError('batch differs from committed binary: ' + str(why))
+        code, line = fp.run(sup, names, binary, min(16, max(1, int(os.environ.get('MJS_CPUS', '8')))),
+                            spec['timeout'], mem, spec['verbose'], binary.parent / 'functest-times.json',
+                            fail_on=fail_on, caps=spec['caps'])
+    print(line or 'pc-functest: interrupted', flush=True)
+    print('mjs-ft-batch: ' + json.dumps({'names': names, 'code': code, 'summary': line,
+          'node': os.environ.get('MJS_NODE', '?'), 'cpus': os.environ.get('MJS_CPUS', '?')}), flush=True)
+    return code
+
+
+def mjs_parse(argv):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--san', action='store_true')
+    ap.add_argument('--binary')
+    ap.add_argument('--times')
+    ap.add_argument('--quick', action='store_true')
+    ap.add_argument('--since')
+    ap.add_argument('--slow-over', type=float, default=fp.SLOW_OVER)
+    ap.add_argument('--timeout', type=float, default=fp.TIMEOUT)
+    ap.add_argument('--list-timeout', type=float, default=fp.LIST_TIMEOUT)
+    ap.add_argument('--mem-gb', type=float, default=fp.MEM_GB)
+    ap.add_argument('--cap-times')
+    ap.add_argument('--cap-factor', type=float, default=CAP_FACTOR)
+    ap.add_argument('--deadline', type=float, default=14400)
+    ap.add_argument('--max-jobs', type=int, default=4)
+    ap.add_argument('-j', '--jobs', type=int, default=8)
+    ap.add_argument('-v', '--verbose', action='store_true')
+    ap.add_argument('--local', action='store_true', help='explicitly select the local backend (run heavy batches inside an MJS job)')
+    ap.add_argument('--local-in-window', action='store_true', help=argparse.SUPPRESS)
+    ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
+    ap.add_argument('--only', action='append', default=[], help='select an exact registered function (repeatable)')
+    ap.add_argument('--non-portable', action='store_true', help='house-only batch comparison or runtime constraint')
+    a = ap.parse_args(argv)
+    if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
+        ap.error('--since and --slow-over need --quick')
+    if not math.isfinite(a.slow_over) or a.slow_over < 0:
+        ap.error('--slow-over must be finite and nonnegative')
+    if not all(math.isfinite(v) and v > 0 for v in (a.timeout, a.list_timeout, a.deadline, a.cap_factor)):
+        ap.error('timeouts and cap factor must be finite and positive')
+    if not 1 <= a.max_jobs <= 4 or not 1 <= a.jobs <= 16 or not math.isfinite(a.mem_gb) or a.mem_gb < 0:
+        ap.error('--max-jobs 1..4, --jobs 1..16, --mem-gb finite and nonnegative')
+    return a
+
+
+def main(argv=None):
+    import base64
+    a = mjs_parse(argv)
+    staged = None
+    staged_in_use = False
+    deadline = time.monotonic() + a.deadline
+    try:
+        if a.mjs_worker:
+            return mjs_worker(a.mjs_worker)
+        if a.local:
+            if not mjs_binary.mjs_host.inside_job():
+                raise ValueError('--local is an explicit in-job backend; run it inside an MJS job')
+        else:
+            mjs_binary.mjs_host.require_caller('tools/pc/functest_farm.py')
+        binary = Path(a.binary or ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest')
+        standard_binary = ROOT / ('build/pc-san' if a.san else 'build/pc') / 'pc_functest'
+        local_reason = 'requested' if a.local else None
+        if not local_reason and binary.resolve() != standard_binary.resolve():
+            local_reason = 'custom binary'
+        if not local_reason:
+            try:
+                rev = mjs_suite.committed(ROOT)
+            except ValueError:
+                local_reason = 'uncommitted work'
+            if not local_reason and not mjs_suite.reachable():
+                local_reason = 'MJS unavailable'
+        if local_reason and not a.local:
+            raise ValueError(f'MJS GAP: {local_reason}; function-test batches are MJS jobs only '
+                             '(user 2026-12-01 22:11); report it')
+        times = fp.confine_times(a.times or binary.parent / 'functest-times.json')
+        if times is None:
+            raise ValueError('times must be inside build/')
+        fail_on, env = None, {}
+        if a.san:
+            import san_test
+            env, fail_on = san_test.environment(), san_test.SANITIZER_REPORT
+        os.environ.update(env)
+        mem = 0 if a.san else int(a.mem_gb * (1 << 30))
+        if not local_reason:
+            # Build before discovery: a missing/stale binary must not become a
+            # local test run, nor be rebuilt once per submitted batch.
+            binary = mjs_binary.ensure_binary(binary, rev, san=a.san, timeout=max(1, int(deadline - time.monotonic())))
+            names = mjs_binary.prepared_names(binary, rev, san=a.san)
+        else:
+            with fp.Supervisor() as sup:
+                names, why = fp.discover(sup, binary, a.list_timeout, mem)
+            if names is None:
+                raise ValueError(str(why))
+        if a.only:
+            if len(a.only) != len(set(a.only)) or not set(a.only) <= set(names):
+                raise ValueError('--only names must be unique registered functions')
+            names = [n for n in names if n in a.only]
+        quick = None
+        if a.quick:
+            listed = len(names)
+            names, skipped, why = fp.quick_names(names, fp.load_times(times), a.since, a.slow_over)
+            quick = (listed, skipped, why)
+        caps = caps_for(names, load_farm_estimates(a.cap_times), a.timeout, a.cap_factor, a.deadline) if a.cap_times else {}
+        if local_reason:
+            print('functest_mjs: local backend: ' + local_reason, flush=True)
+            with fp.Supervisor() as sup:
+                code, line = fp.run(sup, names, binary, a.jobs, a.timeout, mem, a.verbose, times,
+                                    quick=quick, fail_on=fail_on, caps=caps)
+            print(line or 'pc-functest: interrupted', flush=True)
+            return code
+        if not names:
+            print('pc-functest MJS: NO VERDICT (empty selection)', flush=True)
+            return 2
+        if any(not NAME_RE.fullmatch(n) for n in names) or len(names) != len(set(names)):
+            raise ValueError('invalid or duplicate function names')
+        portable = not (a.non_portable or (not a.san and a.mem_gb > 5))
+        # Reserve 1 GiB for Python/runtime overhead. Split portable work into
+        # more batches when each job fits fewer children than a house job.
+        portable_cpus = a.jobs if a.san else (min(a.jobs, max(1, int(5 / a.mem_gb))) if a.mem_gb else 1)
+        batch_limit = a.max_jobs * max(1, a.jobs // portable_cpus) if portable else a.max_jobs
+        # Keep longest-first packing: a dominant function bounds its own batch.
+        estimates = {n: fp.load_times(times).get(n, 1) for n in names}
+        batches = plan(names, estimates, 1, min(batch_limit, len(names)))
+        payloads = []
+        for batch in batches:
+            spec = dict(names=batch, san=a.san, timeout=a.timeout, mem_gb=a.mem_gb,
+                        verbose=a.verbose, caps={n: caps[n] for n in batch if n in caps})
+            if a.san:
+                spec.update(mem_gb=0, asan_options=env['ASAN_OPTIONS'], ubsan_options=env['UBSAN_OPTIONS'])
+            payloads.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
+        command = ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}']
+        staged = mjs_binary.stage_binary(binary, rev, san=a.san)
+        if a.san and portable:
+            print('functest_mjs: portable sanitizer batches use the build runtime image', flush=True)
+        token = secrets.token_hex(8)
+        remaining = payloads
+        summaries = []
+        groups = []
+        for attempt in range(2):
+            budget = int(deadline - time.monotonic())
+            if budget < 1:
+                raise ValueError('deadline exhausted before retry')
+            limit = max(1, budget // 2) if attempt == 0 else budget
+            key = f'mml-ft-{rev}-{token}-a{attempt}'
+            # Even an unconfirmed submit may have queued a job. A waiter error
+            # cannot prove that MJS no longer needs the submitter's input.
+            staged_in_use = True
+            if not (portable and attempt == 0):
+                remaining = mjs_binary.house_payloads(staged, remaining, rev=rev)
+            mjs_binary.submitting(staged, remaining, key=key)
+            if portable and attempt == 0:
+                group = mjs_binary.submit_portable(rev, staged, remaining, cpus=portable_cpus, timeout=limit, key=key)
+            else:
+                group = mjs_suite.submit_map(rev, command, remaining, cpus=a.jobs, timeout=limit,
+                            memory='12G' if attempt == 0 else '24G', key=key, name='functest')
+            mjs_binary.submitting(staged, remaining, key=key, group=group)
+            groups.append(group)
+            print('functest_mjs: group ' + group, flush=True)
+            result = mjs_suite.wait_group(group, budget)
+            if not mjs_binary.terminal_group(result):
+                raise ValueError('group still needs staged input: ' + group)
+            staged_in_use = False
+            for directory in mjs_binary.house_directories(remaining):
+                mjs_binary.remove_copy(directory)
+            retry = []
+            if sorted(j.get('item','') for j in result['jobs']) != sorted(remaining):
+                raise ValueError('group item coverage differs from submitted batches')
+            for job in result['jobs']:
+                log = subprocess.check_output(['mjs', 'logs', job['id']], text=True, timeout=60)
+                records = re.findall(r'^mjs-ft-batch: (.+)$', log, re.M)
+                if attempt == 0 and mjs_suite.retryable(job):
+                    retry.append(job['item'])
+                    print(f"functest_mjs: retry {job['id']}: {job.get('reason') or job.get('exit')}", flush=True)
+                    continue
+                if len(records) == 1:
+                    failed_record = json.loads(records[0])
+                    expected_names = json.loads(base64.urlsafe_b64decode(job['item']))['names']
+                    if (job['state'] == 'failed' and job['exit'] == 1 and failed_record.get('code') == 1
+                            and failed_record.get('names') == expected_names
+                            and re.fullmatch(r'pc-functest: FAIL \(.*\)(?:; failed: .+)?', failed_record.get('summary') or '')):
+                        print(log[-12000:])
+                        print(f"pc-functest MJS: FAIL (group {group}; job {job['id']}; rev {rev})", flush=True)
+                        return 1
+                if job['state'] != 'done' or job['exit'] != 0 or len(records) != 1:
+                    print(log[-12000:])
+                    raise ValueError('batch failed or no unique strict verdict: ' + job['id'])
+                record = json.loads(records[0])
+                expected = json.loads(base64.urlsafe_b64decode(job['item']))['names']
+                match = re.fullmatch(r'pc-functest: PASS \((\d+) checks, (\d+) function\(s\)\)', record['summary'] or '')
+                if record['code'] != 0 or record['names'] != expected or not match or int(match[1]) < 1 or int(match[2]) != len(expected):
+                    raise ValueError('invalid batch verdict: ' + job['id'])
+                summaries.append(record)
+            if not retry:
+                break
+            remaining = retry
+        got = [n for r in summaries for n in r['names']]
+        if sorted(got) != sorted(names):
+            raise ValueError('missing or duplicate batch coverage')
+        checks = sum(int(re.search(r'PASS \((\d+) checks', r['summary'])[1]) for r in summaries)
+        print(f"pc-functest MJS{' QUICK' if quick else ''}: PASS ({checks} checks, {len(names)} function(s); groups {','.join(groups)}; rev {rev})")
+        return 0
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print('functest_mjs: NO VERDICT: ' + str(error), file=sys.stderr)
+        return 2
+    finally:
+        if staged is not None:
+            if staged_in_use:
+                print('functest_mjs: retained input until group is terminal: ' + str(staged), flush=True)
+            else:
+                mjs_binary.remove_copy(staged.parent)
 
 
 if __name__ == "__main__":

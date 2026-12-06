@@ -168,6 +168,11 @@ int pc_hook_st06_ray_hit(void *rec) {
     return PS1_FN(St06_ray_hit_fn, ST06_RAY_HIT_FN)((struct StgRec *)rec);
 }
 
+/* The chain-head word of Model_draw_entry_mode0 / mode2 / mode3 while no head face has been drawn (include/pc_hooks.h): its start value 1 is no primitive's address. */
+int pc_hook_model_chain_no_head(unsigned head) {
+    return head == 1;
+}
+
 /* Stg_spawn_type_0B of the stage-18 overlay, through the R4 lookup. */
 typedef void St18_pool_slot_make_fn(void);
 
@@ -185,7 +190,7 @@ void pc_hook_hit_queue(void *rec, int kind, int arg) {
     func_80051B68((u8 *)rec, (s32)kind, (s32)arg, 0);
 }
 
-/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines func_8002F9C4 (src/main/game_8002D004.c), so the reference is weak. */
+/* libpcrt.a is linked by programs without the game; the hook is called only from game code, which defines func_8002F9C4 (src/main/game_8002E3D0.c), so the reference is weak. */
 extern void func_8002F9C4(u8 *rec, u8 *key) __attribute__((weak));
 
 void pc_hook_stage_entry_register(void *rec) {

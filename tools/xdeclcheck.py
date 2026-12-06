@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""xdeclcheck.py --range A B    : the cross-file declaration rule over every .c file under src/ that changed between the commits A and B: its changed or
+"""xdeclcheck.py --base A [--head B] : the range rule below (B defaults to HEAD), with namepreflight's rename mapping:
+                                 unchanged declaration shapes print as inherited and do not fail; conflicts must share their original BASE name.
+                                 Also includes extentlint's declaration checks.
+   xdeclcheck.py --range A B    : the cross-file declaration rule over every .c file under src/ that changed between the commits A and B: its changed or
                                  added file-scope declarations against the other *.c files of the same directory, in B. Reads everything from git (any checkout
                                  that has both commits). Exit 0 clean, 1 conflicts, 2 usage or setup error.
    xdeclcheck.py ORIG NEW OTHERDIR : the same for one file (the swarm's call): cross-file declaration rule for an overlay split into several translation units.
@@ -112,8 +115,8 @@ def repo_ident(path):
     return "/".join(parts[len(parts) - 1 - parts[::-1].index("src"):])
 
 
-def conflicts(old, new, theirs_files, funcs_only=False, names=None, here=None, exceptions=None):
-    """[(line)] for the declarations of `new` (text) that are not in `old` (text) and disagree with another file's: `theirs_files` is [(name, text)].
+def conflict_records(old, new, theirs_files, funcs_only=False, names=None, here=None, exceptions=None):
+    """Records for declarations of `new` absent from `old` that disagree with another file's: `theirs_files` is [(name, text)].
     `funcs_only`: only the functions of `new` are judged, against the functions of the others (main's and the headers' globals are viewed as
     different types in different places on purpose, an address read as an array here and a scalar there; a function has one signature);
     `names`, if given, limits the judged names. `here` (the judged file) and `exceptions` (`load_exceptions`): a conflict between two listed files over
@@ -131,9 +134,18 @@ def conflicts(old, new, theirs_files, funcs_only=False, names=None, here=None, e
         for oform, fn in theirs.get(name, []):
             if not compatible(form, oform):
                 why = excused(name, here, fn, exceptions)
-                tag = f"XDECL-OK (exception: {why})" if why else "XDECL"
-                out.append(f"{tag} {name}: `{show(name, form)}` here, `{show(name, oform)}` in {fn}: one declaration per global across the overlay's files")
+                out.append((name, form, oform, fn, why))
     return out
+
+
+def conflict_line(record):
+    name, form, oform, fn, why = record
+    tag = f"XDECL-OK (exception: {why})" if why else "XDECL"
+    return f"{tag} {name}: `{show(name, form)}` here, `{show(name, oform)}` in {fn}: one declaration per global across the overlay's files"
+
+
+def conflicts(*args, **kwargs):
+    return [conflict_line(r) for r in conflict_records(*args, **kwargs)]
 
 
 def git(*args):
@@ -146,7 +158,7 @@ def git(*args):
 _GLOBAL = {}
 
 
-def global_sources(b, p):
+def global_sources(b, p, read=git):
     """([(name, text)], {function names}) a changed file `p` is also compared with, in B (functions only, see `conflicts`): the definitions of
     `src/main/*.c` and the declarations of `include/**/*.h` except `include/ovl/` (an overlay's own declarations: overlays share addresses). Only
     the functions that main defines count: an overlay function at the address of another overlay's is a different function. Overlays redeclare
@@ -154,45 +166,190 @@ def global_sources(b, p):
     if not p.startswith("src/ovl/"):
         return [], set()
     if b not in _GLOBAL:
-        mains = [(s, git("show", f"{b}:{s}")) for s in git("ls-tree", "--name-only", b, "src/main/").split() if s.endswith(".c")]
-        heads = [(s, git("show", f"{b}:{s}")) for s in git("ls-tree", "-r", "--name-only", b, "include/").split()
+        mains = [(s, read("show", f"{b}:{s}")) for s in read("ls-tree", "--name-only", b, "src/main/").split() if s.endswith(".c")]
+        heads = [(s, read("show", f"{b}:{s}")) for s in read("ls-tree", "-r", "--name-only", b, "include/").split()
                  if s.endswith(".h") and not s.startswith("include/ovl/")]
         names = {n for _, t in mains for n, form in decls(t) if form[0] == "f"}
         _GLOBAL[b] = (mains + heads, names)
     return _GLOBAL[b]
 
 
-def main_range(a, b):
+def rename_steps(a, b):
+    """Per-file identifier substitutions, discovered by namepreflight, in commit order.
+
+    Keep its path scope and undo handling; never infer a rename from declaration shapes.
+    Ambiguous many-to-one / one-to-many pairs cannot establish inheritance.
+    """
+    import namepreflight
+    repo = Path(git("rev-parse", "--show-toplevel").strip())
     try:
-        for c in (a, b):
-            git("rev-parse", "--verify", "--quiet", c + "^{commit}")
-        names = {}                                        # path in B -> its path in A (a renamed file's old text is its source's)
-        for row in git("diff", "--name-status", "-M", "--diff-filter=AMR", a, b, "--", "src").splitlines():
+        # A merge's first-parent delta is exactly what arrived on this lane.
+        # Include it once, rather than replaying both sides of the DAG.
+        commits = git("rev-list", "--first-parent", "--reverse", f"{a}..{b}").split()
+        manifest = namepreflight.manifest_renames(repo, a, b, commits)
+        known = {(e["old"], e["new"]) for e in manifest}
+        steps, origins = {}, {}
+        for commit in commits:
+            per_file, moved = namepreflight.commit_renames(repo, commit, known)
+            prior = {new: steps.get(old, []) for new, old in moved.items()}
+            paths = {new: origins.get(old, old) for new, old in moved.items()}
+            for old in moved.values():
+                steps.pop(old, None)
+                origins.pop(old, None)
+            steps.update(prior)
+            origins.update(paths)
+            for path, pairs in per_file.items():
+                known.update(pairs)
+                forward, reverse = {}, {}
+                for old, new in pairs:
+                    forward.setdefault(old, set()).add(new)
+                    reverse.setdefault(new, set()).add(old)
+                mapping = {old: new for old, new in pairs if len(forward[old]) == len(reverse[new]) == 1}
+                steps.setdefault(path, []).append(mapping)
+        return steps, origins
+    except namepreflight.Error as e:
+        raise RuntimeError(str(e)) from e
+
+
+def renamed(text, steps):
+    for mapping in steps:
+        text = re.sub(r"\b[A-Za-z_]\w*\b", lambda m: mapping.get(m[0], m[0]), text)
+    return text
+
+
+def declaration_origins(text, steps):
+    """Renamed declaration -> its original identities, before any globals were merged."""
+    origins = {}
+    for name, form in decls(text):
+        tail = None if form[2] is None else tuple(renamed(t, steps) for t in form[2])
+        mapped = (renamed(name, steps), (form[0], renamed(form[1], steps), tail))
+        origins.setdefault(mapped, set()).add((name, form))
+    return origins
+
+
+def declaration_text(text):
+    """Only declarations, preserving line numbers; no function bodies or includes for extentlint to inspect."""
+    text = re.sub(r"^[ \t]+", "", text, flags=re.M)
+    keep = list(re.sub(r"[^\n]", " ", text))
+    for m in list(VAR.finditer(text)) + [m for m in FUN.finditer(text) if m[4] == ";"]:
+        keep[m.start():m.end()] = m[0]
+    return "".join(keep)
+
+
+def declaration_counts(text):
+    """Retain duplicate occurrences as well as their shapes (decls itself is a set)."""
+    from collections import Counter
+    text = re.sub(r"^[ \t]+", "", text, flags=re.M)
+    counts = Counter()
+    for m in list(VAR.finditer(text)) + [m for m in FUN.finditer(text) if m[4] == ";"]:
+        counts.update(decls(m[0]))
+    return counts
+
+
+def inherited_declaration_names(old, new, steps=()):
+    """Names whose declaration shapes and occurrence counts already existed in renamed BASE text.
+
+    Include definition signatures: an old `f()` declaration does not excuse a new
+    check-10 mismatch when this range first gives its definition parameters.
+    """
+    original_names = {}
+    for name, _ in declaration_counts(old):
+        original_names.setdefault(renamed(name, steps), set()).add(name)
+    old = renamed(old, steps)
+    prior, current = declaration_counts(old), declaration_counts(new)
+    old_forms, new_forms = decls(old), decls(new)
+    names = {name for name, _ in current}
+    return {name for name in names
+            if len(original_names.get(name, ())) == 1
+            and all(n <= prior[d] for d, n in current.items() if d[0] == name)
+            and {d for d in new_forms if d[0] == name} <= old_forms}
+
+
+def declaration_hit_name(hit):
+    """The declaration checks' name; a body finding with the same prefix never qualifies."""
+    name, _, why = hit.partition(": ")
+    if (why.startswith(("declared without parameters `", "declared again `"))
+            or re.match(r"declared \d+ times \(lines ", why)
+            or why.startswith(f"declared `{name}()` (no prototype) but defined with parameters:")):
+        return name
+    return None
+
+
+def declaration_lints(old, new, path):
+    import extentlint
+    # Reuse the declaration rules; all body checks see an empty function selection and declaration-only text.
+    return extentlint.lint(declaration_text(old), declaration_text(new), funcs=(), overlay=path.startswith("src/ovl/"), path=path)
+
+
+def main_range(a, b, baseline=False):
+    try:
+        a, b = (git("rev-parse", "--verify", "--quiet", c + "^{commit}").strip() for c in (a, b))
+        read = functools.lru_cache(maxsize=None)(git)       # immutable blobs/trees: read each sibling once
+        steps, origins = rename_steps(a, b) if baseline else ({}, {})
+        names = set()
+        moved = {}
+        for row in git("diff", "--name-status", "-M", "--diff-filter=AMR", a, b, "--", "src", "include").splitlines():
             f = row.split("\t")
-            if f[-1].endswith(".c"):
-                names[f[-1]] = f[1] if f[0].startswith("R") else f[-1]
-        bad = 0
+            if f[0].startswith("R"):
+                moved[f[-1]] = f[1]
+            if f[-1].startswith("src/") and f[-1].endswith(".c"):
+                names.add(f[-1])
+
+        import filecut
+        cuts = filecut.cut_texts(read, a, b)              # a file cut out of another: compared with what it was there
+
+        @functools.lru_cache(maxsize=None)
+        def old_text(path):
+            if path in cuts:
+                return cuts[path][1]
+            try:
+                return read("show", f"{a}:{origins.get(path, moved.get(path, path))}")
+            except RuntimeError:
+                return ""                                # a new file: every declaration counts
+
+        def file_steps(path):
+            return (steps.get(cuts[path][0], []) if path in cuts else []) + steps.get(path, [])
+
+        @functools.lru_cache(maxsize=None)
+        def prior_decls(path):
+            return declaration_origins(old_text(path), file_steps(path))
+
+        bad = inherited_count = 0
         try:
-            exceptions = load_exceptions(git("show", f"{b}:{CONFIG}"))
+            exceptions = load_exceptions(read("show", f"{b}:{CONFIG}"))
         except RuntimeError:
             exceptions = []                                   # no list at B: nothing is excused
-        for p, src in names.items():
+        for p in sorted(names):
             d = p.rsplit("/", 1)[0]
-            try:
-                old = git("show", f"{a}:{src}")
-            except RuntimeError:
-                old = ""                                  # a new file: every declaration counts
-            sibs = [s for s in git("ls-tree", "--name-only", b, d + "/").split() if s.endswith(".c") and s != p]
-            others = [(s, git("show", f"{b}:{s}")) for s in sibs]
-            new = git("show", f"{b}:{p}")
-            gfiles, gnames = global_sources(b, p)
-            for line in conflicts(old, new, others, here=p, exceptions=exceptions) + conflicts(old, new, gfiles, funcs_only=True, names=gnames):
-                bad |= not line.startswith("XDECL-OK")
-                print(f"{p}: {line}")
+            old = old_text(p)
+            sibs = [s for s in read("ls-tree", "--name-only", b, d + "/").split() if s.endswith(".c") and s != p]
+            others = [(s, read("show", f"{b}:{s}")) for s in sibs]
+            new = read("show", f"{b}:{p}")
+            gfiles, gnames = global_sources(b, p, read)
+            records = conflict_records(old, new, others, here=p, exceptions=exceptions)
+            records += conflict_records(old, new, gfiles, funcs_only=True, names=gnames)
+            for record in records:
+                name, form, oform, peer, why = record
+                inherited = baseline and any(
+                    original == other and not compatible(shape, oshape)
+                    for original, shape in prior_decls(p).get((name, form), ())
+                    for other, oshape in prior_decls(peer).get((name, oform), ()))
+                inherited_count += bool(inherited)
+                bad += not inherited and not why
+                print(f"{'inherited: ' if inherited else ''}{p}: {conflict_line(record)}")
+            if baseline:
+                inherited_names = inherited_declaration_names(old, new, file_steps(p))
+                for hit in declaration_lints(old, new, p):
+                    inherited = declaration_hit_name(hit) in inherited_names
+                    inherited_count += inherited
+                    bad += not inherited
+                    print(f"{'inherited: ' if inherited else ''}LINT {p}: {hit}")
     except RuntimeError as e:
-        print(f"xdeclcheck --range: {e}", file=sys.stderr)
+        print(f"xdeclcheck {'--base' if baseline else '--range'}: {e}", file=sys.stderr)
         return 2
-    return bad
+    if baseline:
+        print(f"xdeclcheck --base: {bad} new finding(s), {inherited_count} inherited")
+    return 1 if bad else 0
 
 
 # --- --all: every function declaration in the tree against its function's real signature --------------------------
@@ -836,6 +993,13 @@ def main_all(root, jobs, pc=True, show=True, allow=None):
 
 def main():
     args = sys.argv[1:]
+    if args[:1] in (["--base"], ["--head"]):
+        import argparse
+        ap = argparse.ArgumentParser(prog="xdeclcheck.py --base")
+        ap.add_argument("--base", required=True, metavar="REV", help="baseline declaration shapes, accounting for the range's renames")
+        ap.add_argument("--head", default="HEAD", metavar="REV", help="range tip (default HEAD)")
+        o = ap.parse_args(args)
+        return main_range(o.base, o.head, baseline=True)
     if args[:1] == ["--all"]:
         import argparse, os
         ap = argparse.ArgumentParser(prog="xdeclcheck.py --all")

@@ -997,3 +997,179 @@ def test_a_grouped_ordinary_callee_keeps_its_credit(tmp_path, body):
 def test_a_live_loop_still_proves_its_entries(tmp_path):
     got = fixtures(tmp_path, {"a.c": DEAD_T + 'int functest_a(void) { if (x) return 1; for (int i = 0; i < 2; i++) t[i](); return 0; }\n'})
     assert got == {"src/pc/functest/a.c": {"func_80012345": "t"}}
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+@needs_cpp
+def test_an_entry_alias_is_never_a_functional_row(tmp_path, monkeypatch):
+    """The alias has no C body in either build, so it is neither a FUNCTIONAL function nor a helper: its owner (here FUNCTIONAL)
+    is the row, and the alias's own symbol in the expected object adds none."""
+    write(tmp_path, "src/stxx/game.c", '#include "include_asm.h"\n#include "entryalias.h"\nvoid f_tail(void);\n'
+          '#ifdef NON_MATCHING\nvoid f_host(void) { }\n#else\nINCLUDE_ASM("asm/us/stxx/nonmatchings/game", f_host);\n#endif\n'
+          "void f_plain(void) { }\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n")
+    monkeypatch.setattr(progress, "object_functions", lambda path: {"f_host": 20, "f_tail": 12, "f_plain": 8})
+    u = uf.scan_unit(tmp_path, {"name": "stxx/game", "source": "src/stxx/game.c", "target": "game.o"}, [*FLAGS, f"-I{tmp_path}"])
+    assert [(r["name"], r["size"], r["helper"]) for r in u["records"]] == [("f_host", 20, False)]
+    assert "f_tail" not in u["defs"]
+
+
+# --- the source-only check (--check, make hygiene; m7-ftcovlint1) ------------------------------------------------------------
+
+FT_FLAGS = ["-undef", "-nostdinc", f"-I{uf.FUNCTEST_DIR}"]
+
+CHECK_UNIT_C = '''\
+#include "include_asm.h"
+
+void func_8010C000(void) { }
+
+#ifdef NON_MATCHING
+static void Part_clear(int *p) { *p = 0; }
+void func_8010C100(int *p) { Part_clear(p); }
+void func_8010C200(void) { }
+void func_8010C300(void) { }
+#else
+INCLUDE_ASM("asm/us/st03/nonmatchings/game", func_8010C100);
+INCLUDE_ASM("asm/us/st03/nonmatchings/game", func_8010C200);
+INCLUDE_ASM("asm/us/st03/nonmatchings/game", func_8010C300);
+#endif
+'''
+
+CHECK_MAIN_C = '''\
+static const Test tests[] = {
+    { "st03_func_8010C100", functest_st03_func_8010C100 },
+    { "b", functest_b },
+};
+'''
+
+
+def check_tree(tmp_path, files, unit_c=CHECK_UNIT_C, replaced=frozenset()):
+    """`uf.check` on a synthetic tree: one game unit src/ovl/st03/game.c, the runner and the fixtures `files`."""
+    write(tmp_path, "src/ovl/st03/game.c", unit_c)
+    write(tmp_path, "src/ovl/st03/plain.c", "void func_8010D000(void) { }\n")   # no NON_MATCHING: not scanned
+    write(tmp_path, "src/pc/functest/main.c", CHECK_MAIN_C)
+    for name, text in files.items():
+        write(tmp_path, f"src/pc/functest/{name}", text)
+    recs, walked, total = uf.check(tmp_path, jobs=2, unit_flags=[*FLAGS, f"-I{tmp_path}"], flags=FT_FLAGS,
+                                   replaced=(set(replaced), {}))
+    return {r["name"]: (r["class"], r["evidence"]) for r in recs}, walked, total
+
+
+def test_source_units_reads_the_tree_without_a_build(tmp_path):
+    write(tmp_path, "src/main/game.c", "#ifdef NON_MATCHING\n#endif\n")
+    write(tmp_path, "src/ovl/st03/a.c", "void f(void) { }\n")
+    write(tmp_path, "src/pc/game/x.c", "#ifdef NON_MATCHING\n#endif\n")
+    units, links = uf.source_units(tmp_path)
+    assert units == [{"name": "main/game", "source": "src/main/game.c", "target": None}]
+    assert links == ["main", "st03"]
+
+
+@needs_cpp
+def test_scan_unit_without_an_object_reads_the_source(tmp_path):
+    write(tmp_path, "src/ovl/st03/game.c", CHECK_UNIT_C)
+    u = uf.scan_unit(tmp_path, {"name": "st03/game", "source": "src/ovl/st03/game.c", "target": None}, [*FLAGS, f"-I{tmp_path}"])
+    got = {r["name"]: (r["size"], r["helper"], r["static"]) for r in u["records"]}
+    assert got == {"Part_clear": (None, True, True), "func_8010C100": (None, False, False),
+                   "func_8010C200": (None, False, False), "func_8010C300": (None, False, False)}
+
+
+ENTRY_B = 'int functest_b(void) { return 0; }\n'
+
+
+@needs_cpp
+@needs_gcc
+def test_check_fails_on_a_functional_function_with_no_test(tmp_path):
+    got, _, _ = check_tree(tmp_path, {"st03_a.c": 'int functest_st03_func_8010C100(void) { return 0; }\n', "b.c": ENTRY_B})
+    assert got["func_8010C100"] == ("tested", "registry st03_func_8010C100")
+    assert got["Part_clear"] == ("caller", "called by func_8010C100")
+    assert got["func_8010C200"] == ("untested", "") and got["func_8010C300"] == ("untested", "")
+
+
+@needs_cpp
+@needs_gcc
+def test_check_credits_a_sibling_test_by_its_real_call(tmp_path):
+    # func_8010C200: called by another test's entry; func_8010C300: by a helper of a third fixture reached from that entry
+    got, walked, total = check_tree(tmp_path, {
+        "st03_a.c": 'int functest_st03_func_8010C100(void) { return 0; }\n',
+        "b.c": 'void st03__func_8010C200(void);\nvoid shared_helper(void);\n'
+               'int functest_b(void) { st03__func_8010C200(); shared_helper(); return 0; }\n',
+        "c.c": 'void st03__func_8010C300(void);\nvoid shared_helper(void) { st03__func_8010C300(); }\n',
+        "unrelated.c": 'int unrelated_x;\nvoid unrelated(void) { unrelated_x = 1; }\n'})
+    assert got["func_8010C200"] == ("tested", "src/pc/functest/b.c")
+    assert got["func_8010C300"] == ("tested", "src/pc/functest/c.c")
+    assert (walked, total) == (2, 4)                   # b.c and c.c: the others name no wanted symbol
+
+
+@needs_cpp
+@needs_gcc
+def test_check_counts_no_call_to_a_name_only(tmp_path):
+    # a prototype, an unregistered entry and a call under `if (0)` credit nothing
+    got, _, _ = check_tree(tmp_path, {
+        "st03_a.c": 'int functest_st03_func_8010C100(void) { return 0; }\n',
+        "b.c": 'void st03__func_8010C200(void);\nvoid st03__func_8010C300(void);\n'
+               'int functest_unregistered(void) { st03__func_8010C300(); return 0; }\n'
+               'int functest_b(void) { if (0) st03__func_8010C200(); return 0; }\n'})
+    assert got["func_8010C200"] == ("untested", "") and got["func_8010C300"] == ("untested", "")
+
+
+@needs_cpp
+@needs_gcc
+def test_check_a_stub_that_shadows_the_real_body_is_no_coverage(tmp_path):
+    # Map_draw_queued_tiles.c's case: a fixture defines the function itself (a stub, or a double the test build swaps in);
+    # another fixture's plain call reaches that definition, not the game's body
+    files = {"st03_a.c": 'int functest_st03_func_8010C100(void) { return 0; }\n',
+             "b.c": 'void st03__func_8010C200(void);\nint functest_b(void) { st03__func_8010C200(); return 0; }\n',
+             "stub.c": 'void st03__func_8010C200(void) { }\n'}
+    got, walked, _ = check_tree(tmp_path, files)
+    assert got["func_8010C200"] == ("untested", "") and walked == 2       # the stub's file joins the walk: the call resolves to it
+    # a double the build swaps in counts only through __real_, and only where that call is reached
+    files["stub.c"] = ('void __real_st03__func_8010C200(void);\nstatic int pass;\n'
+                       'void st03__func_8010C200(void) { if (pass) __real_st03__func_8010C200(); }\n')
+    got, _, _ = check_tree(tmp_path, files, replaced={"st03__func_8010C200"})
+    assert got["func_8010C200"] == ("tested", "src/pc/functest/stub.c (__real_)")
+    files["stub.c"] = ('void __real_st03__func_8010C200(void);\n'
+                       'void st03__func_8010C200(void) { return; __real_st03__func_8010C200(); }\n')
+    got, _, _ = check_tree(tmp_path, files, replaced={"st03__func_8010C200"})
+    assert got["func_8010C200"] == ("untested", "")
+    # the forwarding double alone (only the game code under test calls it, which the walk never follows): no credit
+    files["stub.c"] = ('void __real_st03__func_8010C200(void);\nstatic int pass;\n'
+                       'void st03__func_8010C200(void) { if (pass) __real_st03__func_8010C200(); }\n')
+    files["b.c"] = ENTRY_B
+    got, _, _ = check_tree(tmp_path, files, replaced={"st03__func_8010C200"})
+    assert got["func_8010C200"] == ("untested", "")
+
+
+@needs_cpp
+@needs_gcc
+def test_check_sees_a_store_in_a_fixture_it_does_not_walk(tmp_path):
+    # a pointer with one source in the walked fixture, but a second store in another: no credit, as in the full walk
+    files = {"st03_a.c": 'int functest_st03_func_8010C100(void) { return 0; }\n',
+             "b.c": 'typedef void Fn(void);\nvoid st03__func_8010C200(void);\nextern Fn *hook;\n'
+                    'int functest_b(void) { hook = st03__func_8010C200; hook(); return 0; }\n',
+             "c.c": 'typedef void Fn(void);\nFn *hook;\nstatic void other(void) { }\nvoid set_other(void) { hook = other; }\n'}
+    got, _, _ = check_tree(tmp_path, files)
+    assert got["func_8010C200"] == ("untested", "")
+    files["c.c"] = 'typedef void Fn(void);\nFn *hook;\n'
+    got, _, _ = check_tree(tmp_path, files)
+    assert got["func_8010C200"] == ("tested", "src/pc/functest/b.c")
+    # an `&` of it anywhere withdraws the credit too
+    files["c.c"] = 'typedef void Fn(void);\nFn *hook;\nvoid sink(Fn **);\nvoid leak(void) { sink(&hook); }\n'
+    got, _, _ = check_tree(tmp_path, files)
+    assert got["func_8010C200"] == ("untested", "")
+
+
+@needs_gcc
+@pytest.mark.parametrize("files", [
+    {"a.c": 'void st03__func_x(void);\nvoid helper(void);\nint functest_a(void) { st03__func_x(); helper(); return 0; }\n',
+     "h.c": 'void st03__func_y(void);\nvoid helper(void) { st03__func_y(); }\n'},
+    {"a.c": DEAD_T + 'int functest_a(void) { for (int i = 0; i < 2; i++) t[i](); return 0; }\n',
+     "b.c": 'void func_80012345(void) { }\n'},
+    {"a.c": 'typedef void Fn(void);\nvoid st03__func_x(void);\nextern Fn *hook;\nint functest_a(void) { hook(); return 0; }\n',
+     "b.c": 'typedef void Fn(void);\nvoid st03__func_x(void);\nFn *hook = st03__func_x;\nint functest_b(void) { return 0; }\n'},
+])
+def test_check_fixtures_agrees_with_the_full_walk(tmp_path, files):
+    full = fixtures(tmp_path, files)
+    want = {n for refs in full.values() for n in refs} | {"st03__func_x", "st03__func_y", "func_80012345"}
+    regs = uf.runner_registrations(tmp_path, FT_FLAGS)
+    got, _, _ = uf.check_fixtures(tmp_path, regs, want, jobs=2, flags=FT_FLAGS)
+    assert {p: r for p, r in got.items() if r} == full

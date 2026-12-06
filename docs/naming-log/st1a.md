@@ -1345,3 +1345,49 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_80131F54` -> `St1a_burst_heading_offsets` (role `burst_heading_offsets`; identifier-only).
 - `St1a_gunner_phases` -> `St1a_gunner_mode_handlers` (role `gunner_mode_handlers`; identifier-only).
 - `St1a_gunner_states` -> `St1a_gunner_handlers` (role `gunner_handlers`; identifier-only).
+
+## m7-namepass21 r1
+
+Identifier-only data names; types, access forms and codegen comments retained. Evidence: [name rows](../naming/st1a.md#m7-namepass21-r1).
+
+- `D_8012E4CC` -> `St1a_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
+- `D_8012CF28` -> `St1a_entry_map_rows`: Entry-indexed word passed to Map_overlay_select_stage_row.
+
+## m7-namepass27 r1
+
+Group C round 3, data first (st12-st1e, support, SHL, LOGO): 85 identifier-only data names, all `make check` byte-identical.
+Evidence per name (the selecting or reading function with file:line, and the word kinds of the linked image up to the next symbol):
+`docs/naming/<unit>.md`, section `m7-namepass27 r1`, in st12 (5), st13 (5), st16 (6), st17 (25), st19 (12), st1a (32).
+- Script tables named after their selector (the function that stores entry [index] as a cursor's script address):
+  `St<NN>_first_script_cursor_scripts[_b..]` / `_second_..` (`Stg_start_first/second_script_cursor[_b..]`, st16, st17, st19, st1a),
+  `St17_text_pair_first/second_scripts[_b, _c]` (`St17_text_pair_select_*`), `St<NN>_sequence_pair_first/second_scripts[_suffix]`
+  (`Stg_sequence_pair_select_*`, st17, st1a), `St1a_script_track_0/1_scripts_a/_b` (`St1a_start_script_track_*`),
+  `St<NN>_script_pair_first/second_scripts` and `St<NN>_halfword_script_pair_scripts` (`Stg_select_script_pair`,
+  `Stg_select_halfword_script_pair`, st17, st19). The suffix is the selector's. Every word of each table is an address in its overlay.
+  Earlier skips of these lists (m7-namepass9 r1 for st1a, the st19 naming pass: "no reader names their entries") are answered: the
+  names give each table's role from its selector, not its entries, as namepass19 did for `St00_sequence_a_scripts`.
+- st1a `St1a_choose_next_state`'s five-byte banks: `St1a_next_state_weights_a`/`_b`/`_b_alt`, `St1a_next_state_live_weights`,
+  `St1a_next_state_codes` (structural names: the f6E/fB0 condition is not named).
+- `Stg_wander_pick`'s five 16-byte rows in st12, st13, st19, st1a, on the namepass20 stems (`wander_action_choices`,
+  `wander_kind_2A_action_choices`, `wander_fast_walk_choices`, `wander_kind_2A_fast_walk_choices`, `wander_delays`).
+- No function renamed; no cross-group family touched (data names are per overlay). Support, SHL and LOGO: no data named this round.
+
+## m7-namepass43 r1
+
+Leftover `D_` data of st1a and st00, identifier-only, byte-identical; evidence per name (reader with file:line):
+[st1a rows](../naming/st1a.md#m7-namepass43-r1), [st00 rows](../naming/st00.md#m7-namepass43-r1). st1a: 101 names, st00: 56 (48 + a second round of 8).
+- st1a scene data, named after the function that installs it (the pattern of `St17_scene_03_*` and `St00_title_*`): camera scripts stored in
+  `D_800BC7F0` → `St1a_<scene>_camera_commands`, cue tables stored as the controller's cue table → `St1a_<scene>_scene_cues`
+  (`_after_load_cues` once `Cd_is_reading()`), `Scene_spawn_record` rows → `St1a_<scene>[_cue_NN]_spawn_record[s]`, for the
+  area-1 intro, the arena intro, the title sequence and the finale.
+- st1a bss: the scene's tile and saved IDX halfword, the arena and title flag bytes (masks as read; no meaning claimed), the screen fade
+  counter, and the two sequence-pair cursor blocks (0x80139700, 0x80139714) on the field layout of `St17_sequence_pair_*_2B88`.
+- Family copies (identical-asm `Stg_*` functions already named in other overlays) take the other overlays' stems: the near-actor, hop,
+  take-hit, watch, spawn-pass, interactive-object, actor4e0, launched-shape, sprite-fx, anim-palette, kind-handler and entry-setup tables.
+- Not named (st1a): `D_80131B84` (`Stg_near_actor_init` +0x10; unnamed in all 18 copies), `D_8013974C`/`50`/`54`/`58` (`Stg_watch_update`'s
+  previous copies of four unnamed main words), `D_8012D624`/`D_8012D62C`/`D_8012D640` and `D_80122B88`/`D_80122B94` (named only in comments; no C
+  reader). Every `D_` used in `text_80117BCC.c`, `text_8011C870.c`, `text_80127AE4.c` was skipped (fablepass11/12 claim those files).
+- Not named (st00): the +0x78 words of `St00_matrix_actor_setup`, `Stg_two_child_actor_init`, `Stg_actor4e0_init`, `Stg_child_actor_init`
+  (comments call one a state handler row; no family name), the ruin object's +0x10 words (class E0, the reach-box reader is proven for
+  class 0x20 only), `Stg_dispatch_state*` tables, `Stg_child_actor_step` and `Stg_shootable_object_*` words, the
+  title, effect and sprite-sequence data, `D_8011CF2C` (the word script 1 switches to): no reader names their role yet.

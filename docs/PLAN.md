@@ -316,7 +316,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/em", func_80104C20);
 
 **`CLAUDE.md`** (under about 300 lines, linking to `docs/`) covers:
 - **Golden rules:**
-  - `make check` must be green before every commit;
+  - `make check` must be green before every commit (documents-only commits exempt: `CLAUDE.md`, golden rule 3);
   - never stage game bytes or asm;
   - never push;
   - no leaked material;
@@ -338,7 +338,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/em", func_80104C20);
                                                                # already in C, callers, size, finishing a TU
 .venv/bin/python tools/decompile.py func_X --write             # m2ctx + m2c → replaces INCLUDE_ASM
 ninja && .venv/bin/python tools/diff.py func_X                 # iterate to zero diff
-tools/permute.sh func_X --time 30m                             # near-matches only; -j16 nice 10 by default, -j N for another number
+tools/permute.sh func_X --time 30m --cores 8 --detach           # MJS client; preparation/search collection: docs/mjs.md, One-function permuter
 make check && git commit -m "[main] match func_X -> Cd_read_comb"
 ```
 - **Rodata layout is invisible to `tools/diff.py`.** It compares single functions in unlinked objects, so `.rodata` size/address drift (a jump table or string off by 4 or 8 bytes, see `docs/rodata.md`) can leave every function at `MATCH` while the linked EXE is wrong. `make check` catches it, so it must pass after any function that carries rodata (jump table, string, const data) becomes C, before the commit.
@@ -421,11 +421,21 @@ A "session" is about 2–4 supervised agent hours; the calendar figures assume a
 | **M10 Native polish** | • CHD input<br>• Build-from-your-own-disc documentation<br>• Optional fixed-window fast path (`ps1ram` at a fixed address; not usable under ASan) | Full playthrough on Linux | 8–15 | M8, M9 |
 | **M11 Windows** | MinGW-w64 x86_64, D5 spike | Runs on Windows 10/11 x64 | 4–8 | M10 |
 | **Release 1.0** | The base game as shipped, with no gameplay or menu changes: the PC port of M10 + M11 | M10 and M11 exit criteria met | — | M10, M11 |
-| **M12 Features (post-1.0)** | • Options menu<br>• Optional fast loading (keep original CD timing as the default; fitted stage set-up charge lands only after the whole release chain is green; user ruling 2026-11-26)<br>• Further additions, each decided by the user | Each feature ships in a release after 1.0 | — | Release 1.0 |
+| **Release 2.0** (user decisions 2026-12-01) | 1.0 plus optional features, on `mml1-2.0`; feature list and design notes in `docs/design-2.0/` on that branch; no 2.0 code before the 1.0 tag | Every feature off replays the 1.0 release chain with the same state; PS1 bytes never change | — | Release 1.0 |
 
-**After 1.0, do not forget (user decision 2026-11-10): record types per object kind.** Different object kinds use the same bytes of the shared stage record (`StgRec`) differently, so about 400 word accesses and the pair / four-field / computed-pair macro sites (`tools/devicelint.py --classify`; studies `docs/hard/hard-m7-d16study1.md`, `docs/hard/hard-m7-d16study2.md`) stand in for real types. After 1.0, give each object kind its own record type, kind by kind as each is understood, and replace the macros and casts with plain field accesses. Not before 1.0: weeks of struct work with a risk to matching and no gain for the port.
+**After 1.0, do not forget (user decisions 2026-11-10 and 2026-12-01): record types per object kind.** Different object kinds use the same bytes of the shared stage record (`StgRec`) differently, so about 400 word accesses and the pair / four-field / computed-pair macro sites (`tools/devicelint.py --classify`; studies `docs/hard/hard-m7-d16study1.md`, `docs/hard/hard-m7-d16study2.md`) stand in for real types. This work is part of Release 2.0 and starts after the 1.0 tag: give each object kind its own record type, kind by kind as each is understood, and replace the macros and casts with plain field accesses. It changes no PS1 bytes, so it lands on `mml1-1.0` and reaches `mml1-2.0` by the one-way merge. Not before the tag: weeks of struct work with a risk to matching and no gain for the 1.0 port.
 
-**Releases (user decision 2026-11-07):** release 1.0 is the base game with no changes (no Options menu or other additions). New features, the Options menu first, come in a later release (M12).
+**Releases (user decision 2026-11-07):** release 1.0 is the base game with no changes (no Options menu or other additions). New features, the Options menu first, come in Release 2.0 (user decisions 2026-12-01); its feature list and design notes live in `docs/design-2.0/` on `mml1-2.0`.
+
+The branch layout after the cutover (user decisions 2026-12-01):
+
+| Branch | Holds |
+|---|---|
+| `master` | Documentation only: project, releases, branch table, licence and legal note; fresh history sharing no commits with the code branches. |
+| `mml1-1.0` | Today's master with its full history: the matching decompilation and pure 1.0 port; a living branch for 1.0 fixes and byte-neutral source work (naming, promotions and per-kind record types). |
+| `mml1-2.0` | The one 2.0 branch, 1.0 plus optional features; Linux/Windows differences are build switches. |
+
+Merges go one way, `mml1-1.0` -> `mml1-2.0`, with no game-behaviour changes flowing back. The cutover is right after the 1.0 tag; until then work stays on `master` (user decisions 2026-12-01). Before any branch is renamed, replaced, deleted or pushed, every lane must be committed and clean and a whole-repository backup must be checked, with one copy here and a second on chris-compiler. Show the user the backup locations, checksums, checked commit IDs and proposed steps first. Replacing the published `master` is the user's own step (golden rule 2); this records the layout, not the cutover.
 
 **M4 closed 2026-09-30** (user decision): 132 main functions MATCHING across 13 main units (plus 31 in LOGO); the loader
 (0x8001B3E4–0x8001D7E4) is MATCHING except five functions logged in `docs/hard.md`. Four of them

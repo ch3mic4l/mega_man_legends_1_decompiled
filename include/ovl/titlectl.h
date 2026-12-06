@@ -36,7 +36,7 @@ typedef struct {
     u32 f60;         /* 0x60, address of a fourth object (a StgRec) */
     u32 f64;         /* 0x64, address of an effect record (a StgFx) */
     u8 pad68[0x3C];
-    u32 cb;          /* 0xA4, address of D_80100F7C: {u8 first; pad; u32 per-frame code; ...} */
+    u32 cb;          /* 0xA4, address of St01_title_scene_cues (st01): {u8 first; pad; u32 per-frame code; ...} */
 } TitleCtl;
 PS1_LAYOUT(TitleCtl, 0xA8);
 

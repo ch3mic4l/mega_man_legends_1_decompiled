@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 void st09__Stg_step_launched_object_blink_out(StgRec *);
-extern u16 D_8011E278[12],D_8011E290[12];
+extern u16 St09_launched_shape_u[12],St09_launched_mask80_shape_u[12];
 #define BASE 0x140000u
 #define SIZE 0x420u
 #define R (ps1ram+BASE+16)
@@ -27,7 +27,7 @@ static u32 g32(unsigned o) { u32 v;memcpy(&v,e()+o,4);return v; }
 static void poke(unsigned o,u8 v) { e()[o]=R[o]=v; }
 static void image(void) { FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0); }
 static void common(void) {
-    unsigned table = PS1_A(e()[3]&0x80 ? D_8011E290 : D_8011E278)-PS1_KSEG0_BASE;
+    unsigned table = PS1_A(e()[3]&0x80 ? St09_launched_mask80_shape_u : St09_launched_shape_u)-PS1_KSEG0_BASE;
     unsigned row = e()[0xF]*4u;
     p32(0x9C,0);
     if(g32(0x44)!=0 || (s16)g16(0x48)!=0) {
@@ -107,8 +107,8 @@ void functest_st09_Stg_step_launched_object_blink_out(void) {
     static const s32 trig[]={-4096,0,1,4096,0x01000000};
     static const u8 selectors[]={0,1,2,3,4,5};
     static const u8 states[]={0,1,0x80,0xFF};
-    u8 saved[SIZE],tables[sizeof(D_8011E278)+sizeof(D_8011E290)]; s16 saved_yaw=((PL_WORK *)D_800B51B0)->rot.y;
-    u8 *table=ps1ram+(PS1_A(D_8011E278)-PS1_KSEG0_BASE);
+    u8 saved[SIZE],tables[sizeof(St09_launched_shape_u)+sizeof(St09_launched_mask80_shape_u)]; s16 saved_yaw=((PL_WORK *)D_800B51B0)->rot.y;
+    u8 *table=ps1ram+(PS1_A(St09_launched_shape_u)-PS1_KSEG0_BASE);
     unsigned i,j,k,t;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(tables,table,sizeof(tables));
     for(i=0;i<sizeof(tables);i++) table[i]=(u8)(i*43+(i>>8)*17);

@@ -23,7 +23,7 @@ before now. It is kept when it is in use:
     and start time). The pin is found in the cache, or beside the run's --dir. A live ci_local.sh process with
     no valid pin (starting up, or an older ci_local.sh) keeps every candidate: its REV (HEAD, a branch) may name
     another commit by now, so it is never resolved again;
-  - a live farm test still waiting for a slot tests its commit (a servbot_farmtest.sh REV process, whether it
+  - a live farm test using this cache still waiting for a slot tests its commit (a servbot_farmtest.sh REV process, whether it
     holds a ticket in farmtest-queue or not: REV resolved in that process's cwd; an unresolvable REV keeps
     every candidate).
 Otherwise disks/us/MEGAMAN_LEGENDS.chd is unlinked when it is a symlink (never followed: the real disc image is
@@ -98,6 +98,16 @@ run_cache() {
   [[ $c == /* ]] || c="/proc/$1/cwd/$c"
   realpath -m -- "$c" 2>/dev/null
 }
+# A command-line snapshot can outlive the process. A zombie has an empty
+# environment; a live process whose /proc files are unreadable stays protected.
+run_live() {
+  local st
+  if read -r st 2>/dev/null <"/proc/$1/stat"; then
+    [[ ${st##*) } != [ZX]* ]]
+  else
+    [[ -d /proc/$1 ]]
+  fi
+}
 mark() { [[ -n ${OLDSET[$1]:-} && -z ${BUSY[$1]:-} ]] && BUSY[$1]=$2; return 0; }
 
 if [[ ${#OLD[@]} -gt 0 ]]; then
@@ -119,7 +129,22 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
     [[ ${#args[@]} -gt 0 ]] || continue
     line=" ${args[*]} "
     for n in "${OLD[@]}"; do
-      [[ $line == *"$n/"* || $line == *"$n "* ]] && mark "$n" "pid $pid command line"
+      if [[ $line == *"$CACHE/$n/"* || $line == *"$CACHE/$n "* ]]; then
+        mark "$n" "pid $pid command line"
+      elif [[ $line == *"$n/"* || $line == *"$n "* ]]; then
+        # Only a plain absolute argument can prove this basename belongs to
+        # another cache. Embedded options, shell strings and relative paths
+        # remain ambiguous, so retain the tree conservatively.
+        for arg in "${args[@]}"; do
+          [[ $arg == *"$n/"* || $arg == *"$n "* || $arg == *"$n" ]] || continue
+          if [[ $arg != /* || $arg == *[[:space:]]* || $arg == *'='* ]]; then
+            mark "$n" "pid $pid command line"
+            continue
+          fi
+          target=$(realpath -m -- "$arg" 2>/dev/null) || { mark "$n" "pid $pid command line"; continue; }
+          [[ $target == "$CACHE/$n" || $target == "$CACHE/$n/"* ]] && mark "$n" "pid $pid command line"
+        done
+      fi
     done
     for ((i = 0; i < ${#args[@]}; i++)); do
       case ${args[i]} in
@@ -166,13 +191,25 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
       [[ ${d%/*} == "$CACHE" ]] && mark "${d##*/}" "$why"
       continue
     fi
-    if [[ -z $d ]] && c=$(run_cache "$pid") && [[ $c != "$CACHE" ]]; then continue; fi
+    if [[ -z $d ]]; then
+      if c=$(run_cache "$pid"); then
+        [[ $c == "$CACHE" ]] || continue
+      elif ! run_live "$pid"; then
+        continue
+      fi
+    fi
     for n in "${OLD[@]}"; do mark "$n" "$why"; done
   done
 
-  # a farm test still waiting for a slot: keep every candidate of its commit
+  # a farm test still waiting for a slot: keep its commit's candidates in its
+  # own cache. An unreadable environment remains conservative, like ci_local.
   for pr in "${REVS[@]}"; do
     pid=${pr%% *} rev=${pr#* }
+    if c=$(run_cache "$pid"); then
+      [[ $c == "$CACHE" ]] || continue
+    elif ! run_live "$pid"; then
+      continue
+    fi
     if [[ $rev =~ ^[0-9a-f]{40}$ ]]; then
       sha=$rev
     else
@@ -192,6 +229,7 @@ for n in "${OLD[@]}"; do
   dir="$CACHE/$n"
   if [[ -n ${BUSY[$n]:-} ]]; then
     [[ $DRY -eq 1 ]] && echo "ci_prune: would keep $dir (in use: ${BUSY[$n]})"
+    [[ $DRY -eq 0 ]] && echo "ci_prune: kept $dir (in use: ${BUSY[$n]})" >&2
     kept=$((kept + 1))
     continue
   fi

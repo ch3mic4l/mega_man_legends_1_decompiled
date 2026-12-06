@@ -6,8 +6,8 @@
  *   - the head packet: [start+4] = 0xE100000D, [start+0] = 0x02000000, [start+8] = 0, then [start+0] = ((start+0x14) & 0xFFFFFF) | 0x02000000;
  *   - n = (last - 1) >> 4 (arithmetic); for i = 0..n (none when n < 0) the sprite at start + 0x14 + 0x14 * i: [+0] = ((p+0x14) & 0xFFFFFF) | 0x04000000, [+8] = (0x31 + 5 i) | 0x240000,
  *     [+4] = 0x64808080, [+0x10] = 0x80008, [+0xC] = the texture word: y = 16 i; y < hp: (y < hp - 16 or hp & 15 == 0) 0x3E75B870 (full) else 0x3E75B878 (part-filled); else 0x3E75B880 (empty);
- *   - three calls of Start_strip_digits_draw(prim, xy, value, flags), each prim the previous result: (the end of the sprites, 0x2400A4, the word D_800C1B2C read after the sprites, 0x306),
- *     (r1, 0x240106, D_800C1B1C / 108000 read after the first call (unsigned), 2), (r2, 0x24011A, (D_800C1B1C / 1800) % 60 read again after the second call, 2); r3 = the last result;
+ *   - three calls of Start_strip_digits_draw(prim, xy, value, flags), each prim the previous result: (the end of the sprites, 0x2400A4, the word Game_zenny read after the sprites, 0x306),
+ *     (r1, 0x240106, Game_play_frames / 108000 read after the first call (unsigned), 2), (r2, 0x24011A, (Game_play_frames / 1800) % 60 read again after the second call, 2); r3 = the last result;
  *   - then: tag = [r3 - 0x14]; db = D_80098934; the scratchpad word +0x70 = r3; ot = [db + 0x78]; [r3 - 0x14] = (tag & 0xFF000000) | (ot & 0xFFFFFF); [db + 0x78] = (the word again & 0xFF000000)
  *     | (start & 0xFFFFFF). The registers are s0 = start (saved over the calls), the rest scratch.
  *
@@ -15,13 +15,13 @@
  * **entry** it logs the four arguments and the whole RAM and scratchpad, which (in the C's run) must equal what the model's run had at the same call (the stores of the head, the sprites,
  * the earlier doubles), so a store before a call that the asm makes later (or the other way), a stray store and a wrong argument are all seen at the call. It then "draws" k digits: the
  * primitive m of the call j gets the tag ((prim + 0x14 (m+1)) & 0xFFFFFF) | 0x04000000 and the words 0xD0000000 | j << 16 | m << 8 | w (w = 1..4), returns prim + 0x14 k, and **changes
- * what the asm reads afterwards**: after the first call D_800C1B1C may become a scripted value, after the second again, after the third D_80098934 may point at another buffer; after every
+ * what the asm reads afterwards**: after the first call Game_play_frames may become a scripted value, after the second again, after the third D_80098934 may point at another buffer; after every
  * call the scratchpad word +0x70 becomes a junk address (a C that read the start again after the calls would link it). So a read hoisted above a call, or repeated, is seen.
  *
  * Expectations: (1) the literal rows `rows` (hand-derived words, calls and links): the complete image (the whole RAM and scratchpad) = the entry image plus exactly the row's stores, for the C
  * and for `model()` (the asm in its order of access), and the call log literal; the far-store controls (RAM +0x1F0010, scratchpad +0x1F00, applied to both results) must be rejected; (2) the
  * model against the C on seeded random cases (chains of 0 to 2047 sprites, every texture branch, the 16-bit and the unsigned edges of the frame counter, the digit calls advancing 0..3 primitives,
- * and placements that overlay the chain on D_800C1B2C, D_800C1B1C, D_800B521E and D_800B5260 so that the order of reads and stores is observed): the whole images, the call logs
+ * and placements that overlay the chain on Game_zenny, Game_play_frames, D_800B521E and D_800B5260 so that the order of reads and stores is observed): the whole images, the call logs
  * and the images at each call's entry equal; (3) the flawed models F_* (each reads, tests or stores the way a careless reading of the asm would), each differing from the C on at least three
  * runs. */
 #include "chain.h"
@@ -40,8 +40,8 @@ _Static_assert(FT_SAME_TYPE(FtNumDraw, Start_strip_digits_draw), "FtNumDraw vs S
 
 #define OFF_MAX 0x000B5260u    /* D_800B5260 (halfword) */
 #define OFF_LIFE 0x000B521Eu   /* D_800B521E (halfword) */
-#define OFF_ZENNY 0x000C1B2Cu  /* D_800C1B2C */
-#define OFF_FRAMES 0x000C1B1Cu /* D_800C1B1C */
+#define OFF_ZENNY 0x000C1B2Cu  /* Game_zenny */
+#define OFF_FRAMES 0x000C1B1Cu /* Game_play_frames */
 #define OFF_DBP 0x00098934u    /* D_80098934 */
 #define OT_OFF 0x78u           /* the ordering table word of the display buffer */
 #define SCR_PTR 0x70u          /* the scratchpad's primitive pointer */
@@ -70,12 +70,12 @@ enum {
     F_X_START,        /* x starts at 0x30 */
     F_FLAGS1,         /* the first call's flags 0x206 */
     F_XY_SWAP,        /* the second call at the first's position */
-    F_ZENNY_EARLY,    /* D_800C1B2C read before the sprites */
-    F_ZENNY_U16,      /* only the low halfword of D_800C1B2C */
+    F_ZENNY_EARLY,    /* Game_zenny read before the sprites */
+    F_ZENNY_U16,      /* only the low halfword of Game_zenny */
     F_HOURS_DIV,      /* hours = frames / 107999 */
     F_MIN_DIV,        /* minutes from frames / 1799 */
     F_MIN_NO_MOD,     /* no % 60 */
-    F_FRAMES_EARLY,   /* D_800C1B1C read once, before the first call */
+    F_FRAMES_EARLY,   /* Game_play_frames read once, before the first call */
     F_FRAMES_ONCE,    /* the minutes from the value read for the hours */
     F_PRIM_REUSE,     /* the second call gets the first call's argument again */
     F_NO_SCR_STORE,   /* the scratchpad pointer not updated */
@@ -97,7 +97,7 @@ static int flaw;
 
 typedef struct {
     u32 k[3];           /* the digit primitives each call draws */
-    int fr0_on, fr1_on; /* D_800C1B1C becomes fr0 after the first call, fr1 after the second */
+    int fr0_on, fr1_on; /* Game_play_frames becomes fr0 after the first call, fr1 after the second */
     u32 fr0, fr1;
     int dbp_on;         /* D_80098934 becomes PS1(db1) after the third call */
 } Script;

@@ -23,14 +23,14 @@ void Stg_dispatch_and_queue_contact(u8 *rec) {
 }
 
 extern s8 D_800B56BC;
-extern u8 D_800D8E18[];
+extern u8 Shl03_collision_bounds[];
 extern u8 Shl03_collision_extents[];
 void Shl03_register_collision(StgRec *obj);
 typedef struct { s32 a, b, c, d; } Shl03P16; /* four words copied as one unit */
 PS1_LAYOUT(Shl03P16, 16);
 
-/* The shell's spawn: sets the flags (bit 1 of +0, bit 5 of +6), clears the near-object mask of the byte +0xD, the words +0xC4/+0xC8
- * and the handler word +0x78 (D_800D8E18), builds the rotation (Camera_get_shot_pitch for x, the heading +0x64 & 0xFFF for y) and applies it to
+/* Spawning the shell sets bit 1 of +0 and bit 5 of +6, clears the near-object mask of byte +0xD and clears the words +0xC4/+0xC8.
+ * It stores the address of Shl03_collision_bounds at +0x78 and applies the rotation (Camera_get_shot_pitch for x, the heading +0x64 & 0xFFF for y) to
  * (0, 0, -0x1000) for the direction, which it stores at +0xA4 and halved as the velocity +0x4C..+0x50 (the acceleration +0x44..+0x48 is 0).
  * The primitive words +0x88/+0x8C, the position +0x14 and +0x90 from the high halfwords of the fixed-point words, the saved words
  * +0x34..+0x40 and position +0x2C, the bytes 0x96/0x97, the halfword +0x98 from Shl03_collision_extents by D_800B56BC, the counters and the w halfwords
@@ -54,7 +54,7 @@ void Shl03_initialize_shot(u8 *record) {
     Nearobj_mask_clear(shot->f0D);
     shot->fC4 = 0;
     *(s32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
-    shot->f78 = PS1_A(D_800D8E18);
+    shot->f78 = PS1_A(Shl03_collision_bounds);
     rotation.vx = Camera_get_shot_pitch();
     rotation.vy = shot->f64 & 0xFFF;
     rotation.vz = 0;
@@ -67,12 +67,12 @@ void Shl03_initialize_shot(u8 *record) {
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
     PS1_RESIDUE(direction.pad); /* the fourth halfword is PS1 stack residue (the 8-byte copy below takes it along) */
-    shot->f44 = 0;
-    shot->f46 = 0;
-    shot->f48 = 0;
+    shot->vel_x = 0;
+    shot->vel_y = 0;
+    shot->vel_z = 0;
     *(SVECTOR *)((u8 *)shot + 0xA4) = direction; /* PS1-layout: the direction at +0xA4 */
-    shot->f4C = direction.vx / 2;
-    shot->f4E = direction.vy / 2;
+    shot->accel_x = direction.vx / 2;
+    shot->accel_y = direction.vy / 2;
     shot->f50 = direction.vz / 2;
     shot->f88 = 0x3D08000E;
     shot->f8C = 0x2C808080;
@@ -136,9 +136,9 @@ void Shl03_update_shot(u8 *record) {
     ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
     ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
     if (shot->f0B < 15) {
-        shot->f44 = (u16)shot->f44 + (u16)shot->f4C;
-        shot->f46 = (u16)shot->f46 + (u16)shot->f4E;
-        shot->f48 = (u16)shot->f48 + (u16)shot->f50;
+        shot->vel_x = (u16)shot->vel_x + (u16)shot->accel_x;
+        shot->vel_y = (u16)shot->vel_y + (u16)shot->accel_y;
+        shot->vel_z = (u16)shot->vel_z + (u16)shot->f50;
     }
     previous_age = shot->f0B++;
     if (previous_age < Weapon_get_slot_range(D_800B51B0, 3)) {
@@ -150,9 +150,9 @@ void Shl03_update_shot(u8 *record) {
             record[0x97] = 0x80; /* PS1-layout */
         }
         /* NEEDED: caching the f1C reread changes 19 lines (496 B baseline). */
-        shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
-        shot->f20 += (u32)(s32)shot->f46 << 8;
-        shot->f24 += (u32)(s32)shot->f48 << 8;
+        shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->vel_x << 8);
+        shot->f20 += (u32)(s32)shot->vel_y << 8;
+        shot->f24 += (u32)(s32)shot->vel_z << 8;
         shot->f8C = 0x2C808080;
         x = (u32)shot->f1C >> 16;
         y = shot->f20 >> 16;

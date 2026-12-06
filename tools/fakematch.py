@@ -48,6 +48,12 @@ for a post-promotion edit, proven rename-only (user 2026-11-19 21:05; m7-renamef
 identifiers replaced (the map M), and the old unit's whole PS1-preprocessed token list with M applied to every token is the new one;
 M's new names are fresh in the old unit, its old names gone from the new one, and each is a member, tag or typedef name (a
 one-element pad `x[1]` may become the scalar `y`, its `->x[0]` uses `y`).
+A `symbol-view` marker (user ruling 2026-12-02, FP7-Q1) is held to its conditions in both modes (`symbol_view_problems`): its text
+names the word's own symbol and the neighbour's typed access (`D_800C1C30 reached as D_800C1C24[0].round`), both symbols have a
+known address in the unit's scope and no asm label, the access lands on the word with the word's own declared type (size and
+sign read from the declarations and their typedef chains; what is not resolved is refused), a comment at the view's declaration
+cites a function that attests its layout, and the function's body uses the view and never the word's own symbol (one named
+exception, `SYMBOL_VIEW_BESIDE`: main Map_draw_tiles, whose marker says `beside its own symbol`).
 It also checks the functest rule:
 every marked function needs a row in `src/pc/functest/main.c`'s registry (`name`, `<unit>_name` or `main_name`);
 without a range, the working tree's markers against the working tree's registry. With `--range BASE [--head HEAD]` (HEAD by
@@ -69,6 +75,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 SPLIT = "ps1-split"
+SYMBOL_VIEW = "symbol-view"
 # The R1/R2 forms a split macro may carry (EXCLUDED names that point to ps1-split in the marker diagnostic).
 SPLIT_FORMS = {"D14", "D16", "cast-read", "f15C-union", "unset-local", "wide-store", "incompatible-view", "matrix-padding",
                "partial-field-store"}
@@ -86,6 +93,8 @@ ALLOWED = {
     "carry-temp": ("a carry temp across an unrelated store (refused 2026-11-02)", {"D15"}),
     "narrow-latch": ("a register-only s8/u8 0/1 latch (RB1), or a register-only narrow local copy whose value provably fits (P-Q1, 2026-11-29 09:4x); no narrow memory access to the local; test latch transitions or source extremes, including both signs for signed copies", {"D20"}),
     "parked-const": ("a constant parked in a local (refused 2026-11-01)", {"D4"}),
+    "param-copy": ("full-width parameter copies, declared first, whose only codegen effect is the prologue's parameter save order "
+                   "(user 2026-12-03 OF5-Q1 (b))", set()),
     "F354": ("the F354 early table pointer (refused 2026-11-03)", {"D13"}),
     "addr-across-call": ("a global's or record's address held across a call (refused 2026-11-02 / 11-09)", {"D7"}),
     "volatile": ("a forcing `volatile` (refused 2026-11-03)", {"D3"}),
@@ -97,9 +106,24 @@ ALLOWED = {
     # devicelint's split_sites holds the body to it: no hand cast, unset local or view outside such a macro.
     SPLIT: ("a named ps1-split macro (PS1: the exact access or the left-out store; PC: defined field accesses or the defined "
             "value) for an access-width UB form or an unset local (user ruling 2026-11-19, R1/R2)", set()),
+    # User 2026-12-02 FP7-Q1 (b): one word that has its own symbol, reached through the typed real-layout view of the real symbol
+    # whose object holds it; the marker names both symbols (symbol_view_problems holds it to the ruling's conditions). No
+    # devicelint rule to accept: the overlapping-view rule D8 passes the admitted form by construction (a scalar or `[]` extern
+    # inside a neighbour's record is the project's extern form), so a D8 hit in a marked function is another device (a byte
+    # pointer from a member, a record extern that begins mid-record) and stays a finding.
+    SYMBOL_VIEW: ("a word with its own symbol reached through the typed view of the neighbouring real symbol that holds it; the "
+                  "marker names both symbols (user ruling 2026-12-02, FP7-Q1)", set()),
+    # User 2026-12-04 MC-Q2: R3's incompatible-call, opened for ONE call: main Map_trigger_lookup's box test, made with the box alone
+    # on the PS1 (a1 keeps the address the probe copy left) through the split macro PS1_CALL_STALE_ARG, the address passed on PC.
+    # SCOPED holds the class to that function, SCOPED_SPLIT the macro, ONE_CALL the body to one use of it.
+    "incompatible-call": ("the one-argument box-test call of main Map_trigger_lookup through PS1_CALL_STALE_ARG (PS1: a0 alone, "
+                          "a1 left as the copy set it; PC: the address passed) (user ruling 2026-12-04, MC-Q2; this one call)", set()),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
-SCOPED = {"ps1-varargs": {"Debug_text_append"}}  # user ruling 2026-11-19 covers the debug formatter alone
+SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers the debug formatter alone
+          "incompatible-call": {"Map_trigger_lookup"}}  # user ruling 2026-12-04 MC-Q2: this one call site
+# A class a ruling grants for a set number of uses of one macro: {class: (macro, uses)}; the marked body must hold exactly that many.
+ONE_CALL = {"incompatible-call": ("PS1_CALL_STALE_ARG", 1)}  # MC-Q2: one call
 
 
 def scope_problem(cls, func):
@@ -111,7 +135,8 @@ def scope_problem(cls, func):
 
 # Never a FAKEMATCH class: forms a ruling calls UB. Written by hand they stay FUNCTIONAL; the access-width ones and unset-local
 # (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
-# The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused.
+# The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused; the one
+# exception is incompatible-call for main Map_trigger_lookup's one box-test call (ALLOWED, SCOPED, ONE_CALL; user 2026-12-04 MC-Q2).
 EXCLUDED = {
     "D14": "a cast word store or read at StgRec +0x15C",
     "D16": "a cast word store over narrower fields",
@@ -123,7 +148,6 @@ EXCLUDED = {
     "unprototyped-args": "extra arguments through an unprototyped declaration",
     "narrow-param": "a parameter narrower than the callers pass",
     "overlap": "an overlapping object view",
-    "incompatible-call": "a call through an incompatible function type",
 }
 # The devicelint rules an excluded class stands for: a marker never accepts these.
 EXCLUDED_RULES = {"D14", "D16"}
@@ -205,6 +229,12 @@ def marker_problems(text):
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
             elif scope_problem(c, name):
                 out.append((line, scope_problem(c, name)))
+            elif c in ONE_CALL and name is not None:
+                macro, want = ONE_CALL[c]
+                rows = [r for r in definitions(text).get(name, []) if not r[2]]
+                got = sum(1 for k, t in rows[0][0] if k == "id" and t == macro) if rows else 0
+                if got != want:
+                    out.append((line, f"FAKEMATCH({c}): the ruling covers {want} use of {macro} in {name}, the body has {got}"))
         if name is None:
             out.append((line, "FAKEMATCH marker is not directly above a function definition"))
         if not note:
@@ -477,6 +507,11 @@ def split_initializers(include_dir):
 SCOPED_SPLIT = {
     "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "St05_finish_title_player_handoff")},
                          "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
+    "PS1_COPY_OVERLAP": ({("src/main/game_800485E4.c", f) for f in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling",
+                                                                     "Map_wall_probe", "Map_probe_trigger_part")},
+                         "user FP8-Q1 2026-12-02 (func_80049C54) and MC-Q1 2026-12-04 (the four probes): the overlap-safe point copy"),
+    "PS1_CALL_STALE_ARG": ({("src/main/game_800485E4.c", "Map_trigger_lookup")},
+                           "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
 }
 
 
@@ -484,7 +519,9 @@ def _phase3(text):
     """C translation phases 2 and 3 over `text`: (chars, lines): each backslash-newline removed with no space put in (a name split
     by a splice is one name), then each comment replaced by one space, string and character literals kept whole (a `//` inside
     "https://..." is no comment; a block comment across lines leaves its directive going on; a `//` comment ending in a backslash
-    takes the next line with it). `lines[i]` is the original line of `chars[i]` (m7-checkhard1, ps1split2fix2 review 1)."""
+    takes the next line with it). `lines[i]` is the original line of `chars[i]` (m7-checkhard1, ps1split2fix2 review 1).
+    A literal that its line does not close runs to the end of that line, as GCC's preprocessor lexes it (one token, with a
+    warning): a `/*` after a lone apostrophe opens no comment (m7-fp7symview1fix3)."""
     chars, lines = [], []
     t, sl = _splice(text)                          # phase 2
     i, n = 0, len(t)
@@ -504,8 +541,8 @@ def _phase3(text):
             i = j
             continue
         m = re.compile(r"""(?:u8|[uUL])?(?:"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?)""").match(t, i)
-        if m and m.end() > i and t[m.end() - 1] in "\"'" and (m.start() == 0 or not re.match(r"\w", t[m.start() - 1]) or
-                                                              t[i] in "\"'"):
+        # (the pattern stops only at the closing quote or at the line's end, so a match with no closing quote is the line's rest)
+        if m and (m.start() == 0 or not re.match(r"\w", t[m.start() - 1]) or t[i] in "\"'"):
             for k in range(i, m.end()):
                 chars.append(t[k])
                 lines.append(sl[k])
@@ -525,16 +562,27 @@ def define_directives(text):
 
 
 # a directive's introducer: `#` or its digraph `%:`, after horizontal white space (a form feed or vertical tab too; m7-checkhard3,
-# checkhard1 r1 review 4: both configured preprocessors take `%:define` and a form feed before `#`)
-_HSPACE = r"[ \t\f\v]"
+# checkhard1 r1 review 4: both configured preprocessors take `%:define` and a form feed before `#`). A NUL counts too: GCC's
+# preprocessor skips it as white space, with a warning (m7-fp7symview1fix3).
+_HSPACE = r"[ \t\f\v\0]"
 _DIRECTIVE = re.compile(_HSPACE + r"*(?:#|%:)" + _HSPACE + r"*(define|undef)" + _HSPACE + r"+(\w+)(\([^)]*\))?(.*)$")
+
+
+def _pp_lines(text):
+    """C text with its lines as the project's preprocessors (GCC) first read a file (the cpp manual, "Initial processing";
+    m7-fp7symview1fix3): a UTF-8 byte order mark at the start is skipped, CR LF and a lone CR end a line as LF does, and a
+    backslash still splices its line when white space stands between it and the line's end. The lines keep their numbers.
+    Trigraphs stay as written: both builds preprocess in a GNU mode (`cpp -undef`, `gcc -std=gnu17`), which does not read them."""
+    text = re.sub(r"\r\n?", "\n", text.removeprefix("\ufeff").removeprefix("\xef\xbb\xbf"))
+    return re.sub(r"\\" + _HSPACE + r"+\n", "\\\\\n", text)
 
 
 def macro_directives(text):
     """[(line, "define" | "undef", name, replacement tokens)] of each `#define` and `#undef` directive in C text, in order (read as
-    define_directives reads them; an `#undef` has no tokens)."""
+    define_directives reads them; an `#undef` has no tokens). The one directive reader of this file: the text's lines are the
+    preprocessor's (`_pp_lines`), and every white space it takes stands at a directive's boundaries (`_HSPACE`)."""
     out = []
-    t, lines = _phase3(text)
+    t, lines = _phase3(_pp_lines(text))
     pos = 0
     for logical in t.split("\n"):
         m = _DIRECTIVE.match(logical)
@@ -605,7 +653,21 @@ def has_row(names, path, func):
     return func in names or (u is not None and f"{u}_{func}" in names) or (u is None and f"main_{func}" in names)
 
 
-@functools.lru_cache(maxsize=4096)
+def cache_committed(maxsize):
+    """Cache a repository lookup only when its first argument pins the commit."""
+    def decorate(read):
+        cached = functools.lru_cache(maxsize=maxsize)(read)
+
+        @functools.wraps(read)
+        def lookup(rev, path):
+            if re.fullmatch(r"[0-9a-f]{40}", rev):
+                return cached(rev, path)
+            return read(rev, path)
+        return lookup
+    return decorate
+
+
+@cache_committed(4096)
 def git_show(rev, path):
     r = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else None
@@ -649,16 +711,16 @@ DEFAULT_NAME_RE = re.compile(rf"^(?:func_[0-9A-Fa-f]{{8}}|D_[0-9A-Fa-f]{{8}}\w*|
 def _splice(text):
     """(text, lines): `text` with each backslash-newline removed (C phase 2, no space put in) and the original line of each of its
     characters (one more entry for the end)."""
-    out, lines, line, i, n = [], [], 1, 0, len(text)
-    while i < n:
-        k = 2 if text.startswith("\\\n", i) else 3 if text.startswith("\\\r\n", i) else 0
-        if k:
-            i, line = i + k, line + 1
-            continue
-        out.append(text[i])
-        lines.append(line)
-        line += text[i] == "\n"
-        i += 1
+    out, lines = [], []
+    start, line = 0, 1
+    for newline in re.finditer(r"\\\r?\n|\n", text):
+        end = newline.end() if newline[0] == "\n" else newline.start()
+        out.append(text[start:end])
+        lines.extend([line] * (end - start))
+        start = newline.end()
+        line += 1
+    out.append(text[start:])
+    lines.extend([line] * (len(text) - start))
     lines.append(line)
     return "".join(out), lines
 
@@ -710,15 +772,40 @@ def _pp_text(parts):
     return "#" + text[1:].lstrip()
 
 
-@functools.lru_cache(maxsize=512)
+@functools.lru_cache(maxsize=64)
 def definitions(text):
     """{name: [(header+body tokens, line, under_non_matching)]} of the function definitions of a C file's text. A definition is
     `name ( ... ) {` at brace depth 0; its header runs back to the previous `;`, `}` or preprocessor line. under_non_matching:
     one enclosing condition names NON_MATCHING (the FUNCTIONAL wrapper)."""
+    out = {}
+    start, offset, conditions = 0, 0, ()
+    # Most revisions change one function in an otherwise identical unit. Keep
+    # the parsed bodies of its unchanged siblings across whole-file cache misses.
+    for end in re.finditer(r"^}\n", text, re.M):
+        chunk = text[start:end.end()]
+        defs, enclosing, complete = _definition_chunk(chunk, conditions)
+        if not complete:
+            break
+        for name, rows in defs.items():
+            out.setdefault(name, []).extend((body, line + offset, nm) for body, line, nm in rows)
+        start, conditions = end.end(), enclosing
+        offset += chunk.count("\n")
+    if start < len(text):
+        defs, _, _ = _definition_chunk(text[start:], conditions)
+        for name, rows in defs.items():
+            out.setdefault(name, []).extend((body, line + offset, nm) for body, line, nm in rows)
+    return out
+
+
+@functools.lru_cache(maxsize=2048)
+def _definition_chunk(text, conditions):
     toks = tokens(text)
     out = {}
     depth = 0
-    stack = []          # enclosing #if texts
+    stack = list(conditions)
+    # The physical delimiter must survive splicing, comments and directives as
+    # an actual closing brace. Lookahead must also finish within this chunk.
+    complete = bool(toks and toks[-1] == ("op", "}", text.count("\n")))
     i = 0
     n = len(toks)
     while i < n:
@@ -746,6 +833,8 @@ def definitions(text):
                     if par == 0:
                         break
                 j += 1
+            if j == n:
+                complete = False
             if j + 1 < n and toks[j + 1][1] == "{":
                 k, b = j + 1, 0
                 while k < n:
@@ -756,6 +845,8 @@ def definitions(text):
                         if b == 0:
                             break
                     k += 1
+                if k == n:
+                    complete = False
                 h = i
                 while h > 0 and toks[h - 1][0] != "pp" and toks[h - 1][1] not in (";", "}"):
                     h -= 1
@@ -764,7 +855,7 @@ def definitions(text):
                 i = k + 1
                 continue
         i += 1
-    return out
+    return out, tuple(stack), complete and depth == 0
 
 
 def pick_definition(defs, name):
@@ -834,6 +925,12 @@ def entries(text):
     return out
 
 
+@functools.lru_cache(maxsize=256)
+def _history_marker_names(text):
+    return frozenset(name for _, name, _, _ in _markers(text, history=True))
+
+
+@functools.lru_cache(maxsize=256)
 def predecessor(name, new_text, old_text):
     """(old name, old definition tokens or None when it is INCLUDE_ASM only, marked) of the function `name` of new_text in an
     older version of the file, or None. Found by name, else by its place (m7-retrolint1fix, review #3): the definitions of the two
@@ -854,10 +951,10 @@ def predecessor(name, new_text, old_text):
         if old is None:
             return None
     d = pick_definition(defs, old)
-    return (old, d[0] if d else None, any(n == old for _, n, _, _ in _markers(old_text, history=True)))
+    return (old, d[0] if d else None, old in _history_marker_names(old_text))
 
 
-@functools.lru_cache(maxsize=256)
+@cache_committed(256)
 def file_graph(rev, path):
     """{commit: ([parent, ...], subject)} of the commits that changed `path` up to `rev`, newest first (git's simplified history:
     a merge that took the file from one side is followed down that side; parents are rewritten to the earlier changes)."""
@@ -928,6 +1025,12 @@ def _scope_includes(rev, scope, header):
     return False
 
 
+@functools.lru_cache(maxsize=4096)
+def _declaration_files(commit, scope, name):
+    sources = tuple(f"src/{s}" for s in sorted(_visible_scopes(scope))) if scope else SOURCE_DIRS
+    return git_lines("grep", "-l", "-w", "-e", name, commit, "--", *sources, "include")
+
+
 def declared_at(rev, path, text, name):
     """`name` is a file-scope symbol at `rev` in `path`'s link scope (m7-fmscope1): in `path` (whose text is `text`), in another
     source file of its scope or of main (for an overlay or logo), or in a header that scope sees (include/, but an include/ovl/
@@ -935,7 +1038,9 @@ def declared_at(rev, path, text, name):
     if name in file_scope_names(text):
         return True
     scope = scope_of(path)
-    for h in git_lines("grep", "-l", "-w", "-e", name, rev, "--", *SOURCE_DIRS, "include"):
+    # Historical proof uses immutable commit IDs. A caller may also pass a moving ref.
+    search = _declaration_files if re.fullmatch(r"[0-9a-f]{40}", rev) else _declaration_files.__wrapped__
+    for h in search(rev, scope, name):
         q = h.split(":", 1)[1]
         if q == path:
             continue
@@ -1000,6 +1105,487 @@ def spelled_address(name):
     """The address a default `func_XXXXXXXX` / `D_XXXXXXXX` spelling names, else None."""
     m = ADDRESS_NAME_RE.match(name)
     return {int(m.group(1), 16)} if m else None
+
+
+# symbol-view (iv): the marker text names both symbols, `<the word's own symbol> read as <neighbour symbol><typed access>` (`reached as` when
+# the function also stores through the view): `D_800C1C30 reached as D_800C1C24[0].round`.
+SYMBOL_VIEW_NOTE_RE = re.compile(r"(?<![\w.\]>])([A-Za-z_]\w*)\s+(?:read|reached)\s+as\s+([A-Za-z_]\w*)((?:\[\w+\]|\.[A-Za-z_]\w*)+)")
+# (iii)'s one exception: the ruling's question names main Map_draw_tiles, whose original forms the yaw's address twice in one
+# block (two expressions for one halfword are the only C that gives it), so it also reads the word by its own symbol. Its
+# marker says so; the mix on any other function is a finding.
+SYMBOL_VIEW_BESIDE = {"Map_draw_tiles"}
+SYMBOL_VIEW_BESIDE_NOTE = "beside its own symbol"
+ASM_LABEL = r"(?:__asm__|__asm|asm)\s*\("
+
+
+# The scalar type names the layout walk sizes, in bytes (devicelint's own PRIM_SIZE names). Sizes only: devicelint's tables keep the
+# last word of a declared type (`unsigned int` and the headers' `typedef unsigned int uint32;` both read `int` there), so the
+# sign of the word and of the view's access is never taken from these names: `_sv_declared` and `_sv_access_type` read it from
+# the declarations themselves (review m7-fp7symview1 r1 #1).
+SYMBOL_VIEW_SCALAR = {"s8": 1, "sint8": 1, "char": 1, "u8": 1, "uint8": 1, "s16": 2, "sint16": 2, "short": 2, "u16": 2, "uint16": 2,
+                      "s32": 4, "sint32": 4, "int": 4, "long": 4, "u32": 4, "uint32": 4}
+
+
+def _symbol_view_shape(shape, aliases):
+    """`shape` (type, pointers, dims) with typedefs followed down to a SYMBOL_VIEW_SCALAR name or a record name; None when the
+    type is an unnamed record or a pointer to an array typedef."""
+    ty, npt, nd = shape
+    for _ in range(16):
+        if not isinstance(ty, str):
+            return None
+        if ty in SYMBOL_VIEW_SCALAR or ty not in aliases:
+            return ty, npt, nd
+        bty, bnp, bnd = aliases[ty]
+        if npt and bnd:
+            return None
+        ty, npt, nd = bty, npt + bnp, nd + bnd
+    return None
+
+
+def _symbol_view_access(view, access, tables, bodies):
+    """(byte offset from `view`'s address, the size in bytes of the scalar read there) of the typed access `view` + `access`: an
+    optional constant index of the extern array, then an optional member path, then an optional constant index of a scalar array
+    member. None when the lint cannot read a step (a view is resolved, never assumed): an unknown type, a pointer, a pad or union
+    member. The layout walk gives where the access lands; what type it has there is `_sv_access_type`'s, from the declarations."""
+    import devicelint
+    _, aliases, objs = tables
+    shape = _symbol_view_shape(objs[view], aliases) if view in objs else None
+    m = re.fullmatch(r"(?:\[(\w+)\])?((?:\.[A-Za-z_]\w*)*)(?:\[(\w+)\])?", access)
+    if shape is None or not m or shape[1]:
+        return None
+    (ty, _, dims), (first, path, last), off = shape, m.groups(), 0
+    layout = devicelint._type_layout(ty, bodies, aliases)
+    if first is not None:
+        k = devicelint.c_int(first)
+        if dims != 1 or k is None or not layout or layout[0] is None:
+            return None
+        off, dims = k * layout[0], 0
+    if dims:
+        return None
+    if not path:
+        return (off, SYMBOL_VIEW_SCALAR[ty]) if last is None and ty in SYMBOL_VIEW_SCALAR else None
+    for f in (layout[2] or ()) if layout else ():
+        # a plain member of a scalar type, by its own name or through a typedef (the layout sizes it; a record member is not one)
+        scalar = devicelint._type_layout(f.type, bodies, aliases) if f.plain and isinstance(f.type, str) else None
+        if not scalar or scalar[0] is None or scalar[2] is not None:
+            continue
+        if last is None and f.path == path[1:]:
+            return off + f.off, scalar[0]
+        if last is not None and f.path is None and f.name == path[1:]:
+            k = devicelint.c_int(last)
+            if k is not None and (k + 1) * scalar[0] <= f.size:
+                return off + f.off + k * scalar[0], scalar[0]
+    return None
+
+
+# symbol-view (ii), "with the word's own declared type" (review m7-fp7symview1 r1 #1): the size and the sign of the word and of the
+# view's access are read from their declarations as written and followed down their typedef chains to the C integer keywords.
+# Nothing is taken from a type's name: a name with no typedef in reach, a typedef that two headers define differently (the file's
+# own definition wins), a macro name and plain `char` are not resolved, and the marker is refused. A macro name is one that the C
+# file or any file under include/ defines (`_sv_macro_names`; review m7-fp7symview1fix1 r1): the compiler reads its replacement,
+# not the typedef of the same name, wherever the `#define` stands. The same holds for the marker's own names: a macro named like
+# the word's symbol, the view's symbol or a member of the access refuses the marker (`symbol_view_problems`).
+SV_STORAGE = {"extern", "static", "register", "auto", "const", "volatile"}
+SV_INT_WORDS = {"signed", "unsigned", "char", "short", "int", "long"}
+# The words of a declaration that the readers below take as written or skip: with one of them a macro, no declaration is what it says.
+SV_DECL_WORDS = SV_STORAGE | SV_INT_WORDS | {"typedef", "struct", "union"}
+_SV_WORD = re.compile(r"\s*([A-Za-z_]\w*)\b")
+_SV_INCLUDE = {}
+
+
+def _sv_macro_names(text):
+    """The names a C text `#define`s, read by the file's one directive reader (`macro_directives`: the preprocessor's lines,
+    splices and comments, `%:` for `#`, each white space it takes before `#`, after it and after `define`; review
+    m7-fp7symview1fix2 r1), object-like and function-like alike. Every conditional group counts and an `#undef` takes nothing
+    away: a name that may be a macro is one. Of a name that goes on with a character C's own names do not have (a byte above
+    ASCII, read here as a letter), the part before it counts as well."""
+    names = {name for _, kind, name, _ in macro_directives(text) if kind == "define"}
+    return names | {m.group() for m in map(re.compile(r"[A-Za-z_][A-Za-z0-9_]*").match, names) if m}
+
+
+def _sv_c_integer(words):
+    """(bytes, unsigned) of a C integer type written with its keywords, as the PS1 has it (short 2, int and long 4). None for
+    `long long` (8 bytes: no symbol-view word), for a spelling C does not have, and for plain `char`: its sign is the compiler's
+    flag (`-funsigned-char` in the PS1 build, config/compilers.yaml), not the declaration's."""
+    n = collections.Counter(words)
+    if n["signed"] + n["unsigned"] > 1 or max(n["char"], n["short"], n["int"], n["long"]) > 1:
+        return None
+    if n["char"]:
+        return (1, bool(n["unsigned"])) if n["signed"] + n["unsigned"] and not n["short"] + n["int"] + n["long"] else None
+    if n["short"]:
+        return None if n["long"] else (2, bool(n["unsigned"]))
+    return 4, bool(n["unsigned"])
+
+
+def _sv_specifier(decl):
+    """(specifier, declarators text) of a declaration without its `;`. The specifier is the tuple of its C integer keywords as
+    written (`("unsigned", "short")`), or its one type name (`("s32",)`), or `("struct", tag)`; storage words and qualifiers are
+    left out. None when the declaration starts with anything else."""
+    import devicelint
+    words, pos, m = [], 0, None
+    while True:
+        m = _SV_WORD.match(decl, pos)
+        if not m or m.group(1) not in SV_STORAGE | SV_INT_WORDS:
+            break
+        if m.group(1) in SV_INT_WORDS:
+            words.append(m.group(1))
+        pos = m.end()
+    if words:
+        return tuple(words), decl[pos:]
+    if not m:
+        return None
+    if m.group(1) in ("struct", "union"):
+        tag = _SV_WORD.match(decl, m.end())
+        return ((m.group(1), tag.group(1)), decl[tag.end():]) if tag else None
+    if m.group(1) in devicelint.KEYWORDS:
+        return None
+    pos = m.end()
+    while True:
+        q = _SV_WORD.match(decl, pos)
+        if not q or q.group(1) not in ("const", "volatile"):
+            return (m.group(1),), decl[pos:]
+        pos = q.end()
+
+
+def _sv_declarators(rest):
+    """[(name, pointers, dims)] of a declaration's declarators; None when one is not a plain object declarator (a function, a
+    bit-field, an asm label or attribute)."""
+    import devicelint
+    out = []
+    for d in devicelint.split_top(rest):
+        dm = devicelint.DECLARATOR.match(d)
+        if not dm or ":" in d.split("=")[0]:
+            return None
+        if dm.group("fname"):
+            out.append((dm.group("fname"), len(dm.group("fstars")), dm.group("fdims").count("[")))
+        else:
+            out.append((dm.group("name"), dm.group("stars").count("*"), dm.group("dims").count("[")))
+    return out
+
+
+def _sv_declarations(text):
+    """The file-level declarations of a C text, as written: ({typedef name: [(specifier, pointers, dims)]},
+    {object: [(specifier, pointers, dims, offset of its declaration)]}, {record tag or typedef name: [offset of its definition]}).
+    Function bodies are skipped; a declaration `_sv_specifier` or `_sv_declarators` cannot read declares nothing here, so its
+    names stay unresolved."""
+    import devicelint
+    t = devicelint.scan(devicelint.matching_text(text))[1]
+    typedefs, objs, records = {}, {}, {}
+    i = start = 0
+    while i < len(t):
+        if t[i] == "{":
+            function = re.search(r"\)\s*$", t[start:i])
+            i = devicelint.match_close(t, i) + 1
+            if function:
+                start = i
+            continue
+        if t[i] == ";":
+            raw = t[start:i]
+            at, chunk, start = start + len(raw) - len(raw.lstrip()), raw.strip(), i + 1
+            rec = re.match(r"(typedef\s+)?(?:(?:const|volatile|static|extern)\s+)*(struct|union)\s*(\w+)?\s*\{", chunk)
+            if rec:
+                tail = chunk[devicelint.match_close(chunk, rec.end() - 1) + 1:]
+                named = _sv_declarators(tail) if rec.group(1) and tail.strip() else None
+                for name in ([rec.group(3)] if rec.group(3) else []) + [n for n, npt, nd in named or () if not npt and not nd]:
+                    records.setdefault(name, []).append(at)
+            elif not re.match(r"enum\b", chunk):
+                typedef = re.match(r"typedef\b", chunk)
+                parsed = _sv_specifier(chunk[typedef.end():] if typedef else chunk)
+                for name, npt, nd in (_sv_declarators(parsed[1]) if parsed else None) or ():
+                    if typedef:
+                        typedefs.setdefault(name, []).append((parsed[0], npt, nd))
+                    else:
+                        objs.setdefault(name, []).append((parsed[0], npt, nd, at))
+        i += 1
+    return typedefs, objs, records
+
+
+def _sv_include_declarations(include_dir):
+    """The typedefs and objects of include/**/*.h, every header's definitions of a name kept, and the macro names of every file
+    under include/ (cached per directory). The lint does not follow a file's includes, so each header's macros count for every
+    C file; they are read from the file as it is on disk (`read_text` expands a header's field-list macros away), whatever its
+    suffix (a C file may include any of them)."""
+    import devicelint
+    if include_dir not in _SV_INCLUDE:
+        typedefs, objs, macros = {}, {}, set()
+        if include_dir and os.path.isdir(include_dir):
+            for dp, _, fns in sorted(os.walk(include_dir)):
+                for fn in sorted(fns):
+                    path = os.path.join(dp, fn)
+                    with open(path, "rb") as f:
+                        macros |= _sv_macro_names(f.read().decode("latin-1"))
+                    if fn.endswith(".h"):
+                        found = _sv_declarations(devicelint.read_text(path))
+                        for into, frm in zip((typedefs, objs), found):
+                            for name, rows in frm.items():
+                                into.setdefault(name, []).extend(rows)
+        _SV_INCLUDE[include_dir] = typedefs, objs, macros
+    return _SV_INCLUDE[include_dir]
+
+
+def _sv_base(spec, npt, nd, env, depth=0):
+    """A declared type followed down its typedef chain: ((`"int"`, bytes, unsigned) or (`"record"`, name), pointers, dims). `env`
+    is (typedefs, record bodies, the macro names of the file and of include/). None when a step is not resolved: a name that is
+    no typedef or record in reach, definitions of one name that do not agree, a macro name at any step (the declared type, a
+    typedef on the way, the keywords at the end) or a macro named like a word of a declaration (SV_DECL_WORDS), a pointer to an
+    array typedef, `_sv_c_integer`'s cases."""
+    typedefs, bodies, macros = env
+    if depth > 16 or any(w in macros for w in spec) or not macros.isdisjoint(SV_DECL_WORDS):
+        return None
+    if spec[0] in ("struct", "union"):
+        return (("record", spec[1]), npt, nd) if spec[1] in bodies else None
+    if all(w in SV_INT_WORDS for w in spec):
+        scalar = _sv_c_integer(spec)
+        return (("int",) + scalar, npt, nd) if scalar else None
+    if spec[0] not in typedefs:
+        return (("record", spec[0]), npt, nd) if spec[0] in bodies else None
+    seen = {None if npt and dnd else _sv_base(dspec, npt + dnp, nd + dnd, env, depth + 1) for dspec, dnp, dnd in typedefs[spec[0]]}
+    return seen.pop() if len(seen) == 1 else None
+
+
+def _sv_declared(name, objs, env):
+    """The one `_sv_base` every declaration of the object `name` gives, with the specifier as first written; else (None, None)."""
+    seen = {_sv_base(spec, npt, nd, env) for spec, npt, nd, *_ in objs.get(name, ())}
+    return (seen.pop(), " ".join(objs[name][0][0])) if len(seen) == 1 else (None, None)
+
+
+def _sv_member(record, names, env, depth=0):
+    """(specifier, pointers, dims) of the member path `names` of the struct `record` (kind, body), as declared. None when a step
+    is not a plain struct member: a union's member, a bit-field, an array or pointer on the way, a member declaration before it
+    that the reader cannot split."""
+    import devicelint
+    kind, body = record
+    if kind != "struct" or depth > 8:
+        return None
+    for chunk in devicelint._body_chunks(body):
+        brace = chunk.find("{")
+        if brace >= 0:
+            head = devicelint.RECORD_HEAD.match(chunk)
+            if not head or head.group(1):
+                return None
+            close = devicelint.match_close(chunk, brace)
+            inner, tail = (head.group(2), chunk[brace + 1:close]), chunk[close + 1:].strip()
+            if not tail:                    # an anonymous struct's members are its parent's (a union's are not followed)
+                got = _sv_member(inner, names, env, depth + 1)
+                if got:
+                    return got
+                continue
+            decls = _sv_declarators(tail)
+            if decls is None:
+                return None
+            for name, npt, nd in decls:
+                if name == names[0]:
+                    return None if len(names) == 1 or npt or nd else _sv_member(inner, names[1:], env, depth + 1)
+            continue
+        parsed = _sv_specifier(chunk)
+        decls = _sv_declarators(parsed[1]) if parsed else None
+        if decls is None:
+            return None
+        for name, npt, nd in decls:
+            if name != names[0]:
+                continue
+            if len(names) == 1:
+                return parsed[0], npt, nd
+            base = _sv_base(parsed[0], npt, nd, env)
+            if not base or base[0][0] != "record" or base[1] or base[2]:
+                return None
+            return _sv_member(env[1][base[0][1]], names[1:], env, depth + 1)
+    return None
+
+
+def _sv_access_type(view, access, objs, env):
+    """((bytes, unsigned), the specifier as written) of the typed access `view` + `access`, read from the declarations: the view's
+    own element type for an index alone, else the member the path names in the view's record. None when a step is not resolved."""
+    base, spelled = _sv_declared(view, objs, env)
+    m = re.fullmatch(r"(?:\[(\w+)\])?((?:\.[A-Za-z_]\w*)*)(?:\[(\w+)\])?", access)
+    if base is None or not m or base[1] or base[2] != (m.group(1) is not None):
+        return None
+    _, path, last = m.groups()
+    if not path:
+        return (base[0][1:], spelled) if base[0][0] == "int" and last is None else None
+    if base[0][0] != "record":
+        return None
+    member = _sv_member(env[1][base[0][1]], path[1:].split("."), env)
+    got = _sv_base(*member, env) if member else None
+    if got is None or got[0][0] != "int" or got[1] or got[2] != (last is not None):
+        return None
+    return got[0][1:], " ".join(member[0])
+
+
+def _sv_comment_above(src, at):
+    """The text of the comments directly above offset `at` of the file: comments on lines of their own, nothing but blank space
+    between them and it (the comment that ends the line of the declaration before is that declaration's)."""
+    out = []
+    for start, end, body in reversed(src.comments):
+        if end > at:
+            continue
+        if src.text[end:at].strip() or src.text[src.text.rfind("\n", 0, start) + 1:start].strip():
+            break
+        out.append(body)
+        at = start
+    return " ".join(reversed(out))
+
+
+SYMBOL_FUNC_RE = re.compile(r"^\s*(\w+)\s*=\s*0x[0-9A-Fa-f]+\s*;[ \t]*//[^\n]*\btype:func\b", re.M)
+
+
+def scope_functions(rev, scope):
+    """`name -> bool`: `name` has a `type:func` row in the game symbol files a unit of `scope` links against (`scope_symbols`'
+    files: at `rev`, or with `rev` None the working tree's)."""
+    vis = _visible_scopes(scope)
+    if rev is not None:
+        paths = git_lines("ls-tree", "--name-only", rev, "config/")
+    else:
+        paths = [f"config/{fn}" for fn in sorted(os.listdir("config"))] if os.path.isdir("config") else []
+    names = set()
+    for path in paths:
+        m = SYMBOL_FILE_RE.fullmatch(path)
+        if not m or (vis is not None and (f"ovl/{m.group(1)}" if m.group(1) else m.group(2)) not in vis):
+            continue
+        if rev is not None:
+            body = git_show(rev, path) or ""
+        else:
+            with open(path, encoding="utf-8") as f:
+                body = f.read()
+        names.update(SYMBOL_FUNC_RE.findall(body))
+    return lambda name: name in names
+
+
+def symbol_view_problems(text, addresses, include_dir=None, functions=None):
+    """[(line, function, message)] for the FAKEMATCH(symbol-view) markers of a C file's text (user ruling FP7-Q1, 2026-12-02): one
+    word that has its own symbol, reached through the typed view of the real symbol whose object holds it. `addresses(name)` is the
+    address set of a symbol of the unit's scope (`scope_symbols`), or None.
+    (iv) the marker names both symbols (SYMBOL_VIEW_NOTE_RE), and none of its own names (the two symbols, the members of the
+    access) is a macro name of the file or of a file under include/ (`_sv_macro_names`);
+    (i) both have one known address, the view's below the word's (the
+    same address is an alias), and no declaration of the file binds either by an asm label (FM8-R R1 stays refused); (ii) the view
+    is a typed access of its declared record or array, no cast, that lands on the word's address with the word's own declared
+    type: the size and the sign of both are read from their declarations and typedef chains (`_sv_declared`, `_sv_access_type`),
+    and what is not resolved is refused; and the view's layout is attested: a comment directly above the view's declaration in
+    this file, or above the definition of its record type when this file has it, names a function other than the marked one,
+    one this file defines or `functions(name)` knows (`scope_functions`: a `type:func` symbol row of the unit's scope) or a
+    default `func_XXXXXXXX` name. The tool refuses a missing citation; whether the cited function does attest the layout is the
+    reviewer's to judge; (iii) the function's body uses the view and never names the word's own symbol (SYMBOL_VIEW_BESIDE's
+    exception)."""
+    import devicelint
+    marks = [(line, name, note) for line, name, classes, note in markers(text) if name and SYMBOL_VIEW in classes]
+    if not marks:
+        return []
+    out = []
+    src = devicelint.Src(text)
+    src.include_dir = include_dir
+    tables, bodies = devicelint.file_tables(src), devicelint.file_bodies(src)
+    own_types, own_objs, own_records = _sv_declarations(text)
+    inc_types, inc_objs, inc_macros = _sv_include_declarations(include_dir)
+    # The file's own declarations win over include/'s, as in devicelint's tables; a name this file defines as a record is not a
+    # header's typedef of the same name.
+    typedefs = {k: v for k, v in {**inc_types, **own_types}.items() if k in own_types or k not in own_records}
+    objs = {**inc_objs, **own_objs}
+    # The macro names of the file and of every file under include/: `_sv_base` resolves no chain that holds one.
+    env = (typedefs, bodies, set(src.macros) | _sv_macro_names(text) | inc_macros)
+    functions = functions or (lambda name: False)
+    bits = lambda scalar: f"{'unsigned' if scalar[1] else 'signed'} {scalar[0] * 8}-bit"
+    for line, func, note in marks:
+        def say(msg):
+            out.append((line, func, f"FAKEMATCH({SYMBOL_VIEW}): {msg}"))
+        named = SYMBOL_VIEW_NOTE_RE.findall(note)
+        if len(named) != 1 or named[0][0] == named[0][1]:
+            say("the marker must name both symbols, once: `<the word's own symbol> read as <neighbour symbol><typed access>` "
+                "(`reached as` when the function also stores through the view)")
+            continue
+        word, view, access = named[0]
+        # A macro named like one of the marker's own names: the compiler reads its replacement where the checks below read the
+        # plain spelling (a cast or another object behind `view[0].member`), so they would not be about the code that is compiled.
+        shadowed = [n for n in dict.fromkeys([word, view] + re.findall(r"(?<!\w)[A-Za-z_]\w*", access)) if n in env[2]]
+        if shadowed:
+            say(f"the file or a file under include/ defines a macro named `{'`, `'.join(shadowed)}`: the compiler reads the macro's "
+                "replacement, not the symbol or member that the marker names (a name that may be a macro is one)")
+            continue
+        labelled = [n for n in (word, view)
+                    if re.search(r"\b" + n + r"\b\s*(?:\[[^\]]*\]\s*)*" + ASM_LABEL + "|" + ASM_LABEL + r'\s*"' + n + '"', src.code)]
+        if labelled:
+            say(f"`{'`, `'.join(labelled)}` is bound by an asm label: a second declaration of one symbol is an alias, not a "
+                "neighbouring symbol (FM8-R R1, refused)")
+            continue
+        addr = {n: addresses(n) or set() for n in (word, view)}
+        unknown = [n for n in (word, view) if len(addr[n]) != 1]
+        if unknown:
+            say(f"`{'`, `'.join(unknown)}` has no single known address in this unit's scope (a symbol row, or a `D_XXXXXXXX` name): "
+                "both must be real symbols")
+            continue
+        at = {n: next(iter(a)) for n, a in addr.items()}
+        if at[view] >= at[word]:
+            say(f"`{view}` ({at[view]:#x}) does not start before `{word}` ({at[word]:#x}): the view is a neighbouring object that "
+                "holds the word, never a second name of its address")
+            continue
+        seen = _symbol_view_access(view, access, tables, bodies)
+        if seen is None:
+            say(f"the lint cannot read `{view}{access}` as a typed scalar of `{view}`'s declared record or array (a view is "
+                "resolved, never assumed; no cast, pad or union member)")
+            continue
+        # The declared types, sign included, from the declarations themselves; the layout walk above gives the offset, and the
+        # two readings must agree on the size.
+        own, own_spelled = _sv_declared(word, objs, env)
+        got = _sv_access_type(view, access, objs, env)
+        if own is None or own[0][0] != "int" or own[1] or own[2] > 1 or got is None or got[0][0] != seen[1]:
+            say(f"the lint cannot resolve the integer type of `{word}` or of `{view}{access}` from their declarations and typedef "
+                "chains: each is a declared integer scalar (the word may be a one-dimension array of it) whose size and sign are "
+                "read down to the C keywords, never taken from a name (not resolved: a name with no one typedef in reach, a "
+                "name or keyword that the file or a file under include/ defines as a macro, plain `char`, whose sign is a "
+                "compiler flag)")
+            continue
+        if at[view] + seen[0] != at[word] or got[0] != own[0][1:]:
+            differ = "" if got[0] == own[0][1:] else f" ({bits(got[0])} against {bits(own[0][1:])}, by their declarations)"
+            say(f"`{view}{access}` is a {got[1]} at {at[view] + seen[0]:#x}, not the {own_spelled} `{word}` at {at[word]:#x}: the "
+                f"view must land on the word with the word's own type{differ}")
+            continue
+        # (ii)'s attestation: the comment at the view's declaration (or at its record type's definition in this file) cites a
+        # function that uses the layout. Its absence is refused; the evidence itself is the reviewer's to read.
+        held = _sv_declared(view, objs, env)[0]
+        record = held[0][1] if held and held[0][0] == "record" else None
+        cited = set()
+        for spot in [d[3] for d in own_objs.get(view, ())] + own_records.get(record, []):
+            cited |= {n for n in re.findall(r"[A-Za-z_]\w*", _sv_comment_above(src, spot))
+                      if n not in (word, view, func) and (n in src.funcs or functions(n) or re.fullmatch(r"func_[0-9A-Fa-f]{8}", n))}
+        if not cited:
+            say(f"`{view}`'s layout is not attested: a comment directly above `{view}`'s declaration in this file"
+                + (f", or above the definition of `{record}` when this file has it," if record else "")
+                + f" must cite where the layout is attested, by naming a function of the unit other than {func} (one that uses "
+                "the view's other members; condition (ii))")
+            continue
+        _, _, lo, hi, _ = src.funcs[func] if func in src.funcs else (0, 0, 0, 0, 0)
+        body = src.lit[lo:hi]
+        spelled = r"\b" + r"\s*".join(re.escape(t) for t in re.findall(r"\w+|[^\w\s]", view + access)) + r"(?![\w\[.])"
+        if not re.search(spelled, body):
+            say(f"the function never uses `{view}{access}`")
+            continue
+        beside = SYMBOL_VIEW_BESIDE_NOTE in " ".join(note.split())
+        mixed = bool(re.search(rf"\b{word}\b", body))
+        if beside and func not in SYMBOL_VIEW_BESIDE:
+            say(f"`{SYMBOL_VIEW_BESIDE_NOTE}` is ruled for {', '.join(sorted(SYMBOL_VIEW_BESIDE))} only: here the word is reached "
+                "only through the view")
+        elif mixed and not beside:
+            say(f"the function also names `{word}`: the word is reached only through the view"
+                + (f" (or the marker says `{SYMBOL_VIEW_BESIDE_NOTE}`)" if func in SYMBOL_VIEW_BESIDE else ""))
+        elif beside and not mixed:
+            say(f"the marker says `{SYMBOL_VIEW_BESIDE_NOTE}` but the function never names `{word}`")
+    return out
+
+
+def scope_symbols(rev, scope):
+    """`name -> address set or None` for the symbols a unit of `scope` links against: at `rev`, or with `rev` None from the working
+    tree's symbol files; a name without a row has the address its default `D_XXXXXXXX` / `func_XXXXXXXX` spelling gives."""
+    if rev is not None:
+        table = symbol_addresses(rev, scope)
+    else:
+        table, vis = {}, _visible_scopes(scope)
+        for fn in sorted(os.listdir("config")) if os.path.isdir("config") else ():
+            m = SYMBOL_FILE_RE.fullmatch(f"config/{fn}")
+            if m and (vis is None or (f"ovl/{m.group(1)}" if m.group(1) else m.group(2)) in vis):
+                with open(f"config/{fn}", encoding="utf-8") as f:
+                    for name, addr in SYMBOL_LINE_RE.findall(f.read()):
+                        table.setdefault(name, set()).add(int(addr, 16))
+    return lambda name: symbol_address(name, table)
 
 
 def own_renamable(old, new, before, after, proved):
@@ -1069,6 +1655,12 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     return m
 
 
+@functools.lru_cache(maxsize=16)
+def _compiler_yaml(text):
+    import yaml
+    return yaml.safe_load(text)
+
+
 @contextmanager
 def cpp_tree(rev, path):
     """The source, headers and PS1 preprocessor command from the selected revision."""
@@ -1080,9 +1672,9 @@ def cpp_tree(rev, path):
         archive = subprocess.check_output(["git", "archive", rev, "include", str(Path(path).parent),
                                            "config/compilers.yaml", "config/units.us.yaml"])
         subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True, capture_output=True)
-        units = configure.load_yaml(root / "config/units.us.yaml")
+        units = _compiler_yaml((root / "config/units.us.yaml").read_text())
         unit = units["overlays"] if unit_of(path) else units["units"][Path(path).parts[1]]
-        compilers = configure.load_yaml(root / "config/compilers.yaml")
+        compilers = _compiler_yaml((root / "config/compilers.yaml").read_text())
         compiler = configure.unit_compiler(compilers, unit["compiler"], path)
         flags = configure.cpp_flags(compiler, compiler["g"])
         ps1 = [os.path.abspath(configure.CPP) if "/" in configure.CPP else configure.CPP, *flags]
@@ -1395,21 +1987,26 @@ def preprocessed_unit(rev, path, mode="ps1", edits=()):
             if where.endswith(".h") and not os.path.isabs(where):      # the repo's headers (the PC view also reads the host's own)
                 headers.add(where)
             continue
-        m = re.match(r"#define (\w+)(\([^)]*\))?(.*)$", row)
-        if m:
-            params = tuple(p.strip() for p in m[2][1:-1].split(",") if p.strip()) if m[2] else None
-            body = tuple(t for k, t in flat_tokens(m[3]) if k != "eol")
-            macros.setdefault(m[1], []).append((params, body))
-            line += 1
-            continue
-        if re.match(r"#undef \w+", row):
-            line += 1
-            continue
-        for kind, text in flat_tokens(row):
-            if kind != "eol":
-                toks.append((kind, text, where, line))
+        if row:
+            located, macro = _preprocessed_row(row, where, line)
+            toks.extend(located)
+            if macro is not None:
+                macros.setdefault(macro[0], []).append(macro[1])
         line += 1
     return frozenset(headers), tuple(toks), {k: tuple(v) for k, v in macros.items()}
+
+
+@functools.lru_cache(maxsize=16384)
+def _preprocessed_row(row, where, line):
+    """Immutable tokens or a macro from one non-marker row in cpp output."""
+    m = re.match(r"#define (\w+)(\([^)]*\))?(.*)$", row)
+    if m:
+        params = tuple(p.strip() for p in m[2][1:-1].split(",") if p.strip()) if m[2] else None
+        body = tuple(t for k, t in flat_tokens(m[3]) if k != "eol")
+        return (), (m[1], (params, body))
+    if re.match(r"#undef \w+", row):
+        return (), None
+    return tuple((k, t, where, line) for k, t in flat_tokens(row) if k != "eol"), None
 
 
 def flat_tokens(text, spans=None):
@@ -1461,7 +2058,7 @@ def token_roles(toks, *, file_scope=False):
     "parenthesized" any identifier inside parentheses of a record body (a parenthesized declarator like `int (*cb)(int);` or
     `int (f);`, and its parameter names), and "ordinary" everything else (functions, objects, parameters, enumerators, a type
     name where it is used)."""
-    out, stack, paren, in_typedef = {}, [], 0, False
+    out, stack, paren, in_typedef, opens = {}, [], 0, False, []
     for k, tok in enumerate(toks):
         kind, text = tok[0], tok[1]
         if text == "{":
@@ -1472,8 +2069,11 @@ def token_roles(toks, *, file_scope=False):
                 stack.pop()
         elif text == "(":
             paren += 1
+            opens.append(k)
         elif text == ")":
             paren -= 1
+            if opens:
+                opens.pop()
         elif text == "typedef" and not stack:
             in_typedef = True
         elif text == ";" and not stack:
@@ -1481,7 +2081,7 @@ def token_roles(toks, *, file_scope=False):
         elif kind == "id" and text not in FIXED_IDS:
             prev = toks[k - 1][1] if k else ""
             nxt = toks[k + 1][1] if k + 1 < len(toks) else ""
-            if prev in (".", "->"):
+            if prev in (".", "->") or _offsetof_designator(toks, k, opens):
                 out[k] = "access"
             elif (stack and stack[-1][0] == "record" and paren == stack[-1][1] and prev not in ("struct", "union", "enum")
                   and nxt in (";", ",", "[", ":")):
@@ -1496,6 +2096,74 @@ def token_roles(toks, *, file_scope=False):
             else:
                 out[k] = "ordinary"
     return out
+
+
+def _offsetof_designator(toks, k, opens):
+    """True when toks[k] is the member designator of `__builtin_offsetof(T, k)`: the last argument, a lone identifier, of the
+    builtin's call (the PC build's STG_OFF). The PS1 build's spelling `&((T *)0)->k` is an access already."""
+    return (bool(opens) and toks[k - 1][1] == "," and k + 1 < len(toks) and toks[k + 1][1] == ")" and opens[-1] >= 1
+            and toks[opens[-1] - 1][1] == "__builtin_offsetof" and opens[-1] + 2 < k)
+
+
+def _header_designator(toks, i, spans):
+    """True when toks[i] of a header (flat_tokens) is the member argument of an offset macro call outside every directive:
+    `NAME ( Type , i )`, as in `STATIC_ASSERT(STG_OFF(StgRec, f44) == 0x44, ...)`. Only the shape is read here: _changes_land
+    proves where it lands (a member access `->i` under the PS1 preprocessor, a `__builtin_offsetof` designator under the PC one)."""
+    if any(start < i < end for start, end in spans):
+        return False
+    return (i >= 4 and i + 1 < len(toks) and toks[i - 1] == ("op", ",") and toks[i + 1] == ("op", ")")
+            and toks[i - 2][0] == "id" and toks[i - 3] == ("op", "(") and toks[i - 4][0] == "id")
+
+
+def _call_open(toks, close):
+    """The index of the `(` that the `)` at toks[close] closes, or None."""
+    depth = 0
+    for k in range(close, -1, -1):
+        if toks[k][1] == ")":
+            depth += 1
+        elif toks[k][1] == "(":
+            depth -= 1
+            if not depth:
+                return k
+    return None
+
+
+def _assert_label(old, new, i, j, designators, spans):
+    """The role `label NAME ARG` when old[i] -> new[j] of a header is the label of a file-scope assertion call whose offset designator
+    the same commit renamed, else None: the last argument of an outermost `NAME ( ... , label )` outside every directive, both sides,
+    and the label changes exactly as the designator inside the same call: `STATIC_ASSERT(STG_OFF(StgRec, f44) == 0x44, stgrec_off_f44)`
+    -> `(..., vel_x) ..., stgrec_off_vel_x)` (the old label ends with the designator's old name, the new one is that stem + its new name).
+    _assert_labels then requires every definition of NAME to use that argument only through `#` or `##` (a string or a pasted name)."""
+    if any(start < i < end for start, end in spans):
+        return None
+    if not (old[i - 1] == new[j - 1] == ("op", ",") and old[i + 1:i + 2] == new[j + 1:j + 2] == [("op", ")")]):
+        return None
+    o, n = _call_open(old, i + 1), _call_open(new, j + 1)
+    if o is None or n is None or o < 1 or old[o - 1][0] != "id" or old[o - 1] != new[n - 1]:
+        return None
+    depth = 0
+    for k in range(o):
+        depth += {"(": 1, ")": -1}.get(old[k][1], 0)
+    if depth:
+        return None
+    args = 0
+    nest = 0
+    for k in range(o + 1, i):
+        nest += {"(": 1, ")": -1}.get(old[k][1], 0)
+        args += old[k][1] == "," and not nest
+    la, lb = old[i][1], new[j][1]
+    for di, dj in designators:
+        if o < di < i and n < dj < j:
+            da, db = old[di][1], new[dj][1]
+            if la.endswith(da) and lb == la[:len(la) - len(da)] + db:
+                return f"label {old[o - 1][1]} {args}"
+    return None
+
+
+def _pair_places(pairs, places):
+    """The (i, j) place of each changed pair of header_map, in pair order (None for an unchanged one)."""
+    it = iter(places)
+    return [next(it) if sp else None for _, _, _, sp, _ in pairs]
 
 
 def name_roles(toks):
@@ -1569,13 +2237,15 @@ def header_map(before, commit, path, *, unit_source=False):
     old_spans, new_spans = _directive_spans(old), _directive_spans(new)
     old_roles = _header_roles(old, old_spans, file_scope=unit_source)
     new_roles = _header_roles(new, new_spans, file_scope=unit_source)
-    pairs, places, i, j = [], [], 0, 0
+    pairs, places, designators, i, j = [], [], set(), 0, 0
     while i < len(old) and j < len(new):
         a, b = old[i], new[j]
         if a[0] == "id" and b[0] == "id" and not ({a[1], b[1]} & FIXED_IDS):
             access = unit_source and old_roles.get(i) == new_roles.get(j) == "access"
             collapse = a != b and _index_is(old, i + 1, 0 if access else 1) and new[j + 1:j + 2] != [("op", "[")]
             pad = collapse and not access
+            if a != b and not unit_source and _header_designator(old, i, old_spans) and _header_designator(new, j, new_spans):
+                access, designators = True, designators | {(i, j)}
             pairs.append((a[1], b[1], pad, (old_at[i], new_at[j]) if a != b else None, "access" if access else "member"))
             if a != b:
                 places.append((i, j))
@@ -1586,16 +2256,150 @@ def header_map(before, commit, path, *, unit_source=False):
         i, j = i + 1, j + 1
     if i < len(old) or j < len(new):
         return f"tokens {'removed from' if i < len(old) else 'added to'} {path}"
+    labels = {}
+    for i, j in places:
+        got = None if unit_source or (i, j) in designators else _assert_label(old, new, i, j, designators, old_spans)
+        if got:
+            labels[(i, j)] = got
+    if labels:
+        pairs = [(a, b, pad, sp, labels.get(place, role)) for (a, b, pad, sp, role), place in zip(pairs, _pair_places(pairs, places))]
     for i, j in places:
         if unit_source:
             if old_roles.get(i) == new_roles.get(j) and old_roles.get(i) in MEMBER_ROLES:
                 continue
             return f"`{old[i][1]}` -> `{new[j][1]}` in {path} is outside a file-scope member declaration or access"
+        if (i, j) in designators:
+            continue            # an offset macro's member argument: a renamed member's use, proved where it lands
+        if (i, j) in labels:
+            continue
         why = _header_place(old, i, old_roles, old_spans) or _header_place(new, j, new_roles, new_spans)
         if why:
             return (f"`{old[i][1]}` -> `{new[j][1]}` in {path}: {why} (the rename-only proof takes struct or union member "
                     "renames only)")
     return pairs
+
+
+def _declarator(piece):
+    """(stars-and-name start, name index) when `piece` (tokens) is `*`* NAME (`[` ... `]`)* (`:` NUM)?, else None."""
+    end = len(piece)
+    if end >= 2 and piece[end - 2][1] == ":" and piece[end - 1][0] == "num":
+        end -= 2
+    while end and piece[end - 1][1] == "]":
+        depth, k = 0, end - 1
+        while k >= 0:
+            depth += {"]": 1, "[": -1}.get(piece[k][1], 0)
+            if not depth:
+                break
+            k -= 1
+        if k < 0 or any(t[1] in ("(", ")", "{", "}", "=", ",", ";") or t[0] in ("pp", "eol", "str") for t in piece[k:end]):
+            return None
+        end = k
+    if not end or piece[end - 1][0] != "id" or piece[end - 1][1] in FIXED_IDS - BASE_TYPES:
+        return None
+    name, start = end - 1, end - 1
+    while start and piece[start - 1][1] == "*":
+        start -= 1
+    return start, name
+
+
+def one_declarator_each(toks):
+    """flat_tokens with every declaration list `SPEC d1, d2, ...;` written as `SPEC d1; SPEC d2; ...` (m7-renameproof1 item 4b): the
+    same members of the same types in the same order, so the layout is unchanged. Only plain declarators are split (`*`s, a name,
+    array bounds, a bit-field width) after a specifier of identifiers; a list with an initializer, a parenthesis or a brace inside,
+    or anything else, is left as it is."""
+    out, seg = [], []
+
+    def flush(seg):
+        body = seg[:-1]
+        depth, cuts = 0, []
+        for k, t in enumerate(body):
+            depth += {"[": 1, "]": -1}.get(t[1], 0)
+            if t[1] == "," and not depth:
+                cuts.append(k)
+        if not cuts or any(t[1] in ("(", ")", "{", "}", "=") or t[0] in ("pp", "eol", "str") for t in body):
+            return seg
+        pieces = [body[a + 1:b] for a, b in zip([-1] + cuts, cuts + [len(body)])]
+        first = _declarator(pieces[0])
+        if first is None or not first[0] or not all(t[0] == "id" for t in pieces[0][:first[0]]):
+            return seg
+        spec = pieces[0][:first[0]]
+        decls = [pieces[0][first[0]:]]
+        for piece in pieces[1:]:
+            got = _declarator(piece)
+            if got is None or got[0]:
+                return seg
+            decls.append(piece)
+        return [t for d in decls for t in spec + d + [("op", ";")]]
+
+    head = 0
+    for t in toks:
+        if head:
+            out.append(t)               # a directive's `define NAME`: never a specifier
+            head -= 1
+        elif t[1] in ("{", "}") or t[0] in ("pp", "eol"):
+            out += seg + [t]
+            seg = []
+            head = 2 if t[0] == "pp" else 0
+        elif t[1] == ";":
+            out += flush(seg + [t])
+            seg = []
+        else:
+            seg.append(t)
+    return out + seg
+
+
+def _records_holding(toks, names):
+    """The normalized token texts (one_declarator_each) of every whole file-scope declaration (or definition) in a preprocessed unit
+    holding a record (struct or union body) that declares one of `names` (m7-renameproof1fix1, r2 review P2): each text keeps the
+    record's kind, tag, typedef and declarator names and every enclosing aggregate, so a struct turned union, a renamed tag or
+    layouts exchanged between two named records all differ; only declaration lists split one declarator each compare equal."""
+    roles, out, stack = token_roles(toks), set(), []
+    start, depth = 0, 0          # the current file-scope declaration's first token
+    hit = False                  # it holds a record that declares one of `names`
+    for k, t in enumerate(toks):
+        if t[1] == "{":
+            head = [x[1] for x in toks[max(0, k - 2):k]]
+            stack.append(bool({"struct", "union"} & set(head)))
+            depth += 1
+            body = not stack[-1] and depth == 1 and k and toks[k - 1][1] == ")"
+            if body:
+                stack[-1] = "function"
+        elif t[1] == "}" and stack:
+            kind = stack.pop()
+            depth -= 1
+            if not depth and kind == "function":        # a function definition ends at its closing brace
+                if hit:
+                    out.add(tuple(one_declarator_each([x[:2] for x in toks[start:k + 1]])))
+                start, hit = k + 1, False
+        elif t[1] == ";" and not depth:
+            if hit:
+                out.add(tuple(one_declarator_each([x[:2] for x in toks[start:k + 1]])))
+            start, hit = k + 1, False
+        elif t[0] == "id" and t[1] in names and roles.get(k) == "member" and stack and stack[-1] is True:
+            hit = True
+    return sorted(out)
+
+
+def header_steps(before, commit, old_path, old_text, names):
+    """The real parents X of `commit` from which its rename proof may start instead of `before` (m7-renameproof1 item 4b): X holds
+    `old_path` as `old_text` (the body did not change in between: the commits between are header-only steps of their own, and the
+    simplified path history folds them into this one), and every record that declares one of `names` (the body's renamed old
+    names) is the same at `before` and at X under both preprocessors, but for declaration lists split into one declarator each
+    (`u8 a, b;` -> `u8 a; u8 b;`): a type, an order (offset) or a member added or dropped in those records still fails, and so
+    does a change of kind (struct/union), tag, typedef name or enclosing aggregate (_records_holding compares whole file-scope
+    declarations, not bare bodies; m7-renameproof1fix1)."""
+    out = []
+    for x in git_lines("rev-parse", f"{commit}^@"):
+        if x == before or git_show(x, old_path) != old_text or not is_ancestor(before, x):
+            continue
+        try:
+            same = all(_records_holding(preprocessed_unit(before, old_path, mode)[1], names)
+                       == _records_holding(preprocessed_unit(x, old_path, mode)[1], names) for mode in PP_MODES)
+        except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+            same = False
+        if same and _records_holding(preprocessed_unit(x, old_path, "ps1")[1], names):
+            out.append(x)
+    return out
 
 
 def header_rename_map(before, commit, headers, source=None):
@@ -1610,7 +2414,7 @@ def header_rename_map(before, commit, headers, source=None):
         for a, b, pad, spans, role in got:
             if spans:
                 changes.append((header, *spans, a, b, role))
-                if role == "access":
+                if role == "access" or role.startswith("label "):
                     continue
             if a == b:
                 kept.add(a)
@@ -1668,6 +2472,8 @@ def _changes_land(before, commit, old_path, path, changes):
     for side, rev, upath, k in (("old", before, old_path, 1), ("new", commit, path, 2)):
         by_header = {}
         for n, change in enumerate(changes):
+            if change[5].startswith("label "):
+                continue        # an assertion label is pasted or stringized, never a token of its own (_assert_labels)
             start, end = change[k]
             by_header.setdefault(change[0], []).append((start, end, f"{prefix}{n}"))
         edits = tuple((h, tuple(v)) for h, v in sorted(by_header.items()))
@@ -1705,7 +2511,7 @@ def _changes_land(before, commit, old_path, path, changes):
                             f"declare a member; m7-checkhard2 r1 P4){note}")
                 landed.add(n)
         for n, (header, _, _, a, b, role) in enumerate(changes):
-            if n not in landed:
+            if n not in landed and not role.startswith("label "):
                 if role == "access":
                     return f"{a} -> {b}: the {side} source access never reaches either preprocessor view"
                 return (f"`{a}` -> `{b}` in {header}: the {side} token does not land as a struct or union member declarator in the "
@@ -1962,7 +2768,58 @@ def apply_header_map(m, old_def):
     return out
 
 
+def _assert_labels(changes, units):
+    """Why an assertion label change (header_map role `label NAME ARG`) is not shown to be a pure label, or None: under each
+    preprocessor, in the old unit and the new, every definition of NAME seen uses its parameter ARG only after `#` or next to `##`
+    (STATIC_ASSERT: a pasted typedef name `static_assert_##name` on PS1, a string `#name` on PC). Returns the label pairs too."""
+    labels = []
+    for header, _, _, a, b, role in changes:
+        if not role.startswith("label "):
+            continue
+        _, name, arg = role.split()
+        for mode, ((_, _, old_macros), (_, _, new_macros)) in units.items():
+            for macros in (old_macros, new_macros):
+                defs = macros.get(name)
+                if not defs:
+                    return f"`{a}` -> `{b}` in {header}: {name} is no macro the unit sees{_mode_note(mode)}", []
+                for params, body in defs:
+                    if params is None or int(arg) >= len(params):
+                        return f"`{a}` -> `{b}` in {header}: {name} has no parameter {int(arg) + 1}{_mode_note(mode)}", []
+                    p = params[int(arg)]
+                    for k, t in enumerate(body):
+                        if t == p and not ((k and body[k - 1] in ("#", "##")) or body[k + 1:k + 2] == ("##",)):
+                            return (f"`{a}` -> `{b}` in {header}: {name} uses its argument `{p}` as a token, not only through # or ## "
+                                    f"(an assertion label must stay a label){_mode_note(mode)}"), []
+        labels.append((a, b))
+    return None, labels
+
+
+def _label_pair(a, b, labels):
+    """True when the preprocessed tokens a -> b are an assertion label's pasted name or string (_assert_labels)."""
+    if a[0] != b[0]:
+        return False
+    for la, lb in labels:
+        if a[0] == "id" and a[1].endswith(la) and b[1] == a[1][:len(a[1]) - len(la)] + lb:
+            return True
+        if a[0] == "str" and (a[1], b[1]) == (f'"{la}"', f'"{lb}"'):
+            return True
+    return False
+
+
 def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name, local_refusals):
+    """_global_header_renames, and when it refuses, the per-record proof (scoped_member_renames): its result when that proves the
+    edit, else the global proof's reason (the finding key) with the scoped proof's reason added to `local_refusals` (a notice)."""
+    shared, why = _global_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name, local_refusals)
+    if shared or not why or not body_rename_edits(old_def, new_def):
+        return shared, why
+    scoped, reason = scoped_member_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name)
+    if scoped:
+        return scoped, None
+    local_refusals.append(f"{new_name}: per-record rename proof refused at {commit[:12]}: {reason}")
+    return shared, why
+
+
+def _global_header_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name, local_refusals):
     """The rename-only proof (user rulings 8/9, 2026-11-19), member renames only since m7-renamefm1fix8: ([(old, new, header)],
     None) when
     - the header diffs only rename struct or union member declarators (header_map), into a consistent one-to-one map M;
@@ -2001,6 +2858,9 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
         if not m:
             # Historical accepted findings key on this diagnostic for edits without a declaration map.
             return (), "no identifier is renamed in a header the unit includes"
+    why, labels = _assert_labels(changes, units)
+    if why:
+        return (), why
     declared = {a: False for a in m}
     why = _unit_roles(m, units["ps1"][0][1], units["ps1"][1][1], "ps1", declared)
     if why:
@@ -2015,7 +2875,7 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
         return (), why
     for mode in PP_MODES:
         (_, old_toks, old_macros), (_, new_toks, new_macros) = units[mode]
-        why = _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode)
+        why = _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode, labels)
         if why:
             return (), why
     for a in sorted(declared):
@@ -2028,6 +2888,406 @@ def shared_header_renames(old_def, new_def, old_path, path, before, commit, old_
     explained = {(a + ("[0]" if m[a][1] else ""), b, m[a][2]) for _, _, a, b, _, _ in body_rename_edits(old_def, new_def)}
     return sorted(explained), None
 
+
+# ---- per-aggregate (scoped) member-rename proof, m7-renameproof1 item 4a ----
+
+BASE_TYPES = {"char", "short", "int", "long", "float", "double", "void", "signed", "unsigned", "s8", "s16", "s32", "s64", "u8", "u16",
+              "u32", "u64", "sint8", "sint16", "sint32", "uint8", "uint16", "uint32"}
+QUALIFIERS = {"const", "volatile", "register", "static", "extern", "signed", "unsigned"}
+
+
+def _blocks(toks):
+    """(block, paren): for each token the index of the innermost `{` open at it (-1 at file scope) and the parenthesis depth there,
+    plus {`{` index: enclosing `{` index or -1}."""
+    block, paren, parent, stack, depth = [], [], {}, [], 0
+    for k, t in enumerate(toks):
+        if t[1] == "{":
+            parent[k] = stack[-1] if stack else -1
+            stack.append(k)
+        elif t[1] == "}" and stack:
+            stack.pop()
+        elif t[1] == "(":
+            depth += 1
+        elif t[1] == ")":
+            depth -= 1
+        block.append(stack[-1] if stack else -1)
+        paren.append(depth)
+    return block, paren, parent
+
+
+def _spec_before(toks, k):
+    """(kind, value, stars) of the type that declares the declarator name at toks[k]: ("name", T) a type name, ("tag", T) after
+    struct/union, ("frame", brace) an anonymous record body closed just before, or None. A later declarator of a list (`T a, *b`)
+    takes the first one's specifier."""
+    p, stars = k - 1, 0
+    while p >= 0 and (toks[p][1] == "*" or toks[p][1] in QUALIFIERS):
+        stars += toks[p][1] == "*"
+        p -= 1
+    if p < 0:
+        return None
+    if toks[p][1] == ",":
+        q = p
+        while q >= 0 and toks[q][1] not in (";", "{", "}", "("):
+            if toks[q][1] in ("[", "]", "=", ")"):
+                return None
+            q -= 1
+        if q < 0 or toks[q][1] == "(":
+            return None
+        r = q + 1
+        while r < p and toks[r][1] in QUALIFIERS:
+            r += 1
+        if r + 1 < len(toks) and toks[r][1] in ("struct", "union") and toks[r + 1][0] == "id":
+            return ("tag", toks[r + 1][1], stars)
+        return ("name", toks[r][1], stars) if toks[r][0] == "id" else None
+    if toks[p][1] == "}":
+        return ("frame", p, stars)
+    if toks[p][0] == "id" and toks[p][1] not in ("struct", "union", "enum", "return", "sizeof", "case", "goto", "else", "do"):
+        if p and toks[p - 1][1] in ("struct", "union"):
+            return ("tag", toks[p][1], stars)
+        return ("name", toks[p][1], stars)
+    return None
+
+
+def _arrays_after(toks, k):
+    """The number of `[...]` suffixes after the declarator name at toks[k]."""
+    n, p = 0, k + 1
+    while p < len(toks) and toks[p][1] == "[":
+        depth = 0
+        while p < len(toks):
+            depth += {"[": 1, "]": -1}.get(toks[p][1], 0)
+            p += 1
+            if not depth:
+                break
+        n += 1
+    return n
+
+
+def record_frames(toks):
+    """The record bodies of a preprocessed unit: {`{` index: {member name: (spec, arrays)}}, {`}` index: `{` index}, the
+    typedef names {name: spec} and the tags {tag: `{` index}. A member's spec is _spec_before's (kind, value, stars)."""
+    roles = token_roles(toks)
+    frames, closes, typedefs, tags, stack = {}, {}, {}, {}, []
+    in_typedef = False
+    for k, t in enumerate(toks):
+        text = t[1]
+        if text == "{":
+            head = [x[1] for x in toks[max(0, k - 2):k]]
+            rec = bool({"struct", "union"} & set(head))
+            stack.append((k, rec))
+            if rec:
+                frames[k] = {}
+                if k >= 2 and toks[k - 2][1] in ("struct", "union") and toks[k - 1][0] == "id":
+                    tags[toks[k - 1][1]] = k
+        elif text == "}":
+            if stack:
+                start, rec = stack.pop()
+                if rec:
+                    closes[k] = start
+        elif text == "typedef" and not stack:
+            in_typedef = True
+        elif text == ";" and not stack:
+            in_typedef = False
+        elif t[0] == "id" and roles.get(k) == "member" and stack and stack[-1][1]:
+            spec = _spec_before(toks, k)
+            frames[stack[-1][0]][text] = (spec, _arrays_after(toks, k))
+        elif t[0] == "id" and in_typedef and not stack and roles.get(k) == "typedef":
+            nxt = toks[k + 1][1] if k + 1 < len(toks) else ""
+            if nxt in (";", ","):
+                spec = _spec_before(toks, k)
+                if spec and spec != ("name", text, 0):
+                    typedefs[text] = spec
+    return frames, closes, typedefs, tags
+
+
+class _Types:
+    """Member-access typing on one preprocessed unit, as far as the proof can tell (None where it cannot)."""
+
+    def __init__(self, toks):
+        self.toks = toks
+        self.frames, self.closes, self.typedefs, self.tags = record_frames(toks)
+        self.block, self.paren, self.parent = _blocks(toks)
+        self.roles = token_roles(toks)
+        self.decls = {}
+        for d, t in enumerate(toks):
+            if t[0] == "id" and self.roles.get(d) == "ordinary" and d + 1 < len(toks) and toks[d + 1][1] in (";", ",", "=", ")", "["):
+                self.decls.setdefault(t[1], []).append(d)
+
+    def frame_of(self, spec, seen=()):
+        """(`{` index, stars) of a spec, following typedef names, or None."""
+        if spec is None:
+            return None
+        kind, value, stars = spec
+        if kind == "frame":
+            start = self.closes.get(value)
+            return (start, stars) if start is not None else None
+        if kind == "tag":
+            start = self.tags.get(value)
+            return (start, stars) if start is not None else None
+        if value in seen or value not in self.typedefs:
+            return None
+        got = self.frame_of(self.typedefs[value], seen + (value,))
+        return (got[0], got[1] + stars) if got else None
+
+    def _chain(self, k):
+        out, b = set(), self.block[k]
+        while b != -1:
+            out.add(b)
+            b = self.parent.get(b, -1)
+        return out
+
+    def variable(self, k):
+        """(frame, stars, arrays) of the identifier toks[k] used as a variable, from its nearest visible declaration, or None."""
+        toks, name, chain = self.toks, self.toks[k][1], self._chain(k)
+        best = None
+        for d in reversed(self.decls.get(name, ())):
+            if d >= k:
+                continue
+            b = self.block[d]
+            visible = (b in chain or b == -1) if self.paren[d] == 0 else False
+            if not visible and b == -1 and self.paren[d] == 1:
+                close = d + 1
+                while close < len(toks) and self.paren[close] >= 1:
+                    close += 1
+                visible = close + 1 < len(toks) and toks[close + 1][1] == "{" and close + 1 in chain
+            if not visible:
+                continue
+            spec = _spec_before(toks, d)
+            if (spec is None or (spec[0] == "name" and spec[1] not in self.typedefs and spec[1] not in BASE_TYPES)
+                    or (spec[0] == "frame" and spec[1] not in self.closes)):
+                continue        # not a declaration of the name (an assignment, a return, an argument, a statement after a block)
+            got = self.frame_of(spec)
+            best = (got[0], got[1], _arrays_after(toks, d)) if got else ("scalar", spec[2], _arrays_after(toks, d))
+            break
+        return best if best and best[0] != "scalar" else None
+
+    def expression(self, end):
+        """(frame, stars, arrays) of the postfix expression ending at toks[end], or None."""
+        toks = self.toks
+        if end < 0:
+            return None
+        t = toks[end]
+        if t[0] == "id":
+            if end and toks[end - 1][1] in (".", "->"):
+                base = self.access_frame(end)
+                if base is None or t[1] not in self.frames.get(base, {}):
+                    return None
+                spec, arrays = self.frames[base][t[1]]
+                got = self.frame_of(spec)
+                return (got[0], got[1], arrays) if got else None
+            return self.variable(end)
+        if t[1] == "]":
+            depth, o = 0, end
+            while o >= 0:
+                depth += {"]": 1, "[": -1}.get(toks[o][1], 0)
+                if not depth:
+                    break
+                o -= 1
+            base = self.expression(o - 1)
+            if base is None:
+                return None
+            frame, stars, arrays = base
+            if arrays:
+                return frame, stars, arrays - 1
+            return (frame, stars - 1, 0) if stars else None
+        if t[1] == ")":
+            o = _call_open(toks, end)
+            if o is None or (o and (toks[o - 1][0] == "id" or toks[o - 1][1] in (")", "]"))):
+                return None     # a call's arguments
+            inner = toks[o + 1:end]
+            depth = 0
+            for x in inner:
+                depth += {"(": 1, ")": -1, "[": 1, "]": -1}.get(x[1], 0)
+                if not depth and x[1] in (",", "?", "=", "+=", "-="):
+                    return None
+            if inner and inner[0][1] == "(":
+                spec_end = o + 2
+                while spec_end < end and toks[spec_end][1] not in (")", "("):
+                    spec_end += 1
+                if toks[spec_end][1] != ")":
+                    return None
+                cast = toks[o + 2:spec_end]
+                if (cast and all(x[1] == "*" or x[1] in QUALIFIERS or x[0] == "id" for x in cast)
+                        and spec_end + 1 < end):
+                    names = [x for x in cast if x[0] == "id" and x[1] not in QUALIFIERS]
+                    stars = sum(x[1] == "*" for x in cast)
+                    if len(names) == 2 and names[0][1] in ("struct", "union"):
+                        spec = ("tag", names[1][1], stars)
+                    elif len(names) == 1:
+                        spec = ("name", names[0][1], stars)
+                    else:
+                        return None
+                    got = self.frame_of(spec)
+                    return (got[0], got[1], 0) if got else None
+                return None
+            return self.expression(end - 1) if len(inner) == 1 else None
+        return None
+
+    def access_frame(self, k):
+        """The record (`{` index) whose member toks[k] names (after `.`/`->`, or a `__builtin_offsetof(T, k)` designator), or None."""
+        toks = self.toks
+        op = toks[k - 1][1]
+        if op == ",":
+            if k >= 3 and toks[k - 3][1] == "(":
+                got = self.frame_of(("name", toks[k - 2][1], 0))
+                return got[0] if got and got[1] == 0 else None
+            return None
+        base = self.expression(k - 2)
+        if base is None:
+            return None
+        frame, stars, arrays = base
+        if op == "." and stars == 0 and arrays == 0:
+            return frame
+        if op == "->" and stars + (arrays > 0) == 1 and arrays <= 1:
+            return frame
+        return None
+
+
+@functools.lru_cache(maxsize=64)
+def _scoped_units(before, commit, old_path, path):
+    """The unit-wide half of scoped_member_renames for one commit and unit, cached: (reason, None) or (None, (renamed old names,
+    renamed new names, units))."""
+    units = {}
+    for mode in PP_MODES:
+        try:
+            units[mode] = preprocessed_unit(before, old_path, mode), preprocessed_unit(commit, path, mode)
+        except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+            return f"the unit does not preprocess{_mode_note(mode)}", None
+    headers = frozenset().union(*(o[0] | n[0] for o, n in units.values()))
+    changes = []
+    for header in sorted(headers):
+        got = header_map(before, commit, header)
+        if isinstance(got, str):
+            return got, None
+        for a, b, pad, spans, role in got:
+            if pad:
+                return f"{a} -> {b}: a pad collapse (the scoped proof takes plain renames only)", None
+            if spans:
+                changes.append((header, *spans, a, b, role))
+    if not changes:
+        return "no identifier is renamed in a header the unit includes", None
+    why, labels = _assert_labels(changes, units)
+    if why:
+        return why, None
+    renamed_old, renamed_new = set(), set()
+    for mode, ((_, old_toks, _), (_, new_toks, _)) in units.items():
+        note = _mode_note(mode)
+        if len(old_toks) != len(new_toks):
+            return f"the units differ in length after the rename{note}", None
+        old_roles, new_roles = token_roles(old_toks), token_roles(new_toks)
+        maps, accesses, pasted, stack = {}, [], [], []
+        for k, (a, b) in enumerate(zip(old_toks, new_toks)):
+            if a[1] == "{":
+                head = [x[1] for x in old_toks[max(0, k - 2):k]]
+                stack.append(k if {"struct", "union"} & set(head) else None)
+            elif a[1] == "}" and stack:
+                stack.pop()
+            if a[:2] == b[:2]:
+                if a[0] == "id" and old_roles.get(k) == "member" and stack and stack[-1] is not None:
+                    maps.setdefault(stack[-1], {})[a[1]] = a[1]
+                elif a[0] == "id" and old_roles.get(k) == "access":
+                    accesses.append(k)
+                continue
+            if _label_pair(a, b, labels):
+                pasted.append((a[1], b[1]))
+                continue
+            if a[0] != "id" or b[0] != "id" or {a[1], b[1]} & FIXED_IDS:
+                return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]} (the units differ after the rename){note}", None
+            ra, rb = old_roles.get(k), new_roles.get(k)
+            if ra != rb or ra not in MEMBER_ROLES:
+                return (f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]}: a{'n' if ra in ('ordinary', 'access') else ''} {ra} name, not a "
+                        f"member declarator or access on both sides{note}"), None
+            if ra == "member":
+                if not stack or stack[-1] is None:
+                    return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]}: a member outside a record body{note}", None
+                maps.setdefault(stack[-1], {})[a[1]] = b[1]
+                renamed_old.add(a[1])
+                renamed_new.add(b[1])
+            else:
+                accesses.append(k)
+        olds, news = {t[1] for t in old_toks}, {t[1] for t in new_toks}
+        for a, b in pasted:
+            if b in olds or a in news:
+                return f"`{a}` -> `{b}`: an assertion label's name is already in the {'old' if b in olds else 'new'} unit{note}", None
+        # Name hygiene at file scope (lint_baseline's PC-only `extern char state;` control): a new name is no file-scope ordinary,
+        # typedef or tag name of the old unit, an old one none of the new unit. A block-scope local of the spelling (`s32 fix_x;` in
+        # another function) or a prototype's parameter (`flag` in libgte.h) has a scope of its own and names no member; the proved
+        # body's own uses are checked by _member_uses.
+        for names, roles, toks, side in ((renamed_new - renamed_old, old_roles, old_toks, "old"),
+                                         (renamed_old - renamed_new, new_roles, new_toks, "new")):
+            block, paren, _ = _blocks(toks)
+            for k, role in roles.items():
+                if toks[k][1] in names and role not in MEMBER_ROLES and not (role == "ordinary" and (block[k] != -1 or paren[k] > 0)):
+                    t = toks[k]
+                    return (f"{t[1]} is a{'n' if role == 'ordinary' else ''} {role} name in the {side} unit at {t[2]}:{t[3]}, "
+                            f"not only a struct or union member (the per-record rename proof){note}"), None
+        involved = renamed_old | renamed_new
+        old_types, new_types = _Types(old_toks), _Types(new_toks)
+        for k in accesses:
+            a, b = old_toks[k][1], new_toks[k][1]
+            if a not in involved and b not in involved:
+                continue
+            fo, fn = old_types.access_frame(k), new_types.access_frame(k)
+            if fo is not None and fo == fn:
+                if maps.get(fo, {}).get(a) != b:
+                    return (f"`{a}` -> `{b}` at {new_toks[k][2]}:{new_toks[k][3]}: the access's record maps {a} to "
+                            f"{maps.get(fo, {}).get(a)} (the scoped rename proof){note}"), None
+                continue
+            cands = [f for f, mp in maps.items() if a in mp and b in mp.values()]
+            if not cands or any(maps[f][a] != b for f in cands):
+                return (f"`{a}` -> `{b}` at {new_toks[k][2]}:{new_toks[k][3]}: the access's record is not resolved and "
+                        f"{'no record has both names' if not cands else 'another record with both names maps them otherwise'} "
+                        f"(the scoped rename proof){note}"), None
+    why = _changes_land(before, commit, old_path, path, changes)
+    if why:
+        return why, None
+    headers_of = {}
+    for header, _, _, a, b, _ in changes:
+        headers_of.setdefault((a, b), header)
+    return None, (frozenset(renamed_old), frozenset(renamed_new), units, headers_of)
+
+
+def scoped_member_renames(old_def, new_def, old_path, path, before, commit, old_name, new_name):
+    """The per-aggregate rename-only proof (m7-renameproof1 item 4a; orchestrator 2026-12-01, NP17F-Q1 option 1): ([(old, new,
+    header)], None) or ((), reason). The global proof needs one name map for every header; here each struct or union has its own
+    (`f02` -> `obj_kind` in one record and `f02` -> `kind` in another, or `f0C` kept in one and renamed in another). Under both
+    preprocessors, the old and the new unit must be the same tokens but for identifiers that are
+    - a member declarator in the same record on both sides (that record's map: old -> new), or
+    - a member access (`.x`, `->x`, an offset designator) whose record the proof resolves on both sides to the same record, where
+      that record's map sends the old name to the new one (a declared variable or parameter, a cast `((T *)e)`, an index, a chain
+      of members); an access it cannot resolve is accepted only when EVERY record that has the old name before and the new name
+      after maps the one to the other, so no reading of the access changes which member it names;
+    - an assertion label's pasted name or string (_assert_labels);
+    and every access to a renamed or a new name is checked that way, the kept ones too. A renamed old name is in the new unit, and a
+    new name in the old unit, never as a file-scope ordinary, typedef or tag name (a block-scope local or a prototype's parameter
+    of that spelling has its own scope). The header
+    diffs must be identifier replacements at member declarators or offset designators that land as such (header_map,
+    _changes_land); a pad collapse is not taken here. The bodies differ only at source-level member accesses, each kept by the
+    preprocessor (_member_uses, _macro_provenance)."""
+    edits = body_rename_edits(old_def, new_def)
+    if not edits:
+        return (), "the body is not an identifier substitution"
+    if any(not member or collapse for *_, member, collapse in edits):
+        return (), "a body edit is not a member access (the scoped proof takes accesses only)"
+    why, got = _scoped_units(before, commit, old_path, path)
+    if why:
+        return (), why
+    renamed_old, renamed_new, units, headers_of = got
+    for *_, a, b, _, _ in edits:
+        if a not in renamed_old or b not in renamed_new:
+            return (), f"`{a}` -> `{b}`: the body renames an access the headers do not rename"
+    changed_old, changed_new = {e[2] for e in edits} & renamed_old, {e[3] for e in edits} & renamed_new
+    for mode, ((_, old_toks, old_macros), (_, new_toks, new_macros)) in units.items():
+        note = _mode_note(mode)
+        old_body, new_body = unit_function(old_toks, old_name), unit_function(new_toks, new_name)
+        if old_body is None or new_body is None:
+            return (), f"{old_name if old_body is None else new_name} has no single definition in the preprocessed unit{note}"
+        why = (_member_uses(changed_old, old_def, old_body, "old")
+               or _member_uses(changed_new, new_def, new_body, "new")
+               or _macro_provenance(changed_old, old_def, old_macros, "old", mode)
+               or _macro_provenance(changed_new, new_def, new_macros, "new", mode))
+        if why:
+            return (), why + (note if note and not why.endswith(note) else "")
+    return sorted({(a, b, headers_of.get((a, b), "per-record")) for *_, a, b, _, _ in edits}), None
 
 def _unit_roles(m, old_toks, new_toks, mode, declared):
     """shared_header_renames' name checks on one preprocessor's units: the reason the rename is not proven there, or None. Marks in
@@ -2055,7 +3315,7 @@ def _unit_roles(m, old_toks, new_toks, mode, declared):
     return None
 
 
-def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode):
+def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_macros, old_name, new_name, mode, labels=()):
     """shared_header_renames' body and whole-unit checks on one preprocessor's units: the reason the rename is not proven there, or None."""
     note = _mode_note(mode)
     old_body, new_body = unit_function(old_toks, old_name), unit_function(new_toks, new_name)
@@ -2068,6 +3328,7 @@ def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_
     if why:
         return why + (note if note and not why.endswith(note) else "")
     i = j = 0
+    pasted = []
     while i < len(old_toks) and j < len(new_toks):
         a, b = old_toks[i], new_toks[j]
         if a[0] == "id" and a[1] in m:
@@ -2085,11 +3346,17 @@ def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_
                 return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]} (expected {name}; the units differ after the rename){note}"
             i, j = i + step, j + 1
             continue
-        if a[:2] != b[:2]:
+        if a[:2] != b[:2] and not _label_pair(a, b, labels):
             return f"`{a[1]}` -> `{b[1]}` at {b[2]}:{b[3]} (the units differ after the rename){note}"
+        if a[:2] != b[:2]:
+            pasted.append((a[1], b[1]))
         i, j = i + 1, j + 1
     if i < len(old_toks) or j < len(new_toks):
         return "the units differ after the rename (tokens " + ("removed" if i < len(old_toks) else "added") + ")" + note
+    olds, news = {t[1] for t in old_toks}, {t[1] for t in new_toks}
+    for a, b in pasted:
+        if b in olds or a in news:
+            return f"`{a}` -> `{b}`: an assertion label's name is already in the {'old' if b in olds else 'new'} unit{note}"
     return None
 
 
@@ -2180,10 +3447,19 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
         before = base
     local_refusals = []
     shared, why = shared_header_renames(old_def, new_def, old_path, path, before, commit, old, name, local_refusals)
+    step = None
+    if not shared and why and body_rename_edits(old_def, new_def):
+        # m7-renameproof1 item 4b: a header-only commit that only split declaration lists is a step of its own
+        for x in header_steps(before, commit, old_path, old_text, frozenset(e[2] for e in body_rename_edits(old_def, new_def))):
+            got, _ = shared_header_renames(old_def, new_def, old_path, path, x, commit, old, name, [])
+            if got:
+                shared, step = got, x
+                break
     if shared:
         names = ", ".join(f"{a} -> {b} ({header})" for a, b, header in shared)
         origin = "unit-local" if any(header == path for _, _, header in shared) else "shared-header"
-        return {}, (old_def, new_def, f"{origin} rename at {commit[:12]}: {names}"), None
+        after = f" (proved from its parent {step[:12]}: the renamed records unchanged since {before[:12]} but for split lists)" if step else ""
+        return {}, (old_def, new_def, f"{origin} rename at {commit[:12]}: {names}{after}"), None
     # m7-checkhard4 #1: the renames are proved against the commit's actual parent(s) on the selected lineage (each must give the
     # same map), not the simplified path history's parent, which skips symbol-table-only commits
     reals = lineage_parents(parent, commit, old_path, old_text)
@@ -2313,6 +3589,10 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None, trace=
             d = pick_definition(definitions(text_c or ""), name)
             if d is None:
                 return [f"{func}: FAKEMATCH lineage unresolved: {name} not in {path} at {c[:12]}"]
+            # A mode-only change can survive git's simplified file history.
+            if len(parents) == 1 and git_show(parents[0], path) == text_c and name in _history_marker_names(text_c):
+                c = parents[0]
+                continue
             chosen = None
             for p in parents:
                 old_text = git_show(p, path)
@@ -2328,9 +3608,11 @@ def body_findings(path, func, text, rev, hops=8, notices=None, base=None, trace=
             p, (old, old_def, old_marked), old_text = chosen
             if not old_marked:
                 return at_promotion(c, path, old, old_def, changes, name, d[0], edited and edited_marker(text_c, name, history=True), notices)
-            if old_def != d[0]:
+            changed = old_def != d[0]
+            if changed:
                 causal.append(c)
-            changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name, base))
+            if changed or old != name:
+                changes.append(body_change(subject, old_def, d[0], old_text, text_c, path, path, p, c, old, name, base))
             name, c = old, p
         if c is None:
             return []
@@ -2372,8 +3654,7 @@ def marker_body_edits(before, after):
     Marker whitespace and body comments are not edits of their content.
     """
     import devicelint
-    old_defs = definitions(devicelint.matching_text(before))
-    new_defs = definitions(devicelint.matching_text(after))
+    old_defs = new_defs = None
     old_marks = {name: (args, " ".join(note.split())) for _, name, args, note in _markers(before, history=True) if name}
     for _, name, args, note in _markers(after, history=True):
         if not name:
@@ -2382,14 +3663,17 @@ def marker_body_edits(before, after):
         if pred is None:
             continue
         old = pred[0]
-        prior, current = pick_definition(old_defs, old), pick_definition(new_defs, name)
-        if prior is None or current is None or old not in old_marks:
+        if old not in old_marks or old_marks[old] == (args, " ".join(note.split())):
             continue
-        if old_marks[old] != (args, " ".join(note.split())) and prior[0] != current[0]:
+        if old_defs is None:
+            old_defs = definitions(devicelint.matching_text(before))
+            new_defs = definitions(devicelint.matching_text(after))
+        prior, current = pick_definition(old_defs, old), pick_definition(new_defs, name)
+        if prior is not None and current is not None and prior[0] != current[0]:
             yield name
 
 
-def marker_body_history(base, head):
+def marker_body_events(base, head):
     """Only commits in this range; inherited marker/body edits do not become new findings.
 
     Follow the lane's first-parent history. A merge contributes only edits of
@@ -2397,20 +3681,38 @@ def marker_body_history(base, head):
     """
     for commit in git_lines("rev-list", "--first-parent", "--reverse", f"{base}..{head}"):
         parents = git_lines("rev-parse", f"{commit}^@")
-        edges = []
+        # An inherited path is equal to at least one parent, so none of its
+        # functions can have changed against every parent.
+        paths = None
         for parent in parents:
-            changed = set()
-            for path in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS):
-                if not path.endswith(".c"):
-                    continue
-                before, after = git_show(parent, path) or "", git_show(commit, path) or ""
-                if "FAKEMATCH" not in before or "FAKEMATCH" not in after:
-                    continue
-                for name in marker_body_edits(before, after):
-                    changed.add((path, name))
-            edges.append(changed)
-        for path, name in sorted(set.intersection(*edges) if edges else set()):
-            yield f"{path}: {name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
+            modified = {p for p in git_lines("diff", "--name-only", "--diff-filter=M", parent, commit, "--", *SOURCE_DIRS)
+                        if p.endswith(".c")}
+            paths = modified if paths is None else paths & modified
+            if not paths:
+                break
+        for path in sorted(paths or ()):
+            after = git_show(commit, path) or ""
+            if "FAKEMATCH" not in after:
+                continue
+            names = None
+            for parent in parents:
+                before = git_show(parent, path) or ""
+                edits = set(marker_body_edits(before, after)) if "FAKEMATCH" in before else set()
+                names = edits if names is None else names & edits
+                if not names:
+                    break
+            for name in sorted(names):
+                yield path, name, commit
+
+
+def marker_body_text(name, commit):
+    return f"{name}: FAKEMATCH marker and body edited together after promotion in {commit[:12]}"
+
+
+def marker_body_history(base, head):
+    """The rendered event findings, retaining the history helper's public interface."""
+    for path, name, commit in marker_body_events(base, head):
+        yield f"{path}: {marker_body_text(name, commit)}"
 
 
 def main(argv=None):
@@ -2435,6 +3737,7 @@ def main(argv=None):
         return 0
     total = 0
     reg = "src/pc/functest/main.c"
+    head = None
     if args.range:
         # Every FAKEMATCH function of the HEAD tree (not only the files the range changed) must have a registry row at HEAD: a
         # later commit that drops only the row, and a promotion of a function that never had one, are both findings.
@@ -2443,7 +3746,11 @@ def main(argv=None):
             print(f"fakematch: invalid range base: {args.range}", file=sys.stderr)
             return 2
         base = bases[0]
-        head = args.head
+        heads = git_lines("rev-parse", "--verify", f"{args.head}^{{commit}}")
+        if not heads:
+            print(f"fakematch: invalid range head: {args.head}", file=sys.stderr)
+            return 2
+        head = heads[0]
         old, new = registry_names(git_show(base, reg) or ""), registry_names(git_show(head, reg) or "")
         names = subprocess.run(["git", "grep", "-l", "FAKEMATCH", head, "--", *SOURCE_DIRS],
                                capture_output=True, text=True).stdout.split()
@@ -2464,6 +3771,7 @@ def main(argv=None):
     accepted, baseline = lint_accepted.Accepted(), lint_accepted.Baseline()
     tmp = None
     if args.range:
+        print(f"range acceptance config (working tree): {os.path.abspath(accepted.path)}", file=sys.stderr)
         # The layouts of the reviewed revision, not of the working tree: a later header edit must not change an old commit's verdict.
         tmp = tempfile.TemporaryDirectory(prefix="fakematch-")
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
@@ -2476,13 +3784,20 @@ def main(argv=None):
     for msg in split_macro_problems(inc):
         print(msg)
         total += 1
-    for msg in scoped_split_problems(args.head if args.range else None, include_dir=inc):
+    for msg in scoped_split_problems(head, include_dir=inc):
         print(msg)
         total += 1
     if args.range:
-        for msg in marker_body_history(base, head):
-            print(msg)
-            total += 1
+        for path, func, commit in marker_body_events(base, head):
+            msg = marker_body_text(func, commit)
+            try:
+                hit = accepted.marker_body(path, func, msg, commit)
+            except lint_accepted.LoadError as e:
+                print(f"fakematch: {e}", file=sys.stderr)
+                return 2
+            print(f"ACCEPTED ({hit}): {path}: {msg}" if hit else f"{path}: {msg}")
+            if not hit:
+                total += 1
     for p in files:
         p = os.path.normpath(p)
         text = read(p)
@@ -2496,7 +3811,7 @@ def main(argv=None):
                 print(f"{p}:{line}: {msg}")
                 total += 1
         for finding in forms:
-            if not devicelint.report(p, finding, text, accepted, baseline, args.head if args.range else None):
+            if not devicelint.report(p, finding, text, accepted, baseline, head):
                 total += 1
         funcs = marked(text)
         split = {f for f, cls in funcs.items() if SPLIT in cls}
@@ -2507,7 +3822,7 @@ def main(argv=None):
                     continue            # the excluded-form walk below names these
                 if msg.startswith("pointer cast over a byte offset"):
                     message = f"FAKEMATCH({SPLIT}) {msg}: `{site}`"
-                    bid = baseline.match("fakematch", "ps1-split", p, func, message, text, args.head if args.range else None)
+                    bid = baseline.match("fakematch", "ps1-split", p, func, message, text, head)
                     if bid:
                         print(f"BASELINE ({bid}): {p}:{line}: {func}: {message}")
                     else:
@@ -2519,8 +3834,14 @@ def main(argv=None):
                     total += 1
                     continue
                 finding = (line, func, "D17", f"FAKEMATCH({SPLIT}) {msg}: `{site}`")
-                if not devicelint.report(p, finding, text, accepted, baseline, args.head if args.range else None):
+                if not devicelint.report(p, finding, text, accepted, baseline, head):
                     total += 1
+        if any(SYMBOL_VIEW in cls for cls in funcs.values()):
+            # symbol-view (user 2026-12-02, FP7-Q1): two real symbols, a typed view that lands on the word, the view alone in the body.
+            for line, func, msg in symbol_view_problems(text, scope_symbols(head, scope_of(p)), inc,
+                                                        scope_functions(head, scope_of(p))):
+                print(f"{p}:{line}: {func}: {msg}")
+                total += 1
         if funcs:
             # A marker never stands over a UB-class form (EXCLUDED), whatever classes it names: devicelint's own D14/D16 walk finds them.
             for func, sites in sorted(devicelint.source_ub_sites(text, set(funcs), inc).items()):

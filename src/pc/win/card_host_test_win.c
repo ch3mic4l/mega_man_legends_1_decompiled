@@ -13,6 +13,9 @@ int pc_cardtest_main(int argc, char **argv);
 int32_t format(const char *dev);
 static int checks, failures, kill_step;
 static const char *signal_point;
+static volatile sig_atomic_t recorded_break;
+/* Returning keeps the child alive: only the card console handler may save/exit. */
+static void record_break(int sig) { recorded_break = sig; }
 static char error_text[1024], exe[MAX_PATH];
 static uint8_t blank[MCD_SIZE], changed[MCD_SIZE], readback[MCD_SIZE];
 #define CHECK(x) do { checks++; if (!(x)) { failures++; fprintf(stderr, "win-cardhost: FAIL line %d: %s (%s)\n", __LINE__, #x, error_text); } } while (0)
@@ -42,7 +45,12 @@ static int child(const char mode[], int step) {
     if (open_card("card.mcd", 0)) return 12;
     if (!strcmp(mode, "ignore")) signal(SIGTERM, SIG_IGN);
     if (!strcmp(mode, "console-ignore")) signal(SIGINT, SIG_IGN);
+    if (!strcmp(mode, "console-record")) signal(SIGBREAK, record_break);
     pc_cardhost_install();
+    /* Before-install SIGBREAK initialises the CRT early; this variant retains
+     * its lazy registration during install, exposing an incorrectly earlier
+     * Win32 finalizer when the CRT consumes the later CTRL_BREAK event. */
+    if (!strcmp(mode, "console-record-late")) signal(SIGBREAK, record_break);
     if (!strncmp(mode, "console-", 8)) {
         if (!strcmp(mode, "console-ignore")) raise(SIGINT);
         HANDLE blocker = CreateFileA("card.mcd", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -180,7 +188,7 @@ void card_host_tests(int *count, int *failed) {
     CHECK(run_child("ignore", 0) == 0); CHECK(is_img("card.mcd", blank));
     /* OpenSSH need not provide a console; create our own when necessary. */
     int allocated_console = AllocConsole() != 0;
-    const char *console_modes[] = {"console-break", "console-ignore"};
+    const char *console_modes[] = {"console-break", "console-ignore", "console-record", "console-record-late"};
     for (unsigned i = 0; i < sizeof(console_modes)/sizeof(*console_modes); i++) {
         CHECK(write_img("card.mcd", changed) == 0);
         console_child(console_modes[i]);

@@ -71,11 +71,11 @@ words:
   - lo: 0x80098708
     hi: 0x8009871B
     class: kernel
-    reason: "the kernel event handles the game stores (D_80098708..D_80098718, five words): Redux's first OpenEvent returns 0xF1000005 because the BIOS still holds slots 0..4, the PC's lowest-free table starts at 0xF1000000; the game only stores them and passes them back"
+    reason: "the kernel event handles the game stores (Card_sw_event_ioe..Card_hw_event_ioe, five words): Redux's first OpenEvent returns 0xF1000005 because the BIOS still holds slots 0..4, the PC's lowest-free table starts at 0xF1000000; the game only stores them and passes them back"
   - symbol: Debug_exception_event_handle
     words: 1
     class: kernel
-    reason: "one more event handle the game stores (the same slot-numbering difference as D_80098708..D_80098718)"
+    reason: "one more event handle the game stores (the same slot-numbering difference as Card_sw_event_ioe..Card_hw_event_ioe)"
   # --- loader-leftover (guarded: a masked word must still hold the leftover, zero on the PC, unchanged since checkpoint 0 on Redux)
   - lo: 0x800F0000
     hi: 0x800F07FF
@@ -131,7 +131,7 @@ words:
   - generate: psyq-only
     class: hle-state
     reason: "the library's own variables: every sized data symbol that psyq_text.s.o or psyq_crt0.s.o references and whose address span no game object's reference reaches, directly or through a data table or an alias (tools/pc/ramhash_mask.py, select_psyq_only; generated from the build at each use; a word shared with game storage stays compared); the PC never writes them (the PC's word equals its checkpoint-0 word at every checkpoint, 330 of 330 differing words measured, ramdiff r1)"
-  - symbol: D_800C1010
+  - symbol: Sound_seq_table_buffer
     class: hle-state
     reason: "SsSetTableSize's table buffer (passed at src/main/game_80017618.c:790), written only by the library"
   - symbol: D_80091EEC
@@ -151,22 +151,22 @@ words:
     class: host-value
     reason: "VSync(1)'s second stored value (the same store site)"
   # --- documented-deviation (docs/pc-port.md, "libgpu HLE": ClearOTag(R) links the last entry to the table end, the original to the library terminator at D_800977D4)
-  - symbol: D_8009AE48
+  - symbol: Player1_ordering_tables
     words: 1
     class: documented-deviation
-    reason: "the first word of an ordering table (D_8009AE48): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+    reason: "the first word of an ordering table (Player1_ordering_tables): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
   - lo: 0x8009B648
     hi: 0x8009B64B
     class: documented-deviation
-    reason: "the first word of an ordering table (D_8009AE48+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
-  - symbol: D_8009BF88
+    reason: "the first word of an ordering table (Player1_ordering_tables+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+  - symbol: Player0_ordering_tables
     words: 1
     class: documented-deviation
-    reason: "the first word of an ordering table (D_8009BF88): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+    reason: "the first word of an ordering table (Player0_ordering_tables): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
   - lo: 0x8009C788
     hi: 0x8009C78B
     class: documented-deviation
-    reason: "the first word of an ordering table (D_8009BF88+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+    reason: "the first word of an ordering table (Player0_ordering_tables+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
   - symbol: D_800A4D40
     words: 1
     class: documented-deviation
@@ -205,9 +205,9 @@ words:
   - symbol: D_80098934
     class: timing
     reason: "D_80098934: the double-buffer base; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
-  - symbol: D_80098960
+  - symbol: Moji_frame_counter
     class: timing
-    reason: "D_80098960: the loop-pass counter; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
+    reason: "Moji_frame_counter: the loop-pass counter; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
   - lo: 0x800C0CC4
     hi: 0x800C0CC7
     class: timing

@@ -3,14 +3,14 @@
 #include "ps1ptr.h"
 #include "nearobj.h"
 
-extern s32 D_800988E0, D_80098798; /* -G0 file: reached by lui/lw per access, not $gp-relative */
+extern s32 Nearobj_count, Nearobj_slot_mask; /* -G0 file: reached by lui/lw per access, not $gp-relative */
 
 /* Append one position, flags and an owner link to the near-object table.
  * At capacity (64 entries), return 0 before writing. Update the owner's
  * masked slot word, clearing its low byte when bit 0x80 is set. Reread the
  * eight source bytes for each active owner slot selected by the top 24 bits. */
 s32 func_800341BC(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
-    u32 entry_index = D_800988E0;
+    u32 entry_index = Nearobj_count;
     NearRec *entry;
     u32 slot_bits;
     u32 owner_word_or_slot;
@@ -19,18 +19,18 @@ s32 func_800341BC(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 li
     if (entry_index >= 0x40) {
         return 0;
     }
-    entry = &D_800A2F48[entry_index];
+    entry = &Nearobj_table[entry_index];
     *(NearSrc8 *)entry = *(NearSrc8 *)src;
     PS1_ORDER();
     entry->flags = ((u32)radius >> 2) | common_flags | shape_flags;
     entry->link = ((u32)link_high_byte << 24) | (PS1_A(owner) & 0x7FFFFF) | link_flags;
-    D_800A32E0[entry_index] = entry_value;
+    Nearobj_entry_value[entry_index] = entry_value;
     PS1_ORDER();
     owner_word_or_slot = *(u32 *)(owner + 4); /* PS1-layout: owner slot word at +4 */
     owner_word = owner_word_or_slot;
-    slot_bits = owner_word & D_80098798;
+    slot_bits = owner_word & Nearobj_slot_mask;
     PS1_ORDER();
-    D_800988E0 = D_800988E0 + 1;
+    Nearobj_count = Nearobj_count + 1;
     PS1_ORDER();
     if (slot_bits & 0x80) {
         slot_bits &= ~0xFFu;
@@ -54,7 +54,7 @@ s32 func_800341BC(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 li
  * owner slot, reread both positions and copy their midpoint. The copy carries
  * the fourth halfword of PS1 stack residue along with the three coordinates. */
 s32 Nearobj_append_pair(u8 *first_src, s32 first_radius, u8 *second_src, s32 second_radius, s32 common_flags, s32 shape_flags, s32 link_high_byte, u8 *owner, s32 entry_value, s32 link_flags, s32 owner_bits) {
-    u32 entry_index = D_800988E0;
+    u32 entry_index = Nearobj_count;
     NearRec *entry;
     u32 slot_bits;
     u32 owner_word_or_slot;
@@ -65,27 +65,27 @@ s32 Nearobj_append_pair(u8 *first_src, s32 first_radius, u8 *second_src, s32 sec
     if (entry_index >= 0x3F) {
         return 0;
     }
-    entry = &D_800A2F48[entry_index];
+    entry = &Nearobj_table[entry_index];
     *(NearSrc8 *)entry = *(NearSrc8 *)first_src;
     PS1_ORDER();
     link = ((u32)link_high_byte << 24) | (PS1_A(owner) & 0x7FFFFF) | link_flags;
     entry->flags = ((u32)first_radius >> 2) | common_flags | shape_flags;
     entry->link = link;
-    D_800A32E0[entry_index] = entry_value;
+    Nearobj_entry_value[entry_index] = entry_value;
     PS1_ORDER();
     entry_index++;
-    entry = &D_800A2F48[entry_index];
+    entry = &Nearobj_table[entry_index];
     *(NearSrc8 *)entry = *(NearSrc8 *)second_src;
     PS1_ORDER();
     entry->flags = ((u32)second_radius >> 2) | common_flags | shape_flags;
     entry->link = link;
-    D_800A32E0[entry_index] = entry_value;
+    Nearobj_entry_value[entry_index] = entry_value;
     PS1_ORDER();
     owner_word_or_slot = *(u32 *)(owner + 4); /* PS1-layout: owner slot word at +4 */
     owner_word = owner_word_or_slot;
-    slot_bits = owner_word & D_80098798;
+    slot_bits = owner_word & Nearobj_slot_mask;
     PS1_ORDER();
-    D_800988E0 = D_800988E0 + 2;
+    Nearobj_count = Nearobj_count + 2;
     PS1_ORDER();
     *(u32 *)(owner + 4) = slot_bits | owner_bits; /* PS1-layout: owner slot word at +4 */
     PS1_ORDER();

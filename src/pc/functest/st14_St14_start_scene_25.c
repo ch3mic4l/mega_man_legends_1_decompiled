@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, call arguments and addresses read by hand from the C and the asm. */
 /* Focused test of step 1 of `St14_start_scene_25(rec)` of the st14 overlay (src/ovl/st14/text.c, MATCHING; the C symbol of the PC build is st14__St14_start_scene_25): the scene 0x25 phase 0
  * step whose f0C-f0F clear goes through STG_SET_BYTE_QUAD (m7-stgsingle19 r1, devicelint D16; review m7-stgsingle19 r1 P3 #3). With f05 = 1:
- *   - D_80098788 == 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state (+0x0A) = 2; the four bytes +0x0C..+0x0F = 0;
- *     D_800BC7F0 = the address of D_801150BC; word +0xA4 = the address of D_80115214; Scene_spawn_record(D_80115094); Scene_spawn_record(D_80115094 + 0x14); Camera_step_scene_script(); Scene_step_script_record();
+ *   - D_80098788 == 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state (+0x0A) = 2; the four bytes +0x0C..+0x0F = 0;
+ *     D_800BC7F0 = the address of St14_scene_25_camera_commands; word +0xA4 = the address of St14_scene_25_scene_cues; Scene_spawn_record(St14_scene_25_spawn_records); Scene_spawn_record(St14_scene_25_spawn_records + 0x14); Camera_step_scene_script(); Scene_step_script_record();
  *     f05 = 2;
  *   - D_80098788 != 0: nothing of the above;
  *   - after the switch, in both cases: when Scene_check_skip_request() != 0, state |= 1.
@@ -29,9 +29,9 @@ void st14__St14_start_scene_25(StgRec *rec);
 #define O_PLAYER 0x000B51B0u /* D_800B51B0, Player_work */
 #define O_8788 0x00098788u   /* D_80098788 */
 #define O_BC7F0 0x000BC7F0u  /* D_800BC7F0 */
-#define O_15094 0x00115094u  /* D_80115094 */
-#define O_150BC 0x001150BCu  /* D_801150BC */
-#define O_15214 0x00115214u  /* D_80115214 */
+#define O_15094 0x00115094u  /* St14_scene_25_spawn_records */
+#define O_150BC 0x001150BCu  /* St14_scene_25_camera_commands */
+#define O_15214 0x00115214u  /* St14_scene_25_scene_cues */
 #define NCASE 2000
 #define MAXEV 12
 #define NCTL 4

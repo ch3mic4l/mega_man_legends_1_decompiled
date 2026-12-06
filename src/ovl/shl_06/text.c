@@ -113,17 +113,17 @@ void Shl06_update_shot(StgHdlRec *header) {
     ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
     ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
     shot->f7C = 0;
-    shot->f44 = (u16)shot->f44 + (u16)shot->f4C;
-    shot->f46 = (u16)shot->f46 + (u16)shot->f4E;
-    shot->f48 = (u16)shot->f48 + (u16)shot->f50;
+    shot->vel_x = (u16)shot->vel_x + (u16)shot->accel_x;
+    shot->vel_y = (u16)shot->vel_y + (u16)shot->accel_y;
+    shot->vel_z = (u16)shot->vel_z + (u16)shot->f50;
     if (shot->f0B++ >= 0x5A) {
         Pool_defer_child_effect_free((u8 *)shot);
         return;
     }
     /* NEEDED: caching the f1C reread changes 21 lines (448 B baseline). */
-    shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
-    shot->f20 += (u32)(s32)shot->f46 << 8;
-    shot->f24 += (u32)(s32)shot->f48 << 8;
+    shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->vel_x << 8);
+    shot->f20 += (u32)(s32)shot->vel_y << 8;
+    shot->f24 += (u32)(s32)shot->vel_z << 8;
     shot->f8C = 0x2C808080;
     x = (u32)shot->f1C >> 16;
     y = shot->f20 >> 16;
@@ -217,7 +217,7 @@ void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst) {
     dst->f64 = src->f64;
 }
 
-extern s32 D_800D9090[3]; /* Throws the record off: its heading is pitch minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled
+extern s32 Shl06_collision_bounds[3]; /* Throws the record off: its heading is pitch minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled
  * by the player's value (Weapon_get_slot_range, slot 6) plus a random 0..0x1F into the speeds f44/f46/f48 (>> 4) and copied to 0xA4. The position and the display
  * position at 0x90 are refreshed from the high halves of the fixed-point position at 0x1C; the fixed-point words and the position copy are then copied
  * whole (fix2 = fix keeps the fractional halves, pos2 = pos); the size bytes at 0x96/0x97 come from the first pair of Shl06_display_size_pairs (u, v), 0x18 is
@@ -241,7 +241,7 @@ void Shl06_launch_shot(StgRec *shot, s32 pitch, s32 yaw) {
     s32 y;
     s32 z;
 
-    shot->f78 = PS1_A(D_800D9090);
+    shot->f78 = PS1_A(Shl06_collision_bounds);
     shot->fC4 = 0;
     *(s32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
     shot->f00 |= 2;
@@ -261,15 +261,15 @@ void Shl06_launch_shot(StgRec *shot, s32 pitch, s32 yaw) {
     PS1_RESIDUE(direction.pad); /* the copy to +0xA4 below takes all 8 bytes */
     speed = Weapon_get_slot_range((u8 *)D_800B51B0, 6);
     speed += rand() & 0x1F;
-    shot->f44 = (u32)(direction.vx * speed) >> 4;
-    shot->f46 = (u32)(direction.vy * speed) >> 4;
-    shot->f48 = (u32)(direction.vz * speed) >> 4;
+    shot->vel_x = (u32)(direction.vx * speed) >> 4;
+    shot->vel_y = (u32)(direction.vy * speed) >> 4;
+    shot->vel_z = (u32)(direction.vz * speed) >> 4;
     *(StgPos *)((u8 *)shot + 0xA4) = *(StgPos *)&direction; /* PS1-layout */
     x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
     y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
-    shot->f4C = 0;
-    shot->f4E = 0x200;
+    shot->accel_x = 0;
+    shot->accel_y = 0x200;
     shot->f50 = 0;
     shot->f88 = 0x3D48000E;
     shot->f8C = 0x2C808080;

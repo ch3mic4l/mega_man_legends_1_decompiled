@@ -3,7 +3,7 @@
  * calls go to the recording hook of wraps.c (ft_hook_sndmix, FUNCTEST_FIXED_WRAPS), which logs each call in order with its arguments and
  * the word D_80098958 at the time of the call.
  * The expectation comes from the original asm (Sound_mixer_step.s and Sound_step_mix_fade.s of the matching build's split), read instruction by
- * instruction; C = D_800AD140 (the control record), B = the byte D_80098788 (the fade request bits), W = the word D_80098958:
+ * instruction; C = Sound_control (the control record), B = the byte D_80098788 (the fade request bits), W = the word D_80098958:
  *
  *   - four fades, each `Sound_step_mix_fade(mode, &halfword)` (mode bit 0 steps the u16 down by the byte D_80098840, else bit 1 up; clamped at
  *     (s16) <= 0 to 0 and >= 0x7F to 0x7F; 0 returned at a clamp or with no bit set). B is re-read from memory before each step: bits 0..1
@@ -11,9 +11,9 @@
  *     of the B read before it drive C+0xE: a 0 result re-reads B, calls Cd_enqueue_2(0, 1, 0) when bit 6 is set, and clears bits 6..7;
  *   - SsSetMVol(m, m): m = (s16)C+4 * (s16)C+0xC, divided by 127 (the multiply by 0x81020409: rounding toward zero), taken as s16;
  *   - when the u16 at C+2 has bit 15 clear: SsSetSerialVol(0, s, s) with s from C+6 and C+0xE the same way; then the four bytes C+0x14..0x17
- *     are 7F 7F 7F 7F when the signed byte D_800C1B68 is nonzero, else 7F 00 7F 00, and CdMix(C+0x14);
- *   - SsSetMono() when D_800C1B68 is nonzero, else SsSetStereo();
- *   - the four 8-byte slots at D_80098AF8: a slot whose halfword +0 (lh) is -1, or whose signed byte +2 is -1, is skipped; else v from C+0xA
+ *     are 7F 7F 7F 7F when the signed byte Game_sound_mono is nonzero, else 7F 00 7F 00, and CdMix(C+0x14);
+ *   - SsSetMono() when Game_sound_mono is nonzero, else SsSetStereo();
+ *   - the four 8-byte slots at Sound_player_slots: a slot whose halfword +0 (lh) is -1, or whose signed byte +2 is -1, is skipped; else v from C+0xA
  *     and C+0x12 (the third fade's value after its step) as above, and func_80070634(acc, v, v) for mode 0, func_80070694(acc, byte +4 (lbu),
  *     v, v) otherwise;
  *   - W &= ~0x400; when the signed bytes C+0x18 and C+0x19 differ, func_80070974(0) and SsSetReservedVoice(C+0x18, lbu); C+0x19 = C+0x18;
@@ -40,12 +40,12 @@
 
 void Sound_mixer_step(void);
 
-#define CTL 0x000AD140u   /* D_800AD140 */
+#define CTL 0x000AD140u   /* Sound_control */
 #define BITS 0x00098788u  /* D_80098788 */
 #define WORD 0x00098958u  /* D_80098958 */
 #define STEP 0x00098840u  /* D_80098840 */
-#define MONO 0x000C1B68u  /* D_800C1B68 */
-#define SLOTS 0x00098AF8u /* D_80098AF8, four 8-byte slots */
+#define MONO 0x000C1B68u  /* Game_sound_mono */
+#define SLOTS 0x00098AF8u /* Sound_player_slots, four 8-byte slots */
 #define QUEUE 0x000A3A40u /* Cd_request_queue, 16 x 16 bytes */
 #define TAIL 0x000989A4u  /* Cd_request_tail */
 #define REVS 0x00123000u  /* the reverb records of the test (three bytes each, 8 apart) */
@@ -613,7 +613,7 @@ void functest_Sound_mixer_step(void) {
         }
     }
     /* the reverb word as a KUSEG address (m7-families10): a primitive written through an ordering-table slot past the table (Shadow_draw_queued_quad with a
-     * forged camera) leaves a masked link (the low 21 bits of an address, here 0x001D8190) in D_800AD15C, and the PS1 reads the record through
+     * forged camera) leaves a masked link (the low 21 bits of an address, here 0x001D8190) in Sound_reverb_preset_address, and the PS1 reads the record through
      * KUSEG, which aliases the RAM; the word is compared and copied unchanged, so the model holds the record at REVS + k */
     for (i = 0; i < 40; i++) {
         mx_fill(1);

@@ -67,12 +67,12 @@ void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern s32 D_8012E874[0x1D];
-extern s32 D_8012EE28[4];
+extern s32 St05_title_camera_commands[0x1D];
+extern s32 St05_title_scene_cues[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
@@ -128,22 +128,22 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DC0[];
-extern u8 D_80137DE0[];
+extern u8 St05_loader_bg_tiles[];
+extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
-void func_801037CC(u8 *);
+void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
-extern u8 D_800A3B40[];
-extern u8 D_8012EF28[0x14];
+extern u8 Pool_class80_records[];
+extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
-extern u8 D_8012EF3C[];
+extern u8 St05_intro_cue_spawn_record[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
@@ -162,7 +162,6 @@ extern StgCursor D_80137E00;
 extern u16 D_80137E02;
 extern s16 D_80137E04;
 extern u32 D_80137E0C;
-void func_801037CC(u8 *arg0);
 typedef struct {
     u8 flags;
     u8 pad1[3];
@@ -210,11 +209,11 @@ void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
-extern s32 D_801307FC;
+extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
-extern s32 D_801309B4;
-extern StgEnt8 D_801309BC[];
+extern s32 St05_area_lock_ids;
+extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
@@ -234,7 +233,7 @@ void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
-extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
+extern s16 St05_area_list_probe_point[4]; /* a map point: x, y, z and a pad halfword */
 void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
@@ -291,7 +290,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 St05_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 St05_idle_wait_delays[][16];
-s32 func_8010FCC8(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -396,7 +395,7 @@ void Stg_run_turn_countdown(StgRec *rec) {
 
     switch (state) {
     case 0:
-        rec->fAC = 1;
+        rec->anim_id = 1;
         rec->state = rec->state + 1;
         rec->f64 = 0x20;
         *(s16 *)(countdown + 4) /* PS1-layout */ = 0x28;
@@ -406,7 +405,7 @@ void Stg_run_turn_countdown(StgRec *rec) {
         frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
         goto count;
     case 2:
-        rec->fAC = 0;
+        rec->anim_id = 0;
         rec->state = rec->state + 1;
         *(s16 *)(countdown + 4) /* PS1-layout */ = 0x14;
         break;
@@ -441,18 +440,18 @@ void Stg_anim_8_on_window_flag_a(StgRec *r) {
     switch (st) {
     case 0:
         r->state = st + 1;
-        r->fAC = 0;
+        r->anim_id = 0;
         /* fallthrough */
     case 1:
         if (D_80098A58 & 0x200000) {
-            r->fAC = 8;
+            r->anim_id = 8;
             r->state = r->state + 1;
         }
         return;
     case 2:
         if (r->fA7 < 0) {
             r->state = st - 1;
-            r->fAC = 0;
+            r->anim_id = 0;
         }
         break;
     }
@@ -499,7 +498,7 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
 
     obj->f00 |= 2;
     func_8002F9C4((u8 *) obj, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
     obj->f78 = 0;
@@ -635,19 +634,19 @@ extern u32 St05_objcall_mode_object_handlers[];
 void St05_update_objcall_mode_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     *(u16 *)&obj->sub.f2 = rand(); /* PS1-layout */
     PS1_FN(StgFn, St05_objcall_mode_object_handlers[obj->f08])(obj);
-    if (obj->fAD != (u8)obj->fAC) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, 0);
+    if (obj->prev_anim_id != (u8)obj->anim_id) {
+        func_800322A8((u8 *)obj, (u8)obj->anim_id, 0);
     } else if (obj->sub.flags & 1) {
         func_80032488(obj);
     } else {
-        func_800322A8((u8 *)obj, obj->fAD, obj->fA4);
+        func_800322A8((u8 *)obj, obj->prev_anim_id, obj->fA4);
     }
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
@@ -659,10 +658,10 @@ void St05_init_mode_actor_anim_9(StgRec *obj) {
     func_8002F9C4((u8 *)obj, 0);
     obj->f02 = 0xC;
     obj->f15C = 0x200;
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     obj->sub.flags = 1;
     STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
     func_800322A8((u8 *)obj, 9, 0);
@@ -685,18 +684,18 @@ void func_80110A00(StgRec *obj) {
         obj->sub.f4 = 0;
         switch (state) {
         case 0:
-            obj->fAC = 9;
+            obj->anim_id = 9;
             obj->f110 = 7;
-            obj->f44 = 0xC0;
+            obj->vel_x = 0xC0;
             func_8002FEA4((u8 *)obj, 0xC0, 0, 0);
             return;
         case 1:
-            obj->fAC = 0;
+            obj->anim_id = 0;
             obj->f110 = 6;
-            obj->f44 = 0;
+            obj->vel_x = 0;
             return;
         case 2:
-            obj->fAC = 9;
+            obj->anim_id = 9;
             obj->f110 = 7;
             return;
         }
@@ -705,7 +704,7 @@ void func_80110A00(StgRec *obj) {
         obj->sub.f4 = timer;
         switch (obj->state) {
         case 0:
-            func_8002FEA4((u8 *)obj, (s32) obj->f44, 0, 0);
+            func_8002FEA4((u8 *)obj, (s32) obj->vel_x, 0, 0);
             return;
         case 1:
             /* NEEDED (formlint): cast `(s16)` removed (expression): 25 differing lines, size 376 -> 384 B. */
@@ -735,7 +734,7 @@ extern u32 St05_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* Saves pos2, fix2 and rot2; calls St05_actor_slot_handlers[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0).
- * Entry of the kind table D_8012D944: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
+ * Entry of the kind table St05_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     s32 context_address;
@@ -753,28 +752,28 @@ void Stg_actor_slot_run(ObjHdr *h) {
     }
 }
 
-extern u8 D_80131374[];
+extern u8 St05_talk_npc_collision_bounds[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
- * f78 = D_80131374, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * f78 = St05_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup and st08 Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *obj) {
     s32 height;
 
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->f78 = PS1_A(D_80131374);
+    obj->f78 = PS1_A(St05_talk_npc_collision_bounds);
     height = func_80048E6C((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;
     obj->f360 = 0xA;
-    obj->f44 = 0x80;
+    obj->vel_x = 0x80;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
@@ -784,8 +783,8 @@ void Stg_talk_npc_setup(StgRec *obj) {
     obj->f74 = 0;
     STG_SET_HALF_BYTE_BYTE(obj->sub.flags, obj->sub.f2, obj->sub.cnt, 0, 0, 0);
     STG_SET_HALF_PAIR(obj->sub.f4, obj->sub.f6, 0, 0);
-    obj->f46 = 0;
-    obj->f48 = 0;
+    obj->vel_y = 0;
+    obj->vel_z = 0;
     STG_SET_HALF_PAIR(obj->f350, obj->f352, 0, 0);
     STG_SET_HALF_PAIR(obj->f354.x, obj->f354.y, 0x80, 0);
     obj->f09 = 0;

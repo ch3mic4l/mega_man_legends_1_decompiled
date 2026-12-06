@@ -29,21 +29,21 @@ void Pool_defer_classE0_free(u8 *arg0);
 extern u8 St14_pool_20_handler_rows[];
 extern u8 St14_pool_40_handler_rows[];
 extern u8 St14_pool_60_handlers[];
-extern u8 D_80114754[];
+extern u8 St14_stage_effect_kind_handlers[];
 extern u8 St14_pool_C0_handlers[];
 extern u8 St14_pool_E0_handlers[];
-/* Scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C = PS1_A(St14_pool_20_handler_rows), PS1_A(St14_pool_40_handler_rows), PS1_A(St14_pool_60_handlers), PS1_A(D_80114754), PS1_A(St14_pool_C0_handlers), PS1_A(St14_pool_E0_handlers). */
+/* Scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C = PS1_A(St14_pool_20_handler_rows), PS1_A(St14_pool_40_handler_rows), PS1_A(St14_pool_60_handlers), PS1_A(St14_stage_effect_kind_handlers), PS1_A(St14_pool_C0_handlers), PS1_A(St14_pool_E0_handlers). */
 void Stg_install_kind_handlers(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St14_pool_20_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St14_pool_40_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St14_pool_60_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80114754);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St14_stage_effect_kind_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St14_pool_C0_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St14_pool_E0_handlers);
 }
 
 void Stg_apply_scene_area_locks(void);
-extern u32 D_80114C64[], D_80114E70[], D_80114F7C[], D_80113F94[];
+extern u32 St14_entry_spawn_lists[], St14_entry_scratchpad50_words[], St14_entry_environment_block_indices[], St14_entry_map_rows[];
 extern u8 St14_entry_environment_records[], St14_environment_blocks[];
 extern s8 D_800C356D[], D_800B55FE[];
 void Map_overlay_select_stage_row(s32);
@@ -52,7 +52,7 @@ void Scene_apply_environment(u8 *, u8 *);
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is set to 1 first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(a table word (D_80113F94[entry])) runs and the controller's next step Stg_apply_scene_area_locks follows. */
+ * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(a table word (St14_entry_map_rows[entry])) runs and the controller's next step Stg_apply_scene_area_locks follows. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -74,23 +74,23 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_80114E70[D_800C1B61[0]];
+    extra = &St14_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_80114C64[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, St14_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&St14_environment_blocks[D_80114F7C[entry] * 8], &St14_entry_environment_records[entry * 40]);
-    Map_overlay_select_stage_row(D_80113F94[D_800C1B61[0]]);
+    Scene_apply_environment((u8 *)&St14_environment_blocks[St14_entry_environment_block_indices[entry] * 8], &St14_entry_environment_records[entry * 40]);
+    Map_overlay_select_stage_row(St14_entry_map_rows[D_800C1B61[0]]);
     Stg_apply_scene_area_locks();
 }
 
-extern u8 D_80114FFC[];
-extern u8 D_80115004[];
+extern u8 St14_scene_lock_slot_ids[];
+extern u8 St14_area_lock_flag_rows[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
-/* Scene_apply_area_lock_rows(D_80114FFC, D_80115004 + D_800C1B62[0] * 8); D_800989FC = 0. */
+/* Scene_apply_area_lock_rows(St14_scene_lock_slot_ids, St14_area_lock_flag_rows + D_800C1B62[0] * 8); D_800989FC = 0. */
 void Stg_apply_scene_area_locks(void) {
-    Scene_apply_area_lock_rows(D_80114FFC, D_80115004 + D_800C1B62[0] * 8);
+    Scene_apply_area_lock_rows(St14_scene_lock_slot_ids, St14_area_lock_flag_rows + D_800C1B62[0] * 8);
     D_800989FC = 0;
 }
 
@@ -155,10 +155,10 @@ void St14_step_entry_3_flag_7B0_transition(StgRec *scene) {
     }
 }
 
-extern u8 D_80114FF8[];
-extern u8 D_80115064[];
-extern u8 D_8011506C[];
-extern u8 D_80115074[];
+extern u8 St14_scene28_player_cell_box[];
+extern u8 St14_scene28_lock_flags[];
+extern u8 St14_flag50_lock_flags[];
+extern u8 St14_scenes25_28_spawn_record[];
 s32 St14_test_player_in_cell_box(u8 *);
 u8 *Scene_spawn_record(u8 *rec);
 
@@ -172,7 +172,7 @@ void St14_step_scenes_25_and_28(StgRec *scene) {
     switch (scene->f04) {
     case 0:
         if (Sce_flag_test(0x50) == 0) {
-            Scene_spawn_record(D_80115074);
+            Scene_spawn_record(St14_scenes25_28_spawn_record);
             scene->f04 += 1;
         } else {
             scene->f04 = 0xFF;
@@ -185,17 +185,17 @@ void St14_step_scenes_25_and_28(StgRec *scene) {
         }
         break;
     case 2:
-        if (St14_test_player_in_cell_box(D_80114FF8) != 0) {
+        if (St14_test_player_in_cell_box(St14_scene28_player_cell_box) != 0) {
             func_8001DA8C(0x41);
             Scene_start_transition(0x28);
-            Scene_apply_area_lock_rows(D_80114FFC, D_80115064);
+            Scene_apply_area_lock_rows(St14_scene_lock_slot_ids, St14_scene28_lock_flags);
             scene->f04 += 1;
         }
         break;
     case 3:
         if (Sce_flag_test(0x50) != 0) {
             func_80053A08(4, 0x10);
-            Scene_apply_area_lock_rows(D_80114FFC, D_8011506C);
+            Scene_apply_area_lock_rows(St14_scene_lock_slot_ids, St14_flag50_lock_flags);
             scene->f04 = 0xFF;
         }
         break;
@@ -239,22 +239,22 @@ void Fade_start_task(u32);
 void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
 void func_8002EE90(s32 a, s32 b);
 s32 func_80042238(u8 *);
 extern u8 D_80098788;
-extern s16 D_80098A72[];
+extern s16 Fade_timer[];
 extern u32 D_800BC7F0;
-extern u8 D_80115094[];
-extern u8 D_801150BC[];
-extern u8 D_8011510C[];
-extern u8 D_80115214[];
-extern u8 D_80115224[];
+extern u8 St14_scene_25_spawn_records[];
+extern u8 St14_scene_25_camera_commands[];
+extern u8 St14_scene_25_second_camera_commands[];
+extern u8 St14_scene_25_scene_cues[];
+extern u8 St14_scene_25_second_scene_cues[];
 
-/* Switch on f05. 0: when func_80042238(Player_work) != 0: Sound_request_mix_fade(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); Scene_spawn_record(D_80115094); Scene_spawn_record(D_80115094 + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++. 2: when D_80098A72[0] is 0: f05++; then Camera_step_scene_script(); Scene_step_script_record(). 3: Cd_enqueue_4_id(0x2001000C); Fade_start_task(1); Camera_step_scene_script(); Scene_step_script_record(); f05++. 4: when Cd_is_reading() != 0 and D_80098A72[0] is 0: Scene_reset_script_counters(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then Camera_step_scene_script(); Scene_step_script_record(). After the switch: when Scene_check_skip_request() != 0: state |= 1. */
+/* Switch on f05. 0: when func_80042238(Player_work) != 0: Sound_request_mix_fade(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(St14_scene_25_camera_commands); fA4 = PS1_A(St14_scene_25_scene_cues); Scene_spawn_record(St14_scene_25_spawn_records); Scene_spawn_record(St14_scene_25_spawn_records + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++. 2: when Fade_timer[0] is 0: f05++; then Camera_step_scene_script(); Scene_step_script_record(). 3: Cd_enqueue_4_id(0x2001000C); Fade_start_task(1); Camera_step_scene_script(); Scene_step_script_record(); f05++. 4: when Cd_is_reading() != 0 and Fade_timer[0] is 0: Scene_reset_script_counters(); D_800BC7F0 = PS1_A(St14_scene_25_second_camera_commands); fA4 = PS1_A(St14_scene_25_second_scene_cues); f05 = 0; state &= 3; f04++; then Camera_step_scene_script(); Scene_step_script_record(). After the switch: when Scene_check_skip_request() != 0: state |= 1. */
 void St14_start_scene_25(StgRec *rec) {
     u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
@@ -270,20 +270,20 @@ void St14_start_scene_25(StgRec *rec) {
             ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
             func_8002EE90(0x56, 5);
             func_8002EE90(0x28, 0x80);
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             rec->state = 2;
             STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
-            D_800BC7F0 = PS1_A(D_801150BC);
-            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_80115214); /* PS1-layout */
-            Scene_spawn_record(D_80115094);
-            Scene_spawn_record(D_80115094 + 0x14);
+            D_800BC7F0 = PS1_A(St14_scene_25_camera_commands);
+            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(St14_scene_25_scene_cues); /* PS1-layout */
+            Scene_spawn_record(St14_scene_25_spawn_records);
+            Scene_spawn_record(St14_scene_25_spawn_records + 0x14);
             Camera_step_scene_script();
             Scene_step_script_record();
             rec->f05 = rec->f05 + 1;
         }
         break;
     case 2:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             rec->f05 = rec->f05 + 1;
         }
         Camera_step_scene_script();
@@ -297,11 +297,11 @@ void St14_start_scene_25(StgRec *rec) {
         rec->f05 = rec->f05 + 1;
         break;
     case 4:
-        if ((Cd_is_reading() != 0) && (D_80098A72[0] == 0)) {
+        if ((Cd_is_reading() != 0) && (Fade_timer[0] == 0)) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(D_8011510C);
+            D_800BC7F0 = PS1_A(St14_scene_25_second_camera_commands);
             step = rec->f04 + 1;
-            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_80115224); /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(St14_scene_25_second_scene_cues); /* PS1-layout */
             rec->f05 = 0;
             rec->state = rec->state & 3;
             rec->f04 = step;
@@ -351,11 +351,11 @@ void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 
-/* When D_80098A72[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
+/* When Fade_timer[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
     s32 step;
 
-    if (D_80098A72[0] == 0) {
+    if (Fade_timer[0] == 0) {
         step = rec->f05;
         switch (step) {
         case 0:
@@ -424,7 +424,7 @@ void Stg_cue_linked_actor_phases_1_to_3(StgHdlRec *h) {
     }
 }
 
-/* D_80115224 row 1 (word 3); St14_start_scene_25 installs the row table. This slot returns without changing the record. */
+/* St14_scene_25_second_scene_cues row 1 (word 3); St14_start_scene_25 installs the row table. This slot returns without changing the record. */
 void St14_idle_scene_25_cue_01(StgHdlRec *unused) {}
 
 /* When f10 is 0x1E: on the record at f24: f09 = 4, state = 0. */

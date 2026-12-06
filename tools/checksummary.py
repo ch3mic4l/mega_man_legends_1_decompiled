@@ -3,6 +3,7 @@
 run outputs a task keeps, so a report pastes results instead of retyping them.
 
   .venv/bin/python tools/checksummary.py run --task ID --check NAME [--label base|tip] [--mem-max SIZE] [--tree DIR] -- COMMAND ARGS...
+  .venv/bin/python tools/checksummary.py record --task ID --check NAME --mjs-job JOB_ID [--rev SHA] [--label base|tip] [--tree DIR]
   .venv/bin/python tools/checksummary.py summary --task ID [--tree DIR] [--brief BRIEF] [--report REPORT] [--range BASE..TIP]
 
 `run` runs COMMAND in the tree (stdout and stderr together, in order) and retains its output as `.team/<task>-<check>[-<label>].txt`
@@ -10,6 +11,18 @@ under a record header: the check, label, command, cwd, the revision it checked (
 (`--range A [B]` or a positional `A..B` in the command, B defaulting to that revision), the lane refs (master and every branch a
 worktree has checked out, read when the run starts), the uncommitted file count (untracked files too; `.team/` is ignored), the exit status and the seconds. It prints the canonical line and exits with
 the command's status. A second run of the same check and label replaces the file (the file is always one run).
+
+`record` (m7-checksumjob1 r1, retrodocs2 review P3 1) retains a check that ran as an MJS job, in the same file and under the
+same record header a `run` writes: it reads the job through the `mjs` client (`mjs status ID --json`, else `mjs ls -a --json`;
+`mjs logs ID`; `$CHECKSUMMARY_MJS` names another client, for tests) and records the job's state, exit code, command, the
+revision it ran at (the `/opt/mml/entry.sh SHA` argument or the job log's `mjs-entry: rev=` / `code-entry: rev=` line; `--rev`
+when the job names none, and it must agree when the job names one) and its log tail (`--tail N`, 400 lines). It refuses (exit 2,
+nothing written) a job that is not finished (state `done` or `failed` with an exit code), a revision it cannot tell or that
+disagrees with `--rev`, and a revision that is not HEAD or an ancestor of HEAD. Exit 0 only when the job is `done` with exit 0;
+1 otherwise (the record is kept: a failed job is a result). A job in state `failed` is recorded failed closed whatever its exit
+code, 0 included (MJS marks a job failed when it cannot collect its results; m7-checksumjob1fix1). A record whose `mjs state` is
+not finished or is `failed`, or whose revision the tip does not contain, is no pass (`failed closed`) for `summary` and
+tools/reportlint.py alike.
 
 m7-retrotool4 (retro 2026-11-25 #3): check names are canonical (CHECK_ALIASES: `pc-san-test-farm`, `farm-test`, `make pc-test-farm`
 ... are all `farm`; the quick farm run is `make pc-test-quick-farm`; `pc-check` is `make pc-check`), the same when recording, when
@@ -32,6 +45,7 @@ U with no recorded exit status` (each required check's exit status counts on its
 nothing required is missing or failed, 1 when something is, 2 usage. tools/reportlint.py reads the same records ([K1]-[K3]: lane refs of one run, BASE and tip counts,
 a stated count or exit status against its retained output). Tests: tests/test_checksummary.py.
 """
+from branches import integration_branch
 import argparse
 import os
 import re
@@ -42,6 +56,7 @@ import time
 from pathlib import Path
 
 import farm_gate
+import pathroot
 
 HEADER = "# checksummary: record v1"
 HEADER_END = "# ---"
@@ -66,6 +81,8 @@ SUMMARY_PATTERNS = [
     ("branchclash", re.compile(r"^branchclash: (?:OK \((\d+) file\(s\)|CONFLICT)"), 1),
     ("make check", re.compile(r"^make check: all (\d+) files byte-identical"), 1),
     ("make pc-check", re.compile(r"^pc-check: (?:(\d+) files compile clean|lint only|FAIL)"), 1),
+    ("make pc-test-quick", re.compile(r"^pc-functest MJS QUICK: (?:PASS|FAIL) \((\d+) checks"), 1),
+    ("make pc-test", re.compile(r"^pc-functest MJS: (?:PASS|FAIL) \((\d+) checks"), 1),
     ("make pc-test-quick-farm", re.compile(r"pc-functest FARM QUICK: (?:(?:PASS|FAIL) \((\d+) checks|NO VERDICT)"), 1),
     ("farm", re.compile(r"pc-functest FARM: (?:(?:PASS|FAIL) \((\d+) checks|NO VERDICT)"), 1),
     ("make mergetests-range", re.compile(r"^mergetests: (\d+) test files passed"), 1),
@@ -109,6 +126,9 @@ CHECK_ALIASES = {
     "functest-farm": "farm", "pc-san-farm": "farm", "san-farm": "farm",
     "pc-test-quick-farm": "make pc-test-quick-farm", "quick-farm": "make pc-test-quick-farm",
     "farm-quick": "make pc-test-quick-farm",
+    "pc-test-mjs": "make pc-test", "pc-test-quick-mjs": "make pc-test-quick",
+    "pc-san-test-mjs": "make pc-san-test", "pc-test": "make pc-test",
+    "pc-test-quick": "make pc-test-quick", "pc-san-test": "make pc-san-test",
     "check": "make check", "make-check": "make check", "pc-check": "make pc-check", "make-pc-check": "make pc-check",
     "hygiene": "make hygiene", "make-hygiene": "make hygiene", "diff-check": "git diff --check",
     "git-diff-check": "git diff --check", "diff --check": "git diff --check", "mergetests": "make mergetests-range",
@@ -136,7 +156,7 @@ def check_name(name):
     return n
 
 
-FARM_GROUPS_RE = re.compile(r"\bin group\(s\) ([\w,-]+)|\bgroups? ([a-z0-9]{6,}(?:,[a-z0-9]{6,})*)\b")
+FARM_GROUPS_RE = re.compile(r"\bin group\(s\) ([\w,-]+)|\bgroups? ([a-z0-9-]{6,}(?:,[a-z0-9-]{6,})*)\b")
 FARM_REV_RE = re.compile(r"\brev ([0-9a-f]{7,40})(\+dirty)?")
 
 
@@ -157,10 +177,24 @@ MEMCAP_FAILED_RE = re.compile(r"^mergetests: (?:SETUP FAILED: (no memory cap[^\n
                               r"(?!memory cap \d)(?!no memory cap \(MERGETESTS_MEMMAX=0\))(?!no memory cap$)([^\n]*))$", re.M)
 
 
+MJS_FINISHED = ("done", "failed")
+MJS_PASSING = "done"     # m7-checksumjob1fix1: only `done` with exit 0 passes; `failed` is the scheduler's failure verdict
+
+
 def failed_closed(fields, body):
-    """Why the run failed closed (its record's `failed closed` field, or a memory cap the output says was not set); None."""
+    """Why the run failed closed (its record's `failed closed` field, a memory cap the output says was not set, an MJS job
+    record with no finished result, or an MJS job the scheduler marked `failed`, whatever its exit code); None."""
     if fields.get("failed closed"):
         return fields["failed closed"]
+    if fields.get("mjs job"):
+        state = fields.get("mjs state") or UNRECORDED
+        if state not in MJS_FINISHED or not re.fullmatch(r"-?\d+", fields.get("exit") or ""):
+            return f"MJS job {fields['mjs job']} is {state} with no exit code, not a finished result"
+        if state != MJS_PASSING:
+            # m7-checksumjob1 r1 review P2 #1: MJS marks a job failed when it cannot collect its results or the exit file is
+            # missing, so a zero exit with state `failed` is no pass (probe 261204-222336-73e011)
+            return (f"MJS job {fields['mjs job']} is {state} (recorded exit {fields['exit']}): the scheduler's verdict is a "
+                    "failure, whatever the exit code")
     m = MEMCAP_FAILED_RE.search(body)
     if m:
         return f"memory cap not established ({(m.group(1) or m.group(2) or '').strip()[:160]})"
@@ -192,7 +226,7 @@ def kind_of_command(cmd):
     if stem == "pc_check":
         return "make pc-check"
     if stem in ("functest_farm",):
-        return "make pc-test-quick-farm" if "--quick" in words else "farm"
+        return "make pc-test-quick" if "--quick" in words else "make pc-test"
     if stem == "mergetests":
         return "make mergetests-range"           # the target runs tools/orch/mergetests.py: one check
     return stem
@@ -335,7 +369,7 @@ def parse_output(path, text, tree=None, rng=None):
             if resolve(tree, s) or not tree:
                 rev, rev_from = s, "file name"
                 break
-    farm_rev, groups, farm_dirty = farm_identity(line) if kind in ("farm", "make pc-test-quick-farm") else (None, (), False)
+    farm_rev, groups, farm_dirty = farm_identity(line) if kind in ("farm", "make pc-test-quick-farm", "make pc-test", "make pc-test-quick") else (None, (), False)
     if farm_rev:
         # the farm's identity is the revision it tested (its line's `rev`), not the worktree HEAD the run was started at
         if rev and not same(tree, rev, farm_rev):
@@ -362,7 +396,28 @@ def parse_output(path, text, tree=None, rng=None):
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
         "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(), "last": last,
         "groups": groups, "farm_dirty": farm_dirty, "failed_closed": failed_closed(fields, body),
+        "mjs_job": fields.get("mjs job") or None, "mjs_state": fields.get("mjs state") or None,
     }
+
+
+def mjs_foreign(tree, o, head):
+    """Why the MJS job record O is not evidence for HEAD: it names no revision, or one HEAD does not contain (HEAD itself or an
+    ancestor); None when it is, or O is no MJS job record. The caller marks such a record failed closed (no pass)."""
+    if not o.get("mjs_job") or not tree or not head:
+        return None
+    if not o.get("rev"):
+        return f"MJS job {o['mjs_job']} records no revision"
+    if not is_ancestor(tree, o["rev"], head):
+        return f"MJS job {o['mjs_job']} ran at {o['rev'][:10]}, which the tip {head[:10]} does not contain"
+    return None
+
+
+def is_ancestor(tree, older, newer):
+    try:
+        return subprocess.run(["git", "merge-base", "--is-ancestor", older, newer], cwd=tree, capture_output=True,
+                              timeout=60).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
 def passed(o):
@@ -410,7 +465,7 @@ def retained_files(tree, task, report_text=None):
                 out.append(p)
     for m in re.finditer(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|log|out))", report_text or ""):
         p = m.group(1).rstrip(".")
-        q = Path(p).expanduser() if p.startswith(("/", "~")) else Path(tree) / p
+        q = pathroot.expand(p) if p.startswith(("/", "~")) else Path(tree) / p
         if q.is_file() and q.resolve() not in {x.resolve() for x in out}:
             out.append(q)
     return out
@@ -442,14 +497,15 @@ def canonical(o, tree):
         extra += f"; NOTE: FAILED CLOSED: {o['failed_closed']}"
     elif o.get("exit") not in (None, 0):
         extra += "; NOTE: FAILED (non-zero exit status)"
-    return (f"- {o['kind'] or 'unknown'}: {result}{lab} (exit {show(o['exit'])}; {cmd}; range {span} at {at}; "
+    job = f"; MJS job {o['mjs_job']} {o.get('mjs_state') or UNRECORDED}" if o.get("mjs_job") else ""
+    return (f"- {o['kind'] or 'unknown'}: {result}{lab} (exit {show(o['exit'])}{job}; {cmd}; range {span} at {at}; "
             f"lane refs: {refs}; output `{rel(tree, o['path'])}`{extra})")
 
 
 def lane_refs_now(tree):
     """`branch sha10, ...` for master and every branch a worktree of the repo has checked out (the open lanes), read now."""
     wt = git(tree, "worktree", "list", "--porcelain") or ""
-    names = ["master"] + [b for b in re.findall(r"^branch refs/heads/(\S+)$", wt, re.M) if b != "master"]
+    names = [integration_branch()] + [b for b in re.findall(r"^branch refs/heads/(\S+)$", wt, re.M) if b != integration_branch()]
     out = []
     for b in dict.fromkeys(names):
         sha = git(tree, "rev-parse", "--verify", "--quiet", f"refs/heads/{b}")
@@ -528,6 +584,112 @@ def cmd_run(a):
     return status if status or not o["failed_closed"] else 1     # a run that failed closed is no pass, exit 0 or not
 
 
+JOB_REV_RE = re.compile(r"^(?:mjs-entry|code-entry): .*?\brev=([0-9a-f]{40})\b", re.M)
+
+
+def mjs_client():
+    return shlex.split(os.environ.get("CHECKSUMMARY_MJS") or "mjs")
+
+
+def mjs_out(*args):
+    """The `mjs` client's stdout for ARGS, or None when it cannot run or exits non-zero."""
+    try:
+        r = subprocess.run([*mjs_client(), *args], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def mjs_job(job_id):
+    """The job's MJS record (a dict: id, state, exit, argv, cmd, cwd, started, ended, ...) from `mjs status ID --json`, else
+    from `mjs ls -a --json`; None when neither names it."""
+    import json
+    for args in (("status", job_id, "--json"), ("ls", "-a", "--json")):
+        out = mjs_out(*args)
+        try:
+            data = json.loads(out) if out else None
+        except ValueError:
+            data = None
+        if isinstance(data, dict) and data.get("id") == job_id:
+            return data
+        jobs = data.get("jobs") if isinstance(data, dict) else data
+        if isinstance(jobs, list):
+            hit = next((j for j in jobs if isinstance(j, dict) and j.get("id") == job_id), None)
+            if hit:
+                return hit
+    return None
+
+
+def job_revisions(job, log):
+    """[sha] the job itself names as the revision it ran: `/opt/mml/entry.sh SHA ...`'s argument and the log's
+    `mjs-entry: rev=` / `code-entry: rev=` lines, in order, each once."""
+    out = []
+    argv = job.get("argv") if isinstance(job.get("argv"), list) else None
+    if argv is None and isinstance(job.get("cmd"), str):
+        try:
+            argv = shlex.split(job["cmd"])
+        except ValueError:
+            argv = []
+    if argv and len(argv) > 1 and Path(str(argv[0])).name == "entry.sh" and re.fullmatch(r"[0-9a-f]{40}", str(argv[1])):
+        out.append(str(argv[1]))
+    out += JOB_REV_RE.findall(log or "")
+    return list(dict.fromkeys(out))
+
+
+def cmd_record(a):
+    """Retain MJS job A.mjs_job's result as check A.check (the record `run` writes; see the module docstring)."""
+    tree = Path(a.tree).resolve()
+    jid = a.mjs_job
+    refuse = lambda why: (print(f"checksummary: record: {why}; nothing recorded", file=sys.stderr), 2)[1]
+    job = mjs_job(jid)
+    if job is None:
+        return refuse(f"the mjs client names no job {jid} (`mjs status {jid} --json`, `mjs ls -a --json`)")
+    state, status = job.get("state"), job.get("exit")
+    if state not in MJS_FINISHED or job.get("active") or not isinstance(status, int) or isinstance(status, bool):
+        return refuse(f"MJS job {jid} is {state or 'in an unknown state'} (exit {status}), not finished: record it once it "
+                      "ends (`mjswake.py ID`)")
+    log = mjs_out("logs", jid)
+    if log is None:
+        return refuse(f"`mjs logs {jid}` cannot be read")
+    head = git(tree, "rev-parse", "HEAD")
+    named = [resolve(tree, r) or r for r in job_revisions(job, log)]
+    if a.rev:
+        rev = resolve(tree, a.rev)
+        if not rev:
+            return refuse(f"--rev {a.rev} is no commit of {tree}")
+        if named and any(n != rev for n in named):
+            return refuse(f"MJS job {jid} ran at {', '.join(n[:10] for n in named)}, not --rev {rev[:10]}")
+        rev_from = "job" if named else "--rev (the job names no revision)"
+    elif len(named) == 1:
+        rev, rev_from = named[0], "job"
+    else:
+        return refuse(f"MJS job {jid} names {'no revision' if not named else 'several revisions: ' + ', '.join(named)}; "
+                      "give the revision it ran at with --rev SHA")
+    if not head or not is_ancestor(tree, rev, head):
+        return refuse(f"MJS job {jid} ran at {rev[:10]}, which is not HEAD {(head or '?')[:10]} or an ancestor of it")
+    check = check_name(a.check)
+    tail = log.splitlines()[-a.tail:] if a.tail > 0 else log.splitlines()
+    secs = (job["ended"] - job["started"]) if isinstance(job.get("ended"), (int, float)) and \
+        isinstance(job.get("started"), (int, float)) else None
+    cmd = job.get("cmd") or (shlex.join(map(str, job["argv"])) if isinstance(job.get("argv"), list) else "")
+    one = lambda v: " ".join(str(v).split())
+    label = f"-{a.label}" if a.label else ""
+    out = tree / ".team" / f"{task_stem(a.task)}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}{label}.txt"
+    out.parent.mkdir(exist_ok=True)
+    head_lines = [HEADER, f"# check: {check}", f"# label: {a.label or ''}", f"# command: {one(cmd)}",
+                  f"# cwd: {one(job.get('cwd') or '')}", f"# head: {head}", f"# rev: {rev}", "# range: ",
+                  f"# lane refs: {lane_refs_now(tree)}", "# dirty: 0", f"# exit: {status}",
+                  f"# seconds: {'' if secs is None else f'{secs:.1f}'}", f"# mjs job: {jid}", f"# mjs state: {state}",
+                  f"# mjs key: {one(job.get('key') or '')}", f"# mjs rev from: {rev_from}",
+                  f"# mjs log lines: {len(tail)} of {len(log.splitlines())}", HEADER_END]
+    tmp = out.with_suffix(".tmp")
+    tmp.write_text("\n".join(head_lines) + "\n" + "\n".join(tail) + ("\n" if tail else ""))
+    os.replace(tmp, out)
+    o = parse_output(out, out.read_text(errors="replace"), tree, None)
+    print(canonical(o, tree))
+    return 0 if state == MJS_PASSING and status == 0 and not o["failed_closed"] else 1
+
+
 def mem_cap(size):
     """(prefix, env, description) of a memory cap of SIZE (`16G`, bytes) by tools/orch/mergetests.py's mem_prefix; prefix None
     when no cap could be set (or SIZE is no size). SIZE 0/none is no cap, asked for explicitly."""
@@ -584,6 +746,11 @@ def cmd_summary(a):
     files = retained_files(tree, a.task, report_text)
     outs = [parse_output(p, p.read_text(errors="replace"), tree, rng) for p in files]
     outs = [o for o in outs if o["kind"]]
+    head = git(tree, "rev-parse", "HEAD")
+    for o in outs:
+        why = mjs_foreign(tree, o, head)
+        if why and not o["failed_closed"]:
+            o["failed_closed"] = why
     required = brief_required(brief_text) if brief_text is not None else []
     print(f"checksummary: {stem} in {tree} (HEAD {(git(tree, 'rev-parse', 'HEAD') or '?')[:10]}); review range "
           f"{'..'.join(x[:10] for x in rng) if rng else 'not given'}; brief {brief or 'none'}")
@@ -645,6 +812,14 @@ def main(argv=None):
     r.add_argument("--mem-max", metavar="SIZE", help="run the command under a memory cap of SIZE (16G, bytes); when no cap can "
                    "be set the command is not started and the run is recorded as failed closed (exit 2)")
     r.add_argument("command", nargs=argparse.REMAINDER)
+    m = sub.add_parser("record", help="retain a finished MJS job's result under the same record header")
+    m.add_argument("--task", required=True)
+    m.add_argument("--check", required=True, help="the check the job ran (`make check`, `make pc-check`, ...)")
+    m.add_argument("--mjs-job", required=True, metavar="JOB_ID")
+    m.add_argument("--rev", help="the revision the job ran at, when the job does not name it (else it must agree)")
+    m.add_argument("--label", choices=("base", "tip"))
+    m.add_argument("--tail", type=int, default=400, help="log lines kept (the last N; 0 = all)")
+    m.add_argument("--tree", default=".")
     s = sub.add_parser("summary", help="one canonical line per required check, from the retained outputs")
     s.add_argument("--task", required=True)
     s.add_argument("--tree", default=".")
@@ -655,7 +830,7 @@ def main(argv=None):
         a = ap.parse_args(argv)
     except SystemExit as e:
         return 2 if e.code else 0
-    return cmd_run(a) if a.mode == "run" else cmd_summary(a)
+    return {"run": cmd_run, "record": cmd_record, "summary": cmd_summary}[a.mode](a)
 
 
 if __name__ == "__main__":

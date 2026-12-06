@@ -20,7 +20,7 @@ void func_8002F9C4(u8 *, u8 *);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 void Shl_update_player_effect_contact(StgRec *);
 extern s32 Shl0c_variant_scales[]; /* per variant f0F (the player's byte +0x558): the uniform ScaleMatrix factor of the effect's matrix +0x8C */
-extern u8 D_800D9080[];
+extern u8 Shl0c_collision_bounds[];
 
 /* Init handler (f08 == 0): registers the record, aims it along the player's facing scaled by Shl0c_variant_scales[f0F], and seeds its position from
  * the player's sound position f3C8 one step ahead, then steps to the next state. */
@@ -34,7 +34,7 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     s32 pos_y;
     s32 pos_z;
 
-    rec->f78 = PS1_A(D_800D9080);
+    rec->f78 = PS1_A(Shl0c_collision_bounds);
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
@@ -56,18 +56,18 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     angles.vy = 0;
     angles.vz = -0x1000;
     ApplyMatrix(matrix, &angles, &direction);
-    rec->f44 = (u32)(direction.vx * 5) >> 1;
-    rec->f46 = (u32)(direction.vy * 5) >> 1;
-    rec->f48 = (u32)(direction.vz * 5) >> 1;
+    rec->vel_x = (u32)(direction.vx * 5) >> 1;
+    rec->vel_y = (u32)(direction.vy * 5) >> 1;
+    rec->vel_z = (u32)(direction.vz * 5) >> 1;
     origin = player->f3C8;
-    ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->f44 << 10);
-    ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->f46 << 10);
-    ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->f48 << 10);
+    ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->vel_x << 10);
+    ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->vel_y << 10);
+    ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->vel_z << 10);
     pos_x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
     pos_y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     pos_z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
     ((StgMove *)rec)->pos.x = pos_x;
-    PS1_SET_BYTE_PAIR_HALF(rec->fAC, rec->fAD, pos_x); /* fAC/fAD as one halfword */
+    PS1_SET_BYTE_PAIR_HALF(rec->anim_id, rec->prev_anim_id, pos_x); /* fAC/fAD as one halfword */
     ((StgMove *)rec)->pos.y = pos_y;
     rec->fAE = pos_y;
     ((StgMove *)rec)->pos.z = pos_z;
@@ -143,14 +143,14 @@ void Shl_update_player_bound_effect(StgRec *rec) {
             angles.vy = 0;
             angles.vz = -0x1000;
             ApplyMatrix(matrix, &angles, &work_vec);
-            rec->f44 = (u32)(work_vec.vx * 5) >> 1;
-            rec->f46 = (u32)(work_vec.vy * 5) >> 1;
-            rec->f48 = (u32)(work_vec.vz * 5) >> 1;
+            rec->vel_x = (u32)(work_vec.vx * 5) >> 1;
+            rec->vel_y = (u32)(work_vec.vy * 5) >> 1;
+            rec->vel_z = (u32)(work_vec.vz * 5) >> 1;
             origin = ((PL_WORK *)D_800B51B0)->f3C8;
-            ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->f44 << 10);
+            ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->vel_x << 10);
             pos_x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
-            ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->f46 << 10);
-            ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->f48 << 10);
+            ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->vel_y << 10);
+            ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->vel_z << 10);
             ((StgMove *)rec)->pos.x = pos_x;
             *(u16 *)(pos_copy + 0x24) = pos_x; /* PS1-layout */
             pos_half = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
@@ -180,7 +180,7 @@ s32 Shl_test_player_effect_end(void) {
 }
 
 
-extern s32 D_800D90AC[];
+extern s32 Shl0c_contact_radii[];
 
 /* PS1-layout: the four words at 0xBC of the record, the sub-blocks func_800341BC works on (offsets from the record start). */
 typedef struct {
@@ -193,21 +193,21 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgSubWords) == 0xCC, stgsubwords_size);
 
 /* pos = (fix + (f44/f46/f48 << 10)) >> 16 per axis; calls func_800341BC with it and
- * D_800D90AC[f0F] twice (output block +0xC4 with 0x02000001, then +0xBC with 0x28000001 and
+ * Shl0c_contact_radii[f0F] twice (output block +0xC4 with 0x02000001, then +0xBC with 0x28000001 and
  * 0x4000); then zeroes the four words at +0xBC..+0xC8. */
 /* Registers two contact areas ahead of the fixed-point position using
- * D_800D90AC[f0F], then clears their results.
+ * Shl0c_contact_radii[f0F], then clears their results.
  * Called during initialization and updates. */
 void Shl_update_player_effect_contact(StgRec *rec) {
     StgPos pos;
     StgMove *mv = (StgMove *)rec;
     StgSubWords *w = (StgSubWords *)rec;
 
-    pos.x = (s32)((u32)mv->fix.x + ((u32)(s32)rec->f44 << 10)) >> 16;
-    pos.y = (s32)((u32)mv->fix.y + ((u32)(s32)rec->f46 << 10)) >> 16;
-    pos.z = (s32)((u32)mv->fix.z + ((u32)(s32)rec->f48 << 10)) >> 16;
-    func_800341BC((u8 *)&pos, D_800D90AC[(s8)rec->f0F], 0, 0, rec->f01, (u8 *)w + 0xC4 /* PS1-layout */, 0x02000001, 0, 0x80);
-    func_800341BC((u8 *)&pos, D_800D90AC[(s8)rec->f0F], 0, 0x4000, rec->f01, (u8 *)w + 0xBC /* PS1-layout */, 0x28000001, 0, 0x80);
+    pos.x = (s32)((u32)mv->fix.x + ((u32)(s32)rec->vel_x << 10)) >> 16;
+    pos.y = (s32)((u32)mv->fix.y + ((u32)(s32)rec->vel_y << 10)) >> 16;
+    pos.z = (s32)((u32)mv->fix.z + ((u32)(s32)rec->vel_z << 10)) >> 16;
+    func_800341BC((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0, rec->f01, (u8 *)w + 0xC4 /* PS1-layout */, 0x02000001, 0, 0x80);
+    func_800341BC((u8 *)&pos, Shl0c_contact_radii[(s8)rec->f0F], 0, 0x4000, rec->f01, (u8 *)w + 0xBC /* PS1-layout */, 0x28000001, 0, 0x80);
     w->fBC = 0;
     w->fC0 = 0;
     w->fC4 = 0;

@@ -3,12 +3,14 @@
 the merge, not at the next gate (gate 155: t171's `include/psyq/libgpu.h` broke tests/test_ps1_macro_identity.py, t183's Makefile
 recipe broke tests/test_configure_pc.py; the automerge ran no pytest).
 
-Selection, from the paths the merge changes (merge base -> the staged merged tree, both sides, renames as delete + add):
+Selection, from the paths the merge changes (base revision -> the index, including a checked-out merge commit, renames as delete + add):
   (a) a changed tests/test_*.py file itself (when the merged tree still has it), the gate's long suites too;
   (b) a test file that names a changed path: its repo path, or its basename (`libgpu.h`, `Makefile`, `configure.py`); a changed .py
       file also by its module (`import x`, `from x import`, `"x"` for tools/x.py, as tests do with sys.path.insert); a basename that
-      every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only.
-Rule (b) leaves out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
+      every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only;
+  (c) a tree-scanning test (SCANS: it asserts over every tracked file under a prefix and names none of them) when a changed path
+      starts with one of its prefixes, reason `scans PREFIX` (m7-mergesel1).
+Rules (b) and (c) leave out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
 suites and the pc-san cases); rule (a) takes them (m7-mergetests1fix), test_pc_shutdown.py with the gate's filter `-k 'not san'` in a
 pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 1200 s, MERGETESTS_CAP overrides;
 the cap is also the hard timeout of the whole run): each file costs its seconds in TIMES (.team/orch/pytest-times.tsv, `secs<TAB>file`,
@@ -29,7 +31,8 @@ Workers (m7-parpytest1, user 2026-11-24 12:10): each pytest call runs with pytes
 MERGETESTS_WORKERS overrides; 0 runs serially as before, with no `-n`, no memory cap and the stored times as they are). With
 workers, the call runs under a memory cap (MERGETESTS_MEMMAX, default 16G; 0 or `none` turns it off; the desktop ran out of
 memory on 2026-11-23): in a systemd user scope (`systemd-run --user --scope -p MemoryMax=M -p MemorySwapMax=0`, no sudo; the
-command keeps its pid and process group, so the supervision below is unchanged), else `prlimit --as=M` (each process at most M),
+command keeps its pid and process group, so the supervision below is unchanged), else the memory.max the cgroup we run in already
+has (an MJS job's container, its -m; m7-mjsgap1: prlimit there broke ASan), else `prlimit --as=M` (each process at most M),
 each probed first; when neither works the run stops before pytest with `mergetests: SETUP FAILED: ...` (exit 2; fail closed,
 m7-parpytest1fix), and only an explicit 0 or `none` runs uncapped; the summary line names it and the scope's peak memory (mergetests_hook reads the cgroup's memory.peak). The plan
 budgets the call's wall time: a file's stored (serial) seconds divided by PAR_SPEEDUP (5 at 8 workers, measured on the
@@ -71,6 +74,21 @@ FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run wit
 LONG_SECS = {"tests/test_team_sh.py": 600.0, "tests/test_session_cycle.py": 120.0}   # their cost without a stored time
 GENERIC = {"README.md", "__init__.py", "conftest.py", "Makefile.in", "CMakeLists.txt", "index.md", ".gitignore", "main.c", "main.py"}
 TEST = re.compile(r"tests/test_[^/]*\.py")
+# Tests that assert over the committed tree as a whole (they walk `git ls-files`, a glob of a repo folder) and so never name the files
+# they cover (m7-mergesel1; t788 broke tests/test_branches.py unselected). A test here is selected, reason `scans PREFIX`, when a
+# changed path starts with one of its prefixes. To add one: the test file and the path prefixes its real-tree assertion reads; a test
+# the guard pattern in tests/test_orch_mergetests.py finds that is no such scanner goes in that test's NOT_SCANNERS with a reason.
+SCANS = {
+    "tests/test_branches.py": ("tools/",),                      # no operational "master" literal in tools/**.py, **.sh
+    "tests/test_farm_placement.py": ("tools/",),                # no farm-host selection option in any tools/ file
+    "tests/test_mergetests_range.py": ("tools/orch/pytest_hook/",),   # copies the real hook files into its lane fixture
+    "tests/test_orch_mergetests.py": ("tests/",),               # its guard reads every tests/test_*.py (m7-mergesel1fix1)
+    "tests/test_namingsplit.py": ("docs/naming.md", "docs/naming-log.md", "docs/naming/", "docs/naming-log/"),   # the split, sizes
+    "tests/test_permute.py": ("src/",),                         # a real INCLUDE_ASM function of src/**.c is refused
+    "tests/test_redux_gtemat.py": ("src/pc/psyq/",),            # no *_table.h of library results in src/pc/psyq/
+    "tests/test_release_check.py": ("config/pc_play_",),        # every config/pc_play_seg_*.press file has a milestone
+    "tests/test_rename.py": ("src/",),                          # live src/**.c stems; a rename of the real main file in a tree copy
+}
 DEFAULT_WORKERS = 8   # pytest-xdist workers per call (m7-parpytest1); MERGETESTS_WORKERS overrides, 0 = serial
 DEFAULT_MEMMAX = "16G"   # the cap of a call with workers; MERGETESTS_MEMMAX overrides, 0 or none = no cap
 PAR_SPEEDUP = 5.0     # serial seconds / wall seconds at DEFAULT_WORKERS workers (m7-parpytest1: the 2026-11-24 merge set)
@@ -83,7 +101,7 @@ def git(*args):
 
 
 def changed_paths(base):
-    """Paths that differ between BASE and the staged (merged) tree: each side's changes; a rename as both its paths."""
+    """Paths changed since BASE, including both paths of a rename. In a clean worker the index is HEAD."""
     return [p for p in git("diff", "--cached", "--name-only", "--no-renames", "-z", base).split("\0") if p]
 
 
@@ -112,6 +130,11 @@ def select(paths, tests):
         for t, text in tests.items():
             if t not in out and t != p and t not in EXCLUDED and any(r.search(text) for r in pats):
                 out[t] = f"names {p}"
+    for t, prefixes in SCANS.items():
+        if t in tests and t not in out and t not in EXCLUDED:
+            hit = next((q for q in prefixes if any(p.startswith(q) for p in paths)), None)
+            if hit:
+                out[t] = f"scans {hit}"
     return out
 
 
@@ -185,8 +208,9 @@ def mem_bytes(text):
 
 def mem_prefix(limit):
     """(command prefix, extra env, description) that caps a call at LIMIT bytes: a systemd user scope (MemoryMax, no swap; the
-    command is exec'd, so it keeps its pid and process group), else prlimit --as (per process). Each is probed first by capping
-    `true` with it. LIMIT 0 (an explicit MERGETESTS_MEMMAX of 0 or none) gives no prefix; when LIMIT asks for a cap and neither
+    command is exec'd, so it keeps its pid and process group), else the memory.max this process's own cgroup v2 already has (an
+    MJS job's container: no prefix; m7-mjsgap1), else prlimit --as (per process; it breaks every sanitizer binary, whose shadow
+    memory is terabytes of address space, so it is the last resort). The scope and prlimit are probed first by capping `true`. LIMIT 0 (an explicit MERGETESTS_MEMMAX of 0 or none) gives no prefix; when LIMIT asks for a cap and neither
     mechanism works the prefix is None and the description says why (fail closed: main stops before pytest, m7-parpytest1 review
     P2 #2)."""
     if limit <= 0:
@@ -194,7 +218,16 @@ def mem_prefix(limit):
     why = []
     scope = ["systemd-run", "--user", "--scope", "--quiet", "-p", f"MemoryMax={limit}", "-p", "MemorySwapMax=0", "--"]
     plim = ["prlimit", f"--as={limit}", "--"]
-    for name, cmd in (("systemd-run --user --scope", scope), ("prlimit --as", plim)):
+    for name, cmd in (("systemd-run --user --scope", scope), ("cgroup memory.max", None), ("prlimit --as", plim)):
+        if cmd is None:
+            # m7-mjsgap1: no user scope (an MJS container has no systemd), but the cgroup we run in already has a limit: rely on
+            # it, not on prlimit --as, under which AddressSanitizer cannot reserve its shadow memory
+            have = cgroup_memmax()
+            if have is None:
+                why.append(f"{name}: none set")
+                continue
+            return [], {"MERGETESTS_MEMCAP": str(have)}, (f"memory cap {have / 2**20:g} MiB (this cgroup's memory.max, e.g. the "
+                                                          f"MJS job's -m; no systemd user scope; asked {limit / 2**20:g} MiB)")
         if not shutil.which(cmd[0]):
             why.append(f"{name}: {cmd[0]} not found")
             continue
@@ -210,6 +243,18 @@ def mem_prefix(limit):
             return scope, {"MERGETESTS_MEMCAP": str(limit)}, f"memory cap {limit / 2**20:g} MiB (systemd user scope, MemoryMax)"
         return plim, {}, f"memory cap {limit / 2**20:g} MiB per process (prlimit --as; no systemd user scope)"
     return None, {}, "; ".join(why)
+
+
+def cgroup_memmax(proc_cgroup="/proc/self/cgroup", root="/sys/fs/cgroup"):
+    """The memory.max in bytes of this process's own cgroup (v2), or None when it is `max`, unreadable or there is no v2 cgroup.
+    An MJS job runs in a container whose cgroup has the job's -m as memory.max (m7-mjsgap1): the kernel caps the whole job there,
+    sanitizer binaries included, as a systemd scope's MemoryMax does on the desktop."""
+    try:
+        rel = next(l.split(":", 2)[2] for l in Path(proc_cgroup).read_text().splitlines() if l.startswith("0::"))
+        mx = Path(root + rel.strip()).joinpath("memory.max").read_text().strip()
+    except (OSError, StopIteration, IndexError):
+        return None
+    return int(mx) if mx.isdigit() and int(mx) > 0 else None
 
 
 def group_census(pgid, proc="/proc"):
@@ -486,7 +531,7 @@ def progress(stdout, events=""):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--base", required=True, help="the merge base")
+    ap.add_argument("--base", required=True, help="compare the index to this revision (the first parent for a committed merge)")
     ap.add_argument("--cap", type=float, default=float(os.environ.get("MERGETESTS_CAP") or DEFAULT_CAP))
     ap.add_argument("--times", default=".team/orch/pytest-times.tsv")
     ap.add_argument("--failed", help="write the failing test ids here")

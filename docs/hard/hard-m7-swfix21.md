@@ -22,10 +22,10 @@ where the asm's `negu` leaves it negative, so `Actor_turn_heading`'s test now ke
 ### `func_80039E50` (`game_80037534.c`, 300 B): 8 differing lines, unchanged
 
 The original loads `CAMW(0xC)` after the two `0x200` stores (`D_80097D2C` and `CAMW(0x3C)`); cc1's scheduler moves the load ahead of
-both, which also moves the register of the constant. Tried, each still 8 lines or worse: the `0x3C` store as `D_800A3994[0]` (its own
-symbol); the load as `D_800A3964[0]` or `D_800A397C[0]`; the `CAMW(0x24) = CAMW(0xC)` statement at every position of the block; the
+both, which also moves the register of the constant. Tried, each still 8 lines or worse: the `0x3C` store as `Camera_move_destination_distance[0]` (its own
+symbol); the load as `D_800A3964[0]` or `Camera_move_start_distance[0]`; the `CAMW(0x24) = CAMW(0xC)` statement at every position of the block; the
 chained `D_80097D2C = CAMW(0x3C) = 0x200` (335); the two `0x200` stores swapped (335). Also no change (8 lines, 140): the `0x3C`
-store, the `0x24` / `0xC` copy, or both, as indexes of the `u32` array (`D_800A3958[0x3C / 4]`); `D_800A3994[0]` and `D_800A3964[0]`
+store, the `0x24` / `0xC` copy, or both, as indexes of the `u32` array (`Camera_work[0x3C / 4]`); `Camera_move_destination_distance[0]` and `D_800A3964[0]`
 together (block-scope externs); `CAMW(0x3C) = D_80097D2C = 0x200`; and even a `volatile` load of `0xC`. The load always moves above
 both stores.
 
@@ -54,7 +54,7 @@ with a source the same as the input apart from the order of three statements: no
 
 ### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`): 10 -> 4 differing lines, not applied
 
-The sum `+0x71 + D_8009899C` written straight into the store (`Moji_answer_marked_index = slot->b71 + D_8009899C;`, no shared `old` local): 4
+The sum `+0x71 + Moji_list_scroll` written straight into the store (`Moji_answer_marked_index = slot->b71 + Moji_list_scroll;`, no shared `old` local): 4
 lines (score 30); what is left is its registers (`v1` / `a0` where the original has `v0` / `v1`). Not changed by a casted or swapped sum,
 a byte or word local, or `other` declared in the inner block. A 15-min farm permuter run (job `mbuc2yc4`) from the 4-line form reached
 score 0 only with the swap block inside a `do { } while (0)`: a device.
@@ -113,7 +113,7 @@ Farm job `meme3hyv`: queued and not run.
 ### `func_8003EEC0` (`game_8003BE40.c`): 1 differing line, unchanged
 
 In place it is 1 line (its comment's figure): the delay slot of the call to `func_8003F224`, where the original has `move a0,s0`
-and this C `li a1,2`, so the original sets the second argument first. `(D_80098B18[0] & 2) == 0`, `!tgt`, the call without
+and this C `li a1,2`, so the original sets the second argument first. `(Hud_drawn_gauges[0] & 2) == 0`, `!tgt`, the call without
 `!= 0`, or `D_80097D08[0]` read in the test: 1 line each; the test inverted with the branches swapped: 74. Farm job `mep00tzx`:
 queued and not run.
 

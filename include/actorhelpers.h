@@ -22,7 +22,7 @@ s32 func_80048E6C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (game_800485E4.c) */
 u8 *func_80031518(void);
 s32 func_8003AC24(s32 key);
-/* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, D_800BBD85, D_800BBD87) and no argument register, so it takes none. */
+/* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, Hud_life_gauge_state, Hud_life_gauge_close_inhibit) and no argument register, so it takes none. */
 void Hud_life_gauge_close(void);
 /* The bounce of a speed vector by a hit mask (func_8004B414's): the three halfwords x/y/z, the fourth unused; returns 1 when any of the three mask groups was set. */
 s32 Contact_reflect_speed(SVECTOR *spd, s32 mask);
@@ -70,7 +70,7 @@ void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: Camera_get_shot_pitch game_80037534.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, Hud_life_gauge_blink_once game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
- * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002D004.c; Sound_queue_command, func_800176DC (asm) game_80017618.c. */
+ * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002E3D0.c; Sound_queue_command, func_800176DC (asm) game_80017618.c. */
 s32 Camera_get_shot_pitch(void);
 void Hud_row1_reset_refill_counter(void);
 void Nearobj_mask_clear(s8);
@@ -80,8 +80,8 @@ void Hud_life_gauge_blink_once(void);
 s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void func_800176DC(void *src, void *dst, s32 blocks);
-s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002D004.c) */
-s32 Math_pitch_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002D004.c) */
+s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002E3D0.c) */
+s32 Math_pitch_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002E3D0.c) */
 void Camera_set_aim_pitch(s32 pitch, s32 unused);
 void Camera_reset_aim_view(void);
 void Camera_start_player(void); /* the camera's start on the player (game_80037534.c) */
@@ -110,7 +110,7 @@ void func_80031824(u8 *rec);
 
 /* Two functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): Shadow_queue_at_ground (src/main/game_8002C794.c)
  * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a
- * record's field: a `void *`); Pool_free_below_entry_area (src/main/game_8002D004.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
+ * record's field: a `void *`); Pool_free_below_entry_area (src/main/game_8002E3D0.c) is the pools' clean-up, whose asm takes no argument: the st05 overlay calls it with the player's record, so
  * it is declared unprototyped (a call with the extra argument, or with none as main's Stage_queue_sound_entry does, is then well-typed). */
 void Shadow_queue_at_ground(void *pos, s32 radius, s32 spread, s32 angle);
 void Pool_free_below_entry_area();

@@ -1,0 +1,405 @@
+"""Snapshot boundaries and routing, using invented code and a fake scheduler only."""
+import json
+import math
+from pathlib import Path
+import random
+import shutil
+import struct
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools/mjs'))
+import codesnap as cs
+import codesnap_audit
+import code_entry
+import run as runner
+
+REV = 'a' * 40
+
+
+def elf():
+    body = bytearray(52)
+    body[:6] = b'\x7fELF\x01\x01'
+    struct.pack_into('<HH', body, 16, 1, 8)
+    return bytes(body)
+
+
+def tree(root):
+    files = {'asm/us/main/code.s': b'.text\n.word 0\n', 'asm/us/main/.splat-stamp': b'[]\n',
+             'asm/us/ovl/st00/.splat-stamp': b'[]\n',
+             'expected/split/main/asm/code.s': b'.text\n.word 0\n',
+             'expected/split/main/.splat-stamp': b'[]\n',
+             'expected/us/main/src/code.c.o': elf(), 'build/us/main.elf': elf(),
+             'build/us/main.ld': b'SECTIONS {}\n', 'build/us/main.undefined_funcs_auto.txt': b''}
+    for name, body in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+    return files
+
+
+@pytest.mark.parametrize('name', ['disks/us/image.chd', 'extract/us/disc/ST00.BIN', 'assets/x.s',
+    'build/us/MML.bin', 'build/us/MML.iso', 'build/us/ST00.BIN', 'build/us/ovl/st00.bin',
+    'build/us/ram.o.dump', 'captures/image.png', '/asm/us/main/a.s',
+    'asm/us/main/../../extract/a.s', 'asm/us/main//a.s', 'asm\\us\\main\\a.s'])
+def test_forbidden_paths(name):
+    assert not cs.allowed(name)
+    with pytest.raises(ValueError, match='forbidden'):
+        cs.validate(name, b'invented')
+
+
+@pytest.mark.parametrize('name', ['asm/us/logo/data/data.data.s',
+    'expected/split/logo/asm/data/data.data.s', 'expected/us/logo/code.o',
+    'build/us/logo.elf', 'build/us/logo.ld', 'build/us/logo/asm/data.o'])
+def test_logo_is_excluded_even_when_it_is_code(name):
+    assert not cs.allowed(name)
+
+
+@pytest.mark.parametrize('suffix', ['o', 'elf'])
+def test_embedded_synthetic_tim_is_refused(suffix):
+    # Invent a 2x2 direct-colour image; no original game material.
+    tim = struct.pack('<III4H4H', 16, 2, 20, 0, 0, 2, 2, 1, 2, 3, 4)
+    with pytest.raises(ValueError, match='picture/audio header'):
+        cs.validate('build/us/main.' + suffix, elf() + tim)
+    cs.validate('build/us/main.' + suffix, elf() + struct.pack('<II', 16, 2))
+
+
+def test_audit_scans_merged_linked_sections(tmp_path, monkeypatch):
+    path = tmp_path / 'build/us/ovl/st00.elf'
+    path.parent.mkdir(parents=True)
+    path.write_bytes(elf())
+    tim = struct.pack('<III4H4H', 16, 2, 20, 0, 0, 2, 2, 1, 2, 3, 4)
+
+    class Section(dict):
+        name = '.st00_text'
+
+        def data(self):
+            return tim
+
+    class Linked:
+        def get_section_by_name(self, name):
+            return None
+
+        def iter_sections(self):
+            return [Section(sh_type='SHT_PROGBITS', sh_offset=52)]
+
+    monkeypatch.setattr(codesnap_audit, 'ELFFile', lambda stream: Linked())
+    row = codesnap_audit.audit(tmp_path)['st00']
+    assert row['bytes'] == len(tim)
+    assert row['findings'] == [dict(offset=0, size=len(tim), kind='TIM', symbols=[],
+        file='build/us/ovl/st00.elf', section='.st00_text', file_offset=52)]
+
+
+def test_explicit_logo_request_explains_home_route():
+    with pytest.raises(ValueError, match='--home-only'):
+        runner.main([REV, '--code-only', '--', 'ninja', 'build/us/logo.elf'])
+
+
+def test_unnamed_logo_function_needs_home(tmp_path):
+    folder = tmp_path / 'src/logo'
+    folder.mkdir(parents=True)
+    (folder / 'code.c').write_text('INCLUDE_ASM("asm/us/logo", func_12345678);')
+    assert cs.needs_home('func_12345678', root=tmp_path)
+    assert cs.needs_home('invented', 'logo/game', root=tmp_path)
+    assert not cs.needs_home('Sce_flag_test', root=tmp_path)
+
+
+def picture(rng, depth):
+    """An invented 4096-byte picture: soft shapes, dithered, with noise; far from a clean ramp."""
+    width = {4: 256, 8: 128, 16: 64}[depth]
+    levels = []
+    for y in range(4096 * 8 // depth // width):
+        for x in range(width):
+            shade = 6 + 4 * math.sin(x / 19) + 3 * math.cos(y / 7) + rng.choice((-1.5, 0, 1.5)) * ((x ^ y) & 1)
+            levels.append(max(0, min(15, int(shade + rng.gauss(0, 1)))))
+    if depth == 4:
+        return bytes(a | b << 4 for a, b in zip(levels[::2], levels[1::2]))
+    if depth == 8:
+        return bytes(16 + v * 5 for v in levels)
+    return struct.pack('<2048H', *(v * 2 | (v + rng.randrange(2)) << 6 | (31 - v) << 10 for v in levels))
+
+
+@pytest.mark.parametrize('depth,kind', [(4, 'bytes'), (8, 'bytes'), (16, 'halfwords')])
+def test_a_headerless_dithered_picture_is_found(depth, kind):
+    data = bytes(4096) + picture(random.Random(1), depth)
+    hit, = codesnap_audit.headerless(data)
+    assert hit['offset'] == 4096 and kind in hit['kind'].split('+') and 'ADPCM' not in hit['kind']
+
+
+def test_headerless_adpcm_is_found_at_any_word_phase():
+    rng = random.Random(2)
+    frames = b''.join(bytes([rng.randrange(5) << 4 | rng.randrange(13), 0]) + rng.randbytes(14) for _ in range(256))
+    for phase in (0, 4, 8, 12):
+        hit, = codesnap_audit.headerless((bytes(phase) + frames)[:4096])
+        assert 'ADPCM' in hit['kind']
+
+
+def test_code_words_records_and_blank_space_are_not_candidates():
+    rng = random.Random(3)
+    # Invented load/store/add words (opcode, two registers, small immediate), then {pointer, s16, s16} records.
+    code = struct.pack('<1024I', *(rng.choice((0x23, 0x2b, 0x09, 0x0f, 0x05)) << 26 | rng.randrange(1, 32) << 21
+                                   | rng.randrange(1, 32) << 16 | rng.randrange(0, 256, 4) for _ in range(1024)))
+    records = b''.join(struct.pack('<IHH', 0x80000000 | rng.randrange(1 << 20), rng.randrange(300), rng.randrange(9))
+                       for _ in range(512))
+    assert codesnap_audit.headerless(code + records + bytes(8192) + b'\xff' * 4096) == []
+
+
+def invented_code(rng, words):
+    """Invented load/store/add words (opcode, two registers, small immediate)."""
+    return struct.pack(f'<{words}I', *(rng.choice((0x23, 0x2b, 0x09, 0x0f, 0x05)) << 26 | rng.randrange(1, 32) << 21
+                                       | rng.randrange(1, 32) << 16 | rng.randrange(0, 256, 4) for _ in range(words)))
+
+
+@pytest.mark.parametrize('size,want', [(3000, []), (4096, []), (6144, [(2048, 'half-step')]),
+                                       (7096, [(2048, 'half-step'), (3000, 'end')]), (8192, [(2048, 'half-step')]),
+                                       (12000, [(2048, 'half-step'), (6144, 'half-step'), (7904, 'end')])])
+def test_gap_windows_sit_at_half_steps_and_the_section_end(size, want):
+    """m7-toolcarry8 (codeentry1fix2 review P3): where the windows between and after the aligned ones lie."""
+    data = bytes(size)
+    got = codesnap_audit.gap_windows(data)
+    assert [(o, w) for o, _, w in got] == want and all(len(x) == 4096 for _, x, _ in got)
+
+
+def marked(rng, n):
+    """N invented bytes the stub detector below calls a picture (only 0xAA/0xAB, never one repeated byte)."""
+    return bytes(rng.choice((0xAA, 0xAB)) for _ in range(n))
+
+
+def filler(rng, n):
+    return bytes(rng.randrange(0xA0) for _ in range(n))
+
+
+def test_gap_windows_find_straddling_and_tail_data_and_skip_what_is_reported(monkeypatch):
+    """The window logic on a stub detector (a window is a picture when every byte is 0xAA/0xAB): data straddling two
+    aligned windows or filling the section's last part window is found by a gap window; a gap window overlapping a
+    flagged window, or with a half of one repeated byte, is not tested."""
+    monkeypatch.setattr(codesnap_audit, 'kinds', lambda w: ['bytes'] if set(w) <= {0xAA, 0xAB} else ['halfwords'] * (len(set(w)) <= 2))
+    rng = random.Random(4)
+    straddle = filler(rng, 2048) + marked(rng, 4096) + filler(rng, 2048)
+    assert [h for _, w in codesnap_audit.windows(straddle) if (h := codesnap_audit.kinds(w))] == []   # the aligned pass misses it
+    assert codesnap_audit.headerless(straddle) == [{'offset': 2048, 'size': 4096, 'kind': 'bytes', 'window': 'half-step'}]
+    tail = filler(rng, 3000) + marked(rng, 4096)
+    assert codesnap_audit.headerless(tail) == [{'offset': 3000, 'size': 4096, 'kind': 'bytes', 'window': 'end'}]
+    whole = marked(rng, 6144)                                   # reported by its aligned window: no second, overlapping hit
+    assert codesnap_audit.headerless(whole) == [{'offset': 0, 'size': 4096, 'kind': 'bytes'}]
+    seam = filler(rng, 2048) + bytes(2048) + b'\xff' * 2048 + filler(rng, 2048)   # padding then fill: two values, not tested
+    assert codesnap_audit.headerless(seam) == []
+
+
+def test_a_picture_straddling_two_aligned_windows_is_found():
+    """The real detector: a 4096-byte invented 4-bit picture between invented code, half in each aligned window."""
+    rng = random.Random(5)
+    data = invented_code(rng, 512) + picture(rng, 4) + invented_code(rng, 512)
+    assert [o for o, w in codesnap_audit.windows(data) if codesnap_audit.kinds(w)] == []
+    hit, = codesnap_audit.headerless(data)
+    assert hit['offset'] == 2048 and hit['window'] == 'half-step' and 'bytes' in hit['kind'].split('+')
+
+
+def test_the_logo_control_skips_tim_headers_and_palettes():
+    pixels = bytes(range(8))
+    tim = struct.pack('<IIIHHHH', 16, 8, 12 + 32, 0, 0, 16, 1) + b'\xaa' * 32 + struct.pack('<IHHHH', 20, 0, 0, 2, 2) + pixels
+    assert list(codesnap_audit.tim_pixels(bytes(12) + tim + bytes(5))) == [pixels]
+
+
+@pytest.mark.parametrize('magic', [b'VAGp', b'pBAV', b'pQES'])
+def test_synthetic_audio_header_is_refused(magic):
+    with pytest.raises(ValueError, match='picture/audio header'):
+        cs.validate('build/us/main.o', elf() + magic + bytes(32))
+
+
+@pytest.mark.parametrize('name,body', [('build/us/disguised.o', b'CHD archive'),
+    ('build/us/disguised.elf', b'PS-X EXE'), ('asm/us/main/data.s', b'.incbin "archive.bin"\n'),
+    ('build/us/main.ld', b'\x00\xff')])
+def test_content_type_is_required(name, body):
+    with pytest.raises(ValueError):
+        cs.validate(name, body)
+
+
+def test_publish_is_exact_code_only_and_never_overwrites(tmp_path):
+    source = tmp_path / 'source'
+    files = tree(source)
+    for name in ('build/us/MML.bin', 'build/us/ST00.BIN', 'extract/us/payload', 'assets/image'):
+        path = source / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'invented forbidden resource')
+    result = cs.publish(source, REV, tmp_path / 'snapshots')
+    manifest, digest = cs.verify(result, REV)
+    assert manifest['files'] == {p: cs.sha256(b) for p, b in files.items()}
+    previous = (result / 'manifest.json').stat().st_mtime_ns
+    (source / 'asm/us/main/code.s').write_text('changed source')
+    assert cs.publish(source, REV, tmp_path / 'snapshots') == result
+    assert (result / 'manifest.json').stat().st_mtime_ns == previous
+    checkout = tmp_path / 'checkout'
+    checkout.mkdir()
+    cs.install(result, checkout, REV, digest)
+    assert all((checkout / p).read_bytes() == b for p, b in files.items())
+    assert not any((checkout / n).exists() for n in ('disks', 'extract', 'assets'))
+
+
+def test_publisher_reuses_a_read_only_lock_from_another_worker(tmp_path):
+    source = tmp_path / 'source'
+    tree(source)
+    snapshots = tmp_path / 'snapshots'
+    snapshots.mkdir()
+    lock = snapshots / '.publish.lock'
+    lock.write_text('')
+    lock.chmod(0o444)
+    result = cs.publish(source, REV, snapshots)
+    assert cs.verify(result, REV)[0]['rev'] == REV
+    assert lock.stat().st_mode & 0o222 == 0
+
+
+@pytest.mark.parametrize('tampered', [False, True])
+def test_concurrent_producer_reuses_only_a_verified_complete_snapshot(tmp_path, monkeypatch, tampered):
+    source = tmp_path / 'source'
+    tree(source)
+    snapshots = tmp_path / 'snapshots'
+    snapshots.mkdir()
+    rename = Path.rename
+    published = []
+
+    def competitor(temporary, destination):
+        shutil.copytree(temporary, destination)
+        if tampered:
+            (destination / 'asm/us/main/code.s').write_text('tampered winner')
+        published.append((destination / 'manifest.json').stat().st_mtime_ns)
+        return rename(temporary, destination)
+
+    monkeypatch.setattr(Path, 'rename', competitor)
+    if tampered:
+        with pytest.raises(ValueError, match='hash mismatch'):
+            cs.publish(source, REV, snapshots)
+    else:
+        assert cs.publish(source, REV, snapshots) == snapshots / REV
+        assert cs.verify(snapshots / REV, REV)[0]['rev'] == REV
+    assert (snapshots / REV / 'manifest.json').stat().st_mtime_ns == published[0]
+    assert list(snapshots.iterdir()) == [snapshots / REV]
+
+
+@pytest.mark.parametrize('changed', ['asm/us/main/code.s', 'manifest.json', 'SHA256SUMS', 'extract/raw'])
+def test_tamper_refused_before_install(tmp_path, changed):
+    source = tmp_path / 'source'
+    tree(source)
+    result = cs.publish(source, REV, tmp_path / 'snapshots')
+    _, digest = cs.verify(result, REV)
+    target = result / changed
+    target.parent.mkdir(exist_ok=True)
+    target.write_bytes(b'tampered')
+    checkout = tmp_path / 'checkout'
+    with pytest.raises(ValueError):
+        cs.install(result, checkout, REV, digest)
+    assert not checkout.exists()
+
+
+def test_a_format_1_snapshot_is_refused(tmp_path):
+    # Format 1 allowed LOGO pictures. Keep everything else valid, hashes included.
+    tree(tmp_path / 'source')
+    folder = cs.publish(tmp_path / 'source', REV, tmp_path / 'snapshots')
+    assert cs.metadata(folder, REV) and cs.verify(folder, REV)
+    manifest = json.loads((folder / 'manifest.json').read_text())
+    old = json.dumps(dict(manifest, format=1))
+    (folder / 'manifest.json').write_text(old)
+    (folder / 'SHA256SUMS').write_text(''.join(f'{v}  {k}\n' for k, v in sorted(
+        {**manifest['files'], 'manifest.json': cs.sha256(old.encode())}.items())))
+    for check in (cs.metadata, cs.verify):
+        with pytest.raises(ValueError, match='revision/format mismatch'):
+            check(folder, REV)
+
+
+def test_links_are_refused_in_inputs_and_outputs(tmp_path):
+    source = tmp_path / 'source'
+    tree(source)
+    (source / 'asm/us/main/linked.s').symlink_to(source / 'asm/us/main/code.s')
+    with pytest.raises(ValueError, match='non-regular'):
+        cs.publish(source, REV, tmp_path / 'snapshots')
+    (source / 'asm/us/main/linked.s').unlink()
+    result = cs.publish(source, REV, tmp_path / 'snapshots')
+    _, digest = cs.verify(result, REV)
+    (result / 'asm/us/main/code.s').unlink()
+    (result / 'asm/us/main/code.s').symlink_to(source / 'asm/us/main/code.s')
+    with pytest.raises(ValueError, match='non-regular'):
+        cs.verify(result, REV, digest)
+
+
+def test_code_only_submission_is_revision_loaded_without_home_entry(tmp_path, monkeypatch):
+    tree(tmp_path / 'source')
+    cs.publish(tmp_path / 'source', REV, tmp_path / 'snapshots')
+    monkeypatch.setattr(cs, 'SNAPSHOTS', tmp_path / 'snapshots')
+    monkeypatch.setattr(cs, 'verify', lambda *a, **k: pytest.fail('host verified snapshot payload'))
+    monkeypatch.setattr(runner, 'SHARE', tmp_path / 'repos')
+    monkeypatch.setattr(runner, 'git', lambda *a, **kw: REV)
+    monkeypatch.setattr(runner, 'submodules', lambda *a: iter(()))
+    monkeypatch.setattr(runner, 'publish', lambda *a: None)
+    monkeypatch.setattr(runner.verdicts, 'publish_rev', lambda *a: (None, []))
+    monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a, **k: (ROOT / 'requirements.txt').read_bytes())
+    calls = []
+    monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw: calls.append(args) or subprocess.CompletedProcess(args, 0))
+    options = ['-d', '-c', '2', '-m', '4G', '-t', '30m', '--key', 'invented']
+    assert runner.main([REV, '--code-only', *options, '--', 'ninja', 'expected']) == 0
+    args, = calls
+    assert '--home-only' not in args and '/opt/mml/entry.sh' not in args
+    assert '--image' in args and '--portable' not in args
+    assert 'code_entry.py' in args[args.index('-c', args.index('--') + 1) + 1]
+    assert not any('disks' in word or 'make extract' in word for word in args)
+    assert args[-2:] == ['ninja', 'expected']
+
+
+def test_host_metadata_reads_no_payload_but_install_rejects_corruption(tmp_path, monkeypatch):
+    tree(tmp_path / 'source')
+    folder = cs.publish(tmp_path / 'source', REV, tmp_path / 'snapshots')
+    monkeypatch.setattr(cs, 'SNAPSHOTS', tmp_path / 'snapshots')
+    (folder / 'expected/us/main/src/code.c.o').write_bytes(b'corrupt object')
+    original = Path.open
+    def metadata_only(path, *args, **kwargs):
+        assert path.name in ('manifest.json', 'SHA256SUMS'), str(path)
+        return original(path, *args, **kwargs)
+    with monkeypatch.context() as guarded:
+        guarded.setattr(Path, 'open', metadata_only)
+        assert cs.available(REV)
+        _, digest = cs.metadata(folder, REV)
+    with pytest.raises(ValueError, match='hash mismatch'):
+        cs.install(folder, tmp_path / 'checkout', REV, digest)
+
+
+def test_code_only_missing_or_corrupt_snapshot_never_falls_back(tmp_path, monkeypatch):
+    monkeypatch.setattr(cs, 'SNAPSHOTS', tmp_path)
+    monkeypatch.setattr(runner, 'git', lambda *a, **kw: REV)
+    with pytest.raises(ValueError, match='snapshot missing'):
+        runner.main([REV, '--code-only', '--', 'ninja'])
+    (tmp_path / REV).mkdir()
+    with pytest.raises(ValueError, match='incomplete'):
+        runner.main([REV, '--code-only', '--', 'ninja'])
+    with pytest.raises(ValueError, match='without --kind or --home-only'):
+        runner.main([REV, '--code-only', '--home-only', '--', 'ninja'])
+
+
+def test_away_paths_cover_command_env_and_named_entry():
+    folder = cs.snapshot(REV)
+    args = code_entry.bootstrap(REV, folder, 'b' * 64, ['ninja'])
+    command = ' '.join(args)
+    assert str(folder) in command and '/mjs/repos/mml.git' in command
+    assert '--home-only' not in command and '/opt/mml/entry.sh' not in command
+    for body in [command, (ROOT / 'tools/mjs/portable_entry.sh').read_text(),
+                 (ROOT / 'tools/mjs/portable_gte.sh').read_text()]:
+        assert '/mjs ' not in body and '/mjs\n' not in body and '/disks' not in body
+        assert '/..' not in body and '/{bin,' not in body
+    # The loaded entry creates only verified tool links; no extraction invocation.
+    entry = (ROOT / 'tools/mjs/code_entry.py').read_text()
+    assert "symlink_to('/mjs/data/mml/bin')" in entry
+    assert 'make extract' not in entry and "symlink_to('/mjs/data/mml/disks')" not in entry
+
+
+@pytest.mark.parametrize('contents', [None, '', '[unrelated]\n    value = invented\n'])
+def test_code_entry_handles_dependencies_with_no_submodule_paths(tmp_path, contents):
+    if contents is not None:
+        (tmp_path / '.gitmodules').write_text(contents)
+    code_entry.submodules(tmp_path)
+
+
+def test_code_entry_refuses_invalid_submodule_configuration(tmp_path):
+    (tmp_path / '.gitmodules').write_text('[unfinished\n')
+    with pytest.raises(subprocess.CalledProcessError):
+        code_entry.submodules(tmp_path)

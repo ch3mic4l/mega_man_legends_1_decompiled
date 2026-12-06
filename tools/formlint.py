@@ -93,6 +93,7 @@ import jobs  # noqa: E402
 import m2ctx  # noqa: E402
 import progress  # noqa: E402  (the tiers)
 import fakematch  # noqa: E402  (the FAKEMATCH marker, user 2026-11-16)
+import filecut  # noqa: E402
 
 DEFAULT_JOBS = 4
 NICE = 10
@@ -880,7 +881,7 @@ def _judge_object(root, func, obj, target, elf, original, base_bytes, base_obj=N
             if changed:
                 return {"status": "needed", "lines": 0, "score": 0, "size": None, "data": changed}
         return {"status": "match", "lines": 0, "size": None}
-    expected = diff.function_table(target)[func][1]
+    expected = diff.alias_extents(diff.function_table(obj), diff.function_table(target))[func][1]   # ([M42]: a host with its alias)
     return {"status": "needed", "lines": n, "score": score,
             "size": [expected, function_size(obj, func)] if size else None}
 
@@ -1140,6 +1141,8 @@ def functions_changed(root, base, head):
     names = git(root, "diff", "--name-only", base, *( [head] if head else [] ), "--", "src").split()
     units = {u["source"]: u for u in diff.load_units(root) if u["source"]}
     found = []
+    cuts = filecut.cut_texts(lambda *c: git(root, *c), base, head,
+                             None if head else lambda p: (Path(root) / p).read_text(**decompile_text_kw()))
     for path in names:
         if path not in units or not (Path(root) / path).is_file():
             continue
@@ -1152,7 +1155,7 @@ def functions_changed(root, base, head):
         try:
             before = git(root, "show", f"{base}:{path}")
         except LintError:
-            before = ""
+            before = cuts.get(path, (None, ""))[1]       # a file cut out of another: its moved functions are not new
         comp = m2ctx.unit_compiler(units[path]["name"], source=path)
         tiers = progress.classify_source(path, configure.cpp_flags(comp, comp["g"]), root)
         old_lit = decompile.scan_source(before)[1] if before else ""

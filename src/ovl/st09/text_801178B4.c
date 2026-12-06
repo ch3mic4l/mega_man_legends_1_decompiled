@@ -31,12 +31,12 @@ void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8011CCBC[];
-extern u8 D_8011CDCC[];
-extern u8 D_8011CDD8[];
-extern u8 D_8011CE28[];
-extern u8 D_8011CE68[];
-extern u8 D_8011CEF0[];
+extern u8 St09_pool_20_handler_rows[];
+extern u8 St09_pool_40_handler_rows[];
+extern u8 St09_pool_60_handlers[];
+extern u8 St09_effect_kind_handlers[];
+extern u8 St09_pool_C0_handlers[];
+extern u8 St09_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern s32 D_800989FC;
 void St09_entry_setup_set_flag_16(void);
@@ -46,12 +46,12 @@ extern u32 St09_area_handler_rows[];
 extern u8 D_800989F8[];
 void Stg_area_row_handler_run(void);
 void Stg_area_start_transition_0_on_flag_7B0(StgRec *arg0);
-extern u32 D_8011DD64[];
+extern u32 St09_scene_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 Pool_class_of_id(u32 arg0);
-extern s32 D_8011DD60;
-extern u32 D_8011EA60[];
+extern s32 St09_spawned_slot_mask;
+extern u32 St09_spawned_slot_actors[];
 void Stg_spawn_queue_run_slot(s8 arg0);
 void St09_defer_record_3C0_free_3A48(u8 *arg0);
 extern u8 St09_turn_choice_weights[];
@@ -62,19 +62,19 @@ u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
-extern u8 D_8011DF08[];
+extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 St09_actor_with_children_modes[];
 void Stg_actor_with_children_step(StgRec *arg0);
-extern u32 D_8011DF34[];
+extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
 void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void St09_defer_record_3C0_free_8C70(u8 *arg0);
-extern u8 D_8011DFB8[];
+extern u8 St09_reaction_weights[];
 s32 Stg_react_pick_weighted(StgRec *arg0);
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
@@ -97,9 +97,9 @@ extern u32 St09_actor_hop_handlers[];
 void Stg_actor_hop_step(StgRec *arg0);
 void Stg_actor_hop_start(StgRec *arg0);
 void Stg_actor_reaction_turn_hold_tint(u8 *arg0);
-extern u32 D_8011E09C[];
+extern u32 St09_chase_actor_states[];
 void Stg_actor_run(ObjHdr *h);
-extern u32 D_8011E0D8[];
+extern u32 St09_dash_states[];
 void Stg_dispatch_state_b(StgRec *arg0);
 void Stg_actor_hit_hop_launch(StgRec *);
 void Stg_actor_hit_hop_land(StgRec *);
@@ -107,21 +107,21 @@ void Stg_dispatch_zero_or_other_state(StgRec *arg0);
 void Stg_idle_chase_actor_7(StgRec *arg0);
 void St09_defer_record_3C0_free_E460(StgRec *arg0);
 s32 Stg_enemy_hit_step(StgRec *);
-extern u32 D_8011E110[];
+extern u32 St09_ground_object_mode2_phases[];
 void Stg_ground_obj_mode2_run(StgRec *arg0);
 s8 Stg_ground_obj_take_push_hit(StgRec *);
-extern u32 D_8011E128[];
+extern u32 St09_ground_object_mode3_phases[];
 void Stg_ground_obj_mode3_run(StgRec *arg0);
-extern u32 D_8011E134[];
+extern u32 St09_ground_object_mode5_phases[];
 void Stg_ground_obj_mode5_run(StgRec *arg0);
 void Actor_pose_build_yaw(u8 *arg0);
 void Actor_anim_unpack_pose(u8 *arg0);
-extern u32 D_8011E154[];
+extern u32 St09_two_child_actor_handlers[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void Hud_row_remove_object(void *);
 s32 Stg_take_hit_mark_children(StgRec *);
 void func_8001DA8C(u32 n);
-extern u32 D_8011E168[];
+extern u32 St09_two_child_actor_mode_handlers[];
 extern s8 Game_stage[];
 void Stg_two_child_actor_step_hud(StgRec *arg0);
 void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
@@ -133,18 +133,18 @@ extern u32 St09_child_actor_handlers[];
 void Stg_child_actor_run(ObjHdr *h);
 void St09_defer_record_10C_free_49F0(StgRec *h);
 void St09_idle_jumping_child_0(StgRec *arg0);
-extern u32 D_8011E304[];
+extern u32 St09_pacing_object_handlers[];
 void St09_step_mode_handler(ObjHdr *h);
-extern u32 D_8011E310[];
-extern s32 D_8011E9B8[3]; /* the scale vector: x here, y = D_8011E9BC, z = D_8011E9C0 (each also stored through its own symbol) */
-extern s32 D_8011E9BC;
-extern s32 D_8011E9C0;
+extern u32 St09_pacing_object_mode_handlers[];
+extern s32 St09_pacing_object_scale[3]; /* the scale vector: x here, y = St09_pacing_object_scale_vy, z = St09_pacing_object_scale_vz (each also stored through its own symbol) */
+extern s32 St09_pacing_object_scale_vy;
+extern s32 St09_pacing_object_scale_vz;
 void St09_update_pacing_object(StgRec *arg0);
 void St09_defer_record_10C_free_5BD0(StgRec *h);
 extern u32 St09_leaper_handlers[];
 void St09_dispatch_leaper(ObjHdr *h);
 void Stg_leaper_frame_update(StgRec *);
-extern u16 D_8011E388[];
+extern u16 St09_leaper_action_durations[];
 void Stg_leaper_pick_action(StgRec *arg0);
 void Stg_leaper_tilt_forward(StgRec *);
 void Stg_leaper_walk_step(StgRec *);
@@ -163,7 +163,7 @@ extern u32 St09_block_pair_handlers[];
 void Stg_dispatch_block_pair_cycle(StgRec *arg0);
 void Stg_idle_block_pair_2(StgRec *arg0);
 void Stg_idle_block_pair_3(StgRec *arg0);
-extern u32 D_8011E3BC[];
+extern u32 St09_three_tile_offset_handlers[];
 void St09_dispatch_three_tile_trigger_offsets(ObjHdr *arg0);
 extern u32 St09_vram_strip_scroll_handlers[];
 void St09_dispatch_vram_strip_scroll(ObjHdr *arg0);
@@ -171,9 +171,9 @@ void Stg_vram_strip_scroll_init(StgRec *arg0);
 extern u32 St09_watch_handlers[];
 void St09_dispatch_watch(ObjHdr *arg0);
 void Stg_watch_update(StgRec *);
-extern u32 D_8011E430[];
+extern u32 St09_watch_lists_by_stage[];
 extern u8 St09_watch_spawn_pairs[];
-extern u8 D_8011E9E1;
+extern u8 St09_watch_first_spawn_id;
 
 /* Game_stage seen as a member of a one-byte record (PS1-layout): a member access is reloaded after the stores below, a plain read of the scalar is kept
  * in a register from the first use. The overlay now shares an array declaration for the spawn pass; this existing member view is retained here. */
@@ -181,16 +181,16 @@ typedef struct { s8 v; } Stage1;
 PS1_LAYOUT(Stage1, 1);
 
 /* The Stg_watch_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st13. */
-/* Init: f00 = 1, bytes +0x1C and +0x1D = -1, pos word = D_8011E430[Game_stage.v] indexed by D_800C1B61[0], word +0x18 = 0, byte pair St09_watch_spawn_pairs/D_8011E9E1 = -1/0xFF. Then calls Sce_flag_clear by stage (0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; other stages none), sets f08 = 1 and calls Stg_watch_update. */
+/* Init: f00 = 1, bytes +0x1C and +0x1D = -1, pos word = St09_watch_lists_by_stage[Game_stage.v] indexed by D_800C1B61[0], word +0x18 = 0, byte pair St09_watch_spawn_pairs/St09_watch_first_spawn_id = -1/0xFF. Then calls Sce_flag_clear by stage (0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; other stages none), sets f08 = 1 and calls Stg_watch_update. */
 void Stg_watch_init(StgRec *r) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
     r->f00 = 1;
     *((s8 *)r + 0x1D) = -1;
     *((s8 *)r + 0x1C) = -1;
-    *(u32 *)&r->pos = PS1_P(u32, D_8011E430[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
+    *(u32 *)&r->pos = PS1_P(u32, St09_watch_lists_by_stage[((Stage1 *)&Game_stage)->v])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0, 0);
     *(s8 *)St09_watch_spawn_pairs = -1;
-    D_8011E9E1 = 0xFF;
+    St09_watch_first_spawn_id = 0xFF;
     switch (((Stage1 *)&Game_stage)->v) {
     case 0:
         Sce_flag_clear(0x630);
@@ -222,14 +222,14 @@ void Stg_watch_init(StgRec *r) {
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_Stg_watch_update.c, its fourth unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[];
-extern u32 D_8011E9D0, D_8011E9D4, D_8011E9D8, D_8011E9DC;
+extern u32 St09_watch_prev_class40_mask, St09_watch_prev_class20_mask, St09_watch_prev_class60_mask, St09_watch_prev_classE0_mask;
 
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update and st1d's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (the word +0x14, entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St09_watch_spawn_pairs
- * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is D_8011E9E1, which is 0xFF for an empty list):
+ * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is St09_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the record's signed byte +0x1C: for each pair whose code names one of the four pad classes and whose bit changed
  *     (STG_EDGE), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the record's word +0x18 = the entry's address and
- *     its byte +8 = 2 and, unless byte +0x1C is -1 or D_8011E9E1 is 0xFF, for each pair of a class: the object func_80036294(code) is
+ *     its byte +8 = 2 and, unless byte +0x1C is -1 or St09_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
@@ -247,7 +247,7 @@ void Stg_watch_update(StgRec *rec) {
                 u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 
                 if (dx < ent->w && dz < ent->h) {
-                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St09_watch_spawn_pairs, D_8011E9E1 != 0xFF)) { /* PS1-layout */
+                    if ((s8)((u8 *)watch_fields)[8] != -1 && (slot = St09_watch_spawn_pairs, St09_watch_first_spawn_id != 0xFF)) { /* PS1-layout */
                         code = slot + 1;
                         do {
                             ObjHdr *object;
@@ -255,7 +255,7 @@ void Stg_watch_update(StgRec *rec) {
                             switch (Pool_class_of_id(code[0])) {
                             case 0x20:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800987E8, D_8011E9D4, code[0]) != 0) {
+                                if (STG_EDGE(D_800987E8, St09_watch_prev_class20_mask, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -264,7 +264,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             case 0x40:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_80098B20[0], D_8011E9D0, code[0]) != 0) {
+                                if (STG_EDGE(D_80098B20[0], St09_watch_prev_class40_mask, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -273,7 +273,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             case 0x60:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800987CC, D_8011E9D8, code[0]) != 0) {
+                                if (STG_EDGE(D_800987CC, St09_watch_prev_class60_mask, code[0]) != 0) {
                                     goto notify;
                                 }
                                 ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -282,7 +282,7 @@ void Stg_watch_update(StgRec *rec) {
                                 break;
                             case 0xE0:
                                 object = (ObjHdr *)func_80036294(code[0]);
-                                if (STG_EDGE(D_800989CC, D_8011E9DC, code[0]) != 0) {
+                                if (STG_EDGE(D_800989CC, St09_watch_prev_classE0_mask, code[0]) != 0) {
                                 notify:
                                     code += 2;
                                     func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -302,7 +302,7 @@ void Stg_watch_update(StgRec *rec) {
                     watch_fields[1] = entry_addr;
                     rec->f08 = 2;
                 }
-            } else if (slot = St09_watch_spawn_pairs, D_8011E9E1 != 0xFF) {
+            } else if (slot = St09_watch_spawn_pairs, St09_watch_first_spawn_id != 0xFF) {
                 code = slot + 1;
                 do {
                     u32 cur, prev;
@@ -310,19 +310,19 @@ void Stg_watch_update(StgRec *rec) {
                     switch (Pool_class_of_id(code[0])) {
                     case 0x20:
                         cur = D_800987E8;
-                        prev = D_8011E9D4;
+                        prev = St09_watch_prev_class20_mask;
                         break;
                     case 0x40:
                         cur = D_80098B20[0];
-                        prev = D_8011E9D0;
+                        prev = St09_watch_prev_class40_mask;
                         break;
                     case 0x60:
                         cur = D_800987CC;
-                        prev = D_8011E9D8;
+                        prev = St09_watch_prev_class60_mask;
                         break;
                     case 0xE0:
                         cur = D_800989CC;
-                        prev = D_8011E9DC;
+                        prev = St09_watch_prev_classE0_mask;
                         break;
                     default:
                         code += 2;
@@ -343,10 +343,10 @@ void Stg_watch_update(StgRec *rec) {
     {
         u32 pad_word_20 = D_800987E8, pad_word_40 = D_80098B20[0], pad_word_60 = D_800987CC, pad_word_e0 = D_800989CC;
 
-        D_8011E9D4 = pad_word_20;
-        D_8011E9D0 = pad_word_40;
-        D_8011E9D8 = pad_word_60;
-        D_8011E9DC = pad_word_e0;
+        St09_watch_prev_class20_mask = pad_word_20;
+        St09_watch_prev_class40_mask = pad_word_40;
+        St09_watch_prev_class60_mask = pad_word_60;
+        St09_watch_prev_classE0_mask = pad_word_e0;
     }
 }
 #else
@@ -427,7 +427,7 @@ u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
 u8 *func_80031518(void);
 u8 *Pool_take_classE0_object(void);
-/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair St09_watch_spawn_pairs/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from Pool_take_class20_actor (cls 0x20), Pool_take_class40_actor (0x40), func_80031518 (0x60) or Pool_take_classE0_object (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair St09_watch_spawn_pairs/St09_watch_first_spawn_id = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
 void Stg_watch_spawn_list(StgRec *r) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -520,7 +520,7 @@ void Stg_watch_spawn_list(StgRec *r) {
 
 extern u32 St09_tile_trigger_handlers[];
 
-/* Per-frame update of the floor trigger (kind table st09 D_8011CEF0; its state table St09_tile_trigger_handlers holds Stg_tile_trigger_wait): runs
+/* Per-frame update of the floor trigger (kind table st09 St09_pool_E0_handlers; its state table St09_tile_trigger_handlers holds Stg_tile_trigger_wait): runs
  * the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage entry table as the node of entry +0x44) and,
  * with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it tints the trigger 0x2404040 when the player's screen
  * point lies past its edge line, else 0x808080 (word +0x40). */
@@ -644,12 +644,12 @@ void Stg_tile_trigger_init(StgRec *r) {
 }
 
 extern u32 D_800BE6D8[];
-extern u8 D_8011E4B0[];
+extern u8 St09_tile_trigger_sprite_red_levels[];
 
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
- * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is D_8011E4B0[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
+ * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is St09_tile_trigger_sprite_red_levels[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
  * corner (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The upper half of the
  * word at +0x10 (bytes +0x12 and +0x13) is stack residue in the original, which never writes the corner's fourth halfword; it is 0 on the host. Same function as st00 Stg_tile_trigger_wait. */
 typedef struct {
@@ -670,7 +670,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
     u32 z_word;
     if (Sce_flag_test(0x7B1U) != 0) {
         s32 tile = Map_cell_tile(D_800B51C4);
-        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
+        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
             func_8001DA8C(0x7B2U);
@@ -687,7 +687,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
         D_800988FC = n + 1;
         PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
         t = rec->f09;
-        x = D_8011E4B0[t];
+        x = St09_tile_trigger_sprite_red_levels[t];
         rec->f09 = (t + 1) & 0xF;
         p->w4 = x | 0x2E000000;
         corner.vx = 0x4F80;
@@ -838,22 +838,22 @@ void Stg_shootable_object_init(StgRec *r) {
     r->f09 = 0;
     ((StgStateHw *)r)->state_f0B = 0;
     if (r->f03 & 0xF0) {
-        r->f44 = 0x22;
+        r->vel_x = 0x22;
     } else {
-        r->f44 = 0xA0;
+        r->vel_x = 0xA0;
     }
-    r->f46 = r->f38.w;
+    r->vel_y = r->f38.w;
     tail[1] = 0;
     tail[2] = 0;
     Stg_shootable_object_frame_update(r);
 }
 
 s32 Stg_shootable_object_take_hit(StgRec *);
-extern u32 D_8011E4E4[];
+extern u32 St09_shootable_object_mode_handlers[];
 extern s32 D_8011E4EC[];
 extern s32 D_8011E4F4[];
 
-/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls Stg_shootable_object_take_hit. Dispatches D_8011E4E4[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
+/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls Stg_shootable_object_take_hit. Dispatches St09_shootable_object_mode_handlers[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
 void Stg_shootable_object_frame_update(StgRec *r) {
     u16 *flags = (u16 *)((u8 *)r + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
     if (flags[0] & 8) {
@@ -863,7 +863,7 @@ void Stg_shootable_object_frame_update(StgRec *r) {
     if (flags[0] & 2) {
         Stg_shootable_object_take_hit(r);
     }
-    PS1_FN(StgFn, D_8011E4E4[r->f09])(r);
+    PS1_FN(StgFn, St09_shootable_object_mode_handlers[r->f09])(r);
     if (r->f00 & 1) {
         /* f09 is read again after the handler call (a cached local changes 19 lines) */
         if (r->f09 != 1) {
@@ -878,19 +878,19 @@ void Stg_shootable_object_frame_update(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_classE0_free_8D98(StgRec *rec) {
     Pool_defer_classE0_free((u8 *)rec);
 }
 
-/* Slot 0 of the shootable object table D_8011E4E4 returns without updating the record. */
+/* Slot 0 of the shootable object table St09_shootable_object_mode_handlers returns without updating the record. */
 void St09_idle_shootable_object_0(StgRec *r) {}
 
 void Contact_clear_carry_links(s32 arg0);
-extern VECTOR D_8011E4FC[1];
+extern VECTOR St09_shootable_die_scale[1];
 
 /* State handler that spawns a kind-5 effect from f38, then counts down before
- * fading f40 and scaling the matrix with growing D_8011E4FC components. At count 5
+ * fading f40 and scaling the matrix with growing St09_shootable_die_scale components. At count 5
  * it releases the record; f03 and the flag pair select effects and scene-flag writes.
  * The stage object is unidentified, so its function and flag fields keep their names. */
 /* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st09_Stg_shootable_object_die. */
@@ -932,22 +932,22 @@ void Stg_shootable_object_die(StgRec *rec) {
             hit_kind = rec->f03 & 0xF;
             if (hit_kind == 1) {
                 Stage_pickup_drop_row(rec, &rec->f38, 2);
-                func_8001DA8C(rec->f46);
+                func_8001DA8C(rec->vel_y);
                 return;
             }
             if (hit_kind == 2) {
-                func_8001DA8C(rec->f46);
+                func_8001DA8C(rec->vel_y);
             }
             Stage_pickup_drop_row(rec, &rec->f38, PS1_GET_WORD_HI_U16(*p2C) & 1);
             return;
         }
         rec->f40 += 0xFFDFDFE0;
         /* The original addu wraps the growing component at 32 bits. */
-        scale = (s32)((u32)D_8011E4FC[0].vx + (u32)(rec->f0C * 0x14));
-        D_8011E4FC[0].vx = scale;
-        D_8011E4FC[0].vz = scale;
-        D_8011E4FC[0].vy = scale;
-        ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), D_8011E4FC); /* PS1-layout */
+        scale = (s32)((u32)St09_shootable_die_scale[0].vx + (u32)(rec->f0C * 0x14));
+        St09_shootable_die_scale[0].vx = scale;
+        St09_shootable_die_scale[0].vz = scale;
+        St09_shootable_die_scale[0].vy = scale;
+        ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), St09_shootable_die_scale); /* PS1-layout */
         break;
     }
 }
@@ -961,8 +961,8 @@ s32 Stg_shootable_object_take_hit(StgRec *r) {
     s32 dmg = hit & 0x00FFFFFF;
     if (dmg != 0) {
         if (hit & 0x1C000000) {
-            r->f44 -= dmg;
-            if (r->f44 <= 0) {
+            r->vel_x -= dmg;
+            if (r->vel_x <= 0) {
                 r->f09 = 1;
                 ((StgStateHw *)r)->state_f0B = 0;
                 *(u16 *)&r->f2C &= 0xFFFD;
@@ -979,15 +979,15 @@ s32 Stg_shootable_object_take_hit(StgRec *r) {
 }
 
 void Stg_spawn_pass_class21(void);
-extern u32 D_8011E5CC[];
+extern u32 St09_door_squash_object_states[];
 
 /*
- * Per-frame step of a stage object (st09; the shape of st13 Stg_obj_squash_run and st14 Stg_obj_squash_run, with another edge point and angle) with a state table D_8011E5CC (indexed by the byte at +0x08).
+ * Per-frame step of a stage object (st09; the shape of st13 Stg_obj_squash_run and st14 Stg_obj_squash_run, with another edge point and angle) with a state table St09_door_squash_object_states (indexed by the byte at +0x08).
  * When the byte at +0x03 is 0xFF it calls Stg_spawn_pass_class21 and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag 0x7B0 is set, sets
  * the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (0x100, 0, 0)
  * turned by the angles at +0x0C and +0x03 and moved by the position at +0x38, and that position itself), tests where the player's projection lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says
- * "behind", else 0x808080. Class 0x21's handler (D_8011CEF0[0x21]): the squash/regrow tile object of Stg_obj_squash_run, whose handlers its
- * state table shares (D_8011E5CC[3] Stg_obj_regrow_start_on_flags_E5CC, [4] Stg_obj_regrow_x_E5CC).
+ * "behind", else 0x808080. Class 0x21's handler (St09_pool_E0_handlers[0x21]): the squash/regrow tile object of Stg_obj_squash_run, whose handlers its
+ * state table shares (St09_door_squash_object_states[3] Stg_obj_regrow_start_on_flags_E5CC, [4] Stg_obj_regrow_x_E5CC).
  */
 void St09_obj_squash_run_E5CC(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1008,7 +1008,7 @@ void St09_obj_squash_run_E5CC(ObjHdr *h) {
         Pool_defer_classE0_free((u8 *)obj);
         return;
     }
-    PS1_FN(StgFn, D_8011E5CC[obj->f08])(obj);
+    PS1_FN(StgFn, St09_door_squash_object_states[obj->f08])(obj);
     if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = 0x100;
         edge.vy = 0;
@@ -1081,7 +1081,7 @@ void St09_obj_squash_run_E5CC(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* Slot 0 of the squash object's state table D_8011E5CC: f00 |= 2; f08 += 1. */
+/* Slot 0 of the squash object's state table St09_door_squash_object_states: f00 |= 2; f08 += 1. */
 void Stg_obj_squash_init_E5CC(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
@@ -1197,16 +1197,16 @@ void Stg_tile_trigger_restore_node_2(StgRec *door) {
 
 extern u8 D_800C1B8E[];
 #ifdef NON_MATCHING
-extern StgSpawnMap D_8011E55C[];
-extern u16 D_8011E5AC[];
+extern StgSpawnMap St09_class21_spawn_maps[];
+extern u16 St09_class21_spawn_offsets[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/stg_spawn_pass.c). The best hand form is 167 to 181 differing lines against 924 B
  * (docs/hard/hard-m7-sweep71.md); this is the readable form of the same loop, which has a dead 8-byte copy of the tile's position to the stack (not written here).
- * The stage spawn pass in the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass (include/ovl/stgspawnpass.h), but NOT the st13/st14/st1d body: the objects differ. When the table D_8011E55C
+ * The stage spawn pass in the shape of st0e Stg_spawn_pass and st1a Stg_spawn_pass (include/ovl/stgspawnpass.h), but NOT the st13/st14/st1d body: the objects differ. When the table St09_class21_spawn_maps
  * has an entry for the stage and entry point (Game_stage, D_800C1B61), it walks the tiles of the scratchpad window (x from TILEWIN_X0 to X1, y from Y0 to Y1) and, for each tile index > 0,
  * the entry's list of spawn rows (ended by a row whose head word is 0). Each row whose key word equals the first word of the tile's node makes two objects (class 0x21, state 5): the
  * object's index k (0, 1) is its f03, and the whole byte kind[k] of the row is its f0C, the turn (a signed byte, in quarters). The position is the tile's plus the row's offsets plus the pair
- * of the table D_8011E5AC at the byte offset 4 * f03 + 8 * f0C (st13 indexes it by the turn alone), with the matrix at +0x18 turned about Y. The counter D_800C1B8E is bumped once per row,
+ * of the table St09_class21_spawn_offsets at the byte offset 4 * f03 + 8 * f0C (st13 indexes it by the turn alone), with the matrix at +0x18 turned about Y. The counter D_800C1B8E is bumped once per row,
  * and the running count goes into each object's f0D. */
 void Stg_spawn_pass_class21(void) {
     StgSpawnMap *m;
@@ -1217,7 +1217,7 @@ void Stg_spawn_pass_class21(void) {
     s32 found = 0;
     s32 x, y, x0, y0, x1, y1, k, cnt, cell, off, nodekey;
 
-    for (m = D_8011E55C; m->stage != 0xFF; m++) {
+    for (m = St09_class21_spawn_maps; m->stage != 0xFF; m++) {
         if (Game_stage[0] == m->stage && D_800C1B61[0] == m->entry) {
             rows = m->rows;
             found = 1;
@@ -1251,8 +1251,8 @@ void Stg_spawn_pass_class21(void) {
                             func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
                             o->f0D = cnt;
                             o->f0C = row->kind[k];
-                            o->f38.x = D_8011E5AC[o->f03 * 2 + o->f0C * 4] + IDX_TILE_X(off) + row->dx;
-                            o->f38.z = D_8011E5AC[o->f03 * 2 + o->f0C * 4 + 1] + IDX_TILE_Z(off) + row->dz;
+                            o->f38.x = St09_class21_spawn_offsets[o->f03 * 2 + o->f0C * 4] + IDX_TILE_X(off) + row->dx;
+                            o->f38.z = St09_class21_spawn_offsets[o->f03 * 2 + o->f0C * 4 + 1] + IDX_TILE_Z(off) + row->dz;
                             o->f38.y = IDX_TILE_Y(off) + row->dy;
                             *(s32 *)((u8 *)o + 0x18) /* PS1-layout */ = 0x1000;
                             o->f1C = 0;
@@ -1278,9 +1278,9 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", Stg_spawn_pass_class21
 #endif
 
 void Stg_spawn_pass(void);
-extern u32 D_8011E914[];
+extern u32 St09_squash_object_states[];
 
-/* Per-frame. If f03 is 0xFF: calls Stg_spawn_pass and frees the record with Pool_defer_classE0_free. Otherwise dispatches D_8011E914[f08]. While Sce_flag_test(0x7B0) is clear it transforms three points through the GTE (the player position, a point at f38 offset by the matrix-rotated (-0x200, 0, 0) with RotMatrixY(f0C * 0x400 + 0x800), and f38), compares their view and screen coordinates, and sets f40 = 0x2404040 when both comparisons pass. Every other path sets f40 = 0x808080. */
+/* Per-frame. If f03 is 0xFF: calls Stg_spawn_pass and frees the record with Pool_defer_classE0_free. Otherwise dispatches St09_squash_object_states[f08]. While Sce_flag_test(0x7B0) is clear it transforms three points through the GTE (the player position, a point at f38 offset by the matrix-rotated (-0x200, 0, 0) with RotMatrixY(f0C * 0x400 + 0x800), and f38), compares their view and screen coordinates, and sets f40 = 0x2404040 when both comparisons pass. Every other path sets f40 = 0x808080. */
 void Stg_obj_squash_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
@@ -1298,7 +1298,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
         Pool_defer_classE0_free((u8 *)obj);
         return;
     }
-    PS1_FN(StgFn, D_8011E914[obj->f08])(obj);
+    PS1_FN(StgFn, St09_squash_object_states[obj->f08])(obj);
     if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
@@ -1371,7 +1371,7 @@ void Stg_obj_squash_run(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-/* Slot 0 of the squash object's state table D_8011E914: f00 |= 2; f08 += 1. */
+/* Slot 0 of the squash object's state table St09_squash_object_states: f00 |= 2; f08 += 1. */
 void Stg_obj_squash_init_E914(StgRec *r) {
     r->f00 |= 2;
     r->f08++;
@@ -1485,8 +1485,8 @@ void Stg_tile_trigger_restore_node_3(StgRec *door) {
     door->f08 = 0;
 }
 
-extern StgSpawnMap D_8011E7C4[];
-extern StgSpawnTurn D_8011E904[];
+extern StgSpawnMap St09_spawn_maps[];
+extern StgSpawnTurn St09_spawn_turn_offsets[];
 
 /* For the current stage/entry, walk the scratchpad tile window and spawn two class-0x2F records per matching row.
  * Set their turn, position, matrix and node through the pool, entry lookup and RotMatrixY calls; bump the row count even if allocation fails. */
@@ -1502,9 +1502,9 @@ void Stg_spawn_pass(void) {
 
     rows = 1;
     found = 0;
-    for (map = 0; D_8011E7C4[map].stage != 0xFF; map++) {
-        if (Game_stage[0] == D_8011E7C4[map].stage && Game_stage[1] == D_8011E7C4[map].entry) {
-            rows = D_8011E7C4[map].rows;
+    for (map = 0; St09_spawn_maps[map].stage != 0xFF; map++) {
+        if (Game_stage[0] == St09_spawn_maps[map].stage && Game_stage[1] == St09_spawn_maps[map].entry) {
+            rows = St09_spawn_maps[map].rows;
             found = 1;
             break;
         }
@@ -1533,8 +1533,8 @@ void Stg_spawn_pass(void) {
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
-                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows)[row].dx + D_8011E904[obj->f0C].dx;
-                                    obj->f38.z = D_8011E904[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows)[row].dz);
+                                    obj->f38.x = IDX_TILES[tile_index].rec.a + PS1_P(StgSpawnRow, rows)[row].dx + St09_spawn_turn_offsets[obj->f0C].dx;
+                                    obj->f38.z = St09_spawn_turn_offsets[obj->f0C].dz + (IDX_TILES[tile_index].rec.c + PS1_P(StgSpawnRow, rows)[row].dz);
                                     obj->f38.y = IDX_TILES[tile_index].rec.b + PS1_P(StgSpawnRow, rows)[row].dy;
                                     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
                                     obj->f1C = 0;
@@ -1542,7 +1542,7 @@ void Stg_spawn_pass(void) {
                                     obj->f24 = 0;
                                     obj->f28 = 0x1000;
                                     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
-                                    STG_SET_HALF_PAIR(obj->f44, obj->f46, tile_index, 0);
+                                    STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, tile_index, 0);
                                     obj->f2C = IDX_TILES[tile_index].rec.node;
                                     obj->f30 = func_8003AC24(PS1_P(StgSpawnRow, rows)[row].head);
                                 }

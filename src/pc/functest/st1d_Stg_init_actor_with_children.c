@@ -2,7 +2,7 @@
  * PS1-layout model of asm allocation paths, unusual first-failure cleanup,
  * descriptor copies, fixed-point stores and the shared initialization tail.
  * st09 Stg_init_actor_with_children has the same instructions and call targets as st1d,
- * with descriptor D_8011C9A0 and tail D_8011DF24 relocations instead. Each
+ * with descriptor St09_actor_with_children_kind_rows and tail St09_actor_with_children_collision_bounds relocations instead. Each
  * copy runs the full model, including call arguments/order and RAM snapshots. */
 #include "functest.h"
 #include "wraps.h"

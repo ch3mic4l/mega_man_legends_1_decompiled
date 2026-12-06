@@ -25,8 +25,8 @@ extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_801171D0;
-extern StgEnt8 D_801171D8[];
+extern s32 St19_scene_lock_slot_ids;
+extern StgEnt8 St19_area_lock_flag_rows[];
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
@@ -54,7 +54,7 @@ void Stg_area_row_handler_run(void);
 void Fade_start_task(u32 a);
 void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
@@ -270,7 +270,6 @@ void Stg_award_b_end(StgRec *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St19_defer_record_48_free_E798(StgRec *arg0);
 extern u32 St19_fading_particle_states[];
-void func_8010E7B8(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St19_colour_pulse_states[];
 extern u32 St19_colour_pulse_source_handlers[];
@@ -307,7 +306,7 @@ void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
@@ -336,7 +335,7 @@ extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 void St19_start_cd_scene(StgRec *arg0);
 void St19_step_phase_00_cue_02_idle(StgHdlRec *arg0);
-extern s32 D_8011851C;
+extern s32 St19_phase_00_cue_04_spawn_record;
 void St19_phase_00_cue_04_start_linked_actors(StgHdlRec *h);
 void Stg_script_pair_advance_player(u8 *);
 void St19_phase_00_cue_06_select_player_script_0A(StgHdlRec *h);
@@ -349,7 +348,7 @@ void St19_phase_00_cue_10_restart_actor_modes_0B_and_0C(StgHdlRec *h);
 void St19_phase_00_cue_11_select_player_scripts(StgHdlRec *h);
 void St19_phase_00_cue_12_set_linked_actor_state_0D(StgHdlRec *arg0);
 extern s32 D_800BC7D4;
-extern s16 D_80118E88[];
+extern s16 St19_scene_eye_y_offsets[];
 void St19_step_phase_03_linked_actor_cues(StgHdlRec *h);
 void St19_spawn_kind_1F_pair(s32 mode);
 void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h);
@@ -357,18 +356,18 @@ void func_8002EE90(s32 a, s32 b);
 void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h);
 u8 *Pool_take_class20_actor(void);
 void St19_spawn_kind_41_actor(void);
-extern u32 D_8011F4A8[];
-extern u8 D_8011F4D6;
-extern u8 D_8011F4D4;
-extern s8 D_8011F4D5;
-extern u32 D_801196B0[];
-extern u32 D_8011F4CC;
+extern u32 St19_kind_1F_actors[];
+extern u8 St19_script_cursor1_position;
+extern u8 St19_script_cursor1_value;
+extern s8 St19_script_cursor1_previous_value;
+extern u32 St19_script_cursor1_scripts[];
+extern u32 St19_script_cursor1_script;
 void Stg_script_cursor1_select(s32 arg0);
-extern u8 D_8011F4D9;
-extern u8 D_8011F4D7;
-extern s8 D_8011F4D8;
-extern u32 D_801197A8[];
-extern u32 D_8011F4D0;
+extern u8 St19_script_cursor2_position;
+extern u8 St19_script_cursor2_value;
+extern s8 St19_script_cursor2_previous_value;
+extern u32 St19_script_cursor2_scripts[];
+extern u32 St19_script_cursor2_script;
 void Stg_script_cursor2_select(s32 arg0);
 void St19_actor_cue_02_select_scripts(StgHdlRec *h);
 void St19_actor_cue_04_set_linked_actor_state(StgHdlRec *arg0);
@@ -384,9 +383,9 @@ void St19_actor_cue_0E_set_linked_actor_state_09(StgHdlRec *h);
 void St19_actor_cue_0F_set_linked_actor_states(StgHdlRec *arg0);
 void St19_actor_cue_10_set_linked_actor_state(StgHdlRec *arg0);
 void St19_actor_cue_11_advance_three_linked_actors(StgHdlRec *h);
-extern u8 D_801190D8[];
-extern u8 D_801197C0[];
-extern u8 D_8011909C[];
+extern u8 St19_actor_cue_scene_camera_commands[];
+extern u8 St19_actor_cue_scene_cues[];
+extern u8 St19_actor_cue_scene_spawn_records[];
 void St19_setup_actor_cue_table(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void func_8002F9C4(u8 *a, u8 *b);
@@ -414,8 +413,8 @@ void St19_place_script_actor_at_z_300(StgRec *actor);
 void St19_step_actor_clip_09_script_cues(StgRec *actor);
 void St19_select_late_actor_script_cues(StgRec *arg0);
 void St19_step_actor_clip_01_slide_z(StgRec *arg0);
-extern s32 D_80119AE0[];
-extern s32 D_80119B60[];
+extern s32 St19_first_model_row_sequences[];
+extern s32 St19_second_model_row_sequences[];
 void St19_group_09_step_clip_02(StgRec *arg0);
 void St19_group_09_step_clip_03(StgRec *h);
 void St19_group_09_step_clip_04(StgRec *h);
@@ -444,17 +443,17 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     sub = &((St19ScriptRec *)h)->cur;
     scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
+        ((StgRec *)h)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
+        ((StgRec *)h)->anim_id = 0;
+        ((StgRec *)h)->prev_anim_id = 0xFF;
         sub->f02 = 0;
         sub->f00 = 0;
         Stg_start_first_script_cursor(h, sub, 0);
@@ -551,24 +550,24 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
     sub->f00 += 1;
 }
 
-extern u32 D_80119CCC[];
-/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_80119CCC[idx]. */
+extern u32 St19_first_script_cursor_scripts[];
+/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from St19_first_script_cursor_scripts[idx]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->fE = 0;
     ini->fC = 0;
     ini->fD = -1;
-    ini->f04 = D_80119CCC[idx];
+    ini->f04 = St19_first_script_cursor_scripts[idx];
 }
 
-extern u32 D_80119D00[];
-/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_80119D00[idx]. */
+extern u32 St19_second_script_cursor_scripts[];
+/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from St19_second_script_cursor_scripts[idx]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;
-    ini->f08 = D_80119D00[idx];
+    ini->f08 = St19_second_script_cursor_scripts[idx];
 }
 
 void Model_rows_copy_with_delta(u32, u32, s32);
@@ -741,15 +740,15 @@ void St19_step_group_0A_actor(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, (u8 *)0);
-        ((StgRec *)h)->f158 = 0x02000200;
+        ((StgRec *)h)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
+        ((StgRec *)h)->anim_id = 0;
+        ((StgRec *)h)->prev_anim_id = 0xFF;
         ((StgRec *)h)->f08++;
     }
     St19_dispatch_actor_clip_phase((StgRec *)h);
@@ -757,7 +756,7 @@ void St19_step_group_0A_actor(ObjHdr *h) {
 
 extern u32 St19_group_actor_phases[];
 void Stg_step_model_row_halfword_script_pair_2A_40(void *arg0, void *arg1);
-/* Per-frame step of st19's group actor (an outer ObjCall handler, `D_80116408[7]`): runs its state handler
+/* Per-frame step of st19's group actor (an outer ObjCall handler, `St19_pool_40_kind_0B_handlers[7]`): runs its state handler
  * St19_group_actor_phases[f09] (slot 0 St19_init_group_actor_script_cursors), then snapshots the position, fixed-point position and rotation
  * that handler left (pos2/fix2/rot2) before it steps the animation (func_80032488 when f0D is 0, else Actor_anim_unpack_pose and
  * Actor_pose_build_yaw) and its script cursors at +0x4E0 (Stg_step_model_row_halfword_script_pair_2A_40). Same family as St19_early_script_actor_frame_update (relocation-masked match). */
@@ -791,10 +790,10 @@ void St19_init_group_actor_script_cursors(StgRec *r) {
     u8 *sub = r->f4E0;
 
     if (r->state == 0) {
-        r->f54 = 0;
+        r->rot_x = 0;
         r->f56 = 0x400;
-        r->f58 = 0;
-        r->f158 = 0x02000200;
+        r->rot_z = 0;
+        r->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
         r->f00 |= 2;
         func_8002F9C4((u8 *)r, NULL);
@@ -846,10 +845,10 @@ void St19_setup_stage_entry(StgRec *rec) {
     }
 }
 
-extern s32 D_80119E68[];
+extern s32 St19_halfword_script_pair_scripts[];
 
 /* Restarts the two halfword-script cursors of the St19Ent at +0x4E0 on script pair idx: f08 = f02 = -1, f04,
- * f00, f0A, f06 = 0, and both scripts f0C and f10 = D_80119E68[idx]; the owner argument is unused. Called by
+ * f00, f0A, f06 = 0, and both scripts f0C and f10 = St19_halfword_script_pair_scripts[idx]; the owner argument is unused. Called by
  * St19_setup_stage_entry and St19_init_group_actor_script_cursors; st17's copy is the same function (relocation-masked match). */
 void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
     ini->f08 = -1;
@@ -858,8 +857,8 @@ void Stg_select_halfword_script_pair(u8 *rec, St19Ent *ini, s32 idx) {
     ini->f00 = 0;
     ini->f0A = 0;
     ini->f06 = 0;
-    ini->f0C = D_80119E68[idx];
-    ini->f10 = D_80119E68[idx];
+    ini->f0C = St19_halfword_script_pair_scripts[idx];
+    ini->f10 = St19_halfword_script_pair_scripts[idx];
 }
 
 /* Advances two halfword-string cursors in a StgTabRec. For the string at f0C with index f04: when
@@ -1177,17 +1176,17 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    ((StgRec *)h)->fAD = ((StgRec *)h)->fAC;
+    ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     sub = &((St19ScriptRec *)h)->cur;
     scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, NULL);
-        ((StgRec *)h)->f158 = 0x02000200;
+        ((StgRec *)h)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f78 = 0;
-        ((StgRec *)h)->fAC = 0;
-        ((StgRec *)h)->fAD = 0xFF;
+        ((StgRec *)h)->anim_id = 0;
+        ((StgRec *)h)->prev_anim_id = 0xFF;
         sub->f02 = 0;
         sub->f00 = 0;
         Stg_start_first_script_cursor_b(h, sub, 0);
@@ -1366,24 +1365,24 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
     sub->f00 += 1;
 }
 
-extern u32 D_8011A308[];
-/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_8011A308[idx]. */
+extern u32 St19_second_script_cursor_scripts_b[];
+/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from St19_second_script_cursor_scripts_b[idx]. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_b(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->f11 = 0;
     ini->fF = 0;
     ini->f10 = -1;
-    ini->f08 = D_8011A308[idx];
+    ini->f08 = St19_second_script_cursor_scripts_b[idx];
 }
 
-extern u32 D_8011A378[];
-/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_8011A378[idx]. */
+extern u32 St19_first_script_cursor_scripts_b[];
+/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from St19_first_script_cursor_scripts_b[idx]. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_b(void *rec, St19ScriptCur *ini, s32 idx) {
     ini->fE = 0;
     ini->fC = 0;
     ini->fD = -1;
-    ini->f04 = D_8011A378[idx];
+    ini->f04 = St19_first_script_cursor_scripts_b[idx];
 }
 
 /* The same function as st17's Stg_step_model_row_script_pair_2A_40_a (identical asm: tools/families.py).

@@ -5,11 +5,11 @@
  *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `Map_cell_tile(D_800B51C4)` (the map tile of the player's point, see tile_model); then the
  *       signed word at record+0x44 is loaded (after the call) and must equal it; then the scene flag 0x7E0 + (signed byte record+0xD) must be clear. If all
  *       hold, in this order: byte +8 = 2, byte +0xB = 0x10, `func_8001DA8C(0x7B2)` (sets the bit 0x20 of byte 0xF6: 0x7B2 is outside every range the function
- *       follows), `func_8001A050(0x105, record + 0x38)` (the queue write: unless the write pointer D_80098938 is the sentinel D_800BE6D8, byte 1 at the
+ *       follows), `func_8001A050(0x105, record + 0x38)` (the queue write: unless the write pointer Sound_queue_tail is the sentinel D_800BE6D8, byte 1 at the
  *       pointer, the halfword 0x105 at +2, the words at record+0x38 and +0x3C at +4 and +8, the pointer + 0x14; the pointer is loaded again after the byte store);
  *   (2) the signed byte +0xD is loaded again (the queue write may have changed it) and must be 4, the byte +3 (loaded again) non-zero and the scene flag 0x7E1
  *       set. Then, in the asm's order: the count D_800988FC and the primitive pointer (scratchpad 0x70) are loaded; the pointer `a` is stored at
- *       D_800BE6D8 + 4 * count; scratchpad 0x70 = a + 0x28; the count + 1 is stored; byte +9 (loaded now) indexes the table D_8011C918, whose byte is loaded;
+ *       D_800BE6D8 + 4 * count; scratchpad 0x70 = a + 0x28; the count + 1 is stored; byte +9 (loaded now) indexes the table St00_tile_trigger_sprite_red_levels, whose byte is loaded;
  *       byte +9 = (byte + 1) & 0xF; then the effect record at `a` (KSEG0): +4 = table byte | 0x2E000000, +8 = 0xFDEA4F80 (the halfwords 0x4F80, -0x216), +0x1C =
  *       0xFFE0, +0x24 = 0xFFFF, +0xC = 0x3EC0E0E0, +0x14 = 0x25E0FF, +0x18 = 0x20, +0x20 = 0, +0x10 = 0x2BF0. The upper half of the word at +0x10 is stack residue in
  *       the original; the C stores 0 and the model follows the C there (no game code reads that half: Effect_draw_queued_sprites loads the word into VZ0, whose upper half is
@@ -40,11 +40,11 @@
 void st00__Stg_tile_trigger_wait(StgRec *a);
 
 #define FLAGS 0x000BE378u    /* Sce_flag: the scene flags */
-#define QPTR_OFF 0x00098938u /* D_80098938: the queue write pointer, a PS1 address */
-#define QBASE 0x000BE4F8u    /* D_800BE4F8: the request records */
+#define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
+#define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
 #define QSENT 0x000BE6D8u    /* D_800BE6D8: the sentinel and the effect list */
 #define COUNT_OFF 0x000988FCu /* D_800988FC: the effect count */
-#define TABLE 0x0011C918u    /* D_8011C918: the byte table */
+#define TABLE 0x0011C918u    /* St00_tile_trigger_sprite_red_levels: the byte table */
 #define PX_OFF 0x000B51C4u   /* D_800B51C4: the player's x; z at +4 */
 #define TBASE 0x001C0000u    /* the tile table */
 #define REC_A 0x001F0000u    /* a record clear of every other area */
@@ -81,7 +81,7 @@ typedef struct {
     u32 w44;                /* the tile word; 0 = set from the tile (equal) */
     int tile_eq;            /* w44 is set to the tile (1) or to something else (0) */
     int f7b1, f7e1, blk;    /* the scene flags 0x7B1, 0x7E1 and 0x7E0 + f0d (set the bit if non-zero) */
-    u32 wptr;               /* D_80098938 */
+    u32 wptr;               /* Sound_queue_tail */
     s32 cnt;                /* D_800988FC */
     u32 sp70;               /* the primitive pointer, a PS1 address */
     s16 px, pz;             /* the player's x and z */
@@ -406,7 +406,7 @@ static const Row ROWS[] = {
       {RAMW, PBASE + 0x1C, 0xFFE0, 4}, {RAMW, PBASE + 0x20, 0, 4}, {RAMW, PBASE + 0x24, 0xFFFF, 4}}},
     /* the record's +9 on the count word (rec = COUNT_OFF - 8: +8 is the count's low byte, +9 its byte 1), count 255, flag 0x7B1 clear: the list word 255 = the pointer,
      * the pointer + 0x28, the count store 256 turns +9 from 0 into 1, which is then loaded: table byte 1 (0x56), +9 = 2, so the count word ends as 0x200 (a +9 loaded
-     * before the count store would be 0: table byte 0, +9 = 1, the count word 0x100). The record's word +0x44 is the queue pointer D_80098938 (the tile word is written
+     * before the count store would be 0: table byte 0, +9 = 1, the count word 0x100). The record's word +0x44 is the queue pointer Sound_queue_tail (the tile word is written
      * over it; part (1) does not run) */
     {"part 2, +9 on the count word",
      {.rec = COUNT_OFF - 8, .f0d = 4, .f03 = 1, .f08 = 7, .f09 = 0, .f0b = 9, .tile_eq = 1, .f7e1 = 1, .wptr = KSEG0(QBASE), .cnt = 255, .sp70 = KSEG0(PBASE), TILE_ROW},

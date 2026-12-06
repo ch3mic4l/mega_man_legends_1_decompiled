@@ -42,6 +42,9 @@ void pc_hook_cpu_mask_halfword(int set);
  * three translation words are set to 0 so the copy is defined. The rotation part is not touched. `m` is a `MATRIX *`. */
 void pc_hook_matrix_trans_zero(void *m);
 
+/* Actor_joint_pose_build copies the entire local MATRIX after RotMatrix writes only its rotation. */
+void pc_hook_pose_matrix_init(void *m);
+
 /* The sound request with the command alone (Game_over_state, step 2, command 0x41): the original calls Sound_queue_command with a0 only, so the queued words +4 and +8 are whatever a1 and
  * a2 held after Cd_wait_idle (a frame's worth of code ran since their last write: no value to reproduce) and a prototyped C call cannot be written. The PC side makes the typed
  * call (cmd, 0, 0): see src/pc/runtime/hooks.c for why 0 and 0. */
@@ -75,6 +78,11 @@ void pc_hook_stage_entry_register(void *rec);
  * alone), through an unprototyped declaration so the PS1 build keeps the original call; the PC build makes the typed one-argument call here. `rec` is the stage record (`StgRec *`). */
 int pc_hook_st06_ray_hit(void *rec);
 
+/* Model_draw_entry_mode0 / mode2 / mode3 (src/main/game_800203A8.c), at a chained face (flag bit 28), which links right after the last head primitive: `head` is the word the
+ * loop keeps for that primitive. It starts as 1 and stays 1 until a head face is drawn; the PS1 code has no test for it and would link through address 1 (an address error
+ * the game's data never causes). Nonzero: there is no head yet, and the PC build skips the face's link or its hand-off to Model_split_quad. */
+int pc_hook_model_chain_no_head(unsigned head);
+
 /* The R3000 `break` trap (PS1_BREAK in include/ps1ops.h; Cpu_break_1_6's `break 1, 6`, PS1_DIV's `break 7` / `break 6`): on the PS1 the exception stops the game in the
  * BIOS handler. The PC side stops the program through ps1_fatal with the code's two parts in the message, never silently. */
 void pc_hook_break_trap(int hi, int lo) __attribute__((noreturn));
@@ -84,5 +92,8 @@ void pc_hook_break_trap(int hi, int lo) __attribute__((noreturn));
  * func_80102F6C (st14) are stale copies of st0e's calls to its spark ring. The PC build has no such tail, so entering the symbol stops with the missing-function report (`sym` is "<unit>:func_8010D9F8";
  * src/pc/runtime/missing.c, pc_missing_stop). */
 void pc_hook_stale_tail(const char *sym) __attribute__((noreturn));
+/* The same stop for a PS1_ENTRY_ALIAS(..., STOP) line (include/entryalias.h, [M42]): `file` is the C file's __FILE__ and `name` the entry's symbol. The unit is the
+ * file's folder (src/ovl/st13/x.c: "st13"), so the report's symbol is "<unit>:<name>", the form pc_hook_stale_tail takes. */
+void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__((noreturn));
 
 #endif /* PC_HOOKS_H */

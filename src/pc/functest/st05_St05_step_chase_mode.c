@@ -1,15 +1,15 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Test of the selection of the sub-states of the sub-state table D_80131398 of a stage object with the sub-record at +0x328 (src/ovl/st05/text_80111F80.c; the C symbols of the PC build are
+/* Test of the selection of the sub-states of the sub-state table St05_chase_substate_handlers of a stage object with the sub-record at +0x328 (src/ovl/st05/text_80111F80.c; the C symbols of the PC build are
  * st05__St05_step_chase_mode and st05__St05_step_attack_mode_reset): the mode table St05_actor_and_companion_handlers entry 1 (St05_step_chase_mode, which hands the sub-state over) and entry 5 (St05_step_attack_mode_reset, which always goes back to
  * sub-state 1). The sub-states 2 (Stg_step_companion_throw), 6 (Stg_step_tracking_fire) and, in the overlay's C, 7 and 8 (Stg_step_aimed_signal, Stg_step_aimed_companion_release) are reached by no run of the game the T9z cases drive, so
  * this test sets the object state by hand and checks which handler is selected and what the dispatcher does with the sub-record afterwards. The asm is St05_step_chase_mode.s and St05_step_attack_mode_reset.s of
  * the matching build's split (the jump table jtbl_80100434):
  *
- *   - Both: r = Chase_step_toward_player_with_yaw(O + 0x34C, O, the signed halfword O+0x56); the halfword at S+0 (S = O + 0x328) gets bit 0x100 when r != 0, else loses it. Then the handler D_80131398[the byte O+9 at
+ *   - Both: r = Chase_step_toward_player_with_yaw(O + 0x34C, O, the signed halfword O+0x56); the halfword at S+0 (S = O + 0x328) gets bit 0x100 when r != 0, else loses it. Then the handler St05_chase_substate_handlers[the byte O+9 at
  *     that moment] runs with O; the byte is read again afterwards (the handler may change it).
  *   - St05_step_attack_mode_reset: when bit 0 of the halfword S+0 is set after the handler: the byte O+9 = 1, the halfword O+0xA = 0, bit 0 of S+0 cleared.
  *   - St05_step_chase_mode: when bit 0 is set after the handler, by the byte O+9 now (the jump table 0, 1, 2, 3, 4, 5, 6, 7, 8 -> A, B, C, B, C, C, A, D, A; 9 and up -> C): A: c = bit 0 of the byte O+0xE
- *     or bit 8 of S+0 or bit 0 of the byte O+0xF; c: O+9 = 6 and O+0xF &= 0xFE, else O+9 = 0. B: c: O+9 = 3, else 1, and O+0xF &= 0xFE either way. D (7): D_80138078 = 0 and D_80138080 = 0xF0, then
+ *     or bit 8 of S+0 or bit 0 of the byte O+0xF; c: O+9 = 6 and O+0xF &= 0xFE, else O+9 = 0. B: c: O+9 = 3, else 1, and O+0xF &= 0xFE either way. D (7): St05_pair_action_on = 0 and St05_pair_check_delay = 0xF0, then
  *     as A. C: nothing. All: then the halfword O+0xA = 0 and bit 0 of S+0 cleared.
  *   - Both, always: the halfwords S+0xA and S+0x38 count down to 0 (signed, a nonzero one loses 1).
  *
@@ -47,7 +47,7 @@ _Static_assert(FT_SAME_TYPE(st05__St05_step_attack_mode_reset, StgFn), "st05__St
 
 #define O_OBJ 0x001F0000u
 #define OBJLEN 0x400u
-#define O_TAB 0x00131398u /* D_80131398: nine entries */
+#define O_TAB 0x00131398u /* St05_chase_substate_handlers: nine entries */
 #define O_D78 0x00138078u
 #define O_D80 0x00138080u
 #define NH 9

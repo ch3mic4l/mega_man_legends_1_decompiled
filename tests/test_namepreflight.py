@@ -1,4 +1,5 @@
 """tools/namepreflight.py: renames against docs/claims.md rows, on throwaway repositories (no game data)."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -59,6 +60,15 @@ def rename(repo, old="func_80031734", new="Pool_take_object", move_test=False, m
         run(repo, "mv", "src/pc/functest/func_80031734.c", f"src/pc/functest/{new}.c")
     run(repo, "commit", "-q", "-am", msg)
     return run(repo, "rev-parse", "HEAD")
+
+
+SERVBOT_SOURCE = re.compile(r"Servbot: (?:live|SNAPSHOT, not live) \((?:[^()]|\([^()]*\))*\)")
+
+
+def same_verdicts(text):
+    """TEXT with the heading's Servbot-source clause (m7-evidsnap1: live or the snapshot's files and capture time) made generic,
+    so a snapshot run can be compared with a live run of the same moment."""
+    return SERVBOT_SOURCE.sub("Servbot: <source>", text)
 
 
 def check(repo, base, capsys, *extra):
@@ -441,3 +451,111 @@ def test_rows_the_sweep_moved_before_the_rename_are_not_listed(tmp_path, capsys)
     assert code == 0, out
     (row,) = rows_for(table, FILE)
     assert row.endswith("| none |  | unclaimed |") and "m7-stgsingle1" not in out
+
+
+def test_a_rename_into_another_lanes_live_claim_is_refused(tmp_path, capsys):
+    """m7-toolcarry5 r1 (carried row 223): a `LIVE` row (as lanes write them) is an open claim, so the rename is UNRELEASED."""
+    repo, base = make_repo(tmp_path, ("lane4", "m7-censustool1 r1: st05 `text_80110D38.c` census", "LIVE: in progress"))
+    rename(repo)
+    code, out, table = check(repo, base, capsys)
+    assert code == 1, out
+    (row,) = rows_for(table, FILE)
+    assert "lane4 / m7-censustool1 r1" in row and row.endswith("| UNRELEASED |")
+
+
+@pytest.mark.parametrize("mode", ["--evidence", "--manifest"])
+def test_servbot_snapshot_avoids_live_reads(tmp_path, capsys, monkeypatch, mode):
+    import json
+    repo, base = make_repo(tmp_path, ("farmhits", f"m7-stgsingle1 r1: {FILE}", "LIVE"))
+    rename(repo)
+    snapshot = tmp_path / "tasks.json"
+    snapshot.write_text(json.dumps([{"id": "mml-m7-stgsingle1-r1", "state": "running"}]))
+
+    def forbidden():
+        pytest.fail("snapshot mode consulted live Servbot")
+
+    monkeypatch.setattr(namepreflight, "servbot_tasks", forbidden)
+    monkeypatch.setattr(namepreflight, "servbot_tips", forbidden)
+    code, out, _ = check(repo, base, capsys, mode, "--servbot-state", str(snapshot))
+    assert code in (0, 1), out
+    if mode == "--evidence":
+        assert "running" in out and "unknown = LIVE" not in out, out
+    else:
+        # The manifest displays the ruling, rather than the raw task state.
+        assert "farmhits / mml-m7-stgsingle1-r1 | LIVE |" in out, out
+
+
+@pytest.mark.parametrize("payload", ["{}", "null", "[{}]", "not json"])
+def test_servbot_snapshot_invalid_is_conservative(tmp_path, monkeypatch, payload):
+    from types import SimpleNamespace
+    snapshot = tmp_path / "tasks.json"
+    snapshot.write_text(payload)
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
+    tasks, err, tips, terr = namepreflight.claim_state(SimpleNamespace(servbot_state=str(snapshot)))
+    assert not tasks and err and not tips and terr
+
+
+def test_servbot_snapshot_missing_and_tasks_only(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    snapshot = tmp_path / "tasks.json"
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
+    args = SimpleNamespace(servbot_state=str(snapshot))
+    assert namepreflight.claim_state(args)[1]
+    snapshot.write_text("[]")
+    tasks, err, tips, terr = namepreflight.claim_state(args)
+    assert tasks == [] and err is None and tips == []
+    assert "no merged tips" in terr
+
+
+def _merged_tip_scenario(tmp_path):
+    """A claim row whose task's last review asked for changes, and a merged tip that holds the task (ruling 23: the tip
+    can make it historical): live reads and a staged snapshot must give the same verdicts (m7-retrotool21)."""
+    repo, base = make_repo(tmp_path, ("farmhits", f"m7-stgsingle1 r1: {FILE}", "LIVE"))
+    rename(repo)
+    master = run(repo, "rev-parse", "master")
+    tasks = [{"id": "mml-m7-stgsingle1-r1", "state": "done", "lane": "farmhits", "created": 1.0e9, "started": 1.0e9},
+             {"id": "mml-m7-stgsingle1-r1-review", "of": "mml-m7-stgsingle1-r1", "state": "done", "created": 1.1e9,
+              "note": f"Reviewed {base[:10]}..{master[:10]}\nVERDICT: CHANGES REQUESTED\n"}]
+    tips = [{"id": "farmhits-tip1", "state": "merged", "tasks": ["mml-m7-stgsingle1-r1"], "rev": master}]
+    return repo, base, tasks, tips
+
+
+@pytest.mark.parametrize("with_tips", [True, False])
+def test_servbot_snapshot_object_matches_a_live_read(tmp_path, capsys, monkeypatch, with_tips):
+    import json
+    repo, base, tasks, tips = _merged_tip_scenario(tmp_path)
+    tips = tips if with_tips else []
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: tasks)
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: tips)
+    live = check(repo, base, capsys, "--evidence")
+    snapshot = tmp_path / "state.json"
+    snapshot.write_text(json.dumps({"tasks": tasks, "tips": tips}))
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
+    staged = check(repo, base, capsys, "--evidence", "--servbot-state", str(snapshot))
+    assert (staged[0], same_verdicts(staged[1]), staged[2]) == (live[0], same_verdicts(live[1]), live[2]), (live, staged)
+    assert "no merged tips" not in staged[1] and "cannot be read" not in staged[1]
+
+
+@pytest.mark.parametrize("payload", ['{"tasks": []}', '{"tips": []}', '{"tasks": [], "tips": [1]}',
+                                     '{"tasks": {}, "tips": []}'])
+def test_servbot_snapshot_object_invalid_is_conservative(tmp_path, monkeypatch, payload):
+    from types import SimpleNamespace
+    snapshot = tmp_path / "state.json"
+    snapshot.write_text(payload)
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    monkeypatch.setattr(namepreflight, "servbot_tips", lambda: pytest.fail("live tips read"))
+    tasks, err, tips, terr = namepreflight.claim_state(SimpleNamespace(servbot_state=str(snapshot)))
+    assert not tasks and err and not tips and terr
+
+
+def test_servbot_snapshot_object_proves_tips(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    snapshot = tmp_path / "state.json"
+    snapshot.write_text(json.dumps({"tasks": [{"id": "a", "state": "done"}], "tips": [{"id": "t", "state": "merged"}]}))
+    monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
+    tasks, err, tips, terr = namepreflight.claim_state(SimpleNamespace(servbot_state=str(snapshot)))
+    assert tasks == [{"id": "a", "state": "done"}] and err is None and tips == [{"id": "t", "state": "merged"}] and terr is None

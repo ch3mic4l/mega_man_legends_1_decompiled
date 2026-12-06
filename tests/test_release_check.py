@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -25,6 +26,12 @@ def test_release_check_requires_launcher_smoke_and_notice():
     positions = [recipe.index(step) for step in expected]
     assert positions == sorted(positions)
 
+
+
+@pytest.fixture(autouse=True)
+def no_mjs_keep(monkeypatch, tmp_path_factory):
+    # m7-relproc1 F8: a test run inside an MJS job never copies its fake results into that job's folder
+    monkeypatch.setenv('MML_MJS_JOBS', str(tmp_path_factory.mktemp('no-mjs-share') / 'absent'))
 
 
 def entry():
@@ -386,7 +393,8 @@ def test_new_route_warning_keeps_success_exit(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(rc, 'ROOT', tmp_path)
     monkeypatch.setattr(rc, 'run_local', lambda *args: 0)
     monkeypatch.setattr(rc, 'check_timing_option', lambda *args: None)
-    assert rc.main(['--config', str(p), '--no-build', '--program', sys.executable]) == 0
+    # the fixture has no charged overlay: the pre-2026-12-01 run (m7-cdcharge5 made the charged one the default)
+    assert rc.main(['--config', str(p), '--no-build', '--program', sys.executable, '--no-stage-setup-charge']) == 0
     assert 'WARN route config/pc_play_future.press' in capsys.readouterr().out
 
 
@@ -631,6 +639,61 @@ def fake_program(root, lines, code=0):
 
 
 GOOD = 'pc_game: press 1 pass:2 START down at pass=2\nS pass=20 stage=0 hp=80\npc_game: frames 20 reached'
+
+
+def test_results_are_kept_in_the_mjs_job_folder(isolated, tmp_path_factory, capsys, monkeypatch):
+    # m7-relproc1 F8: MJS keeps <share>/jobs/<id>/ after the job, not its scratch: the run's results.json is copied there
+    root, _, e = isolated
+    monkeypatch.setenv('MML_RELEASE_REVISION', 'a' * 40)
+    share = tmp_path_factory.mktemp('share')
+    (share / '261202-000000-abcdef').mkdir()
+    monkeypatch.setenv('MML_MJS_JOBS', str(share))
+    path = manifest(root)
+    charged_overlay(root, [])
+    doc, _ = rc.load(path, root, charged=True)
+    monkeypatch.delenv('MJS_JOB_ID', raising=False)
+    assert rc.run_local(doc, args(fake_program(root, GOOD))) == 0
+    assert 'release-check: kept' not in capsys.readouterr().out and not list(share.rglob('results.json'))
+    monkeypatch.setenv('MJS_JOB_ID', '261202-000000-abcdef')
+    assert rc.run_local(doc, args(fake_program(root, GOOD))) == 0
+    out = capsys.readouterr().out
+    evidence = root / re.search(r'release-check: evidence (\S+)', out).group(1)
+    kept = Path(re.search(r'release-check: kept (\S+)', out).group(1))
+    assert kept == share / '261202-000000-abcdef/release-check' / evidence.parent.name / 'results.json'
+    assert kept.read_bytes() == evidence.read_bytes() and json.loads(kept.read_text())['results'][0]['pass']
+
+
+def test_data_root_follows_the_program(isolated, tmp_path_factory):
+    # m7-relproc1 F2: the developer pc_game confines to the checkout's build/, a release build to its own folder's build/
+    root = isolated[0]
+    other = tmp_path_factory.mktemp('checkout')
+    assert rc.data_root(root / 'build/pc/pc_game') == root
+    assert rc.data_root(root / 'build/pc/release/pc_game') == root / 'build/pc/release'
+    assert rc.data_root(other / 'unpacked/pc_game') == other / 'unpacked'
+    assert rc.data_root(other / 'build/pc/pc_game') == other
+
+
+def test_release_program_outside_the_checkout_runs_in_its_own_build(isolated, tmp_path_factory, capsys, monkeypatch):
+    # m7-relproc1 F2 (rehearsal: `--jev-log: not under the repository's build/ directory`): the unpacked release pc_game's run folder
+    # and cards lie under <program dir>/build/, and results.json is collected there
+    root, _, e = isolated
+    monkeypatch.setenv('MML_RELEASE_REVISION', 'a' * 40)   # the tmp root is no git checkout
+    outside = tmp_path_factory.mktemp('unpacked')
+    program = fake_program(outside, GOOD)
+    text = program.read_text().replace('if "--jev-log" in sys.argv:\n',
+                                       'if "--jev-log" in sys.argv:\n'
+                                       ' assert Path(sys.argv[sys.argv.index("--jev-log")+1]).resolve().is_relative_to('
+                                       f'{str(outside.resolve() / "build")!r}), "not under the program\'s build/"\n')
+    program.write_text(text)
+    path = manifest(root)
+    charged_overlay(root, [])
+    doc, _ = rc.load(path, root, charged=True)
+    assert rc.run_local(doc, args(program)) == 0
+    out = capsys.readouterr().out
+    evidence = Path(re.search(r'release-check: evidence (\S+)', out).group(1))
+    assert evidence.is_file() and evidence.is_relative_to(outside / 'build/pc/release-check')
+    assert json.loads(evidence.read_text())['results'][0]['pass']
+    assert not (root / 'build/pc/release-check').exists()
 
 
 @pytest.mark.parametrize('text, code, expected', [
@@ -948,7 +1011,8 @@ def test_missing_game_timing_option_is_setup_error(monkeypatch):
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='usage: pc_game'))
     with pytest.raises(ValueError, match='lacks --cd-timing off'):
         rc.check_timing_option(Path('old_pc_game'))
-    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
+    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(
+        stdout='', stderr='--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]'))
     rc.check_timing_option(Path('new_pc_game'))
 
 
@@ -2863,7 +2927,7 @@ def test_museum_earned_rejects_wrong_or_missing_checkpoint_facts(entry_id):
             assert f'{key}=' in rc.wrong_fact([{'pass': p, 'facts': {key: flags[key]}}], good, future)
 
 
-# m7-cdcharge1: the opt-in stage set-up charge. config/release_charged.yaml replaces only with --stage-setup-charge, by id, in place,
+# m7-cdcharge1: the stage set-up charge (the default since m7-cdcharge5). config/release_charged.yaml replaces only with the charge, by id, in place,
 # idempotently; an id the manifest lacks, or a repeated one, is a setup error; the replaced default routes stay counted by the census.
 def charged_overlay(tmp_path, entries):
     (tmp_path / 'config/release_charged.yaml').write_text(yaml.safe_dump(dict(version=1, milestones=entries)))
@@ -2894,6 +2958,32 @@ def test_charged_overlay_rejects_unknown_or_repeated_ids(tmp_path, bad):
         rc.load(p, tmp_path, charged=True)
 
 
+def test_charged_overlay_on_a_given_config_applies_only_its_ids(tmp_path, capsys, monkeypatch):
+    # m7-relproc1 F1: a one-entry --config (docs/release-audit-1.0.md step 4) loads with the charge on: the overlay entries whose ids
+    # it has replace them, the others are skipped and named; the release manifest stays strict (the parametrized test above)
+    second = {**entry(), 'id': 'second', 'presses': ['pass:3 START']}
+    manifest(tmp_path, [entry(), second])
+    one = tmp_path / 'config/one.yaml'
+    one.write_text(yaml.safe_dump(dict(version=1, milestones=[second])))
+    charged_overlay(tmp_path, [{**entry(), 'id': 'unknown'}, {**second, 'presses': ['pass:4 START'], 'evidence': 'charged route'}])
+    with pytest.raises(ValueError, match="'unknown' is not a manifest id"):
+        rc.load(tmp_path / rc.CONFIG, tmp_path, charged=True)
+    doc, _ = rc.load(one, tmp_path, charged=True)
+    assert doc['_charged'] == ['second'] and doc['milestones'][0]['evidence'] == 'charged route'
+    charged_overlay(tmp_path, [{**entry(), 'id': 'unknown'}])
+    doc, _ = rc.load(one, tmp_path, charged=True)
+    assert doc['_charged'] == [] and doc['milestones'][0]['evidence'] == 'documented route'
+    charged_overlay(tmp_path, [second, second])   # a repeated charged id still stops, strict or not
+    with pytest.raises(ValueError, match='repeats'):
+        rc.load(one, tmp_path, charged=True)
+    # main names the applied ids (the stop after load keeps the replay out of the test)
+    charged_overlay(tmp_path, [{**second, 'evidence': 'charged route'}])
+    monkeypatch.setattr(rc, 'ROOT', tmp_path)
+    monkeypatch.setattr(rc, 'build', lambda: (_ for _ in ()).throw(ValueError('stop')))
+    assert rc.main(['--config', str(one)]) == 2
+    assert 'release-check: NOTE config/release_charged.yaml: 1 charged entry applied to this --config (second)' in capsys.readouterr().out
+
+
 def test_charged_overlay_keeps_replaced_routes_in_the_census(tmp_path):
     e = {**entry(), 'press_file': 'config/pc_play_base.press'}
     del e['presses']
@@ -2911,18 +3001,43 @@ def test_stage_setup_charge_reaches_every_replay_and_the_farm_job(tmp_path):
     a = args(ROOT / 'build/pc/pc_game')
     e = entry()
     e['_presses'] = []
-    assert '--stage-setup-charge' not in rc.command(e, a, tmp_path, {})
-    assert '--stage-setup-charge' not in rf.script(a, '--chd')
-    a.stage_setup_charge = True
-    assert '--stage-setup-charge' in rc.command(e, a, tmp_path, {})
+    # m7-cdcharge5: on by default (an options object without the field included); both states reach pc_game explicitly
+    cmd = rc.command(e, a, tmp_path, {})
+    assert '--stage-setup-charge' in cmd and '--no-stage-setup-charge' not in cmd
     text = rf.script(a, '--chd')
-    assert '--stage-setup-charge' in text and subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+    assert '--stage-setup-charge' in text and '--no-stage-setup-charge' not in text
+    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+    a.stage_setup_charge = False
+    cmd = rc.command(e, a, tmp_path, {})
+    assert '--no-stage-setup-charge' in cmd and '--stage-setup-charge' not in cmd
+    text = rf.script(a, '--chd')
+    assert '--no-stage-setup-charge' in text and subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
+
+
+def test_stage_setup_charge_is_the_default_and_the_opt_out_reads_the_manifest_alone(monkeypatch):
+    # m7-cdcharge5: release_check with no flag merges config/release_charged.yaml; --no-stage-setup-charge does not
+    seen = []
+
+    def load(path, root, charged=False):
+        seen.append(charged)
+        raise ValueError('stop')
+
+    monkeypatch.setattr(rc, 'load', load)
+    assert rc.main([]) == 2 and rc.main(['--stage-setup-charge']) == 2 and rc.main(['--no-stage-setup-charge']) == 2
+    assert seen == [True, True, False]
 
 
 def test_stage_setup_charge_needs_a_game_that_has_it(monkeypatch):
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu'))
-    rc.check_timing_option(Path('pc_game'))
+    with pytest.raises(ValueError, match='lacks --stage-setup-charge'):
+        rc.check_timing_option(Path('pc_game'))
     with pytest.raises(ValueError, match='lacks --stage-setup-charge'):
         rc.check_timing_option(Path('pc_game'), charged=True)
     monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(stdout='', stderr='--cd-timing off|cpu] [--stage-setup-charge]'))
     rc.check_timing_option(Path('pc_game'), charged=True)
+    with pytest.raises(ValueError, match='lacks --no-stage-setup-charge'):   # m7-cdcharge5: the opt-out needs a flipped game
+        rc.check_timing_option(Path('pc_game'), charged=False)
+    monkeypatch.setattr(rc.subprocess, 'run', lambda *a, **k: Namespace(
+        stdout='', stderr='--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]'))
+    rc.check_timing_option(Path('pc_game'))
+    rc.check_timing_option(Path('pc_game'), charged=False)

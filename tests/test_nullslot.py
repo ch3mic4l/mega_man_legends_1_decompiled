@@ -52,7 +52,7 @@ def test_sites_and_nullable(tmp_path):
 
 
 def test_specific():
-    assert nullslot.specific("<StgRec*>->f38") and nullslot.specific("D_800C4C6C[]")
+    assert nullslot.specific("<StgRec*>->f38") and nullslot.specific("Scene_slot_actors[]")
     assert not nullslot.specific("<s32*>[]") and not nullslot.specific("*<u32*>")
 
 

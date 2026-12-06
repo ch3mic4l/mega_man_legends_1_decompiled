@@ -4,9 +4,17 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 DEST=/mjs/data/mml
 CHECK=0
-case "${1:-}" in --check) CHECK=1;; '') ;; *) echo 'usage: sync_data.sh [--check]' >&2; exit 2;; esac
-[[ $# -le 1 ]] || exit 2
-items=(disks/us/MEGAMAN_LEGENDS.chd disks/us/MML.bin disks/us/MML.cue bin/gcc-2.6.3-psx bin/gcc-2.7.2-cdk bin/gcc-2.7.2-psx bin/gcc-2.8.1-psx bin/dumpsxiso bin/mkpsxiso bin/sdl3-src bin/.sdl3-src.sha256 extract expected)
+WITH_CACHES=0
+for arg in "$@"; do
+    case "$arg" in
+        --check) CHECK=1;;
+        --with-caches) WITH_CACHES=1;;
+        *) echo 'usage: sync_data.sh [--check] [--with-caches]' >&2; exit 2;;
+    esac
+done
+items=(disks/us/MEGAMAN_LEGENDS.chd disks/us/MML.bin disks/us/MML.cue bin/gcc-2.6.3-psx bin/gcc-2.7.2-cdk bin/gcc-2.7.2-psx bin/gcc-2.8.1-psx bin/dumpsxiso bin/mkpsxiso bin/sdl3-src bin/.sdl3-src.sha256)
+# Jobs generate these caches in container-local scratch; publish only for measurements.
+[[ $WITH_CACHES = 0 ]] || items+=(extract expected)
 # Never include unrelated bin downloads, external symlinks, BIOS or signature data.
 [[ $CHECK = 1 ]] || mkdir -p "$DEST"
 for item in "${items[@]}"; do

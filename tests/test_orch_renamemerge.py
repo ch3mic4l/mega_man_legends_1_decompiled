@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import conflict, install
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/orch"))
 import renamemerge as rm  # noqa: E402
@@ -29,13 +31,17 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Renamemerge test")
     git(r, "config", "user.email", "renamemerge@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
+    shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    (r / "config").mkdir(exist_ok=True)
+    (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     for f in ("mergetip.sh", "mergetests.py", "symmerge.py", "renamemerge.py"):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".venv/bin/python").symlink_to(sys.executable)
     (r / "configure.py").write_text("")
     (r / ".gitignore").write_text(".venv/\n.team/\n")
-    (r / "config").mkdir()
+    (r / "config").mkdir(exist_ok=True)
     (r / MAIN).write_text(HDR)
     (r / ST1D).write_text(HDR)
     git(r, "add", ".")
@@ -131,8 +137,8 @@ def test_overlay_prefixed_name(repo):
 def assert_open(r, res, path, subject="master"):
     assert res.returncode == 1, res.stdout + res.stderr
     assert f"MERGE CONFLICT in lane: {path} (merge left open for the orchestrator)" in res.stdout
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", path)
-    assert "<<<<<<<" in (r / path).read_text()
+    assert git(conflict(r), "ls-files", "-u", path)
+    assert "<<<<<<<" in (conflict(r) / path).read_text()
     assert git(r, "log", "-1", "--format=%s") == subject
 
 
@@ -156,7 +162,7 @@ def test_a_missing_stage_stays_open(repo):
     git(r, "checkout", "-q", "master")
     res = mergetip(r, fake, tip)
     assert res.returncode == 1 and "MERGE CONFLICT in lane: docs/hard.md" in res.stdout
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", "docs/hard.md")
+    assert git(conflict(r), "ls-files", "-u", "docs/hard.md")
 
 
 def test_a_symlink_conflict_stays_open_and_its_target_survives(repo):
@@ -185,7 +191,8 @@ def test_a_symlink_conflict_stays_open_and_its_target_survives(repo):
     git(r, "commit", "-qm", "master")
     res = mergetip(r, fake, tip)
     assert res.returncode == 1 and "MERGE CONFLICT in lane: docs/link" in res.stdout
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", "docs/link")
+    assert git(conflict(r), "ls-files", "-u", "docs/link")
+    link = conflict(r) / "docs/link"
     assert link.is_symlink() and os.readlink(link) == "Cd_read.txt"
     assert (r / "docs/Cd_read.txt").read_text() == "keep\n"
     assert "renamemerge: docs/link resolved" not in (r / ".team/orch/mergetip.log").read_text()
@@ -274,7 +281,9 @@ def test_bare_overlay_names_in_a_per_unit_list(repo):
                    + "]\n"})
     res = mergetip(r, fake, tip)
     assert res.returncode != 0  # "func_80110000" vs "func_80120000": a real conflict on the one line
-    git(r, "merge", "--abort")
+    scratch = conflict(r)
+    git(scratch, "merge", "--abort")
+    git(r, "worktree", "remove", "--force", str(scratch))
     git(r, "checkout", "-q", "lane")
     write(r, {"tools/pc/configure_pc.py": "UNITS = [\n" + lst.format(q("func_80102DD8", "MainGate_step_camera_entry")) + "]\n"})
     git(r, "commit", "-qm", "l2")

@@ -24,7 +24,7 @@ ifneq ($(shell $(PYTHON) tools/farm_gate.py >/dev/null; echo $$?),0)
 $(error farm target refused (MML_FARM=1 is required))
 endif
 endif
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -69,6 +69,7 @@ help:
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
 	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
+	@echo "make dist-windows   the Windows release zip (DIST_VERSION=... overrides)"
 	@echo "make dist-linux     the Linux release archive build/dist/mml-pc-<version>-linux-x86_64.tar.gz (DIST_VERSION=... overrides)"
 	@echo "make release-check replay documented release milestones headless (RELEASE_ARGS='--farm' for one farm job)"
 	@echo "make pc-game   build build/pc/pc_game and run it under a timeout on the disc image (tools/pc/game_run.py: it loads ROCK_NEO.EXE from disks/us/MML.cue);"
@@ -81,7 +82,8 @@ help:
 	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (make uninstall-desktop removes them)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
-	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use local targets until MJS (MML_FARM=1 opt-in)"
+	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use *-mjs for committed HEAD or local targets"
+	@echo "make pc-test-mjs / pc-test-quick-mjs / pc-san-test-mjs  clean committed HEAD on MJS"
 	@echo "make pc-test-quick  make pc, the same runtime programs as pc-test, then only the changed and the fast functions of pc_functest (~1 min"
 	@echo "               instead of ~7; the last functest line names what was skipped); iterate with this, run make pc-test before a merge"
 	@echo "make pc-test   make pc, then run the self-test (address translation, arena, generated symbols, SDL3 headless), the GPU test"
@@ -161,6 +163,7 @@ check: disc
 	$(PYTHON) tools/absrefs.py --version $(VERSION) --check --summary || rc=1; \
 	$(PYTHON) tools/pc/functest_names.py || rc=1; \
 	$(PYTHON) tools/dataclash.py --version $(VERSION) || rc=1; \
+	$(PYTHON) tools/dualentry.py --version $(VERSION) --quiet || rc=1; \
 	exit $$rc
 
 # SHIFT_CHECK_ARGS: extra options for `tools/shift.py check`, for tests only (e.g. --ack FILE, a copy of the acknowledged list)
@@ -240,6 +243,9 @@ tools:
 	nice -n 19 cmake --build bin/.build/mkpsxiso --parallel 8 > /dev/null
 	cp bin/.build/mkpsxiso/dumpsxiso bin/.build/mkpsxiso/mkpsxiso bin/
 
+tools-census: tools
+	python3 tools/fetch.py --census
+
 extract: $(BIN)
 	$(PYTHON) tools/disc/verify.py --version $(VERSION)
 	bin/dumpsxiso -q -l -x $(EXTRACT)/disc -s $(EXTRACT)/disc.xml $(CUE)
@@ -267,6 +273,7 @@ hygiene:
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/fakematch.py --check; else echo "make hygiene: no $(PYTHON), tools/fakematch.py --check skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/mml_temp.py run pytest $(PYTHON) -m pytest tests/test_ramhash_mask.py -q; else echo "make hygiene: no $(PYTHON), tests/test_ramhash_mask.py skipped"; fi
 	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/pc/chain_table.py --check; else echo "make hygiene: no $(PYTHON), tools/pc/chain_table.py --check skipped"; fi
+	@if [ -x $(PYTHON) ]; then $(PYTHON) tools/pc/untested_functional.py --check; else echo "make hygiene: no $(PYTHON), tools/pc/untested_functional.py --check skipped"; fi
 
 # the PC side must compile and keep the portability rules (tools/pc/pc_check.py), and every function declaration of the game
 # units must agree with the function's real signature on x86-64 (tools/xdeclcheck.py --all --no-pc; the known sites, each
@@ -305,6 +312,7 @@ override PC_JOBS := $(PC_JOBS_MAX)
 endif
 export PC_JOBS
 pc:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
@@ -341,11 +349,16 @@ pc-launcher-test: pc-launcher-demo
 	cmp tools/imgui/LICENSE.txt build/pc/LICENSE.imgui.txt
 
 # The release archive (docs/release-audit-1.0.md, "Release procedure"): build/dist/mml-pc-<version>-linux-x86_64.tar.gz with
-# pc_game, THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
+# pc_game (the release program build/pc/release/pc_game: no PC_REPO_ROOT, no debug sections; dist.py refuses it, or any member,
+# holding the checkout's root or the builder's home directory; m7-relpath1), THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
 # DIST_VERSION=1.0 overrides the version (default: the v*-linux tag on HEAD, else dev-<sha>). Needs `make tools` (the pinned licence texts).
 .PHONY: dist-linux
 dist-linux: pc
 	$(PYTHON) tools/pc/dist.py $(if $(DIST_VERSION),--version $(DIST_VERSION))
+
+.PHONY: dist-windows
+dist-windows: win
+	$(PYTHON) tools/pc/dist.py --platform windows $(if $(DIST_VERSION),--version $(DIST_VERSION))
 
 # The launcher tests and packaged notice gate the release milestone replay.
 release-check: pc-launcher-test
@@ -398,30 +411,33 @@ define PC_RUNTIME_TESTS
 	$(PYTHON) tools/mml_temp.py run --timeout 30 pc build/pc/pc_launcher_demo --test
 endef
 
+# An existing MJS tip/CI job uses the explicit in-job backend. Scheduler
+# clients run on the submitting host; jobs never submit or wait for children.
 pc-test: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS)
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) -j $(PC_JOBS)
 	build/pc/pc_cardtest
 
 # the quick tier (docs/commands.md, "make pc-test-quick"): the same runtime programs, then only part of pc_functest's functions (the changed ones and the
 # fast ones; the last line says how many were skipped). Not a substitute for pc-test before a merge or a commit that touches PC code or tests.
 pc-test-quick: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_par.py -j $(PC_JOBS) --quick
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) -j $(PC_JOBS) --quick
 	build/pc/pc_cardtest
 
 # the function tests on the compute farm (docs/commands.md, "make pc-test-farm"): the same runtime programs and pc_cardtest here, pc_functest's functions in
-# jobs on the farm (tools/pc/functest_farm.py, the same verdict rules); --local-in-window permits the local fallback at any hour (tools/local_window.py)
-# and only when the farm is unreachable or its wait is over 30 min (user 2026-12-01); the line says LOCAL and why
+# jobs through MJS (tools/pc/functest_farm.py, the same verdict rules). --local-in-window is a legacy, inert flag.
+# Dirty, MJS-unavailable or custom-binary host submissions stop with NO VERDICT / exit 2; report the MJS gap.
 pc-test-farm: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --local-in-window
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) --local-in-window
 	build/pc/pc_cardtest
 
+# --local-in-window remains legacy and inert; dirty / MJS-unavailable / custom-binary host cases stop with NO VERDICT / exit 2.
 # the quick tier on the farm (docs/commands.md, "make pc-test-quick-farm"): pc-test-quick's selection (functest_select.py), its functions in farm jobs
 pc-test-quick-farm: pc
 	$(PC_RUNTIME_TESTS)
-	nice -n 19 $(PYTHON) tools/pc/functest_farm.py --quick --local-in-window
+	nice -n 19 $(PYTHON) tools/pc/functest_farm.py $(if $(MJS_NODE)$(MJS_JOB_ID),--local) --quick --local-in-window
 	build/pc/pc_cardtest
 
 # the ASan+UBSan tree (docs/pc-port.md, "Sanitizers"): every PC object and link instrumented, SDL3 shared with build/pc; never part of make,
@@ -433,6 +449,7 @@ pc-san:
 pc-san-test: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-jobs $(PC_JOBS)
 
+# --functest-local-in-window is legacy and inert; dirty / MJS-unavailable / custom-binary host cases stop with NO VERDICT / exit 2.
 # pc-san-test with pc_functest's functions on the compute farm (the rest, the negative controls and the disc checks included, runs here)
 pc-san-test-farm: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-farm --functest-local-in-window
@@ -521,3 +538,8 @@ redux:
 # boot smoke test (tools/smoke.py): the rebuilt image must boot to the first stage in PCSX-Redux. Too slow for make check.
 smoke: disc
 	$(PYTHON) tools/smoke.py --cue build/$(VERSION)/MML.cue --elf build/$(VERSION)/main.elf
+
+# MJS builds and tests only the clean committed HEAD; no local build prerequisite.
+.PHONY: pc-test-mjs pc-test-quick-mjs pc-san-test-mjs
+pc-test-mjs pc-test-quick-mjs pc-san-test-mjs:
+	$(PYTHON) tools/mjs/suite.py $(patsubst %-mjs,%,$@)

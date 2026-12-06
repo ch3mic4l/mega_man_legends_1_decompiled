@@ -28,7 +28,7 @@
 #include "memmap.h"
 #include "wraps.h"
 
-/* the function is a handler of the draw table D_8008AAC4 (src/main/game_800485E4.c): the one handler type MojiDrawFn */
+/* the function is a handler of the draw table Moji_draw_handlers (src/main/game_800485E4.c): the one handler type MojiDrawFn */
 _Static_assert(FT_SAME_TYPE(Moji_sub_0A_frame_flash, MojiDrawFn), "Moji_sub_0A_frame_flash vs MojiDrawFn");
 
 #define TOPB (~(u32)PSX_TAG_ADDR_MASK) /* the tag word's length byte */

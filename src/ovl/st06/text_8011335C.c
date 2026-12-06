@@ -39,7 +39,7 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
         if (((u32)turn << 0x10) == 0) {
             if (func_8003A13C() == 0) {
                 func_80053A08(0, 0x13);
-                actor->fAC = 8;
+                actor->anim_id = 8;
                 actor->f08 = actor->f08 + 1;
             }
         }
@@ -61,37 +61,37 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
     func_80051B68((u8 *)actor, 1, -1, 0U);
 }
 
-extern s32 D_8012BA40[4];
+extern s32 St06_npc_14_talk_camera_target[4];
 
 /* State 0 of St06_step_talk_npc_message_13 (also run by St06_talk_npc_13_init_mode); St06_talk_npc_14_setup is the same function. */
 /* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
- * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &D_8012540C, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
+ * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &St06_talk_npc_13_reach_box, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
 void St06_talk_npc_13_setup(StgRec *r) {
     s32 py;
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
     r->f78 = 0;
     py = func_80048E6C((u8 *)r);
     r->pos.y = py;
     r->f20 = (s32)((u32)py << 0x10);
-    r->f10 = (s32)PS1_A(D_8012540C);
+    r->f10 = (s32)PS1_A(St06_talk_npc_13_reach_box);
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
-    r->fAC = 0;
-    r->fAD = 0xFF;
+    r->anim_id = 0;
+    r->prev_anim_id = 0xFF;
 }
 
-extern s32 D_8012BA78[4];
+extern s32 St06_npc_13_talk_camera_target[4];
 
 /* State 1 of St06_step_talk_npc_message_13: Stg_talk_npc_wait_select with fBD bit 0x80 (not 0x40); St06_talk_npc_14_wait_select is the same function. */
 /* Returns 1 when D_800B5334 equals this record's address, else 0. On a hit: f64 = |func_80031BEC(pos, Player_work pos, f56, 0x800)| >> 3,
- * Player_work f184 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, D_8012BA78 = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz),
- * Camera_move_start_scene_hold(D_8012BA78, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
+ * Player_work f184 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, St06_npc_13_talk_camera_target = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz),
+ * Camera_move_start_scene_hold(St06_npc_13_talk_camera_target, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 St06_talk_npc_13_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -110,25 +110,25 @@ s32 St06_talk_npc_13_wait_select(StgRec *r) {
         pl->f184 = 0;
         pl->f00 &= 0xFD;
         pl->fBD |= 0x80;
-        D_8012BA78[0] = r->f180[0].vx;
-        D_8012BA78[1] = r->f180[0].vy - 0x20;
-        D_8012BA78[2] = r->f180[0].vz;
-        Camera_move_start_scene_hold(D_8012BA78, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
+        St06_npc_13_talk_camera_target[0] = r->f180[0].vx;
+        St06_npc_13_talk_camera_target[1] = r->f180[0].vy - 0x20;
+        St06_npc_13_talk_camera_target[2] = r->f180[0].vz;
+        Camera_move_start_scene_hold(St06_npc_13_talk_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&r->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
 }
 
-extern u32 D_80125438[];
+extern u32 St06_talk_npc_subtype_handlers[];
 
 /* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
- * D_80125438[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
+ * St06_talk_npc_subtype_handlers[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1B78(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
-    PS1_FN(StgFn, D_80125438[((StgRec *)h)->f03])(((StgRec *)h));
+    PS1_FN(StgFn, St06_talk_npc_subtype_handlers[((StgRec *)h)->f03])(((StgRec *)h));
     /* Matching form: the call is repeated in each arm (a shared kind local puts the li/move in the other order). */
     if (((StgRec *)h)->f09 != 0) {
         func_80051B68((u8 *)((StgRec *)h), 3, -1, 0);
@@ -147,7 +147,7 @@ void St06_dispatch_facing_talk_npc(StgRec *obj) {
     PS1_FN(StgFn, St06_facing_talk_npc_handlers[obj->f08])(obj);
 }
 
-/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f10 = &D_80125440, f158 = 0x01D701D7, the word at +0x15C =
+/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f10 = &St06_moving_and_facing_talk_npc_reach_box, f158 = 0x01D701D7, the word at +0x15C =
  * 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2 and fix2 = copies of pos, rot and fix, f78, f44,
  * f46, f48, f4C, f4E, f50 = 0, f09 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0), f0D = 0, f08 += 1. */
 void St06_init_moving_talk_npc(StgRec *r) {
@@ -155,8 +155,8 @@ void St06_init_moving_talk_npc(StgRec *r) {
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f10 = PS1_A(D_80125440);
-    r->f158 = 0x01D701D7;
+    r->f10 = PS1_A(St06_moving_and_facing_talk_npc_reach_box);
+    r->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     m->rot.x = 0;
     m->rot.z = 0;
@@ -164,8 +164,8 @@ void St06_init_moving_talk_npc(StgRec *r) {
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
     r->f78 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
+    r->vel_x = 0;
+    r->vel_y = 0;
     r->f15E = 0x4210;
     /* m->pos.z read again for pos2, not cached: a local changes 35 differing lines, 284 -> 280 B */
     m->fix.z = (s32)((u32)m->pos.z << 16);
@@ -178,9 +178,9 @@ void St06_init_moving_talk_npc(StgRec *r) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
+    r->vel_z = 0;
+    r->accel_x = 0;
+    r->accel_y = 0;
     r->f50 = 0;
     r->f09 = 0;
     r->f64 = 0x80;
@@ -191,7 +191,7 @@ void St06_init_moving_talk_npc(StgRec *r) {
 
 /* When D_800B5334 equals this record's address: D_800B5334 = 0, Player_work f00 &= 0xFD, Player_work fBD |= 0x80, builds the vector
  * (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), Camera_move_start_scene_hold(vector, 0x100, Bearing_between_svec(Player_work pos, pos) + 0x800,
- * D_800A396C), func_800322A8(record, 1, 0), D_8012BA88 = Bearing_between_svec(pos, Player_work pos), f08 = 2. Else when f0D is 0:
+ * D_800A396C), func_800322A8(record, 1, 0), St06_talker_5418_player_bearing = Bearing_between_svec(pos, Player_work pos), f08 = 2. Else when f0D is 0:
  * func_80032488(record); else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void Stg_talker_wait_select_5418(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -210,7 +210,7 @@ void Stg_talker_wait_select_5418(StgRec *r) {
         v[2] = *(s16 *)&r->f180[0].vz;
         Camera_move_start_scene_hold(v, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, rec_pos) + 0x800, D_800A396C);
         func_800322A8((u8 *)r, 1, 0);
-        D_8012BA88 = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
+        St06_talker_5418_player_bearing = Bearing_between_svec(rec_pos, (SVECTOR *)&pl->pos);
         r->f08 = 2;
         return;
     }
@@ -224,7 +224,7 @@ void Stg_talker_wait_select_5418(StgRec *r) {
 
 /* func_8002FEA4(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void Stg_move_forward_and_animate_d(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->f44, 0, 0);
+    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
         return;
@@ -234,7 +234,7 @@ void Stg_move_forward_and_animate_d(StgRec *r) {
 }
 
 /* Same initialisation as St06_init_moving_talk_npc but without the f09 = 0 store: ORs 2 into f00, func_8002F9C4(record, NULL), f10 =
- * &D_80125440, f158 = 0x01D701D7, the word at +0x15C = 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2
+ * &St06_moving_and_facing_talk_npc_reach_box, f158 = 0x01D701D7, the word at +0x15C = 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2
  * and fix2 = copies of pos, rot and fix, f78, f44, f46, f48, f4C, f4E, f50 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0),
  * f0D = 0, f08 += 1. */
 void St06_init_facing_talk_npc(StgRec *r) {
@@ -242,14 +242,14 @@ void St06_init_facing_talk_npc(StgRec *r) {
 
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f10 = PS1_A(D_80125440);
-    r->f158 = 0x01D701D7;
+    r->f10 = PS1_A(St06_moving_and_facing_talk_npc_reach_box);
+    r->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     m->rot.x = 0;
     m->rot.z = 0;
     r->f78 = 0;
-    r->f44 = 0;
-    r->f46 = 0;
+    r->vel_x = 0;
+    r->vel_y = 0;
     /* matching: m->pos.x/y/z are read twice (fix and pos2); caching them in locals changes 35-60 lines and shrinks 280 -> 276 B */
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
@@ -265,9 +265,9 @@ void St06_init_facing_talk_npc(StgRec *r) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    r->f48 = 0;
-    r->f4C = 0;
-    r->f4E = 0;
+    r->vel_z = 0;
+    r->accel_x = 0;
+    r->accel_y = 0;
     r->f50 = 0;
     r->f64 = 0x80;
     func_800322A8((u8 *)r, (s8)r->f0E, 0);
@@ -275,12 +275,12 @@ void St06_init_facing_talk_npc(StgRec *r) {
     r->f08 = r->f08 + 1;
 }
 
-/* t = func_80031D5C(D_8012BA88, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
+/* t = func_80031D5C(St06_talker_5418_player_bearing, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and func_8003A13C() is 0:
  * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
 void St06_turn_to_player_then_post_request(StgRec *r) {
     s32 delta;
 
-    delta = func_80031D5C((s32) D_8012BA88, (s32) r->f56, (s32) r->f64);
+    delta = func_80031D5C((s32) St06_talker_5418_player_bearing, (s32) r->f56, (s32) r->f64);
     r->f56 = ((u16) r->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
         func_80063BC8((s32)PS1_A((u8 *)r + 0x14), 1, 0, (s32) r->f0C); /* PS1-layout: the address of pos (+0x14) passed to func_80063BC8 as a byte pointer */
@@ -309,7 +309,7 @@ void Stg_talker_turn_back_release_5424(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
 
-    delta = func_80031D5C(r->f5E, r->f56, r->f64);
+    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
     if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
@@ -323,11 +323,11 @@ void Stg_talker_turn_back_release_5424(StgRec *r) {
     func_80032488(r);
 }
 
-extern u32 D_8012544C[];
+extern u32 St06_grounded_scene_actor_states[];
 
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B. */
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
- * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler D_8012544C[f08], calls func_8002C8CC
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St06_grounded_scene_actor_states[f08], calls func_8002C8CC
  * with 0x30 and 0x200 when f00 bit 1 is set, and after the first frame (state 0, which only sets state to 1) calls
  * func_80032488 each frame. */
 void Stg_state_dispatch_frame_update_a(ObjHdr *obj) {
@@ -336,7 +336,7 @@ void Stg_state_dispatch_frame_update_a(ObjHdr *obj) {
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    PS1_FN(StgFn, D_8012544C[((StgRec *)obj)->f08])((StgRec *)obj);
+    PS1_FN(StgFn, St06_grounded_scene_actor_states[((StgRec *)obj)->f08])((StgRec *)obj);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
     }

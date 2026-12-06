@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic PS1-layout records, no game data.
- * st05 St05_step_timed_cue_animation (392 B asm, MATCHING; m7-stgapply70 r1): a handler of D_80131B9C (obj a0, block a1). lbu +9 == 0: sh lhu +0x56
+ * st05 St05_step_timed_cue_animation (392 B asm, MATCHING; m7-stgapply70 r1): a handler of St05_scene_actor_mode_handlers (obj a0, block a1). lbu +9 == 0: sh lhu +0x56
  * + 0x200 (before the call); St05_init_halfword_table_pair(block, 6); lbu +8 (after it) indexes D_80131BBC for func_800322A8(obj, it,
  * 0); sb 0 block +0x15 and +0x16; lbu +9 + 1, sb; return. Else lb +0xA7 == -1: lbu +8, sb 0 +9, sb +8 + 1. lbu block +0x16: 0x41,
  * 0xAA, 0 -> St05_init_halfword_table_pair(block, 4); 0xFF, 0xA5, 0x3C -> (block, 6). Then lbu block +0x16 and +0x15 (after the call);

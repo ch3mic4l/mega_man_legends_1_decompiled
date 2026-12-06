@@ -69,12 +69,12 @@ void func_80030150(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern s32 D_8012E874[0x1D];
-extern s32 D_8012EE28[4];
+extern s32 St05_title_camera_commands[0x1D];
+extern s32 St05_title_scene_cues[4];
 extern s8 D_80137DF8;
 extern s8 D_80137DBC;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
@@ -130,22 +130,22 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DC0[];
-extern u8 D_80137DE0[];
+extern u8 St05_loader_bg_tiles[];
+extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
 extern u32 D_8012EF08[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
-void func_801037CC(u8 *);
+void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
 void func_80031988(u8 *arg0);
-extern u8 D_800A3B40[];
-extern u8 D_8012EF28[0x14];
+extern u8 Pool_class80_records[];
+extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
-extern u8 D_8012EF3C[];
+extern u8 St05_intro_cue_spawn_record[];
 void St05_spawn_intro_actor_on_cue(TitleCtl *h);
 void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
@@ -164,7 +164,6 @@ extern StgCursor D_80137E00;
 extern u16 D_80137E02;
 extern s16 D_80137E04;
 extern u32 D_80137E0C;
-void func_801037CC(u8 *arg0);
 typedef struct {
     u8 flags;
     u8 pad1[3];
@@ -212,11 +211,11 @@ void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
 void func_8002EE90(s32 a, s32 b);
-extern s32 D_801307FC;
+extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
-extern s32 D_801309B4;
-extern StgEnt8 D_801309BC[];
+extern s32 St05_area_lock_ids;
+extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
@@ -236,7 +235,7 @@ void Stg_step_uptown_attack(TitleCtl *c);
 void St05_spawn_area_list_07(TitleCtl *arg0);
 s32 Map_cell_tile_attr(s16 *point);
 s32 St05_test_flag_200_and_arm_object(void);
-extern s16 D_80130984[4]; /* a map point: x, y, z and a pad halfword */
+extern s16 St05_area_list_probe_point[4]; /* a map point: x, y, z and a pad halfword */
 void St05_spawn_area_list_08_once(TitleCtl *h);
 void St05_spawn_area_lists_07_18(TitleCtl *h);
 void St05_spawn_actor_list_0B_0854_2(TitleCtl *arg0);
@@ -293,7 +292,7 @@ void Stg_near_actor_release(StgRec *arg0);
 extern u32 St05_idle_state_handlers[];
 void Stg_idle_run(StgRec *arg0);
 extern u8 St05_idle_wait_delays[][16];
-s32 func_8010FCC8(s32);
+s32 Stg_near_stand_anim(s32);
 void Stg_idle_wait_start(StgRec *arg0);
 s32 Stg_near_action_anim(s32);
 void Stg_idle_wait(StgRec *arg0);
@@ -411,11 +410,11 @@ extern u32 St05_paired_actor_mode_handlers[];
 void Stg_step_paired_actor_state_a(StgRec *arg0);
 void Stg_step_paired_actor_state_b(StgRec *arg0);
 void St05_step_paired_actor_wait_60_frames(StgRec *arg0);
-extern u32 D_80131424[];
+extern u32 St05_paired_mode1_steps[];
 void St05_set_state_and_dispatch_f03(StgRec *arg0);
-extern u32 D_80131430[];
+extern u32 St05_paired_mode2_steps[];
 void St05_set_state_and_dispatch_f03_b(StgRec *arg0);
-extern u16 D_8013179C[];
+extern u16 St05_route_walk_speeds[];
 void St05_step_actor_brake_forward(StgRec *arg0);
 void St05_step_actor_brake_reverse(StgRec *arg0);
 void St05_step_actor_halt_then_wait_companion(StgRec *r);
@@ -468,7 +467,7 @@ typedef void St05ObjFn(u8 *, u8 *);
 void St05_step_phase_object_frame(ObjHdr *h);
 extern u8 D_80131920[];
 /* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields St05_init_kind0_stage_object sets (PS1-layout, offsets in the comments) and its
- * sub-block at +0x328; D_80131910 is a table of 8-byte start entries (x, y, z, f56). */
+ * sub-block at +0x328; St05_kind0_object_starts is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
 #include "ovl/stganim.h"
 typedef struct {
@@ -530,10 +529,10 @@ typedef struct {
 } St05Start;
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
-extern St05Start D_80131910[];
+extern St05Start St05_kind0_object_starts[];
 /* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (St05_phase_object_handlers[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
  * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
- * D_80131910[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
+ * St05_kind0_object_starts[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
  * test: src/pc/functest/st05_St05_init_kind0_stage_object.c. */
 void St05_init_kind0_stage_object(u8 *rec, u8 *sub);
@@ -582,10 +581,10 @@ void Stg_spawn_effect_pair_below(StgRec *, u16 *);
  * animation index, f54 the turn angle, f80 a 16.16 height): the animation index 1 clears bit 0x80; while it is set the angle runs up by 0x20 to 0x200 (then bit 0x100) and the
  * counter +8 counts, Stg_spawn_effect_pair_below every fourth step; when not, +8 and bit 0x100 are cleared and the angle runs down by 0x20 to 0. A height up to 0x8FFFF starts the effect 0x150
  * once (bit 0x800); above 0x240000 the bit is cleared. */
-extern s16 D_8013192C[36];
+extern s16 St05_sway_lean_angles[36];
 /* A stage object's sway (PS1-layout: s the flag halfword of the sub-block, +2 a halfword whose bits 4..5 are the rest frame, +0xC a signed frame counter, -1 = settling; rec f56
  * the yaw, f58 the lean): bit 0x40 / 0x20 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1: the
- * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
+ * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table St05_sway_lean_angles[counter % 36] and the counter runs up (mod 0x8000). */
 void St05_turn_tilt_or_sway(u8 *rec, u16 *s);
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 /* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
@@ -619,7 +618,7 @@ void St05_update_animation_block_actor(StgRec *arg0);
 void St05_defer_class40_free_EBFC(StgRec *arg0);
 void St05_step_halfword_table_pair(StgRec *, StgTabRec *);
 typedef void StgFnT(StgRec *, StgTabRec *);
-extern u32 D_80131B9C[];
+extern u32 St05_scene_actor_mode_handlers[];
 void St05_spawn_effect_at_fixed_y(StgRec *);
 void St05_spawn_eight_effects_above(StgRec *);
 extern u8 D_80131BBC[];
@@ -629,12 +628,12 @@ void St05_step_scene_actor_exit_animation(StgRec *arg0, void *arg1);
 extern u32 D_80131C64[];
 extern u32 D_80131C80[];
 void St05_init_halfword_table_pair(u8 *arg0, s32 arg1);
-extern u8 D_80131C9C[];
-extern u8 D_80131CA4[];
+extern u8 St05_burst_offsets_x[];
+extern u8 St05_burst_offsets_z[];
 void St05_spawn_eight_effects(StgRec *arg0);
-extern u8 D_80131CAC[];
-extern u8 D_80131CB4[];
-extern u8 D_80131CBC[];
+extern u8 St05_burst_above_offsets_x[];
+extern u8 St05_burst_above_offsets_y[];
+extern u8 St05_burst_above_offsets_z[];
 extern u32 D_80131CDC[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
@@ -668,7 +667,7 @@ void St05_dispatch_slot_actor_state(StgRec *arg0);
 void Stg_advance_record_state(StgRec *arg0);
 extern u32 St05_player_following_actor_handlers[];
 void St05_dispatch_player_following_actor(StgRec *arg0);
-extern u32 D_801322C4[];
+extern u32 St05_f0C_handlers_a[];
 void St05_dispatch_f0C_handler_a(ObjHdr *h);
 extern u32 St05_hit_spin_actor_handlers[];
 typedef void StgFnA(StgRec *, u32);
@@ -685,7 +684,7 @@ extern u8 D_801322E4[];
 void St05_step_actor_turn_to_next_waypoint(StgRec *arg0);
 extern u32 D_801323CC[];
 void Stg_dispatch_f0B_handler(StgRec *arg0);
-extern u32 D_801323E4[];
+extern u32 St05_f0C_handlers_b[];
 void St05_dispatch_f0C_handler_b(StgRec *arg0);
 void St05_idle_hit_spin_0(StgRec *arg0);
 void St05_step_hit_spin_slowdown(StgRec *arg0);
@@ -831,13 +830,13 @@ void St05_end_message_step(StgRec *arg0);
 void Sound_request_mix_fade(u8);
 void St05_free_pool_kinds_0E_18_19_21(void);
 extern u8 D_80098788;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s16 D_800AD146;
 void St05_step_timed_trial_opening(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void St05_spawn_kind_1F_rows(StgRec *);
-extern u8 D_801378BC[];
-extern u8 D_801378BD[];
+extern u8 St05_trial_setup_messages[];
+extern u8 St05_trial_setup_choice_entries[];
 #ifdef NON_MATCHING
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
 typedef struct {
@@ -850,7 +849,7 @@ extern StgCountRec D_800C1BA0[];
 
 /* The st05 timed-trial kind (St05_step_timed_trial_setup, St05_step_timed_trial; table row f0E, entry index f0F): its word at +0x48 is a 32-bit timer, cleared
  * as one word in state 3, counted up each frame while f0D is 0 (otherwise f0D itself counts down) and compared unsigned with
- * D_801379E4[f0F].limit[count] (m7-union1 R1). */
+ * St05_timed_trial_courses[f0F].limit[count] (m7-union1 R1). */
 typedef struct St05TrialRec {
     STG_REC_HEAD_PREFIX
     u8 f0F;         /* 0x0F, the entry index, read as a signed byte */
@@ -872,7 +871,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         /* NEEDED (formlint): reread `obj->f0E` x2 cached in a new local of the field's own type: 5 differing
          * lines. */
-        func_80053A08(0, D_801378BC[(s8)obj->f0E * 5]);
+        func_80053A08(0, St05_trial_setup_messages[(s8)obj->f0E * 5]);
         obj->state += 1;
         return;
     case 1:
@@ -881,7 +880,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
             /* NEEDED (formlint): mask `& 0xFF` removed: 1 differing line. */
             u32 pick = D_80098A58 & 0xFF;
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            u8 *row = (s8)obj->f0E * 5 + D_801378BD;
+            u8 *row = (s8)obj->f0E * 5 + St05_trial_setup_choice_entries;
             /* NEEDED (formlint): local `entry`: u8 -> u32: 22 differing lines, size 584 -> 580 B. */
             /* NEEDED (formlint): local `entry`: u8 -> s32: 22 differing lines, size 584 -> 580 B. */
             u8 entry = row[pick]; /* narrow: a u32 or s32 local drops the `andi` that narrows the entry before the 0xFF test (22 differing lines, 584 -> 580 B) */
@@ -898,7 +897,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         }
         return;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             func_8002EE90(0x18, 0x80);
             St05_set_trial_player_start_pose(obj);
             obj->state += 1;
@@ -913,7 +912,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         obj->state += 1;
         break;
     case 4:
-        if ((D_80098A72 == 0) && (D_80098788 == 0)) {
+        if ((Fade_timer == 0) && (D_80098788 == 0)) {
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 17 differing lines, size 584 -> 588 B. */
                 u32 msg = D_800C1B94[(s8)obj->f0F * 3].zero + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
@@ -944,8 +943,8 @@ void St05_step_timed_trial_setup(StgRec *obj) {
     }
 }
 
-extern u8 D_80138018;
-void func_80053AA4(s32 slot);
+extern u8 St05_trial_time_rank;
+void Moji_stop_slot(s32 slot);
 u8 St05_test_gate_crossed(StgRec *r);
 s32 St05_insert_trial_time(StgRec *r);
 /* Counts down f0D before starting the frame timer, with a periodic cue.
@@ -972,9 +971,9 @@ void St05_step_timed_trial(StgRec *obj) {
         break;
     case 2:
         func_8001A050(0x16A, &((PL_WORK *)D_800B51B0)->pos);
-        D_80138018 = St05_insert_trial_time(obj);
+        St05_trial_time_rank = St05_insert_trial_time(obj);
         obj->f09 += 1;
-        if (D_80138018 != 0) {
+        if (St05_trial_time_rank != 0) {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
             entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
             if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
@@ -998,15 +997,15 @@ void St05_step_timed_trial(StgRec *obj) {
     case 0:
         /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
         entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-        if (((St05TrialRec *)obj)->timer >= D_801379E4[entry].limit[D_800C1B94[entry * 3].zero]) {
+        if (((St05TrialRec *)obj)->timer >= St05_timed_trial_courses[entry].limit[D_800C1B94[entry * 3].zero]) {
             obj->state = 1;
             obj->f09 += 1;
         }
         break;
     }
     if (obj->f09 == 2) {
-        func_80053AA4(2);
-        func_80053AA4(3);
+        Moji_stop_slot(2);
+        Moji_stop_slot(3);
         Sound_request_mix_fade(0x40);
     }
 }
@@ -1058,8 +1057,8 @@ void Moji_set_text_param(s32 value);
 void St05_set_message_value_by_count(StgRec *);
 
 /* Sequence step of the st05 record like St05_step_message_37 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
- * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
- * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after Moji_set_text_param(index * 3 + D_80138018); state 2 requests message index + 3;
+ * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when St05_trial_time_rank is 3 or more, otherwise (and once
+ * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after Moji_set_text_param(index * 3 + St05_trial_time_rank); state 2 requests message index + 3;
  * state 3 waits for the window and sound slot 0, then St05_end_message_step resets the record.
  * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
 #ifdef NON_MATCHING
@@ -1082,9 +1081,9 @@ void St05_step_message_35(StgRec *rec) {
         }
         break;
     case 1:
-        if (D_80138018 < 3U) {
+        if (St05_trial_time_rank < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
-                Moji_set_text_param((s8)rec->f0F * 3 + D_80138018);
+                Moji_set_text_param((s8)rec->f0F * 3 + St05_trial_time_rank);
                 func_80053A08(0, 2);
                 rec->f0B += 1;
             }
@@ -1119,17 +1118,17 @@ void St05_step_message_36(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].f28);
+            Moji_set_call_index(St05_timed_trial_courses[(s8)trial->f0F].call_index);
             Scene_add_fade_step(7);
             func_80053A08(0, 0x36);
             trial->f0B += 1;
         }
         break;
     case 1:
-        if (D_80138018 < 3U) {
+        if (St05_trial_time_rank < 3U) {
             if (!(D_80098A58 & 0x08000000)) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                Moji_set_text_param((s8)trial->f0F * 3 + D_80138018);
+                Moji_set_text_param((s8)trial->f0F * 3 + St05_trial_time_rank);
                 func_80053A08(0, 2);
                 trial->f0B += 1;
             }
@@ -1178,7 +1177,7 @@ void St05_step_message_37(StgRec *obj) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_text_param((s8)obj->f0F * 3 + D_80138018);
+            Moji_set_text_param((s8)obj->f0F * 3 + St05_trial_time_rank);
             func_80053A08(0, 2);
             obj->f0B += 1;
         }
@@ -1209,7 +1208,7 @@ void St05_step_message_4D(StgRec *trial) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             func_8001DA8C((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_call_index(D_801379E4[(s8)trial->f0F].f28); /* u8 table byte, widened by the s32 parameter */
+            Moji_set_call_index(St05_timed_trial_courses[(s8)trial->f0F].call_index); /* u8 table byte, widened by the s32 parameter */
             Scene_add_fade_step(7);
             func_80053A08(0, 0x4D);
             trial->f0B += 1;
@@ -1218,7 +1217,7 @@ void St05_step_message_4D(StgRec *trial) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            Moji_set_text_param((s8)trial->f0F * 3 + D_80138018);
+            Moji_set_text_param((s8)trial->f0F * 3 + St05_trial_time_rank);
             func_80053A08(0, 2);
             trial->f0B += 1;
         }
@@ -1238,12 +1237,12 @@ void St05_step_message_4D(StgRec *trial) {
     }
 }
 
-extern u32 D_80137A80[];
+extern u32 St05_message_state_handlers[];
 
-/* Runs the state handler of a stage record: calls the function that the table D_80137A80 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+/* Runs the state handler of a stage record: calls the function that the table St05_message_state_handlers holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 /* Calls this record's state-indexed table entry with the record. */
 void Stg_dispatch_state(StgRec *obj) {
-    PS1_FN(StgFn, D_80137A80[obj->state])(obj);
+    PS1_FN(StgFn, St05_message_state_handlers[obj->state])(obj);
 }
 
 void Moji_set_timer_value(s32);
@@ -1253,12 +1252,12 @@ extern u32 St05_timed_trial_mode_handlers[];
  * St05_step_timed_trial, ...) and shows the word at f48 as the timer value (Moji_set_timer_value). */
 void St05_update_timed_trial(StgRec *obj) {
     PS1_FN(StgFn, St05_timed_trial_mode_handlers[obj->f09])(obj);
-    Moji_set_timer_value(*(s32 *)&obj->f48); /* PS1-layout */
+    Moji_set_timer_value(*(s32 *)&obj->vel_z); /* PS1-layout */
 }
 
 extern s8 D_800C1B88;
-extern u8 D_800C356E;
-extern u8 D_800C356F;
+extern u8 Stage_request_stage;
+extern u8 Stage_request_entry;
 
 /* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
  * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
@@ -1272,8 +1271,8 @@ void St05_step_message_38_exit_to_stage8(StgRec *obj) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             D_800C356C = 1; /* the request block in the order Stg_run_row_handler_c (st05) fills it too */
-            D_800C356E = 8;
-            D_800C356F = 2;
+            Stage_request_stage = 8;
+            Stage_request_entry = 2;
             D_800C3560 = 0x35F;
             D_800C3562 = -0x41;
             D_800C3564 = 0x160;
@@ -1313,20 +1312,20 @@ void St05_update_timed_trial_object(ObjHdr *h) {
     *(Bytes8 *)((u8 *)obj + 0x14) = *(Bytes8 *)D_800B51DC;
 }
 
-extern u32 D_80137AB0[];
-extern u32 D_80137AC0[];
+extern u32 St05_puff_emitters[];
+extern u32 St05_puff_particles[];
 
-/* Calls the function at index f03 of D_80137AB0 when f0D is 0, otherwise of D_80137AC0, with the record.
+/* Calls the function at index f03 of St05_puff_emitters when f0D is 0, otherwise of St05_puff_particles, with the record.
  * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
 void Stg_puff_fx_step(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        PS1_FN(StgFn, D_80137AB0[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St05_puff_emitters[((StgRec *)h)->f03])((StgRec *)h);
     } else {
-        PS1_FN(StgFn, D_80137AC0[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St05_puff_particles[((StgRec *)h)->f03])((StgRec *)h);
     }
 }
 
-/* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
+/* The effect-record steps below are entries of the tables St05_puff_emitters and St05_puff_particles (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
 
 /* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): every 4th count of its age (f09 below 7) it takes a free record
@@ -1484,7 +1483,7 @@ void Stg_puff_emit_continuous(StgRec *rec) {
     }
 }
 
-/* Step of a rising kind-3 trail record (called through the tables D_80137AB0/C0 as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
+/* Step of a rising kind-3 trail record (called through the tables St05_puff_emitters and St05_puff_particles as a StgFn): f0E is its remaining life in frames. While it is above 0, every frame the
  * position values f1C and f20 (X, Z) each drop by a random 0..7, f1E (Y) drops by 10 plus a random 0..7, so the puff rises (negative Y is up,
  * `docs/naming.md`, "Vertical direction"), the size f24 grows by 2, the colour word f18 goes darker by 0x10101 and the
  * life counts down. At 0 the record frees itself (func_80031988). */
@@ -1605,20 +1604,20 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step((StgAnim *)rec);
 }
 
-extern u16 D_80137CF4[];
-extern u16 D_80137CF6[];
-extern u16 D_80137CF8[];
+extern u16 St05_anim_palette_bases[];
+extern u16 St05_anim_palette_counts[];
+extern u16 St05_anim_palette_fades[];
 
-/* The palette step of an animation slot (called by Stg_anim_update after the tick): the table entry D_80137CF4[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
+/* The palette step of an animation slot (called by Stg_anim_update after the tick): the table entry St05_anim_palette_bases[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
  * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). A zero entry_ticks traps (break 7) in the asm; the game never gives one. */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 base = D_80137CF4[a->script_id * 3];
-    s32 fade = D_80137CF8[a->script_id * 3];
-    s32 n = D_80137CF6[a->script_id * 3];
+    s32 base = St05_anim_palette_bases[a->script_id * 3];
+    s32 fade = St05_anim_palette_fades[a->script_id * 3];
+    s32 n = St05_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {

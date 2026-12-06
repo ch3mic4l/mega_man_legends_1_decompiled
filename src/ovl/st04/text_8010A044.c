@@ -20,23 +20,23 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8010A570[];
-extern u8 D_8010A6F0[];
-extern u8 D_8010A6F4[];
-extern u8 D_8010A7A8[];
-extern u8 D_8010A7AC[];
-extern u8 D_8010A808[];
+extern u8 St04_pool_20_handler_rows[];
+extern u8 St04_pool_40_handler_rows[];
+extern u8 St04_pool_60_handlers[];
+extern u8 St04_effect_kind_handlers[];
+extern u8 St04_pool_C0_handlers[];
+extern u8 St04_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32 arg0);
 void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
-extern u32 D_8010AF44;
-extern StgEnt8 D_8010AF4C[];
+extern u32 St04_area_lock_ids;
+extern StgEnt8 St04_area_lock_flag_rows[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
 void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
-extern u32 D_8010AEEC[];
-extern u32 D_8010AF2C[];
+extern u32 St04_area_handler_rows[];
+extern u32 St04_flag_1FF_clear_entry_handlers[];
 extern u8 D_800989F8[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
@@ -108,12 +108,12 @@ void St04_spawn_area_list_38(StgRec *arg0);
 void St04_spawn_area_list_39(StgRec *arg0);
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *h);
 s32 Stg_flag_1FF_set(StgRec *h);
-extern u32 D_8010AFC0[];
+extern u32 St04_player_message_scene_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 Pool_class_of_id(u32 arg0);
-extern s32 D_8010AFBC;
-extern u32 D_80111D98[];
+extern s32 St04_spawned_slot_mask;
+extern u32 St04_spawned_slot_actors[];
 extern u32 St04_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *arg0);
@@ -129,10 +129,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St04_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010C828[][16];
-extern u8 D_8010C7E8[];
+extern u8 St04_near_mode1_delays[][16];
+extern u8 St04_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010C848[];
+extern u8 St04_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -148,8 +148,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St04_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8010C884[][16];
-extern u8 D_8010C874[];
+extern u8 St04_near_mode2_delays[][16];
+extern u8 St04_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -205,13 +205,13 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_8010C980[];
+extern u32 St04_scene_mark_walker_mode_handlers[];
 void St04_step_scene_mark_walker(StgRec *arg0);
 void St04_defer_record_3C0_free_4E08(StgRec *arg0);
 extern u32 St04_watcher_handlers[];
 void St04_dispatch_watcher(ObjHdr *h);
 void St04_defer_record_3C0_free_5794(StgRec *arg0);
-extern u32 D_8010CA4C[];
+extern u32 St04_actor_action_substate_handlers[];
 s32 St04_start_face_player_message_when_bound(StgRec *arg0);
 void St04_step_actor_action_dispatch_reset(StgRec *arg0);
 void St04_defer_record_3C0_free_6BCC(StgRec *arg0);
@@ -244,24 +244,24 @@ extern u32 St04_held_player_message_music_handlers[];
 void St04_dispatch_held_player_message_music(ObjHdr *arg0);
 void Stg_set_mode_1(StgRec *arg0);
 extern u8 D_800987B5;
-extern u8 D_80111CE0[];
+extern u8 St04_request_selections[];
 void St04_read_request_selection(StgRec *arg0);
 void Cd_enqueue_4_id(u32 id);
 void Sound_request_mix_fade(u8 value);
 s32 Cd_is_reading(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-void func_80053AA4(s32 slot);
+void Moji_stop_slot(s32 slot);
 extern u8 D_80098788;
 extern s16 D_800AD146;
 extern u16 D_800C0C26;
-extern u32 D_80111CF0[];
-extern u8 D_80111D0C[];
+extern u32 St04_held_message_cd_chunks[];
+extern u8 St04_held_message_audio_levels[];
 
 /* The stage-4 player cutscene stepper (state in obj->f09): 0 waits for func_80042238 to release the player and sets him to kind 3
  * (f09, and f0C..f0F cleared), 1 puts him in pose 0x30, 2 waits for sound flag 0x08000000 to clear (a low byte set skips to
- * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from D_80111D0C[f0C]
- * and the CD chunk D_80111CF0[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
+ * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from St04_held_message_audio_levels[f0C]
+ * and the CD chunk St04_held_message_cd_chunks[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
  * Cd_is_reading is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
  * (func_80042314, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
@@ -295,8 +295,8 @@ void St04_step_held_player_message_music(StgRec *obj) {
     case 3:
         if (D_80098788 == 0) {
             func_80053A08(0, 0xB);
-            D_800AD146 = D_80111D0C[obj->f0C];
-            Cd_enqueue_4_id(D_80111CF0[obj->f0C]);
+            D_800AD146 = St04_held_message_audio_levels[obj->f0C];
+            Cd_enqueue_4_id(St04_held_message_cd_chunks[obj->f0C]);
             obj->f09++;
         }
         break;
@@ -310,7 +310,7 @@ void St04_step_held_player_message_music(StgRec *obj) {
             break;
         }
         pl->f448 = 0x31;
-        func_80053AA4(0);
+        Moji_stop_slot(0);
         Sound_request_mix_fade(0x40);
         obj->f09++;
         break;
@@ -349,14 +349,14 @@ void St04_dispatch_child_scene_messages(ObjHdr *hdr) {
 }
 
 u8 *Scene_spawn_record(u8 *arg0);
-extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
+extern u8 St04_scene_child_spawn_record[0x14]; /* a 0x14-byte spawn record */
 
-/* Spawns a child from the spawn record D_80111D2C through Scene_spawn_record, clears one of its flags and
+/* Spawns a child from the spawn record St04_scene_child_spawn_record through Scene_spawn_record, clears one of its flags and
  * keeps it in obj->f1C, then moves obj on to its next step. */
 void St04_spawn_scene_child_actor(StgRec *obj) {
     StgRec *child;
 
-    child = (StgRec *)Scene_spawn_record(D_80111D2C);
+    child = (StgRec *)Scene_spawn_record(St04_scene_child_spawn_record);
     child->f06 &= 0xDF;
     obj->f1C = (s32)PS1_A(child);
     obj->f08 = 1;

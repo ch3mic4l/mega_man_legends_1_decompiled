@@ -41,7 +41,7 @@ void Stg_install_object_tables(void) {
 }
 
 void Stg_clear_entry_word(void);
-extern u32 St16_entry_backdrop_lists[], St16_entry_spawn_lists[], D_80103594[], St16_entry_environment_indices[];
+extern u32 St16_entry_backdrop_lists[], St16_entry_spawn_lists[], St16_entry_scratchpad50_words[], St16_entry_environment_indices[];
 extern u8 St16_entry_environment_records[], St16_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -77,7 +77,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     /* device: early table pointer (F354), refused 2026-11-03 */
-    extra = &D_80103594[D_800C1B61[0]];
+    extra = &St16_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
     func_8002EA50(PS1_P(u8, St16_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
@@ -121,7 +121,7 @@ void Stg_begin_transition_31(StgRec *r) {
 }
 
 /* The area table selects this empty callback.
- * D_801036A4 word 1. */
+ * St16_shared_area_scene_handlers word 1. */
 void St16_step_area_01_idle(StgRec *unused) {}
 
 /* When f04 == 0: Scene_start_transition(0x32) and f04++. */
@@ -137,15 +137,15 @@ void Stg_begin_transition_32(StgRec *r) {
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern u8 D_800C3570, D_800C3571;
 
-/* Sets the request globals: D_800C356C = -1 (s8), D_800C356E = 0x10 (u8), D_800C356F = id (u8);
+/* Sets the request globals: D_800C356C = -1 (s8), Stage_request_stage = 0x10 (u8), Stage_request_entry = id (u8);
  * the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0; D_800C356D = 0 (s8); the
  * bytes D_800C3571 and D_800C3570 = 0xFF. */
 /* Queues request code 0x10 with id for the linked-record entry handlers.
  * Resets the D_800C356x request position, rotation and option fields; no calls. */
 void Stg_request_10(s8 id) {
     D_800C356C = -1;
-    D_800C356E = 0x10;
-    D_800C356F = id;
+    Stage_request_stage = 0x10;
+    Stage_request_entry = id;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -221,13 +221,13 @@ void Stg_cue_flight_request_0(StgStepHdl *step) {
 }
 
 void Fade_start_task(u32);
-extern s16 D_80098A72[];
+extern s16 Fade_timer[];
 
 /* When the scene wait clears, posts request 2 and starts state 2, phase 1 on the f24 record. */
 void Stg_cue_flight_request_2(StgStepHdl *step) {
     StgRec *linked_24;
 
-    if ((((StgRec *)step)->f05 == 0) && (D_80098A72[0] == 0)) {
+    if ((((StgRec *)step)->f05 == 0) && (Fade_timer[0] == 0)) {
         Fade_start_task((u32)3);
         Stg_request_10(2);
         linked_24 = PS1_P(StgRec, ((StgRec *)step)->f24);
@@ -238,25 +238,25 @@ void Stg_cue_flight_request_2(StgStepHdl *step) {
     }
 }
 
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
+void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
 u8 *Scene_spawn_record(u8 *rec);
 extern u32 D_800BC7F0;
-extern u8 D_801036FC[];
-extern u8 D_80103738[];
-extern u8 D_801038C8[];
+extern u8 St16_first_flight_spawn_records[];
+extern u8 St16_first_flight_camera_commands[];
+extern u8 St16_first_flight_scene_cues[];
 
-/* func_8001E6C0(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
- * D_801038C8; then three times Scene_spawn_record(rec) with rec starting at D_801036FC and advancing by
+/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the address of St16_first_flight_camera_commands and fA4 = the address of
+ * St16_first_flight_scene_cues; then three times Scene_spawn_record(rec) with rec starting at St16_first_flight_spawn_records and advancing by
  * 0x14 each time. */
 void St16_start_camera_script_and_spawn_3_records(StgStepHdl *h) {
     s32 i;
     u8 *rec;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
-    rec = D_801036FC;
-    D_800BC7F0 = PS1_A(&D_80103738);
-    h->fA4 = PS1_A(&D_801038C8);
+    rec = St16_first_flight_spawn_records;
+    D_800BC7F0 = PS1_A(&St16_first_flight_camera_commands);
+    h->fA4 = PS1_A(&St16_first_flight_scene_cues);
     do {
         Scene_spawn_record(rec);
         i += 1;
@@ -287,11 +287,11 @@ void func_80042314(u8 *);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B8B;
 extern u8 D_800C4C48[]; /* main's scene record */
-extern s16 D_8010E050;
+extern s16 St16_first_flight_cd_load_pick;
 
 /* Step machine on f04: waits for func_80042238 on the player, picks one of the CD loads 0x20010010..12 by rand()
- * (pick in D_8010E050; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
- * each frame runs Stg_run_row_handler and the main updates; in state 0xA with D_80098A72 clear it fills the D_800C356x
+ * (pick in St16_first_flight_cd_load_pick; pick 2 sets the scene byte +0xA to 0xFF), waits for Cd_is_reading, counts two frames, then
+ * each frame runs Stg_run_row_handler and the main updates; in state 0xA with Fade_timer clear it fills the D_800C356x
  * request block, clears f00 and calls Cd_enqueue_2(0, 1, 0). */
 void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
     u8 *scene = D_800C4C48;
@@ -301,14 +301,14 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         if (func_80042238((u8 *)&D_800B51B0) == 0) {
             return;
         }
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         h->f04 += 1;
         return;
     case 1:
         Sound_stop_used_slots();
-        D_8010E050 = (rand() >> 8) & 3;
+        St16_first_flight_cd_load_pick = (rand() >> 8) & 3;
         scene[0xA] = 0;
-        switch (D_8010E050) {
+        switch (St16_first_flight_cd_load_pick) {
         case 0:
             Cd_enqueue_4_id(0x20010010);
             break;
@@ -346,7 +346,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         St16_start_camera_script_and_spawn_3_records(h);
         h->f04 += 1;
     case 6:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             if (*PS1_P(u8, h->fA4) == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(0xA);
                 h->f04 = 0xA;
@@ -357,10 +357,10 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
         Stg_run_row_handler(h);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (h->f04 == 0xA && D_80098A72[0] == 0) {
+        if (h->f04 == 0xA && Fade_timer[0] == 0) {
             D_800C356C = 2;
-            D_800C356E = 0x13;
-            D_800C356F = 0xB;
+            Stage_request_stage = 0x13;
+            Stage_request_entry = 0xB;
             D_800C3560 = -0x40;
             D_800C3562 = -1;
             D_800C3564 = 0xC0;
@@ -377,13 +377,13 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
     }
 }
 
-/* Sets the request globals as Stg_request_10 does, but with D_800C356E = 0xA: D_800C356C = -1,
- * D_800C356F = id, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
+/* Sets the request globals as Stg_request_10 does, but with Stage_request_stage = 0xA: D_800C356C = -1,
+ * Stage_request_entry = id, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
  * D_800C356D = 0, and the bytes D_800C3571 and D_800C3570 = 0xFF. */
 void Stg_request_0A(s8 id) {
     D_800C356C = -1;
-    D_800C356E = 0xA;
-    D_800C356F = id;
+    Stage_request_stage = 0xA;
+    Stage_request_entry = id;
     D_800C3564 = 0;
     D_800C3562 = 0;
     D_800C3560 = 0;
@@ -422,7 +422,7 @@ void St16_cue_request_0A_and_switch_actor_flags(StgStepHdl *step) {
 }
 
 /* The flight link cue table selects this empty callback.
- * D_80103AD4 word 5. */
+ * St16_second_flight_scene_cues word 5. */
 void St16_step_flight_link_cue_01_group_01_idle(StgStepHdl *unused) {}
 
 /* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
@@ -464,7 +464,7 @@ void Stg_cue_linked_flight_phase_3(StgStepHdl *step) {
             *PS1_P(u8, step->fA4) = 0xFF;
             return;
         }
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             Fade_start_task(3);
             Stg_request_0A(0);
             linked = PS1_P(StgRec, actor->f24);
@@ -476,20 +476,20 @@ void Stg_cue_linked_flight_phase_3(StgStepHdl *step) {
     }
 }
 
-extern u8 D_801038F8[];
-extern u8 D_80103934[];
-extern u8 D_80103AD4[];
+extern u8 St16_second_flight_spawn_records[];
+extern u8 St16_second_flight_camera_commands[];
+extern u8 St16_second_flight_scene_cues[];
 
 /* Selects the second flight scene's record and cue tables.
- * Loads the three scene records from D_801038F8. */
+ * Loads the three scene records from St16_second_flight_spawn_records. */
 void Stg_load_second_flight_scene_records(StgStepHdl *scene) {
     s32 index;
     u8 *script_record;
 
     index = 0;
-    script_record = D_801038F8;
-    D_800BC7F0 = PS1_A(D_80103934);
-    scene->fA4 = PS1_A(D_80103AD4);
+    script_record = St16_second_flight_spawn_records;
+    D_800BC7F0 = PS1_A(St16_second_flight_camera_commands);
+    scene->fA4 = PS1_A(St16_second_flight_scene_cues);
     do {
         Scene_spawn_record(script_record);
         index++;

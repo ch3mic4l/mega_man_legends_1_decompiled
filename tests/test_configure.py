@@ -247,7 +247,7 @@ def test_overlay_link_uses_main_symbols_not_just_symbols(monkeypatch):
     configure.write_compiler_rules(n, "overlays", configure.unit_compiler(COMPILERS, "overlays"))
     opts = configure.splat_paths(OVERLAYS["st05"]["splat"])[3]
     # the real splat outputs exist only after `make`: point at stand-in files and a fixed object list
-    monkeypatch.setattr(configure, "splat_paths", lambda y: (
+    monkeypatch.setattr(configure, "splat_paths", lambda y, code_only=False: (
         ROOT / "build/us/ovl/.splat-stamp", ROOT / "build/us/ovl/st05.ld",
         [ROOT / "build/us/ovl/st05.undefined_funcs_auto.txt", ROOT / "build/us/ovl/st05.undefined_syms_auto.txt"],
         opts))
@@ -523,6 +523,19 @@ def test_cc_rule_names_with_opt():
     assert configure.cc_rule("main", comp, "src/main/game_80014AC0.c") == "cc_main"
     assert configure.file_settings(comp, LOADER) == (0, ("-O2", "-fno-expensive-optimizations"))
     assert configure.file_settings(comp, "src/main/game_80014AC0.c") == (32, ("-O2",))
+
+
+def test_file_with_its_own_aspsx_gets_its_own_rules(monkeypatch):
+    text, probes = main_edges(monkeypatch, {LOADER: {"aspsx": "2.34"}})
+    flat = text.replace("$\n", "")
+    assert f"build build/us/main/src/main/game_80017618.c.o: cc_main_aspsx_2_34 {LOADER}" in flat
+    assert f"build build/us/gprobe/main/src/main/game_80017618.c.o: cc_main_gprobe_aspsx_2_34 {LOADER}" in flat
+    assert "build build/us/main/src/main/game_80014AC0.c.o: cc_main src/main/game_80014AC0.c" in flat
+    commands = rule_commands(text)
+    for rule, g in (("cc_main", "-G32"), ("cc_main_gprobe", "-G64")):
+        assert "--aspsx-version=2.56" in commands[rule] and "--aspsx-version=2.34" not in commands[rule]
+        own = commands[f"{rule}_aspsx_2_34"]
+        assert "--aspsx-version=2.34" in own and "--aspsx-version=2.56" not in own and g in own
 
 
 GAME = "src/main/game_80014AC0.c"
@@ -1293,3 +1306,113 @@ def test_the_overlays_symbol_export_reads_the_link_aliases(monkeypatch, tmp_path
     buf = io.StringIO()
     configure.write_shared_rules(ninja_syntax.Writer(buf, width=1000))
     assert "export --elf $in $aliases -o $out" in buf.getvalue()
+
+
+def test_code_only_splat_uses_generated_outputs_without_raw_payload(tmp_path, monkeypatch):
+    monkeypatch.setattr(configure, 'ROOT', tmp_path)
+    opts = {'asm_path': 'asm/us/main', 'ld_script_path': 'build/us/main.ld'}
+    raw = tmp_path / 'extract/us/disc/EXE'
+    yaml_path = tmp_path / 'config/test.yaml'
+    yaml_path.parent.mkdir()
+    yaml_path.write_text('invented config')
+    monkeypatch.setattr(configure, 'splat_inputs', lambda y: ([yaml_path, raw], tmp_path, opts))
+    for name in ('asm/us/main/.splat-stamp', 'build/us/main.ld'):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('invented generated code')
+    assert configure.splat_paths('config/test.yaml', code_only=True)[1] == tmp_path / 'build/us/main.ld'
+    with pytest.raises(SystemExit, match='make extract'):
+        configure.splat_paths('config/test.yaml')
+    (tmp_path / 'build/us/main.ld').unlink()
+    with pytest.raises(SystemExit, match='snapshot is incomplete'):
+        configure.splat_paths('config/test.yaml', code_only=True)
+
+
+def test_compiler_overrides_need_link_metadata_without_raw_payload(tmp_path, monkeypatch):
+    monkeypatch.setattr(configure, 'ROOT', tmp_path)
+    monkeypatch.setattr(configure, 'load_units', lambda version: {
+        'main': {'compiler': 'main', 'splat': 'config/test.yaml'},
+    })
+    config = tmp_path / 'config/test.yaml'
+    config.parent.mkdir()
+    config.write_text(yaml.safe_dump({'options': {
+        'base_path': '..',
+        'target_path': 'extract/us/disc/INVENTED.EXE',
+        'asm_path': 'asm/us/main',
+        'ld_script_path': 'build/us/main.ld',
+        'build_path': 'build/us/main',
+    }}))
+    ld = tmp_path / 'build/us/main.ld'
+    ld.parent.mkdir(parents=True)
+    ld.write_text('build/us/main/src/main/invented.c.o(.text);\n')
+    compilers = {'default': {'g': 32}, 'units': {'main': {
+        'files': {'src/main/invented.c': {'g': 0}},
+    }}}
+    configure.compiler_sources.cache_clear()
+    try:
+        assert not (tmp_path / 'extract').exists()
+        with pytest.raises(SystemExit, match='make extract'):
+            configure.splat_paths('config/test.yaml')
+        assert configure.unit_compiler(compilers, 'main', 'src/main/invented.c')['g'] == 0
+        compilers['units']['main']['files'] = {'src/main/stale.c': {'g': 0}}
+        with pytest.raises(SystemExit, match='no such C source'):
+            configure.unit_compiler(compilers, 'main')
+        ld.unlink()
+        configure.compiler_sources.cache_clear()
+        with pytest.raises(SystemExit, match='splat has not run'):
+            configure.unit_compiler(compilers, 'main')
+    finally:
+        configure.compiler_sources.cache_clear()
+
+
+def test_code_only_regeneration_omits_resources_and_preserves_normal_inputs():
+    normal = configure.regeneration_inputs(ALL_UNITS, list(ALL_UNITS), 'us')
+    code = configure.regeneration_inputs(ALL_UNITS, list(ALL_UNITS), 'us', code_only=True)
+    assert any(p.startswith('extract/') for p in normal)
+    assert not any(p.startswith(('extract/', 'disks/', 'assets/')) for p in code)
+    assert 'config/link_aliases.us.txt' in code
+    assert normal == configure.regeneration_inputs(ALL_UNITS, list(ALL_UNITS), 'us', code_only=False)
+
+
+def test_expected_graph_normal_default_is_unchanged_code_only_skips_split(tmp_path, monkeypatch):
+    monkeypatch.setattr(configure, 'ROOT', tmp_path)
+    ld = tmp_path / 'main.ld'
+    ld.write_text('build/us/main/src/main/invented.c.o(.text);\n')
+    opts = {'build_path': 'build/us/main', 'src_path': 'src/main'}
+    monkeypatch.setattr(configure, 'splat_paths', lambda y, code_only=False: (tmp_path / 'stamp', ld, [], opts))
+    monkeypatch.setattr(configure, 'splat_inputs', lambda y: ([tmp_path / 'config/test.yaml', tmp_path / 'extract/payload'], tmp_path, opts))
+    unit = {'splat': 'config/test.yaml', 'compiler': 'main'}
+    normal = _graph(lambda n: configure.build_expected(n, 'main', unit))
+    explicit = _graph(lambda n: configure.build_expected(n, 'main', unit, code_only=False))
+    code = _graph(lambda n: configure.build_expected(n, 'main', unit, code_only=True))
+    assert normal == explicit
+    assert ': splat_full ' in normal and 'extract/payload' in normal
+    assert ': splat_full ' not in code and 'extract/' not in code
+    assert 'expected/us/main/src/main/invented.c.o: as_main' in code
+
+
+def test_code_only_graph_omits_logo_and_refuses_it_by_name(tmp_path, monkeypatch, capsys):
+    sys.path.insert(0, str(ROOT / 'tools/mjs'))
+    import codesnap
+    monkeypatch.setattr(codesnap, 'require_checkout', lambda root: 'a' * 40)
+    seen = []
+
+    class Stop(Exception):
+        pass
+
+    def stop(seed, pads, default_tree, names, mode, nonmatching):
+        seen.append(names)
+        raise Stop
+
+    monkeypatch.setattr(configure, 'shift_cli', stop)  # the first use of the selected units
+    with pytest.raises(Stop):
+        configure.main(['--code-only'])
+    with pytest.raises(Stop):
+        configure.main([])
+    assert 'logo' not in seen[0] and 'main' in seen[0]
+    assert set(seen[1]) - set(seen[0]) == {'logo'}
+    for units in (['logo'], ['main', 'logo']):
+        with pytest.raises(SystemExit):
+            configure.main(['--code-only', *(word for u in units for word in ('--unit', u))])
+        assert '--home-only' in capsys.readouterr().err
+    assert len(seen) == 2

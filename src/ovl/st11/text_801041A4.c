@@ -20,8 +20,8 @@
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_80109BB4;
-extern StgEnt8 D_80109BBC[];
+extern s32 St11_scene_lock_slot_ids;
+extern StgEnt8 St11_area_lock_flag_rows[];
 extern u8 D_80109BAC[];
 extern u8 D_80109BA4[];
 extern u8 D_80109B9C[];
@@ -34,12 +34,12 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031824(u8 *arg0);
-extern u8 D_8010945C[];
-extern u8 D_80109568[];
-extern u8 D_80109584[];
-extern u8 D_80109644[];
-extern u8 D_80109684[];
-extern u8 D_801096C4[];
+extern u8 St11_pool_20_handler_rows[];
+extern u8 St11_pool_40_handler_rows[];
+extern u8 St11_pool_60_handlers[];
+extern u8 St11_effect_kind_handlers[];
+extern u8 St11_pool_C0_handlers[];
+extern u8 St11_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void St11_spawn_list_9B8C_once(StgRec *arg0);
@@ -63,10 +63,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010A2A8[][16];
-extern u8 D_8010A268[];
+extern u8 St11_near_mode1_delays[][16];
+extern u8 St11_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010A2C8[];
+extern u8 St11_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -82,8 +82,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8010A304[][16];
-extern u8 D_8010A2F4[];
+extern u8 St11_near_mode2_delays[][16];
+extern u8 St11_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -161,9 +161,9 @@ void Stg_roaming_npc_step(StgRec *obj, s32 unused) {
         obj->f08 = 1;
         break;
     case 1:
-        obj->f54 = ((u16)obj->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
+        obj->rot_x = ((u16)obj->rot_x + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         obj->f56 = ((u16)obj->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        obj->f58 = ((u16)obj->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        obj->rot_z = ((u16)obj->rot_z + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         /* the & 0xFF on Stg_npc_move_or_free's result is kept in all five tests of this function: without it 44 lines change (1088 -> 1068 bytes) */
         if (Stg_npc_move_or_free(obj, &record) & 0xFF) {
             return;
@@ -213,7 +213,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 unused) {
             func_800322A8((u8 *)obj, 4, 0);
             Stg_set_slot01_flags((u8 *)obj, 1);
             Stg_set_slot2_flag((u8 *)obj, 1);
-            obj->f46 = -0x100;
+            obj->vel_y = -0x100;
             obj->f74 = 1;
             obj->f08++;
         } else {
@@ -251,11 +251,11 @@ void Stg_roaming_npc_step(StgRec *obj, s32 unused) {
         record = (s16)func_80048E6C((u8 *)obj) - 0x258;
         py = obj->pos.y;
         if (record < (u32)py) {
-            obj->f46 = -0x100;
+            obj->vel_y = -0x100;
         } else if ((u32)py < record) {
-            obj->f46 = 0x40;
+            obj->vel_y = 0x40;
         } else {
-            obj->f46 = 0;
+            obj->vel_y = 0;
         }
         if (Stg_npc_move_or_free(obj, &record) & 0xFF) { /* 30 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
@@ -455,7 +455,7 @@ s32 func_8004B414(u8 *);
 /* func_8002FEA4(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: func_80031824(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
-    func_8002FEA4((u8 *)obj, (s32) obj->f44, (s32) obj->f46, 0);
+    func_8002FEA4((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return 1;
@@ -468,13 +468,13 @@ void Actor_pose_build_yxz(u8 *);
 /* f46 += 4; f54 += 0x20, capped to 0x400; Actor_anim_step_pose(obj); Actor_pose_build_yxz(obj). */
 void Stg_step_tilt_and_vertical_speed(StgRec *obj) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
-    s16 step = obj->f46 + 4;
-    s16 ang = obj->f54 + 0x20;
+    s16 step = obj->vel_y + 4;
+    s16 ang = obj->rot_x + 0x20;
 
-    obj->f54 = ang;
-    obj->f46 = step;
+    obj->rot_x = ang;
+    obj->vel_y = step;
     if (ang > 0x400) {
-        obj->f54 = 0x400;
+        obj->rot_x = 0x400;
     }
     Actor_anim_step_pose(obj);
     Actor_pose_build_yxz((u8 *)obj);
@@ -502,7 +502,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     Stg_set_slot01_flags((u8 *)obj, 1U);
     Stg_set_slot2_flag((u8 *)obj, 0U);
     next_state = obj->f08 + 1;
-    obj->f46 = -0x10;
+    obj->vel_y = -0x10;
     obj->f74 = 1;
     new_y = obj->pos.y - 0x50;
     obj->pos.y = new_y;
@@ -526,7 +526,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     if ((u32) r->pos.y < height_limit) {
         func_80031824((u8 *)r);
     }
-    r->f46 = (s16) (r->f46 - 0x10);
+    r->vel_y = (s16) (r->vel_y - 0x10);
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
      */
     if (!(Stg_npc_move_or_free(r, &result) & 0xFF)) {
@@ -534,10 +534,10 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
 }
 
-extern u32 D_8010A41C[];
+extern u32 St11_turning_actor_handlers[];
 
 /* Per-frame wrapper of an st11 stage object (installed through the object table; caller not visible in C): saves the previous-frame position, fixed-point position and
- * rotation (pos2, fix2, rot2), sets f15E to 0x4210, runs the phase handler D_8010A41C[f08] and clears the word at +0x2F0 (a per-frame input word, meaning unknown).
+ * rotation (pos2, fix2, rot2), sets f15E to 0x4210, runs the phase handler St11_turning_actor_handlers[f08] and clears the word at +0x2F0 (a per-frame input word, meaning unknown).
  * Argument: the object record. No return value. */
 void Stg_turning_actor_run(ObjHdr *obj) {
     StgRec *rec = (StgRec *)obj;
@@ -546,7 +546,7 @@ void Stg_turning_actor_run(ObjHdr *obj) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
-    PS1_FN(StgFn, D_8010A41C[rec->f08])(rec);
+    PS1_FN(StgFn, St11_turning_actor_handlers[rec->f08])(rec);
     *(u32 *)((u8 *)rec + 0x2F0) = 0; /* PS1-layout */
 }
 
@@ -585,7 +585,7 @@ extern u8 D_8010A410[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 /* The same function as st0c's Stg_turning_actor_init (identical asm: tools/families.py).
- * Slot 0 of the turning actor's three-entry state table D_8010A41C (slot 1 Stg_turning_actor_update, which runs its seven-entry action table). */
+ * Slot 0 of the turning actor's three-entry state table St11_turning_actor_handlers (slot 1 Stg_turning_actor_update, which runs its seven-entry action table). */
 void Stg_turning_actor_init(StgRec *hdr) {
     u8 *h = (u8 *)hdr;
     u32 kind; /* the kind byte f03, read once */
@@ -593,8 +593,8 @@ void Stg_turning_actor_init(StgRec *hdr) {
     StgTalkSub *sub;
     s32 height;
 
-    obj->f54 = 0;
-    obj->f58 = 0;
+    obj->rot_x = 0;
+    obj->rot_z = 0;
     obj->f00 |= 2;
     sub = (StgTalkSub *)((u8 *)obj + 0x2E8); /* PS1-layout */
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) {
@@ -602,7 +602,7 @@ void Stg_turning_actor_init(StgRec *hdr) {
     } else {
         func_8002F9C4((u8 *)obj, NULL);
     }
-    obj->f158 = 0x03000300;
+    obj->scale_xy = 0x03000300;
     STG_SET_SCALEZ_COLOUR(obj, 0x300, 0);
     sub->f4A = 8;
     sub->f28 = 2;
@@ -621,16 +621,16 @@ void Stg_turning_actor_init(StgRec *hdr) {
     kind = obj->f03;
     if (kind != 0) { /* the redundant test is kept: the plain f03 == 1 compiles to different branches */
         if (kind == 1) {
-            obj->f44 = 0xA0;
+            obj->vel_x = 0xA0;
         }
     }
     sub->f42 = 0;
     Chase_init((u8 *)sub + 0x18, 0xB, -0x60); /* PS1-layout */
     height = PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[8]; /* PS1-layout */
-    obj->fAC = 0;
+    obj->anim_id = 0;
     obj->f08 = 1;
     obj->f15E = 0x4210;
-    obj->fAD = 0;
+    obj->prev_anim_id = 0;
     obj->f09 = 0;
     obj->f74 = 0;
     obj->f78 = (s32)PS1_A(D_8010A410);
@@ -638,7 +638,7 @@ void Stg_turning_actor_init(StgRec *hdr) {
     obj->f6E = height;
     obj->fB0 = height;
     obj->fB2 = height;
-    Actor_anim_select_no_yaw_pose((u8 *)obj, (u8)obj->fAC, 0);
+    Actor_anim_select_no_yaw_pose((u8 *)obj, (u8)obj->anim_id, 0);
     Actor_pose_build_yaw((u8 *)obj);
 }
 
@@ -647,7 +647,7 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80098844; /* the stored address of a table */
 extern u8 D_800C4C48[]; /* main's scene record */
-extern u32 D_8010A428[];
+extern u32 St11_turning_actor_mode_handlers[];
 
 /* The sub-record at 0x2E8 of the record (PS1-layout, 0x4D bytes seen, padded to 0x50): the position copied for the near-object entry, the countdown and the state flags. */
 typedef struct {
@@ -675,8 +675,8 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound
 /* func_8003648C(rec + 0x300, rec) is 0: byte f332 &= 0xEF; else byte f332 |= 0x10. When s->f40 (s = rec + 0x2E8) is non-zero: s->f40--. dmg = s->f8 & 0xFFFFFF; when it is non-zero: fB2 = f6E; f6E -= dmg.
  * f6E <= 0 (signed): s->f4A &= 0xF7; f09 = 6.
  * Otherwise: hit = pl->f76 != 0 && pl->fC0 == rec; when hit is 0: s->f40 += dmg, and when s->f4A mask 4 is clear and s->f40 >= byte 9 of the record at *(D_80098844 + f02 * 4): s->f4A |= 4; s->f40 = 0; s->f4C = f09; f09 = 5; r = func_80031F84(&pos, s + 0x10, f56, 1) >> 16; r 0/1: state = r, s->f4B = 8, f44 = 0x8C; r 2: state = 2, fAC = 3; r 3: state = 2, fAC = 2; then func_8001A050(0xA2, &pos). In every other case func_8001A050(0xA0, &pos). Then f15E = 0x7FFF.
- * When the byte D_800C4C48[0] is 0: calls D_8010A428[f09](rec). Then Actor_anim_step_pose(rec); the scratchpad halfword at 0x132 = s->f44; Actor_pose_build_yaw(rec). When s->f4A mask 8: func_80051B68(rec, 1, -1, 0x01000008). When f00 mask 2: func_8002C8CC(rec, 0xA0, 0x200, 0). When s->f4A mask 8: s->f0, f2, f4 = f180[0].vx, vy - 0x8C, vz; func_800341BC(s, 0x118, 0, 0x8000, f01, s + 8, s->f42 | 0x04080000, 0x800000, 0).
- * Slot 1 of the turning actor's three-entry state table D_8010A41C (slot 0 Stg_turning_actor_init): contact and damage, then its seven-entry action table (0 Stg_turning_actor_wait, 2 _approach, 3 _fire_burst, 5 _recoil; 6 when the life runs out) while Scene_work byte 0 (D_800C4C48[0]) is 0. */
+ * When the byte D_800C4C48[0] is 0: calls St11_turning_actor_mode_handlers[f09](rec). Then Actor_anim_step_pose(rec); the scratchpad halfword at 0x132 = s->f44; Actor_pose_build_yaw(rec). When s->f4A mask 8: func_80051B68(rec, 1, -1, 0x01000008). When f00 mask 2: func_8002C8CC(rec, 0xA0, 0x200, 0). When s->f4A mask 8: s->f0, f2, f4 = f180[0].vx, vy - 0x8C, vz; func_800341BC(s, 0x118, 0, 0x8000, f01, s + 8, s->f42 | 0x04080000, 0x800000, 0).
+ * Slot 1 of the turning actor's three-entry state table St11_turning_actor_handlers (slot 0 Stg_turning_actor_init): contact and damage, then its seven-entry action table (0 Stg_turning_actor_wait, 2 _approach, 3 _fire_burst, 5 _recoil; 6 when the life runs out) while Scene_work byte 0 (D_800C4C48[0]) is 0. */
 void Stg_turning_actor_update(StgRec *hdr) {
     u8 *h = (u8 *)hdr;
     StgRec *obj = (StgRec *)h;
@@ -728,15 +728,15 @@ void Stg_turning_actor_update(StgRec *hdr) {
                     case 1:
                         obj->state = r;
                         s->f4B = 8;
-                        obj->f44 = 0x8C;
+                        obj->vel_x = 0x8C;
                         break;
                     case 2:
                         obj->state = 2;
-                        obj->fAC = 3;
+                        obj->anim_id = 3;
                         break;
                     case 3:
                         obj->state = 2;
-                        obj->fAC = 2;
+                        obj->anim_id = 2;
                         break;
                     }
                     id = 0xA2;
@@ -751,7 +751,7 @@ void Stg_turning_actor_update(StgRec *hdr) {
         }
     }
     if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
-        PS1_FN(StgFn, D_8010A428[obj->f09])(obj);
+        PS1_FN(StgFn, St11_turning_actor_mode_handlers[obj->f09])(obj);
     }
     Actor_anim_step_pose(obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = s->f44;
@@ -776,7 +776,7 @@ void St11_defer_record_3C0_free_5214(StgRec *rec) {
 }
 
 /* When f03 has no mask 0xF0 bits: when the byte at 0x332 has mask 0x10, f09 = 1. Otherwise (f03 has mask 0xF0 bits), when that mask is set: f09 = 2; f32E = f0D * 0x3C.
- * Slot 0 of the turning actor's f09 table D_8010A428: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
+ * Slot 0 of the turning actor's f09 table St11_turning_actor_mode_handlers: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
 void Stg_turning_actor_wait(StgRec *obj) {
     if (!(obj->f03 & 0xF0)) {
         if (*((u8 *)obj + 0x332) & 0x10) { /* PS1-layout */
@@ -793,7 +793,7 @@ void Stg_turning_actor_check_attack(StgRec *);
  * (mode 2: by the signed byte f0E) and the part angle sub->f44 after it, with sounds 0xDB / 0xDC while each
  * turns; modes 1 and 2 also move at speed 0xA0 (mode 1 follows the ground; hit mask 0xF00 sets f09 = 4), then
  * call the per-frame step Stg_turning_actor_check_attack. Runs once Stg_turning_actor_approach's byte 0x332 mask 0x10 is set; the actor is unknown.
- * Slot 1 of the turning actor's two-entry handler table D_8010A428. */
+ * Slot 1 of the turning actor's two-entry handler table St11_turning_actor_mode_handlers. */
 void Stg_turning_actor_step(StgRec *actor) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     s32 mode = actor->f03 & 0xF;
@@ -879,14 +879,14 @@ void Stg_turning_actor_step(StgRec *actor) {
                 }
             }
             sub->f44 = (sub->f44 + side) & 0xFFF;
-            actor->f44 = 0xA0;
+            actor->vel_x = 0xA0;
             if (sub->sound_timer == 0) {
                 func_8001A050(0xDB, &actor->pos);
                 sub->sound_timer = 0x10;
             } else {
                 sub->sound_timer--;
             }
-            func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+            func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
             hit = func_8004B414((u8 *)actor);
             if (!(hit & 0x3000)) {
                 ground_y = func_80048E6C((u8 *)actor);
@@ -922,14 +922,14 @@ void Stg_turning_actor_step(StgRec *actor) {
             side = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0x18);
         }
         sub->f44 = (sub->f44 + side) & 0xFFF;
-        actor->f44 = 0xA0;
+        actor->vel_x = 0xA0;
         if (sub->sound_timer == 0) {
             func_8001A050(0xDB, &actor->pos);
             sub->sound_timer = 0x18;
         } else {
             sub->sound_timer--;
         }
-        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
         Stg_turning_actor_check_attack(actor);
     }
 }
@@ -937,7 +937,7 @@ void Stg_turning_actor_step(StgRec *actor) {
 void Stg_turning_actor_step(StgRec *);
 void Stg_turning_actor_wait(StgRec *arg0);
 /* The same function as st0c's Stg_turning_actor_approach (identical asm: tools/families.py).
- * Slot 2 of the turning actor's f09 table D_8010A428: turns toward the player and walks at 0xA0 while f32E counts down. */
+ * Slot 2 of the turning actor's f09 table St11_turning_actor_mode_handlers: turns toward the player and walks at 0xA0 while f32E counts down. */
 void Stg_turning_actor_approach(StgRec *obj) {
     SVECTOR *pos;
     s32 turn;
@@ -954,7 +954,7 @@ void Stg_turning_actor_approach(StgRec *obj) {
         obj->f56 = ang;
         cur = *(s16 *)&obj->f32C; /* signed read (lh) kept in its own local: the masked sum would otherwise narrow it to lhu */
         turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (ang + cur) & 0xFFF, 0xC);
-        obj->f44 = 0xA0;
+        obj->vel_x = 0xA0;
         obj->f32C = (obj->f32C + turn) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0xA0, 0, 0);
         obj->f32E = obj->f32E - 1;
@@ -986,7 +986,7 @@ PS1_LAYOUT(StgBurstTail, 0x54);
  * fires: a pool object (kind 3) from the part at f180[1] with sound 0xDD, sent along heading f56 + turn, the player work's fC4 set
  * 0x2000 further on, and an effect (kind 3) on the shot. Otherwise, while the cooldown runs or once fA7 is -1, losing bit 2 of
  * Actor_probe_player_direction restores the saved mode and state (cooldown 0x1E); keeping it with timer 0 re-arms the shot (fAC 1, fAD 0).
- * Slot 3 of the turning actor's f09 table D_8010A428: fires a shot burst from its part along f56, then restores its saved state. */
+ * Slot 3 of the turning actor's f09 table St11_turning_actor_mode_handlers: fires a shot burst from its part along f56, then restores its saved state. */
 void Stg_turning_actor_fire_burst(StgRec *actor) {
     StgBurstTail *sub = (StgBurstTail *)((u8 *)actor + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -994,10 +994,10 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
     StgFx *fx;
 
     sub->mode = 0;
-    if (actor->fAD != (u8)actor->fAC) {
+    if (actor->prev_anim_id != (u8)actor->anim_id) {
         if (sub->cooldown == 0) {
-            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->fAC, 0);
-            actor->fAD = actor->fAC;
+            Actor_anim_select_no_yaw_pose((u8 *)actor, (u8)actor->anim_id, 0);
+            actor->prev_anim_id = actor->anim_id;
             shot = (StgRec *)func_80031518();
             if (shot != NULL) {
                 func_8001A050(0xDD, &actor->pos);
@@ -1033,24 +1033,24 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
         } else {
             sub->cooldown--;
             if (!(Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2)) {
-                actor->fAC = 0;
+                actor->anim_id = 0;
                 Actor_anim_select_no_yaw_pose((u8 *)actor, 0, 0);
                 sub->cooldown = 0x1E;
-                actor->fAD = actor->fAC;
+                actor->prev_anim_id = actor->anim_id;
                 actor->f09 = sub->resume_mode;
                 actor->state = sub->resume_state;
             }
         }
     } else if (actor->fA7 == -1) {
         if ((Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310) /* PS1-layout */, (VECTOR *)((u8 *)actor + 0x318) /* PS1-layout */, actor->f56 + sub->turn) & 2) && sub->timer == 0) {
-            actor->fAC = 1;
-            actor->fAD = 0;
+            actor->anim_id = 1;
+            actor->prev_anim_id = 0;
             sub->flags |= 4;
             sub->timer--;
         } else {
-            actor->fAC = 0;
+            actor->anim_id = 0;
             Actor_anim_select_no_yaw_pose((u8 *)actor, 0, 0);
-            actor->fAD = actor->fAC;
+            actor->prev_anim_id = actor->anim_id;
             actor->f09 = sub->resume_mode;
             actor->state = sub->resume_state;
             sub->cooldown = 0x1E;
@@ -1074,7 +1074,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
         } else {
             sub->sound_timer = timer - 1;
         }
-        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+        Position_add_rotated_offset((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->vel_x, 0, 0);
         if (!(func_8004B414((u8 *)rec) & 0x3000)) {
             height = func_80048E6C((u8 *)rec);
             rec->pos.y = height;
@@ -1097,7 +1097,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
  * the bytes at +0x336 and +0x33B and fAC, clears mask 0x04 of f4A, calls Actor_anim_select_no_yaw_pose(rec, 0,
  * 0) and copies fAC to fAD. Afterwards, when func_8004B414(rec) & 0x3000 is clear, pos.y =
  * func_80048E6C(rec) and f20 = that << 16.
- * Slot 5 of the turning actor's f09 table D_8010A428: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
+ * Slot 5 of the turning actor's f09 table St11_turning_actor_mode_handlers: slides back (or forward) while its countdown runs, or waits out an animation, then slot 1. */
 void Stg_turning_actor_recoil(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
     s32 yy;
@@ -1108,8 +1108,8 @@ void Stg_turning_actor_recoil(StgRec *obj) {
     case 0:
         if (s->f4B != 0) {
             s->f4B--;
-            Position_add_rotated_offset((s16 *)&obj->pos, (s32 *)&m->fix, obj->f56 + 0x800, obj->f44, 0, 0);
-            obj->f44 = obj->f44 - 0xA;
+            Position_add_rotated_offset((s16 *)&obj->pos, (s32 *)&m->fix, obj->f56 + 0x800, obj->vel_x, 0, 0);
+            obj->vel_x = obj->vel_x - 0xA;
         } else {
             obj->f09 = 1;
             *(u8 *)&obj->f336 = 0;
@@ -1120,8 +1120,8 @@ void Stg_turning_actor_recoil(StgRec *obj) {
     case 1:
         if (s->f4B != 0) {
             s->f4B--;
-            Position_add_rotated_offset((s16 *)&obj->pos, (s32 *)&m->fix, obj->f56, obj->f44, 0, 0);
-            obj->f44 = obj->f44 - 0xA;
+            Position_add_rotated_offset((s16 *)&obj->pos, (s32 *)&m->fix, obj->f56, obj->vel_x, 0, 0);
+            obj->vel_x = obj->vel_x - 0xA;
         } else {
             obj->f09 = 1;
             *(u8 *)&obj->f336 = 0;
@@ -1130,17 +1130,17 @@ void Stg_turning_actor_recoil(StgRec *obj) {
         }
         break;
     case 2:
-        if (obj->fAD != (u8)obj->fAC) {
-            Actor_anim_select_no_yaw_pose((u8 *)obj, (u8)obj->fAC, 0);
-            obj->fAD = obj->fAC;
+        if (obj->prev_anim_id != (u8)obj->anim_id) {
+            Actor_anim_select_no_yaw_pose((u8 *)obj, (u8)obj->anim_id, 0);
+            obj->prev_anim_id = obj->anim_id;
         } else if (obj->fA7 == -1) {
             obj->f09 = 1;
             *(u8 *)&obj->f336 = 0;
             *((u8 *)obj + 0x33B) = 0; /* PS1-layout */
-            obj->fAC = 0;
+            obj->anim_id = 0;
             s->f4A = s->f4A & 0xFB;
             Actor_anim_select_no_yaw_pose((u8 *)obj, 0, 0);
-            obj->fAD = obj->fAC;
+            obj->prev_anim_id = obj->anim_id;
         }
         break;
     }
@@ -1213,7 +1213,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
         }
     }
     if (actor->f09 == 3) {
-        actor->fAC = 1;
+        actor->anim_id = 1;
         s[0x52] = 3; /* PS1-layout */
         s[0x53] = 0; /* PS1-layout */
         s[0x4E] &= 0xF5; /* PS1-layout */
@@ -1296,13 +1296,13 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
 }
 
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
-typedef void StgByteFn(u8 *); /* the handlers of D_8010A444 take the record as a byte pointer (St11_defer_record_3C0_free_67A0) */
-extern u32 D_8010A444[];
+typedef void StgByteFn(u8 *); /* the handlers of St11_shooter_handlers take the record as a byte pointer (St11_defer_record_3C0_free_67A0) */
+extern u32 St11_shooter_handlers[];
 
-/* pos2 = pos, fix2 = fix, rot2 = the halfword triple at 0x320; f15E = 0x4210; calls D_8010A444[f08](obj); Memory_copy_words(rec + 0x310, scratchpad + 0x120, 8); Actor_pose_build_yaw(obj). When f00 mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
+/* pos2 = pos, fix2 = fix, rot2 = the halfword triple at 0x320; f15E = 0x4210; calls St11_shooter_handlers[f08](obj); Memory_copy_words(rec + 0x310, scratchpad + 0x120, 8); Actor_pose_build_yaw(obj). When f00 mask 2: func_8002C8CC(obj, 0x50, 0x200, 0).
  * When the byte f36A has mask 8: when the word at 0x5C differs from the word at f320: when byte f370 is 0, func_8001A050(0x147, &pos) and f370 = 0xA, else f370--; when they are equal, f370 = 0. Then the triple at 0x308 = the triple at 0x190; func_800341BC(rec + 0x308, 0xA0, 0, 0x8000, f01, rec + 0x330, halfword at 0x364 | 0x4080000, 0, 0).
  * Last: the word at 0x330 = 0.
- * The shooter's per-frame wrapper (the same code as st0c Stg_shooter_run; no table or call in st11 refers to it): runs the three-entry state table D_8010A444 (slot 0 Stg_shooter_init, slot 1 Stg_shooter_step). */
+ * The shooter's per-frame wrapper (the same code as st0c Stg_shooter_run; no table or call in st11 refers to it): runs the three-entry state table St11_shooter_handlers (slot 0 Stg_shooter_init, slot 1 Stg_shooter_step). */
 void Stg_shooter_run(StgRec *obj) {
     u8 *s = (u8 *)obj + 0x308; /* PS1-layout */
 
@@ -1310,7 +1310,7 @@ void Stg_shooter_run(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = *(StgPos *)((u8 *)obj + 0x320); /* PS1-layout */
     obj->f15E = 0x4210;
-    PS1_FN(StgByteFn, D_8010A444[obj->f08])((u8 *)obj);
+    PS1_FN(StgByteFn, St11_shooter_handlers[obj->f08])((u8 *)obj);
     Memory_copy_words((s32 *)((u8 *)obj + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
@@ -1337,16 +1337,16 @@ void Stg_shooter_run(StgRec *obj) {
 /* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
  * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
  * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known.
- * Slot 0 of the shooter's three-entry state table D_8010A444 (slot 1 Stg_shooter_step, run by Stg_shooter_run). */
+ * Slot 0 of the shooter's three-entry state table St11_shooter_handlers (slot 1 Stg_shooter_step, run by Stg_shooter_run). */
 void Stg_shooter_init(u8 *record) {
     StgRec *r = (StgRec *)record; /* the actor's whole record (the table passes it as u8 *) */
     s32 height;
-    r->f54 = 0;
-    r->f58 = 0;
+    r->rot_x = 0;
+    r->rot_z = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
     STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
-    r->f158 = 0x02000200;
+    r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f36A = 8;
     r->f366 = 0x28;
@@ -1380,9 +1380,9 @@ void Stg_shooter_init(u8 *record) {
     r->fB2 = height;
 }
 
-extern u32 D_8010A450[];
+extern u32 St11_shooter_mode_handlers[];
 /* The same function as st0a's Stg_shooter_step (identical asm: tools/families.py).
- * Slot 1 of the shooter's three-entry state table D_8010A444 (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
+ * Slot 1 of the shooter's three-entry state table St11_shooter_handlers (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
 void Stg_shooter_step(u8 *h) {
     StgRec *obj = (StgRec *)h; /* the table passes the record as u8 * */
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
@@ -1407,7 +1407,7 @@ void Stg_shooter_step(u8 *h) {
             func_8001A050(0xA0, &obj->pos);
         }
     }
-    PS1_FN(StgFn, D_8010A450[obj->f09])(obj);
+    PS1_FN(StgFn, St11_shooter_mode_handlers[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -1418,7 +1418,7 @@ void St11_defer_record_3C0_free_67A0(u8 *rec) {
 void Stg_track_player_pitch(StgRec *);
 
 /* The same body as st0c Stg_shooter_watch (a per-frame step of an actor with a timer, a flag byte and a probe; see there).
- * Action 0 of the shooter's four-entry action table D_8010A450 (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
+ * Action 0 of the shooter's four-entry action table St11_shooter_mode_handlers (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
 void Stg_shooter_watch(StgRec *actor) {
     u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1456,7 +1456,7 @@ void Stg_shooter_watch(StgRec *actor) {
 
 void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 /* Turn toward the player, launch a shot and effect, and advance the burst.
- * Action 1 of the shooter's four-entry action table D_8010A450: fires one shot of the burst from its fourth point (sound 0x148), then action 2 (Stg_shooter_wait_next_shot) with 0x46 frames to the next shot. */
+ * Action 1 of the shooter's four-entry action table St11_shooter_mode_handlers: fires one shot of the burst from its fourth point (sound 0x148), then action 2 (Stg_shooter_wait_next_shot) with 0x46 frames to the next shot. */
 void Stg_shooter_fire(StgRec *r) {
     StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1516,7 +1516,7 @@ void Stg_shooter_fire(StgRec *r) {
 
 
 /* When byte f36A has mask 0x14 and f36E is below 0x3C: turn = func_80031BEC(&pos, &pl->pos, (f56 + f320.vy) & 0xFFF, 0x10); f320.vy = (f320.vy + turn) & 0xFFF; Stg_track_player_pitch(obj). Then, when f36E is 0: when the byte at 0x36D is non-zero, f09 = 1; otherwise the byte at 0x36D = 3, the byte at 0x36C = 0x3C and f09 = 0. When it is non-zero: it is decremented.
- * Action 2 of the shooter's four-entry action table D_8010A450: counts the shot countdown down (turning toward the player), then fires again (action 1) or, with the burst spent, reloads 3 shots with a 0x3C cooldown and watches (action 0). */
+ * Action 2 of the shooter's four-entry action table St11_shooter_mode_handlers: counts the shot countdown down (turning toward the player), then fires again (action 1) or, with the burst spent, reloads 3 shots with a 0x3C cooldown and watches (action 0). */
 void Stg_shooter_wait_next_shot(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1544,32 +1544,32 @@ void Stg_shooter_wait_next_shot(StgRec *obj) {
  * Stage_pickup_drop_first(rec, &f180). Then initializes the stage record on its first pass (f03 == 0: state bytes,
  * position and fixed-point coordinates from f180[2], func_8002FEA4) or sets f08 = 2. */
 #ifdef NON_MATCHING
-/* Copy all four vector halfwords, including pad, into a stage position. */
-static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
-    memcpy(dst, src, sizeof(*dst));
-}
+/* FUNCTIONAL: 260 B, a byte-identical form. The rotation copied onto itself after the last call is a self-assignment ([M32] refuses it, devicelint D2), so the PS1 build stays INCLUDE_ASM until a ruling
+ * (OF4-Q1, docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st11_Stg_launch_from_third_point. */
 void Stg_launch_from_third_point(StgRec *rec) {
-    StgFx *fx = (StgFx *)func_80031618();
+    StgFx *fx;
 
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x40;
-        Stg_copy_position(&fx->f38, &rec->f180[2]);
-        Stage_pickup_drop_first(rec, &rec->f180);
+        fx->f38 = *(StgPos *)&rec->f180[2]; /* PS1-layout */
+        Stage_pickup_drop_first((u8 *)rec, &rec->f180);
     }
     if (rec->f03 == 0) {
         rec->f00 = 1;
         rec->f02 = 0;
         rec->f03 = 1;
         rec->f04 = 1;
-        *(u32 *)((u8 *)rec + 0x08) = 0; /* PS1-layout: clear the words at 0x08 and 0x0C */
-        *(u32 *)((u8 *)rec + 0x0C) = 0; /* PS1-layout */
-        Stg_copy_position(&rec->pos, &rec->f180[2]);
-        rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
-        rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
-        rec->f24 = (u32)(s32)rec->f180[2].vz << 16;
+        STG_SET_BYTE_QUAD(rec->f08, rec->f09, rec->state, rec->f0B, 0, 0, 0, 0);
+        STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
+        rec->pos = *(StgPos *)&rec->f180[2]; /* PS1-layout */
+        rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10;
+        rec->f20 = (u32)(s32)rec->f180[2].vy << 0x10;
+        rec->f24 = (u32)(s32)rec->f180[2].vz << 0x10;
         func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
+        ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* no code on PS1 (the same copy in Stg_launch_from_second_point does emit code) */
     } else {
         rec->f08 = 2;
     }
@@ -1714,7 +1714,7 @@ void Stg_retarget_angle_toward(StgRec *obj, s16 value, s16 reference) {
 }
 
 extern u32 St11_sprite_drop_states[];
-/* Per-frame entry of the dropping sprite object (entry 1 of the kind table D_80109584): copies pos, fix and rot to pos2, fix2 and
+/* Per-frame entry of the dropping sprite object (entry 1 of the kind table St11_pool_60_handlers): copies pos, fix and rot to pos2, fix2 and
  * rot2, then runs state f08 of St11_sprite_drop_states (Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_sprite_drop_end). */
 void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -1827,15 +1827,15 @@ void Stg_sprite_drop_step(StgRec *obj) {
         Shadow_queue_at_ground(&obj->pos, 0x30, 0x200, 0);
     }
     if ((obj->f0B != 0) && (obj->pos.y < 0)) {
-        /* Caching obj->f44: formlint 17 differing lines. */
-        obj->f44 = obj->f44 + obj->f4C;
-        /* Caching obj->f46: formlint 16 differing lines. */
-        obj->f46 = obj->f46 + obj->f4E;
-        /* Caching obj->f48: formlint 21 differing lines. */
-        obj->f48 = obj->f48 + obj->f50;
-        obj->f1C = obj->f1C + (s32)((u32)obj->f44 << 8);
-        obj->f20 = obj->f20 + (s32)((u32)obj->f46 << 8);
-        obj->f24 = obj->f24 + (s32)((u32)obj->f48 << 8);
+        /* Caching obj->vel_x: formlint 17 differing lines. */
+        obj->vel_x = obj->vel_x + obj->accel_x;
+        /* Caching obj->vel_y: formlint 16 differing lines. */
+        obj->vel_y = obj->vel_y + obj->accel_y;
+        /* Caching obj->vel_z: formlint 21 differing lines. */
+        obj->vel_z = obj->vel_z + obj->f50;
+        obj->f1C = obj->f1C + (s32)((u32)obj->vel_x << 8);
+        obj->f20 = obj->f20 + (s32)((u32)obj->vel_y << 8);
+        obj->f24 = obj->f24 + (s32)((u32)obj->vel_z << 8);
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
         *(u16 *)((u8 *)obj + 0x90) = obj->pos.x; /* PS1-layout */
         *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
@@ -1978,22 +1978,22 @@ void Stg_shot_init(StgRec *rec) {
     rot.vz = -0x1000;
     ApplyMatrix(m, &rot, &scale);
     if (!(rec->f03 & 0x40) && (D_800B56B7 >= 3)) {
-        rec->f44 = ((u32)scale.vx * 0xF) >> 1; /* each scale word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
-        rec->f46 = ((u32)scale.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
-        rec->f48 = ((u32)scale.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
+        rec->vel_x = ((u32)scale.vx * 0xF) >> 1; /* each scale word read in both arms: a local changes 14 lines, 1032 -> 1012 B (formlint) */
+        rec->vel_y = ((u32)scale.vy * 0xF) >> 1; /* a local: 24 lines, 1004 B */
+        rec->vel_z = ((u32)scale.vz * 0xF) >> 1; /* a local: 24 lines, 1008 B */
     } else {
-        rec->f44 = ((u32)scale.vx * 0x19) >> 2;
-        rec->f46 = ((u32)scale.vy * 0x19) >> 2;
-        rec->f48 = ((u32)scale.vz * 0x19) >> 2;
+        rec->vel_x = ((u32)scale.vx * 0x19) >> 2;
+        rec->vel_y = ((u32)scale.vy * 0x19) >> 2;
+        rec->vel_z = ((u32)scale.vz * 0x19) >> 2;
     }
-    rec->f4C = 0;
-    rec->f4E = 0;
+    rec->accel_x = 0;
+    rec->accel_y = 0;
     rec->f50 = 0;
     rec->f7C = 0;
     if (rec->f03 & 0x40) {
-        rec->f1C = (u32)rec->f1C + rec->f44 * 0x1C0; /* each position word read twice: a local changes 9 lines (formlint) */
-        rec->f20 = (u32)rec->f20 + rec->f46 * 0x1C0; /* a local: 18 lines */
-        rec->f24 = (u32)rec->f24 + rec->f48 * 0x1C0; /* a local: 14 lines */
+        rec->f1C = (u32)rec->f1C + rec->vel_x * 0x1C0; /* each position word read twice: a local changes 9 lines (formlint) */
+        rec->f20 = (u32)rec->f20 + rec->vel_y * 0x1C0; /* a local: 18 lines */
+        rec->f24 = (u32)rec->f24 + rec->vel_z * 0x1C0; /* a local: 14 lines */
     }
     a = (u32)rec->f1C >> 16;
     b = (u32)rec->f20 >> 16;
@@ -2044,9 +2044,9 @@ void Stg_update_aimed_shot(StgRec *r) {
     r->f40 = r->f28;
     *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
     if (r->f0B-- != 0) {
-        r->f1C += (u32)(s32)r->f44 << 8;
-        r->f20 += (u32)(s32)r->f46 << 8;
-        r->f24 += (u32)(s32)r->f48 << 8;
+        r->f1C += (u32)(s32)r->vel_x << 8;
+        r->f20 += (u32)(s32)r->vel_y << 8;
+        r->f24 += (u32)(s32)r->vel_z << 8;
         x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
         y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
         z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
@@ -2109,9 +2109,9 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
         fx->f1C = *(u16 *)&rec->pos.x;
         fx->f1E = *(u16 *)&rec->pos.y;
         fx->f20 = *(u16 *)&rec->pos.z;
-        *(u16 *)((u8 *)fx + 0x30) = rec->f44; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
-        *(u16 *)((u8 *)fx + 0x32) = rec->f46; /* PS1-layout */
-        *(u16 *)((u8 *)fx + 0x34) = rec->f48; /* PS1-layout */
+        *(u16 *)((u8 *)fx + 0x30) = rec->vel_x; /* PS1-layout: halfwords at +0x30, +0x32, +0x34 */
+        *(u16 *)((u8 *)fx + 0x32) = rec->vel_y; /* PS1-layout */
+        *(u16 *)((u8 *)fx + 0x34) = rec->vel_z; /* PS1-layout */
         /* matching form: the yaw and the byte +3 are stored in every arm of the chain. Tried and not matching: the default stores first and the kinds 0x41/0x42 overwriting
          * the yaw, then one `f03 >= 0x40 && f03 <= 0x42` test for the +0x10 (248 B against 256); a switch on f03 (280 B). */
         kind = rec->f03;

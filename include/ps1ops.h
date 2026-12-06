@@ -212,6 +212,10 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * byte-aligned view (incompatible-view, R1 user 2026-11-19; Q1 2026-11-27). PC copies each word's four little-endian bytes;
  * each word is evaluated once. The caller must prove lo and hi are adjacent four-byte fields (for example with record-offset
  * STATIC_ASSERTs); the PC arm checks their widths. dst is a Ps1Bytes8_ byte buffer.
+ * PS1_COPY_BYTES8_HALVES(d0, d1, d2, d3, s0, s1, s2, s3): copy four adjacent real halfword fields (s0..s3) onto four adjacent
+ * real halfword fields (d0..d3) as one eight-byte block through the original byte-aligned view (incompatible-view; OF1-Q1 (b),
+ * user 2026-12-02). PS1 copies the block at d0/s0 (lwl/lwr/swl/swr); PC reads the four sources, then stores the four fields.
+ * The caller must prove each group adjacent (record-offset STATIC_ASSERTs); the PC arm checks their widths.
  * PS1_SET_BYTES_HALF(p, value): original halfword store into two consecutive bytes of a declared byte array (partial-field-store,
  * R1 user 2026-11-19; Q1 2026-11-27). PC writes the two array elements; pointer and value evaluated once.
  *
@@ -219,9 +223,47 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * SVECTOR at probe[0]; stores vx/vy/vz and preserves its padding. PS1 names three scalar halfwords for gp-relative stores.
  * Each input value is evaluated once; the unused PC py/pz names need no declarations.
  *
- * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
+ * PS1_GET_SCRATCH_WORD(off) / PS1_SET_SCRATCH_WORD(off, word): the word the original loads (one `lw`) or stores (one `sw`) at the
+ * scratchpad offset `off` (FP6-Q1 (a), user 2026-12-02; the "cast-read" form and its store, R1: the scratchpad has no declared
+ * fields, so the access is a cast of its address). PS1: that access through MEMMAP_PTR(SCRATCHPAD(off)), the cast only here. PC: the
+ * word's four bytes read or written in the PS1's little-endian order; `off` a word-aligned constant, `word` evaluated once.
+ * PS1_GET_SCRATCH_HALF(off): the halfword twin of the read (one `lhu`), under the same ruling. PC: the two bytes in the same order;
+ * `off` a halfword-aligned constant.
+ *
+ * PS1_GET_BYTES_SVECTOR(p): the SVECTOR the original copies (lwl/lwr, the struct's 2-byte alignment) out of eight bytes of a
+ * declared byte array (FP6-Q1 (a), user 2026-12-02; the "incompatible-view" form, R1: `*(SVECTOR *)&pool[off + 0xAC]`, a slot of
+ * the 32-slot pool D_8009CF88 that every unit declares as bytes). PC: vx, vy, vz and pad each from its two bytes in the PS1's
+ * little-endian order (ps1_get_bytes_svector_, include/psyq/libgte.h). p a `u8 *` into the byte array, evaluated once.
+ *
+ * PS1_COPY_OVERLAP(dst, src): the struct copy the original makes from *src to *dst, two pointers to objects of one size that
+ * may overlap (FP8-Q1, user 2026-12-02; the "overlap" form: main func_80049C54 copies its two 8-byte points to scratchpad 0xC0
+ * and 0xC8, and a caller may pass a point that lies inside that area). PS1: the plain assignment `*dst = *src`, which cc1
+ * compiles as the original's block move (for up to eight bytes both words are loaded before the first store). PC: memmove
+ * (through include/psyq/libc.h, C4: the file that uses the macro includes it), which is defined for overlapping objects and
+ * gives that same result. Objects of at most eight bytes (a larger block move stores before its last load); each pointer
+ * evaluated once. MC-Q1 (user 2026-12-04) admits it also for the point copies of main func_80048EA4, Map_probe_ceiling,
+ * Map_wall_probe and Map_probe_trigger_part (tools/fakematch.py SCOPED_SPLIT holds it to those five functions).
+ *
+ * PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1): the call through the code address v that the original makes with a0 alone, its second
+ * parameter's register a1 left holding a1, the value an earlier statement put there (MC-Q2, user 2026-12-04; the
+ * "incompatible-call" form, opened for one call: main Map_trigger_lookup's box test, which the asm calls with the box alone while
+ * a1 still holds the scratchpad address 0x1F8000C0 of the probe copy before it). PS1: the call through Fn1, the one-parameter
+ * function type, with a0 (a1 is not evaluated). PC: the call through Fn2, the table's real two-parameter type, with a0 and a1,
+ * so the callee gets the value the PS1 one finds in its register. Fn1 and Fn2 typedefs of function types, a1 without side effects.
+ *
+ * PS1_CALL_MATRIX_WORDS(fn, arg, w0, w1, w2, w3, w4, w5, w6, w7): the call `fn(arg, m)` the original makes with m the address
+ * of eight adjacent word fields that the record declares where it keeps a MATRIX (FP7FIX-Q1 (a), user 2026-12-03; the
+ * "incompatible-view" form, R1: main Stage_fade_step hands the words at +0x18..+0x34 of its effect record to RotMatrixY). PS1:
+ * that call with the first word's address as the MATRIX pointer, the cast only here. PC: a MATRIX object filled from the eight
+ * words (0..4 the rotation halfwords in pairs and m[2][2] with the padding, 5..7 the translation), the call on it, and the eight
+ * words stored back from it (ps1_matrix_set_words_ / ps1_matrix_get_word_, include/psyq/libgte.h), so the callee reads and
+ * writes a real MATRIX and the record only its declared words. Eight real u32/s32 fields on one base without side effects,
+ * adjacent in address order, the first word-aligned (the caller proves the offsets, e.g. with STATIC_ASSERTs; the PC arm checks
+ * the widths); fn a function taking (s32, MATRIX *); arg evaluated once.
+ *
+ * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_COPY_OVERLAP, PS1_CALL_STALE_ARG, PS1_CALL_MATRIX_WORDS, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_MATRIX_ROT_WORDS, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
- * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
+ * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_COPY_BYTES8_HALVES, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD, PS1_GET_BYTES_SVECTOR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 typedef struct { u8 b[8]; } Ps1Bytes8_;
 #ifdef VERSION_PC
 #define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) do { (void)sizeof(char[1 - 2 * (sizeof((probe)[0]) != 8)]); (probe)[0].vx = (x); (probe)[0].vy = (y); (probe)[0].vz = (z); } while (0)
@@ -261,6 +303,17 @@ static inline Ps1Bytes8_ ps1_copy_bytes8_words_(u32 lo, u32 hi) {
 }
 #define PS1_COPY_BYTES8_WORDS(dst, lo, hi) \
     ((dst) = ps1_copy_bytes8_words_((u32)(lo), (u32)(hi)), (void)sizeof(char[1 - 2 * (sizeof(lo) != 4 || sizeof(hi) != 4)]))
+static inline void ps1_copy_bytes8_halves_(u16 *d0, u16 *d1, u16 *d2, u16 *d3, const u16 *s0, const u16 *s1, const u16 *s2,
+                                           const u16 *s3) {
+    u16 h0_ = *s0, h1_ = *s1, h2_ = *s2, h3_ = *s3;
+    *d0 = h0_;
+    *d1 = h1_;
+    *d2 = h2_;
+    *d3 = h3_;
+}
+#define PS1_COPY_BYTES8_HALVES(d0, d1, d2, d3, s0, s1, s2, s3) \
+    ps1_copy_bytes8_halves_(PS1_HALF_FIELD_(d0), PS1_HALF_FIELD_(d1), PS1_HALF_FIELD_(d2), PS1_HALF_FIELD_(d3), PS1_HALF_FIELD_(s0), \
+                            PS1_HALF_FIELD_(s1), PS1_HALF_FIELD_(s2), PS1_HALF_FIELD_(s3))
 static inline void ps1_set_bytes_half_(u8 *p, u16 value) { p[0] = (u8)value; p[1] = (u8)(value >> 8); }
 #define PS1_SET_BYTES_HALF(p, value) ps1_set_bytes_half_((p), (u16)(value))
 #define PS1_SET_BYTE_QUAD_WORD(b0, b1, b2, b3, word) \
@@ -279,6 +332,43 @@ static inline u32 ps1_word_put_(u32 w, u32 shift, u32 mask, u32 v) { return (w &
 #define PS1_SET_MATRIX_PAD_WORD(mat, word) ps1_set_matrix_pad_word_(&(mat), (u32)(word))
 #define PS1_SET_MATRIX_ROT_WORDS(mat, w0, w1, w2, w3, w4) \
     ps1_set_matrix_rot_words_(&(mat), (u32)(w0), (u32)(w1), (u32)(w2), (u32)(w3), (u32)(w4))
+/* the typed helpers ps1_matrix_set_words_ and ps1_matrix_get_word_ are in include/psyq/libgte.h too */
+#define PS1_CALL_MATRIX_WORDS(fn, arg, w0, w1, w2, w3, w4, w5, w6, w7) \
+    do { \
+        MATRIX ps1_mat_; \
+        (void)sizeof(char[1 - 2 * (sizeof(w0) != 4 || sizeof(w1) != 4 || sizeof(w2) != 4 || sizeof(w3) != 4 || \
+                                   sizeof(w4) != 4 || sizeof(w5) != 4 || sizeof(w6) != 4 || sizeof(w7) != 4)]); \
+        ps1_matrix_set_words_(&ps1_mat_, (u32)(w0), (u32)(w1), (u32)(w2), (u32)(w3), (u32)(w4), (u32)(w5), (u32)(w6), (u32)(w7)); \
+        fn((arg), &ps1_mat_); \
+        (w0) = ps1_matrix_get_word_(&ps1_mat_, 0); \
+        (w1) = ps1_matrix_get_word_(&ps1_mat_, 1); \
+        (w2) = ps1_matrix_get_word_(&ps1_mat_, 2); \
+        (w3) = ps1_matrix_get_word_(&ps1_mat_, 3); \
+        (w4) = ps1_matrix_get_word_(&ps1_mat_, 4); \
+        (w5) = ps1_matrix_get_word_(&ps1_mat_, 5); \
+        (w6) = ps1_matrix_get_word_(&ps1_mat_, 6); \
+        (w7) = ps1_matrix_get_word_(&ps1_mat_, 7); \
+    } while (0)
+static inline u32 ps1_get_bytes_word_(const u8 *p) { return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; }
+static inline void ps1_set_bytes_word_(u8 *p, u32 word) {
+    p[0] = (u8)word;
+    p[1] = (u8)(word >> 8);
+    p[2] = (u8)(word >> 16);
+    p[3] = (u8)(word >> 24);
+}
+#define PS1_GET_SCRATCH_WORD(off) \
+    ((u32)(ps1_get_bytes_word_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 3) != 0)])))
+#define PS1_SET_SCRATCH_WORD(off, word) \
+    (ps1_set_bytes_word_(MEMMAP_PTR(SCRATCHPAD(off)), (u32)(word)), (void)sizeof(char[1 - 2 * (((off) & 3) != 0)]))
+/* ps1-split macros: PS1_GET_SCRATCH_HALF (FP6-Q1 (a), user 2026-12-02) */
+static inline u16 ps1_get_bytes_half_(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
+#define PS1_GET_SCRATCH_HALF(off) \
+    ((u16)(ps1_get_bytes_half_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 1) != 0)])))
+/* the typed helper ps1_get_bytes_svector_ is in include/psyq/libgte.h, beside the SVECTOR layout it reads into */
+#define PS1_GET_BYTES_SVECTOR(p) ps1_get_bytes_svector_(p)
+#define PS1_COPY_OVERLAP(dst, src) \
+    ((void)memmove((dst), (src), sizeof *(dst) + 0 * sizeof(char[1 - 2 * (sizeof *(dst) != sizeof *(src) || sizeof *(dst) > 8)])))
+#define PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1) (PS1_FN(Fn2, v)((a0), (a1)))
 #else
 #define PS1_SET_CAMERA_PROBE(probe, py, pz, x, y, z) (*PS1_P(s16, PS1_A(&(probe))) = (x), *PS1_P(s16, PS1_A(&(py))) = (y), *PS1_P(s16, PS1_A(&(pz))) = (z))
 #define PS1_GET_HALF_PAIR_WORD(lo, hi) (*(u32 *)&(lo))
@@ -296,6 +386,7 @@ typedef struct { u32 w[5]; } Ps1MatrixRotWords_;
     (((Ps1MatrixRotWords_ *)&(mat))->w[0] = (u32)(w0), ((Ps1MatrixRotWords_ *)&(mat))->w[1] = (u32)(w1), \
      ((Ps1MatrixRotWords_ *)&(mat))->w[2] = (u32)(w2), ((Ps1MatrixRotWords_ *)&(mat))->w[3] = (u32)(w3), \
      ((Ps1MatrixRotWords_ *)&(mat))->w[4] = (u32)(w4))
+#define PS1_CALL_MATRIX_WORDS(fn, arg, w0, w1, w2, w3, w4, w5, w6, w7) fn((arg), (MATRIX *)&(w0))
 #define PS1_SET_WORD_HALF(word, n, v) (((u16 *)&(word))[n] = (v))
 #define PS1_COPY_BYTES8(dst, src) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(src))
 #define PS1_GET_BYTES_HALF(p) (*(u16 *)(p))
@@ -304,11 +395,18 @@ typedef struct { u32 w[5]; } Ps1MatrixRotWords_;
 #define PS1_GET_S8_SCALAR(field) (*(s8 *)&(field))
 #define PS1_COPY_BYTES8_VIEW(dst, src) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(src))
 #define PS1_COPY_BYTES8_WORDS(dst, lo, hi) (*(Ps1Bytes8_ *)&(dst) = *(Ps1Bytes8_ *)&(lo))
+#define PS1_COPY_BYTES8_HALVES(d0, d1, d2, d3, s0, s1, s2, s3) (*(Ps1Bytes8_ *)&(d0) = *(Ps1Bytes8_ *)&(s0))
 #define PS1_SET_BYTES_HALF(p, value) (*(u16 *)(p) = (value))
 #define PS1_SET_BYTE_QUAD_WORD(b0, b1, b2, b3, word) (*(u32 *)&(b0) = (u32)(word))
 #define PS1_SET_WORD_BYTE(word, n, v) (((u8 *)&(word))[n] = (v))
 #define PS1_GET_BYTE_BYTE_HALF_WORD(b0, b1, h2) (*(u32 *)&(b0))
 #define PS1_SET_BYTE_BYTE_HALF_WORD(b0, b1, h2, word) (*(u32 *)&(b0) = (u32)(word))
+#define PS1_GET_SCRATCH_WORD(off) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define PS1_SET_SCRATCH_WORD(off, word) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)) = (u32)(word))
+#define PS1_GET_SCRATCH_HALF(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define PS1_GET_BYTES_SVECTOR(p) (*(SVECTOR *)(p))
+#define PS1_COPY_OVERLAP(dst, src) (*(dst) = *(src))
+#define PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1) (PS1_FN(Fn1, v)(a0))
 #endif
 
 #if !defined(VERSION_PC) && !defined(PERMUTER) && !defined(M2CTX)

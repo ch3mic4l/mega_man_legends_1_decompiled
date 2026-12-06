@@ -26,18 +26,18 @@ void St0a_woods_boss_release(StgRec *arg0);
 void func_80031988(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_801146A8[];
-extern u8 D_801147E8[];
-extern u8 D_80114818[];
-extern u8 D_801148D8[];
-extern u8 D_80114918[];
-extern u8 D_80114950[];
+extern u8 St0a_pool_20_handler_rows[];
+extern u8 St0a_pool_40_handler_rows[];
+extern u8 St0a_pool_60_handlers[];
+extern u8 St0a_effect_kind_handlers[];
+extern u8 St0a_pool_C0_handlers[];
+extern u8 St0a_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
 extern s32 D_800989FC;
-extern s32 D_80114EE8;
-extern s32 D_80114EF0;
+extern s32 St0a_area_lock_ids;
+extern s32 St0a_area_lock_flag_rows;
 extern s8 D_800C1B62[];
 void St0a_setup_area_locks(void);
 extern s8 D_800C1B61[];
@@ -49,21 +49,21 @@ void Scene_spawn_list(void *);
 s32 Sce_flag_test(u32 arg0);
 void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
 u8 *Pool_take_classC0_object(void);
-extern u8 D_80114EB8[];
+extern u8 St0a_area_1_entry_0_spawn_list[];
 void St0a_step_woods_entry_flags(StgRec *arg0);
 void St0a_idle_area_row_2(StgRec *arg0);
 void St0a_idle_area_row_3(StgRec *arg0);
 void St0a_idle_area_row_4(StgRec *arg0);
 void St0a_idle_area_row_5(StgRec *arg0);
-extern u8 D_80114EC8[];
+extern u8 St0a_areas_6_to_7_entry_0_spawn_list[];
 void St0a_spawn_list_set_FF_4AF4_0(StgRec *arg0);
-extern u8 D_80114ED0[];
+extern u8 St0a_area_8_entry_0_spawn_list[];
 void St0a_spawn_list_set_FF_4AF8_0(StgRec *arg0);
-extern u8 D_80114ED8[];
+extern u8 St0a_area_9_entry_0_spawn_list[];
 void St0a_spawn_list_set_FF_4AFC_0(StgRec *arg0);
-extern u8 D_80114EE0[];
+extern u8 St0a_area_10_entry_0_spawn_list[];
 void St0a_spawn_list_set_FF_4B00_0(StgRec *arg0);
-extern u32 D_80114F50[];
+extern u32 St0a_cd_0A_scene_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
@@ -71,8 +71,8 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
 extern u32 D_800BC7F0;
-extern u8 D_80115044[];
-extern u8 D_80115470[];
+extern u8 St0a_cd_0A_scene_after_load_camera_commands[];
+extern u8 St0a_cd_0A_scene_after_load_cues[];
 void St0a_step_skippable_scene_after_cd_0A(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_queue_command(u16, s32, s32);
@@ -108,21 +108,21 @@ void St0a_cue_place_actor_xz_1A00_heading_500(StgRec *arg0);
 void St0a_cue_place_actor_heading_900(StgRec *arg0);
 void St0a_idle_placement_cue_6(StgRec *arg0);
 void St0a_idle_placement_cue_7(StgRec *arg0);
-extern u32 D_801154C0[];
+extern u32 St0a_cd_09_scene_phases[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void Hud_rows_clear(void);
-extern u8 D_801155B4[];
-extern u8 D_801158BC[];
+extern u8 St0a_cd_09_scene_after_load_camera_commands[];
+extern u8 St0a_cd_09_scene_after_load_cues[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
 void func_8002EE90(s32 a, s32 b);
 void Screen_fx_stop(s32 arg0);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 void St0a_clear_woods_scene_skip_hold(StgRec *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
 void Pool_defer_classE0_free(u8 *rec);
-extern u8 D_80115508[];
+extern u8 St0a_cd_09_scene_replacement_spawn_records[];
 typedef struct {
     u8 pad0[0x6];
     u8 f06;         /* 0x06 */
@@ -149,8 +149,8 @@ void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
-extern u32 D_80115948[];
-/* The state handlers of D_80115948 and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
+extern u32 St0a_woods_scene_actor_mode_handlers[];
+/* The state handlers of St0a_woods_scene_actor_mode_handlers and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
  * array (the handlers' *counters and counters[1]), which their dispatchers pass on. */
 typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
@@ -165,7 +165,7 @@ void St0a_step_woods_actor_timed_pause(StgRec *arg0, u8 *arg1, s16 *arg2);
 void St0a_step_woods_actor_backstep_handoff(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 St0a_woods_partner_mode_handlers[];
 void St0a_step_woods_partner_mode(StgRec *arg0, u8 *arg1, s16 *arg2);
-extern u32 D_80115970[];
+extern u32 St0a_servbot_handlers[];
 void St0a_servbot_obj_call(ObjHdr *arg0);
 void St0a_defer_record_3C0_free_43B8(u8 *arg0);
 void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
@@ -184,10 +184,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St0a_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_80115FDC[][16];
-extern u8 D_80115F9C[];
+extern u8 St0a_near_mode1_delays[][16];
+extern u8 St0a_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80115FFC[];
+extern u8 St0a_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -203,8 +203,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St0a_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80116038[][16];
-extern u8 D_80116028[];
+extern u8 St0a_near_mode2_delays[][16];
+extern u8 St0a_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -291,9 +291,9 @@ void Stg_roaming_npc_step(StgRec *actor) {
         actor->f08 = 1;
         break;
     case 1:
-        actor->f54 = (actor->f54 + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
+        actor->rot_x = (actor->rot_x + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        actor->f58 = (actor->f58 + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        actor->rot_z = (actor->rot_z + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
         }
@@ -342,7 +342,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
             func_800322A8((u8 *)actor, 4, 0);
             Stg_set_slot01_flags((u8 *)actor, 1U);
             Stg_set_slot2_flag((u8 *)actor, 1U);
-            actor->f46 = -0x100;
+            actor->vel_y = -0x100;
             actor->f74 = 1;
             actor->f08 = actor->f08 + 1;
         } else {
@@ -379,11 +379,11 @@ void Stg_roaming_npc_step(StgRec *actor) {
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
         pos_y = actor->pos.y;
         if (probe < (u32)pos_y) {
-            actor->f46 = -0x100;
+            actor->vel_y = -0x100;
         } else if ((u32)pos_y < probe) {
-            actor->f46 = 0x40;
+            actor->vel_y = 0x40;
         } else {
-            actor->f46 = 0;
+            actor->vel_y = 0;
         }
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 30 differing lines, 1088 -> 1084 B */
             return;
@@ -582,7 +582,7 @@ s32 func_8004B414(u8 *);
 /* func_8002FEA4 (record, f44, f46, 0); when Map_test_point_outside (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *r, u32 *out) {
-    func_8002FEA4((u8 *) r, (s32) r->f44, (s32) r->f46, 0);
+    func_8002FEA4((u8 *) r, (s32) r->vel_x, (s32) r->vel_y, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
         func_80031824((u8 *) r);
         return 1;
@@ -595,13 +595,13 @@ void Actor_pose_build_yxz(u8 *);
 /* f46 += 4; f54 += 0x20, capped at 0x400; Actor_anim_step_pose (record) and Actor_pose_build_yxz (record). */
 void Stg_step_tilt_and_vertical_speed(StgRec *r) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
-    s16 step = r->f46 + 4;
-    s16 ang = r->f54 + 0x20;
+    s16 step = r->vel_y + 4;
+    s16 ang = r->rot_x + 0x20;
 
-    r->f54 = ang;
-    r->f46 = step;
+    r->rot_x = ang;
+    r->vel_y = step;
     if (ang > 0x400) {
-        r->f54 = 0x400;
+        r->rot_x = 0x400;
     }
     Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
@@ -628,7 +628,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
     Stg_set_slot01_flags((u8 *) r, 1U);
     Stg_set_slot2_flag((u8 *) r, 0U);
     next = r->f08 + 1;
-    r->f46 = -0x10;
+    r->vel_y = -0x10;
     r->f74 = 1;
     new_y = r->pos.y - 0x50;
     r->pos.y = new_y;
@@ -649,7 +649,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     if ((u32) r->pos.y < lim) {
         func_80031824((u8 *)r);
     }
-    r->f46 = (s16) (r->f46 - 0x10);
+    r->vel_y = (s16) (r->vel_y - 0x10);
     if (!(Stg_npc_move_or_free(r, &lim_copy) & 0xFF)) {
         func_80032488(r);
     }
@@ -794,11 +794,11 @@ void Stg_set_f89_low6(StgRec89 *rec, s32 value) {
     rec->f89 = value & 0x3F;
 }
 
-extern u32 D_80116144[];
-/* Calls the handler D_80116144[f03] with the record and the block at +0x88. */
+extern u32 St0a_spark_group_kinds[];
+/* Calls the handler St0a_spark_group_kinds[f03] with the record and the block at +0x88. */
 void Stg_spark_class_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn2, D_80116144[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
+    PS1_FN(StgFn2, St0a_spark_group_kinds[rec->f03])(rec, (s32 *)((u8 *)rec + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
 extern u16 D_800C1B6E;

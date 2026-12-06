@@ -72,13 +72,13 @@ s32 Start_select_main_step(u32 *state_word) {
     return 0;
 }
 
-extern u16 D_8008DB08[];
+extern u16 Start_bar_row_by_slot[];
 extern u8 D_8008D7EC[];
 s32 Start_cancel_check(void);
 
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
 
-/* Runs the START item list (entry 2 of D_8008DBB0). Steps 0–2 load the text
+/* Runs the START item list (entry 2 of Start_menu_step_handlers). Steps 0–2 load the text
  * and collect the choice in byte 4. Steps 3–4 gate and confirm shield repair,
  * weapon recharge, camouflage or temporary invulnerability (0x40–0x43).
  * Steps 5–6 wait for the window and return to the list, clearing the spent item
@@ -133,7 +133,7 @@ s32 Start_choice_list_step(u32 *state_word) {
         case 0x41: {
             /* (s8) kept: without it 44 differing lines (1140 -> 1144 B) (formlint) */
             s32 slot_index = (s8)((PL_WORK *)player)->f172;
-            s32 table_offset = D_8008DB08[slot_index] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
+            s32 table_offset = Start_bar_row_by_slot[slot_index] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
             u8 *player_row;
             u8 *list_table;
 
@@ -696,7 +696,7 @@ void Start_buster_bars_draw(void);
 extern u32 D_800A38F0[];
 void Start_buster_bars_sum(u32 *state_word);
 
-/* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, Screen_fx_stop(-1),
+/* A message step of the START screen (a step routine through Start_menu_step_handlers, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, Screen_fx_stop(-1),
  * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (Start_buster_bars_draw) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
  * bits 30 and 27 (flags & 0x480000FF == 0x48000002) queues Cd_enqueue_6(0x16) and goes on; otherwise, while no window is open (bit 27 clear), the pad word D_80098B30 picks which
  * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down Start_buster_bars_begin_blend runs; then it draws and runs Start_choice_cycle. Sub-step 3 waits for the CD queue and
@@ -828,13 +828,13 @@ void Start_buster_bars_blend(u32 *state_word, s32 mode) {
     }
 }
 
-/* A START-screen helper: calls Start_buster_bars_sum and then Start_buster_bars_blend(.., 0) with the state word D_800A38F0 (the word the step routines of D_8008DBB0 get). Start_buster_bars_sum clears eight bytes of the state word and feeds each player's entry byte to Start_buster_bars_add_equipped / Start_buster_bars_add_preview; Start_buster_bars_blend blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
+/* A START-screen helper: calls Start_buster_bars_sum and then Start_buster_bars_blend(.., 0) with the state word D_800A38F0 (the word the step routines of Start_menu_step_handlers get). Start_buster_bars_sum clears eight bytes of the state word and feeds each player's entry byte to Start_buster_bars_add_equipped / Start_buster_bars_add_preview; Start_buster_bars_blend blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
 void Start_buster_bars_draw(void) {
     Start_buster_bars_sum(D_800A38F0);
     Start_buster_bars_blend(D_800A38F0, 0);
 }
 
-/* The START screen's step for the D-pad down press (the START-DOWN variant; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1, jump table jtbl_8001134C): 0 prepares
+/* The START screen's step for the D-pad down press (the START-DOWN variant; a step routine through Start_menu_step_handlers, state word `state_word`, sub-step in byte 1, jump table jtbl_8001134C): 0 prepares
  * (closes the windows, stops the screen effects, queues the CD read 0xCD); 1 waits for the CD, queues file 0x16, opens the first message (0x5C or 0x5D by player byte +0x170), and unless a window
  * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (Start_load_bar_targets); 2 reads the
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
@@ -1000,7 +1000,7 @@ s32 Start_down_menu_step(u32 *state_word) {
     return 0;
 }
 
-extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
+extern u32 Pad_layout_message[]; /* a data word read as the message text address; unsized, so not gp-relative */
 
 /* Runs the START pad layout screen while the CD loads its text.
  * On exit, applies the selected layout to the player's button masks before
@@ -1016,7 +1016,7 @@ s32 Start_pad_layout_step(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            func_8005382C(0, D_8008CB64[0], -1);
+            func_8005382C(0, Pad_layout_message[0], -1);
             ST(1)++;
         }
         break;
@@ -1042,8 +1042,8 @@ s32 Start_pad_layout_step(u32 *state_word) {
     return 0;
 }
 
-extern u32 D_8008CE78;
-extern u32 D_8008CE84;
+extern u32 Start_title_confirm_prompt_1;
+extern u32 Start_title_confirm_prompt_2;
 void Title_run_task(void);
 void Thread_request_reopen(void (*fn)(void));
 void Card_clear_screen_work(void);
@@ -1059,14 +1059,14 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     Start_status_strip_draw();
     switch ((s8)state[1]) {
     case 0:
-        func_8005382C(0, D_8008CE78, -1);
+        func_8005382C(0, Start_title_confirm_prompt_1, -1);
         state[1]++;
         break;
     case 1:
         window_flags = D_80098A58;
         if (window_flags & 0x40000000) {
             if ((window_flags & 0xFF) == 0) {
-                func_8005382C(0, D_8008CE84, -1);
+                func_8005382C(0, Start_title_confirm_prompt_2, -1);
                 state[1]++;
             } else {
                 *state_word = 0;
@@ -1096,15 +1096,15 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     return 0;
 }
 
-/* A step of the START screen (D_800A38F8 holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with D_800B5600, the byte +0xA with
+/* A step of the START screen (Start_menu_snapshot holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with Moji_scenario_short_list, the byte +0xA with
  * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and Actor_action_set_flag0 on the player, asks for func_8002EE90(8, 0x80)
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
-/* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and D_800B5600's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */
+/* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and Moji_scenario_short_list's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */
 s32 Start_reset_player_if_changed(u8 *snap) {
     u8 *player = D_800B51B0;
 
     /* PS1-layout: the snapshot bytes +8..+0xB */
-    if (snap[0xB] != (s8)D_800B5320[0] || PS1_GET_BYTES_HALF(snap + 8) != PS1_GET_BYTES_HALF(D_800B5600) /* one lhu each: the snapshot's +8 and the first two list bytes */ || snap[0xA] != D_800B5600[2]) {
+    if (snap[0xB] != (s8)D_800B5320[0] || PS1_GET_BYTES_HALF(snap + 8) != PS1_GET_BYTES_HALF(Moji_scenario_short_list) /* one lhu each: the snapshot's +8 and the first two list bytes */ || snap[0xA] != Moji_scenario_short_list[2]) {
         Actor_action_flags_reset(player);
         Actor_action_set_flag0(player);
         if (snap[0xB] != ((PL_WORK *)player)->f170) {
@@ -1157,10 +1157,10 @@ typedef struct {
     s8 key;
     u8 pad[7];
 } PlOrderRow;
-extern PlOrderRow D_8008FE67[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of Buster_sort_parts_by_stat4 */
+extern PlOrderRow Buster_part_stat4[]; /* rows of 8 bytes starting at 0x8008FE60; the symbol sits at the byte +7 of the first row, the key of Buster_sort_parts_by_stat4 */
 
 void Player_order_swap(u8 *base, s32 i, s32 j);
-extern PlOrderRow D_8008FE64[], D_8008FE65[], D_8008FE66[]; /* with D_8008FE67: the bytes +4 to +7 of the 8-byte rows, the keys of Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3 and Buster_sort_parts_by_stat4 */
+extern PlOrderRow Buster_part_stat1[], Buster_part_stat2[], Buster_part_stat3[]; /* with Buster_part_stat4: the bytes +4 to +7 of the 8-byte rows, the keys of Buster_sort_parts_by_stat1, Buster_sort_parts_by_stat2, Buster_sort_parts_by_stat3 and Buster_sort_parts_by_stat4 */
 
 /* Sorts the 32 buster part slots by stat 1 (signed row byte +4).
  * Moji_cmd_97_choice_select selects this sort from the buster list.
@@ -1178,7 +1178,7 @@ void Buster_sort_parts_by_stat1(u8 *unused_script) {
 
             if (next_part != 0) {
                 current_part = pair[0x454];
-                if (current_part == 0 || D_8008FE64[current_part - 1].key < D_8008FE64[next_part - 1].key) {
+                if (current_part == 0 || Buster_part_stat1[current_part - 1].key < Buster_part_stat1[next_part - 1].key) {
                     Player_order_swap(player, slot, slot + 1);
                 }
             }
@@ -1202,7 +1202,7 @@ void Buster_sort_parts_by_stat2(u8 *unused_script) {
 
             if (next_part != 0) {
                 current_part = pair[0x454];
-                if (current_part == 0 || D_8008FE65[current_part - 1].key < D_8008FE65[next_part - 1].key) {
+                if (current_part == 0 || Buster_part_stat2[current_part - 1].key < Buster_part_stat2[next_part - 1].key) {
                     Player_order_swap(player, slot, slot + 1);
                 }
             }
@@ -1226,7 +1226,7 @@ void Buster_sort_parts_by_stat3(u8 *unused_script) {
 
             if (next_part != 0) {
                 current_part = pair[0x454];
-                if (current_part == 0 || D_8008FE66[current_part - 1].key < D_8008FE66[next_part - 1].key) {
+                if (current_part == 0 || Buster_part_stat3[current_part - 1].key < Buster_part_stat3[next_part - 1].key) {
                     Player_order_swap(player, slot, slot + 1);
                 }
             }
@@ -1250,7 +1250,7 @@ void Buster_sort_parts_by_stat4(u8 *unused_script) {
 
             if (next_part != 0) {
                 current_part = pair[0x454];
-                if (current_part == 0 || D_8008FE67[current_part - 1].key < D_8008FE67[next_part - 1].key) {
+                if (current_part == 0 || Buster_part_stat4[current_part - 1].key < Buster_part_stat4[next_part - 1].key) {
                     Player_order_swap(player, slot, slot + 1);
                 }
             }
@@ -1286,10 +1286,10 @@ void Buster_levels_rebuild(void) {
         if (part != 0) {
             s32 part_offset = (part - 1) * 8;
 
-            player->f4F4.f4FC += ((u8 *)D_8008FE64)[part_offset];
-            player->f4F4.f4FD += ((u8 *)D_8008FE65)[part_offset];
-            player->f4F4.f4FE += ((u8 *)D_8008FE66)[part_offset];
-            player->f4F4.f4FF += ((u8 *)D_8008FE67)[part_offset];
+            player->f4F4.f4FC += ((u8 *)Buster_part_stat1)[part_offset];
+            player->f4F4.f4FD += ((u8 *)Buster_part_stat2)[part_offset];
+            player->f4F4.f4FE += ((u8 *)Buster_part_stat3)[part_offset];
+            player->f4F4.f4FF += ((u8 *)Buster_part_stat4)[part_offset];
         }
     }
     if (player->f4F4.f4FC >= 8) {
@@ -1364,10 +1364,10 @@ void Start_buster_bars_sum(u32 *state_word) {
  * stat contributes ten pixels, capped at 0x46 for the first three bars and
  * 0x28 for the fourth. */
 void Start_buster_bars_add_equipped(u32 *state_word, s32 part_row) {
-    ST(0x11) += D_8008FE64[part_row].key * 10;
-    ST(0x19) += D_8008FE65[part_row].key * 10;
-    ST(0x21) += D_8008FE66[part_row].key * 10;
-    ST(0x29) += D_8008FE67[part_row].key * 10;
+    ST(0x11) += Buster_part_stat1[part_row].key * 10;
+    ST(0x19) += Buster_part_stat2[part_row].key * 10;
+    ST(0x21) += Buster_part_stat3[part_row].key * 10;
+    ST(0x29) += Buster_part_stat4[part_row].key * 10;
     if (ST(0x11) >= 0x47) {
         ST(0x11) = 0x46;
     }
@@ -1386,10 +1386,10 @@ void Start_buster_bars_add_equipped(u32 *state_word, s32 part_row) {
  * selects the equipped or highlighted part for each included slot. Uses the
  * same stat columns and caps as the current-stat bars. */
 void Start_buster_bars_add_preview(u32 *state_word, s32 part_row) {
-    ST(0x14) += D_8008FE64[part_row].key * 10;
-    ST(0x1C) += D_8008FE65[part_row].key * 10;
-    ST(0x24) += D_8008FE66[part_row].key * 10;
-    ST(0x2C) += D_8008FE67[part_row].key * 10;
+    ST(0x14) += Buster_part_stat1[part_row].key * 10;
+    ST(0x1C) += Buster_part_stat2[part_row].key * 10;
+    ST(0x24) += Buster_part_stat3[part_row].key * 10;
+    ST(0x2C) += Buster_part_stat4[part_row].key * 10;
     if (ST(0x14) >= 0x47) {
         ST(0x14) = 0x46;
     }
@@ -1409,7 +1409,7 @@ static inline u8 *Table_add(s32 offset, u8 *base) {
     return offset + base;
 }
 
-extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by D_8008DB08[slot] and a signed byte of the player record */
+extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by Start_bar_row_by_slot[slot] and a signed byte of the player record */
 
 /* Loads the selected slot's five target widths for the START-DOWN bars.
  * A table value of 0xFF marks that bar empty and uses width 0x58.
@@ -1434,7 +1434,7 @@ void Start_load_bar_targets(u32 *state_word, s32 selected_slot) {
         ST(0x31) = 0;
         return;
     }
-    row_index = &D_8008DB08[selected_slot];
+    row_index = &Start_bar_row_by_slot[selected_slot];
     row_offset = *row_index * 20; /* artificial local: with the product inline in the first column the registers differ */
     picks = player + selected_slot * 8; /* PS1-layout: per-player words 8 bytes apart */
     bar_table = D_8008D7E8;
@@ -1498,7 +1498,6 @@ typedef struct {
 } SprtW;
 PS1_LAYOUT(SprtW, 0x14);
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 20 differing lines at equal size (548 B, score 900; docs/hard/hard-m7-mainpromo1.md): the tpage and clut constants and the link pointer get t4/t3/t5 where the original has t5/t4/t3, and the two constants are loaded after the texture rows instead of before; equiv: src/pc/functest/Start_bar_draw.c */
 /* Draws two quads side by side as one packet chain from the scratchpad's packet pointer (0x1F800070) and links it into the ordering table of the display buffer D_80098934 points at:
  * both are 5 high at the row y + 2 * which, the first from x to x + width + 6, the second from x + width + 6 to x + width + 10, textured from the rows (which * 8 + 0x90, + 0x95) of the page (the START screen's digits/cells:
  * the screen is not identified). With which == 0 and (y == 0x46, width == 0x28) or (y != 0x46, width == 0x46) a sprite (code 0x64) follows at x + 0x18 (width 0x46) or x + 0xA. Name from the m7-callmap1 call map (docs/naming-log.md). */
@@ -1506,26 +1505,26 @@ void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
     Ft4H *prim = PS1_P(Ft4H, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     u32 *start;
     s32 row = y + which * 2;
-    u32 col = ((u32)which * 8u + 0x90u) << 8;
-    u32 col2 = ((u32)which * 8u + 0x95u) << 8;
+    u32 tex_top = ((u32)which * 8u + 0x90u) << 8;
+    u32 tex_bottom = ((u32)which * 8u + 0x95u) << 8;
     DispBuf *ot;
 
     catPrimLen(prim, prim + 1, 9);
     prim->x0 = prim->x2 = x;
-    prim->uv0 = col | 0x60;
-    prim->uv1 = col | 0x61;
-    prim->uv2 = col2 | 0x60;
     prim->rgb = 0x2C808080;
     prim->x1 = prim->x3 = x + width + 6;
     prim->y0 = prim->y1 = row;
     prim->y2 = prim->y3 = row + 5;
     prim->tpage = 0xC;
     prim->clut = 0x3E83;
-    prim->uv3 = col2 | 0x61;
+    prim->uv0 = tex_top | 0x60;
+    prim->uv1 = tex_top | 0x61;
+    prim->uv2 = tex_bottom | 0x60;
+    prim->uv3 = tex_bottom | 0x61;
     start = (u32 *)prim;
     prim++;
     catPrimLen(prim, prim + 1, 9);
-    prim->uv0 = col | 0x6F;
+    prim->uv0 = tex_top | 0x6F;
     prim->rgb = 0x2C808080;
     prim->x0 = prim->x2 = x + width + 6;
     prim->x1 = prim->x3 = x + width + 10;
@@ -1533,9 +1532,9 @@ void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
     prim->y2 = prim->y3 = row + 5;
     prim->tpage = 0xC;
     prim->clut = 0x3E83;
-    prim->uv1 = col | 0x73;
-    prim->uv2 = col2 | 0x6F;
-    prim->uv3 = col2 | 0x73;
+    prim->uv1 = tex_top | 0x73;
+    prim->uv2 = tex_bottom | 0x6F;
+    prim->uv3 = tex_bottom | 0x73;
     prim++;
     if (which == 0) {
         if ((y != 0x46 && width == 0x46) || (y == 0x46 && width == 0x28)) {
@@ -1558,9 +1557,6 @@ void Start_bar_draw(s32 x, s32 y, s32 width, s32 which) {
     ot = PS1_P(DispBuf, D_80098934[0]);
     addPrims(&ot->ot, start, prim - 1);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_bar_draw);
-#endif
 
 /* Draws two textured quads (width wide, the second 4 wider) 8 high at (x, y), and, when flag is not 0 and width is 0x58, a sprite (code 0x64) at x + 0x18, as one packet chain from the scratchpad's
  * packet pointer (0x1F800070), linked into the ordering table of the display buffer D_80098934 points at. The START-DOWN step's cells (Start_buster_bars_blend: x 0xA4, rows 0x9E ... 0xC6, the width
@@ -1616,7 +1612,7 @@ void Start_buster_bar_draw(s32 x, s32 y, s32 width, s32 flag) {
 }
 
 
-extern u32 D_800C1B1C; /* the frame counter (30 per second) */
+extern u32 Game_play_frames; /* the frame counter (30 per second) */
 /* Draws the START screen's status strip as one packet chain from the scratchpad's packet pointer, linked into the current display buffer's
  * ordering table: a draw-mode packet, one 8 x 8 life cell per 16 points of the maximum life (full, part-filled or empty), then the Zenny and
  * the play time's hours and minutes through Start_strip_digits_draw. The first tag is written twice (its length, then link and length), as in
@@ -1657,9 +1653,9 @@ void Start_status_strip_draw(void) {
         prim->uv = uv;
         prim++;
     }
-    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
-    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x240106, D_800C1B1C / 108000, 2));
-    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x24011A, (D_800C1B1C / 1800) % 60, 2));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x2400A4, Game_zenny[0], 0x306));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x240106, Game_play_frames / 108000, 2));
+    prim = PS1_P(Packet, Start_strip_digits_draw(PS1_A(prim), 0x24011A, (Game_play_frames / 1800) % 60, 2));
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = &PS1_P(DispBuf, D_80098934[0])->ot;
     addPrims(ot, start, prim - 1);

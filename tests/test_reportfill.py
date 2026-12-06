@@ -66,7 +66,7 @@ def test_commits_review_range_and_tested_line(tree):
         "[docs] claim row", f"Merge branch 'master' into lane (merge of `{git(tree, 'rev-parse', 'master')[:10]}` (on master))",
         "[tools] the change"]
     assert any(l.startswith(f"Diff {base[:10]}..{tip[:10]}: 3 files changed") for l in out), out
-    assert out[-1] == f"Tested: {tip} (make check, make pc-check; farm test: lane tip, orchestrator)"
+    assert out[-1] == f"Tested: {tip} (make check, make pc-check; local test: lane tip, orchestrator)"
 
 
 def test_a_merge_of_another_branch_is_marked_not_on_master(tree):

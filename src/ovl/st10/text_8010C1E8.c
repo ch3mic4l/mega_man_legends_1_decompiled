@@ -21,10 +21,10 @@ extern s8 Game_stage[];
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
-extern u8 D_80110054[];
-extern u8 D_80110084[];
+extern u8 St10_spawn_list_0054[];
+extern u8 St10_spawn_list_0084[];
 void Scene_spawn_list(void *);
-extern u8 D_8011005C[];
+extern u8 St10_spawn_list_005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -32,32 +32,32 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8010F048[];
-extern u8 D_8010F1D4[];
-extern u8 D_8010F1F0[];
-extern u8 D_8010F2AC[];
-extern u8 D_8010F2EC[];
-extern u8 D_8010F2F0[];
+extern u8 St10_pool_20_handler_rows[];
+extern u8 St10_pool_40_handler_rows[];
+extern u8 St10_pool_60_handlers[];
+extern u8 St10_effect_kind_handlers[];
+extern u8 St10_pool_C0_handlers[];
+extern u8 St10_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void St10_idle_yass_area_entry(TitleCtl *h);
 void St10_spawn_list_005C_once(TitleCtl *h);
 void St10_spawn_list_0084_once(TitleCtl *h);
 void St10_spawn_list_0054_once(TitleCtl *h);
 void St10_idle_yass_area_entry_b(TitleCtl *h);
-extern u8 D_80110064[];
+extern u8 St10_spawn_list_F98C_0[];
 void St10_spawn_list_set_FF_F98C_0(TitleCtl *h);
-extern u8 D_8011008C[];
+extern u8 St10_spawn_list_F98C_4[];
 void St10_spawn_list_set_FF_F98C_4(TitleCtl *h);
-extern u8 D_8011006C[];
+extern u8 St10_spawn_list_F9A4_0[];
 void St10_spawn_list_set_FF_F9A4_0(TitleCtl *h);
 void Stg_area_step_mark_done(TitleCtl *h);
-extern u8 D_80110074[];
+extern u8 St10_spawn_list_F9BC_0[];
 void St10_spawn_list_set_FF_F9BC_0(TitleCtl *h);
-extern u8 D_8011007C[];
+extern u8 St10_spawn_list_F9D4_0[];
 void St10_spawn_list_set_FF_F9D4_0(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
-extern u32 D_80110138[];
+extern u32 St10_scene_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void St10_idle_yass_scene_cue(StgHdlRec *arg0);
@@ -78,10 +78,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St10_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_80114510[][16];
-extern u8 D_801144D0[];
+extern u8 St10_near_mode1_delays[][16];
+extern u8 St10_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80114530[];
+extern u8 St10_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -97,8 +97,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St10_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8011456C[][16];
-extern u8 D_8011455C[];
+extern u8 St10_near_mode2_delays[][16];
+extern u8 St10_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -162,7 +162,7 @@ void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void St10_defer_record_3C0_free_8C48(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
-extern u32 D_8011489C[];
+extern u32 St10_homing_shot_states[];
 void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
 void Stg_idle_homing_shot_2(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
@@ -331,7 +331,7 @@ void func_8002F9C4(u8 *, u8 *);
 void Pool_defer_classE0_free(u8 *);
 void Stg_flags_220_advance(void);
 extern u32 D_8008CE0C;
-extern s16 D_8011493C[4][2];
+extern s16 St10_chance_event_offsets[4][2];
 
 /* Switch on state (pl = Player_work); state++ unless stated.
  * 0: pl->fBD |= 0x40; when Actor_has_weapon_action(pl) is 0: pl->f09 = 0x10, pl byte 0xA = 0, state++.
@@ -341,7 +341,7 @@ extern s16 D_8011493C[4][2];
  * 13: when pl->fA7 < 0: state++. 14: when D_80098A58 has no mask 0x08000000: Scene_add_fade_step(0), state++. 15: when D_80098A58 has no mask 0x08000000: func_8005382C(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
  * 16: when D_80098A58 has no mask 0x08000000 and pl->fA7 < 0: pl->f09 = 0x10, pl byte 0xA = 0, state++. 17: same test: state = 0x28.
  * 20: f03 += 4; func_8002F9C4(o, &f03); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, the matrix at 0x18); f0B = 0; state++; func_8001A050(0xA4, &f38).
- * 21: fx = func_80031618(); when non-null: fx->f00 = 1, f02 = 0xB, f03 = 3, f0E = 0x14, f0C = 0, f0D = 0, f0F = 8, the position at 0x1C = (f38.x + D_8011493C[f03 & 3][0], f38.y - 0xC8, f38.z), fx->f09 = 4; obj's f0E = 2 and state++ are inside the same non-null test, so they too need the allocation to succeed (on failure obj stays in state 21 with f0E unchanged).
+ * 21: fx = func_80031618(); when non-null: fx->f00 = 1, f02 = 0xB, f03 = 3, f0E = 0x14, f0C = 0, f0D = 0, f0F = 8, the position at 0x1C = (f38.x + St10_chance_event_offsets[f03 & 3][0], f38.y - 0xC8, f38.z), fx->f09 = 4; obj's f0E = 2 and state++ are inside the same non-null test, so they too need the allocation to succeed (on failure obj stays in state 21 with f0E unchanged).
  * 22: when f0E is nonzero: f0E--; else when f0B < 8: state--, f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: when D_80098A58 has no mask 0x08000000: state = 0x28.
  * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: Scene_add_fade_step(1); f0C |= 4; Stg_flag_681_set(f0D, 0); state++.
  * 31: when the f00 of the record at the word 0x44 is 0: state = 0x28.
@@ -462,7 +462,7 @@ void Stg_chance_event_step(StgRec *obj) {
             p->f0D = 0;
             p->f0F = 8;
             q = (StgPos *)((u8 *)p + 0x1C); /* PS1-layout */
-            q->x = obj->f38.x + D_8011493C[obj->f03 & 3][0];
+            q->x = obj->f38.x + St10_chance_event_offsets[obj->f03 & 3][0];
             q->y = obj->f38.y - 0xC8;
             q->z = obj->f38.z;
             p->f09 = 4;
@@ -498,7 +498,7 @@ void Stg_chance_event_step(StgRec *obj) {
             p->f03 = 0x41;
             p->f38 = obj->f38;
             p->f38.y = obj->f38.y - 0x64;
-            STG_SET_HALF_PAIR_WORD(obj->f44, obj->f46, PS1_A(p));
+            STG_SET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y, PS1_A(p));
             obj->f00 &= 0xFD;
             if (!(obj->f0C & 8)) {
                 Stg_flags_220_advance();
@@ -688,7 +688,7 @@ void Stg_award_a_update(StgRec *obj) {
         p = obj->f38;
         p.y -= 0x2D;
         func_800341BC((u8 *)&p, 0x28, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
-        STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+        STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     }
 }
 
@@ -805,10 +805,10 @@ void Stg_award_a_give(StgRec *obj) {
     }
 }
 
-extern u16 D_8011497C[];
+extern u16 St10_award_a_roll_angles[];
 
 /* Switch on state. 0: when f0D is not 1: func_8001A050(0x13C, &f38); then, always, f0F = (f0B + 0x10) & 0x3F; state++ and fall through. 1: state++ and fall through.
- * 2: when f0F differs from f0B: the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ((D_8011497C[f0B & 7] as a halfword) >> 2, the matrix at 0x18); RotMatrixY(f0B << 6, the matrix at 0x18); f0B = (f0B + 1) & 0x3F; return. Otherwise when state is 2: state++.
+ * 2: when f0F differs from f0B: the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ((St10_award_a_roll_angles[f0B & 7] as a halfword) >> 2, the matrix at 0x18); RotMatrixY(f0B << 6, the matrix at 0x18); f0B = (f0B + 1) & 0x3F; return. Otherwise when state is 2: state++.
  * 3: when f0D is 1 and f0E is not -1: func_80063BC8(&f38, 2, 0, f0E); then, always, state++. 4: when D_80098A58 has no mask 0x08000000: f09 = 0, state = 0, the word at 0x48 = 0. */
 void Stg_award_a_turn(StgRec *rec) {
     switch (rec->state) {
@@ -832,7 +832,7 @@ void Stg_award_a_turn(StgRec *rec) {
             *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout */
             *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
             *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
-            RotMatrixZ((s32)((u32)D_8011497C[rec->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+            RotMatrixZ((s32)((u32)St10_award_a_roll_angles[rec->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
             RotMatrixY(rec->f0B << 6, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
             rec->f0B = (rec->f0B + 1) & 0x3F;
             return;
@@ -855,7 +855,7 @@ void Stg_award_a_turn(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             rec->f09 = 0;
             rec->state = 0;
-            STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+            STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
         }
         break;
     default:
@@ -883,7 +883,7 @@ void Stg_award_a_part_spawn(StgRec *rec) {
         child->f38.y = rec->f38.y - 0x50;
         child->f09 = 0;
         child->f0B = 0;
-        STG_SET_HALF_PAIR_WORD(child->f44, child->f46, PS1_A(rec));
+        STG_SET_HALF_PAIR_WORD(child->vel_x, child->vel_y, PS1_A(rec));
         func_8002F9C4((u8 *)child, &child->f03);
         rec->f03 = 1;
         func_8002F9C4((u8 *)rec, &rec->f03);
@@ -901,7 +901,7 @@ void Stg_award_a_part_spawn(StgRec *rec) {
     }
 }
 
-/* The matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ((D_8011497C[f0B & 7] as a halfword) >> 2, the matrix at 0x18); RotMatrixY(f0B << 6, the matrix at 0x18). */
+/* The matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ((St10_award_a_roll_angles[f0B & 7] as a halfword) >> 2, the matrix at 0x18); RotMatrixY(f0B << 6, the matrix at 0x18). */
 void Stg_award_a_part_pose(StgRec *obj) {
     /* the MATRIX at 0x18 is set to identity with word stores, as the original does */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -912,7 +912,7 @@ void Stg_award_a_part_pose(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
-    RotMatrixZ((s32)((u32)D_8011497C[obj->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+    RotMatrixZ((s32)((u32)St10_award_a_roll_angles[obj->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
     RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
 }
 
@@ -920,7 +920,7 @@ void Stg_award_a_burst_spawn(StgRec *arg0);
 
 /* obj = the record at the word 0x44. Switch on f09. 0: the word at 0x4C = 0x200000, f09 = 1, the word at 0x48 = f38.y << 16 and fall through. 1: when the word at obj + 0xC masked with 0xFFFF00 is 0x100100: Stg_award_a_burst_spawn(obj); then, always, f09++ and fall through.
  * 2: lim = obj->f38.y - 0x50; the word at 0x48 -= the word at 0x4C; f38.y = f4A; the word at 0x4C += 0xFFFC0000. When lim < (s16)f4A: obj->f03 = 0, f08 = 1, f09 = 0, the words at 0x48, 0x4C = 0; func_8002F9C4(obj, obj + 3); the matrix words of obj at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixX(0), RotMatrixY(obj->f0B << 6), RotMatrixZ(0) on the matrix at obj + 0x18; Pool_defer_classE0_free(record); return.
- * Otherwise the matrix words of record at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ(D_8011497C[obj->f0B & 7] as a halfword, the matrix at 0x18); RotMatrixY(f0F << 6, the matrix at 0x18); obj->f0B++. */
+ * Otherwise the matrix words of record at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ(St10_award_a_roll_angles[obj->f0B & 7] as a halfword, the matrix at 0x18); RotMatrixY(f0F << 6, the matrix at 0x18); obj->f0B++. */
 void Stg_award_a_part_move(StgRec *record) {
     u16 y;
     /* NEEDED (formlint plain variants): local lim: s16 -> s32: 17 differing lines, size 504 -> 496
@@ -931,9 +931,9 @@ void Stg_award_a_part_move(StgRec *record) {
 
     switch (record->f09) {
     case 0:
-        STG_SET_HALF_PAIR(record->f4C, record->f4E, 0, 0x20);
+        STG_SET_HALF_PAIR(record->accel_x, record->accel_y, 0, 0x20);
         record->f09 = 1;
-        STG_SET_HALF_PAIR_WORD(record->f48, record->f4A, (s32)((u32)(s32)record->f38.y << 0x10));
+        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, (s32)((u32)(s32)record->f38.y << 0x10));
         /* fallthrough */
     case 1:
         if ((*(u32 *)((u8 *)obj + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout */
@@ -943,16 +943,16 @@ void Stg_award_a_part_move(StgRec *record) {
         /* fallthrough */
     case 2:
         lim = (u16)obj->f38.y - 0x50; /* limit read first, as locals y/lim: the plain form schedules the loads differently */
-        STG_SET_HALF_PAIR_WORD(record->f48, record->f4A, *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
+        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
         y = record->f4A;
         record->f38.y = y;
-        STG_SET_HALF_PAIR_WORD(record->f4C, record->f4E, *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ + 0xFFFC0000);
+        STG_SET_HALF_PAIR_WORD(record->accel_x, record->accel_y, *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ + 0xFFFC0000);
         if (lim < (s16)y) {
             obj->f03 = 0;
             obj->f08 = 1;
             obj->f09 = 0;
-            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-            STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+            STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+            STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
             func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
             /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
             STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -978,7 +978,7 @@ void Stg_award_a_part_move(StgRec *record) {
         *(u32 *)((u8 *)record + 0x2C) = 0; /* PS1-layout */
         *(u32 *)((u8 *)record + 0x30) = 0; /* PS1-layout */
         *(u32 *)((u8 *)record + 0x34) = 0; /* PS1-layout */
-        RotMatrixZ((s16)D_8011497C[obj->f0B & 7], (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout */
+        RotMatrixZ((s16)St10_award_a_roll_angles[obj->f0B & 7], (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout */
         RotMatrixY(((s32)(s8)record->f0F) * 64, (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout */
         obj->f0B++;
         return;
@@ -1038,7 +1038,7 @@ void Stg_award_b_update(ObjHdr *h) {
     p = obj->f38;
     p.y -= 0x2D;
     func_800341BC((u8 *)&p, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }
 
 extern u8 D_8011499C[];
@@ -1052,7 +1052,7 @@ void Stg_award_b_init(StgRec *obj) {
     obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
     saved = *(s16 *)((u8 *)obj + 0x3E); /* PS1-layout */
     *(s16 *)((u8 *)obj + 0x3E) = 0; /* PS1-layout */
-    STG_SET_HALF_PAIR_WORD(obj->f44, obj->f46, saved);
+    STG_SET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y, saved);
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -1066,8 +1066,8 @@ void Stg_award_b_init(StgRec *obj) {
     RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(D_8011499C);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
 }
 
@@ -1169,19 +1169,19 @@ s32 Stg_award_b_ready(StgRec *obj) {
     return 0;
 }
 
-extern u32 D_801149A8[];
+extern u32 St10_hold_marker_handlers[];
 
-/* Calls D_801149A8[f08](rec), then the word at 0x48 = 0. */
+/* Calls St10_hold_marker_handlers[f08](rec), then the word at 0x48 = 0. */
 void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
-    PS1_FN(StgFn, D_801149A8[rec->f08])(rec);
-    STG_SET_HALF_PAIR(rec->f48, rec->f4A, 0, 0);
+    PS1_FN(StgFn, St10_hold_marker_handlers[rec->f08])(rec);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
 extern u8 D_801149B4[];
 
-/* A row of the table at D_80114A20 (8 bytes, ended by a negative stage byte; PS1-layout). */
+/* A row of the table at St10_hold_marker_stage_rows (8 bytes, ended by a negative stage byte; PS1-layout). */
 typedef struct {
     s8 stage;   /* 0x00 */
     u8 f1;      /* 0x01 */
@@ -1191,11 +1191,11 @@ typedef struct {
     s16 f6;     /* 0x06 */
 } StgFxRow;
 PS1_LAYOUT(StgFxRow, 8);
-extern StgFxRow D_80114A20[];
-extern u8 D_80114A40[][4];
+extern StgFxRow St10_hold_marker_stage_rows[];
+extern u8 St10_hold_marker_size_rows[][4];
 
 /* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
- * Otherwise: idx = the first entry of D_80114A20 whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = D_80114A40[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that D_80114A20 entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
+ * Otherwise: idx = the first entry of St10_hold_marker_stage_rows whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = St10_hold_marker_size_rows[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that St10_hold_marker_stage_rows entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
  * In both cases (unless the early return above was taken): f10 = the address of D_801149B4; the words at 0x48, 0x4C = 0; f08++. */
 void Stg_hold_marker_init(StgRec *obj) {
     VECTOR sc;
@@ -1225,40 +1225,40 @@ void Stg_hold_marker_init(StgRec *obj) {
         obj->f40 = 0x808080;
     } else {
         idx = 0;
-        while (D_80114A20[idx].stage != Game_stage[0]) {
-            if (D_80114A20[idx].stage < 0) {
+        while (St10_hold_marker_stage_rows[idx].stage != Game_stage[0]) {
+            if (St10_hold_marker_stage_rows[idx].stage < 0) {
                 Pool_defer_classE0_free((u8 *)obj);
                 return;
             }
             idx++;
         }
         obj->f00 |= 0x28;
-        *(u8 *)((u8 *)obj + 0x22) = D_80114A40[obj->f03][0]; /* PS1-layout */
-        *(u8 *)((u8 *)obj + 0x23) = D_80114A40[obj->f03][1]; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x24) = D_80114A40[obj->f03][2]; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x26) = D_80114A40[obj->f03][3]; /* PS1-layout */
+        *(u8 *)((u8 *)obj + 0x22) = St10_hold_marker_size_rows[obj->f03][0]; /* PS1-layout */
+        *(u8 *)((u8 *)obj + 0x23) = St10_hold_marker_size_rows[obj->f03][1]; /* PS1-layout */
+        *(s16 *)((u8 *)obj + 0x24) = St10_hold_marker_size_rows[obj->f03][2]; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0x26) = St10_hold_marker_size_rows[obj->f03][3]; /* PS1-layout */
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x8080, 0x80); /* the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
         *(s16 *)((u8 *)obj + 0x1C) = obj->f38.x; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x1E) = obj->f38.y; /* PS1-layout */
         *(s16 *)((u8 *)obj + 0x20) = obj->f38.z; /* PS1-layout */
         if (obj->f03 != 3) {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
-                ((((u32)(s32)D_80114A20[idx].f6 << 6) | (u32)(D_80114A20[idx].f4 / 16)) << 0x10) |
-                (((u32)D_80114A20[idx].f1 << 7) | ((u32)D_80114A20[idx].f2 << 5) | D_80114A20[idx].f3));
+                ((((u32)(s32)St10_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St10_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
+                (((u32)St10_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St10_hold_marker_stage_rows[idx].f2 << 5) | St10_hold_marker_stage_rows[idx].f3));
         } else {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
-                ((u32)D_80114A20[idx].f1 << 7) | ((u32)D_80114A20[idx].f2 << 5) | D_80114A20[idx].f3 | 0x3EC00000);
+                ((u32)St10_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St10_hold_marker_stage_rows[idx].f2 << 5) | St10_hold_marker_stage_rows[idx].f3 | 0x3EC00000);
             *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout */
         }
     }
     obj->f10 = (s32)PS1_A(D_801149B4);
-    STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0);
-    STG_SET_HALF_PAIR(obj->f4C, obj->f4E, 0, 0);
+    STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
+    STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
 }
 
 void Stg_hold_marker_cycle_sprite_u(StgFx *fx);
-/* Step 1 of the hold marker's f08 table (D_801149A8[1], after Stg_hold_marker_init): f08++ once the player's current selection
+/* Step 1 of the hold marker's f08 table (St10_hold_marker_handlers[1], after Stg_hold_marker_init): f08++ once the player's current selection
  * (D_800B5334) is this record. Every frame its point is f38 when f3 is 0, else the halfwords +0x1C/+0x1E/+0x20, and for f3
  * nonzero and not 3 it first steps the sprite (Stg_hold_marker_cycle_sprite_u); then it queues the marker at that point as a near
  * object (func_800341BC). Same family as the

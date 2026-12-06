@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import conflict, install
+
 ROOT = Path(__file__).resolve().parents[1]
 HEAD = "# Claims\n\n| lane | scope | state |\n|---|---|---|\n"
 TAIL = "\n## Coordination\n\ntext\n"
@@ -25,13 +27,17 @@ def repo(tmp_path):
     git(r, "config", "user.name", "Claimsunion test")
     git(r, "config", "user.email", "claimsunion@example.invalid")
     (r / "tools/orch").mkdir(parents=True)
+    install(r)
+    shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    (r / "config").mkdir(exist_ok=True)
+    (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     for f in ("orch/mergetip.sh", "orch/mergetests.py", "orch/docunion.py", "claimslint.py"):  # docunion: m7-uniondup4
         shutil.copyfile(ROOT / "tools" / f, r / "tools" / f)
     shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")
     (r / ".venv/bin").mkdir(parents=True)
     (r / ".venv/bin/python").symlink_to(sys.executable)
     (r / "configure.py").write_text("")
-    (r / ".gitignore").write_text(".venv/\n.team/\n")
+    (r / ".gitignore").write_text(".venv/\n.team/\n__pycache__/\n")
     (r / "docs").mkdir()
     git(r, "add", ".")
     git(r, "commit", "-qm", "init")
@@ -72,8 +78,8 @@ REFUSED = ("MERGE CONFLICT in lane: docs/claims.md (the union merge fails tools/
 def assert_refused(r, res):
     assert res.returncode == 1, res.stdout + res.stderr
     assert REFUSED in res.stdout
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "ls-files", "-u", "docs/claims.md")
-    assert "<<<<<<<" in (r / "docs/claims.md").read_text()
+    assert git(conflict(r), "ls-files", "-u", "docs/claims.md")
+    assert "<<<<<<<" in (conflict(r) / "docs/claims.md").read_text()
     assert git(r, "log", "-1", "--format=%s") == "master"
 
 
@@ -112,7 +118,7 @@ def test_a_clean_merge_that_splits_the_table_is_refused(repo):
     assert res.returncode == 1, res.stdout + res.stderr
     assert ("MERGE CONFLICT in lane: docs/claims.md (the merged table fails tools/claimslint.py; see " in res.stdout
             and "merge left staged for the orchestrator)" in res.stdout)
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
+    assert git(conflict(r), "log", "-1", "--format=%s") == "master"
     assert "splits it" in (r / ".team/orch/mergetip.log").read_text()
 
 
@@ -123,9 +129,9 @@ def test_a_failed_union_stages_nothing(repo):
     res = merge(r, fake, rows("a"), rows("a", "x"), rows("a") + "| lane | y\0 | open |\n")
     assert res.returncode == 1, res.stdout + res.stderr
     assert "MERGE CONFLICT in lane: docs/claims.md (git merge-file --union failed; see " in res.stdout
-    stages = {line.split()[2] for line in git(r, "ls-files", "-u", "docs/claims.md").splitlines()}
+    stages = {line.split()[2] for line in git(conflict(r), "ls-files", "-u", "docs/claims.md").splitlines()}
     assert stages == {"1", "2", "3"}
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
+    assert git(conflict(r), "log", "-1", "--format=%s") == "master"
 
 
 def run_tip(r, fake, tip):
@@ -230,5 +236,5 @@ def test_an_archived_row_beside_another_finding_is_still_refused(repo):
             and "merge left staged for the orchestrator)" in res.stdout)
     log = (r / ".team/orch/mergetip.log").read_text()
     assert "a row docs/claims-archive.md already holds" in log and "splits it" in log and "swept on the staged merge" not in log
-    assert (r / ".git/MERGE_HEAD").exists() and git(r, "log", "-1", "--format=%s") == "master"
+    assert git(conflict(r), "log", "-1", "--format=%s") == "master"
     assert table(archive) == ["| lane | a | released |"]                # nothing swept, nothing staged by the sweep

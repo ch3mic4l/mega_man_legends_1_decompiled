@@ -17,12 +17,12 @@ means a temporary edit of the source (the `#ifdef NON_MATCHING` dropped and the 
 ### `func_8005DE28` (`game_800485E4.c`, 276 B): 6 differing lines (score 130), in place
 
 The stage marker on the map overlay. The committed FUNCTIONAL C, in place: 40 differing lines, same size (score 2095). With the four rectangles
-`func_8005E144` takes as four `RectU16` locals (position, size, offset, frame), the row read as `D_8008D1A4[idx]` / `D_8008D1A6[idx]` with
-`idx = D_80098794 * 6`, and the `D_80098034 = 6` store between the row reads and the rectangle fills: **6 differing lines** (score 130). What is
-left is one store: the asm schedules `li v0,6; sw v0,D_80098034` after `lw v1,D_80098014`, ours after `lw a1,D_80098018`.
+`func_8005E144` takes as four `RectU16` locals (position, size, offset, frame), the row read as `Map_stage_origin_x[idx]` / `Map_stage_origin_y[idx]` with
+`idx = D_80098794 * 6`, and the `Map_view_cell_size = 6` store between the row reads and the rectangle fills: **6 differing lines** (score 130). What is
+left is one store: the asm schedules `li v0,6; sw v0,Map_view_cell_size` after `lw v1,Map_marker_x`, ours after `lw a1,Map_marker_y`.
 
 - The position, size, offset and frame locals in four declaration orders: all 6 lines.
-- The `D_80098034` store at every statement position between the row reads and the call: all 6 lines (or more).
+- The `Map_view_cell_size` store at every statement position between the row reads and the call: all 6 lines (or more).
 - Permuter, 30 minutes from the 6-line form (`tools/permute.sh func_8005DE28`, run with `-j 8 --best-only`): best scores 100, 110, 150,
   170, 805, 2050, none 0 (the permuter weighs lines differently); its two best outputs, in place, are 12 differing lines (score 104) and 14
   (score 114), so the 6-line form stays the best measured.

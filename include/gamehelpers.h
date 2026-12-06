@@ -98,7 +98,7 @@ PS1_LAYOUT(FxItemEntry, 16);
 
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): Screen_fx_step calls it through Screen_fx_handlers[kind]; draws the sprite table `rec->word` points at. */
 void Fx_strip_draw(EffectRec *rec);
-/* The screen-effect handler of the item grid (kind 1 of Screen_fx_handlers; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
+/* The screen-effect handler of the item grid (kind 1 of Screen_fx_handlers; src/main/game_80064060.c): draws the item table `rec->word` points at. */
 void Fx_grid_draw(EffectRec *rec);
 void Start_status_strip_draw(void);
 /* The number drawer Start_status_strip_draw calls (src/main/game_8005ECE0.c, asm): writes up to `flags & 0xFF` digit sprites of `value` (a 5-word primitive each: the digit i from the left at
@@ -111,10 +111,10 @@ u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and Start_step_menu_screen call it */
 void Menu_draw_backdrop(void);
 
-/* The type of the START screen's step routines (the table D_8008DBB0, called by Start_step_menu_screen through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
+/* The type of the START screen's step routines (the table Start_menu_step_handlers, called by Start_step_menu_screen through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
 typedef s32 StateStepFn(u32 *state_word);
 
-/* The START screen's second step (entry 1 of D_8008DBB0; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/Start_select_main_step.c, which asserts the type): draws the status strip, then
+/* The START screen's second step (entry 1 of Start_menu_step_handlers; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/Start_select_main_step.c, which asserts the type): draws the status strip, then
  * chooses the next step from the message window's answer or the pad */
 StateStepFn Start_select_main_step;
 StateStepFn Start_down_menu_step; /* the START-DOWN step (src/main/game_8005ECE0.c, FUNCTIONAL; test src/pc/functest/Start_down_menu_step.c) */
@@ -145,13 +145,13 @@ void Model_draw_block_mode1(u8 *data, s32 depth);
 void Model_draw_jointed(u8 *obj);
 
 /* Four routines the SUPPORT screen's "Enhance Weapon" step Support_roll_enhance_weapon calls (the types are the ones its test wraps): Player_refill_selected_weapon (src/main/game_80037534.c, C, no arguments);
- * Moji_set_text_param (src/main/game_800485E4.c, C) takes a word and stores its low byte; func_80053AA4 (game_800485E4.c, asm) takes the number of a message slot (its low byte); Game_zenny_add (game_800426F8.c, asm) takes an
- * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny D_800C1B2C, clamped, and subtracts it from D_800C1B30 (selector 0) or D_800C1B34 */
+ * Moji_set_text_param (src/main/game_800485E4.c, C) takes a word and stores its low byte; Moji_stop_slot (game_800485E4.c, asm) takes the number of a message slot (its low byte); Game_zenny_add (game_800426F8.c, asm) takes an
+ * amount, a mode word (0 in the call) and a selector (0 in the call): it adds the amount to the Zenny Game_zenny, clamped, and subtracts it from Game_zenny_spent_0 (selector 0) or Game_zenny_spent_1 */
 void Player_refill_selected_weapon(void);
 void Moji_set_text_param(s32 value);
 /* Sets the byte Moji_call_index from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
 void Moji_set_call_index(s32 value);
-void func_80053AA4(s32 slot);
+void Moji_stop_slot(s32 slot);
 /* Sets the word D_80098AF4 (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
 void Moji_set_price(s32 value);
 /* Clears the byte +7 of the 8-byte block it is given (src/main/game_800358F0.c, C): the stage overlays call it on the block of an object's sub-record before the object starts (st05's Stg_turn_shoot_substate) */
@@ -159,10 +159,10 @@ void Chase_reset(u8 *chase);
 /* Steps the stage actor's chase record using actor_yaw and reports contact.
  * Map probes and the camouflage timer can clear the chase. */
 s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw);
-/* Whether the Zenny D_800C1B2C fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
+/* Whether the Zenny Game_zenny fall short of a price (src/main/game_800426F8.c, C): the argument is the NEGATED price, the result -1 when the Zenny are below the price and 0 when they cover it (nothing is
  * paid here); the SUPPORT screen's Support_roll_enhance_choice calls it. */
 s32 Game_zenny_cannot_pay(s32 cost);
-/* Adds amount to the Zenny D_800C1B2C when mode is 0 (a gain is clamped to 999,999; a payment is also counted in the spend counters Game_work + 0x20 / + 0x24 by which), and does nothing for another mode. The asm leaves a scratch value in v0: the s32 result is meaningless and declared only because Moji_cmd_C8_add_price_zenny / Moji_cmd_D2_pay_price_zenny match with it (void does not). */
+/* Adds amount to the Zenny Game_zenny when mode is 0 (a gain is clamped to 999,999; a payment is also counted in the spend counters Game_work + 0x20 / + 0x24 by which), and does nothing for another mode. The asm leaves a scratch value in v0: the s32 result is meaningless and declared only because Moji_cmd_C8_add_price_zenny / Moji_cmd_D2_pay_price_zenny match with it (void does not). */
 s32 Game_zenny_add(s32 amount, s32 mode, s32 which);
 /* Matching form of Game_zenny_add's spend counters (permuter, 12 min): the subtraction through an inline function keeps the load and the store of each counter from sharing one address register. (In a header:
  * tools/gprobe.py takes the C functions of a source file for its MATCHING ones and an inlined helper there is "not defined".) */
@@ -177,13 +177,13 @@ void Stage_effect_pickup_test(u8 *rec);
 void Model_draw_placed(u8 *rec, s32 flags);
 extern s16 D_800BBCF8[];
 
-/* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/game_8002D004.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */
+/* The entry lookup over the table at ENTRY_TABLE_SUPPORT (src/main/game_8002E3D0.c, C): the SUPPORT screen's weapon list hands it each record and the address of the record's byte 3 */
 void Table_lookup_entry_support(void *rec, void *key);
 
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void Light_fixed_models(void);
 
-/* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/game_8002D004.c, FUNCTIONAL, test src/pc/functest/func_8002EE90.c); the
+/* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/game_8002E3D0.c, FUNCTIONAL, test src/pc/functest/func_8002EE90.c); the
  * START screen and the screen-effect starters (game_800485E4.c, game_8005ECE0.c, game_8006259C.c) call it. */
 void func_8002EE90(s32 a, s32 b);
 

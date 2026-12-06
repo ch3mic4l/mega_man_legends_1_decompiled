@@ -1,98 +1,316 @@
-"""tools/pc/win/run_remote.py's --farm path (m7-winspike1fix1): the farm build (pc_farm_build.py --win-check) and its fetch, then the copy
-and the runs on the PC. Every outside command is a stub: no farm, no ssh, no network."""
+"""Windows routing and returned artifacts with an in-memory scheduler."""
+import json
+from pathlib import Path
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "pc" / "win"))
-import run_remote  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/pc/win'))
+import win_window
+import card_run
+import mjs_win as win
+import release_replay as replay
+import run_remote as rr
 
-PROGRAMS = [*run_remote.TESTS, "pc_game"]     # every test program the farm build brings back, and the game
-
-
-class Fake:
-    """Stands in for subprocess.run: the farm build writes build/win/*.exe and prints FARM_LINE; ssh answers each test with PASS."""
-
-    def __init__(self, build, farm_line="pc-farm-build: PASS (win-check: 0123456789ab: job j1 on node, -c 16, 7 programs)", farm_rc=0):
-        self.build, self.farm_line, self.farm_rc, self.calls = build, farm_line, farm_rc, []
-
-    def __call__(self, argv, **kw):
-        self.calls.append(list(argv))
-        if any(str(a).endswith("pc_farm_build.py") for a in argv):
-            assert kw.get("stdin") is subprocess.DEVNULL
-            if self.farm_rc == 0:
-                for name in PROGRAMS:
-                    (self.build / f"{name}.exe").write_bytes(b"MZ")
-            return subprocess.CompletedProcess(argv, self.farm_rc, stdout=f"{self.farm_line}\n", stderr="")
-        if argv[0] == "ssh":
-            name = next((p for p in PROGRAMS if f"bin\\{p}.exe" in argv[-1]), None)
-            tag = "pc-winpaths" if name == "pc_winpathstest" else (name or "").replace("_", "-")     # its own result prefix
-            out = f"{tag}: PASS (1 checks)\n" if name else ""
-            return subprocess.CompletedProcess(argv, 0, stdout=out, stderr="")
-        if argv[0] == "scp":
-            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
-        raise AssertionError(f"unexpected command {argv}")
+DIR = r'C:\MML1\mml-test'
 
 
-@pytest.fixture
-def tree(tmp_path, monkeypatch):
-    build = tmp_path / "build" / "win"
-    monkeypatch.setattr(run_remote, "ROOT", tmp_path)
-    monkeypatch.setattr(run_remote, "BUILD", build)
-    monkeypatch.setattr(run_remote, "LOCAL_CONFIG", tmp_path / "config" / "local" / "win.local.yaml")
-    monkeypatch.setenv("MML_WIN_HOST", "tester@winpc.invalid")
-    return build
+@pytest.mark.parametrize('desktop', [True, False])
+def test_submit_and_collect(tmp_path, monkeypatch, desktop):
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path))
+    monkeypatch.setattr(win, 'SHARE', tmp_path)
+    calls = []
+    source = tmp_path / 'input.bin'
+    source.write_bytes(b'input')
+    output = tmp_path / 'hash'
+    returned = tmp_path / 'job-test/work/result-0'
+    returned.parent.mkdir(parents=True)
+    returned.write_bytes(b'returned')
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        if cmd[0] == 'mjs':
+            assert cmd[:10] == ['mjs', 'run', '-d', '--os', 'windows', '-c', '1', '-m', '1G', '-t']
+            assert cmd[10] == '10m' and cmd[cmd.index('--key') + 1].startswith('mml-win-test-')
+            assert ('--desktop' in cmd) == desktop and '--portable' not in cmd
+            assert cmd[-2:] == ['--', 'win-step.cmd']
+            batch = Path(cmd[-3]).read_text()
+            assert f'cd /d "{DIR}"' in batch and 'result-0' in batch and 'game.exe' in batch
+            assert cmd[cmd.index('--input') + 1] == str(source)
+            for i, arg in enumerate(cmd):
+                if arg == '--input':
+                    staged = Path(cmd[i + 1])
+                    (returned.parent / staged.name).write_bytes(staged.read_bytes())
+            return subprocess.CompletedProcess(cmd, 0, 'job-test', '')
+        assert cmd == [sys.executable, str(win.WAKE), 'job-test']
+        return subprocess.CompletedProcess(cmd, 0)
+
+    def inspect(cmd, **kw):
+        if cmd == ['mjs', 'status', 'job-test', '--json']:
+            return json.dumps({'state': 'done'})
+        assert cmd == ['mjs', 'logs', 'job-test']
+        return 'PASS\n'
+
+    monkeypatch.setattr(win.subprocess, 'run', run)
+    monkeypatch.setattr(win.subprocess, 'check_output', inspect)
+    def submit(rerun=False):
+        result = win.step('test', DIR, ['game.exe'], inputs={'bin/input.bin': source},
+                          outputs={'build/game.hash': output}, desktop=desktop, rerun=rerun)
+        assert result == (0, ['PASS']) and output.read_bytes() == b'returned'
+        assert list(returned.parent.iterdir()) == [returned] and source.is_file()
+        return calls[-2]
+
+    first = submit()
+    assert submit() == first  # MJS compares the entire submit, including the script path
+    fresh = submit(rerun=True)
+    assert fresh[fresh.index('--key') + 1] != first[first.index('--key') + 1]
+    source.write_bytes(b'changed input')
+    changed = submit()
+    assert changed[changed.index('--key') + 1] != first[first.index('--key') + 1]
 
 
-def test_repo_root_follows_the_folder():
-    assert run_remote.repo_root("C:\\MML1\\mml-x") == "/MML1/mml-x"
-    assert run_remote.repo_root("C:\\MML1\\mml") == "/MML1/mml"
+def test_tests_and_farm_refusal(monkeypatch):
+    def step(label, folder, commands, *, inputs, rerun):
+        assert label == 'tests' and folder == DIR and rerun
+        assert set(inputs) == {f'bin/{n}.exe' for n in rr.TESTS}
+        assert commands.index(r'if not exist build\pc mkdir build\pc') < commands.index(r'bin\pc_selftest.exe')
+        assert commands.index(r'bin\pc_xatest.exe') < next(i for i, c in enumerate(commands) if 'play.args' in c)
+        return 0, [n.replace('_', '-').replace('winpathstest', 'winpaths') + ': PASS' for n in rr.TESTS]
+
+    monkeypatch.setattr(win, 'step', step)
+    assert rr.main(['--no-build', '--tests', '--rerun', '--dir', DIR]) == 0
+    with pytest.raises(SystemExit) as err:
+        rr.main(['--farm'])
+    assert err.value.code == 2
 
 
-def test_farm_builds_fetches_copies_and_runs(tree, monkeypatch, capsys):
-    tree.mkdir(parents=True)
-    (tree / "pc_stale.exe").write_bytes(b"old")       # a program the farm does not bring back is not copied
-    fake = Fake(tree)
-    monkeypatch.setattr(run_remote.subprocess, "run", fake)
-    assert run_remote.main(["--farm", "--tests", "--dir", "C:\\MML1\\mml-t"]) == 0
-    farm = fake.calls[0]
-    assert farm[0] == sys.executable and farm[1] == str(run_remote.FARM_BUILD)
-    assert farm[2:] == ["--win-check", "--repo-root", "/MML1/mml-t"]
-    assert not any(c[0] == "nice" or "ninja" in c for c in fake.calls)       # no local build
-    scp = [c for c in fake.calls if c[0] == "scp"]
-    assert len(scp) == 1 and scp[0][-1] == "tester@winpc.invalid:C:/MML1/mml-t/bin/"
-    assert sorted(Path(a).name for a in scp[0] if a.endswith(".exe")) == sorted(f"{p}.exe" for p in PROGRAMS)
+@pytest.mark.parametrize('mode,labels', [('game', ['game']), ('release', ['release']), ('paths', ['portable', 'explicit'])])
+def test_game_modes(tmp_path, monkeypatch, mode, labels):
+    (tmp_path / 'build').mkdir()
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    seen = []
+
+    def linux(cmd, **kw):
+        assert '--play' in cmd
+        Path(cmd[cmd.index('--ramhash') + 1]).write_bytes(b'hash')
+        if '--dump-frame' in cmd:
+            Path(cmd[-1]).write_bytes(b'frame')
+        return subprocess.CompletedProcess(cmd, 0)
+
+    def step(label, folder, commands, *, inputs, outputs, **kw):
+        seen.append(label)
+        assert folder == DIR and rr.DISC in inputs.values() and '--frames 600' in commands[-1]
+        assert ('--data-root' in commands[-1]) == (label in ('game', 'explicit'))
+        if label == 'release':
+            assert commands[-1].startswith(r'release\pc_game.exe') and '--dump-frame 300' in commands[-1]
+        for path in outputs.values():
+            path.write_bytes(path.suffix[1:].encode())
+        return 0, ['pc-winpaths: PASS']
+
+    monkeypatch.setattr(rr.subprocess, 'run', linux)
+    monkeypatch.setattr(win, 'step', step)
+    assert rr.main(['--no-build', '--dir', DIR, '--frames', '600', '--' + mode]) == 0
+    assert seen == labels
+
+
+def test_card_and_replay(tmp_path, monkeypatch):
+    (tmp_path / 'build').mkdir()
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(sys, 'argv', ['card_run.py', '--tests', '--dir', DIR])
+    calls = []
+
+    def step(label, folder, commands, **kw):
+        assert folder == DIR
+        calls.append((label, commands, kw))
+        return 0, ['pc-cardtest: PASS']
+
+    monkeypatch.setattr(win, 'step', step)
+    assert card_run.main() == 0
+    assert calls[0][1] == [r'bin\pc_cardtest.exe']
+    monkeypatch.setenv(replay.SIDE, 'windows')
+    monkeypatch.setenv(replay.FOLDER, DIR)
+    press = tmp_path / 'one.press'
+    assert replay.play(['--play', '--chd', 'disc.chd', '--press-file', str(press)]) == 0
+    assert calls[1][0] == 'replay' and r'bin\pc_game.exe --data-root' in calls[1][1][-1]
+    assert press in calls[1][2]['inputs'].values() and press.with_suffix('.hash') in calls[1][2]['outputs'].values()
+
+
+def test_unsafe_folder():
+    with pytest.raises(win.SetupError):
+        win.folder(DIR + r'\..')
+
+
+@pytest.mark.parametrize('tool', [rr, win, card_run, replay, win_window])
+def test_no_direct_transport(tool):
+    import ast
+    import inspect
+    tree = ast.parse(inspect.getsource(tool))
+    assert not any(isinstance(node, ast.Constant) and node.value in ('ssh', 'scp') for node in ast.walk(tree))
+
+def test_card_route(monkeypatch, tmp_path):
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(sys, 'argv', ['card_run.py', '--route', '--dir', DIR])
+    cards = tmp_path / 'build/pc/cards'
+    cards.mkdir(parents=True)
+    name = 'wincard1-parity.mcd'
+    data = bytes(131072)
+    labels = []
+
+    def step(label, folder, commands, *, inputs, outputs, **kw):
+        assert folder == DIR and kw == {'home_only': True, 'rerun': False, 'memory': '2G', 'limit': '30m'}
+        labels.append(label)
+        cardpath = 'build/pc/cards/' + name
+        if label == 'win-save':
+            assert rr.DISC in inputs.values()
+            assert '--save-at pass:87281 0 --save-card ' + name in commands[0]
+        else:
+            assert '--card1 ' + cardpath in commands[0]
+            assert inputs[cardpath].read_bytes() == data
+        outputs[cardpath].write_bytes(data)
+        return 0, ['stage visit stage=5']
+
+    def linux(cmd, *, stdout, **kw):
+        if '--save-card' in cmd:
+            (cards / name).write_bytes(data)
+        stdout.write('stage visit stage=5\n')
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(win, 'step', step)
+    monkeypatch.setattr(card_run.subprocess, 'run', linux)
+    assert card_run.main() == 0 and labels == ['win-save', 'win-continue']
+
+
+def test_first_look_staging(monkeypatch, tmp_path):
+    (tmp_path / 'pc_game.exe').touch()
+    monkeypatch.setattr(rr, 'BUILD', tmp_path)
+    monkeypatch.setattr(win_window, 'OUT', tmp_path)
+
+    def step(label, folder, commands, *, inputs, rerun, home_only):
+        assert home_only is True
+        assert (label, folder, commands) == ('first-look', DIR, ['exit /b 0'])
+        assert set(inputs) == {'bin/pc_game.exe', 'disks/' + rr.DISC.name, 'first_look.bat'}
+        return 0, []
+
+    monkeypatch.setattr(win, 'step', step)
+    assert win_window.main(['--no-build', '--dir', DIR, '--no-game', '--no-launcher']) == 0
+
+
+@pytest.mark.parametrize('state,code,expected', [('failed', 1, 1), ('failed', 2, 2),
+                                                  ('failed', 3, 1), ('lost', None, 2), ('running', None, 2)])
+def test_program_failure(tmp_path, monkeypatch, state, code, expected):
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path))
+    monkeypatch.setattr(win, 'SHARE', tmp_path)
+    monkeypatch.setattr(rr, 'BUILD', tmp_path)
+    monkeypatch.setattr(rr, 'TESTS', ['game'])
+    (tmp_path / 'game.exe').touch()
+    work = tmp_path / 'job-test/work'
+    work.mkdir(parents=True)
+
+    def run(cmd, **kw):
+        if cmd[0] == 'mjs':
+            batch = Path(cmd[-3]).read_text().splitlines()
+            assert batch.index('set "result=%errorlevel%"') + 1 == batch.index('if not "%result%"=="0" set "result=1"')
+            (work / 'game.exe').touch()
+            return subprocess.CompletedProcess(cmd, 0, 'job-test', '')
+        return subprocess.CompletedProcess(cmd, 1)
+
+    def inspect(cmd, **kw):
+        if cmd[1] == 'status':
+            return json.dumps(dict(state=state, exit=code, reason=state))
+        return 'program exited 3'
+
+    monkeypatch.setattr(win.subprocess, 'run', run)
+    monkeypatch.setattr(win.subprocess, 'check_output', inspect)
+    assert rr.main(['--no-build', '--tests', '--dir', DIR]) == expected
+    assert (work / 'game.exe').exists() == (state == 'running')
+
+
+def test_game_exit_three(tmp_path, monkeypatch):
+    # Model cmd.exe's ERRORLEVEL after the game. Exercise the batch epilogue
+    # and run_remote's ordinary --game path with the scheduler's resulting exit.
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path))
+    monkeypatch.setattr(win, 'SHARE', tmp_path)
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    monkeypatch.setattr(rr, 'BUILD', tmp_path)
+    monkeypatch.setattr(rr, 'DISC', tmp_path / 'test.chd')
+    rr.DISC.touch()
+    (tmp_path / 'pc_game.exe').touch()
+    (tmp_path / 'build').mkdir()
+    (tmp_path / 'job-test/work').mkdir(parents=True)
+    status = {}
+
+    def run(cmd, **kw):
+        if cmd[0] == 'mjs':
+            lines = Path(cmd[-3]).read_text().splitlines()
+            game = next(i for i, line in enumerate(lines) if line.startswith(r'bin\pc_game.exe '))
+            assert lines[game + 1:game + 3] == ['set "result=%errorlevel%"', 'if not "%result%"=="0" set "result=1"']
+            program_exit = 3
+            status.update(state='failed', exit=int(program_exit != 0), reason='program failed')
+            return subprocess.CompletedProcess(cmd, 0, 'job-test', '')
+        if '--ramhash' in cmd:
+            Path(cmd[cmd.index('--ramhash') + 1]).touch()
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(win.subprocess, 'run', run)
+    monkeypatch.setattr(win.subprocess, 'check_output',
+                        lambda cmd, **kw: json.dumps(status) if cmd[1] == 'status' else 'game exit 3')
+    assert rr.main(['--game', '--no-build', '--dir', DIR]) == 1
+
+
+@pytest.mark.parametrize('hashes, readme, expected', [((b'h', b'h'), True, 0), ((b'h', b'x'), True, 1), ((b'h', b'h'), False, 1)])
+def test_zip_proof(tmp_path, monkeypatch, capsys, hashes, readme, expected):
+    # m7-relproc1 F4 (docs/release-audit-1.0.md step 5b): Expand-Archive of the staged zip, the disc beside the unpacked exe, the README
+    # headless command, a 300-pass RAM hash compared with the Linux program, which writes under its own folder's build/
+    import zipfile
+    (tmp_path / 'build').mkdir()
+    monkeypatch.setattr(rr, 'ROOT', tmp_path)
+    top = 'mml-pc-1.0-windows-x86_64'
+    archive = tmp_path / (top + '.zip')
+    with zipfile.ZipFile(archive, 'w') as z:
+        z.writestr(top + '/Mega Man Legends.exe', b'MZ')     # the release zip's program name (m7-rel10name1)
+    unpacked = tmp_path / 'unpacked'
+    unpacked.mkdir()
+    seen = []
+
+    def linux(cmd, **kw):
+        assert cmd[0] == str(unpacked / 'Mega Man Legends') and cmd[cmd.index('--frames') + 1] == '300'
+        out = Path(cmd[cmd.index('--ramhash') + 1])
+        assert out.is_relative_to(unpacked / 'build')
+        out.write_bytes(hashes[0])
+        return subprocess.CompletedProcess(cmd, 0)
+
+    def step(label, folder, commands, *, inputs, outputs, **kw):
+        seen.append(label)
+        assert folder == DIR and inputs == {f'zip/{archive.name}': archive, f'disc/{rr.DISC.name}': rr.DISC}
+        text = '\n'.join(commands)
+        assert f"Expand-Archive -LiteralPath 'zip\\{archive.name}' -DestinationPath 'zipproof'" in text
+        assert fr'disks\us\{rr.DISC.name}' in text and r'".\Mega Man Legends.exe" --play --headless --frames 2 --card1-scratch' in text
+        assert r'if not exist "zipproof\mml-pc-1.0-windows-x86_64\Mega Man Legends.exe" exit /b 1' in text
+        assert '--frames 300 --ramhash build/zip.hash' in text and commands[-1] == f'cd /d "{DIR}"'
+        assert list(outputs) == [f'zipproof/{top}/build/zip.hash']
+        for path in outputs.values():
+            path.write_bytes(hashes[1])
+        return 0, ['pc_game: frames 2 reached'] if readme else []
+
+    monkeypatch.setattr(rr.subprocess, 'run', linux)
+    monkeypatch.setattr(win, 'step', step)
+    assert rr.main(['--dir', DIR, '--zip', str(archive), '--linux', str(unpacked / 'Mega Man Legends')]) == expected
+    assert seen == ['zip']
     out = capsys.readouterr().out
-    assert "pc-farm-build: PASS (win-check:" in out
-    assert f"copied {len(PROGRAMS)} programs" in out
-    assert out.count(": PASS (1 checks)") == len(run_remote.TESTS)
-    assert out.rstrip().endswith("run_remote: all passed")
+    assert ('zip hash vs Linux: IDENTICAL (--frames 300)' in out) == (hashes[0] == hashes[1])
 
 
-def test_farm_needs_no_local_build_ninja(tree, monkeypatch):
-    fake = Fake(tree)                                   # build/win does not exist yet
-    monkeypatch.setattr(run_remote.subprocess, "run", fake)
-    assert run_remote.main(["--farm"]) == 0
-    assert not (tree / "build.ninja").exists()
+def test_zip_proof_refusals(tmp_path):
+    assert rr.main(['--dir', DIR, '--zip', str(tmp_path / 'other.zip')]) == 2
+    with pytest.raises(SystemExit):
+        rr.main(['--dir', DIR, '--zip', str(tmp_path / 'other.zip'), '--tests'])
+    with pytest.raises(SystemExit):
+        rr.main(['--dir', DIR, '--linux', 'pc_game'])
 
 
-@pytest.mark.parametrize("line,rc", [("pc-farm-build: FAIL (win_check.sh)", 1),
-                                     ("pc-farm-build: NO VERDICT: farm unreachable (nothing was built here; retry the farm)", 2),
-                                     ("pc-farm-build: LOCAL (built here)", 0)])
-def test_farm_without_pass_is_a_setup_error(tree, monkeypatch, capsys, line, rc):
-    fake = Fake(tree, farm_line=line, farm_rc=rc)
-    monkeypatch.setattr(run_remote.subprocess, "run", fake)
-    with pytest.raises(SystemExit) as e:
-        run_remote.main(["--farm", "--tests"])
-    assert e.value.code == 2
-    assert not any(c[0] in ("ssh", "scp") for c in fake.calls)      # nothing copied or run
-    assert "the farm build failed" in capsys.readouterr().err
-
-
-def test_farm_and_no_build_exclude_each_other(tree):
-    with pytest.raises(SystemExit) as e:
-        run_remote.main(["--farm", "--no-build"])
-    assert e.value.code == 2
+def test_zip_program_name_is_dist_s():
+    # m7-rel10name1: the zip proof looks for the program dist.py ships
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/pc'))
+    import dist
+    assert rr.RELEASE_EXE == dist.RELEASE_EXE['windows']

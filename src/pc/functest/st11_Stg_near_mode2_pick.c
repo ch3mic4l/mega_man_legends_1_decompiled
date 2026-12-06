@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <string.h>
 void st11__Stg_near_mode2_pick(StgRec *);
-extern u8 D_8010A2F4[], D_8010A304[][16];
+extern u8 St11_near_mode2_action_choices[], St11_near_mode2_delays[][16];
 #define REC 0x140000u
 #define SIZE 0x400u
 static unsigned random_calls, helper_calls, index_in, index_out;
@@ -25,7 +25,7 @@ static long long helpers(int kind, long long a, long long b, long long c) {
         return flag ? -0x2345 : -0x1234;
     }
     FT_CHECK(a == 0xe1 && b == 0);
-    if (selection == 0) FT_CHECK(r->f44 == (s16)-0x1234);
+    if (selection == 0) FT_CHECK(r->vel_x == (s16)-0x1234);
     else FT_CHECK(r->state == initial_state);
     FT_CHECK(kind == (selection == 1 ? FT_STAGEFIX_EBC : FT_STAGEFIX_ECC));
     return selection == 1 ? -3 : 0x1a5;
@@ -40,15 +40,15 @@ void functest_st11_Stg_near_mode2_pick(void) {
     u8 saved[SIZE], expected[SIZE], saved_sel[16], saved_rows[48];
     unsigned s, nz, edge, st, i, row, want_calls;
     StgRec *r = (StgRec *)(ps1ram + REC);
-    memcpy(saved, r, SIZE); memcpy(saved_sel, D_8010A2F4, 16);
-    memcpy(saved_rows, D_8010A304, 48);
-    for (i = 0; i < 48; i++) D_8010A304[i / 16][i % 16] = (u8)(0x80 + i);
+    memcpy(saved, r, SIZE); memcpy(saved_sel, St11_near_mode2_action_choices, 16);
+    memcpy(saved_rows, St11_near_mode2_delays, 48);
+    for (i = 0; i < 48; i++) St11_near_mode2_delays[i / 16][i % 16] = (u8)(0x80 + i);
     ft_hook_stagefix1 = helpers; ft_gen_hook = rng;
     for (s = 0; s < 5; s++) for (flag = 0; flag < 2; flag++)
     for (nz = 0; nz < 3; nz++) for (edge = 0; edge < 2; edge++) for (st = 0; st < 2; st++) {
         selection = selectors[s]; nonzero = nz; initial_state = st ? 254 : 0;
         index_in = edge ? 15 : 0; index_out = edge ? 0 : 15;
-        memset(D_8010A2F4, 0x7f, 16); D_8010A2F4[index_in] = selection;
+        memset(St11_near_mode2_action_choices, 0x7f, 16); St11_near_mode2_action_choices[index_in] = selection;
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(i * 11u + s);
         expected[2] = 0xe1; expected[10] = initial_state; expected[13] = flag ? 0x88 : 0x80;
         w16(expected + 0x35e, nz == 2 ? 0xffff : nz);
@@ -76,6 +76,6 @@ void functest_st11_Stg_near_mode2_pick(void) {
         FT_CHECK(memcmp(r, expected, SIZE) == 0);
     }
     ft_hook_stagefix1 = NULL; ft_gen_hook = NULL;
-    memcpy(r, saved, SIZE); memcpy(D_8010A2F4, saved_sel, 16);
-    memcpy(D_8010A304, saved_rows, 48);
+    memcpy(r, saved, SIZE); memcpy(St11_near_mode2_action_choices, saved_sel, 16);
+    memcpy(St11_near_mode2_delays, saved_rows, 48);
 }

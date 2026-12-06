@@ -2,15 +2,24 @@
 # compiler settings, not by carelessness. A listed pair of files over a listed global prints as `XDECL-OK (exception: <reason>)` and does not fail;
 # anything unlisted still fails. Ruling 2026-10-23 (lane6big1). Each entry: `globals`, `files` (repo-relative; both files of a pair must be listed), `reason`.
 exceptions:
-  - globals: [D_800989CC, D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_800987EC, D_8009883C]
+  - globals: [D_800989CC, Pool_child_effect_in_use, D_800987E8, D_80098B20, D_800987CC, Pool_classC0_in_use, D_8009883C]
     files:
-      - src/main/game_8002D004.c
+      - src/main/game_8002E3D0.c
       - src/main/game_800485E4.c
       - src/main/game_80031618.c
       - src/main/pool_alloc.c
     reason: >-
       the pools' in-use words: the -G0 unit (game_800485E4.c) matches only with the unsized-array form (absolute lui/lw addressing), the -G32
       units with scalar u32 ($gp-relative); docs/hard.md ("pool-free pair", func_8002FBF4) and docs/hard-ptrorder.md
+  - globals: [Pool_child_effect_pending, Pool_class20_pending, Pool_class40_pending, Pool_class60_pending, Pool_class80_pending_high, Pool_classC0_pending, Pool_classE0_pending]
+    files:
+      - src/main/game_8002E3D0.c
+      - src/main/game_80031618.c
+      - src/main/pool_alloc.c
+    reason: >-
+      the pools' pending and counter words (the companions of the in-use words above): Pool_reset_actor_pools in game_8002E3D0.c clears each by
+      lui/sw and matches only with the unsized-array form (as scalars the eight clears go through $gp: 648 vs 680 B, m7-fablepass6); the other
+      -G32 units read and write them through $gp as scalar u32
   - globals: [D_800C356C]
     files:
       - src/ovl/st12/text.c
@@ -152,7 +161,7 @@ exceptions:
       the -G0 unit game_8003B5B4.c (Stage_choice_setup, D1 amendment 2026-10-18, eighth) matches only with the u8 scalars, whose every access is its own
       lui (the [] form keeps the address in v1: 13 lines differ); the -G32 units game_80064060.c (Game_restore_saved_work) and game_80037534.c need the
       unsized form for absolute addressing (the scalar is $gp-relative: 12 lines differ, 860 vs 864 B, and the link fails on R_MIPS_GPREL16)
-  - globals: [D_800C1B1C]
+  - globals: [Game_play_frames]
     files:
       - src/main/game_8005ECE0.c
       - src/main/game_80064060.c
@@ -176,3 +185,35 @@ exceptions:
       .team/m7-lintdebt2fix1-r1-make-check-array-frame-tip.txt and
       .team/m7-lintdebt2fix1-r1-array-Load_screen_bands_close.txt.
       A single scalar spelling needs a source rewrite (or a D1 `absolute_externs` amendment, user approval).
+  - globals: [Nearobj_count, Nearobj_slot_mask]
+    files:
+      - src/main/actor_anim.c
+      - src/main/game_8003450C.c
+      - src/main/game_800358F0.c
+      - src/main/game_8003545C.c
+      - src/main/nearobj_table.c
+    reason: >-
+      the near-object count and slot mask (0x800988E0, 0x80098798): the -G0 units nearobj_table.c and game_8003545C.c match only with the s32
+      scalar (lui/lw per access); with [] func_800341BC differs in 24 lines (332 vs 336 B), Nearobj_append_pair in 39 (516 vs 512 B),
+      Nearobj_slot_take in 7, Nearobj_mask_clear in 11 (36 vs 40 B), Player_start_hit_effect in 5. The -G32 units need [] for absolute
+      addressing: Nearobj_state_clear (actor_anim.c) with the scalar differs in 4 lines (64 vs 72 B). Measured with tools/diff.py, m7-namepass18fix1 r1.
+  - globals: [D_800A4D40]
+    files:
+      - src/main/game_800203A8.c
+      - src/main/game.c
+      - src/main/game_80013FB8.c
+      - src/main/game_800155A4.c
+    reason: >-
+      the big ordering tables (0x800A4D40, two buffers of 0x1000 words): Player_draw_prepare (game_800203A8.c) builds byte-identical only
+      with the two-dimensional `u32 D_800A4D40[][0x1000]` indexed [buffer][slot] (cc1 adds the two scaled offsets, then the base); with the
+      flat `u32 D_800A4D40[]` and the index (buffer << 12) + slot it differs in 29 lines (940 vs 932 B). The other three files do flat
+      pointer arithmetic on the table in MATCHING functions (`D_800A4D40 + (buffer << 12)`), which the two-dimensional type would change.
+      Measured with tools/diff.py, m7-fablepass7 r1.
+  - globals: [D_8009888C]
+    files:
+      - src/main/game_8002E3D0.c
+      - src/main/game_8003BE40.c
+      - src/main/game_800485E4.c
+    reason: >-
+      the player membership word: game_8002E3D0.c needs the scalar (its load and its store are each their own lui/lw, lui/sw), with
+      absolute_externs; the other files keep the [] form

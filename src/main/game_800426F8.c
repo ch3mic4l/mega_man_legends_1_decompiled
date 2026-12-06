@@ -25,7 +25,7 @@ void Weapon_dispatch_normal(u8 *actor) {
     PS1_FN(ObjFn, Weapon_normal_handlers[*(s8 *)(actor + 0x171)])(actor); /* PS1-layout: byte 0x171 of the record */
 }
 
-extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
+extern u8 Weapon_attack_start_frames[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
 /* Advances a special attack using the equipped weapon's animation thresholds.
@@ -42,18 +42,18 @@ void Weapon_step_special_attack(u8 *actor) {
 
     switch (phase) {
     case 0:
-        if (actor[0x100] == D_80089A84[weapon_row * 12]) { /* PS1-layout */
+        if (actor[0x100] == Weapon_attack_start_frames[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 2; /* PS1-layout */
             actor[0x174] |= 0x10; /* PS1-layout */
         }
         break;
     case 1:
         if (!(actor[0x174] & 4)) { /* PS1-layout */
-            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
+            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, Weapon_attack_start_frames[weapon_row * 12]);
         }
         animation = Weapon_select_special_attack_animation(actor);
         actor[0x104] = animation; /* PS1-layout */
-        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
+        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, Weapon_attack_start_frames[weapon_row * 12]); /* PS1-layout */
         actor[0x178] += 1; /* PS1-layout */
         actor[0x174] |= 0x10; /* PS1-layout */
         break;
@@ -120,7 +120,7 @@ void Weapon_step_special_recoil(u8 *actor) {
 
     switch (phase) {
     case 0:
-        if (actor[0x100] == D_80089A84[weapon_row * 12]) { /* PS1-layout */
+        if (actor[0x100] == Weapon_attack_start_frames[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 2; /* PS1-layout */
             actor[0x174] |= 0x10; /* PS1-layout */
             if (D_800C1B93[0] == 1) {
@@ -164,7 +164,7 @@ void Weapon_step_sustained_special(u8 *rec) {
 
     switch (phase) {
     case 0:
-        if (rec[0x100] == D_80089A84[row * 12]) { /* PS1-layout */
+        if (rec[0x100] == Weapon_attack_start_frames[row * 12]) { /* PS1-layout */
             rec[0x178] += 2; /* PS1-layout */
             rec[0x174] |= 0x10; /* PS1-layout */
         }
@@ -243,7 +243,7 @@ void Weapon_step_special_lunge(u8 *rec) {
 
     switch (phase) {
     case 0:
-        if (rec[0x100] == D_80089A84[weapon_index * 12]) { /* PS1-layout */
+        if (rec[0x100] == Weapon_attack_start_frames[weapon_index * 12]) { /* PS1-layout */
             rec[0x178] = phase + 1; /* PS1-layout */
             rec[0x174] |= 0x10; /* PS1-layout */
         }
@@ -295,18 +295,18 @@ void Weapon_step_normal_attack(u8 *actor) {
 
     switch (phase) {
     case 0:
-        if (actor[0x100] == D_80089A84[weapon_row * 12]) { /* PS1-layout */
+        if (actor[0x100] == Weapon_attack_start_frames[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 2; /* PS1-layout */
             actor[0x174] |= 0x20; /* PS1-layout */
         }
         break;
     case 1:
         if (!(actor[0x174] & 4)) { /* PS1-layout */
-            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, D_80089A84[weapon_row * 12]);
+            Actor_anim_start(actor, actor[0xAC] /* PS1-layout */, Weapon_attack_start_frames[weapon_row * 12]);
         }
         animation = Weapon_select_normal_attack_animation(actor);
         actor[0x104] = animation; /* PS1-layout */
-        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, D_80089A84[weapon_row * 12]); /* PS1-layout */
+        Actor_anim_select(actor, actor[0x174] & 3, (u8)animation, Weapon_attack_start_frames[weapon_row * 12]); /* PS1-layout */
         actor[0x178] += 1; /* PS1-layout */
         actor[0x174] |= 0x20; /* PS1-layout */
         break;
@@ -373,38 +373,38 @@ s32 Actor_has_weapon_action(s8 *actor) {
     return 0;
 }
 
-extern u32 D_800C1B2C[]; /* inside Game_work (+0x1C) */ /* extent unknown; incomplete array preserves absolute addressing */
+extern u32 Game_zenny[]; /* inside Game_work (+0x1C) */ /* extent unknown; incomplete array preserves absolute addressing */
 /* Returns -1 when the Zenny (Game_work + 0x1C) are fewer than the amount -`delta` (`delta` is a negative change), else 0: whether that payment cannot be made. */
 s32 Game_zenny_cannot_pay(s32 delta) {
-    return -(D_800C1B2C[0] < (u32)-delta);
+    return -(Game_zenny[0] < (u32)-delta);
 }
 
-extern s32 D_800C1B30[], D_800C1B34[]; /* inside Game_work (+0x20, +0x24) */
+extern s32 Game_zenny_spent_0[], Game_zenny_spent_1[]; /* inside Game_work (+0x20, +0x24) */
 /* Adds amount to the Zenny (Game_work + 0x1C) when mode is 0 and nothing else is done for any other mode. A gain (amount above 0) caps the Zenny at 999,999. A cost (amount 0 or below) wraps the unsigned
  * Zenny, and one that came out above 999,999 (a payment of more than the Zenny held) sets them to 0; the cost is also added up in the spend counter Game_work + 0x20 (which 0) or + 0x24 (which not 0): the counters
  * count the Zenny spent. The result is a scratch value (the declaration in gamehelpers.h says why it is s32). */
 s32 Game_zenny_add(s32 amount, s32 mode, s32 which) {
     if (mode == 0) {
         if (amount > 0) {
-            D_800C1B2C[0] += amount;
-            if (D_800C1B2C[0] > 999999) {
-                D_800C1B2C[0] = 999999;
+            Game_zenny[0] += amount;
+            if (Game_zenny[0] > 999999) {
+                Game_zenny[0] = 999999;
             }
         } else {
-            D_800C1B2C[0] += amount;
-            if (D_800C1B2C[0] > 999999) {
-                D_800C1B2C[0] = 0;
+            Game_zenny[0] += amount;
+            if (Game_zenny[0] > 999999) {
+                Game_zenny[0] = 0;
             }
             if (which != 0) {
-                D_800C1B34[0] = Zenny_spent_sub(D_800C1B34[0], amount);
+                Game_zenny_spent_1[0] = Zenny_spent_sub(Game_zenny_spent_1[0], amount);
             } else {
-                D_800C1B30[0] = Zenny_spent_sub(D_800C1B30[0], amount);
+                Game_zenny_spent_0[0] = Zenny_spent_sub(Game_zenny_spent_0[0], amount);
             }
         }
     }
 }
 
-extern s32 D_800C1B5C[]; /* inside Game_work (+0x4C) */
+extern s32 Game_life_lost_total[]; /* inside Game_work (+0x4C) */
 
 /* Adds an amount to the selected player's life and caps the signed result
  * at that player's maximum. The HUD reads slot 0's life at the same offset.
@@ -420,7 +420,7 @@ void Player_change_life(s32 amount, s32 player_slot) {
         player->life = max_life;
     }
     if (amount < 0 && player_slot == 0) {
-        D_800C1B5C[0] -= amount;
+        Game_life_lost_total[0] -= amount;
     }
 }
 

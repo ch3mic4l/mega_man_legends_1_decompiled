@@ -20,23 +20,23 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8010A570[];
-extern u8 D_8010A6F0[];
-extern u8 D_8010A6F4[];
-extern u8 D_8010A7A8[];
-extern u8 D_8010A7AC[];
-extern u8 D_8010A808[];
+extern u8 St04_pool_20_handler_rows[];
+extern u8 St04_pool_40_handler_rows[];
+extern u8 St04_pool_60_handlers[];
+extern u8 St04_effect_kind_handlers[];
+extern u8 St04_pool_C0_handlers[];
+extern u8 St04_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32 arg0);
 void Scene_apply_area_lock_rows(u8 *arg0, u8 *arg1);
-extern u32 D_8010AF44;
-extern StgEnt8 D_8010AF4C[];
+extern u32 St04_area_lock_ids;
+extern StgEnt8 St04_area_lock_flag_rows[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
 void St04_setup_area_locks(void);
 extern s8 D_800C1B61[];
-extern u32 D_8010AEEC[];
-extern u32 D_8010AF2C[];
+extern u32 St04_area_handler_rows[];
+extern u32 St04_flag_1FF_clear_entry_handlers[];
 extern u8 D_800989F8[];
 typedef s32 StgFnR(StgRec *);
 void Stg_area_handler_run(void);
@@ -108,12 +108,12 @@ void St04_spawn_area_list_38(StgRec *arg0);
 void St04_spawn_area_list_39(StgRec *arg0);
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *h);
 s32 Stg_flag_1FF_set(StgRec *h);
-extern u32 D_8010AFC0[];
+extern u32 St04_player_message_scene_phases[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(void);
 s32 Pool_class_of_id(u32 arg0);
-extern s32 D_8010AFBC;
-extern u32 D_80111D98[];
+extern s32 St04_spawned_slot_mask;
+extern u32 St04_spawned_slot_actors[];
 extern u32 St04_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *h);
 void Stg_near_actor_release(StgRec *arg0);
@@ -129,10 +129,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St04_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010C828[][16];
-extern u8 D_8010C7E8[];
+extern u8 St04_near_mode1_delays[][16];
+extern u8 St04_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010C848[];
+extern u8 St04_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -148,8 +148,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St04_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8010C884[][16];
-extern u8 D_8010C874[];
+extern u8 St04_near_mode2_delays[][16];
+extern u8 St04_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -205,13 +205,13 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 D_8010C980[];
+extern u32 St04_scene_mark_walker_mode_handlers[];
 void St04_step_scene_mark_walker(StgRec *arg0);
 void St04_defer_record_3C0_free_4E08(StgRec *arg0);
 extern u32 St04_watcher_handlers[];
 void St04_dispatch_watcher(ObjHdr *h);
 void St04_defer_record_3C0_free_5794(StgRec *arg0);
-extern u32 D_8010CA4C[];
+extern u32 St04_actor_action_substate_handlers[];
 s32 St04_start_face_player_message_when_bound(StgRec *arg0);
 void St04_step_actor_action_dispatch_reset(StgRec *arg0);
 void St04_defer_record_3C0_free_6BCC(StgRec *arg0);
@@ -244,12 +244,12 @@ extern u32 St04_held_player_message_music_handlers[];
 void St04_dispatch_held_player_message_music(ObjHdr *arg0);
 void Stg_set_mode_1(StgRec *arg0);
 extern u8 D_800987B5;
-extern u8 D_80111CE0[];
+extern u8 St04_request_selections[];
 void St04_read_request_selection(StgRec *arg0);
 extern u32 St04_child_scene_message_handlers[];
 void St04_dispatch_child_scene_messages(ObjHdr *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
-extern u8 D_80111D2C[0x14]; /* a 0x14-byte spawn record */
+extern u8 St04_scene_child_spawn_record[0x14]; /* a 0x14-byte spawn record */
 void St04_spawn_scene_child_actor(StgRec *arg0);
 s32 St04_actor_in_scene_bounds(StgRec *arg0);
 void St04_wait_child_in_scene_bounds(StgRec *arg0);
@@ -312,29 +312,29 @@ void St04_step_held_player_messages_D2_D3(StgRec *obj) {
     }
 }
 
-extern s16 D_80111D40;
-extern s16 D_80111D42;
-extern s16 D_80111D44;
-extern s16 D_80111D48;
-extern s16 D_80111D4A;
-extern s16 D_80111D4C;
+extern s16 St04_scene_bounds_max_x;
+extern s16 St04_scene_bounds_max_y;
+extern s16 St04_scene_bounds_max_z;
+extern s16 St04_scene_bounds_min_x;
+extern s16 St04_scene_bounds_min_y;
+extern s16 St04_scene_bounds_min_z;
 
-/* Return whether the actor lies inside the scene bounds. D_80111D40,
- * D_80111D42 and D_80111D44 are the inclusive maxima, and
- * D_80111D48, D_80111D4A and D_80111D4C are the minima. */
+/* Return whether the actor lies inside the scene bounds. St04_scene_bounds_max_x,
+ * St04_scene_bounds_max_y and St04_scene_bounds_max_z are the inclusive maxima, and
+ * St04_scene_bounds_min_x, St04_scene_bounds_min_y and St04_scene_bounds_min_z are the minima. */
 s32 St04_actor_in_scene_bounds(StgRec *actor) {
     /* NEEDED (formlint): local `x`: s16 -> s32: 4 differing lines. */
     s16 x = actor->pos.x; /* s16: an s32 local sign-extends the halfword (4 lines) */
 
-    if (D_80111D40 >= x && x >= D_80111D48 &&
+    if (St04_scene_bounds_max_x >= x && x >= St04_scene_bounds_min_x &&
         /* pos.y read twice: a local read up front hoists its load before the first test (lhu + sll/sra, 12 lines) */
         /* NEEDED (formlint): reread `actor->pos.y` x2 cached in a new local of the field's own type: 12 differing
          * lines. */
-        D_80111D42 >= actor->pos.y && actor->pos.y >= D_80111D4A &&
+        St04_scene_bounds_max_y >= actor->pos.y && actor->pos.y >= St04_scene_bounds_min_y &&
         /* pos.z read twice: the same hoist (8 lines, 160 -> 156 B) */
         /* NEEDED (formlint): reread `actor->pos.z` x2 cached in a new local of the field's own type: 8 differing
          * lines, size 160 -> 156 B. */
-        D_80111D44 >= actor->pos.z && actor->pos.z >= D_80111D4C) {
+        St04_scene_bounds_max_z >= actor->pos.z && actor->pos.z >= St04_scene_bounds_min_z) {
         return 1;
     }
     return 0;

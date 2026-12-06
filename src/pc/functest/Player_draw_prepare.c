@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, scratchpad offsets, ordering-table indices, colours and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `Player_draw_prepare` (src/main/game_800203A8.c): projects a player record's vertex, derives the fog byte and the depth
+/* Equivalence test of the FAKEMATCH `Player_draw_prepare` (src/main/game_800203A8.c): projects a player record's vertex, derives the fog byte and the depth
  * colour, and hooks a small ordering table (0x200 words, the argument `ot`) into the current buffer of the big one (D_800A4D40, 0x1000 words a buffer). Stage
  * rung of `build/pc/fncov/default.json` (the stop after Music_request_area_sequence_change's row of the survey). The callees run for real: Player_get_invulnerability_timer and Player_get_camouflage_timer (C:
  * two halfword reads) and the GTE (`src/pc/gte`, tested by its own programs; the model below runs the same commands through the same register interface).
@@ -36,7 +36,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 Player_draw_prepare(u8 *pl, u32 *ot);
+s32 Player_draw_prepare(void *player, u32 *ot);
 
 #define PL 0x00124000u
 #define PL_LEN 0x400u

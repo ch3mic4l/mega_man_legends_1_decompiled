@@ -15,9 +15,14 @@ Run the built program with no arguments, using its absolute path if you are outs
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
 your settings and open the game. Close the game window or press Escape to quit. F11 toggles
 desktop fullscreen. The taskbar and window switcher list the launcher and the game as
-**Mega Man Legends**, with a blue `MML1` icon (the executable is still `pc_game`). GNOME's dock
+**Mega Man Legends**, with a blue `MML` icon (a source build's program is `build/pc/pc_game`; in the
+release archive it is called `Mega Man Legends`). GNOME's dock
 and app grid (and other desktops on Wayland) take the name and icon from a desktop entry instead;
 see "Dock name and icon" below.
+
+After Start the game reads its first files from the disc and has no picture of its own yet. During
+that time the window shows **Loading...** at the bottom right, in the game's own font (read from your
+disc). It goes away when the game draws its first picture. Later loads look as they do on the PlayStation.
 
 At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
 to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
@@ -81,17 +86,36 @@ disc if needed. Headless runs go directly to the game.
 
 GNOME's dock, the app grid and other Wayland desktops name a window after an installed desktop
 entry that matches its app id (`org.mml1.MegaManLegends`); without one they show a generic gear
-icon. Install the entry and its icon into your own `~/.local/share` once (no `sudo`):
+icon. To add one, run once:
 
 ```sh
-make install-desktop
-build/pc/pc_game --launcher
+/path/to/pc_game --install-desktop
 ```
 
-After that, start the game from the app grid (**Mega Man Legends**) or with
-`build/pc/pc_game --launcher`. The entry starts `pc_game` from this checkout, so run it again if
-you move the checkout. GNOME may need the app restarted, and on some setups a log-out, to pick up
-a new icon. `make uninstall-desktop` removes both.
+(in the release archive the program is `"Mega Man Legends"`). It writes the entry and its icons into
+your own `$XDG_DATA_HOME` (default `~/.local/share`), without `sudo`; nothing is installed unless you
+ask. It also puts a **Mega Man Legends** shortcut with the desktop icon (white **MML1** on cyan) on your
+desktop (your desktop folder as `xdg-user-dir DESKTOP` names it, usually `~/Desktop`; without one it
+says so and skips it). If GNOME shows the shortcut greyed out, right-click it and choose **Allow
+Launching** (the install already asks `gio` to mark it trusted, which GNOME usually accepts). After
+that, start the game from the app grid or the desktop (**Mega Man Legends**) or as before. The entry
+starts the program that wrote it: if you move that program, run `--install-desktop` again from its
+new place. `--uninstall-desktop` removes the entry, the icons and the desktop shortcut. GNOME may need
+the app restarted, and on some setups a log-out, to pick up a new icon. The running game's own window
+icon stays white **MML** on blue. Windows needs none of this: `Mega Man Legends.exe` carries the
+desktop icon itself.
+
+A program file cannot carry its own icon on Linux. Instead, each time the launcher opens on your
+desktop, the program makes sure the 256-pixel desktop icon exists under
+`$XDG_DATA_HOME/icons/hicolor/256x256/apps/` and sets it as the program file's custom icon
+(`gio set ... metadata::custom-icon`, silently; nothing else is installed). GNOME Files shows it the
+next time it reads the folder: press **F5** (or reopen the folder) if a Files window was already open;
+if Files still shows an older picture, quit it with `nautilus -q` and open it again (it caches icon
+images). Copying the program to another place starts without the icon until the launcher has opened
+there once.
+
+In a source checkout `make install-desktop` (and `make uninstall-desktop`) does the same for
+`build/pc/pc_game`, without the desktop shortcut.
 
 ## Config and saves
 
@@ -212,6 +236,12 @@ one field from completion.
 `reanchors` counts these events, including those caused by the synthetic `--test-late` delay.
 Sustained overload can still lower the attained rate. Headless developer runs advance virtual
 time without wall-clock pacing.
+
+Loading follows the original CD timing. Since 2026-12-01 that includes the CPU time the game
+spends setting up a stage (the stage set-up charge, m7-cdcharge5), so a stage's first disc
+reads finish when they did on the console. `build/pc/pc_game --no-stage-setup-charge` turns this off
+(the behaviour before 2026-12-01, kept for comparisons); `--cd-timing off` turns off all modelled
+CPU time. Faster loading is planned as an option after 1.0.
 
 For a timing capture, build the PC program and run from the checkout:
 

@@ -53,6 +53,37 @@ static inline void ps1_set_matrix_rot_words_(MATRIX *mat, u32 w0, u32 w1, u32 w2
     mat->m[2][1] = (s16)(u16)(w3 >> 16);
     ps1_set_matrix_pad_word_(mat, w4);
 }
+/* The PC arm of include/ps1ops.h's PS1_CALL_MATRIX_WORDS: a MATRIX object filled from the eight words a record declares where the
+ * original keeps a matrix (words 0..4 the rotation part and the padding, as ps1_set_matrix_rot_words_ lays them; words 5..7 the
+ * translation), and word n of that object read back after the call: the two halves of a halfword pair (low half first, the PS1's
+ * little-endian order), m[2][2] with the two padding bytes after it (the byte view of the whole MATRIX object, as
+ * ps1_set_matrix_pad_word_ writes them), or t[n - 5]. */
+static inline void ps1_matrix_set_words_(MATRIX *mat, u32 w0, u32 w1, u32 w2, u32 w3, u32 w4, u32 w5, u32 w6, u32 w7) {
+    ps1_set_matrix_rot_words_(mat, w0, w1, w2, w3, w4);
+    mat->t[0] = (s32)w5;
+    mat->t[1] = (s32)w6;
+    mat->t[2] = (s32)w7;
+}
+static inline u32 ps1_matrix_get_word_(const MATRIX *mat, u32 n) {
+    if (n >= 5) {
+        return (u32)mat->t[n - 5];
+    }
+    if (n == 4) {
+        return (u32)(u16)mat->m[2][2] | (u32)((const u8 *)mat)[PS1_MATRIX_PAD_OFF_] << 16 |
+               (u32)((const u8 *)mat)[PS1_MATRIX_PAD_OFF_ + 1] << 24;
+    }
+    return (u32)(u16)mat->m[(2 * n) / 3][(2 * n) % 3] | (u32)(u16)mat->m[(2 * n + 1) / 3][(2 * n + 1) % 3] << 16;
+}
+/* The PC arm of include/ps1ops.h's PS1_GET_BYTES_SVECTOR: the SVECTOR held in eight bytes of a byte array, each halfword from
+ * its two bytes in the PS1's little-endian order (vx at +0, vy +2, vz +4, pad +6: the public layout above). */
+static inline SVECTOR ps1_get_bytes_svector_(const u8 *p) {
+    SVECTOR v;
+    v.vx = (s16)(u16)((u32)p[0] | (u32)p[1] << 8);
+    v.vy = (s16)(u16)((u32)p[2] | (u32)p[3] << 8);
+    v.vz = (s16)(u16)((u32)p[4] | (u32)p[5] << 8);
+    v.pad = (s16)(u16)((u32)p[6] | (u32)p[7] << 8);
+    return v;
+}
 #endif
 
 /* a colour with its code byte */

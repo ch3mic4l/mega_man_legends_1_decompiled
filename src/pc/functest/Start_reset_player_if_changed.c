@@ -3,7 +3,7 @@
  *
  *   1. snap = a0, player = &D_800B51B0;
  *   2. the snapshot test, in order, each a branch to the reset: lbu snap+0xB != lb D_800B5320 (the mode byte, which is the player's
- *      +0x170: 0x800B51B0 + 0x170; sign-extended, the snapshot byte not); lhu snap+8 != lhu D_800B5600 (one halfword over the first two list bytes); lbu snap+0xA != lbu D_800B5602. All three
+ *      +0x170: 0x800B51B0 + 0x170; sign-extended, the snapshot byte not); lhu snap+8 != lhu Moji_scenario_short_list (one halfword over the first two list bytes); lbu snap+0xA != lbu D_800B5602. All three
  *      equal: return 1, nothing written;
  *   3. the reset: Actor_action_flags_reset(player), Actor_action_set_flag0(player); then snap+0xB and player+0x170 are loaded again (lbu / lb, after the
  *      calls) and when they differ func_8002EE90(8, 0x80); then the byte player+0x110 = 0; return 1.
@@ -93,7 +93,7 @@ typedef struct {
 static void img_take(Img *m) {
     memcpy(m->pl, D_800B51B0, PL_LEN);
     memcpy(m->snap, snap_buf, 16);
-    memcpy(m->list, D_800B5600, 3);
+    memcpy(m->list, Moji_scenario_short_list, 3);
 }
 
 static void want_ev(int fn, long long a, long long b, u8 f110) {
@@ -164,15 +164,15 @@ static void fill(void) {
     for (i = 0; i < 16; i++)
         snap_buf[i] = (u8)rng();
     for (i = 0; i < 3; i++)
-        D_800B5600[i] = (u8)rng();
+        Moji_scenario_short_list[i] = (u8)rng();
 }
 
 /* the snapshot made equal to the world on the fields the test reads, then field `k` (0 none, 1 +0xB, 2 +8, 3 +9, 4 +0xA) made different */
 static void shape(int k) {
     snap_buf[0xB] = D_800B5320[0];
-    snap_buf[8] = D_800B5600[0];
-    snap_buf[9] = D_800B5600[1];
-    snap_buf[0xA] = D_800B5600[2];
+    snap_buf[8] = Moji_scenario_short_list[0];
+    snap_buf[9] = Moji_scenario_short_list[1];
+    snap_buf[0xA] = Moji_scenario_short_list[2];
     if (k == 1)
         snap_buf[0xB] ^= 1 + (rng() & 0x7E);
     else if (k == 2)
@@ -188,7 +188,7 @@ void functest_Start_reset_player_if_changed(void) {
     int c, bad = 0, resets = 0, calls = 0;
 
     memcpy(saved_pl, D_800B51B0, PL_LEN);
-    memcpy(saved_list, D_800B5600, 3);
+    memcpy(saved_list, Moji_scenario_short_list, 3);
     ft_obs_pre = obs_pre;
     ft_obs_post = obs_post;
     ft_gen_hook = gen_hook;
@@ -256,5 +256,5 @@ void functest_Start_reset_player_if_changed(void) {
     ft_obs_post = NULL;
     ft_gen_hook = NULL;
     memcpy(D_800B51B0, saved_pl, PL_LEN);
-    memcpy(D_800B5600, saved_list, 3);
+    memcpy(Moji_scenario_short_list, saved_list, 3);
 }

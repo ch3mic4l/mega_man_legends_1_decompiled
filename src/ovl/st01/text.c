@@ -19,13 +19,13 @@
  * hand; compiled by `make pc-check` (the overlay is not part of `make nonmatching-check`, main only); the title-rung RAM compare (M7)
  * is pending. */
 
-extern u32 D_80100C88[], D_80100CC8[], D_80100CCC[], D_80100CD0[], D_80100CD4[], D_80100D58[];
-extern u32 D_80100D5C[], D_80100D88[], D_80100DA4[], D_80100EF8[], D_80100F08[], D_80100F8C[], St01_title_picture_handlers[];
-extern u32 D_80100DA8[], D_80100E20[]; /* 40-byte and 8-byte records, passed on by address */
-extern u32 D_80100F1C[], D_80100F30[], D_80100F7C[];
+extern u32 St01_pool_20_handler_rows[], St01_pool_40_handler_rows[], St01_pool_60_handlers[], St01_effect_kind_handlers[], St01_pool_C0_handlers[], St01_pool_E0_handlers[];
+extern u32 St01_entry_backdrop_lists[], St01_entry_spawn_lists[], St01_entry_scratchpad50_words[], St01_entry_environment_indices[], St01_title_entry_handlers[], St01_title_sprite_handlers[], St01_title_picture_handlers[];
+extern u32 St01_entry_environment_records[], St01_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
+extern u32 St01_title_spawn_record[], St01_title_camera_commands[], St01_title_scene_cues[];
 extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
 extern TitleCtl D_800989F8;
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_80098A8C, D_80098AA8[], D_80098AA9, D_800A395C;
 extern u8 D_800BBA90[]; /* the 0x264-byte record; its byte 0 and the halfword at +0xC are addressed through a register (array form) */
 extern s16 D_800BBA9C[]; /* separate symbols inside the 0x264-byte record at D_800BBA90 (+0xC, +0x58, +0x90): the original addresses each on its own */
@@ -35,7 +35,7 @@ extern u32 D_80098934[1];
 
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 s32 func_80042238(void *);
 void func_80042314(void *);
 void Cd_enqueue_4_id(u32);
@@ -56,14 +56,14 @@ void St01_start_scene_script(TitleCtl *);
 void Stg_run_row_handler(TitleCtl *);
 void St01_draw_title_strip(StgRec *, s32, s32, u32);
 
-/* Stores the addresses of D_80100C88, D_80100CC8, D_80100CCC, D_80100CD0, D_80100CD4 and D_80100D58, in that order, into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
+/* Stores the addresses of St01_pool_20_handler_rows, St01_pool_40_handler_rows, St01_pool_60_handlers, St01_effect_kind_handlers, St01_pool_C0_handlers and St01_pool_E0_handlers, in that order, into the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80100C88);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80100CC8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80100CCC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80100CD0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_80100CD4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80100D58);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St01_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St01_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St01_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St01_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St01_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St01_pool_E0_handlers);
 }
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
@@ -76,7 +76,7 @@ void Stg_entry_setup(void) {
     s32 x, y, w, h;
     u32 *extra;
     s32 entry;
-    Backdrop_load_layers(PS1_P(void, D_80100D5C[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(void, St01_entry_backdrop_lists[D_800C1B61[0]]));
     off = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(off);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -90,18 +90,18 @@ void Stg_entry_setup(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
     off = STAGE_RECT_WORD(off);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_80100DA4[D_800C1B61[0]];
+    extra = &St01_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(void, D_80100D88[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(void, St01_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_80100E20[D_80100EF8[entry] * 2], (u8 *)&D_80100DA8[entry * 10]);
+    Scene_apply_environment((u8 *)&St01_environment_blocks[St01_entry_environment_indices[entry] * 2], (u8 *)&St01_entry_environment_records[entry * 10]);
     Map_overlay_select_stage_row(0);
 }
 
-/* Dispatches the selected title entry through D_80100F08 on the shared title controller. */
+/* Dispatches the selected title entry through St01_title_entry_handlers on the shared title controller. */
 void Stg_title_run_entry(void) {
-    PS1_FN(TitleFn, D_80100F08[D_800C1B61[0]])(&D_800989F8);
+    PS1_FN(TitleFn, St01_title_entry_handlers[D_800C1B61[0]])(&D_800989F8);
 }
 
 /* Controller state 0 starts a sound and moves to 1; state 1 waits for the vsync counter to be zero, plays sound 0x47 and
@@ -118,28 +118,28 @@ void Stg_title_start_sound(TitleCtl *ctl) {
         Fade_start_task(8);
         ctl->state++;
     }
-    if (D_80098A72 == 0) {
+    if (Fade_timer == 0) {
         Scene_start_transition(0x47);
         D_80098A8C = 0;
         ctl->state++;
     }
 }
 
-/* Slot 1 of the title entry table D_80100F08 returns without updating the record. */
+/* Slot 1 of the title entry table St01_title_entry_handlers returns without updating the record. */
 void St01_idle_title_entry_1(TitleCtl *ctl) {}
 
-/* Slot 2 of the title entry table D_80100F08 returns without updating the record. */
+/* Slot 2 of the title entry table St01_title_entry_handlers returns without updating the record. */
 void St01_idle_title_entry_2(TitleCtl *ctl) {}
 
-/* Slot 3 of the title entry table D_80100F08 returns without updating the record. */
+/* Slot 3 of the title entry table St01_title_entry_handlers returns without updating the record. */
 void St01_idle_title_entry_3(TitleCtl *ctl) {}
 
-/* Slot 4 of the title entry table D_80100F08 returns without updating the record. */
+/* Slot 4 of the title entry table St01_title_entry_handlers returns without updating the record. */
 void St01_idle_title_entry_4(TitleCtl *ctl) {}
 
 void func_801002DC(void) {}
 
-/* Title controller callback at D_80100F7C[1]. Start the linked sprite and
+/* Title controller callback at St01_title_scene_cues[1]. Start the linked sprite and
  * shift the screen controls on the first frame. After frame 0x898, step
  * the screen value down to -11 at one step per three frames. */
 void Title_step_intro_sprite_cues(TitleCtl *ctl) {
@@ -173,13 +173,13 @@ void Title_step_intro_sprite_cues(TitleCtl *ctl) {
     }
 }
 
-/* Calls func_8001E6C0(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
- * controller's callback field cb, then calls Scene_spawn_record with D_80100F1C. */
+/* Calls Camera_init_scene_motion(0, 0, 0), stores the address of St01_title_camera_commands in D_800BC7F0 and the address of the record St01_title_scene_cues in the
+ * controller's callback field cb, then calls Scene_spawn_record with St01_title_spawn_record. */
 void St01_start_scene_script(TitleCtl *c) {
-    func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_80100F30);
-    c->cb = PS1_A(D_80100F7C);
-    Scene_spawn_record((u8 *)D_80100F1C);
+    Camera_init_scene_motion(0, 0, 0);
+    D_800BC7F0 = PS1_A(St01_title_camera_commands);
+    c->cb = PS1_A(St01_title_scene_cues);
+    Scene_spawn_record((u8 *)St01_title_spawn_record);
 }
 
 /* Call the callback record's per-frame code (entry 1) unless the controller's f08 says there is none. */
@@ -201,7 +201,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             ctl->state++;
         }
         return;
@@ -227,7 +227,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         ctl->state++;
         /* fall through */
     case 5:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             if (PS1_P(u8, ctl->cb)[0] == 0xFF || Scene_check_skip_request() != 0) {
                 Fade_start_task(10);
                 ctl->state = 10;
@@ -238,7 +238,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         Stg_run_row_handler(ctl);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (ctl->state == 10 && D_80098A72 == 0) {
+        if (ctl->state == 10 && Fade_timer == 0) {
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             func_80042314(D_800B51B0);
@@ -256,7 +256,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
     }
 }
 
-/* Slot 0 of the title sprite table D_80100F8C returns without updating the record. */
+/* Slot 0 of the title sprite table St01_title_sprite_handlers returns without updating the record. */
 void St01_idle_title_sprite_0(StgRec *rec) {}
 
 /* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
@@ -300,12 +300,12 @@ void Stg_title_sprite_slide(StgRec *sprite) {
 }
 
 /* The sprite object's per-frame update: on its first frame (f08 == 0) it initialises the object, then it runs the handler
- * f09 selects from the table at D_80100F8C. */
+ * f09 selects from the table at St01_title_sprite_handlers. */
 /* Main calls this through ObjCall. The st01 object table stores it at 0x80100C84. */
 void Stg_title_sprite_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_8002F9C4((u8 *)h, 0);
-        ((StgRec *)h)->f158 = 0x200020;
+        ((StgRec *)h)->scale_xy = 0x200020;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x20, 0);
         ((StgRec *)h)->f15E = 0x4210;
         ((StgRec *)h)->f56 = 0x400;
@@ -314,11 +314,11 @@ void Stg_title_sprite_update(ObjHdr *h) {
         ((StgRec *)h)->f00 |= 2;
         ((StgRec *)h)->f08++;
     }
-    PS1_FN(StgFn, D_80100F8C[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St01_title_sprite_handlers[((StgRec *)h)->f09])((StgRec *)h);
     func_800322A8((StgRec *)h, 0, 0);
 }
 
-/* An object-loop handler (D_80100CD4[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */
+/* An object-loop handler (St01_pool_C0_handlers[32], slot 0x68): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void St01_dispatch_title_picture(ObjHdr *h) {
     PS1_FN(StgFn, St01_title_picture_handlers[((StgRec *)h)->f08])((StgRec *)h);
 }

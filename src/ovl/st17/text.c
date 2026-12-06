@@ -52,7 +52,7 @@ void St17_install_scratchpad_tables(void) {
 }
 
 void St17_finish_entry_setup_idle(void);
-extern u32 St17_entry_backdrop_lists[], D_8011AD1C[], D_8011AD44[], St17_entry_environment_indices[];
+extern u32 St17_entry_backdrop_lists[], St17_entry_spawn_lists[], St17_entry_scratchpad50_words[], St17_entry_environment_indices[];
 extern u8 St17_entry_environment_records[], St17_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
@@ -87,10 +87,10 @@ void Stg_entry_setup(void) {
     off = STAGE_RECT_WORD(off);
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
-    extra = &D_8011AD44[D_800C1B61[0]];
+    extra = &St17_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, D_8011AD1C[D_800C1B61[0]]), D_800C356D[0]);
+    func_8002EA50(PS1_P(u8, St17_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St17_environment_blocks[St17_entry_environment_indices[entry] * 8], &St17_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -111,15 +111,15 @@ void Stg_area_row_handler_run(void) {
 }
 
 /* The air battle area table selects this empty callback.
- * D_8011AE84 word 0. */
+ * St17_shared_area_scene_handlers word 0. */
 void St17_step_air_battle_area_00_idle(StgRec *unused_0) {}
 
 /* The air battle area table selects this empty callback.
- * D_8011AE84 word 1. */
+ * St17_shared_area_scene_handlers word 1. */
 void St17_step_air_battle_area_01_idle(StgRec *unused_0) {}
 
 /* The air battle area table selects this empty callback.
- * D_8011AE84 word 2. */
+ * St17_shared_area_scene_handlers word 2. */
 void St17_step_air_battle_area_02_idle(StgRec *unused_0) {}
 
 s32 Sce_flag_test(u32 n);
@@ -169,20 +169,20 @@ void St17_init_and_step_model_clip(ObjHdr *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    ((StgRec *)obj)->fAD = ((StgRec *)obj)->fAC;
+    ((StgRec *)obj)->prev_anim_id = ((StgRec *)obj)->anim_id;
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 2;
         func_8002F9C4((u8 *)obj, 0);
-        ((StgRec *)obj)->f158 = 0x02000200;
+        ((StgRec *)obj)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
         ((StgRec *)obj)->f15E = 0x4210;
         ((StgRec *)obj)->f78 = 0;
-        ((StgRec *)obj)->fAC = 0;
-        ((StgRec *)obj)->fAD = 0xFF;
+        ((StgRec *)obj)->anim_id = 0;
+        ((StgRec *)obj)->prev_anim_id = 0xFF;
         ((StgRec *)obj)->f08++;
     }
-    cur = (u8)((StgRec *)obj)->fAC; /* the (u8) is needed: without it 1 line differs */
-    if (cur != ((StgRec *)obj)->fAD) {
+    cur = (u8)((StgRec *)obj)->anim_id; /* the (u8) is needed: without it 1 line differs */
+    if (cur != ((StgRec *)obj)->prev_anim_id) {
         func_800322A8((u8 *)obj, cur, 0);
         return;
     }
@@ -203,7 +203,7 @@ void func_80032488(void *rec);
  * Saves the current transform and advances the animation every call. */
 void St17_step_actor_axis_motion(StgRec *actor) {
     if (actor->state == 0) {
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, 0);
@@ -238,7 +238,7 @@ typedef void St17Hdl(StgRec *, u8 *);
  * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler St17_row_table_actor_states[f08] on the
  * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
  * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
- * original does. D_8011A778[1]: sub 1 of the type-0x0A table (entry 0x0A of St17_pool_20_handler_rows). */
+ * original does. St17_pool_20_kind_0A_handlers[1]: sub 1 of the type-0x0A table (entry 0x0A of St17_pool_20_handler_rows). */
 void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     u16 *grp; /* the 0x328 group: its first halfword f328 is the handler's second argument, grp[3] is f32E */
@@ -248,13 +248,13 @@ void St17_step_type_0A_sub_1_actor(ObjHdr *hdr) {
     grp = (u16 *)((u8 *)obj + 0x328); /* PS1-layout: the group starts at f328 */
     grp[3] = rand();
     PS1_FN(St17Hdl, St17_row_table_actor_states[obj->f08])(obj, (u8 *)grp /* PS1-layout: the 0x328 group */);
-    if ((u8)obj->fAC != obj->fAD) {
-        func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0C);
+    if ((u8)obj->anim_id != obj->prev_anim_id) {
+        func_800322A8((u8 *)obj, (u8)obj->anim_id, obj->f0C);
     } else {
         func_80032488(obj);
     }
     func_80051B68((u8 *)obj, 1, -1, 0);
-    obj->fAD = obj->fAC;
+    obj->prev_anim_id = obj->anim_id;
 }
 
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
@@ -281,7 +281,7 @@ void St17_init_row_table(StgRec *obj, u8 *blk_arg) {
 
     obj->f00 |= 0x42;
     Table_lookup_entry_alt((u8 *)obj, NULL);
-    obj->f158 = 0x02000200;
+    obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f78 = 0;
     blk->f04 = 1;

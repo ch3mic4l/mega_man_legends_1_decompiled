@@ -1,0 +1,262 @@
+"""Integration checks at the public shell entry points using a synthetic, isolated MJS worker."""
+import json
+import os
+import subprocess
+import importlib.util
+import io
+import json
+from pathlib import Path
+
+import pytest
+
+from orch_mjs import records
+from test_orch_gate_rev import repo, sh  # noqa: F401  (shared synthetic integration checkout)
+
+
+@pytest.fixture
+def receipt_runner(tmp_path, monkeypatch):
+    """Exercise receipt collection without a real scheduler or build process."""
+    spec = importlib.util.spec_from_file_location('receipt_mjs_job',
+                                                Path(__file__).resolve().parents[1] / 'tools/orch/mjs_job.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.chdir(tmp_path)
+    state = {'jobs': {}, 'submits': 0, 'fail_logs': False, 'commands': []}
+    rev = 'a' * 40
+
+    def call(argv, **kwargs):
+        if argv[:2] == ['mjs', 'status']:
+            return subprocess.CompletedProcess(argv, 0, json.dumps(state['jobs'].get(argv[2])))
+        if argv[:2] == ['mjs', 'logs']:
+            if state['fail_logs']:
+                raise subprocess.TimeoutExpired(argv, 120)
+            kwargs['stdout'].write(f'orch-mjs {rev} PASS\n')
+        elif '--key' in argv:
+            state['submits'] += 1
+            state['commands'].append(argv)
+            key = argv[argv.index('--key') + 1]
+            job = '261203-000000-abcdef'
+            state['jobs'][job] = dict(id=job, key=key, state='done', exit=0)
+            return subprocess.CompletedProcess(argv, 0, job + '\n')
+        return subprocess.CompletedProcess(argv, 0, '')
+
+    monkeypatch.setattr(module, 'call', call)
+    # Submission now uses the shared timeout helper instead of module.call.
+    # Keep these receipt controls entirely inside the synthetic scheduler.
+    monkeypatch.setattr(module, 'submit',
+                        lambda argv, key, **kwargs: call(argv, **kwargs))
+
+    def run(mode='gate', args=None):
+        log = io.StringIO()
+        code = module.run(mode, 'example', rev, str(tmp_path), tmp_path / 'result', log,
+                          args if args is not None else ['0'])
+        return code, log.getvalue()
+
+    return tmp_path, state, run
+
+
+def test_merge_receipt_requires_the_exact_demotion_allow_list(receipt_runner):
+    root, state, run = receipt_runner
+    assert run('merge', ['0', 'base', 'tip', 'Foo_bar'])[0] == 0
+    assert run('merge', ['0', 'base', 'tip', 'Foo_bar'])[0] == 0
+    assert state['submits'] == 1
+    receipt, = (root / '.team/orch/mjs-verdicts').glob('*.json')
+    assert json.loads(receipt.read_text())['worker_args'] == ['0', 'base', 'tip', 'Foo_bar']
+    code, log = run('merge', ['0', 'base', 'tip', ''])
+    assert code == 1 and 'reused validated PASS' not in log
+    assert 'does not prove the requested check' in (root / 'result').read_text()
+
+
+def test_log_timeout_keeps_snapshot_until_verdict_is_collected(receipt_runner):
+    root, state, run = receipt_runner
+    times = root / '.team/orch/pytest-times.tsv'
+    times.parent.mkdir(parents=True)
+    times.write_text('tests/test_example.py\t5\n')
+    state['fail_logs'] = True
+    assert run()[0] == 1
+    snapshot, = (root / '.team/orch/mjs-inputs').glob('*.json')
+    original = snapshot.read_bytes()
+    times.write_text('tests/test_example.py\t99\n')
+    # The retried submit must carry the original timing input, even after a terminal status.
+    assert run()[0] == 1 and snapshot.read_bytes() == original
+    state['fail_logs'] = False
+    assert run()[0] == 0
+    assert state['commands'][0] == state['commands'][1] == state['commands'][2]
+    assert not snapshot.exists()
+
+
+def test_pruned_job_receipt_is_discarded_and_submitted_again(receipt_runner):
+    root, state, run = receipt_runner
+    assert run()[0] == 0
+    state['jobs'].clear()
+    code, log = run()
+    assert code == 0 and state['submits'] == 2
+    assert 'reused validated PASS' not in log
+    assert len(list((root / '.team/orch/mjs-verdicts').glob('*.json'))) == 1
+
+
+def lane(root):
+    sh(root, "checkout", "-qb", "lane")
+    (root / "feature").write_text("from the lane\n")
+    sh(root, "add", "feature")
+    sh(root, "commit", "-qm", "feature")
+    tip = sh(root, "rev-parse", "HEAD")
+    sh(root, "checkout", "-q", "master")
+    return tip
+
+
+def test_green_fast_forwards_to_the_exact_checked_merge(repo):
+    root, run = repo
+    base = sh(root, "rev-parse", "HEAD")
+    tip = lane(root)
+    result, cmds = run("mergetip.sh", "lane", tip, "feature")
+    assert result.returncode == 0, result.stdout + result.stderr
+    job, = records()
+    assert job["rev"] == sh(root, "rev-parse", "HEAD")
+    assert sh(root, "show", "-s", "--format=%P", "HEAD").split() == [base, tip]
+    assert job["key"] == "mml-merge-lane-" + job["rev"][:12] and "--home-only" in job["options"]
+    assert job["command"][3:7] == [job["rev"], "0", base, tip]
+    assert all(arg in job["options"] for arg in ("-c", "-m", "-t", "--priority"))
+    assert "make check" in cmds and "make pc" in cmds
+    assert job["id"] in (root / ".team/orch/merge.log").read_text()
+    assert not list((root / '.team/orch/mjs-inputs').glob('*.json'))
+    assert sh(root, "worktree", "list", "--porcelain").count("worktree ") == 1
+
+
+@pytest.mark.parametrize("delayed_replies", [1, 2], ids=["reattach", "submit-timeout"])
+def test_merge_submit_timeout_after_the_scheduler_accepts(repo, tmp_path, delayed_replies):
+    root, run = repo
+    base = sh(root, "rev-parse", "HEAD")
+    tip = lane(root)
+    attempts = tmp_path / "submit-attempts.jsonl"
+    runner = tmp_path / "delayed_submit.py"
+    # Let the fake scheduler accept the job before delaying its reply to the controller.
+    runner.write_text(f"""\
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+reply = subprocess.check_output([sys.executable, {os.environ["MML_ORCH_MJS_RUN"]!r}, *sys.argv[1:]], text=True)
+attempts = Path({str(attempts)!r})
+with attempts.open("a") as stream:
+    print(json.dumps([sys.argv[1:], reply.strip()]), file=stream)
+if len(attempts.read_text().splitlines()) <= {delayed_replies}:
+    time.sleep(3)
+print(reply, end="")
+""")
+    result, cmds = run("mergetip.sh", "lane", tip, "feature",
+                       MML_ORCH_MJS_RUN=str(runner), MML_MJS_SUBMIT_TIMEOUT="1")
+    assert attempts.is_file(), result.stdout + result.stderr
+    (first, first_id), (second, second_id) = [json.loads(line) for line in attempts.read_text().splitlines()]
+    job, = records()
+    key = "mml-merge-lane-" + job["rev"][:12]
+    assert first == second
+    assert first_id == second_id == job["id"]
+    assert first[first.index("--key") + 1] == job["key"] == key
+    if delayed_replies == 1:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert job["state"] == "done" and sh(root, "rev-parse", "HEAD") == job["rev"]
+        assert job["id"] in (root / ".team/orch/merge.log").read_text()
+    else:
+        assert result.returncode == 1 and result.stdout.startswith("CHECK FAILED (")
+        assert f"submission timed out twice (1 s each, MML_MJS_SUBMIT_TIMEOUT); retain key {key}" in result.stdout
+        assert job["state"] == "queued" and not cmds
+        assert sh(root, "rev-parse", "HEAD") == base
+
+
+@pytest.mark.parametrize("script", ["mergetip.sh", "gate.sh"])
+def test_refused_submission_never_builds_on_the_host(repo, script):
+    root, run = repo
+    tip = lane(root)
+    before = sh(root, "rev-parse", "HEAD")
+    args = ["lane", tip, "feature"] if script == "mergetip.sh" else ["7"]
+    result, cmds = run(script, *args, FAKE_REFUSE="1")
+    assert sh(root, "rev-parse", "HEAD") == before and not (root / ".git/MERGE_HEAD").exists()
+    assert not any(cmd.startswith(("make ", "ninja ", "python configure.py", "gate_pytest")) for cmd in cmds)
+    assert records() == []
+    if script == "mergetip.sh":
+        assert result.returncode == 1 and "CHECK FAILED (MJS: submission refused" in result.stdout
+    else:
+        log = (root / ".team/orch/gate7.log").read_text()
+        assert "MJS: submission refused" in log and log.splitlines()[-1] == "GATE60 FAILED"
+
+
+def test_stale_green_is_discarded_and_new_merge_checked(repo):
+    root, run = repo
+    original = sh(root, "rev-parse", "HEAD")
+    tip = lane(root)
+    result, _ = run("mergetip.sh", "lane", tip, "feature", FAKE_MOVE_MASTER_ONCE="1")
+    assert result.returncode == 0, result.stdout + result.stderr
+    jobs = records()
+    assert len(jobs) == 2 and all(j["state"] == "done" for j in jobs)
+    winner, = [j for j in jobs if j["rev"] == sh(root, "rev-parse", "HEAD")]
+    stale, = [j for j in jobs if j != winner]
+    assert stale["command"][5] == original
+    assert winner["command"][5] == sh(root, "rev-parse", "HEAD^1") != original
+    assert sh(root, "show", "-s", "--format=%s", "HEAD^1") == "hand merge"
+    assert sh(root, "rev-parse", "HEAD^2") == tip
+    assert subprocess.run(["git", "merge-base", "--is-ancestor", stale["rev"], "HEAD"], cwd=root).returncode == 1
+    assert stale["id"] not in (root / ".team/orch/merge.log").read_text()
+
+
+def test_wait_ending_early_reattaches_to_the_same_job(repo):
+    root, run = repo
+    tip = lane(root)
+    args = ("mergetip.sh", "lane", tip, "feature")
+    times = root / ".team/orch/pytest-times.tsv"
+    times.write_text("tests/test_example.py\t5\n")
+    first, cmds = run(*args, FAKE_WAIT_TIMEOUT="1")
+    assert first.returncode == 1 and "reattach using the same key" in first.stdout and not cmds
+    queued, = records()
+    assert queued["state"] == "queued" and queued["cwd"] == "/mjs/repos"
+    assert len(list((root / '.team/orch/mjs-inputs').glob('*.json'))) == 1
+    times.write_text("tests/test_example.py\t30\n")
+    second, _ = run(*args)
+    assert second.returncode == 0, second.stdout + second.stderr
+    finished, = records()
+    assert finished["id"] == queued["id"] and finished["rev"] == sh(root, "rev-parse", "HEAD")
+    assert not list((root / '.team/orch/mjs-inputs').glob('*.json'))
+
+
+def test_repeated_green_gate_reattaches_after_updating_the_splat_stamp(repo):
+    root, run = repo
+    run("gate.sh", "17")
+    first, = records()
+    assert first["state"] == "done" and first["command"][-1] == "1"
+    assert not list((root / '.team/orch/mjs-inputs').glob('*.json'))
+    (root / '.team/orch/pytest-times.tsv').write_text('tests/test_changed.py\t99\n')
+    run("gate.sh", "17")
+    assert (root / ".team/orch/gate17.log").read_text().splitlines()[-1].startswith("GATE60 GREEN ")
+    assert records() == [first]
+
+
+def test_failed_worker_removes_terminal_input_snapshot(repo):
+    root, run = repo
+    (root / 'broken-pc').touch()
+    sh(root, 'add', 'broken-pc')
+    sh(root, 'commit', '-qm', 'synthetic failing PC build')
+    run('gate.sh', '18')
+    failed, = records()
+    assert failed['state'] == 'failed'
+    assert (root / '.team/orch/gate18.log').read_text().splitlines()[-1] == 'GATE60 FAILED'
+    assert not list((root / '.team/orch/mjs-inputs').glob('*.json'))
+    assert not list((root / '.team/orch/mjs-verdicts').glob('*.json'))
+
+
+@pytest.mark.parametrize("loss", ["once", "twice"])
+def test_only_confirmed_infrastructure_loss_retries_once(repo, loss):
+    root, run = repo
+    base = sh(root, "rev-parse", "HEAD")
+    tip = lane(root)
+    result, cmds = run("mergetip.sh", "lane", tip, "feature", FAKE_LOST=loss)
+    original, retry = sorted(records(), key=lambda j: len(j["key"]))
+    assert retry["key"] == original["key"] + "-retry1" and retry["rev"] == original["rev"]
+    assert original["state"] == "lost"
+    if loss == "once":
+        assert result.returncode == 0 and retry["state"] == "done"
+        assert sh(root, "rev-parse", "HEAD") == retry["rev"]
+    else:
+        assert result.returncode == 1 and "CHECK FAILED (MJS: synthetic host loss" in result.stdout
+        assert retry["id"] in result.stdout and sh(root, "rev-parse", "HEAD") == base and not cmds

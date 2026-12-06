@@ -218,7 +218,7 @@ earning the join's prerequisites.
 | 13 | death, GAME OVER, back to the title | Y | `die-wav.log` (`--audio-wav`): hp 0 at pass ~2190 standing in the first fight, main state 9, `seq 0/0 playing` at 2765, state 9 step 6 at 2797, attract (stage 7) at 3829, title at 6453. pcplay2: `die2-null.log` (`--no-audio`, the null sink) and `die2-wav.log` (`--audio-wav`, same tree): the same state trace (attract at 3829, title at 6453), Jev state logs equal line for line (182 lines every 50 passes, `rand_calls` included), the same audio counters (13,338,005 frames over 18,147 vblanks). With neither flag the run still stays in state 9 (`die2-none.log`, gmode 9 at pass 9001) | none (P2 fixed by m7-pcplay2) | none |
 | 14 | Continue from a memory card | Y | `stages/sN.log`: the six Continue presses load the card made by `--save-at` and its stage | none | none |
 | 15 | every stage overlay loads and runs (forged cards, stages 0-30) | partly | `sweep/all.txt` (`tools/pc/ssweep.sh N`, 20,000 frames): 31 of 31 run to the frame bound, no stop. `stages/sN.log` + `--trace-state`: each loads its own window (0x13 + N); `sheet-b.png` (pass 19,000 of each). Stage 31 aborts (`pc_ps1_fn: R4: 0x00030054`): past the game's stage table, a forged-card artifact | the forged card keeps stage 0's start position, so in most stages the player falls in a void (arms up, black screen); stage 3 places the player itself (forest), stage 6 shows a room with NPCs. This proves the overlays run, not that the stages play | P3 |
-| 16 | the game's own save (in-game save point) | Y (from a stage card; PC = Redux) | m7-pcsave1, `build/pc/sp/` (the route itself still does not reach it, P1): the save point is the **support car** (st03 kind 0x11 = `func_80110BEC`, spawn type 0x60 selector 0x11; `Stg_facing_check` sets `D_800C1B91` = 1 when the player has selected it and faces it, main state 3 then runs state 5, the SUPPORT overlay: "Talk to Data", "Save", `func_800665FC(1)`, the card screens). The car spawns only where Game_work +0x78..+0x7A says (out, stage, area: `func_8002EA50`), which story events in stages 5/6/15 set and Roll's "Support Car" answer 0 moves to stage 3, area 1; a route card made before them has 0, 255, 255, so `pc_game --save-car 3,1` parks it in the forged save (the game's own field). Card: `config/pc_play_citygate.press` saved at pass 26560 as stage 3, entry 1, at (-3306, -1, 1664), angle 1024; `config/pc_play_savepoint.press` saves file 2 through the menu, `config/pc_play_savepoint_load.press` Continues from file 2 and saves file 3. **Bytes:** PC and Redux cards after the first save and after the second differ only in the 112 seal bytes of the saved block (`Save_image_seal`'s six `rand()` seed words and their sums); every packer field, the header/icon, the other blocks and the directory frames are equal; both seals are valid (`savesum_check.py`). The seeds are the same `rand()` sequence from 0x00AFB97F, one call apart (first save: PC call 7925, Redux 7926; second: PC 5816, Redux 5815): P16 (the known CD-lag family, m7-pcrand1). **Load:** Continue from file 2 on both, RAM at cd:11+1000 and cd:11+1380: the 33 saved regions (7,179 B: stage/area, Game_work's saved fields, position, angle, `Sce_flag`, `D_800BD3B8`, `D_800BC9B8`, the player's saved bytes) equal. **File 3 against file 2** (PC; the same on Redux): the [N] and time text of the header, the time digits `D_80097FD4`, the play-time counter `D_800C1B1C` (GW +0x0C), GW +0x62 (3, 4, 5 in files 1..3), the player's bytes +0x171 and +0x44E (0 -> 1: story flag 0x1A is clear in file 1 and set in file 2, in the session that visited the SUPPORT screen (its writer not traced), so Continue's st03 `Stg_entry_setup` entry 1 sets +0x44E = 1 and the stage step copies +0x173 to +0x171), the seals; nothing else. **Player mode** (master 21b01aac1, `--play --headless`, scratch XDG): the save lands in `$XDG_DATA_HOME/mml-pc/card1.mcd` (byte-equal to this run's PC card), and a restart Continues from it at (-3104, -1, 1664) and saves file 3 byte-equal too | P1 (route), P16 (the CD-lag family) | none (P16 closed by m7-pcrand1: it waits on the open CD timing-model decision) |
+| 16 | the game's own save (in-game save point) | Y (from a stage card; PC = Redux) | m7-pcsave1, `build/pc/sp/` (the route itself still does not reach it, P1): the save point is the **support car** (st03 kind 0x11 = `func_80110BEC`, spawn type 0x60 selector 0x11; `Stg_facing_check` sets `D_800C1B91` = 1 when the player has selected it and faces it, main state 3 then runs state 5, the SUPPORT overlay: "Talk to Data", "Save", `Card_screen_step(1)`, the card screens). The car spawns only where Game_work +0x78..+0x7A says (out, stage, area: `func_8002EA50`), which story events in stages 5/6/15 set and Roll's "Support Car" answer 0 moves to stage 3, area 1; a route card made before them has 0, 255, 255, so `pc_game --save-car 3,1` parks it in the forged save (the game's own field). Card: `config/pc_play_citygate.press` saved at pass 26560 as stage 3, entry 1, at (-3306, -1, 1664), angle 1024; `config/pc_play_savepoint.press` saves file 2 through the menu, `config/pc_play_savepoint_load.press` Continues from file 2 and saves file 3. **Bytes:** PC and Redux cards after the first save and after the second differ only in the 112 seal bytes of the saved block (`Save_image_seal`'s six `rand()` seed words and their sums); every packer field, the header/icon, the other blocks and the directory frames are equal; both seals are valid (`savesum_check.py`). The seeds are the same `rand()` sequence from 0x00AFB97F, one call apart (first save: PC call 7925, Redux 7926; second: PC 5816, Redux 5815): P16 (the known CD-lag family, m7-pcrand1). **Load:** Continue from file 2 on both, RAM at cd:11+1000 and cd:11+1380: the 33 saved regions (7,179 B: stage/area, Game_work's saved fields, position, angle, `Sce_flag`, `Stage_choice_words`, `Map_visit_words`, the player's saved bytes) equal. **File 3 against file 2** (PC; the same on Redux): the [N] and time text of the header, the time digits `D_80097FD4`, the play-time counter `Game_play_frames` (GW +0x0C), GW +0x62 (3, 4, 5 in files 1..3), the player's bytes +0x171 and +0x44E (0 -> 1: story flag 0x1A is clear in file 1 and set in file 2, in the session that visited the SUPPORT screen (its writer not traced), so Continue's st03 `Stg_entry_setup` entry 1 sets +0x44E = 1 and the stage step copies +0x173 to +0x171), the seals; nothing else. **Player mode** (master 21b01aac1, `--play --headless`, scratch XDG): the save lands in `$XDG_DATA_HOME/mml-pc/card1.mcd` (byte-equal to this run's PC card), and a restart Continues from it at (-3104, -1, 1664) and saves file 3 byte-equal too | P1 (route), P16 (the CD-lag family) | none (P16 closed by m7-pcrand1: it waits on the open CD timing-model decision) |
 | 17 | pictures against Redux on the play path | partly | title/menu/options/stage/pause pictures look right by eye. m7-p5wall1: area 2's arrival picture (`a2-1.png`, pcplay1's walker turned back to the entry door) has its left half drawn by map back faces in the original's fixed colour 0x2C010101 (P5), and Redux shows the same black half from a card at that pose (m7-pcplay4: 0.35 % of pixels differ, none in the black area); the barrier picture is the game's energy barrier (P5) | Redux does not follow a closed-loop walk script (it ends at (-306, -12255) in area 1, `redux-walk3/`), because the PC's one-pass CD-finish lag shifts `rand()` (`docs/emulator.md`, m7-jevdiv); a card at the pose (stage card + `--save-pos`) is the way to a same-moment Redux picture past the first fight; the barrier picture rests on the code | P4 |
 | 18 | sound | Y (by ear) | user check 2026-11-10 (`docs/pc-port.md`, "Listening list"): menu SE, stage score, XA door scene, game-over jingle sound good | reverb not yet measured against Redux | none here (D9 tasks) |
 | 19 | the city (stage 4) toward the next story point | partly (the north gate) | m7-pcplay4, `build/pc/play/p4/`: from the market street's arrival (-3584, 8704), area 0 door 5 (CIRCLE, angle 3072) into area 4 (a clothing shop, `shop-a4.png`) at pass 32910 and back out at pass 34692; north to area 0 door 1 (the north gate, (-3584, 2880)): CIRCLE gives the card reader's "Please insert Citizen's card" (`s5-msg2.png`, pass 35154) and the gate stays shut. `config/pc_play_city_northgate.press` (2,672 presses, replayed: all down, end (-3576, -1, 2977) in stage 4, hp 80, pass 36540) | the north gate is a story gate (P12); the walker stalls at a storefront short of door 6 (P13) | P12, P13 |
@@ -361,7 +361,7 @@ for the current release criteria.
    save at `pass:54590` after the earned Machine Buster win adds the ending camera and rolling credits. Both sides replay the
    same inputs from each save. P9 records the individual passes and the route divergence on the uninterrupted ending trial.
 5. **P5, solved by m7-p5wall1: the barrier in area 2 is the game's gate.** The "garbage texel" wall at z 14592 is drawn by
-   the placed-model pool `D_800BF118` (32 slots of 0x50 B; `Actor_draw_pool_50` -> `Model_draw_placed` -> `func_8002A6E8`, found with
+   the placed-model pool `Pool_classE0_records` (32 slots of 0x50 B; `Actor_draw_pool_50` -> `Model_draw_placed` -> `func_8002A6E8`, found with
    a gdb watchpoint on the packet words): additive (abr 1) quads from texture page (640, 256) 4 bpp with CLUT (0, 502), whose texels
    (u 148..211, v 192..254) are a lightning pattern beside the room's own tiles in VRAM, mirrored over the wall. Nothing in that
    VRAM is garbage. The slot is an st00 stage object spawned from the area's entry list (`Stg_entry_setup` -> `Spawn_head`) and run by
@@ -716,7 +716,7 @@ for the current release criteria.
    f56, plus the selection `D_800B5334` by `Actor_seek_target`, range 0xD0) with a gdb watch on `D_800C1B91`, charge there, then walk
    Yass with full life (or KITE its records with `--foe-sel 0x33`).
    *Loadout before the uptown boss:* the live New Game route's card (`card-attack`, saved at 90028) holds no buster parts, life 30 of 80, items
-   0x527 and 0x52A, and 30 zenny (`D_800C1B2C`, gdb at 28300 on this route's card, which keeps card-attack's zenny). `uptown`
+   0x527 and 0x52A, and 30 zenny (`Game_zenny`, gdb at 28300 on this route's card, which keeps card-attack's zenny). `uptown`
    adds parts 0x502, 0x505 and 0x514 (three slots, flag 0x526), the life item 0x523 (96) and the damage cut (0x53A-0x53C).
    Measured on the boss with the same KITE leg: parts 0x502/0x505/0x514 alone (no life item, no cut) leave it at 2566 and the
    player dies; 0x502/0x505 in two slots, 1306, dead. Both trials drop the life item and the cut together, so they show only
@@ -831,7 +831,7 @@ Chests: st00's chest record (`func_80106B10`) gives an item (byte +0xD = 0, byte
 negative: `(d & 0x7F) << 8 | e`); the spawn data of the chests before uptown is not decoded. The live card has 30 zenny, so every shop item
 above but none of the useful ones is out of reach. **Cheapest earned candidate** at list price: 0x523 (50) + 0x53A (950) + 0x505 (340) +
 0x502 (960) = 2,300 zenny, two slots, cut 1/4; untested on the boss (the measured losses are parts without life and cut, P22 above). Next:
-decode the chests' spawn entries of stages 0, 3, 4, 5 and 12 and the shops' stock lists (`D_800BE2F8` is filled at run time: a gdb dump at
+decode the chests' spawn entries of stages 0, 3, 4, 5 and 12 and the shops' stock lists (`Moji_list_items` is filled at run time: a gdb dump at
 each shop), then route zenny or the chests.
 
 ### Healing at chapter 1 (P22, m7-pcplay18)
@@ -946,7 +946,7 @@ and hp 11, no mine energy left. Next: a raid route for this loadout (its foes' l
 **The raid from the unforged route (m7-pcplay30): the gap is damage, not only life.** Measured from the shifted preamble
 (`route-attack_unforged`'s presses below 35908, then `route-cityhall_raid`'s from 12165 to 13990 shifted by 23,744: City Hall area 2
 at 37800, hp 11, max 80). What a player can own by then, from the code and gdb on this route (`build/pc/p30/`, not committed):
-- **Zenny 45** at 38190 (`D_800C1B2C`; card-attack's 20 plus robot 1856's 25 at 11296, the only `Game_zenny_add` call on the route,
+- **Zenny 45** at 38190 (`Game_zenny`; card-attack's 20 plus robot 1856's 25 at 11296, the only `Game_zenny_add` call on the route,
   `Stage_effect_pickup_test`'s pickup). Prices from the user's `ROCK_NEO.EXE` (`D_8008FD3C`): buster parts 0x502 960, 0x505 340, cut 0x53A 950; the
   life item at gauge 80 is entry 0x85 - (0xA0 - 80) / 16 = 0x80: **50 zenny** (maximum 96 and a full charge). Nothing is affordable;
   the shop that stocks the life item at chapter 0 is not located either (selling at a shop pays price >> 2, `game_800485E4.c:6573`).
@@ -1210,7 +1210,7 @@ flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or 
 ### The woods boss's second phase: the locked shot homes, the same on Redux (P22, m7-pcplay25)
 
 **The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `game_8003545C.c`). A shot
-fired with a lock row takes a slot (`Player_start_hit_effect` -> `Nearobj_slot_take`): bit 31-k of `D_80098798`, the shot's PS1 address in
+fired with a lock row takes a slot (`Player_start_hit_effect` -> `Nearobj_slot_take`): bit 31-k of `Nearobj_slot_mask`, the shot's PS1 address in
 `D_800BE478[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
 0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step
@@ -1219,8 +1219,8 @@ So the words are 0 at every pass boundary on both backends. Measured the same wa
 - PC (gdb breakpoints on `func_80043A8C`, `Nearobj_project_and_clear_vertices`, `Nearobj_slot_take`; a cut of pcplay23's r300 presses, card
   `card-road-stage10`): slot 0 taken at 8169 by the shot at 0x800BFB20 for the row 0x9F444 (the hit word +0x33C of the Servbot at 0x8009F108);
   at the shot's steps 8171 and 8172 +0xBC/+0xC0 = 0xFCF5E320 / 0x00001E2B, the carrier's sphere (-7392, -779, 7723).
-- Redux (`jev_play.py replay --wwatch` on `D_80098798`, `D_800BE478`, the shot slots' +0, +0xBC..+0xC3, the same card, a
-  hold-R2 file firing every 24 passes): at 8571 `Nearobj_slot_take` sets `D_80098798` 0x000000FF -> 0x800000FF and
+- Redux (`jev_play.py replay --wwatch` on `Nearobj_slot_mask`, `D_800BE478`, the shot slots' +0, +0xBC..+0xC3, the same card, a
+  hold-R2 file firing every 24 passes): at 8571 `Nearobj_slot_take` sets `Nearobj_slot_mask` 0x000000FF -> 0x800000FF and
   `D_800BE478[0]` = 0x800BFB20 (pc 0x80035490, 0x800354A8), byte +3 = 0x80 (pc 0x8003579C). From 8572, every pass:
   `func_800341BC` (pc 0x800342DC / 0x800342E4, ra 0x801043A0 in the Servbot frame) writes 0xFCF5E0C9 / 0x000019B3, then
   `Nearobj_project_and_clear_vertices` (pc 0x800355AC / 0x800355B8) writes 0 / 0.
@@ -1269,7 +1269,7 @@ pcplay23's scratch probe applied and reverted; evidence `build/pc/p26/mx2.txt`, 
 and no other flag. It also calls `func_80052528` and `Hud_row_remove_object` on the record and sets the record's state words.
 The rest follows in the stage's own code:
 - the controller `func_80114268` (state 2) waits for 0x604, locks the player (fBD 0x40) and stops the messages;
-- state 3 starts fade 0xE; state 4 waits 0x2E counts; state 5 sets **0x10** once `D_80098A72` and `D_80098788` are 0;
+- state 3 starts fade 0xE; state 4 waits 0x2E counts; state 5 sets **0x10** once `Fade_timer` and `D_80098788` are 0;
 - the area handler (`text.c` `func_8010058C`) then requests sound 0x15.
 A diagnostic gdb kill confirms the order (not a route: the boss's life set to 200 and one hit word 0x08000040 written into the
 first carrier, on `route-woods_boss_mines` from 7700; `build/pc/p26/kill.txt`):
@@ -1331,7 +1331,7 @@ The route (`config/pc_play_woods_exit_license.press`, release-check `route-woods
 
 **The stage's exit step.** st0a `func_801143F8` (the second scripted step, `D_80116594[1]`) waits for the player's x to reach -0x7CF.
 It then locks the player (fBD 0x40, kind 3), calls `func_80053A08 (0, 0xB)` and fade 0xA, and writes the next stage bytes
-(`D_800C356E` = 7, `D_800C356F` = 5). By inputs:
+(`Stage_request_stage` = 7, `Stage_request_entry` = 5). By inputs:
 - a `doorroute.py walk` north and east along z 9440 (kept to 9420) reaches x -1960 at about 9400, where a message opens ("The mayor say...");
 - CROSS every 40 passes from 9440 answers the messages;
 - stage 7 area 5 (window 0x1A), the Bonnes' scene: flags 0x19 and 0x396 at 11342;
@@ -1354,7 +1354,7 @@ Redux's run (`build/pc/p27/jrx/`) has the same end: stage 6 area 4 at (0, -1, -1
 
 `config/pc_play_forest_entrance.press` (release-check `card-forest-entrance`, from the forged `card-woods-boss-604`, chain copy)
 continues route-woods_exit_license (its 692 presses to 15500, City Hall area 4, chapter 1, pending 2) with a `doorroute.py walk` along
-the door tables (`decode`: st06 `D_80122208`, 6 areas; st05 `D_8012E1F4`, 5; st04 `D_8010AC4C`, 6), with no message on the way:
+the door tables (`decode`: st06 `St06_entry_scratchpad50_words`, 6 areas; st05 `D_8012E1F4`, 5; st04 `St04_entry_scratchpad50_words`, 6), with no message on the way:
 - City Hall area 4 door 0 (CIRCLE, yaw 0): the area install at **16364 makes the pending chapter current (2/2)**; arrival on the plaza
   (stage 6 area 0) at 16376;
 - the plaza's door 2 to Downtown (stage 5) at 17498; Downtown's door 0 to the Market (stage 4) at 18620;
@@ -1431,7 +1431,7 @@ re-placed onto the earned chain and
 checks).
 
 **Where the game gives the loadout** (m7-pcplay48 review P1, decoded in m7-pcplay49). Prices are `D_8008FD3C`'s words, tens of
-displayed zenny like the money word `D_800C1B2C` (P-S53). The mechanisms, all game code:
+displayed zenny like the money word `Game_zenny` (P-S53). The mechanisms, all game code:
 
 - **Shops.** `Moji_cmd_B8_answer_list_build` (`src/main/game_800485E4.c`) builds a shop's list from global flags, the same in every
   shop: list 0 (the menu's Parts) is item 0x500+i offered by flag 0x580+i (32 entries), list 1 (Item) is 0x520+i offered by
@@ -1457,7 +1457,7 @@ displayed zenny like the money word `D_800C1B2C` (P-S53). The mechanisms, all ga
 | Item | Price | Shop | Other source in the code | On this chain |
 | --- | --- | --- | --- | --- |
 | 0x523 the Life Gauge (+16) | 500z at maximum 80 (1,000 / 3,000 / 5,000 / 10,000z at 96..144) | Item entry 3, while the maximum is below 160 | none found | the Junk Shop (stage 4 area 1); bought by inputs since m7-pcplay49 |
-| 0x505 Power... part | 3,400z (word 340) | Parts entry 5, offered (0x585) once the Refractor 0x528 is owned | none found in the messages or the chests | not offered: 0x528 is not owned (0x527 is). 0x528 is set by the Cardon Forest sub-gate's finish (stage 14, st0e `func_80100870` state 2, with `D_80098A72 == 0`); lane3's earned chain on master owns it at `card-lake-earned-takeoff-survey` |
+| 0x505 Power... part | 3,400z (word 340) | Parts entry 5, offered (0x585) once the Refractor 0x528 is owned | none found in the messages or the chests | not offered: 0x528 is not owned (0x527 is). 0x528 is set by the Cardon Forest sub-gate's finish (stage 14, st0e `func_80100870` state 2, with `Fade_timer == 0`); lane3's earned chain on master owns it at `card-lake-earned-takeoff-survey` |
 | 0x502 Laser... part | 9,600z (960) | Parts entry 2, offered (0x582) with the same Refractor | the same | not offered |
 | 0x514 Omni-Unit... part | 98,400z (9840) | Parts entry 0x14, offered (0x594) only once owned: sold back, not first | Roll's development record 15: 0x571 (Broken Circuits), 0x572 (Main Core Shard) and 0x573 (Sun-light) make flag 0x303, `STFF_FD.MSG` entry 0x37 sets 0x514; 0x573 from `ST08_01.MSG` entry 5 (stage 8: the woman Anna's helper is thanked; tests and sets flag 0x230); 0x571 from the kids' base (stage 16 area 1, `st10_01.msg` 0x2C) and 0x572 from a hole in stage 9 area 6 (`st09_00.msg` 0x1E, the trigger part of parameter 0; area 0's hole is parameter 6, the refractor shard) (m7-pcplay50, below the table) | none of the three owned |
 | 0x526 Adapter... (the third slot) | not sold (word 0) | - | Roll's development record 14: 0x570 (Joint Plug) makes flag 0x302, entry 0x36 sets 0x526; 0x570 is in a Lake Jyun sub-gate chest (stage 20, st14: chest id 0x57, opened flag 0x457, at (256, -769, -3840); m7-pcplay50) | not owned; first reachable in the Lake sub-gate (lane3's earned chain reaches the Lake takeoff, not the sub-gate) |
@@ -1797,7 +1797,7 @@ inputs; the crystal and the X Buster are late.)
 Census of everything that adds damage before the Main Gate boss (st1a arena, area 15; life 16,384), and a bench of each on decomp's
 phase-2 best leg (`rh3/s5win23_w35_m2_m3_w6`, the `seg_ch9_chained_phase1` preamble from decomp's stage-8 card). Levels are
 (attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`D_80089EAC`, read by
-`Weapon_get_slot_hit_value` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `D_80089A84` (12-byte rows, byte +1 plus the
+`Weapon_get_slot_hit_value` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `Weapon_attack_start_frames` (12-byte rows, byte +1 plus the
 rapid value the repeat threshold, byte +3 auto-repeat; `game_800426F8.c` case 2). Passes per shot are measured in Main Gate area 9
 (1,200 passes of fire, `B53_WEN` scratch logger of the armed slot's energy; not committed). A pass is about 1/29 s (a PC run of
 10,400 passes took 21,259 vblanks at 59.94 Hz). Ownership is flag 0x4C0 + slot; the part flags are the ones in the parts table
@@ -1984,7 +1984,7 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   The children replayed from the old and the new card (ruins and key1 under machine-buster, key2-home under key2) give
   byte-identical state logs, `rand_calls` included. Save images, word by word outside the seal: play time (+0x30..+0x37 glyphs,
   +0x104, +0x108, +0x180) and life (+0x1CC) on all three; key2's card also differs in five words at +0x16F8..+0x171B of the
-  0xA00-byte block `D_800BC9B8` saved at +0x1280 (one bit column set where BASE's walk cleared it, one bit cleared where BASE's was
+  0xA00-byte block `Map_visit_words` saved at +0x1280 (one bit column set where BASE's walk cleared it, one bit cleared where BASE's was
   set). Measured per descendant (m7-pcplay68fix2 corrects the first note, which had all five carried into key3): key2-home has the
   same five words; key3 has three, +0x1710 and +0x1714 XOR 0x10000000 and +0x1718 XOR 0x10010000 (the key3 leg left the words at
   +0x16F8 and +0x1708 equal on both chains); its child gate (`card-lake-earned-mb-gate`, replayed from both key3 cards, `build/pc/p68fix2/`)
@@ -1992,11 +1992,11 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
   byte-identical. Key2-home's state log is the same from either card. The rest of each
   128 KiB card is identical.
 - **m7-pcplay68fix2: the block is the map's visited-cell record, so the three cards are kept (user ruling 2026-11-17).** The ruling:
-  those words may differ from BASE's only if `D_800BC9B8` is the area map's visited-cell record; if it could change play, the cards
+  those words may differ from BASE's only if `Map_visit_words` is the area map's visited-cell record; if it could change play, the cards
   are restored. Lane6's m7-pcplay69fix (c1cc30957, `docs/key-facts.md` on its branch) identified the block from the code, and this
   tree agrees: the only code that names it, or any address in 0x800BC9B8..0x800BD3B7, is `func_8005DBB4` (mode 0 fills it with -1, so
   every cell starts unvisited; mode 1 copies the loaded image's +0x1280 in), `Save_image_build` (copies it out to +0x1280), and, through
-  the row pointer `D_8009882C` that `Map_overlay_select_stage_row` picks from the 12-byte stage/area table `D_8008D19C`, the per-frame writer
+  the row pointer `D_8009882C` that `Map_overlay_select_stage_row` picks from the 12-byte stage/area table `Map_stage_rows`, the per-frame writer
   `Map_clear_near_bits` (`func_8005DCDC`, clears the bits of the 3x3 cells round the player) and the SELECT map screen `func_8005E144`
   (draws the cells whose bit is clear). No overlay, enemy, pickup, door or event code reads it. Key2's words +0x16F8..+0x171B are
   block offsets 0x478..0x49B, inside the bitmap of stage 0x14 area 1 (Lake area 1, 32x19 cells, image +0x16D9..+0x1724). So they
@@ -2486,7 +2486,7 @@ N=1; echo "[{\"x\":0,\"z\":0,\"r\":100000,\"act\":\"EXPLORE\",\"n\":3000,\"seed\
 .venv/bin/python tools/pc/doorroute.py walk $R/ex$N.json $R/x$N --preamble config/pc_play_area2_barrier.press \
     --from-pass 6560 --end-pass 30000
 # 10, 11 (m7-p5wall1): the pillars shot (route 1, from the barrier), then area 2's second door (route 2), the committed result replayed
-# (config/pc_play_area3.press is route 2's --press-out); the gate flags 0x608/0x609 were read with gdb on the replay (pool slots of D_800BF118)
+# (config/pc_play_area3.press is route 2's --press-out); the gate flags 0x608/0x609 were read with gdb on the replay (pool slots of Pool_classE0_records)
 cat > $R/shoot.json <<'J'
 [{"x": -59, "z": 14200}, {"x": -800, "z": 14250}, {"x": -1544, "z": 14303}, {"x": -2900, "z": 14303}, {"x": -2100, "z": 12758},
  {"x": -3125, "z": 12680}, {"x": -4028, "z": 12321}, {"x": -4800, "z": 12200}, {"x": -5991, "z": 12201, "r": 160},
@@ -2506,7 +2506,7 @@ J
     --log $R/a3-replay.log -- --no-audio --jev-log $R/a3-replay.jev --jev-step 20 --dump-at pass:9600 $R/open-9600.png
 # 11 (m7-pcplay3): area 3's boss (KITE leg), the flight, Kattelox (route 1 is config/pc_play_kattelox.press's --press-out), then the
 # police-car scene, area 2 and the city gate (route 2, config/pc_play_citygate.press), and the cave door into stage 12 (route 3,
-# config/pc_play_stage12.press); each press file replayed; the door lists of stages 3 and 12 (st03 D_80114B7C, 9 areas; st12 D_801081D4)
+# config/pc_play_stage12.press); each press file replayed; the door lists of stages 3 and 12 (st03 St03_entry_scratchpad50_words, 9 areas; st12 D_801081D4)
 mkdir -p build/pc/play/p3 && R=build/pc/play/p3
 .venv/bin/python tools/pc/doorroute.py decode --ovl extract/us/ovl/st03.bin --table 0x80114B7C --areas 9 > $R/st03-doors.json
 .venv/bin/python tools/pc/doorroute.py decode --ovl extract/us/ovl/st12.bin --table 0x801081D4 --areas 1 > $R/st12-doors.json
@@ -2643,7 +2643,7 @@ J
     --no-audio --jev-log $R/rp-up.jev --jev-from 71270 --jev-step 6     # husband: --frames 47210; cityhall: --frames 75960
 # 26-29 (m7-pcplay7; R=build/pc/play/p7). gdb probes as in 21-25 (PROBEWRAP: `gdb -q -batch -x PROBE.gdb --args build/pc/pc_game "$@"`,
 # break at `pc_hook_frame if frame_calls == N`, print the door list at scratchpad 0x50 and Sce_flag / events / lock byte, dump ps1ram);
-# the actors from the dump: st06 D_8012BE88 (slots) or st05 D_80138038, kind = byte +2, f04 = byte +4, pos at +0x14.
+# the actors from the dump: st06 St06_spawned_slot_actors (slots) or st05 D_80138038, kind = byte +2, f04 = byte +4, pos at +0x14.
 .venv/bin/python tools/pc/game_run.py --press-file config/pc_play_cityhall.press --frames 75960 --timeout 1900 --save-at pass:75950 0 \
     --save-card p7hall.mcd --log $R/hgen.log -- --no-audio
 # hall.press: the six Continue presses (as in 17), then cd:12+600/800/950 CIRCLE (the door's line); off4.press: the six, then
@@ -2881,7 +2881,7 @@ u16 entry-offset table to bound each entry, then inspection of `9C` (flag branch
 `AC` (variable write) and `BF` (entry jump) against the corresponding Moji command
 handlers in `src/main/game_800485E4.c` (scratch decoder:
 `build/pc/segroute17/route-roll.py` (private, uncommitted)).
-`D_8008D0D4[1D]` points to SUPPORT result byte `D_801DC2A8`.
+`Moji_variable_addresses[1D]` points to SUPPORT result byte `D_801DC2A8`.
 `func_801D8448` returns that byte through `D_801DC210`; `Support_screen_state`
 (`src/main/game_800155A4.c:549`) passes destination 2 to `func_80016434`, which
 requests stage 24 / area 0. The input route below follows Lake reward →

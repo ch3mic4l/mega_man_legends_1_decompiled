@@ -6,7 +6,7 @@ Range base: `c9bd7a158`. All six reached functions are in `src/ovl/st06/`; none 
 
 | function | best device-free form | lines off | bytes (built / expected) | score | what differs |
 |---|---|---|---|---|---|
-| `func_801067CC` | plain typed C | 5 | 180 / 176 | | delay-slot filling only; the permuter's 0-score form needs a `volatile long long func_8001E6C0(s32,s32,s32);` prototype, a device, not applied |
+| `func_801067CC` | plain typed C | 5 | 180 / 176 | | delay-slot filling only; the permuter's 0-score form needs a `volatile long long Camera_init_scene_motion(s32,s32,s32);` prototype, a device, not applied |
 | `func_8011C0CC` | plain typed C | 20 | 224 / 224 | 388 | cc1 strength-reduces the 0xD4/0xD8 loads onto a biased second pointer; the target keeps s4 = count, s3 = obj stepping by 8, s2 = idx and ORs `(u\|0x3D480000)\|(v<<8)`. Twin sites: st19 `func_80109A38`, st10 `func_8010A584`, st17 `func_801105F8` |
 | `func_80119B78` | K&R `s16 arg1; u8 arg2;` | 3 | 276 / 276 | 65 | only the placement of `sw s0,0x328(a1)` differs (plus a harmless `%lo` relocation spelling) |
 | `func_8011CEB4` | K&R `StgRec *arg0; s16 arg1;` | 20 | 300 / 308 | 680 | other variants 26 lines/312 B, 35 lines/300 B; the older hard-doc best was 19 lines/292 B |

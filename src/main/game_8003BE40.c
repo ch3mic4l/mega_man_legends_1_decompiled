@@ -1853,7 +1853,7 @@ void Actor_fall_start(u8 *rec) {
 }
 
 /* A step of the play path's player record (PS1-layout; byte +0xA the phase, +0x174 the lock-on/target bits 0xC0): the first call sets the phase to 1 and clears the three position
- * halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record (the PS1 address D_80097D08, 0 for none), bit 1 of D_80098B18 and Actor_manual_aim_requested(rec) == 0, it aims
+ * halfwords (+0x44..+0x48) and +0x108, +0x10A, +0x10E. With a target record (the PS1 address D_80097D08, 0 for none), bit 1 of Hud_drawn_gauges and Actor_manual_aim_requested(rec) == 0, it aims
  * at the target: the bearing of the record's position (+0x14) to the target's
  * (Math_bearing_between_positions, & 0xFFF) goes to +0x10A, the turn needed against the heading +0x56 (wrapped into -0x800..0x800) goes to Actor_turn_heading with the lock-on test (flag 1 when no
  * lock-on bit, else 0 unless Actor_test_held_weapon_request says the button is held), and the pitch +0x108 follows the elevation (Math_pitch_between_positions - 0xC00) with an acceleration +0x10E that grows by 4 up
@@ -1861,7 +1861,7 @@ void Actor_fall_start(u8 *rec) {
  * a target: Actor_aim_pitch_from_input(rec, 2, 0x40), Camera_set_aim_pitch(pitch, 0x15E), +0x10E = 0, and Actor_aim_turn_step(rec, 4, 0x48, 1) when no lock-on bit, else (Actor_weapon_blocks_turn_movement == 0) the same with 0, else
  * the halfword +0xB4 = 0. */
 extern s32 D_80097D08[]; /* the PS1 address of the target record (0 for none) */
-extern u32 D_80098B18[];
+extern u32 Hud_drawn_gauges[];
 
 void Actor_action_aim_target(u8 *rec) {
     u32 tgt;
@@ -1878,7 +1878,7 @@ void Actor_action_aim_target(u8 *rec) {
         *(s16 *)(rec + 0x10E) = 0;
     }
     tgt = D_80097D08[0];
-    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
+    if (tgt == 0 || !(Hud_drawn_gauges[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
         Actor_aim_pitch_from_input(rec, 2, 0x40);
         Camera_set_aim_pitch(*(s16 *)(rec + 0x108), 0x15E); /* PS1-layout: actor aim pitch */
         *(s16 *)(rec + 0x10E) = 0;
@@ -1975,7 +1975,7 @@ void Actor_turn_heading(u8 *rec, s32 turn, s32 flag) {
 }
 
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
-extern s8 D_800C1B66[]; /* inside Game_work (+0x56): a signed flag byte */
+extern s8 Game_manual_aim_forced[]; /* inside Game_work (+0x56): a signed flag byte */
 
 /* A nonzero return selects manual aim even with a target available. One parameter: the body never reads a1 (it loads +0x11C into a1 first) and its one caller passes
  * only the record (Actor_action_aim_target's call slot holds `move a0,s0`, no a1 load).
@@ -1985,7 +1985,7 @@ s32 Actor_manual_aim_requested(u8 *actor) {
     u32 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
     s32 lock_mode;
 
-    if (D_800C1B66[0] == 0) {
+    if (Game_manual_aim_forced[0] == 0) {
         lock_mode = D_800C1B93[0];
         if (lock_mode != 0 || (held_buttons & *(u16 *)(actor + 0x13E)) == 0) { /* PS1-layout */
             if (lock_mode != 1 || (held_buttons & *(u16 *)(actor + 0x140)) != 0) { /* PS1-layout */
@@ -2933,14 +2933,14 @@ s32 Actor_try_snap_turn(u8 *actor) {
     return 0;
 }
 
-/* One 12-byte row of the table D_80089A88, indexed by the signed bytes +0x170 / +0x171 of an actor record; only the first byte is read here
- * (D_80089A84 / D_80089A89 / D_80089A8A below reach bytes of the same rows). */
+/* One 12-byte row of the table Weapon_attack_rows, indexed by the signed bytes +0x170 / +0x171 of an actor record; only the first byte is read here
+ * (Weapon_attack_start_frames / Weapon_idle_start_allowed / Weapon_turn_allowed below reach bytes of the same rows). */
 typedef struct {
     u8 b0;
     u8 pad[11];
 } ActRow12;
 PS1_LAYOUT(ActRow12, 12);
-extern ActRow12 D_80089A88[];
+extern ActRow12 Weapon_attack_rows[];
 s32 Actor_test_pool_room(void);
 s32 Weapon_dispatch_attack_request(u8 *rec, s32 selector, s16 request, s32 weapon_kind);
 void Weapon_apply_attack_selection(u8 *actor, s16 selector);
@@ -2948,7 +2948,7 @@ void Weapon_apply_attack_selection(u8 *actor, s16 selector);
 /* Matching; the native test src/pc/functest/Actor_try_weapon_request.c (pc_functest, over the real Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_test_pool_room chain) pins it too.
  * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
  * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
- * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
+ * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of Weapon_attack_rows (kind_a, kind_b their first bytes),
  * held = the halfword +0x11C (the bit set Actor_test_held_weapon_request also tests against +0x13A / +0x13C), req the request narrowed to a halfword. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & held, or the low two bits of +0x176 = 2)
  * and bits 0 and 2 of +0x175 set, Weapon_dispatch_attack_request(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and Actor_test_pool_room()
  * nonzero, Weapon_dispatch_attack_request(rec, 2, request, kind_a) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & held or +0x176 & 3 = 2)
@@ -2956,8 +2956,8 @@ void Weapon_apply_attack_selection(u8 *actor, s16 selector);
  * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and Actor_test_pool_room() nonzero clears +0x176 and answers Weapon_dispatch_attack_request(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
 s32 Actor_try_weapon_request(u8 *rec, s32 request) {
     /* PS1-layout: the record's raw byte offsets */
-    s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
-    s32 kind_b = D_80089A88[*(s8 *)(rec + 0x171)].b0;
+    s32 kind_a = Weapon_attack_rows[*(s8 *)(rec + 0x170)].b0;
+    s32 kind_b = Weapon_attack_rows[*(s8 *)(rec + 0x171)].b0;
     u32 held = *(u16 *)(rec + 0x11C);
     s16 req = request; /* NEEDED: s16 (as s32: 13 differing lines, 660 B) */
 
@@ -3065,7 +3065,7 @@ void Weapon_apply_attack_selection(u8 *actor, s16 selector) {
     }
 }
 
-extern u8 D_80089A84[], D_80089A89[]; /* weapon table row bytes +0 and +5; D_80089A88 reaches byte +4 */
+extern u8 Weapon_attack_start_frames[], Weapon_idle_start_allowed[]; /* weapon table row bytes +0 and +5; Weapon_attack_rows reaches byte +4 */
 
 /* Idle action checks this before it can start certain moves. Returns 1 when no
  * weapon entry is active, or when the active entry's animation frame at +0x100
@@ -3074,8 +3074,8 @@ s32 Actor_test_weapon_start_frame(u8 *rec) {
     /* PS1-layout: active weapon bits at +0x174, frame at +0x100, and entry indices at +0x170 and +0x171. */
     s32 active_weapon = *(s8 *)(rec + 0x174) & 0xC0;
 
-    if (active_weapon == 0 || (active_weapon == 0x40 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x170) * 12]) || /* PS1-layout */
-        (active_weapon == 0x80 && rec[0x100] > D_80089A84[*(s8 *)(rec + 0x171) * 12])) { /* PS1-layout */
+    if (active_weapon == 0 || (active_weapon == 0x40 && rec[0x100] > Weapon_attack_start_frames[*(s8 *)(rec + 0x170) * 12]) || /* PS1-layout */
+        (active_weapon == 0x80 && rec[0x100] > Weapon_attack_start_frames[*(s8 *)(rec + 0x171) * 12])) { /* PS1-layout */
         return 1;
     }
     return 0;
@@ -3089,8 +3089,8 @@ s32 Actor_test_held_weapon_request(u8 *actor) {
     /* NEEDED: u16 (as s32 or u32 the two tests reorder: 2 differing lines) */
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if (((held & *(u16 *)(actor + 0x13C)) && D_80089A88[*(s8 *)(actor + 0x170)].b0 == 0) || /* PS1-layout */
-        ((held & *(u16 *)(actor + 0x13A)) && D_80089A88[*(s8 *)(actor + 0x171)].b0 == 0)) { /* PS1-layout */
+    if (((held & *(u16 *)(actor + 0x13C)) && Weapon_attack_rows[*(s8 *)(actor + 0x170)].b0 == 0) || /* PS1-layout */
+        ((held & *(u16 *)(actor + 0x13A)) && Weapon_attack_rows[*(s8 *)(actor + 0x171)].b0 == 0)) { /* PS1-layout */
         return 1;
     }
     return 0;
@@ -3101,26 +3101,26 @@ s32 Actor_test_held_weapon_request(u8 *actor) {
 s32 Actor_weapon_blocks_idle_starters(u8 *actor) {
     s32 active_weapon = *(s8 *)(actor + 0x174) & 0xC0; /* PS1-layout */
 
-    if ((active_weapon == 0x40 && D_80089A89[*(s8 *)(actor + 0x170) * 12] == 0) || (active_weapon == 0x80 && D_80089A89[*(s8 *)(actor + 0x171) * 12] == 0)) { /* PS1-layout */
+    if ((active_weapon == 0x40 && Weapon_idle_start_allowed[*(s8 *)(actor + 0x170) * 12] == 0) || (active_weapon == 0x80 && Weapon_idle_start_allowed[*(s8 *)(actor + 0x171) * 12] == 0)) { /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-extern u8 D_80089A8A[]; /* the same 12-byte rows as D_80089A84, byte +6 */
+extern u8 Weapon_turn_allowed[]; /* the same 12-byte rows as Weapon_attack_start_frames, byte +6 */
 
 /* A zero at byte +6 of the active weapon row suppresses turn and movement paths.
  * The no-target aiming path also checks this byte before continuing a turn. */
 s32 Actor_weapon_blocks_turn_movement(u8 *actor) {
     s32 active_weapon = *(s8 *)(actor + 0x174) & 0xC0; /* PS1-layout */
 
-    if ((active_weapon == 0x40 && D_80089A8A[*(s8 *)(actor + 0x170) * 12] == 0) || (active_weapon == 0x80 && D_80089A8A[*(s8 *)(actor + 0x171) * 12] == 0)) { /* PS1-layout */
+    if ((active_weapon == 0x40 && Weapon_turn_allowed[*(s8 *)(actor + 0x170) * 12] == 0) || (active_weapon == 0x80 && Weapon_turn_allowed[*(s8 *)(actor + 0x171) * 12] == 0)) { /* PS1-layout */
         return 1;
     }
     return 0;
 }
 
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800BF118[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
+extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_classE0_records[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
 u32 func_8003A13C(void);
 
 /* The head every pool record shares (PS1-layout): the live bits (+0, mask 3 = in use), the kind byte (+2), the owner word (+0x10), two positions (+0x14,
@@ -3213,7 +3213,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
                 }
             }
         }
-        candidate_slot = (SeekPoolSlot50 *)D_800BF118;
+        candidate_slot = (SeekPoolSlot50 *)Pool_classE0_records;
         for (i = 0; i < 0x20; i++, candidate_slot++) {
             slot_flags = candidate_slot->flag;
             if ((slot_flags & 3) == 3 && candidate_slot->owner != 0) {
@@ -3583,7 +3583,7 @@ void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side) {
     *(u16 *)(rec + 0x56) += *(u16 *)(rec + 0x116);
 }
 
-extern s8 D_800C1B65[]; /* a game_work byte: the mode selector of the pad words below (see game.c, where it is cleared) */
+extern s8 Game_aim_pitch_button_select[]; /* a game_work byte: the mode selector of the pad words below (see game.c, where it is cleared) */
 
 /* Manual aim. If either pitch button is held, use the direction selected
  * by Game_work +0x55 for Actor_aim_pitch_step. Otherwise clear pitch speed. */
@@ -3593,7 +3593,7 @@ void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit) {
     u16 second_pitch_mask = *(u16 *)(actor + 0x126); /* u16: as u32 or s32, 4 differing lines */
 
     if (*(u16 *)(actor + 0x11C) & (first_pitch_mask | second_pitch_mask)) { /* PS1-layout */
-        Actor_aim_pitch_step(actor, accel_step, speed_limit, D_800C1B65[0] == 0 ? first_pitch_mask : second_pitch_mask);
+        Actor_aim_pitch_step(actor, accel_step, speed_limit, Game_aim_pitch_button_select[0] == 0 ? first_pitch_mask : second_pitch_mask);
     } else {
         *(u16 *)(actor + 0x10C) = 0; /* PS1-layout */
     }

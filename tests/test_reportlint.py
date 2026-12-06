@@ -136,6 +136,42 @@ def test_audit_item_rows_requires_pending_pool_and_row_identity(tree):
     assert len(found) == 1 and "main:Second" in found[0][2]
 
 
+def _rename_fixture(tree, extra=""):
+    """A unit including include/rec.h, then one commit renaming Rec's member f10 -> count with the body's access (plus `extra`)."""
+    (tree / "config").mkdir(exist_ok=True)
+    (tree / "config/units.us.yaml").write_text("overlays: {compiler: overlays}\n")
+    (tree / "config/compilers.yaml").write_text(
+        "default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+        "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")
+    git(tree, "add", "config")
+    audit_commit(tree, "include/rec.h", "typedef struct Rec { int lead; int f10; } Rec;\n", "[docs] header")
+    body = '#include "rec.h"\nint func_A(Rec *r) {\n    return r->%s%s;\n}\n'
+    base = audit_commit(tree, "src/ovl/st05/text.c", body % ("f10", ""), "[st05] func_A")
+    (tree / "include/rec.h").write_text("typedef struct Rec { int lead; int count; } Rec;\n")
+    git(tree, "add", "include/rec.h")
+    tip = audit_commit(tree, "src/ovl/st05/text.c", body % ("count", extra), "[sym] rec: name Rec count")
+    return base, tip
+
+
+def test_audit_item_rows_skips_a_proved_member_rename_with_a_header_row(tree):
+    # m7-renameproof1 item 2: the body's only change is the proved rename of Rec.f10, and a row names the header: no row of its own.
+    base, tip = _rename_fixture(tree)
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    brief = "one obligation table row per edited function"
+    assert not ra.item_rows(tree, base, tip, brief, rows)
+    # Without a row for the header, the body still needs its row.
+    found = ra.item_rows(tree, base, tip, brief, audit_rows("| something else | make check | PASS |"))
+    assert len(found) == 1 and "st05:func_A" in found[0][2]
+
+
+def test_audit_item_rows_keeps_a_rename_with_another_body_change(tree):
+    # The same rename plus another token change: not rename-only, so the body keeps its row although the header has one.
+    base, tip = _rename_fixture(tree, " + 1")
+    rows = audit_rows("| rec: Rec f10 -> count (include/rec.h) | make check | PASS |")
+    found = ra.item_rows(tree, base, tip, "one obligation table row per edited function", rows)
+    assert len(found) == 1 and "st05:func_A" in found[0][2]
+
+
 def variant_fixture(tree, *, prerequisite=False, count=1, figure=True, whitespace=False):
     source = "typedef unsigned char u8;\nextern u8 Pool[];\nint Actor_test(void) {\n    return Pool[0];\n}\n"
     base = audit_commit(tree, "src/main/a.c", source, "[tools] synthetic base")
@@ -277,6 +313,31 @@ def test_audit_context_reads_committed_headers_and_ignores_inactive_includes(tre
     (tree / "include/layout.h").write_text("not valid C\n")
     code, errors = ra.Context(tree, base).compile("src/main/a.c", {})
     assert code == 0, errors
+
+
+def test_audit_context_reads_each_path_once_including_failures(monkeypatch):
+    # Carried row 197: a failed lookup is cached per (rev, path) and raises the same text again.
+    calls = []
+    def fake_git(tree, *args):
+        calls.append(args)
+        if args[-1].endswith(":missing.h"):
+            raise ValueError("git show rev:missing.h: fatal: path does not exist")
+        return "int x;\n"
+    monkeypatch.setattr(ra, "git", fake_git)
+    one, two = ra.Context("tree", "aaaa111"), ra.Context("tree", "bbbb222")
+    errors = []
+    for _ in range(3):
+        assert one.read("present.h") == "int x;\n"
+        with pytest.raises(ValueError) as caught:
+            one.read("missing.h")
+        errors.append(str(caught.value))
+    assert errors == [errors[0]] * 3 and "missing.h" in errors[0]
+    assert calls == [("show", "aaaa111:present.h"), ("show", "aaaa111:missing.h")]
+    # Another revision's Context shares nothing: no stale hit across revisions.
+    assert two.read("present.h") == "int x;\n"
+    with pytest.raises(ValueError):
+        two.read("missing.h")
+    assert calls[2:] == [("show", "bbbb222:present.h"), ("show", "bbbb222:missing.h")]
 
 
 def test_audit_pre_rename_range_start_is_not_run_revision(tree):
@@ -431,6 +492,18 @@ def test_checks_the_brief_names(tree):
     f = rp.lint(report(tree, head, checks="- make check: OK\n- git diff --check: clean\n- pytest: 12 passed\n"), tree / "brief.md", tree)
     assert rules(f) == ["C1", "C1", "C1"] and [x[2].split("`")[1] for x in f] == ["make pc-check", ".venv/bin/python tools/routelint.py --range BASE HEAD",
                                                                                  "tools/branchclash.py"]
+
+
+def test_d1_not_done_as_written_and_superseded(tree):
+    """m7-reportcarry1: the m7-namepass32fix1 report's line; the step was replaced, not left open."""
+    head = git(tree, "rev-parse", "HEAD")
+    line = ("Not done as written: the old report's lines 190 and 215 were not edited, because the file is in `~/MML1/.team` and the "
+            "brief forbids touching that tree. They are superseded below.")
+    d1 = lambda x: [f for f in rp.lint(report(tree, head, summary=x), None, tree) if f[0] == "D1"]  # noqa: E731
+    assert d1(line) == []
+    assert len(d1("Not done as written: street 3 is still open.")) == 1
+    assert len(d1(line + " Street 3 not cleared.")) == 1
+    assert len(d1("Not done: the old report's lines. They are superseded below.")) == 1
 
 
 def test_done_with_an_undone_item_and_the_time_box(tree):
@@ -822,6 +895,21 @@ def test_m1_a_sym_commit_a_merge_brought_in_is_not_the_lanes(tree):
     assert head != head0 and m1(tree, head, "") == []
 
 
+def test_m1_the_advisory_evidence_block_is_not_the_verdict_block(ntree):
+    """m7-reportcarry1: the m7-namepass29fix1 report pasted the plain run and then the --evidence run; M1 read the second as the verdict."""
+    base = git(ntree, "rev-parse", "HEAD")
+    head = sym_rename(ntree)
+    plain, advisory = real_preflight(ntree, base, head), evid(base, head)
+    both = f"```\n{plain}```\n\nnamepreflight `--evidence`, exit 0:\n\n```\n{advisory}```\n"
+    assert m1(ntree, head, both) == []
+    assert m1(ntree, head, f"```\n{advisory}```\n\n```\n{plain}```\n") == []
+    # the plain run's own faults still fire, and the advisory block alone is no verdict
+    assert any("has no complete last line" in x for _, x in m1(ntree, head, both.replace("namepreflight: OK (", "namepreflight: (", 1)
+                                                               .replace("namepreflight: UNRELEASED", "namepreflight: (", 1)))
+    found = m1(ntree, head, f"```\n{advisory}```\n")
+    assert len(found) == 1 and "pastes no tools/namepreflight.py result" in found[0][1]
+
+
 def test_m1_an_empty_or_placeholder_paste_is_a_finding(ntree):
     """m7-orchtool1fix (review P2 #5): the review's probe passed [M1] with the right heading, the table's column headings, an empty
     skipped-files heading and the truncated `namepreflight: OK (`; separate markers anywhere after the heading also counted."""
@@ -1154,6 +1242,9 @@ def test_harden7_blank_or_single_revision_ranges_never_skip_m1(ntree, field):
 def test_harden7_a_valid_two_endpoint_range_with_its_preflight_passes(ntree):
     """Passing control for retro #2: the real `BASE..TIP` field with the unchanged preflight paste: exit 0, no M1 line."""
     base = git(ntree, "rev-parse", "HEAD")
+    claims = ntree / "docs/claims.md"          # m7-retrotool16 [X1]: a clean range claims its files before the edit
+    claims.write_text(claims.read_text() + "| swfix | m7-x r1: `config/symbols.us.main.txt`, `src/main/cd.c` | live |\n")
+    git(ntree, "commit", "-qam", "[docs] m7-x r1: claim row")
     tip = sym_rename(ntree)
     real = real_preflight(ntree, base, tip)
     p = report(ntree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n{real}")
@@ -1351,6 +1442,23 @@ def test_harden7fix_e2_each_lane_entry_and_coverage(ntree, refs, bad):
     assert e_rules(ntree, tip, good(base, tip, refs=table), brief=OPEN_BRIEF) == []
     found = e_rules(ntree, tip, good(base, tip, refs=table.replace("`15b85cceaf`", "(not read)")), brief=OPEN_BRIEF)
     assert [r for r, _ in found] == ["E2"] and "lane3 without a sha" in found[0][1], found
+
+
+def test_e2_an_explicitly_empty_ref_set(ntree):
+    """m7-reportcarry1: the m7-retrotool18fix1 report's run read no lane branch (an MJS clone has none) and its range renames nothing."""
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    none = ("- namepreflight lane refs: none. The MJS job checks out one committed revision, so the run read no lane branches "
+            "(its header says `lane ,`).\n")
+    empty = evid(base, tip, renames=0, table=False, counts="no claim rows").replace("(lane swfix,", "(lane ,")
+    assert e_rules(ntree, tip, good(base, tip, evidence=empty, refs=none)) == []
+    # still findings: no statement, a run that renames something, a run that had a lane, an open lane the brief lists, another run's refs
+    for refs, ev, brief in (("", empty, NAMING_BRIEF), (none, evid(base, tip), NAMING_BRIEF),
+                            (none, empty.replace("(lane ,", "(lane swfix,"), NAMING_BRIEF), (none, empty, OPEN_BRIEF),
+                            ("- lane refs: none (earlier run).\n", empty, NAMING_BRIEF),
+                            ("- lane refs: none of them were kept\n", empty, NAMING_BRIEF)):
+        found = e_rules(ntree, tip, good(base, tip, evidence=ev, refs=refs), brief=brief)
+        assert "E2" in [r for r, _ in found], (refs, found)
 
 
 def test_agykind1_the_neon_lane_is_a_lane_name(ntree):
@@ -1989,13 +2097,14 @@ def test_retrotool4_f1_tested_line_forms(tree):
                                         ("no memory cap (neither systemd-run --user --scope nor prlimit works)", True)])
 def test_retrotool4_item5_a_failed_closed_run_is_no_pass(tree, worker, bad):
     """Item 5 (the m7-parpytest1 r1 case): a mergetests run that exited 0 without its memory cap failed closed: its `passed`
-    line is U1, and a report that does not say so is K4; the capped run is silent."""
+    line is U1, and a report that does not say so is K4 (its `exit 0` citing the failed-closed output is K3 too since
+    m7-checksumjob1fix1); the capped run is silent."""
     head = git(tree, "rev-parse", "HEAD")
     rec(tree, "m7-x-r1-mergetests.txt", "make mergetests-range",
         f"mergetests: 8 xdist workers (-n 8 --dist loadgroup), {worker}\nmergetests: 3 test files passed (12 s)", rev=head)
     found, _ = new_rules(tree, "- make mergetests-range: `mergetests: 3 test files passed (12 s)` (exit 0; "
                                "`.team/m7-x-r1-mergetests.txt`)\n", "Checks: `make mergetests-range BASE=x`.\n")
-    assert sorted(r for r, _ in found) == (["K4", "U1"] if bad else []), found
+    assert sorted(r for r, _ in found) == (["K3", "K4", "U1"] if bad else []), found
 
 
 # --- m7-retrotool4fix r1 (retrotool4 review P2 #1, #2): exit claims with no output named; a PASS bound to the output it names ---
@@ -3147,9 +3256,59 @@ def test_toolcarry1_f1_sanitizer_waiver_keeps_normal_suite(tree):
     "Not no farm suite.",
     "No farm suite is needed unless game code changes.",
     "Not NO FULL SAN-TEST in this round.",
+    # toolcarry1 review #1 (m7-toolcarry2): a negation further back in the same sentence still cancels the waiver.
+    "Do not say the orchestrator tests the lane tip.",
+    "The lane tip test is not done: the orchestrator tests the lane tip only after merge.",
+    "Never write no farm suite.",
+    "You can't say NO FULL SAN-TEST in this round.",
 ])
 def test_toolcarry1_f1_no_unconditional_waiver(tree, text):
     brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + text
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+def test_toolcarry2_f1_negation_stays_in_its_sentence(tree):
+    """A negation in an earlier sentence does not cancel the next sentence's waiver."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\nDo not push. The orchestrator tests the lane tip."
+    assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
+
+
+@pytest.mark.parametrize("waiver", [
+    "This round changes a tool only (not the game or the PC build): no farm test; finish the report and stop.",
+    "Extend it if it does not already cover the range, and run it (build/pc pc_functest --only; no farm suite: the share is read-only).",
+])
+def test_toolcarry2_f1_negation_in_another_clause_keeps_the_waiver(tree, waiver):
+    """Wording of real briefs (sndreverb2 r3, p123fm1 r1): the negation belongs to a closed parenthesis or an earlier `;` clause."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + waiver
+    assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
+
+
+@pytest.mark.parametrize("text", [
+    "No waiver: the orchestrator tests the lane tip only after merge.",
+    "No exemption: no farm suite.",
+    "There is no farm waiver here, so the orchestrator tests the lane tip only after merge.",
+    "No exemptions: NO FULL SAN-TEST in this round.",
+])
+def test_decompprep1_f1_negative_authorization_cancels_the_waiver(tree, text):
+    """toolcarry2 review #1 (m7-decompprep1): `no waiver` / `no exemption` earlier in the clause denies the waiver that follows."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + text
+    assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
+
+
+@pytest.mark.parametrize("waiver", [
+    "No farm suite.",
+    "No farm test of your own: the orchestrator tests the lane tip.",
+    "No waiver needed for docs; the orchestrator tests the lane tip.",
+])
+def test_decompprep1_f1_affirmative_no_farm_suite_is_no_negation(tree, waiver):
+    """The affirmative waiver phrase `no farm suite` is not itself a negative authorization; a `no waiver` in an earlier `;` clause
+    leaves the next clause's waiver standing."""
+    brief = FARM_BRIEF.replace("pc-test-farm", "pc-san-test-farm") + "\n" + waiver
+    assert new_rules(tree, "- farm: omitted\n", brief)[0] == []
+
+
+def test_toolcarry2_f1_negated_skip_is_no_waiver(tree):
+    brief = FARM_BRIEF + "\nDo not, whatever the range changes, skip the `make pc-test-farm` item."
     assert [r for r, _ in new_rules(tree, "- farm: omitted\n", brief)[0]] == ["F1"]
 
 
@@ -3629,6 +3788,39 @@ def test_gate_base_argument_is_not_its_result_revision(tree):
     assert 'U1' not in rules(rp.lint_text(text, 'Checks: `make check`.', tree))
 
 
+@pytest.mark.parametrize('context', ['--range BASE', 'from BASE', 'BASE=abc1234',
+                                     '`--range` BASE', '--range `BASE`', '`--range BASE`',
+                                     '`--range` `BASE`'])
+def test_run_claim_range_endpoint_is_not_a_base_run(context):
+    for suffix in (f'PASS ({context})', f'{context}: PASS'):
+        assert rp.u_pass_claims(f'make check: {suffix}')[0][1] == 'tip'
+    assert rp.u_exit_claims(f'make check: exit 0 ({context})')[0][1] == 'tip'
+
+
+@pytest.mark.parametrize('context', ['at base', 'BASE', 'at base from BASE', 'at base --range BASE'])
+def test_explicit_base_run_claim_keeps_its_label(context):
+    assert rp.u_pass_claims(f'make check: PASS ({context})')[0][1] == 'base'
+    assert rp.u_exit_claims(f'make check: exit 0 ({context})')[0][1] == 'base'
+
+
+@pytest.mark.parametrize('line,label', [
+    ('`make mergetests-range BASE=abc1234`: exit 1 at BASE (`.team/x.txt`)', 'base'),
+    ('`tools/formlint.py --range BASE`: exit 1 at BASE (`.team/x.txt`)', 'base'),
+    ('`make mergetests-range BASE=abc1234`: exit 0, `git diff BASE HEAD` empty', 'tip'),
+    ('make check (`tools/y.py --range BASE`): PASS at BASE (`x`)', 'base'),
+])
+@pytest.mark.parametrize('claim', ['exit', 'pass'])
+def test_run_claim_preserves_quoted_spans(line, label, claim):
+    if claim == 'exit':
+        line = line.replace('PASS', 'exit 0')
+        claims = rp.u_exit_claims(line)
+    else:
+        line = line.replace('exit 1', 'PASS').replace('exit 0', 'PASS')
+        claims = rp.u_pass_claims(line)
+    assert claims
+    assert all(result[1] == label for result in claims)
+
+
 @pytest.mark.parametrize('outcome', ['cancelled while queued', 'expired in queue', 'queue-wait exit 2 without search'])
 @pytest.mark.parametrize('searched_job', [False, True])
 def test_keepgoing_wall_minutes_for_only_unsearched_jobs(tree, outcome, searched_job):
@@ -3646,3 +3838,258 @@ def test_keepgoing_wall_minutes_for_only_unsearched_jobs(tree, outcome, searched
     if w1:
         assert 'stopped at 0.00 min' in w1[0]
         assert 'tools/reporttime.py LEVER' in w1[0]
+
+
+# --- [X1] claim coverage, [X2] carried tip-only failures (m7-retrotool16 r1, retro 2026-12-02 #1 and #2) ------------------------
+def x1c(tree, base, tip):
+    p = report(tree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n")
+    infos = []
+    return [x for x in rp.lint_text(p.read_text(), None, tree, report_path=p, infos=infos) if x[0] == "X1"], infos
+
+
+def test_x1_an_unclaimed_edit_is_a_finding(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    tip = sym_rename(ntree)
+    found, _ = x1c(ntree, base, tip)
+    assert len(found) == 2
+    for path, x in zip(["config/symbols.us.main.txt", "src/main/cd.c"], sorted(x[2] for x in found)):
+        assert f": {path}: no row of m7-x r1 in docs/claims.md at the parent" in x
+
+
+def test_x1_a_claimed_range_passes_and_an_edit_after_the_release_fails(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    claims = ntree / "docs/claims.md"
+    row = "| swfix | m7-x r1: `config/symbols.us.main.txt`, `src/main/cd.c` | {} |\n"
+    claims.write_text(claims.read_text() + row.format("live"))
+    git(ntree, "commit", "-qam", "[docs] m7-x r1: claim row")
+    tip = sym_rename(ntree)
+    assert x1c(ntree, base, tip)[0] == []
+    claims.write_text(claims.read_text().replace(row.format("live"), row.format("released: done")))
+    git(ntree, "commit", "-qam", "[docs] m7-x r1: release claim")
+    tip = sym_rename(ntree, old="Cd_read", new="Cd_read_sector")
+    found, _ = x1c(ntree, base, tip)
+    assert found and all("already released at the parent (an edit after the release commit)" in x[2] for x in found)
+
+
+def x1_commit(tree, subject, path=None, row=None):
+    """One commit with SUBJECT that edits PATH and/or appends the claims ROW."""
+    if path:
+        (tree / path).write_text((tree / path).read_text() + "int x;\n" if (tree / path).exists() else "int x;\n")
+    if row:
+        (tree / "docs/claims.md").write_text((tree / "docs/claims.md").read_text() + row + "\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", subject)
+    return git(tree, "rev-parse", "HEAD")
+
+
+def test_x1_a_mixed_task_range_is_judged_by_each_commits_own_task(ntree):
+    # the subjects of the m7-of3arg1fix1 review range (34 false findings against the reporting task's rows)
+    base = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] m7-fp6split2: claim (live)", row="| decomp | m7-fp6split2 r1: `src/main/other.c` | live |")
+    x1_commit(ntree, "[main] m7-fp6split2: Player_draw_prepare takes PL_WORK *", "src/main/other.c")
+    tip = x1_commit(ntree, "[main] m7-fp6split2 r1: Effect_draw_queued_squares one-line marker", "src/main/other.c")
+    found, infos = x1c(ntree, base, tip)
+    assert found == [] and any(x.startswith("[X1-info] 3 commit(s) judged against their own task's claim rows") for x in infos)
+    # the latest claimed attempt is the one a subject without an attempt means
+    x1_commit(ntree, "[docs] m7-fp6split2 r2: claim", row="| decomp | m7-fp6split2 r2: `src/main/more.c` | live |")
+    tip = x1_commit(ntree, "[main] m7-fp6split2: more", "src/main/more.c")
+    assert x1c(ntree, base, tip)[0] == []
+
+
+def test_x1_another_tasks_unclaimed_edit_and_an_unnamed_commit_still_fire(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] m7-other r2: claim", row="| decomp | m7-other r2: `src/main/other.c` | live |")
+    x1_commit(ntree, "[main] m7-other: a file its row does not hold", "src/main/more.c")
+    x1_commit(ntree, "[main] m7-none r3: no row at all", "src/main/more.c")
+    x1_commit(ntree, "[main] m7-x: the reporting task's own unclaimed edit", "src/main/more.c")
+    tip = x1_commit(ntree, "[tools] a subject that names no task", "src/main/other.c")
+    found = sorted(x[2] for x in x1c(ntree, base, tip)[0])
+    assert len(found) == 4
+    for want in ("src/main/more.c: not in m7-other r2's LIVE row", "src/main/more.c: no row of m7-none r3",
+                 "src/main/more.c: no row of m7-x r1", "src/main/other.c: no row of m7-x r1"):
+        assert sum(want in x for x in found) == 1, want
+
+
+# [X2] reads runs from fixed forms only (m7-retrotool19, retro 2026-12-03 #2); anything else is an `unparsed` note.
+def x2(text, rbase=None, rtip=None):
+    found, notes = rp.carried_failures(text.rstrip("\n").split("\n"), rbase, rtip)
+    return [m for _, _, m in found], [m for _, _, m in notes]
+
+
+X2_TIP = "pytest tests/test_demo.py: 1 failed, 20 passed at tip\n"
+
+
+def test_x2_review_16_1_mixed_base_summary():
+    assert x2(X2_TIP + "pytest tests/test_demo.py at BASE: 1 failed, 20 passed\n") == ([], [])
+    found, notes = x2(X2_TIP + "pytest tests/test_demo.py at BASE: 21 passed\n")
+    assert len(found) == 1 and "0 at BASE: a tip-only failure" in found[0] and notes == []
+
+
+def test_x2_review_16_2_another_files_base_run():
+    found, notes = x2(X2_TIP + "pytest tests/test_other.py at BASE: 20 passed\n")
+    assert len(found) == 1 and "no BASE run of the same files" in found[0] and notes == []
+
+
+def test_x2_review_16fix1_1_and_2_several_runs_on_a_line_are_unparsed():
+    for line in ("pytest tests/test_demo.py: 1 failed, 20 passed at tip, 21 passed at BASE",
+                 "| tests/test_demo.py | tip: 1 failed, 20 passed | BASE: 21 passed |",
+                 "pytest tests/test_demo.py: 1 failed at tip, pytest tests/test_other.py at BASE: 20 passed"):
+        assert x2("## Carried environment failure\n" + line + "\n") == ([], ["unparsed: " + line])
+
+
+def test_x2_prose_is_unparsed():
+    for line in ("- 56 `tests/test_permute_farm.py` failures under MJS are environment-sensitive; carried.",
+                 "`make mergetests-range BASE=e141fd5138` exited 2. Pytest: **17 failed, 5221 passed**.",
+                 "- an earlier pytest run had 3 failed (fixed in abc1234)",
+                 "pytest -k demo tests/test_demo.py: 1 failed at tip", "pytest -x tests/test_demo.py: 1 failed at tip",
+                 "pytest tests/test_reportlint.py fails at BASE too"):
+        assert x2(line) == ([], ["unparsed: " + line]), line
+
+
+def test_x2_well_formed_reports_pass():
+    assert x2("# r\n- `pytest tests/test_a.py`: 12 passed in 3.1s (MJS 261204-061552-a11d51)\n- mergetests: 0 failed\nSTATUS: DONE\n") == ([], [])
+    base = "1234567abcdef1234567abcdef1234567abcdef0"
+    assert x2("pytest tests/test_a.py: 2 failed\npytest tests/test_a.py: 2 failed, 9 passed at 1234567abc\n", base) == ([], [])
+    assert x2("make mergetests-range BASE=abc1234: 3 failed, 9 passed at tip\nmake mergetests-range BASE=abc1234 at BASE: 3 failed\n") == ([], [])
+    # the last run listed for a selection counts: a fixed failure is not carried
+    assert x2(X2_TIP + "pytest tests/test_demo.py: 21 passed at tip\n") == ([], [])
+    # a pasted reportlint diagnostic is no run
+    assert x2("- reportlint ack [X2] `1 failure(s) at the tip in tests/test_a.py`: 1 failed at BASE too") == ([], [])
+
+
+def test_x2_checksummary_records():
+    rec = ("- demo-tests: no summary line; its last line `1 failed, 20 passed in 9.49s`%s (exit 1; `timeout 600 nice .venv/bin/python "
+           "-m pytest -q tests/test_demo.py --basetemp /x`; range unrecorded at %s; lane refs: master 1111111111; output `.team/x.txt`)\n")
+    tip, base = rec % ("", "71df8acddc"), rec % (" at BASE", "1234567abc")
+    ends = "1234567abc" + "0" * 30, "71df8acddc" + "0" * 30
+    assert x2(tip + base, *ends) == ([], [])
+    assert len(x2(tip, *ends)[0]) == 1
+    # no label: the recorded revision tells BASE from the tip
+    assert x2(tip + rec % ("", "1234567abc"), *ends) == ([], [])
+    # a label never makes another revision's run the tip's
+    found, notes = x2(tip + (rec % (" at tip", "deadbeef00")).replace("1 failed, 20", "21"), *ends)
+    assert len(found) == 1 and len(notes) == 1
+
+
+def test_x2_review_19_1_another_revision_keeps_the_tip_failure():
+    base, tip, old = "1" * 40, "2" * 40, "3" * 40          # OLD: a historical commit that is neither end
+    fail = X2_TIP + "pytest tests/test_demo.py at BASE: 21 passed\n"
+    for sha in (old, old[:10], "deadbee"):                 # `deadbee` resolves to nothing
+        line = f"pytest tests/test_demo.py at {sha}: 21 passed"
+        for ends in ((base, tip), (None, None)):
+            found, notes = x2(fail + line, *ends)
+            assert len(found) == 1 and "a tip-only failure" in found[0] and notes == ["unparsed: " + line]
+    assert x2(fail + f"pytest tests/test_demo.py at {tip[:10]}: 21 passed", base, tip) == ([], [])
+    # a run that states no revision does not replace the tip's failure either
+    assert len(x2(fail + "pytest tests/test_demo.py: 21 passed", base, tip)[0]) == 1
+
+
+def test_x2_lint_text_passes_the_submitted_tip(tmp_path):
+    g = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True,
+                                  capture_output=True, text=True).stdout.strip()
+    g("init", "-q", "-b", "master")
+    shas = []
+    for n in range(3):
+        g("commit", "-q", "--allow-empty", "-m", f"c{n}")
+        shas.append(g("rev-parse", "HEAD"))
+    base, mid, tip = shas
+    text = (f"# r\nReview range: `{base}..{tip}`\npytest tests/test_demo.py at {tip}: 1 failed, 20 passed\n"
+            f"pytest tests/test_demo.py at {base}: 21 passed\n%sSTATUS: DONE\n")
+    count = lambda more: [x[0] for x in rp.lint_text(text % more, None, str(tmp_path))].count("X2")
+    assert count("") == count(f"pytest tests/test_demo.py at {mid}: 21 passed\n") == 1
+    assert count("pytest tests/test_demo.py at deadbee: 21 passed\n") == 1
+    assert count(f"pytest tests/test_demo.py at {tip}: 21 passed\n") == 0
+
+
+def test_x2_wider_base_run():
+    wide = "pytest tests/test_demo.py tests/test_other.py at BASE: %s\n"
+    assert "0 at BASE" in x2(X2_TIP + wide % "40 passed")[0][0]
+    found, notes = x2(X2_TIP + wide % "1 failed, 40 passed")
+    assert found == [] and len(notes) == 1 and "may be theirs" in notes[0]
+    assert x2("pytest tests/test_demo.py::test_a: 1 failed\n" + wide % "40 passed")[0] != []
+
+
+def test_x2_through_lint_text():
+    assert [x[0] for x in rp.lint_text("# r\n" + X2_TIP + "STATUS: DONE\n", None, None)].count("X2") == 1
+
+
+# --- m7-checksumjob1 r1 (retrodocs2 review P3 1): an MJS job record (`checksummary.py record`) backs a PASS like a `run` record --
+
+def mjs_record(tree, monkeypatch, tmp_path, jid, rev, state="done", exit=0, check="make check",
+               line="make check: all 12 files byte-identical"):
+    """Record fake MJS job JID (tests/fixtures/checksummary/fake_mjs.py) as the task's CHECK, through `checksummary record`."""
+    import checksummary
+    d = tmp_path / "mjs"
+    d.mkdir(exist_ok=True)
+    monkeypatch.setenv("FAKE_MJS_DIR", str(d))
+    monkeypatch.setenv("CHECKSUMMARY_MJS", f"{sys.executable} {ROOT / 'tests/fixtures/checksummary/fake_mjs.py'}")
+    argv = ["/opt/mml/entry.sh", rev, "bash", "-ec", check]
+    (d / f"{jid}.json").write_text(json.dumps({"id": jid, "state": state, "active": False, "exit": exit, "argv": argv,
+                                               "cmd": " ".join(argv), "cwd": "/w", "started": 1.0, "ended": 2.0}))
+    (d / f"{jid}.log").write_text(f"{line}\nmjs-entry: exit={exit} wall=1s rev={rev}\n")
+    assert checksummary.main(["record", "--task", "m7-x-r1", "--check", check, "--mjs-job", jid, "--tree", str(tree)]) \
+        in (0, 1)
+    return tree / ".team" / f"m7-x-r1-{check.replace(' ', '-')}.txt"
+
+
+def test_checksumjob1_u1_accepts_a_finished_mjs_job_record(tree, monkeypatch, tmp_path):
+    """Passing: a done job, exit 0, at the tip backs `make check: PASS` and `exit 0` (no U1, K3 or K4). Failing: the same claim
+    with the job failed (exit 1) is U1."""
+    head = git(tree, "rev-parse", "HEAD")
+    p = mjs_record(tree, monkeypatch, tmp_path, "jA", head)
+    brief = "Checks: `make check`.\n"
+    cite = f"`.team/{p.name}`"
+    for line in ("- make check: PASS\n", f"- make check: exit 0 ({cite})\n", f"- make check: green, MJS job jA ({cite})\n"):
+        assert new_rules(tree, line, brief)[0] == [], line
+    mjs_record(tree, monkeypatch, tmp_path, "jA", head, state="failed", exit=1, line="make: *** [check] Error 1")
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    # U1 for the claim; K4 for the failed run whose exit no line states
+    assert sorted(r for r, _ in found) == ["K4", "U1"] and "recorded exit 1" in found[1][1] + found[0][1], found
+
+
+def test_checksumjob1fix1_u1_k4_a_failed_job_with_exit_0_is_no_pass(tree, monkeypatch, tmp_path):
+    """m7-checksumjob1 r1 review P2 #1: a job MJS marked `failed` with exit 0 backs neither `make check: PASS` nor `exit 0`
+    (PASS: U1, and K4 for the failed-closed run no line states; `exit 0` citing the record: K3 on its line); the same job
+    `done` with exit 0 backs both."""
+    head = git(tree, "rev-parse", "HEAD")
+    brief = "Checks: `make check`.\n"
+    p = mjs_record(tree, monkeypatch, tmp_path, "jF", head, state="failed", exit=0)
+    cite = f"`.team/{p.name}`"
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert sorted(r for r, _ in found) == ["K4", "U1"] and all("MJS job jF is failed" in x for _r, x in found), found
+    found, _ = new_rules(tree, f"- make check: exit 0 ({cite})\n", brief)
+    assert "K3" in {r for r, _ in found} and all("failed closed (MJS job jF is failed" in x for r, x in found if r == "K3"), \
+        found
+    found, _ = new_rules(tree, "- make check: exit 0\n", brief)          # uncited: the tip's runs (K4)
+    assert "K4" in {r for r, _ in found} and any("but it failed closed (MJS job jF" in x for r, x in found if r == "K4"), found
+    mjs_record(tree, monkeypatch, tmp_path, "jF", head)
+    for line in ("- make check: PASS\n", f"- make check: exit 0 ({cite})\n"):
+        assert new_rules(tree, line, brief)[0] == [], line
+
+
+def test_checksumjob1_u1_flags_unfinished_missing_or_foreign_job_records(tree, monkeypatch, tmp_path):
+    """A record whose job is not finished (a hand-edited `mjs state`), a missing record of a required check, and a record of a
+    revision the tip does not contain each leave `make check: PASS` a U1 finding."""
+    head = git(tree, "rev-parse", "HEAD")
+    brief = "Checks: `make check`.\n"
+    p = mjs_record(tree, monkeypatch, tmp_path, "jB", head)
+    good = p.read_text()
+    p.write_text(good.replace("# mjs state: done", "# mjs state: running"))
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert sorted(r for r, _ in found) == ["K4", "U1"], found
+    assert all("MJS job jB is running" in x for _r, x in found), found
+    p.unlink()
+    rec(tree, "m7-x-r1-devicelint.txt", "devicelint", "devicelint --range: 0 finding(s)", rev=head)   # the task keeps records
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    assert [r for r, _ in found] == ["U1"] and "a check the brief requires" in found[0][1], found
+    # a job at a side commit, recorded there, then the tip moves back to master: the tip does not contain it
+    git(tree, "checkout", "-q", "-b", "side", "HEAD~1")
+    (tree / "a.txt").write_text("side\n")
+    git(tree, "commit", "-qam", "side")
+    side = git(tree, "rev-parse", "HEAD")
+    mjs_record(tree, monkeypatch, tmp_path, "jC", side)
+    git(tree, "checkout", "-q", "-")
+    assert git(tree, "rev-parse", "HEAD") == head
+    found, _ = new_rules(tree, "- make check: PASS\n", brief)
+    u1 = [x for r, x in found if r == "U1"]
+    assert len(u1) == 1 and "does not contain" in u1[0] and {r for r, _ in found} <= {"U1", "K4"}, found

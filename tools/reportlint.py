@@ -93,6 +93,10 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         the range added that names the task, for a check whose retained run of the tip (or of BASE, when the
                         claim says BASE) is non-zero, failed closed, or, for a check the brief requires, missing. A claim it
                         cannot check (no recorded runs, a check the brief does not require) is printed as unchecked.
+                        An MJS job's record (`tools/checksummary.py record --mjs-job ID`, the same record header with `mjs job`
+                        and `mjs state`) counts like a `run` record; one with no finished result, one in state `failed` (any exit
+                        code, 0 included; m7-checksumjob1fix1), or at a revision the tip does not contain, is no pass
+                        (m7-checksumjob1 r1).
   [U2] chronology       "A before/then/precedes/followed by/after/first B" about commits named by sha: checked by ancestry, else
                         commit date; a strong order claim it cannot tie to two commits is printed as unchecked.
   [F1] final-tip farm   With a brief that requires a farm check: a passing, non-dirty farm run of the tip (or of a commit with
@@ -110,6 +114,18 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [G2] rename-out       A rename in the range out of `config/`, `docs/claims.md` or the functest list (`src/pc/functest/`) without
                         the matching table update: docs/claims.md always; a config file whose old path (or quoted file name on a
                         line naming config) a tracked file outside docs/ still names at the tip; a fixture the registry still lists.
+  [X1] claim coverage   (m7-retrotool16 r1, retro 2026-12-02 #1) Every path each own first-parent commit of the review range changes is
+                        in the task's own docs/claims.md row as it stood at that commit's parent, in a live state (`tools/claimslint.py
+                        --range BASE..TIP --task ID`: exact path, `dir/` prefix, glob or `a` to `b` span; docs/claims.md itself always
+                        allowed; master merges skipped). An edit after the release commit, a path never claimed and a path claimed only
+                        later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info).
+  [X2] carried failures (m7-retrotool16 r1; fixed fields since m7-retrotool19, retro 2026-12-03 #2) A pytest or mergetests run
+                        with failures at the tip needs a BASE run of the same files, and may not fail more there than at BASE (a
+                        tip-only failure is the range's regression, fixed in the range, not carried). Runs are read from two
+                        forms only, one run a line: a pasted `tools/checksummary.py summary` line, or
+                        `pytest tests/test_a.py at BASE: 1 failed, 20 passed` (`at tip` or the sha likewise, before the colon or
+                        after the counts). A sha must be the review range's BASE or tip. Any other line stating a test failure or a
+                        BASE count, and a run at any other revision, is an `unparsed: <line>` note.
   [A1] exact file set   With --brief: an `Exact files:` / `Files (exact):` / `Acceptance files:` / `Touch only these files:` line
                         lists what the range's own commits may change (paths, `dir/`, globs; docs/claims.md always); others are a
                         finding. An exact line it cannot parse, and a plain `Files:` list the range goes past, are unchecked notes.
@@ -138,7 +154,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [O10-O12] row evidence A final farm row cites its own clean tested revision (or an explained descendant); a carried repair
                         cites evidence for each named path or symbol; a production experiment quotes its own command and result.
   Class 1 (cited exits/PASS): a run whose exit is 0 but whose result line reports FAIL / NO VERDICT / CONFLICT / `N failed`, or
-                        a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]).
+                        a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]); so does
+                        an exit-0 record that failed closed (an MJS job in state `failed`; m7-checksumjob1fix1).
 
   [L1-L2] recipes       For recipe-requesting briefs, import recipelint checks and retain its unchecked notes as notes.
 
@@ -151,6 +168,7 @@ Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line 
 
 The first output line says: "advisory: no finding is not proof; the reviewer and the gate decide".
 """
+from branches import integration_branch
 import argparse
 import contextlib
 import copy
@@ -167,6 +185,8 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
+import claimslint  # noqa: E402
+import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
 import namepreflight  # noqa: E402
@@ -183,6 +203,8 @@ STATUS_RE = re.compile(r"^STATUS: (DONE|BLOCKED)$")
 TESTED_RE = re.compile(r"^Tested:\s*`?([0-9a-f]{7,40})`?\b")
 RESULTS_RE = re.compile(r"([\w./~-]*release-check/[\w.-]+)(?:/results\.json)?")
 COUNT_RE = re.compile(r"release[- ]check[^\n]{0,60}?\b(\d+)/(\d+)\b", re.I)
+# m7-reportcarry1: a step replaced by another one, when the same line says what superseded it; the rest of the line is still read
+AS_WRITTEN_RE = re.compile(r"\bnot done as written\b(?=.*\b(?:superseded|replaced)\b)", re.I)
 UNDONE_RE = re.compile(r"\b(?:not|never|nothing) (?:\w+ ){0,2}?(?:done|reached|cleared|won|attempted|achieved|earned|destroyed|finished|completed|played)\b"
                        r"|\bunfinished\b|\bno attempt\b|\bnot attempted\b|\bnothing new\b", re.I)
 TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
@@ -190,6 +212,7 @@ RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
 TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
+SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
 ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
 NP_HEAD_RE = re.compile(r"^\W*## namepreflight (\S+)\.\.(\S+)")
 NP_TABLE_HEAD = ("file", "rename", "claim row", "lane/task", "disposition")
@@ -314,7 +337,8 @@ def rename_evidence(lines, tree, rbase, rtip, rline):
         return []
     what = f"the review range holds {len(sym)} `[sym]` commit(s) ({'; '.join(x[:60] for x in sym[:2])}{'; ...' if len(sym) > 2 else ''})"
     out = []
-    heads = [(i, m) for i, x in enumerate(lines, 1) if (m := NP_HEAD_RE.match(x))]
+    # the --evidence run's block is advisory, never the verdict block (m7-reportcarry1: namepass29fix1 pasted both)
+    heads = [(i, m) for i, x in enumerate(lines, 1) if (m := NP_HEAD_RE.match(x)) and "-- advisory evidence" not in x]
     if not heads:
         out.append(("M1", rline, f"{what} and the report pastes no tools/namepreflight.py result: run `.venv/bin/python "
                     "tools/namepreflight.py BASE..TIP --skipped REPORT` over the review range and paste its heading, table and last line"))
@@ -365,7 +389,7 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     compare. The paste's one result line must equal the real one byte for byte; each pasted skipped entry must be an entry the
     real run prints, for a file the range changes (so its owners are the real ones); every real UNRELEASED row must be a pasted
     table row or have such an entry; every pasted table row must be one the run prints."""
-    lane, master = (meta.group(1), meta.group(2)) if meta else (None, "master")
+    lane, master = (meta.group(1), meta.group(2)) if meta else (None, integration_branch())
     real, why = np_real(tree, rbase, rtip, lane, master, report_text)
     if real is None:
         return [f"cannot run tools/namepreflight.py over {rbase[:10]}..{rtip[:10]} (master {master}) to check the paste: {why}; "
@@ -684,6 +708,7 @@ E3_PLACEHOLDER_RE = re.compile(r"^[\s`*_.…?-]*(?:tbd|todo|tba|fixme|xxx|pendin
 
 # m7-harden8 r1 (harden7fix review P2 #3): a lane-refs passage of the reviewed run, or of an earlier one
 E2_CURRENT_RE = re.compile(r"\b(?:this|current|reviewed|final|tip(?:['’]s)?)\s+(?:run|preflight|revision|tip)\b", re.I)
+E2_NONE_RE = re.compile(r"\blane refs?`?\s*:\s*[`*]*none[`*]*\s*(?:[.;,(]|$)", re.I)
 E2_EARLIER_RE = re.compile(r"\b(?:earlier|previous|prior|older|first|old|r\d+(?:['’]s)?)\s+(?:run|attempt|round|preflight)\b|"
                            r"\bbefore the fix\b", re.I)
 
@@ -737,16 +762,19 @@ def lane_ref_passages(lines):
     return out
 
 
-def attachments(text, tree):
-    """{path as written: its text} for every `.team/...` file the text names that can be read (the tree's root, then the cwd)."""
+def attachments(text, tree, paths=None):
+    """{path as written: its text} for every `.team/...` file the text names that can be read (the tree's root, then the cwd);
+    PATHS, a dict when given, gets {path as written: the file read} (--list-inputs)."""
     out = {}
     for m in ATTACH_RE.finditer(text):
         p = m.group(1).rstrip(".")
-        cands = [Path(p).expanduser()] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
+        cands = [pathroot.expand(p)] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
         cands.append(Path.cwd() / p)
         for c in cands:
             try:
                 out[p] = c.read_bytes().decode("utf-8", errors="replace")
+                if paths is not None:
+                    paths[p] = c
                 break
             except OSError:
                 continue
@@ -914,7 +942,7 @@ def naming_evidence(text, lines, brief, tree, rng):
     if blocks:
         names = {x.strip() for x in (git(tree, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").split()} \
             if tree else set()
-        names = {n for n in names if n != "master"} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits", "neon"}
+        names = {n for n in names if n != integration_branch()} | {"lane1", "lane3", "lane4", "lane6", "decomp", "swfix", "farmhits", "neon"}
         alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
         pair = re.compile(rf"(?<![\w/-])(?:{alt})(?:['’]s)?`?\s*(?:@|=|:|\bat\b)?\s*`?[0-9a-f]{{7,40}}\b")
         name_re = re.compile(rf"(?<![\w/.~-])({alt})(?![\w/-])")
@@ -961,7 +989,12 @@ def naming_evidence(text, lines, brief, tree, rng):
             done |= pd
         own = {blk[0].split("(lane ", 1)[1].split(",")[0].split(")")[0].strip() for _b, _t, blk, _w in blocks if blk}
         need = open_lanes(brief, tree) - own
-        if not done:
+        # m7-reportcarry1: `lane refs: none` is complete when no run had a lane (an MJS clone has no lane branches), nothing was renamed
+        # and the brief lists no open lane
+        ran_none = (not need and not named and own == {""}
+                    and all(x and NP_EVID_END_RE.match(x[-1]) and NP_EVID_END_RE.match(x[-1]).group(1) == "0" for _b, _t, x, _w in blocks)
+                    and any(E2_NONE_RE.search(prose) and not E2_EARLIER_RE.search(prose) for prose, _rows in passages))
+        if not done and not ran_none:
             out.append(("E2", end, "the report does not name the lane refs its namepreflight --evidence run used by branch and "
                         "sha (a line such as `lane refs: lane3 1a2b3c4d5e, lane4 6f7a8b9c0d, ...`, at the revision the "
                         "output was made)" + (" (its `lane refs` lines name none)" if passages else "")))
@@ -1119,10 +1152,12 @@ def k_segment(i, x, parsed, skip_fm):
             if len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) != rec[0]["exit"]:
                 out.append(("K3", i, f"the line states exit {ex[0].group(1)} for {kind}; its retained output `{outs[0][0]}` "
                             f"recorded exit {rec[0]['exit']}: state the recorded exit status"))
-            elif len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) == 0 and line_failure(rec[0]):
-                # m7-retrotool7 r1 (class 1): `exit 0` agrees with the record's exit, not with its result line
+            elif len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) == 0 and \
+                    exit0_failure(rec[0]):
+                # m7-retrotool7 r1 (class 1): `exit 0` agrees with the record's exit, not with its result line (or, since
+                # m7-checksumjob1fix1, with a record that failed closed)
                 out.append(("K3", i, f"the line states exit 0 for {kind}; its retained output `{outs[0][0]}` recorded exit 0, "
-                            f"but its result line is `{line_failure(rec[0])[:80]}`: state the result the output's line gives"))
+                            f"but {exit0_failure(rec[0])}: state the result the output's line gives"))
     if len(here) > 1:
         # m7-retrotool4 r1 (retrotool2 review P2 #1): a sentence naming several outputs binds each stated exit status to the
         # output named last before it (`both`/`all`/`each exit N`: to every one), whatever their kinds and counts
@@ -1135,11 +1170,11 @@ def k_segment(i, x, parsed, skip_fm):
                 if o["exit"] is not None and int(m.group(1)) != o["exit"]:
                     out.append(("K3", i, f"the line states exit {m.group(1)} for `{p}`; that retained output recorded exit "
                                 f"{o['exit']}: state the recorded exit status"))
-                elif int(m.group(1)) == 0 and line_failure(o):
+                elif int(m.group(1)) == 0 and exit0_failure(o):
                     # m7-retrotool7fix r1 (retrotool7 review P2): `exit 0` bound to one of several cited outputs agrees with
                     # that output's recorded exit, not with its result line (the single-output check above, for each target)
-                    out.append(("K3", i, f"the line states exit 0 for `{p}`; that retained output recorded exit 0, but its "
-                                f"result line is `{line_failure(o)[:80]}`: state the result the output's line gives"))
+                    out.append(("K3", i, f"the line states exit 0 for `{p}`; that retained output recorded exit 0, but "
+                                f"{exit0_failure(o)}: state the result the output's line gives"))
     return out
 
 
@@ -1217,6 +1252,16 @@ U_FAIL_RE = re.compile(r"\bFAIL(?:ED|S)?\b|\bfail(?:ed|s|ing)?\b|\bnon-zero\b|\b
 U_SPLIT_RE = re.compile(r"(?<=[\w)\]`'\"])\.\s+(?=[A-Z`(\[])|;\s+|\s\|\s|^\||\|$")
 U_JOIN_RE = re.compile(r"^[\s,/&`*]*(?:(?:and|or|plus|then)\b)?[\s,/&`*]*$")
 U_BASE_RE = re.compile(r"\bBASE\b|\bat base\b")
+
+
+def u_run_label(near):
+    """Range endpoints describe inputs, rather than the revision that ran a check."""
+    near = re.sub(r"(--range`?\s+`?|\bfrom\s+`?)BASE\b", r"\1", near)
+    near = re.sub(r"\bBASE=", " ", near)
+    near = re.sub(r"`[^`\n]*`", " ", near)
+    return "base" if U_BASE_RE.search(near) else "tip"
+
+
 K4_FINDING_KINDS = ("fakematch", "devicelint", "extentlint", "xdeclcheck", "tablecheck", "reportlint")
 
 
@@ -1267,8 +1312,8 @@ def u_pass_claims(seg):
         m = U_PASS_RE.search(window)
         if not m or U_NEG_RE.search(window[:m.start()]) or U_FAIL_RE.search(window[:m.start()]):
             continue
-        near = re.sub(r"`[^`\n]*`", " ", seg[b:b + m.end() + 25])
-        label = "base" if U_BASE_RE.search(near) else "tip"
+        near = seg[b:b + m.end() + 25]
+        label = u_run_label(near)
         for k in kinds:
             if k != "reportlint":
                 out.append((k, label, seg[a:b + m.end()].strip()))
@@ -1318,7 +1363,7 @@ class Runs:
                 if o["kind"]:
                     self.outs.append(o)
         for p, body in named.items():
-            q = Path(p).expanduser() if p.startswith(("/", "~")) else Path(tree) / p if tree else Path(p)
+            q = pathroot.expand(p) if p.startswith(("/", "~")) else Path(tree) / p if tree else Path(p)
             key = str(q.resolve()) if q.exists() else p
             if p.endswith(".md") or key in seen:
                 continue
@@ -1330,6 +1375,13 @@ class Runs:
         # finding; before it (no record header anywhere), unchecked
         self.recorded = any(o["recorded"] for o in self.outs)
         self._trees = {}
+        # m7-checksumjob1 r1: an MJS job record (`checksummary.py record`) backs a PASS like a `run` record, unless it ran at a
+        # revision the tip does not contain (or names none): then it is no pass ([U1], [K4])
+        for o in self.outs:
+            why = checksummary.mjs_foreign(tree, o, head)
+            if why:
+                o["mjs_foreign"] = why
+                o["failed_closed"] = o["failed_closed"] or why
 
     def tree_of(self, rev):
         if rev not in self._trees:
@@ -1369,6 +1421,17 @@ def line_failure(o):
         return line
     if o.get("kind") in K4_FINDING_KINDS and (o.get("count") or 0) > 0:
         return line
+    return None
+
+
+def exit0_failure(o):
+    """Why a recorded exit 0 of output O is no `exit 0` to claim: `its result line is ...` (`line_failure`), or `it failed closed
+    (...)` (m7-checksumjob1fix1: an MJS job the scheduler marked `failed` records exit 0 and fails closed); else None."""
+    bad = line_failure(o)
+    if bad:
+        return f"its result line is `{bad[:80]}`"
+    if o.get("exit") == 0 and o.get("failed_closed"):
+        return f"it failed closed ({o['failed_closed']})"
     return None
 
 
@@ -1426,6 +1489,11 @@ def u_judge(runs, kind, label, where, words, required=None, cited=None):
             return None, (f"{where}says `{words[:90]}`; the output it names, `{u_name(runs.tree, sel[0])}`, passed at "
                           f"{(sel[0]['rev'] or 'an unrecorded revision')[:10]}, not at {rev}: unchecked, not a pass")
         return None, None
+    foreign = [o for o in mine if o.get("mjs_foreign") and not runs.at(o, label)]
+    if foreign and label != "base":
+        o = foreign[0]
+        return (f"{where}says `{words[:90]}`, but its retained MJS job record `{u_name(runs.tree, o)}` is no evidence for "
+                f"{rev}: {o['mjs_foreign']}; record a job that ran at the tip (`tools/checksummary.py record`)"), None
     here = [o for o in mine if runs.at(o, label)]
     good_runs = [o for o in here if u_passed(o)]
     bad = [o for o in here if u_passed(o) is False]
@@ -1607,8 +1675,8 @@ def u_exit_claims(seg):
         m = K_EXIT_RE.search(window)
         if not m or U_NEG_RE.search(window[:m.start()]):
             continue
-        near = re.sub(r"`[^`\n]*`", " ", seg[a:b + m.end() + 25])
-        label = "base" if U_BASE_RE.search(near) else "tip"
+        near = seg[a:b + m.end() + 25]
+        label = u_run_label(near)
         for k in kinds:
             if k != "reportlint":
                 out.append((k, label, int(m.group(1)), seg[a:b + m.end()].strip()))
@@ -1638,7 +1706,7 @@ def _k3_resolves_exit(phys, cited, words, tree):
             atts = [(m.start(), m.group(1).rstrip(".")) for m in ATTACH_RE.finditer(pseg)]
             resolved = []
             for pos, p in atts:
-                cands = [Path(p).expanduser()] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
+                cands = [pathroot.expand(p)] if p.startswith(("/", "~")) else [Path(tree) / p] if tree else []
                 cands.append(Path.cwd() / p)
                 if any(c.is_file() and c.resolve() in cited_paths for c in cands):
                     resolved.append((pos, p))
@@ -1670,11 +1738,12 @@ def exit_claims(lines, runs, in_fence):
                 else:
                     here = [o for o in runs.of(kind) if runs.at(o, label) and o["exit"] is not None]
                 exits = sorted({o["exit"] for o in here})
-                if exits == [n] == [0] and any(line_failure(o) for o in here):
-                    # m7-retrotool7 r1 (class 1): the exit agrees, the output's result line does not
-                    o = next(o for o in here if line_failure(o))
+                if exits == [n] == [0] and any(exit0_failure(o) for o in here):
+                    # m7-retrotool7 r1 (class 1): the exit agrees, the output's result line (or its failed-closed record,
+                    # m7-checksumjob1fix1) does not
+                    o = next(o for o in here if exit0_failure(o))
                     found.append(("K4", i, f"the line says `{words[:90]}`; `{u_name(runs.tree, o)}` of {kind} recorded exit 0, "
-                                  f"but its result line is `{line_failure(o)[:80]}`: state the result the output's line gives"))
+                                  f"but {exit0_failure(o)}: state the result the output's line gives"))
                     continue
                 if not exits or exits == [n]:
                     continue
@@ -1782,33 +1851,55 @@ def chronology(lines, tree, in_fence):
     return found, notes
 
 
+# A negation anywhere earlier in the same sentence ("Do not say the orchestrator tests the lane tip.", "... is not done: the
+# orchestrator tests ...") cancels a waiver phrase; one word of lookbehind missed both (toolcarry1 review #1, m7-toolcarry2). A negative
+# authorization ("No waiver: the orchestrator tests the lane tip only after merge.", "no farm exemption") cancels it too; the
+# affirmative waiver `no farm suite` itself is no negation (toolcarry2 review #1, m7-decompprep1).
+WAIVER_NEGATION = re.compile(r"\b(?:not|never|cannot|nor)\b|n't\b|\bno\s+(?:\w+\s+)?(?:waiver|exemption)s?\b", re.I)
+
+
+def brief_affirms(pattern, text):
+    """True when `pattern` matches with no negation before the match's end in its clause: the sentence back to the last `;`,
+    without parentheses closed before the match ("(not the game or the PC build): no farm test" still waives)."""
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        for m in re.finditer(pattern, sentence, re.I):
+            before = sentence[:m.start()].rsplit(";", 1)[-1]
+            while True:
+                shorter = re.sub(r"\([^()]*\)", " ", before)
+                if shorter == before:
+                    break
+                before = shorter
+            if not WAIVER_NEGATION.search(before + m.group(0)):
+                return True
+    return False
+
+
 def brief_waives_farm(brief):
     """Only the brief can explicitly drop a farm obligation; a waiver of one suite keeps the other required."""
     text = re.sub(r"[`*]", "", brief or "")
     text = re.sub(r"\s+", " ", text)
-    if re.search(r"\bNO FARM ITEM\b[^.]*?(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\bdrop that check\b", text, re.I):
+    if brief_affirms(r"\bNO FARM ITEM\b[^.]*?\bdrop that check\b", text):
         return True
     # Current brief templates delegate final suites after the farm's retirement.
     # Read authorization only from the brief, never from the report being judged.
-    affirmative = r"(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )"
-    if re.search(affirmative + r"(?<!the )\b(?:the )?orchestrator tests (?:the |your )?lane tip\b", text, re.I):
+    if brief_affirms(r"(?<!the )\b(?:the )?orchestrator tests (?:the |your )?lane tip\b", text):
         return True
-    if re.search(affirmative + r"\bno farm (?:suite|test)(?: of your own)?(?=\s*(?:[.(;:]|$))", text, re.I):
+    if brief_affirms(r"\bno farm (?:suite|test)(?: of your own)?(?=\s*(?:[.(;:]|$))", text):
         return True
     required = {m.group(0) for kind, cmd in checksummary.brief_required(brief) if kind == "farm"
                 for m in re.finditer(r"make pc-(?:san-)?test-farm\b", cmd)}
     waived = set()
     for command in required:
         name = re.escape(command)
-        if "san-test" in command and re.search(affirmative + r"\bNO FULL SAN-TEST in this round\b", text, re.I):
+        if "san-test" in command and brief_affirms(r"\bNO FULL SAN-TEST in this round\b", text):
             waived.add(command)
-        if (re.search(r"(?<!not )(?<!never )(?<!don't )(?<!mustn't )(?<!cannot )(?<!can't )\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text, re.I)
+        if (brief_affirms(r"\b(?:skip|drop|waive|omit)\s+(?:the\s+)?" + name + r"\s+(?:item|check|suite)\b", text)
                 or re.search(name + r"\s+(?:check|item|suite)\s+is\s+not\s+(?:needed|required)\b", text, re.I)):
             waived.add(command)
     return bool(required) and required <= waived
 
 
-STEP0_MASTER_MERGE_RE = re.compile(r"^Merge branch 'master'(?: into \S+)?$")
+STEP0_MASTER_MERGE_RE = re.compile(r"^Merge branch '(?:master|" + re.escape(integration_branch()) + r")'(?: into \S+)?$")
 
 
 def own_task_id(text, report_path=None):
@@ -1845,19 +1936,22 @@ def _brief_names_lane(brief, tree, branch):
         text = brief.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return False
-    t = Path(tree).resolve()
-    names = {str(t)} | ({"~/" + t.name} if t.parent == Path.home() else set())
+    t = pathroot.host(Path(tree).resolve())
+    names = {str(t)} | ({"~/" + t.name} if t.parent == pathroot.host(Path.home().resolve()) else set())
     return any(n in text for n in names) or bool(branch and re.search(r"\bbranch\W{0,2}" + re.escape(branch) + r"\b", text))
 
 
-def lane_reports(tree, report_path, own_task, out_dirs=None):
+def lane_reports(tree, report_path, own_task, out_dirs=None, out_paths=None):
     """(reports, branch): the other tasks' reports of TREE's lane as [(task id, text, done)], from `m7-<name>-rN-report.md`
     in the report's own folder, `<tree>/.team` and the main worktree's `.team`. A report is the lane's when its first line
     `Worktree: PATH, branch NAME, ...` names TREE or its branch; without that line, when it lies in a lane worktree's own
     `.team`, or when its brief `<stem>-task.md` beside it names the worktree or the branch. The own task (any attempt) is
-    left out; DONE means the report has its `STATUS:` line (else it is a draft)."""
+    left out; DONE means the report has its `STATUS:` line (else it is a draft). OUT_PATHS, a list when given, gets each kept
+    report's file and, when the brief beside it decided, that brief (--list-inputs); the other reports' first lines and briefs
+    are read only to leave them out."""
     own_name = own_task.split()[0]
     out_dirs = [] if out_dirs is None else out_dirs
+    out_paths = [] if out_paths is None else out_paths
     branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
     t = Path(tree).resolve()
     main = _main_worktree(tree)
@@ -1882,13 +1976,16 @@ def lane_reports(tree, report_path, own_task, out_dirs=None):
             except OSError:
                 continue
             w = WORKTREE_LINE_RE.match(first)
+            sibling = f.with_name(f.name[:-len("-report.md")] + "-task.md")
             if w:
-                ours = Path(w.group(1)).expanduser().resolve() == t or w.group(2) == branch
+                ours = pathroot.expand(w.group(1)).resolve() == t or w.group(2) == branch
             else:
-                ours = (d == lane_team and t != main) \
-                    or _brief_names_lane(f.with_name(f.name[:-len("-report.md")] + "-task.md"), tree, branch)
+                ours = (d == lane_team and t != main) or _brief_names_lane(sibling, tree, branch)
             if not ours:
                 continue
+            out_paths.append(f)
+            if not w and sibling.is_file():
+                out_paths.append(sibling)
             try:
                 text = f.read_text(encoding="utf-8", errors="replace")
             except OSError:
@@ -2032,7 +2129,7 @@ def later_task_moves(tree, tip, head, own_task, report_path=None):
             is_step0 = bool(STEP0_MASTER_MERGE_RE.match(subj))
             if not is_step0 and len(parents) == 2:
                 if master_fp is None:
-                    raw_fp = git(tree, "rev-list", "--first-parent", "master")
+                    raw_fp = git(tree, "rev-list", "--first-parent", integration_branch())
                     master_fp = set(raw_fp.splitlines()) if raw_fp else set()
                 is_step0 = parents[1] in master_fp
             if is_step0:
@@ -2159,7 +2256,7 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
     log = git(tree, "log", "--first-parent", "--merges", "--format=%H%x00%P%x00%s", f"{rbase}..{rtip}")
     if not log:
         return [], []
-    raw = git(tree, "rev-list", "--first-parent", "master")
+    raw = git(tree, "rev-list", "--first-parent", integration_branch())
     if not raw:
         return [], [("G1", line, "the review range holds merge commits and the tree has no `master` ref: whether each is a Step 0 "
                      "master merge is unchecked, not a pass; run reportlint in a worktree that has the `master` branch")]
@@ -2182,6 +2279,166 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
                     "Use an exact brief line `Authorized merge: <sha> (<reason>)` for the merged parent, "
                     "take the work through master, or revert the merge"))
     return out, []
+
+
+def commit_task(tree, sha, subject, own_task):
+    """The task (`m7-NAME rN`) a commit SUBJECT names: the one it starts with after its `[tag]` (`[main] m7-x: ...`, `m7-x r2: ...`),
+    else an attempt named anywhere in it (OWN_TASK when that is one of them), else OWN_TASK. A name without an attempt is OWN_TASK's
+    attempt when it is OWN_TASK's name, else the latest attempt with a row in docs/claims.md at the commit's parent."""
+    m = SUBJECT_TASK_RE.match(subject)
+    if not m:
+        named = [f"{x.group(1)} {x.group(2)}" for x in TASK_ATTEMPT_RE.finditer(subject)]
+        return own_task if own_task in named or not named else named[0]
+    name, attempt = m.groups()
+    if attempt:
+        return f"{name} {attempt}"
+    if name == own_task.split(" ")[0]:
+        return own_task
+    rows = claimslint.table_rows(git(tree, "show", f"{sha}^:{claimslint.CLAIMS}") or "")
+    tasks = [claimslint.own_task(c) for _, x in rows if (c := claimslint.split_cells(x)) and len(c) == 3]
+    return f"{name} r{max((int(t.split(' r')[1]) for t in tasks if t and t.split(' r')[0] == name), default=1)}"
+
+
+def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
+    """[X1] (m7-retrotool16 r1, retro 2026-12-02 #1): claimslint's --range claim coverage over the review range. Each commit is judged
+    against the claim rows of the task its subject names (`commit_task`; m7-reportcarry1), so a range that holds several tasks'
+    commits (a shared worktree, C20a) is not read against the reporting task's rows; a commit that names no task is the reporting
+    task's. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md at either end (a synthetic one)
+    is not covered: info only."""
+    if not own_task or " " not in own_task:
+        return [], [("X1", line, "the report's own task attempt (`m7-NAME rN`) is unknown: its claim coverage is unchecked, not a pass")]
+    has = lambda rev: subprocess.run(["git", "cat-file", "-e", f"{rev}:{claimslint.CLAIMS}"], cwd=tree,
+                                     capture_output=True).returncode == 0
+    if not (has(rbase) or has(rtip)):
+        if infos is not None:
+            infos.append(f"[X1-info] no {claimslint.CLAIMS} at BASE or TIP: claim coverage not run")
+        return [], []
+    others = []
+
+    def skip(sha, message):
+        task = commit_task(tree, sha, message.split("\n", 1)[0], own_task)
+        if task != own_task:
+            others.append((sha, task))
+        return task != own_task
+
+    try:
+        found, counts = claimslint.range_findings(rbase, rtip, own_task, cwd=tree, skip=skip)
+        for sha, task in others:
+            found += claimslint.range_findings(f"{sha}^", sha, task, cwd=tree)[0]
+    except (ValueError, subprocess.CalledProcessError, OSError) as error:
+        return [], [("X1", line, f"claim coverage unchecked ({str(error)[:120]}): not a pass")]
+    if others and infos is not None:
+        infos.append(f"[X1-info] {len(others)} commit(s) judged against their own task's claim rows: "
+                     f"{', '.join(f'{sha[:10]} ({task})' for sha, task in others[:5])}")
+    out = [("X1", line, f"{x}; claim the path in a commit before the edit and keep the row live until the last commit "
+                        "(`tools/claimslint.py --range BASE..TIP --task ID`)") for x in found[:40]]
+    if len(found) > 40:
+        out.append(("X1", line, f"... and {len(found) - 40} more uncovered path edit(s) (`tools/claimslint.py --range` lists them)"))
+    return out, []
+
+
+X2_COUNTS = (r"\d+ (?:failed|passed|skipped|errors?|deselected|xfailed|xpassed|warnings?)"
+             r"(?:, \d+ (?:failed|passed|skipped|errors?|deselected|xfailed|xpassed|warnings?))*(?: in [\d.]+s(?: \([\d:]+\))?)?")
+X2_AT = r"at (?:the )?(BASE|tip|HEAD|[0-9a-f]{7,40})"
+X2_LINE_RE = re.compile(rf"(?P<cmd>\S.*?)(?: {X2_AT})?: (?P<counts>{X2_COUNTS})(?: {X2_AT})?(?: \(MJS [0-9a-f-]+\))?\.?")
+X2_RECORD_RE = re.compile(rf"- [^:`]+: (?:no summary line; its last line )?`=*\s*(?P<counts>{X2_COUNTS})[^`]*`"
+                          r"(?: at (?P<label>BASE|tip)(?: \(by its file name\))?)? "
+                          r"\(exit \w+; `(?P<cmd>[^`]*)`; range \S+ at (?P<rev>[0-9a-f]{7,40})\b.*")
+X2_FLAG_RE = re.compile(r"-[qvs]+|-r\w+|--(?:tb|basetemp|color)=\S+|--no-header")
+X2_SUITE_RE = re.compile(r"mergetests|pytest|tests/test_\w+\.py", re.I)
+X2_FAILED_RE = re.compile(r"\b[1-9]\d* (?:failed|failures?|errors?)\b", re.I)
+X2_FAILWORD_RE = re.compile(r"\bfail(?:s|ed|ing|ures?)?\b", re.I)
+X2_ZERO_RE = re.compile(r"\b0 (?:failed|failures?|errors?)\b", re.I)
+X2_BASE_COUNT_RE = re.compile(r"\bBASE\b(?!=).*\b\d+ passed\b|\b\d+ passed\b.*\bBASE\b(?!=)")
+
+
+def _x2_selection(cmd):
+    """The files (or whole suite) a test command runs, as a frozenset; None for a command this does not model (a shell line, `-k`,
+    `-x`, ...), whose selection or failure count would be a guess."""
+    try:
+        words = shlex.split(cmd)
+    except ValueError:
+        return None
+    for name in ("mergetests", "mergetests-range"):
+        if words in ([name], ["make", name]) or (words[:2] == ["make", name] and len(words) == 3 and words[2].startswith("BASE=")):
+            return frozenset({name})
+    if "pytest" in words:
+        i = words.index("pytest")
+        if not re.fullmatch(r"(?:timeout \d+ )?(?:nice )?(?:\S*python3? -m )?", "".join(w + " " for w in words[:i])):
+            return None
+        words = words[i + 1:]
+        if not words:
+            return frozenset({"pytest"})
+    out, value = set(), False
+    for w in words:
+        if value:
+            value = False
+        elif w in ("-p", "-n", "--basetemp"):
+            value = True
+        elif re.fullmatch(r"tests/[\w/]+\.py(?:::\S+)?", w):
+            out.add(w)
+        elif not X2_FLAG_RE.fullmatch(w):
+            return None
+    return frozenset(out or {"pytest"})
+
+
+def _x2_run(x, rbase=None, rtip=None):
+    """("BASE" or "tip", selection, failure count, revision stated) of a report line in one of the two fixed forms, else None.
+    A sha counts only as a prefix of RBASE or RTIP (full ids); any other revision is neither run."""
+    m = X2_RECORD_RE.fullmatch(x.strip())
+    if m:
+        at = [m["rev"]]                    # the recorded revision, never the label
+    else:
+        m = X2_LINE_RE.fullmatch(re.sub(r"^\s*[-*]\s+|[`*]", "", x).strip())
+        if not m:
+            return None
+        at = [g for g in (m[2], m[4]) if g]
+    sel = _x2_selection(m["cmd"])
+    if sel is None or len(at) > 1:
+        return None
+    rev = at[0] if at else "tip"
+    if rev not in ("BASE", "tip", "HEAD"):
+        rev = next((name for name, full in (("BASE", rbase), ("tip", rtip)) if full and full.startswith(rev)), None)
+        if not rev:
+            return None
+    return "BASE" if rev == "BASE" else "tip", sel, sum(int(n) for n in re.findall(r"(\d+) (?:failed|errors?)", m["counts"])), bool(at)
+
+
+def carried_failures(lines, rbase=None, rtip=None):
+    """[X2] findings and unparsed notes. Facts come from `_x2_run` lines alone (retro 2026-12-03 #2); the last run listed for a
+    revision and selection counts, but one that states no revision never lowers a count. Another line that states a test failure
+    or a BASE count, or a run at a revision that is neither RBASE nor RTIP, is a note, no pass and no finding."""
+    tips, bases, out, notes = {}, {}, [], []
+    for i, x in enumerate(lines, 1):
+        x = diagnostic_cut(x)
+        run = _x2_run(x, rbase, rtip)
+        if run:
+            where, sel, n, stated = run
+            into = bases if where == "BASE" else tips
+            if stated or sel not in into or n >= into[sel][1]:
+                into[sel] = (i, n)
+            continue
+        rest = X2_ZERO_RE.sub("", x)
+        fixed = X2_RECORD_RE.fullmatch(x.strip()) or X2_LINE_RE.fullmatch(re.sub(r"^\s*[-*]\s+|[`*]", "", x).strip())
+        other_rev = fixed and _x2_selection(fixed["cmd"]) is not None
+        if other_rev or X2_FAILED_RE.search(rest) or (X2_SUITE_RE.search(x) and (X2_FAILWORD_RE.search(rest) or X2_BASE_COUNT_RE.search(x))):
+            notes.append(("X2", i, f"unparsed: {x.strip()[:200]}"))
+    for sel, (i, n) in sorted(tips.items(), key=lambda t: t[1]):
+        if not n:
+            continue
+        what = f"{n} failure(s) at the tip in {', '.join(sorted(sel))}"
+        wider = [v for s, v in bases.items() if all(f in s or f.split("::")[0] in s for f in sel)]
+        if not wider:
+            out.append(("X2", i, f"{what} and no BASE run of the same files: run them at BASE with the same command and give its line "
+                                 "(`pytest tests/test_a.py at BASE: 1 failed, 20 passed`)"))
+            continue
+        at_base = bases[sel][1] if sel in bases else min(v[1] for v in wider)
+        if n > at_base:
+            out.append(("X2", i, f"{what}, {at_base} at BASE: a tip-only failure is the range's regression; fix it in the range, "
+                                 "do not carry it"))
+        elif sel not in bases:
+            notes.append(("X2", i, f"{what}: the BASE run covers other files too, so its {at_base} failure(s) may be theirs"))
+    return out, notes
 
 
 def _g2_root(path):
@@ -2739,10 +2996,10 @@ def o_farm_rows(lines, brief, rows, runs, tip):
                                                O_FARM_ROW_RE.search(row.cells[0])):
             continue
         ev = row.evidence
-        paths = {Path(os.path.abspath(Path(runs.tree or ".") / Path(path).expanduser()))
+        paths = {Path(os.path.abspath(Path(runs.tree or ".") / pathroot.expand(path)))
                  for path in ATTACH_RE.findall(ev)}
         cited = [o for o in runs.of(kind)
-                 if Path(os.path.abspath(Path(runs.tree or ".") / Path(o["path"]).expanduser())) in paths
+                 if Path(os.path.abspath(Path(runs.tree or ".") / pathroot.expand(o["path"]))) in paths
                  or any(has_ref(ev, group) for group in o["groups"])]
         if kind == "farm" and any(o.get("ci_farm") and farm_revision_matches(runs.tree, o["rev"], tip, lines) for o in cited):
             continue
@@ -3166,6 +3423,110 @@ def o_markers(tree, rbase, rtip, line):
 
 
 
+def lane_briefs(tree, dirs):
+    """The briefs `m7-<name>-rN-task.md` in DIRS of every task a docs/claims.md row of TREE's branch names in the last 400
+    first-parent commits that changed the file: a superset of the briefs briefed_claims() tests for (--list-inputs)."""
+    branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
+    raw = git(tree, "log", "--first-parent", "--no-merges", "-n", "400", "-p", "-U0", "--format=", "HEAD", "--",
+              "docs/claims.md") or ""
+    out = []
+    for x in raw.splitlines():
+        m = CLAIM_LANE_RE.match(x[1:]) if x.startswith("+") else None
+        if not m or m.group(1) != branch:
+            continue
+        for t in TASK_ATTEMPT_RE.finditer(x):
+            out += [d / f"{t.group(1)}-{t.group(2)}-task.md" for d in dirs]
+    return out
+
+
+def evidence_paths(text, tree, absolute_only=False):
+    """[Path] every `Evidence:` line of TEXT names (evidence.check() reads a subset of them: the lines with a claim)."""
+    out = []
+    for x in text.splitlines():
+        prefix = evidence.PREFIX_RE.match(x)
+        log = evidence.LOG_RE.match(x, prefix.end()) if prefix else None
+        if log:
+            if absolute_only and not Path(log.group("path")).is_absolute():
+                continue
+            out.append(evidence.resolve(log.group("path"), tree))
+    return out
+
+
+def changed_doc_evidence(text, tree, report_path=None, revisions=(), absolute_only=False):
+    """[Path] the `Evidence:` lines of the docs/** and .press files the report's review range changed name, read at every
+    revision lint_text() may evaluate them at (HEAD, the submitted tip of the Worktree line, the Tested sha, the range's tip,
+    and REVISIONS: --rev, a replay's --head): a superset of the logs its changed-file V1 pass hands evidence.check()
+    (m7-reportmjs1fix1, review P2 #2)."""
+    lines = report_lines(text)
+    field = field_range(lines)
+    rng = field[0] if field else None if range_field(lines)[0] == "invalid" else report_range(text)
+    if not rng:
+        return []
+    rbase, rtip = (git(tree, "rev-parse", "--verify", "--quiet", r + "^{commit}") for r in rng)
+    if not (rbase and rtip):
+        return []
+    named = re.search(r"^Worktree: .+, branch \S+, tip `?([0-9a-f]{7,40})", lines[0] if lines else "")
+    shas = [rtip, "HEAD", named.group(1) if named else None, *(m.group(1) for x in lines if (m := TESTED_RE.match(x))),
+            *revisions]
+    ats = []
+    for sha in shas:
+        full = git(tree, "rev-parse", "--verify", "--quiet", sha + "^{commit}") if sha else None
+        if full and full not in ats:
+            ats.append(full)
+    out = []
+    for at in ats:
+        changed, _ = changed_names(tree, rbase, rtip, at)
+        for f in changed:
+            if f.startswith("docs/") or f.endswith(".press"):
+                body = show_strict(tree, f"{at}:{f}")[0]
+                if body:
+                    out += evidence_paths(body, tree, absolute_only=absolute_only)
+    return out
+
+
+def list_inputs(report_path, brief_path=None, tree=None, revisions=()):
+    """[absolute Path] of every file outside git a lint of REPORT (with BRIEF, in TREE) reads for its result, found by the
+    lint's own discovery code: the report, the brief, the `.team/` attachments and retained runs ([K1-K3]), the lane's other
+    reports and briefs (lane_reports(), briefed_claims()), cited release-check results ([R1]), `Evidence:` logs named in the
+    report and in the docs/** and .press files its review range changed (changed_doc_evidence(); REVISIONS: extra revisions
+    the lint evaluates at) ([V1]) and, with MML_FARM=1 only, the Servbot job files a farm row cites. Files the lint opens only to rule them out
+    (another lane's report's first line, its brief) are left out: absent, they are ruled out the same way. Only existing files."""
+    text = Path(report_path).read_text(errors="replace")
+    tree = Path(tree) if tree else find_tree(report_path)
+    found = [Path(report_path)] + ([Path(brief_path)] if brief_path else [])
+    att = {}
+    attachments(text, tree, att)
+    found += att.values()
+    stem = task_stem_of(text, report_path)
+    if tree and stem:
+        found += checksummary.retained_files(tree, stem, text)
+    own_task = own_task_id(text, report_path)
+    if tree and own_task:
+        dirs = []
+        lane_reports(tree, report_path, own_task, dirs, found)
+        found += lane_briefs(tree, dirs)
+    for m in RESULTS_RE.finditer(text):
+        run = m.group(1).rstrip("/.")
+        if tree:
+            found.append((pathroot.expand(run) if run.startswith(("/", "~")) else Path(tree) / run) / "results.json")
+    if tree:
+        found += evidence_paths(text, tree)
+        found += changed_doc_evidence(text, tree, report_path, revisions)
+    if checksummary.farm_gate.enabled():
+        data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+        for row in obligation_rows(report_lines(text))[0]:
+            if O_FARM_ROW_RE.search(row.requirement):
+                for job in O_FARM_JOB_RE.findall(row.evidence):
+                    found += [data / "servbot" / "jobs" / job / "exit", data / "servbot" / "jobs" / job / "out.log"]
+    out, seen = [], set()
+    for p in found:
+        q = Path(os.path.abspath(pathroot.expand(p)))
+        if q not in seen and q.is_file():
+            seen.add(q)
+            out.append(q)
+    return out
+
+
 def lint(report_path, brief_path=None, tree=None):
     """-> [(rule, line number, text)]."""
     text = Path(report_path).read_text(errors="replace")
@@ -3180,9 +3541,10 @@ def report_lines(text):
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
-def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None):
+def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=()):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
-    tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info])."""
+    tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info]).
+    UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence)."""
     notes = [] if notes is None else notes
     infos = [] if infos is None else infos
     lines = report_lines(text)
@@ -3241,7 +3603,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     for run, line in cited.items():
         if not tree:
             break
-        path = (Path(run).expanduser() if run.startswith(("/", "~")) else Path(tree) / run) / "results.json"
+        path = (pathroot.expand(run) if run.startswith(("/", "~")) else Path(tree) / run) / "results.json"
         try:
             res = json.loads(path.read_bytes().decode("utf-8"))
         except (OSError, ValueError):
@@ -3321,7 +3683,18 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                     out.append(("V1", rline, f"{f}: cannot read it at {(eval_head or rtip)[:9]} ({bad}): its evidence claims are "
                                          "unchecked; commit it as UTF-8 text at the tip"))
                 if body_at:
-                    out += [("V1", rline, f"{f}:{n}: {v1_fix(x)}") for n, x in evidence.check(body_at, tree, logs)]
+                    # Host logs the MJS submit deliberately left out of the clone prove nothing. The submit lists them
+                    # (job.json `unchecked_evidence`, passed as --unchecked-evidence), so a host run and a job run judge
+                    # alike: no flag, no note, and a host lint never demotes a finding (m7-toolcarry9). Keep grammar/claim
+                    # failures as findings; only the exact missing-log diagnostic of a listed path becomes an unchecked note.
+                    omitted = {pathroot.job(Path(p)) for p in unchecked_evidence}
+                    for n, x in evidence.check(body_at, tree, logs):
+                        missing = any(x == f"evidence {pathroot.host(p)} is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"
+                                      for p in omitted)
+                        if missing:
+                            notes.append(("V1", rline, f"{f}:{n}: {x}; host evidence not staged, unchecked, not a pass"))
+                        else:
+                            out.append(("V1", rline, f"{f}:{n}: {v1_fix(x)}"))
                     if f.endswith(".md"):
                         out += [("N1", rline, f"{f}:{n}: {x}{N1_FIX}") for n, x in tablesum.check(body_at)]
     if t1_info_ids is not None:
@@ -3359,6 +3732,12 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         found, unchecked = acceptance_files(brief, tree, rbase, rtip, g_line)
         out += found
         notes += unchecked
+        found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos)
+        out += found
+        notes += unchecked
+    found, unchecked = carried_failures(lines, rbase, rtip or eval_head)
+    out += found
+    notes += unchecked
     # m7-retrotool9 r1 (retro 2026-11-27 #2): [O1]-[O9] the obligation table against the brief and the tree
     o_rows_, o_carried_ = obligation_rows(lines)
     named_tip = rtip or full or (tested[-1][1] if tested else None)
@@ -3417,7 +3796,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         if status and status.group(1) == "DONE":
             box, used = BOX_RE.search(brief), elapsed_hours(lines)
             for line, x in summary_lines(lines):
-                m = UNDONE_RE.search(x)
+                m = UNDONE_RE.search(AS_WRITTEN_RE.sub("", x))
                 if m:
                     left = f"; {used:.1f} h of the brief's {box.group(1)} h time box were used" if box and used is not None and used < float(box.group(1)) - 0.3 else ""
                     out.append(("D1", line, f'`STATUS: DONE`, but the summary says "{x.strip()[:110]}"{left}. Inside the time box, keep going; '
@@ -3425,7 +3804,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                     break
     elif status and status.group(1) == "DONE":
         for line, x in summary_lines(lines):
-            if UNDONE_RE.search(x):
+            if UNDONE_RE.search(AS_WRITTEN_RE.sub("", x)):
                 out.append(("D1", line, f'`STATUS: DONE`, but the summary says "{x.strip()[:110]}". Check the item is named as not done, '
                             "with its best result and lever (BLOCKED only if the task cannot go on)"))
                 break
@@ -3578,7 +3957,22 @@ def main(argv=None):
     ap.add_argument("--pre-review", action="store_true",
                     help="with REPORT: only findings the report does not acknowledge one by one (`reportlint ack [RULE] `<subject>`: <why>`) count; "
                          "short output, exit 0/1 (Servbot's pre_review check)")
+    ap.add_argument("--path-root", help="the host's / is at this folder (an MJS job: tools/mjs/reportlint_job.py); paths the "
+                    "report names resolve under it, nothing else changes")
+    ap.add_argument("--unchecked-evidence", action="append", default=[], metavar="PATH",
+                    help="repeatable: a host log a changed document cites that the MJS submit left out on purpose "
+                         "(tools/mjs/reportlint_job.py's job.json `unchecked_evidence`); its missing-log [V1] becomes an "
+                         "unchecked note, not a finding. Absent (every host run): no such note")
+    ap.add_argument("--list-inputs", action="store_true",
+                    help="with REPORT: print the files outside git the lint would read (one absolute path a line), lint nothing")
     a = ap.parse_args(argv)
+    pathroot.set_root(a.path_root)
+    if a.list_inputs:
+        if not a.report or a.review_packet or a.pre_review or a.rev:
+            ap.error("--list-inputs takes REPORT [--brief BRIEF] [--tree DIR] only")
+        for p in list_inputs(a.report, a.brief, a.tree):
+            print(p)
+        return 0
     if (a.rev and (not a.report or a.review_packet)
             or a.review_packet and (a.report or a.brief)
             or a.review_rev and not a.review_packet
@@ -3616,7 +4010,8 @@ def main(argv=None):
             return print_findings(a.report, found)
         print(f"reportlint: review packet Tested {revision}")
     notes, infos = [], []
-    found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos)
+    found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos,
+                      unchecked_evidence=a.unchecked_evidence)
     if a.pre_review:
         return print_pre_review(a.report, found, inputs["report"], notes, infos)
     return print_findings(a.report, found, notes, infos)

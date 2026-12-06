@@ -1,15 +1,17 @@
 # MML jobs with MJS
 
 MJS runs one Linux container per job on the house hosts. Phase 2 supplies the
-image and offline inputs; the function-test backend, tip test, permuter and
-Servbot integration remain phase 4 work. Host addresses belong in local MJS/SSH
+image and offline inputs. Phase 4 wires Servbot tip tests, suite targets,
+function-test batches and permuter sweeps to the scheduler. Host addresses belong in local MJS/SSH
 configuration, never this repository.
 
 ## Image
 
 `tools/mjs/Containerfile` uses Ubuntu 24.04, the runner apt package set, pinned
 CMake 3.28.3 and mipsel binutils 2.42, CPython 3.14.3, and requirements.txt in
-`/opt/venv`. Downloads have the runner's SHA-256 pins (Python also pinned).
+`/opt/venv`, plus the tools the test suite needs: `time` (`/usr/bin/time`), `jq`
+(`tools/team.sh`) and git 2.53.0 built from source (`merge-file
+--diff-algorithm` needs 2.44; Ubuntu 24.04 has 2.43). Downloads have the runner's SHA-256 pins (Python also pinned).
 The image contains no PS1 compiler, game data, bin tree, or extract. Build it
 with a minimal context, never the repository root (the latter contains private
 inputs). Run runtime, SSH, MJS and share-writing commands outside the sandbox.
@@ -39,34 +41,108 @@ the same source tree used to build the image.
 
 Run `tools/mjs/sync_data.sh` once, then `tools/mjs/sync_data.sh --check`.
 It checksum-verifies the CHD and its derived BIN/CUE, all four PS1 compiler
-directories, the two disc tools, SDL3 source and its checksum marker, extract
-and expected. Existing differing data fails closed;
+directories, the two disc tools, SDL3 source and its checksum marker.
+`extract` and `expected` are unused by jobs and are omitted by default (about
+618 MB saved); `--with-caches` explicitly includes them for cache measurements,
+including when combined with `--check`. Existing differing data fails closed;
 refreshing a dataset needs a separate deliberate operation while jobs are idle.
 The source disc is only read. The copies lose all write bits. Jobs must never
-write under `/mjs/data`; Unix permissions enforce this for their uid.
+write under `/mjs/data`. The mode bits only block accidental writes: the
+Docker job uid (1000) owns `/mjs/data/mml` and could change them. What makes
+the data read-only is MJS (since eeef124), which mounts `/mjs/data` read-only
+(`:ro`) in every Linux job container. Native Windows jobs do not enforce it.
 Unrelated downloads (including BIOS, signature data, Windows tools and external
 symlinks) are excluded from bin. Private game inputs stay on the share and are
 never tracked or put in an image. `--check` does not create anything.
 
-The helper pushes only a fresh `refs/mjs/<uuid>` into `/mjs/repos/mml.git` and
-matching pinned recursive submodule mirrors under `/mjs/repos/mml-submodules/`.
-No developer branches are pushed, and no remote internet access is needed by
-jobs. The entry uses Git file transport and explicitly fetches the submitted SHA;
-it does not walk private incoming-object directories in shared mirrors. Mirrors accept explicit shallow boundaries for pinned nested submodules;
-the submitter does not need to unshallow them from the internet. Initialize the
-submitter's submodules before publishing. A share lock serializes mirror initialization/configuration/publication across
-helpers; it is released before submission or waiting. Private refs are
-retained so queued jobs can still clone; pruning these refs is future work.
+`tools/mjs/run.py` publishes the submitted commit and its recursive submodule pins under a fresh
+`refs/mjs/<uuid>` in `/mjs/repos/mml.git` and the corresponding mirrors under `/mjs/repos/mml-submodules/`.
+Initialize the submitter's submodules first. The helper checks the local pins before entering the queue.
+The entry fetches the submitted SHA over Git file transport. Mirrors accept shallow boundaries for nested
+submodules, and MJS manages the private refs that retain the inputs for queued jobs.
+
+Helpers register tickets in arrival order under `/mjs/repos/.mml-submit-queue/`. Each helper waits for
+every ticket present when it registers and prints `mjs-submit: waiting for the submit lock: N ahead` once
+if it has to wait. The process holds an exclusive file lock on its ticket until publication ends. If it
+exits or is killed, the kernel releases that lock and the next waiter can remove the stale ticket.
+The queue head takes the original `.mml-submit.lock` while it creates, configures and updates the mirrors.
+Older helpers and the standalone report-lint publisher also take that lock directly. The lock is released
+before the call to MJS.
+
+When a mirror already contains the commit, the helper creates the private ref with `git update-ref`,
+skipping the push and its ref advertisement. A project commit that arrived as an ancestor still has to
+pass the pre-push guard's tip-layout rules before it can become a job's tip. A commit missing from the
+mirror goes through a normal push, including the project's full pre-push hygiene check for new history.
+
+## Reviewer verdict files
+
+`config/lint_accepted.yaml` names each accepted finding's verdict file by its
+local path under `.team/` (gitignored, never committed), and `make hygiene`
+refuses an entry whose file does not exist. `run.py` therefore publishes, at
+each submission, exactly the files the submitted revision's list names:
+`/mjs/data/mml-verdicts/objects/<sha256>` (the bytes, unchanged) and
+`/mjs/data/mml-verdicts/manifests/<sha256>.json` (path to object hash), both
+written once, read-only, and re-hashed when they already exist. The job gets
+`MML_VERDICTS=<manifest>`; `tools/lint_accepted.py` resolves a missing local
+path only through it, after checking the manifest's hash against its name and
+the object's hash against its address. The rule is unchanged: a file missing
+on the submitting host is left out and the job fails as a local run would.
+No other `.team/` file, game data or asm is published. Entries are never
+deleted; a changed verdict file gets a new object.
+
+## Servbot snapshot
+
+A job has no Servbot. `run.py REV --servbot-snapshot ...` (opt-in,
+m7-evidsnap1) runs the read-only `servbot ls --all --json` and
+`servbot tip ls --all --json` on the submitting host, publishes each output
+unchanged and write-once at `/mjs/data/mml-verdicts/servbot/<sha256>.json`
+(the verdict store above) and gives the job `MML_SERVBOT_TASKS`,
+`MML_SERVBOT_TIPS` (those paths) and `MML_SERVBOT_CAPTURED` (UTC capture
+time). `tools/namepreflight.py` takes them as the defaults of
+`--servbot-state` / `--servbot-tips`, checks each file's hash against its
+name, and names the snapshot and its capture time in its heading. A failed
+capture or publication is a submit error (exit 2, nothing submitted). Use it
+for a naming report's `namepreflight --evidence` or `--manifest` run in MJS;
+the nonportable route only (a portable kind refuses it).
+
+## Job environment
+
+The entry gives jobs a generic git identity (`MML MJS job <mjs@localhost>`,
+global config in the container's HOME) for tests that commit or merge, and
+puts `TMPDIR` in `$scratch/t`, beside the clone in `$scratch/repo`, so the
+checkout never lies under the temp directory. `tests/conftest.py` removes the
+job's CPU allocation (`MJS_CPUS`, `JOBS`/`PC_JOBS` in `MAKEFLAGS`, ...) from
+each test, which then sees a workstation's defaults. A whole-suite run builds
+`make expected` first (`tests/test_next.py` reads expected objects):
+
+```sh
+.venv/bin/python tools/mjs/run.py REV -d -c 8 -m 16G -t 4h -n NAME --key KEY -- \
+    bash -c 'make check && make pc-check && make hygiene && make expected && .venv/bin/python -m pytest tests -q -n 8'
+```
+
+Memory cap of `make mergetests-range` in a job (m7-mjsgap1): a job has no systemd
+user scope, but its container's cgroup v2 has the job's `-m` as `memory.max`
+(job 261202-063117-1712cd: `0::/`, `memory.max` 4294967296 at `-m 4G`).
+`tools/orch/mergetests.py` relies on that limit when the scope is missing (the cap
+line says `this cgroup's memory.max`; the peak is read against it) and falls
+back to `prlimit --as` only with no cgroup limit, since an address-space cap
+stops AddressSanitizer from mapping its shadow memory (pubaudit1's
+`tests/test_entryalias.py` sanitizer test, job 261202-053409-3d8825). Size `-m`
+for the whole run: it is the cap. Known gap: `tests/test_orch_mergetests.py::
+test_mml_temp_same_group_does_not_forward_a_second_sigint` timed out once
+under a parallel mergetests run (job 261202-053842-3caaf1) but passed 5 of 5
+alone in a job (261202-063117-1712cd; the job shell is in process group 1,
+which the test does not rely on): a flake under load, nothing changed.
 
 ## Submit
 
 ```sh
-.venv/bin/python tools/mjs/run.py REV -c 8 -m 12G --timeout 3600 -- make check
-.venv/bin/python tools/mjs/run.py REV -c 8 -m 12G --timeout 3600 -- bash -ec 'make check; make pc-test-quick'
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 8 -m 12G -t 1h --key mml-check-REV -- make check
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 8 -m 12G -t 4h --key mml-quick-REV -- bash -ec 'make check; make pc-test-quick'
 ```
 
 The PC build needs the matching build's main ELF, so build/check PS1 first in
-the same job, as above. For host proofs add `--host HOST`; for asynchronous
+the same job, as above. MJS chooses the host. For asynchronous
 use add `-d`, retain the printed id and use `mjs wait ID --timeout 3600` once. Logs and exit files live
 under `/mjs/jobs/ID/`; `mjs ls --last 5 --json` supplies host and elapsed timestamps; use
 `--since DUR` to bound a longer history.
@@ -86,25 +162,564 @@ timeout/cancellation; `--keep` retains it for debugging. All generated outputs
 stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
 
-## Phase 4 needs
+## Code-only jobs
 
-MJS now supplies `-e NAME=VALUE`, `-n LABEL`, map groups, `cancel --wait`,
-`--post` and `ls --active` (orchestrator update, mjs-core 6390b68). Pass
-`-e`, `-n` and `--post` through the helper as ordinary run options; use the MJS CLI
-for groups, cancellation and history. The entry sets MML_TMPDIR, worker
-limits and MAKEFLAGS; scheduler cwd inheritance is immaterial because it changes into
-the fresh checkout. Phase 4 needs MML adapters for terminal states, suite group
-aggregation and retained logs. A durable completion notification to Servbot
-remains useful; `--post` runs in the container and is not an external notifier.
-T5 (mjs-core 3e4a9d1, under review at task completion) supplies a four-hour
-default limit, container-local writable TMPDIR/HOME, PYTHONUNBUFFERED=1,
-`prune --older-than DUR`, and bounded `ls --since DUR` / `--last N` history.
-These close the scratch, unbuffered output, default timeout and retention CLI
-gaps. The entry uses scheduler TMPDIR and leaves HOME unchanged, removing its
-own cleanup trap so read-only files made by CMD cannot mask CMD's exit status. The
-examples set an explicit timeout. Phase 4 still needs policy for pruning
-private refs and job results, and MML/Servbot terminal-state adapters. No farm tools or MJS source are changed
-in phase 2.
+`run.py REV --code-only -d -c 2 -m 4G -t 30m --key KEY -- CMD ...` uses
+a verified snapshot of that exact committed revision. It publishes the same
+offline Git mirrors as a normal submission, then loads `tools/mjs/code_entry.py`
+from REV. No image rebuild is needed. The entry clones the pinned source and
+submodules, links only `.venv` and `bin`, verifies the submitted SHA256SUMS digest
+and every manifest hash before installing outputs, and configures the default
+matching US graph with `--code-only`. It creates neither `disks/` nor `extract/`
+and never runs extraction. A missing or damaged snapshot refuses the explicit
+route; there is no implicit extract fallback. This is a plain container job
+with the MML image, without `--portable` or `--home-only`.
+
+Produce a snapshot once at REV in an ordinary **home-only** job:
+
+```sh
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 8 -m 12G -t 30m \
+  --key mml-codesnap-REV -- .venv/bin/python tools/mjs/codesnap.py produce --rev REV
+```
+
+The producer runs the matching build and `expected`, then atomically publishes
+`/mjs/runs/mml-codesnap/REV/` (temporary sibling + rename, never replaces a
+completed snapshot). `manifest.json` records REV and every file's SHA-256;
+`SHA256SUMS` also covers the manifest. The path/type allow-list contains:
+
+* `asm/us/{main,ovl/UNIT}/`: generated text assembly and split stamps;
+* `expected/split/UNIT/asm/` and its stamp: full code disassembly for target preparation;
+* `expected/us/**/*.o`: expected ELF32 MIPS objects;
+* `build/us/**/*.o`, `**/*.elf`, unit linker scripts and generated undefined-symbol lists:
+  compiled/linked MIPS code and its link metadata.
+
+The verifier rejects links, unlisted files, hash changes, non-MIPS objects,
+binary text files and assembly `.incbin` references. Individual files are capped
+at 64 MiB and the snapshot at 3 GiB. Raw EXEs/overlay BINs, rebuilt archives/discs,
+`disks/`, `extract/`, `assets/`, RAM dumps and captures are excluded. This follows
+the user's 2026-12-02 15:3 ruling: code, assembly, objects, compilers and verdicts
+may leave home; disc images, audio and graphics stay home.
+
+LOGO is excluded from all four prefixes, including `build/us/logo*`: its data
+assembly and ELF objects embed pictures. The code-only graph omits LOGO, and
+explicit LOGO requests are refused with the normal `--home-only` preparation
+instruction. The permuter caller selects that home route for LOGO functions.
+Binary validation rejects structurally valid TIM blocks and VAG/VAB/SEQ magic.
+`tools/mjs/codesnap_audit.py --output FILE` runs in a home-only job after
+`make all expected`. It scans the `.data`, `.rodata` and `.sdata` sections of every
+allowed main/overlay object and every PROGBITS section of a linked ELF (the linker
+merges data into sections named after the unit), and records only sizes, offsets,
+symbol names and window counts. Besides the headers above it looks for headerless
+data in 4096-byte windows: pictures by the byte-position test (in code and word
+tables a byte's value depends on its place in the word, in pixels it does not) and
+sound by valid 16-byte ADPCM frames. The script's docstring has the thresholds. It
+also measures itself on known data (MJS 261204-171136-6c1ee3):
+
+| Control | Windows | Flagged |
+|---|---|---|
+| LOGO pictures, TIM headers skipped | 40 (14 of one repeated byte, which are skipped) | 25 |
+| Disc textures (archive type 1) | 10,347 (292 of one repeated byte) | 9,547 |
+| Disc VAB sound (archive type 5) | 5,769 | 5,562 (5,441 as ADPCM) |
+| Code (`.text`) | 506 | 0 |
+
+Windows are aligned to the section start; then gap windows (m7-toolcarry8) test one window
+at each half step (offset 4096k + 2048) and one ending at the section's end, where they
+overlap no flagged window and neither half is one repeated byte (a hit names its `window`:
+`half-step` or `end`). The floor, exactly: a headerless run of 6,143 bytes or more
+holds a whole window that is tested (or overlaps a flagged one), and so does a run of
+4,096 bytes or more that ends its section, both subject to the exclusions above (a window
+of one repeated byte, a gap window with a half of one repeated byte, are skipped). A run
+of 4,096 to 6,142 bytes has no alignment-independent guarantee: it is tested only where
+its offset puts a whole window inside it. A run under 4,096 bytes, and every section under
+4,096 bytes, cannot hold a whole tested window and gets no headerless test (headers are
+still found). The controls above count
+aligned windows only. It also cannot see compressed data that looks like
+neither, or a flat picture. Byte tables and scripts are flagged too: inspect each
+candidate's symbols before publishing (a picture is one long unbroken symbol). The
+audit also inventories old snapshot directories without changing them; pre-fix
+snapshots must not be used for jobs that may leave home.
+
+**Embargo (orchestrator, 2026-12-04):** until m7-codeentry1fix2 is approved and merged,
+code-only snapshots of main and the overlays do not go to the farm: run those jobs
+with `--home-only`, not `--code-only`.
+
+Portable inventory: `pc-gte-unit` stages only its fifteen tracked source files;
+plain function batches stage one verified native `pc_functest` and an embedded
+stdlib runner; permuter/search sweeps stage one named function's code/objects
+and the pinned tool closure, with no bulk-data sections. None stages
+`asm/us/logo/**` or `expected/split/logo/**`. Sanitizer batches use one verified
+native binary and their image, without `--portable`; reportlint uses small
+staged `.team` text plus repository mirrors, also without `--portable`.
+
+Plain `pc_functest` binary builds and missing-input permuter preparation prefer
+this route when a valid REV snapshot exists. Otherwise they announce the
+ordinary home-only build/preparation fallback. Corruption is an error. Sanitized
+binary builds and disc-reading tip checks, full `make check`, `pc-san-test`,
+release replays and Windows CHD work retain the home path.
+
+The code-only graph skips extraction, splat regeneration, archive rebuilding
+and disc edges. The ordinary graph is unchanged. `ninja`, `ninja expected` and
+`tools/diff.py FUNC` work on the snapshot's code, including a linked comparison.
+Run `ninja && ninja expected` first, then `tools/diff.py FUNC`: a fresh snapshot
+has no `.ninja_log`, so the refresh must precede the comparison.
+The code build/byte-compare portion of `make check` can use
+`ninja && sha1sum --check --ignore-missing config/check.us.sha1`: it compares the
+rebuilt code payloads present in this graph, **not** archive/disc files omitted
+from it. Full `make check` (especially disc verification) still requires the
+normal home route. A snapshot is pinned to REV; create one for each new revision.
+
+Code-only submissions mention the exact snapshot/run subfolder, mirrors, bin
+and accepted verdict inputs. They never reference a whole runs folder, parent
+traversal or the baked disc entry. MJS chooses placement; do not add host pins,
+`--when farm-open`, or `--home-only`. The existing source-only and binary-batch
+portable commands use only their staged own-folder inputs. Portable permuter
+compiler/tool wrappers use the worker's explicit `MML_PORTABLE_ROOT`, with no
+parent-directory traversal; completed digest-marked work is reusable on rerun.
+### Submit timeout
+
+`tools/mjs/run.py` publishes the revision and every pinned submodule to `/mjs/repos` before it submits. On a busy share that
+alone can take several minutes. Tip tests in `tools/mjs/tip_test.py`, automerge and gate checks in `tools/orch/mjs_job.py`,
+function-test and other maps through `submit_map` in `tools/mjs/suite.py`, and permuter jobs in `tools/permute_farm.py`
+all call `run.py` through `tools/mjs/submit.py` (m7-submitwait1). Each try may take `MML_MJS_SUBMIT_TIMEOUT` seconds (default 1200).
+A try that times out is reissued ONCE with the identical arguments and `--key`: MJS de-duplicates by key (an identical
+`mjs run` or `mjs map` with a recent key returns the existing job or group, `mjs/db.py` `submit`/`submit_group`), so the
+retry either reads back the job the first try queued or submits it. A second timeout is an error naming the key (retain
+it; a later identical submit reattaches). Never raise the timeout to paper over a hung share: report it.
+
+## Source-only portable kinds
+
+User ruling TC3-Q1 (2026-12-02), clarified at 15:3x: only the disc
+image, audio ripped from it and graphical assets must stay home (`disks/`,
+`extract/`, `assets/`, the CHD and anything running `make extract`). Code,
+disassembly/assembly, expected objects, compilers, built code and test verdicts
+may leave home. This does not widen any audited kind's input list: the permuter
+still packages one named function, and unknown closures remain nonportable.
+Eligible jobs use plain `--portable`, without `--when farm-open`; MJS chooses
+house or farm placement. The explicit package allow-lists below still apply.
+
+The allow-list has the source-only kind, binary-only function batches, and the
+one-function permuter exception below:
+
+| Kind | Command / caller | Inputs and tools | Scope |
+|---|---|---|---|
+| `pc-gte-unit` | `sh tools/mjs/portable_gte.sh`; `.venv/bin/python tools/mjs/suite.py pc-gte-unit` submits clean committed HEAD with `--portable` | Fifteen explicit tracked source/header/script files in `portable.KINDS`, archived from REV; standard `/usr/bin` shell, tar, sha256sum, cc and libc headers/libraries. No bundled compiler. | The GTE's 830 hand-derived checks. A zero-initialized test buffer supplies `ps1ram`; the test writes its own eight invented bytes. No game loader, replay arguments, RAM snapshot or normal PC configuration. |
+| Plain function-test batches | `tools/pc/functest_farm.py`; user ruling 2026-12-02 10:3x | Exactly one `pc_functest-plain-<sha256>` executable from the committed repo C; clean hash/revision sidecar checked before staging, hash checked again in the worker. Python runner and its stdlib-only source closure are embedded in the command. No times file or runtime library is staged. | Synthetic PS1-layout inputs; no build, checkout, disc files, image tools or network shares in the portable worker. Plain `--portable` without `--image` or `--home-only`; Python >=3.10 and the binary's libc/libm ABI are required from the worker environment. Farm job `261202-122421-faef40` passed 15,152 checks on 2026-12-02 with Python 3.12.3 and glibc 2.39. |
+| Sanitizer function-test batches | `tools/pc/functest_farm.py --san` | One verified `pc_functest-san-<sha256>` executable, opened from `$MJS_INPUTS`; embedded stdlib runner. | Plain `--image TAG` + `--input`, without `--portable` or `--home-only`. The build's content-tagged image supplies Python and sanitizer runtimes; no disc entry runs. MJS chooses placement. |
+| `permuter` and sweep | `tools/permute.sh FUNC` / `tools/permute_farm.py FUNC`; fixed worker `python3 tools/mjs/portable_permuter_entry.py` | One imported or seeded `base.c` and compiled `base.o`, generated `compile.sh`/`settings.toml`, the named function's `target.s`/`target.o`, its pinned PS1 `cc1`, maspsx/permuter source and pure Python closure, native CPP/as/objdump plus their ELF loader/libraries. SHA-256 lists cover every file and are checked before extraction. | Both objects must define exactly the named function covering `.text` except GAS's zero alignment tail; no other executable section or bulk data. No whole-unit expected object is staged. The host caller always submits a preparation job, preferring a verified code-only snapshot, otherwise the home-only entry. Search is plain `--portable`. |
+
+```sh
+.venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable \
+    -d -c 1 -m 2G -t 10m -n mml-gte --key mml-gte-REV -- sh tools/mjs/portable_gte.sh
+.venv/bin/python tools/mjs/run.py REV --kind pc-gte-unit --portable --dry-run \
+    -c 1 -m 2G -t 10m --key mml-gte-plan-REV -- sh tools/mjs/portable_gte.sh
+.venv/bin/python tools/mjs/inventory.py REV
+```
+
+`run.py` selects a separate entry from the committed source bundle, without
+the MML image or `/opt/mml/entry.sh`, and leaves placement to MJS. Jobs that
+need the MML image or repository mirrors use the plain container route.
+`git archive` selects only the audited kind's files;
+`manifest.json` lists REV and every source SHA-256 (`compilers: []` for GTE),
+and `SHA256SUMS` covers the archive, manifest and entry. The manifest-list hash
+is passed in the scheduler command and checked before extraction. Staging is
+hash-named under `${MML_TMPDIR:-~/.cache/mml-tmp}/mjs-portable`, with a private
+folder per submission. MJS copies inputs when the job starts, so an accepted
+submit retains its bundle and a sibling job receipt. The next source submit
+prunes only bundles whose recorded jobs have a confirmed terminal result;
+queued, running and unavailable results retain their inputs. Unconfirmed
+submissions have no receipt: the submitting task owns their cleanup after it
+resolves the retained key and confirms a terminal result. All runtime
+source, compiler temporaries, HOME and outputs live in the job's own folder.
+The job resets PATH to `/usr/bin:/bin` and uses no image venv, `/opt` tools,
+shared mirrors/data/verdicts or network. Both house and farm runs use MJS's
+native standard environment.
+A source-only farm placement is unproved: `cc`, `tar` and `sha256sum` have not been measured there. A job may end in `MJS GAP: pc-gte-unit needs standard cc` (or the other missing tool) until MJS happens to place a successful plain `--portable` run on the farm. A house PASS proves the house path. The entry checks required tools and reports `MJS GAP: ... needs standard X` if absent. No image build or tool download is performed.
+
+The source-only bundle builder rejects any member under `disks/`, `extract/`, `asm/`,
+`assets/`, `expected/` or `build/` (also nested/case variants), the suffixes
+`.bin/.cue/.chd/.iso/.img`, links, special files, duplicate/unlisted members
+and escaping paths. The complete staged bundle must fit 2 GiB. Raw `--input`
+is refused. `--portable` requires a known `--kind` and
+its exact fixed command; arbitrary commands, arguments, maps, environment,
+cwd, image overrides and post-commands are refused. Explicit `-c`, `-m`, `-t`
+and `--key` are required, with at most 16 CPUs and 6 GiB. `--when` is refused
+for every value on portable submits. A new kind needs an
+input/tool audit and boundary tests before it enters this allow-list.
+
+### One-function permuter
+
+Run `tools/permute.sh` on the submitting host. It submits a preparation job at
+committed HEAD even when the host already has a complete build. That job imports
+one C function, compiles its base object, checks its target against the expected
+function and reports its score and both linked comparisons. It also computes
+fingerprints and bundles the audited tool closure under
+`/mjs/runs/mml-permute/pf-TOKEN/prepared`. A verified code-only snapshot selects
+the plain image route; otherwise preparation uses the home-only disc entry.
+Invalid inputs and failed linked checks remain errors. Preparation does no
+search. The host then copies those built outputs into retained `--input` staging
+and submits the portable search. `--non-portable` keeps one combined MJS
+preparation/search job.
+
+The MJS Orchestrator's 2026-12-03 ruling keeps scheduler clients on the submitting
+host: lightweight package/submit/wait/collect is submitting, while preparation,
+builds and large-tree bundling are jobs. The host never compiles, runs the game
+or reads disc, extraction, assets or expected trees. Jobs have no scheduler client
+and must not hold resources while waiting for children. Both callers detect
+`MJS_NODE` or `MJS_JOB_ID` and refuse exit 2 with the host-caller recipe before
+preparation or submission. Do not install an MJS client into a job image.
+
+`--seed FILE` replaces the imported `base.c` and compiles it to a fresh `base.o`
+before scoring and fingerprinting. The bundle includes those exact source/object
+bytes, seed SHA-256, base score and `.text` plus relocation fingerprint. The
+portable worker checks the packaged object and seed, then recompiles and compares
+its score/fingerprint before searching. Seeded sweep rows use this same client.
+
+The portable entry checks the outer list digest, all outer hashes, the complete
+archive manifest and the one-function boundary before extracting anything.
+Its 96 MiB cap is far below MJS's 2 GiB limit and accommodates the native CPP,
+binutils, shared libraries and Python source without permitting bulk game trees.
+Second-function asm/objects, whole-unit asm/expected objects, disc paths/suffixes,
+EXE/RAM images, links, unlisted members and oversized inputs are refused even
+when listed in a supplied manifest. Only `package/target.s`, `package/target.o`
+and `package/base.o` are allowed assembly/object paths; the assembly names one
+function and both ELF32 MIPS objects contain exactly its text. Related switch tables are bounded.
+
+Native CPP/as/objdump and their transitive libraries are copied during
+preparation, including the ELF loader; generated wrappers use those own-folder
+paths. The pinned static PS1 compiler, maspsx, permuter, its nested pycparser and
+toml 0.10.2 are bundled and hashed. The fixed scorer uses difflib, so it needs
+no native Levenshtein package. The native environment must supply x86_64 Linux
+with IA32 execution, Python >=3.10, shell/bash, realpath and the Python standard
+library. Nothing is downloaded at runtime. Missing/unbundleable requirements
+fail as `MJS GAP: portable permuter needs X`. No `/opt`, `/mjs` share, checkout,
+disc file or network service is read by the portable worker.
+The search submits plain `--portable` with its input, without `--image` or
+`--home-only`; its bundled tools do not require the MML image. Jobs that need
+that image or `/mjs/repos` use the plain container route instead.
+
+Before searching, the portable worker checks the base score and compiled `.text`
+plus relocation disassembly fingerprint against preparation. It samples the
+search process group's summed RSS (shared pages counted per process, conservative)
+and records the peak in `job.txt`/`result.json`. Preparation defaults to 8 CPUs /
+12G for its build; the CPU-bound search reserves the requested `--cores` (default
+8) and `--search-mem` (default 2G, at most 6G), independently of build memory.
+The 2G estimate for eight workers is not a measured eight-worker peak; the
+initial two-worker measurement was 216 MiB. Size later runs from their recorded
+peak, allowing headroom for the selected function and worker count.
+
+```sh
+tools/permute.sh FUNC --unit UNIT --time 2m --cores 2 --search-mem 1G --detach
+# This prints the MJS preparation ID.
+# Optional seeded start: add --seed /path/to/prepared-base.c.
+# Wait/park on the preparation ID, then resume once on the submitting host:
+.venv/bin/python tools/permute_farm.py --collect PREPARATION_ID --detach
+# Wait on the printed portable search ID; collect its returned results:
+.venv/bin/python tools/permute_farm.py --collect SEARCH_ID --out build/permute-result
+tools/permute.sh FUNC --unit UNIT --time 2m --cores 2 --non-portable --detach
+```
+
+Without `--detach` the client waits once per submitted phase. A timed-out wait or Ctrl-C
+retains the active job and its identity; it never cancels or resubmits it.
+`--collect PREPARATION_ID` resumes the single requested search using an exclusive
+submit marker and receipt; repeated collection reattaches that same search.
+An uncertain submit leaves its key/input intact for reconciliation, rather than
+issuing another submit. Keep staged `--input` files until the job has started;
+this client retains them until confirmed terminal completion.
+Staged inputs live in the submitting host's managed `mjs-portable` folder.
+Search results
+return under `/mjs/jobs/SEARCH_ID/work/permuter-work/result`, with the existing
+package, `output-<score>-<n>`, score and hit-message format. No farm result uses
+`/mjs/runs`. `--collect` validates scheduler state/exit, key, revision, function,
+seed and the returned manifest; repeat collection is supported.
+
+### Home-only jobs
+
+`tools/mjs/run.py` adds `--home-only` exactly once for both run and map jobs
+using `/opt/mml/entry.sh`: that entry links the disc and runs `make extract`.
+The flag applies only to jobs needing the disc image, its audio or graphics;
+code, asm, expected objects, compilers, built code and verdicts may leave home.
+With `--home-only`, a job never leaves the house. Without it, MJS may place
+the job anywhere.
+An audited portable `--kind` refuses `--home-only`; the verified `--code-only`
+snapshot route also remains without it. `--dry-run` prints `home-only=yes/no`.
+The tip, suite, PC build, permuter preparation and function-test house adapters
+inherit the declaration through run.py; portable workers bypass the disc entry.
+
+Native Windows `mjs_win.step(..., home_only=True)` marks CHD staging and
+later gameplay using that staged disc. `run_remote.py` parity/zip stage the CHD;
+`release_replay.py` stages it in setup and uses it in replay; `win_window.py`
+stages it with game/first-look inputs and uses it in every launcher probe, and
+`card_run.py` stages it for save and reuses it for Continue. Binary-only runtime
+and card tests need no flag. Launcher probes always declare `home_only=True`,
+including when they reuse the already-staged CHD with no new disc input.
+The built executable's embedded launcher banner is committed project art.
+
+### Portable jobs
+
+Farm job listings expose command lines and `-e` values; pass any secret as a file through `--input`, never on the command line or in `-e`.
+
+Use plain `--portable`, with no `--when` (user ruling relayed by the
+orchestrator, 2026-12-02 14:0x). MJS chooses placement: house capacity first,
+then possible farm overflow. A calendar restriction would prevent house placement.
+Retain the ID, actual placement, status/exit/reason and log. A successful
+house run proves the staged path there; it is not a measured farm run.
+
+The inventory helper performs read-only adapter-plan dry runs using the
+current caller commands and invented payloads; it never invokes a worker,
+legacy farm CLI, Windows process or replay. Its table covers these exclusions:
+
+| Kind | Why it remains nonportable |
+|---|---|
+| Generic `run.py`, `suite.submit_map`, tip tests and `pc-test[-quick/-san]-mjs` make targets | The normal entry links disc inputs and always runs `make extract`. Tip and full PC suites also use the PS1 main/overlay ELF and generated symbols. |
+| Function binary build / memory retry | Only the build reads disc-derived ELF/symbols. Timeout/lost/137 retries use the old 24G house path and the same verified binary. |
+| Gate pytest shards / general tool pytest | A `class-farm` label does not prove source-only inputs. The normal entry extracts the disc. The audited `test_functest_portable.py` shard uses the separate image/input caller below; all other files still need individual input/import/subprocess audits. |
+| Whole `make pc-check` / other PC unit programs | The current checker reads generated `build/pc/syms.ld` when present, the normal entry extracts the disc, and the normal PC build reads main/overlay ELF. Individual syntax or unit shards need their own closure audit. |
+| PC build adapter | PS1 main/overlay ELF and generated linker symbols, plus shared result paths. |
+| Linux and Windows release replay | Disc CHD, cards, game captures and endpoint hashes. Linux needs an outer MJS job; Windows uses the native Windows MJS adapter and cannot use Linux portable routing. |
+
+Host-submitted `functest_farm.py --san` batches use binary-only image jobs
+(`--image TAG` + `--input`, without `--portable` or `--home-only`).
+They select the build's content-tagged MML image explicitly: Python,
+libasan, libubsan, libc and libstdc++ come from that image, with no disc entry
+invoked. The caller checks the image input files against the tested revision.
+ASAN_OPTIONS and UBSAN_OPTIONS travel in the batch payload; workers disable
+address-space limits and reject sanitizer reports even when a child exits zero.
+Only the verified executable is staged. Builds and large retries retain their
+existing routing. A real route proof must still record placement and exit.
+
+Source-only pytest: from the host, run
+`.venv/bin/python tools/mjs/portable_pytest.py REV`. The caller archives committed
+source and submits one image/input job (no portable or home-only flag), using
+the image's `/opt/venv`. Only `tests/test_functest_portable.py` is allowed:
+its real reads are committed image recipe text and invented tmp_path files;
+scheduler and build calls are mocked, and real workers use synthetic binaries.
+MJS 261204-032149-ed6be2 proved 67 tests at 2f45c4986d on chris-compiler.
+The caller prints its retained input directory and job ID; wait with mjswake,
+collect logs, then remove that directory. Other test files are not authorized
+by this proof. This is an image route, not a native portable Python closure.
+
+Suite/tip split carry (farmmore1fix1): the host reused the sanitizer binary
+from home preparation 261204-022608-bad492, and submitted it with committed
+source to image child 261204-032213-b32503. `make -o pc pc-test-quick` failed
+with exit 2 at `build/pc/pc_selftest: No such file or directory` (Error 127).
+A function binary alone is insufficient. The remaining implementation needs
+the complete runtime executable/data closure classified per program, separate
+home preparation outputs, and a host aggregator that binds every child to the
+prepared revision before publishing the suite/tip verdict. Existing suite/tip
+callers retain their home-only monolithic route; this experiment is not a suite
+PASS. Disc-backed CD/XA/data programs must keep their data and execution home.
+
+`suite.py pc-gte-unit`, host-submitted plain `functest_farm.py` batches and permuter searches opt into portability. Sanitizer batches use the image route above. Existing tip/CI jobs use the explicit function-test backend within their own allocation. Generic `submit_map`, outer tip jobs, memory retries and replays retain nonportable routing. The same fixed GTE command may be submitted without
+`--portable` for comparison; that comparison intentionally exercises the old
+entry and its disc extraction, while the GTE test itself still reads no disc.
+
+## Merges and gates
+
+`tools/orch/mergetip.sh` resolves the lane tip in a detached worktree of the integration branch.
+It commits the merge there and submits that exact SHA with `tools/mjs/run.py`. The key is
+`mml-merge-<lane>-<sha12>`. Configure, Ninja, expected objects, `make check`, `make pc-check`,
+`make pc` and the selected pytest files run in the worker. Selection compares the committed
+index to the merge's first parent. A release-list merge also runs the release smoke tests.
+The controller holds both locks across `mjswake.py` and reads the scheduler record and log
+before fast-forwarding integration. A hand merge during the wait causes a new candidate
+and a new check. The merge log records the job ID. A failed check records its step and
+pytest node IDs when available. A resolver conflict retains its index at `.team/orch/merge-conflict`.
+
+`tools/orch/gate.sh N` uses the key `mml-gate-<N>-<sha12>`. Its worker runs the build,
+gate pytest shards, PC tests and sanitizer tests in order. The controller rechecks HEAD and
+tracked files before recording `GATE60 GREEN <sha>` for the push consumer.
+Both jobs use `--home-only` because the project entry reads the disc. They request eight CPUs,
+16 GiB and priority 1 because integration or the push waits for the verdict. The merge timeout
+is 90 minutes and the gate timeout is four hours. A confirmed infrastructure failure can use
+one retry key ending in `-retry1`. An interrupted wait reuses the original key. The controller
+submits from a fixed MJS directory and retains each key's pytest timing input under
+`.team/orch/mjs-inputs/`, so a new scratch worktree or timing update can reattach to the job.
+
+## Phase 4 adapters
+
+`make pc-test-mjs`, `pc-test-quick-mjs` and `pc-san-test-mjs` refuse a dirty
+worktree and submit committed HEAD with `make check; make pc-check; TARGET`.
+Each uses 8 CPUs, 12G and a four-hour limit. Run ordinary `make pc-test` and
+`pc-test-quick` inside MJS too. Make selects `functest_farm.py --local` explicitly
+when `MJS_NODE` or `MJS_JOB_ID` is set, including `tools/ci_local.sh`'s pc-test step. Runtime and
+function tests share that existing job's allocation; they never submit children.
+For portable batches, run `functest_farm.py` directly on the submitting host.
+House jobs use at most `--max-jobs` batches (default four), each with `-j`
+children (default eight). Portable jobs use up to
+`max_jobs * max(1, jobs // portable_cpus)` batches, capped by the function count:
+the default is 32 one-CPU / 6G jobs. Packing remains longest-first using the
+times file, so a dominant function does not accumulate shorter functions while
+other batches have room. One pinned MJS preparation builds the executable and
+discovers its registered functions under `/mjs/runs/mml-functest/build-TOKEN`.
+The exported `.rev` sidecar and `.names.json` inventory bind the binary SHA-256,
+revision, sanitizer mode and unique names. A cached binary is reused only with
+both valid records; the host never executes `--list`. `make pc` ignores only
+the entry's verified tool links before recording provenance; unrelated dirty
+files remain errors. Plain builds prefer a verified code-only snapshot, with a
+home-only fallback; sanitizer builds stay home-only. Build/discovery failure
+reports NO VERDICT. Only a content-named executable is staged for children.
+Default 4 GiB per-function address-space caps permit one child in each 6G
+portable job (1 GiB reserved for overhead); smaller caps permit up to 16 children
+within the same budget. A cap above 5 GiB uses the house path. No placement is
+pinned. Dirty work, custom binaries or unavailable MJS stop host submission with
+NO VERDICT / exit 2. Inside a job the caller refuses unless `--local` explicitly
+selects its existing backend; `--local` also refuses outside a job. Make's test
+targets and `san_test.py --functest-mjs` select that backend when either job
+marker is set. This applies to sanitizer, nonportable and custom-binary invocations too. Compatibility
+`--local-in-window` is inert.
+
+The submitting host's `functest_mjs.py` adapter owns cleanup. Input copies
+live under `${MML_TMPDIR:-~/.cache/mml-tmp}/functest-portable/`. Each submission
+writes a sibling `.job.json` receipt with the key, confirmed group ID when
+available, and submitting host/process. Input stays until every job in the
+group is confirmed terminal. Interrupted or unconfirmed submissions retain
+their copies; the next invocation on that host sweeps confirmed-terminal
+receipts after the original process has exited. Live callers remain protected
+while preparing retries. Queued, running, unreadable or unknown results stay.
+For an unconfirmed submit, the submitting task must reconcile the recorded key
+with MJS before removing its input; a key alone never authorizes pruning.
+
+Nested submission is unsupported by design. A caller's exit 2 supplies no batch
+verdict; use the host caller -> MJS preparation -> portable children shape above.
+
+The same adapter removes `/mjs/runs/mml-functest/binary-*` house/sanitizer/retry
+copies after their group is terminal. It removes `build-*` outputs only after
+`stage_binary` has copied and hash-verified them; interrupted build receipts
+are swept on a later invocation once the build is terminal and its caller has
+exited. These are flat host-owned directories: the submitting host can unlink
+worker-UID files through directory ownership. A permission failure prints the
+retained path for that host's owner to remove, and a later invocation retries
+the cleanup. Copies predating receipts require that owner to reconcile their
+jobs before manual removal.
+
+A batch PASS requires terminal scheduler success, exactly one strict worker
+verdict and exact function-name coverage. Timeout (`reason=timeout`), lost jobs
+and exit 137 get one retry within the overall deadline, on the nonportable house path with 24G (initial portable jobs use 6G; initial house jobs use 12G). There is no separate reliable OOM reason yet. A failed or missing worker
+verdict cannot become a PASS. The adapter prints `pc-functest MJS[ QUICK]: PASS`
+with group IDs and the full tested revision. Group IDs look like
+`g261201-123456-abcdef`; job IDs omit the initial `g`.
+
+`--only NAME` (repeatable) selects exact registered functions for a small proof.
+`--non-portable` compares the same selection and binary through the house entry.
+The binary-build worker checks the entry's three tool symlink targets before
+excluding those exact paths in its private clone's Git info/exclude. Other
+untracked or changed inputs still fail the clean-tree check; the pinned maspsx
+patch is checked before and after the build, and the sidecar remains hash-bound.
+Sanitizer batches use the build's runtime image, without relying on native
+worker `libasan`/`libubsan`. Build logs include `ldd`; batch logs print Python,
+libc, node and executable hash. A PASS establishes only the recorded placement.
+The portable worker embeds the existing `functest_par` runner and its four
+stdlib-only support modules in the command, retaining strict verdict parsing,
+process cleanup and timeout reruns. It uses `python3` on PATH, never an `/opt`
+interpreter path. Runtime scratch and timings stay in its own job folder.
+
+Servbot's `mjstest` command job and `tips.test` use `tip_test.py`. Its key
+includes the full revision, a digest of the requested make steps and `--attempt N`
+(default 0). Incrementing `--attempt` is the only way to rerun a revision
+whose job failed for an infrastructure reason; pass the same attempt to launch
+and check. Servbot supports `{attempt|0}` in both commands, so the orchestrator
+passes `--arg attempt=N` when explicitly retrying. Relaunch
+with the same arguments to reattach, including to a failed job; this never
+silently replaces a failed run. The checker reads the retained `mjstest: SHA
+job ID` line and queries the scheduler, independently of the waiter's exit
+file. No notification hooks are installed, so duplicate notifications cannot
+change a verdict. A dead waiter can be relaunched or checked after completion.
+The orchestrator's local overlay must select this job type too.
+
+```sh
+.venv/bin/python tools/mjs/tip_test.py launch REV --steps check,pc-check,pc-test
+.venv/bin/python tools/mjs/tip_test.py check REV --out-file RETAINED_OUT
+mjs wait GROUP --timeout 14400 --result
+mjs result GROUP --json
+mjs status ID --json
+mjs logs ID | tail -60
+```
+
+Read the scheduler's state, exit code and reason together with the log; a
+waiter's exit alone is insufficient. `done` with exit 0 is success. A timeout,
+lost record, failed/cancelled job, missing result, or an unconfirmed submission
+is never success. The command adapters print `NO VERDICT` for missing scheduler
+or result evidence and retain keys/IDs for reconciliation. Cancellation is
+limited to IDs submitted by that invocation; an interrupted batch wait cancels
+its own group. The tip waiter deliberately leaves its keyed job running so its
+checker can recover the result.
+
+For a single permuter search, use the client recipe in
+"One-function permuter" above. `tools/permute.sh` executes that MJS client;
+its worker count is `--cores`, and it has no `-j` or `--prepare` option.
+The low-level preparation command is `.venv/bin/python tools/permute.py FUNC
+--unit UNIT --prepare`, run inside an MJS job. The preparation and portable
+search have separate resource limits and job IDs; read each with `mjs logs ID`.
+
+`permute_farm.py` and the default `permute_sweep.py` client use MJS. They build,
+prepare and search committed clean source in container-local scratch, then
+publish a limited package and result under
+`/mjs/runs/mml-permute/pf-TOKEN`. Retain the printed key, run directory
+and job ID. `permute_farm.py --collect ID` verifies terminal scheduler success,
+revision/function proof and a complete package before copying results locally.
+An interrupted client retains these identities for the sweep's reconciliation
+or repeat collection. No source promotion follows from a permuter score alone.
+Timeout/lost/137 gets one retry under the overall deadline (disable with
+`--retries 0`); the retry requests 24G. Unavailable MJS exits 2: report it
+(the brief's item, what MJS would need), never fall back to a local permuter run (heavy jobs run in MJS only;
+user 2026-12-01 22:11). Searches and sweeps keep
+explicit limits and the sweep defaults to at most four concurrent clients.
+
+`permute_farm.py FUNC --seed FILE` searches from a prepared start (a
+self-contained permuter `base.c`, such as a permsweep batch seed) instead of
+the imported one. The client retains it in the
+job's own run folder (`pf-TOKEN/seed/base.c`, mode 644) and records its
+sha256 in `request.json`. The worker refuses a missing, changed or symlinked
+seed. The shared caller/house preparation replaces `base.c`, recompiles a fresh
+`base.o` and scores the start before packaging both into the portable input.
+`compile.sh`, the settings and `target.o` stay the submitted
+revision's. `job.txt` and `result.json` name the seed hash, and `--collect`
+checks it against the request.
+
+## Portable jobs
+
+MJS may send a `--portable` job to the farm. Such a job must use only its own
+folder: no `/mjs/data`, no `/mjs/repos`, no image tools and no private data.
+The user's 15:3x clarification permits code, assembly, expected objects,
+compilers, built code and verdicts away from home; the disc image, its audio
+and graphics stay home. The audited `permuter`, `pc-gte-unit` and plain binary-only
+function batches keep their existing input lists in
+[Source-only portable kinds](#source-only-portable-kinds). Generic jobs,
+tip tests, permuter preparation and explicit non-portable searches, full PC builds and pytest shards retain `/opt/mml/entry.sh`, which clones `/mjs/repos/mml.git` and links
+`/mjs/data/mml/{bin,disks}`. Their portable options (including MJS option
+abbreviations) are refused before publication; raw `--input` is refused on
+the generic and source-kind routes; the binary batch adapter fixes its one executable input itself. New kinds require an input/tool audit and boundary tests.
+
+The remaining direct adapters retain their historical filenames:
+
+- `pc_farm_build.py` builds clean committed HEAD on MJS, verifies hashes and
+  full clean-revision sidecars, then fetches regular PC programs and linker
+  symbols. Dirty, unavailable, inside-MJS and Windows builds use local nice
+  builds. The image has no MinGW. `--collect ID` can recover a retained build.
+- `gate_pytest_farm.py --out DIR FILE...` accepts classified pytest files and
+  shards them into at most four MJS jobs. Each worker publishes revision, file
+  list, pytest log, JUnit and exit 0/1. Missing evidence gives no verdict; rc 1
+  fails the gate. Timeout/lost/137 gets one bounded retry with 24G. The shell
+  gate runs its pytest shards inside its MJS job. This adapter can also submit
+  shards separately.
+- `san_test.py --functest-mjs` uses MJS function batches for its function-test
+  portion; `pc-san-test-mjs` runs the entire sanitizer suite in one container.
+  Checksummary and CI recognize the MJS target names and retain group/revision
+  evidence.
+
+Per-function timings from remote batches are currently container-local.
+Result retention, walk/card migration and autodecomp draft/score migration
+remain separate work. The old farm implementations in these Python modules
+are reachable only through explicit legacy test entry points; production CLI
+paths never invoke them.
+
+MJS T8 supplies durable `--notify-cmd`, `--notify-group-cmd`, `--notify URL`,
+`mjs result GROUP`, and `mjs wait GROUP --result`; this adapter chooses keyed
+reattachment instead of notifications. T5 supplies container-local TMPDIR/HOME,
+unbuffered Python, four-hour default limits and scheduler result pruning.
+Private publication refs and retained permuter results still need a retention
+policy; do not prune them while a queued job or collection needs them. The
+remaining retired adapters and integration work are listed in the task report.
 
 Rootless Podman normally exposes uid 0 inside the container, mapped to the host
 user. The entry transfers only scheduler-local scratch to uid/gid 1000, then
@@ -113,3 +728,149 @@ already supplies uid 1000. This makes read-only input/test checks effective on
 both hosts. Only the explicit offline mirrors are marked safe for Git when
 their mapped ownership differs from the job user. The MJS wrapper retains
 responsibility for writing scheduler results outside the build process.
+
+Application results (permuter, build and pytest) use fresh unpredictable run
+directories with mode 1777: rootless Podman's build uid maps to a different
+host uid, so host-owned mode 775 directories cannot accept its publications.
+The sticky bit protects host-owned request files, which are mode 644. Workers
+publish new result directories as 755 and regular evidence as 644 (programs
+755), so the submitting host can collect them. Existing runs are never chmodded
+to enable a new job; their scheduler and revision proof is still required.
+
+## FUNCTIONAL census with live holds
+
+Submit `.venv/bin/python tools/mjs/fnlcensus_job.py [REV]` from the host
+(m7-censustool3). This runs `fnlcensus.py REV --md --holds --why` in one plain
+image job. The caller snapshots `servbot ls --json`, retains only live task
+identity/state/role/brief/lane fields, resolves worktree lane aliases, guards
+the live code briefs with reportlint_job's text-only guard and stages their
+bytes with the snapshot in one `--input`. `--tasks FILE` replays a saved
+snapshot (a guarded `.team/*.txt` file); `--tree DIR` chooses the source repo;
+`--dry-run` prints the plan without staging or submitting.
+
+The wrapper imports reportlint_job's publish, staging, guard and terminal-state
+cleanup helpers. The integration and worktree branches, census REV and tool
+HEAD go under private `refs/mjs/fnlcensus-<hash>/...` refs in `/mjs/repos/mml.git`.
+Before publication, tips already ancestral to the plan's pinned integration
+tip are excluded: they contain no unmerged work. The output lists each excluded
+lane and its SHA as `excluded: merged into master`. Every remaining planned
+branch must publish at its recorded SHA; a refused or moving
+branch fails setup rather than silently losing promotions or effort. The key
+includes all tips, normalized task data and guarded brief bytes. Identical
+submissions reuse their key. A brief that changes during staging is refused.
+
+The entry fetches these refs into an isolated checkout, maps the task briefs
+to the staged copies and supplies explicit pinned `--lanes NAME=REF,...` and
+`--tasks` inputs. It never invokes Servbot, an MJS client, a compiler or disc
+extraction. Placement is `--image` plus `--input`, with neither `--portable`
+nor `--home-only`; resources are `-c 1 -m 2G -t 30m`. Output is bracketed by
+`fnlcensus-job: begin` and `fnlcensus-job: exit=N`, with the census and tool
+SHAs preceding it. Read it with `mjs logs ID`.
+
+The shared staging layout lives under `~/.cache/mml-tmp/censustool3/` (its input
+folder keeps reportlint_job's `reportlint-<hash>` basename). Keep it until MJS
+confirms the job has ended: the next submission sweeps confirmed terminal
+jobs; a failed or ambiguous submit retains its inputs. Codex callers launch
+the one `mjswake.py ID` waiter through their task's Servbot job and park.
+Synthetic controls and the historical backlogplan4 acceptance contract are in
+`tests/test_fnlcensus_job.py`.
+
+## Report lint in MJS
+
+`tools/mjs/reportlint_job.py REPORT --brief BRIEF [--tree T] [--pre-review] [--rev SHA] [--head SHA] [--linter REV] [--wait] [--dry-run]`
+(m7-reportmjs1) runs `tools/reportlint.py` as an MJS job. reportlint reads files outside git (the report, the brief, `.team/`
+attachments, retained runs, the lane's other reports and briefs), so the helper stages them:
+
+- **What is staged.** Exactly what `reportlint.py REPORT --brief BRIEF --list-inputs` prints (the lint's own discovery code;
+  files read only to rule another lane's report out are left out, absent they are ruled out the same way). The copies go, under
+  their absolute paths, into one folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/` with `job.json` (paths, branch,
+  shas, reportlint's arguments) and the in-job entry `tools/mjs/reportlint_entry.py`; that folder is the job's one `--input`.
+- **Text-only guard.** Every input must be a regular file under a `.team/` folder, suffix `.md`,
+  `.txt`, `.log` or `.out`, at most 64 MiB (256 MiB in all; a real lane run stages about 1,200 files, 57 MB, one report 43 MB), no NUL byte, nothing under `disks/`, `extract/` or `assets/`.
+  Lane `.team` links resolving under `~/MML1/.team/` are staged from their guarded real paths,
+  with regular copies at the cited aliases; all other links remain refused. Without `--tree`, the report's first-line
+  `Worktree:` field selects the lane. Absolute host logs cited by changed documents outside `.team/` are never staged;
+  `job.json` lists them as `unchecked_evidence`, the job prints one `reportlint-job: unchecked [V1] evidence PATH ...` line
+  each (inside what `--wait` prints) and the clone names them unchecked [V1], which is no pass (m7-toolcarry8). Such a log
+  that is not a file on the host, a log the report's own `Evidence:` line cites outside `.team/`, relative evidence outside
+  `.team/`, release results and every other unsafe input are still refused: exit 2,
+  `reportlint-job: MJS GAP: ...`, nothing submitted. MJS does not check input contents; this guard is the only check, and the
+  only route that gives an MML job `--input` (`tools/mjs/run.py` still refuses it).
+- **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
+  is fixed: `/opt/venv/bin/python "$MJS_INPUTS/reportlint-<key>/entry.py" "$MJS_INPUTS/reportlint-<key>"`.
+- **Placement.** No `/opt/mml/entry.sh`, no disc, no `make extract`, no `--home-only`: the job uses the image's Python and git
+  only, and it is a plain image job: `--image TAG` plus the staged `--input`, neither `--portable` nor `--home-only` (MJS ruling 2026-12-02 22:2x: `--portable` is for jobs that need no particular image; this one needs the mml-job image's Python and `/mjs/repos`). The helper pushes the integration branch and every worktree's branch (not backup or scratch branches; one push per ref, and a side branch the share's pre-push hook refuses, such as a lane tip that still tracks a `.team/` file, is left out with a `note:` line: reportlint reads other lanes' branches only as names), the replayed HEAD and the `--linter` revision to `/mjs/repos/mml.git` under the private
+  ref `refs/mjs/reportlint-<key>/...` (never a developer ref there). The job runs as an unprivileged user with no namespaces
+  (probe 261202-191920-78cde5: uid 1000, `unshare` not permitted), so it cannot recreate the host's paths: the entry rebuilds
+  the main worktree and the lane worktree under `$TMPDIR/root/<host path>` (lane branch at the replayed HEAD, main's HEAD
+  naming its branch), puts the staged files back there, sets `HOME` to the host home under that root and runs reportlint with
+  `--path-root $TMPDIR/root` (`tools/pathroot.py`: a host-absolute or `~/` path a report names resolves under the root; only
+  path resolution changes) and the same arguments and working folder, mapping its output back to host paths (`-c 1 -m 2G -t 45m`).
+- **MJS input facts.** `--input` copies a file or folder by base name to `$MJS_INPUTS/<base name>` when the job STARTS (and
+  again on a retry); the originals must stay until the job is terminal, or it fails `input missing`. The copies are writable;
+  changes never reach the originals. An input does not make a job home-only.
+- **Waiting and clean-up.** `--wait` waits with `mjswake.py` (no polling loop), prints reportlint's output from the job log
+  (between `reportlint-job: begin` and `reportlint-job: exit=N`) and exits N (2 when the job ended before reportlint ran).
+  Without `--wait` it prints the job id and leaves a detached waiter that deletes the staging folder when the job ends; each
+  run also deletes leftover folders whose job is over. "Ends" means MJS confirms `done`, `failed` or `cancelled`
+  (m7-reportmjs1fix1): an unreadable status, a failed waiter or `lost` keeps the folder and prints where it is (delete it by
+  hand once `mjs status` shows the end, or the next run's sweep does). A failed submit that reused an earlier submission's
+  folder, or that may have reached MJS, reads the key's jobs back (`mjs ls -a --json`; same key, same job) and deletes the
+  folder only when every one has ended.
+- **Linter.** `--linter REV` (default: the helper's own HEAD) names the reportlint revision; it must know `--path-root`, so
+  a replay of an older run uses today's reportlint on the old lane state (`--head SHA`).
+- **Key.** `mml-reportlint-<sha256 of job.json and the staged bytes>`: the same submission returns the same job.
+- **Gaps.** reportlint's `[M1]` real namepreflight run reads Servbot (`servbot ls --all`), which the job does not have: on a
+  report that pastes a namepreflight block it reports the run as not possible (no pass). Servbot job logs (`MML_FARM=1` farm
+  rows only) are not staged. `[V1]` logs named in the `docs/**` and `.press` files the review range changed are staged
+  (m7-reportmjs1fix1; read at every revision the lint may evaluate). Absolute host evidence outside `.team/` is omitted and
+  listed unchecked [V1]; other evidence outside `.team/` is refused like any other input.
+- **Servbot's pre-review gate** can call the helper as its command (same arguments plus `--wait`; exit 0 clean, 1 findings,
+  2 setup); MJS queue time counts against its timeout.
+
+**Citing an MJS result in a report.** After the job ends, retain it with `.venv/bin/python tools/checksummary.py record --task ID
+--check NAME --mjs-job JOB_ID` (once per check the job ran; `docs/commands.md`) and paste `checksummary.py summary`'s line: the record
+is a retained run like a `run` record, so reportlint's [U1]/[K3]/[K4] accept its PASS and `exit 0` (m7-checksumjob1 r1). The
+record lives in `.team/`, so this helper stages it like any other retained run.
+
+## Name preflight in MJS
+
+`.venv/bin/python tools/mjs/namepreflight_job.py BASE..TIP [--tree DIR] [--master REV] [--lane NAME] [--task ID] [--rule 23|base]
+[--late STEP0 --base BASE] [--servbot-state FILE] [--tool REV] [--wait] [--dry-run]` (m7-retrotool21, retro 2026-12-04 #3) runs
+`tools/namepreflight.py --evidence BASE..TIP` as an MJS job. **Naming tasks use it for the required evidence run** (every job via
+MJS, user 2026-12-02 16:5x); a pane run of namepreflight is a local job. Run it from the lane worktree, in the pane: it is the MJS
+client (it refuses to run inside a job), not a job.
+
+- **Why a helper.** A plain `tools/mjs/run.py` job's clone has no `master` ref (`namepreflight: error: master: not a commit`,
+  m7-namepass32) and no Servbot. The helper supplies both: it publishes `master` at the commit `--master` names (default: the local
+  integration branch), the lane refs reportlint [E2] expects (the integration branch and every worktree's branch, by sha,
+  `reportlint_job.published_heads`), BASE, TIP and the tool revision to `/mjs/repos/mml.git` under the private ref
+  `refs/mjs/namepreflight-<key>/...`, and takes a Servbot snapshot at submit time: `servbot ls --all --json` and
+  `servbot tip ls --all --json` as one `{"tasks": [...], "tips": [...]}` object, which `namepreflight.py --servbot-state FILE`
+  reads with the same results as a live read (merged tips included; the old tasks-only list form still proves no tip).
+  `--servbot-state FILE` replays a saved snapshot instead (a guarded `.team/` text file).
+- **What is staged.** One folder `~/.cache/mml-tmp/namepreflightmjs/<key>/reportlint-<key>/` (the `--input`): `job.json`, the
+  snapshot `servbot.json`, the in-job entry `tools/mjs/namepreflight_entry.py` and the `report` file of every finished review
+  whose note holds a verdict (the only files `--evidence` reads outside git: `reviewed_tip`), through reportlint's text-only
+  guard (`.team/` text, size caps, no NUL, no disc folders). A report the guard refuses is not staged: the job reads no report
+  there (as for a missing one) and the header counts it (`not staged N`, the first five named). A report is staged under its
+  canonical path; `job.json` `report_map` (snapshot path -> staged name, taken on the submitting host) is how the job finds a
+  report the snapshot names through a symlink, since the host link does not exist there (the entry never calls `realpath()`);
+  a mapped report whose copy is absent is counted as not staged, never dropped (m7-retrotool21fix1). In the job the entry builds a
+  clone with those branches (HEAD naming the lane's branch), points the snapshot's reports at the staged copies and runs
+  namepreflight as committed at `--tool` (default the helper's own HEAD) with `--evidence --master <integration> --lane
+  <branch> [--task ID] --servbot-state`. A plain image job like reportlint's: `--image TAG` plus `--input`, no `--home-only`,
+  no `/opt/mml/entry.sh`, no disc (`-c 1 -m 2G -t 45m`).
+- **Output.** Between `namepreflight-job: begin` and `namepreflight-job: exit=N`: `namepreflight-job: master <sha> (...); range
+  A..B; tool <sha>`, `lane refs: master <sha10>, lane3 <sha10>, ...` (the clone's branches as the run saw them; paste this line
+  for reportlint [E2]), `servbot snapshot: taken <UTC> ..., N tasks, M tips; review reports staged K, not staged U`, then
+  namepreflight's own output. `--wait` prints that block and exits N (2 when the job ended before namepreflight ran).
+- **Waiting.** Without `--wait` it prints the job id; park on `mjswake.py ID` (or run it in the background), then
+  `namepreflight_job.py --collect ID` prints the block (waits, submits nothing). Never resubmit because a wait timed out.
+  Clean-up as in "Report lint in MJS" (confirmed end only).
+- **Key.** `mml-namepreflight-<sha256 of the plan, the snapshot and the staged reports>`; the snapshot's time is left out, so the
+  same state, range and refs are the same job.
+- **Gaps.** The snapshot is of submit time, not of the job's start (a task that changes state while the job is queued is judged
+  as it was at submit). `--manifest` (its `--formlint` compiles and the claiming tasks' reports) is not covered: it still needs a
+  `tools/mjs/run.py` job of its own or the next tool task. A lane branch the share's pre-push hook refuses is left out with a
+  `note:` and is missing from the `lane refs:` line.

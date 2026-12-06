@@ -41,7 +41,7 @@ def test_replay_uses_one_card_and_compare_samples(tmp_path, monkeypatch, split, 
     def pc(cmd, cwd, env, timeout, log):
         assert Path(cmd[cmd.index("--card1") + 1]).read_bytes() == data
         assert "--card1-scratch" in cmd and "--save-at" not in cmd
-        assert ("--stage-setup-charge" in cmd) is charged
+        assert ("--stage-setup-charge" in cmd) is charged and ("--no-stage-setup-charge" in cmd) is not charged
         assert cmd[cmd.index("--frames") + 1] == "4"
         assert Path(cmd[cmd.index("--press-file") + 1]).read_text() == "cd:1+1 START,1\n"
         Path(cmd[cmd.index("--jev-log") + 1]).write_text(
@@ -95,8 +95,8 @@ def test_replay_uses_one_card_and_compare_samples(tmp_path, monkeypatch, split, 
         assert result["first_split"] is result["first_moved_press"] is None
 
 
-@pytest.mark.parametrize("argv, charged", [([], False), (["--stage-setup-charge"], True)])
-def test_main_reads_the_charged_overlay_only_with_the_switch(monkeypatch, argv, charged):
+@pytest.mark.parametrize("argv, charged", [([], True), (["--stage-setup-charge"], True), (["--no-stage-setup-charge"], False)])
+def test_main_reads_the_charged_overlay_unless_switched_off(monkeypatch, argv, charged):
     seen = []
 
     def load(**kw):

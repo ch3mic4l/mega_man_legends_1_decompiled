@@ -1,0 +1,195 @@
+"""Build and submit the audited portable permuter closure after linked preflight.
+
+No game tree is archived. Only the imported package and its one-function
+target, explicit Python source trees, compiler and native dependency closure
+are copied. Runtime downloads and environment-specific tool paths are absent.
+"""
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+import portable
+import portable_permuter_entry as entry
+import host as mjs_host
+
+COMMAND = ['python3', 'tools/mjs/portable_permuter_entry.py']
+BOOTSTRAP = b'#!/bin/sh\nset -eu\ncommand -v python3 >/dev/null || { echo "MJS GAP: portable permuter needs standard python3" >&2; exit 2; }\nexec python3 "$1/entry.py" "$@"\n'
+
+
+def regular(path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > entry.FILE_CAP:
+        raise ValueError('MJS GAP: portable permuter needs regular bounded input ' + str(path))
+    return path.read_bytes()
+
+
+def native_tool(name, executable, files):
+    """Copy a native program, its ELF interpreter, and ldd's complete dependencies.
+
+    Each native wrapper explicitly uses the bundled loader/library directory.
+    Thus image/native glibc versions need not match. No AVX2/native compilation.
+    """
+    path = Path(executable).resolve()
+    files['native/' + name] = (regular(path), 0o755)
+    result = subprocess.run(['ldd', str(path)], capture_output=True, text=True)
+    output = result.stdout + result.stderr
+    if 'not found' in output:
+        raise ValueError('MJS GAP: portable permuter needs native dependencies for ' + name)
+    deps = re.findall(r'(?:=>\s*)?(/\S+)\s+\(', output)
+    if result.returncode and 'not a dynamic executable' not in output and 'statically linked' not in output:
+        raise ValueError('MJS GAP: portable permuter cannot audit native dependencies: ' + name)
+    loader = None
+    for dep in deps:
+        source = Path(dep)
+        dest = 'native/lib/' + source.name
+        value = (regular(source.resolve()), 0o755)
+        if dest in files and files[dest] != value:
+            raise ValueError('conflicting native libraries: ' + dest)
+        files[dest] = value
+        if source.name.startswith('ld-linux'):
+            loader = source.name
+    prefix = '#!/bin/sh\nset -eu\nroot=${MML_PORTABLE_ROOT:?portable worker root required}\n'
+    program = '"$root/native/' + name + '"'
+    if deps:
+        if not loader:
+            raise ValueError('MJS GAP: portable permuter needs ELF loader for ' + name)
+        program = ('"$root/native/lib/' + loader + '" --inhibit-cache --inhibit-rpath \'\' '
+                   '--library-path "$root/native/lib" ' + program)
+    extra = ' -E' if name == 'cpp' else ''
+    files['bin/' + name] = ((prefix + 'exec ' + program + extra + ' "$@"\n').encode(), 0o755)
+
+
+def python_tree(root, prefix, files):
+    for path in sorted(root.rglob('*.py')):
+        if any(p in {'test', 'tests', '__pycache__', 'net'} for p in path.relative_to(root).parts):
+            continue
+        files[prefix + '/' + path.relative_to(root).as_posix()] = (regular(path), 0o644)
+
+
+def tool(root, name):
+    path = shutil.which(name)
+    if not path:
+        raise ValueError('MJS GAP: portable permuter needs ' + name + ' at preparation')
+    return path
+
+
+def compiler_script(stages):
+    """Rewrite the known four-stage pipeline; never accept arbitrary shell code."""
+    if len(stages) != 4:
+        raise ValueError('MJS GAP: portable permuter needs known four-stage compiler')
+    lines = []
+    for i, stage in enumerate(stages):
+        words = []
+        for j, word in enumerate(stage):
+            if i == 0 and j == 0:
+                words.append('"$root/bin/cpp"')
+            elif i == 3 and j == 0:
+                words.append('"$root/bin/as"')
+            elif word in {sys.executable, '.venv/bin/python', 'python3', 'python'}:
+                words.append('python3')
+            elif word.startswith(('bin/', 'tools/')):
+                if '..' in Path(word).parts:
+                    raise ValueError('escaping compiler tool')
+                words.append('"$root/' + word + '"')
+            elif word.startswith('/'):
+                raise ValueError('MJS GAP: portable permuter needs audited compiler argument ' + word)
+            else:
+                words.append(shlex.quote(word))
+        if i == 0:
+            words.append('"$INPUT"')
+        if i == 3:
+            words.extend(['-o', '"$OUTPUT"'])
+        lines.append(' '.join(words))
+    return ('#!/bin/bash\nset -euo pipefail\nINPUT=$(realpath "$1")\nOUTPUT=$(realpath "$3")\n'
+            'root=${MML_PORTABLE_ROOT:?portable worker root required}\ncd "$root"\n' + ' |\n'.join(lines) + '\n').encode()
+
+
+def build(root, directory, stages, spec, target_source, prelude):
+    """Package the caller's checked single-function start, or the house fallback's."""
+    root, directory = Path(root), Path(directory)
+    spec = dict(spec)
+    files = {}
+    for name in ('base.c', 'base.o', 'target.o'):
+        files['package/' + name] = (regular(directory / name), 0o644)
+    # PRELUDE's sole include is project-authored macro source, never game asm.
+    files['package/target.s'] = ((prelude + target_source).encode(), 0o644)
+    files['package/compile.sh'] = (compiler_script(stages), 0o755)
+    files['package/settings.toml'] = ((f'func_name = "{spec["func"]}"\ncompiler_type = "gcc"\n'
+                                     'objdump_command = "bin/objdump -drz -m mips:3000"\n').encode(), 0o644)
+    for name in ('macro.inc', 'gte_macros.inc'):
+        files['include/' + name] = (regular(root / 'include' / name), 0o644)
+    compilers = re.findall(r'bin/gcc-[A-Za-z0-9_.-]+/cc1', ' '.join(stages[1]))
+    if len(compilers) != 1:
+        raise ValueError('MJS GAP: portable permuter needs exactly one pinned PS1 compiler')
+    for name in compilers + ['tools/maspsx/maspsx.py', 'tools/decomp-permuter/permuter.py', 'tools/permute_guard.py',
+                             'tools/decomp-permuter/default_weights.toml', 'tools/mjs/portable_permuter_entry.py']:
+        files[name] = (regular(root / name), 0o755 if name in compilers else 0o644)
+    if any('tools/extern_absolute.py' in s for s in stages):
+        files['tools/extern_absolute.py'] = (regular(root / 'tools/extern_absolute.py'), 0o644)
+    for name in ('tools/maspsx/maspsx', 'tools/maspsx/aspsx', 'tools/decomp-permuter/src', 'tools/decomp-permuter/perm_pycparser'):
+        python_tree(root / name, name, files)
+    import toml
+    if toml.__version__ != '0.10.2':
+        raise ValueError('MJS GAP: portable permuter needs pinned toml 0.10.2')
+    python_tree(Path(toml.__file__).parent, 'python/toml', files)
+    cpp = stages[0][0]
+    cc1 = subprocess.check_output([cpp, '-print-prog-name=cc1'], text=True).strip()
+    if not Path(cc1).is_absolute():
+        cc1 = tool(root, cc1)
+    native_tool('cpp', cc1, files)
+    native_tool('as', tool(root, stages[3][0]), files)
+    native_tool('objdump', tool(root, 'mipsel-linux-gnu-objdump'), files)
+    # base.o is recompiled when seeded; fingerprint code/relocations only.
+    spec['base_fingerprint'] = entry.fingerprint(tool(root, 'mipsel-linux-gnu-objdump'), directory / 'base.o')
+    files['request.json'] = ((json.dumps(spec, sort_keys=True) + '\n').encode(), 0o644)
+    output = io.BytesIO()
+    with tarfile.open(fileobj=output, mode='w') as archive:
+        for name, (body, mode) in sorted(files.items()):
+            member = tarfile.TarInfo(name)
+            member.size, member.mode = len(body), mode
+            archive.addfile(member, io.BytesIO(body))
+    data = output.getvalue()
+    hashes = {name: entry.sha(body) for name, (body, _) in files.items()}
+    entry.validate_archive(data, hashes, spec['func'])
+    manifest = dict(kind='permuter', rev=spec['rev'], request=spec, files=hashes,
+                    compilers=compilers, python='>=3.10', toml='0.10.2',
+                    submodules={name: subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root / name, text=True).strip()
+                                for name in ('tools/maspsx', 'tools/decomp-permuter')})
+    outer = {'source.tar': data, 'entry.sh': BOOTSTRAP,
+             'entry.py': files['tools/mjs/portable_permuter_entry.py'][0],
+             'manifest.json': (json.dumps(manifest, sort_keys=True, indent=2) + '\n').encode()}
+    outer['SHA256SUMS'] = ''.join(entry.sha(body) + '  ' + name + '\n' for name, body in sorted(outer.items())).encode()
+    if sum(map(len, outer.values())) > entry.CAP:
+        raise ValueError('portable permuter bundle exceeds 96 MiB')
+    return outer
+
+
+def submit(root, prepared, spec):
+    """Private retained input, fixed command, bounded resources, deterministic key."""
+    mjs_host.require_caller('tools/permute.sh --collect PREPARATION_ID')
+    digest = entry.sha(regular(prepared / 'SHA256SUMS'))
+    entry.verify(prepared, digest)
+    cache = Path(os.environ.get('MML_TMPDIR', Path.home() / '.cache/mml-tmp')) / 'mjs-portable'
+    cache.mkdir(parents=True, exist_ok=True)
+    portable.prune(cache)
+    staged = Path(tempfile.mkdtemp(prefix='permuter-' + digest + '-', dir=cache))
+    for name in ('source.tar', 'entry.sh', 'entry.py', 'manifest.json', 'SHA256SUMS'):
+        shutil.copyfile(prepared / name, staged / name)
+    options = portable.options(['-d', '-c', str(spec['cores']), '-m', spec['search_mem'], '-t', str(spec['seconds'] + 120),
+                                '-n', 'mml-permute-portable', '--key', f'mml-pm-{spec["rev"]}-{spec["token"]}-search'])
+    reply = subprocess.run(['mjs', 'run', '--portable', *options, '--input', str(staged), '--',
+                            'sh', staged.name + '/entry.sh', staged.name, digest, 'permuter'],
+                           text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
+    print(reply.stdout, end='', flush=True)
+    portable.submitted(staged, reply.returncode, reply.stdout)
+    ids = re.findall(r'^(\d{6}-\d{6}-[0-9a-f]{6})$', reply.stdout, re.M)
+    if reply.returncode or len(ids) != 1:
+        raise ValueError('portable submit unconfirmed; retained input/key, do not submit again until reconciled')
+    return ids[0], staged.name

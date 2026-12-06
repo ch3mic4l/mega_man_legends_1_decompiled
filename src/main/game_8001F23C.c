@@ -22,7 +22,7 @@
 #include "cdqueue.h"
 #include "stgmodel.h"
 
-extern u8 D_800C356E[], D_800C356F[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
+extern u8 Stage_request_stage[], Stage_request_entry[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -52,7 +52,7 @@ extern StepWork D_800C1B10; /* Game_work */
 typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
-extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as Stage_enter_selected_area reads it */
+extern s16 Stage_loaded_sound_entry[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as Stage_enter_selected_area reads it */
 extern u16 Stage_reverb_presets[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
@@ -184,7 +184,7 @@ void Stage_queue_sound_entry(s16 sound_id, s32 free_entry_pools, s32 remember_en
         Pool_free_below_entry_area();
     }
     if (remember_entry) {
-        D_800C1B7A[0] = sound_id;
+        Stage_loaded_sound_entry[0] = sound_id;
     }
     Cd_enqueue_6(sound_id);
 }
@@ -195,7 +195,7 @@ extern s16 Stage_player_headwear_sound_ids[], Stage_player_mode_sound_ids[], Sta
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the three ids last requested are Game_work fields (StepWork.sound_last, +0x70/+0x72/+0x74), not
  * objects of their own: cc1 keeps the address of the first in a register (lui/addiu, its load and the store through it) and reaches the
- * other two by lui each time only when all three are members of the one Game_work record. As three []-declared objects (D_800C1B80/82/84)
+ * other two by lui each time only when all three are members of the one Game_work record. As three []-declared objects (Game_sound_last_headwear/82/84)
  * the C was 19 differing lines, 212 vs 224 B (cc1 put all three addresses in a register). */
 /* Keeps three sound ids in step with the player's settings (the bytes at D_800B531A, D_800B531B (halved) and D_800B5322, the last only
  * from 2 on): when the id the setting selects differs from the one last requested, remembers it and queues it with Cd_enqueue_6. */
@@ -221,21 +221,21 @@ void Stage_sync_player_sounds(void) {
     }
 }
 
-extern s16 D_800C1B78[]; /* the loaded sound-bank id */
-extern s16 D_800C1B7A[]; /* the second id */
+extern s16 Stage_loaded_sound_bank[]; /* the loaded sound-bank id */
+extern s16 Stage_loaded_sound_entry[]; /* the second id */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 
 /* The requested stage selects a bank and one file ID per entry point.
  * Queue the bank first if it differs from the loaded bank. Once the bank
  * is loaded, skip absent entry files and the already loaded entry file. */
 void Stage_queue_sound_file(void) {
-    s16 *stage_sound_ids = PS1_P(s16, D_800893BC[D_800C356E[0]]);
+    s16 *stage_sound_ids = PS1_P(s16, D_800893BC[Stage_request_stage[0]]);
     s32 id = stage_sound_ids[0];
-    s32 entry = D_800C356F[0];
+    s32 entry = Stage_request_entry[0];
 
-    if (D_800C1B78[0] == id) {
+    if (Stage_loaded_sound_bank[0] == id) {
         id = stage_sound_ids[entry + 1];
-        if (id < 0 || D_800C1B7A[0] == id) {
+        if (id < 0 || Stage_loaded_sound_entry[0] == id) {
             return;
         }
     }
@@ -277,8 +277,8 @@ void Stage_copy_halfwords(s32 stage) {
     }
 }
 
-/* Empty. The per-stage routine of stages 0-2 (Stage_entry_setup_handlers words 0-2) and an ObjCall handler (D_80089820[4], [9] and [13], the words at
- * 0x80089830, 0x80089844 and 0x80089854); the argument is unused. D_80089858's own low words hold it too, but its dispatcher indexes it only
+/* Empty. The per-stage routine of stages 0-2 (Stage_entry_setup_handlers words 0-2) and an ObjCall handler (Actor_kind_handlers[4], [9] and [13], the words at
+ * 0x80089830, 0x80089844 and 0x80089854); the argument is unused. Effect_kind_handlers's own low words hold it too, but its dispatcher indexes it only
  * by kinds 0x80 and up, which never reach them. */
 void Stage_idle_entry_setup(ObjHdr *h) {
 }

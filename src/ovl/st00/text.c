@@ -27,7 +27,7 @@
 #include "plwork.h"
 #include "stgreq_ids.h"
 
-extern u32 St00_anim_handlers[], D_8011CA48[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], D_8011CAA0[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
+extern u32 St00_anim_handlers[], St00_descent_shake_state_handlers[], St00_attachment_transform_mode_handlers[], St00_vertical_jitter_state_handlers[], St00_vertical_jitter_mode_handlers[], St00_matrix_motion_mode_handlers[], St00_z_motion_mode_handlers[], St00_fall_land_mode_handlers[], St00_texture_scroll_state_handlers[], St00_texture_scroll_mode_handlers[], St00_attachment_subtype_handlers[], St00_anim_script_switch_handlers[], D_8011C48C[];
 extern u32 D_800C4C88[]; /* the main EXE's table of stage-object record addresses */
 
 void Stg_dispatch_subtype(StgRec *);
@@ -37,37 +37,37 @@ void St00_init_object_unit_scale(StgRec *);
 extern u16 D_8011CDA8[];
 extern u32 D_8011CDC0[], D_8011CDC4[];
 extern u8 D_8011CDCC[], D_8011CDCD[], D_8011CDCE[], D_8011CDCF[];
-extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], D_8011C2E0[], D_8011C2A8[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
-extern volatile u32 D_80122468; /* a stored address (u32 slot) */
-extern u16 D_8012246C;
-extern volatile u32 D_80122460; /* stored address (u32 slot) */
-extern u16 D_80122464;
+extern u32 St00_spin_matrix_state_handlers[], St00_pulse_fx_child_handlers[], St00_pulse_fx_source_handlers[], St00_jittered_sprite_child_handlers[], St00_jittered_sprite_source_handlers[], St00_sequence_b_scripts[], St00_sequence_a_scripts[], St00_published_scene_actor_mode_handlers[], D_8011C47C[];
+extern volatile u32 St00_sequence_b_cursor; /* a stored address (u32 slot) */
+extern u16 St00_sequence_b_tick_count;
+extern volatile u32 St00_sequence_a_cursor; /* stored address (u32 slot) */
+extern u16 St00_sequence_a_tick_count;
 typedef struct { u8 id; u8 pad1; s16 ticks; } StgSeq; /* PS1-layout, 4 bytes */
 PS1_LAYOUT(StgSeq, 4);
-extern u32 D_8011A4D0[], D_8011A5B0[], D_8011A5D4[], D_8011A604[], D_8011A644[], D_8011A6CC[];
+extern u32 St00_pool_20_handler_rows[], St00_pool_40_handler_rows[], St00_pool_60_handlers[], St00_effect_kind_handlers[], St00_pool_C0_handlers[], St00_pool_E0_handlers[];
 typedef struct {
     u16 flag;
     u8 val;
     u8 pad3;
 } Ent4;
-extern Ent4 D_8011ADF8[]; /* the flag 0xFFFF ends the list */
+extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 
-extern u32 D_8011CF28[], D_8011CF2C; /* the animation script addresses */
-extern u8 D_8011CA94[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
+extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
+extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
-extern u16 D_8011D178[], D_8011D17A[], D_8011D17C[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
+extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void Stg_anim_palette16_step(StgAnim *);
 void func_800176DC(void *, void *, s32);
-extern u16 D_8011CF38[], D_8011CF3A[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
+extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
@@ -75,14 +75,14 @@ extern u8 D_800C4C48[]; /* main's scene record */
 extern s32 Scene_script_second_selector_frames;
 void Stg_start_sequence_a(StgRec *, s32);
 void Stg_step_sequences_ab(StgRec *);
-extern s32 D_8011CD74[]; /* a table of s32 steps */
+extern s32 St00_pulse_effect_steps[]; /* a table of s32 steps */
 extern u8 D_80122424;
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pool_id; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
 extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
-extern u32 D_8011C338[], D_8011C3A4[];
-extern u32 D_80122470, D_80122474; /* stored addresses (u32 slots) */
+extern u32 St00_sequence_a_triggers[], St00_sequence_b_triggers[];
+extern u32 St00_sequence_a_trigger_cursor, St00_sequence_b_trigger_cursor; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
 
 void St00_step_effect_piece_emitter(StgRec *);
@@ -115,7 +115,7 @@ void func_80031824(u8 *arg0);
 /* The title controller's draw set-up (Stg_entry_setup): main's data and the stage chunk's tables. */
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 D_8009888C;
-extern u32 D_8011A6F0[], D_8011AB3C[], D_8011AC40[], D_8011AC54[], D_8011ADE4[], D_8011AD1C[], D_8011A0FC[];
+extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
 void func_8001DA8C(u32);
 void Backdrop_load_layers(u32 *);
 void func_8002EA50(u8 *, s32);
@@ -131,11 +131,11 @@ PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
 
 extern u32 D_800BC7F0;
-extern u32 D_8011AF4C[], D_8011AE0C[], D_8011B2E8[];
+extern u32 St00_title_camera_commands[], St00_title_spawn_records[], St00_title_scene_cues[];
 extern u8 D_8011B377[];
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
@@ -150,14 +150,14 @@ void Scene_step_script_record(void);
 s32 Scene_check_skip_request(void);
 void Sce_flag_clear(u32);
 
-/* Stores the addresses of D_8011A4D0, D_8011A5B0, D_8011A5D4, D_8011A604, D_8011A644 and D_8011A6CC into the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C. */
+/* Stores the addresses of St00_pool_20_handler_rows, St00_pool_40_handler_rows, St00_pool_60_handlers, St00_effect_kind_handlers, St00_pool_C0_handlers and St00_pool_E0_handlers into the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011A4D0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011A5B0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8011A5D4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8011A604);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8011A644);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8011A6CC);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St00_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St00_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St00_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St00_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St00_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St00_pool_E0_handlers);
 }
 
 /* Set up the draw parameters for the entry D_800C1B61 selects (as st01's Stg_entry_setup): its rectangle in scratchpad 0x40..0x47,
@@ -172,7 +172,7 @@ void Stg_entry_setup(void) {
     s32 entry;
     s32 x, y, w, h;
     PL_WORK *pl;
-    Backdrop_load_layers(PS1_P(void, D_8011A6F0[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(void, St00_entry_backdrop_lists[D_800C1B61[0]]));
     i = D_800C1B61[0];
     val = i * 8;
     w = STAGE_RECT_W(val);
@@ -212,20 +212,20 @@ void Stg_entry_setup(void) {
     default:
         break;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011AC40[D_800C1B61[0]];
-    func_8002EA50(PS1_P(void, D_8011AB3C[D_800C1B61[0]]), D_800C356D[0]);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St00_entry_scratchpad50_words[D_800C1B61[0]];
+    func_8002EA50(PS1_P(void, St00_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_8011AD1C[D_8011ADE4[entry] * 2], (u8 *)&D_8011AC54[entry * 10]);
-    Map_overlay_select_stage_row(D_8011A0FC[D_800C1B61[0]]);
+    Scene_apply_environment((u8 *)&St00_environment_blocks[St00_entry_environment_indices[entry] * 2], (u8 *)&St00_entry_environment_records[entry * 10]);
+    Map_overlay_select_stage_row(St00_entry_map_rows[D_800C1B61[0]]);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", Stg_entry_setup);
 #endif
 
-/* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
+/* Walks the 4-byte entries of St00_event_transitions (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
  * Sce_flag_test reports nonzero, calls Scene_start_transition(value) and stops; calls nothing when none is set. */
 void St00_start_transition_from_event(void) {
-    Ent4 *p = D_8011ADF8;
+    Ent4 *p = St00_event_transitions;
     while (p->flag != 0xFFFF) {
         if (Sce_flag_test(p->flag) != 0) {
             Scene_start_transition(p->val);
@@ -309,14 +309,14 @@ void St00_step_intro_cue_02_slot0_mode_2(TitleCtl *c) {
     }
 }
 
-/* The intro table (D_8011B2E8) selects this callback for selectors 0 and 0x03.
+/* The intro table (St00_title_scene_cues) selects this callback for selectors 0 and 0x03.
  * The script counts the frames in this row without changing any actor here. */
 void St00_idle_intro_cue_03(TitleCtl *scene) {
 }
 
-/* A title cue entry (slot 9 of the cue table D_8011B2E8, which St00_init_title_scene_records installs):
+/* A title cue entry (slot 9 of the cue table St00_title_scene_cues, which St00_init_title_scene_records installs):
  * on the cue's tick 0 (c->f10 == 0) the cued record c->obj gets f09 = 0 and state = 0, so its step
- * starts over. Copies: Title_cue_reset_actor_state_b (slot 31), _c (D_8011BE44 slot 19). */
+ * starts over. Copies: Title_cue_reset_actor_state_b (slot 31), _c (St00_ruin_exit_scene_cues slot 19). */
 void Title_cue_reset_actor_state(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -550,7 +550,7 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
     }
 }
 
-/* Slot 31 of the title cue table D_8011B2E8: the same code as Title_cue_reset_actor_state (on tick 0
+/* Slot 31 of the title cue table St00_title_scene_cues: the same code as Title_cue_reset_actor_state (on tick 0
  * the cued record c->obj gets f09 = 0 and state = 0). */
 void Title_cue_reset_actor_state_b(TitleCtl *c) {
     if (c->f10 == 0) {
@@ -568,17 +568,17 @@ void St00_step_intro_cue_13_slot0_mode_B(TitleCtl *c) {
     }
 }
 
-/* Title controller state 5: sets up the 16 records of D_8011AE0C (each 0x14 bytes, a stored address per record from the table
+/* Title controller state 5: sets up the 16 records of St00_title_spawn_records (each 0x14 bytes, a stored address per record from the table
  * at D_8011B377 for all but the first, colour 0x808080), colours the controller's three objects, makes the effect record the
- * controller keeps at 0x64 and points the callback record at D_8011B2E8. */
+ * controller keeps at 0x64 and points the callback record at St00_title_scene_cues. */
 void St00_init_title_scene_records(TitleCtl *c) {
     s32 i;
     StgRec *r;
     StgFx *fx;
-    func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_8011AF4C);
+    Camera_init_scene_motion(0, 0, 0);
+    D_800BC7F0 = PS1_A(St00_title_camera_commands);
     for (i = 0; i < 0x10; i++) {
-        r = (StgRec *)Scene_spawn_record((u8 *)&D_8011AE0C[i * 5]);
+        r = (StgRec *)Scene_spawn_record((u8 *)&St00_title_spawn_records[i * 5]);
         if (i != 0) {
             func_8002F9C4((u8 *)r, &D_8011B377[i]);
             r->f40 = 0x808080;
@@ -599,7 +599,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     fx->f20 = 0xE00;
     c->f64 = PS1_A(fx);
     D_80122428 = 0;
-    c->cb = PS1_A(D_8011B2E8);
+    c->cb = PS1_A(St00_title_scene_cues);
 }
 
 /* If D_80122424 is 1, adds 0x20000 to D_800BC744 when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless

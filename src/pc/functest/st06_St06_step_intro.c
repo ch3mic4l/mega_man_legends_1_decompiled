@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 void st06__St06_step_intro(StgRec *);
-extern u8 D_80123908[], D_8012391C[];
+extern u8 St06_intro_spawn_records[], D_8012391C[];
 #define REC 0x1e0000
 static int calls[16], count, condition, flag, mutate;
 static StgRec *active;
@@ -24,7 +24,7 @@ static long long hook(int kind,long long a,long long b,long long c) {
     if (kind == FTG_E3F0) FT_CHECK(a == 0x12);
     if (kind == FTG_EAE8) {
         u8 *arg = (u8 *)(intptr_t)a;
-        if (active->f04 == 1) FT_CHECK(arg == (count == 2 ? PS1_P(u8, PS1_A(D_80123908) + 0x28) : D_80123908));
+        if (active->f04 == 1) FT_CHECK(arg == (count == 2 ? PS1_P(u8, PS1_A(St06_intro_spawn_records) + 0x28) : St06_intro_spawn_records));
         else FT_CHECK(arg == D_8012391C);
     }
     if (count < 16) calls[count++] = kind;
@@ -47,20 +47,20 @@ void functest_st06_St06_step_intro(void) {
     static const int e5[]={FTG_39820,1000,FTG_E3F0};
     static const int e6[]={FTG_ENQ2,FTG_39820,FTG_EE90};
     u8 saved[0x100], player_saved[sizeof(PL_WORK)];
-    u8 globals[6]; s16 busy=D_80098A72; u8 other=D_80098788; u32 flags=D_80098A58; s8 camera=D_800A395C;
+    u8 globals[6]; s16 busy=Fade_timer; u8 other=D_80098788; u32 flags=D_80098A58; s8 camera=D_800A395C;
     FtGenHook *old=ft_gen_hook; FtFlagQuery *oldflag=ft_hook_Sce_flag_test; int oldwrap=ft_st1a_wrap;
     FtCdReady *oldready=ft_hook_cd_ready;
     int oldevent=ft_st06_event_wrap;
     StgRec *r=(StgRec *)(ps1ram+REC); PL_WORK *p=(PL_WORK *)D_800B51B0; unsigned state,mode;
     memcpy(saved,r,sizeof saved); memcpy(player_saved,p,sizeof player_saved);
-    globals[0]=D_800C356C; globals[1]=D_800C356D; globals[2]=D_800C356E; globals[3]=D_800C356F; globals[4]=D_800C3570; globals[5]=D_800C3571;
+    globals[0]=D_800C356C; globals[1]=D_800C356D; globals[2]=Stage_request_stage; globals[3]=Stage_request_entry; globals[4]=D_800C3570; globals[5]=D_800C3571;
     ft_gen_hook=hook; ft_hook_Sce_flag_test=flag_hook; ft_st1a_wrap=1; active=r; mutate=0;
     ft_hook_cd_ready=ready_hook;
     ft_st06_event_wrap=1;
     for(state=0;state<8;state++) for(mode=0;mode<2;mode++) {
         memset(r,0,0x100); memset(p,0,sizeof *p); r->f00=0x7f; r->f04=state; r->f08=0; r->state=1; p->f00=3; p->f09=9; p->f76=7; p->f448=5;
         *(u32 *)((u8 *)r+0xc)=31; /* PS1-layout */
-        D_80098A72=0; D_80098788=0; D_80098A58=mode?0x08000000:0; D_800A395C=0; condition=mode; flag=0; count=0;
+        Fade_timer=0; D_80098788=0; D_80098A58=mode?0x08000000:0; D_800A395C=0; condition=mode; flag=0; count=0;
         st06__St06_step_intro(r);
         switch(state) {
         case 0: check_calls(e0,1); FT_CHECK(r->f04==1); break;
@@ -69,7 +69,7 @@ void functest_st06_St06_step_intro(void) {
         case 3: check_calls(e3,1); FT_CHECK(r->f04==4 && p->f00==1); break;
         case 4: if(mode) { check_calls(e4,2); FT_CHECK(r->f04==5); } else { check_calls(e4b,4); FT_CHECK(r->f04==4); } break;
         case 5: check_calls(e5,3); FT_CHECK(r->f04==6 && D_800A395C==1); break;
-        case 6: if(mode) { FT_CHECK(count==0 && r->f00==0x7f); } else { check_calls(e6,3); FT_CHECK(p->f09==10 && p->f76==0 && p->f00==0 && r->f00==0 && D_800C356C==-1 && D_800C356D==0 && D_800C3571==0xff && D_800C356E==6 && D_800C356F==5 && D_800C3570==2); } break;
+        case 6: if(mode) { FT_CHECK(count==0 && r->f00==0x7f); } else { check_calls(e6,3); FT_CHECK(p->f09==10 && p->f76==0 && p->f00==0 && r->f00==0 && D_800C356C==-1 && D_800C356D==0 && D_800C3571==0xff && Stage_request_stage==6 && Stage_request_entry==5 && D_800C3570==2); } break;
         default: FT_CHECK(count==0 && r->f04==7); break;
         }
     }
@@ -78,14 +78,14 @@ void functest_st06_St06_step_intro(void) {
         memset(r,0,0x100); r->f00=0x7f; r->f04=(mode<3)?4:((mode<5)?5:3);
         r->f08=(mode==0)?0xff:0; r->state=(mode==1)?0:1;
         *(u32 *)((u8 *)r+0xc)=0xffffffffu; /* PS1-layout */
-        condition=1; flag=1; D_80098A72=(mode==2 || mode==3); D_80098788=(mode==4); count=0;
+        condition=1; flag=1; Fade_timer=(mode==2 || mode==3); D_80098788=(mode==4); count=0;
         st06__St06_step_intro(r);
         if (mode==0) { FT_CHECK(count==0 && r->f04==5); }
         if (mode==1 || mode==2) { check_calls(e4b,4); FT_CHECK(r->f04==4); }
         if (mode==3 || mode==4) { FT_CHECK(count==0 && r->f04==5); }
         if (mode==5) { FT_CHECK(count==0 && *(u32 *)((u8 *)r+0xc /* PS1-layout: four-byte counter */)==0 && r->f04==3); }
     }
-    memset(r,0,0x100); r->f04=5; D_80098A72=0; D_80098788=0; flag=1; count=0;
+    memset(r,0,0x100); r->f04=5; Fade_timer=0; D_80098788=0; flag=1; count=0;
     st06__St06_step_intro(r); FT_CHECK(count==2 && calls[0]==FTG_39820 && calls[1]==1000 && r->f04==6);
     /* The assembly reloads f04 after both calls. */
     memset(r,0,0x100); r->f04=0; count=0; mutate=1;
@@ -95,6 +95,6 @@ void functest_st06_St06_step_intro(void) {
     ft_gen_hook=old; ft_hook_Sce_flag_test=oldflag; ft_st1a_wrap=oldwrap; memcpy(r,saved,sizeof saved); memcpy(p,player_saved,sizeof player_saved);
     ft_hook_cd_ready=oldready;
     ft_st06_event_wrap=oldevent;
-    D_80098A72=busy; D_80098788=other; D_80098A58=flags; D_800A395C=camera;
-    D_800C356C=globals[0]; D_800C356D=globals[1]; D_800C356E=globals[2]; D_800C356F=globals[3]; D_800C3570=globals[4]; D_800C3571=globals[5];
+    Fade_timer=busy; D_80098788=other; D_80098A58=flags; D_800A395C=camera;
+    D_800C356C=globals[0]; D_800C356D=globals[1]; Stage_request_stage=globals[2]; Stage_request_entry=globals[3]; D_800C3570=globals[4]; D_800C3571=globals[5];
 }

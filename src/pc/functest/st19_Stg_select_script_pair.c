@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values read by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `f(i)` pair st19 Stg_select_script_pair (src/ovl/st19/text_801106C4.c) and st17 Stg_select_script_pair (src/ovl/st17/text_8011552C.c; identical asm
- * but for the addresses: the run_cases below). The asm, with a cursor block G (D_8011F4B8 / D_80122B68) and tables T1 (D_80118FCC / D_801219B0) and T2 (D_80119034 / D_801219BC):
+ * but for the addresses: the run_cases below). The asm, with a cursor block G (St19_script_pair_first_value / D_80122B68) and tables T1 (St19_script_pair_first_scripts / St17_script_pair_first_scripts) and T2 (St19_script_pair_second_scripts / St17_script_pair_second_scripts):
  *   bytes G+2, G+1, G+0 = 0; v = the word T1[i] (i shifted left by 2, so signed); bytes G+5, G+4, G+3 = 0; word G+8 = v; word G+0xC = the word T2[i].
  * Expectations: `model()` replays the asm on a copy of ps1ram; the whole image must equal the C's. Model-only controls (each must differ from the asm on at least three
  * cases): G+0 left alone, G+5 left alone, the word from T1[i + 1], word G+0xC from T1[i], the word stored at G+0x10, i scaled by 2.
@@ -26,9 +26,9 @@
 void st19__Stg_select_script_pair(s32);
 void st17__Stg_select_script_pair(s32);
 
-extern s8 D_8011F4B8, D_80122B68;
-extern u32 D_80118FCC[26], D_80119034[26];
-extern s32 D_801219B0[3], D_801219BC[3];
+extern s8 St19_script_pair_first_value, D_80122B68;
+extern u32 St19_script_pair_first_scripts[26], St19_script_pair_second_scripts[26];
+extern s32 St17_script_pair_first_scripts[3], St17_script_pair_second_scripts[3];
 
 #define NFLAW 7
 #define NCASE 400
@@ -123,5 +123,5 @@ static void run_case(CursorFn *fn, const void *gp, const void *t1p, const void *
     free(fl);
 }
 
-void functest_st19_Stg_select_script_pair(void) { run_case(st19__Stg_select_script_pair, &D_8011F4B8, D_80118FCC, D_80119034, 26u, 0x111C08u); }
-void functest_st17_Stg_select_script_pair(void) { run_case(st17__Stg_select_script_pair, &D_80122B68, D_801219B0, D_801219BC, 3u, 0x117AA4u); }
+void functest_st19_Stg_select_script_pair(void) { run_case(st19__Stg_select_script_pair, &St19_script_pair_first_value, St19_script_pair_first_scripts, St19_script_pair_second_scripts, 26u, 0x111C08u); }
+void functest_st17_Stg_select_script_pair(void) { run_case(st17__Stg_select_script_pair, &D_80122B68, St17_script_pair_first_scripts, St17_script_pair_second_scripts, 3u, 0x117AA4u); }

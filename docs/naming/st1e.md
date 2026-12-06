@@ -240,3 +240,30 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x8010440C` | `St1e_area_handler_rows` (was `D_8010440C`) | data | Family copy (m7-namepass15 r1): one stem per stage-shared role; kept stem `area_handler_rows` from `St14_area_handler_rows` (docs/naming/st14.md:469); stem choice: one stem; evidence: same role-specific reader `Stg_area_row_handler_run`; contents differ per unit. Old row: none (was an address name). |
 | `st1e 0x80105B0C` | `St1e_anim_palette_bases` (was `Ending_anim_palette_bases`) | data | Family copy (m7-namepass15 r1) of `anim_palette_bases`: one stem per stage-shared role; stem source `Stg_anim_palette_bases` (docs/naming/st02.md:33 at BASE); stem choice: ; evidence: same reader `Stg_anim_palette_step`, identical bytes; overlay data names carry `St<NN>_` (docs/naming.md, line 37). Old row: docs/naming/st1e.md:174. |
 | `st1e 0x80105330` | `St1e_scroll_sprite_data` (was `Stg_scroll_sprite_data`) | data | Unit prefix (m7-namepass15 r1): overlay data names carry `St<NN>_` (docs/naming.md, line 37); the role is unchanged. Old row: docs/naming/st1e.md:74. |
+
+### m7-namepass21 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1e 0x8010426C` | `St1e_entry_scratchpad50_words` (was `D_8010426C`) | data | behaviour: `Stg_entry_setup` (`src/ovl/st1e/text.c:69`). Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained. |
+
+### m7-namepass24 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1e 0x80104A24` | `St1e_actor_movement_handlers` (was `D_80104A24`) | data | Dispatch: `Stg_actor_run_step_and_animate` (`src/ovl/st1e/text.c:1116`) calls a slot of it through `PS1_FN`. Slots: [0] Ending_step_actor_movement_mode_00_idle, [1] Ending_move_actor_forward_slow, [2] Stg_actor_move_forward_fast, [3] Ending_turn_and_move_actor, [4] Stg_scene_actor_slide_neg_z. |
+
+### m7-namepass32 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1e 0x801043A0` | `St1e_environment_blocks` (was `D_801043A0`) | data | Family copy of stem `environment_blocks` (m7-namepass20 r1, e.g. `St15_environment_blocks`): the same statement passes `&table[index * 8]` as Scene_apply_environment's first argument; reader `Stg_entry_setup` (`src/ovl/st1e/text.c:97`); identifier-only. |
+| `st1e 0x80104C54` | `Ending_slot5_pair_10_scripts` (was `D_80104C54`) | data | Family copy (st1b `Flutter_slot5_pair_10_scripts`, st18 `St18_vertex5_scripts_10`; st1e's own `Ending_slot5_pair_12_scripts` is its twin): entry [f4 of the fired cue] goes into `Ending_slot5_pair_10_script_cursor`; reader `Stg_trigger_slot5_vertex_scripts` (`src/ovl/st1e/text.c:1305`); identifier-only. |
+| `st1e 0x801098E8` | `Ending_slot5_pair_10_script_cursor` (was `D_801098E8`) | data | Family copy (st1b `Flutter_slot5_pair_10_script_cursor`, st18 `St18_vertex5_script_10`): cursor into four-byte script entries (duration halfword at +2) that the step function advances or jumps; Stg_apply_slot5_vertex_pair_10 shows its byte; reader `Stg_step_slot5_vertex_scripts` (`src/ovl/st1e/text.c:1241`); identifier-only. |
+| `st1e 0x801098EC` | `Ending_slot5_pair_10_elapsed_ticks` (was `D_801098EC`) | data | Family copy (st1b `Flutter_slot5_pair_10_elapsed_ticks`, st18 `St18_vertex5_script_10_ticks`): tick counter compared with the entry's duration, cleared when the pair is applied; reader `Stg_step_slot5_vertex_scripts` (`src/ovl/st1e/text.c:1249`); identifier-only. |
+| `st1e 0x801098F0` | `Ending_slot5_pair_12_script_cursor` (was `D_801098F0`) | data | Family copy (st1b `Flutter_slot5_pair_12_script_cursor`, st18 `St18_vertex5_script_12`): the second cursor of the slot-5 pair; reader `Stg_step_slot5_vertex_scripts` (`src/ovl/st1e/text.c:1259`); identifier-only. |
+| `st1e 0x801098F4` | `Ending_slot5_pair_12_elapsed_ticks` (was `D_801098F4`) | data | Family copy (st1b `Flutter_slot5_pair_12_elapsed_ticks`, st18 `St18_vertex5_script_12_ticks`): the second cursor's tick counter; reader `Stg_step_slot5_vertex_scripts` (`src/ovl/st1e/text.c:1267`); identifier-only. |
+| `st1e 0x80109900` | `Ending_slot6_pair_10_script_cursor` (was `D_80109900`) | data | Family copy (st1b `Flutter_slot6_pair_10_script_cursor`, st18 `St18_vertex6_script_10`): the slot-6 pair's first cursor; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1520`); identifier-only. |
+| `st1e 0x80109904` | `Ending_slot6_pair_10_elapsed_ticks` (was `D_80109904`) | data | Family copy (st18 `St18_vertex6_script_10_ticks`; st1b `Flutter_slot6_pair_10_elapsed_ticks`, this task): the slot-6 first cursor's tick counter; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1528`); identifier-only. |
+| `st1e 0x80109908` | `Ending_slot6_pair_12_script_cursor` (was `D_80109908`) | data | Family copy (st18 `St18_vertex6_script_12`; st1b `Flutter_slot6_pair_12_script_cursor`, this task): the slot-6 second cursor; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1538`); identifier-only. |
+| `st1e 0x8010990C` | `Ending_slot6_pair_12_elapsed_ticks` (was `D_8010990C`) | data | Family copy (st1b `Flutter_slot6_pair_12_elapsed_ticks`, st18 `St18_vertex6_script_12_ticks`): the slot-6 second cursor's tick counter; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1546`); identifier-only. |

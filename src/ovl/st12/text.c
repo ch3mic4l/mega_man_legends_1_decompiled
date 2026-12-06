@@ -37,26 +37,26 @@ void func_80031824(u8 *arg0);
 
 void func_80031988(u8 *arg0);
 
-extern u8 D_80107E38[];
-extern u8 D_80107FC4[];
-extern u8 D_80107FE0[];
-extern u8 D_80108034[];
-extern u8 D_8010804C[];
-extern u8 D_80108050[];
-/* Stores the addresses of D_80107E38, D_80107FC4, D_80107FE0, D_80108034, D_8010804C, D_80108050 in the scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
+extern u8 St12_pool_20_handler_rows[];
+extern u8 St12_pool_40_handler_rows[];
+extern u8 St12_pool_60_handlers[];
+extern u8 St12_stage_effect_kind_handlers[];
+extern u8 St12_pool_C0_handlers[];
+extern u8 St12_pool_E0_handlers[];
+/* Stores the addresses of St12_pool_20_handler_rows, St12_pool_40_handler_rows, St12_pool_60_handlers, St12_stage_effect_kind_handlers, St12_pool_C0_handlers, St12_pool_E0_handlers in the scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_80107E38);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80107FC4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80107FE0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80108034);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010804C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_80108050);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St12_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St12_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St12_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St12_stage_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St12_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St12_pool_E0_handlers);
 }
 
 void Stg_clear_entry_word(void);
 void func_8001DA8C(u32 arg0);
-extern u32 D_801080D4[], D_80108160[], D_801081D4[], D_80108330[];
-extern u8 D_801081E8[], D_801082B0[];
+extern u32 St12_entry_backdrop_lists[], St12_entry_spawn_lists[], St12_entry_scratchpad50_words[], St12_entry_environment_block_indices[];
+extern u8 St12_entry_environment_records[], St12_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 
@@ -67,7 +67,7 @@ void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry, entry2;
-    Backdrop_load_layers(PS1_P(u32, D_801080D4[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(u32, St12_entry_backdrop_lists[D_800C1B61[0]]));
     entry = D_800C1B61[0];
     off = entry * 8;
     w = STAGE_RECT_W(off);
@@ -87,10 +87,10 @@ void Stg_entry_setup(void) {
         func_8001DA8C(0x31F);
     }
     D_800B55FE[0] = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_801081D4[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, D_80108160[D_800C1B61[0]]), D_800C356D[0]);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St12_entry_scratchpad50_words[D_800C1B61[0]];
+    func_8002EA50(PS1_P(u8, St12_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry2 = D_800C1B61[0];
-    Scene_apply_environment((u8 *)&D_801082B0[D_80108330[entry2] * 8], &D_801081E8[entry2 * 40]);
+    Scene_apply_environment((u8 *)&St12_environment_blocks[St12_entry_environment_block_indices[entry2] * 8], &St12_entry_environment_records[entry2 * 40]);
     Map_overlay_select_stage_row(0);
     Stg_clear_entry_word();
 }
@@ -102,21 +102,21 @@ void Stg_clear_entry_word(void) {
     D_800989FC = 0;
 }
 
-/* The handlers of D_80108410 return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
+/* The handlers of St12_entry_scene_handlers return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
 typedef s32 StgArgFnR(StgRec *);
 extern s8 D_800C1B62[];
 extern u8 D_800989F8[]; /* the controller block (extent unknown) */
-extern u32 D_801083D0[];
-extern u32 D_80108410[];
+extern u32 St12_area_handler_rows[];
+extern u32 St12_entry_scene_handlers[];
 
-/* The title controller's per-frame dispatch for the entry D_800C1B61 selects: while scene flag 0x1FF is clear, calls the entry's handler from the table D_80108410 with the controller
- * block D_800989F8; while it is set, calls the handler the entry picks in the table row D_801083D0[D_800C1B62]. (The same function exists in st0f.) */
+/* The title controller's per-frame dispatch for the entry D_800C1B61 selects: while scene flag 0x1FF is clear, calls the entry's handler from the table St12_entry_scene_handlers with the controller
+ * block D_800989F8; while it is set, calls the handler the entry picks in the table row St12_area_handler_rows[D_800C1B62]. (The same function exists in st0f.) */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FF) == 0) {
-        PS1_FN(StgArgFnR, D_80108410[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgArgFnR, St12_entry_scene_handlers[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FF) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_801083D0[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, St12_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
@@ -164,9 +164,9 @@ void St12_step_transition_33(StgRec *scene) {
     }
 }
 
-extern u8 D_801087A8[];
-extern s16 D_801087C0[];
-extern s32 D_801087E0[];
+extern u8 St12_entry_tiles_a_spawns[];
+extern s16 St12_entry_tile_points[];
+extern s32 St12_entry_tile_nodes[];
 
 /* Applies the four entry tile values on the first step.
  * Starts the corresponding scene data and advances the entry state. */
@@ -175,14 +175,14 @@ void Stg_apply_entry_tiles_A(StgRec *controller) {
 
     if (controller->f04 == 0) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
-            Stage_idx_swap_node(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
+            Stage_idx_swap_node(Map_cell_tile(&St12_entry_tile_points[tile_index * 4]), St12_entry_tile_nodes[tile_index]);
         }
-        Scene_spawn_list(D_801087A8);
+        Scene_spawn_list(St12_entry_tiles_a_spawns);
         controller->f04++;
     }
 }
 
-extern u8 D_801087B0[];
+extern u8 St12_entry_tiles_b_spawns[];
 /* Applies the four entry tile values on the first step.
  * Starts the corresponding scene data and advances the entry state. */
 void Stg_apply_entry_tiles_B(StgRec *controller) {
@@ -190,14 +190,14 @@ void Stg_apply_entry_tiles_B(StgRec *controller) {
 
     if (controller->f04 == 0) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
-            Stage_idx_swap_node(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
+            Stage_idx_swap_node(Map_cell_tile(&St12_entry_tile_points[tile_index * 4]), St12_entry_tile_nodes[tile_index]);
         }
-        Scene_spawn_list(D_801087B0);
+        Scene_spawn_list(St12_entry_tiles_b_spawns);
         controller->f04++;
     }
 }
 
-extern u8 D_801087B8[];
+extern u8 St12_entry_tiles_c_spawns[];
 /* Applies the four entry tile values on the first step.
  * Starts the corresponding scene data and advances the entry state. */
 void Stg_apply_entry_tiles_C(StgRec *controller) {
@@ -205,21 +205,21 @@ void Stg_apply_entry_tiles_C(StgRec *controller) {
 
     if (controller->f04 == 0) {
         for (tile_index = 0; tile_index < 4; tile_index++) {
-            Stage_idx_swap_node(Map_cell_tile(&D_801087C0[tile_index * 4]), D_801087E0[tile_index]);
+            Stage_idx_swap_node(Map_cell_tile(&St12_entry_tile_points[tile_index * 4]), St12_entry_tile_nodes[tile_index]);
         }
-        Scene_spawn_list(D_801087B8);
+        Scene_spawn_list(St12_entry_tiles_c_spawns);
         controller->f04++;
     }
 }
 
 u8 *Scene_spawn_preserving_slot(u8 *);
-extern u8 D_801087F0[];
+extern u8 St12_flag_gated_entry_record[];
 
 /* Spawns the entry record when the scene flags and area permit it.
  * Sets flag 0x1FF after either outcome, closing the entry handler gate. */
-s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through D_80108410 with the controller block D_800989F8; controller */
+s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through St12_entry_scene_handlers with the controller block D_800989F8; controller */
     if (((Sce_flag_test(0x21) == 0) || (Sce_flag_test(0x6A) != 0) || (D_800C1B62[0] != 7)) && (Sce_flag_test(0x238) == 0)) {
-        Scene_spawn_preserving_slot(D_801087F0);
+        Scene_spawn_preserving_slot(St12_flag_gated_entry_record);
     }
     func_8001DA8C(0x1FF);
     return 0;
@@ -231,11 +231,11 @@ extern s16 D_800C3564[];
 extern s16 D_800C356A[];
 extern s8 D_800C356C[];
 
-/* D_800C356C[0] = -1; D_800C356E = 0xC; D_800C356F = mode; D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0. */
+/* D_800C356C[0] = -1; Stage_request_stage = 0xC; Stage_request_entry = mode; D_800C3564[0], D_800C3562[0], D_800C3560[0], D_800C356A[0], D_800C356D[0] = 0. */
 void St12_set_stage0C_entry_request(s8 mode) {
     D_800C356C[0] = -1;
-    D_800C356E = 0xC;
-    D_800C356F = mode;
+    Stage_request_stage = 0xC;
+    Stage_request_entry = mode;
     D_800C3564[0] = 0;
     D_800C3562[0] = 0;
     D_800C3560[0] = 0;
@@ -243,7 +243,7 @@ void St12_set_stage0C_entry_request(s8 mode) {
     D_800C356D[0] = 0;
 }
 
-/* The linked group cue table D_80108AF0 uses this empty callback in row 0. */
+/* The linked group cue table St12_entry_scene_cues uses this empty callback in row 0. */
 void St12_idle_linked_group_cue_0(StgHdlRec *unused) {}
 
 /* Queues entry request 1 at the start of the cue.
@@ -315,10 +315,10 @@ void Stg_step_request_2_linked_group(StgHdlRec *obj) {
     }
 }
 
-/* The linked group cue table D_80108AF0 uses this empty callback in row 3. */
+/* The linked group cue table St12_entry_scene_cues uses this empty callback in row 3. */
 void St12_idle_linked_group_cue_3(StgHdlRec *unused) {}
 
-/* The linked group cue table D_80108AF0 uses this empty callback in row 4. */
+/* The linked group cue table St12_entry_scene_cues uses this empty callback in row 4. */
 void St12_idle_linked_group_cue_4(StgHdlRec *unused) {}
 
 /* Queues entry request 3 and clears the seven-actor group. On the entry
@@ -357,8 +357,8 @@ void St12_request_3_and_switch_to_linked_pair(StgHdlRec *handler) {
 }
 
 s32 Map_tile_in_stage_rect(s32, s16 *);
-extern s16 D_80108AC0[];
-extern s32 D_80108AE0[];
+extern s16 St12_reset_tile_points[];
+extern s32 St12_reset_tile_nodes[];
 
 /* Clears the first byte of each linked record and applies four tile values.
  * Queues entry request 0 on the first tick. */
@@ -369,7 +369,7 @@ void Stg_reset_linked_pair_and_request_0(StgRec *controller) {
         *PS1_P(u8, controller->f24) = 0;
         *PS1_P(u8, controller->f28) = 0;
         for (tile_index = 0; tile_index < 4; tile_index++) {
-            Stage_idx_swap_node(Map_tile_in_stage_rect(0, D_80108AC0 + tile_index * 4), D_80108AE0[tile_index]);
+            Stage_idx_swap_node(Map_tile_in_stage_rect(0, St12_reset_tile_points + tile_index * 4), St12_reset_tile_nodes[tile_index]);
         }
         St12_set_stage0C_entry_request(0);
     }
@@ -410,23 +410,23 @@ void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u32 D_800BC7F0;
-extern u8 D_80108804[];
-extern u8 D_801088F4[];
-extern u8 D_80108AF0[];
+extern u8 St12_entry_scene_spawn_records[];
+extern u8 St12_entry_scene_camera_commands[];
+extern u8 St12_entry_scene_cues[];
 
-/* func_8001E6C0(0, 0, 0); D_800BC7F0 = PS1_A(D_801088F4); fA4 = PS1_A(D_80108AF0); then Scene_spawn_record on each of the 12 entries of D_80108804 (stride 0x14). */
+/* Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = PS1_A(St12_entry_scene_camera_commands); fA4 = PS1_A(St12_entry_scene_cues); then Scene_spawn_record on each of the 12 entries of St12_entry_scene_spawn_records (stride 0x14). */
 void St12_init_entry_scene_records(StgHdlRec *controller) {
     u8 *entry;
     s32 i;
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     i = 0;
-    entry = D_80108804;
-    D_800BC7F0 = PS1_A(D_801088F4);
-    controller->fA4 = PS1_A(D_80108AF0);
+    entry = St12_entry_scene_spawn_records;
+    D_800BC7F0 = PS1_A(St12_entry_scene_camera_commands);
+    controller->fA4 = PS1_A(St12_entry_scene_cues);
     do {
         Scene_spawn_record(entry);
         i += 1;
@@ -453,7 +453,7 @@ void Scene_step_script_record(void);
 void func_80030150(s32 *, s16 *);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern s8 D_800C3570[];
 extern u8 D_800C3571[];
 
@@ -468,7 +468,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
             player->kind = 3;
             player->f09 = 1;
             player->fBD |= 0x10;
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             scene->state++;
             player->f00 ^= 2;
         }
@@ -505,7 +505,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         scene->state++;
         /* fallthrough */
     case 6:
-        if (D_80098A72 == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             scene->state = 0xA;
         }
@@ -514,15 +514,15 @@ void St12_step_entry_scene(TitleCtl *scene) {
         Stg_run_row_handler((StgHdlRec *)scene);
         Camera_step_scene_script();
         Scene_step_script_record();
-        if (scene->state == 0xA && D_80098A72 == 0) {
+        if (scene->state == 0xA && Fade_timer == 0) {
             D_800C356C[0] = 2; /* stored first: the original loads the constant 2 before 0x13 (fixed store order) */
-            D_800C356E = 0x13;
+            Stage_request_stage = 0x13;
             D_800C3560[0] = 0x100;
             D_800C3562[0] = -0x61;
             D_800C3564[0] = 0x80;
             D_800C356A[0] = 0x800;
             D_800C3571[0] = 0xFF;
-            D_800C356F = 2;
+            Stage_request_entry = 2;
             D_800C356D[0] = 0;
             D_800C3570[0] = 2;
             scene->f00 = 0;
@@ -541,19 +541,19 @@ void St12_step_entry_scene(TitleCtl *scene) {
     }
 }
 
-extern u32 D_80108B38[];
+extern u32 St12_colour_pulse_fx_handlers[];
 extern u32 St12_colour_pulse_source_handlers[];
 
 typedef void Fn8(u8 *);
 
-/* Index: when the byte at 0xD is 0, St12_colour_pulse_source_handlers[byte 3], else D_80108B38[byte 8]; calls that function with obj. */
+/* Index: when the byte at 0xD is 0, St12_colour_pulse_source_handlers[byte 3], else St12_colour_pulse_fx_handlers[byte 8]; calls that function with obj. */
 void StgFx_dispatch_source_or_child(ObjHdr *obj) {
     u32 fn;
 
     if (*(s8 *)((u8 *)obj + 0xD) == 0) { /* PS1-layout */
         fn = St12_colour_pulse_source_handlers[*(u8 *)((u8 *)obj + 0x3)]; /* PS1-layout */
     } else {
-        fn = D_80108B38[*(u8 *)((u8 *)obj + 0x8)]; /* PS1-layout */
+        fn = St12_colour_pulse_fx_handlers[*(u8 *)((u8 *)obj + 0x8)]; /* PS1-layout */
     }
     PS1_FN(Fn8, fn)((u8 *)obj);
 }
@@ -598,9 +598,9 @@ void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
     a->f0B++;
 }
 
-extern s32 D_80108B48[];
+extern s32 St12_colour_pulse_fade_steps[];
 
-/* Switch on f3. 0: when f0B < 0x3F: when f0B < 0x21: f18 -= D_80108B48[(s8)f0E] * 4; when f0B >= 0x3F: f18 += D_80108B48[(s8)f0E] * 8. 1: when f0B >= 0xE1: f18 += D_80108B48[(s8)f0E] * 8. Then f0B--; when it reaches 0: f08++. */
+/* Switch on f3. 0: when f0B < 0x3F: when f0B < 0x21: f18 -= St12_colour_pulse_fade_steps[(s8)f0E] * 4; when f0B >= 0x3F: f18 += St12_colour_pulse_fade_steps[(s8)f0E] * 8. 1: when f0B >= 0xE1: f18 += St12_colour_pulse_fade_steps[(s8)f0E] * 8. Then f0B--; when it reaches 0: f08++. */
 void Stg_colour_pulse_step(u8 *obj_bytes) {
     StgFx *fx = (StgFx *)obj_bytes;
     /* NEEDED (formlint plain variants): local timer: u8 -> u32: 3 differing lines, size 212 -> 204
@@ -618,15 +618,15 @@ void Stg_colour_pulse_step(u8 *obj_bytes) {
                 /* NEEDED (formlint plain variants): reread fx->f0E x3 cached in a new local of the
                  * field's own type: 13 differing lines, size 212 -> 200 B.
                  */
-                fx->f18 -= D_80108B48[(s8)fx->f0E] * 4;
+                fx->f18 -= St12_colour_pulse_fade_steps[(s8)fx->f0E] * 4;
             }
         } else {
-            fx->f18 += D_80108B48[(s8)fx->f0E] * 8;
+            fx->f18 += St12_colour_pulse_fade_steps[(s8)fx->f0E] * 8;
         }
         break;
     case 1:
         if (fx->f0B >= 0xE1U) {
-            fx->f18 += D_80108B48[(s8)fx->f0E] * 8;
+            fx->f18 += St12_colour_pulse_fade_steps[(s8)fx->f0E] * 8;
         }
         break;
     }
@@ -637,7 +637,7 @@ void Stg_colour_pulse_step(u8 *obj_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St12_defer_record_48_free_1298(u8 *rec) {
     func_80031988(rec);
 }
@@ -745,11 +745,11 @@ void Stg_tile_cube_wait_event_set(StgRec *obj) {
 }
 
 extern u8 St12_tile_vertex_0_v_offsets[];
-extern u8 D_80108B85[];
-extern u8 D_80108B86[];
-extern u8 D_80108B87[];
+extern u8 St12_tile_vertex_1_v_offsets[];
+extern u8 St12_tile_vertex_2_v_offsets[];
+extern u8 St12_tile_vertex_3_v_offsets[];
 
-/* When f0B is non-zero: f0B--; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] += St12_tile_vertex_0_v_offsets[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. When f0B is 0: f08++.
+/* When f0B is non-zero: f0B--; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] += St12_tile_vertex_0_v_offsets[4i], St12_tile_vertex_1_v_offsets[4i], St12_tile_vertex_2_v_offsets[4i] and St12_tile_vertex_3_v_offsets[4i]. When f0B is 0: f08++.
  * Slot 2 of the tile cube's handler table St12_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
@@ -778,10 +778,10 @@ void Stg_tile_cube_flatten(StgRec *obj) {
             prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
             prim[1] += St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
             i++;
-            prim[3] += D_80108B85[tbl_off]; /* PS1-layout */
+            prim[3] += St12_tile_vertex_1_v_offsets[tbl_off]; /* PS1-layout */
             prim_off += 0xC;
-            prim[5] += D_80108B86[tbl_off]; /* PS1-layout */
-            prim[7] += D_80108B87[tbl_off]; /* PS1-layout */
+            prim[5] += St12_tile_vertex_2_v_offsets[tbl_off]; /* PS1-layout */
+            prim[7] += St12_tile_vertex_3_v_offsets[tbl_off]; /* PS1-layout */
             tbl_off += 4;
         } while (i < 4);
         return;
@@ -801,7 +801,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     }
 }
 
-/* When f0B < 0x18: f0B++; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] -= St12_tile_vertex_0_v_offsets[4i], D_80108B85[4i], D_80108B86[4i] and D_80108B87[4i]. Otherwise: f08 = 1.
+/* When f0B < 0x18: f0B++; the matrix at 0x18 is set by word stores (0x1C, 0x24 = 0; 0x18, 0x20, 0x28 = 0x1000), f20 = (f0B << 0xC) / 24, then RotMatrixY(signed byte at 0xC << 0xA, matrix at 0x18); then for i in 0..3, with prim = the word at 0x44 as a pointer + 0xC * i: prim[1], prim[3], prim[5] and prim[7] -= St12_tile_vertex_0_v_offsets[4i], St12_tile_vertex_1_v_offsets[4i], St12_tile_vertex_2_v_offsets[4i] and St12_tile_vertex_3_v_offsets[4i]. Otherwise: f08 = 1.
  * Slot 4 of the tile cube's handler table St12_tile_cube_handlers: raises the cube back over 24 frames (the reverse of Stg_tile_cube_flatten), then slot 1 again. */
 void Stg_tile_cube_restore(StgRec *obj) {
     StgFx *fx = (StgFx *)obj;
@@ -830,10 +830,10 @@ void Stg_tile_cube_restore(StgRec *obj) {
             prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
             prim[1] -= St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
             i++;
-            prim[3] -= D_80108B85[tbl_off]; /* PS1-layout */
+            prim[3] -= St12_tile_vertex_1_v_offsets[tbl_off]; /* PS1-layout */
             prim_off += 0xC;
-            prim[5] -= D_80108B86[tbl_off]; /* PS1-layout */
-            prim[7] -= D_80108B87[tbl_off]; /* PS1-layout */
+            prim[5] -= St12_tile_vertex_2_v_offsets[tbl_off]; /* PS1-layout */
+            prim[7] -= St12_tile_vertex_3_v_offsets[tbl_off]; /* PS1-layout */
             tbl_off += 4;
         } while (i < 4);
         return;
@@ -847,5 +847,5 @@ void Stg_idle_tile_cube_5(StgRec *unused) {}
 /* Slot 6 of the tile cube table St12_tile_cube_handlers returns without updating the record. */
 void Stg_idle_tile_cube_6(StgRec *unused) {}
 
-/* Slot 0 of the model axes table D_80108B94 returns without updating the record. */
+/* Slot 0 of the model axes table St12_model_axes_handlers returns without updating the record. */
 void St12_idle_model_axes_0(StgRec *unused) {}

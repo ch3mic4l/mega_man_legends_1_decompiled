@@ -1,11 +1,11 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, row offsets and field values derived by hand from the asm. */
-/* Equivalence test of `Hud_row_take` (MATCHING since m7-swfix24) (src/main/game_800485E4.c; m7-card-t9zn): takes a free row of the table of three 0x24-byte rows at D_800BBD78 + 0x48 (the rows
+/* Equivalence test of `Hud_row_take` (MATCHING since m7-swfix24) (src/main/game_800485E4.c; m7-card-t9zn): takes a free row of the table of three 0x24-byte rows at Hud_work + 0x48 (the rows
  * 2..4 of the HUD records). The expectation comes from the original asm (Hud_row_take.s of the matching build's split), read instruction by instruction:
  *
  *   - if D_80098AF0 (a word) is not below 3 as an unsigned number (so also a negative one), nothing happens;
- *   - otherwise the rows are scanned in order (offset 0x48, then + 0x24, up to three): the first whose state byte (lb at D_800BBD78 + offset) is zero is taken; no zero state: nothing happens;
+ *   - otherwise the rows are scanned in order (offset 0x48, then + 0x24, up to three): the first whose state byte (lb at Hud_work + offset) is zero is taken; no zero state: nothing happens;
  *   - the row R (offset o = 0x48 + 0x24 * i) is filled: halfword at D_800BBD90 + o = a1 and at D_800BBD92 + o = a2 (the low 16 bits of the 32-bit arguments), D_80098AF0 + 1 (the word is
- *     read again after the scan), the state byte at D_800BBD78 + o = 3, the byte at D_800BBD85 + o = 1, the byte at Hud_life_gauge_blink + o = a3 (low 8 bits), the word at D_800BBDD0 + 0x24 * i = the 5th
+ *     read again after the scan), the state byte at Hud_work + o = 3, the byte at Hud_life_gauge_state + o = 1, the byte at Hud_life_gauge_blink + o = a3 (low 8 bits), the word at D_800BBDD0 + 0x24 * i = the 5th
  *     argument (the stack word 0x10(sp)), the word at D_800BBD98 + o = a0 (the object address). Nothing else is written.
  *
  * Two independent expectations: (1) the literal rows (numbers worked out by hand); (2) `model()`, the asm's list over a copy of the whole RAM (any stray byte anywhere is a difference), for
@@ -23,7 +23,7 @@
 
 void Hud_row_take(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 
-#define ROW0 0x000BBDC0u /* D_800BBD78 + 0x48: the first row of the table */
+#define ROW0 0x000BBDC0u /* Hud_work + 0x48: the first row of the table */
 #define CNT 0x00098AF0u  /* D_80098AF0 */
 #define OBJ 0x00190000u  /* the object whose address a row keeps */
 #define RSZ 0x24u
@@ -157,7 +157,7 @@ static const Row rows[] = {
     {"first row", 0, {0, 0, 0}, 0x1111, 0x2222, 0x60, 0x2C203080u, 0},
     /* the first row busy: the second */
     {"second row", 1, {3, 0, 0}, 0x1111, 0x2222, 0x60, 0x2C203080u, 1},
-    /* the first two busy: the third (the word +0x10 at 0x24 * 2 + 0x58 from D_800BBD78) */
+    /* the first two busy: the third (the word +0x10 at 0x24 * 2 + 0x58 from Hud_work) */
     {"third row", 2, {1, 0x80, 0}, 0xFFFF8001, 0x12345678, 0x1A5, 0x0BADF00Du, 2},
     /* all three busy: nothing */
     {"none free", 2, {1, 2, 3}, 5, 6, 7, 8, -1},

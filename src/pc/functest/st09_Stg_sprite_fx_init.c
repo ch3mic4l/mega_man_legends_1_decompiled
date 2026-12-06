@@ -6,7 +6,7 @@
  *   - kind 1: +0x14 = 0x3D48000E, s = (s8)R[0xC], the halfword +0x24 = 1, +8 = 2, +9 = 1, +0x22 = 0x40, +0x23 = 0x20, the halfword +0xA = 0; s 0: +0x18 = 0x2E000080, the halfword +0x26 = 8;
  *     s 1: 0x2E008000, 0x800; s 2: 0x2E008080, 0x808; any other s: nothing more;
  *   - kind 2: +0x18 = 0x2E000080, +0x14 = 0x3D48000E, +0x22 = 0x40, +0x23 = 0x20, +8 = 3, the halfword +0x26 = 0x10, the halfword +0xA = 0, the halfword +0x24 = 0x28, +9 = R[3];
- *   - kind 3: +0x14 = 0x3D48002E, +0x22 = 0xE0, +0x23 = 0x60, +8 = 4, +9 = 0xC, the halfword +0xA = 0, +0x18 = 0x2E808080, the halfword +0x26 = 0; the three bytes at D_8010029C and at D_801002A0 are
+ *   - kind 3: +0x14 = 0x3D48002E, +0x22 = 0xE0, +0x23 = 0x60, +8 = 4, +9 = 0xC, the halfword +0xA = 0, +0x18 = 0x2E808080, the halfword +0x26 = 0; the three bytes at St09_sprite_fx_case3_f24_bytes and at St09_sprite_fx_case3_f0C_bytes are
  *     copied to the stack (each byte loaded signed and stored); i = (s8)R[0xC] (read twice, before any store to it); the halfword +0x24 = the stack byte i of the first copy (loaded UNSIGNED, so
  *     0..255), R[0] = R[0] | 0x20 (read after that store), R[0xC] = the stack byte i of the second copy (the bytes 8..10 of the frame; i is 0..2 on the game's data);
  *   - kind 4: +0x14 = 0x3D08000E, +0x22 = 0xE0, +0x23 = 0x20, +8 = 3, +0x18 = 0x2E000080, +9 = 0, the halfword +0xA = 0, the halfword +0x26 = 0, the halfword +0x24 = 0x28, R[0] |= 0x20.
@@ -27,8 +27,8 @@
 
 void st09__Stg_sprite_fx_init(void *h);
 
-#define T0 0x0010029Cu /* D_8010029C: three bytes */
-#define T1 0x001002A0u /* D_801002A0: three bytes */
+#define T0 0x0010029Cu /* St09_sprite_fx_case3_f24_bytes: three bytes */
+#define T1 0x001002A0u /* St09_sprite_fx_case3_f0C_bytes: three bytes */
 
 typedef unsigned long long U64;
 

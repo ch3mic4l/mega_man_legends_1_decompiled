@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import install
+
 from tools.pc import configure_pc
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +27,7 @@ def checkout(tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_COMMITTER_EMAIL", "submodule@example.com")
     monkeypatch.setenv("MML_TMPDIR", str(tmp_path / "scratch"))
     repo = tmp_path / "integration"
+    monkeypatch.setenv("ORCH_CALLS", str(repo / ".team/calls"))
     origin = tmp_path / "origin"
     origin.mkdir()
     repo.mkdir()
@@ -40,6 +43,10 @@ def checkout(tmp_path, monkeypatch):
     git(repo, "init", "-qb", "integration")
     for directory in ("tools/orch", ".team/orch", ".venv/bin"):
         (repo / directory).mkdir(parents=True)
+    install(repo)
+    shutil.copyfile(ROOT / "tools/branches.py", repo / "tools/branches.py")
+    (repo / "config").mkdir(exist_ok=True)
+    (repo / "config/branches.yaml").write_text("integration: integration\nrelease_1_0_tag: null\n")
     for script in ("tools/orch/mergetip.sh", "tools/orch/gate.sh", "tools/mml_temp.py", "tools/maspsx-patch.sh"):
         shutil.copyfile(ROOT / script, repo / script)
     (repo / "tools/maspsx-patch.sh").chmod(0o755)
@@ -51,13 +58,13 @@ def checkout(tmp_path, monkeypatch):
     real_git = shlex.quote(shutil.which("git"))
     write_script(bins / "git", f"""
 if [[ "$1 $2" = "submodule update" ]]; then
-    echo update >> .team/calls
+    echo update >> "$ORCH_CALLS"
 fi
 exec {real_git} "$@"
 """)
     write_script(repo / ".venv/bin/python", """
 if [[ "$1" = configure.py ]]; then
-    echo configure >> .team/calls
+    echo configure >> "$ORCH_CALLS"
     if [[ -n "$EXPECT_PIN" ]]; then
         [[ "$(git -C tools/libchdr rev-parse HEAD)" = "$EXPECT_PIN" &&
            -f tools/libchdr/CMakeLists.txt ]] || exit 42
@@ -71,7 +78,7 @@ fi
 """)
     for path in (bins / "ninja", bins / "make", repo / "tools/orch/gate_pytest.sh"):
         write_script(path, '''
-echo "build $*" >> .team/calls
+echo "build $*" >> "$ORCH_CALLS"
 if [[ -n "$INTERRUPT_BUILD" && "$*" = "$INTERRUPT_BUILD" ]]; then
     kill -TERM "$PPID"
 fi
@@ -134,14 +141,14 @@ def test_merge_adding_a_submodule(checkout, unavailable):
         assert result.returncode == 1
         assert result.stdout.startswith(f"CHECK FAILED (submodule update: {UPDATE})")
         assert git(repo, "rev-parse", "HEAD") == base
-        assert git(repo, "rev-parse", "MERGE_HEAD") == tip
-        assert git(repo, "rev-parse", f":{SUB}") == new
-        assert calls(repo) == ["update"]
+        assert not (repo / ".git/MERGE_HEAD").exists()
+        assert git(repo, "ls-files", "--stage", SUB) == ""
+        assert "configure" not in calls(repo)
     else:
         assert result.returncode == 0, result.stdout + result.stderr
         assert git(repo, "rev-parse", "HEAD^2") == tip
         assert (repo / SUB / "CMakeLists.txt").read_text() == "new pin\n"
-        assert calls(repo)[:2] == ["update", "configure"]
+        assert "configure" in calls(repo)
 
 
 @pytest.mark.parametrize("pytest_failure", [False, True], ids=["repin", "abort-restores-pin"])
@@ -156,10 +163,10 @@ def test_merge_repin_preserves_local_patch(checkout, pytest_failure):
     patch = repo / SUB / "patchable.txt"
     patch.write_text("locally patched\n")
     result = merge(repo, EXPECT_PIN=new, FAIL_PYTEST="1" if pytest_failure else "")
-    assert calls(repo)[:2] == ["update", "configure"]
+    assert "configure" in calls(repo)
     assert patch.read_text() == "locally patched\n"
     if pytest_failure:
-        assert result.returncode == 1 and "merge aborted, nothing committed" in result.stdout
+        assert result.returncode == 1 and "CHECK FAILED (pytest: no ids)" in result.stdout
         assert git(repo, "rev-parse", "HEAD") == base
         assert git(repo / SUB, "rev-parse", "HEAD") == old
     else:
@@ -169,7 +176,7 @@ def test_merge_repin_preserves_local_patch(checkout, pytest_failure):
 
 
 @pytest.mark.parametrize("interrupt", [False, True], ids=["build-fails", "term"])
-def test_held_merge_restores_original_pin_before_hand_abort(checkout, interrupt):
+def test_failed_or_interrupted_worker_leaves_original_pin(checkout, interrupt):
     repo, origin, old, new = checkout
     base = add_submodule(repo, origin, old)
     git(repo, "checkout", "-qb", "lane")
@@ -181,14 +188,13 @@ def test_held_merge_restores_original_pin_before_hand_abort(checkout, interrupt)
     result = merge(repo, EXPECT_PIN=new, **{"INTERRUPT_BUILD" if interrupt else "FAIL_BUILD": "pc"})
 
     if interrupt:
-        assert result.returncode == 143
+        assert result.returncode == 1 and "CHECK FAILED (MJS:" in result.stdout
     else:
         assert result.returncode == 1 and "CHECK FAILED (make pc)" in result.stdout
     assert git(repo, "rev-parse", "HEAD") == base
-    assert git(repo, "rev-parse", "MERGE_HEAD") == tip
-    assert git(repo, "rev-parse", f":{SUB}") == new
+    assert not (repo / ".git/MERGE_HEAD").exists()
+    assert git(repo, "rev-parse", f":{SUB}") == old
     assert git(repo / SUB, "rev-parse", "HEAD") == old
-    git(repo, "merge", "--abort")
     assert git(repo, "status", "--porcelain") == ""
 
 
@@ -225,25 +231,25 @@ def test_merge_reapplies_maspsx_patch_set_at_each_pin(checkout, failure):
                    FAIL_PYTEST="1" if failure == "pytest" else "")
 
     log = (repo / ".team/orch/mergetip.log").read_text()
-    assert "maspsx-patch: reverted local.patch" in log
-    assert "maspsx-patch: applied local.patch" in log
     if failure:
+        assert "maspsx-patch: reverted local.patch" not in log
         assert result.returncode == 1
         assert "submodule restore:" not in result.stdout
         assert git(repo, "rev-parse", "HEAD") == base
         assert git(sub, "rev-parse", "HEAD") == old
         assert (sub / "patchable.txt").read_text() == "old patched\n"
         if failure == "pytest":
-            assert "merge aborted, nothing committed" in result.stdout
+            assert "CHECK FAILED (pytest: no ids)" in result.stdout
             assert git(repo, "status", "--porcelain") == ""
         else:
-            assert git(repo, "rev-parse", "MERGE_HEAD") == tip
-            assert git(repo, "rev-parse", ":tools/maspsx") == new
+            assert not (repo / ".git/MERGE_HEAD").exists()
+            assert git(repo, "rev-parse", ":tools/maspsx") == old
             reason = "make pc" if failure == "pc" else "submodule update: cannot apply maspsx patches"
             assert f"CHECK FAILED ({reason})" in result.stdout
     else:
         assert result.returncode == 0, result.stdout + result.stderr
         assert git(repo, "rev-parse", "HEAD^2") == tip
+        assert "maspsx-patch: reverted local.patch" in log and "maspsx-patch: applied local.patch" in log
         assert git(sub, "rev-parse", "HEAD") == new
         assert (sub / "patchable.txt").read_text() == "new patched\n"
 
@@ -292,9 +298,10 @@ def test_repin_refuses_to_overwrite_a_local_patch(checkout):
     assert result.returncode == 1
     assert result.stdout.startswith(f"CHECK FAILED (submodule update: {UPDATE})")
     assert git(repo, "rev-parse", "HEAD") == base
-    assert git(repo, "rev-parse", "MERGE_HEAD") == tip
+    assert not (repo / ".git/MERGE_HEAD").exists()
+    assert git(repo / SUB, "rev-parse", "HEAD") == old
     assert patch.read_text() == "locally patched build file\n"
-    assert calls(repo) == ["update"]
+    assert "configure" in calls(repo)
 
 
 def test_gate_updates_the_checkout_after_a_committed_hand_merge(checkout):

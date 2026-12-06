@@ -2,12 +2,12 @@
 /* Equivalence test of `Stg_entry_setup(void)` of the st0a overlay (src/ovl/st0a/text.c, FUNCTIONAL after m7-stagerule1-r2; the C symbol of the PC build is st0a__Stg_entry_setup):
  * the stage entry set-up. The asm, in its order (idx = the signed byte D_800C1B61, place = the signed byte D_800C356D, rows of the rect table at
  * 0x80164004 are 8 bytes: x, y, w, h, word):
- *   - Backdrop_load_layers(the table at the word D_8011499C[idx]);
+ *   - Backdrop_load_layers(the table at the word St0a_entry_backdrop_lists[idx]);
  *   - idx and place are read again; row = idx*8; the halfword sp+0x44 := w, sp+0x46 := h, the bytes sp+0x40 := x, sp+0x42 := w+x, sp+0x41 := y, sp+0x43 := h+y
  *     (sp = the scratchpad; the sums are stored as bytes); D_800B55FE := 1; the words sp+0x4C := 0x8015C000, sp+0x48 := the row's word,
- *     sp+0x50 := D_80114A14[idx];
- *   - func_8002EA50(the list at the word D_801149C8[idx], place);
- *   - idx is read a third time; Scene_apply_environment(0x80114A40 + 8*D_80114AD8[idx], 0x80114A18 + 40*idx); Map_overlay_select_stage_row(0); St0a_setup_area_locks().
+ *     sp+0x50 := St0a_entry_scratchpad50_words[idx];
+ *   - func_8002EA50(the list at the word St0a_entry_spawn_lists[idx], place);
+ *   - idx is read a third time; Scene_apply_environment(0x80114A40 + 8*St0a_entry_environment_indices[idx], 0x80114A18 + 40*idx); Map_overlay_select_stage_row(0); St0a_setup_area_locks().
  *
  * Expectations. `model()` replays that on a copy of the state and logs the five callee calls with a snapshot of sp+0x40..0x53, D_800B55FE, idx and place,
  * so the order of the stores against the calls and the reloads of idx and place show. The C runs with typed hooks (wraps.h) for the four main-code callees

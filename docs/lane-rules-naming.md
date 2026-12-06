@@ -11,8 +11,8 @@ that wording decides).
   header (add both for a new task); its prose in `docs/naming/notes.md` under the same heading.
 - A per-task naming section (`## m7-<task> r<N>`) goes at the end of `docs/naming-log/<unit>.md` of the unit the task changed most
   (`general.md` for none). Keep every committed file under 512 KiB.
-- A branch that still has the old single naming files: Step 0 is `git merge --no-ff --no-commit master`, then
-  `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD master)" master`, then `git commit`. On exit 10 resolve the
+- A branch that still has the old single naming files: Step 0 starts with `INTEGRATION=$(python3 tools/branches.py integration)` and `git merge --no-ff --no-commit "$INTEGRATION"`, then
+  `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD "$INTEGRATION")" "$INTEGRATION"`, then `git commit`. On exit 10 resolve the
   conflict markers it left (keep both sides' rows) and `git add` the file. `tools/orch/mergetip.sh` does the same at the merge.
 
 **Naming pass** [N4]: after a function is done (MATCHING, or FUNCTIONAL with its test): a short human comment (about 4 lines: what it
@@ -37,7 +37,9 @@ no reason to demote or to drop the rename (user 2026-11-26 "Baseline them").
 - Apply it through three checks: **task** (each claim row's task, from `servbot ls --all --json`), **review** (any CHANGES verdict and
   whether its work is in master), **section** (`tools/branchclash.py` clean for the section on every open lane branch, and no rename
   hunk inside a function a live row claims). Also required: the range lint-clean at BASE (a `BASELINE` finding, [P20], does not count) and your own claim row before the first edit.
-- **Advisory evidence:** at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id>` (table and
+- **Advisory evidence:** at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id>` (in MJS:
+  `.venv/bin/python tools/mjs/run.py <tip> --servbot-snapshot -c 1 -m 2G -t 30m --key mml-<task>-evidence-<tip> -- .venv/bin/python
+  tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id>`, which reads the Servbot snapshot taken at submit; table and
   last line, or the full output attached under `.team/` and named), with the revision and lane refs it ran at (`lane refs: lane3
   1a2b3c4d5e, ...`). It is advisory: for each `LIVE` row state your ruling-23 classification and why.
 - **`--skipped`:** also paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --skipped <your report>` (table, skipped-file list,

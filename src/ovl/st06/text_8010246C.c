@@ -15,25 +15,25 @@
 #include "plwork.h"
 #include "ovl/st06_decls.h"
 
-/* Entry 0 of D_801231D4, the set-up of the City Hall intro (entries 1 and 2 are St06_step_intro_cues_until_skip and
+/* Entry 0 of St06_city_hall_intro_phases, the set-up of the City Hall intro (entries 1 and 2 are St06_step_intro_cues_until_skip and
  * Stg_finish_city_hall_intro): places the player, queues CD id 0xB000A, waits for Cd_is_reading, then f04 += 1.
- * Switch on f05, then always Camera_step_scene_script() and Scene_step_script_record(). Case 0: func_8001E6C0(0, 0,
- * 0), sets D_800BC7F0 and fA4 to addresses of D_801231F4 and D_80123240, clears the word at +0xC
+ * Switch on f05, then always Camera_step_scene_script() and Scene_step_script_record(). Case 0: Camera_init_scene_motion(0, 0,
+ * 0), sets D_800BC7F0 and fA4 to addresses of St06_city_hall_intro_camera_commands and St06_city_hall_intro_scene_cues, clears the word at +0xC
  * and state, f05 += 1 and falls into 1. Case 1: when func_80042238(player) is nonzero, sets
  * player kind = 3, f09 = 1, saved position (0, -1, -0x2580), saved rot.y = 0x800, f448 = 0x30,
  * D_800C0F96[0] = 0, fBD |= 0x10, the saved fix from the saved position << 16, calls
- * Scene_spawn_record(&D_801231E0), f05 += 1. Case 2: player f09 += 1, f05 += 1. Case 3: D_800AD146 =
+ * Scene_spawn_record(&St06_city_hall_intro_spawn_record), f05 += 1. Case 2: player f09 += 1, f05 += 1. Case 3: D_800AD146 =
  * 0x6E, player fBD |= 0x20, Cd_enqueue_4_id(0xB000A), f05 += 1. Case 4: when Cd_is_reading() is
- * nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 to D_80123250 and D_80123468, f05 = 0, f04 += 1. */
+ * nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 to St06_city_hall_intro_after_load_camera_commands and St06_city_hall_intro_after_load_scene_cues, f05 = 0, f04 += 1. */
 void St06_setup_city_hall_intro(StgRec *r) {
     PL_WORK *pl;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (r->f05) {
     case 0:
-        func_8001E6C0(0, 0, 0);
-        D_800BC7F0 = PS1_A(&D_801231F4);
-        ((StgHdlRec *)r)->fA4 = PS1_A(&D_80123240);
+        Camera_init_scene_motion(0, 0, 0);
+        D_800BC7F0 = PS1_A(&St06_city_hall_intro_camera_commands);
+        ((StgHdlRec *)r)->fA4 = PS1_A(&St06_city_hall_intro_scene_cues);
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         r->state = 0;
         r->f05 += 1;
@@ -54,7 +54,7 @@ void St06_setup_city_hall_intro(StgRec *r) {
             pl->savedFix.x = (s32)((u32)pl->savedPos.x << 0x10);
             pl->savedFix.y = (s32)((u32)pl->savedPos.y << 0x10);
             pl->savedFix.z = (s32)((u32)pl->savedPos.z << 0x10);
-            Scene_spawn_record((u8 *)&D_801231E0);
+            Scene_spawn_record((u8 *)&St06_city_hall_intro_spawn_record);
             r->f05 += 1;
         }
         break;
@@ -71,8 +71,8 @@ void St06_setup_city_hall_intro(StgRec *r) {
     case 4:
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(&D_80123250);
-            ((StgHdlRec *)r)->fA4 = PS1_A(&D_80123468);
+            D_800BC7F0 = PS1_A(&St06_city_hall_intro_after_load_camera_commands);
+            ((StgHdlRec *)r)->fA4 = PS1_A(&St06_city_hall_intro_after_load_scene_cues);
             r->f05 = 0;
             r->f04 += 1;
         }
@@ -205,10 +205,10 @@ void Stg_step_intro_player_input(StgHdlRec *hdr) {
     }
 }
 
-/* Calls the function D_80123490[r->f04] (f04 at +0x04) with r. */
+/* Calls the function St06_city_hall_scene_phases[r->f04] (f04 at +0x04) with r. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_b(StgRec *rec) {
-    PS1_FN(StgFn, D_80123490[rec->f04])(rec);
+    PS1_FN(StgFn, St06_city_hall_scene_phases[rec->f04])(rec);
 }
 
 /* Wait until the player ends the preceding action, then choose the
@@ -240,12 +240,12 @@ void St06_select_city_hall_scene_branch(StgRec *scene) {
     }
 }
 
-extern u32 D_801238CC[];
-extern u32 D_801238E0[];
-extern u32 D_801238F4[];
+extern u32 St06_variant_scene_camera_commands[];
+extern u32 St06_variant_scene_cues[];
+extern u32 St06_variant_scene_cd_chunks[];
 
-/* Step 0 queues the CD chunk D_801238F4[f0B] (0x000B0004..7); step 1 waits for the drive, then installs the
- * variant's script (D_800BC7F0 = D_801238CC[f0B]) and handler table (fA4 = D_801238E0[f0B]), clears f0C..f0F and
+/* Step 0 queues the CD chunk St06_variant_scene_cd_chunks[f0B] (0x000B0004..7); step 1 waits for the drive, then installs the
+ * variant's script (D_800BC7F0 = St06_variant_scene_camera_commands[f0B]) and handler table (fA4 = St06_variant_scene_cues[f0B]), clears f0C..f0F and
  * the state byte, puts the player in kind 3, and advances f04. */
 void St06_step_load_variant_scene_script(StgRec *r) {
     PL_WORK *pl;
@@ -253,14 +253,14 @@ void St06_step_load_variant_scene_script(StgRec *r) {
     pl = (PL_WORK *)D_800B51B0;
     switch (r->f05) {
     case 0:
-        Cd_enqueue_4_id(D_801238F4[r->f0B]);
+        Cd_enqueue_4_id(St06_variant_scene_cd_chunks[r->f0B]);
         r->f05 += 1;
         break;
     case 1:
         if (Cd_is_reading() != 0) {
-            func_8001E6C0(0, 0, 0);
-            D_800BC7F0 = D_801238CC[r->f0B];
-            ((StgHdlRec *)r)->fA4 = D_801238E0[r->f0B];
+            Camera_init_scene_motion(0, 0, 0);
+            D_800BC7F0 = St06_variant_scene_camera_commands[r->f0B];
+            ((StgHdlRec *)r)->fA4 = St06_variant_scene_cues[r->f0B];
             STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
             pl->kind = 3;
             pl->f09 = 0;
@@ -303,7 +303,7 @@ void St06_finish_city_hall_initial_scene(StgRec *scene) {
 }
 
 void Stage_queue_sound_entry(s16 a, s32 b, s32 c);
-extern u8 D_801234AC[];
+extern u8 St06_city_hall_scene_spawn_record[];
 
 /* Set up the branch selected for the City Hall scene.
  * Select its camera and callback table, set the saved player pose,
@@ -313,9 +313,9 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
 
     player = (PL_WORK *)D_800B51B0;
     func_8002EE90(0x1A, 0x80);
-    func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = D_801238CC[scene->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
-    ((StgHdlRec *)scene)->fA4 = D_801238E0[scene->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
+    Camera_init_scene_motion(0, 0, 0);
+    D_800BC7F0 = St06_variant_scene_camera_commands[scene->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
+    ((StgHdlRec *)scene)->fA4 = St06_variant_scene_cues[scene->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
     STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
     player->kind = 3;
     player->f09 = 1;
@@ -331,7 +331,7 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
     player->f448 = 0;
     player->f00 &= ~2;
     player->fBD |= 0x10;
-    Scene_spawn_record(D_801234AC);
+    Scene_spawn_record(St06_city_hall_scene_spawn_record);
     scene->state = 0x80;
     Stage_queue_sound_entry(0x60, 0, 1);
     scene->f05 = 0;
@@ -396,7 +396,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
 
 s32 Cd_is_busy(void);
 
-/* City Hall script cue D_801238A4[0]. Plays sound 0xA, queues CD
+/* City Hall script cue St06_variant_4_scene_cues[0]. Plays sound 0xA, queues CD
  * request 0x20000013 from frame 0x65 once the drive is idle, then
  * advances the script when the request is ready. */
 void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
@@ -465,7 +465,7 @@ void St06_place_city_hall_linked_actor(StgRec *r) {
 }
 
 /* The city hall actor cue table selects this empty callback.
- * D_801239C0 word 1. */
+ * St06_intro_scene_cues word 1. */
 void St06_step_city_hall_actor_cue_00_idle(StgHdlRec *unused) {}
 
 /* Sets f08 (+0x08) of the record at f24 (+0x24) to 2 when f10 (+0x10) is 0, and to 1 when f10 is 0x59. */
@@ -514,12 +514,12 @@ void St06_step_city_hall_actor_cues(StgHdlRec *scene) {
 /* Empty: the body does nothing. */
 void func_80103384(void) {}
 
-/* func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123944, fA4 (+0xA4) = D_801239C0, clears f0B, state (+0x0A) and the word at
+/* Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = St06_intro_camera_commands, fA4 (+0xA4) = St06_intro_scene_cues, clears f0B, state (+0x0A) and the word at
  * +0x0C (f0C..f0F), then func_8002EE90(0x56, 0x80). */
 void St06_setup_intro_scene_cues(StgRec *r) {
-    func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_80123944);
-    ((StgHdlRec *)r)->fA4 = PS1_A(D_801239C0);
+    Camera_init_scene_motion(0, 0, 0);
+    D_800BC7F0 = PS1_A(St06_intro_camera_commands);
+    ((StgHdlRec *)r)->fA4 = PS1_A(St06_intro_scene_cues);
     r->f0B = 0;
     r->state = 0;
     STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);

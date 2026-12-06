@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <string.h>
 void st09__Stg_actor_update(StgRec *);
-extern u32 D_8011E0B4[];
+extern u32 St09_chase_actor_modes[];
 #define REC 0x140000u
 #define K_HANDLER 9001
 static u8 snapshots[7][sizeof(StgRec)];static int kinds[7];
@@ -53,7 +53,7 @@ static void expect(int kind,u8 *record){kinds[needed]=kind;memcpy(snapshots[need
 void functest_st09_Stg_actor_update(void){
     static const u8 modes[]={0,1,2,255},anims[]={0,127,128,255},flags[]={0,2,255};static const s32 returns[]={0,-1,0x12345678};
     u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)],expected[sizeof(StgRec)];u32 saved_table[2];unsigned m,a,ch,n,f,r,i,e;
-    memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(saved_table,D_8011E0B4,sizeof(saved_table));D_8011E0B4[0]=entries[0].addr;D_8011E0B4[1]=entries[1].addr;pc_r4_install(&table);
+    memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(saved_table,St09_chase_actor_modes,sizeof(saved_table));St09_chase_actor_modes[0]=entries[0].addr;St09_chase_actor_modes[1]=entries[1].addr;pc_r4_install(&table);
     ft_gen_hook=hook;ft_st1a_wrap=1;ft_st09_d6ec_wrap=1;
     for(e=0;e<5;e++)for(m=0;m<4;m++)for(a=0;a<4;a++)for(ch=0;ch<2;ch++)for(n=0;n<2;n++)for(f=0;f<3;f++)for(r=0;r<3;r++){
         for(i=0;i<sizeof(initial);i++)initial[i]=(u8)(i*37+m+a+ch+n+f+r+e);
@@ -69,5 +69,5 @@ void functest_st09_Stg_actor_update(void){
         memcpy(ps1ram+REC,initial,sizeof(initial));calls=0;st09__Stg_actor_update((StgRec *)(ps1ram+REC));
         FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);
     }
-    ft_gen_hook=NULL;ft_st1a_wrap=0;ft_st09_d6ec_wrap=0;pc_r4_install(NULL);memcpy(D_8011E0B4,saved_table,sizeof(saved_table));memcpy(ps1ram+REC,saved,sizeof(saved));
+    ft_gen_hook=NULL;ft_st1a_wrap=0;ft_st09_d6ec_wrap=0;pc_r4_install(NULL);memcpy(St09_chase_actor_modes,saved_table,sizeof(saved_table));memcpy(ps1ram+REC,saved,sizeof(saved));
 }

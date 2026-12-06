@@ -43,6 +43,15 @@ def test_register_only_height_copy_accepts_marker_and_retains_other_device_check
     assert fakematch.accepted_rules(["narrow-latch", "frame-pad"]) == fakematch.accepted_rules(["frame-pad"]) | {"D20"}
 
 
+def test_param_copy_is_allowed_and_accepts_no_devicelint_rule():
+    text = ("/* FAKEMATCH(param-copy, edited body): parameter copies set the save order (user 2026-12-03 OF5-Q1 (b)) */\n"
+            "void spray(void *pos, u32 count) {}\n")
+    assert not fakematch.marker_problems(text)
+    assert fakematch.marked(text) == {"spray": ["param-copy"]}
+    assert fakematch.edited_marker(text, "spray")
+    assert fakematch.accepted_rules(["param-copy"]) == set()
+
+
 def test_edited_body_is_a_modifier_and_needs_an_allowed_class():
     body = "void f(void) {}\n"
     text = EDITED_MARK + body
@@ -138,6 +147,7 @@ def test_check_range_flags_a_later_registry_only_removal(tmp_path):
     reg.write_text('} tests[] = {\n    {"st05_func_B", functest_st05_func_B},\n')   # only the registry changes
     git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "drop")
     r = _check(tmp_path, "--range", "HEAD~1")
+    assert f"range acceptance config (working tree): {tmp_path}/config/lint_accepted.yaml" in r.stderr
     assert r.returncode == 1 and "func_A: FAKEMATCH function lost its functest" in r.stdout, r.stdout + r.stderr
 
 
@@ -530,12 +540,22 @@ PROOF, SYM = "Name the fields", "[sym] Name the fields"
     ("refused_union_member_appended", "Rec { union { int f10; short h; }; int tail; }",
      "Rec { union { int count; short h; int more[2]; }; int tail; }", "actor->f10", "actor->count", PROOF, 1),
     ("refused_body_token_change", "Rec { int f10; }", "Rec { int count; }", "actor->f10", "actor->count + 1", PROOF, 1),
-    ("refused_inconsistent_map", "Rec { int f10; }|Two { int f10; }", "Rec { int count; }|Two { int total; }",
-     "actor->f10", "actor->count", PROOF, 1),                    # f10 became count and total
-    ("refused_new_name_declared_in_another_record", "typedef struct Wrap { int count; } Wrap;\nRec { int f10; }",
-     "typedef struct Wrap { int count; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 1),  # fresh names
-    ("refused_old_name_kept_elsewhere", "typedef struct Wrap { int f10; } Wrap;\nRec { int f10; }",
-     "typedef struct Wrap { int f10; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 1),
+    # m7-renameproof1 item 4a (NP17F-Q1 option 1): one old name renamed per record. `actor` is a `Rec *` parameter, so its accesses
+    # resolve to Rec's own map (these three were refusals while the proof had one map for every header).
+    ("proof_per_record_two_new_names", "Rec { int f10; }|Two { int f10; }", "Rec { int count; }|Two { int total; }",
+     "actor->f10", "actor->count", PROOF, 0),                    # f10 became count in Rec and total in Two
+    ("proof_per_record_new_name_in_another_record", "typedef struct Wrap { int count; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int count; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 0),
+    ("proof_per_record_old_name_kept_elsewhere", "typedef struct Wrap { int f10; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int f10; } Wrap;\nRec { int count; }", "actor->f10", "actor->count", PROOF, 0),
+    # The same edit through an access the proof cannot type (get()'s result) is refused when another record holds both names
+    # and keeps them apart: the access could name Wrap's other member.
+    ("refused_per_record_unresolved_ambiguous", "typedef struct Wrap { int f10; int count; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int f10; int count; } Wrap;\nRec { int count; }", "get()->f10", "get()->count", PROOF, 1),
+    # ... and through a typed variable of that other record, refused as its own map keeps f10.
+    ("refused_per_record_resolved_other_record", "typedef struct Wrap { int f10; int count; } Wrap;\nRec { int f10; }",
+     "typedef struct Wrap { int f10; int count; } Wrap;\nRec { int count; }", "((Wrap *)actor)->f10", "((Wrap *)actor)->count",
+     PROOF, 1),
     ("refused_rename_not_in_header", "Rec { int f10; int count; }", "Rec { int f10; int count; }", "actor->f10",
      "actor->count", PROOF, 1),
 ])
@@ -616,14 +636,12 @@ CALLBACK = "typedef int Callback(int {0}, int n);\nextern int {0}(int);\n"
     # substitution is consistent, but the preprocessed units differ (`int lead;` drops out), so step 4 refuses.
     ("conditional_switch_command_line", VERSION % ("VERSION_US", "left"), VERSION % ("VERSION_JP", "right"), USE % "left",
      USE % "right", "`VERSION_US` -> `VERSION_JP` in include/rec.h: a #ifdef directive"),
-    # P3: one name in two independent records: renamed in one and kept in the other is a partial rename; renamed to two
-    # names, an inconsistent map. Both are refusals by design (rename the name everywhere, or split the commits).
-    ("fix5_p3_independent_record_kept", SHARED % "f10" + "typedef struct Wrap { int f10; } Wrap;\n",
-     SHARED % "count" + "typedef struct Wrap { int f10; } Wrap;\n", USE % "f10", USE % "count",
+    # P3 (one name in two independent records, renamed in one and kept or renamed otherwise in the other) is proved per record
+    # since m7-renameproof1: test_per_record_rename_proof. Its refusal keeps the global proof's reason as the finding text.
+    ("fix5_p3_unresolved_access_both_records", SHARED % "f10" + "typedef struct Wrap { int f10; int count; } Wrap;\n",
+     SHARED % "count" + "typedef struct Wrap { int f10; int count; } Wrap;\n", "int func_A(void *s) { return ((Shared *)s)->f10 + "
+     "(*(Wrap **)s)->f10; }\n", "int func_A(void *s) { return ((Shared *)s)->count + (*(Wrap **)s)->count; }\n",
      "f10 -> count, but f10 is kept in a header (a partial rename)"),
-    ("fix5_p3_independent_record_renamed", SHARED % "f10" + "typedef struct Wrap { int f10; } Wrap;\n",
-     SHARED % "count" + "typedef struct Wrap { int total; } Wrap;\n", USE % "f10", USE % "count",
-     "f10 -> total and f10 -> count (an inconsistent rename)"),
     # A name renamed in the header but still used unrenamed in the unit (a local of the old name): no bijection.
     ("old_name_left_in_unit", SHARED % "f10", SHARED % "count", "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->f10 + f10;\n}\n",
      "int func_A(Shared *s) {\n    int f10 = 1;\n    return s->count + f10;\n}\n", "f10 -> count: f10 is still a name in the new unit"),
@@ -1146,6 +1164,35 @@ def test_body_check_flags_a_sym_call_moved_to_another_existing_symbol(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_preprocessed_row_reuses_tokens_with_the_same_location():
+    row = "int x;"
+    parsed = fakematch._preprocessed_row(row, "a.h", 2)
+    assert parsed is fakematch._preprocessed_row(row, "a.h", 2)
+    for path, line in (("a.h", 3), ("b.h", 2)):
+        assert fakematch._preprocessed_row(row, path, line)[0][1] == ("id", "x", path, line)
+    assert fakematch._preprocessed_row("#define ID(x) x", "a.h", 2) == ((), ("ID", (("x",), ("x",))))
+    assert fakematch._preprocessed_row("#undef ID", "a.h", 2) == ((), None)
+
+
+def test_declaration_search_reuses_immutable_revision_and_visible_scope(monkeypatch):
+    calls = []
+    monkeypatch.setattr(fakematch, "git_lines", lambda *args: calls.append(args) or [])
+    commit = "b" * 40
+    for path in ("src/ovl/st01/a.c", "src/ovl/st01/b.c", "src/ovl/st02/a.c"):
+        assert not fakematch.declared_at(commit, path, "", "candidate")
+    assert len(calls) == 2
+    assert calls[0][-3:] == ("src/main", "src/ovl/st01", "include")
+    assert calls[1][-3:] == ("src/main", "src/ovl/st02", "include")
+    for _ in range(2):
+        assert not fakematch.declared_at("HEAD", "misc.c", "", "candidate")
+    assert len(calls) == 4 and calls[-1][-4:] == (*fakematch.SOURCE_DIRS, "include")
+
+
+def test_splice_preserves_physical_lines_through_lf_and_crlf():
+    assert fakematch._splice("a\\\n\\\r\nb\r\nc\\") == ("ab\r\nc\\", [1, 3, 3, 3, 4, 4, 4])
+    assert fakematch._splice("") == ("", [1])
+
+
 def test_tokens_keep_a_splice_without_a_space(tmp_path):
     # review #3: `#define M\` + `(x) 0` is a function-like macro, `#define M \` + `(x) 0` an object-like one
     fn = fakematch.tokens("#define M\\\n(x) 0\nint z;\n")
@@ -1173,9 +1220,41 @@ def test_ps1_split_is_an_allowed_class_and_an_excluded_form_points_to_it():
     assert fakematch.marker_problems(SPLIT_MARK + "void f(void) {}\n") == []
     probs = fakematch.marker_problems("/* FAKEMATCH(cast-read): x (refused 2026-11-03) */\nvoid f(void) {}\n")
     assert len(probs) == 1 and "FAKEMATCH(ps1-split)" in probs[0][1]
-    for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args", "incompatible-call"):
+    for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args"):
         probs = fakematch.marker_problems(f"/* FAKEMATCH({r3}): x (refused) */\nvoid f(void) {{}}\n")
         assert len(probs) == 1 and "excluded" in probs[0][1] and "ps1-split" not in probs[0][1]   # R3: still refused
+    # incompatible-call (R3) is open for main Map_trigger_lookup's one call alone (user 2026-12-04 MC-Q2): any other function is a finding
+    probs = fakematch.marker_problems("/* FAKEMATCH(incompatible-call): x (refused) */\nvoid f(void) {}\n")
+    assert len(probs) == 1 and "covers only Map_trigger_lookup, not f" in probs[0][1], probs
+
+
+def test_incompatible_call_is_one_call_of_map_trigger_lookup():
+    # MC-Q2 (user 2026-12-04): FAKEMATCH(incompatible-call) on Map_trigger_lookup, with exactly one PS1_CALL_STALE_ARG in its body
+    mark = "/* FAKEMATCH(incompatible-call, edited body): one-argument box test (MC-Q2 2026-12-04) */\n"
+    call = "    if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0)) == 0) { return 0; }\n"
+    body = "s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {{\n    s16 box[6];\n{calls}    return 1;\n}}\n"
+    assert fakematch.marker_problems(mark + body.format(calls=call)) == []
+    for calls, got in (("", 0), (call + call, 2)):
+        probs = fakematch.marker_problems(mark + body.format(calls=calls))
+        assert len(probs) == 1 and f"covers 1 use of PS1_CALL_STALE_ARG in Map_trigger_lookup, the body has {got}" in probs[0][1], probs
+    assert "incompatible-call" in fakematch.ALLOWED and "incompatible-call" not in fakematch.EXCLUDED
+    assert fakematch.accepted_rules(["incompatible-call"]) == set()
+
+
+def test_mapcoll_split_macros_are_scoped():
+    # MC-Q1/MC-Q2 (user 2026-12-04): PS1_COPY_OVERLAP in the five map probes, PS1_CALL_STALE_ARG in Map_trigger_lookup alone
+    path = "src/main/game_800485E4.c"
+    cp = "s32 {name}(u8 *pos) {{\n    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);\n    return 0;\n}}\n"
+    for name in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling", "Map_wall_probe", "Map_probe_trigger_part"):
+        assert fakematch.scoped_split_problems(texts={path: cp.format(name=name)}) == [], name
+    hits = fakematch.scoped_split_problems(texts={path: cp.format(name="Map_ground_height"),
+                                                  "src/main/game_80010000.c": cp.format(name="func_80048EA4")})
+    assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
+    st = "s32 {name}(s16 *box) {{\n    return PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0));\n}}\n"
+    assert fakematch.scoped_split_problems(texts={path: st.format(name="Map_trigger_lookup")}) == []
+    hits = fakematch.scoped_split_problems(texts={path: st.format(name="Map_collide_move")})
+    assert len(hits) == 1 and "Map_collide_move: uses PS1_CALL_STALE_ARG" in hits[0], hits
+    assert {"PS1_COPY_OVERLAP", "PS1_CALL_STALE_ARG"} <= set(fakematch.split_macros("include/"))
 
 
 def test_split_macro_registry(tmp_path):
@@ -1992,6 +2071,187 @@ def test_history_keeps_promotion_anchor_when_multiline_marker_and_body_change(tm
     assert "body differs from the body promoted in " + promoted[:12] in r.stdout
 
 
+# m7-renameproof1: the rename-only proof's gaps found by m7-namepass17 (decomp 1cdf902600, 58f331cf4d, 515e45fada) and namepass17fix1
+# (NP17F-Q1): members declared in #define region macros, offset asserts and their labels, per-record maps, header-only split steps.
+CHECKED = ("#ifdef VERSION_PC\n#define OFF(T, f) ((long)__builtin_offsetof(T, f))\n#define CHECK(c, name) _Static_assert(c, #name)\n"
+           "#else\n#define OFF(T, f) ((long)&((T *)0)->f)\n#define CHECK(c, name) typedef char check_##name[(c) ? 1 : -1]\n#endif\n")
+REGION = "#define FIELDS \\\n    int lead; \\\n    {decl}\ntypedef struct Shared {{ FIELDS }} Shared;\n"
+
+
+@pytest.mark.parametrize("case, old_h, new_h, old_body, new_body, reason", [
+    # A member declared in a region macro (the STG_REC_* family) renamed: proven (item 1).
+    ("region_rename", REGION.format(decl="int left;"), REGION.format(decl="int right;"), USE % "left", USE % "right", None),
+    # The same macro region with a type change: refused (not an identifier replacement).
+    ("region_type_change", REGION.format(decl="int left;"), REGION.format(decl="short right;"), USE % "left", USE % "right",
+     "`int` -> `short` in include/rec.h (not an identifier replacement)"),
+    # A declarator list split in the same commit as the rename: refused as before.
+    ("region_split_in_rename_commit", REGION.format(decl="int left, mid;"), REGION.format(decl="int right; int mid;"),
+     USE % "left", USE % "right", "`,` -> `;` in include/rec.h (not an identifier replacement)"),
+    # A plain object-like macro renamed stays a refusal: no member rename.
+    ("object_macro_rename", "#define LEFT_ON 1\n" + SHARED % "left", "#define RIGHT_ON 1\n" + SHARED % "right", USE % "left",
+     USE % "right", "`LEFT_ON` -> `RIGHT_ON` in include/rec.h: a macro name"),
+    # An offset assert on the renamed member, its designator and its label renamed with it: proven.
+    ("offset_assert_and_label", CHECKED + SHARED % "left" + "CHECK(OFF(Shared, left) == 0, shared_off_left);\n",
+     CHECKED + SHARED % "right" + "CHECK(OFF(Shared, right) == 0, shared_off_right);\n", USE % "left", USE % "right", None),
+    # The label changed otherwise than by the designator's rename: refused.
+    ("offset_label_other_change", CHECKED + SHARED % "left" + "CHECK(OFF(Shared, left) == 0, shared_off_left);\n",
+     CHECKED + SHARED % "right" + "CHECK(OFF(Shared, right) == 0, shared_off_other);\n", USE % "left", USE % "right",
+     "`shared_off_left` -> `shared_off_other` in include/rec.h: an ordinary name"),
+    # A label macro that uses the argument as a token (it declares the name): refused.
+    ("offset_label_used_as_token",
+     CHECKED.replace("typedef char check_##name[(c) ? 1 : -1]", "extern int name[(c) ? 1 : -1]") + SHARED % "left"
+     + "CHECK(OFF(Shared, left) == 0, shared_off_left);\n",
+     CHECKED.replace("typedef char check_##name[(c) ? 1 : -1]", "extern int name[(c) ? 1 : -1]") + SHARED % "right"
+     + "CHECK(OFF(Shared, right) == 0, shared_off_right);\n", USE % "left", USE % "right",
+     "CHECK uses its argument `name` as a token, not only through # or ##"),
+])
+def test_rename_proof_regions_and_offset_asserts(tmp_path, case, old_h, new_h, old_body, new_body, reason):
+    r = _rename_probe(tmp_path, old_h, new_h, old_body, new_body)
+    if reason is None:
+        assert r.returncode == 0 and "shared-header rename at" in r.stdout, case + "\n" + r.stdout + r.stderr
+    else:
+        assert r.returncode == 1 and "shared-header rename at" not in r.stdout, case + "\n" + r.stdout + r.stderr
+        assert reason in r.stdout, case + "\n" + r.stdout
+
+
+def test_per_record_rename_proof(tmp_path):
+    # fix5 P3's two shapes, now proven per record: `s` is a `Shared *` parameter, so s->f10 is Shared's member.
+    two = "typedef struct Wrap { int f10; } Wrap;\n"
+    for sub, new_wrap in (("kept", two), ("renamed", "typedef struct Wrap { int total; } Wrap;\n")):
+        (tmp_path / sub).mkdir()
+        r = _rename_probe(tmp_path / sub, SHARED % "f10" + two, SHARED % "count" + new_wrap, USE % "f10", USE % "count")
+        assert r.returncode == 0 and "shared-header rename at" in r.stdout and "f10 -> count" in r.stdout, sub + r.stdout + r.stderr
+
+
+SPAWN_OLD = """typedef struct { signed char f00; unsigned char kind; unsigned char f02; unsigned char f0C; } Row;
+typedef struct { unsigned char f00; unsigned char f02; unsigned char f0C; short f56; } Obj;
+extern void *take(void);
+"""
+SPAWN_NEW = """typedef struct { signed char flag; unsigned char kind; unsigned char obj_kind; unsigned char pos_x; } Row;
+typedef struct { unsigned char flag; unsigned char kind; unsigned char f0C; short heading; } Obj;
+extern void *take(void);
+"""
+SPAWN_BODY = """int func_A(unsigned int table) {
+    Row *row = (Row *)table;
+    Obj *obj = (Obj *)take();
+    obj->%s = row->%s;
+    obj->%s = row->%s;
+    obj->%s = row->%s;
+    obj->%s = row->kind << 4;
+    return row->kind;
+}
+"""
+
+
+def test_per_record_rename_proof_spawn_rows(tmp_path):
+    # The stgrowspawn shape (NP17F-Q1): f02 -> obj_kind in Row but f02 -> kind in Obj, where Row keeps its own `kind`; f0C renamed
+    # in Row and kept in Obj; f00 -> flag in both; f56 -> heading. Every access goes through a typed local.
+    old = SPAWN_BODY % ("f00", "f00", "f02", "f02", "f0C", "f0C", "f56")
+    new = SPAWN_BODY % ("flag", "flag", "kind", "obj_kind", "f0C", "pos_x", "heading")
+    (tmp_path / "ok").mkdir()
+    r = _rename_probe(tmp_path / "ok", SPAWN_OLD, SPAWN_NEW, old, new)
+    assert r.returncode == 0 and "shared-header rename at" in r.stdout, r.stdout + r.stderr
+    # Swapping which record's name the body uses (obj->obj_kind does not exist; obj->kind = row->kind reads the kept member) fails.
+    bad = SPAWN_BODY % ("flag", "flag", "kind", "kind", "f0C", "pos_x", "heading")
+    (tmp_path / "bad").mkdir()
+    r = _rename_probe(tmp_path / "bad", SPAWN_OLD, SPAWN_NEW, old, bad)
+    assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
+    assert "per-record rename proof refused" in r.stdout + r.stderr or "differs from the body promoted" in r.stdout, r.stdout
+
+
+SPLIT_START = "typedef struct Shared { int f00, f04; short f08; } Shared;\n"
+
+
+def _split_then_rename(tmp_path, split_h, start_h=SPLIT_START):
+    """Promote func_A on `start_h`, then a header-only commit to `split_h`, then the rename commit: --check --range HEAD~2."""
+    _overlay_cpp_config(tmp_path)
+    (tmp_path / "include").mkdir()
+    header = tmp_path / "include/rec.h"
+    src = tmp_path / "src/ovl/st05/text.c"
+    include = '#include "rec.h"\n'
+    header.write_text(start_h)
+    body = USE % "f04"
+    r = _promote(tmp_path, include + WRAP.format(body=body, name="func_A"), include + MARK + body)
+    assert r.returncode == 0, r.stdout + r.stderr
+    header.write_text(split_h)
+    _commit(tmp_path, "[sym] one declarator per line")
+    header.write_text(split_h.replace("f04", "count"))
+    src.write_text(include + MARK + USE % "count")
+    _commit(tmp_path, PROOF)
+    return _check(tmp_path, "--range", "HEAD~2")
+
+
+def test_header_only_split_is_its_own_step(tmp_path):
+    # Item 4b: a header-only commit that splits a declarator list, then the rename: the rename is proven from its own parent (the
+    # split commit), the renamed record being the same before and after the split but for the split list.
+    (tmp_path / "ok").mkdir()
+    r = _split_then_rename(tmp_path / "ok", "typedef struct Shared { int f00; int f04; short f08; } Shared;\n")
+    assert r.returncode == 0 and "proved from its parent" in r.stdout, r.stdout + r.stderr
+    # A header-only commit that changes a type while it splits is no layout-neutral step: the rename stays unproven.
+    (tmp_path / "type").mkdir()
+    r = _split_then_rename(tmp_path / "type", "typedef struct Shared { int f00; short f04; short f08; } Shared;\n")
+    assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
+    # ... and one that adds a member (an offset change).
+    (tmp_path / "offset").mkdir()
+    r = _split_then_rename(tmp_path / "offset", "typedef struct Shared { int f00; int pad; int f04; short f08; } Shared;\n")
+    assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
+
+
+
+SPLIT_TWO = "typedef struct Shared { %s } Shared;\ntypedef struct Other { %s } Other;\n"
+
+
+@pytest.mark.parametrize("start_h, split_h, proves", [
+    # m7-renameproof1fix1 (r2 review P2): a split that also turns the struct into a union (f04 moves from offset 4 to 0) fails:
+    # the records are compared with their kind, not as bare bodies.
+    (SPLIT_START, "typedef union Shared { int f00; int f04; short f08; } Shared;\n", False),
+    # ... and one that exchanges the layouts of two distinct named records (the same multiset of bodies; Shared's f04 moved).
+    (SPLIT_TWO % ("int f00, f04; short f08;", "short f08; int f00, f04;"),
+     SPLIT_TWO % ("short f08; int f00; int f04;", "int f00; int f04; short f08;"), False),
+    # ... and one that moves a layout to another tag (the body's record is now a different one).
+    (SPLIT_START, "typedef struct Other { int f00; int f04; short f08; } Shared;\n", False),
+    # The same two records each split in place (each keeps its own layout) still prove.
+    (SPLIT_TWO % ("int f00, f04; short f08;", "short f08; int f00, f04;"),
+     SPLIT_TWO % ("int f00; int f04; short f08;", "short f08; int f00; int f04;"), True),
+], ids=["struct-to-union", "exchanged-layouts", "tag-change", "two-records-split"])
+def test_header_only_split_keeps_record_identity(tmp_path, start_h, split_h, proves):
+    r = _split_then_rename(tmp_path, split_h, start_h)
+    if proves:
+        assert r.returncode == 0 and "proved from its parent" in r.stdout, r.stdout + r.stderr
+    else:
+        assert r.returncode == 1 and "shared-header rename at" not in r.stdout, r.stdout + r.stderr
+
+@pytest.mark.parametrize("old, new, same", [
+    ("struct S { u8 a, b, c; };", "struct S { u8 a; u8 b; u8 c; };", True),
+    ("struct S { u16 a[2], b : 3; };", "struct S { u16 a[2]; u16 b : 3; };", True),
+    ("#define R \\\n u8 a, b;\n", "#define R \\\n u8 a; \\\n u8 b;\n", True),
+    ("struct S { u8 *a, b; };", "struct S { u8 *a; u8 *b; };", False),       # the star belongs to the declarator
+    ("struct S { u8 a, b; };", "struct S { u8 a; s8 b; };", False),          # a type change
+    ("struct S { u8 a, b; };", "struct S { u8 b; u8 a; };", False),          # an order (offset) change
+    ("int x = 1, y = 2;", "int x = 1; int y = 2;", False),                   # initializers are not split
+])
+def test_one_declarator_each(old, new, same):
+    import fakematch
+
+    norm = lambda t: fakematch.one_declarator_each(fakematch.flat_tokens(t))
+    assert (norm(old) == norm(new)) == same
+
+
+def test_per_record_rename_name_hygiene(tmp_path):
+    # The per-record proof (Wrap keeps f10, so the one-map proof refuses) still refuses a new name that is a file-scope ordinary
+    # name of the old unit (an extern `count`), but not a block-scope local of that spelling in another function.
+    two = "typedef struct Wrap { int f10; } Wrap;\n"
+    for sub, extra, ok in (("extern", "extern int count;\n", False),
+                           ("local", "static int other(void) {\n    int count = 2;\n    return count;\n}\n", True)):
+        (tmp_path / sub).mkdir()
+        r = _rename_probe(tmp_path / sub, SHARED % "f10" + two, SHARED % "count" + two, USE % "f10", USE % "count", head=extra)
+        if ok:
+            assert r.returncode == 0 and "shared-header rename at" in r.stdout, sub + r.stdout + r.stderr
+        else:
+            assert r.returncode == 1 and "shared-header rename at" not in r.stdout, sub + r.stdout + r.stderr
+            assert "count is an ordinary name in the old unit" in r.stdout + r.stderr or "partial rename" in r.stdout, r.stdout
+
+
 @pytest.mark.parametrize('marker_edit,body_edit,expected', [
     (True, True, True), (True, False, False), (False, True, False), (False, False, False),
 ])
@@ -2006,6 +2266,12 @@ def test_retro_marker_body_commit_distinguishes_new_promotion(marker_edit, body_
     # marker inside the old FUNCTIONAL wrapper.
     assert not list(fakematch.marker_body_edits(WRAP.format(body=body, name='func_A'), after))
     assert not list(fakematch.marker_body_edits(WRAP.format(body=before, name='func_A'), after))
+
+
+def test_unchanged_marker_needs_no_matching_build_parse(monkeypatch):
+    import devicelint
+    monkeypatch.setattr(devicelint, "matching_text", lambda text: pytest.fail("parsed unchanged marker"))
+    assert not list(fakematch.marker_body_edits(MARK + FUNC_A, MARK + FUNC_A.replace("u8 sel", "u16 sel")))
 
 
 def test_retro_marker_body_history_survives_restoration_and_is_range_scoped(tmp_path):
@@ -2054,10 +2320,593 @@ def test_marker_body_history_distinguishes_imported_events_from_merge_resolution
     monkeypatch.chdir(tmp_path)
     # Directly exercise the event detector; separate lineage checks can still
     # reject an inherited body edit, but it is not an event of this lane.
+    compared = []
+    compare = fakematch.marker_body_edits
+
+    def record(before, after):
+        compared.append((before, after))
+        return compare(before, after)
+
+    monkeypatch.setattr(fakematch, 'marker_body_edits', record)
     findings = list(fakematch.marker_body_history(lane, merge))
+    assert len(compared) == (2 if resolution else 0)
     if resolution:
         assert len(findings) == 1 and merge[:12] in findings[0]
     else:
         assert findings == []
     # The side branch's own range still owns its event.
     assert len(list(fakematch.marker_body_history(base, side))) == 1
+
+
+# --- dual entries: PS1_ENTRY_ALIAS ([M42]) ---------------------------------------------------------------------------------------
+
+def test_an_entry_alias_line_is_no_definition_and_no_marker_problem():
+    """The macro line after a marked host changes nothing: the marker still names the host only, and a plain comment above the
+    line is not read as a loose FAKEMATCH comment."""
+    text = MARK + "void f_host(void) {}\n\n/* the second entry: the last 12 bytes of f_host */\nPS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n"
+    assert fakematch.marked(text) == {"f_host": ["D7"]}
+    assert fakematch.marker_problems(text) == []
+    # a marker put above the line itself names no function: the alias has no body to carry a device
+    above = "void f_host(void) {}\n" + MARK + "PS1_ENTRY_ALIAS(f_tail, f_host, 8, 12, STOP);\n"
+    assert fakematch.marked(above) == {}
+    assert any("definition" in m for _, m in fakematch.marker_problems(above))
+
+
+def test_definition_chunks_reuse_siblings_and_preserve_parser_context():
+    first = "void a(void) {\n}\n"
+    sibling = "#ifdef NON_MATCHING\nvoid b(void) {\n}\n"
+    # Apparent boundaries in a comment, a directive and an open function.
+    tails = ["/*\n}\n*/\n", "#define CLOSE " + "\\\n" + "}\n",
+             "void nested(void) { if (1) {\n}\n}\n", "int incomplete(\n}\n"]
+    for tail in tails:
+        text = first + sibling + tail + "void c(void) {\n}\n#endif\n"
+        whole, _, _ = fakematch._definition_chunk(text, ())
+        assert fakematch.definitions(text) == whole
+        assert fakematch.definitions(text)["b"][0][2]
+    old = fakematch.definitions(first + sibling)
+    new = fakematch.definitions(first.replace("a(", "renamed(") + sibling)
+    assert new["b"][0][0] is old["b"][0][0]
+
+
+def test_history_reads_follow_moving_head(tmp_path, monkeypatch):
+    _, src = _repo(tmp_path, [], "int func_A(void) { return 1; }\n")
+    monkeypatch.chdir(tmp_path)
+    path = str(src.relative_to(tmp_path))
+    first = next(iter(fakematch.file_graph("HEAD", path)))
+    assert fakematch.git_show("HEAD", path) == src.read_text()
+    src.write_text("int func_A(void) { return 2; }\n")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "edit")
+    assert next(iter(fakematch.file_graph("HEAD", path))) != first
+    assert fakematch.git_show("HEAD", path) == src.read_text()
+
+
+@pytest.mark.parametrize("head_arg", ["HEAD", "short"])
+def test_range_reuses_registry_read_for_pinned_head(tmp_path, monkeypatch, head_arg):
+    reg, _ = _repo(tmp_path, [], "int func_A(void) { return 1; }\n")
+    monkeypatch.chdir(tmp_path)
+    head = git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+    arg = head[:10] if head_arg == "short" else head_arg
+    registry_path = reg.relative_to(tmp_path).as_posix()
+    reads = []
+    run = subprocess.run
+
+    def count_reads(command, *args, **kwargs):
+        if command[:2] == ["git", "show"] and command[2].endswith(":" + registry_path):
+            reads.append(command[2])
+        return run(command, *args, **kwargs)
+
+    # Start cold even if another test's synthetic repository has the same commit.
+    monkeypatch.setattr(fakematch, "git_show", fakematch.cache_committed(4096)(fakematch.git_show.__wrapped__))
+    monkeypatch.setattr(subprocess, "run", count_reads)
+    assert fakematch.main(["--check", "--range", head, "--head", arg]) == 0
+    assert reads == [f"{head}:{registry_path}"]
+
+
+def test_range_rejects_invalid_head(tmp_path, monkeypatch, capsys):
+    _repo(tmp_path, [], "int func_A(void) { return 1; }\n")
+    monkeypatch.chdir(tmp_path)
+    assert fakematch.main(["--check", "--range", "HEAD", "--head", "missing-head"]) == 2
+    assert "invalid range head: missing-head" in capsys.readouterr().err
+
+
+def test_predecessor_keys_both_texts_and_name():
+    before = "void a(void) {}\nvoid b(void) {}\n"
+    after = "void x(void) {}\nvoid b(void) {}\n"
+    lookup = fakematch.predecessor
+    lookup.cache_clear()
+    assert lookup("x", after, before)[0] == "a"
+    assert lookup("x", after, before)[0] == "a"
+    assert lookup.cache_info().hits == 1
+    assert lookup("b", after, before)[0] == "b"
+    assert lookup("x", after, before.replace("a(", "c("))[0] == "c"
+    assert lookup("x", before, before) is None
+
+
+# FAKEMATCH(symbol-view): user ruling FP7-Q1 (b), 2026-12-02 (m7-fp7symview1). One word that has its own symbol, reached through the
+# typed view of the neighbouring real symbol whose object holds it; the marker names both symbols. The fixtures carry
+# include/common.h's typedef chains (the check reads size and sign from the declarations, never from a type's name) and the
+# comment at the view's declaration that cites where its layout is attested (m7-fp7symview1fix1).
+SV_TYPES = ("typedef signed char sint8;\ntypedef unsigned char uint8;\ntypedef signed short sint16;\ntypedef unsigned short uint16;\n"
+            "typedef signed int sint32;\ntypedef unsigned int uint32;\ntypedef sint8 s8;\ntypedef uint8 u8;\ntypedef sint16 s16;\n"
+            "typedef uint16 u16;\ntypedef sint32 s32;\ntypedef uint32 u32;\n")
+SV_CITE = ("/* The rank rows, 0x10 bytes each. Rank_clear attests the layout: it clears a row's score and four halfwords and leaves the\n"
+           " * row's last word, the round counter the file's other functions reach as D_80100030. */\n")
+SV_DECLS = (SV_TYPES + SV_CITE + "typedef struct { u32 score; u16 f4[4]; s32 round; } RankRow;\n"
+            "extern RankRow D_80100024[];\nextern s32 D_80100030;\n")
+SV_MARK = "/* FAKEMATCH(symbol-view): D_80100030 reached as D_80100024[0].round (ruling FP7-Q1 2026-12-02) */\n"
+SV_BODY = "void func_A(void) {\n    if ((u32)D_80100024[0].round < 3) ++D_80100024[0].round;\n}\n"
+# the unit's other functions: the one the comment cites uses the view's other members, another keeps the word's own symbol
+SV_OTHER = ("void Rank_clear(s32 row) {\n    D_80100024[row].score = 0;\n    D_80100024[row].f4[0] = 0;\n}\n"
+            "s32 func_B(void) {\n    return D_80100030;\n}\n")
+SV_TEXT = SV_DECLS + SV_OTHER + SV_MARK + SV_BODY
+# an array neighbour: the layout is cited to a function of the unit's link that another file defines (a `type:func` symbol row)
+SV_ARRAY = (SV_TYPES + "/* The camera angles, the halfwords of the vector Cam_build fills: [0] the pitch, [1] the yaw (D_80100012). */\n"
+            "extern s16 D_80100010[], D_80100012[];\n"
+            "/* FAKEMATCH(symbol-view): D_80100012 read as D_80100010[1] (ruling FP7-Q1 2026-12-02) */\n"
+            "s32 func_A(void) {\n    return D_80100010[1];\n}\n")
+SV_CAM = {"Cam_build"}
+
+
+def _sv(text, rows=None, funcs=(), include_dir=None):
+    table = {n: {a} for n, a in (rows or {}).items()}
+    return [msg for _, _, msg in fakematch.symbol_view_problems(text, lambda n: fakematch.symbol_address(n, table), include_dir,
+                                                                lambda n: n in funcs)]
+
+
+def test_symbol_view_is_an_allowed_class_that_accepts_no_devicelint_rule():
+    assert not fakematch.marker_problems(SV_TEXT)
+    assert fakematch.marked(SV_TEXT) == {"func_A": ["symbol-view"]}
+    # D8 passes the admitted form; D8's own forms (a byte pointer from a member, a mid-record extern) stay findings under the marker
+    assert fakematch.accepted_rules(["symbol-view"]) == set()
+    assert fakematch.accepted_rules(["symbol-view", "D7"]) == {"D7"}
+    assert _sv(SV_TEXT) == []
+
+
+def test_symbol_view_through_an_array_neighbour_and_through_symbol_rows():
+    assert _sv(SV_ARRAY, funcs=SV_CAM) == []
+    named = SV_ARRAY.replace("D_80100010", "Cam_angles").replace("D_80100012", "Cam_yaw")
+    assert _sv(named, {"Cam_angles": 0x80100010, "Cam_yaw": 0x80100012}, SV_CAM) == []
+    # a name with no symbol row and no address spelling is no real symbol
+    assert "`Cam_yaw` has no single known address" in _sv(named, {"Cam_angles": 0x80100010}, SV_CAM)[0]
+    # an array member of the neighbour's record: the constant index is part of the typed access
+    member = SV_TEXT.replace("extern s32 D_80100030", "extern u16 D_8010002A").replace("D_80100030", "D_8010002A").replace(
+        "D_80100024[0].round", "D_80100024[0].f4[1]")
+    assert _sv(member) == []
+
+
+@pytest.mark.parametrize("case, swaps, shows", [
+    # (i) FM8-R R1 stays refused: the view symbol is an asm alias (a second declaration of one symbol bound by an asm label) ...
+    ("view_asm_alias", [("extern RankRow D_80100024[];", 'extern RankRow D_80100024[];\nextern RankRow Rank_v[] __asm__("D_80100024");'),
+                        ("D_80100024[0].round", "Rank_v[0].round")], "`Rank_v` is bound by an asm label"),
+    # ... or the neighbour's own declaration carries a label, or the word has a labelled second declaration
+    ("view_labelled", [("extern RankRow D_80100024[];", 'extern RankRow D_80100024[] __asm__("D_80100020");')],
+     "`D_80100024` is bound by an asm label"),
+    ("word_asm_alias", [("extern s32 D_80100030;", 'extern s32 D_80100030;\nextern s32 Round_w __asm__("D_80100030");')],
+     "`D_80100030` is bound by an asm label"),
+    # (iv) the marker names both symbols
+    ("one_symbol", [("D_80100030 reached as D_80100024[0].round (", "the round counter through the rank row D_80100024[0].round (")],
+     "the marker must name both symbols"),
+    ("same_symbol_twice", [("D_80100030 reached as", "D_80100024 reached as")], "the marker must name both symbols"),
+    # (iv) none of the marker's own names is a macro: the compiler would read the replacement behind the plain spelling (a cast
+    # to another record behind the view's symbol, another word, another member)
+    ("macro_over_the_view_symbol", [("extern s32 D_80100030;", "extern s32 D_80100030;\n#define D_80100024 ((OtherRow *)D_80100024)")],
+     "defines a macro named `D_80100024`"),
+    ("macro_over_the_word_symbol", [("extern s32 D_80100030;", "extern s32 D_80100030;\n#define D_80100030 D_80100034")],
+     "defines a macro named `D_80100030`"),
+    ("macro_over_a_member_of_the_access", [("extern s32 D_80100030;", "extern s32 D_80100030;\n#define round score")],
+     "defines a macro named `round`"),
+    ("macro_over_both_symbols", [("extern s32 D_80100030;", "extern s32 D_80100030;\n#define D_80100024 Rows\n#define D_80100030 Word")],
+     "defines a macro named `D_80100030`, `D_80100024`"),
+    # (ii) a typed access that lands on the word with the word's own type
+    ("other_member", [("reached as D_80100024[0].round", "reached as D_80100024[0].score")], "must land on the word"),
+    ("other_row", [("D_80100024[0].round", "D_80100024[1].round")], "is a s32 at 0x80100040, not the s32 `D_80100030` at 0x80100030"),
+    ("other_type", [("extern s32 D_80100030;", "extern s16 D_80100030;")], "not the s16 `D_80100030`"),
+    ("pad_member", [("s32 round;", "s32 pad0C;"), ("].round", "].pad0C")], "the lint cannot read"),
+    ("unknown_record", [("extern RankRow D_80100024[];", "extern OtherRow D_80100024[];")], "the lint cannot read"),
+    # (ii) the word's own type is its sign too, however it is spelled (review m7-fp7symview1 r1 #1): plain C `unsigned int` on
+    # either side against the other side's s32 ...
+    ("word_unsigned_int", [("extern s32 D_80100030;", "extern unsigned int D_80100030;")],
+     "is a s32 at 0x80100030, not the unsigned int `D_80100030` at 0x80100030: the view must land on the word with the word's own "
+     "type (signed 32-bit against unsigned 32-bit"),
+    ("member_unsigned_int", [("s32 round;", "unsigned int round;")],
+     "is a unsigned int at 0x80100030, not the s32 `D_80100030` at 0x80100030: the view must land on the word with the word's own "
+     "type (unsigned 32-bit against signed 32-bit"),
+    ("word_unsigned_long", [("extern s32 D_80100030;", "extern unsigned long D_80100030;")], "signed 32-bit against unsigned 32-bit"),
+    ("member_bare_unsigned", [("s32 round;", "unsigned round;")], "the lint cannot read"),
+    # ... and the same mismatch through a typedef, on either side and through two names
+    ("word_unsigned_typedef", [("extern s32 D_80100030;", "typedef unsigned int Round;\nextern Round D_80100030;")],
+     "not the Round `D_80100030` at 0x80100030: the view must land on the word with the word's own type (signed 32-bit against "
+     "unsigned 32-bit"),
+    ("member_unsigned_typedef", [("typedef uint32 u32;\n", "typedef uint32 u32;\ntypedef unsigned int Count;\n"), ("s32 round;", "Count round;")],
+     "is a Count at 0x80100030, not the s32 `D_80100030` at 0x80100030: the view must land on the word with the word's own type "
+     "(unsigned 32-bit against signed 32-bit"),
+    ("word_unsigned_typedef_chain", [("extern s32 D_80100030;", "typedef u32 Raw;\ntypedef Raw Round;\nextern Round D_80100030;")],
+     "signed 32-bit against unsigned 32-bit"),
+    ("member_unsigned_typedef_chain", [("typedef uint32 u32;\n", "typedef uint32 u32;\ntypedef u32 Raw;\ntypedef Raw Count;\n"),
+                                       ("s32 round;", "Count round;")], "unsigned 32-bit against signed 32-bit"),
+    # what the declarations do not resolve is refused, never read from a name: a name with no typedef, a macro, two typedefs of
+    # one name that disagree, `long long`
+    ("word_unknown_name", [("extern s32 D_80100030;", "extern sint32_t D_80100030;")], "cannot resolve the integer type of `D_80100030`"),
+    ("word_macro_name", [("extern s32 D_80100030;", "#define Round unsigned int\nextern Round D_80100030;")], "cannot resolve the integer type"),
+    ("word_macro_over_typedef", [("extern s32 D_80100030;", "#define s32 unsigned int\nextern s32 D_80100030;")], "cannot resolve the integer type"),
+    # (a macro over a typedef on the way down the chain, or over a word of the declaration itself: the lint does not order a
+    # `#define` against the declarations, a name that may be a macro is one)
+    ("word_macro_over_a_typedef_on_the_way", [("extern s32 D_80100030;", "#define sint32 unsigned int\nextern s32 D_80100030;")],
+     "cannot resolve the integer type"),
+    ("macro_over_a_declaration_word", [("extern s32 D_80100030;", "#define extern extern unsigned\nextern s32 D_80100030;")],
+     "cannot resolve the integer type"),
+    ("word_typedef_twice", [("extern s32 D_80100030;", "typedef unsigned int Round;\ntypedef signed int Round;\nextern Round D_80100030;")],
+     "cannot resolve the integer type"),
+    ("word_long_long", [("extern s32 D_80100030;", "extern long long D_80100030;")], "cannot resolve the integer type"),
+    ("word_pointer", [("extern s32 D_80100030;", "extern s32 *D_80100030;")], "cannot resolve the integer type"),
+    ("member_unknown_name", [("s32 round;", "sint32_t round;")], "the lint cannot read"),
+    # (ii) the layout is attested at the view's declaration (review m7-fp7symview1 r1 #2): no comment ...
+    ("no_citation", [(SV_CITE, "")], "`D_80100024`'s layout is not attested: a comment directly above `D_80100024`'s declaration"),
+    # ... a comment that names no function, only the two symbols, only the marked function, or a name that is no function
+    ("citation_without_a_function", [(SV_CITE, "/* The rank rows, 0x10 bytes each; the last word is the round counter D_80100030. */\n")],
+     "layout is not attested"),
+    ("citation_of_the_marked_function", [("Rank_clear attests", "func_A attests")], "naming a function of the unit other than func_A"),
+    ("citation_of_no_function", [("Rank_clear attests", "Rank_table attests")], "layout is not attested"),
+    # ... or a comment that is not at the declaration: another declaration stands between them
+    ("citation_elsewhere", [("typedef struct { u32 score;", "extern u8 D_80100000;\ntypedef struct { u32 score;")], "layout is not attested"),
+    # (iii) only through the view inside the function
+    ("mixed", [("++D_80100024[0].round;", "++D_80100030;")], "the function also names `D_80100030`"),
+    ("view_unused", [("    if ((u32)D_80100024[0].round < 3) ++D_80100024[0].round;", "    func_B();")],
+     "the function never uses `D_80100024[0].round`"),
+])
+def test_symbol_view_refusals(case, swaps, shows):
+    text = SV_TEXT
+    for old, new in swaps:
+        assert old in text, case
+        text = text.replace(old, new)
+    found = _sv(text)
+    assert len(found) == 1 and shows in found[0], (case, found)
+
+
+def test_symbol_view_reads_size_and_sign_from_the_declarations_and_their_typedef_chains():
+    # include/common.h's chains (`s32` -> `sint32` -> `signed int`) reach devicelint's tables as plain `int` for both signs, so the
+    # word and the view's member are compared by what their declarations resolve to, down to the C keywords
+    unsigned = _sv(SV_TEXT.replace("extern s32 D_80100030;", "extern u32 D_80100030;"))
+    assert len(unsigned) == 1 and "not the u32 `D_80100030`" in unsigned[0], unsigned
+    # one type under two spellings is the word's own type: a typedef of the scalar on either side, the C keywords themselves
+    assert _sv(SV_TEXT.replace("extern s32 D_80100030;", "typedef s32 Round;\nextern Round D_80100030;")) == []
+    assert _sv(SV_TEXT.replace("typedef uint32 u32;\n", "typedef uint32 u32;\ntypedef s32 Round;\n").replace("s32 round;", "Round round;")) == []
+    assert _sv(SV_TEXT.replace("extern s32 D_80100030;", "extern signed int D_80100030;")) == []
+    assert _sv(SV_TEXT.replace("extern s32 D_80100030;", "extern int D_80100030;")) == []
+    assert _sv(SV_TEXT.replace("extern s32 D_80100030;", "extern volatile long D_80100030;")) == []
+    # (a bare `signed` member is a spelling the layout walk does not size: refused, not guessed)
+    bare_signed = _sv(SV_TEXT.replace("s32 round;", "signed round;"))
+    assert len(bare_signed) == 1 and "the lint cannot read `D_80100024[0].round`" in bare_signed[0], bare_signed
+    assert _sv(SV_ARRAY, funcs=SV_CAM) == []
+    mixed = _sv(SV_ARRAY.replace("extern s16 D_80100010[], D_80100012[];", "extern s16 D_80100010[];\nextern u16 D_80100012[];"), funcs=SV_CAM)
+    assert len(mixed) == 1 and "signed 16-bit against unsigned 16-bit" in mixed[0], mixed
+    both = _sv(SV_ARRAY.replace("extern s16 D_80100010[], D_80100012[];", "extern unsigned short D_80100010[], D_80100012[];"), funcs=SV_CAM)
+    assert both == []
+    # nothing is read from a type's name: without the typedefs in reach the same text is refused
+    bare = _sv(SV_TEXT.replace(SV_TYPES, ""))
+    assert len(bare) == 1 and "cannot resolve the integer type of `D_80100030` or of `D_80100024[0].round`" in bare[0], bare
+
+
+def test_symbol_view_plain_char_is_not_resolved():
+    # plain `char` has the sign of a compiler flag (-funsigned-char in the PS1 build), not of its declaration
+    text = SV_ARRAY.replace("D_80100012", "D_80100011")
+    swap = lambda decl: _sv(text.replace("extern s16 D_80100010[], D_80100011[];", decl), funcs=SV_CAM)
+    plain = swap("extern char D_80100010[], D_80100011[];")
+    assert len(plain) == 1 and "plain `char`, whose sign is a compiler flag" in plain[0], plain
+    assert swap("extern signed char D_80100010[], D_80100011[];") == []
+    assert swap("extern u8 D_80100010[], D_80100011[];") == []
+    differ = swap("extern signed char D_80100010[];\nextern unsigned char D_80100011[];")
+    assert len(differ) == 1 and "signed 8-bit against unsigned 8-bit" in differ[0], differ
+    assert len(swap("extern char D_80100010[];\nextern unsigned char D_80100011[];")) == 1
+
+
+def test_symbol_view_follows_the_headers_typedefs_and_refuses_two_that_disagree(tmp_path):
+    def headers(name, **files):                 # one include/ per case: the lint caches a directory's declarations
+        inc = tmp_path / name / "include"
+        (inc / "psyq").mkdir(parents=True)
+        for stem, body in {"common": SV_TYPES, **files}.items():
+            (inc / f"{stem}.h").write_text(body)
+        return str(inc)
+    text = SV_TEXT.replace(SV_TYPES, "")
+    assert _sv(text, include_dir=headers("chains")) == []
+    # the word declared in a header only: its declaration there is read
+    header = _sv(text.replace("extern s32 D_80100030;\n", ""), include_dir=headers("word", round="extern unsigned int D_80100030;\n"))
+    assert len(header) == 1 and "not the unsigned int `D_80100030`" in header[0], header
+    # a second header that defines s32 differently: the lint does not follow a file's includes, so the name is not resolved ...
+    two = headers("two", port="typedef unsigned int s32;\n")
+    found = _sv(text, include_dir=two)
+    assert len(found) == 1 and "cannot resolve the integer type" in found[0], found
+    # ... unless the file defines it itself (the file's own declarations win)
+    assert _sv("typedef signed int s32;\n" + text, include_dir=two) == []
+    # the view and its record declared in a header only: this file has no declaration to carry the citation
+    rank = "typedef struct { u32 score; u16 f4[4]; s32 round; } RankRow;\nextern RankRow D_80100024[];\n"
+    assert rank in text
+    remote = _sv(text.replace(rank, "").replace(SV_CITE, ""), include_dir=headers("view", rank=SV_CITE + rank))
+    assert len(remote) == 1 and "`D_80100024`'s layout is not attested" in remote[0], remote
+
+
+def test_symbol_view_a_macro_of_any_header_that_shadows_a_type_of_either_chain_is_refused(tmp_path):
+    # review m7-fp7symview1fix1 r1: the compiler reads a macro's replacement, not the typedef of the same name, wherever the
+    # `#define` stands. The lint does not follow a file's includes: the macro names of every file under include/ count for every
+    # C file, and a chain that holds one at any step is not resolved
+    def headers(name, **files):                 # one include/ per case: the lint caches a directory's declarations
+        inc = tmp_path / name / "include"
+        (inc / "psyq").mkdir(parents=True)
+        for stem, body in {"common": SV_TYPES, **files}.items():
+            (inc / f"{stem}.h").write_text(body)
+        return inc
+    text = SV_TEXT.replace(SV_TYPES, "")
+    unresolved = lambda found: len(found) == 1 and "cannot resolve the integer type" in found[0]
+    # the reviewer's case: common.h has `typedef signed int Round;`, then `#define Round unsigned int`, and the word is a Round,
+    # for the compiler an unsigned word against the signed member. Without the macro the same typedef is the word's own type
+    rounds = SV_TYPES + "typedef signed int Round;\n"
+    word = text.replace("extern s32 D_80100030;", "extern Round D_80100030;")
+    assert _sv(word, include_dir=str(headers("word_typedef", common=rounds))) == []
+    found = _sv(word, include_dir=str(headers("word", common=rounds + "#define Round unsigned int\n")))
+    assert unresolved(found), found
+    # the macro in another header than the typedef, and on the member's side
+    found = _sv(word, include_dir=str(headers("word_apart", common=rounds, port="#define Round unsigned int\n")))
+    assert unresolved(found), found
+    member = text.replace("s32 round;", "Round round;")
+    assert _sv(member, include_dir=str(headers("member_typedef", common=rounds))) == []
+    found = _sv(member, include_dir=str(headers("member", common=rounds, port="#define Round unsigned int\n")))
+    assert unresolved(found), found
+    # a typedef on the way down the chain (s32 -> sint32 -> signed int), the keywords at its end, a word of the declaration that
+    # is no part of the type as the lint reads it, the view's record type
+    for name, macro in (("on_the_way", "#define sint32 unsigned int\n"), ("keyword", "#define signed unsigned\n"),
+                        ("declaration_word", "#define extern extern unsigned\n"), ("typedef_word", "#define typedef typedef unsigned\n"),
+                        ("record", "#define RankRow OtherRow\n")):
+        found = _sv(text, include_dir=str(headers(name, port=macro)))
+        assert unresolved(found), (name, found)
+    # however the `#define` is written (a name that may be a macro is one: an inactive group and a later `#undef` count too),
+    # and in a file of include/ that is no `.h`
+    for name, macro in (("function_like", "#define sint32(x) unsigned int\n"), ("spaced", "  #  define  sint32 unsigned int\n"),
+                        ("spliced", "#define \\\nsint32 unsigned int\n"), ("commented", "#/* a */define/* b */sint32 unsigned int\n"),
+                        ("digraph", "%:define sint32 unsigned int\n"), ("inactive", "#ifdef VERSION_PC\n#define sint32 unsigned int\n#endif\n"),
+                        ("undefined", "#define sint32 unsigned int\n#undef sint32\n")):
+        found = _sv(text, include_dir=str(headers(name, port=macro)))
+        assert unresolved(found), (name, found)
+    inc = headers("not_a_header")
+    (inc / "psyq" / "types.inc").write_text("#define sint32 unsigned int\n")
+    assert unresolved(_sv(text, include_dir=str(inc)))
+    # a macro that is in neither chain changes nothing: other names, and a `#define` that is inside a comment
+    unrelated = ("#define ROUND_MAX 3\n#define Rank_row(n) ((n) * 0x10)\n#define s32_MAX 0x7FFFFFFF\n#define Sint32 long\n"
+                 "/* #define s32 unsigned int\n#define sint32 unsigned int\n*/\n// #define signed unsigned \\\n#define int unsigned\n")
+    array = SV_ARRAY.replace(SV_TYPES, "")
+    assert _sv(text, include_dir=str(headers("unrelated", port=unrelated))) == []
+    assert _sv(array, funcs=SV_CAM, include_dir=str(headers("unrelated_array", port=unrelated))) == []
+    # and the project's own headers define no macro that the chains of the two production markers hold (s32 and s16, down to
+    # their keywords): the fixtures resolve against the real include/ as they do against their own typedefs
+    assert _sv(text, include_dir=str(ROOT / "include")) == []
+    assert _sv(array, funcs=SV_CAM, include_dir=str(ROOT / "include")) == []
+
+
+def test_symbol_view_a_macro_over_one_of_the_markers_own_names_is_refused(tmp_path):
+    # the type chains are not all a macro can change: one named like the word's symbol, the view's symbol or a member of the
+    # access puts its replacement behind the plain spelling the marker and the function show. A macro of any file under include/
+    # counts, as for the types
+    def headers(name, port):                    # one include/ per case: the lint caches a directory's declarations
+        inc = tmp_path / name / "include"
+        (inc / "psyq").mkdir(parents=True)
+        (inc / "common.h").write_text(SV_TYPES)
+        (inc / "port.h").write_text(port)
+        return str(inc)
+    text, array = SV_TEXT.replace(SV_TYPES, ""), SV_ARRAY.replace(SV_TYPES, "")
+    for name, macro, shows in (
+            ("view", "#define D_80100024 ((OtherRow *)D_80100024)\n", "the file or a file under include/ defines a macro named `D_80100024`"),
+            ("word", "#define D_80100030 D_80100034\n", "defines a macro named `D_80100030`"),
+            ("member", "#define round score\n", "defines a macro named `round`"),
+            ("function_like", "#define round(x) ((x) + 1)\n", "defines a macro named `round`"),
+            ("inactive", "#ifdef VERSION_PC\n#  define D_80100024 Rank_rows\n#endif\n", "defines a macro named `D_80100024`")):
+        found = _sv(text, include_dir=headers(name, macro))
+        assert len(found) == 1 and shows in found[0], (name, found)
+    # an array neighbour has no member: its two symbols are the marker's names
+    for name, macro, shows in (("array_view", "#define D_80100010 ((u16 *)D_80100010)\n", "defines a macro named `D_80100010`"),
+                               ("array_word", "#define D_80100012 D_80100014\n", "defines a macro named `D_80100012`")):
+        found = _sv(array, funcs=SV_CAM, include_dir=headers(name, macro))
+        assert len(found) == 1 and shows in found[0], (name, found)
+    # a member of the access that is an array: its name counts, its constant index is no name (`0x1` holds no `x1`)
+    member = text.replace("extern s32 D_80100030", "extern u16 D_8010002A").replace("D_80100030", "D_8010002A").replace(
+        "D_80100024[0].round", "D_80100024[0].f4[0x1]")
+    assert _sv(member, include_dir=headers("index", "#define x1 2\n")) == []
+    found = _sv(member, include_dir=headers("array_member", "#define f4 score\n"))
+    assert len(found) == 1 and "defines a macro named `f4`" in found[0], found
+    # other names change nothing: a longer name that holds one of them, another member of the record, another symbol
+    other = "#define D_80100024_ROWS 4\n#define ROUND 3\n#define round_max 3\n#define score points\n#define D_80100034 D_80100038\n"
+    assert _sv(text, include_dir=headers("other", other)) == []
+    assert _sv(array, funcs=SV_CAM, include_dir=headers("other_array", other)) == []
+
+
+# review m7-fp7symview1fix2 r1: `#define Round unsigned int` as a header may write it. The first three are the review's own;
+# the project's two preprocessors take every one as that directive (the test below asks both) ...
+SV_DEFINE_SPELLINGS = (
+    ("form_feed_before_the_hash", "\f#define Round unsigned int\n"),
+    ("vertical_tab_after_the_hash", "#\vdefine Round unsigned int\n"),
+    ("form_feed_after_define", "#define\fRound unsigned int\n"),
+    ("vertical_tab_before_the_hash", "\v#define Round unsigned int\n"),
+    ("form_feed_after_the_hash", "#\fdefine Round unsigned int\n"),
+    ("vertical_tab_after_define", "#define\vRound unsigned int\n"),
+    ("every_white_space_at_once", " \f\t\v%:\v \f\tdefine\t\f \vRound unsigned int\n"),
+    ("white_space_between_comments", "/* a */\f/* b */#\v/* c */define/* d */\f/* e */Round unsigned int\n"),
+    ("nul", "\0#\0define\0Round unsigned int\n"),
+    ("lone_cr_line_ends", "typedef int Pad;\r#define Round unsigned int\rtypedef int Pad2;\r"),
+    ("cr_lf_line_ends", "typedef int Pad;\r\n\f#define\vRound unsigned int\r\n"),
+    ("splice_with_white_space_before_the_line_end", "#define \\ \t\nRound unsigned int\n"),
+    ("splice_before_a_lone_cr", "#def\\\rine Round unsigned int\r"),
+    ("byte_order_mark", "\ufeff#define Round unsigned int\n"),
+    # a literal that its line does not close runs to the end of that line: the `/*` after it opens no comment over the directive
+    ("lone_apostrophe_before_a_comment_opener", "#if 0\ndon't /*\n#endif\n#define Round unsigned int\n/* */\n"),
+    ("lone_double_quote_before_a_comment_opener", "#if 0\nsay \"no /*\n#endif\n#define Round unsigned int\n/* */\n"),
+)
+# ... and none of these, which hold the same words
+SV_NO_DEFINE_SPELLINGS = (
+    ("not_first_on_its_line", "typedef int Pad; \f#define Round unsigned int\n"),
+    ("form_feed_in_a_comment", "/*\n\f#define Round unsigned int\n*/\n"),
+    ("line_comment_spliced_with_white_space", "// a comment \\ \n#define Round unsigned int\n"),
+    ("line_comment_spliced_before_a_lone_cr", "// a comment \\\r#define Round unsigned int\r"),
+)
+
+
+def test_symbol_view_reads_a_define_with_every_white_space_the_preprocessor_takes(tmp_path):
+    # `_sv_macro_names` had a directive pattern of its own that knew spaces and tabs only: a form feed or a vertical tab before
+    # `#`, after it or after `define` hid a header's macro from both refusals. It reads through the file's one directive reader
+    # now (`macro_directives`), which takes a file's lines and white space as the preprocessor does
+    def headers(name, port):                    # one include/ per case: the lint caches a directory's declarations
+        inc = tmp_path / name / "include"
+        (inc / "psyq").mkdir(parents=True)
+        (inc / "common.h").write_text(SV_TYPES + "typedef signed int Round;\n")
+        (inc / "port.h").write_bytes(port.encode("utf-8"))
+        return str(inc)
+
+    def compiled(name, spelling):               # the type of `extern Round Probe;` after the spelling, by both preprocessors
+        path = tmp_path / f"{name}.c"
+        path.write_bytes((spelling + "extern Round Probe;\n").encode("utf-8"))
+        seen = set()
+        for mode, flags in (("ps1", []), ("pc", ["-std=gnu17"])):
+            r = subprocess.run([*fakematch._cpp_cmd(str(tmp_path), mode), *flags, "-P", "-E", str(path)], capture_output=True,
+                               stdin=subprocess.DEVNULL)
+            assert r.returncode == 0, (name, mode, r.stderr)
+            seen.update(re.findall(rb"extern ([A-Za-z ]+) Probe ?;", b" ".join(r.stdout.split())))
+        return seen
+
+    text = SV_TEXT.replace(SV_TYPES, "")
+    word = text.replace("extern s32 D_80100030;", "extern Round D_80100030;")
+    assert _sv(word, include_dir=headers("typedef_alone", "")) == []
+    for name, spelling in SV_DEFINE_SPELLINGS:
+        assert compiled(name, spelling) == {b"unsigned int"}, name
+        assert fakematch._sv_macro_names(spelling) == {"Round"}, name
+        # the review's case: common.h's `typedef signed int Round;`, the word a Round, the macro in another header
+        found = _sv(word, include_dir=headers(name, spelling))
+        assert len(found) == 1 and "cannot resolve the integer type" in found[0], (name, found)
+        # the same reader guards the marker's own names
+        own = spelling.replace("Round unsigned int", "D_80100024 ((OtherRow *)D_80100024)")
+        found = _sv(text, include_dir=headers(name + "_own", own))
+        assert len(found) == 1 and "defines a macro named `D_80100024`" in found[0], (name, found)
+    for name, spelling in SV_NO_DEFINE_SPELLINGS:
+        assert compiled(name, spelling) == {b"Round"}, name
+        assert fakematch._sv_macro_names(spelling) == set(), name
+        assert _sv(word, include_dir=headers(name, spelling)) == [], name
+    # in the C file itself (the lint does not order a `#define` against the declarations), and a name that goes on with a byte
+    # above ASCII (a header is read as Latin-1): its ASCII part counts
+    direct = SV_TYPES + "typedef signed int Round;\n" + word
+    assert _sv(direct) == []
+    found = _sv(direct.replace("extern Round D_80100030;", "extern Round D_80100030;\n\f#\vdefine\fRound unsigned int"))
+    assert len(found) == 1 and "cannot resolve the integer type" in found[0], found
+    assert fakematch._sv_macro_names("#define Round\xe9 unsigned int\n") == {"Round", "Round\xe9"}
+    # the directive reader itself: the same directives, on the lines the preprocessor counts
+    read = fakematch.macro_directives
+    assert read("\ufeff\f#\vdefine\fA 1\r\n#define \\ \r\nB 2\r\n\0#\0undef\0A\r\n") == [(1, "define", "A", ["1"]), (2, "define", "B", ["2"]),
+                                                                                    (4, "undef", "A", [])]
+    assert read("int a;\r#define A 1\r// c \\\r#define B 2\r#define C \\\rA\r") == [(2, "define", "A", ["1"]), (5, "define", "C", ["A"])]
+
+
+def test_symbol_view_the_citation_stands_at_the_views_declaration_or_at_its_record_type():
+    # the comment above the view's own declaration instead of above the record's definition
+    moved = SV_TEXT.replace(SV_CITE, "").replace("extern RankRow D_80100024[];", SV_CITE + "extern RankRow D_80100024[];")
+    assert _sv(moved) == []
+    # a function of the unit's link that this file does not define counts by its `type:func` symbol row, or by a default name
+    assert len(_sv(SV_ARRAY)) == 1 and "`D_80100010`'s layout is not attested" in _sv(SV_ARRAY)[0]
+    assert _sv(SV_ARRAY.replace("Cam_build", "func_80012340")) == []
+    assert len(_sv(SV_ARRAY.replace("Cam_build", "D_80012340"))) == 1
+    # two comments stacked above the declaration are one block; a comment after the declaration is not above it
+    stacked = SV_TEXT.replace(SV_CITE, SV_CITE + "/* PS1 layout. */\n")
+    assert _sv(stacked) == []
+    after = SV_TEXT.replace(SV_CITE, "").replace("extern s32 D_80100030;\n", "extern s32 D_80100030;\n" + SV_CITE)
+    assert len(_sv(after)) == 1 and "layout is not attested" in _sv(after)[0]
+    # nor is the comment that ends the line of the declaration before: it is that declaration's
+    trailing = SV_TEXT.replace(SV_CITE, "extern u8 D_80100000; /* Rank_clear clears it */\n")
+    assert len(_sv(trailing)) == 1 and "layout is not attested" in _sv(trailing)[0]
+
+
+def test_symbol_view_a_second_name_of_the_words_own_address_is_an_alias():
+    text = SV_TEXT.replace("extern RankRow D_80100024[];", "extern s32 Round_alias[];").replace("D_80100024[0].round", "Round_alias[0]")
+    found = _sv(text, {"Round_alias": 0x80100030})
+    assert len(found) == 1 and "does not start before `D_80100030`" in found[0], found
+
+
+def test_symbol_view_beside_its_own_symbol_is_map_draw_tiles_alone():
+    # (iii)'s one exception (the ruling's F027): the yaw read by its own symbol and, once, as the angle record's second halfword
+    decls = SV_ARRAY[:SV_ARRAY.index("/* FAKEMATCH")]
+    mark = "/* FAKEMATCH(symbol-view): D_80100012 read as D_80100010[1] beside its own symbol (ruling FP7-Q1 2026-12-02) */\n"
+    body = "s32 Map_draw_tiles(void) {\n    s32 yaw = D_80100012[0];\n    return yaw + D_80100010[1];\n}\n"
+    assert _sv(decls + mark + body, funcs=SV_CAM) == []
+    # without the words in the marker the mix is the plain (iii) finding, and the message names the exception
+    plain = _sv(decls + mark.replace(" beside its own symbol", "") + body, funcs=SV_CAM)
+    assert len(plain) == 1 and "the function also names `D_80100012`" in plain[0] and "beside its own symbol" in plain[0], plain
+    # the words on a function that reads the word only through the view
+    unused = _sv(decls + mark + body.replace("D_80100012[0]", "D_80100010[1]"), funcs=SV_CAM)
+    assert len(unused) == 1 and "but the function never names `D_80100012`" in unused[0], unused
+    # any other function: the exception is not a second form of the class
+    other = _sv(decls + mark + body.replace("Map_draw_tiles", "func_A"), funcs=SV_CAM)
+    assert len(other) == 1 and "is ruled for Map_draw_tiles only" in other[0], other
+    # and it lifts nothing else: the view must still land on the word, and its layout must still be attested
+    off = _sv(decls + mark.replace("D_80100010[1]", "D_80100010[2]") + body.replace("D_80100010[1]", "D_80100010[2]"), funcs=SV_CAM)
+    assert len(off) == 1 and "must land on the word" in off[0], off
+    bare = _sv(decls + mark + body)
+    assert len(bare) == 1 and "layout is not attested" in bare[0], bare
+
+
+def test_symbol_view_never_stands_with_an_excluded_form(tmp_path):
+    # an excluded class beside it in the marker, and an excluded UB form in the marked body
+    both = SV_TEXT.replace("FAKEMATCH(symbol-view)", "FAKEMATCH(symbol-view, overlap)")
+    assert any("FAKEMATCH(overlap): an excluded class" in msg for _, msg in fakematch.marker_problems(both))
+    body = SV_BODY.replace("void func_A(void) {\n", "void func_A(StgRec *rec) {\n    if (*(s32 *)((u8 *)rec + 0x44) != 0) rec->f40 = 1;\n")
+    _repo(tmp_path, ["st05_func_A"], REC + SV_DECLS + SV_OTHER + SV_MARK + body)
+    r = _check(tmp_path)
+    assert r.returncode == 1 and "func_A: FAKEMATCH function holds an excluded UB-class form (cast-read" in r.stdout, r.stdout + r.stderr
+    assert "FAKEMATCH(symbol-view)" not in r.stdout          # the class's own conditions hold: only the excluded form is flagged
+
+
+def test_check_holds_a_symbol_view_marker_to_its_conditions(tmp_path):
+    _, src = _repo(tmp_path, ["st05_func_A"], SV_TEXT)
+    assert _check(tmp_path).returncode == 0 and _check(tmp_path, "--range", "HEAD").returncode == 0
+    line = SV_TEXT[:SV_TEXT.index("/* FAKEMATCH")].count("\n") + 1
+    commit = lambda what: git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", what)
+    for what, text, shows in (
+            ("alias", SV_TEXT.replace("extern RankRow D_80100024[];", 'extern RankRow D_80100024[] __asm__("D_80100020");'),
+             "`D_80100024` is bound by an asm label"),
+            ("sign", SV_TEXT.replace("extern s32 D_80100030;", "extern unsigned int D_80100030;"),
+             "`D_80100024[0].round` is a s32 at 0x80100030, not the unsigned int `D_80100030` at 0x80100030"),
+            ("citation", SV_TEXT.replace(SV_CITE, "/* The rank rows. */\n/* 0x10 bytes each. */\n"), "`D_80100024`'s layout is not attested")):
+        src.write_text(text)
+        commit(what)
+        for extra in ((), ("--range", "HEAD~1")):
+            r = _check(tmp_path, *extra)
+            assert r.returncode == 1 and f"text.c:{line}: func_A: FAKEMATCH(symbol-view): {shows}" in r.stdout, (what, r.stdout + r.stderr)
+
+
+def test_check_refuses_a_symbol_view_whose_chain_a_header_macro_shadows(tmp_path):
+    # the macro names come from include/ in both modes: the working tree's, and with --range the head revision's
+    (tmp_path / "include").mkdir()
+    port = tmp_path / "include/port.h"
+    port.write_text("#define ROUND_MAX 3\n")
+    _repo(tmp_path, ["st05_func_A"], SV_TEXT)
+    assert _check(tmp_path).returncode == 0 and _check(tmp_path, "--range", "HEAD").returncode == 0
+    port.write_text("#define ROUND_MAX 3\n#define sint32 unsigned int\n")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "macro")
+    for extra in ((), ("--range", "HEAD~1")):
+        r = _check(tmp_path, *extra)
+        assert r.returncode == 1 and "func_A: FAKEMATCH(symbol-view): the lint cannot resolve the integer type" in r.stdout, r.stdout + r.stderr
+
+
+def test_check_reads_a_symbol_views_cited_function_from_the_scopes_symbol_rows(tmp_path):
+    # the cited function is defined by another file of the unit's link: its `type:func` row in the scope's symbol file counts, in
+    # the working tree and at the range's head; a data row, or a function row of another overlay, does not
+    text = SV_TEXT.replace("Rank_clear", "Rank_wipe", 1)
+    assert "Rank_wipe attests" in text and "void Rank_clear(" in text
+    (tmp_path / "config").mkdir()
+    rows = tmp_path / "config/symbols.us.ovl.st05.txt"
+    rows.write_text("Rank_wipe = 0x80101000; // type:func\n")
+    _repo(tmp_path, ["st05_func_A"], text)
+    assert _check(tmp_path).returncode == 0 and _check(tmp_path, "--range", "HEAD").returncode == 0
+    commit = lambda what: git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", what)
+    for what, old, new in (("data", "symbols.us.ovl.st05.txt", "Rank_wipe = 0x80101000; // size:0x4\n"),
+                           ("other overlay", "symbols.us.ovl.st06.txt", "Rank_wipe = 0x80101000; // type:func\n")):
+        rows.unlink()
+        rows = tmp_path / "config" / old
+        rows.write_text(new)
+        git(tmp_path, "add", "-A", "config")
+        commit(what)
+        for extra in ((), ("--range", "HEAD~1")):
+            r = _check(tmp_path, *extra)
+            assert r.returncode == 1 and "func_A: FAKEMATCH(symbol-view): `D_80100024`'s layout is not attested" in r.stdout, (what, r.stdout + r.stderr)

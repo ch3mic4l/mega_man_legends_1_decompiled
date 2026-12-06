@@ -119,7 +119,7 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
     case 0:
         ((StgRec *)header)->f00 |= 2;
         func_8002F9C4((u8 *)header, NULL);
-        ((StgRec *)header)->f158 = 0x02000200;
+        ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f78 = 0;
         ((StgRec *)header)->f10 = 0;
@@ -184,15 +184,15 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
     motion->rot2 = motion->rot;
-    ((StgRec *)header)->fAD = ((StgRec *)header)->fAC;
+    ((StgRec *)header)->prev_anim_id = ((StgRec *)header)->anim_id;
     if (((StgRec *)header)->f08 == 0) {
         func_8002F9C4((u8 *)header, NULL);
-        ((StgRec *)header)->f158 = 0x02000200;
+        ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f15E = 0x4210;
         ((StgRec *)header)->f78 = 0;
-        ((StgRec *)header)->fAC = 0;
-        ((StgRec *)header)->fAD = 0xFF;
+        ((StgRec *)header)->anim_id = 0;
+        ((StgRec *)header)->prev_anim_id = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
         Stg_start_first_script_cursor(header, cursor, 0);
@@ -230,8 +230,8 @@ run_script:
     }
 }
 
-extern u32 D_80103B8C[];
-/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103B8C[idx]. */
+extern u32 St16_first_script_cursor_scripts[];
+/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to St16_first_script_cursor_scripts[idx]. */
 /* Proposed Stg_select_vertex_A_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -240,11 +240,11 @@ void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_80103B8C[idx];
+    init->f04 = St16_first_script_cursor_scripts[idx];
 }
 
-extern u32 D_80103B9C[];
-/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103B9C[idx]. */
+extern u32 St16_second_script_cursor_scripts[];
+/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to St16_second_script_cursor_scripts[idx]. */
 /* Proposed Stg_select_vertex_A_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -253,7 +253,7 @@ void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_80103B9C[idx];
+    init->f08 = St16_second_script_cursor_scripts[idx];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
@@ -321,17 +321,17 @@ void Stg_select_flight_model_A_clip(u8 *h);
 void Stg_init_flight_model_A(u8 *record) {
     StgRec *actor = (StgRec *)record;
     u8 next = actor->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later */
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;
-    actor->f58 = 0;
-    actor->f54 = 0;
+    actor->rot_z = 0;
+    actor->rot_x = 0;
     actor->f56 = 0;
     actor->f78 = 0;
     actor->f00 |= 3;
     actor->f08 = next;
     Stg_select_flight_model_A_clip(record);
-    actor->f58 = 0xB4;
+    actor->rot_z = 0xB4;
 }
 
 extern s32 D_800C4C58;
@@ -346,7 +346,7 @@ void Stg_select_flight_model_A_clip(u8 *record) {
                 ((StgRec *)record)->f0C = 1;
                 func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
                 func_800322A8((u8 *)record, 1, 0);
-                ((StgRec *)record)->f58 = 0;
+                ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
@@ -368,7 +368,7 @@ void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yxz(u8 *arg0);
 extern u32 St16_animated_actor_a_states[];
 
-/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[49]`): runs its state handler St16_animated_actor_a_states[f08], rounds the
+/* Per-frame step of an animated stage actor (outer ObjCall handler `St16_pool_20_kind_27_subhandlers[49]`): runs its state handler St16_animated_actor_a_states[f08], rounds the
  * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_b (relocation-masked match). */
 void Stg_animated_actor_frame_update_a(ObjHdr *h) {
@@ -388,11 +388,11 @@ void St16_step_flight_spawn_mode_00_idle(StgRec *unused) {}
 void St16_step_flight_spawn_mode_01_idle(StgRec *unused) {}
 
 StgFx *StgFx_spawn_attached(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
-extern u32 D_8010E054; /* address of a StgFx */
-extern u32 D_8010E058; /* address of a StgFx */
+extern u32 St16_flight_actor_plus_x_fx; /* address of a StgFx */
+extern u32 St16_flight_actor_minus_x_fx; /* address of a StgFx */
 
 /* Step of a flight actor (state machine): it turns (f56, f54), then the countdown at +0x0C times three StgFx pairs (variants 0..2,
- * at x = +-0x14A) that StgFx_spawn_attached creates in D_8010E054/D_8010E058, each replacing the last (old pair's f08 = 2); the third calls
+ * at x = +-0x14A) that StgFx_spawn_attached creates in St16_flight_actor_plus_x_fx/St16_flight_actor_minus_x_fx, each replacing the last (old pair's f08 = 2); the third calls
  * Fade_start_task(0xB) unless D_800C1B62[0] is 7 and Sce_flag 0x21 is set. Then it flies off (pos, f58, func_8002FEA4) until the countdown
  * ends, drops the pair and parks at a fixed position. The countdown is the halfword over f0C/f0D (the computed-pair and read macros,
  * user 2026-11-24); its zero tests stay signed halfword reads, as the asm tests them (the u16 read macro gives andi for the sll: 4 lines). */
@@ -405,9 +405,9 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
         }
         break;
     case 1:
-        actor->f54 -= 1;
+        actor->rot_x -= 1;
         actor->f56 += 4;
-        if (actor->f54 < -0x1D) {
+        if (actor->rot_x < -0x1D) {
             actor->state++;
         }
         break;
@@ -419,18 +419,18 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
         STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
         if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
             STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x40, 0);
-            D_8010E054 = PS1_A(StgFx_spawn_attached(PS1_A(actor), 0x14A, 0xA, 0x244, 0));
-            D_8010E058 = PS1_A(StgFx_spawn_attached(PS1_A(actor), -0x14A, 0xA, 0x244, 0));
+            St16_flight_actor_plus_x_fx = PS1_A(StgFx_spawn_attached(PS1_A(actor), 0x14A, 0xA, 0x244, 0));
+            St16_flight_actor_minus_x_fx = PS1_A(StgFx_spawn_attached(PS1_A(actor), -0x14A, 0xA, 0x244, 0));
             actor->state++;
         }
         break;
     case 4:
         STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
         if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
-            PS1_P(StgFx, D_8010E054)->f08 = 2;
-            PS1_P(StgFx, D_8010E058)->f08 = 2;
-            D_8010E054 = PS1_A(StgFx_spawn_attached(PS1_A(actor), 0x14A, 0xA, 0x244, 1));
-            D_8010E058 = PS1_A(StgFx_spawn_attached(PS1_A(actor), -0x14A, 0xA, 0x244, 1));
+            PS1_P(StgFx, St16_flight_actor_plus_x_fx)->f08 = 2;
+            PS1_P(StgFx, St16_flight_actor_minus_x_fx)->f08 = 2;
+            St16_flight_actor_plus_x_fx = PS1_A(StgFx_spawn_attached(PS1_A(actor), 0x14A, 0xA, 0x244, 1));
+            St16_flight_actor_minus_x_fx = PS1_A(StgFx_spawn_attached(PS1_A(actor), -0x14A, 0xA, 0x244, 1));
             STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x20, 0);
             actor->state++;
         }
@@ -439,10 +439,10 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
         STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
         if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
             STG_SET_BYTE_PAIR(actor->f0C, actor->f0D, 0x28, 0);
-            PS1_P(StgFx, D_8010E054)->f08 = 2;
-            PS1_P(StgFx, D_8010E058)->f08 = 2;
-            D_8010E054 = PS1_A(StgFx_spawn_attached(PS1_A(actor), 0x14A, 0xA, 0x244, 2));
-            D_8010E058 = PS1_A(StgFx_spawn_attached(PS1_A(actor), -0x14A, 0xA, 0x244, 2));
+            PS1_P(StgFx, St16_flight_actor_plus_x_fx)->f08 = 2;
+            PS1_P(StgFx, St16_flight_actor_minus_x_fx)->f08 = 2;
+            St16_flight_actor_plus_x_fx = PS1_A(StgFx_spawn_attached(PS1_A(actor), 0x14A, 0xA, 0x244, 2));
+            St16_flight_actor_minus_x_fx = PS1_A(StgFx_spawn_attached(PS1_A(actor), -0x14A, 0xA, 0x244, 2));
             actor->state++;
             if (D_800C1B62[0] != 7 || Sce_flag_test(0x21) == 0) {
                 Fade_start_task(0xB);
@@ -452,12 +452,12 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
     case 6:
         actor->pos.y -= 2;
         actor->pos.x += 0x18; /* store order kept for the match: f58 last */
-        actor->f58 -= 0x10;
+        actor->rot_z -= 0x10;
         func_8002FEA4((u8 *)actor, 0x900, -0xFA, 0);
         STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
         if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
-            PS1_P(StgFx, D_8010E054)->f08 = 2;
-            PS1_P(StgFx, D_8010E058)->f08 = 2;
+            PS1_P(StgFx, St16_flight_actor_plus_x_fx)->f08 = 2;
+            PS1_P(StgFx, St16_flight_actor_minus_x_fx)->f08 = 2;
             actor->pos.x = -0x12AC;
             actor->pos.y = -0x76C;
             actor->pos.z = 0x118;
@@ -475,7 +475,7 @@ void Stg_step_flight_actor_rise(StgRec *actor) {
     case 0:
         actor->pos.x = -0x12AC;
         actor->pos.y = -0x76C;
-        actor->f54 = 0;
+        actor->rot_x = 0;
         actor->f56 = 0;
         actor->pos.z = 0x118;
         actor->state = actor->state + 1;
@@ -491,10 +491,10 @@ extern u32 St16_flight_actor_phases[];
 /* Starts clip 0 and sets yaw to 0x800 on entry. Runs the flight phase callback and advances the animation each frame. */
 void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
-        ((StgRec *)header)->f158 = 0x02000200;
+        ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
-        ((StgRec *)header)->f58 = 0;
-        ((StgRec *)header)->f54 = 0;
+        ((StgRec *)header)->rot_z = 0;
+        ((StgRec *)header)->rot_x = 0;
         ((StgRec *)header)->f56 = 0;
         ((StgRec *)header)->f78 = 0;
         ((StgRec *)header)->f10 = 0;
@@ -528,11 +528,11 @@ void Stg_step_flight_variant_animation(StgRec *actor) {
 /* Empty: the body does nothing. */
 void func_80101CE0(void) {}
 
-extern u32 D_80103C5C[];
+extern u32 St16_flight_variant_phase_handlers[];
 
-/* Calls the handler at the record f09 index of the local phase table D_80103C5C. */
+/* Calls the handler at the record f09 index of the local phase table St16_flight_variant_phase_handlers. */
 void Stg_dispatch_vertex_B_phase(StgRec *r) {
-    PS1_FN(StgFn, D_80103C5C[r->f09])(r);
+    PS1_FN(StgFn, St16_flight_variant_phase_handlers[r->f09])(r);
 }
 
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
@@ -549,16 +549,16 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
     ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
     ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
     ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
-    actor->fAD = actor->fAC;
+    actor->prev_anim_id = actor->anim_id;
     cursor = (StgInitA *)actor->f4E0; /* PS1-layout: sub-record view of f4E0 */
     if (actor->f08 == 0) {
         func_8002F9C4((u8 *)actor, 0);
-        actor->f158 = 0x02000200;
+        actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
         actor->f78 = 0;
-        actor->fAC = 0;
-        actor->fAD = 0xFF;
+        actor->anim_id = 0;
+        actor->prev_anim_id = 0xFF;
         cursor->f02 = 0;
         cursor->f00 = 0;
         Stg_start_first_script_cursor_b(actor, cursor, 0);
@@ -596,8 +596,8 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
     }
 }
 
-extern u32 D_80103C3C[];
-/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C3C[idx]. */
+extern u32 St16_first_script_cursor_scripts_b[];
+/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to St16_first_script_cursor_scripts_b[idx]. */
 /* Proposed Stg_select_vertex_B_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -606,11 +606,11 @@ void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_80103C3C[idx];
+    init->f04 = St16_first_script_cursor_scripts_b[idx];
 }
 
-extern u32 D_80103C4C[];
-/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C4C[idx]. */
+extern u32 St16_second_script_cursor_scripts_b[];
+/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to St16_second_script_cursor_scripts_b[idx]. */
 /* Proposed Stg_select_vertex_B_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -619,11 +619,11 @@ void Stg_start_second_script_cursor_b(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_80103C4C[idx];
+    init->f08 = St16_second_script_cursor_scripts_b[idx];
 }
 
-extern u32 D_80103C44[];
-/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to D_80103C44[idx]. */
+extern u32 St16_first_script_cursor_scripts_c[];
+/* Sets the bytes fE and fC to 0, fD to -1 and the word f04 to St16_first_script_cursor_scripts_c[idx]. */
 /* Proposed Stg_select_vertex_C_first_script: selects the first vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -632,11 +632,11 @@ void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 idx) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_80103C44[idx];
+    init->f04 = St16_first_script_cursor_scripts_c[idx];
 }
 
-extern u32 D_80103C54[];
-/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to D_80103C54[idx]. */
+extern u32 St16_second_script_cursor_scripts_c[];
+/* Sets the bytes f11 and fF to 0, f10 to -1 and the word f08 to St16_second_script_cursor_scripts_c[idx]. */
 /* Proposed Stg_select_vertex_C_second_script: selects the second vertex script, resets its byte
  * index/current value and sets the previous value to -1. Other overlay copies defer the family rename.
  */
@@ -645,7 +645,7 @@ void Stg_start_second_script_cursor_c(void *unused, StgInitB *init, s32 idx) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_80103C54[idx];
+    init->f08 = St16_second_script_cursor_scripts_c[idx];
 }
 
 /* Same body as Stg_step_model_row_script_pair_33_37_a: steps the two byte-script cursors (f04/fE/fC/fD and f08/f11/fF/f10),
@@ -695,17 +695,17 @@ void Stg_select_flight_model_B_clip(u8 *h);
 void Stg_init_flight_model_B(u8 *record) {
     StgRec *actor = (StgRec *)record;
     u8 next = actor->f08 + 1; /* read first, as the original does; incrementing in place at the end schedules the load later; the byte width of next is needed too (a temporary made s32 changes seven listing lines and moves the f08 load later) */
-    actor->f158 = 0x02000200;
+    actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;
-    actor->f58 = 0;
-    actor->f54 = 0;
+    actor->rot_z = 0;
+    actor->rot_x = 0;
     actor->f56 = 0;
     actor->f78 = 0;
     actor->f00 |= 3;
     actor->f08 = next;
     Stg_select_flight_model_B_clip(record);
-    actor->f58 = 0xB4;
+    actor->rot_z = 0xB4;
 }
 
 /* Selects clip 0 outside scene variant 1. In variant 1,
@@ -717,7 +717,7 @@ void Stg_select_flight_model_B_clip(u8 *record) {
                 ((StgRec *)record)->f0C = 1;
                 func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
                 func_800322A8((u8 *)record, 1, 0);
-                ((StgRec *)record)->f58 = 0;
+                ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
@@ -735,7 +735,7 @@ void St16_defer_record_3C0_free_223C(u8 *rec) {
 
 extern u32 St16_animated_actor_b_states[];
 
-/* Per-frame step of an animated stage actor (outer ObjCall handler `D_80103238[50]`): runs its state handler St16_animated_actor_b_states[f08], rounds the
+/* Per-frame step of an animated stage actor (outer ObjCall handler `St16_pool_20_kind_27_subhandlers[50]`): runs its state handler St16_animated_actor_b_states[f08], rounds the
  * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_a (relocation-masked match). */
 void Stg_animated_actor_frame_update_b(ObjHdr *h) {
@@ -826,8 +826,8 @@ void StgFx_init_particle_emitter(StgFx *fx) {
     fx->f08++;
 }
 
-extern u8 D_80103C70[];
-extern u8 D_80103C71[];
+extern u8 St16_particle_emitter_sprite_frames[];
+extern u8 St16_particle_emitter_sprite_frames_f23[];
 
 void StgFx_step_particle_emitter(StgFx *);
 
@@ -835,7 +835,7 @@ void StgFx_step_particle_emitter(StgFx *);
  * about Y by src f56 (RotMatrixY, ApplyMatrixSV) and stores src f1C, f20, f24 (each >> 16) plus
  * the result into f1C, f1E, f20. While f34 (signed) <= 0x8FFFFF: f34 += 0x170A3, the word at +0x38
  * += 0x8000, the word at +0x3C -= 0x147A. Then f26 = (f26 + 1) & 3, f24 = f34 >> 16, f22/f23 =
- * D_80103C70/D_80103C71[f26 * 4], f0E += 1. When f0E (as s8) == 4: asks func_80031618 for a record
+ * St16_particle_emitter_sprite_frames/St16_particle_emitter_sprite_frames_f23[f26 * 4], f0E += 1. When f0E (as s8) == 4: asks func_80031618 for a record
  * and, if non-NULL, fills it (kind 1, f2 6, f3 0, f0C 6, f0D 1, f14 0x3C48002E, f24 0x12, f22
  * 0x80, f23 0xA0, f18 0x2E202020, f28 = this record, +0x2C = rand() & 0xFFF, +0x2E = (rand() &
  * 0x1F) + 0x64, +0x30 = src f56, words +0x34/+0x38 = this record's +0x38/+0x3C); f0E = 0
@@ -876,8 +876,8 @@ void StgFx_step_particle_emitter(StgFx *self) {
     }
     self->f26 = (self->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
     self->f24 = (s32)self->f34 >> 16;
-    self->f22 = D_80103C70[self->f26 * 4];
-    self->f23 = D_80103C71[self->f26 * 4];
+    self->f22 = St16_particle_emitter_sprite_frames[self->f26 * 4];
+    self->f23 = St16_particle_emitter_sprite_frames_f23[self->f26 * 4];
     self->f0E++;
     if ((s8)self->f0E == 4) {
         StgFx *fx = (StgFx *)func_80031618();
@@ -991,8 +991,8 @@ void Stg_fx_parent_sprite_update(StgRec *r) {
     }
 }
 
-extern s32 D_80103C90[];
-/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
+extern s32 St16_growing_fade_frame_values[];
+/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is St16_growing_fade_frame_values): counts f0F up; at 8 frees the record (func_80031988),
  * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by StgFx_child_step_growing_fade. Argument: the effect record. No return value. */
 /* Steps the eight-tick tint table, grows f24 to at most 0x120 and
  * frees the effect at tick eight. */
@@ -1002,7 +1002,7 @@ void StgFx_step_growing_fade(StgFx *fx) {
         func_80031988((u8 *)fx);
         return;
     }
-    fx->f18 = D_80103C90[fx->f0F];
+    fx->f18 = St16_growing_fade_frame_values[fx->f0F];
     fx->f24 += 0x10;
     if ((u16)fx->f24 > 0x120) {
         fx->f24 = 0x120;
@@ -1196,7 +1196,7 @@ void Stg_anim_start(StgRec *obj) {
     if (Stg_anim_advance((StgAnim *)obj)) {
         func_800319F4((u8 *)obj);
     }
-    ((StgAnim *)obj)->f08 = 1;
+    ((StgAnim *)obj)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
@@ -1216,11 +1216,11 @@ void Stg_anim_update(StgRec *r) {
     Stg_anim_palette_step(r);
 }
 
-extern u16 D_80103EE4[];
+extern u16 St16_anim_palette_bases[];
 extern u16 St16_anim_palette_counts[];
 extern u16 St16_anim_palette_fades[];
 
-/* Index k = f03 * 3 into the halfword tables D_80103EE4 (base), St16_anim_palette_counts (count) and St16_anim_palette_fades.
+/* Index k = f03 * 3 into the halfword tables St16_anim_palette_bases (base), St16_anim_palette_counts (count) and St16_anim_palette_fades.
  * When St16_anim_palette_fades[k] != 0 and count != 0: for each of count halfword colours, blends the 5-bit
  * channels (masks 0x1F, 0x3E0, 0x7C00) from prev_image to cur_image by f0D / f0C and stores the
  * result with 0x8000 set into D_800AD168 halfword base + i. When St16_anim_palette_fades[k] == 0: when f0D ==
@@ -1228,7 +1228,7 @@ extern u16 St16_anim_palette_fades[];
 /* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
-    s32 base = D_80103EE4[k];
+    s32 base = St16_anim_palette_bases[k];
     s32 count = St16_anim_palette_counts[k];
     /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */

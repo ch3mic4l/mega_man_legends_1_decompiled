@@ -187,6 +187,163 @@ def test_range_renamed_file_with_changed_declaration_is_judged(repo):
 
 
 @pytest.fixture()
+def rename_repo(repo):
+    """Synthetic symbols plus inherited conflicts, duplicate declarations and a missing prototype."""
+    d, git, sha = repo
+    (d / "src/ovl/st99/text.c").write_text(
+        "extern s32 D_80100000[4];\nvoid func_80100010();\nvoid func_80100010();\n")
+    (d / "src/ovl/st99/text_2.c").write_text("extern u8 D_80100000[4];\n")
+    (d / "config").mkdir()
+    (d / "config/symbols.us.ovl.st99.txt").write_text(
+        "D_80100000 = 0x80100000; // size:0x10\nfunc_80100010 = 0x80100010; // type:func\n")
+    git("add", "-A")
+    git("commit", "-qm", "inherited declaration shapes")
+    base = sha()
+
+    def rename(old="D_80100000", new="Scene_counts"):
+        for p in [*d.glob("src/ovl/st99/*.c"), d / "config/symbols.us.ovl.st99.txt"]:
+            p.write_text(p.read_text().replace(old, new).replace("func_80100010", "Scene_stop"))
+        git("add", "-A")
+        git("commit", "-qm", "rename symbols")
+    return d, git, sha, base, rename
+
+
+def test_base_pure_rename_reports_inherited_xdecl_and_lint(rename_repo):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    # The legacy mode still exposes the conflicts; the baseline mode carries their shapes.
+    assert run("--range", base, sha(), cwd=d)[0] == 1
+    rc, out, err = run("--base", base, cwd=d)
+    assert rc == 0, err
+    hits = out.splitlines()[:-1]
+    assert len(hits) == 4 and all(l.startswith("inherited: ") for l in hits)
+    assert "XDECL Scene_counts:" in out and "LINT src/ovl/st99/text.c: Scene_stop:" in out
+    assert "declared without parameters" in out and "declared 2 times" in out
+    assert out.endswith("xdeclcheck --base: 0 new finding(s), 4 inherited\n")
+
+
+@pytest.mark.parametrize("shape", ["extern u16 Scene_counts[4];", "extern s32 Scene_counts[8];", "extern s32 Scene_counts;"])
+def test_base_rename_plus_changed_shape_fails(rename_repo, shape):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(p.read_text().replace("extern s32 Scene_counts[4];", shape))
+    git("commit", "-qam", "change declaration shape")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, err
+    assert "\nsrc/ovl/st99/text_2.c: XDECL Scene_counts:" in out
+    assert out.startswith("src/ovl/st99/text.c: XDECL Scene_counts:")
+    assert "2 new finding(s)" in out  # both sides must exist with these shapes at BASE
+
+
+def test_base_new_declaration_fails(rename_repo):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    (d / "src/ovl/st99/new.c").write_text("extern u16 Scene_counts[4];\n")
+    git("add", "-A")
+    git("commit", "-qm", "new conflicting declaration")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, err
+    assert "src/ovl/st99/new.c: XDECL Scene_counts:" in out
+    assert "inherited: src/ovl/st99/new.c" not in out
+
+
+@pytest.mark.parametrize("chained", [False, True])
+def test_base_merging_distinct_globals_is_a_new_conflict(repo, chained):
+    d, git, sha = repo
+    left, right = (d / "src/ovl/st99" / name for name in ("text.c", "text_2.c"))
+    left.write_text("extern s32 D_80100000[4];\n")
+    right.write_text("extern u8 D_80100004[4];\n")
+    git("commit", "-qam", "distinct globals at BASE")
+    base = sha()
+    left.write_text(left.read_text().replace("D_80100000", "Scene_shared"))
+    right.write_text(right.read_text().replace("D_80100004", "Scene_other" if chained else "Scene_shared"))
+    git("commit", "-qam", "name globals")
+    if chained:
+        right.write_text(right.read_text().replace("Scene_other", "Scene_shared"))
+        git("commit", "-qam", "merge global names")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, out + err
+    conflicts = [line for line in out.splitlines() if "XDECL Scene_shared:" in line]
+    assert len(conflicts) == 2 and all(not line.startswith("inherited:") for line in conflicts)
+    assert "2 new finding(s), 0 inherited" in out
+
+
+def test_base_renaming_does_not_hide_an_added_duplicate(rename_repo):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(p.read_text() + "void Scene_stop();\n")
+    git("commit", "-qam", "add duplicate")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, err
+    assert "\nLINT src/ovl/st99/text.c: Scene_stop: declared 3 times" in out
+
+
+def test_base_new_missing_prototype_fails(repo):
+    d, git, sha = repo
+    base = sha()
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(p.read_text() + "void New_stop();\n")
+    git("commit", "-qam", "new unprototyped declaration")
+    rc, out, err = run("--base", base, cwd=d)
+    assert rc == 1, err
+    assert out.startswith("LINT src/ovl/st99/text.c: New_stop: declared without parameters")
+
+
+@pytest.mark.parametrize("prototype", ["u8 Scene_stop();", "void Scene_stop(u8 *p);"])
+def test_base_rename_plus_changed_function_shape_fails(rename_repo, prototype):
+    d, git, sha, _, rename = rename_repo
+    peer = d / "src/ovl/st99/text_2.c"
+    peer.write_text(peer.read_text() + "s32 func_80100010(s32 x);\n")
+    git("commit", "-qam", "inherited return-type conflict")
+    base = sha()
+    rename()
+    p = d / "src/ovl/st99/text.c"
+    p.write_text(p.read_text().replace("void Scene_stop();", prototype))
+    git("commit", "-qam", "change function shape")
+    rc, out, err = run("--base", base, cwd=d)
+    assert rc == 1, err
+    hits = [line for line in out.splitlines() if "XDECL Scene_stop:" in line]
+    assert len(hits) == 2 and all(not line.startswith("inherited:") for line in hits)
+
+
+def test_base_uses_namepreflight_default_rename_mapping_without_symbols(repo):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text_2.c"
+    p.write_text("extern u8 D_80100000;\n")
+    git("commit", "-qam", "inherited conflict")
+    base = sha()
+    for p in d.glob("src/ovl/st99/*.c"):
+        p.write_text(p.read_text().replace("D_80100000", "Scene_count"))
+    git("commit", "-qam", "default symbol rename")
+    rc, out, err = run("--base", base, cwd=d)
+    assert rc == 0, err
+    assert "0 new finding(s), 2 inherited" in out
+
+
+def test_base_chained_rename_and_file_move_use_git_not_dirty_tree(rename_repo):
+    d, git, sha, base, rename = rename_repo
+    rename()
+    git("mv", "src/ovl/st99/text.c", "src/ovl/st99/moved.c")
+    git("commit", "-qm", "move file")
+    rename("Scene_counts", "Scene_slots")
+    tip = sha()
+    (d / "src/ovl/st99/moved.c").write_text("extern u16 Scene_slots;\n")
+    (d / "config/symbols.us.ovl.st99.txt").write_text("")
+    rc, out, err = run("--base", base, "--head", tip, cwd=d)
+    assert rc == 0, err
+    assert "inherited: src/ovl/st99/moved.c: XDECL Scene_slots:" in out
+    assert "0 new finding(s), 4 inherited" in out
+
+
+def test_base_bad_revision_and_missing_argument_exit_2(repo):
+    d, _, _ = repo
+    assert run("--base", cwd=d)[0] == 2
+    assert run("--base", "no-such-commit", cwd=d)[0] == 2
+
+
+@pytest.fixture()
 def repo_main(repo):
     """The throwaway repository plus a main definition, a header declaration and an overlay that redeclares them."""
     d, git, sha = repo
@@ -308,7 +465,7 @@ def test_range_exception_list_is_read_at_b(repo):
 def test_real_exception_file_parses_and_lists_the_pool_words():
     exc = xdeclcheck.load_exceptions((ROOT / "config/xdecl_exceptions.yaml").read_text())
     names, files, reason = exc[0]
-    assert {"D_800989CC", "D_800989F0", "D_800987E8", "D_80098B20", "D_800987CC", "D_800987EC", "D_8009883C"} == names and reason
+    assert {"D_800989CC", "Pool_child_effect_in_use", "D_800987E8", "D_80098B20", "D_800987CC", "Pool_classC0_in_use", "D_8009883C"} == names and reason
     assert "src/main/pool_alloc.c" in files and "src/main/game_800485E4.c" in files
 
 
@@ -644,3 +801,39 @@ def test_all_same_line_scope_follows_position(tmp_path, case, def_t):
     assert rc == (0 if compatible else 1), out + err
     if not compatible:
         assert "XDECL-ALL crash [PTRINT] func_80010060 (main):" in out and "src/main/z.c:" in out, out
+
+
+@pytest.mark.parametrize("merged", [False, True])
+def test_toolcarry6fix1_in_file_chained_globals(repo, merged):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("extern s32 D_80100000[4];\nextern s32 D_80100004[4];\n")
+    git("commit", "-qam", "distinct names")
+    base = sha()
+    if merged:
+        git("checkout", "-qb", "integration")
+    for old in ("D_80100000", "D_80100004"):
+        p.write_text(p.read_text().replace(old, "Scene_shared"))
+        git("commit", "-qam", "name global")
+    if merged:
+        git("checkout", "--detach", base)
+        git("merge", "--no-ff", "--no-edit", "integration")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 1, out + err
+    assert any(line.startswith("LINT ") and "declared 2 times" in line for line in out.splitlines()), out
+
+
+def test_toolcarry6fix1_mid_range_merge_inherits_duplicate(repo):
+    d, git, sha = repo
+    p = d / "src/ovl/st99/text.c"
+    p.write_text("extern s32 D_80100000[4];\n" * 2)
+    git("commit", "-qam", "existing duplicate")
+    base = sha()
+    git("checkout", "-qb", "integration")
+    p.write_text(p.read_text().replace("D_80100000", "Scene_counts"))
+    git("commit", "-qam", "name inherited duplicate")
+    git("checkout", "--detach", base)
+    git("merge", "--no-ff", "--no-edit", "integration")
+    rc, out, err = run("--base", base, "--head", sha(), cwd=d)
+    assert rc == 0, out + err
+    assert "inherited: LINT" in out and "Scene_counts: declared 2 times" in out, out

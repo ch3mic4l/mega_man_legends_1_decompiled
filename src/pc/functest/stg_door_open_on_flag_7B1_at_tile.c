@@ -7,7 +7,7 @@
  *   - `Map_cell_tile(D_800B51C4)` (the player's x/z point; the tile model below follows its asm); then the word at record+0x44 is loaded (lw, after the call, all
  *     32 bits) and compared with the returned tile (bne on the whole register); unequal returns;
  *   - equal: byte +8 = 2, byte +0xB = 0x10 (in the delay slot of the jal), `func_8001DA8C(0x7B2)` (sets bit 0x20 of byte 0xF6: 0x7B2 is outside every range that
- *     function follows), then `func_8001A050(0x105, record + 0x38)` (the queue write: unless the write pointer D_80098938 is the sentinel D_800BE6D8, byte 1 at the
+ *     function follows), then `func_8001A050(0x105, record + 0x38)` (the queue write: unless the write pointer Sound_queue_tail is the sentinel D_800BE6D8, byte 1 at the
  *     pointer, the halfword 0x105 at +2, the words at record+0x38 and +0x3C at +4 and +8 (read after the earlier stores), the pointer + 0x14).
  *
  * The callees are the production C (Sce_flag_test, Map_cell_tile, func_8001DA8C, func_8001A050; each has its own test). Two independent expectations:
@@ -35,8 +35,8 @@ void st1a__Stg_door_open_on_flag_7B1_at_tile(StgRec *rec);
 typedef void (*DoorFn)(StgRec *);
 
 #define FLAGS 0x000BE378u    /* Sce_flag: the scene flags */
-#define QPTR_OFF 0x00098938u /* D_80098938: the queue write pointer, a PS1 address */
-#define QBASE 0x000BE4F8u    /* D_800BE4F8: the request records */
+#define QPTR_OFF 0x00098938u /* Sound_queue_tail: the queue write pointer, a PS1 address */
+#define QBASE 0x000BE4F8u    /* Sound_command_queue: the request records */
 #define QSENT 0x000BE6D8u    /* D_800BE6D8: the queue's sentinel */
 #define PX_OFF 0x000B51C4u   /* D_800B51C4: the player's x; z at +4 */
 #define TBASE 0x001C0000u    /* the tile table */

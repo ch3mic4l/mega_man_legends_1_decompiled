@@ -25,15 +25,15 @@ void Shl_append_beam_segments(StgRec *rec);
 s32 Shl_probe_beam_path(StgRec *rec);
 s32 Shl_test_beam_contact(StgRec *rec);
 void func_8002F9C4(u8 *rec, u8 *arg1);
-extern u8 D_800D9258[8];
-extern u8 D_800D9260[8];
-extern s32 D_800D9268[8];
-extern s32 D_800D9288[8];
+extern u8 Shl0d_beam_step_factors[8];
+extern u8 Shl0d_beam_length_scales[8];
+extern s32 Shl0d_beam_contact_radii[8];
+extern s32 Shl0d_beam_width_scales[8];
 extern u8 Shl0d_beam_probe_vector[12];
 
 /* Init: Nearobj_mask_clear(f0D), then f08 = 1 and f09, state, f0B, f0C, f0D, f0E, f0F = 0, f00 |= 6, f06 |= 0x20. With
- * variant = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = D_800D9260[variant], +0xBF = D_800D9258[variant],
- * fC0 = D_800D9268[variant], fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD), word +0xC8 = D_800D9288[variant]. Then Shl_update_beam_transform(rec),
+ * variant = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = Shl0d_beam_length_scales[variant], +0xBF = Shl0d_beam_step_factors[variant],
+ * fC0 = Shl0d_beam_contact_radii[variant], fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD), word +0xC8 = Shl0d_beam_width_scales[variant]. Then Shl_update_beam_transform(rec),
  * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = Shl0d_beam_probe_vector, Shl_append_beam_segments(rec) and
  * func_8001A050(0x136, &pos). */
 /* State 0: seeds the beam from the variant in the player's slot-0xD row (widths,
@@ -62,18 +62,18 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     rec->f06 |= 0x20;
     variant = *row_byte;
     *((u8 *)rec + 0xBD) = 8; /* PS1-layout */
-    *((u8 *)rec + 0xBE) = D_800D9260[variant]; /* PS1-layout */
-    *((u8 *)rec + 0xBF) = D_800D9258[variant]; /* PS1-layout */
-    rec->fC0 = D_800D9268[variant];
+    *((u8 *)rec + 0xBE) = Shl0d_beam_length_scales[variant]; /* PS1-layout */
+    *((u8 *)rec + 0xBF) = Shl0d_beam_step_factors[variant]; /* PS1-layout */
+    rec->fC0 = Shl0d_beam_contact_radii[variant];
     rec->fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD);
-    *(s32 *)((u8 *)rec + 0xC8) = D_800D9288[variant]; /* PS1-layout */
+    *(s32 *)((u8 *)rec + 0xC8) = Shl0d_beam_width_scales[variant]; /* PS1-layout */
     Shl_update_beam_transform(rec);
     rec->fB4 = 0x02808080;
     func_8002F9C4((u8 *)rec, 0);
     for (i = 0; i < 16; i++) {
         *(s32 *)((u8 *)rec + 0xCC + i * 4) = 0; /* PS1-layout */
     }
-    rec->f78 = PS1_A(Shl0d_beam_probe_vector);
+    rec->f78 = PS1_A(Shl0d_beam_probe_vector); /* Collision bounds also passed directly to each beam segment's map probe. */
     Shl_append_beam_segments(rec);
     func_8001A050(0x136, &rec->pos);
 }
@@ -164,28 +164,28 @@ void Shl_update_beam_transform(StgRec *rec) {
     angles.vy = 0;
     angles.vz = -0x1000;
     ApplyMatrix(matrix, &angles, &vector);
-    rec->f44 = (u32)(vector.vx * 0xF) >> 3;
-    rec->f46 = (u32)(vector.vy * 0xF) >> 3; /* vector.vx/vy/vz are read twice each (here and with the byte +0xBF below): a local for them changes the code */ /* NEEDED reloads: caching vector.vx/vy/vz changes 14/25/14 lines, 592 -> 588 B. */
-    rec->f48 = (u32)(vector.vz * 0xF) >> 3;
+    rec->vel_x = (u32)(vector.vx * 0xF) >> 3;
+    rec->vel_y = (u32)(vector.vy * 0xF) >> 3; /* vector.vx/vy/vz are read twice each (here and with the byte +0xBF below): a local for them changes the code */ /* NEEDED reloads: caching vector.vx/vy/vz changes 14/25/14 lines, 592 -> 588 B. */
+    rec->vel_z = (u32)(vector.vz * 0xF) >> 3;
     origin = *(StgPos *)D_800B5578;
-    ((StgMove *)rec)->fix.x = (s32)((u32)origin.x << 16) + (s32)((u32)rec->f44 << 8);
-    ((StgMove *)rec)->fix.y = (s32)((u32)origin.y << 16) + (s32)((u32)rec->f46 << 8);
-    ((StgMove *)rec)->fix.z = (s32)((u32)origin.z << 16) + (s32)((u32)rec->f48 << 8);
+    ((StgMove *)rec)->fix.x = (s32)((u32)origin.x << 16) + (s32)((u32)rec->vel_x << 8);
+    ((StgMove *)rec)->fix.y = (s32)((u32)origin.y << 16) + (s32)((u32)rec->vel_y << 8);
+    ((StgMove *)rec)->fix.z = (s32)((u32)origin.z << 16) + (s32)((u32)rec->vel_z << 8);
     pos_x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
     pos_y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     pos_z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
     ((StgMove *)rec)->pos.x = pos_x;
-    PS1_SET_BYTE_PAIR_HALF(rec->fAC, rec->fAD, pos_x);
+    PS1_SET_BYTE_PAIR_HALF(rec->anim_id, rec->prev_anim_id, pos_x);
     ((StgMove *)rec)->pos.y = pos_y;
     rec->fAE = pos_y;
     ((StgMove *)rec)->pos.z = pos_z;
     rec->fB0 = pos_z;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    rec->f44 = (s32)(vector.vx * *(s8 *)((u8 *)rec + 0xBF)) >> 4; /* PS1-layout */
-    rec->f46 = (s32)(vector.vy * *(s8 *)((u8 *)rec + 0xBF)) >> 4; /* PS1-layout */
+    rec->vel_x = (s32)(vector.vx * *(s8 *)((u8 *)rec + 0xBF)) >> 4; /* PS1-layout */
+    rec->vel_y = (s32)(vector.vy * *(s8 *)((u8 *)rec + 0xBF)) >> 4; /* PS1-layout */
     width_scale = *(s32 *)((u8 *)rec + 0xC8); /* PS1-layout */
-    rec->f48 = (s32)(vector.vz * *(s8 *)((u8 *)rec + 0xBF)) >> 4; /* PS1-layout */
+    rec->vel_z = (s32)(vector.vz * *(s8 *)((u8 *)rec + 0xBF)) >> 4; /* PS1-layout */
     vector.vy = width_scale;
     vector.vx = width_scale;
     vector.vz = *(s8 *)((u8 *)rec + 0xBE) * *((u8 *)rec + 0xBD); /* PS1-layout */
@@ -227,9 +227,9 @@ void Shl_append_beam_segments(StgRec *rec) {
 
     PS1_RESIDUE(end_pos.pad);
     PS1_RESIDUE(start_pos.pad);
-    step.vx = rec->f44 * 256;
-    step.vy = rec->f46 * 256;
-    step.vz = rec->f48 * 256;
+    step.vx = rec->vel_x * 256;
+    step.vy = rec->vel_y * 256;
+    step.vz = rec->vel_z * 256;
     beam = (Shl0dBeam *)((u8 *)rec + 0xBC); /* PS1-layout */
     for (segment = 0; segment < (beam->count >> 3); segment++) {
         segment_offset = segment * 8;
@@ -286,9 +286,9 @@ s32 Shl_probe_beam_path(StgRec *rec) {
     PS1_RESIDUE(end_pos.w); /* func_80049C54 copies eight bytes from each of its two points, so the unwritten fourth halfword is read */
     PS1_RESIDUE(start_pos.w);
     beam_bytes = (u8 *)rec + 0xBC; /* PS1-layout */
-    step.x = (s32)((u32)rec->f44 << 8);
-    step.y = (s32)((u32)rec->f46 << 8);
-    step.z = (s32)((u32)rec->f48 << 8);
+    step.x = (s32)((u32)rec->vel_x << 8);
+    step.y = (s32)((u32)rec->vel_y << 8);
+    step.z = (s32)((u32)rec->vel_z << 8);
     for (segment = 0; segment < beam_bytes[1]; segment++) { /* PS1-layout: the segment count byte +0xBD */
         /* The next step's number as a byte, as the original (andi on its own loop register: cc1 strength-reduces the expression); a u8 local for it
          * computes it at the loop's top instead and changes the loop's registers. */

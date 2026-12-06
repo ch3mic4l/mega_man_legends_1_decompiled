@@ -77,9 +77,7 @@ typedef struct {
 } PadState;
 PS1_LAYOUT(PadState, 0x168);
 
-extern u8 D_800C0C5C[]; /* the first GameDB's .draw; extent unknown, incomplete array keeps absolute addressing */
-
-extern u8 D_800C0C00[], D_800C0D68[]; /* two PadState; incomplete arrays keep absolute addressing */
+extern u8 D_800C0C00[], Pad_state_port2[]; /* two PadState; incomplete arrays keep absolute addressing */
 void Pad_double_tap_update(PadState *pad);
 
 void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
@@ -87,7 +85,7 @@ void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 extern s32 Thread_reopen_pending;
 extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern s32 Debug_trap_enabled; /* the debug flag; at gp itself */
-extern GameDB D_800C0C48[]; /* the two display buffers */
+extern GameDB Display_buffers[]; /* the two display buffers */
 /* D1 amendment, user 2026-11-11 11:25 Q-F1: scalar display-buffer address,
  * reached absolutely through game.c absolute_externs. */
 extern u32 D_80098934; /* the address of the buffer being filled */
@@ -104,7 +102,7 @@ extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to
 extern s32 Frame_skip_draw_otag[];                 /* nonzero: skip DrawOTag */
 extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
-extern u32 D_800A4D40[], D_8009BF88[], D_8009AE48[]; /* ordering tables, ClearOTagR'd (two buffers each) */
+extern u32 D_800A4D40[], Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, ClearOTagR'd (two buffers each) */
 void __main(void);
 void Debug_install_crash_handler(void);
 void Thread_open_slot(s32 slot_index, void (*entry)(void));
@@ -165,14 +163,14 @@ void Game_run_frame_loop(void) {
         Pads_update();
         /* flip the buffer: the other display buffer and ordering tables are cleared and become current */
         buf = *cur_buf ^ 1;
-        db = &D_800C0C48[buf];
+        db = &Display_buffers[buf];
         *cur_buf = buf;
         D_80098934 = PS1_A(db);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
         ClearOTagR(D_800A4D40 + (*cur_buf << 12), 0x1000);
-        ClearOTagR(D_8009BF88 + (*cur_buf << 9), 0x200);
-        ClearOTagR(D_8009AE48 + (*cur_buf << 9), 0x200);
+        ClearOTagR(Player0_ordering_tables + (*cur_buf << 9), 0x200);
+        ClearOTagR(Player1_ordering_tables + (*cur_buf << 9), 0x200);
         row = D_800806EC + D_80098864[0] * 2;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
         Thread_slots_run();
@@ -218,9 +216,9 @@ void Game_system_init(void) {
     SetGeomOffset(0xA0, 0x78);
     SetGeomScreen(0x180);
     Memory_range_zero(D_800C0C00, D_800C0C00 + 0x4C8);
-    Memory_range_zero(D_800C0D68, D_800C0D68 + 0x4C8);
+    Memory_range_zero(Pad_state_port2, Pad_state_port2 + 0x4C8);
     Memory_range_zero(D_800C0FC0, D_800C0FC0 + 0x4C8);
-    InitPAD(D_800C0C00, 8, D_800C0D68, 8);
+    InitPAD(D_800C0C00, 8, Pad_state_port2, 8);
     D_800C0C34[0] = 0x4001;
     D_800C0D9C[0] = 0x4001;
     angle = 0;
@@ -230,7 +228,7 @@ void Game_system_init(void) {
     ChangeClearPAD(0);
     Game_display_setup();
     Thread_init_slots();
-    D_80098934 = PS1_A(D_800C0C48);
+    D_80098934 = PS1_A(Display_buffers);
     D_800D9B00[0] = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
@@ -247,19 +245,15 @@ void Game_system_init(void) {
 
 void Game_buf_reset(GameDB *db);
 
-/* Sets up the two 320 x 240 display buffers: buffer 0 draws at y 0 and shows y 0x100, buffer 1 the reverse, then resets each (Game_buf_reset). */
+/* Sets up the two 320 x 240 display buffers (Display_buffers): buffer 0 draws at y 0 and shows y 0x100, buffer 1 the reverse, then resets each
+ * (Game_buf_reset). The compiler addresses all four environments from one register holding &Display_buffers[0].draw. */
 void Game_display_setup(void) {
-    GameDB *db0;
-    GameDB *db1;
-
-    SetDefDrawEnv(D_800C0C5C, 0, 0, 0x140, 0xF0);
-    db0 = (GameDB *)(&PS1_RAM_REF(u8, D_800C0C5C[0]) - 0x14); /* PS1-layout: D_800C0C5C is db0->draw */
-    SetDefDispEnv(db0, 0, 0x100, 0x140, 0xF0);
-    SetDefDrawEnv(D_800C0C5C + sizeof(GameDB), 0, 0x100, 0x140, 0xF0); /* PS1-layout: db1->draw */
-    db1 = db0 + 1;
-    SetDefDispEnv(db1, 0, 0, 0x140, 0xF0);
-    Game_buf_reset(db0);
-    Game_buf_reset(db1);
+    SetDefDrawEnv(&Display_buffers[0].draw, 0, 0, 0x140, 0xF0);
+    SetDefDispEnv(&Display_buffers[0].disp, 0, 0x100, 0x140, 0xF0);
+    SetDefDrawEnv(&Display_buffers[1].draw, 0, 0x100, 0x140, 0xF0);
+    SetDefDispEnv(&Display_buffers[1].disp, 0, 0, 0x140, 0xF0);
+    Game_buf_reset(&Display_buffers[0]);
+    Game_buf_reset(&Display_buffers[1]);
 }
 
 /* Empties the buffer's 8-entry ordering table, sets its display y to 0 and its drawing environment to clear to black (isbg 1, colour 0, dtd and dfe 0). */
@@ -307,7 +301,7 @@ void Pad_update(PadState *pad) {
 void Pads_update(void) {
     PC_HOOK(pads_update);
     Pad_update((PadState *)D_800C0C00);
-    Pad_update((PadState *)D_800C0D68);
+    Pad_update((PadState *)Pad_state_port2);
 }
 
 /* Runs the double-tap detection for six buttons: the masks 0x10, 0x40, 0x80, 0x20, 0x400 and 0x800 as slots 0..5. */
@@ -345,7 +339,7 @@ s32 Frame_vsync_cb(void) {
     return Frame_vsync_count;
 }
 
-extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and D_800C0D68; [] keeps lui addressing (outside the gp window) */
+extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and Pad_state_port2; [] keeps lui addressing (outside the gp window) */
 /* Toggles the debug flag when pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000.
  * The caller of this pad chord check remains unknown. */
 void Debug_toggle_trap_flag(void) {
@@ -363,7 +357,7 @@ PS1_LAYOUT(CrashRow, 8);
 extern CrashRow Debug_crash_register_labels[]; /* the 37 fixed labels of the register page */
 extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
 extern u8 Debug_crash_hex_format[]; /* "%08x" */
-extern u16 D_800C0D92[];      /* pad bits of the second PadState record (D_800C0D68 + 0x2A): bit 0 pages, bit 0x1000 toggles */
+extern u16 D_800C0D92[];      /* pad bits of the second PadState record (Pad_state_port2 + 0x2A): bit 0 pages, bit 0x1000 toggles */
 extern s8 D_800987D4[];
 extern u32 Debug_exception_name_table[];      /* 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
@@ -399,18 +393,18 @@ s32 Debug_draw_crash_screen(void) {
     memory_region = 0;
     cursors[0] = PS1_KSEG0_BASE;
     cursors[1] = PS1_SCRATCH_BASE;
-    D_800C0C48[0].draw.ofs[1] = 0;
-    D_800C0C48[0].draw.clip.y = 0;
-    D_800C0C48[0].disp.disp.y = 0x100;
-    D_800C0C48[0].draw.isbg = 1;
-    D_800C0C48[0].draw.dtd = 0;
-    D_800C0C48[0].draw.dfe = 1;
-    D_800C0C48[1].draw.ofs[1] = 0x100;
-    D_800C0C48[1].draw.clip.y = 0x100;
-    D_800C0C48[1].disp.disp.y = 0;
-    D_800C0C48[1].draw.isbg = 1;
-    D_800C0C48[1].draw.dtd = 0;
-    D_800C0C48[1].draw.dfe = 1;
+    Display_buffers[0].draw.ofs[1] = 0;
+    Display_buffers[0].draw.clip.y = 0;
+    Display_buffers[0].disp.disp.y = 0x100;
+    Display_buffers[0].draw.isbg = 1;
+    Display_buffers[0].draw.dtd = 0;
+    Display_buffers[0].draw.dfe = 1;
+    Display_buffers[1].draw.ofs[1] = 0x100;
+    Display_buffers[1].draw.clip.y = 0x100;
+    Display_buffers[1].disp.disp.y = 0;
+    Display_buffers[1].draw.isbg = 1;
+    Display_buffers[1].draw.dtd = 0;
+    Display_buffers[1].draw.dfe = 1;
     D_80098824[0] = 0;
     func_80020A40();
     page = 0;
@@ -425,10 +419,10 @@ s32 Debug_draw_crash_screen(void) {
         DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         Pads_update();
         buf = *cur_buf ^ 1;
-        D_80098934 = PS1_A(&D_800C0C48[buf]);
+        D_80098934 = PS1_A(&Display_buffers[buf]);
         *cur_buf = buf;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
-        ClearOTagR(D_800C0C48[buf].ot, 8);
+        ClearOTagR(Display_buffers[buf].ot, 8);
         ClearOTagR(D_800A4D40 + ((u32)*cur_buf << 12), 0x1000);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
         Debug_draw_text();
@@ -786,8 +780,8 @@ extern DR_MODE Fade_overlay_draw_modes[]; /* two draw-mode packets, then the two
 extern TILE Fade_overlay_tiles[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern u16 D_800C1B28[];
-extern s16 D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
-extern u8 D_800C1B65[], D_800C1B68[], D_800C1B69[];
+extern s16 D_800C1B2A[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
+extern u8 Game_aim_pitch_button_select[], Game_sound_mono[], Game_map_marker_hidden[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void Card_clear_screen_work(void);
@@ -822,12 +816,12 @@ void Boot_init_task(TaskStateRec *rec) {
     D_800C1B28[0] = 0;
     D_800C1B2A[0] = 0;
     D_800C1B64[0] = 0;
-    D_800C1B65[0] = 0;
-    D_800C1B68[0] = 0;
-    D_800C1B69[0] = 0;
-    D_800C1B80[0] = -1;
-    D_800C1B82[0] = -1;
-    D_800C1B84[0] = -1;
+    Game_aim_pitch_button_select[0] = 0;
+    Game_sound_mono[0] = 0;
+    Game_map_marker_hidden[0] = 0;
+    Game_sound_last_headwear[0] = -1;
+    Game_sound_last_mode[0] = -1;
+    Game_sound_last_slot[0] = -1;
     D_800C1B86[0] = -1;
     rec->state++;
 }
@@ -864,7 +858,7 @@ void Game_run_main_task(void);
 extern u32 Title_state_handlers[];     /* per state: PS1 code address of its handler */
 extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these two absolutely (lui), as scalars this -G32 file goes gp-relative */
 extern s16 Fade_overlay_enable[];
-extern s16 D_80098A72[]; /* the fade-in countdown the title states wait on (also below) */
+extern s16 Fade_timer[]; /* the fade-in countdown the title states wait on (also below) */
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
 extern u16 D_800C0C2A[];
 void Hud_reset_work(void);
@@ -902,7 +896,7 @@ void Title_run_task(void) {
     for (;;) {
         if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
             Sound_queue_command(0x82, 1, 0);
-            if (D_80098A72[0] > 0 || (D_80098A72[0] == 0 && Fade_overlay_enable[0] == 0)) {
+            if (Fade_timer[0] > 0 || (Fade_timer[0] == 0 && Fade_overlay_enable[0] == 0)) {
                 task->b.sub = 1;
             } else {
                 task->b.sub = 0;
@@ -939,7 +933,7 @@ void Stage_reset_low_work(void);
 void Scene_apply_environment(u8 *a, u8 *b);
 void Title_step_scene_objects(u8 *arg0);
 
-/* Starts the title backdrop: step 0 (once D_80098A72 is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
+/* Starts the title backdrop: step 0 (once Fade_timer is 0) resets the actor pools and the scratchpad state and installs the scene's tables,
  * step 1 starts the scene (kind 2). The step is the byte at +1.
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. */
@@ -947,7 +941,7 @@ void Title_start_scene(u8 *task) {
     /* the step is read as a signed byte: without the (s8) cast, 1 differing line (formlint) */
     switch ((s8)task[1]) { /* PS1-layout */
     case 0:
-        if (D_80098A72[0] == 0) {
+        if (Fade_timer[0] == 0) {
             Frame_skip_draw_otag[0] = 1;
             D_80098864[0] = 0;
             Pool_reset_actor_pools(1);
@@ -974,7 +968,7 @@ void Title_draw_lower_quads(void);
 void Title_advance_kind_after_fade(u8 *arg0);
 void Title_advance_step_after_fade(u8 *arg0);
 
-/* The title backdrop's fade-in, hold and fade-out step: step 0 waits for D_80098A72 to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
+/* The title backdrop's fade-in, hold and fade-out step: step 0 waits for Fade_timer to be 0, steps 1, 2 and 4 run the shared updates, step 3 counts
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
  * MATCHING (m7-farmperm3: the farm permuter's base score was 0, and the object's jump table is placed as the original's; make check proves the rodata). */
 void Title_step_scene_hold(u8 *task) {
@@ -982,7 +976,7 @@ void Title_step_scene_hold(u8 *task) {
 
     switch ((s8)task[1]) { /* PS1-layout */
     case 0:
-        if (D_80098A72[0] != 0) {
+        if (Fade_timer[0] != 0) {
             break;
         }
         Fade_start_task(2);
@@ -1070,7 +1064,7 @@ void Title_menu_step(u8 *obj) {
 
     switch ((s8)obj[1]) { /* PS1-layout */
     case 0:
-        if (D_80098A72[0] != 0) {
+        if (Fade_timer[0] != 0) {
             break;
         }
         Fade_start_task(1);
@@ -1181,18 +1175,18 @@ void Title_menu_step(u8 *obj) {
 #undef GW_U16
 
 /* The title's Continue object (kind 5; the object is the byte record `task`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
- * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
+ * byte at +0xC). Step 0 waits for the fade-in countdown Fade_timer (meanwhile it runs Title_draw_backdrop and Title_menu_tabs_draw with the cursor), then
  * starts fade 1 (Fade_start_task) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
- * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
- * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
+ * and state words, opens the card screens (Card_screen_step(0), the load screen's state machine), runs the shared update Title_update_scene_frame and steps
+ * on once the fade is done (Title_advance_step_after_fade); step 3 steps the card screens until they are done (the step byte moves by what Card_screen_step
  * returns); step 4 calls Fade_start_task(0x16) and leaves for Game_run_main_task when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
  * step 0. Every call ends in Menu_draw_backdrop. */
-s32 func_800665FC(s32 arg0);
+s32 Card_screen_step(s32 arg0);
 
 void Title_continue_step(u8 *task) {
     switch ((s8)task[1]) { /* PS1-layout: step at +1 */
     case 0:
-        if (D_80098A72[0] != 0) {
+        if (Fade_timer[0] != 0) {
             Title_draw_backdrop();
             Title_menu_tabs_draw((s8)task[0xC]); /* PS1-layout */
             break;
@@ -1208,12 +1202,12 @@ void Title_continue_step(u8 *task) {
     case 2:
         D_800C0C2A[0] = 0;
         D_800C0C26[0] = 0;
-        func_800665FC(0);
+        Card_screen_step(0);
         Title_update_scene_frame();
         Title_advance_step_after_fade(task);
         break;
     case 3:
-        task[1] = task[1] + func_800665FC(0); /* PS1-layout: step at +1 */
+        task[1] = task[1] + Card_screen_step(0); /* PS1-layout: step at +1 */
         Title_update_scene_frame();
         break;
     case 4:
@@ -1233,15 +1227,15 @@ void Title_continue_step(u8 *task) {
 }
 
 extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
-extern u32 D_8008CB64[]; /* the text handed to func_8005382C */
+extern u32 Pad_layout_message[]; /* the text handed to func_8005382C */
 
-/* The object of a message screen: step 0 waits for the fade D_80098A72 to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
- * the text D_8008CB64 in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
+/* The object of a message screen: step 0 waits for the fade Fade_timer to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
+ * the text Pad_layout_message in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
  * with the sound 0x83 on the button. The step is the byte at +1. */
 void Title_message_step(u8 *task) {
     switch ((s8)task[1]) { /* PS1-layout: the step at +1 */
     case 0:
-        if (D_80098A72[0] != 0) {
+        if (Fade_timer[0] != 0) {
             Title_draw_backdrop();
             Title_menu_tabs_draw((s8)task[0xC]); /* PS1-layout */
             break;
@@ -1251,7 +1245,7 @@ void Title_message_step(u8 *task) {
         /* fall through */
     case 1:
         Moji_work_stop_all();
-        func_8005382C(0, D_8008CB64[0], -1);
+        func_8005382C(0, Pad_layout_message[0], -1);
         *(u16 *)(task + 4) = 0x384; /* PS1-layout */
         task[1]++; /* PS1-layout */
         Title_update_scene_frame();
@@ -1273,14 +1267,14 @@ void Title_message_step(u8 *task) {
 
 /* When the fade countdown reaches zero, advances the title task's step byte at +1. */
 void Title_advance_step_after_fade(u8 *task) {
-    if (D_80098A72[0] == 0) {
+    if (Fade_timer[0] == 0) {
         task[1]++; /* PS1-layout: task step */
     }
 }
 
 /* When the fade countdown reaches zero, advances the title task kind and resets its step. */
 void Title_advance_kind_after_fade(u8 *task) {
-    if (D_80098A72[0] == 0) {
+    if (Fade_timer[0] == 0) {
         task[1] = 0; /* PS1-layout: task step */
         task[0]++; /* PS1-layout: task kind */
     }

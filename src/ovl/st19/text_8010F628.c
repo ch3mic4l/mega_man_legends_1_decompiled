@@ -1,5 +1,6 @@
 #include "common.h"
 #include "nearobj.h"
+#include "ps1ops.h"
 #include "ps1ptr.h"
 #include "memmap.h"
 #include "psyq/libgte.h"
@@ -24,8 +25,8 @@ extern s32 D_800C4C58;
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_801171D0;
-extern StgEnt8 D_801171D8[];
+extern s32 St19_scene_lock_slot_ids;
+extern StgEnt8 St19_area_lock_flag_rows[];
 void func_8010E7B8(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
@@ -53,7 +54,7 @@ void Stg_area_row_handler_run(void);
 void Fade_start_task(u32 a);
 void Sound_request_mix_fade(u8 a);
 s32 Sce_flag_test(u32 a);
-extern s16 D_80098A72;
+extern s16 Fade_timer;
 extern u8 D_800B526D;
 void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
@@ -269,7 +270,6 @@ void Stg_award_b_end(StgRec *arg0);
 void Stg_particle_start(StgRec *arg0);
 void St19_defer_record_48_free_E798(StgRec *arg0);
 extern u32 St19_fading_particle_states[];
-void func_8010E7B8(StgRec *arg0);
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St19_colour_pulse_states[];
 extern u32 St19_colour_pulse_source_handlers[];
@@ -487,9 +487,10 @@ typedef struct {
     u8 pad22[0x2];
     u16 f24;        /* 0x24 */
     u8 pad26[0x2];
-    u8 pad28[0x20]; /* 0x28, a byte at every second offset is written */
+    u8 spark_counters[0x20]; /* 0x28, St19_sparks_step_draw advances the 16 counters at even offsets */
 } StgDialRec;
 PS1_LAYOUT(StgDialRec, 0x48);
+STATIC_ASSERT(STG_OFF(StgDialRec, spark_counters) == 0x28, stg_dial_rec_spark_counters_off);
 
 /* Initializes the timed-spark records from the three halfwords in their variant row.
  * Seeds sixteen phase bytes at stride two, each eight units apart. */
@@ -546,47 +547,62 @@ void St19_step_timed_sparks(StgRec *rec) {
     }
 }
 
+u32 *Effect_take_sprite_primitive(void);
+
 /* Sixteen pulsing sparks around the record: each steps its counter byte (0..0x80, then back to 0) and
  * queues one primitive whose colour fades and whose position circles with the counter. */
-#ifdef NON_MATCHING
-extern s32 rsin(s32);
-u32 *Effect_take_sprite_primitive(void);
+/* FAKEMATCH(ps1-split, parked-const, edited body): vertex word reads and unwritten pad (R1/R2, 2026-11-19), texture corners held in registers (2026-11-18). */
 void St19_sparks_step_draw(StgRec *rec) {
-    u8 spark_index;
-    for (spark_index = 0; spark_index < 16; spark_index++) {
-        u8 *spark_counter = (u8 *)rec + 0x28 + spark_index * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
+    StgDialRec *dial = (StgDialRec *)rec;
+    u8 *counters = dial->spark_counters;
+    u8 spark_index; /* At 0x8010FD14 and 0x8010FE44, andi takes the low byte of the index. A word index differs at 61 lines (408/436 B). */
+    u8 tex_left = 0x40; /* A word left coordinate differs at 14 lines (432/436 B). */
+    u32 tex_right = 0x5F;
+    u32 tex_bottom = 0x1F;
+    u32 tex_top = 0;
+    SVECTOR vertex;
+
+    PS1_RESIDUE(vertex.pad); /* The second vertex word includes this unwritten stack halfword. */
+    for (spark_index = 0; spark_index < 16; ++spark_index) {
+        s32 shade;
+        u16 radius; /* 0x8010FD9C masks the sine scale. A signed word differs at 13 lines, an unsigned word at 14 (424/436 B). */
+        u32 counter_value, angle, wave_tick;
+        u16 size; /* 0x8010FE30 masks the packet size. A word size differs at 24 lines (424/436 B). */
         u32 *pkt;
-        s32 shade, radius;
-        s16 vertex_words[4];
-        u32 counter_value;
-        if (*spark_counter < 0x80) {
-            *spark_counter = *spark_counter + 1;
+
+        if (counters[2u * spark_index] < 0x80) {
+            counters[2u * spark_index] = counters[2u * spark_index] + 1;
         } else {
-            *spark_counter = 0;
+            counters[2u * spark_index] = 0;
         }
-        shade = 0x40 - ((*spark_counter >> 3) << 2);
-        radius = ((rsin((rec->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
-        counter_value = *spark_counter;
-        vertex_words[0] = rec->f1C + ((rsin(counter_value << 3) * (u16)radius) >> 12);
-        vertex_words[2] = *(u16 *)&rec->f20; /* PS1-layout: the low halfword */
-        vertex_words[1] = *(u16 *)((u8 *)rec + 0x1E) - (*spark_counter << 2); /* PS1-layout */
-        pkt = Effect_take_sprite_primitive(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        shade &= 0xFF;
-        pkt[3] = 0x3D480040;
-        pkt[1] = ((u32)shade << 16) | ((u32)shade << 8) | 0x2E000000 | shade;
-        pkt[5] = 0x2E005F;
-        pkt[7] = 0x1F40;
-        pkt[9] = 0x1F5F;
-        pkt[6] = (u16)((counter_value >> 1) + 0x14);
+        shade = 64;
+        shade -= (counters[2u * spark_index] >> 3) * 4;
+        wave_tick = (u8)dial->f0E; /* 0x8010FD58 uses lbu. The signed load differs at one line (436/436 B). */
+        radius = ((rsin((wave_tick & 0x7Fu) << 5) * 0x3C) >> 12) + 0x50;
+        counter_value = counters[2u * spark_index];
+        angle = counter_value << 3;
+        size = (counter_value >> 1) + 20;
+        vertex.vx = dial->f1C + ((rsin(angle) * radius) >> 12);
+        vertex.vz = dial->f20;
+        vertex.vy = dial->f1E - (counters[2u * spark_index] << 2);
+
+        pkt = Effect_take_sprite_primitive();
+        {
+            u32 brightness = shade & 0xFFu; /* 0x8010FDDC masks the colour byte. Removing the mask differs at one line (432/436 B). */
+            u32 blue = brightness << 16;
+            u32 green_command = (brightness << 8) | 0x2E000000u;
+            pkt[1] = blue | green_command | brightness;
+            pkt[3] = 0x3D480000u | (tex_top << 8) | tex_left;
+            pkt[5] = 0x2E0000u | (tex_top << 8) | tex_right;
+        }
+        pkt[7] = (tex_bottom << 8) | tex_left;
+        pkt[9] = (tex_bottom << 8) | tex_right;
+        pkt[2] = PS1_GET_HALF_PAIR_WORD(vertex.vx, vertex.vy);
+        pkt[4] = PS1_GET_HALF_PAIR_WORD(vertex.vz, vertex.pad);
+        pkt[6] = size;
         pkt[8] = 0;
-        PS1_RESIDUE(vertex_words[3]); /* the word copy below takes vertex_words[3] too; the original leaves it as stack residue */
-        pkt[2] = *(u32 *)&vertex_words[0]; /* PS1-layout */
-        pkt[4] = *(u32 *)&vertex_words[2]; /* PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", St19_sparks_step_draw);
-#endif
 
 extern u32 St19_scene_key_model_states[];
 
@@ -768,7 +784,7 @@ void Cd_enqueue_4_id(u32);
 void Sound_key_off_voices_15_to_23(void);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
@@ -797,11 +813,11 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 
-/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), Sound_key_off_voices_15_to_23(), func_8001E6C0(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
+/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), Sound_key_off_voices_15_to_23(), Camera_init_scene_motion(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
  * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls Scene_spawn_record on D_80118544[0] and [0x14], f05 += 1. 1: when
  * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
- * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 set to the
+ * Fade_timer is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
  * Scene_check_skip_request() is nonzero, then Camera_step_scene_script() and Scene_step_script_record(). */
 void St19_start_cd_scene(StgRec *r) {
@@ -811,7 +827,7 @@ void St19_start_cd_scene(StgRec *r) {
     case 0:
         func_8002EE90(0x7E, 0x80);
         Sound_key_off_voices_15_to_23();
-        func_8001E6C0(0, 0, 0);
+        Camera_init_scene_motion(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
         r->f0B = 0;
@@ -844,7 +860,7 @@ void St19_start_cd_scene(StgRec *r) {
         }
         break;
     case 2:
-        if (D_80098A72 == 0) {
+        if (Fade_timer == 0) {
             Cd_enqueue_4_id(0x20000019);
             r->f05++;
         }

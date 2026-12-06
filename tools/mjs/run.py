@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
 """Publish REV and pinned submodules offline, then submit to MJS (see docs/mjs.md)."""
-import fcntl
+import datetime
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import sys
 import uuid
+
+import portable
+from submit_lock import submit_lock
+import verdicts
+import codesnap
+import code_entry
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
@@ -24,15 +31,40 @@ def image_tag():
 
 def publish(source, target, sha, ref):
     target.parent.mkdir(parents=True, exist_ok=True)
-    if not target.exists():
+    mirror = ['git', '--git-dir', str(target)]
+    check_objects = [*mirror, 'rev-list', '--objects', '--quiet', sha, '--']
+    incomplete = False
+    if target.exists():
+        # rev-list checks the commit, its trees, blobs and parents up to any shallow boundary.
+        if subprocess.run(check_objects, stderr=subprocess.DEVNULL).returncode == 0:
+            if source == ROOT:
+                # Even an already-checked historical object can have a forbidden *tip* layout.
+                # An empty commit range asks the existing guard to check precisely this tree.
+                subprocess.run([sys.executable, ROOT / 'tools/check_hygiene.py', '--pre-push'], cwd=source,
+                               input=f'{sha} {sha} {ref} {sha}\n', text=True, check=True)
+            subprocess.run([*mirror, 'update-ref', ref, sha, ''], check=True)
+            return
+        incomplete = subprocess.run(
+            [*mirror, 'cat-file', '-e', sha + '^{commit}'], stderr=subprocess.DEVNULL
+        ).returncode == 0
+    else:
         subprocess.run(['git', 'init', '--bare', str(target)], check=True, stdout=subprocess.DEVNULL)
     # Some pinned nested submodules are shallow; retain their explicit boundaries.
-    subprocess.run(['git', '--git-dir', str(target), 'config', 'receive.shallowUpdate', 'true'], check=True)
+    subprocess.run([*mirror, 'config', 'receive.shallowUpdate', 'true'], check=True)
     # Push only this submission's private ref, never a developer branch.
     subprocess.run(['git', '-C', str(source), 'push', str(target), f'{sha}:{ref}'], check=True)
+    if incomplete and subprocess.run(check_objects, stderr=subprocess.DEVNULL).returncode != 0:
+        # An older ref can advertise the damaged commit, so the hooked push may omit its objects.
+        # Fetch the checked SHA without negotiating or creating another ref.
+        try:
+            subprocess.run([*mirror, 'fetch', '--refetch', '--no-tags', '--no-write-fetch-head', str(source), sha], check=True)
+            subprocess.run(check_objects, check=True)
+        except (OSError, subprocess.CalledProcessError):
+            subprocess.run([*mirror, 'update-ref', '-d', ref, sha], check=True)
+            raise
 
 
-def submodules(source, rev, prefix, ref):
+def submodules(source, rev, prefix):
     for line in git('ls-tree', '-r', rev, cwd=source).splitlines():
         metadata, path = line.split('\t', 1)
         mode, kind, sha = metadata.split()
@@ -43,35 +75,195 @@ def submodules(source, rev, prefix, ref):
         if not (checkout / '.git').exists():
             raise ValueError(f'initialize pinned submodule first: {full}')
         git('cat-file', '-e', sha + '^{commit}', cwd=checkout)
-        publish(checkout, SHARE / 'mml-submodules' / (str(full) + '.git'), sha, ref)
-        submodules(checkout, sha, full, ref)
+        yield checkout, SHARE / 'mml-submodules' / (str(full) + '.git'), sha
+        yield from submodules(checkout, sha, full)
+
+
+# The long options of `mjs run` and `mjs map` (identical sets; mjs/cli.py, parser()). MJS's argparse accepts any unique prefix
+# of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
+MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
+                    '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
+                    '--input', '--desktop', '--when', '--home-only', '--help')
+
+
+def mjs_option(spelling):
+    """The MJS long option SPELLING (before any '=') names, as argparse resolves it: an exact name, else the one option it is
+    a prefix of. A prefix of several options gives 'ambiguous'; anything else (short options, values, unknown names) None."""
+    if not spelling.startswith('--') or spelling == '--':
+        return None
+    if spelling in MJS_LONG_OPTIONS:
+        return spelling
+    matches = [name for name in MJS_LONG_OPTIONS if name.startswith(spelling)]
+    if len(matches) > 1:
+        return 'ambiguous'
+    return matches[0] if matches else None
+
+
+def non_portable(options):
+    """The first MJS option that would make the job portable (farm-eligible, own folder only), or None.
+
+    Abbreviations count as MJS reads them ('--port' is --portable, '--w=farm-open' is --when farm-open); an ambiguous prefix
+    is refused too, since the guard cannot tell what it means."""
+    for i, opt in enumerate(options):
+        spelling, eq, value = opt.partition('=')
+        name = mjs_option(spelling)
+        if name == 'ambiguous':
+            return spelling + ' (ambiguous MJS option prefix)'
+        if name in ('--portable', '--input'):
+            return name
+        if name == '--when' and (value if eq else (options[i + 1] if i + 1 < len(options) else '')) != 'now':
+            return '--when'
+    return None
+
+
+# m7-evidsnap1: `--servbot-snapshot` captures these read-only lists on the host at submit time (no Servbot in a job), publishes
+# each content-addressed and write-once in the verdict store and names it to the job in its variable (tools/namepreflight.py
+# reads them as --servbot-state / --servbot-tips). A failed capture is a submit error, never a job without the snapshot.
+SERVBOT_LISTS = (('MML_SERVBOT_TASKS', ('servbot', 'ls', '--all', '--json')),
+                 ('MML_SERVBOT_TIPS', ('servbot', 'tip', 'ls', '--all', '--json')))
+
+
+class SnapshotError(Exception):
+    pass
+
+
+def servbot_snapshot(store=None):
+    """The `-e NAME=PATH` MJS options of a fresh Servbot snapshot (tasks, tips, capture time), or SnapshotError."""
+    captured = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    env = []
+    for name, cmd in SERVBOT_LISTS:
+        try:
+            p = subprocess.run(list(cmd), capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise SnapshotError(f'{" ".join(cmd)}: {error}') from None
+        if p.returncode:
+            raise SnapshotError(f'{" ".join(cmd)}: exit {p.returncode}: {(p.stderr or p.stdout).strip()[:200]}')
+        try:
+            items = json.loads(p.stdout)
+        except ValueError as error:
+            raise SnapshotError(f'{" ".join(cmd)}: not JSON: {error}') from None
+        if not isinstance(items, list) or any(not isinstance(t, dict) or not isinstance(t.get('id'), str)
+                                              or not isinstance(t.get('state'), str) for t in items):
+            raise SnapshotError(f'{" ".join(cmd)}: not a list of objects with id and state strings')
+        try:
+            path = verdicts.publish_blob(p.stdout.encode(), 'servbot', store)
+        except (OSError, verdicts.VerdictError) as error:
+            raise SnapshotError(f'{" ".join(cmd)}: not published: {error}') from None
+        env += ['-e', f'{name}={path}']
+    return env + ['-e', f'MML_SERVBOT_CAPTURED={captured}']
 
 
 def main(argv):
+    mode = 'map' if argv[:1] == ['--map'] else 'run'
+    if mode == 'map':
+        argv = argv[1:]
     if argv == ['--image-tag']:
         print(image_tag())
         return 0
     if '--' not in argv or argv.index('--') < 1 or not argv[argv.index('--') + 1:]:
-        print('usage: run.py REV [mjs run options] -- CMD ... | --image-tag', file=sys.stderr)
+        print('usage: run.py [--map] REV [mjs options] -- CMD ... | --image-tag', file=sys.stderr)
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
+    kind = None
+    if '--kind' in options:
+        index = options.index('--kind')
+        if options.count('--kind') != 1 or index + 1 == len(options):
+            raise ValueError('--kind requires exactly one value')
+        kind = options[index + 1]
+        options = options[:index] + options[index + 2:]
+    dry_run = '--dry-run' in options
+    options = [v for v in options if v != '--dry-run']
+    code_only = '--code-only' in options
+    options = [v for v in options if v != '--code-only']
+    snapshot = '--servbot-snapshot' in options
+    options = [v for v in options if v != '--servbot-snapshot']
+    home_options = [v for v in options if mjs_option(v.partition('=')[0]) == '--home-only']
+    if kind is not None and home_options:
+        raise ValueError('portable kind refuses --home-only')
+    if code_only and (kind is not None or mode != 'run' or home_options):
+        raise ValueError('--code-only requires run, without --kind or --home-only')
+    if code_only and codesnap.needs_home(' '.join(command)):
+        raise ValueError('LOGO contains pictures; use normal preparation with --home-only, without --code-only')
+    refused = non_portable(options)
+    if refused and kind is None:
+        print(f'mjs-submit: {refused} refused: the nonportable path runs /opt/mml/entry.sh, which clones '
+              '/mjs/repos and reads /mjs/data (private game data); portability requires an audited --kind '
+              '(docs/mjs.md, "Source-only portable kinds")',
+              file=sys.stderr)
+        return 2
+    wants_portable = bool(refused)
+    if snapshot and (kind is not None or wants_portable):
+        raise ValueError('--servbot-snapshot is for the nonportable route only (the snapshot lives in the verdict store)')
+    if kind is not None:
+        expected = portable.command(kind)
+        if mode != 'run' or command != expected:
+            raise ValueError('portable kind requires its fixed command (no map, arguments or replay): ' + ' '.join(expected))
+        if wants_portable:
+            # Keep MJS's abbreviation guard on the generic route. Audited kinds
+            # use an even smaller exact-spelling option set, with no raw inputs.
+            options = portable.options(options)
+    home_only = not wants_portable and not code_only
+    if home_only:
+        # Normalize caller spellings as well as repeats: the disc-reading entry
+        # always declares its data requirement exactly once, for run and map.
+        options = [v for v in options if v not in home_options] + ['--home-only']
     sha = git('rev-parse', '--verify', rev + '^{commit}')
+    if dry_run:
+        print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
+              + ' home-only=' + ('yes' if home_only else 'no')
+              + (' servbot-snapshot=yes' if snapshot else '')
+              + (' source-only git archive; standard cc; no shared inputs' if wants_portable
+                 else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
+                 else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
+        return 0
+    if wants_portable:
+        staged, digest = portable.bundle(ROOT, sha, kind)
+        args = ['mjs', 'run', *options, '--input', str(staged), '--',
+                'sh', staged.name + '/entry.sh', staged.name, digest, kind]
+        print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
+        result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
+        print(result.stdout or '', end='', flush=True)
+        return portable.submitted(staged, result.returncode, result.stdout or '')
+    snap_env = []
+    if snapshot:
+        try:
+            snap_env = servbot_snapshot()
+        except SnapshotError as error:
+            print(f'mjs-submit: --servbot-snapshot failed, nothing submitted: {error}', file=sys.stderr)
+            return 2
+        print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
+    entry = ['/opt/mml/entry.sh', sha, *command]
+    if code_only:
+        folder = codesnap.snapshot(sha)
+        if not folder.exists():
+            raise ValueError(f'code-only snapshot missing for {sha}; produce it in a --home-only job first')
+        _, digest = codesnap.metadata(folder, sha)
+        entry = code_entry.bootstrap(sha, folder, digest, command)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
     for name in ('requirements.txt',):
         blob = subprocess.check_output(['git', 'show', f'{sha}:{name}'], cwd=ROOT)
         if blob != (ROOT / name).read_bytes():
             raise ValueError(f'{name} differs at REV; use the helper/image with matching dependency pins')
-    SHARE.mkdir(parents=True, exist_ok=True)
-    # Concurrent helpers share mirror configuration and initial creation.
-    # Release before MJS submission/wait so jobs remain independent.
-    with (SHARE / '.mml-submit.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        submodules(ROOT, sha, Path(), ref)
+    pins = list(submodules(ROOT, sha, Path()))
+    with submit_lock(SHARE):
+        for source, target, pin in pins:
+            publish(source, target, pin, ref)
         publish(ROOT, SHARE / 'mml.git', sha, ref)
+    # The reviewer verdict files config/lint_accepted.yaml names (local .team/ files), content-addressed and
+    # write-once (verdicts.py); the job checks each by hash. A failed publication leaves the rule failing in the job.
+    env = []
+    try:
+        manifest, missing = verdicts.publish_rev(sha, ROOT)
+        for review in missing:
+            print('mjs-submit: verdict file missing locally, not published: ' + review, file=sys.stderr)
+        if manifest:
+            env = ['-e', f'MML_VERDICTS={manifest}']
+    except (OSError, ValueError, verdicts.VerdictError) as error:
+        print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     # Explicit entry is needed because MJS starts its own shell wrapper.
-    args = ['mjs', 'run', '--image', image_tag(), *options, '--', '/opt/mml/entry.sh', sha, *command]
+    args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
     return subprocess.run(args, cwd=ROOT).returncode
 

@@ -8,12 +8,13 @@
 #               absent or empty and outside this repo
 #   --keep      keep the worktree after a pass (it is always kept after a failure or interrupt)
 #   --pc        also run the native PC port's checks (opt-in, after hygiene): make pc-check, pc-test, pc-san-test, pc-cd, pc-xa, pc-data, pc-gtelib
+#   MJS steps: pc-test-mjs, pc-test-quick-mjs, pc-san-test-mjs test the clean committed revision.
 #   --steps LIST  which PC checks to add: `base` (none), `all` (= --pc) or a comma list of pc-check,pc-farm-build,pc-test,pc-san-test,
 #               pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib (the two -farm steps run the function tests on the compute farm;
-#               pc-farm-build builds build/pc and build/pc-san as one farm job and fetches the programs; after its farm PASS the disc
+#               pc-farm-build builds committed PC programs on MJS and fetches verified outputs; after its MJS PASS the disc
 #               checks pc-cd/pc-xa/pc-data/pc-gtelib run their *_check.py --no-build (no PC configure step, no Ninja here) and the other
-#               steps `make -o pc -o pc-san`; after a LOCAL build every later step `make -o pc -o pc-san`; `all` leaves those three out);
-#               win-check (last; m7-wincfg1, never in `all`): the Windows build as one farm job (pc_farm_build.py --win-check)
+#               steps `make -o pc -o pc-san`; inside MJS its backend builds in that job and later steps skip rebuilding);
+#               win-check (last; m7-wincfg1, never in `all`): explicit Windows cross-build backend; invoke CI in MJS with MinGW
 # Exit: 0 pass, 1 a step or the final cleanup failed, 2 usage or precondition error, 130 interrupted.
 set -euo pipefail
 
@@ -44,11 +45,11 @@ Options:
   --pc        also run the PC port's checks (see above); adds the PC build's time (SDL3 is the long part) and ~1 GB
   --steps LIST  the PC checks to add: `base` (none, the default), `all` (the same as --pc) or a comma list of
               pc-check,pc-farm-build,pc-test,pc-san-test,pc-test-farm,pc-san-test-farm,pc-cd,pc-xa,pc-data,pc-gtelib,win-check (run in
-              that order, whatever the order given; the -farm steps send the function tests to the compute farm; pc-farm-build
-              builds build/pc and build/pc-san as one farm job (tools/pc/pc_farm_build.py --local-in-window: a local build only
-              at any hour, after a 30 min queue or with the farm unreachable); after its farm PASS (programs fetched)
+              that order, whatever the order given; old -farm steps are retired; pc-farm-build
+              builds build/pc and build/pc-san on MJS (tools/pc/pc_farm_build.py; dirty work stops:
+              commit first; MJS unavailable: report it, no automatic fallback); after its MJS PASS (programs fetched)
               pc-cd, pc-xa, pc-data and pc-gtelib run tools/pc/<name>_check.py --no-build on them (no PC configure step and no
-              Ninja here) and the other later steps `make -o pc -o pc-san`; after a LOCAL build every later step runs
+              Ninja here) and the other later steps `make -o pc -o pc-san`; inside an MJS job, after its backend builds, every later step runs
               `make -o pc -o pc-san`; none of these three is in `all`; the base steps always run). tools/ci_remote.sh passes its --steps through
   --help      this text
 
@@ -60,6 +61,7 @@ Cleanup: after a pass without --keep the disc symlink is unlinked and the worktr
 failed operation and reports what is observed afterwards (directory on disk, `git worktree list`), not inferred.
 Cost: needs the CHD and network access (submodule clones, pip packages, pinned tool downloads); about 2 GB of disk
 and about 2 minutes here (setup and tools are network-bound, the rest is the build).
+MJS steps: pc-test-mjs, pc-test-quick-mjs, pc-san-test-mjs. Each requires a clean committed tree.
 No verdict (m7-tiptest1): a farm step that ends without one (tools/pc/pc_farm_build.py's `pc-farm-build: NO VERDICT: ...`,
 tools/pc/functest_farm.py's `pc-functest FARM: NO VERDICT: ...`: a job queued past its deadline, the farm unreachable) is neither a
 pass nor a failure: the summary line is `ci_local: <sha>: NO VERDICT (<step>: <why>), log: ..., worktree kept: ...` and the exit is 3.
@@ -99,8 +101,8 @@ cd "$ROOT"
 REV=HEAD
 DIR=""
 KEEP=0
-PC_ALL=(pc-check pc-farm-build pc-test pc-san-test pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib win-check)
-PC_LOCAL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)   # `all` / --pc: the function tests run here, not on the farm
+PC_ALL=(pc-check pc-farm-build pc-test pc-san-test pc-test-mjs pc-test-quick-mjs pc-san-test-mjs pc-test-farm pc-san-test-farm pc-cd pc-xa pc-data pc-gtelib win-check)
+PC_LOCAL=(pc-check pc-test pc-san-test pc-cd pc-xa pc-data pc-gtelib)   # `all` / --pc inside MJS: explicit in-job function-test backend
 PC_STEPS=()    # the PC checks to run, in PC_ALL's order
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -114,10 +116,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-# Refuse requested farm modes before creating a worktree or building anything.
+# Refuse retired farm targets before setup; pc-farm-build now uses MJS.
 for s in "${PC_STEPS[@]}"; do
   case "$s" in
-    pc-farm-build|*-farm) "$ROOT/.venv/bin/python" "$ROOT/tools/farm_gate.py" || exit 2 ;;
+    *-farm) "$ROOT/.venv/bin/python" "$ROOT/tools/farm_gate.py" || exit 2 ;;
   esac
 done
 
@@ -253,7 +255,7 @@ run_step() {
   CHILD=""
   if [[ $rc -ne 0 ]]; then
     local nv
-    nv=$(grep -m1 -E '^(pc-farm-build|pc-functest FARM): NO VERDICT: ' "$log" 2>/dev/null || true)
+    nv=$(grep -m1 -E '^(pc-farm-build|pc-functest FARM|functest_mjs): NO VERDICT: ' "$log" 2>/dev/null || true)
     if [[ -n $nv ]]; then
       nv=${nv#*NO VERDICT: }
       echo "ci_local: $label ... NO VERDICT (exit $rc), log: $log"
@@ -327,17 +329,17 @@ PASSED="setup, tools, extract, build, check, hygiene"
 if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
   # nice 19 and at most 16 jobs come from the Makefile's PC_JOBS (the cap was 3 on 31 GiB of RAM, where big parallel builds froze
   # the machine; 12 since the machine had 62 GiB, 2026-10-09; 16 since 2026-10-22, the new 16-core CPU)
-  # pc-farm-build (first after pc-check): the farm builds build/pc and build/pc-san and this tree gets the programs (a farm
-  # build failure has already failed its step). farm_built: 1 after its farm PASS: the disc checks run their script --no-build on
+  # pc-farm-build (first after pc-check): MJS builds committed PC programs and this tree gets them (a remote
+  # build failure has already failed its step). farm_built: 1 after its MJS PASS: the disc checks run their script --no-build on
   # the fetched programs (their make wrapper would run the PC configure step and a Ninja build here) and the other steps
-  # `make -o pc -o pc-san`; 2 after a LOCAL PASS (built here, inside the window): every later step `make -o pc -o pc-san`
+  # `make -o pc -o pc-san`; 2 after a LOCAL PASS (backend inside an MJS job): every later step `make -o pc -o pc-san`
   farm_built=0
   for ((si = 0; si < ${#PC_STEPS[@]}; si++)); do
     s=${PC_STEPS[si]}
     # FARMTEST_SLOT_FD (tools/servbot_farmtest.sh): the fd holding this run's local build slot. It is closed (the flock released)
     # once every remaining step is a farm step, so the ~1 h of farm waits no longer hold a slot that the next run's local
-    # setup/build/check needs (user 2026-11-05). The steps before have exited, so no child keeps the lock. A farm step's rare local
-    # fallback (at any hour, farm down or queued 30 min) then runs without a slot.
+    # setup/build/check needs (user 2026-11-05). The steps before have exited, so no child keeps the lock.
+    # MJS outage never authorizes a heavy build in this process; --local-in-window below is a compatibility argument only.
     if [[ ${FARMTEST_SLOT_FD:-} =~ ^[0-9]+$ ]]; then
       rest=" ${PC_STEPS[*]:si} "
       for f in pc-farm-build pc-test-farm pc-san-test-farm win-check; do rest=${rest// $f / }; done
@@ -351,7 +353,7 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
       run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --local-in-window
       if grep -q '^pc-farm-build: PASS ' "$LAST_LOG"; then farm_built=1; else farm_built=2; fi
     elif [[ $s == win-check ]]; then
-      # the Windows build from the packed tree alone, with the farm's MinGW-w64 (m7-wincfg1); it never changes farm_built
+      # Explicit cross-build backend: invoke CI in an MJS job with MinGW; it never changes farm_built.
       run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --win-check --local-in-window
     elif ((farm_built == 1)) && [[ $s == pc-cd || $s == pc-xa || $s == pc-data || $s == pc-gtelib ]]; then
       run_step "$s" "$s" .venv/bin/python "tools/pc/${s#pc-}_check.py" --no-build

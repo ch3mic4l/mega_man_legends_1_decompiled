@@ -68,3 +68,21 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `D_801060D4` -> `St0f_near_mode7_step_handlers` (role `near_mode7_step_handlers`; identifier-only).
 - `D_801061A0` -> `St0f_talk_camera_target` (role `talk_camera_target`; identifier-only).
 - `D_801061B0` -> `St0f_second_talk_camera_target` (role `second_talk_camera_target`; identifier-only).
+
+## m7-namepass30 r1
+
+City Hall checks scene flag 0x1FF twice. While it is clear, the entry selects one of four handlers. When it is set, the area selects a four-handler row and the entry selects its handler. Areas 11 through 15 share the idle row. [Reader and linked table entries](../naming/st0f.md#m7-namepass30-r1).
+
+The flag-gated spawn and the entry transition each pass a single record to `Scene_spawn_preserving_slot`. Areas 0 and 1 each have an entry 2 descriptor that supplies a count and a pointer to 20-byte spawn records.
+
+Areas 0 and 1 each have their own entry 0 spawn list. Areas 2 and 3 share an entry 2 list. At entry 3, area 0 has its own list, and the pairs 2–3, 4–5 and 6–7 each share one. Each descriptor points to exactly as many 20-byte records as its count specifies.
+
+At entry 0, areas 2–5 share one spawn list and areas 6–7 share another. Areas 8, 9 and 10 use separate lists. At entry 2, areas 4–5 share a four-record list and areas 6–7 share a five-record list.
+
+The six remaining descriptor and record pairs belong to entries 2 and 3 of areas 8, 9 and 10.
+
+City Hall entries 0 through 3 each have one initial spawn. Their trigger lists contain 3, 1, 2 and 2 active records, respectively. The sentinel occupies the last complete record in all eight arrays.
+
+Twelve class-0x20 actor kinds share a single subtype entry for `Stg_near_actor_run`. Kinds 0x13 and 0x26 also dispatch other subtypes. The class-0x20 row for kind 0x1D and the class-0x40 row for kind 0x06 each contain one null pointer.
+
+The player-turn state table has one target. The three NPC kind handlers cover the talk request, facing the player and setting flag 0x204, and City Hall message 0x21.

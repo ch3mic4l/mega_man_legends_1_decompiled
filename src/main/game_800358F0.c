@@ -13,8 +13,8 @@
 #include "plwork.h"
 #include "nearobj.h"
 
-extern s32 D_800988E0[]; /* [] as the asm reaches it by lui (outside the gp window) */
-extern u8 D_80097D02, D_80097D03, D_8009A300[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
+extern s32 Nearobj_count[]; /* [] as the asm reaches it by lui (outside the gp window) */
+extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1, Nearobj_list[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
 s32 Chase_step_toward_object(u8 *blk);
 void Nearobj_list_add(u32 id, u32 addr);
 
@@ -35,38 +35,38 @@ u32 Nearobj_pick_nearest(u8 *actor) {
     u32 obj_word, dist2;
     s32 dx, dy, dz;
 
-    for (i = 0, p = D_8009A300; i < 4; i++, p += 0x14) {
+    for (i = 0, p = Nearobj_list; i < 4; i++, p += 0x14) {
         Chase_step_toward_object(p);
     }
     /* PS1-layout: the record's raw byte offsets */
     nearest_d2 = 0x3D0900;
     actor_mode_byte = actor[1];
-    count = D_800988E0[0];
+    count = Nearobj_count[0];
     nearest_index = -1;
     if (actor_mode_byte != 0) {
-        mask = D_80097D03;
+        mask = Nearobj_class_mask_mode1;
     } else {
-        mask = D_80097D02;
+        mask = Nearobj_class_mask_mode0;
     }
     actor_pos = *(SVECTOR *)(actor + 0x14); /* PS1-layout */
     for (i = 0; i < count; i++) {
-        record_flags = &D_800A2F48[i].flags;
+        record_flags = &Nearobj_table[i].flags;
         if ((((u32)mask << (*record_flags >> 13)) & 0x80) == 0) {
             continue;
         }
-        id = D_800A2F48[i].link;
+        id = Nearobj_table[i].link;
         obj_word = PS1_KUSEG_P(u32, id & 0x7FFFFF)[1];
         id >>= 24;
         if ((obj_word & 0x80) != 0 || id >= 0x80) {
             continue;
         }
-        if ((D_800A2F48[i].flags & 0x600) != 0) {
-            record_pos.vx = (D_800A2F48[i].x + D_800A2F48[i + 1].x) >> 1;
-            record_pos.vy = (D_800A2F48[i].y + D_800A2F48[i + 1].y) >> 1;
-            record_pos.vz = (D_800A2F48[i].z + D_800A2F48[i + 1].z) >> 1;
+        if ((Nearobj_table[i].flags & 0x600) != 0) {
+            record_pos.vx = (Nearobj_table[i].x + Nearobj_table[i + 1].x) >> 1;
+            record_pos.vy = (Nearobj_table[i].y + Nearobj_table[i + 1].y) >> 1;
+            record_pos.vz = (Nearobj_table[i].z + Nearobj_table[i + 1].z) >> 1;
             i++;
         } else {
-            rec = &D_800A2F48[i];
+            rec = &Nearobj_table[i];
             record_pos = *(SVECTOR *)rec;
         }
         dx = actor_pos.vx - record_pos.vx;
@@ -86,7 +86,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
             continue;
         }
         if ((obj_word & (actor_mode_byte + 1)) == 0) {
-            Nearobj_list_add(D_800A2F48[i].link >> 24, D_800A2F48[i].link & 0x7FFFFF);
+            Nearobj_list_add(Nearobj_table[i].link >> 24, Nearobj_table[i].link & 0x7FFFFF);
             continue;
         }
         if (dist2 < nearest_d2) {
@@ -98,7 +98,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
         Nearobj_switch_cooldown--;
     }
     if (nearest_index >= 0) {
-        id = D_800A2F48[nearest_index].link >> 24;
+        id = Nearobj_table[nearest_index].link >> 24;
         if (id >= 0x80) {
             return 0;
         }
@@ -203,17 +203,14 @@ u8 *Actor_select_forward_target(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
     return best;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 58 differing lines, 520 / 552 B (m7-frc4; was 78, 452 B): the original's frame is 0x10 against 8, with 8 bytes no local explains.
- * Independent whole-RAM fixture: src/pc/functest/Actor_pools_update_distances.c; see docs/hard/hard-m7-mainretry4.md and docs/hard/hard-m7-frc4.md. */
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
 /* For both players, stores each record's squared XZ distance to the player (distance[player]) in all 16/4/32 pool records;
- * Game_step_frame calls it. The flags test ORs the
- * flags byte with one (the asm's lbu, ori 1, beqz), so even zero-flag records are
- * visited. Differences are halved before squaring; equality at 0x10000000 is
- * retained, strictly larger sums become -1. Each pool is walked with a cursor
- * (`r = next++`), as the asm keeps the record and the next one in two registers. */
+ * Game_step_frame calls it. The flags test ORs the flags byte with one (the asm's lbu, ori 1, beqz), so even zero-flag
+ * records are visited. Differences are halved before squaring; equality at 0x10000000 is retained, strictly larger sums
+ * become -1. Each pool is indexed by its record number (the asm's reduced record address, advanced before the flags test).
+ * Independent whole-RAM fixture: src/pc/functest/Actor_pools_update_distances.c. */
+/* FAKEMATCH(frame-pad, edited body): pad[0..1] are never used: they give the original's 0x10 frame (snapshot at sp+0, empty words at sp+8 / sp+0xC; without them 2 differing lines); unused pad locals refused 2026-11-01 / 11-07 */
 void Actor_pools_update_distances(void) {
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x338]; } Pool16;
     PS1_LAYOUT(Pool16, 0x3C0);
@@ -221,56 +218,50 @@ void Actor_pools_update_distances(void) {
     PS1_LAYOUT(Pool4, 0x5A4);
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x84]; } Pool32;
     PS1_LAYOUT(Pool32, 0x10C);
-    PL_WORK *players = (PL_WORK *)D_800B51B0;
-    s32 p, i;
-    for (p = 0; p < 2; ++p) {
-        StgPos at = players[p].pos;
-        {
-            Pool16 *next = (Pool16 *)D_8009F108;
-            for (i = 0; i < 16; i++) {
-                Pool16 *r = next++;
-                if (r->flags | 1) {
-                    s32 dx = (r->pos.x - at.x) >> 1;
-                    s32 dz = (r->pos.z - at.z) >> 1;
-                    u32 d = (u32)(dx * dx) + (u32)(dz * dz);
-                    if (d > 0x10000000) r->distance[p] = -1;
-                    else r->distance[p] = d << 2;
-                }
+    StgPos at;
+    s32 pad[2]; /* never used: the frame's two words at sp+8 / sp+0xC (the frame-pad device above) */
+    s32 i, k;
+    u32 player_offset; /* byte offset of player k's record in Player_work (the asm's t4, added to the symbol) */
+    for (k = 0; k < 2; k++) {
+        player_offset = k * sizeof(PL_WORK);
+        at = ((PL_WORK *)&D_800B51B0[player_offset])->pos; /* PS1-layout: Player_work holds the two 0x5F4-byte player records */
+        for (i = 0; i < 16; ) {
+            Pool16 *r = &((Pool16 *)D_8009F108)[i];
+            i++;
+            if (r->flags | 1) {
+                s32 dx = (r->pos.x - at.x) >> 1;
+                s32 dz = (r->pos.z - at.z) >> 1;
+                u32 d = (u32)(dx * dx) + (u32)(dz * dz);
+                if (d > 0x10000000) r->distance[k] = -1;
+                else r->distance[k] = d << 2;
             }
         }
-        {
-            Pool4 *next = (Pool4 *)D_800C3580;
-            for (i = 0; i < 4; i++) {
-                Pool4 *r = next++;
-                if (r->flags | 1) {
-                    s32 dx = (r->pos.x - at.x) >> 1;
-                    s32 dz = (r->pos.z - at.z) >> 1;
-                    u32 d = (u32)(dx * dx) + (u32)(dz * dz);
-                    if (d > 0x10000000) r->distance[p] = -1;
-                    else r->distance[p] = d << 2;
-                }
+        for (i = 0; i < 4; ) {
+            Pool4 *r = &((Pool4 *)D_800C3580)[i];
+            i++;
+            if (r->flags | 1) {
+                s32 dx = (r->pos.x - at.x) >> 1;
+                s32 dz = (r->pos.z - at.z) >> 1;
+                u32 d = (u32)(dx * dx) + (u32)(dz * dz);
+                if (d > 0x10000000) r->distance[k] = -1;
+                else r->distance[k] = d << 2;
             }
         }
-        {
-            Pool32 *next = (Pool32 *)D_8009CF88;
-            for (i = 0; i < 32; i++) {
-                Pool32 *r = next++;
-                if (r->flags | 1) {
-                    s32 dx = (r->pos.x - at.x) >> 1;
-                    s32 dz = (r->pos.z - at.z) >> 1;
-                    u32 d = (u32)(dx * dx) + (u32)(dz * dz);
-                    if (d > 0x10000000) r->distance[p] = -1;
-                    else r->distance[p] = d << 2;
-                }
+        for (i = 0; i < 32; ) {
+            Pool32 *r = &((Pool32 *)D_8009CF88)[i];
+            i++;
+            if (r->flags | 1) {
+                s32 dx = (r->pos.x - at.x) >> 1;
+                s32 dz = (r->pos.z - at.z) >> 1;
+                u32 d = (u32)(dx * dx) + (u32)(dz * dz);
+                if (d > 0x10000000) r->distance[k] = -1;
+                else r->distance[k] = d << 2;
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", Actor_pools_update_distances);
-#endif
 
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BFB20[];
+extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BFB20[];
 
 /* Resolve a near-object ID for the target search and stage handlers. Pool_class_of_id
  * chooses the pool, and the low bits choose a slot at that pool's record stride.
@@ -290,11 +281,11 @@ u8 *func_80036294(s32 object_id) {
     case 0x60:
         return D_8009CF88 + (id & 0x1F) * 0x10C;
     case 0x80:
-        return D_800A3B40 + (id & 0x3F) * 0x48;
+        return Pool_class80_records + (id & 0x3F) * 0x48;
     case 0xC0:
-        return D_800A2D08 + (id & 0x1F) * 0x24;
+        return Pool_classC0_records + (id & 0x1F) * 0x24;
     case 0xE0:
-        return D_800BF118 + (id & 0x1F) * 0x50;
+        return Pool_classE0_records + (id & 0x1F) * 0x50;
     }
     return 0;
 }
@@ -447,7 +438,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
 #undef OBJ_POS
 #undef KIND_ROW
 
-extern u16 D_800BC81C[]; /* the fog start distance; [] keeps lui addressing (outside the gp window) */
+extern u16 Fog_stage_near_distance[]; /* the fog start distance; [] keeps lui addressing (outside the gp window) */
 
 /* Selects the first fog setup for the title scene and camera script.
  * Sets the scratchpad shift byte to 0 and both depth limits to 0xE00.
@@ -458,7 +449,7 @@ void Fog_first_setup(void) {
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0xE00;
-    SetFogNear(D_800BC81C[0], 0x180);
+    SetFogNear(Fog_stage_near_distance[0], 0x180);
 }
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared extern, a MATCHING form since the
@@ -466,7 +457,7 @@ void Fog_first_setup(void) {
 /* The second fog set-up (like Fog_first_setup, with the view's fog flag set and the limits 0x680): the fog starts at twice the stored distance, or at
  * the distance itself when the doubled value (a 32-bit result of the zero-extended halfword, not wrapped) reaches 0x3333. */
 void Fog_second_setup(void) {
-    u32 dist = D_800BC81C[0];
+    u32 dist = Fog_stage_near_distance[0];
     u32 start;
 
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 1;
@@ -485,7 +476,7 @@ void Fog_second_setup(void) {
  * the stored distance, or at the distance itself when the quadrupled value (a 32-bit result of the zero-extended halfword, not wrapped)
  * reaches 0x3333. */
 void Fog_third_setup(void) {
-    u32 dist = D_800BC81C[0];
+    u32 dist = Fog_stage_near_distance[0];
     u32 start;
 
     *(s8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 2;
@@ -504,21 +495,21 @@ void Fog_set_depth_limit(s16 limit) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = limit;
 }
 
-extern u8 D_8009A370[], D_8009A371[], D_8009A372[]; /* not $gp in the asm: [] */
-extern u16 D_8009A374[];
+extern u8 Fog_cached_far_red[], Fog_cached_far_green[], Fog_cached_far_blue[]; /* not $gp in the asm: [] */
+extern u16 Fog_cached_near_distance[];
 
 /* Apply the far colour and fog start to the GTE with projection distance 0x180.
  * The st1a colour fade updates these values and saves them for the next fade. */
 void Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near) {
     SetFarColor(r, g, b);
     SetFogNear(near, 0x180);
-    D_8009A370[0] = r;
-    D_8009A371[0] = g;
-    D_8009A372[0] = b;
-    D_8009A374[0] = near;
+    Fog_cached_far_red[0] = r;
+    Fog_cached_far_green[0] = g;
+    Fog_cached_far_blue[0] = b;
+    Fog_cached_near_distance[0] = near;
 }
 
-/* Four halfwords copied from the bytes D_8009A370..72 and the halfword D_8009A374 (PS1-layout prefix of the record). */
+/* Four halfwords copied from the bytes Fog_cached_far_red..72 and the halfword Fog_cached_near_distance (PS1-layout prefix of the record). */
 typedef struct {
     s16 w0;
     s16 w2;
@@ -530,45 +521,45 @@ PS1_LAYOUT(CopyRec, 8);
 /* Copy the cached far RGB and fog start into four halfwords.
  * The st1a carrier setup for kind 0xFC uses them as a fade endpoint. */
 void Fog_get_far_color_and_near(CopyRec *out) {
-    out->w0 = D_8009A370[0];
-    out->w2 = D_8009A371[0];
-    out->w4 = D_8009A372[0];
-    out->w6 = D_8009A374[0];
+    out->w0 = Fog_cached_far_red[0];
+    out->w2 = Fog_cached_far_green[0];
+    out->w4 = Fog_cached_far_blue[0];
+    out->w6 = Fog_cached_near_distance[0];
 }
 
-extern u8 D_800BC818[], D_800BC819[], D_800BC81A[];
-extern u8 D_8009A350[];
+extern u8 Fog_stage_far_red[], Fog_stage_far_green[], Fog_stage_far_blue[];
+extern u8 Fog_active_record[];
 
 typedef struct {
     u8 b[0x28];
 } Bytes40; /* byte-aligned: copied with a run-time alignment check */
 
 /* Reapplies the saved stage fog's far colour and near distance to the GTE.
- * Copies the 0x28-byte record from D_800BC7F8 into the active fog record.
+ * Copies the 0x28-byte record from Fog_stage_record into the active fog record.
  * The stage environment setup populates both of those records. */
 void Fog_restore_stage(void) {
-    SetFarColor(D_800BC818[0], D_800BC819[0], D_800BC81A[0]);
-    SetFogNear(D_800BC81C[0], 0x180);
-    *(Bytes40 *)D_8009A350 = *(Bytes40 *)(&PS1_RAM_REF(u8, D_800BC818[0]) - 0x20); /* PS1-layout: the record at D_800BC7F8, addressed from D_800BC818 (the symbol D_800BC7F8 gives 260 B against 272) */
+    SetFarColor(Fog_stage_far_red[0], Fog_stage_far_green[0], Fog_stage_far_blue[0]);
+    SetFogNear(Fog_stage_near_distance[0], 0x180);
+    *(Bytes40 *)Fog_active_record = *(Bytes40 *)(&PS1_RAM_REF(u8, Fog_stage_far_red[0]) - 0x20); /* PS1-layout: the record at Fog_stage_record, addressed from Fog_stage_far_red (the symbol Fog_stage_record gives 260 B against 272) */
 }
 
-extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
+extern u8 Nearobj_list_addresses[]; /* the word +0x10 of the first 0x14-byte entry */
 
-/* Adds an entry to the near-object list D_8009A300 (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
- * the four already or the count D_80098560 is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
+/* Adds an entry to the near-object list Nearobj_list (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
+ * the four already or the count Nearobj_list_count is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
  * (+0xF) toggled and raises the count. Matching form: the flag's "set" value is a named local declared where the search starts (named const
  * local, user 2026-11-01). */
 void Nearobj_list_add(u32 id, u32 addr) {
-    u8 *b = D_8009A306;
+    u8 *b = Nearobj_list_id0;
     u8 *p;
     s8 *f;
     s32 off;
     u32 i;
 
-    if (b[0] == (id & 0xFF) || D_8009A31A[0] == (id & 0xFF) || D_8009A32E[0] == (id & 0xFF) || D_8009A342[0] == (id & 0xFF)) {
+    if (b[0] == (id & 0xFF) || Nearobj_list_id1[0] == (id & 0xFF) || Nearobj_list_id2[0] == (id & 0xFF) || Nearobj_list_id3[0] == (id & 0xFF)) { /* PS1-layout: b is Nearobj_list_id0 (entry 0, byte +6); the other three ids are its siblings 0x14 apart */
         return;
     }
-    if ((u32)D_80098560 >= 4) {
+    if ((u32)Nearobj_list_count >= 4) {
         return;
     }
     i = 0;
@@ -581,13 +572,13 @@ void Nearobj_list_add(u32 id, u32 addr) {
         for (; i < 4; i++) {
             if (p[0] == 0) {
                 p[0] = id;
-                *(u32 *)(D_8009A310 + off) = addr;
+                *(u32 *)(Nearobj_list_addresses + off) = addr;
                 if (f[0] != 0) {
                     f[0] = 0;
                 } else {
                     f[0] = set;
                 }
-                D_80098560++;
+                Nearobj_list_count++;
                 return;
             }
             f += 0x14;
@@ -603,7 +594,7 @@ extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for th
 #define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
 
-/* Steps one of four 0x14-byte slots in D_8009A300. Starts at the player's
+/* Steps one of four 0x14-byte slots in Nearobj_list. Starts at the player's
  * position once the target meets the view and kind tests. Steers toward the
  * target, clearing the slot on timeout, collision or arrival. On arrival
  * sets bit 0 at the saved flag address plus 4 and returns 1. */
@@ -704,7 +695,7 @@ s32 Chase_step_toward_object(u8 *chase) {
         chase[7] = 0; /* PS1-layout */
     free_id:
         chase[6] = 0; /* PS1-layout */
-        D_80098560--;
+        Nearobj_list_count--;
         return 0;
     }
     if ((u16)(BX(0) - object_pos.vx + 0x64) < 0xC8 && (u16)(BX(2) - object_pos.vy + 0x64) < 0xC8) {
@@ -715,10 +706,10 @@ s32 Chase_step_toward_object(u8 *chase) {
 
             chase[7] = 0; /* PS1-layout */
             chase[6] = 0; /* PS1-layout */
-            remaining = D_80098560;
+            remaining = Nearobj_list_count;
             flags = flag_words[1]; /* both loads come before the counter's store (flag_words + 4 can be the counter) */
             PS1_ORDER();  /* the host compiler would move the load of flag_words[1] below the store: it takes flag_words for no alias of the named counter */
-            D_80098560 = remaining - 1;
+            Nearobj_list_count = remaining - 1;
             PS1_ORDER();
             flag_words[1] = flags | 1;
             return 1;
@@ -730,7 +721,7 @@ s32 Chase_step_toward_object(u8 *chase) {
 #undef BX
 #undef OBJ_POS
 
-extern u8 D_800BADB0[], D_800BC7F8[], D_8009A350[], D_800C0DC0[]; /* destinations (PS1-layout) */
+extern u8 D_800BADB0[], Fog_stage_record[], Fog_active_record[], D_800C0DC0[]; /* destinations (PS1-layout) */
 
 typedef struct {
     u8 b[0x28];
@@ -744,8 +735,8 @@ PS1_LAYOUT(Blk28, 0x28);
 void Scene_apply_environment(u8 *tile_texture_rows, u8 *fog_record) {
     /* PS1-layout: the record's raw byte offsets */
     func_800176DC(tile_texture_rows, D_800BADB0, 8);
-    *(Blk28 *)D_800BC7F8 = *(Blk28 *)fog_record;
-    *(Blk28 *)D_8009A350 = *(Blk28 *)D_800BC7F8;
+    *(Blk28 *)Fog_stage_record = *(Blk28 *)fog_record;
+    *(Blk28 *)Fog_active_record = *(Blk28 *)Fog_stage_record;
     SetFarColor(fog_record[0x20], fog_record[0x21], fog_record[0x22]);
     SetFogNear(*(u16 *)(fog_record + 0x24), 0x180); /* PS1-layout */
     *(Blk28 *)D_800C0DC0 = *(Blk28 *)fog_record;

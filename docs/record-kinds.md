@@ -189,7 +189,7 @@ is only honest when every handler of that kind uses the bytes that way: read the
   `D_801177A8`, st14 `St14_switch_gate_states`). State 0 `Stg_obj_init_child` stores the new child's address at 0x48 as one word; state 1
   (`func_8010B9D0` and copies, FAKEMATCH(D7)) reads `child` and sets the child's f08.
 - `StgTurnGateRec` (0x38, shared: st0e, st13, st14): kind 0 of st0e `D_80110604` (`func_80109DB0` runs `D_80110624[f08]`; state 1
-  `func_8010A228` runs `D_80110630[f09]`), an actor of the 0x50-byte `D_800BF118` pool. `StgTurnGate2C gate` at 0x2C: `u32 ground_y`,
+  `func_8010A228` runs `D_80110630[f09]`), an actor of the 0x50-byte `Pool_classE0_records` pool. `StgTurnGate2C gate` at 0x2C: `u32 ground_y`,
   then `SVECTOR rot` at 0x30 (state 0 `Stg_init_entry_object` stores 0 / the heading / 0 and hands it to `RotMatrixYXZ`); `func_8010A2A4`
   and copies (FAKEMATCH(D7)) read `gate.rot.vy`. `Stg_init_entry_object` itself stays FUNCTIONAL (a narrow copy).
 - Both are built on swfix's region macros (`STG_REC_010_B`, `STG_REC_02C_GENERIC`, `STG_REC_038`, `STG_REC_048_GENERIC`), taken verbatim
@@ -222,8 +222,8 @@ misses 21 (344 vs 356 B). The st1a copy now uses the same owning layout and
 FAKEMATCH(D7) form (m7-swpromo5 r1); its linked comparison is MATCH and the
 section-level branch clash check replaces the former file-level exclusion.
 For both initializers the class-0x20 kind is 0x57, below the 104 entries in
-either kind table selected by `Stage_select_kind_tables` (`D_8008EDC4` to
-`D_8008EF64`, or `D_8008F060` to `D_8008F200`). `Table_lookup_entry`, called by
+either kind table selected by `Stage_select_kind_tables` (`Stage_class_20_kinds_normal` to
+`Stage_class_40_kinds_normal`, or `Stage_class_20_kinds_mode2` to `Stage_class_40_kinds_mode2`). `Table_lookup_entry`, called by
 `func_8002F9C4`, leaves the kind byte unchanged; `Chase_init` only writes its
 16-byte chase record. Thus both descriptor reads retain the dispatched kind.
 The fixture's extended synthetic kind table tests callback reloads separately

@@ -7,3 +7,5 @@ Shl_spawn_shell_burst = 0x800D8BE8; // type:func
 Shl_update_shell_contact = 0x800D8E48; // type:func
 Shl_update_ballistic_shell = 0x800D8A88; // type:func
 Shl0a_shell_frame_uv = 0x800D8F40;
+Shl0a_collision_bounds = 0x800D8F04;
+Shl0a_shell_texture_words = 0x800D8F20;

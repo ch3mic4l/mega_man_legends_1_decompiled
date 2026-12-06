@@ -2,6 +2,7 @@
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -14,8 +15,22 @@ needs_game = pytest.mark.skipif(not PROGRAM.is_file(), reason="build/pc/pc_game 
 
 def run(args, timeout=120):
     env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy"}
-    return subprocess.run([str(PROGRAM), *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
+    return subprocess.run([str(PROGRAM), "--no-card1", *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout,
                           stdin=subprocess.DEVNULL)
+
+
+def test_run_never_reads_the_default_user_card(tmp_path, monkeypatch):
+    """Synthetic launcher records a default-card read unless card 1 is disabled."""
+    program = tmp_path / "pc_game"
+    read_marker = tmp_path / "card-read"
+    program.write_text('#!/bin/sh\nfor arg do\n  [ "$arg" != --no-card1 ] || exit 0\ndone\n'
+                       'printf "default card read\\n" >"$CARD_READ_MARKER"\n')
+    program.chmod(0o755)
+    monkeypatch.setitem(globals(), "PROGRAM", program)
+    monkeypatch.setenv("CARD_READ_MARKER", str(read_marker))
+    result = run(["--frames", "1"])
+    assert result.returncode == 0, result.stderr
+    assert not read_marker.exists()
 
 
 @needs_game
@@ -29,9 +44,7 @@ def test_a_malformed_list_is_a_setup_error(spec):
 @needs_game
 @pytest.mark.skipif(not CUE.is_file(), reason="build/us/MML.cue is not built (make disc)")
 def test_the_listed_passes_get_two_mebibytes_each_and_no_other():
-    out = ROOT / "build/pc/test-jev-ramdump"
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
+    out = Path(tempfile.mkdtemp(prefix="test-jev-ramdump-", dir=ROOT / "build" / "pc"))
     try:
         p = run(["--cue", str(CUE), "--frames", "30", "--no-audio", "--no-card2", "--jev-log", str(out / "x.jev"),
                  "--jev-from", "1", "--jev-step", "1", "--jev-ramdump", "10,20-21"])
@@ -54,9 +67,7 @@ def test_the_listed_passes_get_two_mebibytes_each_and_no_other():
 def test_a_linked_dump_name_is_refused_and_its_target_untouched():
     """m7-replaydiv1fix: the dumps open through pc_out_open, like the log: a symlink or hard link at a dump name is refused before
     any truncation; the run notes each refusal in the log's end line and goes on to the other dumps."""
-    out = ROOT / "build/pc/test-jev-ramdump-link"
-    shutil.rmtree(out, ignore_errors=True)
-    out.mkdir(parents=True)
+    out = Path(tempfile.mkdtemp(prefix="test-jev-ramdump-link-", dir=ROOT / "build" / "pc"))
     try:
         victim = out / "victim.txt"
         victim.write_text("keep me\n")

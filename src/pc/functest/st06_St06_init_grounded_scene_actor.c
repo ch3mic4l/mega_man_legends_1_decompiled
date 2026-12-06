@@ -71,6 +71,6 @@ static void run_case(void (*fn)(StgRec *), u32 data) {
 }
 
 void functest_st06_St06_init_grounded_scene_actor(void) {
-    run_case(st06__St06_init_grounded_scene_actor, PS1_A(ps1ram + 0x125458u)); /* &D_80125458 (overlay data lives in ps1ram) */
-    run_case(twin, PS1_A(ps1ram + 0x125470u));                /* St06_init_grounded_scene_actor_b, &D_80125470 */
+    run_case(st06__St06_init_grounded_scene_actor, PS1_A(ps1ram + 0x125458u)); /* &St06_grounded_scene_actor_collision_bounds (overlay data lives in ps1ram) */
+    run_case(twin, PS1_A(ps1ram + 0x125470u));                /* St06_init_grounded_scene_actor_b, &St06_grounded_scene_actor_b_collision_bounds */
 }

@@ -3,19 +3,19 @@
  * the dispatch of an area record to its mode's handler. The asm (St13_dispatch_player_area_trigger.s of the matching build's split), step by step, with R the record in a0:
  *   - a2 = lbu R+9 [the mode byte f09]; v0 = lb D_800C1B61 [the stage index, signed]; v1 = lb R+0xC [the entry index f0C, signed];
  *   - a2 = a2 << 2; v0 = v0 << 2; a1 = (v1 << 2) + v1, then a1 = a1 << 1 [= f0C * 10];
- *   - v0 = the word at 0x80110000 + v0 + 0x77FC [D_801177FC[stage index]: the stage's table of entries]; v3 = the word at 0x80110000 + a2 + 0x7828 [D_80117828[f09]: the handler];
+ *   - v0 = the word at 0x80110000 + v0 + 0x77FC [St13_player_area_trigger_lists[stage index]: the stage's table of entries]; v3 = the word at 0x80110000 + a2 + 0x7828 [St13_player_area_trigger_actions[f09]: the handler];
  *   - jalr v3 with a0 = R (unchanged), a1 = v0 + a1 [the delay slot: the table word plus f0C * 10, a 32-bit wrap], a2 = f09 * 4; the sp frame, ra and the return are the only other
  *     state. Nothing is written to memory but the saved ra on the stack; no global, no scratchpad is touched.
  * So the one observable behaviour is the call: which handler (the entry f09 of the word table), and its three arguments (R, the entry address, the byte offset f09 * 4).
  *
- * Extents (m7-ubfree1fix, review P2). The C indexes two objects: the 11-word stage table D_801177FC and the 4-word handler table D_80117828. Every call of the C under test
+ * Extents (m7-ubfree1fix, review P2). The C indexes two objects: the 11-word stage table St13_player_area_trigger_lists and the 4-word handler table St13_player_area_trigger_actions. Every call of the C under test
  * keeps both indexes inside them: the stage index 0..10 and the mode f09 0..3 (the game's own data: all four handler slots are set, and every live row of the three entry
  * tables, which St13_find_player_area_trigger copies into f09, holds a mode 0..3). An index outside them is run on the assembly model only (raw PS1 addresses, the C is not called).
  * The entry index f0C is not an object index: f0C * 10 is added to the stage word, a number, so any signed byte runs in the C.
  *
  * Doubles. Eight recording handlers d0..d7 (a private R4 table: the PS1 address of double n is 0x80011000 + 0x100 * n); each logs (n, R as the offset from ps1ram, a1, a2) and writes
- * nothing. The handler table D_80117828 gets, for the entry k (0..3), the address of the double (3k + 1) mod 8 (1, 4, 7, 2), so that a neighbouring entry (k + 1) or a scaled index
- * is a different double. The stage table D_801177FC gets, for the entry k, the word 0x80120123 + 0x1000 k. The call count must be exactly one.
+ * nothing. The handler table St13_player_area_trigger_actions gets, for the entry k (0..3), the address of the double (3k + 1) mod 8 (1, 4, 7, 2), so that a neighbouring entry (k + 1) or a scaled index
+ * is a different double. The stage table St13_player_area_trigger_lists gets, for the entry k, the word 0x80120123 + 0x1000 k. The call count must be exactly one.
  *
  * Expectations. (1) `lits`: literal rows written by hand from the description above (stage index, f09, f0C -> double, a1, a2), as numbers. (2) `model()`: the asm above on a
  * register copy over the same image (the memory read through the PS1 addresses the asm forms); the C's call log must equal the model's, and the whole of ps1ram and the scratchpad
@@ -41,11 +41,11 @@ void st13__St13_dispatch_player_area_trigger(StgRec *area);
 #define O_REC 0x001F0000u /* the record */
 #define REC_LEN 0x40u
 #define O_STG 0x000C1B61u /* D_800C1B61, the stage index (a signed byte) */
-#define O_STAB 0x001177FCu /* D_801177FC, the stage table */
-#define O_HTAB 0x00117828u /* D_80117828, the handler table */
+#define O_STAB 0x001177FCu /* St13_player_area_trigger_lists, the stage table */
+#define O_HTAB 0x00117828u /* St13_player_area_trigger_actions, the handler table */
 #define NH 8
-#define NSTAGE 11 /* the words of D_801177FC */
-#define NMODE 4   /* the words of D_80117828 */
+#define NSTAGE 11 /* the words of St13_player_area_trigger_lists */
+#define NMODE 4   /* the words of St13_player_area_trigger_actions */
 #define DBL(n) (PS1_KSEG0_BASE + 0x11000u + 0x100u * (n))
 
 typedef struct {

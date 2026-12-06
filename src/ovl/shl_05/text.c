@@ -49,7 +49,7 @@ void Shl05_dispatch_and_register_shot(StgRec *rec) {
     Hit_queue_target((u8 *)rec);
 }
 
-extern u32 D_800D95B0[];
+extern u32 Shl05_collision_bounds[];
 extern s32 Shl05_display_size_pairs[12]; /* six (w, h) pairs of size bytes, picked by f09 */
 extern s32 Shl05_display_heights[11]; /* the same table from its second word (PS1-layout: Shl05_display_size_pairs + 4; Shl05_update_landed_shot reads the h column through it) */
 void Shl05_update_distance_value(StgRec *rec);
@@ -73,7 +73,11 @@ PS1_LAYOUT(StgDisp, 0x9A);
  * on an immediate contact. The flags byte at +0 is stored back unchanged
  * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: The signed player selector at +0x51E needs a proved 0..7 range for the tuning table. */
+/* FUNCTIONAL: MATCH as written (linked, m7-fabletest1 r1) with the ps1-split macros PS1_RESIDUE and PS1_GET_S8_SCALAR; promoted
+ * under the ps1-split marker it is lint-clean (docs/hard/hard-m7-fabletest1.md). Held on one question, as shl_09
+ * Shl09_update_attachment_matrix: the signed player byte +0x51E (PlTail.f51E) indexes the eight-row D_80089C6C, and no write path
+ * proves it 0..7 (user ruling 2026-11-29: FUNCTIONAL until the bound is proved). The PS1 build is INCLUDE_ASM; functest
+ * shl_05_Shl05_initialize_shot. */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
@@ -106,21 +110,22 @@ void Shl05_initialize_shot(StgRec *shot) {
     direction.vx = velocity.vx;
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
-    shot->f44 = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
-    shot->f46 = (direction.vy * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
-    shot->f48 = (direction.vz * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
-    shot->f4C = 0;
+    /* a scalar-view read of the signed player byte, as the original: it forms the byte's address once and loads the byte for each axis */
+    shot->vel_x = (direction.vx * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
+    shot->vel_y = (direction.vy * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
+    shot->vel_z = (direction.vz * D_80089C6C[PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.f51E)].scale) >> 4;
+    shot->accel_x = 0;
     shot->f50 = 0;
     shot->f7C = 0;
     shot->f88 = 0x3D48000E;
     shot->f8C = 0x2C808080;
-    shot->f4E = 0x200;
+    shot->accel_y = 0x200;
     func_80030150(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
-    ((Shl05Motion *)shot)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)shot)->fix.point.x - ((u32)(s32)shot->f44 << 10));
+    ((Shl05Motion *)shot)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)shot)->fix.point.x - ((u32)(s32)shot->vel_x << 10));
     ((Shl05Motion *)shot)->previous_fix.point.y = ((Shl05Motion *)shot)->fix.point.y;
-    ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->f48 << 10));
+    ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->vel_z << 10));
     func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
-    shot->f78 = (s32)PS1_A(D_800D95B0);
+    shot->f78 = (s32)PS1_A(Shl05_collision_bounds);
     ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
     ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
     ((StgDisp *)shot)->f98 = 0x18;
@@ -276,7 +281,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
          * an 8-byte stack slot it never uses (frame 0x20 instead of 0x18); the wrap above (and Shl05_update_flying_shot's) keeps f09 below 6, so every
          * index lies inside the 11 words from Shl05_display_heights to the end of the pair table */
         *((u8 *)shot + 0x97) = Shl05_display_heights[shot->f09 * 2]; /* PS1-layout */
-        if (shot->f44 != 0) {
+        if (shot->vel_x != 0) {
             shot->f09++;
             if (shot->f09 >= 6) {
                 shot->f09 = 0;
@@ -366,24 +371,24 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
     contact_mask = func_8004B414((u8 *)rec);
     if (contact_mask != 0) {
         if (contact_mask & 0x1000) {
-            vertical_speed = rec->f46;
+            vertical_speed = rec->vel_y;
             if (vertical_speed >= 0 ? vertical_speed < 0x1001 : -vertical_speed < 0x1001) {
                 settled = 1;
-                rec->f44 = 0;
-                rec->f46 = 0;
-                rec->f48 = 0;
-                rec->f4C = 0;
-                rec->f4E = 0;
+                rec->vel_x = 0;
+                rec->vel_y = 0;
+                rec->vel_z = 0;
+                rec->accel_x = 0;
+                rec->accel_y = 0;
                 rec->f50 = 0;
             } else {
-                scaled_speed = rec->f46 * 0xA0;
+                scaled_speed = rec->vel_y * 0xA0;
                 magnitude = (u32)scaled_speed >> 8;
                 if (scaled_speed < 0) {
                     magnitude = (u32)-scaled_speed >> 8;
                 }
-                rec->f46 = magnitude;
-                rec->f44 = (s32)((u32)(u16)rec->f44 << 16) >> 17;
-                rec->f48 = (s32)((u32)(u16)rec->f48 << 16) >> 17;
+                rec->vel_y = magnitude;
+                rec->vel_x = (s32)((u32)(u16)rec->vel_x << 16) >> 17;
+                rec->vel_z = (s32)((u32)(u16)rec->vel_z << 16) >> 17;
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 Pool_defer_child_effect_free((u8 *)rec);
@@ -423,27 +428,27 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
 /* Velocity step: adds the accelerations f4C/f4E/f50 to the speeds f44/f46/f48, clamps each to +-0x6000 and adds each << 8 to the fixed-point position
  * f1C/f20/f24. The original then rewrites pos unchanged (STG_REWRITE_HALF). Called by the flying and landed states. */
 void Stg_integrate_clamped_velocity(StgRec *rec) {
-    rec->f44 += rec->f4C;
-    rec->f46 += rec->f4E;
-    rec->f48 += rec->f50;
-    if (rec->f44 < -0x6000) {
-        rec->f44 = -0x6000;
-    } else if (rec->f44 > 0x6000) {
-        rec->f44 = 0x6000;
+    rec->vel_x += rec->accel_x;
+    rec->vel_y += rec->accel_y;
+    rec->vel_z += rec->f50;
+    if (rec->vel_x < -0x6000) {
+        rec->vel_x = -0x6000;
+    } else if (rec->vel_x > 0x6000) {
+        rec->vel_x = 0x6000;
     }
-    if (rec->f46 < -0x6000) {
-        rec->f46 = -0x6000;
-    } else if (rec->f46 > 0x6000) {
-        rec->f46 = 0x6000;
+    if (rec->vel_y < -0x6000) {
+        rec->vel_y = -0x6000;
+    } else if (rec->vel_y > 0x6000) {
+        rec->vel_y = 0x6000;
     }
-    if (rec->f48 < -0x6000) {
-        rec->f48 = -0x6000;
-    } else if (rec->f48 > 0x6000) {
-        rec->f48 = 0x6000;
+    if (rec->vel_z < -0x6000) {
+        rec->vel_z = -0x6000;
+    } else if (rec->vel_z > 0x6000) {
+        rec->vel_z = 0x6000;
     }
-    rec->f1C += (u32)rec->f44 << 8;
-    rec->f20 += (u32)rec->f46 << 8;
-    rec->f24 += (u32)rec->f48 << 8;
+    rec->f1C += (u32)rec->vel_x << 8;
+    rec->f20 += (u32)rec->vel_y << 8;
+    rec->f24 += (u32)rec->vel_z << 8;
     STG_REWRITE_HALF(rec->pos.x);
     STG_REWRITE_HALF(rec->pos.y);
     STG_REWRITE_HALF(rec->pos.z);

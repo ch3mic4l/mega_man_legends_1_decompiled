@@ -43,6 +43,8 @@
  * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard/hard-m7-lane4g.md) */
 #define JOINTREC_A_END 0x800C4B00
 #define JOINTREC_B_END 0x800A4708
+/* the 32-byte fog-factor table (D_800C0DC0) as a numeric address, for Model_draw_jointed_unflagged only ([M27] exception, user 2026-12-03 TG1-Q1 (b)) */
+#define FOG_FACTOR_TABLE 0x800C0DC0
 
 /* the last word addresses Debug_move_memory_cursor accepts for its cursor: 0x80 bytes below the end of RAM, and the end of the scratchpad's first 0x380 bytes */
 #define PS1_KSEG0_CURSOR_LIMIT 0x801FFF80
@@ -64,7 +66,8 @@
 #define SUPPORT_WORK_FIRST 0x801EF000
 #define SUPPORT_WORK_LAST 0x801EFFFC
 /* The SUPPORT overlay's state block (0xA4 bytes in the overlay's data, 0x801DC208..0x801DC2AB): its start-up zeroes the words from SUPPORT_STATE_FIRST to SUPPORT_STATE_LAST inclusive.
- * The block's first byte is the handler index (Support_state_block), the halfword at +8 the per-frame step's answer (Support_screen_result) the halfword at +0x94 (D_801DC29C, Support_model_b_anim_request in the overlay) and the byte at +0xA0 (D_801DC2A8) are other fields of it. */
+ * The first byte (Support_state_block) selects the handler. Its per-frame answer is the halfword Support_screen_result at +8.
+ * Support_model_b_anim_request is the halfword at +0x94. Support_pending_screen_result is the byte at +0xA0. */
 #define SUPPORT_STATE_FIRST 0x801DC208
 #define SUPPORT_STATE_LAST 0x801DC2A8
 /* The stage overlay window's first address: once a chunk is loaded there, its first word is the chunk's id (0x14 is the title's). */
@@ -124,6 +127,10 @@
 /* The stage archive's HED chunk (include/stagedata.h, HedRecord pairs up to a {0, 0} terminator) at its fixed load address;
  * func_8003AC24 looks a key up in it. */
 #define STAGE_HED 0x8013A000
+
+/* The stage archive's HD2 chunk (include/stagedata.h, HedRecord pairs as in HED) at its fixed load address; Tile_draw_by_depth and
+ * Map_draw_queued_tiles read the node word of its record (tile >> 2) & 0x1F for a tile with bit 7 set. */
+#define STAGE_HD2 0x80139F00
 
 /* The message data in the stage window that the stage overlays' request wrapper func_80053A08 hands to the text starter func_8005382C
  * (contents not identified). Name tentative. */

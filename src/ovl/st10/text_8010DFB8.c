@@ -17,10 +17,10 @@ extern s8 Game_stage[];
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Stg_leash_obj_hover(StgRec *);
-extern u8 D_80110054[];
-extern u8 D_80110084[];
+extern u8 St10_spawn_list_0054[];
+extern u8 St10_spawn_list_0084[];
 void Scene_spawn_list(void *);
-extern u8 D_8011005C[];
+extern u8 St10_spawn_list_005C[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -28,32 +28,32 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_8010F048[];
-extern u8 D_8010F1D4[];
-extern u8 D_8010F1F0[];
-extern u8 D_8010F2AC[];
-extern u8 D_8010F2EC[];
-extern u8 D_8010F2F0[];
+extern u8 St10_pool_20_handler_rows[];
+extern u8 St10_pool_40_handler_rows[];
+extern u8 St10_pool_60_handlers[];
+extern u8 St10_effect_kind_handlers[];
+extern u8 St10_pool_C0_handlers[];
+extern u8 St10_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void St10_idle_yass_area_entry(TitleCtl *h);
 void St10_spawn_list_005C_once(TitleCtl *h);
 void St10_spawn_list_0084_once(TitleCtl *h);
 void St10_spawn_list_0054_once(TitleCtl *h);
 void St10_idle_yass_area_entry_b(TitleCtl *h);
-extern u8 D_80110064[];
+extern u8 St10_spawn_list_F98C_0[];
 void St10_spawn_list_set_FF_F98C_0(TitleCtl *h);
-extern u8 D_8011008C[];
+extern u8 St10_spawn_list_F98C_4[];
 void St10_spawn_list_set_FF_F98C_4(TitleCtl *h);
-extern u8 D_8011006C[];
+extern u8 St10_spawn_list_F9A4_0[];
 void St10_spawn_list_set_FF_F9A4_0(TitleCtl *h);
 void Stg_area_step_mark_done(TitleCtl *h);
-extern u8 D_80110074[];
+extern u8 St10_spawn_list_F9BC_0[];
 void St10_spawn_list_set_FF_F9BC_0(TitleCtl *h);
-extern u8 D_8011007C[];
+extern u8 St10_spawn_list_F9D4_0[];
 void St10_spawn_list_set_FF_F9D4_0(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h);
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h);
-extern u32 D_80110138[];
+extern u32 St10_scene_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *arg0);
 void St10_idle_yass_scene_cue(StgHdlRec *arg0);
@@ -74,10 +74,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St10_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_80114510[][16];
-extern u8 D_801144D0[];
+extern u8 St10_near_mode1_delays[][16];
+extern u8 St10_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80114530[];
+extern u8 St10_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -93,8 +93,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St10_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8011456C[][16];
-extern u8 D_8011455C[];
+extern u8 St10_near_mode2_delays[][16];
+extern u8 St10_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -158,7 +158,7 @@ void Stg_leash_obj_release(StgRec *arg0);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
 void St10_defer_record_3C0_free_8C48(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
-extern u32 D_8011489C[];
+extern u32 St10_homing_shot_states[];
 void Stg_dispatch_homing_shot_state(ObjHdr *arg0);
 void Stg_idle_homing_shot_2(StgRec *arg0);
 void Stg_play_sound_144_at_pos(StgRec *arg0);
@@ -187,17 +187,17 @@ void Stg_award_a_state_run(StgRec *arg0);
 void Stg_award_b_end(StgRec *arg0);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-extern u32 D_80114A10[];
-extern u32 D_80114A50[];
+extern u32 St10_hold_marker_set_flags[];
+extern u32 St10_hold_marker_message_ids[];
 
 /* Switch on f09 (pl is Player_work).
  * Case 0: when func_80042238(pl) is nonzero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC = 0, f09++.
  * Case 1: pl->f448 = 0x34, state = 0, f09++.
  * Case 2: when state is 0x11 or more: state = 0, f00 &= 0xFD, f09++; otherwise state++.
- * Case 3: when pl->fA7 is negative: Moji_start_row_message(2, 0, D_80114A50[f03], 0); when f03 is 0: f00 |= 2 and f38 = (pl pos.x, pos.y - 0xC8, pos.z); then f09++.
+ * Case 3: when pl->fA7 is negative: Moji_start_row_message(2, 0, St10_hold_marker_message_ids[f03], 0); when f03 is 0: f00 |= 2 and f38 = (pl pos.x, pos.y - 0xC8, pos.z); then f09++.
  * Case 4: when D_80098A58 has mask 0x08000000: when f03 is 0, the 8 words at 0x18 are set (words 0, 2, 4 = 0x1000, the other five 0) and ScaleMatrix(m, (0x400, 0x400, 0x400)), RotMatrixZ(0, m), RotMatrixY(state << 4, m), RotMatrixX(0, m) follow; then, whether or not f03 was 0, state += 0xA. Otherwise (mask clear): when f03 is 0, pl->f448 = 0x35 and f09++, otherwise f09 = 0xA; f00 &= 0xFD.
  * Case 5: when pl->fA7 is negative: f09 = 0xA.
- * Case 10: func_8001DA8C(D_80114A10[f03]); func_80042314(pl); pl->f184 = 0; pl->f00 |= 2; Pool_defer_classE0_free(obj). */
+ * Case 10: func_8001DA8C(St10_hold_marker_set_flags[f03]); func_80042314(pl); pl->f184 = 0; pl->f00 |= 2; Pool_defer_classE0_free(obj). */
 void Stg_hold_marker_hold_player(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR sc;
@@ -231,7 +231,7 @@ void Stg_hold_marker_hold_player(StgRec *obj) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            Moji_start_row_message(2, 0, D_80114A50[obj->f03], 0);
+            Moji_start_row_message(2, 0, St10_hold_marker_message_ids[obj->f03], 0);
             if (obj->f03 == 0) {
                 obj->f00 |= 2;
                 obj->f38.x = pl->pos.x;
@@ -279,7 +279,7 @@ void Stg_hold_marker_hold_player(StgRec *obj) {
         }
         break;
     case 10:
-        func_8001DA8C(D_80114A10[obj->f03]);
+        func_8001DA8C(St10_hold_marker_set_flags[obj->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;
@@ -295,16 +295,16 @@ void Stg_hold_marker_cycle_sprite_u(StgFx *fx) {
     fx->f22 = t & 0x60;
 }
 
-extern u32 D_80114A60[];
-extern u32 D_80114A70[];
+extern u32 St10_puff_emitters[];
+extern u32 St10_puff_particles[];
 
-/* Calls D_80114A60[f03](obj) when f0D is 0, otherwise D_80114A70[f03](obj).
+/* Calls St10_puff_emitters[f03](obj) when f0D is 0, otherwise St10_puff_particles[f03](obj).
  * The puff effect's step: emitter types (Stg_puff_emit_*) while f0D is 0, particle types (Stg_puff_particle_*) after. */
 void Stg_puff_fx_step(ObjHdr *obj) {
     if (((StgRec *)obj)->f0D == 0) {
-        PS1_FN(StgFn, D_80114A60[((StgRec *)obj)->f03])((StgRec *)obj);
+        PS1_FN(StgFn, St10_puff_emitters[((StgRec *)obj)->f03])((StgRec *)obj);
     } else {
-        PS1_FN(StgFn, D_80114A70[((StgRec *)obj)->f03])((StgRec *)obj);
+        PS1_FN(StgFn, St10_puff_particles[((StgRec *)obj)->f03])((StgRec *)obj);
     }
 }
 
@@ -555,6 +555,6 @@ void St10_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St10_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st10/nonmatchings/text_8010DFB8", D_801002D0);
+INCLUDE_RODATA("asm/us/ovl/st10/nonmatchings/text_8010DFB8", St10_sprite_fx_case3_f24_bytes);
 
-INCLUDE_RODATA("asm/us/ovl/st10/nonmatchings/text_8010DFB8", D_801002D4);
+INCLUDE_RODATA("asm/us/ovl/st10/nonmatchings/text_8010DFB8", St10_sprite_fx_case3_f0C_bytes);

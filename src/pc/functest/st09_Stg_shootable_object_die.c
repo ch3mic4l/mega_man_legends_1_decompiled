@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 void st09__Stg_shootable_object_die(StgRec *);
-extern VECTOR D_8011E4FC[];
+extern VECTOR St09_shootable_die_scale[];
 #define REC 0x140000u
 #define CHILD 0x148000u
 #define KALLOC 9000
@@ -27,7 +27,7 @@ static void call_effects(int kind,StgRec *r,StgFx *child,VECTOR *v){
     static const u8 types[]={1,2,0,0x11};static const s8 counts[]={1,2,0,-128};
     static const s16 flags[]={-32768,-1,0,32767};unsigned i;
     if(!scenario)return;
-    r->f03=types[scenario-1];r->f0C=counts[scenario-1];r->state=0x9e;r->f46=flags[(scenario+kind)%4];
+    r->f03=types[scenario-1];r->f0C=counts[scenario-1];r->state=0x9e;r->vel_y=flags[(scenario+kind)%4];
     /* PS1-layout: complete record byte view of the position and flag pair. */
     for(i=0;i<8;i++)((u8 *)r)[0x38+i]=(u8)(0x21+scenario+i+kind);
     put16((u8 *)r+0x2E,(scenario+(unsigned)kind)&1);
@@ -41,14 +41,14 @@ static void call_effects(int kind,StgRec *r,StgFx *child,VECTOR *v){
 static void event(int kind){
     FT_CHECK(calls<needed);if(calls<needed){
         FT_CHECK(kind==kinds[calls]);FT_CHECK(memcmp(ps1ram+REC,actors[calls],sizeof(StgRec))==0);
-        FT_CHECK(memcmp(ps1ram+CHILD,children[calls],sizeof(StgFx))==0);FT_CHECK(memcmp(D_8011E4FC,vectors[calls],sizeof(VECTOR))==0);
-        call_effects(kind,(StgRec *)(ps1ram+REC),(StgFx *)(ps1ram+CHILD),D_8011E4FC);
+        FT_CHECK(memcmp(ps1ram+CHILD,children[calls],sizeof(StgFx))==0);FT_CHECK(memcmp(St09_shootable_die_scale,vectors[calls],sizeof(VECTOR))==0);
+        call_effects(kind,(StgRec *)(ps1ram+REC),(StgFx *)(ps1ram+CHILD),St09_shootable_die_scale);
     }calls++;
 }
 static void pool(int kind,long long a){event(kind);if(kind==FTP_REF)FT_CHECK((u32)a==PS1_A(ps1ram+REC));else FT_CHECK(kind==FTP_1A4C && (u8 *)(uintptr_t)a==ps1ram+REC);}
 static long long alloc_hook(int kind,long long a,long long b,long long c){event(KALLOC);FT_CHECK(kind==FTG_31618 && a==0 && b==0 && c==0);return allocate?(long long)(uintptr_t)(ps1ram+CHILD):0;}
 static void effect(void *r,void *pos,s32 mode){event(KEFFECT);FT_CHECK(r==ps1ram+REC && pos==ps1ram+REC+0x38 && mode==effect_mode);}
-static MATRIX *scale(MATRIX *m,VECTOR *v){event(KSCALE);FT_CHECK((u8 *)m==ps1ram+REC+0x18 && v==D_8011E4FC);return m;}
+static MATRIX *scale(MATRIX *m,VECTOR *v){event(KSCALE);FT_CHECK((u8 *)m==ps1ram+REC+0x18 && v==St09_shootable_die_scale);return m;}
 static long long flag(int kind,long long a,long long b,long long c){event(kind);FT_CHECK(kind==FTG_DA8C && (u32)a==flag_arg && b==0 && c==0);return 0;}
 static void expect(int kind,StgRec *r,StgFx *e,VECTOR *v){
     kinds[needed]=kind;memcpy(actors[needed],r,sizeof(*r));memcpy(children[needed],e,sizeof(*e));memcpy(vectors[needed++],v,sizeof(*v));call_effects(kind,r,e,v);
@@ -58,7 +58,7 @@ void functest_st09_Stg_shootable_object_die(void){
     static const u16 flags[]={0,1,0xffff};static const u32 scales[]={0,0x7fffffff,(1u<<31),0xffffffff};static const s16 halves[]={-32768,-1,0,32767};
     u8 saved[sizeof(StgRec)],cs[sizeof(StgFx)],vs[sizeof(VECTOR)],initial[sizeof(StgRec)],ci[sizeof(StgFx)],vi[sizeof(VECTOR)];
     StgRec expected;StgFx ce;VECTOR ve;u8 *r=(u8 *)&expected,*child=(u8 *)&ce;unsigned s,c,a,t,f,v,h,i,e;
-    memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(cs,ps1ram+CHILD,sizeof(cs));memcpy(vs,D_8011E4FC,sizeof(vs));
+    memcpy(saved,ps1ram+REC,sizeof(saved));memcpy(cs,ps1ram+CHILD,sizeof(cs));memcpy(vs,St09_shootable_die_scale,sizeof(vs));
     ft_hook_pool=pool;ft_hook_debris=alloc_hook;ft_hook_Stage_pickup_drop_row=effect;ft_hook_ScaleMatrix=scale;ft_gen_hook=flag;
     for(e=0;e<5;e++)for(s=0;s<5;s++)for(c=0;c<10;c++)for(a=0;a<2;a++)for(t=0;t<11;t++)for(f=0;f<3;f++)for(v=0;v<4;v++)for(h=0;h<4;h++){
         unsigned state=states[s],count,subtype;
@@ -85,9 +85,9 @@ void functest_st09_Stg_shootable_object_die(void){
             count=(count+1)&255;expected.f0C=(s8)(count<128?(s32)count:(s32)count-256);
             if(count==5){
                 expect(FTP_1A4C,&expected,&ce,&ve);subtype=expected.f03&15;
-                if(subtype==1){effect_mode=2;expect(KEFFECT,&expected,&ce,&ve);flag_arg=(u32)(s32)expected.f46;expect(FTG_DA8C,&expected,&ce,&ve);}
+                if(subtype==1){effect_mode=2;expect(KEFFECT,&expected,&ce,&ve);flag_arg=(u32)(s32)expected.vel_y;expect(FTG_DA8C,&expected,&ce,&ve);}
                 else{
-                    if(subtype==2){flag_arg=(u32)(s32)expected.f46;expect(FTG_DA8C,&expected,&ce,&ve);}
+                    if(subtype==2){flag_arg=(u32)(s32)expected.vel_y;expect(FTG_DA8C,&expected,&ce,&ve);}
                     /* PS1-layout: flag halfword in the full expected record. */
                     effect_mode=(s32)(half(r+0x2E)&1);expect(KEFFECT,&expected,&ce,&ve);
                 }
@@ -96,8 +96,8 @@ void functest_st09_Stg_shootable_object_die(void){
                 expected.f40+=0xffdfdfe0u;ve.vx=ve.vy=ve.vz=(s32)n;expect(KSCALE,&expected,&ce,&ve);
             }
         }
-        memcpy(ps1ram+REC,initial,sizeof(initial));memcpy(ps1ram+CHILD,ci,sizeof(ci));memcpy(D_8011E4FC,vi,sizeof(vi));calls=0;st09__Stg_shootable_object_die((StgRec *)(ps1ram+REC));
-        FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,r,sizeof(expected))==0);FT_CHECK(memcmp(ps1ram+CHILD,child,sizeof(ce))==0);FT_CHECK(memcmp(D_8011E4FC,&ve,sizeof(ve))==0);
+        memcpy(ps1ram+REC,initial,sizeof(initial));memcpy(ps1ram+CHILD,ci,sizeof(ci));memcpy(St09_shootable_die_scale,vi,sizeof(vi));calls=0;st09__Stg_shootable_object_die((StgRec *)(ps1ram+REC));
+        FT_CHECK(calls==needed);FT_CHECK(memcmp(ps1ram+REC,r,sizeof(expected))==0);FT_CHECK(memcmp(ps1ram+CHILD,child,sizeof(ce))==0);FT_CHECK(memcmp(St09_shootable_die_scale,&ve,sizeof(ve))==0);
     }
-    ft_hook_pool=NULL;ft_hook_debris=NULL;ft_hook_Stage_pickup_drop_row=NULL;ft_hook_ScaleMatrix=NULL;ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(ps1ram+CHILD,cs,sizeof(cs));memcpy(D_8011E4FC,vs,sizeof(vs));
+    ft_hook_pool=NULL;ft_hook_debris=NULL;ft_hook_Stage_pickup_drop_row=NULL;ft_hook_ScaleMatrix=NULL;ft_gen_hook=NULL;memcpy(ps1ram+REC,saved,sizeof(saved));memcpy(ps1ram+CHILD,cs,sizeof(cs));memcpy(St09_shootable_die_scale,vs,sizeof(vs));
 }

@@ -175,8 +175,8 @@ void Title_step_message_07_player_placement(TitleCtl *controller) {
 
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-extern s8 D_8012E45E;
-extern s8 D_8012E45F;
+extern s8 St05_title_glyph_pair_1_row_0F;
+extern s8 St05_title_glyph_pair_1_row_11;
 
 /* Set the player heading and start the linked actor mode at frame 0x1E.
  * At frame 0xAC, apply the two model-row deltas to that actor. */
@@ -192,8 +192,8 @@ void Title_step_player_turn_and_model_cues(TitleCtl *ctl) {
         PS1_P(StgRec, ctl->obj)->f0E = 0xF;
     }
     if (ctl->f10 == 0xAC) {
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)D_8012E45E, 0x33, 0x37, 5));
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E45F, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_1_row_0F, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_1_row_11, 0x33, 0x37, 5));
     }
 }
 
@@ -224,14 +224,14 @@ void Title_step_actor_shift_z_and_sound_111(TitleCtl *hdr) {
 
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-extern s8 D_8012E466;
-extern s8 D_8012E467;
-extern s16 D_8012E468[0x3A];
+extern s8 St05_title_glyph_pair_5_row_0F;
+extern s8 St05_title_glyph_pair_5_row_11;
+extern s16 St05_title_model_row_sequence[0x3A];
 
 /* A title phase handler driven by the frame counter f10: at 0 it toggles the player's f00 bit 2 and restarts the glyph index f0A; at 3..5 it draws the
  * glyph pair (f10 - 1) of the pair table that starts at D_8012E45C through the sprite object's f88 (slots 0x10000F and 0x120011); at 0xF the pair
- * D_8012E466/D_8012E467; at 0x1E it plays sound 9; at 0x2D..0x88 it steps through the glyph run D_8012E468 (f0A indexes it: -1 restarts the run, 0 jumps
- * back by the count in the low byte of the next entry) drawing one glyph per frame; at 0x89 it draws D_8012E467 once more. f10 is re-read after every call
+ * St05_title_glyph_pair_5_row_0F/St05_title_glyph_pair_5_row_11; at 0x1E it plays sound 9; at 0x2D..0x88 it steps through the glyph run St05_title_model_row_sequence (f0A indexes it: -1 restarts the run, 0 jumps
+ * back by the count in the low byte of the next entry) drawing one glyph per frame; at 0x89 it draws St05_title_glyph_pair_5_row_11 once more. f10 is re-read after every call
  * (the original reloads it). */
 void Title_step_glyph_cues(TitleCtl *ctl) {
     s32 glyph;
@@ -242,32 +242,32 @@ void Title_step_glyph_cues(TitleCtl *ctl) {
         ctl->f0A = 0;
     }
     if ((u32)(ctl->f10 - 3) < 3) {
-        /* PS1-layout: D_8012E45C is the first byte of a table of six (s8, s8) glyph pairs (D_8012E45D the second byte of pair 0; D_8012E466/D_8012E467 are
+        /* PS1-layout: D_8012E45C is the first byte of a table of six (s8, s8) glyph pairs (D_8012E45D the second byte of pair 0; St05_title_glyph_pair_5_row_0F/St05_title_glyph_pair_5_row_11 are
          * pair 5), indexed by the pair f10 - 1; the other units declare the pair bytes as scalars, so each byte is read from its own base. The stride is
          * written as a shift: the `* 2` form folds the -1 into the table address (`%lo(D_8012E45C - 2)`), the original keeps the `addiu -1`. */
         Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45C))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
         Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)PS1_P(s8, PS1_A(&D_8012E45D))[(u32)(ctl->f10 - 1) << 1], 0x33, 0x37, 5));
     }
     if (ctl->f10 == 0xF) {
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)D_8012E466, 0x33, 0x37, 5));
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E467, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x10000F, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_0F, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_11, 0x33, 0x37, 5));
     }
     if (ctl->f10 == 0x1E) {
         func_80053A08(0, 9);
     }
     if ((u32)(ctl->f10 - 0x2D) < 0x5C) {
         idx = ctl->f0A;
-        glyph = D_8012E468[idx];
+        glyph = St05_title_model_row_sequence[idx];
         if (glyph == -1) {
             ctl->f0A = 0;
         } else if (glyph == 0) {
-            ctl->f0A = idx - *(u8 *)&D_8012E468[idx + 1]; /* the low byte of the next entry is the count to jump back by (the original reads one byte) */
+            ctl->f0A = idx - *(u8 *)&St05_title_model_row_sequence[idx + 1]; /* the low byte of the next entry is the count to jump back by (the original reads one byte) */
         }
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E468[ctl->f0A], 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_model_row_sequence[ctl->f0A], 0x33, 0x37, 5));
         ctl->f0A++;
     }
     if (ctl->f10 == 0x89) {
-        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)D_8012E467, 0x33, 0x37, 5));
+        Model_rows_copy_with_delta(PS1_P(StgRec, ctl->obj)->f88, 0x120011, Math_pack_divmod_scaled((u32)(s32)St05_title_glyph_pair_5_row_11, 0x33, 0x37, 5));
     }
 }
 
@@ -317,7 +317,7 @@ void Title_open_message_05_and_release_actor(TitleCtl *hdr) {
     }
 }
 
-/* The title message cue table D_8012E790 uses this empty callback in row 1. */
+/* The title message cue table St05_flag_641_clear_scene_cues uses this empty callback in row 1. */
 void St05_idle_title_message_cue_1(TitleCtl *ctl) {}
 
 /* Open message 0xE on the first frame and set the linked Paprika actor's mode to 8.
@@ -348,33 +348,33 @@ void Title_open_message_08_and_apply_model_cues(TitleCtl *header) {
     }
 }
 
-extern s32 D_8012E4DC[0x4C];
-extern s32 D_8012E60C[0x4D];
-extern s32 D_8012E740[0x14];
-extern s32 D_8012E790[0x16];
-extern u32 D_80138088;
-extern u32 D_8013808C;
+extern s32 St05_flag_641_set_camera_commands[0x4C];
+extern s32 St05_flag_641_clear_camera_commands[0x4D];
+extern s32 St05_flag_641_set_scene_cues[0x14];
+extern s32 St05_flag_641_clear_scene_cues[0x16];
+extern u32 St05_kind9_scene_actor_record;
+extern u32 St05_paprika_record;
 extern u32 D_800BC7F0;
-void func_8001E6C0(s32, s32, s32);
+void Camera_init_scene_motion(s32, s32, s32);
 
 /* Sets a title object up: picks its text table (D_800BC7F0) and handler table (fA4) by scene flag 0x641, records the two objects
- * D_80138088/D_8013808C in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it).
+ * St05_kind9_scene_actor_record/St05_paprika_record in f24/f28, clears f0B, f0C..f0F and sets the state to 1 (the original clears the state before it sets it).
  * Runs once, from step 0 of St05_finish_title_player_handoff. */
 /* FAKEMATCH(frame-pad): the unused pad[2] gives the original's 32 B frame (sp+16..23 unused); the frame-sibling citation (Title_step_glyph_cues here, the others in other files) was not accepted as establishing the gap (m7-stgsingle32; refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Title_init_object_tables(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Title_step_glyph_cues, Stg_leash_obj_hover, func_801178EC (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
-    func_8001E6C0(0, 0, 0);
+    Camera_init_scene_motion(0, 0, 0);
     if (Sce_flag_test(0x641) != 0) {
-        D_800BC7F0 = PS1_A(D_8012E4DC);
-        ((StgHdlRec *)obj)->fA4 = PS1_A(D_8012E740);
+        D_800BC7F0 = PS1_A(St05_flag_641_set_camera_commands);
+        ((StgHdlRec *)obj)->fA4 = PS1_A(St05_flag_641_set_scene_cues);
     } else {
-        D_800BC7F0 = PS1_A(D_8012E60C);
-        ((StgHdlRec *)obj)->fA4 = PS1_A(D_8012E790);
+        D_800BC7F0 = PS1_A(St05_flag_641_clear_camera_commands);
+        ((StgHdlRec *)obj)->fA4 = PS1_A(St05_flag_641_clear_scene_cues);
     }
-    *(u32 *)((u8 *)obj + 0x24) = D_80138088; /* PS1-layout: a word view of f24 (the member form lets cc1 sink this store below the D_8013808C load) */
-    obj->f28 = D_8013808C;
+    *(u32 *)((u8 *)obj + 0x24) = St05_kind9_scene_actor_record; /* PS1-layout: a word view of f24 (the member form lets cc1 sink this store below the St05_paprika_record load) */
+    obj->f28 = St05_paprika_record;
     obj->f0B = 0;
     obj->state = 0;
     STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
@@ -401,7 +401,7 @@ extern s16 D_800AD146;
 extern u8 D_80098788;
 void Title_init_object_tables(StgRec *);
 void Sound_request_mix_fade(u8);
-void func_80053AA4(s32);
+void Moji_stop_slot(s32);
 s32 Camera_move_end_scene_restore(void);
 void Camera_set_move_start(VECTOR *, s32, s32, s32);
 
@@ -431,7 +431,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
     case 2:
         if (rec->f08 != 0xFF) {
             if (Scene_check_skip_request() != 0 && (rec->state & 1)) {
-                func_80053AA4(0);
+                Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
                 rec->f04++;
                 break;
@@ -491,7 +491,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
     }
 }
 
-/* Both title cue tables D_8012E740 and D_8012E790 select this empty callback, in rows 8 and 9 respectively. */
+/* Both title cue tables St05_flag_641_set_scene_cues and St05_flag_641_clear_scene_cues select this empty callback, in rows 8 and 9 respectively. */
 void St05_idle_shared_title_cue(TitleCtl *ctl) {}
 
 u8 *Pool_take_class20_actor(void);
@@ -545,7 +545,7 @@ void Title_step_place_player_after_load(StgRec *);
 void St05_draw_title_loader_background_tile(void);
 extern s8 D_80137DBC;
 extern s8 D_80137DF8;
-extern s16 D_8012EF00[];
+extern s16 St05_loader_eye_y_offsets[];
 extern s32 D_800BC7D4;
 
 /* Steps the title loader through setup, CD queue and completion, then advances to the closing
@@ -611,7 +611,7 @@ void Title_step_disc_loader(StgRec *loader) {
                 D_800BC7D4 = 0;
                 break;
             case 1:
-                D_800BC7D4 = (u32)D_8012EF00[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10;
+                D_800BC7D4 = (u32)St05_loader_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10;
                 break;
             }
             Scene_step_script_record();
@@ -626,20 +626,20 @@ void Title_step_disc_loader(StgRec *loader) {
 
 extern u8 D_800A395A;
 extern u8 D_800A395B;
-extern u8 D_8012E7E8[0x8C]; /* seven 0x14-byte text-block records; St05_init_title_scene_script passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
-extern s32 D_8012E874[0x1D];
-extern s32 D_8012EE28[4];
+extern u8 St05_title_spawn_records[0x8C]; /* seven 0x14-byte text-block records; St05_init_title_scene_script passes the second, Title_setup_after_disc_load the 1st, 3rd..7th */
+extern s32 St05_title_camera_commands[0x1D];
+extern s32 St05_title_scene_cues[4];
 u8 *Scene_spawn_record(u8 *arg0);
 
-/* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
-   sets D_800BC7F0 = D_8012E874, Scene_spawn_record(the second D_8012E7E8 record), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
+/* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), Camera_init_scene_motion(0, 0, 0),
+   sets D_800BC7F0 = St05_title_camera_commands, Scene_spawn_record(the second St05_title_spawn_records record), fA4 = St05_title_scene_cues, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
 void St05_init_title_scene_script(StgRec *rec) {
     rec->f0B = D_800A395A;
     rec->state = D_800A395B;
-    func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_8012E874);
-    Scene_spawn_record(D_8012E7E8 + 0x14);
-    ((StgHdlRec *)rec)->fA4 = PS1_A(D_8012EE28);
+    Camera_init_scene_motion(0, 0, 0);
+    D_800BC7F0 = PS1_A(St05_title_camera_commands);
+    Scene_spawn_record(St05_title_spawn_records + 0x14);
+    ((StgHdlRec *)rec)->fA4 = PS1_A(St05_title_scene_cues);
     rec->f0B = 0;
     rec->state = 0;
     STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0); /* word over f0C..f0F */
@@ -647,9 +647,9 @@ void St05_init_title_scene_script(StgRec *rec) {
     D_80137DBC = 0;
 }
 
-extern s32 D_8012E8E8[];
-extern s32 D_8012EE38[];
-extern u8 D_80137DC0[];
+extern s32 St05_after_disc_load_camera_commands[];
+extern s32 St05_after_disc_load_scene_cues[];
+extern u8 St05_loader_bg_tiles[];
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
@@ -660,16 +660,16 @@ extern s8 D_80137DD6;
 /* After the title loader finishes its CD read, install the next title script and handler.
  * Reset the draw state and prepare six text blocks and two full-screen tiles. */
 void Title_setup_after_disc_load(StgRec *loader) {
-    TILE *tiles = PS1_P(TILE, PS1_A(D_80137DC0));
+    TILE *tiles = PS1_P(TILE, PS1_A(St05_loader_bg_tiles));
     STG_SET_HALF_PAIR(loader->pos.x, loader->pos.y, 0, 0); /* the position's first word */
-    func_8001E6C0(0, 0, 0);
-    D_800BC7F0 = PS1_A(D_8012E8E8);
-    Scene_spawn_record(D_8012E7E8);
-    Scene_spawn_record(D_8012E7E8 + 0x28);
-    Scene_spawn_record(D_8012E7E8 + 0x3C);
-    Scene_spawn_record(D_8012E7E8 + 0x50);
-    Scene_spawn_record(D_8012E7E8 + 0x64);
-    Scene_spawn_record(D_8012E7E8 + 0x78);
+    Camera_init_scene_motion(0, 0, 0);
+    D_800BC7F0 = PS1_A(St05_after_disc_load_camera_commands);
+    Scene_spawn_record(St05_title_spawn_records);
+    Scene_spawn_record(St05_title_spawn_records + 0x28);
+    Scene_spawn_record(St05_title_spawn_records + 0x3C);
+    Scene_spawn_record(St05_title_spawn_records + 0x50);
+    Scene_spawn_record(St05_title_spawn_records + 0x64);
+    Scene_spawn_record(St05_title_spawn_records + 0x78);
     SetTile(&tiles[0]);
     SetTile(&tiles[1]);
     tiles[1].r0 = 8;
@@ -688,7 +688,7 @@ void Title_setup_after_disc_load(StgRec *loader) {
     tiles[0].y0 = 0;
     setSemiTrans(&tiles[0], 1);
     setSemiTrans(&tiles[1], 1);
-    ((StgHdlRec *)loader)->fA4 = PS1_A(D_8012EE38);
+    ((StgHdlRec *)loader)->fA4 = PS1_A(St05_after_disc_load_scene_cues);
     loader->f0B = 0;
     loader->state = 0;
     STG_SET_BYTE_QUAD(loader->f0C, loader->f0D, loader->f0E, loader->f0F, 0, 0, 0, 0); /* counter word */
@@ -709,12 +709,12 @@ void St05_set_stage_5_entry_request(s32);
 void func_8002EE90(s32, s32);
 void Camera_reset_to_player(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-extern s16 D_80098A72;
-extern u8 D_8012EDE0[];
+extern s16 Fade_timer;
+extern u8 St05_place_player_camera_commands[];
 
 /* A state handler of the title (case 6 of Title_step_disc_loader's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
- * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for D_80098A72 and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
- * func_8002EE90(0x156, 0x80), D_800BC7F0 = D_8012EDE0, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
+ * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for Fade_timer and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
+ * func_8002EE90(0x156, 0x80), D_800BC7F0 = St05_place_player_camera_commands, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
  * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
  * and f0A to D_800A395A / D_800A395B and calls Sound_queue_command(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
  * (a null object would write to low RAM); the pool does not run out here. */
@@ -730,7 +730,7 @@ void Title_step_place_player_after_load(StgRec *record) {
                 Fade_start_task(0xA);
                 Sound_request_mix_fade(0x40);
             }
-            if (D_80098A72 != 0) {
+            if (Fade_timer != 0) {
                 return;
             }
             if (D_80098788 != 0) {
@@ -749,7 +749,7 @@ void Title_step_place_player_after_load(StgRec *record) {
         /* fall through */
     case 1:
         func_8002EE90(0x156, 0x80);
-        D_800BC7F0 = PS1_A(D_8012EDE0);
+        D_800BC7F0 = PS1_A(St05_place_player_camera_commands);
         Camera_step_scene_script();
         Scene_step_script_record();
         pl->savedPos.x = 0x400;
@@ -779,8 +779,8 @@ void Title_step_place_player_after_load(StgRec *record) {
             obj->f04 = 0;
             obj->f03 = 0;
             STG_SET_BYTE_QUAD(obj->f08, obj->f09, obj->state, obj->f0B, 0, 0, 0, 0); /* f08..f0B */
-            STG_SET_HALF_PAIR(obj->f44, obj->f46, 0, 0); /* f44, f46 */
-            STG_SET_HALF_PAIR(obj->f48, obj->f4A, 0, 0); /* f48, f4A */
+            STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0); /* f44, f46 */
+            STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0); /* f48, f4A */
             obj->f1C = (u32)(s32)obj->pos.x << 16;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
             obj->f24 = (u32)(s32)obj->pos.z << 16;
@@ -819,7 +819,7 @@ void Title_request_stream_55(TitleCtl *controller) {
 }
 
 
-/* The first cue of D_8012EE38 (before Title_cue_request_entry_3_actor_mode_0); a step on f10 for the three records at f34, f38.x and f38.z. At 0:
+/* The first cue of St05_after_disc_load_scene_cues (before Title_cue_request_entry_3_actor_mode_0); a step on f10 for the three records at f34, f38.x and f38.z. At 0:
    their halfword at +0x0A (state and f0B) = 0,
    D_80137DBC = 1, bytes D_80137DC4..6 = 0x40, 0x40, 0x10 and D_80137DD4..6 = 0x48, 0x48, 0x12. At 0x64: the f38.x
    record's halfword at +0x0A = 1. At 0x6C: the f34 and f38.z records' halfword = 1. */
@@ -1160,8 +1160,8 @@ void Title_place_linked_scene_actor(TitleCtl *controller) {
         placed_actor->f09 = 1;
         placed_actor->f0F = 1;
         placed_actor->pos.z = 0x2108;
-        STG_SET_HALF_PAIR(placed_actor->f44, placed_actor->f46, 0, 0);
-        STG_SET_HALF_PAIR(placed_actor->f48, placed_actor->f4A, 0, 0);
+        STG_SET_HALF_PAIR(placed_actor->vel_x, placed_actor->vel_y, 0, 0);
+        STG_SET_HALF_PAIR(placed_actor->vel_z, placed_actor->f4A, 0, 0);
         placed_actor->f1C = (u32)(s32)placed_actor->pos.x << 16;
         placed_actor->f20 = (u32)(s32)placed_actor->pos.y << 16;
         placed_actor->f24 = (u32)(s32)placed_actor->pos.z << 16;
@@ -1170,10 +1170,10 @@ void Title_place_linked_scene_actor(TitleCtl *controller) {
     }
 }
 
-extern u16 D_80137DAC;
-extern u8 D_80137DB0;
-extern u16 D_80137DB4;
-extern u16 D_80137DB8;
+extern u16 St05_player_cue_tick;
+extern u8 St05_player_cue_cycle_on;
+extern u16 St05_player_cue_f168;
+extern u16 St05_player_cue_f169;
 
 /* Cue the linked actor at the start of a script segment.
  * In the selected segments, set the player action and advance the two cue
@@ -1186,84 +1186,84 @@ void Stg_step_scene_actor_cues(TitleCtl *controller) {
         actor->f0D = 1;
         actor->f0E = actor->f0E + 1;
     } else if (((StgRec *)controller)->f10 == 1) {
-        D_80137DAC = 0;
-        D_80137DB0 = 0;
-        D_80137DB4 = 0;
-        D_80137DB8 = 0;
+        St05_player_cue_tick = 0;
+        St05_player_cue_cycle_on = 0;
+        St05_player_cue_f168 = 0;
+        St05_player_cue_f169 = 0;
     }
     if (((StgRec *)controller)->f09 == 2) {
         if (((StgRec *)controller)->f10 == 0) {
             player->f448 = 0x81;
         }
-        D_80137DB4 = 6;
+        St05_player_cue_f168 = 6;
         if (((StgRec *)controller)->f10 == 0xF || ((StgRec *)controller)->f10 == 0x2D) {
-            D_80137DB0 = 1;
+            St05_player_cue_cycle_on = 1;
         } else if (((StgRec *)controller)->f10 == 0x19) {
-            D_80137DB0 = 0;
-            D_80137DAC = 0;
-            D_80137DB8 = 0;
+            St05_player_cue_cycle_on = 0;
+            St05_player_cue_tick = 0;
+            St05_player_cue_f169 = 0;
         } else if (((StgRec *)controller)->f10 == 0x7D) {
-            D_80137DB0 = 0;
-            D_80137DAC = 0;
-            D_80137DB8 = 6;
+            St05_player_cue_cycle_on = 0;
+            St05_player_cue_tick = 0;
+            St05_player_cue_f169 = 6;
         }
-        if (D_80137DB0 != 0) {
-            switch (((s16)D_80137DAC / 3) & 7) {
+        if (St05_player_cue_cycle_on != 0) {
+            switch (((s16)St05_player_cue_tick / 3) & 7) {
             case 2:
             case 5:
-                D_80137DB8 = 6;
+                St05_player_cue_f169 = 6;
                 break;
             case 0:
             case 4:
             case 6:
-                D_80137DB8 = 0xA;
+                St05_player_cue_f169 = 0xA;
                 break;
             case 1:
             case 3:
             case 7:
-                D_80137DB8 = 0;
+                St05_player_cue_f169 = 0;
                 break;
             }
-            D_80137DAC += 1;
+            St05_player_cue_tick += 1;
         }
     } else if (((StgRec *)controller)->f09 == 4) {
-        D_80137DB4 = 6;
-        D_80137DB8 = 6;
+        St05_player_cue_f168 = 6;
+        St05_player_cue_f169 = 6;
     } else if (((StgRec *)controller)->f09 == 7) {
         if (((StgRec *)controller)->f10 == 0) {
             player->f448 = 0x82;
         }
-        D_80137DB4 = 4;
+        St05_player_cue_f168 = 4;
         if (((StgRec *)controller)->f10 == 0xA) {
-            D_80137DB0 = 1;
+            St05_player_cue_cycle_on = 1;
         }
         if (((StgRec *)controller)->f10 == 0x3C) {
-            D_80137DB0 = 0;
-            D_80137DAC = 0;
-            D_80137DB8 = 0;
+            St05_player_cue_cycle_on = 0;
+            St05_player_cue_tick = 0;
+            St05_player_cue_f169 = 0;
         }
-        if (D_80137DB0 != 0) {
-            switch (((s16)D_80137DAC / 3) & 7) {
+        if (St05_player_cue_cycle_on != 0) {
+            switch (((s16)St05_player_cue_tick / 3) & 7) {
             case 0:
             case 4:
             case 6:
-                D_80137DB8 = 0x16;
+                St05_player_cue_f169 = 0x16;
                 break;
             case 2:
             case 5:
-                D_80137DB8 = 0xA;
+                St05_player_cue_f169 = 0xA;
                 break;
             case 1:
             case 3:
             case 7:
-                D_80137DB8 = 0;
+                St05_player_cue_f169 = 0;
                 break;
             }
-            D_80137DAC += 1;
+            St05_player_cue_tick += 1;
         }
     }
-    ((PL_WORK *)D_800B51B0)->f168 = D_80137DB4;
-    ((PL_WORK *)D_800B51B0)->f169 = D_80137DB8;
+    ((PL_WORK *)D_800B51B0)->f168 = St05_player_cue_f168;
+    ((PL_WORK *)D_800B51B0)->f169 = St05_player_cue_f169;
 }
 
 /* Handler step on f10. At 0: the record at f2C gets f0D = 1 and f0E += 1. At 0x122: Pool_defer_class40_free on that record and the
@@ -1304,17 +1304,17 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-/* Fills the D_800C3560..D_800C3571 block: D_800C356C = -1, D_800C356E = 5, D_800C3560 = 0x400, D_800C3562 = -1,
-   D_800C3564 = 0x1BE0, D_800C356A = 0x800, D_800C356F = entry, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF: the stage
-   request record at D_800C3558 for stage 5 (index D_800C356E) at entry `entry`, like st06's St06_set_stage_6_entry_request. */
+/* Fills the D_800C3560..D_800C3571 block: D_800C356C = -1, Stage_request_stage = 5, D_800C3560 = 0x400, D_800C3562 = -1,
+   D_800C3564 = 0x1BE0, D_800C356A = 0x800, Stage_request_entry = entry, D_800C356D[0] = 0, D_800C3570 and D_800C3571 = 0xFF: the stage
+   request record at Stage_request for stage 5 (index Stage_request_stage) at entry `entry`, like st06's St06_set_stage_6_entry_request. */
 void St05_set_stage_5_entry_request(s32 entry) {
     D_800C356C = -1;
-    D_800C356E = 5;
+    Stage_request_stage = 5;
     D_800C3560 = 0x400;
     D_800C3562 = -1;
     D_800C3564 = 0x1BE0;
     D_800C356A = 0x800;
-    D_800C356F = entry;
+    Stage_request_entry = entry;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;
@@ -1322,10 +1322,10 @@ void St05_set_stage_5_entry_request(s32 entry) {
 
 void func_800176DC(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
-extern u8 D_80137DE0[];
+extern u8 St05_loader_bg_modes[];
 
 /* Takes two primitives (0x28 bytes apart) from the scratchpad allocator at 0x70 (advanced by 0x50), fills the first from
-   D_80137DC0 (4 entries of 0x10 bytes per buffer index) and the second from D_80137DE0 (3 entries of 0xC) with
+   St05_loader_bg_tiles (4 entries of 0x10 bytes per buffer index) and the second from St05_loader_bg_modes (3 entries of 0xC) with
    func_800176DC, makes the second a draw mode with tpage GetTPage(2, 2, 0, 0), and links both into the D_80098934[0]
    ordering table at +0x74. */
 void St05_draw_title_loader_background_tile(void) {
@@ -1335,9 +1335,9 @@ void St05_draw_title_loader_background_tile(void) {
 
     s0 = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(s0 + 0x50);
-    func_800176DC(D_80137DC0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0x10, s0, 4);
+    func_800176DC(St05_loader_bg_tiles + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0x10, s0, 4);
     s1 = s0 + 0x28;
-    func_800176DC(D_80137DE0 + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0xC, s1, 3);
+    func_800176DC(St05_loader_bg_modes + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0)) * 0xC, s1, 3);
     SetDrawMode(s1, 0, 0, GetTPage(2, 2, 0, 0), 0);
     ot = (P_TAG *)(PS1_P(u8, D_80098934[0]) + 0x74); /* PS1-layout */
     addPrim(ot, s0);
@@ -1352,8 +1352,8 @@ void Stg_dispatch_f04(StgRec *obj) {
     PS1_FN(StgFn, D_8012EF08[obj->f04])(obj);
 }
 
-extern u8 D_8012EF50[];
-extern u8 D_8012F144[];
+extern u8 St05_entry_camera_commands[];
+extern u8 St05_entry_scene_cues[];
 
 /* Waits for the player to be ready, then installs the scene tables
  * and puts the player in the opening pose before advancing the phase. */
@@ -1367,9 +1367,9 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
         /* fallthrough */
     case 1:
         if (func_80042238((u8 *)player) != 0) {
-            func_8001E6C0(0, 0, 0);
-            D_800BC7F0 = PS1_A(D_8012EF50);
-            *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(D_8012F144); /* PS1-layout: fA4..fA7 as one word */
+            Camera_init_scene_motion(0, 0, 0);
+            D_800BC7F0 = PS1_A(St05_entry_camera_commands);
+            *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(St05_entry_scene_cues); /* PS1-layout: fA4..fA7 as one word */
             STG_SET_BYTE_QUAD(ctl->f0C, ctl->f0D, ctl->f0E, ctl->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
             player->kind = 3;
             player->f09 = 1;
@@ -1394,8 +1394,8 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
     }
 }
 
-extern u8 D_8012F154[];
-extern u8 D_8012F3B8[];
+extern u8 St05_intro_camera_commands[];
+extern u8 St05_intro_scene_cues[];
 
 void Stg_step_intro_player_walk(StgRec *scene);
 void Stg_step_intro_actor_motion(StgRec *record);
@@ -1436,8 +1436,8 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
     case 3:
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(D_8012F154);
-            *(u32 *)((u8 *)scene + 0xA4) = PS1_A(D_8012F3B8); /* PS1-layout: fA4..fA7 as one word */
+            D_800BC7F0 = PS1_A(St05_intro_camera_commands);
+            *(u32 *)((u8 *)scene + 0xA4) = PS1_A(St05_intro_scene_cues); /* PS1-layout: fA4..fA7 as one word */
             player->kind = 3;
             player->f09 = 1;
             player->savedPos.x = -0x200;
@@ -1457,12 +1457,12 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
             actor->pos.x = -0x1C0;
             actor->pos.z = 0x1978;
             actor->pos.y = -1;
-            actor->f54 = 0;
+            actor->rot_x = 0;
             actor->f56 = 0x140;
             actor->f1C = (s32)((u32)actor->pos.x << 0x10);
             actor->f20 = (u32)actor->pos.y << 0x10;
             actor->f24 = (u32)actor->pos.z << 0x10;
-            actor->f58 = 0;
+            actor->rot_z = 0;
             scene->f07 = 0;
             scene->f05 += 1;
         }
@@ -1492,7 +1492,7 @@ extern u8 D_800B51B9;
 extern u8 D_800B526D;
 void Fog_first_setup(void);
 void St05_select_cursor_cue_scripts(s32);
-void func_801037CC(u8 *);
+void St05_step_cursor_cue_scripts(u8 *);
 
 /* Finish the intro on its selected exit path. Retire the linked slot on the short
  * path, or stop the CD stream and restore the selected player cue on the other
@@ -1534,7 +1534,7 @@ void St05_finish_intro_scene(StgRec *obj) {
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             St05_select_cursor_cue_scripts(0);
-            func_801037CC(D_800B51B0);
+            St05_step_cursor_cue_scripts(D_800B51B0);
             obj->f05 = obj->f05 + 1;
             return;
         case 1:
@@ -1640,7 +1640,7 @@ void Stg_step_intro_player_walk(StgRec *scene) {
 }
 
 extern s16 D_800BBCF8[];
-extern u8 D_8012EF14[0x14]; /* up to D_8012EF28 */
+extern u8 St05_intro_motion_spawn_record[0x14]; /* up to St05_intro_pool_release_spawn_record */
 
 /* Cue the effect and move the linked intro actor along two timed legs.
  * The first leg adds a sine-table offset to the floor height.
@@ -1652,7 +1652,7 @@ void Stg_step_intro_actor_motion(StgRec *scene) {
     switch (scene->f0B) {
     case 0:
         if (scene->f10 == 0x3C) {
-            Scene_spawn_record(D_8012EF14);
+            Scene_spawn_record(St05_intro_motion_spawn_record);
             scene->f0B += 1;
         }
         break;
@@ -1701,7 +1701,7 @@ void Stg_step_intro_actor_motion(StgRec *scene) {
     }
 }
 
-/* The intro cue table D_8012F3B8 uses this empty callback in row 0. */
+/* The intro cue table St05_intro_scene_cues uses this empty callback in row 0. */
 void St05_idle_intro_cue_0(TitleCtl *ctl) {}
 
 
@@ -1721,7 +1721,7 @@ void St05_step_intro_cursor_cues(TitleCtl *header) {
     } else if (scene->f10 == 0x28 || scene->f10 == 0x46 || scene->f10 == 0x64) {
         St05_select_cursor_cue_scripts(1);
     }
-    func_801037CC((u8 *)player);
+    St05_step_cursor_cue_scripts((u8 *)player);
 }
 
 void St05_advance_intro_actor_mode(StgRec *rec);
@@ -1739,45 +1739,45 @@ void St05_finish_intro_cursor_cues(TitleCtl *header) {
 }
 
 void func_80031988(u8 *arg0);
-extern u8 D_800A3B40[];
-extern u8 D_8012EF28[0x14];
+extern u8 Pool_class80_records[];
+extern u8 St05_intro_pool_release_spawn_record[0x14];
 
-/* Intro cue D_8012F3B8 + 0x1C. At tick zero, queue all 64 effect slots
- * for release and spawn slot 1 from D_8012EF28. */
+/* Intro cue St05_intro_scene_cues + 0x1C. At tick zero, queue all 64 effect slots
+ * for release and spawn slot 1 from St05_intro_pool_release_spawn_record. */
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
     u8 *entry;
     s32 entry_index;
 
     entry_index = 0;
     if (((StgRec *)scene)->f10 == 0) {
-        entry = D_800A3B40;
+        entry = Pool_class80_records;
         do {
             func_80031988(entry);
             entry_index += 1;
             entry += 0x48;
         } while (entry_index < 0x40);
-        Scene_spawn_record(D_8012EF28);
+        Scene_spawn_record(St05_intro_pool_release_spawn_record);
     }
 }
 
-extern u8 D_8012EF3C[];
+extern u8 St05_intro_cue_spawn_record[];
 
-/* Intro cue D_8012F3B8 + 0x24. Advance the linked actor at tick zero.
- * When f07 is 1, spawn slot 2 from D_8012EF3C and advance f07. */
+/* Intro cue St05_intro_scene_cues + 0x24. Advance the linked actor at tick zero.
+ * When f07 is 1, spawn slot 2 from St05_intro_cue_spawn_record and advance f07. */
 void St05_spawn_intro_actor_on_cue(TitleCtl *scene) {
     if (((StgRec *)scene)->f10 == 0) {
         St05_advance_intro_actor_mode((StgRec *)scene);
     }
     if (((StgRec *)scene)->f07 == 1) {
-        Scene_spawn_record(D_8012EF3C);
+        Scene_spawn_record(St05_intro_cue_spawn_record);
         ((StgRec *)scene)->f07 = ((StgRec *)scene)->f07 + 1;
     }
 }
 
-/* The intro cue table D_8012F3B8 uses this empty callback in row 5. */
+/* The intro cue table St05_intro_scene_cues uses this empty callback in row 5. */
 void St05_idle_intro_cue_5(TitleCtl *ctl) {}
 
-/* The intro cue table D_8012F3B8 uses this empty callback in row 6. */
+/* The intro cue table St05_intro_scene_cues uses this empty callback in row 6. */
 void St05_idle_intro_cue_6(TitleCtl *ctl) {}
 
 /* Advance the linked actor mode and clear its action for the next cue. */
@@ -1805,34 +1805,34 @@ extern StgCursor D_80137E00;
 extern u16 D_80137E02;
 extern s16 D_80137E04;
 extern u32 D_80137E0C;
-extern u32 D_8012F43C[];
-extern u32 D_8012F448[];
-extern s16 D_80137E06;
-extern s16 D_80137E08;
-extern s16 D_80137E0A;
-extern u32 D_80137E10;
+extern u32 St05_cue_cursor_tables_a[];
+extern u32 St05_cue_cursor_tables_b[];
+extern s16 St05_cue_cursor_b_value;
+extern s16 St05_cue_cursor_b_previous;
+extern s16 St05_cue_cursor_b_index;
+extern u32 St05_cue_cursor_b_table;
 
 /* Resets the cursor block at D_80137E00 (halfwords at E00, E02, E04, E06, E08, E0A = 0) and points its two tables at entry table_index
-   of the pointer tables D_8012F43C (-> D_80137E0C) and D_8012F448 (-> D_80137E10). */
+   of the pointer tables St05_cue_cursor_tables_a (-> D_80137E0C) and St05_cue_cursor_tables_b (-> St05_cue_cursor_b_table). */
 void St05_select_cursor_cue_scripts(s32 table_index) {
     s32 off = table_index * 4; /* byte offset computed first and used for both table reads: D_...[table_index] hoists the loads above the stores */
 
     D_80137E04 = 0;
     D_80137E02 = 0;
     D_80137E00.cur = 0;
-    D_80137E0A = 0;
-    D_80137E08 = 0;
-    D_80137E06 = 0;
-    D_80137E0C = *(u32 *)((u8 *)D_8012F43C + off);
-    D_80137E10 = *(u32 *)((u8 *)D_8012F448 + off);
+    St05_cue_cursor_b_index = 0;
+    St05_cue_cursor_b_previous = 0;
+    St05_cue_cursor_b_value = 0;
+    D_80137E0C = *(u32 *)((u8 *)St05_cue_cursor_tables_a + off);
+    St05_cue_cursor_b_table = *(u32 *)((u8 *)St05_cue_cursor_tables_b + off);
 }
 
 
-/* Steps the two cursors of the D_80137E00 block, one per table (D_80137E0C with index D_80137E04, D_80137E10 with index
+/* Steps the two cursors of the D_80137E00 block, one per table (D_80137E0C with index D_80137E04, St05_cue_cursor_b_table with index
    E0A). Each looks at the halfword after the current entry: 0x3FFF keeps the index, 0x7FFF resets it to 0, anything else
    advances it. The new current values (cur, f06) are written to record_bytes bytes +0x168 and +0x169; the previous ones are kept in
    E02 and f08. */
-void func_801037CC(u8 *record_bytes) {
+void St05_step_cursor_cue_scripts(u8 *record_bytes) {
     StgCursor *c = PS1_P(StgCursor, PS1_A(&D_80137E00));
     s32 primary_marker;
     s32 secondary_marker;
@@ -1941,7 +1941,6 @@ void St05_run_scene_0E_with_slots(TitleCtl *c) {
 extern u32 D_800BC7F0;
 extern s8 D_800C1B11;
 extern u32 D_80130224[], D_801302AC[];
-void func_8001E6C0(s32, s32, s32);
 void func_8001F158(void);
 void Player_clear_request(void);
 void Sound_key_off_voices_15_to_23(void);
@@ -1969,7 +1968,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
     case 0:
         if (func_80042238((u8 *)player) != 0) {
             Scene_reset_script_counters();
-            func_8001E6C0(0, 0, 0);
+            Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(D_801302AC);
             controller->cb = PS1_A(D_80130224);
             Stg_spawn_list_by_index(3);
@@ -2136,10 +2135,10 @@ typedef struct {
 } StgStepRec;
 PS1_LAYOUT(StgStepRec, 0xA);
 
-extern u32 D_8013804C;
-extern u32 D_8013803C;
-extern u32 D_80138044;
-extern u32 D_80138040;
+extern u32 St05_spawned_slot_5_actor;
+extern u32 St05_spawned_slot_1_actor;
+extern u32 St05_spawned_slot_3_actor;
+extern u32 St05_spawned_slot_2_actor;
 extern u32 D_80138038[];
 
 /* Deploys the first raid actor after cue 0x607. The actor takes the
@@ -2152,7 +2151,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
 
     switch (step_record->step) {
     case 0:
-        PS1_P(StgRec, D_8013804C)->f0F |= 8;
+        PS1_P(StgRec, St05_spawned_slot_5_actor)->f0F |= 8;
         step_record->timer = 0x23;
         step_record->step++;
         break;
@@ -2168,7 +2167,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
     case 2:
         if (Sce_flag_test(0x607) != 0) {
             Sce_flag_clear(0x607);
-            PS1_P(StgRec, D_8013804C)->f0F |= 0x10;
+            PS1_P(StgRec, St05_spawned_slot_5_actor)->f0F |= 0x10;
             step_record->timer = 0x10;
             step_record->step++;
         }
@@ -2180,7 +2179,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
             StgMove *source_motion;
             StgMove *actor_motion;
             actor = PS1_P(StgRec, D_80138038[0]);
-            source_motion = PS1_P(StgMove, D_8013804C);
+            source_motion = PS1_P(StgMove, St05_spawned_slot_5_actor);
             actor_motion = (StgMove *)actor; /* PS1-layout: the motion block of the record */
             actor->state = 1;
             actor_motion->pos = source_motion->pos;
@@ -2210,7 +2209,7 @@ void Stg_step_raid_deploy_actor_1(StgHdlRec *handler) {
     case 6:
         if (Sce_flag_test(0x607) != 0) {
             PS1_P(StgRec, D_80138038[0])->state = 4;
-            PS1_P(StgRec, D_8013804C)->f0F |= 0x10;
+            PS1_P(StgRec, St05_spawned_slot_5_actor)->f0F |= 0x10;
             Stg_scene_slot_stop(1);
         }
         break;
@@ -2223,13 +2222,13 @@ typedef struct {
 } StgWords4;
 PS1_LAYOUT(StgWords4, 0x10);
 
-/* Per-frame function, switch on step (timer counts down); same shape as Stg_step_raid_deploy_actor_1 with the D_80138044 record as source and
-   the D_8013803C record as target. 0: timer 0xF and falls into 1. 1: at 0 D_80138044 f0F |= 8 and timer 0x14. 2: at 0 func_8001F158,
-   Stg_scene_slot_start(3, 0xB). 3: when Sce_flag_test(0x608) is set, Sce_flag_clear(0x608), D_80138044 f0F |= 0x10, timer 0x10.
-   4: at 0 the D_8013803C record gets state 1, pos and the words f1C..f28 copied from D_80138044, pos.y - 0x18C, raised (negative Y is up)
+/* Per-frame function, switch on step (timer counts down); same shape as Stg_step_raid_deploy_actor_1 with the St05_spawned_slot_3_actor record as source and
+   the St05_spawned_slot_1_actor record as target. 0: timer 0xF and falls into 1. 1: at 0 St05_spawned_slot_3_actor f0F |= 8 and timer 0x14. 2: at 0 func_8001F158,
+   Stg_scene_slot_start(3, 0xB). 3: when Sce_flag_test(0x608) is set, Sce_flag_clear(0x608), St05_spawned_slot_3_actor f0F |= 0x10, timer 0x10.
+   4: at 0 the St05_spawned_slot_1_actor record gets state 1, pos and the words f1C..f28 copied from St05_spawned_slot_3_actor, pos.y - 0x18C, raised (negative Y is up)
    (f20 follows), f56 = Bearing_between_svec(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
    0x08000000 of D_80098A58 is clear, func_8001F158 and func_8001DA8C(0x609). 7: when Sce_flag_test(0x608) is set, timer 0xA.
-   8: at 0 D_8013803C state = 4, D_80138044 f0F |= 0x10, Stg_scene_slot_stop(2). */
+   8: at 0 St05_spawned_slot_1_actor state = 4, St05_spawned_slot_3_actor f0F |= 0x10, Stg_scene_slot_stop(2). */
 void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
     StgStepRec *step_record = (StgStepRec *)handler; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2248,7 +2247,7 @@ void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
         t = step_record->timer - 1;
         step_record->timer = t;
         if (((u32)t << 16) == 0) {
-            PS1_P(StgRec, D_80138044)->f0F |= 8;
+            PS1_P(StgRec, St05_spawned_slot_3_actor)->f0F |= 8;
             step_record->timer = 0x14;
             step_record->step = step_record->step + 1;
         }
@@ -2265,7 +2264,7 @@ void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
     case 3:
         if (Sce_flag_test(0x608) != 0) {
             Sce_flag_clear(0x608);
-            PS1_P(StgRec, D_80138044)->f0F |= 0x10;
+            PS1_P(StgRec, St05_spawned_slot_3_actor)->f0F |= 0x10;
             step_record->timer = 0x10;
             step_record->step = step_record->step + 1;
         }
@@ -2274,8 +2273,8 @@ void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
         t = step_record->timer - 1;
         step_record->timer = t;
         if (((u32)t << 16) == 0) {
-            dst = PS1_P(StgRec, D_8013803C);
-            src = PS1_P(StgRec, D_80138044);
+            dst = PS1_P(StgRec, St05_spawned_slot_1_actor);
+            src = PS1_P(StgRec, St05_spawned_slot_3_actor);
             dst->state = 1;
             dst->pos = src->pos;
             *(StgWords4 *)((u8 *)dst + 0x1C) = *(StgWords4 *)((u8 *)src + 0x1C); /* PS1-layout: f1C..f28 as one block move */
@@ -2312,15 +2311,15 @@ void Stg_step_raid_deploy_actor_2(StgHdlRec *handler) {
         t = step_record->timer - 1;
         step_record->timer = t;
         if (((u32)t << 16) == 0) {
-            PS1_P(StgRec, D_8013803C)->state = 4;
-            PS1_P(StgRec, D_80138044)->f0F |= 0x10;
+            PS1_P(StgRec, St05_spawned_slot_1_actor)->state = 4;
+            PS1_P(StgRec, St05_spawned_slot_3_actor)->f0F |= 0x10;
             Stg_scene_slot_stop(2);
         }
         break;
     }
 }
 
-extern u32 D_80138048;
+extern u32 St05_spawned_slot_4_actor;
 
 /* Deploys the third raid actor after cue 0x609. The actor takes the
  * source record's position and faces the player. Once the group is
@@ -2332,13 +2331,13 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
 
     switch (step_record->step) {
     case 0:
-        PS1_P(StgRec, D_80138048)->f0F |= 8;
+        PS1_P(StgRec, St05_spawned_slot_4_actor)->f0F |= 8;
         step_record->step++;
         break;
     case 1:
         if (Sce_flag_test(0x609) != 0) {
             Sce_flag_clear(0x609);
-            PS1_P(StgRec, D_80138048)->f0F |= 0x10;
+            PS1_P(StgRec, St05_spawned_slot_4_actor)->f0F |= 0x10;
             step_record->timer = 0x10;
             step_record->step++;
         }
@@ -2349,8 +2348,8 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
         if ((s16)step_record->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
             StgMove *source_motion;
             StgMove *actor_motion;
-            actor = PS1_P(StgRec, D_80138040);
-            source_motion = PS1_P(StgMove, D_80138048);
+            actor = PS1_P(StgRec, St05_spawned_slot_2_actor);
+            source_motion = PS1_P(StgMove, St05_spawned_slot_4_actor);
             actor_motion = (StgMove *)actor; /* PS1-layout: the motion block of the record */
             actor->state = 1;
             actor_motion->pos = source_motion->pos;
@@ -2395,8 +2394,8 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
         step_record->timer--;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         if ((s16)step_record->timer == 0) { /* signed test: the original compares the shifted halfword, not a masked one */
-            PS1_P(StgRec, D_80138040)->state = 4;
-            PS1_P(StgRec, D_80138048)->f0F |= 0x10;
+            PS1_P(StgRec, St05_spawned_slot_2_actor)->state = 4;
+            PS1_P(StgRec, St05_spawned_slot_4_actor)->f0F |= 0x10;
             Stg_scene_slot_stop(3);
             func_8001DA8C(0x60F);
         }
@@ -2660,7 +2659,7 @@ void Stg_step_raid_dialogue_actor_1(StgHdlRec *handler) {
  * Steps wait for flag 0x60C or for the previous message to close. */
 void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
     StgFx *effect = (StgFx *)h; /* PS1-layout */
-    TitleCtl *actor = PS1_P(TitleCtl, D_8013803C);
+    TitleCtl *actor = PS1_P(TitleCtl, St05_spawned_slot_1_actor);
 
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     switch ((s8)effect->f2) {
@@ -2740,7 +2739,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
 }
 
 
-/* Per-frame function, switch on f02 (advanced by one per step). Acts on the D_80138040 record (bytes +9 f09, +0xA halfword
+/* Per-frame function, switch on f02 (advanced by one per step). Acts on the St05_spawned_slot_2_actor record (bytes +9 f09, +0xA halfword
    cleared each time, +0xC halfword, +0xF flags). 0: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, mask 0x02 of +0xF set,
    Sce_flag_clear of 0x60D and 0x619. 1: func_80053A08(0, 9), advances f02 and falls into 2 (same call). 2: once mask 0x08000000 of D_80098A58 is clear,
    f09 = 0, func_8001DA8C(0x60A). 3: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x800, mask 0x02 of +0xF set,
@@ -2755,7 +2754,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
     u8 *linked_record;
 
     step = ctl->f02;
-    linked_record = PS1_P(u8, D_80138040);
+    linked_record = PS1_P(u8, St05_spawned_slot_2_actor);
     switch (step) {
     case 0:
         if (Sce_flag_test(0x60D) != 0) {
@@ -2871,10 +2870,10 @@ void St05_run_scene_0C_with_slots(TitleCtl *c) {
     Sce_flag_clear(0x61C);
 }
 
-extern u8 D_80130184[];
-extern u8 D_80130194[];
+extern u8 St05_title_controller_scene_cues[];
+extern u8 St05_title_controller_camera_commands[];
 
-/* A step handler of the title controller (f06 is the step): 0 waits for the player's record (func_80042238), sets the callback record D_80130184 and
+/* A step handler of the title controller (f06 is the step): 0 waits for the player's record (func_80042238), sets the callback record St05_title_controller_scene_cues and
  * falls into 1, which puts the player at its saved position (kind 3, f09 1, f448 0x30), sets up four slots (Stg_scene_slot_start 0..3), clears the flags
  * 0x606..0x609 and loads a 30-frame count into f0C; 2 waits for D_800C1B11 to be 2 and falls into 3; 3 counts f0C down and when it is below 0 sets the flag 0x606 and starts the text 0xF; 4, 6, 8 and 9 each wait
  * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
@@ -2893,9 +2892,9 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         }
         Sound_request_mix_fade(0x10);
         Scene_reset_script_counters();
-        func_8001E6C0(0, 0, 0);
-        D_800BC7F0 = PS1_A(D_80130194);
-        controller->cb = PS1_A(D_80130184);
+        Camera_init_scene_motion(0, 0, 0);
+        D_800BC7F0 = PS1_A(St05_title_controller_camera_commands);
+        controller->cb = PS1_A(St05_title_controller_scene_cues);
         controller->f06++;
         D_800AD146 = 0x64;
         /* fall through */
@@ -3064,12 +3063,12 @@ void St05_step_flag_606(StgHdlRec *h) {
     }
 }
 
-/* Per-frame function, switch on f2. Acts on the D_8013803C record cb. Steps 0, 1 and 2 each wait for Sce_flag_test(0x607), then
+/* Per-frame function, switch on f2. Acts on the St05_spawned_slot_1_actor record cb. Steps 0, 1 and 2 each wait for Sce_flag_test(0x607), then
    Sce_flag_clear(0x607), set cb f09 (1, 1, 2), clear cb f0A/f0B and advance f2. 3: when Sce_flag_test(0x61A) is set,
    Stg_run_queued_obj_slot_a(1), Stg_scene_slot_stop(1), func_8001DA8C(0x61D). */
 void St05_step_flag_607(StgHdlRec *h) {
     StgFx *effect = (StgFx *)h; /* PS1-layout */
-    TitleCtl *cb = PS1_P(TitleCtl, D_8013803C);
+    TitleCtl *cb = PS1_P(TitleCtl, St05_spawned_slot_1_actor);
 
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     switch ((s8)effect->f2) {
@@ -3108,13 +3107,13 @@ void St05_step_flag_607(StgHdlRec *h) {
     }
 }
 
-/* Per-frame function, switch on step (timer counts down). Acts on the D_80138040 record sub (f09 set, halfword at +0xA cleared
+/* Per-frame function, switch on step (timer counts down). Acts on the St05_spawned_slot_2_actor record sub (f09 set, halfword at +0xA cleared
    at each change). 0, 1: when Sce_flag_test(0x608) is set, Sce_flag_clear(0x608), f09 = 1. 2: same wait, Sce_flag_clear(0x608),
    timer 0x3C. 3: at 0 f09 = 2, timer 0xF0. 4: at 0 f09 = 3; otherwise Sce_flag_test(0x60E) skips ahead. 5: when
    Sce_flag_test(0x61B) is set, f09 = 0. 6: nothing. */
 void St05_step_flag_608(StgHdlRec *h) {
     StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
-    StgRec *sub = PS1_P(StgRec, D_80138040);
+    StgRec *sub = PS1_P(StgRec, St05_spawned_slot_2_actor);
     u32 t; /* wide copy of the timer: the plain u16 compare compiles to andi instead of sll (matching form) */
 
     switch (step_record->step) {
@@ -3174,12 +3173,12 @@ void St05_step_flag_608(StgHdlRec *h) {
     }
 }
 
-/* Per-frame function, switch on step (timer counts down). Acts on the D_80138044 record sub. 0, 1: when Sce_flag_test(0x609) is
+/* Per-frame function, switch on step (timer counts down). Acts on the St05_spawned_slot_3_actor record sub. 0, 1: when Sce_flag_test(0x609) is
    set, Sce_flag_clear(0x609), sub f09 = 1. 2: same wait, Sce_flag_clear(0x609), timer 0x1E. 3: at 0 sub f09 = 2 and the step advances;
    every call falls into 4. 4: when Sce_flag_test(0x61C) is set, Stg_run_queued_obj_slot_a(3), Stg_scene_slot_stop(3), func_8001DA8C(0x61E). */
 void St05_step_flag_609(StgHdlRec *h) {
     StgStepRec *step_record = (StgStepRec *)h; /* PS1-layout */
-    StgRec *sub = PS1_P(StgRec, D_80138044);
+    StgRec *sub = PS1_P(StgRec, St05_spawned_slot_3_actor);
     u32 t; /* the timer test as (t << 16) == 0 on a wide copy: the plain u16 compare compiles to andi instead of sll (matching form) */
 
     switch (step_record->step) {
@@ -3231,15 +3230,15 @@ void Stg_step_camera_and_scene_scripts(TitleCtl *ctl) {
     Scene_step_script_record();
 }
 
-extern StgEnt8 D_80130668[];
+extern StgEnt8 St05_spawn_lists[];
 extern u32 D_8012F454;
-extern u32 D_800C4C6C[];
-/* Loads the entry list_index (low byte, as s8) of the table D_80130668: entry f0 is a count and entry f4 the address of that many 20-byte
+extern u32 Scene_slot_actors[];
+/* Loads the entry list_index (low byte, as s8) of the table St05_spawn_lists: entry f0 is a count and entry f4 the address of that many 20-byte
    records. Clears D_8012F454, then for each record: idx = its first byte, Scene_spawn_record on the record, D_80138038[idx] =
-   D_800C4C6C[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
+   Scene_slot_actors[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
 void Stg_spawn_list_by_index(s32 list_index) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 9 differing lines, size 240 -> 236 B. */
-    StgEnt8 *e = &D_80130668[(s8)list_index];
+    StgEnt8 *e = &St05_spawn_lists[(s8)list_index];
     /* NEEDED (formlint): local `i`: s16 -> s32: 41 differing lines, size 240 -> 224 B. */
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 idx;
@@ -3252,7 +3251,7 @@ void Stg_spawn_list_by_index(s32 list_index) {
             idx = *p;
             Scene_spawn_record(p);
             i++;
-            rec = D_80138038[idx] = D_800C4C6C[idx];
+            rec = D_80138038[idx] = Scene_slot_actors[idx];
             PS1_P(u8, rec)[6] &= 0xDF;
             D_8012F454 |= (1u << 31) >> idx;
         } while ((u32)i < e->f0);

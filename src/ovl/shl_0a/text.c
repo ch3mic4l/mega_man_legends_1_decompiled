@@ -17,13 +17,13 @@ void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
 
 s32 func_8001A050(s32 id, StgPos *pos);
 void Shl_update_shell_contact(StgRec *shell);
-extern u8 D_800D8F04[0xC];
+extern u8 Shl0a_collision_bounds[0xC];
 extern u16 Shl_shell_widths[8];
-extern s32 D_800D8F20[8];
+extern s32 Shl0a_shell_texture_words[8];
 
 /* The spawn of the shell: flags it (f00 |= 0xA, f06 |= 0x20), clears its near-object mask, aims it at the angle of Camera_get_shot_pitch less 0x80 and the
  * record's heading f64, and scales the unit forward vector by the speed Weapon_get_slot_range(player, 0xA) into f44..f48 (the vector itself kept at +0xA4) with an upward pull f4E of 0x200; the
- * position is taken from the high halfwords of the 16.16 words (and copied to +0x90), the player's byte +0x544 picks the word f88 from D_800D8F20 and
+ * position is taken from the high halfwords of the 16.16 words (and copied to +0x90), the player's byte +0x544 picks the word f88 from Shl0a_shell_texture_words and
  * the halfword +0x98 from Shl_shell_widths, the fixed-point position and the position are saved at +0x34 and +0x2C, and the launch sound 0x12F plays. */
 void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     StgRec *shell = (StgRec *)handler;
@@ -41,7 +41,7 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     Nearobj_mask_clear(shell->f0D);
     shell->fC4 = 0;
     *(s32 *)((u8 *)shell + 0xC8) = 0; /* PS1-layout */
-    shell->f78 = PS1_A(D_800D8F04);
+    shell->f78 = PS1_A(Shl0a_collision_bounds);
     direction.vx = Camera_get_shot_pitch() - 0x80;
     direction.vy = shell->f64 & 0xFFF;
     direction.vz = 0;
@@ -54,15 +54,15 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     direction.vy = rotated.vy;
     direction.vz = rotated.vz;
     speed = Weapon_get_slot_range(D_800B51B0, 0xA);
-    shell->f44 = (direction.vx * speed) >> 4;
-    shell->f46 = (direction.vy * speed) >> 4;
-    shell->f48 = (direction.vz * speed) >> 4;
+    shell->vel_x = (direction.vx * speed) >> 4;
+    shell->vel_y = (direction.vy * speed) >> 4;
+    shell->vel_z = (direction.vz * speed) >> 4;
     PS1_RESIDUE(direction.pad);
     *(SVECTOR *)((u8 *)shell + 0xA4) = direction; /* PS1-layout */
-    shell->f4C = 0;
-    shell->f4E = 0x200;
+    shell->accel_x = 0;
+    shell->accel_y = 0x200;
     shell->f50 = 0;
-    shell->f88 = D_800D8F20[*((s8 *)player + 0x544)]; /* PS1-layout: the player's signed byte +0x544 (no named field); read as pointer + offset, which marks it an aggregate element so it stays after the f4C..f50 stores: the `*(s8 *)((u8 *)player + 0x544)` spelling moves the load above them and changes 20 lines */
+    shell->f88 = Shl0a_shell_texture_words[*((s8 *)player + 0x544)]; /* PS1-layout: the player's signed byte +0x544 (no named field); read as pointer + offset, which marks it an aggregate element so it stays after the f4C..f50 stores: the `*(s8 *)((u8 *)player + 0x544)` spelling moves the load above them and changes 20 lines */
     shell->f8C = 0x2C808080;
     x = *(u16 *)((u8 *)shell + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
     y = *(u16 *)((u8 *)shell + 0x22); /* PS1-layout */
@@ -108,7 +108,7 @@ typedef struct {
 PS1_LAYOUT(Shl0aShellRec, 0x98);
 STATIC_ASSERT(STG_OFF(Shl0aShellRec, previous_pos) == 0x2C, shl0a_shell_off_2c);
 STATIC_ASSERT(STG_OFF(Shl0aShellRec, previous_fix) == 0x34, shl0a_shell_off_34);
-STATIC_ASSERT(STG_OFF(Shl0aShellRec, f4E) == 0x4E, shl0a_shell_off_4e);
+STATIC_ASSERT(STG_OFF(Shl0aShellRec, accel_y) == 0x4E, shl0a_shell_off_4e);
 STATIC_ASSERT(STG_OFF(Shl0aShellRec, display_pos) == 0x90, shl0a_shell_off_90);
 
 /* Per-frame step of the shell: a hit (Contact_probe_and_damage with flag 0x40) or a run-out timer (f7C) ends it (the burst of Shl_spawn_shell_burst, the sound 0x130 at its
@@ -149,10 +149,10 @@ void Shl_update_ballistic_shell(StgHdlRec *header) {
     ((Shl0aShellRec *)shell)->previous_fix.z = shell->f24;
     ((Shl0aShellRec *)shell)->previous_fix.w = shell->f28;
     ((Shl0aShellRec *)shell)->previous_pos = shell->pos;
-    shell->f46 += shell->f4E; /* f46 is read back below after this store (the original reloads it): caching it in a local changes 34 lines and grows the function from 352 to 356 bytes */
-    shell->f1C += (u32)(s32)shell->f44 << 8;
-    shell->f24 += (u32)(s32)shell->f48 << 8;
-    shell->f20 += (u32)(s32)shell->f46 << 8;
+    shell->vel_y += shell->accel_y; /* f46 is read back below after this store (the original reloads it): caching it in a local changes 34 lines and grows the function from 352 to 356 bytes */
+    shell->f1C += (u32)(s32)shell->vel_x << 8;
+    shell->f24 += (u32)(s32)shell->vel_z << 8;
+    shell->f20 += (u32)(s32)shell->vel_y << 8;
     x = PS1_GET_WORD_HI_U16(shell->f1C); /* the high halfwords of the 16.16 words */
     y = PS1_GET_WORD_HI_U16(shell->f20);
     z = PS1_GET_WORD_HI_U16(shell->f24);

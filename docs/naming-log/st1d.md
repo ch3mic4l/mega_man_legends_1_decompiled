@@ -541,3 +541,16 @@ earlier spelling back (identifier-only, `make check` byte-identical per commit).
 - st1d `St1d_actor_patrol_handlers` -> `Subcity_actor_patrol_handlers` (slot 6 `Stg_chase_player_timed_b`; the others `Stg_chase_player_timed`).
 - Patrol stem re-counted over st09, st0e, st13, st14: the only earlier spelling is `St14_patrol_states`, so `St<NN>_actor_patrol_handlers` -> `St<NN>_patrol_states` in those four units (st14 back to its earlier name).
 - st0e `St0e_variant_actor_states` -> `D_801102F8`, st13 `St13_variant_actor_states` -> `D_80118480`, st1d `St1d_variant_actor_states` -> `Subcity_variant_actor_states` (slot 2 `Stg_actor_variant_release`; st09 and st14 have their own `St<NN>_defer_record_3C0_free_*` there). st09 keeps `St09_variant_actor_states` (same slots as st14).
+
+## m7-namepass21 r1
+
+Identifier-only data names; types, access forms and codegen comments retained. Evidence: [name rows](../naming/st1d.md#m7-namepass21-r1).
+
+- `D_80114858` -> `St1d_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
+- `D_801140A4` -> `St1d_pool_20_handler_rows`: Installed at scratchpad 0x58; main game_800155A4.c pool dispatch consumes this table.
+- `D_80114244` -> `St1d_pool_40_handler_rows`: Installed at scratchpad 0x5C; main game_800155A4.c pool dispatch consumes this table.
+- `D_80114394` -> `St1d_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_800155A4.c pool dispatch consumes this table.
+
+## m7-namepass46 r1
+
+The four words `Stg_watch_update` keeps as last frame's copies of the pool-class bit words (classes 0x20, 0x40, 0x60, 0xE0) for its `STG_EDGE` change test: `St1d_watch_previous_pool_{20,40,60,E0}_mask`, identifier-only. [Address rows](../naming/st1d.md#m7-namepass46-r1). The other st1d leftovers are in `text_80105FB0.c` (held by lane8carry3) or are main globals.

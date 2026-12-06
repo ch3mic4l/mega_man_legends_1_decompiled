@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from orch_mjs import conflict, install
+
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "tools/playthrough_split.py"
 HUB = Path("docs/pc-playthrough.md")
@@ -113,6 +115,10 @@ def test_mergetip_leaves_hub_conflict_in_working_tree(repo, outcome):
     commit_hub(repo, ours_intro + SPLIT, "master side")
 
     (repo / "tools/orch").mkdir(parents=True)
+    install(repo)
+    shutil.copyfile(ROOT / "tools/branches.py", repo / "tools/branches.py")
+    (repo / "config").mkdir(exist_ok=True)
+    (repo / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
     (repo / ".venv/bin").mkdir(parents=True)
     (repo / ".venv/bin/python").symlink_to(sys.executable)
     splitter = repo / "tools/playthrough_split.py"
@@ -126,15 +132,20 @@ def test_mergetip_leaves_hub_conflict_in_working_tree(repo, outcome):
     script = Path("tools/orch/mergetip.sh")
     shutil.copyfile(ROOT / script, repo / script)
 
+    git(repo, "add", "tools", "config")
+    git(repo, "commit", "-qm", "install synthetic merger")
+    git(repo, "checkout", "-q", "-B", "master")
+
     result = subprocess.run(["bash", str(script), "test-lane", theirs, "test"], cwd=repo,
                             text=True, capture_output=True)
 
     assert result.returncode == 1, result.stdout + result.stderr
-    hub = (repo / HUB).read_text()
+    scratch = conflict(repo)
+    hub = (scratch / HUB).read_text()
     assert NEW_SECTION in hub
     assert "Master progress note." in hub
     assert "Lane progress note." in hub
-    assert git(repo, "ls-files", "-u", str(HUB))
+    assert git(scratch, "ls-files", "-u", str(HUB))
     if outcome != "conflict":
         assert "restored Git's original hub conflict" in result.stdout
         assert "<<<<<<< HEAD\n" in hub

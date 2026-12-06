@@ -287,6 +287,29 @@ def test_a_doc_or_press_file_outside_the_tree_is_never_read(tree, capsys):
     assert found[0][0] == "F1" and "resolves outside the tree" in found[0][3]
 
 
+def test_range_docs_are_read_at_the_range_tip_from_another_checkout(tree, capsys):
+    """design2skip1 review #5: a doc that exists only at --range's HEAD (linted from a checkout of another commit) is read there,
+    not reported as unreadable; a symlink at that revision is still never followed."""
+    (tree / "build").mkdir()
+    (tree / "build/probe.log").write_text("S pass=10 stage=5\nend pass=10 stage=5\n")
+    git(tree, "init", "-q", "-b", "main")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    git(tree, "checkout", "-qb", "note")
+    (tree / "docs").mkdir()
+    (tree / "docs/note.md").write_text("Evidence: build/probe.log: stage=6\n")
+    (tree / "docs/link.md").symlink_to(tree / "build/probe.log")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "a note only this branch has")
+    git(tree, "checkout", "-q", "main")
+    assert not (tree / "docs/note.md").exists()
+    assert rl.main(["--range", "main", "note"], tree) == 1
+    out = capsys.readouterr().out
+    assert "[V1] docs/note.md:1: `stage=6`: build/probe.log has stage=5" in out
+    assert "cannot read the changed document" not in out.split("docs/link.md")[0]
+    assert "[V1] docs/link.md:1: cannot read the changed document (docs/link.md is not a regular file in" in out
+
+
 def test_charged_overlay_entries_replace_by_id_and_are_chosen_by_range(tree, capsys):
     """--charged (m7-cdcharge2): config/release_charged.yaml's entries stand in for the manifest's of the same id; a range picks an
     overlay entry that changed, and its manifest findings name the overlay file."""
@@ -309,3 +332,53 @@ def test_charged_overlay_entries_replace_by_id_and_are_chosen_by_range(tree, cap
     assert f"[E1] {rl.CHARGED}:1: entry plain has press files and no check" in capsys.readouterr().out
     (tree / rl.CHARGED).write_text(yaml.safe_dump({"version": 1, "milestones": over + [{"id": "nope"}]}))
     assert rl.main(["--all", "--charged"], tree) == 2
+
+
+def test_v1_host_log_outside_an_mjs_job_tree_is_unchecked_not_a_finding(tree, tmp_path_factory, capsys, monkeypatch):
+    """m7-toolcarry8 (namepass31 review finding 2): a doc citing a log by an absolute path in another worktree's build/ is
+    a [V1] finding on the host when the log is gone, and an unchecked note in an MJS job (whose clone cannot hold it);
+    a log the job can read is still checked in full there, and a relative log in the tree stays a finding."""
+    other = tmp_path_factory.mktemp("other-worktree")
+    log = other / "build/pc/x/probe.log"
+    git(tree, "init", "-q")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "base")
+    (tree / "docs").mkdir()
+    (tree / "docs/route.md").write_text(f"Evidence: {log}: stage@end=5\n\nEvidence: build/gone.log: stage@end=5\n")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-qm", "doc")
+    host = f"[V1] docs/route.md:1: evidence {log} is not there"
+    assert rl.main(["--range", "HEAD~1", "HEAD"], tree) == 1                       # on the host: a missing log is a finding
+    out = capsys.readouterr().out
+    assert host in out and "unchecked" not in out and "routelint: 2 findings in 0 entries\n" in out
+    monkeypatch.setenv("MJS_JOB_ID", "261204-000000-abcdef")
+    assert rl.main(["--range", "HEAD~1", "HEAD"], tree) == 1                       # the relative log still fails in a job
+    out = capsys.readouterr().out
+    assert f"routelint: unchecked {host}: keep the cited log" in out and rl.HOST_ONLY in out
+    assert f"routelint: {host}" not in out
+    assert "[V1] docs/route.md:3: evidence build/gone.log is not there" in out
+    assert "routelint: 1 finding in 0 entries, 1 unchecked (not a pass)\n" in out
+    log.parent.mkdir(parents=True)                                                  # readable from the job: full check
+    log.write_text("S pass=1 stage=4\nend pass=2 stage=4\n")
+    (tree / "docs/route.md").write_text(f"Evidence: {log}: stage@end=5\n")
+    git(tree, "commit", "-qam", "doc: only the host log")
+    assert rl.main(["--range", "HEAD~2", "HEAD"], tree) == 1
+    out = capsys.readouterr().out
+    assert "unchecked" not in out and f"[V1] docs/route.md:1: `stage@end=5`: {log} ends with stage=4" in out
+    log.write_text("S pass=1 stage=5\nend pass=2 stage=5\n")
+    assert rl.main(["--range", "HEAD~2", "HEAD"], tree) == 0
+    assert "routelint: 0 findings in 0 entries\n" in capsys.readouterr().out
+
+
+def test_split_host_evidence_keeps_other_findings(tmp_path, monkeypatch):
+    gone = tmp_path / "elsewhere/probe.log"
+    t = tmp_path / "tree"
+    t.mkdir()
+    found = [("V1", "m.yaml", 3, f"entry e: evidence {gone} is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"),
+             ("V1", "d.md", 1, f"evidence {gone}: `x` is not a claim (KEY=V, KEY@P=V, KEY@end=V, hits=N, heals=N): write it"),
+             ("F1", "a.press", 1, f"evidence {gone} is not there")]
+    assert rl.split_host_evidence(found, t) == (found, [])                          # not a job
+    monkeypatch.setenv("MJS_NODE", "n1")
+    assert rl.split_host_evidence(found, t) == (found[1:], found[:1])
+    inside = t / "build/probe.log"                                                  # inside the job's own tree: a finding
+    assert rl.split_host_evidence([("V1", "d.md", 1, f"evidence {inside} is not there: keep the cited log")], t)[1] == []

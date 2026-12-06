@@ -5,7 +5,7 @@
 The original T9zy attempt left 8 differing lines.
 
 Same shape as `Camera_move_start` (matched with the camera block as `CAMW`/`CAMB` offsets and the two wrap tests written with `d`, `lo`, `hi` locals), and the same source form gets all but 8 lines:
-the scheduler hoists the load of `D_800A3964` (`CAMW(0xC)`, for `D_800A397C`) above the two `0x200` stores, which swaps `v0`/`v1` for the 0x200 constant; the original loads it after them.
+the scheduler hoists the load of `D_800A3964` (`CAMW(0xC)`, for `Camera_move_start_distance`) above the two `0x200` stores, which swaps `v0`/`v1` for the 0x200 constant; the original loads it after them.
 
 Tried (45 min + a 12 min permuter run, best permuter score 200 against 140 for the plain form): the copy `CAMW(0x24) = CAMW(0xC)` at five places in the body, through a local, with the sources and the stores as
 separate `s32 D_800A39xx[]` externs in several mixes, `D_80097D2C = CAMW(0x3C) = 0x200`. None moved the load. T9zy left it as FUNCTIONAL with a PC fixture, now `src/pc/functest/Camera_start_player.c`.

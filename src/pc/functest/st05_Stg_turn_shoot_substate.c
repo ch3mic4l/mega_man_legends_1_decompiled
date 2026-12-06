@@ -1,21 +1,21 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of `Stg_turn_shoot_substate` of the st05 overlay (src/ovl/st05/text_80111F80.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_turn_shoot_substate): the turn-and-shoot sub-state
- * (entry 3 of the sub-state table D_80131398) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
+ * (entry 3 of the sub-state table St05_chase_substate_handlers) of a stage object, on the record O (the sub-record S = O + 0x328). The expectation comes from the original asm, read instruction by instruction
  * (Stg_turn_shoot_substate.s of the matching build's split and the jump table jtbl_8010045C):
  *
  *   - First, always: the word S+0x54 = 0x800B51B0 (the player's record). Then the step byte O+0xA (lbu) selects: 0..4 below, else nothing.
  *   - 0: O+0xA = 1; the halfword S+8 = 0; the halfword S+0 (lhu) | 4 stored (both BEFORE the call); Chase_reset(S + 0x24); the halfword S+6 = 0x5A (after it); then, for each of the words
- *     D_801380A0, D_801380A4, D_801380A8 (each read just before its use), bit 0 of the byte at +0xF of the record it points at is set. Falls into 1.
+ *     St05_paired_companions, St05_paired_companion_1, St05_paired_companion_2 (each read just before its use), bit 0 of the byte at +0xF of the record it points at is set. Falls into 1.
  *   - 1: r = func_80031BEC(O + 0x14, [S+0x54] + 0x14, the halfword O+0x56, 0x800): r >= 0 (signed): the halfword S+0x3A = 5 and the word S+0x3C = S + 0x42, else 3 and S + 0x40; O+0xA = 2. Falls into 2.
  *   - 2: y = func_80031BEC(O + 8 * [S+0x3A] + 0x180, [S+0x54] + 0x3E8, O+0x56, 0x20); O+0x56 = (O+0x56 + y) & 0xFFF (lhu, read after the call); p = Bearing_step_pitch(O + 8 * [S+0x3A] + 0x180
  *     (the halfword read again), [S+0x54] + 0x3E8, the halfword at [S+0x3C], 0x10) (all read after the first call); the halfword at [S+0x3C] (the pointer read again) = (that + p) & 0xFFF. Then when the halfword
- *     S+0x38 is 0, |(s16)y| < 0x20 and |(s16)p| < 0x10: O+0xA = 3 and the halfword S+4 = D_801313D4[the byte O+3].
- *   - 3: the pitch turn and angle update as in 2 (no yaw); then, when the word D_80138024 equals the byte O+3, S+0x38 is 0 and the word O+0x80 is not above 0xC7FFFF (unsigned): q = func_80031518(); the word
+ *     S+0x38 is 0, |(s16)y| < 0x20 and |(s16)p| < 0x10: O+0xA = 3 and the halfword S+4 = St05_turn_shoot_delays[the byte O+3].
+ *   - 3: the pitch turn and angle update as in 2 (no yaw); then, when the word St05_shooting_turn_kind equals the byte O+3, S+0x38 is 0 and the word O+0x80 is not above 0xC7FFFF (unsigned): q = func_80031518(); the word
  *     S+0x50 = q; q != 0: the byte q+0 = 1, q+2 = 0x2E, q+3 = 0x40 (S+0x3A == 3) or 0x41, the halfword q+0x64 = O+0x56, q+0x66 = ([S+0x3C] halfword + 0x400) & 0xFFF, the 8 bytes at q+0x14 = the 8 bytes at
  *     O + 8 * [S+0x3A] + 0x180 (both loaded before either is stored), the words q+0x1C / 0x20 / 0x24 = the halfwords q+0x14 / 0x16 / 0x18 << 16 (each read back from memory, q read again from S+0x50 each time),
- *     the halfword S+0x38 = 5 (before the call), func_8001A050(0xE3, O + 0x14). Then the halfword S+4 (lh): nonzero: minus 1, done; zero: D_80138024 == the byte O+3: O+0xA + 1 and S+4 = 0x1E; else the halfword S+0 | 1 and
+ *     the halfword S+0x38 = 5 (before the call), func_8001A050(0xE3, O + 0x14). Then the halfword S+4 (lh): nonzero: minus 1, done; zero: St05_shooting_turn_kind == the byte O+3: O+0xA + 1 and S+4 = 0x1E; else the halfword S+0 | 1 and
  *     the byte O+0xF & 0xFE.
- *   - 4: S+4 = S+4 - 1 (halfword); when the new halfword is negative: the halfword S+0 | 1; D_80138024 = (D_80138024 + 1) % 3 (the signed remainder, from the compiler's multiply by 0x55555556); the byte O+0xF & 0xFE.
+ *   - 4: S+4 = S+4 - 1 (halfword); when the new halfword is negative: the halfword S+0 | 1; St05_shooting_turn_kind = (St05_shooting_turn_kind + 1) % 3 (the signed remainder, from the compiler's multiply by 0x55555556); the byte O+0xF & 0xFE.
  *
  * Two kinds of expectation. (1) `model()`: the asm's loads and stores one by one in its order on a shadow of the whole RAM. (2) a literal table of the transitions of the step byte (state, results of the turns) as
  * numbers. The five callees are recording doubles (the callee, its arguments as PS1 addresses, a snapshot of the object, the player pointer, the flag words) whose results come from the case and which then WRITE into
@@ -46,7 +46,7 @@ typedef uint64_t u64;
 
 void st05__Stg_turn_shoot_substate(StgRec *obj);
 
-/* the target has the production type (include/ovl/st05obj.h) and the dispatch type of the sub-state table D_80131398 */
+/* the target has the production type (include/ovl/st05obj.h) and the dispatch type of the sub-state table St05_chase_substate_handlers */
 _Static_assert(FT_SAME_TYPE(st05__Stg_turn_shoot_substate, Stg_turn_shoot_substate), "st05__Stg_turn_shoot_substate vs Stg_turn_shoot_substate");
 _Static_assert(FT_SAME_TYPE(st05__Stg_turn_shoot_substate, StgFn), "st05__Stg_turn_shoot_substate vs StgFn");
 
@@ -77,8 +77,8 @@ static const struct {
     {O_SHOT, 0x600u},         /* the shot record */
     {O_PLAYER, 0x410u},       /* the player's record: +0x14 and +0x3E8 */
     {O_REC2, 0x410u},         /* a second record the player pointer can be moved to */
-    {0x001313D0u, 0x110u},    /* D_801313D4 */
-    {0x00138020u, 0x90u},     /* D_80138024 and D_801380A0.. */
+    {0x001313D0u, 0x110u},    /* St05_turn_shoot_delays */
+    {0x00138020u, 0x90u},     /* St05_shooting_turn_kind and St05_paired_companions.. */
 };
 #define NWIN (sizeof(WIN) / sizeof(WIN[0]))
 #define SNAPSZ (OBJSZ + 0x10 + 0x10 + 0x10)

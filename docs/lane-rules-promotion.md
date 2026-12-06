@@ -15,15 +15,16 @@ docs/lane-rules-history.md`**: a ruling may already have decided it (stays FUNCT
   the fixture exercises every branch check of the asm and verifies its call order; the report claims only what the test proves. Big
   path stops (over 1,000 B) go FUNCTIONAL first.
 - [P16] `.venv/bin/python tools/pc/untested_functional.py --untested` lists FUNCTIONAL functions with no functest (largest first).
-- [P17] Time box: 45 min plus the permuter, then FUNCTIONAL or a row in your hard doc (`docs/hard/hard-m7-<task>.md`). Farm permuter: `tools/permute_farm.py --where
-  any` (`nfs` leaves chris-box out); start several jobs at once (seeds, start forms), each at most 1800 s; give a generous deadline.
+- [P17] Time box: 45 min plus the permuter, then FUNCTIONAL or a row in your hard doc (`docs/hard/hard-m7-<task>.md`). Permuter runs go through MJS
+  (`tools/permute_farm.py` / `tools/permute_sweep.py`, `docs/mjs.md` "Phase 4 adapters"; MJS places them, no `--where`, no local fallback);
+  start several jobs at once (seeds, start forms), each at most 1800 s; give a generous deadline.
 - [P11] Big functions: never print a whole asm file, function, `tools/decompile.py` or `tools/diff.py` output; `grep -n`, then at most
   120 lines at a time; keep block notes in `~/.cache/mml-tmp/<task>`.
-- [P18] Before each commit: `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`; a
+- [P18] Before each commit: `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --base BASE --head HEAD`; a
   table-called function or a dispatcher also `tools/tablecheck.py --range BASE HEAD` (`--unit UNIT` for one unit): no `[call in F]` or
   handler line may name a function of your range.
 - [P19] Before the report: `tools/formlint.py --range BASE` (apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its
-  figures), then `extentlint`, `xdeclcheck`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range
+  figures), then `extentlint`, `tools/xdeclcheck.py --base BASE --head HEAD`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range
   BASE HEAD` (fix a finding your edit introduced or, in a function the brief names, return it to FUNCTIONAL / `INCLUDE_ASM`; a
   `BASELINE` or other inherited finding is reported "inherited, not demoted", [C31]; an allowed flagged site has its reason in a comment),
   `git diff --check BASE HEAD`, `make check`, `make pc-check`, `make hygiene`; each result in the report.
@@ -53,13 +54,35 @@ General:
 - [M1] Scheduling devices are not MATCHING: cancelling operations (`x++; x--;`), an empty `do {} while (0)`, unused pad locals, a parked
   constant, a statement order nothing in the logic explains, an early address for a saved register, an overlapping or fake record view
   used only for its address, `volatile` to steer the scheduler, a local only to shape the frame. A never-assigned local read is UB.
+  FP5-Q1 (user 2026-12-01), for the `Stg_interactive_object_state` family only (st00, st09, st0e, st13, st14, st1a, st1d): its
+  `amount = (...) * 10; ... amount / 10` statement (state 7's message amount) is plain MATCHING; multiply-then-divide stays refused everywhere else.
 - [M2] Deleting or rewording a device's comment does not remove the device; FUNCTIONAL goes back to MATCHING only after a device-free code change.
 - [M3] Allowed: a defined unused memory read with its reason in a comment; unsized `[]` externs and externs with their real type; a dead
   variable reused as a loop counter (NEEDED comment); a narrow counter when the asm shows the width (evidence in the comment).
 - [M39] Refused as earlier: a carry temp across a store, a byte-offset cast read, a two-word copy through `(u32 *)&p`. A stale-jal tail
-  entered only from copies gets a FUNCTIONAL body per symbol that stops on PC; PS1 keeps `INCLUDE_ASM`.
+  entered only from copies gets a FUNCTIONAL body per symbol that stops on PC; PS1 keeps `INCLUDE_ASM` (superseded by [M42] for the
+  rows `tools/dualentry.py` lists, as each one's promotion lands).
 - [M41] Refused for now: a build-defined symbol inside a function ("func + N") so one C body covers a second entry (dual entry, e.g.
-  st13 `func_8010D9F8` = `Stg_chase_player_timed` + 208). Such rows stay FUNCTIONAL until one dual-entry strategy is decided for all.
+  st13 `func_8010D9F8` = `Stg_chase_player_timed` + 208). Decided: the listed dual-entry rows use [M42]'s `PS1_ENTRY_ALIAS` line; any
+  other build-defined symbol inside a function stays refused.
+- [M42] Dual entries (user DE-Q1 (a), 2026-12-01; `docs/dualentry-survey.md`). Code entered at a second address that another C
+  function's bytes hold gets one line after the C functions it names: `PS1_ENTRY_ALIAS(alias, owner, offset, size, pc)`
+  (`include/entryalias.h`). **PS1 address:** `alias` is defined at `owner + offset` (a `FUNC` symbol of its own size, so every `jal`
+  and table word resolves to the original address); `owner` is the C function whose bytes hold the alias's first word,
+  `0 <= offset < sizeof(owner)`, `offset % 4 == 0`. **Extent:** either (i) **inside**, `offset + size <= sizeof(owner)`; or (ii)
+  **shared prefix**, `pc` is `FORWARD(target)`, `target` is the C function that starts at the owner's end in the same file,
+  `offset + size == sizeof(owner) + sizeof(target)`, and every owner word from `offset` to its end is a `nop`. **PC body:** `STOP`
+  (form (i) only: a stale tail entered on another function's frame; the alias stops through `pc_hook_stale_tail`) or
+  `FORWARD(target)` (form (ii) only: the prefix does nothing, so the alias calls `target` with its own arguments; `target` is a
+  normal C function, and a table word holding `target`'s address names `target`). The alias has no tier of its own: it counts with
+  its owner (form (i)) or its target (form (ii)), whose tiers follow the usual rules. Only addresses `tools/dualentry.py` lists
+  (`config/dualentry.us.yaml`) may use it; `make check` fails on an unlisted alias, on an owner, offset, size, target or `nop`
+  prefix that breaks the bounds above, or on an alias whose address or size differs from the split's symbol. **Spelling:** the
+  line stands in a C file of the matching build, with `alias`, `owner` and `target` plain names and `offset` and `size` plain
+  number literals; any other use of the word (an expression such as `(0)`, a line continuation, a wrapper macro, a header) fails
+  the lint as `unparsed-alias`, because the lint cannot check what it cannot read (m7-dualentry2fix1). No other `.set`,
+  linker-script expression or hand-written `func + N` symbol. Supersedes [M39]'s "FUNCTIONAL body per symbol" and [M41] Q2's
+  refusal for the rows it lists.
 
 Pointers (D7 family):
 - [M4] Allowed: a named typed pointer to a sub-record used for two or more distinct field accesses, also across a call. A raw `(u8 *)obj
@@ -122,11 +145,17 @@ Frames:
 Calls, prototypes, externs:
 - [M7] Allowed: fewer arguments through an empty-paren declaration only when the callee provably never reads the missing ones (named in
   the comment). [M16] Refused: arguments to a function that takes none through an unprototyped declaration.
+- [M43] Allowed (user OF3-Q1 (a), 2026-12-02; m7-opusform3): an unused trailing parameter, when (1) the callee's asm never reads
+  that argument register, (2) every caller passes a named value of its own C (its parameter or local) that its asm really holds in
+  that register at the call, (3) there is one shared prototype, and (4) a short comment at the callee names the asm evidence. The
+  reverse of [M7]'s fewer arguments.
 - [M11] Prototypes follow the callers' asm (shared prototype, never a private one in an overlay). [M27] Refused: a parameter narrower
   than the callers pass.
 - [M6] Refused: a scalar extern for an array object indexed by its address (UB). [M35] `D_80098844` is a scalar `u32` in every unit.
 - [M27] Refused: a game variable reached through a `memmap.h` constant instead of its extern (`memmap.h` is for hardware/system).
   FM8-R R3: a named fault address holding no game variable is outside M27; the PC arm traps or logs (user 2026-11-30 FM8-R).
+  TG1-Q1 (b) (user 2026-12-03): exception for `src/main/model_jointed_unflagged.c` only, three addresses: `JOINTREC_A_END` and
+  `JOINTREC_B_END` (Model_draw_jointed_pools_unflagged), `FOG_FACTOR_TABLE` (Model_draw_jointed_unflagged).
 - [M7] Retyping a shared field is struct work: its own commit, kept only if `make check` stays green with no other function changed.
 
 Word stores, pairs and views (no hand cast; the named macro holds the cast on PS1, plain stores on PC):
@@ -155,6 +184,8 @@ Word stores, pairs and views (no hand cast; the named macro holds the cast on PS
 
 Shifts, asm and compiler settings:
 - [M7] Allowed: a scaled table value `table[i] * K >> S`; `PS1_SLLV(x, n)`; [M9] `PS1_SRAV(x, n)` (`include/ps1ops.h`).
+- [M44] Allowed (user F090-Q1 (b), 2026-12-03; m7-mojicmd1fix1): a byte value tested for zero through a left shift to the top byte
+  (`(u32)x << 24`) when the target shows `lbu` + `sll 24` with no `sra`; the comment cites the asm.
 - [M29] Allowed only for main `func_80017820` and `func_80017860`: a named PS1 asm macro in `include/ps1ops.h` (inline asm under
   `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC); inline asm stays forbidden elsewhere. [M38] `PS1_BREAK(1, 0)` for
   `func_80011C90`'s `break 1,0`.
@@ -173,13 +204,16 @@ Shifts, asm and compiler settings:
   It may insert standalone `PS1_RESIDUE(lvalue);` statements in a FAKEMATCH or MATCHING body when a normal PS1 link proves
   the function bytes identical to the editing commit's actual parent and all other body tokens are preserved (user 2026-11-28 H-Q1).
 - [P3] Allowed classes (`tools/fakematch.py`): `D7`, `countdown-row`, `frame-pad`, `reload-block`, `carry-temp`, `parked-const`, `F354`,
-  `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`, `narrow-latch`.
+  `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`, `narrow-latch`, `symbol-view` (FP7-Q1, below).
   The 2026-11-29 RB1 ruling admits an s8/u8 register-only latch holding only 0 or 1, with no byte loads or stores in the asm.
   Its retained functest must exercise transitions that set, inherit and clear it. P-Q1 (user 2026-11-29 09:4x) also admits a
   register-only narrow local copy whose source value provably fits its type. The asm must never load or store the local itself at
   its narrow width. The retained functest covers the source extremes and both signs for signed copies. F1
   and F2 need their marker and stay out of plain MATCHING. `ps1-varargs`: `(char *)&format + 4` for main `Debug_text_append` on PS1,
   `va_start`/`va_arg` on PC.
+  `param-copy` (user 2026-12-03 OF5-Q1 (b)): full-width local copies of parameters, declared first, each taking its parameter's value
+  unchanged at the parameter's own width and used only in place of the parameter, whose sole codegen effect is the prologue's
+  parameter save order; narrow or changed-value copies stay refused under [M14].
 - [P4] `ps1-split`: the access-width UB forms (`cast-read`, `wide-store`, `f15C-union`, `incompatible-view`, `matrix-padding`,
   `partial-field-store`) and `unset-local` go FAKEMATCH only through a **named split macro** registered in a `ps1-split macros: NAME,
   ...` comment in the record's header or `include/ps1ops.h`, defined twice: PS1 arm (also PERMUTER, M2CTX) the exact access (or the
@@ -189,16 +223,83 @@ Shifts, asm and compiler settings:
   before it is set, and uses at least one such macro (devicelint D17, `tools/fakematch.py --check`). Reuse the macros in
   `include/ps1ops.h` (and `PS1_RESIDUE` for an unset local) before adding one. Typed sub-record views are left to the view rulings.
 - [P5] Never FAKEMATCH, stay FUNCTIONAL: any of those UB forms written by hand; `scalar-extern`, `bound-overrun`, `overlap`,
-  `unprototyped-args`, `narrow-param`, `incompatible-call`, and device-unruled codegen-only tricks.
+  `unprototyped-args`, `narrow-param`, `incompatible-call` (one exception: MC-Q2, below), and device-unruled codegen-only tricks.
 - FM8-R R1: asm-label alias extern views remain refused under P5/M27; Pool_flush_pending_frees, Camera_build_orbit_matrix and Actor_test_pool_room stay FUNCTIONAL (user 2026-11-30 FM8-R).
+- FP8-Q1 (user FP8-Q1, 2026-12-02): `PS1_COPY_OVERLAP(dst, src)` (`include/ps1ops.h`, in its `ps1-split macros:` list) is the one
+  registered overlap-safe copy: PS1 arm the plain struct assignment `*(dst) = *(src)` the original compiles, PC arm `memmove`
+  (through `include/psyq/libc.h`, C4), objects of at most eight bytes. Admitted for the two 8-byte point copies of main
+  `func_80049C54` (`game_800485E4.c`), whose functest passes overlapping scratchpad addresses; that function stays FUNCTIONAL
+  unless it is byte-identical with no other device. [P5]'s `overlap` stays refused by hand and everywhere else.
+- MC-Q1 (user 2026-12-04): `PS1_COPY_OVERLAP` is admitted also for the 8-byte point copy to scratchpad 0xC0 of main `func_80048EA4`,
+  `Map_probe_ceiling`, `Map_wall_probe` and `Map_probe_trigger_part` (`game_800485E4.c`), whose functests pass the overlapping 0xBC.
+  A byte-identical body is FAKEMATCH(ps1-split, edited body), functest kept; otherwise it stays FUNCTIONAL. `tools/fakematch.py`
+  (`SCOPED_SPLIT`) holds the macro to these four and `func_80049C54`.
+- MC-Q2 (user 2026-12-04): class `incompatible-call`, opened for ONE call: main `Map_trigger_lookup`'s box test, which the
+  original calls with the box alone while a1 still holds the probe copy's scratchpad address. It is written
+  `PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1)` (`include/ps1ops.h`, in its `ps1-split macros:` list): PS1 arm the call through the
+  one-parameter type `Fn1` with `a0`, PC arm the call through the table's real type `Fn2` with `a0` and `a1`. Marker
+  `/* FAKEMATCH(incompatible-call, edited body): ... */`; the functest proves the PC arm's address (its spy row). `tools/fakematch.py`
+  holds the class to that function (`SCOPED`), the macro to it (`SCOPED_SPLIT`) and the body to one use (`ONE_CALL`); everywhere else
+  [P5]'s `incompatible-call` stays refused.
+- FP7FIX-Q1 (user 2026-12-03, option (a)): `PS1_CALL_MATRIX_WORDS(fn, arg, w0, ..., w7)` (`include/ps1ops.h`, in its `ps1-split
+  macros:` list) is the one registered form for a call that hands a library routine a MATRIX the record declares as eight adjacent
+  words (the "incompatible-view" form at a call): PS1 arm the call with the first word's address as the MATRIX pointer, PC arm a
+  MATRIX object filled from the eight words, the call on it and the eight words stored back (typed helpers beside the MATRIX
+  layout, `include/psyq/libgte.h`). The caller proves the eight offsets (STATIC_ASSERTs). Admitted for main `Stage_fade_step`
+  (`game_80043F34.c`), with its three diagonal halfword stores through `PS1_SET_WORD_HALF`; `StgInitRec` keeps
+  its eight words (the retype was option (b), not chosen) and `StgFx_init_effect` is not changed. A hand `(MATRIX *)` cast of a
+  word field or of a byte offset stays refused. The ruling covers these two access forms, not the handler's interface: the
+  function is FUNCTIONAL (m7-fp7fixa1fix1, 2026-12-04; FAKEMATCH(ps1-split) in m7-fp7fixa1's range only). Its dispatcher calls it
+  through `ObjFn`, `void(u8 *)`, so it takes `u8 *rec`; a ps1-split body may not hold the conversion of that parameter to the
+  record (a hand cast, D17), and a `StgInitRec *` parameter is [P5]'s `incompatible-call`. Its guarded body keeps both macros.
+- FP7-Q1 (user 2026-12-02, option (b)): `symbol-view`. One word that the unit also names by its own symbol is reached through the
+  typed view of the neighbouring real symbol whose object holds it (`D_800C1C24[0].round` for the round counter `D_800C1C30`),
+  where cc1 gives the original's code only from the neighbour's address. Conditions: (i) both are real symbols of the unit's
+  link, each at its own address (a symbol row or a default `D_` address name; a second declaration of one symbol bound by an asm
+  label is FM8-R R1's case and stays refused); (ii) the view is the neighbouring object's real layout: its declared record or
+  array type, no cast, an access that lands on the word's address with the word's own declared type, and a comment at the
+  view's declaration that says where the layout is attested (the functions that use its other members). The tool reads the
+  type from the two declarations and their typedef chains, down to the C keywords: the same size and the same sign, however
+  each is spelled (`unsigned int` against `s32` is refused, also through a typedef), and a type it cannot resolve that way
+  is refused (a name with no one typedef in reach, a macro name, plain `char`, whose sign is the compiler's flag). A macro
+  name is any name that the C file or a file under `include/` defines with `#define`, wherever it stands and however the
+  directive is written (the tool's one directive reader takes the lines and the white space the preprocessor takes: a form
+  feed, a vertical tab or a NUL before `#`, after it or after `define`, CR line ends, a splice, a comment): a chain is refused
+  when the declared type, a typedef on its way down or a keyword at its end is one, and every chain when a word of a
+  declaration (`extern`, `const`, `typedef`, `struct`, an integer keyword) is one. A marker is refused as well when one of
+  its own names is a macro name: the word's symbol, the view's symbol or a member of the access (the compiler would read
+  the macro's replacement, a cast or another object, behind the plain spelling). It reads
+  the citation in the marked function's file: a comment directly above the view's declaration, or above the definition of
+  its record type, that names at least one function of the unit other than the marked one (defined in the file, a
+  `type:func` symbol row of the unit's scope, or a default `func_` name). It refuses a missing citation; whether the cited
+  functions do attest the layout is the reviewer's to judge; (iii) inside the
+  function the word is reached only through that view; (iv) the marker names both symbols: `/* FAKEMATCH(symbol-view):
+  D_800C1C30 reached as D_800C1C24[0].round (ruling FP7-Q1 2026-12-02) */` (`read as` when the function only reads it). The
+  functest is kept. The class accepts no devicelint rule (D8 passes the admitted form, so a D8 finding in a marked function is
+  another device) and never stands with an excluded form ([P5]). `tools/fakematch.py --check` holds each marker to (i)-(iv).
+  One exception to (iii), for the ruling's other function alone: main `Map_draw_tiles` (`game_800203A8.c`) reads the yaw
+  `D_800A3A12` three times by its own symbol and once as `D_800A3A10[1]`, because the original forms that address twice in one
+  block and only two expressions for the one halfword give it (all four reads through the view grow the frame by 8 bytes). Its
+  marker says so, `D_800A3A12 read as D_800A3A10[1] beside its own symbol`; on any other function the mix, or those words, is
+  a finding (`SYMBOL_VIEW_BESIDE` in the tool), and a second function needs its own ruling.
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs
   in range mode only.
+  Range mode also reports each commit that changes an already-promoted function's marker and body together. A reviewed event can
+  have one exact `config/lint_accepted.yaml` entry with `tool: "fakematch"`, `rule: "fakematch marker-body"`, `file`, `function`,
+  `text` (the entire finding after `file: `), and the full 40-digit event `commit`, plus `id`, the exact `review` verdict path and
+  orchestrator `ruling`. This event key uses neither `body_sha256` nor `commits`; print it with
+  `.venv/bin/python tools/lint_accepted.py --marker-body-key FILE FUNC [REV]` (REV is the event commit, default HEAD; exit 2 if no
+  such event). The finding prints as `ACCEPTED (<id>): ...` and is not counted only when every key matches. A different commit,
+  file, function or text counts again. An event entry never accepts a separate body-history finding. A malformed entry is a load
+  error (exit 2). Historical events need their own review and ruling before any entry is added.
 - [P7] A post-promotion edit may follow a member rename in a shared header or of a struct, union or typedef declared at file scope in
   the unit's own source file (user 2026-11-29 09:4x), in the same range (also `[0]` → scalar at the same offset and
   width), every use updated, PS1 bytes unchanged. For a unit-local rename, the old and new names must be unique to that record
   in the whole preprocessed unit, headers included. `tools/fakematch.py` proves it (rename-only proof: struct/union member renames only,
-  identifier pairs, every use a member declarator or `.x`/`->x` access, under both preprocessors); a refused rename goes in its own commits.
+  identifier pairs, every use a member declarator, a `.x`/`->x` access or an offset assert's member and label, under both preprocessors;
+  one map per struct or union when the access's record can be told; header-only commits before the rename are steps of their own when
+  the renamed records stay the same but for split declaration lists); a refused rename goes in its own commits.
 - [P8] `make progress` counts the tier apart and credits it in the %.
 - [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
   lanes stay padding.

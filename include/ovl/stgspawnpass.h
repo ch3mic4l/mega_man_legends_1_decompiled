@@ -10,7 +10,7 @@
 /* The shared records of the stage spawn pass (st0e Stg_spawn_pass, st1a Stg_spawn_pass; two 932-byte functions with the same loop): per tile of the scratchpad window it walks a
  * list of spawn rows and makes two objects (class 0x2F, state 5) for each row whose key equals the tile's. Offsets are from the start of the record (PS1-layout). */
 
-/* An entry of the overlay's table of spawn lists (st1a D_80133458, st0e D_801109D4; 8 bytes, a stage byte 0xFF ends the table): the stage and sub-stage it serves, compared with
+/* An entry of the overlay's table of spawn lists (st1a St1a_spawn_maps, st0e D_801109D4; 8 bytes, a stage byte 0xFF ends the table): the stage and sub-stage it serves, compared with
  * Game_stage[0] and [1], and the address of its list of spawn rows (PS1_P). */
 typedef struct {
     u8 stage;       /* 0x0 */
@@ -42,7 +42,7 @@ extern u8 D_8015C002[], D_8015C004[], D_8015C008[];
 #define IDX_TILE_Z(off) (*(u16 *)(D_8015C004 + (off)))
 #define IDX_TILE_NODE(off) (*(u32 *)(D_8015C008 + (off)))
 
-/* A row of the overlay's turn offset table (st1d Subcity_spawn_turn_offsets, st14 D_801159B8, st1a D_80133598; 16 bytes: four rows, one per quarter turn): added to the tile's x and z when the spawn pass places an object
+/* A row of the overlay's turn offset table (st1d Subcity_spawn_turn_offsets, st14 St14_spawn_turn_offsets, st1a St1a_spawn_turn_offsets; 16 bytes: four rows, one per quarter turn): added to the tile's x and z when the spawn pass places an object
  * turned that many quarters (the low nibble of the row's kind byte, the object's f0C). The code does not bound that nibble (0..15; the game's
  * rows use 0..3), so the three externs are unsized. */
 typedef struct {

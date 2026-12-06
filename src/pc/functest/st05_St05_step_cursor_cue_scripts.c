@@ -4,7 +4,7 @@
  * Whole RAM/scratch comparison includes cursor/table/output alias cases.
  * Far-store controls are synthetic-only; exact entry image is restored. */
 #include "fullmem.h"
-void st05__func_801037CC(u8 *);
+void st05__St05_step_cursor_cue_scripts(u8 *);
 static FmImg saved,start,expected,actual,control;
 static u16 h(const u8 *p,u32 a){u16 v;memcpy(&v,p+a,2);return v;}
 static u32 w(const u8 *p,u32 a){u32 v;memcpy(&v,p+a,4);return v;}
@@ -22,7 +22,7 @@ static void model(u8 *p,u32 out){
     sh(p,b+6,h(p,entry(p,b+16,b+10,0)));
     p[out+0x168]=(u8)h(p,b);p[out+0x169]=(u8)h(p,b+6);
 }
-void functest_st05_func_801037CC(void){
+void functest_st05_St05_step_cursor_cue_scripts(void){
     unsigned k,j,controls=0;const u32 b=0x137E00;u32 a,c,out; s16 i,n;
     fm_save(&saved);fm_pattern();fm_save(&start);
     for(k=0;k<4096;k++){
@@ -33,7 +33,7 @@ void functest_st05_func_801037CC(void){
         if(k%23==0){c=b;n=0;}else sh(ps1ram,c+(n+1)*2,(k/3)%3==0?0x3FFF:(k/3)%3==1?0x7FFF:0xFFFF);
         sh(ps1ram,b+4,(u16)i);sh(ps1ram,b+10,(u16)n);sw(ps1ram,b+12,(1u << 31)|a);sw(ps1ram,b+16,(1u << 31)|c);
         out=k%7==0?b+6-0x168:0x160000;
-        fm_save(&expected);model(expected.ram,out);st05__func_801037CC(ps1ram+out);fm_save(&actual);
+        fm_save(&expected);model(expected.ram,out);st05__St05_step_cursor_cue_scripts(ps1ram+out);fm_save(&actual);
         FT_CHECK(fm_cmp("st05 cursor","C",&expected,&actual)==0);
     }
     fm_copy(&control,&actual);FT_CHECK(fm_far_controls(&expected,&actual,&control,&controls)==2 && controls==2);

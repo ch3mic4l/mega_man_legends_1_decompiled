@@ -2,11 +2,11 @@
  * (clearing them) and clears those bits in the eight in-use words they belong to. Boot rung of `build/pc/fncov/default.json`.
  * The expectation comes from the original asm, read instruction by instruction (Pool_flush_pending_frees.s of the matching build's split):
  *
- *   - the eight pending words are loaded first, all of them, into eight registers (D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988C8,
- *     D_800988CC, D_80098818, D_80098A4C), then the in-use word of the first pair is loaded, then all eight pending words are stored as zero;
+ *   - the eight pending words are loaded first, all of them, into eight registers (Pool_child_effect_pending, Pool_class20_pending, Pool_class40_pending, Pool_class60_pending, Pool_class80_pending,
+ *     Pool_class80_pending_high, Pool_classC0_pending, Pool_classE0_pending), then the in-use word of the first pair is loaded, then all eight pending words are stored as zero;
  *     only after that the in-use words are read, one pair at a time, and written back as (in use) AND NOT (pending): a NOR with zero, then an AND;
- *   - the pairs, in order: pending D_80098A60 -> in use D_800989F0, D_8009880C -> D_800987E8, D_80098B64 -> D_80098B20, D_80098808 -> D_800987CC,
- *     D_800988C8 -> D_80098838 (bank 0 of the 64-record pool), D_800988CC -> D_8009883C (bank 1), D_80098818 -> D_800987EC, D_80098A4C -> D_800989CC;
+ *   - the pairs, in order: pending Pool_child_effect_pending -> in use Pool_child_effect_in_use, Pool_class20_pending -> D_800987E8, Pool_class40_pending -> D_80098B20, Pool_class60_pending -> D_800987CC,
+ *     Pool_class80_pending -> Pool_class80_in_use (bank 0 of the 64-record pool), Pool_class80_pending_high -> D_8009883C (bank 1), Pool_classC0_pending -> Pool_classC0_in_use, Pool_classE0_pending -> D_800989CC;
  *   - the sixteen words are sixteen distinct addresses, so the order of the zeroing against the reads cannot matter, and no other byte is touched.
  *
  * Two independent expectations per call: (1) by construction, bit by bit: result bit b of in-use word k is 1 only when it was 1 and bit b of pending

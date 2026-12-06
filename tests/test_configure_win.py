@@ -40,3 +40,41 @@ def test_every_program_links_the_build_s_own_syms():
 def test_a_missing_toolchain_names_the_installer(tmp_path, capsys):
     assert configure_win.main(["--mingw", str(tmp_path / "none")]) == 2
     assert "tools/pc/win/mingw_install.sh" in capsys.readouterr().err
+
+
+def test_the_release_pc_game_exe_has_no_root_and_no_debug_sections():
+    """m7-relpath1fix1 (RP-Q2 (b)): build/win/release/pc_game.exe: pc_game's own sources and the launcher again with -DPC_RELEASE and no
+    PC_REPO_ROOT, linked by linkxx_release (--strip-debug); the developer pc_game.exe and the test programs keep the root define."""
+    text = ninja_text()
+    rule = text.split("rule linkxx_release\n", 1)[1].split("\n\n", 1)[0]
+    assert "-Wl,--strip-debug" in rule and "g++" in rule
+    assert "-Wl,--no-insert-timestamp" in rule        # m7-winrepro1: no link time in the shipped exe
+    assert "--strip-debug" not in text.split("rule linkxx\n", 1)[1].split("\n\n", 1)[0]
+    link = text.split("build build/win/release/pc_game.exe: linkxx_release ", 1)[1].split("\nbuild ", 1)[0]
+    assert "build/win/syms.ld" in link and "build/win/obj-release/src/pc/launcher/launcher.o" in link
+    assert "build/win/obj/src/pc/game/" not in link.split("|", 1)[0]         # none of the developer objects of pc_game's own sources
+    release = re.findall(r"build (build/win/obj-release/\S+): (cc|cxx) (\S+)[^\n]*\n((?:  .*\n)+)", text + "\n")
+    assert len(release) == len(configure_win.win_sources(ROOT)["pcgame"]) + 1
+    for _, _, _, body in release:
+        assert "-DPC_RELEASE" in body and "PC_REPO_ROOT" not in body, body
+    for name in ("pc_game", "pc_selftest"):        # developer programs: the root define, no PC_RELEASE
+        objs = [o for o in re.findall(r"build (build/win/obj/src/pc/(?:game|selftest)/\S+\.o): cc \S+[^\n]*\n  cflags = (.*)", text)
+                if f"/{'game' if name == 'pc_game' else 'selftest'}/" in o[0]]
+        assert objs and all("PC_REPO_ROOT" in fl and "PC_RELEASE" not in fl for _, fl in objs), name
+
+
+def test_both_pc_game_programs_link_the_icon_resource():
+    """m7-rel10name1: the host tool tools/pc/win/app_ico.c (with the window icon's drawing, src/pc/sdl/app_identity.c) writes
+    build/win/gen/pc_game.ico; windres compiles src/pc/win/pc_game.rc with it; pc_game.exe and the release pc_game.exe link the object."""
+    text = ninja_text()
+    assert "build build/win/host/app_ico: host_cc tools/pc/win/app_ico.c src/pc/sdl/app_identity.c | src/pc/sdl/app_identity.h" in text
+    assert "build build/win/gen/pc_game.ico: app_ico build/win/host/app_ico" in text
+    host_rule = text.split("rule host_cc\n", 1)[1].split("\n\n", 1)[0]
+    assert "-DPC_APP_ICON_PIXELS_ONLY" in host_rule      # app_identity.c builds without SDL on the host
+    assert "build build/win/obj/gen/pc_game_rc.o: windres src/pc/win/pc_game.rc | build/win/gen/pc_game.ico" in text
+    rule = text.split("rule windres\n", 1)[1].split("\n\n", 1)[0]
+    assert "x86_64-w64-mingw32-windres" in rule and "--include-dir build/win/gen" in rule
+    for target in ("build/win/pc_game.exe: linkxx ", "build/win/release/pc_game.exe: linkxx_release "):
+        link = text.split(f"build {target}", 1)[1].split("\nbuild ", 1)[0]
+        assert "build/win/obj/gen/pc_game_rc.o" in link.split("|", 1)[0], target
+    assert "pc_game.ico" not in text.split("build all: phony ", 1)[1].split("\n", 1)[0]     # win-check's PE list holds programs only

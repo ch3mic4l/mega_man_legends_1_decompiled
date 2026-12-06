@@ -72,13 +72,13 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
     }
 }
 
-/* Five-step sequence on the record at D_8012BE94, stepped by r->f02 (+0x02): step 0 sets its f56 (+0x56) to 0x200;
+/* Five-step sequence on the record at St06_spawned_slot_3_actor, stepped by r->f02 (+0x02): step 0 sets its f56 (+0x56) to 0x200;
  * steps 1..3 each wait for Sce_flag_test(0x608) and then clear that flag (Sce_flag_clear) and set the record's f09 (+0x09),
  * zero its state halfword (+0x0A..0x0B) and move to the next step (step 1 also calls func_8001DA8C(0x607) and sets f0D = 0,
  * step 2 clears 0x607 and sets f0D = 1, f56 = 0, step 3 sets f09 = 1 and calls func_80053A08(0, 0xB));
  * step 4 waits until mask 0x08000000 of D_80098A58 is clear, calls func_8001DA8C(0x604) and advances. */
 void St06_step_flag_608_actor_modes(StgRec *r) {
-    StgRec *s = PS1_P(StgRec, D_8012BE94);
+    StgRec *s = PS1_P(StgRec, St06_spawned_slot_3_actor);
 
     switch ((s8)r->f02) {
     case 0:
@@ -124,7 +124,7 @@ void St06_step_flag_608_actor_modes(StgRec *r) {
     }
 }
 
-/* Three-step sequence on r (step at +0x02, halfword counter at +0x08), acting on the record at D_8012BE98: step 0 loads the
+/* Three-step sequence on r (step at +0x02, halfword counter at +0x08), acting on the record at St06_spawned_slot_4_actor: step 0 loads the
  * counter with 0x258 and falls into step 1, which counts it down each call; at zero it sets the record's f09 (+0x09) to 2,
  * zeroes its state halfword (+0x0A..0x0B) and advances; step 2 waits for Sce_flag_test(0x609), clears that flag
  * (Sce_flag_clear) and advances. */
@@ -133,7 +133,7 @@ void St06_step_timed_actor_mode_flag_609(StgRec *r) {
     u32 remaining;
     StgRec *d;
 
-    d = PS1_P(StgRec, D_8012BE98);
+    d = PS1_P(StgRec, St06_spawned_slot_4_actor);
     /* (s8) kept: without it 1 differing line (formlint) */
     phase = (s8)r->f02;
     switch (phase) {
@@ -169,15 +169,15 @@ void Stg_step_camera_and_scene_scripts_b(StgHdlRec *h) {
 typedef struct {
     u32 count; /* 0x00: how many 0x14-byte spawn records */
     u32 recs;  /* 0x04: the PS1 address of the records */
-} SpawnList8; /* PS1-layout: an 8-byte spawn list of D_80123194 */
+} SpawnList8; /* PS1-layout: an 8-byte spawn list of St06_slot_spawn_lists */
 PS1_LAYOUT(SpawnList8, 8);
-extern SpawnList8 D_80123194[];
-extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
+extern SpawnList8 St06_slot_spawn_lists[];
+extern u32 St06_spawned_slot_actors[]; /* the actor address of each slot this file spawned */
 
-/* Spawns every record of spawn list `which` of D_80123194 with Scene_spawn_record, copies each slot's actor address from D_800C4C6C
- * to D_8012BE88, clears bit 0x20 of the actor's byte +6 and flags the slot in the mask D_801228A4 (bit 31 - slot). */
+/* Spawns every record of spawn list `which` of St06_slot_spawn_lists with Scene_spawn_record, copies each slot's actor address from Scene_slot_actors
+ * to St06_spawned_slot_actors, clears bit 0x20 of the actor's byte +6 and flags the slot in the mask St06_spawned_slot_mask (bit 31 - slot). */
 void St06_spawn_list_into_slots(s32 which) {
-    SpawnList8 *list = &D_80123194[(s8)which]; /* the caller passes a byte-sized list number */
+    SpawnList8 *list = &St06_slot_spawn_lists[(s8)which]; /* the caller passes a byte-sized list number */
     s16 i = 0; /* halfword counter: the original sign-extends it each turn (s32 changes 37 lines and shrinks the function from 236 to 220 bytes) */
     s32 slot;
     u32 addr;
@@ -188,31 +188,31 @@ void St06_spawn_list_into_slots(s32 which) {
             slot = rec[0]; /* PS1-layout: byte 0 of the spawn record is its actor slot */
             Scene_spawn_record(rec);
             i++;
-            addr = D_8012BE88[slot] = D_800C4C6C[slot];
+            addr = St06_spawned_slot_actors[slot] = Scene_slot_actors[slot];
             PS1_P(StgRec, addr)->f06 &= 0xDF;
-            D_801228A4 |= (1U << 31) >> slot;
+            St06_spawned_slot_mask |= (1U << 31) >> slot;
         } while ((u32)i < list->count);
     }
 }
 
 /* For every actor this file's spawn lists placed (St06_spawn_list_into_slots), calls Stg_run_queued_obj_slot for slot 0, 1, 2, ... while the
- * spawned-slot mask D_801228A4 is non-zero (re-read after every call). Each call sets that actor's state f08 to 2, runs its
+ * spawned-slot mask St06_spawned_slot_mask is non-zero (re-read after every call). Each call sets that actor's state f08 to 2, runs its
  * class handler once and clears its mask bit. Stg_city_hall_step_three_actor_scene calls it at its end. */
 void St06_set_spawned_actors_state_2(void) {
     s32 i;
 
     i = 0;
-    if (D_801228A4 != 0) {
+    if (St06_spawned_slot_mask != 0) {
         do {
             Stg_run_queued_obj_slot(i);
             i += 1;
-        } while (D_801228A4 != 0);
+        } while (St06_spawned_slot_mask != 0);
     }
 }
 
-extern u32 D_8012BE88[]; /* the actor address of each slot this file spawned */
+extern u32 St06_spawned_slot_actors[]; /* the actor address of each slot this file spawned */
 
-/* Runs slot `which` of this file's actors (state 2) if its bit is set in the mask D_801228A4 (bit 31 - slot): a class-0x20 actor (Pool_class_of_id of its byte +1)
+/* Runs slot `which` of this file's actors (state 2) if its bit is set in the mask St06_spawned_slot_mask (bit 31 - slot): a class-0x20 actor (Pool_class_of_id of its byte +1)
  * gets state 2 and its handler from main's table at scratchpad +0x58 (row byte +2, entry byte +4), a class-0x60 one state 2 and the handler at
  * scratchpad +0x60 (entry byte +2); then the slot's mask bit is cleared. */
 void Stg_run_queued_obj_slot(s8 which) {
@@ -221,8 +221,8 @@ void Stg_run_queued_obj_slot(s8 which) {
     s32 kind;
     u32 *tab;
 
-    if (D_801228A4 & ((1U << 31) >> which)) {
-        rec = PS1_P(StgRec, D_8012BE88[which]);
+    if (St06_spawned_slot_mask & ((1U << 31) >> which)) {
+        rec = PS1_P(StgRec, St06_spawned_slot_actors[which]);
         cls = Pool_class_of_id(rec->f01);
         switch (cls) {
         case 0x20:
@@ -238,34 +238,34 @@ void Stg_run_queued_obj_slot(s8 which) {
             PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[rec->f02])((ObjHdr *)rec);
             break;
         }
-        D_801228A4 &= ~((1U << 31) >> which);
+        St06_spawned_slot_mask &= ~((1U << 31) >> which);
     }
 }
 
-/* Fills the 12-byte entry entry_idx (low byte) of the table D_8012B990: byte 0 = 1, bytes 2 and 3 = 0, word at +4 =
- * D_80123188[src_idx & 0xFF]. */
+/* Fills the 12-byte entry entry_idx (low byte) of the table St06_scene_slots: byte 0 = 1, bytes 2 and 3 = 0, word at +4 =
+ * St06_scene_slot_handlers[src_idx & 0xFF]. */
 void Stg_scene_slot_start(s32 entry_idx, s32 src_idx) {
-    u8 *ent = &D_8012B990[(entry_idx & 0xFF) * 0xC];
+    u8 *ent = &St06_scene_slots[(entry_idx & 0xFF) * 0xC];
 
     ent[0] = 1;
     ent[2] = 0;
     ent[3] = 0;
-    *(u32 *)(ent + 4) = D_80123188[src_idx & 0xFF];
+    *(u32 *)(ent + 4) = St06_scene_slot_handlers[src_idx & 0xFF]; /* PS1-layout */
 }
 
-/* Clears byte 0 of the 12-byte entry entry_idx (low byte) in the table D_8012B990. */
+/* Clears byte 0 of the 12-byte entry entry_idx (low byte) in the table St06_scene_slots. */
 void Stg_scene_slot_stop(s32 entry_idx) {
-    D_8012B990[(entry_idx & 0xFF) * 0xC] = 0;
+    St06_scene_slots[(entry_idx & 0xFF) * 0xC] = 0;
 }
 
-/* Initialises the eight 12-byte entries of D_8012B990: flags = 0, pad1[0] = the entry index, pad1[1] and pad1[2] = 0;
+/* Initialises the eight 12-byte entries of St06_scene_slots: flags = 0, pad1[0] = the entry index, pad1[1] and pad1[2] = 0;
  * then clears the byte just past the table. */
 void Stg_scene_slots_reset(void) {
     ObjSlot *s;
     s32 i;
 
     i = 0;
-    s = (ObjSlot *)D_8012B990; /* PS1-layout: the byte table viewed as its 8 slots of 12 bytes */
+    s = (ObjSlot *)St06_scene_slots; /* PS1-layout: the byte table viewed as its 8 slots of 12 bytes */
     do {
         s->flags = 0;
         s->pad1[0] = i;
@@ -277,8 +277,8 @@ void Stg_scene_slots_reset(void) {
     *PS1_P(u8, PS1_A(s)) = 0; /* PS1-layout: s is one past the eight slots; the original clears the byte there */
 }
 
-/* Runs the handler of a stage record: calls the function that the table D_801231D4 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St06_city_hall_intro_phases holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_801231D4[obj->f04])(obj);
+    PS1_FN(StgFn, St06_city_hall_intro_phases[obj->f04])(obj);
 }

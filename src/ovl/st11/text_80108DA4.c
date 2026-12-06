@@ -15,8 +15,8 @@
 void Scene_clear_spawned_actor_tracking(void);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
-extern s32 D_80109BB4;
-extern StgEnt8 D_80109BBC[];
+extern s32 St11_scene_lock_slot_ids;
+extern StgEnt8 St11_area_lock_flag_rows[];
 extern u8 D_80109BAC[];
 extern u8 D_80109BA4[];
 extern u8 D_80109B9C[];
@@ -29,12 +29,12 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031824(u8 *arg0);
-extern u8 D_8010945C[];
-extern u8 D_80109568[];
-extern u8 D_80109584[];
-extern u8 D_80109644[];
-extern u8 D_80109684[];
-extern u8 D_801096C4[];
+extern u8 St11_pool_20_handler_rows[];
+extern u8 St11_pool_40_handler_rows[];
+extern u8 St11_pool_60_handlers[];
+extern u8 St11_effect_kind_handlers[];
+extern u8 St11_pool_C0_handlers[];
+extern u8 St11_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void St11_spawn_list_9B8C_once(StgRec *arg0);
@@ -58,10 +58,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010A2A8[][16];
-extern u8 D_8010A268[];
+extern u8 St11_near_mode1_delays[][16];
+extern u8 St11_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010A2C8[];
+extern u8 St11_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -77,8 +77,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St11_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_8010A304[][16];
-extern u8 D_8010A2F4[];
+extern u8 St11_near_mode2_delays[][16];
+extern u8 St11_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -145,8 +145,8 @@ extern u32 St11_tile_cube_handlers[];
 void Stg_dispatch_tile_cube_state(ObjHdr *arg0);
 void Stg_idle_tile_cube_5(StgRec *arg0);
 void Stg_idle_tile_cube_6(StgRec *arg0);
-extern u32 D_8010E1E0[];
-extern u32 D_8010E220[];
+extern u32 St11_hold_marker_set_flags[];
+extern u32 St11_hold_marker_message_ids[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Pool_defer_classE0_free(u8 *);
@@ -189,7 +189,7 @@ void Stg_hold_marker_hold_player(StgRec *evt) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            Moji_start_row_message(2, 0, D_8010E220[evt->f03], 0);
+            Moji_start_row_message(2, 0, St11_hold_marker_message_ids[evt->f03], 0);
             if (evt->f03 == 0) {
                 evt->f00 |= 2;
                 evt->f38.x = pl->pos.x;
@@ -236,7 +236,7 @@ void Stg_hold_marker_hold_player(StgRec *evt) {
         }
         break;
     case 10:
-        func_8001DA8C(D_8010E1E0[evt->f03]);
+        func_8001DA8C(St11_hold_marker_set_flags[evt->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;
@@ -277,7 +277,7 @@ typedef struct {
 PS1_LAYOUT(St11ScrollRow, 12);
 typedef struct { u8 pad[0x88]; u32 ot; } St11ScrollDB;
 PS1_LAYOUT(St11ScrollDB, 0x8c);
-extern St11ScrollRow D_8010E230[];
+extern St11ScrollRow St11_vram_strip_scroll_rows[];
 extern u32 D_80098934[];
 
 /* Texture scroll step: copy of st09 Stg_vram_strip_scroll (see there); functest st14_Stg_vram_strip_scroll runs all four.
@@ -288,32 +288,32 @@ void Stg_vram_strip_scroll(StgRec *rec) {
     u32 *ot;
     DR_MOVE *move;
     RECT rect;
-    if (!Sce_flag_test(D_8010E230[row_index].flag)) return;
+    if (!Sce_flag_test(St11_vram_strip_scroll_rows[row_index].flag)) return;
     if ((s8)rec->f0C != 2) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-        rect.x = D_8010E230[row_index].x0; rect.y = D_8010E230[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
-        SetDrawMove(move, &rect, D_8010E230[row_index].x0, D_8010E230[row_index].y0 - 64);
+        rect.x = St11_vram_strip_scroll_rows[row_index].x0; rect.y = St11_vram_strip_scroll_rows[row_index].y0 + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(move, &rect, St11_vram_strip_scroll_rows[row_index].x0, St11_vram_strip_scroll_rows[row_index].y0 - 64);
         ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-            rect.y = D_8010E230[row_index].y0; rect.h = phase;
-            SetDrawMove(move, &rect, D_8010E230[row_index].x0, D_8010E230[row_index].y0 - phase);
+            rect.y = St11_vram_strip_scroll_rows[row_index].y0; rect.h = phase;
+            SetDrawMove(move, &rect, St11_vram_strip_scroll_rows[row_index].x0, St11_vram_strip_scroll_rows[row_index].y0 - phase);
             ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
     phase >>= 1;
     if ((s8)rec->f0C != 1) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-        rect.x = D_8010E230[row_index].x1; rect.y = D_8010E230[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
-        SetDrawMove(move, &rect, D_8010E230[row_index].x1, D_8010E230[row_index].y1 - 32);
+        rect.x = St11_vram_strip_scroll_rows[row_index].x1; rect.y = St11_vram_strip_scroll_rows[row_index].y1 + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(move, &rect, St11_vram_strip_scroll_rows[row_index].x1, St11_vram_strip_scroll_rows[row_index].y1 - 32);
         ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (phase) {
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += sizeof(*move); move = PS1_P(DR_MOVE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) - sizeof(*move));
-            rect.y = D_8010E230[row_index].y1; rect.h = phase;
-            SetDrawMove(move, &rect, D_8010E230[row_index].x1, D_8010E230[row_index].y1 - phase);
+            rect.y = St11_vram_strip_scroll_rows[row_index].y1; rect.h = phase;
+            SetDrawMove(move, &rect, St11_vram_strip_scroll_rows[row_index].x1, St11_vram_strip_scroll_rows[row_index].y1 - phase);
             ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    if (rec->f0B) rec->state = (rec->state + D_8010E230[row_index].step) & 0x3f;
-    else rec->state = (rec->state - D_8010E230[row_index].step) & 0x3f;
+    if (rec->f0B) rec->state = (rec->state + St11_vram_strip_scroll_rows[row_index].step) & 0x3f;
+    else rec->state = (rec->state - St11_vram_strip_scroll_rows[row_index].step) & 0x3f;
 }

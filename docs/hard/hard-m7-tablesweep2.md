@@ -13,7 +13,7 @@ Task m7-tablesweep2 (lane 4, 2026-10-26), after m7-tablesweep1 (`docs/hard/hard-
 - **E** passed to the loader `func_8001F20C`, which stores it and dispatches in asm.
 - **F** indexed by a computed value or stored through a field the call check cannot follow.
 - **G** no referrer in the unit's C or asm (reached from another unit or from a script).
-- An **H** mark means the table's handlers are also called from another overlay's C (st00 D_8011C054 from st0b, st02 D_801078D0 from st18, st05 D_80130638 from st1a, st17 D_8011C0C0 and D_8011C204 from st0b, st1a D_80131B9C from st05, st1d D_80114A94 from st10); those calls type the handler there, and tablecheck binds it.
+- An **H** mark means the table's handlers are also called from another overlay's C (st00 D_8011C054 from st0b, st02 St02_sequence_d_triggers from st18, st05 D_80130638 from st1a, st17 D_8011C0C0 and D_8011C204 from st0b, st1a D_80131B9C from st05, st1d D_80114A94 from st10); those calls type the handler there, and tablecheck binds it.
 
 | unit | table | C functions | class |
 |---|---|---:|---|
@@ -99,7 +99,7 @@ Task m7-tablesweep2 (lane 4, 2026-10-26), after m7-tablesweep1 (`docs/hard/hard-
 
 ## Consensus findings before and after
 
-`tablecheck --consensus` over all 44 units: **28 findings before** (one per minority handler) and **7 after the first round**; r2 retyped those 7 (section below), leaving **1** (the st00 finding that arrived with master, 8 at the r2 start); no table gained or lost its "unresolved" status (79 before, 79 after: this sweep makes the handlers agree, it does not find the callers). Fixed, one commit per unit, `make check` byte-identical each: st02 D_801078D0, st07 D_80106C08, st09 D_8011E04C, st0a D_80116154 and D_80116168, st0b D_8011BBB0, st0e D_80110348 and D_8011068C, st12 D_801093FC and D_80109428, st14 D_80115B84, st1d D_80114A94 and D_80114D00, st05 D_80130638. Where a handler also sits in a resolved table the resolved table's type wins (st0b func_80111A9C stayed). Where the typed form did not match, a `(T *)h` cast at entry or at use (tagged `PS1-layout`, with the formlint figures) kept it MATCHING; no function went FUNCTIONAL.
+`tablecheck --consensus` over all 44 units: **28 findings before** (one per minority handler) and **7 after the first round**; r2 retyped those 7 (section below), leaving **1** (the st00 finding that arrived with master, 8 at the r2 start); no table gained or lost its "unresolved" status (79 before, 79 after: this sweep makes the handlers agree, it does not find the callers). Fixed, one commit per unit, `make check` byte-identical each: st02 St02_sequence_d_triggers, st07 D_80106C08, st09 D_8011E04C, st0a D_80116154 and D_80116168, st0b D_8011BBB0, st0e D_80110348 and D_8011068C, st12 D_801093FC and D_80109428, st14 D_80115B84, st1d D_80114A94 and D_80114D00, st05 D_80130638. Where a handler also sits in a resolved table the resolved table's type wins (st0b func_80111A9C stayed). Where the typed form did not match, a `(T *)h` cast at entry or at use (tagged `PS1-layout`, with the formlint figures) kept it MATCHING; no function went FUNCTIONAL.
 
 ## The 7 descriptor tables: resolved in r2
 

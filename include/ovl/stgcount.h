@@ -3,7 +3,7 @@
 
 #include "ps1ptr.h"
 
-/* An 8-byte entry (PS1-layout) of the stages' per-type count tables (st05 D_801376EC, st06 D_80125A04, st08 D_801141BC): the number of
+/* An 8-byte entry (PS1-layout) of the stages' per-type count tables (st05 St05_route_group_counts, st06 St06_route_group_counts, st08 D_801141BC): the number of
  * live slots of a type as a halfword, then six bytes the users never read. The tables are indexed by the record's byte f03. */
 typedef struct {
     s16 count;

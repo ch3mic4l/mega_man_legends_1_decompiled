@@ -6,8 +6,7 @@
 
 Start it with `run_in_background`, as automerge.sh was. Every --poll seconds it asks `servbot tip ls --status ready` (a tip is ready when
 its test job passed and the latest review of each of its tasks approves; nobody keeps a list). For the oldest ready tip it runs the merge
-command with three more words, LANE REV TITLE (mergetip.sh's arguments: it merges, runs `make check`, `make pc-check` and `make pc`
-on the merged tree and commits). Then it says what happened and exits, so the orchestrator wakes (tools/orch_wake.py sees the log):
+command with three more words, LANE REV TITLE (mergetip.sh's arguments: it waits synchronously for the checked scratch merge, then fast-forwards integration). Then it says what happened and exits, so the orchestrator wakes (tools/orch_wake.py sees the log):
 
   AUTOMERGE merged LANE REV (tip ID) as SHA         the merge command exited 0; the tip is closed with `servbot tip merged ID --as SHA`
   AUTOMERGE merge FAILED LANE REV (tip ID): ...     it exited non-zero (a conflict left open, a failed check); the tip stays open
@@ -21,7 +20,7 @@ A merge FAILED whose output has mergetip.sh's `CHECK FAILED` line holds that tip
 m7-orchtool2): later polls pass it over (said once on stdout, no am log, so only the first failure wakes the orchestrator) until the
 tip's revision changes; other ready tips merge meanwhile. A conflict or other failure is not held. The hold keeps the CHECK FAILED line as
 its reason (`why`), which tools/flowreport.py shows; mergetip.sh's demotion tripwire (tools/demotecheck.py, m7-demtrip1) ends in such a
-line before any merge (`CHECK FAILED (demotions no brief names: unit:name, ...)`), so a tip with an unnamed demotion is held this way.
+line before any integration fast-forward (`CHECK FAILED (demotions no brief names: unit:name, ...)`), so a tip with an unnamed demotion is held this way.
 mergetip.sh's `MERGE REFUSED (git: ...)` line (m7-mergefail1: git refused the merge itself, e.g. a dirty tracked file on master the tip
 changes; nothing touched, no check run) holds the tip the same way, with the line as its reason, until its revision changes or master's
 tree does (HEAD and `git status --porcelain`, `tree` in the hold): one wake for the refusal, a retry once the tree is cleaned.
@@ -50,6 +49,7 @@ only when the tip already names it and its job tested the tip's revision, else d
 
 tools/orch_wake.py does not wake for a NO VERDICT tip test while a retest is still due here (`retest_due`) and an automerge runs.
 """
+from branches import integration_branch
 import argparse
 import fcntl
 import hashlib
@@ -219,7 +219,7 @@ class Shell:
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=self.root, capture_output=True, text=True).stdout.strip()
 
     def merge_open(self):
-        return (self.root / ".git/MERGE_HEAD").exists()
+        return (self.root / ".git/MERGE_HEAD").exists() or (self.root / ".team/orch/merge-conflict").exists()
 
     def gate_running(self):
         return gate_running(self.root)
@@ -452,10 +452,10 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
         return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", tail
     sha = sh.head()
     ok, err = sh.mark_merged(t["id"], sha)
-    contained = re.search(r"^tip ([0-9a-f]{40}) already in master at [0-9a-f]+: no checks$", output, re.M)
+    contained = re.search(r"^tip ([0-9a-f]{40}) already in " + re.escape(integration_branch()) + r" at [0-9a-f]+: no checks$", output, re.M)
     if contained and contained.group(1).startswith(rev.lower()):
         outcome = "marked merged, no checks" if ok else f"no checks; but `servbot tip merged {t['id']}` failed: {err[:160]}"
-        return f"AUTOMERGE tip {t['id']} already in master at {sha}: {outcome}", tail
+        return f"AUTOMERGE tip {t['id']} already in {integration_branch()} at {sha}: {outcome}", tail
     return f"AUTOMERGE merged {lane} {rev} (tip {t['id']}) as {sha}" + ("" if ok else f"; but `servbot tip merged {t['id']}` failed: {err[:160]}"), tail
 
 

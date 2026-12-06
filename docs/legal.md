@@ -32,6 +32,8 @@ game itself. These rules apply to every commit, human- or AI-written.
   an old commit is still refused; the layout rules (task hard logs in `docs/hard/`, the old single `docs/naming.md` /
   `docs/naming-log.md` past 512 KB) check only the tree of each pushed tip, so commits from before a layout rule existed
   still push. Historical blobs of the two naming files keep their pre-split allowance of 4 MiB (m7-pushhyg1).
+- Local lane and session files (`.team/`, `handoffs/`, `HANDOFF.md`) are gitignored and never tracked, even force-added or as a submodule (gitlink): a layout
+  rule refuses them (pre-commit, `--all`, each pushed tip; m7-pubaudit1).
 - Never bypass the hooks with `--no-verify`. If a rule is wrong, fix the rule.
 
 Task hard logs live in `docs/hard/hard-m7-*.md`. Hygiene rejects the old top-level location and prints the `git mv` fix.
@@ -64,3 +66,16 @@ nothing from them was kept or used, and `docs/pc-port.md` states the conclusion 
 The project adopted the [MIT license](../LICENSE) on 2026-11-28. It covers this project’s own work, including the platform layer, tools, documentation and the decompiled C as written here. It grants no rights to the original game, game data or third-party components. Third-party components retain their own terms, listed in the [release audit](release-audit-1.0.md).
 
 The repo is local-only for now. Run `tools/check_hygiene.py --all` before publishing.
+
+Portable function-test jobs stage only the hash-verified `pc_functest` binary built from the repository's C, which holds no game data; disc-derived files are never staged (user ruling, 2026-12-02).
+
+The user made one separate exception at 14:0x on 2026-12-02: a portable permuter
+job may send **one named function's** target assembly/object and the expected
+objects built from that function to the user's MJS farm. This kind stages only
+that function's `target.s`/`target.o`, its C and the pinned tool closure, with
+hashes and one-function boundary checks. The user's later ruling of
+2026-12-02 15:3x permits code, disassembly/assembly, expected objects, compilers,
+built code and verdicts to leave home, including whole-unit code-only snapshots.
+Only the disc image, its audio and its graphics must stay home; jobs that read
+those resources also stay home. Neither ruling permits generated assembly or
+game bytes in git or a release.
