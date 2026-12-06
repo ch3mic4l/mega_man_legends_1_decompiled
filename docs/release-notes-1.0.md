@@ -1,7 +1,7 @@
-# Mega Man Legends PC 1.0 release notes (draft)
+# Mega Man Legends PC 1.0 release notes
 
-- TODO(tag): release revision
-- TODO(tag): release date
+- Release revision: `65e4041ccf9e67f7a5172598ca3e1e6cb7bd7a77` (tags `v1.0-linux` and `v1.0-windows`, both on this commit)
+- Release date: 2026-12-05
 
 1.0 is a native PC port of the US PlayStation release of Mega Man Legends (NTSC-U, SLUS-00603) for Linux and Windows on x86-64. It keeps the original gameplay and menus. It comes as two GitHub releases on the project's private repository, **1.0 Linux** (tag `v1.0-linux`) and **1.0 Windows** (tag `v1.0-windows`), each with a ready-built program, and as the tagged source checkout to build yourself. No download contains game data: you need your own disc image of the US release (CHD or raw BIN/CUE). [Release procedure](release-audit-1.0.md#release-procedure) · [Build guide](building-from-your-disc.md)
 
@@ -17,13 +17,13 @@ The project’s own work is [MIT-licensed](../LICENSE). Each binary archive carr
 ## 1.0 Linux
 
 - Download `mml-pc-1.0-linux-x86_64.tar.gz` (and its `.sha256`), unpack it anywhere and run `./"Mega Man Legends"`. The archive holds `Mega Man Legends` (the program), `LICENSE`, `THIRD_PARTY_NOTICES.txt` and `README-FIRST.txt`, nothing else.
-- Needs Linux on x86-64 with a desktop session and the glibc version `README-FIRST.txt` names (a build on the current development machine needs glibc 2.43, which only very recent distributions have: see the [release audit](release-audit-1.0.md#binary-delivery-12-01)).
+- Needs Linux on x86-64 with a desktop session and glibc 2.38 or newer (`README-FIRST.txt` names it; the release archive is built in the project's job image, not on the development machine: see the [release audit](release-audit-1.0.md#binary-delivery-12-01)).
 - To build it yourself instead, follow the [build guide](building-from-your-disc.md) on the `v1.0-linux` tag.
 
 ## 1.0 Windows
 
 - Download `mml-pc-1.0-windows-x86_64.zip` (and its `.sha256`). Unpack it into a folder you can keep writable and run `Mega Man Legends.exe` (the blue MML icon). Place your CHD at `disks\us\MEGAMAN_LEGENDS.chd` under the folder containing `Mega Man Legends.exe`, or select your image in the launcher’s Disc chooser. The notices include the MinGW-w64 runtime. [Windows port](pc-windows.md)
-- Needs Windows on x86-64 (tested on Windows 11) and your own disc image. The Windows release may follow the Linux one on a later commit of master (tag `v1.0-windows`).
+- Needs Windows on x86-64 (tested on Windows 11) and your own disc image.
 
 ## Differences measured against the original in PCSX-Redux
 
