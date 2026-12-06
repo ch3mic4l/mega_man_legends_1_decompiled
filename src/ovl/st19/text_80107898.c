@@ -948,7 +948,8 @@ void Stg_homing_shot_init(StgRec *r) {
 /* The homing projectile's record (the kind of St19_homing_shot_states) as its handlers see it (the bytes before 0x8C are the
  * common StgRec fields):
  * mat (0x8C), the rotation Stg_homing_shot_init applies to (0, 0, -0x1000) and Stg_homing_shot_face_velocity builds (RotMatrixYXZ, ScaleMatrix);
- * pos_draw (0xAC), the copy of pos Stg_homing_shot_init and Stg_homing_shot_step write (x here; y and z are StgRec fAE and fB0);
+ * pos_draw (0xAC), the copy of pos Stg_homing_shot_init and Stg_homing_shot_step write (x here, both through a tagged u16 store:
+ *   the field is s16; y and z are StgRec fAE and fB0);
  * heading (0xCC), the unit heading Stg_homing_shot_init sets and Stg_homing_shot_step turns (Math_steer_direction);
  * trail (0xD4), the four-entry position trail Stg_homing_shot_init fills and Stg_homing_shot_step shifts. */
 typedef struct {
@@ -1042,7 +1043,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
         hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
         proj->pos.x = hx;
-        ((St19ShotRec *)proj)->pos_draw.x = hx;
+        *(u16 *)((u8 *)proj + 0xAC) = hx; /* PS1-layout */
         proj->pos.y = hy;
         proj->fAE = hy;
         proj->pos.z = hz;
