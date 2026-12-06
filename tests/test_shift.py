@@ -1079,11 +1079,11 @@ needs_real_yaml = pytest.mark.skipif(not REAL_YAML.exists(), reason="no yaml")
 
 
 def main_subsegment_counts():
-    """Count the explicit rows of the fixture's main segment by type."""
+    """Count the explicit rows of the fixture's main segment (the pre-cut yaml, as real_yaml builds on it) by type."""
     import yaml
     if not REAL_YAML.exists():
         return Counter()
-    segments = yaml.safe_load(REAL_YAML.read_text())["segments"]
+    segments = yaml.safe_load(pre_cut_text())["segments"]
     main = next(seg for seg in segments if isinstance(seg, dict) and seg.get("name") == "main")
     return Counter(row["type"] if isinstance(row, dict) else row[1] for row in main["subsegments"])
 
