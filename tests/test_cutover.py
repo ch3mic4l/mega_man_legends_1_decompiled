@@ -207,3 +207,49 @@ def test_remote_refuses_when_origin_master_moved(world, capsys):
     assert cutover.main(args(world, "--remote")) == 1
     assert "not the backed-up" in capsys.readouterr().out
     assert "mml1-1.0" not in git(world["repo"], "ls-remote", "--heads", str(world["origin"]))
+
+
+@pytest.mark.parametrize("move", ["master", "mml1-1.0"])
+def test_remote_refuses_when_a_local_ref_moved_after_local(world, capsys, move):
+    """cutprep1 review P2 #1: a local master moved back to the code tip (or mml1-1.0 moved off the flip) between --local and
+    --remote must stop the run before any push, remote delete or default-branch change."""
+    repo, origin = world["repo"], world["origin"]
+    code_tip = git(repo, "rev-parse", "master")
+    assert cutover.main(args(world, "--backup", "--local")) == 0, capsys.readouterr()
+    if move == "master":
+        git(repo, "update-ref", "refs/heads/master", code_tip)          # every worktree stays clean
+    else:
+        (repo / "code.c").write_text("int after_flip;\n")             # repo is the integration checkout, now on mml1-1.0
+        git(repo, "commit", "-qam", "after the flip")
+    remote_before, default_before = refs(origin), git(origin, "symbolic-ref", "HEAD")
+    capsys.readouterr()
+    assert cutover.main(args(world, "--remote")) == 1
+    out = capsys.readouterr().out
+    assert f"local {move} is" in out and "nothing pushed" in out
+    assert refs(origin) == remote_before and git(origin, "symbolic-ref", "HEAD") == default_before
+    assert "] RUN push" not in out and "] RUN delete" not in out and "] RUN default" not in out
+    rec = json.loads((world["out"] / "record.json").read_text())
+    assert "remote" not in rec and rec["steps"][-1]["step"] == "local refs equal the record" and not rec["steps"][-1]["ok"]
+
+
+def test_record_parent_is_created(world, capsys):
+    """cutprep1 review P2 #2: the documented first run names a record whose folder does not exist yet."""
+    rec = world["tmp"] / "fresh" / "deeper" / "cutover-record.json"
+    a = args(world, "--backup", execute=False)
+    a[a.index("--record") + 1] = str(rec)
+    assert cutover.main(a) == 0, capsys.readouterr()
+    assert not rec.parent.exists()                                      # a dry run changes nothing
+    assert cutover.main(a + ["--execute"]) == 0, capsys.readouterr()
+    r = json.loads(rec.read_text())
+    assert r["backup"]["passed"] and r["steps"][0]["step"] == "preflight worktrees"
+
+
+def test_record_write_error_stops_cleanly(world, capsys):
+    blocker = world["tmp"] / "afile"
+    blocker.write_text("not a folder\n")
+    a = args(world, "--backup")
+    a[a.index("--record") + 1] = str(blocker / "record.json")
+    assert cutover.main(a) == 1
+    err = capsys.readouterr().err
+    assert "cutover: STOPPED: cannot create the record folder" in err and "Traceback" not in err
+    assert not (world["out"] / "copy1").exists()

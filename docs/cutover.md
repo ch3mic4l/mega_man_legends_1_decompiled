@@ -77,11 +77,14 @@ python3 tools/orch/cutover.py --remote --record ~/mml1-backups/cutover-record.js
 python3 tools/orch/cutover.py --remote --record ~/mml1-backups/cutover-record.json --execute  # on the user's word
 ```
 
-Refuses unless the record holds a passed backup and a done `--local`, and unless `origin/master` is still the backed-up commit.
-Then: `git push -u origin mml1-1.0 mml1-2.0`; default branch `mml1-1.0` (`gh api -X PATCH repos/{owner}/{repo} -f
-default_branch=mml1-1.0`; GitHub refuses to delete the default branch); `git push origin --delete master`; `git push -u origin
-master` (the docs commit, a new branch on the remote, so no force); default back to `master`; `git ls-remote` shows the three
-branches at the local ids. Any force-push refspec is refused in code. GitHub releases hang on tags, which do not move. Before
+Refuses unless the record holds a passed backup and a done `--local`, unless `origin/master` is still the backed-up commit,
+and unless the local `master` is still the recorded docs commit and the local `mml1-1.0` still the recorded flip commit (a
+branch moved since `--local` stops the run before any push, delete or default-branch change). Every push sends those
+validated commit ids, never a branch name resolved later: `git push origin FLIP:refs/heads/mml1-1.0 V2:refs/heads/mml1-2.0`
+(upstreams then set); default branch `mml1-1.0` (`gh api -X PATCH repos/{owner}/{repo} -f default_branch=mml1-1.0`; GitHub
+refuses to delete the default branch); `git push origin --delete master`; `git push origin DOCS:refs/heads/master` (the
+docs commit, a new branch on the remote, so no force); default back to `master`; `git ls-remote` shows the three branches at
+those ids. The record's folder is created on the first `--execute` (a write error stops the run like a failed step). Any force-push refspec is refused in code. GitHub releases hang on tags, which do not move. Before
 the go, check GitHub for branch protection on `master` and open pull requests against it (deleting the branch closes them).
 
 ## Rerunning and stopping

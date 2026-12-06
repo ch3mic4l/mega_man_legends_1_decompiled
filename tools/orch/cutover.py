@@ -128,10 +128,23 @@ class Cutover:
 
     # -- output and record --------------------------------------------------------------------------------------------
     def save(self):
+        """Write the record; a write error (OSError) stops the run like a failed step (cutprep1 review P2 #2)."""
         if self.execute and self.record_path:
             tmp = self.record_path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(self.record, indent=2, sort_keys=True) + "\n")
-            tmp.replace(self.record_path)
+            try:
+                tmp.write_text(json.dumps(self.record, indent=2, sort_keys=True) + "\n")
+                tmp.replace(self.record_path)
+            except OSError as e:
+                raise StepFailed(f"cannot write the record {self.record_path}: {e}")
+
+    def prepare_record(self):
+        """After check_outside: create the record's parent folder before the first recorded step (the documented first run
+        names ~/mml1-backups/cutover-record.json before the backup step creates ~/mml1-backups; cutprep1 review P2 #2)."""
+        if self.execute and self.record_path:
+            try:
+                self.record_path.parent.mkdir(parents=True, exist_ok=True)
+            except OSError as e:
+                raise StepFailed(f"cannot create the record folder {self.record_path.parent}: {e}")
 
     def step(self, phase, name, show, fn, mutating=True):
         """Print the step, then run it (a read-only step runs in a dry run too). fn() returns a short result text."""
@@ -232,12 +245,12 @@ class Cutover:
             raise StepFailed(f"docs draft {self.a.docs_from}: missing {missing}, code paths {code[:5]}")
         return f"{self.a.docs_from} {sha[:10]}: {len(files)} file(s), {', '.join(DOCS_REQUIRED)} present, no code path"
 
-    def preflight_push_hygiene(self, docs_sha=None):
+    def preflight_push_hygiene(self, docs_sha=None, new_sha=None, v2_sha=None):
         """The repository's own pre-push hook (tools/check_hygiene.py --pre-push) on the pushes --remote will make, each as a
         new remote branch: content rules on every commit the remote lacks, layout rules on each tip. The rehearsal found
         mml1-2.0's tip tracking two .team/ files that master untracked after mml1-2.0 branched (pubaudit1, 6cb71b84dd)."""
-        new = ref_sha(self.repo, f"refs/heads/{NEW}") or ref_sha(self.repo, f"refs/heads/{self.old}")
-        pushes = {NEW: new, V2: ref_sha(self.repo, f"refs/heads/{V2}"),
+        new = new_sha or ref_sha(self.repo, f"refs/heads/{NEW}") or ref_sha(self.repo, f"refs/heads/{self.old}")
+        pushes = {NEW: new, V2: v2_sha or ref_sha(self.repo, f"refs/heads/{V2}"),
                   self.old: docs_sha or ref_sha(self.repo, self.a.docs_from)}
         lines = "".join(f"refs/heads/{b} {s} refs/heads/{b} {'0' * 40}\n" for b, s in pushes.items())
         try:
@@ -491,10 +504,32 @@ class Cutover:
             raise StepFailed("remote: --local is not done in the record")
         old_sha, r = b["refs"][f"refs/heads/{self.old}"], self.a.remote_name
         orphan = loc.get("orphan", "<docs commit>")
-        v2_sha = ref_sha(self.repo, f"refs/heads/{V2}")
-        new_sha = ref_sha(self.repo, f"refs/heads/{NEW}") or "<mml1-1.0>"
+        flip = loc.get("flip")
+        v2_sha = ref_sha(self.repo, f"refs/heads/{V2}")             # resolved once here; every push and check uses these ids
+        new_sha = flip or ref_sha(self.repo, f"refs/heads/{NEW}") or "<mml1-1.0>"
         stub = f" (stub: HEAD of {self.a.gh_stub})" if self.a.gh_stub else ""
         self.preflight("remote")
+
+        def local_matches_record():
+            """Before any remote change: the local branches must still be what --local recorded (cutprep1 review P2 #1:
+            a local OLD moved back to the code tip would otherwise be pushed as the docs branch after the delete)."""
+            if not loc.get("done"):
+                return "--local not done in the record: --execute stops before this (dry run)"
+            if not loc.get("orphan") or not flip:
+                raise StepFailed("the record's local phase lacks the docs commit or the flip commit")
+            bad = []
+            now_old, now_new = ref_sha(self.repo, f"refs/heads/{self.old}"), ref_sha(self.repo, f"refs/heads/{NEW}")
+            if now_old != loc["orphan"]:
+                bad.append(f"local {self.old} is {str(now_old)[:10]}, not the recorded docs commit {loc['orphan'][:10]}")
+            if now_new != flip:
+                bad.append(f"local {NEW} is {str(now_new)[:10]}, not the recorded flip {flip[:10]}")
+            if not v2_sha:
+                bad.append(f"no local {V2}")
+            if bad:
+                raise StepFailed("; ".join(bad) + ": stop (nothing pushed); put the branches back or redo --local")
+            return f"{self.old} = docs commit {loc['orphan'][:10]}, {NEW} = flip {flip[:10]}, {V2} = {v2_sha[:10]} (pushed by id)"
+        self.step("remote", "local refs equal the record",
+                  f"git rev-parse {self.old} {NEW} == the record's docs commit and flip", local_matches_record, mutating=False)
 
         def check_remote():
             heads = remote_heads(self.repo, r)
@@ -503,12 +538,18 @@ class Cutover:
             return f"{r}/{self.old} = " + (heads.get(self.old, "(absent)")[:10]) + f" (backup {old_sha[:10]})"
         self.step("remote", "remote unchanged since the backup", f"git ls-remote --heads {r}", check_remote, mutating=False)
         self.step("remote", "push hygiene", f"tools/check_hygiene.py --pre-push for {NEW}, {V2}, {self.old}",
-                  lambda: self.preflight_push_hygiene(loc.get("orphan")), mutating=False)
+                  lambda: self.preflight_push_hygiene(loc.get("orphan"), flip, v2_sha), mutating=False)
+
+        def track(*branches):
+            for b in branches:
+                git(self.repo, "branch", "-q", f"--set-upstream-to={r}/{b}", b, check=False)
 
         def push_branches():
-            self.push("-u", r, f"refs/heads/{NEW}:refs/heads/{NEW}", f"refs/heads/{V2}:refs/heads/{V2}")
+            self.push(r, f"{new_sha}:refs/heads/{NEW}", f"{v2_sha}:refs/heads/{V2}")
+            track(NEW, V2)
             return f"{NEW} {new_sha[:10]}, {V2} {str(v2_sha)[:10]} pushed"
-        self.step("remote", f"push {NEW} and {V2}", f"git push -u {r} {NEW} {V2}", push_branches)
+        self.step("remote", f"push {NEW} and {V2}", f"git push {r} {new_sha[:10]}:{NEW} {str(v2_sha)[:10]}:{V2} (the "
+                  "validated ids)", push_branches)
         self.step("remote", f"default -> {NEW}", f"gh api -X PATCH repos/{{owner}}/{{repo}} -f default_branch={NEW}{stub}",
                   lambda: self.set_default(NEW, loc.get("orphan")))
 
@@ -523,15 +564,17 @@ class Cutover:
         self.step("remote", f"delete {r}/{self.old}", f"git push {r} --delete {self.old}", delete_old)
 
         def push_docs():
-            self.push("-u", r, f"refs/heads/{self.old}:refs/heads/{self.old}")
+            self.push(r, f"{orphan}:refs/heads/{self.old}")
+            track(self.old)
             return f"{r}/{self.old} = {orphan[:10]} (the docs commit)"
-        self.step("remote", f"push the new {self.old}", f"git push -u {r} {self.old}", push_docs)
+        self.step("remote", f"push the new {self.old}", f"git push {r} {orphan[:10]}:{self.old} (the recorded docs commit)",
+                  push_docs)
         self.step("remote", f"default -> {self.old}", f"gh api -X PATCH repos/{{owner}}/{{repo}} -f default_branch={self.old}{stub}",
                   lambda: self.set_default(self.old))
 
         def verify():
             heads = remote_heads(self.repo, r)
-            want = {self.old: orphan, NEW: ref_sha(self.repo, f"refs/heads/{NEW}"), V2: v2_sha}
+            want = {self.old: orphan, NEW: new_sha, V2: v2_sha}
             bad = {k: (heads.get(k), v) for k, v in want.items() if heads.get(k) != v}
             if bad:
                 raise StepFailed(f"remote heads differ: {bad}")
@@ -575,12 +618,17 @@ def parse(argv):
 
 def main(argv=None):
     a = parse(sys.argv[1:] if argv is None else argv)
-    c = Cutover(a)
+    try:
+        c = Cutover(a)
+    except (OSError, ValueError) as e:
+        print(f"cutover: STOPPED: cannot read the record {a.record}: {e}", file=sys.stderr)
+        return 1
     print(f"cutover: repo {c.repo}; {c.old} -> {NEW} (+ docs-only {c.old}); "
           f"{'EXECUTE' if a.execute else 'dry run (nothing changes; --execute to run)'}")
     try:
         if a.record:
             c.check_outside(a.record, "record")
+            c.prepare_record()
         if a.backup:
             c.backup()
         if a.local:
