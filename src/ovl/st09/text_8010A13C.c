@@ -510,7 +510,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
     u8 *p348;
     u8 *p64;
 
-    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
+    ((StgMove *)rec)->pos2 = rec->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
@@ -698,7 +698,7 @@ void Stg_actor_variant_step(u8 *h) {
                 } else {
                     actor->f1DD = 0x1E;
                     actor->f1DC = 0;
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && actor->f09 != 8) {
+                    if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)actor)->fix, actor->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) == 0 && actor->f09 != 8) {
                         actor->f09 = 6;
                         actor->state = 4;
                         func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f382);
@@ -717,7 +717,7 @@ void Stg_actor_variant_step(u8 *h) {
             }
             if (actor->fCA & 8) {
                 if (actor->f09 != 1) {
-                    if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
+                    if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)actor)->fix, actor->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x400) != 0) {
                         u32 d = actor->f80;
                         if (d > 0x80000) {
                             actor->f09 = 1;
@@ -1164,7 +1164,7 @@ void Stg_actor_update_fade(u8 *);
 /* When Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, Stg_actor_approach_give_up. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, Stg_actor_update_fade; else Stg_chase_player_timed. */
 void Stg_actor_approach_chase(StgRec *r) {
     /* NEEDED: r->f1DE is read twice; cached in a local it is 26 differing lines */
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (r->f1DE == 0)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)r)->fix, r->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (r->f1DE == 0)) {
         if ((r->f03 == 2) && (r->f1DE == 0)) {
             r->f09 = 5;
             r->state = 0;
@@ -1340,7 +1340,7 @@ void Stg_actor_close_end(StgRec *r) {
     St09GrpC4 *flags = (St09GrpC4 *)((u8 *)r + 0xC4); /* PS1-layout */
 
     if (r->fA7 == -1) {
-        *((u8 *)r + 0x386) = 0x3C; /* PS1-layout */
+        r->f386 = 0x3C;
         if (r->f03 != 2) {
             r->f09 = 0;
             r->state = 6;
@@ -1494,7 +1494,7 @@ void Stg_actor_hop_step(StgRec *r) {
     blk->f0 = func_8004B414((u8 *)r);
     ylevel = func_80048E6C((u8 *)r);
     if (!(blk->f4.b.flags & 0x40)) {
-        if ((ylevel - *(s16 *)((u8 *)r + 0x2E)) >= 0x10) { /* PS1-layout: halfword at 0x2E */
+        if ((ylevel - ((StgMove *)r)->pos2.y) >= 0x10) {
             if (r->f09 != 5) {
                 r->f09 = 5;
                 r->state = 0;
