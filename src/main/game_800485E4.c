@@ -4710,8 +4710,8 @@ void Moji_run_windows(void) {
     RECT rect;
     RECT *clip; /* the whole-screen clip rectangle of this display buffer */
     u32 *next; /* the scratchpad word of the next free primitive */
-    u32 old;  /* the next-primitive word before the first clip primitive takes its place */
-    u32 old2; /* the same before the window's own clip primitive */
+    u32 screen_area; /* PS1 address of the DR_AREA that sets the whole-screen clip: the next-primitive word before it is taken */
+    u32 window_area; /* the same for the DR_AREA of the window's own rectangle */
     u8 cmd;
 
     if ((D_80098A58 & 0x400000) != 0 || D_80098824[0] != 0) {
@@ -4766,9 +4766,9 @@ void Moji_run_windows(void) {
             /* the clip rectangle of the whole screen, then the glyphs of this stretch */
             next = &MOJI_NEXT;
             clip = &Moji_clip_rects[MOJI_BUF];
-            old = *next; /* take the primitive: read the word, advance it, then use the old value */
-            *next = old + sizeof(DR_AREA);
-            area = PS1_P(DR_AREA, old);
+            screen_area = *next; /* take the primitive: read the word, advance it, then use the value read */
+            *next = screen_area + sizeof(DR_AREA);
+            area = PS1_P(DR_AREA, screen_area);
             SetDrawArea(area, clip);
             MOJI_LINK_OWN(r->layer, area)
             r->shade = 0x80;
@@ -4811,9 +4811,9 @@ void Moji_run_windows(void) {
             rect.y = r->y + (MOJI_BUF << 8);
             rect.w = r->wcells * 12;
             rect.h = r->hcells * 12;
-            old2 = MOJI_NEXT;
-            MOJI_NEXT = old2 + sizeof(DR_AREA);
-            area = PS1_P(DR_AREA, old2);
+            window_area = MOJI_NEXT;
+            MOJI_NEXT = window_area + sizeof(DR_AREA);
+            area = PS1_P(DR_AREA, window_area);
             SetDrawArea(area, &rect);
             MOJI_LINK_OWN(r->layer, area)
             if (r->flags & 0x4000000) {
