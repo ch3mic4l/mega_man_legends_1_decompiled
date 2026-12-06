@@ -377,7 +377,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         }
         m->pos.x = o->cx + ((o->radius * rsin(0x800)) >> 12);
         m->pos.z = o->cz + ((o->radius * rcos(0x800)) >> 12);
-        ((St0dModelRec *)m)->fAC = m->pos;
+        ((St0dModelRec *)(StgRec *)m)->fAC = m->pos;
         if (((StgRec *)m)->f0C == 0) {
             func_8002F9C4((u8 *)(StgRec *)m, 0);
         } else {
@@ -397,13 +397,13 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         m->pos.x = o->cx + ((o->radius * rsin(o->ang)) >> 12);
         m->pos.z = o->cz + ((o->radius * rcos(o->ang)) >> 12);
     }
-    mat = &((St0dModelRec *)m)->mtx;
+    mat = &((St0dModelRec *)(StgRec *)m)->mtx;
     m->fix.x = (u32)m->pos.x << 0x10;
     m->fix.y = (u32)m->pos.y << 0x10;
     m->fix.z = (u32)m->pos.z << 0x10;
     RotMatrixYXZ((SVECTOR *)&m->rot, mat);
     ScaleMatrix(mat, &scale);
-    ((St0dModelRec *)m)->fAC = m->pos;
+    ((St0dModelRec *)(StgRec *)m)->fAC = m->pos;
 }
 
 /* Entry 0x25 of St0d_pool_60_handlers, the kind table Stg_install_kind_handlers puts at scratchpad 0x60; Actor_step_pool_60
