@@ -3420,7 +3420,7 @@ void Stg_two_child_actor_step_hud(StgRec *r) {
                 break;
             }
         }
-        ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
         flags_tab->f00 &= 0xFFFE;
     }
     if (flags_tab->f0A != 0) {
@@ -3473,7 +3473,7 @@ void Stg_two_child_actor_step(StgRec *r) {
         func_8002C8CC((u8 *)r, 0x100, 0x200, 0);
     }
     if ((r->f00 & 1) && (t->f00 & 8)) {
-        *(Bytes8 *)t->posblk = *(Bytes8 *)((u8 *)r + 0x180); /* PS1-layout: the 8 bytes at 0x180 to 0x4EC */
+        *(Bytes8 *)t->posblk = *(Bytes8 *)&r->f180[0]; /* the 8 bytes at 0x180 to 0x4EC */
         func_800341BC(t->posblk, 0xD0, 0, 0x8000, r->f01, t->blk14, t->f08 | 0x04880000, 0x800000, 0);
     }
     *(u32 *)t->blk14 = 0;
@@ -3541,7 +3541,7 @@ void Stg_approach_player_step(StgRec *obj) {
     case 1:
         if ((u32)obj->f80 <= 0xC7FFF) {
             obj->anim_id = obj->prev_anim_id;
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)obj)->fix, obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
                 obj->f09 = 6;
             } else {
                 obj->f09 = 3;
@@ -3552,7 +3552,7 @@ void Stg_approach_player_step(StgRec *obj) {
         }
         t->cnt--;
         if (t->cnt < 0) {
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)obj)->fix, obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
                 obj->f09 = 2;
             } else {
                 obj->f09 = 3;
@@ -3629,7 +3629,7 @@ void Stg_walk_in_arena(StgRec *obj) {
         }
         if ((u32)obj->f80 <= 0xC7FFF) {
             obj->anim_id = obj->prev_anim_id;
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)obj)->fix, obj->f56, 0x80, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
                 obj->f09 = 0xD;
             } else {
                 obj->f09 = 3;
@@ -3639,7 +3639,7 @@ void Stg_walk_in_arena(StgRec *obj) {
             return;
         }
         if (tail->f3C == 0 && (u32)obj->f80 > 0x200000) {
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)obj)->fix, obj->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
                 obj->f09 = 0xC;
             } else {
                 obj->f09 = 3;
@@ -3720,7 +3720,7 @@ void Stg_charge_forward(StgRec *obj) {
             t->f6 = t->cnt;
             return;
         }
-        if (Bearing_in_windows_vec((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)obj)->fix, obj->f56, 0x400) != 0) {
             obj->f09 = 3;
             obj->f0D = 1;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
