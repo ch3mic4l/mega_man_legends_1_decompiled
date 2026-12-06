@@ -3766,6 +3766,19 @@ typedef struct {
     s8 step;        /* 0x01 */
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
+
+/* The slot emitter record of Stg_slot_emitter_spread_step and Stg_slot_emitter_single_step (PS1-layout: offsets from the record start; StgRec
+ * keeps words there): the draw centre x/y/z halfwords at 0x1C..0x20 (both handlers set them from the owner's position plus a turned offset;
+ * the FAKEMATCH draw functions read them) and the 2-byte slot entries from 0x28 (both handlers walk them; Stg_slot_emitter_init clears sixteen). */
+typedef struct {
+    u8 pad0[0x1C];
+    u16 x;          /* 0x1C */
+    u16 y;          /* 0x1E */
+    u16 z;          /* 0x20 */
+    u8 pad22[0x6];
+    Stg115570Slot slots[16]; /* 0x28 */
+} St0dEmitterRec;
+PS1_LAYOUT(St0dEmitterRec, 0x48);
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
 /* State 1 of the slot emitter (St0d_spread_emitter_handlers[1]), the st0b copy's code: owner = func_80036294(f0C); when
  * mask 0x01 of the owner's first byte is clear (owner gone), f08++ and return.
@@ -3781,7 +3794,7 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
-    base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
+    base = ((St0dEmitterRec *)rec)->slots; /* six 2-byte entries from +0x28 */
     owner = (StgMove *)func_80036294(rec->f0C);
     if (!(*(u8 *)owner & 1)) {
         rec->f08++;
@@ -3791,13 +3804,13 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&owner->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&owner->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&owner->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    ((St0dEmitterRec *)rec)->x = *(u16 *)&owner->pos.x;
+    ((St0dEmitterRec *)rec)->y = *(u16 *)&owner->pos.y;
+    ((St0dEmitterRec *)rec)->z = *(u16 *)&owner->pos.z;
+    ((St0dEmitterRec *)rec)->x += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12;
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) -= 0x60; /* PS1-layout */
+    ((St0dEmitterRec *)rec)->z += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12;
+    ((St0dEmitterRec *)rec)->y -= 0x60;
     do {
         if (base[i].flags & 1) {
             Stg_draw_slot_pair_spread(rec, (u16)owner->rot.y & 0xFFF, base[i].step);
@@ -3888,9 +3901,9 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
-    base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */
+    base = ((St0dEmitterRec *)rec)->slots; /* four 2-byte entries from +0x28 */
     t = (StgMove *)func_80036294(rec->f0C);
-    if (*(s16 *)((u8 *)t + 0x44) == 0) { /* PS1-layout */
+    if (((StgRec *)t)->vel_x == 0) {
         rec->f08++;
         return;
     }
@@ -3898,13 +3911,13 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&t->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&t->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&t->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)t->rot.y & 0xFFF) * 0x140) >> 12; /* PS1-layout */
+    ((St0dEmitterRec *)rec)->x = *(u16 *)&t->pos.x;
+    ((St0dEmitterRec *)rec)->y = *(u16 *)&t->pos.y;
+    ((St0dEmitterRec *)rec)->z = *(u16 *)&t->pos.z;
+    ((St0dEmitterRec *)rec)->x += (rsin((u16)t->rot.y & 0xFFF) * 0x140) >> 12;
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)t->rot.y & 0xFFF) * 0x140) >> 12; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) -= 0x10; /* PS1-layout */
+    ((St0dEmitterRec *)rec)->z += (rcos((u16)t->rot.y & 0xFFF) * 0x140) >> 12;
+    ((St0dEmitterRec *)rec)->y -= 0x10;
     do {
         if (base[i].flags & 1) {
             Stg_draw_slot_single(rec, (u16)t->rot.y & 0xFFF, base[i].step);
