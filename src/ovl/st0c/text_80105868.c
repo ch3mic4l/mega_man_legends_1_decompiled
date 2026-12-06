@@ -1268,7 +1268,7 @@ void Stg_shooter_init(StgRec *r) {
  * f15E = 0x7FFF, fB2 = f6E, f6E -= dmg, mask 4 of f36A set; when f6E is then 0 or below, f09 = 3, state = 0, mask 8 of f36A cleared; else func_8001A050(0xA0, &pos). Then St0c_shooter_mode_handlers[f09](rec).
  * Slot 1 of the shooter's three-entry state table St0c_shooter_handlers (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
 void Stg_shooter_step(StgRec *rec) {
-    StgShooter308 *sh = &((StgShooterRec *)rec)->shooter;
+    u8 *g = (u8 *)rec + 0x308; /* PS1-layout */
     u32 dmg;
 
     if (Chase_step_toward_player_with_yaw((u8 *)rec + 0x338 /* PS1-layout */, (u8 *)rec, rec->f56 + rec->f320.vy) == 0) {
@@ -1276,15 +1276,15 @@ void Stg_shooter_step(StgRec *rec) {
     } else {
         rec->f36A = (rec->f36A | 0x10) & 0xFB;
     }
-    if ((dmg = *(u32 *)((u8 *)sh + 0x28) & 0x00FFFFFF) != 0) { /* PS1-layout: the word over f330 and f332 */
+    if ((dmg = *(u32 *)(g + 0x28) & 0x00FFFFFF) != 0) { /* PS1-layout: the word over f330 and f332; through a typed StgShooter308 base this read is devicelint D22 (m7-subrec9), so the block stays a byte view here */
         rec->f15E = 0x7FFF;
         rec->fB2 = rec->f6E;
         rec->f6E = rec->f6E - dmg;
-        sh->f36A |= 4;
+        g[0x62] |= 4; /* PS1-layout */
         if (rec->f6E <= 0) {
             rec->f09 = 3;
             rec->state = 0;
-            sh->f36A &= 0xF7;
+            g[0x62] &= 0xF7; /* PS1-layout */
         } else {
             func_8001A050(0xA0, &rec->pos);
         }

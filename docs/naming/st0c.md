@@ -408,7 +408,7 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 Sub-record typing of `src/ovl/st0c/text_80105868.c` (PS1-layout views; [M33]: each new field cites at least two readers). No renames
 of existing names. All types are file-local to `text_80105868.c`; the existing `StgShooter308`/`StgShooterRec` (`include/ovl/stgrec.h`)
-now also type the shooter's +0x308 block in `Stg_shooter_run`, `Stg_shooter_step`, `Stg_shooter_watch` and `Stg_shooter_wait_next_shot`.
+now also type the shooter's +0x308 block in `Stg_shooter_run`, `Stg_shooter_watch` and `Stg_shooter_wait_next_shot` (`Stg_shooter_step` stays a byte view: its word read over f330/f332 is devicelint D22 through a typed base).
 
 | Type / field | Readers | Source |
 |---|---|---|
