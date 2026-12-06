@@ -348,7 +348,7 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     u32 velocity;
     St11NpcTurn348 *turn;
 
-    velocity = (u16)obj->f362;
+    velocity = (u16)obj->f362; /* NEEDED: the (u16) zero-extends f362 into the u32 local (formlint: 1 differing line without it) */
     turn = (St11NpcTurn348 *)((u8 *)obj + 0x348); /* PS1-layout */
     if (hit_flags == 0) {
         velocity = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
@@ -819,7 +819,7 @@ void Stg_turning_actor_wait(StgRec *obj) {
         }
     } else if (((St11TurnRec *)obj)->s.f4A & 0x10) {
         obj->f09 = 2;
-        obj->f32E = (s16) (obj->f0D * 0x3C);
+        obj->f32E = obj->f0D * 0x3C;
     }
 }
 
@@ -1430,7 +1430,7 @@ void Stg_shooter_step(u8 *h) {
     } else {
         obj->f36A = (obj->f36A | 0x10) & 0xFB;
     }
-    dmg = *(u32 *)((u8 *)sub + 0x28) & 16777215; /* PS1-layout: the word over f330 and f332 */
+    dmg = PS1_GET_HALF_PAIR_WORD(sub->f330, sub->f332) & 16777215; /* the word over f330 and f332 */
     if (dmg != 0) {
         obj->f15E = 0x7FFF;
         obj->fB2 = obj->f6E;
