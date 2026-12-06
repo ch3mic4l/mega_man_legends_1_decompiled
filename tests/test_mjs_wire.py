@@ -877,8 +877,9 @@ def load_run_helper():
 
 @pytest.mark.parametrize('options,refused', [
     (['-d', '-c', '8', '-m', '12G', '--key', 'k'], None),
-    (['-d', '--when', 'now'], None),
-    (['--when=now'], None),
+    (['-d', '--when', 'now'], '--when'),
+    (['--when=now'], '--when'),
+    (['--w=now'], '--when'),
     (['-d', '--portable'], '--portable'),
     (['--input', 'seed'], '--input'),
     (['--input=seed'], '--input'),
@@ -886,7 +887,8 @@ def load_run_helper():
     (['--when=farm-open'], '--when'),
 ])
 def test_run_helper_generic_route_refuses_portability(options, refused, monkeypatch, capsys):
-    """The generic entry reads shared game inputs; only an audited kind may request portability."""
+    """The generic entry reads shared game inputs; only an audited kind may request portability. `--when` is refused with
+    any value: MJS removed it and MML never passes it (m7-postsweep1)."""
     helper = load_run_helper()
     assert helper.non_portable(options) == refused
     if refused:
