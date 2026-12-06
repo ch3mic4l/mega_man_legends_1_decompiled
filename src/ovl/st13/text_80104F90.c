@@ -119,10 +119,11 @@ extern u8 St13_watch_first_spawn_id;
 void Stg_watch_init(StgRec *rec) {
     u32 first;
 
-    /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */
+    StgWatchArea *watch = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout: the watch record's own fields (include/ovl/stgwatch.h); f09 and key are its signed bytes 0x1D and 0x1C */
+
     rec->f00 = 1;
-    *(s8 *)((u8 *)rec + 0x1D) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)rec + 0x1C) = -1; /* PS1-layout */
+    watch->f09 = -1;
+    watch->key = -1;
     /* the table word is read before the +0x18 store, as the original does (a temporary kept for the match) */
     first = PS1_P(u32, St13_watch_lists_by_stage[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
@@ -666,7 +667,7 @@ extern u32 St13_entry_object_state_handlers[];
 
 /* Calls St13_entry_object_state_handlers[byte at +9](record), then func_80051B68(record, 5, -1, 0). */
 void Stg_entry_object_step(StgRec *rec) {
-    PS1_FN(StgFn, St13_entry_object_state_handlers[*(u8 *)((u8 *)rec + 0x9) /* PS1-layout */])(rec);
+    PS1_FN(StgFn, St13_entry_object_state_handlers[rec->f09])(rec);
     func_80051B68((u8 *)rec, 5, -1, 0);
 }
 
@@ -2587,12 +2588,10 @@ void Stg_near_mode1_walk(StgRec *rec) {
 }
 
 /* State 3 of near-actor mode 1 (the table of Stg_near_mode1_run); the same code is Stg_near_mode2_wait and Stg_wander_wait.
- * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+ * Countdown step: decrements the record's halfword f350 and, when it reaches zero, sets its state byte to 1. */
 void Stg_near_mode1_wait(StgRec *hdr) {
-    u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+    if (--hdr->f350 == 0) {
+        hdr->state = 1;
     }
 }
 
@@ -2873,12 +2872,10 @@ void Stg_turn_step(StgRec *obj) {
 }
 
 /* State 4 of near-actor mode 2 (the table of Stg_near_mode2_run); the same code as Stg_near_mode1_wait.
- * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+ * Countdown step: decrements the record's halfword f350 and, when it reaches zero, sets its state byte to 1. */
 void Stg_near_mode2_wait(StgRec *hdr) {
-    u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+    if (--hdr->f350 == 0) {
+        hdr->state = 1;
     }
 }
 
@@ -3090,12 +3087,10 @@ void Stg_wander_walk(StgRec *rec) {
 }
 
 /* State 3 of the wander mode (the table of Stg_wander_run); the same code as Stg_near_mode1_wait.
- * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+ * Countdown step: decrements the record's halfword f350 and, when it reaches zero, sets its state byte to 1. */
 void Stg_wander_wait(StgRec *hdr) {
-    u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+    if (--hdr->f350 == 0) {
+        hdr->state = 1;
     }
 }
 
