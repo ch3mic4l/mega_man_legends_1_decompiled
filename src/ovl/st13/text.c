@@ -928,7 +928,7 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
-        *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;
+        rec->state = rec->state + 1;
         return;
     }
     func_80032488(rec);
@@ -950,9 +950,9 @@ void Stg_actor_get_up_turn_then_chase(StgRec *rec) {
 /* When the byte at +0xAD != mode: func_800322A8(rec, mode, the byte at +0xA4) and the state byte (+0xA) += 1.
  * Otherwise func_80032488(rec). */
 void Stg_actor_set_anim_keep_frame(StgRec *rec, s32 mode) {
-    if (*(u8 *)((u8 *)rec + 0xAD /* PS1-layout */) != mode) {
-        func_800322A8((u8 *)rec, mode, *(u8 *)((u8 *)rec + 0xA4 /* PS1-layout */));
-        *(u8 *)((u8 *)rec + 0xA /* PS1-layout */) += 1;
+    if (rec->prev_anim_id != mode) {
+        func_800322A8((u8 *)rec, mode, rec->fA4);
+        rec->state += 1;
         return;
     }
     func_80032488(rec);
@@ -1097,7 +1097,7 @@ void Stg_spark_emitter_spawn_step(StgRec *rec) {
 
 /* When the s8 at +0xC is 0, calls func_800318D8(rec). */
 void Stg_spark_emitter_release_when_idle(StgRec *rec) {
-    if (*(s8 *)((u8 *)rec + 0xC) == 0) { /* PS1-layout */
+    if (rec->f0C == 0) {
         func_800318D8((u8 *)rec);
     }
 }
@@ -2528,8 +2528,8 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
+    ((StgFx *)rec)->f18 += 0xFFDFDFE0;
+    ((StgFx *)rec)->f24 += 8;
 }
 
 /* Switch on f09. For f09 of 0: sets f09 = 1, picks f18 and f26 by (s8)f0C (0, 1, 2), then continues into the step
@@ -2594,8 +2594,8 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout */
+    ((StgFx *)rec)->f18 += 0xFFF5F5F6;
+    ((StgFx *)rec)->f24 += rec->f0C;
     rec->f09--;
 }
 
