@@ -1046,11 +1046,12 @@ void St13_dispatch_spark_emitter(ObjHdr *hdr) {
 }
 
 /* The display block at +0x90 of the throwable and enemy-shot records (offsets from the record start; PS1-layout): the trail position x/y/z
- * halfwords at +0x90..+0x94 (Stg_throwable_run reads them, Stg_spark_emitter_init, Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still, Stg_enemy_shot_init
+ * halfwords at +0x90..+0x94 (Stg_throwable_run reads them, Stg_throwable_launch, Stg_throwable_break, Stg_throwable_draw_still, Stg_enemy_shot_init
  * and the Stg_enemy_shot_fly_* handlers write them; the fly handlers also read them into the trail effect), the two shape bytes at +0x96/+0x97
  * (written by the same handlers from their frame tables), the halfword at +0x98 (set to 0x20/0x30 at set-up, read back plus 0x10 by the fly
  * handlers), the frame counter at +0x9A (Stg_enemy_shot_init clears it, the fly handlers step it by 8) and the word at +0x9C (StgRec f9C, reached
- * here only by address: func_800341BC uses 8 bytes from it). The same block as st09's St09Tail90 and st1d's StgTail90 (twin handlers). */
+ * here only by address: func_800341BC uses 8 bytes from it). The same block as st09's St09Tail90 and st1d's StgTail90 (twin handlers). Stg_spark_emitter_init's
+ * stores to +0x90..+0x94 are s16 and stay raw (the fields are u16). */
 typedef struct {
     u8 pad0[0x90];
     u16 f90;        /* 0x90 */
@@ -1085,11 +1086,11 @@ void Stg_spark_emitter_init(StgRec *rec) {
     rec->f0D = 0;
     rec->f0E = 0x18;
     rec->pos.x = x;
-    ((St13Tail90 *)rec)->f90 = x;
+    *(s16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
     rec->pos.y = y;
-    ((St13Tail90 *)rec)->f92 = y;
+    *(s16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
     rec->pos.z = z;
-    ((St13Tail90 *)rec)->f94 = z;
+    *(s16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     rec->fCC = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
@@ -1113,9 +1114,9 @@ void Stg_spark_emitter_spawn_step(StgRec *rec) {
         fx->f0C = rec->f01;
         fx->f0D = rec->f0D;
         fx->f28 = rec->fCC;
-        fx->f1C = anchor->f180[1].vx;
-        fx->f1E = anchor->f180[1].vy;
-        fx->f20 = anchor->f180[1].vz;
+        fx->f1C = *(u16 *)((u8 *)anchor + 0x188); /* PS1-layout */
+        fx->f1E = *(u16 *)((u8 *)anchor + 0x18A); /* PS1-layout */
+        fx->f20 = *(u16 *)((u8 *)anchor + 0x18C); /* PS1-layout */
         rec->f0C = rec->f0C + 1;
         left = rec->f0E - 1;
         rec->f0E = left;
