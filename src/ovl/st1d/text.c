@@ -1404,43 +1404,47 @@ void St1d_step_burst_then_fade(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_burst_then_fade);
 #endif
 
-/* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
- * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
+/* A table of 10-byte rows indexed by the byte st1dFx.f58 (+0x438); pos.x, pos.z and the halfwords at +0x420 and +0x424 are set from
+ * the rows, and the words f1C and f20 from pos.x and pos.y (shifted up by 16). */
 void Stg_path_load_row_and_target(u8 *rec) {
-    *(u16 *)&rec[0x14] = *(u16 *)&Subcity_path_row_x[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(u16 *)&rec[0x18] = *(u16 *)&Subcity_path_row_z[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(u32 *)&rec[0x20] = (u32)*(s16 *)&rec[0x16] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x420] = *(u16 *)&rec[0x14] + *(u16 *)&St1d_path_target_x_offsets[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(s16 *)&rec[0x424] = *(u16 *)&rec[0x18] + *(u16 *)&St1d_path_target_z_offsets[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    StgRec *r = (StgRec *)rec;
+
+    r->pos.x = *(u16 *)&Subcity_path_row_x[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
+    r->pos.z = *(u16 *)&Subcity_path_row_z[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
+    r->f20 = (u32)r->pos.y << 0x10;
+    r->f1C = (u32)r->pos.x << 0x10;
+    *(s16 *)&rec[0x420] = (u16)r->pos.x + *(u16 *)&St1d_path_target_x_offsets[r->st1dFx.f58 * 10]; /* PS1-layout: +0x420 has no field in St1dFx3E0 (pad38) */
+    *(s16 *)&rec[0x424] = (u16)r->pos.z + *(u16 *)&St1d_path_target_z_offsets[r->st1dFx.f58 * 10]; /* PS1-layout: +0x424 has no field in St1dFx3E0 (pad44) */
 }
 
-/* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
- * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
- * at +0x14, +0x16 and +0x18 shifted up by 16. */
+/* The heading f56 advances by st1dFx.f426 (masked to 12 bits); pos.x and pos.z are the halfwords at +0x420 and +0x424
+ * moved by the sine and cosine of the angle st1dFx.f428 scaled by st1dFx.f42A, and the words f1C, f20 and f24 are pos.x, pos.y and
+ * pos.z shifted up by 16. */
 void St1d_path_step_arc(u8 *record_bytes) {
     StgRec *rec = (StgRec *)record_bytes;
     s32 x_product;
     s32 z_product;
 
-    *(u16 *)&record_bytes[0x56] = (*(u16 *)&record_bytes[0x56] + rec->st1dFx.f426) & 0xFFF; /* PS1-layout: raw access through the byte parameter */
-    x_product = *(s16 *)&record_bytes[0x42A] * rsin(rec->st1dFx.f428); /* PS1-layout: raw access through the byte parameter */
-    *(s16 *)&record_bytes[0x14] = *(u16 *)&record_bytes[0x420] + (x_product >> 0xC); /* PS1-layout: raw access through the byte parameter */
-    z_product = *(s16 *)&record_bytes[0x42A] * rcos(rec->st1dFx.f428); /* PS1-layout: raw access through the byte parameter */
-    *(u32 *)&record_bytes[0x1C] = (u32)*(s16 *)&record_bytes[0x14] << 0x10; /* PS1-layout: raw access through the byte parameter */
-    *(s16 *)&record_bytes[0x18] = *(u16 *)&record_bytes[0x424] + (z_product >> 0xC); /* PS1-layout: raw access through the byte parameter */
-    *(u32 *)&record_bytes[0x20] = (u32)*(s16 *)&record_bytes[0x16] << 0x10; /* PS1-layout: raw access through the byte parameter */
-    *(u32 *)&record_bytes[0x24] = (u32)*(s16 *)&record_bytes[0x18] << 0x10; /* PS1-layout: raw access through the byte parameter */
+    rec->f56 = ((u16)rec->f56 + rec->st1dFx.f426) & 0xFFF;
+    x_product = rec->st1dFx.f42A * rsin(rec->st1dFx.f428);
+    rec->pos.x = *(u16 *)&record_bytes[0x420] + (x_product >> 0xC); /* PS1-layout: +0x420 has no field in St1dFx3E0 (pad38) */
+    z_product = rec->st1dFx.f42A * rcos(rec->st1dFx.f428);
+    rec->f1C = (u32)rec->pos.x << 0x10;
+    rec->pos.z = *(u16 *)&record_bytes[0x424] + (z_product >> 0xC); /* PS1-layout: +0x424 has no field in St1dFx3E0 (pad44) */
+    rec->f20 = (u32)rec->pos.y << 0x10;
+    rec->f24 = (u32)rec->pos.z << 0x10;
 }
 
 /* With k = byte +0x438: halfword +0x14 = halfword at Subcity_path_row_x + k * 10, halfword +0x18 =
  * halfword at Subcity_path_row_z + k * 10, word +0x1C = (s16)(+0x14) << 16, word +0x24 = (s16)(+0x18)
  * << 16. */
 void Stg_path_load_row_position(u8 *rec) {
-    *(u16 *)&rec[0x14] = *(u16 *)&Subcity_path_row_x[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(u16 *)&rec[0x18] = *(u16 *)&Subcity_path_row_z[rec[0x438] * 10]; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(u32 *)&rec[0x1C] = (u32)*(s16 *)&rec[0x14] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
-    *(u32 *)&rec[0x24] = (u32)*(s16 *)&rec[0x18] << 0x10; /* PS1-layout: rec is a u8 * parameter: the record is untyped here */
+    StgRec *r = (StgRec *)rec;
+
+    r->pos.x = *(u16 *)&Subcity_path_row_x[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
+    r->pos.z = *(u16 *)&Subcity_path_row_z[r->st1dFx.f58 * 10]; /* PS1-layout: a halfword of a 10-byte row of the byte table */
+    r->f1C = (u32)r->pos.x << 0x10;
+    r->f24 = (u32)r->pos.z << 0x10;
 }
 
 /* The linked-object actor's per-frame entry (the one-word kind table st1d Subcity_pool_20_kind_02_subhandlers): saves the motion block, runs its mode
