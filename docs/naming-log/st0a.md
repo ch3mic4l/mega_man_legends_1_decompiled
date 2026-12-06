@@ -248,3 +248,8 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Stg_track_player_pitch` (st0a, st0c, st10; MATCHING since m7-pitchtail1): name kept. The word at record 0x348 is the shooter
   record's `StgShooter308.prev_f80` (named by m7-matchsweep4fix2); the body now reaches it, f328, f366 and f368 through `shooter`,
   the record's real member. Locals: `sh` -> `shooter`; `first`, `second`, `pl` kept.
+
+## m7-pitchtail1fix1 r1
+- `Stg_track_player_pitch` (st0a, st0c, st10): back to FUNCTIONAL (tier cell `func (FUNCTIONAL)` again); name kept. The review of
+  m7-pitchtail1 asked for a reader of each shooter-tail field outside this function; `prev_f80` (+0x348) and `f368` (+0x368) have
+  none (`docs/hard/hard-m7-pitchtail1.md`, "Fix round"). Locals back to the FUNCTIONAL body's (`sub`, `target`, `first`, `second`, `pl`).
