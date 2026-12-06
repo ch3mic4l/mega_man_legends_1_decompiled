@@ -5293,7 +5293,10 @@ void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
 }
 #undef SPAD
 
-/* The sibling of Mesh_draw_indexed_colours for Stg_model_draw_sequential_colours. Functest: src/pc/functest/Mesh_draw_sequential_colours.c. */
+/* The sibling of Mesh_draw_indexed_colours for Stg_model_draw_sequential_colours: the same head, vertex copies, GTE sequence
+ * and packets (code 0x36 per triangle, 0x3E per quad, both constant), but the colour table is read in order, three words per
+ * triangle record and four per quad record, each shaded by the three scale bytes of shade. The head's attribute word is not
+ * masked and the second texture word carries 0x200000. flags is never read. Functest: src/pc/functest/Mesh_draw_sequential_colours.c. */
 void Mesh_draw_sequential_colours(u32 list, s32 colour_table, s32 shade, s32 flags) {
     u32 code;
     s32 nclip;
