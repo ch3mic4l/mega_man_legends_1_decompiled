@@ -253,7 +253,7 @@ void St09_step_actor_sink_below_ground(StgRec *r) {
     case 4:
             sub->f4--;
             if (sub->f4 < 0) {
-                r->pos.y = func_80048E6C((u8 *)r) + 0x32;
+                r->pos.y = func_80048E6C((u8 *)r) + 0x32; /* PS1-layout: extentlint reads the sum as a byte view */
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
                 sub->f44 = -0x32;
                 sub->flags |= 1;
