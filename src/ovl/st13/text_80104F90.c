@@ -5357,30 +5357,30 @@ void Stg_actor_hop_end(StgRec *rec) {
  * animation 0xC; 3 and 4 wait for fA7 == -1 and return to state 0 (animation 1, or mode 8 with the bit 0x10 of +0xCA), state 4 also turns f56 toward the player.
  * Finally it bounces the record (func_8004B414 into +0xC4), and with the hit bits 0x300000 == 0x100000 at floor height it starts animation 9 or 0xB. */
 void Stg_actor_knockback_step(StgRec *rec) {
-    u8 *col = (u8 *)rec + 0x64;  /* PS1-layout: the three colour channels at +0x64..+0x66 */
+    St13Colour64 *col = (St13Colour64 *)((u8 *)rec + 0x64); /* PS1-layout: the three colour channels at +0x64..+0x66 */
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
     St13GrpC4 *grp = (St13GrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the group at 0xC4 (fC4 is its f0, fCA its f6) */
     s32 floor;
 
     if (rec->f03 == 2) {
         /* u8 locals (u32/s32: b0 12, b1 13, b2 4 differing lines): the three channels are masked into narrow locals first, as the original does */
-        u8 b0 = col[0] & 0x1F; /* PS1-layout */
-        u8 b1 = col[1] & 0x1F; /* PS1-layout */
-        u8 b2 = col[2] & 0x1F; /* PS1-layout */
+        u8 b0 = col->r & 0x1F;
+        u8 b1 = col->g & 0x1F;
+        u8 b2 = col->b & 0x1F;
         u8 n; /* u8 (u32/s32: 17 differing lines) */
         s32 tint;
 
         rec->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
-        n = col[2] + 1; /* PS1-layout */
-        col[2] = n; /* PS1-layout */
+        n = col->b + 1;
+        col->b = n;
         tint = rec->f15E | (-0x8000);
         rec->f15E = tint;
-        if ((s8)col[2] >= 0x10) { /* PS1-layout; (s8): without the cast 15 differing lines */
+        if ((s8)col->b >= 0x10) { /* (s8): without the cast 15 differing lines */
             rec->f15E = tint & 0x7FFF;
-            col[2] = 0x10; /* PS1-layout */
-            if ((s8)col[0] != 0x10) { /* PS1-layout; (s8): without the cast 2 differing lines */
-                col[0] = col[0] + 4; /* PS1-layout */
-                col[1] = col[1] + 4; /* PS1-layout */
+            col->b = 0x10;
+            if ((s8)col->r != 0x10) { /* (s8): without the cast 2 differing lines */
+                col->r = col->r + 4;
+                col->g = col->g + 4;
             }
         }
     }
@@ -5471,7 +5471,7 @@ extern u32 St13_actor_reaction_handlers[];
  * counts f387 down and sets the colour halfword f15E to 0x4210, otherwise it runs the same fade of the three 5-bit colour
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
 void Stg_actor_reaction_step(StgRec *obj) {
-    u8 *chan;
+    St13Colour64 *chan;
     s32 red, green, blue;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
 
@@ -5479,22 +5479,22 @@ void Stg_actor_reaction_step(StgRec *obj) {
     hold = *(s8 *)&obj->f387;
     if (hold == 0) {
         /* PS1-layout: c[0..2] are the record's bytes 0x64..0x66 (colour channels) */
-        chan = (u8 *)obj + 0x64; /* PS1-layout */
-        red = chan[0] & 0x1F; /* PS1-layout */
-        green = chan[1] & 0x1F; /* PS1-layout */
-        blue = chan[2] & 0x1F; /* PS1-layout */
+        chan = (St13Colour64 *)((u8 *)obj + 0x64); /* PS1-layout */
+        red = chan->r & 0x1F;
+        green = chan->g & 0x1F;
+        blue = chan->b & 0x1F;
         obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
-        chan[0] -= 4; /* PS1-layout */
-        chan[1] -= 4; /* PS1-layout */
-        if ((s8)chan[0] < 0) { /* PS1-layout */
-            chan[0] = 0; /* PS1-layout */
-            chan[1] = 0; /* PS1-layout */
+        chan->r -= 4;
+        chan->g -= 4;
+        if ((s8)chan->r < 0) {
+            chan->r = 0;
+            chan->g = 0;
             obj->f15E |= 0x8000;
         }
         if ((s16)obj->f15E & 0x8000) {
-            chan[2] -= 1; /* PS1-layout */
-            if ((s8)chan[2] < 0) { /* PS1-layout */
-                chan[2] = 0; /* PS1-layout */
+            chan->b -= 1;
+            if ((s8)chan->b < 0) {
+                chan->b = 0;
             }
         }
     } else {
