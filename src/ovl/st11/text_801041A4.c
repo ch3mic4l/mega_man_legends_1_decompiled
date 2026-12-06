@@ -1039,9 +1039,10 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
                 shot->f24 = (u32)(s32)shot->pos.z << 16;
                 Position_add_rotated_offset(((StgMotionArr *)shot)->pos.values, ((StgMotionArr *)shot)->fix.values, (actor->f56 + sub->turn) & 0xFFF, 0xC00, 0, 0); /* NEEDED: shot->pos is reread below; cached in a local it is 39 differing lines (formlint) */
                 pl->fC4 = shot->pos;
-                ((s32 *)((u8 *)actor + 0x318))[0] = (u32)(s32)pl->fC4.x << 16; /* PS1-layout: three fixed-point words */
-                ((s32 *)((u8 *)actor + 0x318))[1] = (u32)(s32)pl->fC4.y << 16; /* PS1-layout */
-                ((s32 *)((u8 *)actor + 0x318))[2] = (u32)(s32)pl->fC4.z << 16; /* PS1-layout */
+                /* three fixed-point words at 0x318: f318, then the words over f31C/f31E and f320.vx/vy */
+                actor->f318 = (u32)(s32)pl->fC4.x << 16;
+                STG_SET_HALF_PAIR_WORD(actor->f31C, actor->f31E, (u32)(s32)pl->fC4.y << 16);
+                STG_SET_HALF_PAIR_WORD(actor->f320.vx, actor->f320.vy, (u32)(s32)pl->fC4.z << 16);
                 Position_add_rotated_offset(((PlWorkPosArr *)pl)->fC4.values, (s32 *)((u8 *)actor + 0x318) /* PS1-layout */, (actor->f56 + sub->turn) & 0xFFF, 0x2000, 0, 0);
                 pl->fC4.y += 0x50;
                 Effect_set_velocity_toward_point((u8 *)shot, &pl->fC4, 0x30);
