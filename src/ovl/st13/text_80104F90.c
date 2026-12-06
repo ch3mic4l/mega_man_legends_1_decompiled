@@ -5010,7 +5010,7 @@ void Stg_actor_approach_return_after_wait(StgRec *rec) {
 void Stg_actor_update_fade(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
-    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+    St13GrpC4 *flags = (St13GrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the group at 0xC4 (fCA is its f6, fCB its f7) */
     u32 tint;
 
     if (rec->fA6 == 0) {
@@ -5033,13 +5033,13 @@ void Stg_actor_update_fade(StgRec *rec) {
     }
     if (rec->fA7 == -1) {
         if (rec->f03 != 2) {
-            flags[6] &= 0xFD; /* PS1-layout */
+            flags->f6 &= 0xFD;
             rec->vel_x = 0x50;
             rec->f09 = 0;
             *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
             group[0x3E] = 0x3C; /* PS1-layout */
-            flags[6] |= 0x80; /* PS1-layout */
-            flags[7] = 0; /* PS1-layout */
+            flags->f6 |= 0x80;
+            flags->f7 = 0;
         } else {
             rec->f09 = 8;
             rec->state = 0;
@@ -5109,8 +5109,8 @@ void Stg_actor_close_ramp_down(StgRec *rec) {
  * then the halfword at +0x382 = 0x10, fAC = 1, func_800322A8(r, 1, 0). */
 /* State 4 of the foe's close-range mode (slot 4 of St13_close_range_states). */
 void Stg_actor_close_end(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x348; /* PS1-layout */
-    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+    StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail at 0x348 (f382 is its u38.h.f382) */
+    St13GrpC4 *flags = (St13GrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the group at 0xC4 (fCA is its f6, fCB its f7) */
 
     if (rec->fA7 == -1) {
         *((u8 *)rec + 0x386) = 0x3C; /* PS1-layout */
@@ -5121,11 +5121,11 @@ void Stg_actor_close_end(StgRec *rec) {
             rec->f09 = 8;
             rec->state = 0;
         }
-        if (flags[6] & 0x80) { /* PS1-layout */
-            flags[7] = 0; /* PS1-layout */
-            flags[6] = flags[6] | 0x80; /* PS1-layout */
+        if (flags->f6 & 0x80) {
+            flags->f7 = 0;
+            flags->f6 = flags->f6 | 0x80;
         }
-        *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
+        grp->u38.h.f382 = 0x10;
         rec->anim_id = 1;
         func_800322A8((u8 *)rec, 1, 0);
     }
@@ -5237,11 +5237,11 @@ extern u32 St13_actor_hop_handlers[];
  * happens in the >= 0x10 case or when mask 0x40 is set). */
 void Stg_actor_hop_step(StgRec *rec) {
     u8 *p = (u8 *)rec; /* PS1-layout: the bytes +0x64..+0x66 and the word +0xC4 */
-    u8 *c4;
+    St13GrpC4 *c4; /* the group at 0xC4 (fC4 is its f0, fCA its f6) */
     s32 y;
     s8 b; /* NEEDED: `b` stays s8: as s32 it changes 23 differing lines, size 484 -> 480 B */
 
-    c4 = p + 0xC4; /* PS1-layout */
+    c4 = (St13GrpC4 *)(p + 0xC4); /* PS1-layout */
     PS1_FN(StgFn, St13_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         b = p[0x66]; /* read once: the original reuses this load for the test and the shift */ /* PS1-layout */
@@ -5268,9 +5268,9 @@ void Stg_actor_hop_step(StgRec *rec) {
         }
     }
     func_80032488(rec);
-    *(s32 *)c4 = func_8004B414((u8 *)rec);
+    c4->f0 = func_8004B414((u8 *)rec);
     y = func_80048E6C((u8 *)rec);
-    if (!(c4[6] & 0x40)) { /* PS1-layout */
+    if (!(c4->f6 & 0x40)) {
         if (y - ((StgMove *)rec)->pos2.y >= 0x10) {
             if (rec->f09 != 5) {
                 rec->f09 = 5;
@@ -5348,7 +5348,7 @@ void Stg_actor_hop_end(StgRec *rec) {
 void Stg_actor_knockback_step(StgRec *rec) {
     u8 *col = (u8 *)rec + 0x64;  /* PS1-layout: the three colour channels at +0x64..+0x66 */
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
-    u8 *grp = (u8 *)rec + 0xC4;   /* PS1-layout */
+    St13GrpC4 *grp = (St13GrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the group at 0xC4 (fC4 is its f0, fCA its f6) */
     s32 floor;
 
     if (rec->f03 == 2) {
@@ -5395,7 +5395,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if ((rec->f03 == 2) && (grp[6] & 0x10)) { /* PS1-layout */
+            if ((rec->f03 == 2) && (grp->f6 & 0x10)) {
                 rec->f09 = 8;
                 rec->state = 0;
             } else {
@@ -5408,7 +5408,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             rec->f0F = 0;
             tail[0x3D] = 0x78; /* PS1-layout */
             tail[0x3C] = 0;    /* PS1-layout */
-            grp[6] = 0;        /* PS1-layout */
+            grp->f6 = 0;
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
@@ -5418,9 +5418,9 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
 
     func_80032488(rec);
-    *(s32 *)grp = func_8004B414((u8 *)rec); /* PS1-layout */
+    grp->f0 = func_8004B414((u8 *)rec);
     floor = func_80048E6C((u8 *)rec);
-    if (((*(u32 *)(grp + 4) & 0x300000) == 0x100000) && (floor == rec->pos.y)) { /* PS1-layout */
+    if (((*(u32 *)((u8 *)grp + 4) & 0x300000) == 0x100000) && (floor == rec->pos.y)) { /* PS1-layout */
         if (rec->state == 0) {
             rec->anim_id = 9;
             func_800322A8((u8 *)rec, 9, 0);
@@ -5429,7 +5429,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             func_800322A8((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        grp[6] = grp[6] | 0x20; /* PS1-layout */
+        grp->f6 = grp->f6 | 0x20;
     }
 }
 
