@@ -1957,6 +1957,26 @@ void St0e_dispatch_spawned_child_actor_state(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
     PS1_FN(StgFn, St0e_spawned_child_actor_states[obj->f08])(obj);
 }
+/* The spawned child actor's words after the generic record's sub (m7-subrec2; form 2 of docs/record-kinds.md, its handlers keep
+ * StgRec *rec and cast at each access). contact: St0e_init_spawned_child_actor and St0e_update_move_contact_flags clear it, the
+ * latter sets bit 1 (func_8004B414 mask 0xF00) and bit 2 (f74 zero); St0e_step_timed_substate, St0e_test_child_move_end and
+ * St0e_step_child_death_fall test it. fx_pos and fx_word: St0e_add_actor_near_entry copies pos to fx_pos and hands fx_pos and
+ * fx_word to func_800341BC (with f370 | 0x04000000); St0e_init_spawned_child_actor and that handler clear fx_word,
+ * St0e_apply_child_hit_damage and St0e_test_child_move_end read it. The words at 0x358 and 0x36C have one reader each (cleared by the
+ * init) and stay pads. */
+typedef struct St0eChildRec {
+    STG_REC_HEAD
+    STG_REC_350_GENERIC
+    u8 pad354[0x8];
+    u32 contact;    /* 0x35C */
+    StgPos fx_pos;  /* 0x360 */
+    u32 fx_word;    /* 0x368 */
+    u8 pad36C[0x4];
+    u32 f370;       /* 0x370 */
+} St0eChildRec;
+PS1_LAYOUT(St0eChildRec, 0x374);
+STATIC_ASSERT(STG_OFF(St0eChildRec, contact) == 0x35C, st0e_child_rec_contact);
+STATIC_ASSERT(STG_OFF(St0eChildRec, fx_word) == 0x368, st0e_child_rec_fx_word);
 
 /* Init: the s16 fields f158, the one at 0x15A and f15C = 0x200; f15E = 0x4210; f54 = 0; f00 |= 2; f56 = (rand() & 0x1F) << 7; f58, f48, f46, f44, f50, f4E and f4C = 0; func_8002F9C4(rec, 0); Chase_init(the block at 0x348, 9, -0x60);
  * f78 = the address of St0e_spawned_child_actor_ground_probe_vector; the s16 at 0x16 = -0x200; f74 = 1; the words at 0x358, 0x35C, 0x368, 0x36C and 0x370 = 0; f20 = 0xFE000000;
@@ -1985,8 +2005,8 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
     rec->pos.y = -0x200;
     rec->f74 = 1;
     *(u32 *)((u8 *)rec + 0x358) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x35C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
+    ((St0eChildRec *)rec)->contact = 0;
+    ((St0eChildRec *)rec)->fx_word = 0;
     *(u32 *)((u8 *)rec + 0x36C) = 0; /* PS1-layout */
     rec->f370 = 0;
     rec->f20 = 0xFE000000;
@@ -2045,7 +2065,7 @@ void St0e_apply_child_hit_damage(StgRec *rec) {
 
     hp = rec->f6E;
     if (hp != 0) {
-        word = *(s32 *)((u8 *)rec + 0x368); /* PS1-layout: f368 as s32 */
+        word = ((St0eChildRec *)rec)->fx_word;
         if (word & 0x38000000) {
             d = word & (0x1000000 - 1);
             if (d != 0) {
@@ -2070,20 +2090,20 @@ void St0e_apply_child_hit_damage(StgRec *rec) {
 
 /* The word at 0x35C = 0; when func_8004B414(rec) has any of mask 0xF00: that word |= 1; when f74 is 0: that word |= 2. */
 void St0e_update_move_contact_flags(StgRec *rec) {
-    *(u32 *)((u8 *)rec + 0x35C) = 0; /* PS1-layout: f35C as u32 */
+    ((St0eChildRec *)rec)->contact = 0;
     if (func_8004B414((u8 *)rec) & 0xF00) {
-        *(u32 *)((u8 *)rec + 0x35C) |= 1; /* PS1-layout: f35C as u32 */
+        ((St0eChildRec *)rec)->contact |= 1;
     }
     if ((s8)rec->f74 == 0) {
-        *(u32 *)((u8 *)rec + 0x35C) |= 2; /* PS1-layout: f35C as u32 */
+        ((St0eChildRec *)rec)->contact |= 2;
     }
 }
 
 /* The word at 0x368 = 0; the position at 0x360 = pos; func_800341BC(rec + 0x360, 0x40, 0, 0x8000, f01, rec + 0x368, (the word at 0x370) | 0x04000000, 0, 0). */
 void St0e_add_actor_near_entry(StgRec *rec) {
-    *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0x360) = ((StgMove *)rec)->pos; /* PS1-layout */
-    func_800341BC((u8 *)rec + 0x360 /* PS1-layout */, 0x40, 0, 0x8000, rec->f01, (u8 *)rec + 0x368 /* PS1-layout */,
+    ((St0eChildRec *)rec)->fx_word = 0;
+    ((St0eChildRec *)rec)->fx_pos = ((StgMove *)rec)->pos;
+    func_800341BC((u8 *)&((St0eChildRec *)rec)->fx_pos, 0x40, 0, 0x8000, rec->f01, (u8 *)&((St0eChildRec *)rec)->fx_word,
                   rec->f370 | 0x04000000, 0, 0);
 }
 
@@ -2180,7 +2200,7 @@ void St0e_step_child_until_contact(u8 *record_bytes) { /* declared u8 * in st0e_
 void St0e_step_timed_substate(StgRec *rec) {
     u16 n;
 
-    if (*(u32 *)((u8 *)rec + 0x35C) & 1) { /* PS1-layout: f35C as u32 */
+    if (((St0eChildRec *)rec)->contact & 1) {
         St0e_reset_move_state(rec);
         return;
     }
