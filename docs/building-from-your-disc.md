@@ -183,7 +183,7 @@ are closed. The original [P12 story gate and P13 walker stall](pc-playthrough.md
 | `make pc-test-farm` (clone a) | PASS (221,997,486 checks, 1275 functions, 24 jobs); `pc-cardtest` PASS |
 | `make pc-san-test-farm` (clone a) | PASS (24 programs, 12 negative controls, disc checks and CHD game run ran) |
 | Clone a vs clone b binaries | PS1 identical (`make check`); `pc_game` / `pc_functest` differ only in the checkout path and build ID (see [Local equality checks](#local-equality-checks)) |
-| Headless first-run evidence (the reldry3 table of that day, since rewritten) | every row of that table reproduced: first run exit 2 + `config.ini`, title at pass 142, SIGINT 130 / SIGTERM 143, first ruin exit 0, Save 2 saves 0 bad, Continue 3 saves 0 bad. The current headless table (below) has no signal step and no unbounded title run; m7-reldry4 (`0585eaa693`) ran it through MJS and did not repeat the signal exit codes |
+| Headless first-run evidence (the reldry3 table of that day, since rewritten) | every row of that table reproduced: first run exit 2 + `config.ini`, title at pass 142, SIGINT 130 / SIGTERM 143, first ruin exit 0, Save 2 saves 0 bad, Continue 3 saves 0 bad. The current headless table (below) has no signal step and no unbounded title run; m7-reldry4 ran it through MJS at master `0585eaa693` and did not repeat the signal exit codes |
 | Desktop first-run check, release listening | the user's; not run |
 
 See [What still blocks 1.0](playthrough/README.md#what-still-blocks-10) for release status.
