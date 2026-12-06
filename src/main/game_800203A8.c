@@ -2589,7 +2589,7 @@ void Model_draw_entry_mode1(u32 *pair) {
         goto next;
     draw:
         p[5] = ((u32)z2 >> 16) | wk->tpage;
-        p[7] = z3 & 0xFFFF;
+        p[7] = z3 & 0xFFFF; /* NEEDED: the mask (formlint: without it 7 differing lines, 2072 -> 2068 B) */
         p[9] = (u32)z3 >> 16;
         if FL_BIT(fl, 28) {
             u32 *hp;
