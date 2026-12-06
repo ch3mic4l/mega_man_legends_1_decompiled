@@ -1986,12 +1986,12 @@ void Stg_route_aim_point(StgRec *r) {
     s32 off;
     s32 val;
 
-    r->f56 = Bearing_between_svec((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(St19_route_points + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
-    *((u8 *)r + 0x9) /* PS1-layout */ = 1;
-    off = *((u8 *)r + 0xEC) * 8;
+    r->f56 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)(St19_route_points + ((St19RouteRec *)r)->route.point * 8)) & 0xFFF;
+    r->f09 = 1;
+    off = ((St19RouteRec *)r)->route.point * 8;
     val = func_800302E4(St19_route_points + off - 8, St19_route_points + off);
-    *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = val;
-    *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = val;
+    ((St19RouteRec *)r)->route.dist = val;
+    ((St19RouteRec *)r)->route.prev_dist = val;
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
@@ -2017,34 +2017,34 @@ void Stg_route_walk_to_point(StgRec *r) {
     u8 idx;
 
     spd = r->vel_x;
-    if (spd != *(s16 *)((u8 *)r + 0xEA) /* PS1-layout */) {
+    if (spd != ((St19RouteRec *)r)->route.speed_max) {
         r->vel_x = spd + (u16) r->accel_x;
     }
     func_8002FEA4((u8 *)r, (s32) r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) r);
-    here = (u8 *)r + 0x14 /* PS1-layout */;
-    *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */;
-    dist = func_800302E4(here, St19_route_points + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
-    *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = dist;
-    if (*(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ < dist) {
-        idx = *((u8 *)r + 0xEC) /* PS1-layout */ + 1;
-        *((u8 *)r + 0xEC) /* PS1-layout */ = idx;
+    here = (u8 *)&r->pos;
+    ((St19RouteRec *)r)->route.prev_dist = ((St19RouteRec *)r)->route.dist;
+    dist = func_800302E4(here, St19_route_points + ((St19RouteRec *)r)->route.point * 8);
+    ((St19RouteRec *)r)->route.dist = dist;
+    if (((St19RouteRec *)r)->route.prev_dist < dist) {
+        idx = ((St19RouteRec *)r)->route.point + 1;
+        ((St19RouteRec *)r)->route.point = idx;
         if (idx == 0xD) {
-            *((u8 *)r + 0x9) /* PS1-layout */ = 3;
+            r->f09 = 3;
             r->accel_x = 0x200;
             func_8001A050(0x180, (StgPos *) here);
             return;
         }
-        *((u8 *)r + 0x9) /* PS1-layout */ = 2;
-        ang = Bearing_between_svec((SVECTOR *) here, (SVECTOR *) (St19_route_points + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
-        *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = ang;
+        r->f09 = 2;
+        ang = Bearing_between_svec((SVECTOR *) here, (SVECTOR *) (St19_route_points + ((St19RouteRec *)r)->route.point * 8)) & 0xFFF;
+        ((St19RouteRec *)r)->route.heading = ang;
         diff = r->f56 - ang;
         adiff = (diff < 0 ? -diff : diff) & 0xFFF;
-        *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = adiff;
+        ((St19RouteRec *)r)->route.f1A = adiff;
         if (adiff >= 0x800) {
-            *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = 0x1000 - adiff;
+            ((St19RouteRec *)r)->route.f1A = 0x1000 - adiff;
         }
-        *(s16 *)((u8 *)r + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ / 2;
+        ((St19RouteRec *)r)->route.f1C = (s16) (u16) ((St19RouteRec *)r)->route.f1A / 2;
     }
 }
 
@@ -2054,7 +2054,7 @@ void Stg_route_point_event(StgRec *obj);
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St19_route_points[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
-    St19Route *route = (St19Route *)((u8 *)rec + 0xCC); /* PS1-layout */
+    St19Route *route = &((St19RouteRec *)rec)->route;
     s32 diff;
 
     diff = rec->f56 - route->heading;
@@ -2097,5 +2097,5 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St19_route_points + route->point * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(St19_route_points + route->point * 8)) & 0xFFF;
 }
