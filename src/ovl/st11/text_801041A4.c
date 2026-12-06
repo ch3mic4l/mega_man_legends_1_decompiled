@@ -1412,7 +1412,7 @@ extern u32 St11_shooter_mode_handlers[];
  * Slot 1 of the shooter's three-entry state table St11_shooter_handlers (slot 0 Stg_shooter_init): the hit check and damage, then its four-entry action table (0 Stg_shooter_watch, 1 Stg_shooter_fire, 2 Stg_shooter_wait_next_shot, 3 Stg_launch_from_third_point when the life runs out). */
 void Stg_shooter_step(u8 *h) {
     StgRec *obj = (StgRec *)h; /* the table passes the record as u8 * */
-    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
+    StgShooter308 *sub = &((StgShooterRec *)obj)->shooter;
     u32 dmg;
 
     if (Chase_step_toward_player_with_yaw((u8 *)obj + 0x338, (u8 *)obj, obj->f56 + obj->f320.vy) == 0) { /* PS1-layout */
@@ -1420,16 +1420,16 @@ void Stg_shooter_step(u8 *h) {
     } else {
         obj->f36A = (obj->f36A | 0x10) & 0xFB;
     }
-    dmg = *(u32 *)(sub + 0x28) & 16777215; /* PS1-layout: the word over f330 and f332 */
+    dmg = *(u32 *)&sub->f330 & 16777215; /* PS1-layout: the word over f330 and f332 */
     if (dmg != 0) {
         obj->f15E = 0x7FFF;
         obj->fB2 = obj->f6E;
         obj->f6E = obj->f6E - dmg;
-        sub[0x62] |= 4; /* PS1-layout: byte 0x36A of the record, the low flags of f36A */
+        sub->f36A |= 4; /* f36A through the +0x308 base */
         if (obj->f6E <= 0) {
             obj->f09 = 3;
             obj->state = 0;
-            sub[0x62] &= 0xF7; /* PS1-layout */
+            sub->f36A &= 0xF7;
         } else {
             func_8001A050(0xA0, &obj->pos);
         }
