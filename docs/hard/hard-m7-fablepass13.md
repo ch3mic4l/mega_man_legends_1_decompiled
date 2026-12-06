@@ -26,6 +26,30 @@ ended in "expected/... .c.o is out of date: run `make expected`" in the snapshot
 route (`261205-171326-620107`). Second gap: job `261205-173836-c1536a` could not create a folder under the task's run folder
 ("Permission denied", as m7-fablepass11 saw) and ended with exit 2 before any check ran; its checks ran in `261205-175841-73aa39`.
 
+## Time per row
+
+Added by the fix round m7-fablepass13fix1 (2026-12-05). No timer ran per row: the figures are rebuilt afterwards from the
+submit and end times of the MJS jobs above and from the commit times, so they are estimates. The 93 minutes of form work
+(16:27 to 18:00) are cut into four phases, each ending when a batch's results came back. About 15 minutes were shared and are
+counted for no row: 6 at the start (the BASE check submit, the claim and archive commits), 4 on the code-only gap (17:09 to
+17:13) and 5 on committing the three bodies and submitting the check jobs (17:36 to 18:00). The other 78 minutes are split
+inside each phase by the number of forms of each row measured in that phase's batch, so no minute is counted twice. A phase
+includes the wait for its batch (the next batch was written during it); idle waiting cannot be told apart afterwards, so each
+figure is an upper bound of the active time.
+
+| Row | Function | Active minutes (estimate, upper bound) | Forms measured |
+|---|---|---|---|
+| F213 | `St17_cursor_effect_start` | about 18 (phase 1: 18; phase 2: under 1) | 89 (86 + 3) |
+| F066 | `Effect_scale_start` | about 16 (4 + 5 + 2 + 4) | 85 (21 + 39 + 21 + 4) |
+| F006 | `Screen_curtain_draw` | about 32 (5 + 5 + 7 + 15) | 147 (25 + 36 + 72 + 12 + 2) |
+| F056 | `Math_steer_direction` | about 13 (4 + 4 + 5) | 97 (18 + 34 + 45) |
+
+Phases, with the minutes split: 1, 16:27 to 17:04 (31 after the shared 6; batch 1, 150 forms); 2, 17:04 to 17:22 (14 after the
+shared 4; batch 2, 112 forms); 3, 17:22 to 17:36 (14; batch 3, 138 forms); 4, 17:36 to 18:00 (19 after the shared 5; the F006
+and F066 variant jobs, 18 forms); each figure is rounded to a whole minute. Only F006 reaches 25 minutes; F213, F066 and F056 do not.
+
+Per-row 25-min floor waived by the orchestrator (m7-fablepass13fix1, 2026-12-05): every row reached a byte-identical diagnostic form blocked only on a user ruling.
+
 ## F213 `St17_cursor_effect_start`
 
 The committed body reaches the cursor block through one typed pointer set in its declaration
