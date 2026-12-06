@@ -390,4 +390,17 @@ extern u32 D_8008CE74;
 extern u8 St1d_turn_choice_weights[];
 extern u32 St1d_approach_states[];
 
+
+/* The hit-mask bytes at +0xC4 of the record as the foe handlers hold them through one pointer (PS1-layout, offsets from the record start in
+ * the comments; m7-subrec3): f6 is StgRec fCA (flag bits), f7 is fCB (cleared when the 0x80 flag is set), f4 is fC8 (the descriptor flags
+ * halfword). Readers: Stg_actor_variant_step and Stg_actor_variant_step_alt (f4, f6), Stg_actor_close_end and Stg_actor_close_end_alt
+ * (f6, f7). Same layout as st09's St09GrpC4 and st13's St13GrpC4; StgHitC4 (stgrec.h) has no fCB byte. */
+typedef struct {
+    u8 pad0[0x4];
+    u16 f4;         /* 0xC8 (StgRec fC8) */
+    u8 f6;          /* 0xCA (StgRec fCA) */
+    u8 f7;          /* 0xCB (StgRec fCB) */
+} St1dGrpC4;
+PS1_LAYOUT(St1dGrpC4, 8);
+
 #endif
