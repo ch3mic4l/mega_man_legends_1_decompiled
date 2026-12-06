@@ -483,13 +483,13 @@ void Stg_award_b_update(ObjHdr *h) {
 
 extern u8 St04_award_b_reach_box[];
 
-/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St04_award_b_reach_box and advances f08. */
+/* Starts the object: moves the halfword f38.w into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St04_award_b_reach_box and advances f08. */
+/* FAKEMATCH(frame-pad, edited body): the unused pad[4] gives the original's 40 B frame (registers saved at sp+32/36, unused local area sp+16..31); the functions with that frame, Stg_award_a_init among them, are in other files (text_801061D8.c), no function of this file has it (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_award_b_init(StgRec *obj) {
     s32 saved;
-    /* unused frame slot shared with the sibling functions Stg_award_a_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
-    obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
+    obj->f00 |= 6; /* written first: its byte is read before the f38.w halfword in the original */
     saved = obj->f38.w;
     obj->f38.w = 0;
     *(s32 *)((u8 *)obj + 0x44) = saved; /* PS1-layout */
