@@ -674,7 +674,7 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
         actor->f37C = St04_tour_waypoint_x[*waypoint_index * 4] + ((s16)St04_tour_waypoint_widths[*waypoint_index * 4] >> 1);
         actor->f37E = 0;
         actor->f380 = St04_tour_waypoint_z[*waypoint_index * 4] + ((s16)St04_tour_waypoint_depths[*waypoint_index * 4] >> 1);
-        *(s16 *)((u8 *)tour + 8) = 0; /* PS1-layout */
+        tour->f8 = 0;
     case 1:
         actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tour + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
@@ -961,7 +961,7 @@ void Stg_step_face_tour_waypoint(StgRec *obj) {
         }
         obj->f64 = (u32)remaining_turn >> 3;
         tail->f4 = 8;
-        *(s16 *)((u8 *)tail + 8) = 0; /* PS1-layout */
+        tail->f8 = 0;
     case 1:
         tail->f4--;
         if (tail->f4 <= 0) {
