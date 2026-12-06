@@ -101,7 +101,7 @@ def test_audit_commit_gate_untimed_report_evidence(tree):
     lines = [f"make check at {first}: exit 0", f"make check at {tip}: exit 0"]
     found = ra.commit_gate(tree, base, tip, lines, "make check per commit", stem="m7-x-r1")
     assert [f[0] for f in found] == ["H6"] and first[:10] in found[0][2] and "--save" in found[0][2]
-    assert second[:10] not in found[0][2]
+    assert found[0][2].startswith(first[:10]) and not any(f[2].startswith(second[:10]) for f in found)
 
 
 def test_commit_gate_wired_into_lint(tree):
