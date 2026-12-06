@@ -939,7 +939,7 @@ void Stg_actor_with_children_step(StgRec *r) {
     s16 *timer;
     s16 left; /* s16 kept: s32 gives 9 differing lines, 160 -> 156 B */
 
-    flags = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
+    flags = &r->f328;
     timer = &r->f332;
     if (*flags & 2) {
         Stg_actor_damage_take(r);
@@ -978,7 +978,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *r) {
     s32 ylevel;
 
     r->f330 = 0;
-    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, (*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
+    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, (STG_GET_BYTE_PAIR_HALF(r->f36E, r->f36F) + 0x40) & 0xFFF);
     ylevel = func_80048E6C((u8 *)r);
     r->pos.y = ylevel;
     r->f20 = (u32) ylevel << 0x10;
@@ -999,8 +999,8 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
     obj->f330 = 0;
     switch (obj->state) {
     case 0:
-        STG_SET_BYTE_PAIR_HALF(obj->f36E, obj->f36F, (*(u16 *)((u8 *)obj + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
-        if (((obj->f56 + *(u16 *)((u8 *)obj + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
+        STG_SET_BYTE_PAIR_HALF(obj->f36E, obj->f36F, (STG_GET_BYTE_PAIR_HALF(obj->f36E, obj->f36F) + 0x40) & 0xFFF);
+        if (((obj->f56 + STG_GET_BYTE_PAIR_HALF(obj->f36E, obj->f36F)) & 0x3FF) == 0) {
             obj->state = 1;
             obj->f32C = 0xF;
         case 1:
@@ -1054,7 +1054,7 @@ void Stg_actor_with_children_defeat(StgRec *r) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
+            fx->f38 = *(StgPos *)&r->f180[0];
         }
         *(s8 *)((u8 *)r + 0xFB) = -1; /* PS1-layout: the top byte of fF8 */
         r->f330 = 0;
@@ -1072,9 +1072,9 @@ void Stg_actor_with_children_defeat(StgRec *r) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 0x40;
-                fx->f38 = *(StgPos *)((u8 *)r + 0x188); /* PS1-layout */
+                fx->f38 = *(StgPos *)&r->f180[1];
             }
-            Stage_pickup_drop_first(r, (u8 *)r + 0x180); /* PS1-layout */
+            Stage_pickup_drop_first(r, r->f180);
             if (!(r->f0F & 0x42)) {
                 PS1_P(u8, *(u32 *)(g + 0x4C))[8] = 4; /* PS1-layout */
             }
@@ -1175,7 +1175,7 @@ void St09_init_group_actor(StgRec *actor) {
     actor->vel_z = 0;
     actor->f08 = 1;
     actor->f09 = 0;
-    ((StgStateHw *)actor)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0); /* state and f0B cleared by one halfword store */
     func_800322A8((u8 *)actor, 0x14, 0);
     St09_three_mode_actor_run(actor);
 }
