@@ -677,7 +677,7 @@ void Stg_actor_variant_run(ObjHdr *h) {
     s8 *colour_bytes;
     StgTail348 *actor_tail;
 
-    *(StgPos *)((u8 *)rec + 0x2C) = ((StgMove *)rec)->pos; /* PS1-layout */
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
@@ -1067,9 +1067,9 @@ void Stg_actor_patrol_walk(StgRec *rec) {
         if (grp == 1) {
             if (!(rec->f1DA & 1)) {
                 if (*(s8 *)&rec->f0F == 0) {
-                    *(u8 *)((u8 *)rec + 0x384) += 1; /* PS1-layout */
+                    rec->f384 += 1;
                 }
-                if (*(u8 *)((u8 *)rec + 0x384) != grp) { /* PS1-layout */
+                if (rec->f384 != grp) {
                     rec->f385 = 0x78;
                     rec->f0F = 0;
                     return;
@@ -1081,7 +1081,7 @@ void Stg_actor_patrol_walk(StgRec *rec) {
             rec->f0F = 3;
             *(StgPos *)((u8 *)rec + 0x378) = rec->pos; /* PS1-layout */
             rec->f385 = 0xA;
-            *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+            rec->f384 = 0;
             rec->f380 = rec->f56;
         }
     } else {
@@ -1169,7 +1169,7 @@ void Stg_actor_patrol_turn_back(StgRec *r) {
         r->vel_x = 0x50;
         r->state = 0;
         r->f0F = 0;
-        *((u8 *)r + 0x384) = 0; /* PS1-layout */
+        r->f384 = 0;
         r->anim_id = 1;
         r->fCA = r->fCA & 0xFE;
         func_800322A8((u8 *)r, 1, 0);
@@ -1634,7 +1634,7 @@ void Stg_actor_hop_step(StgRec *rec) {
     *(s32 *)blk = func_8004B414((u8 *)rec);
     h = func_80048E6C((u8 *)rec);
     if (!(blk[6] & 0x40)) { /* PS1-layout */
-        if ((h - *(s16 *)((u8 *)rec + 0x2E)) >= 0x10) { /* PS1-layout: halfword at 0x2E */
+        if ((h - ((StgMove *)rec)->pos2.y) >= 0x10) {
             if (rec->f09 != 5) {
                 rec->f09 = 5;
                 rec->state = 0;
@@ -1695,7 +1695,7 @@ void Stg_actor_hop_end(StgRec *rec) {
         rec->state = 0;
         rec->f0F = 0;
         rec->f385 = 0x78;
-        *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->f384 = 0;
         rec->fCA &= 0xFC;
     }
 }
