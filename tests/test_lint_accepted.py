@@ -163,7 +163,10 @@ def history_repo(tmp_path):
 
 
 def fm(tmp_path):
-    r = subprocess.run([sys.executable, str(FAKEMATCH), "--check", "--range", "HEAD~1", "src"], cwd=tmp_path, capture_output=True, text=True)
+    # --all-bodies (m7-fmrange1): these cases test the accepted-list keys of a history finding, so every marked body is judged, as
+    # before range mode was scoped to the bodies a range changes (func_B and comment-only edits included).
+    r = subprocess.run([sys.executable, str(FAKEMATCH), "--check", "--range", "HEAD~1", "--all-bodies", "src"], cwd=tmp_path,
+                       capture_output=True, text=True)
     return r.returncode, r.stdout, r.stderr
 
 

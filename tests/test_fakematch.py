@@ -1060,8 +1060,87 @@ def test_body_check_runs_in_range_mode_only(tmp_path):
     assert not hasattr(fakematch, "ACK_PATH")
 
 
+def _bad_promotion(tmp_path):
+    """A repo whose promotion changed a declaration (a body-check finding), committed before the range under test."""
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout, r.stdout + r.stderr
+
+
+def test_range_body_check_skips_bodies_the_range_leaves_alone(tmp_path):
+    # m7-fmrange1: a range with no C change (docs, tools) reports nothing about an old body; --all-bodies keeps the old walk.
+    _bad_promotion(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/notes.md").write_text("a note\n")
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools/other.py").write_text("print(1)\n")
+    _commit(tmp_path, "[docs] notes and a tool")
+    r = _range(tmp_path)
+    assert r.returncode == 0 and "body differs" not in r.stdout, r.stdout + r.stderr
+    assert "body check: 0 of 1 FAKEMATCH function(s) judged (the ones the range adds or changes)" in r.stderr, r.stderr
+    assert "rule file" not in r.stdout
+    a = _check(tmp_path, "--range", "HEAD~1", "--all-bodies")
+    assert a.returncode == 1 and "func_A: FAKEMATCH body differs" in a.stdout, a.stdout + a.stderr
+    assert "body check: 1 of 1 FAKEMATCH function(s) judged (every marked function (--all-bodies))" in a.stderr, a.stderr
+
+
+def test_range_body_check_skips_a_sibling_edit_in_the_same_file(tmp_path):
+    # An edit to another function of the same file leaves the marked body alone: still not judged.
+    _bad_promotion(tmp_path)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(src.read_text() + "void func_B(void) { }\n")
+    _commit(tmp_path, "add func_B")
+    r = _range(tmp_path)
+    assert r.returncode == 0 and "body check: 0 of 1" in r.stderr, r.stdout + r.stderr
+
+
+def test_range_body_check_still_judges_a_body_the_range_changes(tmp_path):
+    # A clean promotion, then a range that edits the marked body: the walk runs and reports it.
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A)
+    assert r.returncode == 0, r.stdout + r.stderr
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(MARK + FUNC_A.replace("sel + 1", "sel + 2"))
+    _commit(tmp_path, "edit the body")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout, r.stdout + r.stderr
+    assert "body check: 1 of 1" in r.stderr, r.stderr
+
+
+def test_range_body_check_judges_a_marker_only_change(tmp_path):
+    # The body unchanged but its marker edited (here: `edited body` added after the fact): judged, and the walk refuses it.
+    _bad_promotion(tmp_path)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(src.read_text().replace(MARK, EDITED_MARK))
+    _commit(tmp_path, "add the modifier")
+    r = _range(tmp_path)
+    assert "body check: 1 of 1" in r.stderr and r.returncode == 1, r.stdout + r.stderr
+
+
+def test_range_names_a_changed_rule_file_without_a_finding(tmp_path):
+    _bad_promotion(tmp_path)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/lint_accepted.yaml").write_text("accepted: []\n")
+    _commit(tmp_path, "[tools] accepted list")
+    r = _range(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert ("fakematch: note: the range changes rule file(s) config/lint_accepted.yaml; unchanged FAKEMATCH bodies are not "
+            "re-judged in range mode") in r.stdout, r.stdout
+
+
+def test_whole_tree_check_is_unchanged_by_the_range_scope(tmp_path):
+    # make hygiene's call: no body check, no scope line, the same result before and after a docs-only commit; --all-bodies needs
+    # a range.
+    _bad_promotion(tmp_path)
+    before = _check(tmp_path)
+    (tmp_path / "notes.md").write_text("x\n")
+    _commit(tmp_path, "[docs] x")
+    after = _check(tmp_path)
+    assert before.returncode == after.returncode == 0 and before.stdout == after.stdout, before.stdout + after.stdout
+    assert "body check: range mode only" in after.stderr and "FAKEMATCH function(s) judged" not in after.stderr
+    assert _check(tmp_path, "--all-bodies").returncode == 2
+
+
 @pytest.mark.parametrize("case, unit, func, shows", [
-    ("fakematch1_st13", "st13", "func_80109BEC", "u8 sel"),            # m7-fakematch1 r1 review #2: `u8 sel` -> `s32 sel`
+    ("fakematch1_st13", "st13", "func_80109BEC", "u8 sel"),           # m7-fakematch1 r1 review #2: `u8 sel` -> `s32 sel`
     ("fakematch6_st0c", "st0c", "Stg_entry_setup", "s32 entry , rec"),  # m7-fakematch6 r1 review #1: `entry` dropped
 ])
 def test_body_check_catches_the_reviews_real_cases(tmp_path, case, unit, func, shows):
