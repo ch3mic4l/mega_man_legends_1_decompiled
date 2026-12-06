@@ -961,9 +961,9 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
     s8 slot;
     s32 link_status; /* the id's A7 byte */
     St1dFx3E0 *path = &record->st1dFx;
-    s32 link_id = *((u8 *)record + 0x43A); /* PS1-layout */
+    s32 link_id = record->st1dFx.f5A;
     StgRec *spawned_actor;
-    u8 *anchor;
+    StgRec *anchor;
 
     if ((link_id == 0xFF) || ((s8)record->f0E == link_id) || (record->f0D == link_id)) {
         /* the id test is repeated: the plain chain puts the not-ours arm before the A7 check */
@@ -1019,11 +1019,11 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     spawned_actor->f0F = 0;
                     link_id = path->f5A;
                     if (link_id != 0xFF) {
-                        anchor = func_80036294(link_id);
-                        spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
-                        spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
-                        spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0xC0; /* PS1-layout: near-object entry */
-                        spawned_actor->pos.z = *(u16 *)(anchor + 0x1BC); /* PS1-layout: near-object entry */
+                        anchor = (StgRec *)func_80036294(link_id);
+                        spawned_actor->f56 = ((u16)anchor->f56 + 0x800) & 0xFFF;
+                        spawned_actor->pos.x = anchor->f180[7].vx;
+                        spawned_actor->pos.y = anchor->f180[7].vy + 0xC0;
+                        spawned_actor->pos.z = anchor->f180[7].vz;
                     } else {
                         spawned_actor->f56 = (*(u16 *)&record->f56 + 0x800) & 0xFFF;
                         spawned_actor->pos.x = *(u16 *)((u8 *)record + 0x1E0); /* PS1-layout */
@@ -1046,11 +1046,11 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                     spawned_actor->f0F = 0;
                     link_id = path->f5A;
                     if (link_id != 0xFF) {
-                        anchor = func_80036294(link_id);
-                        spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
-                        spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
-                        spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0x100; /* PS1-layout: near-object entry */
-                        spawned_actor->pos.z = *(u16 *)(anchor + 0x1BC); /* PS1-layout: near-object entry */
+                        anchor = (StgRec *)func_80036294(link_id);
+                        spawned_actor->f56 = ((u16)anchor->f56 + 0x800) & 0xFFF;
+                        spawned_actor->pos.x = anchor->f180[7].vx;
+                        spawned_actor->pos.y = anchor->f180[7].vy + 0x100;
+                        spawned_actor->pos.z = anchor->f180[7].vz;
                     } else {
                         spawned_actor->f56 = (*(u16 *)&record->f56 + 0x800) & 0xFFF;
                         spawned_actor->pos.x = *(u16 *)((u8 *)record + 0x1E0); /* PS1-layout */
@@ -1074,11 +1074,11 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                 spawned_actor->f0F = 0;
                 link_id = path->f5A;
                 if (link_id != 0xFF) {
-                    anchor = func_80036294(link_id);
-                    spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
-                    spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
-                    spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0xC0; /* PS1-layout: near-object entry */
-                    spawned_actor->pos.z = *(u16 *)(anchor + 0x1BC); /* PS1-layout: near-object entry */
+                    anchor = (StgRec *)func_80036294(link_id);
+                    spawned_actor->f56 = ((u16)anchor->f56 + 0x800) & 0xFFF;
+                    spawned_actor->pos.x = anchor->f180[7].vx;
+                    spawned_actor->pos.y = anchor->f180[7].vy + 0xC0;
+                    spawned_actor->pos.z = anchor->f180[7].vz;
                 } else {
                     spawned_actor->f56 = (*(u16 *)&record->f56 + 0x800) & 0xFFF;
                     spawned_actor->pos.x = *(u16 *)((u8 *)record + 0x1E0); /* PS1-layout */
@@ -1101,11 +1101,11 @@ void Stg_path_spawn_linked_actor(StgRec *record) {
                 spawned_actor->f0F = 0;
                 link_id = path->f5A;
                 if (link_id != 0xFF) {
-                    anchor = func_80036294(link_id);
-                    spawned_actor->f56 = (*(u16 *)(anchor + 0x56) + 0x800) & 0xFFF; /* PS1-layout: near-object entry */
-                    spawned_actor->pos.x = *(u16 *)(anchor + 0x1B8); /* PS1-layout: near-object entry */
-                    spawned_actor->pos.y = *(u16 *)(anchor + 0x1BA) + 0x100; /* PS1-layout: near-object entry */
-                    spawned_actor->pos.z = *(u16 *)(anchor + 0x1BC); /* PS1-layout: near-object entry */
+                    anchor = (StgRec *)func_80036294(link_id);
+                    spawned_actor->f56 = ((u16)anchor->f56 + 0x800) & 0xFFF;
+                    spawned_actor->pos.x = anchor->f180[7].vx;
+                    spawned_actor->pos.y = anchor->f180[7].vy + 0x100;
+                    spawned_actor->pos.z = anchor->f180[7].vz;
                 } else {
                     spawned_actor->f56 = (*(u16 *)&record->f56 + 0x800) & 0xFFF;
                     spawned_actor->pos.x = *(u16 *)((u8 *)record + 0x1E0); /* PS1-layout */
