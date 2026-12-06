@@ -1014,7 +1014,7 @@ void Stg_actor_with_children_launch_pair(StgRec *rec) {
     switch (rec->state) {
     case 0:
         STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
-        if (((rec->f56 + *(u16 *)((u8 *)rec + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
+        if (((rec->f56 + STG_GET_BYTE_PAIR_HALF(rec->f36E, rec->f36F)) & 0x3FF) == 0) {
             rec->state = 1;
             rec->f32C = 0xF;
         case 1:
