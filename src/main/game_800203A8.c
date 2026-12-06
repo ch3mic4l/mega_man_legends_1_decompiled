@@ -2069,10 +2069,8 @@ void Model_draw_entry_mode0(u8 *pair) {
 #undef SW
 #undef SPAD
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 13 differing lines, 1344 B as the original (15 lines and 1340 B before m7-fablepass8fix1). Left: two texture bytes of the
- * midpoint block, u1 and v1, are in each other's register (the original has them in t0 and a3); nothing else differs.
- * Equivalence test: src/pc/functest/Model_split_quad.c. */
+/* MATCHING since m7-fableswarm1 (FUNCTIONAL before, 13 differing lines): the texture midpoints are written in address order with the centre last, each
+ * from the bytes it averages, and the triangle's address is a local of its own block. Equivalence test kept: src/pc/functest/Model_split_quad.c. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Splits the textured quad whose four corners (SVECTORs) are at scratchpad 0x198, 0x1A0, 0x1A8 and 0x1B0 (A, B, C, D; their screen positions are the
@@ -2089,12 +2087,12 @@ u32 Model_split_quad(void) {
     s32 mac0;
     s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
     s32 mx, my, mz, nx, ny, nz;
-    s32 u0, v0, u1, v1, u2, v2, u3, v3;
     u32 clut, prim, lastq, last;
     u8 *list;
     s32 k;
     u32 j, i0, i1, i2;
     u32 *p;
+    u8 *uv;
 
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
     ax = *(s16 *)SPAD(0x198);
@@ -2147,24 +2145,17 @@ u32 Model_split_quad(void) {
     gte_lwc2(5, sv, 20);
     gte_ld_wait();
     gte_rtpt();
-    u0 = *(u8 *)SPAD(0x188);
-    v0 = *(u8 *)SPAD(0x189);
-    u1 = *(u8 *)SPAD(0x18A);
-    v1 = *(u8 *)SPAD(0x18B);
-    u2 = *(u8 *)SPAD(0x18C);
-    u3 = *(u8 *)SPAD(0x18E);
-    *(u8 *)SPAD(0x190) = (u0 + u1) >> 1;
-    *(u8 *)SPAD(0x191) = (v0 + v1) >> 1;
-    *(u8 *)SPAD(0x192) = (u0 + u2) >> 1;
-    *(u8 *)SPAD(0x196) = (u1 + u3) >> 1;
-    v2 = *(u8 *)SPAD(0x18D);
-    v3 = *(u8 *)SPAD(0x18F);
-    *(u8 *)SPAD(0x193) = (v0 + v2) >> 1;
-    *(u8 *)SPAD(0x197) = (v1 + v3) >> 1;
-    *(u8 *)SPAD(0x198) = (u2 + u3) >> 1; /* the texture bytes of DC: over the low byte of A.x */
-    *(u8 *)SPAD(0x199) = (v2 + v3) >> 1;
-    *(u8 *)SPAD(0x194) = (((u0 + u1) >> 1) + ((u2 + u3) >> 1)) >> 1;
-    *(u8 *)SPAD(0x195) = (((v0 + v2) >> 1) + ((v1 + v3) >> 1)) >> 1;
+    uv = SPAD(0x188);
+    uv[8] = (uv[0] + uv[2]) >> 1;
+    uv[9] = (uv[1] + uv[3]) >> 1;
+    uv[0xA] = (uv[0] + uv[4]) >> 1;
+    uv[0xB] = (uv[1] + uv[5]) >> 1;
+    uv[0xE] = (uv[2] + uv[6]) >> 1;
+    uv[0xF] = (uv[3] + uv[7]) >> 1;
+    uv[0x10] = (uv[4] + uv[6]) >> 1; /* the texture bytes of DC: over the low byte of A.x */
+    uv[0x11] = (uv[5] + uv[7]) >> 1;
+    uv[0xC] = (((uv[0] + uv[2]) >> 1) + ((uv[4] + uv[6]) >> 1)) >> 1;
+    uv[0xD] = (((uv[1] + uv[5]) >> 1) + ((uv[3] + uv[7]) >> 1)) >> 1;
     gte_swc2(12, SPAD(0x178), 0);
     gte_swc2(13, SPAD(0x180), 0);
     list = w->list;
@@ -2201,10 +2192,11 @@ u32 Model_split_quad(void) {
         gte_nclip();
         gte_swc2(24, &mac0, 0);
         if (mac0 > 0) {
-            /* The cursor is advanced first and the triangle is the 0x20 bytes below it: of the spellings measured, the only one that gives
-             * the original's copy of the old address ahead of the add ("take, then advance" is one instruction short). */
-            *(u32 *)SPAD(0x70) += 0x20;
-            last = *(u32 *)SPAD(0x70) - 0x20;
+            /* The triangle's address is a local of this block: with the quad loop's address local used again here, 10 lines differ (m7-fableswarm1). */
+            u32 tri = *(u32 *)SPAD(0x70);
+
+            *(u32 *)SPAD(0x70) = tri + 0x20;
+            last = tri;
             p = PS1_P(u32, last);
             catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
             p[2] = w->sxy[i0];
@@ -2221,9 +2213,6 @@ u32 Model_split_quad(void) {
     return lastq;
 }
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad);
-#endif
 
 #ifdef NON_MATCHING
 extern u32 Model_draw_mode_handlers[];
@@ -2989,11 +2978,9 @@ void Model_draw_entry_mode2(u8 *pair) {
 /* Emits a textured grid from scratchpad corners/UVs, links its primitive chain
  * into the scratchpad OT slot, and returns the last quad's PS1 address.
  * The same asm as Model_split_quad, but no caller is known (every entry draw calls Model_split_quad), so it keeps func_. */
-#ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* FUNCTIONAL: asm-identical to Model_split_quad, and the same statements under other local names: 13 differing lines, 1344 B as the original (17 lines before
- * m7-fablepass8fix1), the same register pair left (u1 and v1 of the midpoint block). Equivalence test in src/pc/functest/Model_split_quad_copy.c.
- * An unreferenced copy: no jal and no table word in main or an overlay names it, so the name says only that. */
+/* MATCHING since m7-fableswarm1 (FUNCTIONAL before, 13 differing lines): asm-identical to Model_split_quad, and the same statements. Equivalence test kept:
+ * src/pc/functest/Model_split_quad_copy.c. An unreferenced copy: no jal and no table word in main or an overlay names it, so the name says only that. */
 u32 Model_split_quad_copy(void) {
     SplitWork *work = SPAD(0x100);
     /* VZ0..VZ2 take only the low half of each Z word, leaving halfwords 3, 7 and 11 unused. */
@@ -3001,12 +2988,12 @@ u32 Model_split_quad_copy(void) {
     s32 clip_area;
     s32 corner_ax, corner_ay, corner_az, corner_bx, corner_by, corner_bz, corner_cx, corner_cy, corner_cz, corner_dx, corner_dy, corner_dz;
     s32 left_x, left_y, left_z, right_x, right_y, right_z;
-    s32 u0, v0, u1, v1, u2, v2, u3, v3;
     u32 clut_fog, prim_address, last_quad, last_prim;
     u8 *indices;
     s32 list_offset;
     u32 corner0, index0, index1, index2;
     u32 *prim;
+    u8 *uv;
 
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
     corner_ax = *(s16 *)SPAD(0x198);
@@ -3059,24 +3046,17 @@ u32 Model_split_quad_copy(void) {
     gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
-    u0 = *(u8 *)SPAD(0x188);
-    v0 = *(u8 *)SPAD(0x189);
-    u1 = *(u8 *)SPAD(0x18A);
-    v1 = *(u8 *)SPAD(0x18B);
-    u2 = *(u8 *)SPAD(0x18C);
-    u3 = *(u8 *)SPAD(0x18E);
-    *(u8 *)SPAD(0x190) = (u0 + u1) >> 1;
-    *(u8 *)SPAD(0x191) = (v0 + v1) >> 1;
-    *(u8 *)SPAD(0x192) = (u0 + u2) >> 1;
-    *(u8 *)SPAD(0x196) = (u1 + u3) >> 1;
-    v2 = *(u8 *)SPAD(0x18D);
-    v3 = *(u8 *)SPAD(0x18F);
-    *(u8 *)SPAD(0x193) = (v0 + v2) >> 1;
-    *(u8 *)SPAD(0x197) = (v1 + v3) >> 1;
-    *(u8 *)SPAD(0x198) = (u2 + u3) >> 1; /* the texture bytes of DC: over the low byte of A.x */
-    *(u8 *)SPAD(0x199) = (v2 + v3) >> 1;
-    *(u8 *)SPAD(0x194) = (((u0 + u1) >> 1) + ((u2 + u3) >> 1)) >> 1;
-    *(u8 *)SPAD(0x195) = (((v0 + v2) >> 1) + ((v1 + v3) >> 1)) >> 1;
+    uv = SPAD(0x188);
+    uv[8] = (uv[0] + uv[2]) >> 1;
+    uv[9] = (uv[1] + uv[3]) >> 1;
+    uv[0xA] = (uv[0] + uv[4]) >> 1;
+    uv[0xB] = (uv[1] + uv[5]) >> 1;
+    uv[0xE] = (uv[2] + uv[6]) >> 1;
+    uv[0xF] = (uv[3] + uv[7]) >> 1;
+    uv[0x10] = (uv[4] + uv[6]) >> 1; /* the texture bytes of DC: over the low byte of A.x */
+    uv[0x11] = (uv[5] + uv[7]) >> 1;
+    uv[0xC] = (((uv[0] + uv[2]) >> 1) + ((uv[4] + uv[6]) >> 1)) >> 1;
+    uv[0xD] = (((uv[1] + uv[5]) >> 1) + ((uv[3] + uv[7]) >> 1)) >> 1;
     gte_swc2(12, SPAD(0x178), 0);
     gte_swc2(13, SPAD(0x180), 0);
     indices = work->list;
@@ -3113,9 +3093,11 @@ u32 Model_split_quad_copy(void) {
         gte_nclip();
         gte_swc2(24, &clip_area, 0);
         if (clip_area > 0) {
-            /* The cursor step in the form of Model_split_quad's triangle loop (see the comment there). */
-            *(u32 *)SPAD(0x70) += 0x20;
-            last_prim = *(u32 *)SPAD(0x70) - 0x20;
+            /* The triangle's address is a local of this block: with the quad loop's address local used again here, 10 lines differ (m7-fableswarm1). */
+            u32 tri = *(u32 *)SPAD(0x70);
+
+            *(u32 *)SPAD(0x70) = tri + 0x20;
+            last_prim = tri;
             prim = PS1_P(u32, last_prim);
             catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
             prim[2] = work->sxy[index0];
@@ -3132,9 +3114,6 @@ u32 Model_split_quad_copy(void) {
     return last_quad;
 }
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad_copy);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
