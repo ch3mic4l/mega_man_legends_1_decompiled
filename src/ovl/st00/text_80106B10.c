@@ -757,7 +757,7 @@ void Stg_two_child_actor_update(ObjHdr *h) {
         *(Bytes8 *)((u8 *)tail + 0xC) = *(Bytes8 *)((u8 *)rec + 0x180); /* PS1-layout: the 8 bytes at 0x180 to 0x4EC */
         func_800341BC((u8 *)tail + 0xC /* PS1-layout */, 0xD0, 0, 0x8000, rec->f01, (u8 *)tail + 0x14 /* PS1-layout */, (u16)tail->f08 | 0x04880008, 0x800000, 0);
     }
-    *(u32 *)((u8 *)tail + 0x14) = 0; /* PS1-layout: word at 0x4F4 */
+    tail->f14 = 0; /* the word at 0x4F4 */
 }
 
 typedef struct {
