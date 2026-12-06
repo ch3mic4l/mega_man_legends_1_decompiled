@@ -664,7 +664,10 @@ extern u32 D_80098844; /* the stored address of a table */
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 St11_turning_actor_mode_handlers[];
 
-/* The sub-record at 0x2E8 of the record (PS1-layout, 0x4D bytes seen, padded to 0x50): the position copied for the near-object entry, the countdown and the state flags. */
+/* The sub-record at 0x2E8 of the record (PS1-layout, 0x54 bytes seen): the position copied for the near-object entry, the countdown, the state flags
+ * and, from 0x334, the attack bytes: the mode and state to resume after a burst (Stg_turning_actor_check_attack saves them, Stg_turning_actor_fire_burst
+ * restores them through StgBurstTail), the flag byte (bit 2 armed for throws, 4 bursting, 8 throwing), the throw counters and the burst timer and
+ * cooldown. */
 typedef struct {
     u16 f0;         /* 0x2E8 */
     s16 f2;         /* 0x2EA */
@@ -680,9 +683,16 @@ typedef struct {
     s8 side_sound_timer; /* 0x331 */
     u8 f4A;         /* 0x332 */
     u8 f4B;         /* 0x333 */
-    u8 f4C;         /* 0x334 */
+    u8 f4C;         /* 0x334, the f09 mode to resume after the burst (Stg_turning_actor_update, _check_attack; StgBurstTail resume_mode) */
+    u8 resume_state; /* 0x335, the state byte to resume (Stg_turning_actor_check_attack; StgBurstTail resume_state in Stg_turning_actor_fire_burst) */
+    u8 flags;       /* 0x336 (Stg_turning_actor_check_attack, Stg_turning_actor_throw_fragments; StgBurstTail flags) */
+    u8 throws_left; /* 0x337, fragment throws left (Stg_turning_actor_check_attack sets 3, Stg_turning_actor_throw_fragments counts down) */
+    u8 throw_delay; /* 0x338, frames before the first throw (_check_attack sets 0x14, _throw_fragments counts down) */
+    u8 throw_interval; /* 0x339, frames between throws (_check_attack clears it, _throw_fragments sets 5 and counts down) */
+    u8 timer;       /* 0x33A (Stg_turning_actor_check_attack sets 3; StgBurstTail timer in Stg_turning_actor_fire_burst) */
+    u8 cooldown;    /* 0x33B, frames before the next burst (Stg_turning_actor_check_attack, Stg_turning_actor_recoil; StgBurstTail cooldown) */
 } StgSub2E8;
-PS1_LAYOUT(StgSub2E8, 0x50);
+PS1_LAYOUT(StgSub2E8, 0x54);
 STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
 STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
 STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
@@ -1202,36 +1212,36 @@ void Stg_turning_actor_throw_fragments(StgRec *);
 /* The same body as st0c Stg_turning_actor_check_attack (a per-frame step of an actor with a probe, a cooldown and an attack state; see there).
  * The turning actor's per-frame step (called by Stg_turning_actor_step): probes the player and enters the attack state 3, else runs Stg_turning_actor_throw_fragments. */
 void Stg_turning_actor_check_attack(StgRec *actor) {
-    u8 *s = (u8 *)actor + 0x2E8; /* PS1-layout */
+    StgSub2E8 *s = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     pl->fC4 = pl->pos;
     ((StgProbeRec *)actor)->probe = actor->f180[1];
     if ((u32)actor->f80 <= 0x7FFFFF && (actor->f06 & 0x80)) {
         if ((Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310 /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x318 /* PS1-layout */), actor->f56 + (s16)actor->f32C) & 2) /* PS1-layout */
-            && s[0x53] == 0) { /* PS1-layout */
-            s[0x4C] = actor->f09; /* PS1-layout */
-            s[0x4D] = *((u8 *)actor + 0xA); /* PS1-layout */
+            && s->cooldown == 0) {
+            s->f4C = actor->f09;
+            s->resume_state = actor->state;
             actor->f09 = 3;
-            s[0x4E] |= 4; /* PS1-layout */
-        } else if (s[0x53] != 0) { /* PS1-layout */
-            s[0x53] = s[0x53] - 1; /* PS1-layout */
+            s->flags |= 4;
+        } else if (s->cooldown != 0) {
+            s->cooldown = s->cooldown - 1;
         }
     }
     if (actor->f09 != 3) {
         ((StgProbeRec *)actor)->probe = actor->f180[0];
-        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
-            s[0x4E] |= 2; /* PS1-layout */
-            s[0x50] = 0x14; /* PS1-layout */
-            s[0x4F] = 3; /* PS1-layout */
-            s[0x51] = 0; /* PS1-layout */
+        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)((u8 *)s + 0x28) /* PS1-layout */, (s32 *)((u8 *)s + 0x30) /* PS1-layout */) & 2) && !(s->flags & 0xA)) {
+            s->flags |= 2;
+            s->throw_delay = 0x14;
+            s->throws_left = 3;
+            s->throw_interval = 0;
         }
     }
     if (actor->f09 == 3) {
         actor->anim_id = 1;
-        s[0x52] = 3; /* PS1-layout */
-        s[0x53] = 0; /* PS1-layout */
-        s[0x4E] &= 0xF5; /* PS1-layout */
+        s->timer = 3;
+        s->cooldown = 0;
+        s->flags &= 0xF5;
         Stg_turning_actor_fire_burst(actor);
     } else {
         Stg_turning_actor_throw_fragments(actor);
@@ -1245,22 +1255,23 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
  * The same function as st0a's Stg_turning_actor_throw_fragments (identical asm: tools/families.py).
  * Called by Stg_turning_actor_check_attack: throws two fragments (pool objects kind 0x2E, sub-kind 0x42) to either side while its counters allow. */
 void Stg_turning_actor_throw_fragments(StgRec *obj) {
-    u8 *s = (u8 *)obj + 0x2E8; /* PS1-layout */
+    StgSub2E8 *s = (StgSub2E8 *)((u8 *)obj + 0x2E8); /* PS1-layout */
     StgRec *o;
     s16 y; /* NEEDED: a halfword (5 listing lines differ as an s32) */
     s8 i; /* NEEDED: a byte counter, the loop tests `sll 24` (as an s32 528 B against 544, 23 lines differ) */
 
+    /* the byte at +0x54 (0x33C) is read and written only here, so it has no field (two readers needed) */
     if ((u32)obj->f80 <= 0x1FFFFF) {
-        s[0x54] = 1; /* PS1-layout */
+        ((u8 *)s)[0x54] = 1; /* PS1-layout */
     } else {
-        s[0x54] = 0; /* PS1-layout */
+        ((u8 *)s)[0x54] = 0; /* PS1-layout */
     }
-    if (s[0x4E] & 0xA) { /* PS1-layout */
-        if (s[0x50] == 0) { /* PS1-layout */
-            s[0x4E] |= 8; /* PS1-layout */
-            if (s[0x51] == 0) { /* PS1-layout */
-                s[0x51] = 5; /* PS1-layout */
-                if (s[0x4F] != 0) { /* PS1-layout */
+    if (s->flags & 0xA) {
+        if (s->throw_delay == 0) {
+            s->flags |= 8;
+            if (s->throw_interval == 0) {
+                s->throw_interval = 5;
+                if (s->throws_left != 0) {
                     i = 1;
                     do {
                         o = (StgRec *)func_80031518();
@@ -1274,7 +1285,7 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
                             o->pos.z = obj->f180[1].vz;
                             o->f1C = (u32)(s32)o->pos.x << 16;
                             o->f24 = (u32)(s32)o->pos.z << 16;
-                            if (s[0x54] == 0) { /* PS1-layout */
+                            if (((u8 *)s)[0x54] == 0) { /* PS1-layout */
                                 y = obj->f180[1].vy + 0x22;
                                 o->f66 = 0x80;
                                 o->pos.y = y;
@@ -1297,15 +1308,15 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
                             }
                         }
                     } while (--i >= 0);
-                    s[0x4F]--; /* PS1-layout */
+                    s->throws_left--;
                 } else {
-                    s[0x4E] &= 0xF5; /* PS1-layout */
+                    s->flags &= 0xF5;
                 }
             } else {
-                s[0x51]--; /* PS1-layout */
+                s->throw_interval--;
             }
         } else {
-            s[0x50]--; /* PS1-layout */
+            s->throw_delay--;
         }
     }
 }
