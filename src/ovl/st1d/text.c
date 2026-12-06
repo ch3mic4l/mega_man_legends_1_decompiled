@@ -164,13 +164,13 @@ void Subcity_step_area_04_idle(StgRec *unused) {}
  * St1d_shared_area_scene_handlers word 5. */
 void Subcity_step_area_05_idle(StgRec *unused) {}
 
-/* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
+/* Saves the motion block, sets f15E = 0x4210, stores a random halfword in st1dFx.f432 (+0x432) and runs St1d_actor_and_child_handlers[f08]. */
 void St1d_actor_and_child_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     rec->f15E = 0x4210;
-    *(s16 *)&((u8 *)rec)[0x432] = rand(); /* PS1-layout: the unnamed bytes at 0x432 (pad3B4) */
+    rec->st1dFx.f432 = rand();
     PS1_FN(StgFn, St1d_actor_and_child_handlers[rec->f08])(rec);
 }
 
@@ -375,7 +375,7 @@ extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 /* Step the route until the 60-tick population gate opens. The counts cover
  * active pool types 0x37 and 3, with a cap selected from the current link bytes. */
 void Stg_path_step_population_gate(StgRec *record) {
-    u8 *path = (u8 *)record + 0x3E0; /* PS1-layout */
+    St1dFx3E0 *path = &record->st1dFx;
     s8 type37_count = 0; /* s8 counters and index, as in Stg_path_spawn_linked_actor: the asm sign-extends each with an sll/sra 0x18 pair (widening either count or the slot index shrinks 392 -> 384/384/364 B) */
     s8 type3_count = 0;
     s8 slot = 0;
@@ -394,19 +394,19 @@ void Stg_path_step_population_gate(StgRec *record) {
         }
         slot++;
     } while (slot < 16);
-    if (*(s16 *)(path + 0x4E) == 0x3C) { /* PS1-layout */
+    if (path->f42E == 0x3C) {
         record->f0C |= 1;
         PS1_FN(StgFn, St1d_path_population_state_handlers[record->state])(record);
         return;
     }
     PS1_FN(StgFn, Subcity_path_motion_handlers[record->f09])(record);
     if (record->f0D < 0) {
-        path[0x5C] = 9; /* PS1-layout */
+        path->f5C = 9;
     } else if ((s8)record->f0E < 0) {
-        path[0x5C] = 8; /* PS1-layout */
+        path->f5C = 8;
     }
-    if (type37_count + type3_count < path[0x5C]) { /* PS1-layout */
-        *(u16 *)(path + 0x4E) = *(u16 *)(path + 0x4E) + 1; /* PS1-layout */
+    if (type37_count + type3_count < path->f5C) {
+        path->f42E = path->f42E + 1;
     }
 }
 
