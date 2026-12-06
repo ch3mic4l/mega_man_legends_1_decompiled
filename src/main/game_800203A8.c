@@ -1312,6 +1312,7 @@ u32 Tile_split_quad(void) {
     gte_ld_wait();
     gte_rtpt();
     uv = SPAD(0x180);
+    /* PS1-layout: the grid's texture bytes from 0x180, a (u, v) pair each: the corners at 0..7, then M01 8, M02 0xA, the centre 0xC, M13 0xE, M23 0x10. */
     uv[8] = (uv[0] + uv[2]) >> 1;
     uv[9] = (uv[1] + uv[3]) >> 1;
     uv[0xA] = (uv[0] + uv[4]) >> 1;
@@ -2188,6 +2189,7 @@ u32 Model_split_quad(void) {
     gte_ld_wait();
     gte_rtpt();
     uv = SPAD(0x188);
+    /* PS1-layout: the grid's texture bytes from 0x188, a (u, v) pair each: the corners at 0..7, then AB 8, AC 0xA, the centre 0xC, DB 0xE, DC 0x10. */
     uv[8] = (uv[0] + uv[2]) >> 1;
     uv[9] = (uv[1] + uv[3]) >> 1;
     uv[0xA] = (uv[0] + uv[4]) >> 1;
@@ -3089,6 +3091,7 @@ u32 Model_split_quad_copy(void) {
     gte_ld_wait();
     gte_rtpt();
     uv = SPAD(0x188);
+    /* PS1-layout: the grid's texture bytes from 0x188, a (u, v) pair each: the corners at 0..7, then AB 8, AC 0xA, the centre 0xC, DB 0xE, DC 0x10. */
     uv[8] = (uv[0] + uv[2]) >> 1;
     uv[9] = (uv[1] + uv[3]) >> 1;
     uv[0xA] = (uv[0] + uv[4]) >> 1;
