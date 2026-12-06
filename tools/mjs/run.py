@@ -100,19 +100,19 @@ def mjs_option(spelling):
 
 
 def non_portable(options):
-    """The first MJS option that would make the job portable (farm-eligible, own folder only), or None.
+    """The first MJS option the generic (nonportable) route refuses, or None: one that would make the job portable
+    (farm-eligible, own folder only), or `--when`.
 
-    Abbreviations count as MJS reads them ('--port' is --portable, '--w=farm-open' is --when farm-open); an ambiguous prefix
-    is refused too, since the guard cannot tell what it means."""
-    for i, opt in enumerate(options):
-        spelling, eq, value = opt.partition('=')
+    Abbreviations count as MJS reads them ('--port' is --portable, '--w=x' is --when); an ambiguous prefix is refused too,
+    since the guard cannot tell what it means. `--when` is refused with any value: MJS removed it (it ignores it with a
+    note) and no MML submit passes it, so a spelling of it here is a mistake, never a schedule."""
+    for opt in options:
+        spelling = opt.partition('=')[0]
         name = mjs_option(spelling)
         if name == 'ambiguous':
             return spelling + ' (ambiguous MJS option prefix)'
-        if name in ('--portable', '--input'):
+        if name in ('--portable', '--input', '--when'):
             return name
-        if name == '--when' and (value if eq else (options[i + 1] if i + 1 < len(options) else '')) != 'now':
-            return '--when'
     return None
 
 
@@ -186,6 +186,10 @@ def main(argv):
     if code_only and codesnap.needs_home(' '.join(command)):
         raise ValueError('LOGO contains pictures; use normal preparation with --home-only, without --code-only')
     refused = non_portable(options)
+    if refused == '--when' and kind is None:
+        print('mjs-submit: --when refused: MJS removed it (it ignores it with a note) and MML never schedules by calendar; '
+              'MJS chooses when and where a job runs (docs/mjs.md)', file=sys.stderr)
+        return 2
     if refused and kind is None:
         print(f'mjs-submit: {refused} refused: the nonportable path runs /opt/mml/entry.sh, which clones '
               '/mjs/repos and reads /mjs/data (private game data); portability requires an audited --kind '

@@ -20,13 +20,16 @@ static struct {
 } text;
 
 static u32 le32(const u8 *p) {
+    /* PS1-layout: one little-endian word of the KAIFONT.BIN chunk header */
     return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24;
 }
 
 /* The halfword at (x, y) of the 64x256 image: one sector per 32x32 block, two blocks to a row. */
 static u32 halfword(const u8 *file, u32 x, u32 y) {
+    /* PS1-layout: KAIFONT.BIN's image blocks start at 0x800, one 32x32 block of halfwords per sector */
     const u8 *p = file + 0x800 + (y / 32 * 2 + x / 32) * 0x800 + (y % 32 * 32 + x % 32) * 2;
 
+    /* PS1-layout: the halfword's two bytes, little-endian */
     return (u32)p[0] | (u32)p[1] << 8;
 }
 
@@ -34,6 +37,7 @@ int pc_loading_start(const u8 *file, size_t size) {
     u32 i, x, y;
 
     memset(&text, 0, sizeof(text));
+    /* PS1-layout: KAIFONT.BIN chunk header words at 0, 4 and 12..24 */
     if (size < PC_LOADING_FONT_SIZE || le32(file) != 3 || le32(file + 4) != 0x8000 || le32(file + 12) != 0x3C0 ||
         le32(file + 16) != 0x100 || le32(file + 20) != 2 || le32(file + 24) != 8) {
         return -1;

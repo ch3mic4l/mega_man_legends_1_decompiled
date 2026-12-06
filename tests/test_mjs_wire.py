@@ -877,8 +877,9 @@ def load_run_helper():
 
 @pytest.mark.parametrize('options,refused', [
     (['-d', '-c', '8', '-m', '12G', '--key', 'k'], None),
-    (['-d', '--when', 'now'], None),
-    (['--when=now'], None),
+    (['-d', '--when', 'now'], '--when'),
+    (['--when=now'], '--when'),
+    (['--w=now'], '--when'),
     (['-d', '--portable'], '--portable'),
     (['--input', 'seed'], '--input'),
     (['--input=seed'], '--input'),
@@ -886,7 +887,8 @@ def load_run_helper():
     (['--when=farm-open'], '--when'),
 ])
 def test_run_helper_generic_route_refuses_portability(options, refused, monkeypatch, capsys):
-    """The generic entry reads shared game inputs; only an audited kind may request portability."""
+    """The generic entry reads shared game inputs; only an audited kind may request portability. `--when` is refused with
+    any value: MJS removed it and MML never passes it (m7-postsweep1)."""
     helper = load_run_helper()
     assert helper.non_portable(options) == refused
     if refused:
@@ -915,13 +917,15 @@ def test_submit_helpers_build_non_portable_runs():
     (['--w=farm-open'], '--when'),
     (['--wh', 'farm-open'], '--when'),
     (['--n', 'x'], '--n (ambiguous MJS option prefix)'),
-    (['--w', 'now', '--key', 'k', '--det'], None),
-    (['--w=now', '--host', 'h', '--notify', 'u'], None),
+    (['--w', 'now', '--key', 'k', '--det'], '--when'),
+    (['--w=now', '--host', 'h', '--notify', 'u'], '--when'),
+    (['--key', 'k', '--det', '--host', 'h', '--notify', 'u'], None),
 ])
 def test_run_helper_refuses_portable_abbreviations(mode, options, refused, monkeypatch, capsys):
     """toolcarry3fix1 (review P2): MJS's run and map parsers accept unique prefixes of long options (argparse allow_abbrev), so
     '--port' is --portable and '--w farm-open' / '--w=farm-open' is --when farm-open: the guard resolves spellings the same way
-    and refuses them in both modes before publishing; an ambiguous prefix is refused too."""
+    and refuses them in both modes before publishing; an ambiguous prefix is refused too. `--when` is refused with any value
+    since MJS removed it (m7-postsweep1)."""
     helper = load_run_helper()
     assert helper.non_portable(options) == refused
     if refused:
