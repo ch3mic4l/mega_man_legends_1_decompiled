@@ -345,7 +345,7 @@ void Stg_talk_npc_step(StgRec *r, s32 unused) {
 void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     s32 direction_flags;
     s32 signed_velocity;
-    u16 velocity;
+    u32 velocity;
     St11NpcTurn348 *turn;
 
     velocity = (u16)obj->f362;
@@ -819,7 +819,7 @@ void Stg_turning_actor_wait(StgRec *obj) {
         }
     } else if (((St11TurnRec *)obj)->s.f4A & 0x10) {
         obj->f09 = 2;
-        obj->f32E = (u16) (s16) (obj->f0D * 0x3C);
+        obj->f32E = (s16) (obj->f0D * 0x3C);
     }
 }
 
@@ -1430,7 +1430,7 @@ void Stg_shooter_step(u8 *h) {
     } else {
         obj->f36A = (obj->f36A | 0x10) & 0xFB;
     }
-    dmg = *(u32 *)&sub->f330 & 16777215; /* PS1-layout: the word over f330 and f332 */
+    dmg = *(u32 *)((u8 *)sub + 0x28) & 16777215; /* PS1-layout: the word over f330 and f332 */
     if (dmg != 0) {
         obj->f15E = 0x7FFF;
         obj->fB2 = obj->f6E;
