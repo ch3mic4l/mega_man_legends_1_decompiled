@@ -168,7 +168,7 @@ int pc_hook_st06_ray_hit(void *rec) {
     return PS1_FN(St06_ray_hit_fn, ST06_RAY_HIT_FN)((struct StgRec *)rec);
 }
 
-/* The chain-head word of Model_draw_entry_mode0 / mode2 / mode3 while no head face has been drawn (include/pc_hooks.h): its start value 1 is no primitive's address. */
+/* The chain-head word of Model_draw_entry_mode0 / mode1 / mode2 / mode3 while no head face has been drawn (include/pc_hooks.h): its start value 1 is no primitive's address. */
 int pc_hook_model_chain_no_head(unsigned head) {
     return head == 1;
 }

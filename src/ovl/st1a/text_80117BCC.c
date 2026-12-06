@@ -2218,7 +2218,6 @@ void Stg_draw_radial_bands(StgRec *record, s32 index) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", Stg_draw_radial_bands);
 #endif
 
-#ifdef NON_MATCHING
 extern u8 St1a_next_state_weights_a[];
 extern u8 St1a_next_state_weights_b_alt[];
 extern u8 St1a_next_state_weights_b[];
@@ -2230,25 +2229,30 @@ extern u8 St1a_next_state_codes[];
 s32 St1a_choose_next_state(StgRec *rec) {
     St1aChoice *choice = (St1aChoice *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *weights;
-    /* NEEDED: asm sign-extends loop indices and sums with sll/sra 16.
-     * Shared s16 index: 480/480 bytes, 37 lines (score 450);
-     * s32 index: 424/480 bytes, 84 lines (score 4210). */
+    /* NEEDED: the asm sign-extends both sums with sll/sra 16 (formlint, as s32: weightSum 30 differing lines,
+     * 480 -> 476 B; prefixWeight 35 lines, 480 -> 468 B). */
     s16 weightSum;
     s16 prefixWeight;
+    /* NEEDED: the asm sign-extends the loop counter with sll/sra 16 at every use (as s32: 74 lines, 480 -> 424 B) */
     s16 weightIndex;
 
     if (!(choice->flags & 0x40)) {
         choice->flags |= 0x40;
         weights = St1a_next_state_weights_a;
     } else {
-        weights = St1a_next_state_weights_b;
-        if (rec->f6E >= ((s16)rec->fB0 >> 1)) {
+        /* the flag clear stands in each arm, as the original's code shows: cc1 forms the default bank's address
+         * after the compare only when the two arms end alike (one shared clear after the choice: 27 differing lines) */
+        if (rec->f6E >= (rec->fB0 >> 1)) {
             weights = St1a_next_state_weights_b_alt;
+            choice->flags &= ~0x40;
+        } else {
+            weights = St1a_next_state_weights_b;
+            choice->flags &= ~0x40;
         }
-        choice->flags &= ~0x40;
     }
     weightSum = 0;
     for (weightIndex = 0; weightIndex < 5; weightIndex++) {
+        /* NEEDED: the asm loads choice->previous again in every pass (cached in a local: 38 differing lines) */
         if (choice->previous == St1a_next_state_codes[weightIndex] && choice->repeats >= 2) {
             St1a_next_state_live_weights[weightIndex] = 0;
         } else {
@@ -2264,7 +2268,8 @@ s32 St1a_choose_next_state(StgRec *rec) {
         }
     }
     rec->f09 = St1a_next_state_codes[weightIndex];
-    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: clear both state bytes */
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+    /* NEEDED: the asm loads rec->f09 back three times (cached in a local: 8 differing lines, 480 -> 472 B) */
     if (rec->f09 == 5) {
         choice->movement = 1; /* PS1-layout: movement flag */
     }
@@ -2276,9 +2281,6 @@ s32 St1a_choose_next_state(StgRec *rec) {
     choice->previous = rec->f09;
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", St1a_choose_next_state);
-#endif
 
 /* Applies the hit word at +0x458 (low 24 bits: damage) to life f6E when a hit class bit is set, with one-shot sounds when life
  * drops below 7/10, 5/10 and 2/10 of fB0, counts the damage in fA up to the D_8009884C entry's byte +9, sets the 16 vector pad

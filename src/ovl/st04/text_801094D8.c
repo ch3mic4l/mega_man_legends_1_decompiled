@@ -490,19 +490,19 @@ void Stg_award_b_init(StgRec *obj) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = *(s16 *)((u8 *)obj + 0x3E); /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x3E) = 0; /* PS1-layout */
+    saved = obj->f38.w;
+    obj->f38.w = 0;
     *(s32 *)((u8 *)obj + 0x44) = saved; /* PS1-layout */
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)obj, &obj->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+    obj->f20 = 0x1000;
+    obj->f24 = 0;
+    obj->f28 = 0x1000;
+    obj->f2C = 0;
+    obj->f30 = 0;
+    obj->f34 = 0;
     RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(St04_award_b_reach_box);

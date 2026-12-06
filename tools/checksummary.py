@@ -27,8 +27,9 @@ tools/reportlint.py alike.
 m7-retrotool4 (retro 2026-11-25 #3): check names are canonical (CHECK_ALIASES: `pc-san-test-farm`, `farm-test`, `make pc-test-farm`
 ... are all `farm`; the quick farm run is `make pc-test-quick-farm`; `pc-check` is `make pc-check`), the same when recording, when
 reading a hand-written header and when reading the brief. A farm run's identity is its tested `rev` and group(s) from the farm
-line (one run retained twice prints once). `--mem-max SIZE` runs COMMAND under a memory cap (tools/orch/mergetests.py's systemd
-scope or prlimit); when no cap can be set the command is not started and the record says `failed closed` (exit 2). A mergetests
+line (one run retained twice prints once). `--mem-max SIZE` runs COMMAND under a memory cap (tools/orch/mergetests.py's mem_prefix:
+a systemd user scope, else the memory.max of the cgroup it runs in (an MJS job's -m), else prlimit --as); when no cap can be
+set the command is not started and the record says `failed closed` (exit 2). A mergetests
 output whose worker line says it ran without its cap (not the explicit MERGETESTS_MEMMAX=0) is failed closed too, exit 0 or not.
 
 `summary` reads every retained output of the task: `.team/<task>-*.txt|log|out` in the tree, plus each `.team/...` file the report
@@ -554,7 +555,7 @@ def cmd_run(a):
     prefix, xenv = [], {}
     if a.mem_max is not None:
         # m7-retrotool4 r1 (retro 2026-11-25 #3): a run asked to be capped runs capped or not at all (fail closed), by
-        # mergetests' own mechanism (a systemd user scope, else prlimit --as)
+        # mergetests' own mechanism (a systemd user scope, else this cgroup's memory.max (an MJS job's -m; m7-mjsgap1), else prlimit --as)
         prefix, xenv, why = mem_cap(a.mem_max)
         if prefix is None:
             closed = f"no memory cap of {a.mem_max} could be set ({why}); the command was not started"

@@ -172,7 +172,7 @@ plays from New Game through the ending and back to the title in 38 links with ze
 [P3](pc-playthrough.md#p3-play-coverage-by-stage) stage coverage and the investigated [P9 near-camera cases](pc-p9.md)
 are closed. The original [P12 story gate and P13 walker stall](pc-playthrough.md#problems-the-most-blocking-first) are resolved.
 
-**Dry run, 2026-11-26** (m7-reldry3 r1, master `85c1f87f74`; rerun the whole list at the tag revision):
+**Dry run, 2026-11-26** (m7-reldry3 r1, master `85c1f87f74`; history: its `make pc-test-farm` / `make pc-san-test-farm` rows predate the farm's retirement, and 1.0 was tagged on 2026-12-05):
 
 | Gate | Result |
 | --- | --- |
@@ -183,7 +183,7 @@ are closed. The original [P12 story gate and P13 walker stall](pc-playthrough.md
 | `make pc-test-farm` (clone a) | PASS (221,997,486 checks, 1275 functions, 24 jobs); `pc-cardtest` PASS |
 | `make pc-san-test-farm` (clone a) | PASS (24 programs, 12 negative controls, disc checks and CHD game run ran) |
 | Clone a vs clone b binaries | PS1 identical (`make check`); `pc_game` / `pc_functest` differ only in the checkout path and build ID (see [Local equality checks](#local-equality-checks)) |
-| Headless first-run evidence (table above) | every row reproduced: first run exit 2 + `config.ini`, title at pass 142, SIGINT 130 / SIGTERM 143, first ruin exit 0, Save 2 saves 0 bad, Continue 3 saves 0 bad |
+| Headless first-run evidence (the reldry3 table of that day, since rewritten) | every row of that table reproduced: first run exit 2 + `config.ini`, title at pass 142, SIGINT 130 / SIGTERM 143, first ruin exit 0, Save 2 saves 0 bad, Continue 3 saves 0 bad. The current headless table (below) has no signal step and no unbounded title run; m7-reldry4 ran it through MJS at master `0585eaa693` and did not repeat the signal exit codes |
 | Desktop first-run check, release listening | the user's; not run |
 
 See [What still blocks 1.0](playthrough/README.md#what-still-blocks-10) for release status.
@@ -218,13 +218,15 @@ That libchdr report is now exempted in that one file and every other UBSan repor
 [pc-port.md](pc-port.md), "Sanitizers"); `make pc-san-test` runs the sanitized game on the CHD too.
 
 No `.tmp` file is left; the empty `card1.mcd.lock` stays by design ([pc-card.md](pc-card.md)). A run with
-no arguments in a desktop session is a window, so the headless rows use `--play --headless` with the same
-player settings and card.
+no arguments opens the launcher; the headless rows use `--play --headless` (no launcher, no window) with the
+same player settings and card.
 
 **Desktop check** (the user, about 10 minutes, in a desktop session). It uses a scratch settings folder, so
 your own settings and card are not touched. First set `R` to the clone's absolute path: `R=/path/to/MML1`.
-For the dock name and icon, run `make install-desktop` there once, before step 2
-([Dock name and icon](playing.md#dock-name-and-icon)).
+For the dock name and icon, run `"$R/build/pc/pc_game" --install-desktop` once, before step 2: it writes the
+app menu entry and icons into your `$XDG_DATA_HOME` and a **Mega Man Legends** shortcut on your desktop
+([Dock name and icon](playing.md#dock-name-and-icon)). `make install-desktop` installs the entry and icons only,
+without the desktop shortcut.
 
 1. Make the save-point card first (about 2 minutes, headless, in the clone; the four `--save-…` overrides
    above):

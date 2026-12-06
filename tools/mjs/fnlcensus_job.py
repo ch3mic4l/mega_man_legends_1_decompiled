@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "tools")]
 
+from fnlcensus import DEFAULT_LANES  # noqa: E402
 import reportlint_job as shared  # noqa: E402
 from host import require_caller  # noqa: E402
 
@@ -32,6 +33,15 @@ def snapshot(tasks):
         raise shared.Refused("Servbot snapshot must be a list of task objects")
     return [{k: t[k] for k in ("id", "state", "role", "brief", "lane", "run_lane", "worktree") if k in t}
             for t in tasks if t.get("state") in LIVE]
+
+
+def worktree_branch(worktree):
+    """The branch checked out in WORKTREE, or None (no worktree, a detached HEAD, or a folder that is gone)."""
+    if not worktree:
+        return None
+    r = subprocess.run(["git", "-C", str(worktree), "branch", "--show-current"], capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL)
+    return r.stdout.strip() or None if r.returncode == 0 else None
 
 
 def plan(tree, rev="HEAD", tasks_file=None):
@@ -49,8 +59,31 @@ def plan(tree, rev="HEAD", tasks_file=None):
     shared.guard(inputs)
     head = shared.git(tree, "rev-parse", "--verify", rev + "^{commit}")
     tool = shared.git(ROOT, "rev-parse", "HEAD")
-    heads = shared.published_heads(tree)
-    integration_tip = heads[shared.reportlint.integration_branch()]
+    integration = shared.reportlint.integration_branch()
+    wanted = {integration, *DEFAULT_LANES}
+    wanted.update(t[k] for t in tasks for k in ("run_lane", "lane") if t.get(k))
+    refs = shared.git(tree, "for-each-ref", "--format=%(refname:lstrip=2) %(objectname)", "refs/heads/")
+    local = dict(line.split() for line in refs.splitlines())
+    # A live task whose lane names no branch (a queue lane such as lane1) is the branch checked out in its
+    # worktree (fnlcensus.resolve_lanes' fallback): plan that branch too, or its holds would be dropped.
+    fallback = {}
+    for i, t in enumerate(tasks):
+        names = [t[k] for k in ("run_lane", "lane") if t.get(k)]
+        if any(n in local for n in names):
+            continue
+        candidate = worktree_branch(t.get("worktree"))
+        if candidate in local:
+            fallback[i] = candidate
+            wanted.add(candidate)
+        else:
+            for name in dict.fromkeys(names):
+                print(f"fnlcensus-job: note: planned lane {name} has no local branch", file=sys.stderr)
+    heads = {name: sha for name, sha in local.items() if name in wanted}
+    if integration not in heads:
+        raise shared.Refused(f"missing integration branch {integration}")
+    for name in sorted(shared.published_heads(tree).keys() - wanted):
+        print(f"fnlcensus-job: note: skipping worktree branch {name} outside the census lane list", file=sys.stderr)
+    integration_tip = heads[integration]
     excluded = {}
     for name, sha in list(heads.items()):
         result = subprocess.run(["git", "merge-base", "--is-ancestor", sha, integration_tip],
@@ -59,15 +92,13 @@ def plan(tree, rev="HEAD", tasks_file=None):
             excluded[name] = heads.pop(name)
         elif result.returncode != 1:
             raise shared.Refused(f"cannot determine whether lane {name} is merged: {result.stderr.strip()}")
-    for t in tasks:
-        if not any(t.get(k) in heads or t.get(k) in excluded for k in ("run_lane", "lane")) and t.get("worktree"):
-            candidate = shared.git(t["worktree"], "branch", "--show-current")
-            if candidate in heads or candidate in excluded:
-                t["run_lane"] = candidate
+    for i, t in enumerate(tasks):
+        if i in fallback:
+            t["run_lane"] = fallback[i]
         t.pop("worktree", None)
     branch = shared.git(tree, "branch", "--show-current") or None
     job = {"tree": str(tree), "head": head, "linter": tool, "branch": branch,
-           "heads": {**heads, shared.reportlint.integration_branch(): integration_tip},
+           "heads": {**heads, integration: integration_tip},
            "integration_tip": integration_tip, "excluded": excluded,
            "tasks": tasks, "files": [str(p)[1:] for p in inputs],
            "input_hashes": {str(p)[1:]: hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs}}

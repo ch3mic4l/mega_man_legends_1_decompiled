@@ -141,13 +141,17 @@ decorations), and SDL's configure step drops libdecor without an error when `lib
 `SDL_WAYLAND_LIBDECOR=ON` and `SDL_WAYLAND_LIBDECOR_SHARED=ON` and stops (exit 3) unless the configure summary reads
 `(Wanted: ON): ON` for both (the CMake cache keeps an ON option even when the package is missing, so only the summary
 counts); the headless farm build and the Windows build skip it. `tools/pc/dist.py` refuses a Linux release program whose
-`.note.dlopen` lacks `libdecor-0.so.0`. Enabled here (3.4.16, configure log):
+`.note.dlopen` lacks `libdecor-0.so.0`. libusb is required the same way (m7-rellibusb1, 2026-12-06): SDL's HIDAPI joystick
+drivers reach some USB pads only through libusb, and the 1.0 release (built in the MJS image without `libusb-1.0-0-dev`) had
+`SDL_HIDAPI_LIBUSB (Wanted: ON): OFF`; `build_sdl3.py` passes `SDL_HIDAPI_LIBUSB=ON` and `SDL_HIDAPI_LIBUSB_SHARED=ON` and
+stops (exit 3) unless the summary reads ON for both, and `dist.py` refuses a program whose notes lack `libusb-1.0.so.0`.
+Enabled here (3.4.16, configure log):
 
 | | |
 |---|---|
 | Video | `dummy`, `offscreen`, `x11`, `wayland` (with libdecor), `kmsdrm` (x11, wayland, libdecor and kmsdrm load their libraries dynamically) |
 | Audio | `alsa`, `pulseaudio`, `sndio` (all dynamic), `disk`, `dummy` (no PipeWire, no JACK) |
-| Joystick | `hidapi`, `linux`, `virtual` |
+| Joystick | `hidapi` (with libusb, dynamic), `linux`, `virtual` |
 | Camera | `v4l2`, `dummy` |
 | Graphics | OpenGL, OpenGL ES, Vulkan |
 

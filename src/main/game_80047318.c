@@ -24,10 +24,11 @@ void Effect_88_dispatch(u8 *effect) {
  * advances state and emits the distance-gated sound when appropriate. */
 #ifdef NON_MATCHING
 #include "stgpos.h"
-/* FUNCTIONAL: initializes the scale effect or its special spray variant. 71 differing lines (score 3948), 868 / 848 B: gcc
- * cross-jumps the identical tails of cases 4/5/6 and of the 0x80 arm, which the original keeps apart, and the child position
- * goes through an eight-byte stack temporary (parent and child records may overlap; docs/hard/hard-m7-cgen1g.md).
- * Equivalence test: src/pc/functest/Effect_scale_start.c. */
+/* FUNCTIONAL: initializes the scale effect or its special spray variant. Builds byte-identical (m7-fablepass13: every arm of
+ * the mode dispatch makes its own func_8002F9C4 call, and the child position is one eight-byte structure copy), but stays
+ * FUNCTIONAL: the matrix reset is word stores over the MATRIX halfwords written by hand on a `u8 *` table handler (the
+ * m7-fp7fixa1fix1 case), and the two child copies need PS1_COPY_OVERLAP, admitted so far for func_80049C54 only (FP8-Q1):
+ * question F066-Q1, docs/hard/hard-m7-fablepass13.md. Equivalence test: src/pc/functest/Effect_scale_start.c. */
 void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 void func_8002F9C4(u8 *rec, u8 *mode);
@@ -40,7 +41,10 @@ extern s16 D_800B51C4[];
 /* PS1-layout: 0x48-byte effect records, state bytes +0..C, matrix +18,
  * position +38, scale +3E, colour +40 and velocity halfwords +44/+46. */
 void Effect_scale_start(u8 *rec) {
-    s32 mode, entry;
+    s32 entry;
+    s16 *vel;
+    s16 *pos;
+    u8 *child;
     /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
     if (rec[3] == 0xFF) {
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
@@ -57,42 +61,39 @@ void Effect_scale_start(u8 *rec) {
     if (rec[3] == 0xFE) { rec[0xC] = 0; rec[3] = 0xC2; }
     else rec[0xC] = 1;
     rec[0] |= 2;
-    mode = rec[3] & 15;
-    {
-        s16 *vel = (s16 *)(rec + 0x44); /* PS1-layout: effect velocity halfword +0x44, acceleration +0x46. */
-        switch (mode) {
-        case 0:
-        default:
-            vel[0] = 55;
-            vel[1] = -5;
-            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-            break;
-        case 1:
-            vel[0] = 55;
-            vel[1] = -5;
-            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-            break;
-        case 2:
-            vel[0] = 70;
-            vel[1] = -5;
-            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-            break;
-        case 4:
-            vel[0] = 140;
-            vel[1] = -5;
-            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-            break;
-        case 5:
-            vel[0] = 174;
-            vel[1] = -6;
-            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-            break;
-        case 6:
-            vel[0] = 280;
-            vel[1] = 0;
-            *(u32 *)(rec + 0x40) = 0x02808080; /* PS1-layout: effect color word +0x40. */
-            break;
-        }
+    vel = (s16 *)(rec + 0x44);
+    switch (rec[3] & 15) {
+    case 0:
+    default:
+        vel[0] = 55;
+        vel[1] = -5;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
+        break;
+    case 1:
+        vel[0] = 55;
+        vel[1] = -5;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
+        break;
+    case 2:
+        vel[0] = 70;
+        vel[1] = -5;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
+        break;
+    case 4:
+        vel[0] = 140;
+        vel[1] = -5;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
+        break;
+    case 5:
+        vel[0] = 174;
+        vel[1] = -6;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
+        break;
+    case 6:
+        vel[0] = 280;
+        vel[1] = 0;
+        *(u32 *)(rec + 0x40 /* PS1-layout */) = 0x02808080;
+        break;
     }
     rec[0xA] = 0;
     *(s16 *)(rec + 0x3E) = 0;
@@ -109,54 +110,54 @@ void Effect_scale_start(u8 *rec) {
     if (rec[3] & 0x80) {
         entry = 0;
         func_8002F9C4(rec, (u8 *)&entry);
-    } else if (rec[3] & 0x20) { /* PS1-layout: kind byte +3 */
+    } else if (rec[3] /* PS1-layout */ & 0x20) {
         entry = 2;
         func_8002F9C4(rec, (u8 *)&entry);
         Camera_set_shake_offset(30);
-        {
-            u8 *child = func_80031618();
-            u32 position[2]; /* both source words are read before either store: the records may overlap */
-            if (child != 0) {
-                child[0] = 5; child[2] = 0x80; child[3] = 5;
-                memcpy(position, rec + 0x38, 8); /* PS1-layout: parent position +0x38 */
-                memcpy(child + 0x38, position, 8); /* PS1-layout: child position +0x38 */
-            }
+        child = func_80031618();
+        if (child != 0) {
+            child[0] /* PS1-layout */ = 5;
+            child[2] /* PS1-layout */ = 0x80;
+            child[3] /* PS1-layout */ = 5;
+            PS1_COPY_OVERLAP((SVECTOR *)(child + 0x38 /* PS1-layout */), (SVECTOR *)(rec + 0x38 /* PS1-layout: the records may overlap */));
         }
-        {
-            u8 *child = func_80031618();
-            u32 position[2]; /* both source words are read before either store: the records may overlap */
-            if (child != 0) {
-                child[0] = 5; child[2] = 0x80; child[3] = 6;
-                memcpy(position, rec + 0x38, 8); /* PS1-layout: parent position +0x38 */
-                memcpy(child + 0x38, position, 8); /* PS1-layout: child position +0x38 */
-            }
+        child = func_80031618();
+        if (child != 0) {
+            child[0] /* PS1-layout */ = 5;
+            child[2] /* PS1-layout */ = 0x80;
+            child[3] /* PS1-layout */ = 6;
+            PS1_COPY_OVERLAP((SVECTOR *)(child + 0x38 /* PS1-layout */), (SVECTOR *)(rec + 0x38 /* PS1-layout: the records may overlap */));
         }
     } else {
-        switch (rec[3] & 15) { /* PS1-layout: kind byte +3 */
+        switch (rec[3] /* PS1-layout */ & 15) {
         case 4:
             entry = 4;
+            func_8002F9C4(rec, (u8 *)&entry);
             break;
         case 5:
             entry = 5;
+            func_8002F9C4(rec, (u8 *)&entry);
             break;
         case 6:
             entry = 6;
+            func_8002F9C4(rec, (u8 *)&entry);
             break;
         default:
-            /* PS1-layout: position +0x38, y +0x3A; modular difference as on the PS1 (no signed overflow). */
-            if ((s32)((u32)Map_ground_height((s16 *)(rec + 0x38)) - (u32)*(s16 *)(rec + 0x3A)) < 30)
+            if ((s32)((u32)Map_ground_height((s16 *)(rec + 0x38 /* PS1-layout */)) - (u32)*(s16 *)(rec + 0x3A /* PS1-layout */)) < 30) {
                 entry = 0;
-            else
+                func_8002F9C4(rec, (u8 *)&entry);
+            } else {
                 entry = 1;
+                func_8002F9C4(rec, (u8 *)&entry);
+            }
             break;
         }
-        func_8002F9C4(rec, (u8 *)&entry);
     }
-    /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+    pos = (s16 *)(rec + 0x38 /* PS1-layout */);
     rec[0xB] = 0;
     rec[8]++;
-    Math_distance_3s16((s16 *)(rec + 0x38), D_800B51C4);
-    if ((s8)rec[0xC] != 0) func_8001A050(0xA1, (StgPos *)(rec + 0x38));
+    entry = Math_distance_3s16(pos, D_800B51C4); /* the distance lands in the mode word and is not read again */
+    if (*(s8 *)(rec + 0xC /* PS1-layout */) != 0) func_8001A050(0xA1, (StgPos *)pos);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", Effect_scale_start);
