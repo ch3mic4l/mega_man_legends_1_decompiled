@@ -154,7 +154,9 @@ void Fx_grid_draw(EffectRec *rec) {
     do {
         s32 x, y, x_offset, y_offset;
 
+        /* NEEDED: (s16) is the asm's halfword sign (sll 16 here, sra 24 after the calls); without it 61 lines differ, 1036 B */
         cell_mode = (s16)ent->cellmode;
+        /* NEEDED: the asm masks the cell (andi 0xFF); without the mask 31 lines differ */
         cell = cell_mode & 0xFF;
         flag = ent->flag;
         PSX_TAG_WORD(prim) = (4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(prim + 10);
@@ -176,6 +178,7 @@ void Fx_grid_draw(EffectRec *rec) {
         case 0:
         case 13:
             if (first != 0) {
+                /* NEEDED: the asm loads ent->tex again in each arm that uses it; one cached local: 118 lines, 1016 B */
                 prim[3] = ent->tex;
                 prim += 10;
             } else if (mode == 0) {
