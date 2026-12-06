@@ -149,7 +149,13 @@ loop. That second address is the grouping `(table + (i + 1) * 4) + row_bytes`, w
 | same shape, 2D `T[k][i]` / `T[k][i + 1]` | 36 lines, 520 B |
 | same shape, flat table, word row `row = k * 16`, second read `*(T + (i + 1) + row)` in eight spellings (`(T + 1 + i)[row]`, `(&T[i + 1])[row]`, `s32 row`, `k << 4`, ...) | 24 lines, 544 B (score 445) |
 | flat, both reads `*(T + i + row)` / `*(T + (i + 1) + row)` (five spellings) | 21 lines, 536 B |
-| fablepass3's byte form, as a control | MATCH (refused by [M39], not kept) |
+
+Scope deviation (disclosed in m7-opusform8fix1 after the r1 review): besides the indexed forms above, one run measured
+fablepass3's byte-offset form as a control (`f133b_00_e19`, MJS 261205-130521-8e6439 at 85ada4fac6): MATCH. The brief
+allowed indexed forms only ("no byte-offset read in any spelling") and gave no control-run exception, so this run was
+outside the task's scope. It is kept only as disclosed evidence that the target is still the byte form; it is not one of
+the permitted indexed measurements, the source was restored, nothing of it is committed, and it was not rerun. Both
+bodies stay FUNCTIONAL.
 
 Cause: with the row as a word index, the address needs `row * 4`, which cc1 sees as a second induction value of the
 outer loop and reduces (544 B), or folds into the first pointer (520-536 B). Only a byte offset added after the
