@@ -7,6 +7,17 @@ cpp/cc1 stages with `-DNON_MATCHING`). Jobs: `261205-124356-8eadc0`, `261205-125
 `261205-132029-56241f`, `261205-134030-6fbf3b`, `261205-134715-082673`; permuter `261205-132909-6adc8d` (preparation) and
 `261205-133719-1a1609` (25 min search). Result: neither row matches; both bodies stay FUNCTIONAL, unchanged.
 
+**F156 effort (fix round m7-opusform7fix1; times US Pacific, 2026-12-05, from the scratch commits on `opusform7-wip` and
+MJS submit/end times).** The floor is >= 5 forms (met: 7 forms, see the F156 table) and >= 25 min of form work (**not met**).
+F156-only work: 12:34:41 (claim row `ac76400bb4`) to 12:49:14 (form V1 `f03c20dd8f` 12:38:04; forms D/E/F/G
+`77ecda3111`..`2f5212b725` 12:49:09-12:49:13; the first F153 form `b6a25bcd0a` is 12:49:58) = 14.5 min. That includes
+building the shared job script (`d48e041de8` 12:41:31; job `261205-124356-8eadc0` 12:43:56-12:48:08 failed after it had
+measured and dumped F156's base and V1). After that, F156 work was mixed with F153 work. Reading the dumps from job
+`261205-125147-db140b` (ended 12:54:30) and writing alias proof form H (`a1aa276d31` 12:57:27) took about 3 min; F153's S5-S10
+were committed in the same minutes (12:57:06-12:57:15). The timestamps cannot split the H dump analysis after job
+`261205-131136-aa9320` (ended 13:17:07) or the write-up (`a290b74cc9` 14:10:34) between the two rows. F156 total the
+timestamps can show: about 17.5 min (14.5 + 3), under 25. No new form work was done in the fix round.
+
 ## F156 `St06_step_intro`: 47 -> 18 (not applied)
 
 | Form | Lines (score) |
