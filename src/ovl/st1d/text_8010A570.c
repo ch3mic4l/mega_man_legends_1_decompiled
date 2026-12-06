@@ -484,7 +484,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
         effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
         effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
         Position_add_rotated_offset(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0x320, 0, 0);
-        func_800341BC((u8 *)effect_work->pos, 0xC8, 0, 0x8000, part->f01, effect_work->eff18, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)effect_work->pos, 0xC8, 0, 0x8000, part->f01, effect_work->eff18, (s8)part->f73 | 0x04080000, 0, 0x80);
         effect_work->pos[0] = part->f180[7].vx;
         effect_work->pos[1] = part->f180[7].vy + 0x78;
         effect_work->pos[2] = part->f180[7].vz;
@@ -492,7 +492,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
         effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
         effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
         Position_add_rotated_offset(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, 0x820);
-        func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff28, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff28, (s8)part->f73 | 0x04080000, 0, 0x80);
         effect_work->pos[0] = part->f180[7].vx;
         effect_work->pos[1] = part->f180[7].vy + 0x78;
         effect_work->pos[2] = part->f180[7].vz;
@@ -500,7 +500,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
         effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
         effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
         Position_add_rotated_offset(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, -0x820);
-        func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff30, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff30, (s8)part->f73 | 0x04080000, 0, 0x80);
         effect_work->pos[0] = part->f180[7].vx;
         effect_work->pos[1] = part->f180[7].vy + 0x78;
         effect_work->pos[2] = part->f180[7].vz;
@@ -508,7 +508,7 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
         effect_work->fix[1] = (u32)(s32)effect_work->pos[1] << 16;
         effect_work->fix[2] = (u32)(s32)effect_work->pos[2] << 16;
         Position_add_rotated_offset(effect_work->pos, effect_work->fix, part->f56 & 0xFFF, -0xF00, 0, 0);
-        func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff20, *(s8 *)((u8 *)part + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
+        func_800341BC((u8 *)effect_work->pos, 0x46, 0, 0x8000, part->f01, effect_work->eff20, (s8)part->f73 | 0x04080000, 0, 0);
         return;
     }
     Actor_anim_step_pose(part);
