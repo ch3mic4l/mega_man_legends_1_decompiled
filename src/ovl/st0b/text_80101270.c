@@ -2471,7 +2471,7 @@ s32 Math_horizontal_distance_squared(StgPos *, StgPos *);
  * clears mask 0x400 of f380. After the switch, in every state, increments the word at +0x3E4. */
 void St0b_step_timed_player_chase(StgRec *rec) {
     PL_WORK *pl;
-    u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
+    StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 */
 
     u32 st = rec->state;
 
@@ -2483,7 +2483,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
         rec->vel_x = 0x80;
         rec->accel_x = 0x20;
         *(s32 *)((u8 *)rec + 0x3E4) = 0; /* PS1-layout */
-        *(u16 *)sub |= 0x200;
+        sub->f00 |= 0x200;
         /* fallthrough */
     case 1:
         if (Math_horizontal_distance_squared(&rec->pos, &pl->pos) <= 0x7FFFFF) {
@@ -2497,12 +2497,12 @@ void St0b_step_timed_player_chase(StgRec *rec) {
         }
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x40)) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
-        if (*(u32 *)(sub + 0x64) >= 0x5AB) { /* PS1-layout */
-            *(u16 *)sub = (*(u16 *)sub | 1) & 0xFBFF;
+        if ((u32)sub->f64 >= 0x5AB) {
+            sub->f00 = (sub->f00 | 1) & 0xFBFF;
         }
         break;
     }
-    *(u32 *)(sub + 0x64) = *(u32 *)(sub + 0x64) + 1; /* PS1-layout */
+    sub->f64 = sub->f64 + 1;
 }
 
 /* Advances this actor along stage
