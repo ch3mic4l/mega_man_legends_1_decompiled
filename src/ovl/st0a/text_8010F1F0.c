@@ -868,15 +868,15 @@ void Stg_homing_orb_init(StgRec *r) {
 
     r->f08 = 1;
     r->f0B = 0x18;
-    *(u8 *)((u8 *)r + 0x96) = 0x60; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0x97) = 0x20; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x98) = 8; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f96 = 0x60;
+    ((St0aRecView *)r)->fx.f97 = 0x20;
+    ((St0aRecView *)r)->fx.f98 = 8;
     r->f00 |= 2;
     r->f88 = 0x3D48002E;
     r->f8C = 0x2E40E040;
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = ((St0aRecView *)r)->f1E;
+    y = ((St0aRecView *)r)->f22;
+    z = ((St0aRecView *)r)->f26;
     r->f09 = 0;
     r->state = 0;
     r->f0C = 0;
@@ -884,11 +884,11 @@ void Stg_homing_orb_init(StgRec *r) {
     r->f0F = 0;
     r->fCC = 0;
     r->pos.x = x;
-    *(u16 *)((u8 *)r + 0x90) = x; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f90 = x;
     r->pos.y = y;
-    *(u16 *)((u8 *)r + 0x92) = y; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f92 = y;
     r->pos.z = z;
-    *(u16 *)((u8 *)r + 0x94) = z; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f94 = z;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f9C = 0;
@@ -907,15 +907,15 @@ void Stg_homing_orb_grow(StgRec *r) {
     u16 pos_z;
 
     r->fCC = r->fCC + 1;
-    ((StgPos *)((u8 *)r + 0x90))->x = r->pos.x; /* PS1-layout */
-    ((StgPos *)((u8 *)r + 0x90))->y = r->pos.y; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f90 = r->pos.x;
+    ((St0aRecView *)r)->fx.f92 = r->pos.y;
     pos_z = r->pos.z;
-    ((StgPos *)((u8 *)r + 0x90))->z = pos_z; /* PS1-layout */
+    ((St0aRecView *)r)->fx.f94 = pos_z;
     if (r->f0B == 0) {
         r->f0C = 1;
         r->f08 = r->f08 + 1;
         Stg_unit_dir_to_player(&out, r);
-        *(StgPos *)((u8 *)r + 0xA4) = out; /* PS1-layout */
+        ((St0aRecView *)r)->fA4 = out;
         func_8001A050(0xF1, &r->pos);
         return;
     }
@@ -947,15 +947,15 @@ void Stg_homing_orb_fly(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     if (r->f0C >= 0) {
-        *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)r + 0x92) = r->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xD4) = r->pos; /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xDC) = *(StgPos *)((u8 *)r + 0xD4); /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xE4) = *(StgPos *)((u8 *)r + 0xDC); /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xEC) = *(StgPos *)((u8 *)r + 0xE4); /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xF4) = *(StgPos *)((u8 *)r + 0xEC); /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xFC) = *(StgPos *)((u8 *)r + 0xF4); /* PS1-layout */
+        ((St0aRecView *)r)->fx.f90 = r->pos.x;
+        ((St0aRecView *)r)->fx.f92 = r->pos.y;
+        ((St0aRecView *)r)->fx.f94 = r->pos.z;
+        ((St0aRecView *)r)->trail[0] = r->pos;
+        ((St0aRecView *)r)->trail[1] = ((St0aRecView *)r)->trail[0];
+        ((St0aRecView *)r)->trail[2] = ((St0aRecView *)r)->trail[1];
+        ((St0aRecView *)r)->trail[3] = ((St0aRecView *)r)->trail[2];
+        ((St0aRecView *)r)->trail[4] = ((St0aRecView *)r)->trail[3];
+        ((St0aRecView *)r)->trail[5] = ((St0aRecView *)r)->trail[4];
         return;
     }
     r->f0B = r->f0B - 1; /* reread, not cached in a local: a local is 14 differing lines, 1088 -> 1084 B (formlint) */
@@ -963,8 +963,8 @@ void Stg_homing_orb_fly(StgRec *r) {
         func_800318D8((u8 *)r);
     } else {
         Stg_unit_dir_to_player(&vec, r);
-        Math_steer_direction(&out, (SVECTOR *)&vec, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
-        *(StgPos *)((u8 *)r + 0xA4) = *(StgPos *)&out; /* PS1-layout */
+        Math_steer_direction(&out, (SVECTOR *)&vec, (SVECTOR *)&((St0aRecView *)r)->fA4, 0x32, 0x0FFFB10B);
+        ((St0aRecView *)r)->fA4 = *(StgPos *)&out;
         r->vel_x = (out.vx * 0x19) >> 2;
         r->vel_y = (out.vy * 0x19) >> 2;
         r->vel_z = (out.vz * 0x19) >> 2; /* stored before the position update */
@@ -973,15 +973,15 @@ void Stg_homing_orb_fly(StgRec *r) {
         r->f24 = r->f24 + ((u32)(s32)r->vel_z << 8);
         func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         Stg_row_prims_emit((u8 *)r);
-        *(StgPos *)((u8 *)r + 0xFC) = *(StgPos *)((u8 *)r + 0xF4); /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xF4) = *(StgPos *)((u8 *)r + 0xEC); /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xEC) = *(StgPos *)((u8 *)r + 0xE4); /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xE4) = *(StgPos *)((u8 *)r + 0xDC); /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xDC) = *(StgPos *)((u8 *)r + 0xD4); /* PS1-layout */
-        *(StgPos *)((u8 *)r + 0xD4) = r->pos; /* PS1-layout */
-        *(u16 *)((u8 *)r + 0x90) = r->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)r + 0x92) = r->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)r + 0x94) = r->pos.z; /* PS1-layout */
+        ((St0aRecView *)r)->trail[5] = ((St0aRecView *)r)->trail[4];
+        ((St0aRecView *)r)->trail[4] = ((St0aRecView *)r)->trail[3];
+        ((St0aRecView *)r)->trail[3] = ((St0aRecView *)r)->trail[2];
+        ((St0aRecView *)r)->trail[2] = ((St0aRecView *)r)->trail[1];
+        ((St0aRecView *)r)->trail[1] = ((St0aRecView *)r)->trail[0];
+        ((St0aRecView *)r)->trail[0] = r->pos;
+        ((St0aRecView *)r)->fx.f90 = r->pos.x;
+        ((St0aRecView *)r)->fx.f92 = r->pos.y;
+        ((St0aRecView *)r)->fx.f94 = r->pos.z;
     }
     if (r->f00 & 1) {
         func_800341BC((u8 *)&r->pos, 0xC0, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, St0a_homing_orb_near_entry_bits[r->f0D] | 0x49000000, 0, 0x80);
