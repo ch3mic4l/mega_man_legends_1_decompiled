@@ -1862,9 +1862,9 @@ void Stg_actor_patrol_walk_alt(StgRec *rec) {
         if (grp == 1) {
             if (!(rec->f1DA & 1)) {
                 if (*(s8 *)&rec->f0F == 0) {
-                    *(u8 *)((u8 *)rec + 0x384) += 1; /* PS1-layout */
+                    rec->f384 += 1;
                 }
-                if (*(u8 *)((u8 *)rec + 0x384) != grp) { /* PS1-layout */
+                if (rec->f384 != grp) {
                     rec->f385 = 0x78;
                     rec->f0F = 0;
                     return;
@@ -1876,7 +1876,7 @@ void Stg_actor_patrol_walk_alt(StgRec *rec) {
             rec->f0F = 3;
             *(StgPos *)((u8 *)rec + 0x378) = rec->pos; /* PS1-layout */
             rec->f385 = 0xA;
-            *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+            rec->f384 = 0;
             rec->f380 = rec->f56;
         }
     } else {
