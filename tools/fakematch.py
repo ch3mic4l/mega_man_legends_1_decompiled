@@ -113,9 +113,17 @@ ALLOWED = {
     # pointer from a member, a record extern that begins mid-record) and stays a finding.
     SYMBOL_VIEW: ("a word with its own symbol reached through the typed view of the neighbouring real symbol that holds it; the "
                   "marker names both symbols (user ruling 2026-12-02, FP7-Q1)", set()),
+    # User 2026-12-04 MC-Q2: R3's incompatible-call, opened for ONE call: main Map_trigger_lookup's box test, made with the box alone
+    # on the PS1 (a1 keeps the address the probe copy left) through the split macro PS1_CALL_STALE_ARG, the address passed on PC.
+    # SCOPED holds the class to that function, SCOPED_SPLIT the macro, ONE_CALL the body to one use of it.
+    "incompatible-call": ("the one-argument box-test call of main Map_trigger_lookup through PS1_CALL_STALE_ARG (PS1: a0 alone, "
+                          "a1 left as the copy set it; PC: the address passed) (user ruling 2026-12-04, MC-Q2; this one call)", set()),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
-SCOPED = {"ps1-varargs": {"Debug_text_append"}}  # user ruling 2026-11-19 covers the debug formatter alone
+SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers the debug formatter alone
+          "incompatible-call": {"Map_trigger_lookup"}}  # user ruling 2026-12-04 MC-Q2: this one call site
+# A class a ruling grants for a set number of uses of one macro: {class: (macro, uses)}; the marked body must hold exactly that many.
+ONE_CALL = {"incompatible-call": ("PS1_CALL_STALE_ARG", 1)}  # MC-Q2: one call
 
 
 def scope_problem(cls, func):
@@ -127,7 +135,8 @@ def scope_problem(cls, func):
 
 # Never a FAKEMATCH class: forms a ruling calls UB. Written by hand they stay FUNCTIONAL; the access-width ones and unset-local
 # (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
-# The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused.
+# The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused; the one
+# exception is incompatible-call for main Map_trigger_lookup's one box-test call (ALLOWED, SCOPED, ONE_CALL; user 2026-12-04 MC-Q2).
 EXCLUDED = {
     "D14": "a cast word store or read at StgRec +0x15C",
     "D16": "a cast word store over narrower fields",
@@ -139,7 +148,6 @@ EXCLUDED = {
     "unprototyped-args": "extra arguments through an unprototyped declaration",
     "narrow-param": "a parameter narrower than the callers pass",
     "overlap": "an overlapping object view",
-    "incompatible-call": "a call through an incompatible function type",
 }
 # The devicelint rules an excluded class stands for: a marker never accepts these.
 EXCLUDED_RULES = {"D14", "D16"}
@@ -221,6 +229,12 @@ def marker_problems(text):
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
             elif scope_problem(c, name):
                 out.append((line, scope_problem(c, name)))
+            elif c in ONE_CALL and name is not None:
+                macro, want = ONE_CALL[c]
+                rows = [r for r in definitions(text).get(name, []) if not r[2]]
+                got = sum(1 for k, t in rows[0][0] if k == "id" and t == macro) if rows else 0
+                if got != want:
+                    out.append((line, f"FAKEMATCH({c}): the ruling covers {want} use of {macro} in {name}, the body has {got}"))
         if name is None:
             out.append((line, "FAKEMATCH marker is not directly above a function definition"))
         if not note:
@@ -493,6 +507,11 @@ def split_initializers(include_dir):
 SCOPED_SPLIT = {
     "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "St05_finish_title_player_handoff")},
                          "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
+    "PS1_COPY_OVERLAP": ({("src/main/game_800485E4.c", f) for f in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling",
+                                                                     "Map_wall_probe", "Map_probe_trigger_part")},
+                         "user FP8-Q1 2026-12-02 (func_80049C54) and MC-Q1 2026-12-04 (the four probes): the overlap-safe point copy"),
+    "PS1_CALL_STALE_ARG": ({("src/main/game_800485E4.c", "Map_trigger_lookup")},
+                           "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
 }
 
 

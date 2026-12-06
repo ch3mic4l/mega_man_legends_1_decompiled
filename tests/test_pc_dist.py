@@ -14,7 +14,9 @@ sys.path.insert(0, str(ROOT / "tools/pc"))
 import dist  # noqa: E402
 import notices  # noqa: E402
 
-ELF = b"\x7fELF\x02\x01\x01" + b"\0" * 11 + b"\x3e\x00" + b"\0" * 64
+# an x86-64 ELF whose SDL3 dlopen notes list libdecor-0.so.0, as the Linux release program must (m7-reldecor1)
+sys.path.insert(0, str(ROOT / "tests"))
+from test_pc_libdecor import GOOD as ELF  # noqa: E402
 
 
 @pytest.mark.parametrize("suffix", ["o", "obj"])

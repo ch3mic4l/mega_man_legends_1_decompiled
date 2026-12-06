@@ -361,6 +361,7 @@ s32 Map_cell_tile_attr(s16 *point) {
 }
 
 typedef s32 BoxTestFn(s16 *box, s32 type);
+typedef s32 BoxTestFn1(s16 *box); /* the one-argument call of Map_trigger_lookup (PS1_CALL_STALE_ARG, MC-Q2) */
 extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
@@ -384,8 +385,6 @@ typedef struct {
     u8 b[8];
 } Bytes8;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 void Map_set_probe_vector(Vec3i *vec);
 s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
 
@@ -395,8 +394,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind the class `cls` masks out, is cut by
  * Map_part_slope_height and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; `dy` >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
-/* 50 differing lines by name (904 / 872 B, score 1,107; m7-mapcoll1fix1). With the point copied straight to the scratchpad the body is byte-identical; that copy needs the overlap-safe macro of
- * FP8-Q1, which is admitted for func_80049C54 alone (docs/hard/hard-m7-mapcoll1.md, question MC-Q1). */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest func_80048EA4 */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Extents, 12);
@@ -404,13 +402,13 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
     s32 n, prev, k, flip;
-    Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    /* the point straight from the argument, as the original copies it, through the overlap-safe copy (FP8-Q1, MC-Q1): the test passes scratchpad 0xBC, which overlaps 0xC0 */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
     flip = (Pool_class_of_id(cls) == 0) << 15;
+    PS1_RESIDUE(prev); /* set at the loop's top; the lint's flow model does not credit a do body's set to its while (R2: nothing on the PS1) */
     do {
         prev = best;
         k = n;
@@ -425,7 +423,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
                     }
                 }
             } else {
-                MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+                MapCell *rec = PS1_P(MapCell, PS1_GET_SCRATCH_WORD(0x4C)) + tile;
                 MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
                 MapBox *ent;
 
@@ -486,9 +484,6 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     } while (best != prev);
     return best + (s16)((Extents *)MEMMAP_PTR(SCRATCHPAD(0x124)))->y0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 58 differing lines, 592 / 572 B; point-copy code, frame and loop registers differ.
@@ -581,11 +576,8 @@ s32 Map_probe_record_ceiling(u8 *rec) {
     return Map_probe_ceiling((SVECTOR *)(rec + 0x14) /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78)) /* PS1-layout */, rec[1] /* PS1-layout */);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by src/pc/functest/Map_probe_ceiling.c; 38 differing lines by name (796 / 764 B, score 1,017). With the point copied straight to the scratchpad the body is byte-identical; that copy needs the overlap-safe macro of
- * FP8-Q1, which is admitted for func_80049C54 alone (docs/hard/hard-m7-mapcoll1.md, question MC-Q1). */
-
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_probe_ceiling */
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Extents, 12);
@@ -593,10 +585,9 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     u16 org[3]; /* the cell record's position */
     s32 best = -0x7FFF;
     s32 k, flip;
-    Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    /* the point straight from the argument, as the original copies it, through the overlap-safe copy (FP8-Q1, MC-Q1): the test passes scratchpad 0xBC, which overlaps 0xC0 */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     k = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
     flip = (Pool_class_of_id(cls) == 0) << 15;
@@ -616,14 +607,14 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
                     depth >>= 13;
                     h -= depth * 0x180;
                     h++;
-                    h -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
+                    h -= PS1_GET_BYTES_S16(MEMMAP_PTR(SCRATCHPAD(0x12C)));
                     if (best < h) {
                         best = h;
                     }
                 }
             }
         } else {
-            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            MapCell *rec = PS1_P(MapCell, PS1_GET_SCRATCH_WORD(0x4C)) + tile;
             MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
             MapBox *ent;
             if (rec->flags & 0xFFF) {
@@ -668,9 +659,6 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     }
     return best;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_ceiling);
-#endif
 
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 
@@ -689,10 +677,6 @@ s32 Map_wall_probe_actor(u8 *rec) {
     return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - heading_offset + 0x200) >> 10) & 3, rec[1]);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_wall_probe.c (pc_functest); the title-rung RAM compare (M7) is pending.
- * 49 differing lines by name (1,144 / 1,112 B, score 1,091; m7-mapcoll1fix1). With the point copied straight to the scratchpad the body is byte-identical; that copy needs the overlap-safe macro of
- * FP8-Q1, which is admitted for func_80049C54 alone (docs/hard/hard-m7-mapcoll1.md, question MC-Q1). */
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
@@ -702,25 +686,25 @@ s32 Map_wall_probe_actor(u8 *rec) {
  * dir 0 raises it to the box's z1 and dir 1 to its x1 (when above it and the box starts before the point on the other axis), dir 2 lowers it to the
  * box's z0 and dir 3 to its x0. The part list is walked with a do-while: a count of 0 would not stop. Returns the result.
  * The point is copied as one 8-byte unit (the asm's lwl / lwr into registers, then swl / swr): the one caller passes a player record's +0x14 in main RAM, never
- * the scratchpad; the test also passes scratchpad 0xBC, so the copy goes through a local snapshot. */
+ * the scratchpad; the test also passes scratchpad 0xBC, so the copy goes through the overlap-safe PS1_COPY_OVERLAP. */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_wall_probe */
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = (dir & 2) ? 0x7FFF : -0x7FFF;
     s32 n, flip;
-    Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    /* the point straight from the argument, as the original copies it, through the overlap-safe copy (FP8-Q1, MC-Q1): the test passes scratchpad 0xBC, which overlaps 0xC0 */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
     flip = (Pool_class_of_id(cls) == 0) << 15;
     while (n-- != 0) {
-        s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
+        s32 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
         s32 tile = Map_tile_by_index(cell);
 
         if (tile > 0) {
-            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_CELLS))) + tile;
+            MapCell *rec = PS1_P(MapCell, PS1_GET_SCRATCH_WORD(MAPCOLL_SP_CELLS)) + tile;
             MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
             MapBox *ent;
 
@@ -736,10 +720,10 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
                 MapPart *part;
                 s32 cnt;
 
-                box[0] = org[0] + ent->x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-                box[1] = org[0] + ent->x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-                box[2] = org[2] + ent->z0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-                box[3] = org[2] + ent->z1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+                box[0] = org[0] + ent->x0 - PS1_GET_SCRATCH_HALF(0x126);
+                box[1] = org[0] + ent->x1 - PS1_GET_SCRATCH_HALF(0x124);
+                box[2] = org[2] + ent->z0 - PS1_GET_SCRATCH_HALF(0x12A);
+                box[3] = org[2] + ent->z1 - PS1_GET_SCRATCH_HALF(0x128);
                 part = PS1_P(MapPart, ent->parts);
                 switch (dir) {
                 case 0:
@@ -798,9 +782,6 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     }
     return best;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_probe);
-#endif
 
 /* The collision probe of an actor record: func_80049C54 on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
  * byte +1 (the record's class). Returns its result. */
@@ -1241,6 +1222,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 /* FUNCTIONAL: not matched (docs/hard/hard-m7-retry31a.md): 54 differing lines (size 728 vs 696) through the snapshot of the point, which the asm makes in
  * registers (both words loaded before either store) and cc1 builds on the stack; the direct block copy came to 12 lines (the box cursor and the part
  * pointer in s2/s1 where the asm has s1/s2) but is UB when the source overlaps 0xC0..0xC7, as the functest's 0xBC source does (m7-retry31afix).
+ * m7-mapcoll2 (MC-Q1, user 2026-12-04): the direct copy now goes through PS1_COPY_OVERLAP (defined under overlap on PC).
  * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/Map_probe_trigger_part.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
@@ -1261,10 +1243,9 @@ s32 Map_probe_trigger_part(SVECTOR *pos) {
     s16 box[6];
     u16 org[3];
     s32 n;
-    Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot: both words read before either store (lwl/lwr x4, then two sw), so a source overlapping 0xC0 is copied whole */
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    /* the point straight from the argument through the overlap-safe copy (FP8-Q1, MC-Q1 user 2026-12-04): the test passes scratchpad 0xBC, which overlaps 0xC0 */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
@@ -3520,23 +3501,23 @@ u16 Stage_trigger_test(u8 *rec) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Map_trigger_lookup.c. m7-lane6big6 brought it from
+/* History (the FUNCTIONAL body, equivalence test src/pc/functest/Map_trigger_lookup.c): m7-lane6big6 brought it from
  * 243 differing lines, 1,068 of 1,140 bytes, score 14,680 to 47 lines, 1,144 bytes, score 925 (tools/diff.py --nonmatching): `mov` copied from the record and `pos` from it, the
  * identity a word at a time, Map_set_probe_vector's body written out, the cell's list through its KUSEG address, the probe copy in both arms. The residue is the box test's call: the
  * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes). m7-lane6big8: the cell's list as its own
  * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
  * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept.
  * m7-mapcoll1fix1: a part its test refuses steps on where it fails (`ent++; continue;`): 14 lines, score 715; the angle read before the identity's first word: 11 lines,
- * score 595. What is left is the one-argument call (byte-identical with it, measured only: docs/hard/hard-m7-mapcoll1.md, MC-Q2). */
+ * score 595. What was left was the one-argument call: m7-mapcoll2 (MC-Q2, user 2026-12-04) makes it through PS1_CALL_STALE_ARG, byte-identical. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
  * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
- * nibble of the low byte, called with the box and the stale register value 0x1F8000C0 the asm leaves in a1) accepts the probe point (the moved position
+ * nibble of the low byte, called with the box alone on the PS1, where a1 still holds 0x1F8000C0 from the copy, and with that address on PC) accepts the probe point (the moved position
  * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by Map_part_slope_height, enclose the probe height (scratchpad
  * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
  * returns 1; none zeroes out[4] and out[5] and returns 0. `vec`, when not 0, is a PS1 address of three words that go to scratchpad 0x124..0x12C (else
  * zeros). The raw offsets are the actor record's and the stage data's PS1 layout. */
+/* FAKEMATCH(incompatible-call, edited body): the box test is called with the box alone through PS1_CALL_STALE_ARG, the PC passing the address 0x1F8000C0 the PS1 leaves in a1 (MC-Q2 user 2026-12-04; this one call); functest Map_trigger_lookup */
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     SVECTOR pos; /* the record's position as it is */
     SVECTOR mov; /* the same moved along the heading */
@@ -3621,13 +3602,13 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
             } else {
                 *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = pos;
             }
-            if (PS1_FN(BoxTestFn, D_8008AA24[(part->type & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) == 0) {
+            if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[(part->type & 0xF0) >> 4], box, SCRATCHPAD(0xC0)) == 0) {
                 ent++;
                 continue;
             }
             cnt = ent->count;
             do {
-                s16 floor;
+                s32 floor;
 
                 box[4] = org[1] + part->y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
                 box[5] = org[1] + part->y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
@@ -3651,9 +3632,6 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     out->param = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_trigger_lookup);
-#endif
 
 s32 Actor_has_weapon_action(s8 *arg0);
 

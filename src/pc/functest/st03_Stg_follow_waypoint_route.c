@@ -1,25 +1,25 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
 /* Equivalence test of the MATCHING `Stg_follow_waypoint_route` of the st03 overlay (st03 0x801107FC, 1008 B; src/ovl/st03/text_8010EC54.c;
  * the C symbol of the PC build is st03__Stg_follow_waypoint_route), written from the asm (m7-mainname29fix r1: the cached t->w / t->h
- * locals of 8c2a0104c7). s1 = the record, s3 = s1 + 0xBC; the route tables D_801172A4 (f0F mask 0x40) and D_80117274, entries of 8 bytes
+ * locals of 8c2a0104c7). s1 = the record, s3 = s1 + 0xBC; the route tables St03_route_mask40_waypoints (f0F mask 0x40) and St03_route_waypoints, entries of 8 bytes
  * (x, z, w, h halfwords), indexed by lh +0xC4.
- *   - lbu +0xA: 0 = init (sb 1 to +0xA, sh 30 to +0xC0, byte +0 |= 2, then mask 0x40 of +0xF: sh 0 to +0x44 and sb 4 to D_8011CB28,
+ *   - lbu +0xA: 0 = init (sb 1 to +0xA, sh 30 to +0xC0, byte +0 |= 2, then mask 0x40 of +0xF: sh 0 to +0x44 and sb 4 to St03_route_last_waypoint,
  *     else sh 0x240 and sb 5; sh 22 to +0x4C, sh 0 to +0x48, sh 1 to +0xC4) and fall into 1; 1 = the body; any other = straight to the tail.
- *   - body: t = table (+0xF reread) + lh +0xC4 * 8; D_8011CB18 = {lhu t.x, 0, lhu t.z}; turn = func_80031BEC(rec + 0x14, D_8011CB18,
+ *   - body: t = table (+0xF reread) + lh +0xC4 * 8; St03_route_waypoint_vector = {lhu t.x, 0, lhu t.z}; turn = func_80031BEC(rec + 0x14, St03_route_waypoint_vector,
  *     lh +0x56, 32); sh turn * 4 to +0x48, sh (turn << 19) >> 20 (logical) to +0x58, sh (lhu +0x56 + turn) & 0xFFF to +0x56;
  *     func_8002FEA4(rec, lh +0x44, 0, lh +0x48). Then (after the call) w = (s16)lhu t.w, h = (s16)lhu t.h:
- *     (u32)(lh +0x14 - (lh t.x - (w >> 1))) < (u32)w and the same for z (+0x18, t.z, h), both unsigned: when lh +0xC4 == lbu D_8011CB28,
- *     +0xBC |= 1 and +0x44, +0x46, +0x48, +0x54, +0x58 = 0; then +0xC4 += 1. D_8011CB18.vx -= lhu +0x14, .vz -= lhu +0x18 (halfword
+ *     (u32)(lh +0x14 - (lh t.x - (w >> 1))) < (u32)w and the same for z (+0x18, t.z, h), both unsigned: when lh +0xC4 == lbu St03_route_last_waypoint,
+ *     +0xBC |= 1 and +0x44, +0x46, +0x48, +0x54, +0x58 = 0; then +0xC4 += 1. St03_route_waypoint_vector.vx -= lhu +0x14, .vz -= lhu +0x18 (halfword
  *     stores, reloaded after the calls); s = (s16)dx * (s16)dx + (s16)dz * (s16)dz; s >= 0x4001: when lh +0x44 < 800, +0x44 += lhu +0x4C;
  *     else when lh +0x44 >= 353, +0x44 -= lhu +0x4C.
  *   - tail: when (lhu scratch +2 & 3) == 0, up to 4 times: p = func_80031618() (NULL ends); p[0] = 1, p[2] = 0x83, p[3] = 1;
- *     D_8011CB20 = the 8 bytes at +0x14, D_8011CB08 = the 16 bytes at +0x1C; off = i * 8 + (lhu +0xBE & 3) * 32;
- *     Position_add_rotated_offset(D_8011CB20, D_8011CB08, lh +0x56, lh D_801172CC[off], [off + 2], [off + 4]);
- *     p halfwords +0x1C, +0x1E, +0x20 = D_8011CB20's three halfwords (reloaded after the call).
+ *     St03_route_effect_pos = the 8 bytes at +0x14, St03_route_effect_fix = the 16 bytes at +0x1C; off = i * 8 + (lhu +0xBE & 3) * 32;
+ *     Position_add_rotated_offset(St03_route_effect_pos, St03_route_effect_fix, lh +0x56, lh St03_route_effect_offsets[off], [off + 2], [off + 4]);
+ *     p halfwords +0x1C, +0x1E, +0x20 = St03_route_effect_pos's three halfwords (reloaded after the call).
  * Expectations: model() runs the asm on a copy of ps1ram with the same four recording doubles; every call (its arguments and a hash of
  * the record, the globals, the route tables and the effect slots at the call) and the whole of ps1ram and the scratchpad must equal the
- * C run's. The doubles change memory the asm reloads after them (the turn double: +0x56 and D_8011CB18; the move double: +0x14, +0x18,
- * +0x44, +0x4C and the route tables; the offset double: D_8011CB20). Every branch of the asm is counted and must be taken both ways. */
+ * C run's. The doubles change memory the asm reloads after them (the turn double: +0x56 and St03_route_waypoint_vector; the move double: +0x14, +0x18,
+ * +0x44, +0x4C and the route tables; the offset double: St03_route_effect_pos). Every branch of the asm is counted and must be taken both ways. */
 #include "functest.h"
 
 #include "common.h"
@@ -40,9 +40,9 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "turn hook t
 
 #define O_REC 0x001F0000u /* the record passed in */
 #define O_FX 0x001F1000u  /* the effect slots func_80031618 hands out, 0x40 apart */
-#define O_TABB 0x00117274u /* D_80117274 */
-#define O_TABA 0x001172A4u /* D_801172A4 */
-#define O_OFFS 0x001172CCu /* D_801172CC: the trail offsets */
+#define O_TABB 0x00117274u /* St03_route_waypoints */
+#define O_TABA 0x001172A4u /* St03_route_mask40_waypoints */
+#define O_OFFS 0x001172CCu /* St03_route_effect_offsets: the trail offsets */
 #define O_TABLO 0x00117240u /* the window the move double changes and the hash covers */
 #define O_TABHI 0x00117380u
 #define O_CB08 0x0011CB08u

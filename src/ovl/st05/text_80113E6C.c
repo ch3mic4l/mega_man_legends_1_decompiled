@@ -1441,15 +1441,15 @@ void St05_step_actor_halt_then_wait_companion(StgRec *r) {
     }
 }
 
-/* Four flag bytes: a byte-aligned type so that the copy of D_801004E0 is an lwl/lwr pair. */
+/* Four flag bytes: a byte-aligned type so that the copy of St05_eligible_exits_zero is an lwl/lwr pair. */
 typedef struct { u8 b[4]; } St05Hit4;
 PS1_LAYOUT(St05Hit4, 4);
-extern const St05Hit4 D_801004E0; /* four zero bytes of .rodata, also copied by St05_select_adjacent_route_exit */
+extern const St05Hit4 St05_eligible_exits_zero; /* four zero bytes of .rodata, also copied by St05_select_adjacent_route_exit */
 
 /* Picks an eligible route link using the movement mode and player bearing.
  * Clears the temporary blocked-direction mask and returns 4 if no link qualifies. */
 s32 St05_select_actor_exit_direction(StgRec *obj) {
-    St05Hit4 eligible_exits = D_801004E0;
+    St05Hit4 eligible_exits = St05_eligible_exits_zero;
     u8 *sub = (u8 *)obj + 0x308; /* PS1-layout: sub-record at +0x308 */
     s16 eligible_count; /* eligible_count, direction and exit_index stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
     s16 direction; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
@@ -1506,7 +1506,7 @@ clear_flags:
  * The low seed bits choose among them. Returns 4 if the current
  * direction has no link or neither adjacent exit is usable. */
 s16 St05_select_adjacent_route_exit(StgRec *actor) {
-    St05Hit4 eligible_exits = D_801004E0;
+    St05Hit4 eligible_exits = St05_eligible_exits_zero;
     s16 eligible_count; /* eligible_count, direction, scanned_count and exit_index stay s16: widening any of them changes the code (9, 19, 6 and 17 listing lines) */
     s16 direction; /* asm: `sll v0,a1,16; sra v1,v0,16` narrows the counter (a1/v1) that an addiu steps */
     s16 scanned_count;
@@ -2004,5 +2004,5 @@ void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_80113E6C", D_801004E0);
+INCLUDE_RODATA("asm/us/ovl/st05/nonmatchings/text_80113E6C", St05_eligible_exits_zero);
 

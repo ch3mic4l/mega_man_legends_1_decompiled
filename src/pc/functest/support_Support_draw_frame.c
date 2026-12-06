@@ -2,7 +2,7 @@
  * screen's draw. The expectation comes from the original asm, read instruction by instruction (Support_draw_frame.s of the matching build's split):
  *
  *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, Support_draw_view, Support_draw_models. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
- *     handler of the table Support_model_a_handlers for the byte D_801EE008 and that of Support_model_b_handlers for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
+ *     handler of the table Support_model_a_handlers for the byte Support_model_a_step and that of Support_model_b_handlers for Support_model_b_step, the test's tables lead to four test handlers registered with the R4 table;
  *     Support_draw_view calls Scene_view_draw in main, C and tested on its own; Support_draw_models hands main's Model_draw_jointed the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
  *     Scene_view_draw and Model_draw_jointed by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
  *     so that reading an input too early is seen. The hook for Scene_view_draw also records its four arguments (the asm of Support_draw_view loads
@@ -47,9 +47,9 @@ _Static_assert(FT_SAME_TYPE(support__Support_draw_models, Support_draw_models), 
 _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "Support_draw_fn");
 
 #define OFF_TAB 0x001DC19Cu /* Support_model_a_handlers: the handler table Support_call_handler_a reads (code addresses, one per value of the byte below) */
-#define OFF_HSEL 0x001EE008u /* D_801EE008: its low byte selects the entry */
+#define OFF_HSEL 0x001EE008u /* Support_model_a_step: its low byte selects the entry */
 #define OFF_TABB 0x001DC1A8u /* Support_model_b_handlers: the table Support_call_handler_b reads: 12 bytes after the first one, so the two overlap (entry j of this one is entry j + 3 of the first) */
-#define OFF_HSELB 0x001EE808u /* D_801EE808: its low byte selects the entry */
+#define OFF_HSELB 0x001EE808u /* Support_model_b_step: its low byte selects the entry */
 #define NTAB 262
 #define OFF_VEC 0x001DC214u /* Support_view_focus_x: the first of the three words Support_draw_view hands Scene_view_draw by address (Support_view_focus_y, Support_view_focus_z follow) */
 #define OFF_A1 0x001DC224u  /* Support_view_distance, Support_view_yaw, Support_view_pitch: the three words it hands by value (the asm loads a1, a2, a3 from them) */
@@ -110,7 +110,7 @@ static void standin(int k) {
     else
         put_inputs(cur->buf, cur->db);
 }
-/* Support_call_handler_a and Support_call_handler_b are C now and run for real: each calls the table's handler for its selector byte (D_801EE008, D_801EE808) with its command buffer's address; the
+/* Support_call_handler_a and Support_call_handler_b are C now and run for real: each calls the table's handler for its selector byte (Support_model_a_step, Support_model_b_step) with its command buffer's address; the
  * four test handlers below are what the tables' entries (fake addresses of main's range, registered with the R4 table) lead to. Each is the first or the second call of the
  * sequence (the stand-in number is the count of handler calls so far) and checks its argument. */
 static int bad_arg;

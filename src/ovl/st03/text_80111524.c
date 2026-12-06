@@ -34,19 +34,19 @@ extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_80114350[];
-extern u8 D_801144E4[];
-extern u8 D_801144E8[];
-extern u8 D_80114568[];
-extern u8 D_8011458C[];
-extern u8 D_801145E0[];
+extern u8 St03_pool_20_handler_rows[];
+extern u8 St03_pool_40_handler_rows[];
+extern u8 St03_pool_60_handlers[];
+extern u8 St03_effect_kind_handlers[];
+extern u8 St03_pool_C0_handlers[];
+extern u8 St03_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
-extern u32 D_801150E4[];
-extern u32 D_80115124[];
+extern u32 St03_area_handler_rows[];
+extern u32 St03_entry_scene_handlers[];
 typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
@@ -78,7 +78,7 @@ void St03_spawn_area_list_22_b(TitleCtl *h);
 void St03_spawn_actor_list_23_509C_1(TitleCtl *h);
 void St03_spawn_actor_list_24_509C_2(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
-extern u32 D_8011CA70[];
+extern u32 St03_landing_effect_handles[];
 void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
 void Stg_dispatch_f04(StgRec *obj);
@@ -150,8 +150,8 @@ void Stg_near_mode1_anim_wait(StgRec *rec);
 extern u32 St03_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *obj);
 void Stg_near_mode2_begin(StgRec *rec);
-extern u8 D_80116F70[][16];
-extern u8 D_80116F60[];
+extern u8 St03_near_mode2_delays[][16];
+extern u8 St03_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *rec);
 void Stg_near_mode2_wait(StgRec *hdr);
 void Stg_near_mode2_turn_around(StgRec *rec);
@@ -210,10 +210,10 @@ void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
 s32 func_8004B414(u8 *rec);
-extern SVECTOR D_801170A4;
+extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
-extern s32 D_801170AC;
+extern s32 St03_dialog_actor_reach_box;
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
@@ -544,11 +544,11 @@ void Stg_facing_actor_run(StgFx *rec) {
     }
 }
 
-extern u8 D_801173FC[];
-extern u8 D_80117408[];
+extern u8 St03_route_and_facing_collision_bounds[];
+extern u8 St03_route_and_facing_reach_box[];
 
-/* Set-up: copies pos to +0xAC, clears f54, f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f00 |= 6, func_8002F9C4(rec, NULL), f78 = PS1_A(D_801173FC),
- * f10 = PS1_A(D_80117408), f08 = 3 when f0D is non-zero, else 1, state = 0, fB4 = 0x808080.
+/* Set-up: copies pos to +0xAC, clears f54, f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f00 |= 6, func_8002F9C4(rec, NULL), f78 = PS1_A(St03_route_and_facing_collision_bounds),
+ * f10 = PS1_A(St03_route_and_facing_reach_box), f08 = 3 when f0D is non-zero, else 1, state = 0, fB4 = 0x808080.
  * Slot 0 of the facing actor's f08 table St03_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *r) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
@@ -562,8 +562,8 @@ void Stg_facing_actor_init(StgRec *r) {
     STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, NULL);
-    r->f78 = (s32)PS1_A(D_801173FC);
-    r->f10 = (s32)PS1_A(D_80117408);
+    r->f78 = (s32)PS1_A(St03_route_and_facing_collision_bounds);
+    r->f10 = (s32)PS1_A(St03_route_and_facing_reach_box);
     if (r->f0D != 0) {
         r->f08 = 3;
     } else {
@@ -656,7 +656,7 @@ typedef struct {
 } Quad4;
 extern u32 St03_eighth_scale_actor_handlers[];
 
-/* The eighth-scale actor's per-frame class handler (entry 21 of D_801144E8; the twin of St03_forest_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes
+/* The eighth-scale actor's per-frame class handler (entry 21 of St03_pool_60_handlers; the twin of St03_forest_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes
  * at +0x1C to +0x34 and the angles at +0x54 to +0x5C, draws a random halfword into +0xBE, runs the mode St03_eighth_scale_actor_handlers[f08] (0 St03_eighth_scale_actor_init_then_step,
  * then func_80112190, St03_defer_record_10C_free_2220), builds the matrix at +0x8C from the angles with a scale of 0x200 and, with mask 0x01 of
  * f00 set, queues a collision test of kind 1 against the object with the offset index -1 (func_80051B68; the PC build gives it the value 0, PC_HOOK(hit_queue)). */
@@ -683,12 +683,12 @@ void St03_eighth_scale_actor_run(ObjHdr *obj) {
     }
 }
 
-extern u8 D_80117424[];
-extern u8 D_80117430[];
+extern u8 St03_eighth_scale_actor_collision_bounds[];
+extern u8 St03_eighth_scale_actor_reach_box[];
 void Stg_floater_mode_step(StgRec *rec);
 
 /* Sets up a stage object as it is spawned (the twin of Stg_route_actor_init): the position (+0x14) is copied to +0xAC, the angles, speeds and offsets are cleared, f00 gets
- * mask 0x06, the matrix at +0x8C is built from the angles with a scale of 0x200, and the tables D_80117424 (+0x78) and D_80117430 (+0x10) are set, with step 1,
+ * mask 0x06, the matrix at +0x8C is built from the angles with a scale of 0x200, and the tables St03_eighth_scale_actor_collision_bounds (+0x78) and St03_eighth_scale_actor_reach_box (+0x10) are set, with step 1,
  * the colour 0x808080, before the object runs Stg_floater_mode_step once. */
 void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
     s32 scale[3];
@@ -711,8 +711,8 @@ void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
     scale[2] = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
     obj->f6E = 0x400;
-    obj->f78 = (s32)PS1_A(D_80117424);
-    obj->f10 = (s32)PS1_A(D_80117430);
+    obj->f78 = (s32)PS1_A(St03_eighth_scale_actor_collision_bounds);
+    obj->f10 = (s32)PS1_A(St03_eighth_scale_actor_reach_box);
     obj->f08 = 1;
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -720,13 +720,13 @@ void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
     Stg_floater_mode_step(obj);
 }
 
-extern u32 D_80117420[];
+extern u32 St03_floater_mode_handlers[];
 
-/* Entry 1 of the floater's state table St03_eighth_scale_actor_handlers (same asm as the st05 and st0e copies). Calls the mode handler D_80117420[f09]
+/* Entry 1 of the floater's state table St03_eighth_scale_actor_handlers (same asm as the st05 and st0e copies). Calls the mode handler St03_floater_mode_handlers[f09]
  * with the record, copies the 8 bytes at +0x14 to +0xAC; when mask 0x01 of the halfword at fBC is set, f09 = 0, the state halfword = 0
  * and that bit is cleared. */
 void Stg_floater_mode_step(StgRec *rec) {
-    PS1_FN(StgFn, D_80117420[rec->f09])(rec);
+    PS1_FN(StgFn, St03_floater_mode_handlers[rec->f09])(rec);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     if (*(u16 *)&rec->fBC & 1) {
         rec->f09 = 0;
@@ -780,7 +780,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *rec) {
     return func_8003648C(rec + 0xCC, rec) == 0;
 }
 
-extern u8 D_8011743C[];
+extern u8 St03_hoverer_ground_probe_vector[];
 void Chase_init(u8 *, u8, u32);
 /* Initialise the object's animation and motion, then clamp its height against func_80048E6C.
  * Seed the two phases, set the vertical offset and limit, and advance f08. */
@@ -790,7 +790,7 @@ void Stg_hoverer_init(StgRec *rec) {
 
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, 0);
-    rec->f78 = PS1_A(D_8011743C);
+    rec->f78 = PS1_A(St03_hoverer_ground_probe_vector);
     rec->f74 = 1;
     rec->f0C = 0;
     rec->vel_x = 0;
@@ -1325,9 +1325,9 @@ void Stg_anim_update(StgRec *rec) {
     Stg_anim_palette_step((StgAnim *)rec);
 }
 
-extern u16 D_8011C758[];
-extern u16 D_8011C75A[];
-extern u16 D_8011C75C[];
+extern u16 St03_anim_palette_bases[];
+extern u16 St03_anim_palette_counts[];
+extern u16 St03_anim_palette_fades[];
 void func_800176DC(void *, void *, s32);
 
 /* The script byte +3 selects three halfwords: the first destination image word,
@@ -1338,9 +1338,9 @@ void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
-    s32 base = D_8011C758[a->script_id * 3];
-    s32 fade = D_8011C75C[a->script_id * 3];
-    s32 n = D_8011C75A[a->script_id * 3];
+    s32 base = St03_anim_palette_bases[a->script_id * 3];
+    s32 fade = St03_anim_palette_fades[a->script_id * 3];
+    s32 n = St03_anim_palette_counts[a->script_id * 3];
     if (fade != 0) {
         s32 i;
         for (i = 0; i < n; i++) {
@@ -1490,11 +1490,11 @@ void Stg_tile_script_event_run(StgRec *rec) {
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-extern u8 D_8011C810[][8];
+extern u8 St03_tile_script_uv_rows[][8];
 extern u8 St03_tile_variant_node_pair_indices[];
 
 /* One tick of a tile script (byte pairs at St03_tile_scripts[f0C], pair f0D; f0E ticks left, reloaded from the script's first byte):
- * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of D_8011C810
+ * a pair whose first byte is 0 stops it, 0xFF loops it to the start. Copies the current tile's 8-byte UV row of St03_tile_script_uv_rows
  * into row 0 of pair St03_tile_variant_node_pair_indices[f03] of node f20 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). Mode 1 of D_8011C8D0; also steps 1 and 4 of Stg_tile_script_event_run. */
 void Stg_tile_script_step(StgRec *rec) {
     u8 uvs[8];
@@ -1518,15 +1518,15 @@ void Stg_tile_script_step(StgRec *rec) {
             rec->f0E = *PS1_P(u8, St03_tile_scripts[rec->f0C]);
         }
         Table_copy_row8(uvs, pair_info[2], 0);
-        /* PS1-layout: entry[1] is the tile index (read as s8), the row of D_8011C810 copied into uvs[0..7] */
-        uvs[0] = D_8011C810[(s8)entry[1]][0];
-        uvs[1] = D_8011C810[(s8)entry[1]][1];
-        uvs[2] = D_8011C810[(s8)entry[1]][2];
-        uvs[3] = D_8011C810[(s8)entry[1]][3];
-        uvs[4] = D_8011C810[(s8)entry[1]][4];
-        uvs[5] = D_8011C810[(s8)entry[1]][5];
-        uvs[6] = D_8011C810[(s8)entry[1]][6];
-        uvs[7] = D_8011C810[(s8)entry[1]][7];
+        /* PS1-layout: entry[1] is the tile index (read as s8), the row of St03_tile_script_uv_rows copied into uvs[0..7] */
+        uvs[0] = St03_tile_script_uv_rows[(s8)entry[1]][0];
+        uvs[1] = St03_tile_script_uv_rows[(s8)entry[1]][1];
+        uvs[2] = St03_tile_script_uv_rows[(s8)entry[1]][2];
+        uvs[3] = St03_tile_script_uv_rows[(s8)entry[1]][3];
+        uvs[4] = St03_tile_script_uv_rows[(s8)entry[1]][4];
+        uvs[5] = St03_tile_script_uv_rows[(s8)entry[1]][5];
+        uvs[6] = St03_tile_script_uv_rows[(s8)entry[1]][6];
+        uvs[7] = St03_tile_script_uv_rows[(s8)entry[1]][7];
         Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), 0, (s32 *)uvs);
     }
 }
@@ -1588,7 +1588,7 @@ void St03_dispatch_five_tile_animation(ObjHdr *hdr) {
     PS1_FN(StgFn, St03_five_tile_animation_handlers[obj->f08])(obj);
 }
 
-extern u8 D_8011C915[], D_8011C94F[], D_8011C989[], D_8011C9C3[], D_8011C9FD[];
+extern u8 St03_tile_strip_0_ticks[], St03_tile_strip_1_ticks[], St03_tile_strip_2_ticks[], St03_tile_strip_3_ticks[], St03_tile_strip_4_ticks[];
 
 /* Mode 0 of the five-tile animation (f08 table St03_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
  * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
@@ -1611,12 +1611,12 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     record_bytes[0xF] = 0;
     record_bytes[0xE] = 0;
     record_bytes[0xC] = 0;
-    record_bytes[0x11] = D_8011C915[0];
-    record_bytes[0x12] = D_8011C94F[record_bytes[0xD] * 2];
-    record_bytes[0x13] = D_8011C989[record_bytes[0xE] * 2];
-    record_bytes[0x14] = D_8011C9C3[record_bytes[0xF] * 2];
+    record_bytes[0x11] = St03_tile_strip_0_ticks[0];
+    record_bytes[0x12] = St03_tile_strip_1_ticks[record_bytes[0xD] * 2];
+    record_bytes[0x13] = St03_tile_strip_2_ticks[record_bytes[0xE] * 2];
+    record_bytes[0x14] = St03_tile_strip_3_ticks[record_bytes[0xF] * 2];
     /* Independent countdown and step stores; no carried load (11-02 field-order ruling). */
-    record_bytes[0x15] = D_8011C9FD[record_bytes[0x10] * 2];
+    record_bytes[0x15] = St03_tile_strip_4_ticks[record_bytes[0x10] * 2];
     record_bytes[0x8] = record_bytes[0x8] + 1;
 }
 
@@ -1625,12 +1625,12 @@ typedef struct {
     u8 time;
 } AnimStep;
 PS1_LAYOUT(AnimStep, 2);
-extern AnimStep D_8011C914[][29];
+extern AnimStep St03_tile_strip_frames[][29];
 
 
-extern u8 D_8011CA54[];
-extern u8 D_8011CA4C[];
-extern u8 D_8011CA38[][4];
+extern u8 St03_tile_strip_node_indices[];
+extern u8 St03_tile_strip_rows[];
+extern u8 St03_tile_strip_u_bases[][4];
 /* Mode 1 of the five-tile animation (f08 table St03_five_tile_animation_handlers): for each strip i of five, counts its ticks (+0x11 + i) down and
  * at 0 takes the next (frame, ticks) entry (+0x0C + i; 0xFF loops). It then rewrites the four U bytes of the strip's UV row
  * in pair 2 of node f1C or f20 as the base U + frame * 64 (Stage_node_pair_read, Table_copy_row8, Table_set_row8). */
@@ -1649,17 +1649,17 @@ void Stg_five_tile_anim_step(StgRec *rec) {
         strip_bytes[0x11] = strip_bytes[0x11] - 1;
         if (strip_bytes[0x11] == 0) {
             strip_bytes[0xC] = strip_bytes[0xC] + 1; /* PS1-layout */
-            if (D_8011C914[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
+            if (St03_tile_strip_frames[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
                 strip_bytes[0xC] = 0; /* PS1-layout */
             }
-            strip_bytes[0x11] = D_8011C914[strip][strip_bytes[0xC]].time; /* PS1-layout */
-            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + D_8011CA54[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
-            Table_copy_row8(uvs, pair_info[2], D_8011CA4C[strip]);
-            uvs[0] = D_8011CA38[strip][0] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[2] = D_8011CA38[strip][1] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[4] = D_8011CA38[strip][2] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[6] = D_8011CA38[strip][3] + ((u32)D_8011C914[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), D_8011CA4C[strip], (s32 *)uvs);
+            strip_bytes[0x11] = St03_tile_strip_frames[strip][strip_bytes[0xC]].time; /* PS1-layout */
+            Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + St03_tile_strip_node_indices[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            Table_copy_row8(uvs, pair_info[2], St03_tile_strip_rows[strip]);
+            uvs[0] = St03_tile_strip_u_bases[strip][0] + ((u32)St03_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[2] = St03_tile_strip_u_bases[strip][1] + ((u32)St03_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[4] = St03_tile_strip_u_bases[strip][2] + ((u32)St03_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[6] = St03_tile_strip_u_bases[strip][3] + ((u32)St03_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), St03_tile_strip_rows[strip], (s32 *)uvs);
         }
         strip_count++;
     } while (strip_count < 5);

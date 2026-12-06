@@ -3,14 +3,14 @@
  * split, the jump table jtbl_801D8048 and the code after it):
  *
  *   - S >= 10: nothing. Otherwise the table: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 below.
- *   - 0: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); Support_view_target_distance = 0xE0; Support_view_or_scroll_frames (halfword) = 0x10; then the reads A = the halfword D_801EE814 (sign-extended),
- *     B = the word Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_sub_step_2; Support_view_target_focus_x = A - 0x40; the halfword D_801EE816 -> E, the word Support_view_start_distance = B, the halfword D_801EE818 -> F;
+ *   - 0: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); Support_view_target_distance = 0xE0; Support_view_or_scroll_frames (halfword) = 0x10; then the reads A = the halfword Support_model_b_pos_x (sign-extended),
+ *     B = the word Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_sub_step_2; Support_view_target_focus_x = A - 0x40; the halfword Support_model_b_pos_y -> E, the word Support_view_start_distance = B, the halfword Support_model_b_pos_z -> F;
  *     Support_view_start_yaw = C, Support_view_start_pitch = D, Support_view_target_yaw = C, Support_view_target_pitch = D, Support_sub_step_2 = S' + 1, Support_view_target_focus_y = E - 0x76, Support_view_target_focus_z = F.
  *   - 7: the same as 0 with Support_view_target_distance = 0x100 and Support_view_target_focus_x = A (no -0x40).
  *   - 1 and 8: the halfword Support_view_or_scroll_frames is loaded unsigned, 1 is subtracted, it is stored back (halfword); when the stored halfword is 0 the byte Support_sub_step_2 (read AFTER the store) counts up; then
  *     Support_interpolate_view is called; then the halfword at 0x801EE856 (read AFTER the call) gets +0x24 (step 1) or -0x24 (step 8), stored as a halfword.
- *   - 2: Support_weapon_panel_x (halfword) = -0xD0, D_801DC26E (halfword) = 8, D_801DC274 = 0x1000, Support_weapon_list_scale_x = 0, Support_weapon_list_scale_z = 0, D_801DC280 = D_801DC284 = D_801DC288 = 0x100, the halfwords D_801DC294,
- *     D_801DC292, D_801DC290 = 0; Support_build_weapon_list(); Support_view_or_scroll_frames = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
+ *   - 2: Support_weapon_panel_x (halfword) = -0xD0, Support_weapon_panel_y (halfword) = 8, Support_weapon_list_scale_y = 0x1000, Support_weapon_list_scale_x = 0, Support_weapon_list_scale_z = 0, Support_selected_weapon_scale_x = Support_selected_weapon_scale_y = Support_selected_weapon_scale_z = 0x100, the halfwords Support_selected_weapon_rot_z,
+ *     Support_selected_weapon_rot_y, Support_selected_weapon_rot_x = 0; Support_build_weapon_list(); Support_view_or_scroll_frames = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
  *   - 3: Support_weapon_list_scale_x += 0x100 (word); Support_weapon_list_scale_z += 0x100 (word); the halfword Support_weapon_panel_x += 0xD (stored as a halfword); when the stored halfword is not negative: Support_sub_step_2 counts up, then
  *     func_8005382C(0, 0x801E4000, 0x64), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
  *   - 4: when Cd_is_busy() returns 0: the halfword Support_list_answer (read AFTER the call) equal to 1 stores 6 in Support_sub_step_2, equal to 2 stores 7, else Support_roll_change_weapon_cursor() is called; then, in every case (also when
@@ -82,7 +82,7 @@ static const struct {
     u32 lo, len;
 } WIN[] = {
     {0x001DC200u, 0xB0u}, /* the state block 0x801DC208..0x801DC2AB and what lies around it */
-    {0x001EE810u, 0x10u}, /* the halfwords D_801EE814, 16, 18 */
+    {0x001EE810u, 0x10u}, /* the halfwords Support_model_b_pos_x, 16, 18 */
     {0x001EE850u, 0x10u}, /* the halfword +0x56 of the second command buffer */
     {0x00098A50u, 0x10u}, /* D_80098A58 */
 };

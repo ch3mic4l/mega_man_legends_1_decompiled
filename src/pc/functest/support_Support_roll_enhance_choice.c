@@ -4,7 +4,7 @@
  *
  *   - A = the halfword Support_enhance_choice_first_frame (lh). A != 0: M = 1 and nothing else of the pad block runs. A == 0: M = 0; P = the pad halfword D_800C0C2A (lhu, read once); P & 0x10: M = 1 and the halfword Support_enhance_column (lhu)
  *     minus 1 is stored; P & 0x40: M = 1 and the halfword (lhu, read again) plus 1 is stored. Then C = the signed halfword Support_enhance_column: C < 0: the halfword is set to 4; else C >= 5 (signed compare): set to 0.
- *   - The price, always (even when M = 0): S = Support_menu_selection (word), W = the halfword D_801DC0C8[S] (lhu), C = Support_enhance_column (lh, fresh), B = the byte D_800B56A4[W * 8 + C]; the halfword at
+ *   - The price, always (even when M = 0): S = Support_menu_selection (word), W = the halfword Support_weapon_list_weapon_ids[S] (lhu), C = Support_enhance_column (lh, fresh), B = the byte D_800B56A4[W * 8 + C]; the halfword at
  *     0x8008D8EC + B * 2 + (C + 5 * S) * 8; the price R = that * 10 (kept in a callee-saved register).
  *   - M != 0: Moji_stop_slot(0); then C = Support_enhance_column (lh, read AFTER the call) selects the text entry E (unsigned < 5, else the default): 0 and the default 0x99; 1: the byte Support_enhance_column1_text[Support_menu_selection] (the
  *     word read AFTER the call); 2: 0x9C; 3: 0x9D; 4: the byte Support_enhance_column4_text[Support_menu_selection]; Moji_set_price(R); func_8005382C(0, 0x801E4000, E).
@@ -58,7 +58,7 @@ static const struct {
     u32 lo, len;
 } WIN[] = {
     {0x001DC200u, 0xB0u}, /* the state block */
-    {0x001DC0C0u, 0x40u}, /* D_801DC0C8 (16 entries) */
+    {0x001DC0C0u, 0x40u}, /* Support_weapon_list_weapon_ids (16 entries) */
     {0x001DC1E0u, 0x30u}, /* Support_enhance_column1_text, Support_enhance_column4_text */
     {0x000B5690u, 0x300u}, /* the weapon byte rows */
     {0x0008D8E0u, 0x900u}, /* the price halfwords */

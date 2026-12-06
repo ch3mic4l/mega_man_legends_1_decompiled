@@ -77,8 +77,6 @@ typedef struct {
 } PadState;
 PS1_LAYOUT(PadState, 0x168);
 
-extern u8 Game_db0_draw[]; /* the first GameDB's .draw; extent unknown, incomplete array keeps absolute addressing */
-
 extern u8 D_800C0C00[], Pad_state_port2[]; /* two PadState; incomplete arrays keep absolute addressing */
 void Pad_double_tap_update(PadState *pad);
 
@@ -247,19 +245,15 @@ void Game_system_init(void) {
 
 void Game_buf_reset(GameDB *db);
 
-/* Sets up the two 320 x 240 display buffers: buffer 0 draws at y 0 and shows y 0x100, buffer 1 the reverse, then resets each (Game_buf_reset). */
+/* Sets up the two 320 x 240 display buffers (Display_buffers): buffer 0 draws at y 0 and shows y 0x100, buffer 1 the reverse, then resets each
+ * (Game_buf_reset). The compiler addresses all four environments from one register holding &Display_buffers[0].draw. */
 void Game_display_setup(void) {
-    GameDB *db0;
-    GameDB *db1;
-
-    SetDefDrawEnv(Game_db0_draw, 0, 0, 0x140, 0xF0);
-    db0 = (GameDB *)(&PS1_RAM_REF(u8, Game_db0_draw[0]) - 0x14); /* PS1-layout: Game_db0_draw is db0->draw */
-    SetDefDispEnv(db0, 0, 0x100, 0x140, 0xF0);
-    SetDefDrawEnv(Game_db0_draw + sizeof(GameDB), 0, 0x100, 0x140, 0xF0); /* PS1-layout: db1->draw */
-    db1 = db0 + 1;
-    SetDefDispEnv(db1, 0, 0, 0x140, 0xF0);
-    Game_buf_reset(db0);
-    Game_buf_reset(db1);
+    SetDefDrawEnv(&Display_buffers[0].draw, 0, 0, 0x140, 0xF0);
+    SetDefDispEnv(&Display_buffers[0].disp, 0, 0x100, 0x140, 0xF0);
+    SetDefDrawEnv(&Display_buffers[1].draw, 0, 0x100, 0x140, 0xF0);
+    SetDefDispEnv(&Display_buffers[1].disp, 0, 0, 0x140, 0xF0);
+    Game_buf_reset(&Display_buffers[0]);
+    Game_buf_reset(&Display_buffers[1]);
 }
 
 /* Empties the buffer's 8-entry ordering table, sets its display y to 0 and its drawing environment to clear to black (isbg 1, colour 0, dtd and dfe 0). */
