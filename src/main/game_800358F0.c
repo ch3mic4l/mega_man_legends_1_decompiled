@@ -203,14 +203,17 @@ u8 *Actor_select_forward_target(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
     return best;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 58 differing lines, 520 / 552 B (m7-frc4; was 78, 452 B): the original's frame is 0x10 against 8, with 8 bytes no local explains.
+ * Independent whole-RAM fixture: src/pc/functest/Actor_pools_update_distances.c; see docs/hard/hard-m7-mainretry4.md and docs/hard/hard-m7-frc4.md. */
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
 /* For both players, stores each record's squared XZ distance to the player (distance[player]) in all 16/4/32 pool records;
- * Game_step_frame calls it. The flags test ORs the flags byte with one (the asm's lbu, ori 1, beqz), so even zero-flag
- * records are visited. Differences are halved before squaring; equality at 0x10000000 is retained, strictly larger sums
- * become -1. Each pool is indexed by its record number (the asm's reduced record address, advanced before the flags test).
- * Independent whole-RAM fixture: src/pc/functest/Actor_pools_update_distances.c. */
-/* FAKEMATCH(frame-pad, edited body): pad[0..1] are never used: they give the original's 0x10 frame (snapshot at sp+0, empty words at sp+8 / sp+0xC; without them 2 differing lines); unused pad locals refused 2026-11-01 / 11-07 */
+ * Game_step_frame calls it. The flags test ORs the
+ * flags byte with one (the asm's lbu, ori 1, beqz), so even zero-flag records are
+ * visited. Differences are halved before squaring; equality at 0x10000000 is
+ * retained, strictly larger sums become -1. Each pool is walked with a cursor
+ * (`r = next++`), as the asm keeps the record and the next one in two registers. */
 void Actor_pools_update_distances(void) {
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x338]; } Pool16;
     PS1_LAYOUT(Pool16, 0x3C0);
@@ -218,48 +221,54 @@ void Actor_pools_update_distances(void) {
     PS1_LAYOUT(Pool4, 0x5A4);
     typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x84]; } Pool32;
     PS1_LAYOUT(Pool32, 0x10C);
-    StgPos at;
-    s32 pad[2]; /* never used: the frame's two words at sp+8 / sp+0xC (the frame-pad device above) */
-    s32 i, k;
-    u32 player_offset; /* byte offset of player k's record in Player_work (the asm's t4, added to the symbol) */
-    for (k = 0; k < 2; k++) {
-        player_offset = k * sizeof(PL_WORK);
-        at = ((PL_WORK *)&D_800B51B0[player_offset])->pos; /* PS1-layout: Player_work holds the two 0x5F4-byte player records */
-        for (i = 0; i < 16; ) {
-            Pool16 *r = &((Pool16 *)D_8009F108)[i];
-            i++;
-            if (r->flags | 1) {
-                s32 dx = (r->pos.x - at.x) >> 1;
-                s32 dz = (r->pos.z - at.z) >> 1;
-                u32 d = (u32)(dx * dx) + (u32)(dz * dz);
-                if (d > 0x10000000) r->distance[k] = -1;
-                else r->distance[k] = d << 2;
+    PL_WORK *players = (PL_WORK *)D_800B51B0;
+    s32 p, i;
+    for (p = 0; p < 2; ++p) {
+        StgPos at = players[p].pos;
+        {
+            Pool16 *next = (Pool16 *)D_8009F108;
+            for (i = 0; i < 16; i++) {
+                Pool16 *r = next++;
+                if (r->flags | 1) {
+                    s32 dx = (r->pos.x - at.x) >> 1;
+                    s32 dz = (r->pos.z - at.z) >> 1;
+                    u32 d = (u32)(dx * dx) + (u32)(dz * dz);
+                    if (d > 0x10000000) r->distance[p] = -1;
+                    else r->distance[p] = d << 2;
+                }
             }
         }
-        for (i = 0; i < 4; ) {
-            Pool4 *r = &((Pool4 *)D_800C3580)[i];
-            i++;
-            if (r->flags | 1) {
-                s32 dx = (r->pos.x - at.x) >> 1;
-                s32 dz = (r->pos.z - at.z) >> 1;
-                u32 d = (u32)(dx * dx) + (u32)(dz * dz);
-                if (d > 0x10000000) r->distance[k] = -1;
-                else r->distance[k] = d << 2;
+        {
+            Pool4 *next = (Pool4 *)D_800C3580;
+            for (i = 0; i < 4; i++) {
+                Pool4 *r = next++;
+                if (r->flags | 1) {
+                    s32 dx = (r->pos.x - at.x) >> 1;
+                    s32 dz = (r->pos.z - at.z) >> 1;
+                    u32 d = (u32)(dx * dx) + (u32)(dz * dz);
+                    if (d > 0x10000000) r->distance[p] = -1;
+                    else r->distance[p] = d << 2;
+                }
             }
         }
-        for (i = 0; i < 32; ) {
-            Pool32 *r = &((Pool32 *)D_8009CF88)[i];
-            i++;
-            if (r->flags | 1) {
-                s32 dx = (r->pos.x - at.x) >> 1;
-                s32 dz = (r->pos.z - at.z) >> 1;
-                u32 d = (u32)(dx * dx) + (u32)(dz * dz);
-                if (d > 0x10000000) r->distance[k] = -1;
-                else r->distance[k] = d << 2;
+        {
+            Pool32 *next = (Pool32 *)D_8009CF88;
+            for (i = 0; i < 32; i++) {
+                Pool32 *r = next++;
+                if (r->flags | 1) {
+                    s32 dx = (r->pos.x - at.x) >> 1;
+                    s32 dz = (r->pos.z - at.z) >> 1;
+                    u32 d = (u32)(dx * dx) + (u32)(dz * dz);
+                    if (d > 0x10000000) r->distance[p] = -1;
+                    else r->distance[p] = d << 2;
+                }
             }
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", Actor_pools_update_distances);
+#endif
 
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BFB20[];
 
