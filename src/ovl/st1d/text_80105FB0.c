@@ -972,14 +972,16 @@ void Stg_actor_with_children_step(StgRec *rec) {
  * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
  * (func_80031824) and the children at +0x380 and +0x384. */
 void Stg_actor_with_children_release(StgRec *rec) {
+    StgChildrenGroup *g = &((StgChildrenRec *)rec)->children; /* PS1-layout: the group at +0x328 and its four child addresses at +0x374..+0x387 */
+
     func_80031824((u8 *)rec);
     if (!(rec->f0F & 0x40)) {
-        func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x378))); /* PS1-layout: a word over f378 and f37A */
-        func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x37C))); /* PS1-layout: a word over f37C and f37E */
+        func_80031988(PS1_P(u8, g->slots[1]));
+        func_80031988(PS1_P(u8, g->slots[2]));
         if (!(rec->f0F & 2)) {
-            func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))); /* PS1-layout: a word over f374 and f376 */
-            func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))); /* PS1-layout: a word over f380 and f382 */
-            func_80031988(PS1_P(u8, *(u32 *)((u8 *)rec + 0x384))); /* PS1-layout: a word over f385 and f387 */
+            func_80031824(PS1_P(u8, g->slots[0]));
+            func_80031988(PS1_P(u8, g->slots[3]));
+            func_80031988(PS1_P(u8, g->slots[4]));
         }
     }
 }
