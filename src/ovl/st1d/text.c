@@ -1209,7 +1209,7 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
     u8 *raw = (u8 *)h;
     u8 temp; /* kept u8: u32 or s32 gives 2 differing lines */
 
-    if (raw[0x43A] == 0xFF) { /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
+    if (h->st1dFx.f5A == 0xFF) {
         h->anim_id = 7;
         h->f0C |= 2;
         func_800322A8(raw, 7, 0);
@@ -1217,7 +1217,7 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
     } else {
         h->anim_id = 2;
         func_800322A8(raw, 2, 0);
-        temp = raw[0x43A]; /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
+        temp = h->st1dFx.f5A;
         if (((s8)h->f0E == temp) || ((s8)(u8)h->f0D == temp)) {
             func_80036294(temp)[0x0E] = 0x42;
         }
@@ -1229,7 +1229,7 @@ void St1d_path_start_anim_by_link_byte(StgRec *h) {
  * animation 3, changes motion values and advances f0B. Sound 0x1C5 follows
  * mask 0x08 in each checked record; the actor identities are unknown. */
 void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
-    u8 *linked_record;
+    StgRec *linked_record;
     s32 completion_marker;
 
     if (rec->fA6 & 8) {
@@ -1239,11 +1239,11 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
     if (completion_marker == -1) {
         rec->f0C = rec->f0C & 0xFE;
         if ((s8)rec->f0E == rec->st1dFx.f5A || rec->f0D == rec->st1dFx.f5A) {
-            linked_record = func_80036294(rec->st1dFx.f5A);
-            if (linked_record[0xA6] & 8) { /* PS1-layout */
-                func_8001A050(0x1C5, (StgPos *)(linked_record + 0x14)); /* PS1-layout */
+            linked_record = (StgRec *)func_80036294(rec->st1dFx.f5A);
+            if (linked_record->fA6 & 8) {
+                func_8001A050(0x1C5, &linked_record->pos);
             }
-            if ((s8)linked_record[0xA7] == completion_marker) { /* PS1-layout */
+            if (linked_record->fA7 == completion_marker) {
                 rec->anim_id = 3;
                 func_800322A8((u8 *)rec, 3, 0);
                 rec->st1dFx.f430 = 0;
@@ -1251,12 +1251,12 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
                  * one differing instruction in the 400-byte function. */
                 rec->vel_x = (u16)rec->vel_x * 2;
                 rec->st1dFx.f426 = (u16)rec->st1dFx.f426 * 2;
-                linked_record[0xE] = linked_record[0xE] & 0xBF; /* PS1-layout */
+                linked_record->f0E = linked_record->f0E & 0xBF;
                 rec->f0B++;
                 rec->f0C |= 0x80;
                 if ((s8)rec->f0E == rec->st1dFx.f5A) {
-                    linked_record = func_80036294(rec->f0D);
-                    linked_record[0xE] = linked_record[0xE] & 0xFB; /* PS1-layout */
+                    linked_record = (StgRec *)func_80036294(rec->f0D);
+                    linked_record->f0E = linked_record->f0E & 0xFB;
                 }
             }
         } else {
@@ -1287,23 +1287,22 @@ void St1d_path_step_90_frames_then_anim_4(StgRec *h) {
 }
 
 /* Only when the signed byte at +0xA7 == -1: fAC = 1, func_800322A8(h, 1, 0), f44 = 0xC, state
- * = 0, f0B = 0, byte +0x43B = 0, halfword +0x42E = 0, f0C &= 0x3F, and the signed halfword at
+ * = 0, f0B = 0, st1dFx.f5B (+0x43B) = 0, st1dFx.f42E (+0x42E) = 0, f0C &= 0x3F, and the signed halfword at
  * +0x426 is halved (rounded toward zero). */
 void St1d_path_wait_fa7_then_reset(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     u32 stored_value;
     u32 shifted_halfword;
 
-    /* PS1-layout: bytes at +0x0A, +0x0B, +0x0C, +0xAC, +0x42E, +0x43B and +0xA7 (signed), a halfword at +0x44 and +0x426 (halved, rounded toward zero) */
-    if ((s8)record_bytes[0xA7] == -1) {
+    if (h->fA7 == -1) {
         h->anim_id = 1;
         func_800322A8(record_bytes, 1, 0);
         h->vel_x = 0xC;
         stored_value = (u16)h->st1dFx.f426; /* The unsigned halfword load matches; a signed load differs by 1 instruction. */
         h->state = 0;
         h->f0B = 0;
-        record_bytes[0x43B] = 0; /* PS1-layout: record +0x43B: the unnamed bytes at 0x43B (pad3B4) */
-        *(s16 *)&record_bytes[0x42E] = 0; /* PS1-layout: record +0x42E: the unnamed bytes at 0x42E (pad3B4) */
+        h->st1dFx.f5B = 0;
+        h->st1dFx.f42E = 0;
         shifted_halfword = (u32)stored_value << 0x10;
         h->f0C &= 0x3F;
         h->st1dFx.f426 = (((s32)shifted_halfword >> 0x10) + (s32)(shifted_halfword >> 0x1F)) >> 1;
