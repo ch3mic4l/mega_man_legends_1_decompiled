@@ -1852,15 +1852,15 @@ void Stg_sprite_drop_step(StgRec *obj) {
     obj->f0B = cnt;
     flags = obj->f0F;
     if (!(flags & 1)) {
-        *(u16 *)((u8 *)obj + 0x9A) = (*(u16 *)((u8 *)obj + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((St11SpriteRec *)obj)->scroll = (((St11SpriteRec *)obj)->scroll + 8) & 0x3F;
     } else {
         idx = (0xF0 - (cnt & 0xFF)) % 6;
         if (!(flags & 8)) {
-            *((u8 *)obj + 0x96) = D_8010A460[idx * 2]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = D_8010A461[idx * 2]; /* PS1-layout */
+            ((St11SpriteRec *)obj)->draw.u = D_8010A460[idx * 2];
+            ((St11SpriteRec *)obj)->draw.v = D_8010A461[idx * 2];
         } else {
-            *((u8 *)obj + 0x96) = D_8010A46C[idx * 2]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = D_8010A46D[idx * 2]; /* PS1-layout */
+            ((St11SpriteRec *)obj)->draw.u = D_8010A46C[idx * 2];
+            ((St11SpriteRec *)obj)->draw.v = D_8010A46D[idx * 2];
         }
         obj->f8C = 0x2C808080;
         Shadow_queue_at_ground(&obj->pos, 0x30, 0x200, 0);
@@ -1876,14 +1876,14 @@ void Stg_sprite_drop_step(StgRec *obj) {
         obj->f20 = obj->f20 + (s32)((u32)obj->vel_y << 8);
         obj->f24 = obj->f24 + (s32)((u32)obj->vel_z << 8);
         func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
-        *(u16 *)((u8 *)obj + 0x90) = obj->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x94) = obj->pos.z; /* PS1-layout */
+        ((St11SpriteRec *)obj)->draw.x = obj->pos.x;
+        ((St11SpriteRec *)obj)->draw.y = obj->pos.y;
+        ((St11SpriteRec *)obj)->draw.z = obj->pos.z;
     } else {
         obj->f00 = 0;
         func_800318D8((u8 *)obj);
     }
-    if (*(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ & 0x02000000) {
+    if (((St11SpriteRec *)obj)->hit & 0x02000000) {
         STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
         obj->f08 = obj->f08 + 1;
         return;
