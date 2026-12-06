@@ -495,7 +495,7 @@ void Stg_interactive_object_take_damage(StgRec *);
  * Calls Stg_interactive_object_take_damage to process damage.
  * Slot 1 of the interactive object's f08 table St00_interactive_object_handlers: ticks its countdown and steps on when it runs out; damage through Stg_interactive_object_take_damage. */
 void Stg_interactive_object_countdown(u8 *obj) {
-    StgRec *rec = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
+    StgRec *rec = (StgRec *)obj; /* the handler table calls it with a u8 * */
     /* u8 kept: widening `step` to s32/u32 gives 5 differing lines (112 -> 104 B) (formlint) */
     u8 step = rec->f09;
     /* u8 kept: widening `left` to s32/u32 gives 5 differing lines (112 -> 108 B) (formlint) */
@@ -2240,8 +2240,8 @@ s32 Stg_take_hit_mark_children(StgRec *rec) {
                 func_8001A050(id, &rec->pos);
             }
             rec->f15E = 0x7FFF;
-            PS1_P(u8, t->f34)[0xE] |= 0x20; /* PS1-layout: byte +0xE of the linked object */
-            PS1_P(u8, t->f38)[0xE] |= 0x20; /* PS1-layout */
+            PS1_P(StgRec, t->f34)->f0E |= 0x20; /* the linked object's f0E */
+            PS1_P(StgRec, t->f38)->f0E |= 0x20;
         } else {
             func_8001A050(0xA3, &rec->pos);
         }
