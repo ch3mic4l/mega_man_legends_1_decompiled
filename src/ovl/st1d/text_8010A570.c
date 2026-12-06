@@ -1458,7 +1458,7 @@ void St1d_defer_record_3C0_free_D084(u8 *rec) {
  * == 2 a nonzero word at +0x350 & 0x00FFFFFF sets f15E = 0x7FFF. Finally the word at +0x350 = 0. */
 void Stg_actor_variant_run_alt(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    s8 *channels;
+    St1dSnd64 *channels;
     u8 *tail_bytes;
 
     *(Bytes8U *)((u8 *)rec + 0x2C) = *(Bytes8U *)((u8 *)rec + 0x14); /* PS1-layout */
@@ -1470,22 +1470,22 @@ void Stg_actor_variant_run_alt(ObjHdr *h) {
     rec->f15E = 0x4210;
     tail_bytes = (u8 *)rec + 0x348; /* PS1-layout: tail view at +0x348, word at tail +8 */
     rec->f1DA = rand();
-    channels = (s8 *)rec + 0x64; /* PS1-layout: byte view at +0x64 */
+    channels = (St1dSnd64 *)((u8 *)rec + 0x64); /* PS1-layout: byte view at +0x64 */
     if (rec->f03 == 2 && rec->f08 != 0) { /* NEEDED (formlint): reread rec->f08 x3 cached in a new local of the field's own type: 27 differing lines, size 472 -> 464 B. */
         rec->f00 |= 2;
     }
     PS1_FN(StgFnU8, Subcity_alt_variant_handlers[rec->f08])((u8 *)rec);
     if (rec->f03 == 2) {
         if (rec->f08 != 0) {
-            if (channels[3] != 0 && channels[0] == 0) { /* PS1-layout */
+            if (channels->f3 != 0 && channels->f0 == 0) {
                 func_8001A050(0x190, &((StgMove *)rec)->pos);
-                channels[3] = 0; /* PS1-layout */
+                channels->f3 = 0;
             }
-            if (channels[3] == 0 && channels[0] > 0) { /* PS1-layout */
+            if (channels->f3 == 0 && channels->f0 > 0) {
                 func_8001A050(0x191, &((StgMove *)rec)->pos);
-                channels[3] = 1; /* PS1-layout */
+                channels->f3 = 1;
             }
-            if ((*(s16 *)&rec->f15E & 0x8000) && (channels[2] == 0)) { /* PS1-layout; the signed halfword read (lh) */
+            if ((*(s16 *)&rec->f15E & 0x8000) && (channels->f2 == 0)) { /* the signed halfword read (lh) */
                 rec->f00 &= 0xFD;
             }
         }
