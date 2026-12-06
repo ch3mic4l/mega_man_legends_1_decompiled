@@ -1212,7 +1212,7 @@ void Stg_shooter_run(ObjHdr *h) {
         } else {
             *(s8 *)&rec->f370 = 0;
         }
-        *(StgPos *)sh = *(StgPos *)((u8 *)rec + 0x190); /* PS1-layout */
+        *(StgPos *)sh = *(StgPos *)&rec->f180[2]; /* PS1-layout */
         func_800341BC((u8 *)sh, 0xA0, 0, 0x8000, rec->f01, (u8 *)sh + 0x28 /* PS1-layout */,
                      (u16)sh->f364 | 0x4080000, 0, 0);
     }
@@ -1276,7 +1276,7 @@ void Stg_shooter_step(StgRec *rec) {
     } else {
         rec->f36A = (rec->f36A | 0x10) & 0xFB;
     }
-    if ((dmg = *(u32 *)&sh->f330 & 0x00FFFFFF) != 0) { /* PS1-layout: the word over f330 and f332 */
+    if ((dmg = *(u32 *)((u8 *)sh + 0x28) & 0x00FFFFFF) != 0) { /* PS1-layout: the word over f330 and f332 */
         rec->f15E = 0x7FFF;
         rec->fB2 = rec->f6E;
         rec->f6E = rec->f6E - dmg;
