@@ -88,7 +88,7 @@ byte-for-byte unchanged FUNCTIONAL bodies.
 | `func_8004AC8C` | 31 / 1645 | 500 / 508 | untried; prior: tail and branch shape; excluded: tail/branch shape, no ruling. |
 | `Hud_draw_life_gauge` | 34 / 220 | 824 / 824 | untried; prior: move s5,zero solely for a delay slot; excluded: device: unset local / early reset. |
 | `func_800514FC` | 44 / 900 | 1144 / 1140 | untried; prior: original passes a0 only, callee reads a1: R2 not allowed; excluded: callee reads missing param, R2 fails. |
-| `func_8005DE28` | 45 / 2120 | 276 / 276 | untried; prior: D_80098034 store scheduled after wrong load; excluded: scheduling, 13 store orders tried. |
+| `func_8005DE28` | 45 / 2120 | 276 / 276 | untried; prior: Map_view_cell_size store scheduled after wrong load; excluded: scheduling, 13 store orders tried. |
 | `func_8005AB78` | 46 / 1515 | 300 / 304 | untried; prior: repeated state/cursor loads (same field twice); excluded: same field twice, D7 still applies. |
 | `func_8005BFC0` | 48 / 1530 | 296 / 292 | untried; prior: quotient order and registers; excluded: regalloc dead end. |
 | `func_8005D6E8` | 48 / 4530 | 124 / 216 | untried; prior: unused frame, byte-offset induction, cross-object index; in (Q4): r2 48 lines (124 vs 216 B); Q4 covers only the frame, the byte-offset induction, D_800BBD98 cross-object index and 8 stores for memset remain; stays FUNCTIONAL. |

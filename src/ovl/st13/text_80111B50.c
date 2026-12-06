@@ -39,10 +39,10 @@ void Stg_install_kind_handlers(void);
 void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void St13_idle_area_0A_and_0D(TitleCtl *);
 void Scene_spawn_list(void *);
-extern u8 D_80117294[];
+extern u8 St13_area_11_spawn_list[];
 void St13_spawn_list_set_FF_72A4_11(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
-extern s32 D_8011729C;
+extern s32 St13_area_12_spawn_list;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void Sce_flag_clear(u32 arg0);
@@ -128,10 +128,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St13_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_801182F4[][16];
-extern u8 D_801182B4[];
+extern u8 St13_near_mode1_delays[][16];
+extern u8 St13_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80118314[];
+extern u8 St13_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -147,8 +147,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St13_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80118350[][16];
-extern u8 D_80118340[];
+extern u8 St13_near_mode2_delays[][16];
+extern u8 St13_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -1136,8 +1136,8 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
 }
 
 extern u8 St13_script_cursor1_position;
-extern u8 D_80118D40;
-extern s8 D_80118D41;
+extern u8 St13_script_cursor1_byte;
+extern s8 St13_script_cursor1_byte_copy;
 extern u32 St13_script_cursor1_scripts[];
 extern u32 St13_script_cursor1_script;
 /* Selects script idx for cursor 1 of the stage's two byte-string script cursors (the record St13_script_cursor_pair):
@@ -1147,14 +1147,14 @@ void Stg_script_cursor1_select(s32 idx) {
     u32 *p = &St13_script_cursor1_scripts[idx];
 
     St13_script_cursor1_position = 0;
-    D_80118D40 = 0;
-    D_80118D41 = -1;
+    St13_script_cursor1_byte = 0;
+    St13_script_cursor1_byte_copy = -1;
     St13_script_cursor1_script = *p;
 }
 
 extern u8 St13_script_cursor2_position;
-extern u8 D_80118D43;
-extern s8 D_80118D44;
+extern u8 St13_script_cursor2_byte;
+extern s8 St13_script_cursor2_byte_copy;
 extern u32 St13_script_cursor2_scripts[];
 extern u32 St13_script_cursor2_script;
 /* Selects script idx for cursor 2 of the record St13_script_cursor_pair (see Stg_script_cursor1_select): f8 =
@@ -1163,8 +1163,8 @@ void Stg_script_cursor2_select(s32 idx) {
     u32 *p = &St13_script_cursor2_scripts[idx];
 
     St13_script_cursor2_position = 0;
-    D_80118D43 = 0;
-    D_80118D44 = -1;
+    St13_script_cursor2_byte = 0;
+    St13_script_cursor2_byte_copy = -1;
     St13_script_cursor2_script = *p;
 }
 

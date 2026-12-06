@@ -1420,7 +1420,7 @@ on the way back). m7-segroute111 keeps the presses below 43571:
   its end) ends at 91353 (was 94100) at (1016, -1, 7587), life 80.
 - The new card differs from the old (`build/pc/cards/release-run-a2apv3kj-card-attack.mcd`) in life (+0x1CC, 30 -> 80), play time
   (+0x31..+0x37, +0x105..+0x108), the seal's seed and sum words (+0x170, +0x1B0, +0x1F0, +0x370, +0x1D30, +0x1EE0 blocks) and the map
-  visit record (+0x1331..+0x134C, inside `D_800BC9B8`'s image +0x1280..+0x1C7F: the live walk visits other cells of stage 9's
+  visit record (+0x1331..+0x134C, inside `Map_visit_words`'s image +0x1280..+0x1C7F: the live walk visits other cells of stage 9's
   maps; the user's ruling of 2026-11-17 keeps such a card). Place, Zenny, inventory, weapon, flags and chapter are equal.
 - All six children (`route-attack_card`, `-robot1`, `-robots`, `-item`, `-unforged`, `card-attack-unforged-win`) replay every state
   line identically from either card, rand_calls too (step 1; ignored `build/pc/sr111/kold/*.jev` against `build/pc/sr111/knew/*.jev`).

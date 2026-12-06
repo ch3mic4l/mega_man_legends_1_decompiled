@@ -19,17 +19,17 @@
  *
  * What the memory is: the test works on one image of three windows of `ps1ram` (the scene byte, the callees' D_800BBD80 block with its surroundings, an area
  * for the record); `take`/`put` copy it, the model and the C run on the same start snapshot, with rand seeded the same way (psyq_srand). Two record places: A
- * (an area of its own) and B (REC_B, chosen so that the callees' globals D_800BBD81..Player_invulnerability_timer lie INSIDE the record: D_800BBD85 is rec[0x71], D_800BBD87 is
+ * (an area of its own) and B (REC_B, chosen so that the callees' globals D_800BBD81..Player_invulnerability_timer lie INSIDE the record: Hud_life_gauge_state is rec[0x71], Hud_life_gauge_close_inhibit is
  * rec[0x73], D_800BBD82/83 are rec[0x6E]/[0x6F] (the health halfword), D_800BBD90 and Player_invulnerability_timer are rec[0x7C] and rec[0x80]): the callees' stores then change what the
  * function loads afterwards, which fixes the order of its loads against its calls (rec[0x73] and the health halfword loaded after the calls). Place B does not
- * fix the final rec[0x71] load: its alias D_800BBD85 is only changed from 0 to 2 by the helpers, and the angle block has made a zero byte nonzero before them.
- * Place C (REC_C = D_800BBD81 - 0x71: D_800BBD81 is rec[0x71], D_800BBD85 is rec[0x75]) does: Hud_life_gauge_open sets D_800BBD81 = 0x1C on a record whose byte was 1, so
+ * fix the final rec[0x71] load: its alias Hud_life_gauge_state is only changed from 0 to 2 by the helpers, and the angle block has made a zero byte nonzero before them.
+ * Place C (REC_C = D_800BBD81 - 0x71: D_800BBD81 is rec[0x71], Hud_life_gauge_state is rec[0x75]) does: Hud_life_gauge_open sets D_800BBD81 = 0x1C on a record whose byte was 1, so
  * only a rec[0x71] load AFTER the state-helper calls gives the right rec[0xB]. REC_B and REC_C are word aligned like every record the game has.
  *
  * Expectations: (1) the literal rows `rows` (the initial fields, the callees' globals and the complete expected changes, derived by hand from the description
- * above and the callees' definitions (Hud_life_gauge_open sets D_800BBD85 = 2 and D_800BBD81 = 0x1C when D_800BBD85 is 0; Hud_check_or_open_life_gauge(a) returns 0 when
- * Player_invulnerability_timer > 0, 1 when D_800BBD85 is neither 0 nor 3, else 0 for a == 0, else calls Hud_life_gauge_open and clears D_800BBD82, D_800BBD83 and D_800BBD90 and returns 1;
- * Hud_test_inhibit_after_cooldown returns D_800BBD87 unless Player_invulnerability_timer > 0; Hud_hold_life_gauge_open sets D_800BBD87 = 1 and calls Hud_life_gauge_open unless Player_invulnerability_timer > 0; Actor_hit_reaction_start(rec, f):
+ * above and the callees' definitions (Hud_life_gauge_open sets Hud_life_gauge_state = 2 and D_800BBD81 = 0x1C when Hud_life_gauge_state is 0; Hud_check_or_open_life_gauge(a) returns 0 when
+ * Player_invulnerability_timer > 0, 1 when Hud_life_gauge_state is neither 0 nor 3, else 0 for a == 0, else calls Hud_life_gauge_open and clears D_800BBD82, D_800BBD83 and D_800BBD90 and returns 1;
+ * Hud_test_inhibit_after_cooldown returns Hud_life_gauge_close_inhibit unless Player_invulnerability_timer > 0; Hud_hold_life_gauge_open sets Hud_life_gauge_close_inhibit = 1 and calls Hud_life_gauge_open unless Player_invulnerability_timer > 0; Actor_hit_reaction_start(rec, f):
  * rec[9] = 0xC and rec[0xA] = 0 when rec[0x74] != 0 or f & 0x41000000 or s16 rec[0x6E] <= 0, else nothing when rec[9] == 0xB and rec[0xA] < 2, else rec[9] = 0xB, rec[0xA] = 0;
  * Bearing_between_svec: dz = (b.vz - a.vz) << 4, dx = (b.vx - a.vx) << 16, dz == 0: 0xC00 for dx >= 0, else 0x400; dz > 0: catan(dx / dz) + 0x800; dz < 0:
  * (0x1000 - catan(-dx / dz)) & 0xFFF; the rows with dz != 0 use dx == 0 so that only catan(0) counts, whatever the table), every byte of the three windows not listed stays as it was:
@@ -462,7 +462,7 @@ typedef struct {
 #define RF(o, n, v) {1, (o), (n), (v)}
 #define AB(a, n, v) {0, (a), (n), (v)}
 #define FL(v) RF(0x188, 4, v)
-#define BUSY AB(G85, 1, 2) /* D_800BBD85 = 2: Hud_check_or_open_life_gauge(0) returns 1 and nothing else changes */
+#define BUSY AB(G85, 1, 2) /* Hud_life_gauge_state = 2: Hud_check_or_open_life_gauge(0) returns 1 and nothing else changes */
 #define END0 {0, 0, 0, 0}
 
 typedef struct {

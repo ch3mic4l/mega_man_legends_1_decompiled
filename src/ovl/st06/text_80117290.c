@@ -2101,8 +2101,8 @@ void Stg_homing_shot_init(StgRec *r) {
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 St06_homing_shot_max_speeds[];
-extern u8 D_8012B0E0[];
-extern u8 D_8012B0E4[];
+extern u8 St06_homing_shot_turn_side_components[];
+extern u8 St06_homing_shot_turn_dot_limits[];
 extern u8 St06_homing_shot_damage[];
 extern u8 St06_homing_shot_end_masks[];
 extern u32 St06_homing_shot_flight_cues[];
@@ -2150,8 +2150,8 @@ void Stg_homing_shot_step(StgRec *proj) {
         }
         PS1_RESIDUE(dir.pad); /* VectorNormalS writes vx/vy/vz only; Math_steer_direction may copy the whole vector */
         VectorNormalS((VECTOR *)to_target, &dir);
-        turn_a = *(s32 *)(D_8012B0E0 + proj->f03 * 0x2C);
-        turn_b = *(s32 *)(D_8012B0E4 + proj->f03 * 0x2C);
+        turn_a = *(s32 *)(St06_homing_shot_turn_side_components + proj->f03 * 0x2C);
+        turn_b = *(s32 *)(St06_homing_shot_turn_dot_limits + proj->f03 * 0x2C);
         Math_steer_direction(&heading, &dir, (SVECTOR *)((u8 *)proj + 0xCC), turn_a, turn_b); /* PS1-layout */
         *(SVECTOR *)((u8 *)proj + 0xCC) = heading; /* PS1-layout */
         speed = proj->f6E; /* f6E read again below: one cached local gives 18 differing lines, 1144 -> 1140 B (formlint) */
@@ -2230,9 +2230,9 @@ void St06_spawn_kind5_effect_at_pos_BEE8(StgRec *r) {
     Stg_fx_spawn_kind5_at_pos(r);
 }
 
-/* func_800341BC(pos, the byte at D_8012B0F7 of the row f03 (0x2C bytes), 0, 0x8000, f01, the record's +0xC4, the byte at D_8012B0F9 of that row | 0x040A0000, 0, 0x80); fC4 = 0. */
+/* func_800341BC(pos, the byte at St06_homing_shot_near_radii of the row f03 (0x2C bytes), 0, 0x8000, f01, the record's +0xC4, the byte at St06_homing_shot_near_entry_bits of that row | 0x040A0000, 0, 0x80); fC4 = 0. */
 void Stg_homing_shot_add_near_entry(StgRec *r) {
-    func_800341BC((u8 *)&r->pos, D_8012B0F7[r->f03 * 0x2C], 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout: func_800341BC touches 8 bytes there */, D_8012B0F9[r->f03 * 0x2C] | 0x040A0000, 0, 0x80);
+    func_800341BC((u8 *)&r->pos, St06_homing_shot_near_radii[r->f03 * 0x2C], 0, 0x8000, r->f01, (u8 *)r + 0xC4 /* PS1-layout: func_800341BC touches 8 bytes there */, St06_homing_shot_near_entry_bits[r->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     r->fC4 = 0;
 }
 
@@ -3848,7 +3848,7 @@ void Stg_route_actor_run(StgRec *r) {
 
 /* Init: +0xAC = pos; f54/f56/f58, +0x44, +0x48, +0x64, f70, +0x74 = 0; f4C = 2; func_8002F9C4(r, NULL);
    +0xEC = 1, +0xEA = 0x140; RotMatrixYXZ from the SVECTOR at +0x54 into the MATRIX at +0x8C, ScaleMatrix by (0x200,0x200,0x200);
-   f6E = 0x400, f78 = St06_route_and_facing_collision_bounds, f10 = D_8012B904, f08 = 1, f09 = 0, fB4 = 0x808080, +0xEE = 0xF, +0xEF..+0xF2 = 0; then Stg_route_actor_step.
+   f6E = 0x400, f78 = St06_route_and_facing_collision_bounds, f10 = St06_route_and_facing_reach_box, f08 = 1, f09 = 0, fB4 = 0x808080, +0xEE = 0xF, +0xEF..+0xF2 = 0; then Stg_route_actor_step.
  * Slot 0 of the route actor's four-entry f08 table St06_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *r) {
     s32 scale_words[3];
@@ -3873,7 +3873,7 @@ void Stg_route_actor_init(StgRec *r) {
     ScaleMatrix((MATRIX *)((u8 *)r + 0x8C), (VECTOR *)scale_words); /* PS1-layout */
     r->f6E = 0x400;
     r->f78 = (s32)PS1_A(St06_route_and_facing_collision_bounds);
-    r->f10 = (s32)PS1_A(D_8012B904);
+    r->f10 = (s32)PS1_A(St06_route_and_facing_reach_box);
     r->f08 = 1;
     r->f09 = 0;
     r->fB4 = 0x808080;

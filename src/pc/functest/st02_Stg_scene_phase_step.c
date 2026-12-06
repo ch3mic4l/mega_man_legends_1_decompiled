@@ -2,10 +2,10 @@
 /* Equivalence test of the FUNCTIONAL `Stg_scene_phase_step` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_phase_step): a stage object's state handler.
  * The expectation comes from the original asm (Stg_scene_phase_step.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
  *   if the word +0x10 of the object h is 0: D_800BBA90 and D_800BBAC8 := 3 (bytes), D_800BBB00 := 0 (byte), D_800BBA98 and D_800BBAD0 := 0x00F00000, then r := the record at the word h+0x30 and
- *   D_8010A5D8 := 0x00500000, D_8010A5DC := 0xFF060000, byte r+9 := 6, words r+0x1C, +0x20, +0x24 := 0, byte r+0xA := 0, halfword r+0x15E := 0x4210; then (D_8010A5D4 loaded after those stores)
- *   byte D_8010A5D4->0xD := 1 and D_8010A5E4 := 1.
- *   then, with the word +0x10 read again, if it is below 0xB4 (signed): D_800BBA98, D_800BBAD0 -= 0x15555; a := D_8010A5DC + 0x15555; halfword D_8010A5D4->0x1E := a >> 16; the word +0x10 is read
- *   once more (the halfword store may have changed it); D_8010A5DC := a; D_8010A5E4, D_8010A5F4 := 1; D_8010A5F0, EC, E8 := (+0x10) * 96 / 180 (signed, toward zero).
+ *   D_8010A5D8 := 0x00500000, St02_start_scene_effect_f1E_accum := 0xFF060000, byte r+9 := 6, words r+0x1C, +0x20, +0x24 := 0, byte r+0xA := 0, halfword r+0x15E := 0x4210; then (St02_start_scene_effect loaded after those stores)
+ *   byte St02_start_scene_effect->0xD := 1 and St02_color_overlay_on := 1.
+ *   then, with the word +0x10 read again, if it is below 0xB4 (signed): D_800BBA98, D_800BBAD0 -= 0x15555; a := St02_start_scene_effect_f1E_accum + 0x15555; halfword St02_start_scene_effect->0x1E := a >> 16; the word +0x10 is read
+ *   once more (the halfword store may have changed it); St02_start_scene_effect_f1E_accum := a; St02_color_overlay_on, St02_color_overlay_blend_mode := 1; St02_color_overlay_b, EC, E8 := (+0x10) * 96 / 180 (signed, toward zero).
  * Cases put the stage records over the globals and over the object itself, so the store order and the reloads of +0x10 are observable. The image of ps1ram is compared after each call.
  * Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
@@ -216,10 +216,10 @@ void functest_st02_Stg_scene_phase_step(void) {
                 case 1: /* the sh at 0x15E hits the high half of the +0x10 word of the object (the record stays 4-byte aligned) */
                     f30 = KSEG | (H + 0x12 - 0x15E);
                     break;
-                case 2: /* the sh through D_8010A5D4 changes the high half of +0x10 */
+                case 2: /* the sh through St02_start_scene_effect changes the high half of +0x10 */
                     d4 = KSEG | (H + 0x12 - 0x1E);
                     break;
-                case 3: /* the sb through D_8010A5D4 sets byte 1 of +0x10 */
+                case 3: /* the sb through St02_start_scene_effect sets byte 1 of +0x10 */
                     d4 = KSEG | (H + 4);
                     break;
                 default:

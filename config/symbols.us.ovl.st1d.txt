@@ -430,3 +430,7 @@ St1d_palette_anim_script_17 = 0x8011543C;
 St1d_palette_anim_script_18 = 0x8011544C;
 St1d_palette_anim_script_19 = 0x80115454;
 St1d_palette_anim_script_1A = 0x80115464;
+St1d_watch_previous_pool_20_mask = 0x8011A6CC;
+St1d_watch_previous_pool_40_mask = 0x8011A6C8;
+St1d_watch_previous_pool_60_mask = 0x8011A6D0;
+St1d_watch_previous_pool_E0_mask = 0x8011A6D4;

@@ -357,7 +357,7 @@ void Effect_scale_spray_phase(u8 *effect) {
     Effect_scale_spray_step(effect);
 }
 
-extern u8 D_8008A6CC[], D_8008A6CD[], D_8008A6CE[], D_8008A6CF[]; /* not $gp in the asm: [] */
+extern u8 D_8008A6CC[], Effect_scale_spray_row_ticks[], D_8008A6CE[], D_8008A6CF[]; /* not $gp in the asm: [] */
 extern u32 D_8008A6C8[];
 
 /* Initializes the scale effect's spray variant from row 0 of D_8008A6C8.
@@ -366,7 +366,7 @@ extern u32 D_8008A6C8[];
 void Effect_scale_spray_init(u8 *effect) {
     /* PS1-layout: row +0x09, countdown +0x0A, word +0x14, bytes +0x22 and +0x23, halfword +0x24. */
     effect[9] = 0;
-    effect[0xA] = D_8008A6CD[0];
+    effect[0xA] = Effect_scale_spray_row_ticks[0];
     *(u32 *)(effect + 0x14) = D_8008A6C8[0];
     effect[0x22] = D_8008A6CE[0];
     effect[0x23] = D_8008A6CF[0];
@@ -385,7 +385,7 @@ void Effect_scale_spray_step(u8 *effect) {
     if (effect[0xA] == 0) {
         step = effect[9] + 1; /* PS1-layout */
         effect[9] = step; /* PS1-layout */
-        effect[0xA] = D_8008A6CD[step * 8]; /* PS1-layout */
+        effect[0xA] = Effect_scale_spray_row_ticks[step * 8]; /* PS1-layout */
         if (effect[0xA] == 0) { /* PS1-layout */
             func_80031988(effect);
             return;
@@ -561,7 +561,7 @@ void Effect_8A_dispatch(u8 *effect) {
 }
 
 extern u16 D_8008A730[], D_8008A732[], D_8008A748[], D_8008A74A[]; /* halfword pairs of 6-byte rows, indexed by the record's byte +0xD */
-extern u8 D_8008A734[], D_8008A74C[]; /* the byte at +4 of the same rows: how many ticks the row lasts (0x80 ends the list) */
+extern u8 Effect_8A_row_ticks_0[], Effect_8A_row_ticks_1[]; /* the byte at +4 of the same rows: how many ticks the row lasts (0x80 ends the list) */
 
 /* Sets up effect 0x8A and loads the first timed row.
  * The variant byte picks the row list. The first row supplies a duration
@@ -575,11 +575,11 @@ void Effect_8A_init_rows(u8 *effect) {
     effect[0xD] = 0;
     effect[0] |= 0x22;
     if (effect[3] != 0) {
-        effect[0xE] = D_8008A74C[0]; /* PS1-layout */
+        effect[0xE] = Effect_8A_row_ticks_1[0]; /* PS1-layout */
         effect[0x22] = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
         effect[0x23] = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
     } else {
-        effect[0xE] = D_8008A734[0]; /* PS1-layout */
+        effect[0xE] = Effect_8A_row_ticks_0[0]; /* PS1-layout */
         effect[0x22] = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
         effect[0x23] = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
     }
@@ -599,12 +599,12 @@ void Effect_8A_step_rows(u8 *effect) {
         if (effect[3] != 0) { /* PS1-layout */
             *(u16 *)&effect[0x24] += 8; /* PS1-layout */
             effect[0xD]++; /* PS1-layout */
-            effect[0xE] = D_8008A74C[(s8)effect[0xD] * 6]; /* PS1-layout */
+            effect[0xE] = Effect_8A_row_ticks_1[(s8)effect[0xD] * 6]; /* PS1-layout */
             effect[0x22] = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
             effect[0x23] = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
         } else {
             effect[0xD]++; /* PS1-layout */
-            effect[0xE] = D_8008A734[(s8)effect[0xD] * 6]; /* PS1-layout */
+            effect[0xE] = Effect_8A_row_ticks_0[(s8)effect[0xD] * 6]; /* PS1-layout */
             effect[0x22] = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
             effect[0x23] = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
         }

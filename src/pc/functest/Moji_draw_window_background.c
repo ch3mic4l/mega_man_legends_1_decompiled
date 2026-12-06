@@ -6,7 +6,7 @@
  * packets (the draw mode, texture page 0x3C0/0x100) are taken from the primitive buffer, filled by SetDrawMode (the PC build's HLE) and linked. The expectation
  * is the asm in the asm's load/store order, read instruction by instruction:
  *   - the corner array: halfword +0x8C := hB4 + 12 * wcells, +0x94 := the same (the halfword and the cell byte are loaded for each store);
- *   - Moji_build_window_prims(slot, D_8008AF18[byte +0x7C]) (mojiprim.h's `mp_bce4`, the asm of that function, is the model of what it leaves behind);
+ *   - Moji_build_window_prims(slot, Moji_window_colour_by_end[byte +0x7C]) (mojiprim.h's `mp_bce4`, the asm of that function, is the model of what it leaves behind);
  *   - the vertices as `kVerts` below, TAKEN FROM THE ASM by a script that listed every `sh` with its two `lhu` and its `addiu` (the 32 gradient-quad halfwords at
  *     slot +0xA0..+0xAC, then 8 for the flat quad at +0x98, then 8 for the one at +0x9C), each value the x or y halfword (+8/+0xA) plus a corner halfword plus
  *     -1/0/+1, stored to the primitive the slot's pointer names (read again before each store);

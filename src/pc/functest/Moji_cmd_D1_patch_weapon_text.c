@@ -5,8 +5,8 @@
  *
  *   - bank = byte D_800989D4, entry = the byte after the command (the script position w6C + 1);
  *   - row address = D_8008D8EC + bank * 40 + entry * 8 (bytes); the picked byte's address is D_800B56AC + bank * 8 + entry (bank not 0) or D_800B56A4 + entry;
- *   - the halfword at the row address zero: template D_80097FEC; else the halfword at row address + 2 * signed pick zero: template D_80097FE4; else template
- *     D_80097FDC, after the byte at D_80097FE2 is set from the byte D_8008D029 + signed pick;
+ *   - the halfword at the row address zero: template Moji_weapon_text_no_row; else the halfword at row address + 2 * signed pick zero: template Moji_weapon_text_no_entry; else template
+ *     Moji_weapon_text_value, after the byte at Moji_weapon_text_value_glyph is set from the byte D_8008D029 + signed pick;
  *   - the 8 template bytes go to script +2..+9, w6C += 2, the result is 1.
  *
  * Synthetic data in `ps1ram` (the table windows around the symbols, with random bytes, zero halfwords at chosen places), every picked byte value 0..0xFF

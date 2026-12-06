@@ -168,8 +168,8 @@ extern s32 Pool_class80_in_use[]; /* the 64-record pool's two in-use words */
 /* Native fixture: src/pc/functest/Pool_reset_actor_pools.c. */
 /* Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots: each slot's byte at +1 holds the
  * pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits are cleared too. */
-extern u32 D_80098A60[], D_8009880C[], D_80098B64[], D_80098808[], D_800988CC[], Pool_classC0_pending[], Pool_classE0_pending[], D_8009883C[]; /* one word each; [] externs: read by lui/lw (this file has no $gp access) */
-extern s32 D_800988C8[];
+extern u32 Pool_child_effect_pending[], Pool_class20_pending[], Pool_class40_pending[], Pool_class60_pending[], Pool_class80_pending_high[], Pool_classC0_pending[], Pool_classE0_pending[], D_8009883C[]; /* one word each; [] externs: read by lui/lw (this file has no $gp access) */
+extern s32 Pool_class80_pending[];
 
 /* Numbers a pool's slots: byte +1 of record i (records of `size` bytes) = kind | i. */
 #define POOL_NUMBER_SLOTS(pool, count, size)                       \
@@ -188,29 +188,29 @@ void Pool_reset_actor_pools(s32 with_players) {
     kind = 0x10;
     Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
     Pool_child_effect_in_use[0] = 0;
-    D_80098A60[0] = 0;
+    Pool_child_effect_pending[0] = 0;
     POOL_NUMBER_SLOTS(D_800BFB20, 0x10, 0x10C);
     kind = 0x20;
     Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
     D_800987E8[0] = 0;
-    D_8009880C[0] = 0;
+    Pool_class20_pending[0] = 0;
     POOL_NUMBER_SLOTS(D_8009F108, 0x10, 0x3C0);
     kind = 0x40;
     Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
     D_80098B20[0] = 0;
-    D_80098B64[0] = 0;
+    Pool_class40_pending[0] = 0;
     POOL_NUMBER_SLOTS(D_800C3580, 4, 0x5A4);
     kind = 0x60;
     Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
     D_800987CC[0] = 0;
-    D_80098808[0] = 0;
+    Pool_class60_pending[0] = 0;
     POOL_NUMBER_SLOTS(D_8009CF88, 0x20, 0x10C);
     kind = 0x80;
     Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
     Pool_class80_in_use[0] = 0;
     D_8009883C[0] = 0;
-    D_800988C8[0] = 0;
-    D_800988CC[0] = 0;
+    Pool_class80_pending[0] = 0;
+    Pool_class80_pending_high[0] = 0;
     POOL_NUMBER_SLOTS(Pool_class80_records, 0x40, 0x48);
     kind = 0xC0;
     Memory_range_zero(Pool_classC0_records, Pool_classC0_records + 0x23C);

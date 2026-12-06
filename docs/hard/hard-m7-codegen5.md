@@ -9,7 +9,7 @@ scratch edits of the real file measured in the linked build (`tools/diff.py`), e
 
 main `func_80046F38` (now `StgFx_refill_spray_entries`, 528 B) is MATCHING: a `static inline` helper that fills one
 five-word entry, called four times through one walking entry pointer (`entry += 5`), the same pointer then walking
-`D_8009A710` in a plain loop. The original's 0x28-byte frame, which holds nothing, is what cc1 2.7.2 leaves of the four
+`Stage_pickup_spray_second_entry` in a plain loop. The original's 0x28-byte frame, which holds nothing, is what cc1 2.7.2 leaves of the four
 inlined bodies; the loop form (208 B, 131 lines) and the hand-unrolled forms of earlier tasks (78-134 lines) never gave it.
 Measured forms (linked, before the MATCH): explicit 20 stores 90 lines / 540 B; inline helper with indexed second loop
 117 / 540 B; helper with a row pointer for the second loop 98 lines / 528 B; helper with the walking pointer for both parts

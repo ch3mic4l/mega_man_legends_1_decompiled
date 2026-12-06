@@ -1,5 +1,7 @@
-/* The desktop name and window icon of pc_game and its launcher (app_identity.h). */
+/* The desktop name, window icon and desktop icon of pc_game and its launcher (app_identity.h). */
 #include "app_identity.h"
+
+#include <stddef.h>
 
 #define ICON_SIZE 128
 #define GLYPH_W 5
@@ -10,6 +12,34 @@
 static const unsigned char k_glyph_m[GLYPH_H] = {0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11};
 static const unsigned char k_glyph_l[GLYPH_H] = {0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F};
 static const unsigned char *const k_text[ICON_TEXT_LEN] = {k_glyph_m, k_glyph_m, k_glyph_l};
+
+/* The desktop icon's MML1 in a bold sans of straight-edged polygons, in font units: 10 units tall (y down), strokes
+ * 2.5 wide, letters 0.9 apart; each letter is a union of convex or simple polygons. */
+#define DESK_TEXT_W 32.2
+#define DESK_TEXT_H 10.0
+#define DESK_SAMPLES 4 /* per pixel and axis: the edges are 16-sample coverage */
+#define DESK_MAX_POINTS 8
+typedef struct {
+    int count;
+    double x[DESK_MAX_POINTS], y[DESK_MAX_POINTS];
+} DeskPolygon;
+static const DeskPolygon k_desk_text[] = {
+    /* M at 0: two stems and the V between them, its point 7.5 down */
+    {4, {0.0, 2.5, 2.5, 0.0}, {0.0, 0.0, 10.0, 10.0}},
+    {4, {6.5, 9.0, 9.0, 6.5}, {0.0, 0.0, 10.0, 10.0}},
+    {7, {0.0, 2.5, 4.5, 6.5, 9.0, 5.8, 3.2}, {0.0, 0.0, 5.1, 0.0, 0.0, 7.5, 7.5}},
+    /* M at 9.9 */
+    {4, {9.9, 12.4, 12.4, 9.9}, {0.0, 0.0, 10.0, 10.0}},
+    {4, {16.4, 18.9, 18.9, 16.4}, {0.0, 0.0, 10.0, 10.0}},
+    {7, {9.9, 12.4, 14.4, 16.4, 18.9, 15.7, 13.1}, {0.0, 0.0, 5.1, 0.0, 0.0, 7.5, 7.5}},
+    /* L at 19.8: stem and foot */
+    {4, {19.8, 22.3, 22.3, 19.8}, {0.0, 0.0, 10.0, 10.0}},
+    {4, {19.8, 26.3, 26.3, 19.8}, {7.5, 7.5, 10.0, 10.0}},
+    /* 1 at 27.2: stem at the right and the flag */
+    {4, {29.7, 32.2, 32.2, 29.7}, {0.0, 0.0, 10.0, 10.0}},
+    {4, {27.2, 30.2, 30.2, 28.0}, {2.0, 0.0, 2.6, 4.0}},
+};
+#define DESK_POLYGONS ((int)(sizeof(k_desk_text) / sizeof(k_desk_text[0])))
 
 int pc_app_icon_pixels(int size, unsigned char *rgba) {
     /* Letters sit one font column apart; the lit columns are centred at the largest whole scale that
@@ -56,14 +86,76 @@ int pc_app_icon_pixels(int size, unsigned char *rgba) {
     return 0;
 }
 
+/* Whether the point (x, y) is inside the size x size square with corners rounded to radius. */
+static int desk_in_square(double x, double y, int size, double radius) {
+    double cx = x < radius ? radius : x > size - radius ? size - radius : x;
+    double cy = y < radius ? radius : y > size - radius ? size - radius : y;
+
+    return (x - cx) * (x - cx) + (y - cy) * (y - cy) <= radius * radius;
+}
+
+/* Whether the font-unit point (fx, fy) is inside a polygon of the text (crossing number per polygon). */
+static int desk_in_text(double fx, double fy) {
+    int i, j, k;
+
+    if (fx < 0 || fy < 0 || fx >= DESK_TEXT_W || fy >= DESK_TEXT_H) return 0;
+    for (i = 0; i < DESK_POLYGONS; i++) {
+        const DeskPolygon *polygon = &k_desk_text[i];
+        int inside = 0;
+
+        for (j = 0, k = polygon->count - 1; j < polygon->count; k = j++) {
+            if ((polygon->y[j] > fy) != (polygon->y[k] > fy) &&
+                fx < (polygon->x[k] - polygon->x[j]) * (fy - polygon->y[j]) / (polygon->y[k] - polygon->y[j]) + polygon->x[j])
+                inside = !inside;
+        }
+        if (inside) return 1;
+    }
+    return 0;
+}
+
+int pc_desktop_icon_pixels(int size, unsigned char *rgba) {
+    /* The text is 78% of the side wide, centred. */
+    static const unsigned char cyan[3] = {0x00, 0xE5, 0xFF};
+    double unit, left, top, radius;
+    int x, y, sx, sy;
+
+    if (size < 1) return -1;
+    unit = 0.78 * size / DESK_TEXT_W;
+    radius = size / 10.0;
+    left = (size - DESK_TEXT_W * unit) / 2;
+    top = (size - DESK_TEXT_H * unit) / 2;
+    for (y = 0; y < size; y++) {
+        for (x = 0; x < size; x++) {
+            unsigned char *p = rgba + ((size_t)y * (size_t)size + (size_t)x) * 4;
+            int inside = 0, lit = 0, k;
+
+            for (sy = 0; sy < DESK_SAMPLES; sy++) {
+                for (sx = 0; sx < DESK_SAMPLES; sx++) {
+                    double px = x + (sx + 0.5) / DESK_SAMPLES, py = y + (sy + 0.5) / DESK_SAMPLES;
+
+                    if (!desk_in_square(px, py, size, radius)) continue;
+                    inside++;
+                    lit += desk_in_text((px - left) / unit, (py - top) / unit);
+                }
+            }
+            /* straight alpha; outside the corners the colour stays cyan, so a scaler's blend has no dark fringe */
+            for (k = 0; k < 3; k++) {
+                p[k] = (unsigned char)(inside ? cyan[k] + ((0xFF - cyan[k]) * lit + inside / 2) / inside : cyan[k]);
+            }
+            p[3] = (unsigned char)((0xFF * inside + DESK_SAMPLES * DESK_SAMPLES / 2) / (DESK_SAMPLES * DESK_SAMPLES));
+        }
+    }
+    return 0;
+}
+
 #ifndef PC_APP_ICON_PIXELS_ONLY
 void pc_app_identity_init(void) {
     SDL_SetAppMetadata(PC_APP_NAME, NULL, PC_APP_ID);
 }
 
-SDL_Surface *pc_app_icon_create_size(int size) {
-    /* SDL_PIXELFORMAT_RGBA32 is R, G, B, A in memory: pc_app_icon_pixels' order, copied row by row (the
-     * surface's pitch may pad a row). */
+/* A drawing as a surface: SDL_PIXELFORMAT_RGBA32 is R, G, B, A in memory, the drawings' order, copied row by row
+ * (the surface's pitch may pad a row). */
+static SDL_Surface *icon_surface(int size, int (*draw)(int, unsigned char *)) {
     SDL_Surface *icon;
     unsigned char *pixels;
     int row;
@@ -71,7 +163,7 @@ SDL_Surface *pc_app_icon_create_size(int size) {
     if (size < 1) return NULL;
     pixels = SDL_malloc((size_t)size * (size_t)size * 4);
     if (pixels == NULL) return NULL;
-    if (pc_app_icon_pixels(size, pixels) != 0) {
+    if (draw(size, pixels) != 0) {
         SDL_free(pixels);
         return NULL;
     }
@@ -87,6 +179,14 @@ SDL_Surface *pc_app_icon_create_size(int size) {
     }
     SDL_free(pixels);
     return icon;
+}
+
+SDL_Surface *pc_app_icon_create_size(int size) {
+    return icon_surface(size, pc_app_icon_pixels);
+}
+
+SDL_Surface *pc_desktop_icon_create_size(int size) {
+    return icon_surface(size, pc_desktop_icon_pixels);
 }
 
 SDL_Surface *pc_app_icon_create(void) {

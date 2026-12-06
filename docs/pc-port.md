@@ -2466,7 +2466,7 @@ whose own window word is that loaded chunk id; each side tests its own word), `c
   The two breakpoint controls (the stage window word's watch fired, and the small-OT watch saw DMA writes) keep the visibility honest; the watches cost nothing measurable (two runs 1 m 40.5 s with and without).
 - `hle-state`: the Psy-Q library's own variables, which the PC never writes (no library code runs) or the HLE keeps differently (`D_80098A98` and the generated set below).
 - `documented-deviation`: a difference of an HLE that this document documents (the eight ordering-table first words `ClearOTag(R)` writes: "libgpu HLE").
-- `timing`: a loop-pass word that hides a real, known one-pass difference of the PC's CD timing (`D_80098828`, `D_80098934`, `D_80098960`, `D_800C0CC4`, `D_800C0D54`; "Attribution", Timing). These
+- `timing`: a loop-pass word that hides a real, known one-pass difference of the PC's CD timing (`D_80098828`, `D_80098934`, `Moji_frame_counter`, `D_800C0CC4`, `D_800C0D54`; "Attribution", Timing). These
   hide a real difference until the timing question is settled; each reason says so.
 
 **psyq-only generator.** `generate: psyq-only` is resolved by `tools/pc/ramhash_mask.py` by **address and span**, not by symbol name: the game's roots are the targets of the game objects' relocations,
@@ -2702,7 +2702,7 @@ checkpoints 0 and 1 are all explained by these causes (counts are lines, 64 byte
   has `0xFFFFFFFF`; the PC's stub leaves the head untouched, "libsnd/libspu stubs").
 - **Host values**: `D_800D9BCC`/`D_800D9BD0`, `VSync(1)` (the scanline counter: the game stores it every frame; PC `0xDEF0`, Redux `0xBB03` at cp1).
 - **Timing** (m7-timing r1; scratch tracer, nothing kept; every figure below is a Redux (BIOS not recorded, probably SCPH-7001), `-interpreter` measurement): from cp2 on the loop-pass counters and the buffer parity differ: `D_80098828` (the CD-ready callback's counter),
-  `D_80098934`/`D_800C0CC4`/`D_800C0D54` (the double-buffer base and the two list heads), `D_80098960` (`0x1C` against `0x1B`: one pass), because the PC reaches each
+  `D_80098934`/`D_800C0CC4`/`D_800C0D54` (the double-buffer base and the two list heads), `Moji_frame_counter` (`0x1C` against `0x1B`: one pass), because the PC reaches each
   `Cd_request_finish` one loop pass later than Redux (cp2: Redux pass 42, PC 43; cp3 131/132; cp4 174/175; cp5 185/186; cp6 194/195; cp1 is pass 14 on both). Common time base:
   Redux CPU cycles / 3763.2 = model ticks, Redux vblanks counted from `main`'s entry, the pass counted at the loop top (`0x80011ce8`, the `PC_HOOK(frame)` point) against
   `pc_cd_now`, `pc_clock_vblanks` and the hook's count. The labels agree for the whole of request 1 (enqueue pass 1, ReadN pass 3, first sector 4, last 13, finish 14, on both).
@@ -3328,8 +3328,8 @@ classic body, mask body), or a row to `SET` for an initialiser or attribute macr
 that `libgpu.h` defines and no row uses fails the coverage test. A new `PS1_P`/`PS1_A` shape
 is a `Pair` in `P_PAIRS`. The snippets are synthetic C; they live under `tests/`, outside the literal lint of `make pc-check`.
 
-Real code converted so far (M6 task 4): the loader's two EXE address tables (`Cd_enqueue_4_id`, `Cd_enqueue_7_id`; `D_80088F9C`,
-`D_80088EF8`) and the `D_80089EAC` table (`Weapon_get_slot_max_charge`) are `u32` tables followed with `PS1_P`: C1, because they are
+Real code converted so far (M6 task 4): the loader's two EXE address tables (`Cd_enqueue_4_id`, `Cd_enqueue_7_id`; `Cd_chunk_file_tables`,
+`Cd_chunk_record_tables`) and the `D_80089EAC` table (`Weapon_get_slot_max_charge`) are `u32` tables followed with `PS1_P`: C1, because they are
 initialised data in the EXE that is only read. `Map_draw_marker_frame` is the first function that builds an ordering-table link
 (`addPrim`). Not converted, on purpose: pointers the game creates and moves at run time stay pointers (C2/C8, acknowledged in
 `config/pc_lint_acknowledged.yaml`): the record-stack cursor `Actor_pose_stack_top`, the slot `Sound_reverb_preset_address` that holds a computed
@@ -3367,7 +3367,7 @@ Results:
 - **Pass 1 — complete-type `extern`s reaching past declared size** (pointer arithmetic, indexing, deref, wider casts, struct field offsets, `memcpy`/`memset`/`bzero`, and call arguments passing `&scalar` or a pointer to a wider callee parameter): **45 sites** in the `m7-pcbounds1fix` census (44 MATCHING, 1 FUNCTIONAL, 0 FAKEMATCH, 0 PC); `m7-pcbounds2` keeps the 2 `src/ovl/st0f/text.c:114, 117` indirect calls passing `&D_800989F8` (`s32`, 4 B) to `StgArgFnR`/`StgArgFn` (`s32 *`) as `R3-low` (**47 sites** total) because the indirect target `St0f_spawn_list_early_set_FF_4D24_0` casts `s32 *` to `StgRec *` and reads `rec->f04`:
   - **R1-high (3 sites — store + load/call through different names to one region in the same function):**
     - `src/main/game_80037534.c:771` `Camera_scene_step` (FUNCTIONAL): writes `D_80098660`, `D_80098662`, `D_80098664` (`extern s16`, 2 B each), then calls `func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, ...)` (reads 8 B `Bytes8`).
-    - `src/main/game_80064060.c:1026` `Card_screen_step` (MATCHING): writes `D_80098912[0]`, `D_80098918[0]`, `D_8009891A[0]` and reads `D_80098914`, then casts `(ScreenWork *)&D_80098910` (2 B → 20 B) for `ScreenFn`.
+    - `src/main/game_80064060.c:1026` `Card_screen_step` (MATCHING): writes `D_80098912[0]`, `D_80098918[0]`, `D_8009891A[0]` and reads `Card_screen_state`, then casts `(ScreenWork *)&D_80098910` (2 B → 20 B) for `ScreenFn`.
     - `src/ovl/st09/text_80115014.c:450` `St09_update_pacing_object` (MATCHING): writes `D_8011E9B8[0]`, `D_8011E9BC`, `D_8011E9C0`, then casts `(VECTOR *)D_8011E9B8` (12 B → 16 B) for `ScaleMatrix`.
   - **R2-medium (1 site — in-function dynamic pointer arithmetic past scalar extern):**
     - `src/ovl/st0a/text.c:110` `St0a_setup_area_locks` (MATCHING): `((u8 *)&D_80114EF0) + D_800C1B62[0] * 8` (4 B → `8*area + 8` B) passed to `Scene_apply_area_lock_rows`.

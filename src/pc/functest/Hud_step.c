@@ -3,17 +3,17 @@
  * comes from the original asm (Hud_step.s of the matching build's split), read instruction by instruction:
  *
  *   - Hud_weapon_charge_dispatch(record 1) first. Then the halfwords +0x1C and +0x1E of record 0 (lh, signed), each lowered by 1 when above 0 (read after the call).
- *   - lbu the scene byte D_800C4C48, lw the word D_80098008 (the old scene), the word D_80098B18 := 0. When the two differ: the state D_8009800C := 3 if the OLD scene is nonzero, else 0.
- *     Then D_80098008 := the scene byte (lbu again, zero-extended).
+ *   - lbu the scene byte D_800C4C48, lw the word Hud_slide_scene_byte (the old scene), the word Hud_drawn_gauges := 0. When the two differ: the state Hud_slide_step := 3 if the OLD scene is nonzero, else 0.
+ *     Then Hud_slide_scene_byte := the scene byte (lbu again, zero-extended).
  *   - The state (lw, unsigned against 6; 6 and beyond take entry 0's code):
- *       0: the count D_80098010 := 10; the bytes +0xE of the six records := 1; record 0 (x, y) = (8, 0x88), 1 (0x118, 0xBE), 2..4 (0x120, 0x10), 5 (0, 0x18) (halfwords +0x14 / +0x16);
- *          D_80098014 := 8, the state := 1, D_80098018 := 0x60, D_8009801C := 1.
+ *       0: the count Hud_slide_frames := 10; the bytes +0xE of the six records := 1; record 0 (x, y) = (8, 0x88), 1 (0x118, 0xBE), 2..4 (0x120, 0x10), 5 (0, 0x18) (halfwords +0x14 / +0x16);
+ *          Map_marker_x := 8, the state := 1, Map_marker_y := 0x60, Hud_slide_positions_set := 1.
  *       1: c = the count, count := c - 1; c nonzero: the slide with a = (10 - (c - 1)) * 8; else the state := 2.
  *       2: returns at once (nothing below runs).
- *       3: the count := 10, the state := 4; the six +0xE bytes := 1; record 0 (-0x48, 0x88), 1 (0x168, 0xBE), 2..4 (0x170, 0x10), 5 (-0x50, 0x18); D_80098014 := -0x48.
+ *       3: the count := 10, the state := 4; the six +0xE bytes := 1; record 0 (-0x48, 0x88), 1 (0x168, 0xBE), 2..4 (0x170, 0x10), 5 (-0x50, 0x18); Map_marker_x := -0x48.
  *       4: c = the count, count := c - 1; c nonzero: the slide with a = (c - 1) * 8; else the state := 5.
- *       5: the six +0xE bytes := 0; D_8009801C := 0.
- *     The slide (32-bit sums, halfword stores): x1 = a + 0x118, x2..x4 = a + 0x120, x0 = 8 - a, x5 = -a; the word D_80098014 := 8 - a.
+ *       5: the six +0xE bytes := 0; Hud_slide_positions_set := 0.
+ *     The slide (32-bit sums, halfword stores): x1 = a + 0x118, x2..x4 = a + 0x120, x0 = 8 - a, x5 = -a; the word Map_marker_x := 8 - a.
  *   - Then (every state but 2), each flag byte read again after the call before it: record 0 bit 0 -> Hud_life_gauge_dispatch(record 0); record 0 bit 1 -> Hud_draw_life_gauge(record 0); the byte D_800B5321 (lb)
  *     nonzero and record 1 bit 1 -> Hud_draw_weapon_gauge(record 1); for records 2, 3, 4: bit 0 -> Hud_row_update(record), bit 1 -> Hud_draw_object_bar(record); record 5 bit 1 -> Hud_draw_stage_health_bar(record 5).
  *
@@ -527,7 +527,7 @@ static const Row rows[] = {
     /* state 3: the slide-out set-up; state 5: hidden */
     {"state 3", IN(3, 7, 0, 0, 0, 0, 0, NOFLAGS), 4, 10, -0x48, NONE, NONE, 0, 0, 1, OUT_X, IN_Y, 1, { E868 }},
     {"state 5", IN(5, 7, 0, 0, 0, 0, 0, NOFLAGS), NONE, NONE, NONE, NONE, 0, 0, 0, 0, XN, XN, 1, { E868 }},
-    /* the update and draw calls (state 5 touches only the +0xE bytes and D_8009801C) */
+    /* the update and draw calls (state 5 touches only the +0xE bytes and Hud_slide_positions_set) */
     {"rec0 bit 0", IN(5, 7, 0, 0, 0, 0, 0, { 1, 0, 0, 0, 0, 0 }), NONE, NONE, NONE, NONE, 0, 0, 0, 0, XN, XN, 2, { E868, { FTG_5C720, 0 } }},
     {"rec0 bit 1", IN(5, 7, 0, 0, 0, 0, 0, { 2, 0, 0, 0, 0, 0 }), NONE, NONE, NONE, NONE, 0, 0, 0, 0, XN, XN, 2, { E868, { FTG_5C9BC, 0 } }},
     {"rec0 bits 0 1", IN(5, 7, 0, 0, 0, 0, 0, { 3, 0, 0, 0, 0, 0 }), NONE, NONE, NONE, NONE, 0, 0, 0, 0, XN, XN, 3, { E868, { FTG_5C720, 0 }, { FTG_5C9BC, 0 } }},

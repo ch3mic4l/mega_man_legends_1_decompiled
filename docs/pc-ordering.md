@@ -147,9 +147,9 @@ Static and per-object primitives (not in the frame buffers). The probe's `static
 |---|---|---|---|---|
 | `D_800977D4` (`0x14`, `.data`) | one, 4 words: the library's `ClearOTagR` terminator | every phase | `ClearOTag`/`ClearOTagR` (library) | [M][S] |
 | `D_80098160` (`0x18`, first object of `.bss`) | two, 2 words at +0 and +`0xC` (draw-mode packets, one per buffer index [A]) | STAGE (7 frames), LIVE (56 of 594 frames): the two packets `0x80098160`/`0x8009816C` are met 28 times each in LIVE (one per buffer slot, so 56 frames together) | linked by open-coded math in `Load_screen_expand_ring`, `Load_screen_close_ring`, `func_80019210` (into small-OT entry 2) and `Load_screen_step_grey_overlay` | [M][S] |
-| `D_80098178` (`0x20`) | two, 3 words at +0 and +`0x10` (16-byte rectangles [A]) | same frames as `D_80098160` (`0x80098178`/`0x80098188`: 28 each in LIVE, 56 frames together) | `Load_screen_step_grey_overlay` only (the only function that names its address) | [M][S] |
+| `Load_screen_grey_tiles` (`0x20`) | two, 3 words at +0 and +`0x10` (16-byte rectangles [A]) | same frames as `D_80098160` (`0x80098178`/`0x80098188`: 28 each in LIVE, 56 frames together) | `Load_screen_step_grey_overlay` only (the only function that names its address) | [M][S] |
 | `D_80098A10` (`0x18`) and `D_80098A28` (`0x20` by use; the ELF symbol is 4 bytes) | two draw-mode packets (+0, +`0xC`) and two 3-word primitives (+0, +`0x10`) | MENU (150 of 255 frames), STAGE (9 of 23), LIVE (149 of 594): per buffer slot 76/74, 4/5 and 75/74 (`0x80098A10`/`0x80098A1C`; `0x80098A28`/`0x80098A38` the same) | `Boot_init_task`, `Fade_draw_overlay`, `Fade_start_task` | [M][S] |
-| `D_800991D8` (`0x900`, ELF extent) | two banks of 32 records of `0x24` bytes (tag length 8), bank stride `0x480`, bank = the scratch byte `0x1F800000` | **not seen**: no primitive of it in any drawn chain of the measured run | `Load_screen_expand_ring` and `Load_screen_close_ring` (initialise the 2 x 32 records and link the selected bank into small-OT entry 2); `func_80019210` (the first two records of each bank) | [S]; not-drawn [M] |
+| `Load_screen_ring_quads` (`0x900`, ELF extent) | two banks of 32 records of `0x24` bytes (tag length 8), bank stride `0x480`, bank = the scratch byte `0x1F800000` | **not seen**: no primitive of it in any drawn chain of the measured run | `Load_screen_expand_ring` and `Load_screen_close_ring` (initialise the 2 x 32 records and link the selected bank into small-OT entry 2); `func_80019210` (the first two records of each bank) | [S]; not-drawn [M] |
 | model polygon blocks (512-OT path) | 2 slots per record: `0x20` bytes (tag length 7) or `0x28` (length 9), record stride `0x44` / `0x54` | **not seen** in the measured run | `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` | [S] |
 
 The counts above are *chain encounters* (the probe's `static` lines: one per primitive per chain walk), so a packet pair that is
@@ -216,8 +216,8 @@ buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_
    hold fixed addresses in `ps1ram`; the PC build reads them through `PS1_P`/`ps1_to_host` like any other main data.
 2. **What must stay `ps1ram`-backed (the data model):** the display states (`0x800C0C48`, 2 x `0x90`), the big OT (2 x `0x4000`), the
    512-entry OTs (4 x `0x800`) and the model primitive blocks they are filled from, both prim buffers, the static packets above
-   (`D_800977D4`, `D_80098160`, `D_80098178`, `D_80098A10`, `D_80098A28`: `0x14 + 0x18 + 0x20 + 0x18 + 0x20` bytes of main data, and
-   `D_800991D8`, `0x900` bytes, which no measured chain drew but three functions link),
+   (`D_800977D4`, `D_80098160`, `Load_screen_grey_tiles`, `D_80098A10`, `D_80098A28`: `0x14 + 0x18 + 0x20 + 0x18 + 0x20` bytes of main data, and
+   `Load_screen_ring_quads`, `0x900` bytes, which no measured chain drew but three functions link),
    `Buf_table`/`Buf_mode` and the scratchpad words, as long as any `INCLUDE_ASM` function or overlay reaches them by a literal address
    (all overlays do).
 3. **If a later native definition replaces some of them** (when the writers become C and `BUF_PTR()` exists), the sizes of the items
@@ -231,7 +231,7 @@ buffers [S]. A cluster of constants `0x801F8000`..`0x801FFF80` in main (`Thread_
 | prim buffers, 2 x `0x20000` (covers modes 0 and 1; the capacity is [A]) | `0x40000` |
 | **subtotal of the items listed** | **`0x4A120` (296.3 KiB)** |
 
-   This is **not** an exhaustive migration inventory: it leaves out the static packets above (`0x70` bytes plus the `0x14` terminator, and `D_800991D8`'s `0x900`),
+   This is **not** an exhaustive migration inventory: it leaves out the static packets above (`0x70` bytes plus the `0x14` terminator, and `Load_screen_ring_quads`'s `0x900`),
    the model primitive blocks (inside object data, size unknown), the scratchpad words, and every primitive the 44 overlays and
    unreached states could add. It is the size of the buffers whose extents the code and the measurement agree on.
 4. **Arena budget (R7).** `ps1ram` is `0x200000` (2 MiB); the tag's 24 bits allow 16 MiB: headroom 14 MiB. A native `.psxprim` of
@@ -254,8 +254,8 @@ the rest library). Of main's 33 game functions 32 are `INCLUDE_ASM`; `Map_draw_m
 - **Main, 512-entry-OT path:** `Player_draw_prepare` (the splice into the big OT: GTE with the scratch matrix, no `0x3C`/`0x70`),
   `Mesh_draw_gouraud_tris`, `Mesh_draw_gouraud_quads` (per-polygon link into the table passed in `a1`); `Player_draw_mesh_parts` and `Actor_draw_all` call
   them (flow above).
-- **Main, static packets:** `func_80019210`, `Load_screen_step_grey_overlay` (consumers of `D_80098160`; `Load_screen_step_grey_overlay` also of `D_80098178`; with
-  `Load_screen_expand_ring` and `Load_screen_close_ring` above; all three of those also use `D_800991D8`).
+- **Main, static packets:** `func_80019210`, `Load_screen_step_grey_overlay` (consumers of `D_80098160`; `Load_screen_step_grey_overlay` also of `Load_screen_grey_tiles`; with
+  `Load_screen_expand_ring` and `Load_screen_close_ring` above; all three of those also use `Load_screen_ring_quads`).
 - **Main, link math plus scratch `0x3C`:** `Model_draw_entry_mode1`, `Mesh_draw_indexed_colours`. **Functions that only name scratch `0x3C` / `0x70` without both masks in the scan** (they may link by another form): `Tile_draw`, `Tile_draw_subdivided`,
   `Model_draw_entry_mode0`, `Model_draw_entry_mode2`, `Model_draw_entry_mode3`, `Model_draw_block_bounded`, `Model_draw_jointed_block`, `Model_draw_billboard`, `Mesh_draw_textured`, `Mesh_draw_colour_attributes`,
   `Mesh_draw_sequential_colours`, `Shadow_draw_queued_quad`, `Effect_draw_queued_sprites`, `Effect_draw_queued_squares`, `Model_block_draw`, `Effect_take_sprite_primitive`, `Effect_take_line_primitive`, `Moji_build_window_prims`.
