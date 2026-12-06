@@ -2415,16 +2415,39 @@ extern u8 St17_sprite_drop_flag8_set_frame_bytes_97[11];
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) St17_sprite_drop_states. */
+/* Billboard-sprite view of a StgRec (offsets in the comments; all fields >= 2 readers in st17):
+ *   sprite_pos (+0x90): Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_homing_orb_init, Stg_homing_orb_grow, Stg_homing_orb_fly
+ *   u (+0x96), v (+0x97): Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_homing_orb_init, St17_step_target_drift
+ *   size (+0x98): Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_homing_orb_init
+ *   f9A (+0x9A): Stg_sprite_drop_init, Stg_sprite_drop_step
+ *   dir (+0xA4): Stg_homing_orb_grow, Stg_homing_orb_fly
+ *   hit_flags (+0xBC): Stg_sprite_drop_init, Stg_sprite_drop_step, St17_check_kind_07_drift_contact */
+typedef struct {
+    u8 pad00[0x90];
+    s16 sprite_x;      /* 0x90 */
+    s16 sprite_y;      /* 0x92 */
+    s16 sprite_z;      /* 0x94 */
+    u8 u;              /* 0x96 */
+    u8 v;              /* 0x97 */
+    u16 size;          /* 0x98 */
+    u16 f9A;           /* 0x9A */
+    u8 pad9C[0x8];
+    StgPos dir;        /* 0xA4 */
+    u8 padAC[0x10];
+    u32 hit_flags;     /* 0xBC */
+} St17SpriteRec;
+PS1_LAYOUT(St17SpriteRec, 0xC0);
+
 void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
 
     obj->f00 |= 0x22;
-    *(u16 *)((u8 *)obj + 0x9A) = 0; /* PS1-layout */
+    ((St17SpriteRec *)obj)->f9A = 0;
     /* `obj->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = obj->f0F;
     if (!(flags & 1)) {
-        *((u8 *)obj + 0x96) = 0x40; /* PS1-layout */
-        *((u8 *)obj + 0x97) = 0x80; /* PS1-layout */
+        ((St17SpriteRec *)obj)->u = 0x40;
+        ((St17SpriteRec *)obj)->v = 0x80;
         if (!(obj->f0F & 0x10)) {
             obj->f8C = 0x2C808080;
         } else {
@@ -2433,27 +2456,27 @@ void Stg_sprite_drop_init(StgRec *obj) {
         obj->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)obj + 0x96) = St17_sprite_drop_flag8_clear_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = St17_sprite_drop_flag8_clear_frame_bytes_97[0]; /* PS1-layout */
+            ((St17SpriteRec *)obj)->u = St17_sprite_drop_flag8_clear_frame_bytes_96[0];
+            ((St17SpriteRec *)obj)->v = St17_sprite_drop_flag8_clear_frame_bytes_97[0];
         } else {
-            *((u8 *)obj + 0x96) = St17_sprite_drop_flag8_set_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)obj + 0x97) = St17_sprite_drop_flag8_set_frame_bytes_97[0]; /* PS1-layout */
+            ((St17SpriteRec *)obj)->u = St17_sprite_drop_flag8_set_frame_bytes_96[0];
+            ((St17SpriteRec *)obj)->v = St17_sprite_drop_flag8_set_frame_bytes_97[0];
         }
         obj->f8C = 0x2C808080;
         obj->f88 = 0x3D48000E;
     }
-    *(u16 *)((u8 *)obj + 0x90) = obj->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x94) = obj->pos.z; /* PS1-layout */
+    ((St17SpriteRec *)obj)->sprite_x = obj->pos.x;
+    ((St17SpriteRec *)obj)->sprite_y = obj->pos.y;
+    ((St17SpriteRec *)obj)->sprite_z = obj->pos.z;
     if (!(obj->f0F & 2)) {
-        *(u16 *)((u8 *)obj + 0x98) = 0x20; /* PS1-layout */
+        ((St17SpriteRec *)obj)->size = 0x20;
         if (!(obj->f0F & 0x10)) {
             obj->f0E = 4;
         } else {
             obj->f0E = 0x20;
         }
     } else {
-        *(u16 *)((u8 *)obj + 0x98) = 0x10; /* PS1-layout */
+        ((St17SpriteRec *)obj)->size = 0x10;
         obj->f0E = 8;
     }
     if (!(obj->f0F & 0x20)) {
@@ -2463,8 +2486,8 @@ void Stg_sprite_drop_init(StgRec *obj) {
     }
     obj->f10 = 0;
     obj->f78 = 0;
-    *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
-    func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
+    ((St17SpriteRec *)obj)->hit_flags = 0;
+    func_800341BC((u8 *)&obj->pos, ((St17SpriteRec *)obj)->size, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
@@ -2496,15 +2519,15 @@ void Stg_sprite_drop_step(StgRec *r) {
     left = r->f0B - 1;
     r->f0B = left;
     if (!(flags & 1)) {
-        *(u16 *)((u8 *)r + 0x9A) = (*(u16 *)((u8 *)r + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((St17SpriteRec *)r)->f9A = (((St17SpriteRec *)r)->f9A + 8) & 0x3F;
     } else {
         idx = (0xF0 - left) % 6;
         if (!(flags & 8)) {
-            *(u8 *)((u8 *)r + 0x96) = St17_sprite_drop_flag8_clear_frame_bytes_96[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)r + 0x97) = St17_sprite_drop_flag8_clear_frame_bytes_97[idx * 2]; /* PS1-layout */
+            ((St17SpriteRec *)r)->u = St17_sprite_drop_flag8_clear_frame_bytes_96[idx * 2];
+            ((St17SpriteRec *)r)->v = St17_sprite_drop_flag8_clear_frame_bytes_97[idx * 2];
         } else {
-            *(u8 *)((u8 *)r + 0x96) = St17_sprite_drop_flag8_set_frame_bytes_96[idx * 2]; /* PS1-layout */
-            *(u8 *)((u8 *)r + 0x97) = St17_sprite_drop_flag8_set_frame_bytes_97[idx * 2]; /* PS1-layout */
+            ((St17SpriteRec *)r)->u = St17_sprite_drop_flag8_set_frame_bytes_96[idx * 2];
+            ((St17SpriteRec *)r)->v = St17_sprite_drop_flag8_set_frame_bytes_97[idx * 2];
         }
         r->f8C = 0x2C808080;
         Shadow_queue_at_ground(&r->pos, 0x30, 0x200, 0);
@@ -2516,21 +2539,21 @@ void Stg_sprite_drop_step(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
-        *(u16 *)&r->f90 = r->pos.x;
-        *((u16 *)&r->f90 + 1) = r->pos.y;
-        *(u16 *)&r->f94 = r->pos.z;
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+        ((St17SpriteRec *)r)->sprite_x = r->pos.x;
+        ((St17SpriteRec *)r)->sprite_y = r->pos.y;
+        ((St17SpriteRec *)r)->sprite_z = r->pos.z;
     } else {
         r->f00 = 0;
         func_800318D8((u8 *)r);
     }
-    if (*(u32 *)((u8 *)r + 0xBC) & 0x02000000) { /* PS1-layout */
-        *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
+    if (((St17SpriteRec *)r)->hit_flags & 0x02000000) {
+        ((St17SpriteRec *)r)->hit_flags = 0;
         r->f08 += 1;
         return;
     }
-    func_800341BC((u8 *)&r->pos, *(u16 *)&r->f98, 0, 0xA000, r->f01, (u8 *)r + 0xBC, *(s8 *)&r->f0E | 0x08000000, 0, 0x80); /* PS1-layout */
-    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
+    func_800341BC((u8 *)&r->pos, ((St17SpriteRec *)r)->size, 0, 0xA000, r->f01, (u8 *)r + 0xBC /* PS1-layout */, *(s8 *)&r->f0E | 0x08000000, 0, 0x80);
+    ((St17SpriteRec *)r)->hit_flags = 0;
     hit = Contact_probe_actor((u8 *)r);
     if (hit != 0) {
         r->f08 += 1;
@@ -2604,9 +2627,9 @@ void Stg_homing_orb_init(StgRec *obj) {
 
     obj->f08 = 1;
     obj->f0B = 0x18;
-    *(u8 *)((u8 *)obj + 0x96) = 0x60; /* PS1-layout */
-    *(u8 *)((u8 *)obj + 0x97) = 0x20; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x98) = 8; /* PS1-layout */
+    ((St17SpriteRec *)obj)->u = 0x60;
+    ((St17SpriteRec *)obj)->v = 0x20;
+    ((St17SpriteRec *)obj)->size = 8;
     obj->f00 |= 2;
     obj->f88 = 0x3D48002E;
     obj->f8C = 0x2E40E040;
@@ -2620,11 +2643,11 @@ void Stg_homing_orb_init(StgRec *obj) {
     obj->f0F = 0;
     obj->fCC = 0;
     obj->pos.x = x;
-    *(u16 *)((u8 *)obj + 0x90) = x; /* PS1-layout */
+    ((St17SpriteRec *)obj)->sprite_x = x;
     obj->pos.y = y;
-    *(u16 *)((u8 *)obj + 0x92) = y; /* PS1-layout */
+    ((St17SpriteRec *)obj)->sprite_y = y;
     obj->pos.z = z;
-    *(u16 *)((u8 *)obj + 0x94) = z; /* PS1-layout */
+    ((St17SpriteRec *)obj)->sprite_z = z;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     obj->f9C = 0;
@@ -2645,15 +2668,15 @@ void Stg_homing_orb_grow(StgRec *obj) {
     u16 pos_z;
 
     obj->fCC = obj->fCC + 1;
-    ((StgPos *)((u8 *)obj + 0x90))->x = obj->pos.x; /* PS1-layout */
-    ((StgPos *)((u8 *)obj + 0x90))->y = obj->pos.y; /* PS1-layout */
+    ((St17SpriteRec *)obj)->sprite_x = obj->pos.x;
+    ((St17SpriteRec *)obj)->sprite_y = obj->pos.y;
     pos_z = obj->pos.z;
-    ((StgPos *)((u8 *)obj + 0x90))->z = pos_z; /* PS1-layout */
+    ((St17SpriteRec *)obj)->sprite_z = pos_z;
     if (obj->f0B == 0) {
         obj->f0C = 1;
         obj->f08 = obj->f08 + 1;
         Stg_unit_dir_to_player(&out, obj);
-        *(StgPos *)((u8 *)obj + 0xA4) = out; /* PS1-layout */
+        ((St17SpriteRec *)obj)->dir = out;
         func_8001A050(0xF1, &obj->pos);
         return;
     }
@@ -2703,11 +2726,11 @@ void Stg_homing_orb_fly(StgRec *r) {
     }
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    tr = (StgTrail *)r; /* PS1-layout */
+    tr = (StgTrail *)r;
     if (r->f0C >= 0) {
-        *(u16 *)&r->f90 = r->pos.x;
-        *((u16 *)&r->f90 + 1) = r->pos.y;
-        *(u16 *)&r->f94 = r->pos.z;
+        ((St17SpriteRec *)r)->sprite_x = r->pos.x;
+        ((St17SpriteRec *)r)->sprite_y = r->pos.y;
+        ((St17SpriteRec *)r)->sprite_z = r->pos.z;
         tr->hist[0] = r->pos;
         tr->hist[1] = tr->hist[0];
         tr->hist[2] = tr->hist[1];
@@ -2722,15 +2745,15 @@ void Stg_homing_orb_fly(StgRec *r) {
         func_800318D8((u8 *)r);
     } else {
         Stg_unit_dir_to_player(&from, r);
-        Math_steer_direction(&dir, (SVECTOR *)&from, (SVECTOR *)((u8 *)r + 0xA4) /* PS1-layout */, 0x32, 0x0FFFB10B);
-        *(SVECTOR *)((u8 *)r + 0xA4) = dir; /* PS1-layout */
+        Math_steer_direction(&dir, (SVECTOR *)&from, (SVECTOR *)&((St17SpriteRec *)r)->dir, 0x32, 0x0FFFB10B);
+        *(SVECTOR *)&((St17SpriteRec *)r)->dir = dir;
         r->vel_x = (dir.vx * 0x19) >> 2;
         r->vel_y = (dir.vy * 0x19) >> 2;
         r->vel_z = (dir.vz * 0x19) >> 2;
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values); /* PS1-layout */
+        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         Stg_row_prims_emit((u8 *)r);
         tr->hist[5] = tr->hist[4];
         tr->hist[4] = tr->hist[3];
@@ -2738,9 +2761,9 @@ void Stg_homing_orb_fly(StgRec *r) {
         tr->hist[2] = tr->hist[1];
         tr->hist[1] = tr->hist[0];
         tr->hist[0] = r->pos;
-        *(u16 *)&r->f90 = r->pos.x;
-        *((u16 *)&r->f90 + 1) = r->pos.y;
-        *(u16 *)&r->f94 = r->pos.z;
+        ((St17SpriteRec *)r)->sprite_x = r->pos.x;
+        ((St17SpriteRec *)r)->sprite_y = r->pos.y;
+        ((St17SpriteRec *)r)->sprite_z = r->pos.z;
     }
     if (r->f00 & 1) {
         func_800341BC((u8 *)&r->pos, 0xC0, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout */, St17_homing_orb_near_entry_bits[r->f0D] | 0x49000000, 0, 0x80);
