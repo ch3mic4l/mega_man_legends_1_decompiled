@@ -13,7 +13,7 @@ extern s32 D_80098A58[];
 extern s32 D_80098824[];
 extern s8 D_800987D4, D_800987DC;
 extern u32 D_8009893C;
-extern s8 D_800BEF88[]; /* the end of the buffer: an incomplete array, only its address is used */
+extern s8 Debug_text_buffer_end[]; /* the end of the buffer: an incomplete array, only its address is used */
 s32 Debug_text_format_number(u32 flags, u32 value, u32 buf, s32 width);
 
 /* append a byte at the cursor (the cursor is stored before the byte) */
@@ -33,7 +33,7 @@ void Debug_text_append(u32 header, const u8 *format, ...) {
     if (D_800987D4 != 0 && D_800987D4 != D_800987DC) {
         return;
     }
-    if (D_8009893C >= PS1_A(D_800BEF88)) {
+    if (D_8009893C >= PS1_A(Debug_text_buffer_end)) {
         return;
     }
     DBG_PUT((header & 0x100) >> 8);

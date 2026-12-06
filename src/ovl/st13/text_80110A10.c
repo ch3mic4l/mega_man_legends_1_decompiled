@@ -41,10 +41,10 @@ void Stg_install_kind_handlers(void);
 void Stg_area_start_transition_0_on_flag_7B0(TitleCtl *);
 void St13_idle_area_0A_and_0D(TitleCtl *);
 void Scene_spawn_list(void *);
-extern u8 D_80117294[];
+extern u8 St13_area_11_spawn_list[];
 void St13_spawn_list_set_FF_72A4_11(TitleCtl *);
 void St13_clear_scene_flags_621_to_63A(void);
-extern s32 D_8011729C;
+extern s32 St13_area_12_spawn_list;
 void St13_start_entry_script_and_clear_scene_flags(TitleCtl *);
 s32 Stg_flag_1FF_set(TitleCtl *);
 void Sce_flag_clear(u32 arg0);
@@ -130,10 +130,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St13_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_801182F4[][16];
-extern u8 D_801182B4[];
+extern u8 St13_near_mode1_delays[][16];
+extern u8 St13_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_80118314[];
+extern u8 St13_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -149,8 +149,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St13_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80118350[][16];
-extern u8 D_80118340[];
+extern u8 St13_near_mode2_delays[][16];
+extern u8 St13_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -596,10 +596,10 @@ void Stg_walker_pick_turn_rate(StgRec *record, u32 hit_flags) {
     record->f66 = rate;
 }
 
-extern s32 D_80118D1C[4];
+extern s32 St13_walker_select_camera_target[4];
 /* When the player's f184 equals this record's address: clears mask 0x02 of pl->f00, sets mask 0x40
- * of pl->fBD, clears pl->f184, loads D_80118D1C with (f180 vx, f180 vy - 0x20, f180 vz) of that
- * record, calls Camera_move_start_scene_hold(D_80118D1C, 0x100, Bearing_between_svec(player pos, record
+ * of pl->fBD, clears pl->f184, loads St13_walker_select_camera_target with (f180 vx, f180 vy - 0x20, f180 vz) of that
+ * record, calls Camera_move_start_scene_hold(St13_walker_select_camera_target, 0x100, Bearing_between_svec(player pos, record
  * pos) + 0x800, D_800A396C) and returns 1. Otherwise returns 0. */
 s32 Stg_walker_wait_select(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -611,10 +611,10 @@ s32 Stg_walker_wait_select(StgRec *rec) {
         pl->fBD |= 0x40;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to the player's f184 as in the original */
-        D_80118D1C[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
-        D_80118D1C[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
-        D_80118D1C[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(D_80118D1C, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        St13_walker_select_camera_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        St13_walker_select_camera_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        St13_walker_select_camera_target[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        Camera_move_start_scene_hold(St13_walker_select_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -758,7 +758,7 @@ void Stg_actor4e0_frame_update(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 extern u32 D_8009884C;
 void Chase_init(u8 *, u8, u32);
-extern u8 D_8011860C[];
+extern u8 St13_actor4e0_ground_probe_vector[];
 s32 Map_probe_record_ceiling(u8 *);
 /* The actor slot's group at +0x4E0 as this setup writes it (PS1-layout). The halfwords are those the slot's handlers use
  * (text_80111B50.c: the countdown f04 and its reload f06, f08, the countdowns f0A, f34 and f36, f38 and its step f3A, the flag id f3C). */
@@ -809,7 +809,7 @@ void Stg_actor4e0_init(StgRec *obj) {
     STG_SET_HALF_PAIR(grp->f38, grp->f3A, 0, 0);
     grp->f3C = obj->pos.w;
     life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 8] << 4;
-    obj->f78 = PS1_A(D_8011860C);
+    obj->f78 = PS1_A(St13_actor4e0_ground_probe_vector);
     obj->f10 = 0;
     obj->f6E = life;
     obj->fB0 = life;

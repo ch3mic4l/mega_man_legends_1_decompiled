@@ -35,7 +35,7 @@ output as dropped), e.g. a field a newer probe added.
 
 The live `pieces` wear (user 2026-11-19, m7-e7retire1): `pieces` may differ too, but only when the saved piece bytes match and
 every child card replays. `state` and `checkpoints` allow it only with all of `--cards OLD.mcd NEW.mcd` (the two cards' save
-images, sealed and valid, must be byte-equal over the stage window records' saved states, image +0x480..+0x127F, `D_800BD3B8`:
+images, sealed and valid, must be byte-equal over the stage window records' saved states, image +0x480..+0x127F, `Stage_choice_words`:
 docs/playthrough/README.md, E3) and `--children RESULTS.json --card ID` (a release-check results.json, clean tree, in which every
 entry of the manifest, `--manifest`, default config/release_milestones.yaml, whose `start` is ID passed; at least one; and
 each such row's `start_card_sha256` is NEW.mcd's sha256, so the children are replays of the new card: m7-e7retire1fix). Without
@@ -62,7 +62,7 @@ ADVISORY = "advisory: no finding is not proof; the reviewer and the gate decide"
 
 ALLOW = ("hp", "pass", "rand_calls")
 PIECES = "pieces"                                    # the live wear field the 2026-11-19 ruling allows under its conditions
-SAVED_PIECES = (0x480, 0x1280)                       # save image +0x480..+0x127F: D_800BD3B8, the stage window records' states
+SAVED_PIECES = (0x480, 0x1280)                       # save image +0x480..+0x127F: Stage_choice_words, the stage window records' states
 MANIFEST = Path(__file__).resolve().parents[1] / "config/release_milestones.yaml"
 RUN_PREFIXES = ("run-", "farm-")
 

@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Moji_cmd_B8_answer_list_build` (src/main/game_800485E4.c, 928 bytes, a message window's list command: it collects into Moji_list_items the entries of list
- * D_80098850 whose scene flags say so, then picks the window's next text by the count, a MojiCmdFn; m7-mainbig2). The asm is Moji_cmd_B8_answer_list_build.s of the matching build's split, in the
- * order of its accesses (b = the slot, MojiSlot of include/mojislot.h; L = the byte D_80098850, re-read at each use):
+ * Moji_list_index whose scene flags say so, then picks the window's next text by the count, a MojiCmdFn; m7-mainbig2). The asm is Moji_cmd_B8_answer_list_build.s of the matching build's split, in the
+ * order of its accesses (b = the slot, MojiSlot of include/mojislot.h; L = the byte Moji_list_index, re-read at each use):
  *
- *   - the word Moji_list_count (the count) = 0; the byte D_8009899C = the byte D_800988F4; first = the halfword D_80097F64[L]; seen = Sce_flag + (first >> 3), known = Sce_flag +
+ *   - the word Moji_list_count (the count) = 0; the byte Moji_list_scroll = the byte Moji_list_saved_scroll; first = the halfword Moji_list_first_flags[L]; seen = Sce_flag + (first >> 3), known = Sce_flag +
  *     ((s32)(first - 0x80) >> 3) (an arithmetic shift: a first below 0x80 points below Sce_flag), both once;
  *   - h = the signed halfword D_800B5260: >= 0xA0: D_8008FD82 = FE40[2], else FE40[3 - (0xA0 - h) / 16] (FE40 = the halfwords D_8008FE40); c = the byte D_800C1B8D: >= 0x12:
  *     D_8008FD86 = FE40[0x11], else FE40[c];
- *   - for i = 0 while i < the byte D_80097F68[L] (re-read each turn), mask = 0x80 >> (i & 7), Sce_flag_test(0x2EE) each turn:
+ *   - for i = 0 while i < the byte Moji_list_lengths[L] (re-read each turn), mask = 0x80 >> (i & 7), Sce_flag_test(0x2EE) each turn:
  *       clear: (known[i>>3] | ~seen[i>>3]) & mask: L != 1 skips; L == 1: i == 3 appends unless h (read again) == 0xA0; i == 5 appends when 0 < c (read again) < 0x63; others skip;
  *              else appends;
  *       set:   known[i>>3] & seen[i>>3] & mask == 0 skips; L != 1 appends; L == 1: the byte i is stored at Moji_list_items[count], count + 1 stored, then the old count stored back when
@@ -31,11 +31,11 @@
 _Static_assert(FT_SAME_TYPE(Moji_cmd_B8_answer_list_build, MojiCmdFn), "Moji_cmd_B8_answer_list_build vs MojiCmdFn");
 
 #define O_CNT 0x000989A8u   /* Moji_list_count, the count (word) */
-#define O_X 0x0009899Cu     /* D_8009899C */
-#define O_XSRC 0x000988F4u  /* D_800988F4 */
-#define O_L 0x00098850u     /* D_80098850, the list */
-#define O_FIRST 0x00097F64u /* D_80097F64[], halfwords */
-#define O_LIM 0x00097F68u   /* D_80097F68[], bytes (overlaps the halfwords from list 2 on) */
+#define O_X 0x0009899Cu     /* Moji_list_scroll */
+#define O_XSRC 0x000988F4u  /* Moji_list_saved_scroll */
+#define O_L 0x00098850u     /* Moji_list_index, the list */
+#define O_FIRST 0x00097F64u /* Moji_list_first_flags[], halfwords */
+#define O_LIM 0x00097F68u   /* Moji_list_lengths[], bytes (overlaps the halfwords from list 2 on) */
 #define O_H 0x000B5260u     /* D_800B5260 */
 #define O_C 0x000C1B8Du     /* D_800C1B8D */
 #define O_FD82 0x0008FD82u
@@ -74,7 +74,7 @@ static u32 rd32(const u8 *img, u32 off) {
 enum {
     F_NONE,
     F_NO_ZERO,       /* the count is not zeroed first */
-    F_NO_COPY_X,     /* D_8009899C not copied */
+    F_NO_COPY_X,     /* Moji_list_scroll not copied */
     F_H_UNSIGNED,    /* h read as unsigned */
     F_H_GT,          /* h > 0xA0 instead of >= */
     F_H_IDX,         /* FE40[2 - n] */
@@ -202,7 +202,7 @@ static s32 model(u8 *ram, int flaw) {
 /* a case's inputs */
 typedef struct {
     u8 list, lim, f2ee, c;
-    u16 first; /* written at D_80097F64[list] before the limit (list 2 and 3 overlap the limits) */
+    u16 first; /* written at Moji_list_first_flags[list] before the limit (list 2 and 3 overlap the limits) */
     s16 h;
     u8 fill_s, fill_k; /* the 32 flag bytes from seen and from known (known first) */
     u8 ov[6][3];       /* overrides {byte index + 1 (0 = none), seen byte, known byte} */

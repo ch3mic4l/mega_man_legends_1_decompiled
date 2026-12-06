@@ -29,7 +29,7 @@
  *     order, flags & 1: byte 0 ^= 1 (xori of the loaded byte, stored), flags & 4: byte 0 ^= 2, flags & 2: byte 0 |= 1, flags & 8: byte 0 |= 2 (each reloaded);
  *   - Pool_apply_hold_flags(rec, flags): the same four steps on byte +6;
  *   - the callees' effects, for the model and the literal rows: free(rec) (31824 / 3187C / 318D8 / 31930 / 319F4 / 31A4C): pending word = (pending | 0x80000000 >> k)
- *     & in-use word, k the record's index, and byte 0 = 0; func_80031988(rec): the same with the pending word D_800988C8[g] and in-use word Pool_class80_in_use[g] of the
+ *     & in-use word, k the record's index, and byte 0 = 0; func_80031988(rec): the same with the pending word Pool_class80_pending[g] and in-use word Pool_class80_in_use[g] of the
  *     record's group g = index / 32, bit by index & 31; Contact_clear_carry_links(a): for the in-use records of the four pools players, D_8009F108, D_800C3580, D_8009CF88 (in
  *     this order, each word loaded just before its loop): when byte +0x76 is nonzero and the word +0xC0 equals a (the freed record's PS1 address), both are
  *     cleared. The in-use words are only changed by the player kill.

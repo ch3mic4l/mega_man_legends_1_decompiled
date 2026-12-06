@@ -40,7 +40,7 @@ _Static_assert(FT_SAME_TYPE(Start_select_main_step, s32(u32 *)), "Start_select_m
 #define OFF_DBP 0x00098934u    /* D_80098934 */
 #define OFF_MAX 0x000B5260u    /* D_800B5260 (halfword, the gauge maximum: 0 draws no cell) */
 #define OFF_LIFE 0x000B521Eu   /* D_800B521E */
-#define OFF_ZENNY 0x000C1B2Cu  /* D_800C1B2C */
+#define OFF_ZENNY 0x000C1B2Cu  /* Game_zenny */
 #define OFF_FRAMES 0x000C1B1Cu /* Game_play_frames */
 #define OT_OFF 0x78u
 #define SCR_PTR 0x70u

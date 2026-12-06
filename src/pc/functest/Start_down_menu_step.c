@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, message and effect ids, flag masks and the expected values derived by hand from the asm. */
-/* Equivalence test of `Start_down_menu_step` (src/main/game_8005ECE0.c): the START screen's "START-DOWN" step, a step routine of the table D_8008DBB0 (StateStepFn) over the
+/* Equivalence test of `Start_down_menu_step` (src/main/game_8005ECE0.c): the START screen's "START-DOWN" step, a step routine of the table Start_menu_step_handlers (StateStepFn) over the
  * state word D_800A38F0 (byte 1 the sub-step, byte 4 the choice, byte 5 the list position). The expectation comes from the original asm, read instruction by instruction (Start_down_menu_step.s of the
  * matching build's split, the jump table jtbl_8001134C). At entry the pad halfword D_800C0C2A is loaded (kept in a register for sub-step 3), then the signed byte +1 picks one of seven sub-steps
  * (an unsigned compare with 7: a negative byte and 7 and above leave at once). Always returns 0.
@@ -32,7 +32,7 @@
  *   - Start_buster_bars_blend (C, FTG_D: the hook replaces it in this test): +5, +6 and the record's bytes in +0x10 .. +0x36 (the first branch reads the pairs below +0x35, the second +0x12 .. +0x36); it writes +0x12 .. +0x35 and +6; its callees
  *     Start_bar_draw / Start_buster_bar_draw / Start_weapon_charge_draw draw;
  *   - Start_choice_cycle (C, FTG_D: the hook replaces it in this test): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
- *   - Start_load_bar_targets (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
+ *   - Start_load_bar_targets (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (Start_bar_row_by_slot, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
  *   - Screen_fx_stop, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, Sound_queue_command, Sce_flag_test, func_8005382C, Moji_work_stop_all, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
  *     the message windows: state this caller never writes. Moji_set_call_index: its argument only (it stores the byte Moji_call_index).
  * So the windows are the record through +0x37 (every byte the three asm routines and Start_buster_bars_begin_blend touch), the player bytes +0x170 .. +0x172 and +0x44E, +0x44F (the ones the caller reads and writes),

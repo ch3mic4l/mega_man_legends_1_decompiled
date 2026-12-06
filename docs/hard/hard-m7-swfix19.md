@@ -56,19 +56,19 @@ changes by more than one line), `game_80014AC0.c` (its one block, `func_80014BCC
 
 ### `Moji_cmd_EC_swap_answers` (`game_800485E4.c`, 548 B): 3 differing lines (score 20), in place
 
-The answer-list MojiCmdFn with the swap. The committed C is 3 lines off: the unmarked path's sum `+0x71 + D_8009899C` stored in
+The answer-list MojiCmdFn with the swap. The committed C is 3 lines off: the unmarked path's sum `+0x71 + Moji_list_scroll` stored in
 `Moji_answer_marked_index` is formed in `a0`/`v1` (the original: `v0`). The original loads the byte into `v0` there; ours keeps `v0` free of it. Tried, in
 place (each with the rest of the C unchanged):
 
 | Form of the sum (in the unmarked path) | Result |
 |---|---|
-| committed: `old = (u8)slot->b71; Moji_answer_marked_index = old + D_8009899C;` | 3 lines (score 20) |
-| `Moji_answer_marked_index = D_8009899C + (u8)slot->b71;` | 4 lines |
-| `old = slot->b71 + D_8009899C; Moji_answer_marked_index = old;` | 3 lines |
+| committed: `old = (u8)slot->b71; Moji_answer_marked_index = old + Moji_list_scroll;` | 3 lines (score 20) |
+| `Moji_answer_marked_index = Moji_list_scroll + (u8)slot->b71;` | 4 lines |
+| `old = slot->b71 + Moji_list_scroll; Moji_answer_marked_index = old;` | 3 lines |
 | the byte in `other` instead of `old` | 15 lines |
 | the byte in `fx` instead of `old` | 3 lines |
-| `fx = (u8)slot->b71 + D_8009899C; Moji_answer_marked_index = fx;` | 3 lines |
-| `Moji_answer_marked_index = *(u8 *)&slot->b71 + D_8009899C;` | 4 lines |
+| `fx = (u8)slot->b71 + Moji_list_scroll; Moji_answer_marked_index = fx;` | 3 lines |
+| `Moji_answer_marked_index = *(u8 *)&slot->b71 + Moji_list_scroll;` | 4 lines |
 | the byte through the pointer local `entry` | 8 lines |
 
 The farm permuter's earlier run (m7-farmperm3) stopped at the same score (NOCHANGE 20). Not tried: restructuring the swap path that

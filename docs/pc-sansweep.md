@@ -199,7 +199,7 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
     Continue. Area 0 has it.
   - A stage request opens a window on that data (`Player_step_request` → `func_80053A08` → `func_8005382C`), so the text is 0x80153000
     itself. The parser walks about 36 KB of RAM as text and meets byte 0xF3. The original's command table really maps 0xF3 to
-    `Moji_draw_89_color`: `D_8008A91C[0xF3]` = 0x80054694 in the EXE's data.
+    `Moji_draw_89_color`: `Moji_command_handlers[0xF3]` = 0x80054694 in the EXE's data.
   - That handler reads `draw[1]` with `draw` = 0x801FFFFF, which is RAM 0x200000. On the PS1 that is the RAM mirror, so it reads
     RAM 0. On the PC it is past the image.
   - **Proposed task, size S-M.** Continue the stage 26 area 13 card on Redux and read 0x80153000 at pass 5,600.

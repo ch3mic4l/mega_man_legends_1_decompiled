@@ -52,7 +52,7 @@ extern StepWork D_800C1B10; /* Game_work */
 typedef void StepFn(void);
 extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing */
 extern u8 D_800C1B92[]; /* inside Game_work (+0x82) */
-extern s16 D_800C1B7A[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as Stage_enter_selected_area reads it */
+extern s16 Stage_loaded_sound_entry[]; /* Game_work's sound_entry (+0x6A) by its own symbol, as Stage_enter_selected_area reads it */
 extern u16 Stage_reverb_presets[]; /* per stage */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 extern u32 Stage_overlay_init_handlers[]; /* per stage: PS1 code address of the stage's step */
@@ -184,7 +184,7 @@ void Stage_queue_sound_entry(s16 sound_id, s32 free_entry_pools, s32 remember_en
         Pool_free_below_entry_area();
     }
     if (remember_entry) {
-        D_800C1B7A[0] = sound_id;
+        Stage_loaded_sound_entry[0] = sound_id;
     }
     Cd_enqueue_6(sound_id);
 }
@@ -221,8 +221,8 @@ void Stage_sync_player_sounds(void) {
     }
 }
 
-extern s16 D_800C1B78[]; /* the loaded sound-bank id */
-extern s16 D_800C1B7A[]; /* the second id */
+extern s16 Stage_loaded_sound_bank[]; /* the loaded sound-bank id */
+extern s16 Stage_loaded_sound_entry[]; /* the second id */
 extern u32 D_800893BC[]; /* per stage: PS1 address of an s16 array (bank id, then one id per entry point) */
 
 /* The requested stage selects a bank and one file ID per entry point.
@@ -233,9 +233,9 @@ void Stage_queue_sound_file(void) {
     s32 id = stage_sound_ids[0];
     s32 entry = Stage_request_entry[0];
 
-    if (D_800C1B78[0] == id) {
+    if (Stage_loaded_sound_bank[0] == id) {
         id = stage_sound_ids[entry + 1];
-        if (id < 0 || D_800C1B7A[0] == id) {
+        if (id < 0 || Stage_loaded_sound_entry[0] == id) {
             return;
         }
     }

@@ -3,8 +3,8 @@
  * the jump table jtbl_801D8000 and the code after it):
  *
  *   - S >= 12: the default, S + 1 is stored in Support_step. Otherwise the table: 8 = the default, 0, 1 = 10, 2, 3, 4, 5, 6, 7, 9, 11 below.
- *   - 0: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); Support_view_target_distance = 0x100; D_801DC212 (halfword) = 0x10; then the reads A = the halfword D_801EE814,
- *     B = the word Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_step; Support_view_target_focus_x = A; the halfword D_801EE816 -> E, the word Support_view_start_distance = B, the halfword D_801EE818 -> F;
+ *   - 0: the four words at Support_view_focus_x go to Support_view_start_focus_x (word by word, ascending); Support_view_target_distance = 0x100; D_801DC212 (halfword) = 0x10; then the reads A = the halfword Support_model_b_pos_x,
+ *     B = the word Support_view_distance, C = Support_view_yaw, D = Support_view_pitch, S' = the byte Support_step; Support_view_target_focus_x = A; the halfword Support_model_b_pos_y -> E, the word Support_view_start_distance = B, the halfword Support_model_b_pos_z -> F;
  *     Support_view_start_yaw = C, Support_view_start_pitch = D, Support_view_target_yaw = C, Support_view_target_pitch = D, Support_step = S' + 1, Support_view_target_focus_y = E - 0x76, Support_view_target_focus_z = F (the halfwords sign-extended).
  *   - 1 and 10: the halfword D_801DC212 is loaded unsigned, 1 is subtracted, it is stored back (halfword); if the stored halfword is 0 the byte Support_step (read AFTER the store) counts up;
  *     then Support_interpolate_view is called.
@@ -68,7 +68,7 @@ static const struct {
     u32 lo, len;
 } WIN[] = {
     {0x001DC200u, 0xB0u}, /* the state block 0x801DC208..0x801DC2AB and what lies around it */
-    {0x001EE810u, 0x10u}, /* the halfwords D_801EE814, 16, 18 */
+    {0x001EE810u, 0x10u}, /* the halfwords Support_model_b_pos_x, 16, 18 */
     {0x00098A50u, 0x10u}, /* D_80098A58 */
     {0x000C1B58u, 0x10u}, /* Game_stage */
 };

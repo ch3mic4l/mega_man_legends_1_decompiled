@@ -14,7 +14,7 @@
  *   - D_80098A58 &= ~0xFF; script byte [0] = 0xEA with the cursor (signed) not 0 and not 5: cursors 1..4 call Buster_sort_parts_by_stat1 / Buster_sort_parts_by_stat2 / Buster_sort_parts_by_stat3 /
  *     Buster_sort_parts_by_stat4 (asm: stubs; C now, replaced by recording stand-ins), any other cursor calls nothing; either way shade := 0x80, return 0;
  *   - else D_80098A58 |= 0x40000000 | (0xE8: Moji_list_items[cursor signed]; else cursor unsigned); *[+0x74] := 0xED; cnt := 5; flags := (flags | 0x400000) & 0xEEFF97FF;
- *     then with the position loaded again: N = the script byte [cursor signed + 2], [+1] & 0x40: byte +0x79 := cursor, D_800988F4 := D_8009899C; [+1] & 0x20: +0x7A := +0x71;
+ *     then with the position loaded again: N = the script byte [cursor signed + 2], [+1] & 0x40: byte +0x79 := cursor, Moji_list_saved_scroll := Moji_list_scroll; [+1] & 0x20: +0x7A := +0x71;
  *     [+1] & 0x10: +0x7B := +0x71 (each [+1] read again from the position); N = 0xFF: position += count (signed) + 2; else +0xC2 := N, the next script = D_8008CACC[N] or
  *     (+0x44 != 0) +0x44 + the halfword at +0x44 + 2N; +0x48 := +0x6C := it, +0x3E := +0x3C := +0x72 := 0; shade := 0x80, return 1.
  * Three independent views: (1) literal rows (below): each a complete expected image of the windows worked out by hand from the asm (no model); (2) `choice_model()`; (3) the C.
@@ -43,8 +43,8 @@
 #define W74_LEN 0x20u
 #define TBL 0x00132000u /* the table +0x44 points to: 0x200 halfwords */
 #define TBL_LEN 0x400u
-#define A_88F4 0x000988F4u /* D_800988F4 */
-#define A_899C 0x0009899Cu /* D_8009899C */
+#define A_88F4 0x000988F4u /* Moji_list_saved_scroll */
+#define A_899C 0x0009899Cu /* Moji_list_scroll */
 #define A_8938 0x00098938u /* Sound_queue_tail: the write end of the sound queue */
 #define A_GAME 0x000C1B10u /* D_800C1B10: the game state byte */
 #define A_BE2F8 0x000BE2F8u /* Moji_list_items: the byte table indexed by the signed cursor */
@@ -98,9 +98,9 @@ static void choice_add_windows(SfImg *m) {
     sf_add(m, SCR, SCR_LEN);
     sf_add(m, W74, W74_LEN);
     sf_add(m, TBL, TBL_LEN);
-    sf_add(m, 0x000988E0u, 0x20u);            /* D_800988F4 */
+    sf_add(m, 0x000988E0u, 0x20u);            /* Moji_list_saved_scroll */
     sf_add(m, 0x00098900u, 0x40u);            /* Sound_queue_tail and what its record can reach when the variable points at itself */
-    sf_add(m, 0x00098990u, 0x20u);            /* D_8009899C */
+    sf_add(m, 0x00098990u, 0x20u);            /* Moji_list_scroll */
     sf_add(m, 0x00098A40u, 0x30u);            /* D_80098A58 */
     sf_add(m, A_GAME, 0x10u);                 /* D_800C1B10 */
     sf_add(m, A_BE2F8 - 0x80u, 0x100u);       /* the byte table, cursor -128..127 */
@@ -1104,7 +1104,7 @@ static void choice_literal_rows(void) {
         e8(&R, r + O_SHADE, 0x80);
         if ((B1[i] & 0x40) != 0) {
             e8(&R, r + O_B79, 1);
-            e8(&R, A_88F4, 0x22); /* D_800988F4 := D_8009899C */
+            e8(&R, A_88F4, 0x22); /* Moji_list_saved_scroll := Moji_list_scroll */
         }
         if ((B1[i] & 0x20) != 0) {
             e8(&R, r + O_B7A, 1);
@@ -1240,7 +1240,7 @@ static void choice_literal_rows(void) {
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
     choice_row_run(&R, "byte target over D_80098A58");
-    /* over D_8009899C with the memory bit: the byte is stored first, then copied into D_800988F4 */
+    /* over Moji_list_scroll with the memory bit: the byte is stored first, then copied into Moji_list_saved_scroll */
     choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, (const u8[]){0xE9, 0x40, 0x05, 0x06, 0x07}, 5);
     r = R.r;
     su32(&R, r + O_W74, kp(A_899C));
@@ -1263,7 +1263,7 @@ static void choice_literal_rows(void) {
     e8(&R, r + O_COLORSET, 0);
     e8(&R, r + O_B72, 0);
     e8(&R, r + O_SHADE, 0x80);
-    choice_row_run(&R, "byte target over D_8009899C");
+    choice_row_run(&R, "byte target over Moji_list_scroll");
     /* over the record's halfword: the sound was written first, then the target store changes its low byte: 0x82 -> 0xED */
     choice_row_init(&R, 0, 0x01000000u, 0, 0x01, 0x03, 0x4000, SC_PLAIN, 5);
     r = R.r;

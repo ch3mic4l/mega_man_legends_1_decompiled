@@ -84,7 +84,7 @@ rebuilt from the farm's job records.
   work: the file-local `MojiDB` typedef sits inside a `NON_MATCHING` block (about line 4836), so any promotion first moves it out.
 - **`func_8005BCE4`**: the asm strength-reduces the gradient table into four byte cursors (`D_80097F79`, `D_80097F7A`, `D_80097F7B`
   and `D_80097F7B - 3`) and the slot into a word cursor. Per-column symbol indexes (3225), one table indexed `12 + i * 4 + k` (4315),
-  per-column cursors from `D_80097F6C + 12` (4550) or from `D_80097F7B - 3` (4430) are all worse than the typed `Gradient` form (2965).
+  per-column cursors from `Moji_window_colours + 12` (4550) or from `D_80097F7B - 3` (4430) are all worse than the typed `Gradient` form (2965).
 - **`func_8004E750` / `func_8004ECD0`**: already in the form EA10 now has; register numbering and the second division's stores.
   lane6gap1 reported 340 / 430 by hand for them but did not keep the C; its listed shapes (ternary abs, inverted sign tests) have nothing
   to act on in these two (no abs, no sign tests).
