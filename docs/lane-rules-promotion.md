@@ -284,7 +284,8 @@ Shifts, asm and compiler settings:
   a finding (`SYMBOL_VIEW_BESIDE` in the tool), and a second function needs its own ruling.
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs
-  in range mode only.
+  in range mode only, and there only on the marked functions the range adds or changes (m7-fmrange1: a docs or tools range has
+  no body findings; `--all-bodies` judges every marked function).
   Range mode also reports each commit that changes an already-promoted function's marker and body together. A reviewed event can
   have one exact `config/lint_accepted.yaml` entry with `tool: "fakematch"`, `rule: "fakematch marker-body"`, `file`, `function`,
   `text` (the entire finding after `file: `), and the full 40-digit event `commit`, plus `id`, the exact `review` verdict path and
