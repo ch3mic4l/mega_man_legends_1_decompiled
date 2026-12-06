@@ -957,7 +957,17 @@ typedef struct {
     u8 pad0C[4];
     LandingHitRow rows[9];
     u8 chase[0x10];
-    u8 padB0[0x3A];
+    u8 padB0[0x30];
+    u32 fE0;        /* 0xE0 (record +0x520): SquareRoot0(f80), the distance St05_step_attack_actor_shadow stores each frame; read by
+                     * St05_step_landing_actor_states (at most 0x1800: the life gauge blinks), Stg_step_spinning_attack (0x300 or more:
+                     * shots) and St05_step_actor_response_transition */
+    u8 padE4[2];
+    s16 fE6;        /* 0xE6 (record +0x526): the shot's aim parameter; Stg_step_downtown_burst_fire and Stg_step_spinning_attack set it,
+                     * Stg_spawn_downtown_actor_shot reads it (<< 9) */
+    u8 fE8;         /* 0xE8 (record +0x528): the burst mode (2 or 3; bits 1 and 2 pick the shot's speed and effect in
+                     * Stg_spawn_downtown_actor_shot); Stg_step_downtown_burst_fire and Stg_step_spinning_attack test it */
+    u8 fE9;         /* 0xE9 (record +0x529): the shot count of a burst (Stg_step_downtown_burst_fire), the spin's shot flag
+                     * (Stg_step_spinning_attack) */
     u8 fEA, fEB, fEC, fED, fEE;
     u8 padEF;
 } LandingCycle;
@@ -1264,7 +1274,11 @@ typedef struct {
     u16 flags;      /* 0x00: 0x40 set when a move to a route point starts; 0x200 tested before stopping at route point 1 */
     u8 pad02[0x2];
     u16 wait;       /* 0x04: a countdown the chosen state sets (0, 1, 10, 0xF, 0x1E or 0x5A) */
-    u8 pad06[0xB2];
+    u8 pad06[0x2];
+    u16 f08;        /* 0x08 (record +0x448): cleared with the countdown by St05_step_wait_for_actor_response and
+                     * St05_step_damage_limit_reaction */
+    u8 pad0A[0xAE];
+
     StgPos from;    /* 0xB8: the actor's position when the move starts; w its heading f56 */
     StgPos to;      /* 0xC0: the route point it moves to; w the heading to turn to */
     s16 probe_args[4]; /* 0xC8: the three halfwords Actor_probe_target_direction takes; the fourth is not written here */
