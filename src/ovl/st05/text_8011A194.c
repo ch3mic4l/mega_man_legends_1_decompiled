@@ -6399,12 +6399,11 @@ void Stg_hoverer_run(ObjHdr *h) {
 void St05_build_scaled_rotation_matrix(u8 *record_bytes, s16 scale) {
     VECTOR sc;
 
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    RotMatrixYXZ((SVECTOR *)(record_bytes + 0x54), (MATRIX *)(record_bytes + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)record_bytes)->rot, &((St05ModelRec *)record_bytes)->mtx);
     sc.vx = scale;
     sc.vy = scale;
     sc.vz = scale;
-    ScaleMatrix((MATRIX *)(record_bytes + 0x8C), &sc); /* PS1-layout */
+    ScaleMatrix(&((St05ModelRec *)record_bytes)->mtx, &sc);
 }
 
 /* Snaps the actor to the floor and stores the starting pose.
@@ -6428,7 +6427,7 @@ void St05_init_actor_at_floor(StgRec *rec) {
     ((StgMove *)rec)->fix2.y = fixed_y;
     ((StgMove *)rec)->fix.y = fixed_y;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    *(StgPos *)((u8 *)rec + 0xAC) /* PS1-layout */ = ((StgMove *)rec)->pos;
+    ((St05ModelRec *)rec)->pos_copy = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->rot.x = 0;
     STG_SET_HALF_PAIR(rec->rot_z, rec->f5A, 0, 0);
     ((StgMove *)rec)->ang.x = 0;
@@ -6522,7 +6521,7 @@ void St05_step_slot_actor_tumble(StgRec *rec) {
     ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix.z + (s32)((u32)rec->vel_z << 12);
     ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix.y + (s32)((u32)rec->vel_y << 12);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    *(StgPos *)((u8 *)rec + 0xAC) /* PS1-layout */ = ((StgMove *)rec)->pos;
+    ((St05ModelRec *)rec)->pos_copy = ((StgMove *)rec)->pos;
     if (func_8004B414((u8 *)rec) != 0) {
         rec->vel_x = 0;
         rec->vel_y = 0;
@@ -6571,7 +6570,7 @@ void St05_init_actor_at_player_position(StgRec *actor) {
     player->f00 &= 0xFD;
     movement->pos = player->pos;
     actor->f00 |= 6;
-    *(StgPos *)((u8 *)actor + 0xAC) = movement->pos; /* PS1-layout: fAC..fB2 as one position */
+    ((St05ModelRec *)actor)->pos_copy = movement->pos;
     movement->rot.x = 0;
     STG_SET_HALF_PAIR(actor->rot_z, actor->f5A, 0, 0);
     movement->ang.x = 0;
@@ -6608,7 +6607,7 @@ void St05_step_actor_follow_player_pose(StgRec *rec) {
     m->fix.x = m->fix2.x = (u32)(s32)m->pos.x << 16;
     m->fix.y = m->fix2.y = (u32)(s32)m->pos.y << 16;
     m->fix.z = m->fix2.z = (u32)(s32)m->pos.z << 16;
-    *(StgPos *)(record_bytes + 0xAC) = m->pos; /* PS1-layout */
+    ((St05ModelRec *)record_bytes)->pos_copy = m->pos;
     func_8002C8CC(record_bytes, 0x30, 0x200, 0);
 }
 
@@ -6684,10 +6683,9 @@ void St05_init_placed_model_actor(StgRec *obj) {
     /* NEEDED (formlint): reread `obj->pos` x2 cached in a new local of the field's own type: 23 differing lines,
      * size 348 -> 380 B. */
     obj->pos.y = Map_ground_height((s16 *)&obj->pos);
-    *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
-    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    RotMatrix((SVECTOR *)((u8 *)obj + 0x54), matrix);
+    ((St05ModelRec *)obj)->pos_copy = obj->pos;
+    matrix = &((St05ModelRec *)obj)->mtx;
+    RotMatrix((SVECTOR *)&((StgMove *)obj)->rot, matrix);
     sc.vx = 0x200;
     sc.vy = 0x200;
     sc.vz = 0x200;
