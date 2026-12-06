@@ -1968,29 +1968,28 @@ void Stg_actor_patrol_wait_timer_b(StgRec *rec) {
     rec->f385--;
 }
 
-/* PS1-layout: the halfword at +0x56 steps 0x80 toward the one at +0x380 (then it is masked to 12 bits); when they meet, the
- * halfword at +0x44 is set to 0x80 and the byte at +0xAC to 1. */
+/* The heading f56 steps 0x80 toward f380 (then it is masked to 12 bits); when they meet, vel_x is set to 0x80, state, f0F and f384 to 0,
+ * anim_id to 1 and bit 0 of fCA is cleared. */
 void St1d_actor_turn_to_f380_then_patrol_walk(StgRec *h) {
-    u8 *raw = (u8 *)h;
     s16 pos; /* kept as written (formlint: local `pos`: s16 -> s32 gives 12 differing lines, size 156 -> 148 B) */
     s32 target;
     s16 next; /* kept as written (formlint: local `next`: s16 -> s32 gives 13 differing lines, size 156 -> 148 B) */
 
-    pos = *(s16 *)&raw[0x56]; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
-    target = *(s16 *)&raw[0x380]; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
+    pos = h->f56;
+    target = h->f380;
     if (pos == target) {
-        *(s16 *)&raw[0x44] = 0x80; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
-        raw[0x0A] = 0; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
-        raw[0x0F] = 0; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
-        raw[0x384] = 0; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
-        raw[0xAC] = 1; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
-        raw[0xCA] = raw[0xCA] & 0xFE; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
-        func_800322A8(raw, 1, 0);
+        h->vel_x = 0x80;
+        h->state = 0;
+        h->f0F = 0;
+        h->f384 = 0;
+        h->anim_id = 1;
+        h->fCA = h->fCA & 0xFE;
+        func_800322A8((u8 *)h, 1, 0);
     } else {
         next = (target < pos) ? (pos - 0x80) : (pos + 0x80);
-        *(s16 *)&raw[0x56] = next; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
+        h->f56 = next;
     }
-    *(s16 *)&raw[0x56] = *(u16 *)&raw[0x56] & 0xFFF; /* PS1-layout: raw is a u8 * view of h: the record is untyped here */
+    h->f56 = (u16)h->f56 & 0xFFF;
 }
 
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2, f09 is 0 and the state is 6 it
@@ -2527,17 +2526,15 @@ void Stg_actor_hop_airborne_b(StgRec *rec) {
 /* When fA7 (as s8) is -1, sets fAC = 1, calls func_800322A8(rec, 1, 0), then f44 = 0x80, f09 = 0,
  * state = 0, f0F = 0, f385 = 0x78, the byte at +0x384 = 0 and fCA &= 0xFC. */
 void St1d_actor_hop_end_then_patrol(StgRec *rec) {
-    u8 *record_bytes = (u8 *)rec; /* PS1-layout byte view */
-    /* PS1-layout: bytes at +0x09, +0x0A, +0x0F, +0x384, +0x385, +0xAC, +0xCA and a sign-tested byte at +0xA7, a halfword at +0x44 */
-    if ((s8)record_bytes[0xA7] == -1) {
+    if (rec->fA7 == -1) {
         rec->anim_id = 1;
-        func_800322A8(record_bytes, 1, 0);
+        func_800322A8((u8 *)rec, 1, 0);
         rec->vel_x = 0x80;
         rec->f09 = 0;
         rec->state = 0;
         rec->f0F = 0;
         rec->f385 = 0x78;
-        record_bytes[0x384] = 0; /* PS1-layout: record +0x384: the byte f384 */
+        rec->f384 = 0;
         rec->fCA &= 0xFC;
     }
 }
