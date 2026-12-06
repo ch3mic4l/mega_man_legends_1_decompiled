@@ -44,7 +44,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
     s1 = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
     if (rec->f03 == 2) {
         c = (St1dChan64 *)((u8 *)rec + 0x64); /* PS1-layout: three colour channel bytes */
-        r = c->f0 & 0x1F;
+        r = c->f0 & 0x1F; /* c->f0 is read again below: caching it changes 46 lines (724 -> 732 B) */
         g = c->f1 & 0x1F;
         b = c->f2 & 0x1F;
         rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
@@ -2434,7 +2434,7 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
     u8 *red;
     u8 *green;
     u8 *blue;
-    s8 blue_level;
+    s8 blue_level; /* s8: an s32 changes 28 lines (484 -> 472 B) */
     s32 ground_y;
 
     hit = (StgHitC4 *)((u8 *)obj + 0xC4); /* PS1-layout */
