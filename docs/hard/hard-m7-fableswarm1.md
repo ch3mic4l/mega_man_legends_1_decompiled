@@ -1,10 +1,11 @@
-# m7-fableswarm1: one-off Fable promotion swarm (19 FUNCTIONAL rows, 16 promoted)
+# m7-fableswarm1: one-off Fable promotion swarm (19 FUNCTIONAL rows, 15 promoted)
 
 One wave of 8 Fable 5.2 medium workers (user go 2026-12-05 20:5x), each in its own worktree `~/MML1-fsw1/wN` on branch `fsw1-wN`,
 all from BASE `183d07f6a8`, each with a 2.5 h box. The rows were the largest and most-tried FUNCTIONAL rows of the census at master
 `65e4041ccf`. Integrated by m7-fsw1wrap1 on lane `swfix`: the seven branches with commits were merged in the order w8, w7, w3, w5, w6,
-w2, w4 (no conflict); `fsw1-w1` has no commit and was not merged. 17 rows came back byte-identical; the integration returned one of
-them (F088) to FUNCTIONAL on a rule, so 16 are promoted (12 MATCHING, 4 FAKEMATCH) and 3 stay FUNCTIONAL (F075, F083, F088).
+w2, w4 (no conflict); `fsw1-w1` has no commit and was not merged. 17 rows came back byte-identical; the integration returned two of
+them to FUNCTIONAL (F088 on a rule, F031 on a sanitizer failure), so 15 are promoted (11 MATCHING, 4 FAKEMATCH) and 4 stay
+FUNCTIONAL (F031, F075, F083, F088).
 Figures are `tools/diff.py` differing lines (linked; `--nonmatching` where the row says so), all measured in MJS jobs. Active minutes
 are the workers' own figures and include queue waits where a row says so.
 
@@ -12,7 +13,7 @@ are the workers' own figures and include queue waits where a row says so.
 | --- | --- | --- | --- | --- | --- |
 | F029 | main `Tile_draw` | 1740 | 28 -> MATCH | 9 | **FAKEMATCH(ps1-split, edited body)** c648ae8e44 |
 | F030 | main `Tile_draw_subdivided` | 1848 | 29 -> MATCH | 9 | **FAKEMATCH(ps1-split, edited body)** c648ae8e44 |
-| F031 | main `Tile_split_quad` | 1344 | 284 -> MATCH | 282 + 3 | **MATCHING** 2f08fbe599 |
+| F031 | main `Tile_split_quad` | 1344 | 284 -> MATCH, but the sanitizer stops its functest | 282 + 3 | FUNCTIONAL (2f08fbe599 landed it MATCHING; 69c9c7d63c took it back, [P13]; F031-Q1) |
 | F038 | main `Model_split_quad` | 1344 | 13 -> MATCH | 281 + 120 + 3 | **MATCHING** 48e5c64afd |
 | F039 | main `Model_draw_entry_mode1` | 2072 | 161 -> MATCH | 13 + 3 | **FAKEMATCH(frame-pad, edited body)** 6a2e97af91 |
 | F041 | main `Model_split_quad_copy` | 1344 | 13 -> MATCH | F038's | **MATCHING** 48e5c64afd |
@@ -57,14 +58,24 @@ MJS queue waits were 7 to 40 min per job; one job sat 40 min (w7, `261205-222235
   and the packet as two cursors of one stride). Not tried.
 - MJS: `261205-205610-548db1` (forms), `261205-210912-e4e78d`, `261205-213143-b36767`, `261205-214846-ec9fd3` (finish).
 
-## F031 main `Tile_split_quad` (1344 B), worker w7: MATCHING
+## F031 main `Tile_split_quad` (1344 B), worker w7: byte-identical, returned to FUNCTIONAL (sanitizer)
 
 - Start -> best: 284 -> MATCH (2f08fbe599; naming 4ba5853a0c, layout comment 60fa1fb1a3). 282 forms + 3 full-file, 35 active minutes.
 - Lever (new): the target is the instruction twin of `Model_split_quad`, so that function's statements were transplanted at the tile
   offsets through a typed view `TileSplitWork` of the scratchpad block from 0x130 (`PS1_LAYOUT` 0xBC, in the C file, reached through
   `MEMMAP_PTR(SCRATCHPAD(0x130))` with no cast): 284 -> 13; then F038's two levers: 13 -> 0.
 - The view follows `SplitWork` of `Model_split_quad` in the same file ([M33] [M34]: a typed view of an area with honest fields, more
-  than two of them used). Kept by the integration.
+  than two of them used).
+- **Integration (69c9c7d63c): taken back.** `make pc-san-test` of the finish job (MJS `261206-011834-5ea1e8`) failed on this
+  function alone: `runtime error: index 86 out of bounds for type 'u32 [10]'`. The body indexes the view's `sxy[10]` and `uv[9]`
+  with the bytes of the index list; the functest's random scenes put a byte up to 0x5F there one time in eight (the asm reads
+  inside the scratchpad for any byte), which is an index past an inner array bound in C ([P13]). The workers' finish jobs ran
+  `make pc`, not the sanitizer build, so they did not see it. The function has its BASE FUNCTIONAL body again (a raw word pointer
+  at 0x150, no bound); the byte-identical body is 2f08fbe599's, with the naming of 4ba5853a0c and the tag of 60fa1fb1a3.
+- **F031-Q1** (for the user): the game's own list is the fixed table copied to scratchpad 0x1D0 (indices 0..8), and the twin
+  `Model_split_quad`'s functest draws its indices from 0..8 only. (a) Narrow this functest's random index to 0..8 as the twin's
+  and land the body again as MATCHING; (b) keep the test and the function FUNCTIONAL; (c) look for a byte-identical form that
+  indexes without a bounded array (not tried).
 - MJS: `261205-205356-ef6162`, `261205-211223-ae4263`, `261205-212741-5b41f4`.
 
 ## F038 main `Model_split_quad` (1344 B) and F041 main `Model_split_quad_copy` (1344 B), worker w7: MATCHING
