@@ -235,7 +235,7 @@ typedef struct {
     u32 table;      /* 0x0C, address of a table of script addresses */
     u32 cur;        /* 0x10, script cursor (PS1 address) */
     u8 flags;       /* 0x14 */
-    u8 pad15;
+    u8 hasFx;       /* 0x15 (StgTail107DD4 hasFx; Stg_select_proximity_actor_cues) */
     s16 timer;      /* 0x16 */
     u8 pad18[4];
     s16 tx;         /* 0x1C */
@@ -274,7 +274,8 @@ PS1_LAYOUT(StgTail107DD4, 0x48);
  *   and Stg_select_proximity_actor_cues, flags (+0x35C) tested and set by Stg_select_proximity_actor_cues, ent (+0x374) stepped by
  *   St19_step_sound_script, whose frame counter is on (+0x378, StgRec f378);
  * tail, the update view: St19_update_proximity_actor, St19_steer_actor_toward_waypoint and St19_step_actor_ground_countdown (status, +0x360);
- *   hasFx (+0x35D) also counted down by St19_step_actor_retreat_jump and tested by Stg_select_proximity_actor_cues; word40[0] (+0x388), the
+ *   hasFx (+0x35D, StgScr348 hasFx too) also counted down by St19_step_actor_retreat_jump and tested by Stg_select_proximity_actor_cues;
+ *   word40[0] (+0x388), the
  *   hit word func_800341BC fills, tested by Stg_select_proximity_actor_cues. */
 typedef struct {
     u8 pad00[0x348];        /* the common StgRec fields */
@@ -730,10 +731,10 @@ void St19_chase_offset_player_position(StgRec *r) {
         return;
     }
     /* f03 is reread for each use: caching it in a local changes 38 listing lines (540 -> 512 B); the & 0xFF mask is kept: without it 6 lines differ (540 -> 536 B) */
-    if (!(St19_pos_in_xz_box(r->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(St19_proximity_home_half_widths_x + r->f03 * 0x38), *(s16 *)(St19_proximity_home_half_widths_z + r->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x358) = PS1_A(St19_proximity_return_script); /* PS1-layout */
+    if (!(St19_pos_in_xz_box(r->pos, ((St19ProxRec *)r)->t.home, *(s16 *)(St19_proximity_home_half_widths_x + r->f03 * 0x38), *(s16 *)(St19_proximity_home_half_widths_z + r->f03 * 0x38)) & 0xFF)) {
+        ((St19ProxRec *)r)->t.scr.cur = PS1_A(St19_proximity_return_script);
         r->f08 = 1;
-        *(u32 *)((u8 *)r + 0x354) = PS1_A(D_80117C94 + r->f03 * 0x38); /* PS1-layout */
+        ((St19ProxRec *)r)->t.scr.table = PS1_A(D_80117C94 + r->f03 * 0x38);
     }
 }
 
@@ -751,13 +752,13 @@ extern u8 St19_proximity_actor_half_widths_z[];
  * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the D_80117C94 row when the player has left the +0x348 box. */
 void Stg_select_proximity_actor_cues(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgSubTail *sub = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout */
+    StgScr348 *sub = &((St19ProxRec *)r)->t.scr;
     u32 kind;
 
-    if (*(u32 *)((u8 *)r + 0x388) & 0x08000000) { /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x358) = PS1_A(St19_proximity_hit_script); /* PS1-layout */
-        if (*(u8 *)((u8 *)r + 0x35D) < 2) { /* PS1-layout */
-            *(u32 *)((u8 *)r + 0x354) = PS1_A(St19_proximity_hit_branches + r->f03 * 0x38); /* PS1-layout */
+    if (((St19ProxRec *)r)->t.tail.word40[0] & 0x08000000) {
+        ((St19ProxRec *)r)->t.scr.cur = PS1_A(St19_proximity_hit_script);
+        if (((St19ProxRec *)r)->t.scr.hasFx < 2) {
+            ((St19ProxRec *)r)->t.scr.table = PS1_A(St19_proximity_hit_branches + r->f03 * 0x38);
         }
         r->f08 = 1;
         return;
@@ -770,23 +771,23 @@ void Stg_select_proximity_actor_cues(StgRec *r) {
     if (kind == 6) {
         return;
     }
-    if (!(*(u8 *)((u8 *)r + 0x35C) & 1)) { /* PS1-layout */
+    if (!(((St19ProxRec *)r)->t.scr.flags & 1)) {
         /* kept as written (formlint: the `& 0xFF` mask removed gives 24 differing lines, size 832 -> 828 B) */
-        if ((St19_pos_in_xz_box(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(St19_proximity_home_half_widths_x + r->f03 * 0x38), *(s16 *)(St19_proximity_home_half_widths_z + r->f03 * 0x38)) & 0xFF) /* PS1-layout */
+        if ((St19_pos_in_xz_box(pl->pos, ((St19ProxRec *)r)->t.home, *(s16 *)(St19_proximity_home_half_widths_x + r->f03 * 0x38), *(s16 *)(St19_proximity_home_half_widths_z + r->f03 * 0x38)) & 0xFF)
             && (St19_pos_in_xz_box(pl->pos, r->pos, *(s16 *)(St19_proximity_actor_half_widths_x + r->f03 * 0x38), *(s16 *)(St19_proximity_actor_half_widths_z + r->f03 * 0x38)) & 0xFF) /* kept as written (formlint: mask removed gives 16 differing lines, size 832 -> 828 B) */
             && (((u8)r->anim_id != 0) || (pl->f09 >= 7) || ((u32)(pl->f09 - 2) < 2))) { /* kept as written (formlint: pl->f09 cached in a local gives 40 differing lines, size 832 -> 836 B) */
-            *(u8 *)((u8 *)sub + 0x14) |= 1; /* PS1-layout */
-            if (*(u8 *)((u8 *)sub + 0x15) != 0) { /* PS1-layout */
+            sub->flags |= 1;
+            if (sub->hasFx != 0) {
                 u32 tab = PS1_A(St19_proximity_enter_branches + r->f03 * 0x38); /* computed before the 0x10 store, as the original orders the f03 load */
-                *(u32 *)((u8 *)sub + 0x10) = PS1_A(St19_proximity_enter_script); /* PS1-layout */
-                *(u32 *)((u8 *)sub + 0xC) = tab; /* PS1-layout */
+                sub->cur = PS1_A(St19_proximity_enter_script);
+                sub->table = tab;
                 r->f08 = 1;
             }
         }
     /* kept as written (formlint: the `& 0xFF` mask removed gives 6 differing lines, size 832 -> 828 B) */
-    } else if (!(St19_pos_in_xz_box(pl->pos, *(StgPos *)((u8 *)r + 0x348), *(s16 *)(St19_proximity_home_half_widths_x + r->f03 * 0x38), *(s16 *)(St19_proximity_home_half_widths_z + r->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
-        *(u8 *)((u8 *)r + 0x35C) &= 0xFE; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x354) = PS1_A(D_80117C94 + r->f03 * 0x38); /* PS1-layout */
+    } else if (!(St19_pos_in_xz_box(pl->pos, ((St19ProxRec *)r)->t.home, *(s16 *)(St19_proximity_home_half_widths_x + r->f03 * 0x38), *(s16 *)(St19_proximity_home_half_widths_z + r->f03 * 0x38)) & 0xFF)) {
+        ((St19ProxRec *)r)->t.scr.flags &= 0xFE;
+        ((St19ProxRec *)r)->t.scr.table = PS1_A(D_80117C94 + r->f03 * 0x38);
     }
 }
 
@@ -800,7 +801,7 @@ s32 St19_pos_in_xz_box(StgPos a, StgPos b, s32 wx, s32 wz) {
 
 /* Steps a script of u16 pairs (sound id, frames): when the frame counter f378 runs out, starts the sound of the pair at the cursor (word f374/f376; id 0 is silent) at the record's position, loads the pair's frame count and steps the cursor on; a following 0xFFFF pair sends the cursor back by its next halfword times two words. */
 void St19_step_sound_script(StgRec *r) {
-    u32 *cursor_word = (u32 *)((u8 *)r + 0x374); /* PS1-layout: the cursor is the word over f374/f376 */
+    u32 *cursor_word = &((St19ProxRec *)r)->t.scr.ent; /* the cursor is the word over f374/f376 */
     u16 *script;
     u16 *cursor;
     u16 *next;
