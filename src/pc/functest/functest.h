@@ -520,6 +520,8 @@ void functest_st19_St19_turn_start_animation_1_then_unpack_pose(void);
 void functest_st19_St19_turn_start_animation_1_then_unpack_pose_b(void);
 void functest_st09_Stg_leaper_turn_back_start(void);
 void functest_st09_Stg_actor_start_turn_around(void);
+void functest_st09_Stg_actor_with_children_turn_in_place(void);
+void functest_st09_Stg_actor_with_children_launch_pair(void);
 void functest_st14_Stg_actor_start_turn_around(void);
 void functest_st1a_Stg_actor_start_turn_around(void);
 void functest_st0b_Stg_cue_player_idle(void);

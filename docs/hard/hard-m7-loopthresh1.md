@@ -42,6 +42,8 @@ condition expression is not [M16]'s in-body temp reassigned on each pass; (b) a 
 FUNCTIONAL. Recommendation: (c) by the letter of [M16] (its purpose is the same, to steer loop.c), unless the user reads [M16] as
 covering only a temp reassigned in the body. If the ruling is (a), the promotion is a two-body edit plus the naming pass.
 
+LOOP-Q1 ruled (c) 12-06: F097/F098 stay FUNCTIONAL under [M16].
+
 ## Why: loop.c's movable threshold (measured)
 
 The target moves exactly 5 invariants out of the loop: 0x66666667, `flags & 0xFF` and its `- 1` (cse2 turns those into

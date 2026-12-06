@@ -1498,6 +1498,8 @@ static const struct {
     {"st19_St19_turn_start_animation_1_then_unpack_pose_b", functest_st19_St19_turn_start_animation_1_then_unpack_pose_b},
     {"st09_Stg_leaper_turn_back_start", functest_st09_Stg_leaper_turn_back_start},
     {"st09_Stg_actor_start_turn_around", functest_st09_Stg_actor_start_turn_around},
+    {"st09_Stg_actor_with_children_turn_in_place", functest_st09_Stg_actor_with_children_turn_in_place},
+    {"st09_Stg_actor_with_children_launch_pair", functest_st09_Stg_actor_with_children_launch_pair},
     {"st14_Stg_actor_start_turn_around", functest_st14_Stg_actor_start_turn_around},
     {"st1a_Stg_actor_start_turn_around", functest_st1a_Stg_actor_start_turn_around},
     {"st0b_Stg_cue_player_idle", functest_st0b_Stg_cue_player_idle},

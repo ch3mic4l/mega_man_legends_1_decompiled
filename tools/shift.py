@@ -69,7 +69,8 @@ image (overlay windows, the SHL slot, hardware, scratchpad, KSEG1, ...) stays. T
 decided on the ORIGINAL layout, derived from the splat yaml that links main (`--splat config/splat.us.main.yaml`: each
 section starts where its first subsegment does, `.rodata`/`rodata` -> rodata, `c`/`asm`/`hasm` -> text, `data` -> data,
 `sdata` -> sdata, `bss` -> bss, any other type (`sbss` too) refused; a subsegment's `linker_section_order` or `linker_section`
-other than its type's own section, `linker_entry: false`, an `auto_link_sections` entry that is not one of the five
+other than its type's own section (one exception: `linker_section: .sbss` on a `bss`/`.bss` subsegment, an input that
+stays between the BSS markers and is counted as bss: a C file's `.sbss` statics at their place in bss), `linker_entry: false`, an `auto_link_sections` entry that is not one of the five
 sections and a noload bss refused too (`read_main` lists them); bss ends where `.main` does, the manifest's size, which
 must agree with the segment after main), never on a build output: no ELF is read, the shifted tree needs no default
 build. Sections out of order or in two runs are refused, and so is a tail outside bss. As a backstop the number of inputs per
@@ -926,19 +927,26 @@ def check_section_order(order, where):
 # subsegment's `linker_section_order` / `linker_section` that this implementation accepts
 NATURAL_SECTION = {"TEXT": ".text", "RODATA": ".rodata", "DATA": ".data", "SDATA": ".sdata", "BSS": ".bss"}
 SECTION_OF_NATURAL = {v: k for k, v in NATURAL_SECTION.items()}
+# the one override `read_main` accepts, as (key, section of the type, value): a bss subsegment's input named `file.o(.sbss)`;
+# its marker pair (`linker_section_order`) stays `.bss`, so it is linked between main_BSS_START and main_BSS_END
+SBSS_INPUT_ON_BSS = ("linker_section", "BSS", ".sbss")
 DEFAULT_AUTO_LINK = [".data", ".rodata", ".bss"]  # splat's `options.auto_link_sections` default
 
 
 def read_main(splat_yaml):
     """(where, cfg, segment index, segment dict, segments, entries) of the main segment of the splat yaml; `entries`:
-    [(name, kind, section, vram)] in yaml order, one per subsegment. ShiftError on whatever makes the section of an input
+    [(name, kind, section, vram, input section)] in yaml order, one per subsegment (`input section`: the one named in
+    its `file(...)` line, the type's own unless `SBSS_INPUT_ON_BSS` makes it `.sbss`). ShiftError on whatever makes the section of an input
     differ from the one its type says (the options audited in docs/shift.md, "Which section holds an address"):
 
       * the segment's effective `section_order` (`check_section_order`) and a `ld_bss_is_noload` bss (a second output
         section, `.main_bss`);
       * a subsegment's `linker_section_order` (splat/segtypes/segment.py `get_linker_section_order`: the marker pair
         the input lands in) or `linker_section` (`get_linker_section_linksection`: the input section it names) other
-        than its type's own, and `linker_entry: false` (no input at all);
+        than its type's own, and `linker_entry: false` (no input at all). The one accepted override is `linker_section:
+        .sbss` on a `bss`/`.bss` subsegment (`SBSS_INPUT_ON_BSS`): splat writes `file.o(.sbss);` between the BSS markers
+        (the marker pair comes from `linker_section_order`, still `.bss`), so the input is bss in every count and range;
+        it lets a C file own its `.sbss` statics at their place in main's bss (F056, docs/hard/hard-m7-sbss857c.md);
       * an `auto_link_sections` entry other than the five sections (splat/segtypes/common/code.py
         `_insert_all_auto_sections` adds an input to that section for every text file);
       * a subsegment type that is not in `SECTION_OF_TYPE` (`sbss`, `pad`, `linker_offset`, `bin`, ...)."""
@@ -981,6 +989,7 @@ def read_main(splat_yaml):
                 start, kind = int(sub[0]), sub[1]
                 vram = seg_vram + start - seg_start
                 name = str(sub[2]) if len(sub) > 2 else f"{start:X}"
+            link = None
         except (KeyError, IndexError, TypeError, ValueError) as e:
             raise ShiftError(f"{where}: cannot read subsegment {sub!r} ({type(e).__name__}: {e})") from None
         if kind in SBSS_TYPES:
@@ -990,18 +999,20 @@ def read_main(splat_yaml):
             raise ShiftError(f"{where}: subsegment {sub!r}: type {kind!r} has no known section "
                              f"(known: {', '.join(sorted(SECTION_OF_TYPE))})")
         sec = SECTION_OF_TYPE[kind]
+        link = NATURAL_SECTION[sec]
         if isinstance(sub, dict):
             natural = NATURAL_SECTION[sec]
             for key in ("linker_section_order", "linker_section"):
                 value = str(sub[key]) if key in sub else natural
-                if value != natural:
+                if value != natural and (key, sec, value) != SBSS_INPUT_ON_BSS:
                     raise ShiftError(f"{where}: subsegment {sub!r}: `{key}: {value}` links a {kind} subsegment other "
                                      f"than into {natural}; the sections' ranges are derived from the types, so only "
                                      f"{natural} (or nothing) is accepted")
+            link = str(sub.get("linker_section", natural))
             if not sub.get("linker_entry", True):
                 raise ShiftError(f"{where}: subsegment {sub!r}: `linker_entry: false` leaves out its input; the "
                                  f"sections' counts and ranges are derived from every subsegment")
-        entries.append((name, kind, sec, vram))
+        entries.append((name, kind, sec, vram, link))
     return where, cfg, index, seg, segments, entries
 
 
@@ -1017,7 +1028,7 @@ def yaml_markers(splat_yaml, main_size):
     where, cfg, index, seg, segments, entries = read_main(splat_yaml)
     base = cfg["options"]["basename"]
     runs = []  # [(section, first vram)] in yaml order, one entry per run of subsegments of the same section
-    for _, _, sec, vram in entries:
+    for _, _, sec, vram, _ in entries:
         if not runs or runs[-1][0] != sec:
             runs.append((sec, vram))
     names = [sec for sec, _ in runs]
@@ -1046,7 +1057,9 @@ def yaml_input_counts(splat_yaml):
     adds on its own (splat/segtypes/common/code.py `parse_subsegments` and `_insert_all_auto_sections`): every text file
     (and, as the rodata comes before the text, every rodata file) is a base; the last subsegment of a name that is a base
     wins; for each section of `auto_link_sections` that is not its own and that no other subsegment of its name holds,
-    one input is added. The backstop of `shift.py syms` against the manifest's counts of the real script."""
+    one input is added. "Holds" is by input section, as splat keys its siblings (code.py, `siblings[...
+    get_linker_section_linksection()]`): a bss subsegment named like a text file whose input is `.sbss`
+    (`SBSS_INPUT_ON_BSS`) holds `.sbss`, so splat still adds that file's own `.bss` input. The backstop of `shift.py syms` against the manifest's counts of the real script."""
     where, cfg, _, seg, _, entries = read_main(splat_yaml)
     opts = cfg["options"]
     own = seg.get("section_order", opts.get("section_order", [".text", ".data", ".rodata", ".bss"]))
@@ -1055,16 +1068,15 @@ def yaml_input_counts(splat_yaml):
     readonly_first = text is not None and rodata is not None and rodata < text
     counts = dict.fromkeys(SECTIONS, 0)
     base = {}
-    for i, (name, _, sec, _) in enumerate(entries):
+    for i, (name, _, sec, _, _) in enumerate(entries):
         counts[sec] += 1
         if sec == "TEXT" or (sec == "RODATA" and readonly_first):
             base[name] = i
     for name, b in base.items():
-        held = {entries[j][2] for j in range(len(entries)) if entries[j][0] == name and j != b}
+        held = {entries[j][4] for j in range(len(entries)) if entries[j][0] == name and j != b}
         for sect in opts.get("auto_link_sections", DEFAULT_AUTO_LINK):
-            sec = SECTION_OF_NATURAL[sect]
-            if sec != entries[b][2] and sec not in held:
-                counts[sec] += 1
+            if sect != entries[b][4] and sect not in held:
+                counts[SECTION_OF_NATURAL[sect]] += 1
     return {sec.lower(): n for sec, n in counts.items()}
 
 
@@ -1108,20 +1120,22 @@ def original_inputs(splat_yaml, main_size, scripted):
     splat yaml that links main and `main_size`, never from a build output. The yaml says where each subsegment starts
     (`read_main`): a subsegment holds the input whose object is built from the subsegment's name in its section, from its
     start to the start of the next subsegment of that section (the last: the end of the section, `yaml_markers`). Every
-    other input is one splat added itself (`yaml_input_counts`): it is empty, at the end of the input before it. The
+    other input is one splat added itself (`yaml_input_counts`): it is empty, at the end of the input before it. A
+    subsegment holds only the input of its own input section (`.sbss` for `SBSS_INPUT_ON_BSS`), so a text file's own
+    `.bss` input is not taken for the `.sbss` subsegment of the same name. The
     inputs that subsegments hold must come in the yaml's order, each subsegment holds exactly one input and the ranges
     must be contiguous from the section's start to its end; every other shape is a ShiftError naming the input (the
     placement check, `check_placement`, compares what the link made of it)."""
     where, _, _, _, _, entries = read_main(splat_yaml)
     markers = yaml_markers(splat_yaml, main_size)
     held = {sec: [] for sec in SECTIONS}
-    for name, _, sec, vram in entries:
+    for name, _, sec, vram, link in entries:
         if "." in name:
             raise ShiftError(f"{where}: subsegment name {name!r} has a dot: the input of an object is matched to its "
                              f"subsegment by the object's name up to the first dot")
-        if any(n == name for n, _ in held[sec]):
+        if any(n == name for n, _, _ in held[sec]):
             raise ShiftError(f"{where}: two subsegments named {name!r} in the {sec.lower()} section")
-        held[sec].append((name, vram))
+        held[sec].append((name, vram, link))
     natural = {sec: NATURAL_SECTION[sec] for sec in SECTIONS}
     out, errors = [None] * len(scripted), []
     for sec in SECTIONS:
@@ -1132,9 +1146,11 @@ def original_inputs(splat_yaml, main_size, scripted):
         for i, o, secname in mine:
             stem = input_stem(o)
             label = f"{sec.lower()} #{index} {Path(o).name}({secname})"
-            if secname != natural[sec]:
-                errors.append(f"{label}: the input section is {secname}, expected {natural[sec]}")
-            if k < len(subs) and subs[k][0] == stem:
+            ours = k < len(subs) and subs[k][0] == stem and subs[k][2] == secname
+            expected = subs[k][2] if ours else natural[sec]
+            if secname != expected:
+                errors.append(f"{label}: the input section is {secname}, expected {expected}")
+            if ours:
                 lo = subs[k][1]
                 hi = subs[k + 1][1] if k + 1 < len(subs) else end
                 if lo != cursor:
@@ -1142,7 +1158,7 @@ def original_inputs(splat_yaml, main_size, scripted):
                                   f"{cursor:#x}")
                 k += 1
                 cursor, held_flag = hi, True
-            elif any(n == stem for n, _ in subs):
+            elif any(n == stem and s == secname for n, _, s in subs):
                 errors.append(f"{label}: subsegment {stem!r} is held by this input, which is out of the yaml's order or a "
                               f"second input of it")
                 lo = hi = cursor
