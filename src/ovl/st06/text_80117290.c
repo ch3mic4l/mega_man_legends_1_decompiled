@@ -515,7 +515,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
  * Choose an attack when the target is in range and the cooldown is clear.
  * Adjust forward speed and height while continuing the approach. */
 void Stg_step_flyer_pursuit(StgRec *actor) {
-    StgTail440 *tail = (StgTail440 *)((u8 *)actor + 0x440); /* PS1-layout */
+    StgTail440 *tail = &((St06Tail440Rec *)actor)->tail;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s16 turn; /* the bearing result stays a halfword: an s32 local changes 14 lines and the size */
     s16 height_error;
@@ -726,6 +726,17 @@ typedef struct {
     VECTOR scale;  /* 0x40 */
 } Stg440;
 
+/* The model block of st06's model-drawn records (PS1-layout: offsets from the record start; StgRec keeps words and bytes there). mtx: the
+ * rotation-scale matrix (St06_spawn_flyer_pieces, Stg_homing_shot_init, Stg_homing_shot_face_velocity and the track, waypoint, bobbing,
+ * follower and route actors build or apply it with RotMatrix/RotMatrixYXZ, ScaleMatrix and ApplyMatrix). fAC: the position copy the model is
+ * drawn at (the track, route-phase, bobbing, follower and route actors copy pos here; Stg_homing_shot_init, Stg_homing_shot_step and
+ * Stg_follow_slot0_jitter_step write or step its x alone). */
+typedef struct {
+    u8 pad0[0x8C];
+    MATRIX mtx;     /* 0x8C */
+    StgPos fAC;     /* 0xAC */
+} St06ModelRec;
+PS1_LAYOUT(St06ModelRec, 0xB4);
 /* Spawns six small objects (func_80031518; any that cannot be allocated are skipped) around the owner. Each gets f00 = 1, f03 = 3,
  * f02 = 0, fB8 set to the address of D_800B5558, and a position copied from the owner's joint table f180 at the index St06_flyer_piece_joints[n].
  * Its rotation is X from the owner's f54 plus St06_flyer_piece_rot_x[n], Y from the owner's f56 plus 0x400 for the first three and minus 0x400 for the
@@ -754,12 +765,12 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
             } else {
                 fxrot->ang.vy = (owner->f56 - 0x400) & 0xFFF;
             }
-            RotMatrixYXZ(&fxrot->ang, (MATRIX *)((u8 *)piece + 0x8C)); /* PS1-layout */
+            RotMatrixYXZ(&fxrot->ang, &((St06ModelRec *)piece)->mtx);
             fxrot->scale.vx = 0x200;
             fxrot->scale.vy = 0x200;
             fxrot->scale.vz = 0x200;
             fxrot->scale.pad = 0;
-            ScaleMatrix((MATRIX *)((u8 *)piece + 0x8C), &fxrot->scale); /* PS1-layout */
+            ScaleMatrix(&((St06ModelRec *)piece)->mtx, &fxrot->scale);
         }
     }
     return 0;
@@ -802,15 +813,15 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
                 t = *(u16 *)(s2 + 0xA) + step; /* PS1-layout */
                 *(u16 *)(s2 + 0xA) = t; /* PS1-layout */
                 if ((*(u32 *)(s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]) { /* PS1-layout */
-                    func_8001A050(0xA2, (StgPos *)((u8 *)r + 0x14)); /* PS1-layout */
+                    func_8001A050(0xA2, &((StgMove *)r)->pos);
                     *(u16 *)(s2 + 0xA) = 0; /* PS1-layout */
                 }
             } else {
-                func_8001A050(0xA0, (StgPos *)((u8 *)r + 0x14)); /* PS1-layout */
+                func_8001A050(0xA0, &((StgMove *)r)->pos);
             }
             r->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, (StgPos *)((u8 *)r + 0x14)); /* PS1-layout */
+            func_8001A050(0xA3, &((StgMove *)r)->pos);
         }
     }
     return 1;
