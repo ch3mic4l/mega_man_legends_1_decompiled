@@ -44,10 +44,13 @@ def world(tmp_path, monkeypatch):
     git(repo, "tag", "v1.0-windows")
     git(repo, "branch", "mml1-2.0")
     git(repo, "switch", "-q", "--orphan", "mml1-docs-draft")
-    git(repo, "rm", "-rq", "--cached", ".")
+    git(repo, "rm", "-rq", "--cached", "--ignore-unmatch", ".")      # git 2.4x's switch --orphan already empties the index
     for f in ("code.c", "config", "tools"):
         p = repo / f
-        shutil.rmtree(p) if p.is_dir() else p.unlink()
+        if p.is_dir():
+            shutil.rmtree(p)
+        elif p.exists():
+            p.unlink()
     (repo / "README.md").write_text("docs\n")
     (repo / "LICENSE").write_text("MIT\n")
     git(repo, "add", "README.md", "LICENSE")
