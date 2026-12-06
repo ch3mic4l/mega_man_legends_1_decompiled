@@ -1921,7 +1921,7 @@ void Stg_actor_reaction_turn_back(StgRec *rec) {
         rec->f09 = 0;
         rec->state = 0;
         rec->f0F = 0;
-        *(u8 *)((u8 *)rec + 0x384) = 0; /* PS1-layout */
+        rec->f384 = 0;
         rec->anim_id = 1;
         rec->fCA = rec->fCA & 0xFE;
         func_800322A8((u8 *)rec, 1, 0);
@@ -1982,7 +1982,7 @@ void St0e_init_spawned_child_actor(StgRec *rec) {
     Chase_init((u8 *)rec + 0x348 /* PS1-layout */, 9, -0x60);
     rec->f78 = PS1_A(St0e_spawned_child_actor_ground_probe_vector);
     m = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4; /* PS1-layout: model record byte */
-    *(s16 *)((u8 *)rec + 0x16) = -0x200; /* PS1-layout */
+    rec->pos.y = -0x200;
     rec->f74 = 1;
     *(u32 *)((u8 *)rec + 0x358) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x35C) = 0; /* PS1-layout */
@@ -2613,7 +2613,7 @@ void Stg_leaper_frame_update(StgRec *obj) {
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     ((StgRec *)obj)->fB4 = 0x808080;
-    *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
+    obj->f75 = ((StgRec *)obj)->f74;
     Stg_start_hit_knockback((StgRec *)obj);
     ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
     PS1_FN(StgFn, St0e_leaper_mode_handlers[((StgRec *)obj)->f09])((StgRec *)obj);
@@ -2837,7 +2837,7 @@ void Stg_leaper_leap_start(StgRec *rec) {
     rec->vel_y = -0x200;
     rec->accel_y = 0x50;
     rec->rot_x = 0xE80;
-    func_8001A050(0x15C, (StgPos *)((u8 *)rec + 0x14)); /* PS1-layout */
+    func_8001A050(0x15C, &rec->pos);
     rec->f74 = 1;
     func_8002FEA4((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
     rec->vel_y += rec->accel_y;
@@ -3388,7 +3388,7 @@ void St0e_init_stacked_billboards(StgRec *rec) {
     rec->f08 = 1;
     rec->fB4 = 0x808080;
     rec->f78 = 0;
-    *((u8 *)rec + 0x73) = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->state; /* PS1-layout */
+    rec->f73 = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->state;
     model_mode = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f08; /* read before the fD4 store: kept for the match */
     rec->fD4 = 0;
     rec->f6E = model_mode;
