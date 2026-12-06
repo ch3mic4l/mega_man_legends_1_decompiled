@@ -1600,7 +1600,7 @@ void St13_request_area_message_once(StgRec *area, u32 entry, s32 mode_offset) {
         func_8001DA8C(0x644U);
         func_80053A08(4, 7);
     }
-    *(u8 *)((u8 *)area + 0x8) /* PS1-layout */ = 0;
+    area->f08 = 0;
 }
 
 extern s8 D_800B5224[];
@@ -4922,9 +4922,9 @@ void Stg_actor_approach_aim(StgRec *rec) {
     func_800322A8((u8 *)rec, 2, 0);
     if (rec->f03 == 2) {
         rec->f387 = 7;
-        *((u8 *)rec + 0x64) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x65) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x66) = 0; /* PS1-layout */
+        ((StgVariantRec *)rec)->colour_r = 0; /* the u8 colour bytes at 0x64..0x66 (kind type, form 2) */
+        ((StgVariantRec *)rec)->colour_g = 0;
+        ((StgVariantRec *)rec)->colour_b = 0;
     }
     rec->vel_x = 0x1E0;
     rec->state = 2;
@@ -5532,13 +5532,11 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 
 /* Calls Stg_actor_reaction_turn_quarter(r), then sets byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *h) {
-    u8 *p = (u8 *)h;
     Stg_actor_reaction_turn_quarter(h);
-    /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
-    p[0x387] = 1;
-    p[0x64] = 0x10;
-    p[0x65] = 0x10;
-    p[0x66] = 0x10;
+    h->f387 = 1;
+    ((StgVariantRec *)h)->colour_r = 0x10; /* the u8 colour bytes at 0x64..0x66 (kind type, form 2) */
+    ((StgVariantRec *)h)->colour_g = 0x10;
+    ((StgVariantRec *)h)->colour_b = 0x10;
 }
 
 /* Sets fAC = 2, calls func_800322A8(r, 2, 0), then state = 3, f44 = 0x1E0, f382 = 0x10, f387 = 0xF
@@ -5550,9 +5548,9 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
     rec->vel_x = 0x1E0;
     rec->f382 = 0x10;
     rec->f387 = 0xF;
-    *(u8 *)((u8 *)rec + 0x64) = 0x10; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0x65) = 0x10; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0x66) = 0x10; /* PS1-layout */
+    ((StgVariantRec *)rec)->colour_r = 0x10; /* the u8 colour bytes at 0x64..0x66 (kind type, form 2) */
+    ((StgVariantRec *)rec)->colour_g = 0x10;
+    ((StgVariantRec *)rec)->colour_b = 0x10;
 }
 
 /* The same function as st0e's Stg_actor_reaction_run (identical asm: tools/families.py). */
@@ -5770,7 +5768,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     rec->f64 = 0;
     rec->f66 = 0;
     rec->f74 = 0;
-    *(u8 *)((u8 *)rec + 0x75) = 0; /* PS1-layout */
+    rec->f75 = 0;
     rec->f00 |= 2;
     rec->f56 = ((u32)(s32)rec->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)rec, 0);
