@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, request fields, flag numbers and expected byte values of the truth
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
+/* Equivalence test of the FAKEMATCH(F1) `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
  * (the trigger lookup, tested by Map_trigger_lookup.c), Stage_trigger_actor_can_use (the gate), Stage_trigger_check_locked, Stage_trigger_request_scene, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
  * Scene_start_transition, Stage_queue_sound_file with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
  * original asm of Stage_trigger_test and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:

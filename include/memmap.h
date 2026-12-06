@@ -45,6 +45,9 @@
 #define JOINTREC_B_END 0x800A4708
 /* the 32-byte fog-factor table (D_800C0DC0) as a numeric address, for Model_draw_jointed_unflagged only ([M27] exception, user 2026-12-03 TG1-Q1 (b)) */
 #define FOG_FACTOR_TABLE 0x800C0DC0
+/* the word that holds the draw timers' last VSync(1) reading (the symbol D_800D9BE4) as a numeric address, for the split macro PS1_DRAW_TIMER_LAST
+ * (include/ps1ops.h) only: the original holds this address in a saved register as a lui/ori constant ([M27] exception, user 2026-12-03 FP6S-Q1 (a)) */
+#define DRAW_TIMER_LAST 0x800D9BE4
 
 /* the last word addresses Debug_move_memory_cursor accepts for its cursor: 0x80 bytes below the end of RAM, and the end of the scratchpad's first 0x380 bytes */
 #define PS1_KSEG0_CURSOR_LIMIT 0x801FFF80
