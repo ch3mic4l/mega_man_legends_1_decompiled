@@ -220,11 +220,11 @@ typedef void StgU8Fn(u8 *);
 /* Per-frame update: fAD = fAC, f15E = 0x4210. When f08 is nonzero, func_8003648C (+0x328, the record) sets mask 1 of f308 if it returns nonzero and clears it otherwise. Calls the handler St09_interactive_object_handlers[f08] with the record. With f08 == 0, func_80051B68 (record, 1, -1, 0x01000000); otherwise func_800341BC at +0x310 with the halfword at +0x31E, 0, 0x8000, f01. When fAC is unchanged, func_80032488 on the record. The word at +0x320 is cleared.
  * Slot 1 of the interactive object's two-entry table St09_actor_slot_handlers (slot 0 Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
-    StgEffect308 *grp;
+    u8 *sub;
     s32 flags;
 
     rec->prev_anim_id = rec->anim_id;
-    grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout */
+    sub = (u8 *)rec + 0x308; /* PS1-layout */
     rec->f15E = 0x4210;
     if (rec->f08 != 0) {
         if (func_8003648C((u8 *)rec + 0x328, (u8 *)rec) != 0) { /* PS1-layout */
@@ -239,12 +239,12 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     if (rec->f08 == 0) {
         func_80051B68((u8 *)rec, 1, -1, 0x01000000);
     } else {
-        func_800341BC((u8 *)&grp->f310, (s16)grp->f31E, 0, 0x8000, rec->f01, (u8 *)&grp->f320, *(s32 *)&grp->f30C /* PS1-layout: one word over f30C and f30E */, 0, 0);
+        func_800341BC(sub + 8 /* PS1-layout */, *(s16 *)(sub + 0x16 /* PS1-layout */), 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, *(s32 *)(sub + 4 /* PS1-layout */), 0, 0);
     }
     if (rec->prev_anim_id == (u8)rec->anim_id) {
         func_80032488(rec);
     }
-    STG_SET_HALF_PAIR(grp->f320.vx, grp->f320.vy, 0, 0);
+    *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
 }
 
 extern u32 D_8008CE74;
@@ -1239,8 +1239,8 @@ void Stg_actor_approach_return_after_wait(StgRec *r) {
 void Stg_actor_update_fade(u8 *actor) {
     StgRec *rec = (StgRec *)actor;
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
-    StgTail348 *group = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    St09GrpC4 *flags = (St09GrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
+    u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
     u32 tint;
 
     if (rec->fA6 == 0) {
@@ -1263,13 +1263,13 @@ void Stg_actor_update_fade(u8 *actor) {
     }
     if (rec->fA7 == -1) {
         if (rec->f03 != 2) {
-            flags->f6 &= 0xFD;
+            flags[6] &= 0xFD; /* PS1-layout */
             rec->vel_x = 0x50;
             rec->f09 = 0;
-            group->u38.h.f382 = 0x10;
-            ((u8 *)group)[0x3E] = 0x3C; /* PS1-layout: StgRec f386, past the StgTail348 view */
-            flags->f6 |= 0x80;
-            flags->f7 = 0;
+            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
+            group[0x3E] = 0x3C; /* PS1-layout */
+            flags[6] |= 0x80; /* PS1-layout */
+            flags[7] = 0; /* PS1-layout */
         } else {
             rec->f09 = 8;
             rec->state = 0;
@@ -2197,10 +2197,10 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
     u32 byteA4;
     u32 countA;
     u32 tblB;
-    StgTail348 *tail;
+    u8 *tail;
 
     go = 0;
-    tail = (StgTail348 *)((u8 *)r + 0x348); /* PS1-layout */
+    tail = (u8 *)r + 0x348; /* PS1-layout */
     if (*(u32 *)((u8 *)r + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         go = 1;
         if (r->f06 & 0x80) {
@@ -2215,19 +2215,19 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
     if (hit != 0) {
         func_8001A050(0x196, (StgPos *)&r->pos);
     }
-    if (*(u32 *)((u8 *)tail + 0x14) & 4) { /* PS1-layout */
+    if (*(u32 *)(tail + 0x14) & 4) { /* PS1-layout */
         go = 1;
     }
-    timer = tail->u38.h.f380 - 1;
-    tail->u38.h.f380 = timer;
+    timer = *(s16 *)(tail + 0x38) - 1; /* PS1-layout */
+    *(s16 *)(tail + 0x38) = timer; /* PS1-layout */
     if (!(timer & 0xFFFF)) {
         go = 1;
     }
     if (go != 0) {
         r->anim_id = 0;
         tblB = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB];
-        tail->u38.h.f380 = 0x30;
-        *(u32 *)((u8 *)tail + 0x30) = tblB | 0x01000000; /* PS1-layout */
+        *(s16 *)(tail + 0x38) = 0x30; /* PS1-layout */
+        *(u32 *)(tail + 0x30) = tblB | 0x01000000; /* PS1-layout */
         countA = *((u8 *)r + 0xA); /* PS1-layout */
         *((u8 *)r + 0xA) = countA + 1; /* PS1-layout */
         return;
