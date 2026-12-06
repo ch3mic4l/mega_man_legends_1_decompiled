@@ -538,7 +538,7 @@ static void row_run(const Row *r) {
 /* ---- random scenes ---- */
 /* The index lists hold 0..8 only, as Model_split_quad's test draws them: the game's lists at 0x1D0 / 0x1E0 are the constant table
  * D_80097C90 (largest byte 8), which Scene_draw_step copies there each frame just before Map_draw_tiles / Map_window_draw, and nothing
- * in that draw writes them (m7-f031chk1, MJS 261206-094513-ca4a61, 261206-100530-b4295d). An index past 8 leaves the C's TileSplitWork
+ * in that draw writes them (m7-f031chk1, MJS 261206-094513-ca4a61, 261206-100839-351667). An index past 8 leaves the C's TileSplitWork
  * arrays (UB there); the asm would read further into the scratchpad. */
 static u32 pick_index(void) {
     return (u32)mt_rnd(0, 8);
