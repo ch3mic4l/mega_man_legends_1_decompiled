@@ -155,10 +155,11 @@ class Cutover:
         print(f"[{phase}]      ok: {result}", flush=True)
         return result
 
-    def run(self, cwd, argv):
+    def run(self, cwd, argv, input=None):
         """Run a non-git command; StepFailed on a non-zero exit. Returns stdout."""
         env = {k: v for k, v in os.environ.items() if k != "MML_INTEGRATION_BRANCH"}   # the checkout's own branches.yaml decides
-        p = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env)
+        p = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, input=input,
+                           stdin=None if input is not None else subprocess.DEVNULL, env=env)
         if p.returncode != 0:
             raise StepFailed(f"{shlex.join(argv)}: exit {p.returncode}: {(p.stderr or p.stdout).strip()[-400:]}")
         return p.stdout
@@ -231,6 +232,21 @@ class Cutover:
             raise StepFailed(f"docs draft {self.a.docs_from}: missing {missing}, code paths {code[:5]}")
         return f"{self.a.docs_from} {sha[:10]}: {len(files)} file(s), {', '.join(DOCS_REQUIRED)} present, no code path"
 
+    def preflight_push_hygiene(self, docs_sha=None):
+        """The repository's own pre-push hook (tools/check_hygiene.py --pre-push) on the pushes --remote will make, each as a
+        new remote branch: content rules on every commit the remote lacks, layout rules on each tip. The rehearsal found
+        mml1-2.0's tip tracking two .team/ files that master untracked after mml1-2.0 branched (pubaudit1, 6cb71b84dd)."""
+        new = ref_sha(self.repo, f"refs/heads/{NEW}") or ref_sha(self.repo, f"refs/heads/{self.old}")
+        pushes = {NEW: new, V2: ref_sha(self.repo, f"refs/heads/{V2}"),
+                  self.old: docs_sha or ref_sha(self.repo, self.a.docs_from)}
+        lines = "".join(f"refs/heads/{b} {s} refs/heads/{b} {'0' * 40}\n" for b, s in pushes.items())
+        try:
+            self.run(self.repo, [sys.executable, "tools/check_hygiene.py", "--pre-push"], input=lines)
+        except StepFailed as e:
+            raise StepFailed(f"the pre-push hook would refuse ({', '.join(pushes)}): {e}. A tip tracking .team/ files: merge "
+                             f"{self.old} (or {NEW}) into it first, it untracked them")
+        return f"pre-push hygiene passes for {', '.join(f'{b} {str(s)[:10]}' for b, s in pushes.items())}"
+
     def preflight(self, phase):
         self.step(phase, "preflight worktrees", "git worktree list; git status --porcelain + merge markers in each",
                   self.preflight_worktrees, mutating=False)
@@ -240,6 +256,8 @@ class Cutover:
             self.step(phase, "preflight refs", f"{self.old} == {self.a.remote_name}/{self.old} (ls-remote); {V2}, tags present",
                       self.preflight_refs, mutating=False)
             self.step(phase, "preflight docs draft", f"git ls-tree {self.a.docs_from}", self.preflight_docs, mutating=False)
+            self.step(phase, "preflight push hygiene", f"tools/check_hygiene.py --pre-push for {NEW}, {V2}, {self.a.docs_from}",
+                      self.preflight_push_hygiene, mutating=False)
 
     # -- phase (b): backup -------------------------------------------------------------------------------------------------
     def backup(self):
@@ -480,6 +498,8 @@ class Cutover:
                 raise StepFailed(f"{r}/{self.old} is {heads[self.old][:10]}, not the backed-up {old_sha[:10]}: stop")
             return f"{r}/{self.old} = " + (heads.get(self.old, "(absent)")[:10]) + f" (backup {old_sha[:10]})"
         self.step("remote", "remote unchanged since the backup", f"git ls-remote --heads {r}", check_remote, mutating=False)
+        self.step("remote", "push hygiene", f"tools/check_hygiene.py --pre-push for {NEW}, {V2}, {self.old}",
+                  lambda: self.preflight_push_hygiene(loc.get("orphan")), mutating=False)
 
         def push_branches():
             self.push("-u", r, f"refs/heads/{NEW}:refs/heads/{NEW}", f"refs/heads/{V2}:refs/heads/{V2}")

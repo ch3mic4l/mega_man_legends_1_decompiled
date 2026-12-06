@@ -36,6 +36,7 @@ def world(tmp_path, monkeypatch):
     (repo / "config/branches.yaml").write_text("# the one setting\nintegration: master\nrelease_1_0_tag: null\n")
     (repo / "config/servbot.yaml").write_text(SERVBOT)
     shutil.copy(ROOT / "tools/branches.py", repo / "tools/branches.py")
+    shutil.copy(ROOT / "tools/check_hygiene.py", repo / "tools/check_hygiene.py")   # the pre-push preflight runs the repo's own
     (repo / "code.c").write_text("int x;\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "code")
@@ -123,6 +124,21 @@ def test_preflight_refuses_a_docs_draft_with_code(world, capsys):
     git(world["repo"], "branch", "-f", "mml1-docs-draft", "master")
     assert cutover.main(args(world, "--backup")) == 1
     assert "code paths ['config/branches.yaml'" in capsys.readouterr().out
+
+
+def test_preflight_refuses_a_branch_the_pre_push_hook_would_refuse(world, capsys):
+    """The rehearsal's find: mml1-2.0 branched before master untracked two .team/ files, so its tip fails the layout rule."""
+    side = world["tmp"] / "v2"
+    git(world["repo"], "worktree", "add", "-q", str(side), "mml1-2.0")
+    (side / ".team").mkdir()
+    (side / ".team/x-report.md").write_text("lane file\n")
+    git(side, "add", "-f", ".team/x-report.md")
+    git(side, "-c", "core.hooksPath=/dev/null", "commit", "-qm", "tracked lane file")
+    git(world["repo"], "worktree", "remove", str(side))
+    assert cutover.main(args(world, "--backup")) == 1
+    out = capsys.readouterr().out
+    assert "the pre-push hook would refuse" in out and ".team/x-report.md" in out
+    assert not (world["out"] / "copy1").exists()
 
 
 def test_local_and_remote_refuse_without_a_backup(world, capsys):
