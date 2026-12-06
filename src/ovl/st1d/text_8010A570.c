@@ -33,30 +33,30 @@ PS1_LAYOUT(St1dChan64, 3);
  * fC4 = func_8004B414, and when func_80048E6C equals pos.y and mask 0x300000 of the word at +0xC8
  * is 0x100000, plays animation 9 (state 0) or 0xB and sets state = 2. */
 void Stg_actor_knockback_step(StgRec *rec) {
-    u8 *s2;
-    u8 *s1;
-    u8 *c;
+    StgTail348B *s2;
+    StgHitC4 *s1;
+    St1dChan64 *c;
     s32 col;
     u8 r, g, b; /* narrow locals: widening them changes 4 to 13 lines (r 12, g 13, b 4) of the load/shift scheduling */
     s32 v;
 
-    s2 = (u8 *)rec + 0x348; /* PS1-layout */
-    s1 = (u8 *)rec + 0xC4; /* PS1-layout */
+    s2 = (StgTail348B *)((u8 *)rec + 0x348); /* PS1-layout */
+    s1 = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
     if (rec->f03 == 2) {
-        c = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
-        r = c[0] & 0x1F; /* PS1-layout */
-        g = c[1] & 0x1F; /* PS1-layout */
-        b = c[2] & 0x1F; /* PS1-layout */
+        c = (St1dChan64 *)((u8 *)rec + 0x64); /* PS1-layout: three colour channel bytes */
+        r = c->f0 & 0x1F;
+        g = c->f1 & 0x1F;
+        b = c->f2 & 0x1F;
         rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c[2]++; /* PS1-layout */
+        c->f2++;
         col = rec->f15E | ~0x7FFF;
         rec->f15E = col;
-        if ((s8)c[2] >= 0x10) { /* PS1-layout */
+        if ((s8)c->f2 >= 0x10) {
             rec->f15E = col & 0x7FFF;
-            c[2] = 0x10; /* PS1-layout */
-            if ((s8)c[0] != 0x10) { /* PS1-layout */
-                c[0] += 4; /* PS1-layout */
-                c[1] += 4; /* PS1-layout */
+            c->f2 = 0x10;
+            if ((s8)c->f0 != 0x10) {
+                c->f0 += 4;
+                c->f1 += 4;
             }
         }
     }
@@ -79,7 +79,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if (rec->f03 == 2 && (s1[6] & 0x10)) { /* PS1-layout */
+            if (rec->f03 == 2 && (s1->f4.b.flags & 0x10)) {
                 rec->f09 = 8;
                 rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
@@ -90,9 +90,9 @@ void Stg_actor_knockback_step(StgRec *rec) {
             }
             rec->vel_x = 0x50;
             rec->f0F = 0;
-            s2[0x3D] = 0x78; /* PS1-layout */
-            s2[0x3C] = 0; /* PS1-layout */
-            s1[6] = 0; /* PS1-layout */
+            s2->f3D = 0x78;
+            s2->f3C = 0;
+            s1->f4.b.flags = 0;
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
@@ -102,9 +102,9 @@ void Stg_actor_knockback_step(StgRec *rec) {
         break;
     }
     func_80032488((u8 *)rec);
-    *(s32 *)s1 = func_8004B414((u8 *)rec); /* PS1-layout: fC4 through the s1 pointer, as the original does */
+    s1->f0 = func_8004B414((u8 *)rec); /* fC4 through the s1 pointer, as the original does */
     v = func_80048E6C((u8 *)rec);
-    if ((*(u32 *)(s1 + 4) & 0x300000) == 0x100000 && v == rec->pos.y) { /* PS1-layout */
+    if ((s1->f4.w & 0x300000) == 0x100000 && v == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
             rec->anim_id = 9;
@@ -114,7 +114,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             func_800322A8((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        s1[6] |= 0x20; /* PS1-layout */
+        s1->f4.b.flags |= 0x20;
     }
 }
 
