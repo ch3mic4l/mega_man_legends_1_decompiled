@@ -422,10 +422,9 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
     StgSub *sub;
     s32 step;
     s32 count;
-    u8 *fx;
+    StgFx *fx;
 
-    /* PS1-layout: +0x348 */
-    sub = (StgSub *)((u8 *)actor + 0x348);
+    sub = &actor->sub;
     switch (actor->state) {
     case 0:
         actor->state = 1;
@@ -441,16 +440,14 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
         step = 5 - count;
         sub->f4 = count;
         actor->vel_y = (u32)step << 6;
-        /* PS1-layout: +0x44 */
         func_8002FEA4((u8 *)actor, actor->vel_x, (s16)((u32)step << 6), 0);
         if (func_8004B414((u8 *)actor) != 0) {
-            fx = func_80031618();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                fx[0] = 5; /* PS1-layout */
-                fx[2] = 0x80; /* PS1-layout */
-                fx[3] = 2; /* PS1-layout */
-                /* PS1-layout: +0x180 */
-                *(Bytes8 *)(fx + 0x38) = *(Bytes8 *)((u8 *)actor + 0x180);
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 2;
+                *(Bytes8 *)&fx->f38 = *(Bytes8 *)&actor->f180[0];
             }
             sub->flags |= 9;
         }
@@ -463,7 +460,7 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
     Stg09Tail *sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
     s32 diff;
-    u8 *obj;
+    StgFx *obj;
 
     switch (r->state) {
     case 0:
@@ -498,12 +495,12 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
     case 2:
             sub->f4 = sub->f4 - 1;
             if (sub->f4 < 0) {
-                obj = func_80031618();
+                obj = (StgFx *)func_80031618();
                 if (obj != NULL) {
-                    obj[0] = 5; /* PS1-layout */
-                    obj[2] = 0x80; /* PS1-layout */
-                    obj[3] = 2; /* PS1-layout */
-                    *(Bytes8 *)(obj + 0x38) = *(Bytes8 *)((u8 *)r + 0x180); /* PS1-layout */
+                    obj->kind = 5;
+                    obj->f2 = 0x80;
+                    obj->f3 = 2;
+                    *(Bytes8 *)&obj->f38 = *(Bytes8 *)&r->f180[0];
                 }
                 sub->flags |= 9;
                 return;
@@ -603,16 +600,15 @@ void St09_step_chase_player_hop_at_drop(StgRec *r) {
 
 /* f350 = 0; asks func_80031618 for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and in any case sets sub flags |= 1. */
 void St09_spawn_fx_and_finish(StgRec *r) {
-    u8 *fx;
+    StgFx *fx;
 
     r->f350 = 0;
-    fx = func_80031618();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        /* PS1-layout: fx offsets 0, 2, 3, 0x38 (the effect record) */
-        fx[0] = 5;
-        fx[2] = 0x80;
-        fx[3] = 2;
-        *(Bytes8 *)(fx + 0x38) = *(Bytes8 *)((u8 *)r + 0x180); /* PS1-layout */
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 2;
+        *(Bytes8 *)&fx->f38 = *(Bytes8 *)&r->f180[0];
     }
     r->sub.flags |= 1;
 }
