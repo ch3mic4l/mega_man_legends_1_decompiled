@@ -130,6 +130,16 @@ SDL only loads the player's system copy at run time (`dlopen`); no libdecor code
 against its header's declarations, as with the dlopen'ed X11 and Wayland client libraries, so `THIRD_PARTY_NOTICES.txt` needs no
 libdecor entry (the link map, which `tools/pc/notices.py` follows, has no libdecor archive).
 
+**libusb (m7-rellibusb1, 2026-12-06; after the 1.0 tag, user RELDECOR1-Q1 "libusb post-tag").** The same gap for libusb: the
+1.0 release's SDL3 was built in the MJS image without `libusb-1.0-0-dev` (`SDL_HIDAPI_LIBUSB (Wanted: ON): OFF`; no
+`libusb-1.0.so.0` in its `.note.dlopen`, the developer build has it), so SDL's HIDAPI could not drive USB pads through libusb.
+The image now installs the package, `tools/pc/build_sdl3.py` refuses a desktop SDL3 without it (`SDL_HIDAPI_LIBUSB` and
+`SDL_HIDAPI_LIBUSB_SHARED` ON), and `tools/pc/dist.py` refuses a Linux program whose dlopen notes lack `libusb-1.0.so.0`
+(`tests/test_pc_libusb.py`). Notices: libusb is LGPL-2.1-or-later. SDL builds it shared-only (`SDL_HIDAPI_LIBUSB_SHARED`: it
+`dlopen`s the player's system `libusb-1.0.so.0` at run time and compiles only against `<libusb.h>` declarations); no libusb code
+is linked or shipped and the link map has no libusb archive, so `THIRD_PARTY_NOTICES.txt` needs no libusb entry, as for
+libdecor. A build that linked libusb statically would need one (and LGPL relinking terms): `build_sdl3.py` refuses that build.
+
 ## Release procedure
 
 Assets come from the release revision on master. The tag checklist ([Release checklist](building-from-your-disc.md#release-checklist)) must be green at that revision first.
