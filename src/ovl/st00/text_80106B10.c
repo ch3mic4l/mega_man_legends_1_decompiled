@@ -910,7 +910,7 @@ void Stg_two_child_actor_step_hud(StgRec *rec) {
                 break;
             }
         }
-        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+        STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         fl[0] &= 0xFFFE;
     }
     if (((StgTabRec *)fl)->f0A != 0) {
