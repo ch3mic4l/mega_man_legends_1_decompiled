@@ -2232,8 +2232,8 @@ void St0e_test_child_move_end(StgRec *rec) {
     s32 done;
     u32 left;
 
-    word = *(u32 *)((u8 *)rec + 0x368); /* PS1-layout: a word over f368 and f36A */
-    done = *(u32 *)((u8 *)rec + 0x35C) & 1; /* PS1-layout: a word over f35C and f35E */
+    word = ((St0eChildRec *)rec)->fx_word;
+    done = ((St0eChildRec *)rec)->contact & 1;
     if (word & 0x02000000) {
         done = 1;
     }
@@ -2256,7 +2256,7 @@ void St0e_test_child_move_end(StgRec *rec) {
 void St0e_step_child_death_fall(StgRec *rec) {
     StgFx *effect;
 
-    if (*(s32 *)((u8 *)rec + 0x35C) != 0) { /* PS1-layout: f35C as s32 */
+    if (((St0eChildRec *)rec)->contact != 0) {
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
             ((ObjHdr *)effect)->flag = 5;
