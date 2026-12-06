@@ -110,8 +110,8 @@ def test_converted_tools_use_override(monkeypatch, tmp_path, capsys):
 
 # Only operational ref literals are checked. Comments/docstrings, historical
 # merge subjects and synthetic fixture text are not operational Git refs.
-# This one live-owned file is deliberately left for the next brief (step 3).
-LIVE_FOLLOWUP = {"tools/flowreport.py": "mml-m7-alertquiet1-r1"}
+# intbranch1 left tools/flowreport.py as a live-owned follow-up; m7-cutprep1 converted it, so no file is exempt.
+LIVE_FOLLOWUP = {}
 # A ref string that starts with master (`master..X`, `origin/master`) or names it after a range operator (`HEAD..master`,
 # `X...master`, the `"..master"` constant of f"{base}..master"; intbranch1 review #1, m7-toolcarry2).
 REF = re.compile(r"^(?:\.\.\.?)?(?:refs/heads/|refs/remotes/origin/|origin/)?master(?:$|[.:^~])|\.\.\.?(?:origin/)?master(?:$|[.:^~])")

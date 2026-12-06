@@ -28,6 +28,7 @@ from pathlib import Path
 import yaml
 
 import cfgoverlay
+from branches import integration_branch
 import flowstore
 from flowstore import StoreError
 from orch_wake import WAITING_RE, limit_line
@@ -1095,10 +1096,10 @@ def held_tips(orch):
             for k, v in sorted(d.items()) if isinstance(v, dict)]
 
 
-def progress_rows(repo, n=2):
-    """[{date, commit, done}] of the last `n` rows of master's docs/progress.csv (`git show`, so a dirty tree is not read); done = total
+def progress_rows(repo, n=2, branch=None):
+    """[{date, commit, done}] of the last `n` rows of the integration branch's docs/progress.csv (`git show`, so a dirty tree is not read); done = total
     MATCHING + FAKEMATCH functions (a row from before the FAKEMATCH columns reads them as 0, as tools/progress.py does)."""
-    rc, out = _git(repo, "show", "master:docs/progress.csv")
+    rc, out = _git(repo, "show", f"{branch or integration_branch()}:docs/progress.csv")
     if rc != 0 or not out.strip():
         return []
     rows = []
@@ -1129,10 +1130,11 @@ def collect(a, now, th_cfg):
     reviewers = _servbot_coders(repo, role="review")
     runnable = servbot_runnable(db_path, a["queue"], now=now, roles=("code", "review"))
 
+    branch = integration_branch()                     # config/branches.yaml (m7-cutprep1: no literal master)
     merges = []
-    rc, out = _git(repo, "log", "--first-parent", "--merges", "--format=%H%x09%ct%x09%s", "master")
+    rc, out = _git(repo, "log", "--first-parent", "--merges", "--format=%H%x09%ct%x09%s", branch)
     if rc != 0:
-        raise CollectError("git log of master failed")
+        raise CollectError(f"git log of {branch} failed")
     for line in out.splitlines():
         parts = line.split("\t", 2)
         m = re.match(r"Merge (\S+) at ", parts[2]) if len(parts) == 3 else None
@@ -1142,7 +1144,7 @@ def collect(a, now, th_cfg):
     tip_commits, tip_merge_ts = {}, {}
     for t in tips:
         if t.get("state") == "open" and t.get("rev"):
-            rc, out = _git(repo, "log", "--format=%ct", f"master..{t['rev']}")
+            rc, out = _git(repo, "log", "--format=%ct", f"{branch}..{t['rev']}")
             tip_commits[t["id"]] = [float(x) for x in out.split()] if rc == 0 else None
         if t.get("state") == "merged":
             ts = None
@@ -1153,10 +1155,10 @@ def collect(a, now, th_cfg):
             tip_merge_ts[t["id"]] = ts if ts is not None else t.get("closed")
 
     ahead, last_push = None, None
-    rc, out = _git(repo, "rev-list", "--count", "origin/master..master")
+    rc, out = _git(repo, "rev-list", "--count", f"origin/{branch}..{branch}")
     if rc == 0 and out.strip().isdigit():
         ahead = int(out.strip())
-    rc, out = _git(repo, "reflog", "show", "--date=unix", "origin/master")
+    rc, out = _git(repo, "reflog", "show", "--date=unix", f"origin/{branch}")
     if rc == 0:
         for line in out.splitlines():
             m = re.search(r"@\{(\d+)\}", line)
@@ -1204,7 +1206,7 @@ def collect(a, now, th_cfg):
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes,
             "carried_reviews": carried, "coders": coders, "reviewers": reviewers, "runnable": runnable, "held_tips": held_tips(orch),
-            "progress": progress_rows(repo), "agent_states": agent_states(agents),
+            "progress": progress_rows(repo, branch=branch), "branch": branch, "agent_states": agent_states(agents),
             "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT)}
 
 
@@ -1532,13 +1534,14 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             break
         streak += 1
     newest = d["gates"][0] if d["gates"] else None
-    push = {"ahead": d["ahead"], "last_push": d["last_push"],
+    branch = d.get("branch") or integration_branch()  # a fixture without the key reads the configured branch
+    push = {"branch": branch, "ahead": d["ahead"], "last_push": d["last_push"],
             "hours_since_push": None if d["last_push"] is None else (now - d["last_push"]) / 3600,
             "gate": None if not newest else {"n": newest["n"], "result": results[0], "mtime": newest["mtime"],
                                               "age": None if newest["mtime"] is None else now - newest["mtime"]},
             "gates_failed_in_a_row": streak}
     if d["ahead"] and d["last_push"] is not None and (now - d["last_push"]) / 3600 > th["origin_behind_hours"]:
-        alert(AlertKey.ORIGIN_BEHIND_HOURS, "master", f"master is {d['ahead']} commit(s) ahead of origin/master, last push "
+        alert(AlertKey.ORIGIN_BEHIND_HOURS, branch, f"{branch} is {d['ahead']} commit(s) ahead of origin/{branch}, last push "
               f"{fmt_age(now - d['last_push'])} ago (limit {th['origin_behind_hours']}h)")
     if streak >= th["gates_failed_in_a_row"]:
         alert(AlertKey.GATES_FAILED_IN_A_ROW, "gate", f"{streak} gates in a row failed (newest gate{newest['n']}; limit {th['gates_failed_in_a_row']})")
@@ -1771,7 +1774,8 @@ def render_md(f, alerts, now, trend=None):
     p = f["push_gate"]
     L.append("")
     L.append("## 6. Push and gate")
-    L.append(f"- master ahead of origin/master: {p['ahead'] if p['ahead'] is not None else '--'}; last push {when(p['last_push'], now)}")
+    br = p.get("branch") or integration_branch()
+    L.append(f"- {br} ahead of origin/{br}: {p['ahead'] if p['ahead'] is not None else '--'}; last push {when(p['last_push'], now)}")
     g = p["gate"]
     L.append("- newest gate: " + ("none" if not g else f"gate{g['n']} {g['result']} at {fmt_time(g['mtime'])} ({fmt_age(g['age'])} ago)")
              + f"; gates failed in a row: {p['gates_failed_in_a_row']}")

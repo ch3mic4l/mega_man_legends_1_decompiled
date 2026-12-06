@@ -119,6 +119,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         --range BASE..TIP --task ID`: exact path, `dir/` prefix, glob or `a` to `b` span; docs/claims.md itself always
                         allowed; master merges skipped). An edit after the release commit, a path never claimed and a path claimed only
                         later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info).
+                        A brief that says "no claim rows" (an instruction: `NO master merge, no claim rows`, `No claim row (...)`; not
+                        quoted) waives the own edits of commits with no row of the task at their parent (info; m7-postsweep1).
   [X2] carried failures (m7-retrotool16 r1; fixed fields since m7-retrotool19, retro 2026-12-03 #2) A pytest or mergetests run
                         with failures at the tip needs a BASE run of the same files, and may not fail more there than at BASE (a
                         tip-only failure is the range's regression, fixed in the range, not carried). Runs are read from two
@@ -2299,12 +2301,13 @@ def commit_task(tree, sha, subject, own_task):
     return f"{name} r{max((int(t.split(' r')[1]) for t in tasks if t and t.split(' r')[0] == name), default=1)}"
 
 
-def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
+def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
     """[X1] (m7-retrotool16 r1, retro 2026-12-02 #1): claimslint's --range claim coverage over the review range. Each commit is judged
     against the claim rows of the task its subject names (`commit_task`; m7-reportcarry1), so a range that holds several tasks'
     commits (a shared worktree, C20a) is not read against the reporting task's rows; a commit that names no task is the reporting
     task's. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md at either end (a synthetic one)
-    is not covered: info only."""
+    is not covered: info only. A BRIEF that says "no claim rows" (`claimslint.brief_exemption`; m7-postsweep1, rel10name1 review P3)
+    waives the own task's edits in commits whose parent holds no row of it (info); other tasks' commits are judged as before."""
     if not own_task or " " not in own_task:
         return [], [("X1", line, "the report's own task attempt (`m7-NAME rN`) is unknown: its claim coverage is unchecked, not a pass")]
     has = lambda rev: subprocess.run(["git", "cat-file", "-e", f"{rev}:{claimslint.CLAIMS}"], cwd=tree,
@@ -2322,11 +2325,15 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
         return task != own_task
 
     try:
-        found, counts = claimslint.range_findings(rbase, rtip, own_task, cwd=tree, skip=skip)
+        exempt = claimslint.brief_exemption(brief) if brief else None
+        found, counts = claimslint.range_findings(rbase, rtip, own_task, cwd=tree, skip=skip, exempt=bool(exempt))
         for sha, task in others:
             found += claimslint.range_findings(f"{sha}^", sha, task, cwd=tree)[0]
     except (ValueError, subprocess.CalledProcessError, OSError) as error:
         return [], [("X1", line, f"claim coverage unchecked ({str(error)[:120]}): not a pass")]
+    if exempt and infos is not None:
+        infos.append(f"[X1-info] the brief exempts claim rows (\"{exempt[:100]}\"): {counts['waived']} path edit(s) of commits "
+                     "with no row of the task waived")
     if others and infos is not None:
         infos.append(f"[X1-info] {len(others)} commit(s) judged against their own task's claim rows: "
                      f"{', '.join(f'{sha[:10]} ({task})' for sha, task in others[:5])}")
@@ -3732,7 +3739,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         found, unchecked = acceptance_files(brief, tree, rbase, rtip, g_line)
         out += found
         notes += unchecked
-        found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos)
+        found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos, brief)
         out += found
         notes += unchecked
     found, unchecked = carried_failures(lines, rbase, rtip or eval_head)
