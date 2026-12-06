@@ -221,11 +221,11 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
  * When fAD still equals fAC: func_80032488(rec). Finally the word at 0x320 = 0.
  * Slot 1 of the interactive object's two-entry table St0e_actor_slot_handlers (its slot 0 is this overlay's own handler, not st00's Stg_interactive_object_state): its per-frame run through the five-entry f08 table. */
 void Stg_interactive_object_run(StgRec *rec, s32 unused) {
-    StgEffect308 *blk;
+    u8 *blk;
     u32 bits;
 
     rec->prev_anim_id = rec->anim_id;
-    blk = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: the effect area */
+    blk = (u8 *)rec + 0x308; /* PS1-layout */
     rec->f15E = 0x4210;
     if (rec->f08 != 0) {
         if (func_8003648C((u8 *)rec + 0x328, (u8 *)rec) != 0) { /* PS1-layout */
@@ -240,12 +240,12 @@ void Stg_interactive_object_run(StgRec *rec, s32 unused) {
     if (rec->f08 == 0) {
         func_80051B68((u8 *)rec, 1, -1, 0x01000000);
     } else {
-        func_800341BC((u8 *)&blk->f310, (s16)blk->f31E, 0, 0x8000, rec->f01, (u8 *)&blk->f320, *(s32 *)&blk->f30C /* PS1-layout: one word over f30C and f30E */, 0, 0);
+        func_800341BC(blk + 8 /* PS1-layout */, *(s16 *)(blk + 0x16 /* PS1-layout */), 0, 0x8000, rec->f01, blk + 0x18 /* PS1-layout */, *(s32 *)(blk + 4 /* PS1-layout */), 0, 0);
     }
     if (rec->prev_anim_id == (u8)rec->anim_id) {
         func_80032488(rec);
     }
-    *(u32 *)&blk->f320 = 0; /* PS1-layout: one word over f320.vx and f320.vy */
+    *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
 }
 
 /* A timed step handler on f09, the state byte its countdown: 0 calls Stg_interactive_object_setup and animation 0; 1 waits until Player_work f184 holds this
