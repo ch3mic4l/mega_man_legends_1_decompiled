@@ -1973,7 +1973,7 @@ void Stg_actor_update(StgRec *rec) {
     mv->rot2 = mv->rot;
     rec->f15E = 0x4210;
     rec->prev_anim_id = rec->anim_id;
-    rec->f75 = rec->f74; /* PS1-layout: the byte after f74, copied */
+    rec->f75 = rec->f74; /* the byte after f74, copied */
     Stg_take_hit_stun_threshold(rec);
     if (rec->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)rec);
@@ -2255,7 +2255,7 @@ void Stg_actor_dash_windup(StgRec *rec) {
     u32 val;
 
     rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF;
-    b_a4 = *((u8 *)rec + 0xA4); /* PS1-layout */
+    b_a4 = rec->fA4;
     play = b_a4 == 0;
     if (b_a4 == 4) {
         play = 1;
@@ -2270,9 +2270,9 @@ void Stg_actor_dash_windup(StgRec *rec) {
         rec->vel_x = 0x200;
         rec->vel_y = 0;
         rec->accel_y = 0;
-        st = *((u8 *)rec + 0xA); /* PS1-layout */
+        st = rec->state;
         val = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
-        *((u8 *)rec + 0xA) = st + 1; /* PS1-layout */
+        rec->state = st + 1;
         STG_SET_HALF_PAIR_WORD(rec->f378, rec->f37A, val | 0x01000000);
     }
 }
@@ -2300,10 +2300,10 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         advance = 1;
         if (rec->f06 & 0x80) {
-            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
+            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)&rec->pos); /* the position at +0x14 */
         }
     }
-    b_a4 = *((u8 *)rec + 0xA4); /* PS1-layout */
+    b_a4 = rec->fA4;
     play = b_a4 == 0;
     if (b_a4 == 4) {
         play = 1;
@@ -2324,8 +2324,8 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
         temp_v3 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
         *(s16 *)(temp_s2 + 0x38) = 0x30;
         *(u32 *)(temp_s2 + 0x30) = temp_v3 | 0x01000000;
-        state = *((u8 *)rec + 0xA); /* PS1-layout */
-        *((u8 *)rec + 0xA) = state + 1; /* PS1-layout */
+        state = rec->state;
+        rec->state = state + 1;
         return;
     }
     func_8002FEA4((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
