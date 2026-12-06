@@ -815,7 +815,7 @@ typedef struct {
     u8 f97;         /* 0x97 */
     u16 f98;        /* 0x98 */
     u16 f9A;        /* 0x9A */
-    u32 f9C;        /* 0x9C */
+    u8 pad9C[0x4];  /* 0x9C, the word below: reached only by address (func_800341BC uses 8 bytes from it) */
 } St09Tail90;
 PS1_LAYOUT(St09Tail90, 0xA0);
 
@@ -839,9 +839,9 @@ void Stg_throwable_run(ObjHdr *h) {
     if (!(rec->f03 & 1)) {
         /* the call is repeated in each arm: one call with a shared mode local compiles differently */
         if (rec->state != 0) {
-            func_800341BC((u8 *)src, 0x20, 0, 0x4000, rec->f01, (u8 *)&((St09Tail90 *)rec)->f9C, 0x08000000, 0, 0x80);
+            func_800341BC((u8 *)src, 0x20, 0, 0x4000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, 0x08000000, 0, 0x80);
         } else {
-            func_800341BC((u8 *)src, 0x20, 0, 0x8000, rec->f01, (u8 *)&((St09Tail90 *)rec)->f9C, 0x08000000, 0, 0x80);
+            func_800341BC((u8 *)src, 0x20, 0, 0x8000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, 0x08000000, 0, 0x80);
         }
         Hit_queue_target((u8 *)rec);
     }
@@ -1431,7 +1431,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
         ((St09Tail90 *)rec)->f96 = 0;
         ((St09Tail90 *)rec)->f97 = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, ((St09Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)&((St09Tail90 *)rec)->f9C, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&rec->pos, ((St09Tail90 *)rec)->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -1484,7 +1484,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *r) {
         ((St09Tail90 *)r)->f96 = 0;
         ((St09Tail90 *)r)->f97 = 0x40;
     } else if (r->f00 & 1) {
-        func_800341BC((u8 *)&r->pos, ((St09Tail90 *)r)->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)&((St09Tail90 *)r)->f9C, r->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&r->pos, ((St09Tail90 *)r)->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, r->f0D | 0x08000000, 0, 0x80);
     }
     r->f9C = 0;
 }
@@ -1537,7 +1537,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
         ((St09Tail90 *)r)->f96 = 0;
         ((St09Tail90 *)r)->f97 = 0x40;
     } else if (r->f00 & 1) {
-        func_800341BC((u8 *)&r->pos, ((St09Tail90 *)r)->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)&((St09Tail90 *)r)->f9C, r->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&r->pos, ((St09Tail90 *)r)->f98 + 0x10, 0, 0xA000, r->f01, (u8 *)r + 0x9C /* PS1-layout: func_800341BC uses 8 bytes from here */, r->f0D | 0x08000000, 0, 0x80);
     }
     r->f9C = 0;
 }
