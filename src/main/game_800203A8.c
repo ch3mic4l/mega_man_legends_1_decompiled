@@ -4738,139 +4738,124 @@ void Model_draw_placed(u8 *rec, s32 flags) {
 #undef SW
 #undef SPAD
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/Mesh_draw_textured.c; the title-rung
- * RAM compare (M7) is pending. Not matched (docs/hard/hard-m7-lane6.md): 137 differing lines, 1,128 vs 1,152 bytes, score 3,561 (m7-lane6big2; 177, 1,124 B,
- * 7,458 before): cc1 leaves the tag constants 0x07000000 / 0x09000000 and the link mask 0xFFFFFF in the loops, where the asm holds them in t8 / t9. */
-#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-
 /* Draws a small mesh: mesh is its head (byte +0 the triangle count, +1 the quad count, words +4 / +8 the triangle / quad arrays of 12-byte records, +0xC the
  * clut / tpage word, +0x10 the vertex table of 8-byte vertices). A record holds up to four uv halfwords (+0..+6) and the vertex indices after them (+8..). Each
  * face's vertices are copied to scratchpad 0x100, rotated (RTPT, the fourth of a quad by RTPS) and the face is dropped when it faces away (NCLIP, MAC0 <= 0)
  * unless flags mask 0x40 is set; a kept one is coloured by DPCS from colour (RGBC code 0x24 / 0x2C) and becomes a POLY_FT3 (0x20 bytes) or POLY_FT4 (0x28), linked
  * at its average depth / 2. flags mask 0x08 keeps the plain colour; without it each face's colour is the one DPCS made (RGB2), which the next face then also
  * stores. The fog word at scratchpad 0xE0 is or-ed into the first uv word. */
+/* MATCHING (m7-fableswarm1; FUNCTIONAL before, 137 differing lines): Mesh_draw_colour_attributes' form (this file). The tag's length byte in
+ * place, the link mask and the scratchpad vertex buffer are locals (the asm holds each in a register of its own ahead of the loops), the
+ * face is one MeshFace pointer, the three-vertex and the one-vertex load are each one statement of gte.h, and a culled face leaves by
+ * `continue`. Equivalence test kept: src/pc/functest/Mesh_draw_textured.c. */
 void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
-    u32 n = mesh[0]; /* PS1-layout */
-    u16 *uv = PS1_P(u16, *(u32 *)(mesh + 4)); /* PS1-layout */
-    u32 w = *(u32 *)(mesh + 0xC); /* PS1-layout */
-    u8 *vtab = PS1_P(u8, *(u32 *)(mesh + 0x10)); /* PS1-layout */
-    SVECTOR *sv = SPAD(0x100);
-    u32 col;  /* in memory: the GTE loads and stores it there (lwc2 / swc2) */
-    s32 mac0; /* the same (swc2) */
-    u32 otz;  /* the same (swc2) */
-    u32 *slot;
-    u32 *p;
+    u32 len = 7u << PSX_TAG_LEN_SHIFT;
+    u32 addr_mask = PSX_TAG_ADDR_MASK;
+    SVECTOR *vtx = (SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 col;
+    s32 nclip;
+    s32 otz;
+    u32 n;
+    MeshFace *face;
+    SVECTOR *table;
+    u32 attr;
 
+    n = ((MeshList *)mesh)->ntri;
+    face = PS1_P(MeshFace, ((MeshList *)mesh)->tris);
     col = colour | 0x24000000;
+    table = PS1_P(SVECTOR, ((MeshList *)mesh)->verts);
+    attr = ((MeshList *)mesh)->attr;
     gte_lwc2(6, &col, 0);
-    while (n != 0) {
-        u8 *idx = (u8 *)uv + 8;
+    for (; n != 0; face++) {
+        u32 *packet, *slot;
 
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
-        gte_lwc2(0, sv, 0);
-        gte_lwc2(1, sv, 4);
-        gte_lwc2(2, sv, 8);
-        gte_lwc2(3, sv, 12);
-        gte_lwc2(4, sv, 16);
-        gte_lwc2(5, sv, 20);
+        vtx[0] = table[face->vert[0]];
+        vtx[1] = table[face->vert[1]];
+        vtx[2] = table[face->vert[2]];
+        gte_ldv3(vtx);
         gte_ld_wait();
         gte_rtpt();
         n--;
         if (!(flags & 0x40)) {
             gte_ld_wait();
             gte_nclip();
-            gte_swc2(24, &mac0, 0);
-            if (mac0 <= 0) {
-                goto next3;
+            gte_swc2(24, &nclip, 0);
+            if (nclip <= 0) {
+                continue;
             }
         }
         gte_ld_wait();
         gte_dpcs();
-        p = PS1_P(u32, *(u32 *)SPAD(0x70));
-        *(u32 *)SPAD(0x70) += 0x20;
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x10);
-        gte_swc2(14, p, 0x18);
+        packet = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x20;
+        gte_swc2(12, packet, 0x08);
+        gte_swc2(13, packet, 0x10);
+        gte_swc2(14, packet, 0x18);
         gte_ld_wait();
         gte_avsz3();
         gte_swc2(7, &otz, 0);
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-        addPrimLen(slot, p, 7);
+        slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
+        PSX_TAG_WORD(packet) = len | PSX_TAG_WORD(slot);
+        PSX_TAG_WORD(slot) = PS1_A(packet) & addr_mask;
         if (!(flags & 8)) {
             gte_swc2(22, &col, 0);
         }
-        p[1] = col;
-        p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
-        p[5] = (w << 16) | uv[1];
-        p[7] = uv[2];
-    next3:
-        uv += 6;
+        packet[1] = col;
+        packet[3] = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        packet[5] = (attr << 16) | face->uv[1];
+        packet[7] = face->uv[2];
     }
-
-    n = mesh[1]; /* PS1-layout */
-    uv = PS1_P(u16, *(u32 *)(mesh + 8)); /* PS1-layout */
+    len = 9u << PSX_TAG_LEN_SHIFT;
+    n = ((MeshList *)mesh)->nquad;
+    face = PS1_P(MeshFace, ((MeshList *)mesh)->quads);
     col = colour | 0x2C000000;
     gte_lwc2(6, &col, 0);
-    while (n != 0) {
-        u8 *idx = (u8 *)uv + 8;
+    for (; n != 0; face++) {
+        u32 *packet, *slot;
 
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
-        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8);
-        gte_lwc2(0, sv, 0);
-        gte_lwc2(1, sv, 4);
-        gte_lwc2(2, sv, 8);
-        gte_lwc2(3, sv, 12);
-        gte_lwc2(4, sv, 16);
-        gte_lwc2(5, sv, 20);
+        vtx[0] = table[face->vert[0]];
+        vtx[1] = table[face->vert[1]];
+        vtx[2] = table[face->vert[2]];
+        vtx[3] = table[face->vert[3]];
+        gte_ldv3(vtx);
         gte_ld_wait();
         gte_rtpt();
         n--;
         if (!(flags & 0x40)) {
             gte_ld_wait();
             gte_nclip();
-            gte_swc2(24, &mac0, 0);
-            if (mac0 <= 0) {
-                goto next4;
+            gte_swc2(24, &nclip, 0);
+            if (nclip <= 0) {
+                continue;
             }
         }
         gte_ld_wait();
         gte_dpcs();
-        p = PS1_P(u32, *(u32 *)SPAD(0x70));
-        *(u32 *)SPAD(0x70) += 0x28;
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x10);
-        gte_swc2(14, p, 0x18);
-        gte_lwc2(0, &sv[3], 0);
-        gte_lwc2(1, &sv[3], 4);
+        packet = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+        gte_swc2(12, packet, 0x08);
+        gte_swc2(13, packet, 0x10);
+        gte_swc2(14, packet, 0x18);
+        gte_ldv0(&vtx[3]);
         gte_ld_wait();
         gte_rtps();
-        gte_swc2(14, &p[8], 0);
+        gte_swc2(14, packet + 8, 0);
         gte_ld_wait();
         gte_avsz4();
         gte_swc2(7, &otz, 0);
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-        addPrimLen(slot, p, 9);
+        slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
+        PSX_TAG_WORD(packet) = len | PSX_TAG_WORD(slot);
+        PSX_TAG_WORD(slot) = PS1_A(packet) & addr_mask;
         if (!(flags & 8)) {
             gte_swc2(22, &col, 0);
         }
-        p[1] = col;
-        p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
-        p[5] = (w << 16) | uv[1];
-        p[7] = uv[2];
-        p[9] = uv[3];
-    next4:
-        uv += 6;
+        packet[1] = col;
+        packet[3] = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        packet[5] = (attr << 16) | face->uv[1];
+        packet[7] = face->uv[2];
+        packet[9] = face->uv[3];
     }
 }
-#undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_textured);
-#endif
 
 /* Does nothing. */
 void func_8002AB68(void) {
