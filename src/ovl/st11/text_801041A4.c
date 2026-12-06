@@ -2118,9 +2118,9 @@ void Stg_near_obj_register(StgRec *obj) {
 
     PS1_RESIDUE(rel_pos[3]);
     player_val = Weapon_get_slot_hit_value(D_800B51B0, 2);
-    rel_pos[0] = obj->pos.x * 2 - *(u16 *)((u8 *)obj + 0x2C); /* PS1-layout: the copy of the position at +0x2C */
-    rel_pos[1] = obj->pos.y * 2 - *(u16 *)((u8 *)obj + 0x2E); /* PS1-layout */
-    rel_pos[2] = obj->pos.z * 2 - *(u16 *)((u8 *)obj + 0x30); /* PS1-layout */
+    rel_pos[0] = obj->pos.x * 2 - (u16)((StgMove *)obj)->pos2.x; /* pos2: the copy of the position at +0x2C (lhu) */
+    rel_pos[1] = obj->pos.y * 2 - (u16)((StgMove *)obj)->pos2.y;
+    rel_pos[2] = obj->pos.z * 2 - (u16)((StgMove *)obj)->pos2.z;
     if (D_800B5321 == 0) {
         player_val = 0x1000;
     }
