@@ -1362,10 +1362,10 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
                 if (points->f130[point_index] == 0xFF) {
                     ((StgRecF8 *)actor)->slot[point_index + 1][3] = 0;
                     points->point_life[point_index] = points->initial_point_life[point_index];
-                    /* the flag bytes are s8: through u8 the masks narrow to andi 0xFE/0xFD/0xFB instead of the hoisted -2/-3/-5;
-                     * NEEDED (formlint): reread `points->row_handle` x6 cached in a new local gives 89 differing lines, size 944 -> 912 B */
+                    /* the flag bytes are s8: through u8 the masks narrow to andi 0xFE/0xFD/0xFB instead of the hoisted -2/-3/-5 */
                     switch (point_index) {
                     case 3:
+                        /* NEEDED (formlint): reread `points->row_handle` x6 cached in a new local gives 89 differing lines, size 944 -> 912 B */
                         PS1_P(StgRec, points->row_handle)->f0C &= ~1;
                         break;
                     case 4:
