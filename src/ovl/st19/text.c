@@ -1967,11 +1967,11 @@ void St19_update_linked_part(u8 *part) {
     s32 *fix_words;
     SVECTOR *offset;
     u8 *linked;
-    St19Sub2C8 *sub;
+    St19PartWork *sub;
 
     St19_step_part_damage((StgRec *)part);
-    func_8003648C(part + 0x300, part); /* PS1-layout: the record at 0x300 */
-    sub = (St19Sub2C8 *)(part + 0x2C8); /* PS1-layout: st19's sub-record */
+    func_8003648C(((St19PartRec *)part)->part.chase, part);
+    sub = &((St19PartRec *)part)->part;
     if (((StgRec *)part)->f03 == 0) {
         PS1_FN(StgRawFn, St19_linked_part_aim_handlers[*((u8 *)&((StgRec *)part)->sub.flags + 1)])(part);
     }
@@ -1992,23 +1992,23 @@ void St19_update_linked_part(u8 *part) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&((StgRec *)part)->f332; /* PS1-layout: read as a u16 */
     Actor_pose_build_yaw(part);
     *point = *(StgPos *)&((StgRec *)part)->f180[0];
-    contacts = part + 0x2E8; /* PS1-layout: the group handed to func_800341BC */
+    contacts = (u8 *)((St19PartRec *)part)->part.e;
     *(u16 *)&point->y -= 0xB8; /* unsigned view: the original loads the halfword with lhu */
-    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
     *point = *(StgPos *)&((StgRec *)part)->f180[1];
-    fix_words = (s32 *)(part + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
+    fix_words = (s32 *)&((St19PartRec *)part)->part.fix;
     fix_words[0] = (u32)(s32)point->x << 16;
     fix_words[1] = (u32)(s32)point->y << 16;
     fix_words[2] = (u32)(s32)point->z << 16;
     Position_add_rotated_offset((s16 *)point, fix_words, (u16)((StgRec *)part)->f56 & 0xFFF, 0, 0x3C0, 0x3C0);
-    func_800341BC((u8 *)point, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    func_800341BC((u8 *)point, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
     *point = *(StgPos *)&((StgRec *)part)->f180[3];
     fix_words[0] = (u32)(s32)point->x << 16;
     fix_words[1] = (u32)(s32)point->y << 16;
     fix_words[2] = (u32)(s32)point->z << 16;
     Position_add_rotated_offset((s16 *)point, fix_words, (u16)((StgRec *)part)->f56 & 0xFFF, 0, 0x3C0, -0x3C0);
-    func_800341BC((u8 *)point, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
-    offset = (SVECTOR *)(part + 0x324); /* PS1-layout */
+    func_800341BC((u8 *)point, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
+    offset = (SVECTOR *)&((St19PartRec *)part)->part.target_pos;
     offset->vx = 0;
     offset->vy = 0xC59;
     offset->vz = 0;
@@ -2016,7 +2016,7 @@ void St19_update_linked_part(u8 *part) {
     point->x = ((StgRec *)part)->f180[2].vx + fix_words[0];
     point->y = ((StgRec *)part)->f180[2].vy + fix_words[1];
     point->z = ((StgRec *)part)->f180[2].vz + fix_words[2];
-    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
     offset->vx = 0;
     offset->vy = 0xC59;
     offset->vz = 0;
@@ -2024,28 +2024,28 @@ void St19_update_linked_part(u8 *part) {
     point->x = ((StgRec *)part)->f180[4].vx + fix_words[0];
     point->y = ((StgRec *)part)->f180[4].vy + fix_words[1];
     point->z = ((StgRec *)part)->f180[4].vz + fix_words[2];
-    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
-    point1_copy = (StgPos *)(part + 0x2D8); /* PS1-layout */
+    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
+    point1_copy = &((St19PartRec *)part)->part.part_pos[0];
     *point1_copy = *(StgPos *)&((StgRec *)part)->f180[1];
     fix_words[0] = (u32)(s32)point1_copy->x << 16;
     fix_words[1] = (u32)(s32)point1_copy->y << 16;
     fix_words[2] = (u32)(s32)point1_copy->z << 16;
     Position_add_rotated_offset((s16 *)point1_copy, fix_words, (u16)((StgRec *)part)->f56 & 0xFFF, 0, -0xD40, -0x698);
     if ((s16)((StgRec *)part)->f32C >= 0) {
-        func_800341BC((u8 *)point1_copy, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, part + 0x2F0 /* PS1-layout */, *(s8 *)(part + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
+        func_800341BC((u8 *)point1_copy, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, (u8 *)&((St19PartRec *)part)->part.e[1], (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0);
     }
-    point3_copy = (StgPos *)(part + 0x2E0); /* PS1-layout */
+    point3_copy = &((St19PartRec *)part)->part.part_pos[1];
     *point3_copy = *(StgPos *)&((StgRec *)part)->f180[3];
     fix_words[0] = (u32)(s32)point3_copy->x << 16;
     fix_words[1] = (u32)(s32)point3_copy->y << 16;
     fix_words[2] = (u32)(s32)point3_copy->z << 16;
     Position_add_rotated_offset((s16 *)point3_copy, fix_words, (u16)((StgRec *)part)->f56 & 0xFFF, 0, -0xD40, 0x698);
     if ((s16)((StgRec *)part)->f32E >= 0) {
-        func_800341BC((u8 *)point3_copy, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, part + 0x2F8 /* PS1-layout */, *(s8 *)(part + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
+        func_800341BC((u8 *)point3_copy, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, (u8 *)&((St19PartRec *)part)->part.e[2], (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0);
     }
     i = 0;
     do {
-        sub->ent[i].f0 = 0; /* PS1-layout: the word at +0x00 of each 8-byte entry from 0x2E8 */
+        sub->e[i].f0 = 0;
         i++;
     } while (i < 3);
 }
