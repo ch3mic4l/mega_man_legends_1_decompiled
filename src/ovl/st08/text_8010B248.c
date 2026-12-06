@@ -419,9 +419,11 @@ void Stg_route_point_event(StgRec *obj) {
             }
             if (!(D_80098A58 & 0x08000000)) {
                 s32 dist;
+                u8 wp;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(St08_route_segment_origins + sub->wp * 8, St08_route_segment_origins + 0x10 + sub->wp * 8);
+                wp = sub->wp;
+                dist = func_800302E4(St08_route_segment_origins + wp * 8, St08_route_segment_origins + 0x10 + wp * 8);
                 sub->dist = dist;
                 sub->prev_dist = dist;
                 obj->vel_x = 0;
