@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `Model_draw_billboard` (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws a camera-facing billboard (one 0x28-byte quad
+/* Equivalence test of `Model_draw_billboard`, FAKEMATCH(ps1-split) since m7-fableswarm2, FUNCTIONAL before (src/main/game_800203A8.c), pattern T of the ptrorder audit: draws a camera-facing billboard (one 0x28-byte quad
  * taken from the write pointer at scratchpad 0x70) for a record, linked into the ordering table at scratchpad 0x3C at slot depth / 8. Stage21 fixture rule (rendtest.h):
  * complete images, literal rows, the asm model, random sweeps, controls.
  *
