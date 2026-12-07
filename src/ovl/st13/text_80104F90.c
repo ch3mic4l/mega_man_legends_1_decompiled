@@ -5381,7 +5381,7 @@ void Stg_actor_hop_end(StgRec *rec) {
 void Stg_actor_knockback_step(StgRec *rec) {
     St13Colour64 *col = (St13Colour64 *)((u8 *)rec + 0x64); /* PS1-layout: the three colour channels at +0x64..+0x66 */
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
-    St13GrpC4 *grp = (St13GrpC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the group at 0xC4 (fC4 is its f0, fCA its f6) */
+    u8 *grp = (u8 *)rec + 0xC4;   /* PS1-layout: kept raw: the flag word read at +4 has no typed form short of a ps1-split getter (devicelint D22) */
     s32 floor;
 
     if (rec->f03 == 2) {
@@ -5428,7 +5428,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if ((rec->f03 == 2) && (grp->f6 & 0x10)) {
+            if ((rec->f03 == 2) && (grp[6] & 0x10)) { /* PS1-layout */
                 rec->f09 = 8;
                 rec->state = 0;
             } else {
@@ -5441,7 +5441,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             rec->f0F = 0;
             tail[0x3D] = 0x78; /* PS1-layout */
             tail[0x3C] = 0;    /* PS1-layout */
-            grp->f6 = 0;
+            grp[6] = 0;        /* PS1-layout */
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
@@ -5451,9 +5451,9 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
 
     func_80032488(rec);
-    grp->f0 = func_8004B414((u8 *)rec);
+    *(s32 *)grp = func_8004B414((u8 *)rec); /* PS1-layout */
     floor = func_80048E6C((u8 *)rec);
-    if (((*(u32 *)((u8 *)grp + 4) & 0x300000) == 0x100000) && (floor == rec->pos.y)) { /* PS1-layout */
+    if (((*(u32 *)(grp + 4) & 0x300000) == 0x100000) && (floor == rec->pos.y)) { /* PS1-layout */
         if (rec->state == 0) {
             rec->anim_id = 9;
             func_800322A8((u8 *)rec, 9, 0);
@@ -5462,7 +5462,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             func_800322A8((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        grp->f6 = grp->f6 | 0x20;
+        grp[6] = grp[6] | 0x20; /* PS1-layout */
     }
 }
 
