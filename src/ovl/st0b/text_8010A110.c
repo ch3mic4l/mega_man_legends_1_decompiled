@@ -2909,7 +2909,7 @@ s32 Contact_probe_actor(u8 *rec);
  * 0x88: the GPU tag word f88 and colour word f8C of the generic record, then the sprite's position halfwords, its texture
  * frame bytes (u, v), its size and the halfword f9A (m7-subrec2). Form 2 of docs/record-kinds.md: the handlers keep StgRec *rec
  * and cast at each access. Readers: sprite_x..z Stg_sprite_drop_init, Stg_homing_orb_init, Stg_throwable_run, _launch, _break
- * and _draw_still, St0b_step_homing_trail (pos x, y, z copied in), Stg_homing_orb_grow and Stg_homing_orb_fly (pos copied in; m7-subrec18); sprite_u/v and sprite_size Stg_sprite_drop_init and _step,
+ * and _draw_still, St0b_step_homing_trail (pos x, y, z copied in), Stg_homing_orb_fly (pos.y copied in; m7-subrec18; Stg_homing_orb_grow keeps its signed StgPos stores raw, m7-subrec18fix1); sprite_u/v and sprite_size Stg_sprite_drop_init and _step,
  * Stg_homing_orb_init, Stg_throwable_launch, _break and _draw_still; f9A Stg_sprite_drop_init (cleared) and Stg_sprite_drop_step
  * ((it + 8) & 0x3F). */
 typedef struct St0bSpriteRec {
@@ -3175,10 +3175,10 @@ void Stg_homing_orb_grow(StgRec *rec) {
     u16 pz;
 
     rec->fCC = rec->fCC + 1;
-    ((St0bSpriteRec *)rec)->sprite_x = rec->pos.x;
-    ((St0bSpriteRec *)rec)->sprite_y = rec->pos.y;
+    ((StgPos *)((u8 *)rec + 0x90))->x = rec->pos.x; /* PS1-layout */
+    ((StgPos *)((u8 *)rec + 0x90))->y = rec->pos.y; /* PS1-layout */
     pz = rec->pos.z;
-    ((St0bSpriteRec *)rec)->sprite_z = pz;
+    ((StgPos *)((u8 *)rec + 0x90))->z = pz; /* PS1-layout */
     if (rec->f0B == 0) {
         rec->f0C = 1;
         rec->f08 = rec->f08 + 1;
@@ -5754,8 +5754,8 @@ void Stg_effect_init_lifetime(u8 *h) {
 
 /* The mover halfwords of the rising sprite effect's 0x48-byte record (PS1-layout, partial view; m7-subrec18): the position x, y, z at
  * 0x1C..0x21, the velocities at 0x28..0x2D and the vertical acceleration at 0x2E, all read and written as unsigned halfwords (lhu).
- * Readers of every field: Stg_effect_rise_to_apex and Stg_effect_fade_step; Stg_fx_spawn_arc_burst seeds the velocities. StgFx has
- * signed or word fields at these offsets. */
+ * Readers of every field: Stg_effect_rise_to_apex and Stg_effect_fade_step; Stg_fx_spawn_arc_burst seeds vel_y and accel_y through
+ * it and keeps its signed (s16) vel_x/vel_z stores raw (m7-subrec18fix1). StgFx has signed or word fields at these offsets. */
 typedef struct {
     u8 pad00[0x1C];
     u16 x;       /* 0x1C */
@@ -5947,8 +5947,8 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
                 fx->f22 = row->a.fC;
                 fx->f23 = row->a.fD;
             }
-            ((St0bRiseFx *)fx)->vel_x = (rsin(angle) * row->head.speed) >> 12;
-            ((St0bRiseFx *)fx)->vel_z = (rcos(angle) * row->head.speed) >> 12;
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * row->head.speed) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * row->head.speed) >> 12;
             ((St0bRiseFx *)fx)->vel_y = row->head.f2;
             ((St0bRiseFx *)fx)->accel_y = row->head.f4;
             fx->f24 = row->head.f6;
