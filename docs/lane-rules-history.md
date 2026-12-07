@@ -1273,3 +1273,9 @@ calls: job records, logs, the task's records into the snapshot; no verdict); cla
 its `make check` result only when the command propagates the check's own status (the check alone, or a top-level step of an
 errexit script, the script's last `&&`-chain, or a chain ending `|| { ...; exit N; }`); otherwise only a `CHECK SHA exit N` log line
 counts, and a failing line always wins over the job's status.
+
+2026-12-06, user 10:2x, SBSS-Q1 (a) ("Go with your recommendations"; asked in m7-sbss857c1's report, rule added in m7-sbsscut1): unread
+file statics that hold an original `.sbss` layout are MATCHING (comment required): [M45]. Each is a plain file static named `D_<addr>`
+at its place in address order, with the comment "no reader in this build; holds the original .sbss layout". First use: main
+`Math_steer_direction` (`src/main/actor_anim.c`, `D_8009859C`, `D_800985BC`, `D_800985DC`, `D_8009862C`; design
+`docs/hard/hard-m7-sbss857c.md`).

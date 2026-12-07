@@ -936,7 +936,7 @@ def test_an_unshifted_main_in_another_tree_has_no_shift_edge():
     text = _graph(lambda n: configure.build_unit(n, "main", UNITS["main"], "us", comp, None, ALT))
     flat = text.replace("$\n", "")
     assert "shift" not in flat and f"build {ALT}/main.ld: rebase_ld config/../build/us/main.ld |" in flat
-    assert "asm/us/main/data/88958.bss.s.o" in flat
+    assert "asm/us/main/data/88E5C.bss.s.o" in flat
 
 
 @needs_splat
@@ -962,19 +962,19 @@ def test_a_shifted_main_links_the_shifted_script_and_the_trimmed_bss_object():
     flat = text.replace("$\n", "")
     outs = _edge_outputs(text)
     assert all(o.startswith(f"{ALT}/") for o in outs), [o for o in outs if not o.startswith(f"{ALT}/")]
-    trim = f"{ALT}/main/shift/88958.bss.trim.s"
+    trim = f"{ALT}/main/shift/88E5C.bss.trim.s"
     # one shift edge (script + trimmed source + manifest), whose result is rebased into the tree like any script
     edge = " ".join(next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.shift.ld ")).split())
     assert edge.startswith(f"build {ALT}/main.shift.ld | {trim} {ALT}/main.shift.json: shift_ld config/../build/us/main.ld | ")
-    assert "tools/shift.py" in edge and "asm/us/main/data/88958.bss.s" in edge
-    assert f"bss_source = asm/us/main/data/88958.bss.s\n" in text and f"trim_source = {trim}\n" in text
-    assert "trim_object = build/us/main/shift/88958.bss.trim.s.o\n" in text and f"manifest = {ALT}/main.shift.json\n" in text
+    assert "tools/shift.py" in edge and "asm/us/main/data/88E5C.bss.s" in edge
+    assert f"bss_source = asm/us/main/data/88E5C.bss.s\n" in text and f"trim_source = {trim}\n" in text
+    assert "trim_object = build/us/main/shift/88E5C.bss.trim.s.o\n" in text and f"manifest = {ALT}/main.shift.json\n" in text
     assert f"shift_args = --pads {PADS_ARG}\n" in text
     assert f"build {ALT}/main.ld: rebase_ld {ALT}/main.shift.ld | tools/ld_rebase.py" in flat
     # the trimmed source is assembled by the normal asm rule, and replaces the blob's object in the link
     assert f"build {trim}.o: as_main {trim} | " in flat
     ld = " ".join(next(l for l in flat.splitlines() if l.startswith(f"build {ALT}/main.elf | {ALT}/main.map: ld ")).split())
-    assert f" {trim}.o " in ld and "88958.bss.s.o" not in ld and "| " + f"{ALT}/main.ld" in ld
+    assert f" {trim}.o " in ld and "88E5C.bss.s.o" not in ld and "| " + f"{ALT}/main.ld" in ld
     assert f"-T {ALT}/main.ld" in flat
 
 
@@ -985,31 +985,38 @@ def _shift_link(ld_path):
 
 @needs_splat
 def test_the_shift_links_bss_source_is_derived_from_splats_script_not_named():
-    # m7-sbsstool1: the blob is the source of the script's last `(.bss)` input; for today's yaml that is 88958.bss.s
+    # m7-sbsstool1: the blob is the source of the script's last `(.bss)` input; since the F056 cut (m7-sbsscut1) that is 88E5C.bss.s
     cfg = _shift_link(ROOT / "build/us/main.ld")
-    assert cfg.bss_source == "asm/us/main/data/88958.bss.s"
-    assert cfg.trim_source == f"{ALT}/main/shift/88958.bss.trim.s"
-    assert cfg.trim_object == "build/us/main/shift/88958.bss.trim.s.o"
+    assert cfg.bss_source == "asm/us/main/data/88E5C.bss.s"
+    assert cfg.trim_source == f"{ALT}/main/shift/88E5C.bss.trim.s"
+    assert cfg.trim_object == "build/us/main/shift/88E5C.bss.trim.s.o"
 
 
 @needs_splat
 def test_the_shift_links_bss_source_follows_a_split_bss(tmp_path):
-    # the F056 cut (docs/hard/hard-m7-sbss857c.md): main's bss as three rows, the middle one a C file's `.sbss` input;
-    # the blob to trim is then the last row's asm file, and nothing in configure.py names the old one
+    # the F056 cut (docs/hard/hard-m7-sbss857c.md, landed in m7-sbsscut1): main's bss as three rows, the middle one a C file's `.sbss`
+    # input; the blob to trim is the last row's asm file. The same script with the three rows put back to the one row they replaced
+    # gives that row's file, and nothing in configure.py names either
     real = (ROOT / "build/us/main.ld").read_text()
-    blob = "build/us/main/asm/us/main/data/88958.bss.s.o(.bss);"
-    assert real.count(blob) == 1
-    indent = next(l for l in real.splitlines() if blob in l).split(blob)[0]
-    split = "\n".join(indent + l for l in ["build/us/main/asm/us/main/data/bss_80098158.bss.s.o(.bss);",
-                                            "build/us/main/src/main/actor_anim.c.o(.sbss);",
-                                            "build/us/main/asm/us/main/data/88e5c.bss.s.o(.bss);"])
+    rows = ["build/us/main/asm/us/main/data/bss_80098158.bss.s.o(.bss);",
+            "build/us/main/src/main/actor_anim.c.o(.sbss);",
+            "build/us/main/asm/us/main/data/88E5C.bss.s.o(.bss);"]
+    indent = next(l for l in real.splitlines() if rows[0] in l).split(rows[0])[0]
+    split = "\n".join(indent + l for l in rows)
+    assert real.count(split) == 1
+    cfg = _shift_link(ROOT / "build/us/main.ld")
+    assert cfg.bss_source == "asm/us/main/data/88E5C.bss.s"
+    assert cfg.blob_object == "build/us/main/asm/us/main/data/88E5C.bss.s.o"
+    assert cfg.trim_source == f"{ALT}/main/shift/88E5C.bss.trim.s"
+    assert cfg.trim_object == "build/us/main/shift/88E5C.bss.trim.s.o"
     ld = tmp_path / "main.ld"
-    ld.write_text(real.replace(indent + blob, split))
+    ld.write_text(real.replace(split, indent + "build/us/main/asm/us/main/data/88958.bss.s.o(.bss);"))
     cfg = _shift_link(ld)
-    assert cfg.bss_source == "asm/us/main/data/88e5c.bss.s"
-    assert cfg.blob_object == "build/us/main/asm/us/main/data/88e5c.bss.s.o"
-    assert cfg.trim_source == f"{ALT}/main/shift/88e5c.bss.trim.s"
-    assert cfg.trim_object == "build/us/main/shift/88e5c.bss.trim.s.o"
+    assert cfg.bss_source == "asm/us/main/data/88958.bss.s"
+    assert cfg.blob_object == "build/us/main/asm/us/main/data/88958.bss.s.o"
+    assert cfg.trim_source == f"{ALT}/main/shift/88958.bss.trim.s"
+    assert cfg.trim_object == "build/us/main/shift/88958.bss.trim.s.o"
+    assert "88E5C" not in Path(configure.__file__).read_text() and "88e5c" not in Path(configure.__file__).read_text()
     assert "88958" not in Path(configure.__file__).read_text()
 
 
