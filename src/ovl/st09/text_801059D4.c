@@ -91,6 +91,23 @@ typedef struct {
 } Stg09Tail;
 PS1_LAYOUT(Stg09Tail, 0x48); /* 0x46 bytes seen, padded to the word */
 
+/* The tail of the record from +0x348 as the ground-offset actor's sink and rise modes (St09_step_actor_sink_below_ground and
+ * St09_step_actor_rise_and_face_player, below) see it (PS1-layout, offsets from 0x348): the StgSub flags and countdown f4, the halfword
+ * f8 (StgRec f350) both clear on entry, the word f38 (StgRec 0x380) both step from 0x1000 with their St09_*_sub38_steps tables, and the
+ * ground offset f44 (StgRec f38C) both move with pos.y. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[0x2];
+    s16 f4;         /* 0x04 */
+    u8 pad6[0x2];
+    s16 f8;         /* 0x08 */
+    u8 padA[0x2E];
+    s32 f38;        /* 0x38 */
+    u8 pad3C[0x8];
+    s16 f44;        /* 0x44 */
+} St09GroundTail;
+PS1_LAYOUT(St09GroundTail, 0x48);
+
 /* Per-frame update; the sub-record at +0x348 holds the flags. Mask 0x100 with func_8003648C (+0x36C, rec) != 0 sets
  * mask 0x10, else it is cleared. Mask 0x02 calls St09_damage_take_with_stun; masks 0x40 and 0x80 move f09 to 5 or 7. Then the
  * handler St09_ground_offset_actor_mode_handlers[f09] runs; mask 0x01 picks the next f09. fA and the St09_ground_offset_group_timers entry count down; with mask 0x200,
@@ -190,14 +207,14 @@ extern s8 St09_sink_y_steps[];
  * frames of pos.y += 0x11, then pos.y = the ground height + 0x32 and sub flags |= 1 (done). In full, on the sub-record at
  * +0x348 (countdown in its f4): State 0: fAC = 0xB, countdown 0xB, sub flags mask 8 cleared, sound 0xBC at pos. State 1: counts down, then state 2 with countdown 4, the word at sub +0x38 = 0x1000, sub flags |= 0x20. State 2: pos.y += St09_sink_y_steps[count], the sub word +0x38 = St09_sink_sub38_steps[count]; at the end state 3, countdown 3, sound 0xBB. State 3: pos.y += 0x11 per frame, the sub word +0x38 -= 0x555; at the end state 4, f108 = 4, the sub word +0x38 = 1, countdown 0. State 4: when the countdown is negative, pos.y = func_80048E6C + 0x32, sub f44 = -0x32, sub flags |= 1. f20 is rebuilt from pos.y after each change. */
 void St09_step_actor_sink_below_ground(StgRec *r) {
-    Stg09Tail *sub;
+    St09GroundTail *sub;
 
-    sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+    sub = (St09GroundTail *)((u8 *)r + 0x348); /* PS1-layout */
     switch (r->state) {
     case 0:
         r->state = 1;
         r->anim_id = 0xB;
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout; stored before f4 to keep the original store order */
+        sub->f8 = 0; /* stored before f4 to keep the original store order */
         sub->f4 = 0xB;
         sub->flags &= 0xFFF7;
         func_8001A050(0xBC, &r->pos);
@@ -206,15 +223,15 @@ void St09_step_actor_sink_below_ground(StgRec *r) {
         if (sub->f4 < 0) {
             r->state = 2;
             sub->f4 = 4;
-            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = 0x1000;
+            sub->f38 = 0x1000;
             sub->flags |= 0x20;
     case 2:
             sub->f4--;
             if (sub->f4 >= 0) {
                 r->pos.y += St09_sink_y_steps[sub->f4];
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
-                sub->f44 -= St09_sink_y_steps[sub->f4]; /* PS1-layout */
-                *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = St09_sink_sub38_steps[sub->f4];
+                sub->f44 -= St09_sink_y_steps[sub->f4];
+                sub->f38 = St09_sink_sub38_steps[sub->f4];
                 return;
             }
             r->state = 3;
@@ -225,20 +242,20 @@ void St09_step_actor_sink_below_ground(StgRec *r) {
             if (sub->f4 >= 0) {
                 r->pos.y += 0x11;
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
-                sub->f44 -= 0x11; /* PS1-layout */
-                *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ -= 0x555;
+                sub->f44 -= 0x11;
+                sub->f38 -= 0x555;
                 return;
             }
             r->state = 4;
             r->f108 = 4;
-            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = 1;
+            sub->f38 = 1;
             sub->f4 = 0;
     case 4:
             sub->f4--;
             if (sub->f4 < 0) {
-                r->pos.y = func_80048E6C((u8 *)r) + 0x32; /* PS1-layout */
+                r->pos.y = func_80048E6C((u8 *)r) + 0x32; /* PS1-layout: extentlint reads the sum as a byte view */
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
-                sub->f44 = -0x32; /* PS1-layout */
+                sub->f44 = -0x32;
                 sub->flags |= 1;
             }
         }
@@ -252,12 +269,12 @@ extern s8 St09_rise_y_steps[];
  * negative Y is up), a table-driven bob, turns toward the player for 0xB frames, stands on the ground and ends (sub flags |= 1) after
  * 0x3C frames or on mask 0x10. In full, on the sub-record at +0x348: State 0: the sub flags = (flags & 0xFFF7) | 0x400; waits while St09_ground_offset_group_timers[f0D * 2] is 0 and f80 > 0x20000; then state 1, f108 = 5, countdown 3, flags |= 0x100, Chase_reset on the area at sub +0x24, sound 0xBB. State 1: pos.y -= 0x11 per frame, the sub word +0x38 += 0x555; then state 2, f108 = 6, countdown 4, the word +0x38 = 0x1000. State 2: pos.y += St09_rise_y_steps[count], the word +0x38 = St09_rise_sub38_steps[count]; then state 3 (countdown 5, waits). State 3 ends in state 4: countdown 0xB, fAC = 0, sound 0xBC, flags = (flags | 8) & 0xFBDF. State 4: f56 turned toward the player with func_80031BEC (step 0x80); then state 5, pos.y = func_80048E6C, countdown 0x3C. State 5: when the countdown is negative or flags mask 0x10 is set, flags = (flags | 1) & 0xFEFF. */
 void St09_step_actor_rise_and_face_player(StgRec *r) {
-    Stg09Tail *sub;
+    St09GroundTail *sub;
 
-    sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout */
+    sub = (St09GroundTail *)((u8 *)r + 0x348); /* PS1-layout */
     switch (r->state) {
     case 0:
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->f8 = 0;
         sub->flags = (sub->flags & 0xFFF7) | 0x400;
         if (St09_ground_offset_group_timers[r->f0D * 2] == 0 && (u32)r->f80 > 0x20000) {
             return;
@@ -273,21 +290,21 @@ void St09_step_actor_rise_and_face_player(StgRec *r) {
         if (sub->f4 >= 0) {
             r->pos.y -= 0x11;
             r->f20 = (u32)(s32)r->pos.y << 0x10;
-            sub->f44 += 0x11; /* PS1-layout */
-            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ += 0x555;
+            sub->f44 += 0x11;
+            sub->f38 += 0x555;
             return;
         }
         r->state = 2;
         r->f108 = 6;
         sub->f4 = 4;
-        *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = 0x1000;
+        sub->f38 = 0x1000;
     case 2:
         sub->f4--;
         if (sub->f4 >= 0) {
             r->pos.y += St09_rise_y_steps[sub->f4];
             r->f20 = (u32)(s32)r->pos.y << 0x10;
-            sub->f44 -= St09_rise_y_steps[sub->f4]; /* PS1-layout */
-            *(s32 *)((u8 *)sub + 0x38) /* PS1-layout */ = St09_rise_sub38_steps[sub->f4];
+            sub->f44 -= St09_rise_y_steps[sub->f4];
+            sub->f38 = St09_rise_sub38_steps[sub->f4];
             return;
         }
         r->state = 3;
@@ -311,7 +328,7 @@ void St09_step_actor_rise_and_face_player(StgRec *r) {
         r->state = 5;
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 0x10;
-        sub->f44 = 0; /* PS1-layout */
+        sub->f44 = 0;
         sub->f4 = 0x3C;
     case 5:
         sub->f4--;
@@ -405,10 +422,9 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
     StgSub *sub;
     s32 step;
     s32 count;
-    u8 *fx;
+    StgFx *fx;
 
-    /* PS1-layout: +0x348 */
-    sub = (StgSub *)((u8 *)actor + 0x348);
+    sub = &actor->sub;
     switch (actor->state) {
     case 0:
         actor->state = 1;
@@ -424,16 +440,14 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
         step = 5 - count;
         sub->f4 = count;
         actor->vel_y = (u32)step << 6;
-        /* PS1-layout: +0x44 */
         func_8002FEA4((u8 *)actor, actor->vel_x, (s16)((u32)step << 6), 0);
         if (func_8004B414((u8 *)actor) != 0) {
-            fx = func_80031618();
+            fx = (StgFx *)func_80031618();
             if (fx != NULL) {
-                fx[0] = 5; /* PS1-layout */
-                fx[2] = 0x80; /* PS1-layout */
-                fx[3] = 2; /* PS1-layout */
-                /* PS1-layout: +0x180 */
-                *(Bytes8 *)(fx + 0x38) = *(Bytes8 *)((u8 *)actor + 0x180);
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 2;
+                *(Bytes8 *)&fx->f38 = *(Bytes8 *)&actor->f180[0];
             }
             sub->flags |= 9;
         }
@@ -446,7 +460,7 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
     Stg09Tail *sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
     s32 diff;
-    u8 *obj;
+    StgFx *obj;
 
     switch (r->state) {
     case 0:
@@ -481,12 +495,12 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
     case 2:
             sub->f4 = sub->f4 - 1;
             if (sub->f4 < 0) {
-                obj = func_80031618();
+                obj = (StgFx *)func_80031618();
                 if (obj != NULL) {
-                    obj[0] = 5; /* PS1-layout */
-                    obj[2] = 0x80; /* PS1-layout */
-                    obj[3] = 2; /* PS1-layout */
-                    *(Bytes8 *)(obj + 0x38) = *(Bytes8 *)((u8 *)r + 0x180); /* PS1-layout */
+                    obj->kind = 5;
+                    obj->f2 = 0x80;
+                    obj->f3 = 2;
+                    *(Bytes8 *)&obj->f38 = *(Bytes8 *)&r->f180[0];
                 }
                 sub->flags |= 9;
                 return;
@@ -586,16 +600,15 @@ void St09_step_chase_player_hop_at_drop(StgRec *r) {
 
 /* f350 = 0; asks func_80031618 for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and in any case sets sub flags |= 1. */
 void St09_spawn_fx_and_finish(StgRec *r) {
-    u8 *fx;
+    StgFx *fx;
 
     r->f350 = 0;
-    fx = func_80031618();
+    fx = (StgFx *)func_80031618();
     if (fx != NULL) {
-        /* PS1-layout: fx offsets 0, 2, 3, 0x38 (the effect record) */
-        fx[0] = 5;
-        fx[2] = 0x80;
-        fx[3] = 2;
-        *(Bytes8 *)(fx + 0x38) = *(Bytes8 *)((u8 *)r + 0x180); /* PS1-layout */
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 2;
+        *(Bytes8 *)&fx->f38 = *(Bytes8 *)&r->f180[0];
     }
     r->sub.flags |= 1;
 }
@@ -926,7 +939,7 @@ void Stg_actor_with_children_step(StgRec *r) {
     s16 *timer;
     s16 left; /* s16 kept: s32 gives 9 differing lines, 160 -> 156 B */
 
-    flags = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
+    flags = &r->f328;
     timer = &r->f332;
     if (*flags & 2) {
         Stg_actor_damage_take(r);
@@ -965,7 +978,7 @@ void Stg_actor_with_children_turn_in_place(StgRec *r) {
     s32 ylevel;
 
     r->f330 = 0;
-    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, (*(u16 *)((u8 *)r + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
+    STG_SET_BYTE_PAIR_HALF(r->f36E, r->f36F, (STG_GET_BYTE_PAIR_HALF(r->f36E, r->f36F) + 0x40) & 0xFFF);
     ylevel = func_80048E6C((u8 *)r);
     r->pos.y = ylevel;
     r->f20 = (u32) ylevel << 0x10;
@@ -986,8 +999,8 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
     obj->f330 = 0;
     switch (obj->state) {
     case 0:
-        STG_SET_BYTE_PAIR_HALF(obj->f36E, obj->f36F, (*(u16 *)((u8 *)obj + 0x36E) + 0x40) & 0xFFF); /* PS1-layout: the halfword read over f36E and f36F */
-        if (((obj->f56 + *(u16 *)((u8 *)obj + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
+        STG_SET_BYTE_PAIR_HALF(obj->f36E, obj->f36F, (STG_GET_BYTE_PAIR_HALF(obj->f36E, obj->f36F) + 0x40) & 0xFFF);
+        if (((obj->f56 + STG_GET_BYTE_PAIR_HALF(obj->f36E, obj->f36F)) & 0x3FF) == 0) {
             obj->state = 1;
             obj->f32C = 0xF;
         case 1:
@@ -1041,7 +1054,7 @@ void Stg_actor_with_children_defeat(StgRec *r) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x41;
-            fx->f38 = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
+            fx->f38 = *(StgPos *)&r->f180[0];
         }
         *(s8 *)((u8 *)r + 0xFB) = -1; /* PS1-layout: the top byte of fF8 */
         r->f330 = 0;
@@ -1059,9 +1072,9 @@ void Stg_actor_with_children_defeat(StgRec *r) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 0x40;
-                fx->f38 = *(StgPos *)((u8 *)r + 0x188); /* PS1-layout */
+                fx->f38 = *(StgPos *)&r->f180[1];
             }
-            Stage_pickup_drop_first(r, (u8 *)r + 0x180); /* PS1-layout */
+            Stage_pickup_drop_first(r, r->f180);
             if (!(r->f0F & 0x42)) {
                 PS1_P(u8, *(u32 *)(g + 0x4C))[8] = 4; /* PS1-layout */
             }
@@ -1162,7 +1175,7 @@ void St09_init_group_actor(StgRec *actor) {
     actor->vel_z = 0;
     actor->f08 = 1;
     actor->f09 = 0;
-    ((StgStateHw *)actor)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0); /* state and f0B cleared by one halfword store */
     func_800322A8((u8 *)actor, 0x14, 0);
     St09_three_mode_actor_run(actor);
 }
@@ -1377,8 +1390,8 @@ void Stg_step_husband_scene_approach(StgRec *r) {
             }
             r->vel_y = 0x180;
         }
-        dx = r->pos.x - *(s16 *)((u8 *)s + 0x34); /* PS1-layout */
-        dz = r->pos.z - *(s16 *)((u8 *)s + 0x38); /* PS1-layout */
+        dx = r->pos.x - s->f34;
+        dz = r->pos.z - s->f38;
         if (s->f4 == 0 || --s->f4 == 0) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
@@ -1387,8 +1400,8 @@ void Stg_step_husband_scene_approach(StgRec *r) {
                 fx->f3 = 0;
                 St09_husband_effect_pos[0] = r->pos;
                 St09_husband_effect_fix[0] = ((StgMove *)r)->fix;
-                Position_add_rotated_offset((s16 *)St09_husband_effect_pos, (s32 *)St09_husband_effect_fix, (r->f56 + 0x800) & 0xFFF, St09_husband_effect_offsets[*(u16 *)((u8 *)s + 2) & 3][0], /* PS1-layout: the halfword over f2 and cnt (the asm reads it with lhu) */
-                              -((rand() & 0x1F) * 0x10), St09_husband_effect_offsets[*(u16 *)((u8 *)s + 2) & 3][2]); /* PS1-layout */
+                Position_add_rotated_offset((s16 *)St09_husband_effect_pos, (s32 *)St09_husband_effect_fix, (r->f56 + 0x800) & 0xFFF, St09_husband_effect_offsets[STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) & 3][0], /* the halfword over f2 and cnt (the asm reads it with lhu) */
+                              -((rand() & 0x1F) * 0x10), St09_husband_effect_offsets[STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) & 3][2]);
                 fx->f1C = St09_husband_effect_pos[0].x;
                 fx->f1E = St09_husband_effect_pos[0].y;
                 fx->f20 = St09_husband_effect_pos[0].z;
@@ -1432,7 +1445,7 @@ void Stg_kind_actor_step(ObjHdr *h) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
     if ((rec->f00 & 1) && (s->flags & 4)) {
-        s->fC = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
+        s->fC = *(P8 *)rec->f180;
         func_800341BC((u8 *)s + 0xC /* PS1-layout */, 0x30, 0, 0x8000, rec->f01, (u8 *)s + 0x14 /* PS1-layout */, s->f8 | 0x4880000, 0x800000, 0);
     }
     s->f14.w0 = 0;
@@ -1781,11 +1794,11 @@ void Stg_kind_actor_back_off_advance(StgRec *r) {
         }
         r->state = 3;
         r->anim_id += 2;
-        sub->f4 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout: f2 and cnt read together as a halfword (lhu) */ & 7) + 8;
+        sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) /* f2 and cnt read together as a halfword (lhu) */ & 7) + 8;
         if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C) /* PS1-layout */, r->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
-            sub->f6 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 3) + 1;
+            sub->f6 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 3) + 1;
         } else {
-            sub->f6 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 7) + 3;
+            sub->f6 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 7) + 3;
         }
     case 3:
         sub->f4--;
@@ -1797,7 +1810,7 @@ void Stg_kind_actor_back_off_advance(StgRec *r) {
                 sub->f4 = 0xD;
             } else {
                 r->anim_id ^= 1;
-                sub->f4 = (*(u16 *)((u8 *)sub + 2) /* PS1-layout */ & 7) + 7;
+                sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 7) + 7;
                 return;
             }
         } else {
@@ -1845,10 +1858,9 @@ void Stg_kind_actor_fall(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 4;
         if (s->flags & 0x40) {
-            rec->vel_x = (*(u16 *)((u8 *)s + 2) & 3) << 7; /* PS1-layout */
-            /* PS1-layout: +0x2 */
-            rec->vel_y = (s32)((u32)(-(*(u16 *)((u8 *)s + 2) & 0x30) + 1) << 4);
-            rec->accel_y = (((*(u16 *)((u8 *)s + 2) >> 3) & 6) + 1) << 4;
+            rec->vel_x = (STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) & 3) << 7;
+            rec->vel_y = (s32)((u32)(-(STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) & 0x30) + 1) << 4);
+            rec->accel_y = (((STG_GET_BYTE_PAIR_HALF(s->f2, s->cnt) >> 3) & 6) + 1) << 4;
             s->flags &= 0xFFBF;
         } else {
             rec->vel_x = 0x200;
@@ -1858,7 +1870,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
         }
         s->f4 = 0x10;
         s->f6 = 0;
-        *(s16 *)((u8 *)s + 8) = 0; /* PS1-layout */
+        s->f8 = 0;
         s->flags &= 0xFFD7;
         /* fall through */
     case 2:

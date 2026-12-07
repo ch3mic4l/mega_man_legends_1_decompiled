@@ -10,6 +10,10 @@ too big. Each rule below is one line tagged `[ID]`; its reason, date and full ol
 `config/branches.yaml` holds `integration` (currently `master`); Python tools use `from branches import integration_branch` with
 `tools/` on the import path, and shell callers use `python3 tools/branches.py integration`. `MML_INTEGRATION_BRANCH` overrides it for
 tests. After the 1.0 tag, the user performs the cutover to `mml1-1.0`; this setting does not rename or move a branch.
+Where these rules and the docs say `master` for the branch lanes merge ("a master merge", "master's rows"), read the configured
+integration branch. The cutover (`docs/cutover.md`, `tools/orch/cutover.py`) commits the flip on `mml1-1.0`; a lane's first merge after it
+is `git merge --no-ff mml1-1.0` by name (its own `branches.yaml` still says `master` until then), and Servbot's `git.base` follows via
+`tools/branches.py servbot-sync`.
 `release_1_0_tag` is reserved and unused. Servbot and any live-owned follow-ups must be converted before cutover (m7-intbranch1 r1 report).
 
 ## Coder rules

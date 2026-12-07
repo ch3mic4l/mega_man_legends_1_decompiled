@@ -230,6 +230,11 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * PS1_GET_SCRATCH_HALF(off): the halfword twin of the read (one `lhu`), under the same ruling. PC: the two bytes in the same order;
  * `off` a halfword-aligned constant.
  *
+ * PS1_DRAW_TIMER_LAST(): the word that holds the draw timers' last VSync(1) reading, the game variable D_800D9BE4, as an lvalue where
+ * the original reaches it through its numeric address held in a saved register (`lui` / `ori`, which cc1 emits for a number and never
+ * for a symbol): the one [M27] exception (FP6S-Q1 (a), user 2026-12-03; docs/lane-rules-promotion.md), this word only. PS1: the word at
+ * the memmap.h constant DRAW_TIMER_LAST. PC: the extern's element D_800D9BE4[0], the same object. Reads and stores share the shape.
+ *
  * PS1_GET_BYTES_SVECTOR(p): the SVECTOR the original copies (lwl/lwr, the struct's 2-byte alignment) out of eight bytes of a
  * declared byte array (FP6-Q1 (a), user 2026-12-02; the "incompatible-view" form, R1: `*(SVECTOR *)&pool[off + 0xAC]`, a slot of
  * the 32-slot pool D_8009CF88 that every unit declares as bytes). PC: vx, vy, vz and pad each from its two bytes in the PS1's
@@ -261,7 +266,14 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * adjacent in address order, the first word-aligned (the caller proves the offsets, e.g. with STATIC_ASSERTs; the PC arm checks
  * the widths); fn a function taking (s32, MATRIX *); arg evaluated once.
  *
- * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_COPY_OVERLAP, PS1_CALL_STALE_ARG, PS1_CALL_MATRIX_WORDS, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
+ * PS1_SET_BYTES_MATRIX(p, w0, w1, w2, w3, w4, w5, w6, w7): the eight word stores the original makes over a MATRIX that a record
+ * reached only as a byte array (`u8 *`) keeps at p (F066-Q1 (a), user 2026-12-05 20:4x: main Effect_scale_start resets the
+ * matrix at +0x18 of its effect record to the identity as eight `sw`, the m[0][0]/m[0][1], ..., m[2][2]/padding pairs and the
+ * translation). PS1: those eight stores through a word view of p, the cast only here, in word order. PC: the words given to a
+ * MATRIX object's members and its 32 bytes written to p in the PS1 layout (ps1_set_bytes_matrix_, include/psyq/libgte.h).
+ * p a byte pointer without side effects, word-aligned on the PS1; each word evaluated once.
+ *
+ * ps1-split macros: PS1_SET_CAMERA_PROBE, PS1_COPY_OVERLAP, PS1_CALL_STALE_ARG, PS1_CALL_MATRIX_WORDS, PS1_SET_BYTES_MATRIX, PS1_GET_HALF_PAIR_WORD, PS1_GET_BYTE_QUAD_WORD, PS1_GET_HALF_BYTE_BYTE_WORD, PS1_OR_HALF_PAIR_WORD, PS1_GET_WORD_HI_S16, PS1_GET_WORD_HI_U16,
  * PS1_AND_WORD_LO_U16, PS1_OR_WORD_VIA, PS1_SET_HALF_VIA, PS1_SET_MATRIX_PAD_WORD, PS1_SET_MATRIX_ROT_WORDS, PS1_SET_WORD_HALF, PS1_SET_WORD_BYTE,
  * PS1_GET_BYTES_S16, PS1_COPY_BYTES8_WORDS, PS1_COPY_BYTES8_HALVES, PS1_SET_BYTES_HALF, PS1_COPY_BYTES8, PS1_GET_BYTES_HALF, PS1_SET_WORD_SCALAR, PS1_COPY_BYTES8_VIEW, PS1_SET_BYTE_QUAD_WORD, PS1_GET_S8_SCALAR, PS1_GET_BYTE_BYTE_HALF_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD, PS1_GET_BYTES_SVECTOR, PS1_RESIDUE (include/ps1ptr.h) (user 2026-11-19, R1/R2) */
 typedef struct { u8 b[8]; } Ps1Bytes8_;
@@ -364,8 +376,16 @@ static inline void ps1_set_bytes_word_(u8 *p, u32 word) {
 static inline u16 ps1_get_bytes_half_(const u8 *p) { return (u16)(p[0] | p[1] << 8); }
 #define PS1_GET_SCRATCH_HALF(off) \
     ((u16)(ps1_get_bytes_half_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 1) != 0)])))
+/* ps1-split macros: PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03). The extern is spelled with the builtin type
+ * behind s32 (common.h: `typedef signed int sint32`), the same type as the units' own `extern s32 D_800D9BE4[]`, so this header still
+ * needs only u8, u16 and u32 from its includer (tests/test_pc_check.py, test_extern_bounds_exclusions_pass). */
+extern signed int D_800D9BE4[];
+#define PS1_DRAW_TIMER_LAST() (D_800D9BE4[0])
 /* the typed helper ps1_get_bytes_svector_ is in include/psyq/libgte.h, beside the SVECTOR layout it reads into */
 #define PS1_GET_BYTES_SVECTOR(p) ps1_get_bytes_svector_(p)
+/* the typed helper ps1_set_bytes_matrix_ is in include/psyq/libgte.h, beside ps1_matrix_set_words_ */
+#define PS1_SET_BYTES_MATRIX(p, w0, w1, w2, w3, w4, w5, w6, w7) \
+    ps1_set_bytes_matrix_((p), (u32)(w0), (u32)(w1), (u32)(w2), (u32)(w3), (u32)(w4), (u32)(w5), (u32)(w6), (u32)(w7))
 #define PS1_COPY_OVERLAP(dst, src) \
     ((void)memmove((dst), (src), sizeof *(dst) + 0 * sizeof(char[1 - 2 * (sizeof *(dst) != sizeof *(src) || sizeof *(dst) > 8)])))
 #define PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1) (PS1_FN(Fn2, v)((a0), (a1)))
@@ -404,7 +424,11 @@ typedef struct { u32 w[5]; } Ps1MatrixRotWords_;
 #define PS1_GET_SCRATCH_WORD(off) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define PS1_SET_SCRATCH_WORD(off, word) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(off)) = (u32)(word))
 #define PS1_GET_SCRATCH_HALF(off) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(off)))
+#define PS1_DRAW_TIMER_LAST() (*(s32 *)MEMMAP_PTR(DRAW_TIMER_LAST))
 #define PS1_GET_BYTES_SVECTOR(p) (*(SVECTOR *)(p))
+#define PS1_SET_BYTES_MATRIX(p, w0, w1, w2, w3, w4, w5, w6, w7) \
+    (((u32 *)(p))[0] = (u32)(w0), ((u32 *)(p))[1] = (u32)(w1), ((u32 *)(p))[2] = (u32)(w2), ((u32 *)(p))[3] = (u32)(w3), \
+     ((u32 *)(p))[4] = (u32)(w4), ((u32 *)(p))[5] = (u32)(w5), ((u32 *)(p))[6] = (u32)(w6), ((u32 *)(p))[7] = (u32)(w7))
 #define PS1_COPY_OVERLAP(dst, src) (*(dst) = *(src))
 #define PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1) (PS1_FN(Fn1, v)(a0))
 #endif

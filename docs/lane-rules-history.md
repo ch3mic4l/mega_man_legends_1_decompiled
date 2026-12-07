@@ -203,6 +203,17 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   (`unprototyped-args`), a parameter narrower than the callers pass (`narrow-param`), a call through an incompatible type
   (`incompatible-call`) and the device-unruled codegen-only tricks.
 
+2026-12-05, user 20:4x, F066-Q1 (a) (asked in m7-fablepass13's report; allow-list entry added in m7-swfixhyg1, 2026-12-06):
+`PS1_COPY_OVERLAP` (FP8-Q1, MC-Q1) is admitted also for the two child-position copies of main `Effect_scale_start`
+(`src/main/game_80047318.c`). `tools/fakematch.py` (`SCOPED_SPLIT`) had not yet named it, so the swfix tip cabf520d54 failed
+`make hygiene` (`fakematch --check: 1 finding`). [P5]'s `overlap` stays refused by hand and everywhere else.
+
+2026-12-05, user 20:4x, F066-Q1 (a), second part (m7-f066fm1, 2026-12-06): the eight-word matrix reset of main
+`Effect_scale_start` on its `u8 *` record is registered as `PS1_SET_BYTES_MATRIX(p, w0, ..., w7)` (`include/ps1ops.h`, in its
+`ps1-split macros:` list): PS1 arm the eight word stores at p, PC arm a MATRIX object's members filled from the words and written
+to p in the PS1 layout (`ps1_set_bytes_matrix_`, `include/psyq/libgte.h`). The function stays FUNCTIONAL: its other byte-offset
+casts are outside [P4] (question F066FM-Q1, `docs/hard/hard-m7-f066fm1.md`).
+
 ### P6: FAKEMATCH: lints
 
 (old: `docs/lane-rules.md` lines 142-146)
@@ -830,6 +841,12 @@ still apply.
   - 2026-11-04, retry10d questions (user on the first; orchestrator calls from earlier rulings on the rest):
     - Refused (user): a game variable reached through a `memmap.h` fixed-address constant instead of its extern. `memmap.h` is for
       hardware and system addresses. main `func_80027678` stays FUNCTIONAL.
+      Exception FP6S-Q1 (user 2026-12-03 09:3x, option (a), "go with A"; m7-fp6sa1): one word only, the draw timer's last reading
+      `D_800D9BE4`, through the registered ps1-split macro `PS1_DRAW_TIMER_LAST()` alone (PS1 arm the fixed address through the
+      `memmap.h` constant `DRAW_TIMER_LAST`, PC arm the extern `D_800D9BE4[0]`). Raised for main `Scene_draw_step`, `Actor_draw_all`
+      (the `func_80027678` of this ruling) and `Model_draw_jointed_pools`, whose targets hold that address as a numeric `lui`/`ori`
+      constant in a saved register; the question and the measurements are in `docs/hard/hard-m7-fablepass6.md` (FP6S-Q1). Any other
+      game variable through a fixed address stays refused.
     - Refused: a narrower parameter type than the callers pass (`u16 flag` when every caller passes a full word). Prototypes follow
       the callers' asm (11-01). main `func_80031F84` stays FUNCTIONAL.
     - Refused: a cast word store over typed fields (`*(u32 *)&rec->tag = ...`), as with the 11-03 cast word read. main

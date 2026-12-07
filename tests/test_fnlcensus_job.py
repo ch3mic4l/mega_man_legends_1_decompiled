@@ -107,21 +107,83 @@ def test_submit_plain_image_with_explicit_resources(repo, monkeypatch):
     assert "/opt/mml/entry.sh" not in " ".join(args)
 
 
-def test_publish_refuses_skipped_or_moving_lane(repo, monkeypatch):
+@pytest.mark.parametrize("refused", ["scratch-wip", "lane8"])
+def test_submit_with_refused_branch(repo, monkeypatch, capsys, refused):
     tree, _, tasks = repo
-    git(tree, "checkout", "-qb", "unmerged")
-    git(tree, "commit", "--allow-empty", "-qm", "unmerged work")
+    git(tree, "worktree", "add", "-qb", "scratch-wip", str(tree.parent / "scratch"))
+    git(tree.parent / "scratch", "commit", "--allow-empty", "-qm", "scratch work")
+    git(tree, "branch", "lane8", "scratch-wip")  # fixed lane without a worktree
+    mirror = tree.parent / "mirror"
+    git(tree, "init", "-q", "--bare", str(mirror))
+    monkeypatch.setattr(job, "MIRROR", str(mirror))
+    submitted = []
+
+    def publish(spec):
+        assert set(spec["heads"]) == {"master", "lane8"}
+        assert "scratch-wip" not in spec["excluded"]
+        for name, sha in spec["heads"].items():
+            if name != refused:
+                git(tree, "push", "-q", str(mirror), f"{sha}:{spec['ref']}/heads/{name}")
+        return "test-image"
+
+    monkeypatch.setattr(job.shared, "publish", publish)
+    monkeypatch.setattr(job, "submit", lambda *args: submitted.append(args) or "test-id")
+    monkeypatch.setattr(job, "require_caller", lambda _: None)
+    result = job.main(["--tree", str(tree), "--tasks", str(tasks)])
+    err = capsys.readouterr().err
+    assert "note: skipping worktree branch scratch-wip" in err
+    if refused == "scratch-wip":
+        assert result == 0 and len(submitted) == 1
+    else:
+        assert result == 2 and not submitted
+        assert "lane lane8 was refused or moved" in err
+
+
+def test_queue_lane_resolves_through_worktree(repo, capsys):
+    """A task whose lane names no branch (queue lane1) plans the branch its worktree has checked out (review
+    censusjob2 finding 1); a scratch worktree no task names still gets the skip note."""
+    tree, _, tasks = repo
+    git(tree, "worktree", "add", "-qb", "rel10wip", str(tree.parent / "relwt"))
+    git(tree.parent / "relwt", "commit", "--allow-empty", "-qm", "release work")
+    git(tree, "worktree", "add", "-qb", "scratch-wip", str(tree.parent / "scratch"))
+    git(tree.parent / "scratch", "commit", "--allow-empty", "-qm", "scratch work")
+    task = json.loads(tasks.read_text())[0]
+    tasks.write_text(json.dumps([dict(task, lane="lane1", worktree=str(tree.parent / "relwt"))]))
     spec, _, _ = job.plan(tree, tasks_file=tasks)
-    monkeypatch.setattr(job.shared, "publish", lambda _: "image")
-    monkeypatch.setattr(job.subprocess, "check_output", lambda *a, **k: "")
-    with pytest.raises(job.shared.Refused, match="refused or moved"):
-        job.publish(spec)
+    err = capsys.readouterr().err
+    assert spec["heads"]["rel10wip"] == git(tree, "rev-parse", "rel10wip")
+    assert "scratch-wip" not in spec["heads"]
+    assert spec["tasks"][0]["run_lane"] == "rel10wip" and "worktree" not in spec["tasks"][0]
+    assert "skipping worktree branch rel10wip" not in err
+    assert "note: skipping worktree branch scratch-wip outside the census lane list" in err
+    assert "has no local branch" not in err
+
+
+def test_unresolved_task_lane_is_noted(repo, capsys):
+    """A task-named lane that is no branch and that no worktree resolves is named (review censusjob2 finding 2);
+    a task with one resolvable name, or the integration branch, is not."""
+    tree, _, tasks = repo
+    git(tree, "checkout", "-q", "--detach")
+    task = json.loads(tasks.read_text())[0]
+    tasks.write_text(json.dumps([
+        dict(task, id="mml-m7-typo-r1", run_lane="lane8-typo"),
+        dict(task, id="mml-m7-detached-r1", lane="lane1", worktree=str(tree)),
+        dict(task, id="mml-m7-gone-r1", lane="lane2", worktree=str(tree.parent / "gone")),
+        dict(task, id="mml-m7-ok-r1", lane="lane3", run_lane="master")]))
+    spec, _, _ = job.plan(tree, tasks_file=tasks)
+    err = capsys.readouterr().err
+    for name in ("lane8-typo", "lane1", "lane2"):
+        assert f"fnlcensus-job: note: planned lane {name} has no local branch" in err
+    assert "planned lane lane3" not in err and "planned lane master" not in err
+    assert set(spec["heads"]) == {"master"}
+    assert all("run_lane" not in t or t["run_lane"] in ("lane8-typo", "master") for t in spec["tasks"])
 
 
 def test_merged_lane_excluded_before_publication(repo, monkeypatch):
     tree, _, tasks = repo
     sha = git(tree, "rev-parse", "master")
     git(tree, "checkout", "-qb", "relpath")
+    tasks.write_text(json.dumps([dict(json.loads(tasks.read_text())[0], lane="relpath")]))
     spec, _, _ = job.plan(tree, tasks_file=tasks)
     assert spec["heads"] == {"master": sha}
     assert spec["excluded"] == {"master": sha, "relpath": sha}
@@ -144,6 +206,7 @@ def test_merged_lane_live_claim_reaches_entry(repo, monkeypatch, capfd):
     git(tree, "add", "docs")
     git(tree, "commit", "-qm", "live claim on merged tip")
     git(tree, "checkout", "-qb", "merged")
+    tasks.write_text(json.dumps([dict(json.loads(tasks.read_text())[0], run_lane="merged")]))
     spec, inputs, key = job.plan(tree, tasks_file=tasks)
     assert "merged" in spec["excluded"] and "merged" not in spec["heads"]
     folder, _ = job.stage(spec, inputs, key)
@@ -176,6 +239,7 @@ def test_merged_lane_live_claim_reaches_entry(repo, monkeypatch, capfd):
 def test_standalone_entry_rewrites_tasks_and_fetches_pinned_lanes(repo, monkeypatch):
     tree, brief, tasks = repo
     git(tree, "checkout", "-qb", "unmerged")
+    tasks.write_text(json.dumps([dict(json.loads(tasks.read_text())[0], lane="unmerged")]))
     # Synthetic tool checks the entry's contract without Servbot or host paths.
     (tree / "tools").mkdir()
     (tree / "tools/fnlcensus.py").write_text(

@@ -390,4 +390,42 @@ extern u32 D_8008CE74;
 extern u8 St1d_turn_choice_weights[];
 extern u32 St1d_approach_states[];
 
+
+/* The hit-mask bytes at +0xC4 of the record as the foe handlers hold them through one pointer (PS1-layout, offsets from the record start in
+ * the comments; m7-subrec3): f6 is StgRec fCA (flag bits), f7 is fCB (cleared when the 0x80 flag is set), f4 is fC8 (the descriptor flags
+ * halfword). Readers: Stg_actor_variant_step and Stg_actor_variant_step_alt (f4, f6, f7), Stg_actor_close_end, Stg_actor_close_end_alt,
+ * Stg_actor_update_fade and Stg_actor_update_fade_alt (f6, f7). Same layout as st09's St09GrpC4 and st13's St13GrpC4; StgHitC4 (stgrec.h) has
+ * no fCB byte. */
+typedef struct {
+    u8 pad0[0x4];
+    u16 f4;         /* 0xC8 (StgRec fC8) */
+    u8 f6;          /* 0xCA (StgRec fCA) */
+    u8 f7;          /* 0xCB (StgRec fCB) */
+} St1dGrpC4;
+PS1_LAYOUT(St1dGrpC4, 8);
+
+
+/* The record tail from +0x348 as the foe's fade handlers address it through one pointer (PS1-layout, offsets from 0x348 with the StgRec
+ * offsets the same bytes have; m7-subrec3): f3A is StgRec f382 and f3E is f386, both set when the fade ends. Readers: Stg_actor_update_fade and
+ * Stg_actor_update_fade_alt (f3A, f3E). StgTail348 stops at 0x3C, before f3E. */
+typedef struct {
+    u8 pad0[0x3A];
+    s16 f3A;        /* 0x3A (StgRec f382) */
+    u8 pad3C[0x2];
+    s8 f3E;         /* 0x3E (StgRec f386) */
+} St1dTail348;
+PS1_LAYOUT(St1dTail348, 0x40);
+
+
+/* The four bytes at +0x64..+0x67 of the record as the variant foe's per-frame run handlers read them through one signed pointer (PS1-layout,
+ * offsets from 0x64; m7-subrec3): f0 and f2 are the first and third colour bytes (as StgBytes64), f3 a latch that remembers which of the two
+ * sounds 0x190 / 0x191 played last. Readers: Stg_actor_variant_run and Stg_actor_variant_run_alt (f0, f2, f3). */
+typedef struct {
+    s8 f0;          /* 0x00 (StgRec 0x64) */
+    u8 pad1;        /* 0x01 (StgRec 0x65) */
+    s8 f2;          /* 0x02 (StgRec 0x66) */
+    s8 f3;          /* 0x03 (StgRec 0x67) */
+} St1dSnd64;
+PS1_LAYOUT(St1dSnd64, 4);
+
 #endif

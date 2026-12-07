@@ -623,7 +623,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
             *(u32 *)(group + 0x3C) = PS1_A(St00_forward_hop_steps); /* PS1-layout: group record offset */
             *(u16 *)(group + 4) = St00_forward_hop_steps[0]; /* PS1-layout: group record offset */
         }
-        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+        if (rec->f6E <= 0) {
             *(u16 *)group &= 0xFFFB;
         }
     case 1:
@@ -658,7 +658,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
                 /* PS1-layout: s16 at group + 0x4, word at group + 0x3C */
                 *(s16 *)(group + 4) = PS1_P(u8, *(u32 *)(group + 0x3C))[rec->f0B]; /* PS1-layout: group record offset */
                 *(u16 *)group |= 8;
-            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+            } else if (rec->f6E <= 0) {
                 *(u16 *)group |= 1;
             } else {
                 rec->state = 3;
@@ -1235,8 +1235,8 @@ void Stg_kind_actor_update(StgRec *rec) {
         ((StgStateHw *)rec)->state_f0B = 0;
         tail->flags &= 0xFFFE;
     }
-    if (*(s16 *)((u8 *)tail + 0xA) != 0) { /* PS1-layout: the signed halfword at tail + 0xA, actor + 0x352 */
-        *(s16 *)((u8 *)tail + 0xA) -= 1; /* PS1-layout */
+    if (tail->fA != 0) {
+        tail->fA -= 1;
     }
     if (tail->flags & 0x80) {
         *(u16 *)((u8 *)tail + 0x36) -= 1; /* PS1-layout */

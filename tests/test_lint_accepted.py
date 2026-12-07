@@ -163,7 +163,10 @@ def history_repo(tmp_path):
 
 
 def fm(tmp_path):
-    r = subprocess.run([sys.executable, str(FAKEMATCH), "--check", "--range", "HEAD~1", "src"], cwd=tmp_path, capture_output=True, text=True)
+    # --all-bodies (m7-fmrange1): these cases test the accepted-list keys of a history finding, so every marked body is judged, as
+    # before range mode was scoped to the bodies a range changes (func_B and comment-only edits included).
+    r = subprocess.run([sys.executable, str(FAKEMATCH), "--check", "--range", "HEAD~1", "--all-bodies", "src"], cwd=tmp_path,
+                       capture_output=True, text=True)
     return r.returncode, r.stdout, r.stderr
 
 
@@ -416,8 +419,28 @@ def test_marker_body_key_printer_names_the_exact_event_not_the_current_body(tmp_
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 32
-    assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
+    assert len(entries) == 39
+    assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == (
+        ["Stg_actor_queue_hit_test", "Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3
+        + ["Stg_near_mode2_walk", "Stg_route_actor_check_links"] + ["Stg_spark_emitter_spawn_step"] * 3)
+    assert len([e for e in entries if e["rule"] == "D22 byte-offset-read"]) == 6
+    # st13's four restored D22 reads (orchestrator 2026-12-06 10:3x, SR8F-Q1 (a); m7-subrec12fix1 r1): exact text, current body hash
+    st13 = {e["id"]: e for e in entries if e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st13/text.c"}
+    assert sorted(st13) == ["d22-st13-queue-hit-test-510", "d22-st13-spark-spawn-188", "d22-st13-spark-spawn-18a", "d22-st13-spark-spawn-18c"]
+    for e in st13.values():
+        assert e["text"].startswith("M39 byte-offset cast read on typed object: "), e["id"]
+        assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_bytes().decode("latin-1"), e["function"]), e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-subrec8fix1-r1-review.md" and "SR8F-Q1 (a)" in e["ruling"], e["id"]
+    # two restored D22 accesses the fix-round briefs required or allowed (orchestrator 2026-12-06 07:3x and 08:5x, m7-subrec2fix2)
+    d22 = {"d22-st0d-near-mode2-walk": ("src/ovl/st0d/text_80104C9C.c", "m7-subrec5fix1", "07:3x"),
+           "d22-st08-route-actor-check-links": ("src/ovl/st08/text_8010B248.c", "m7-subrec6fix1", "08:5x")}
+    for e in (e for e in entries if e["id"] in d22):
+        path, task, when = d22.pop(e["id"])
+        assert e["tool"] == "devicelint" and e["rule"] == "D22 byte-offset-read" and e["file"] == path, e["id"]
+        assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / path).read_text(), e["function"]), e["id"]
+        assert e["review"] == f"/home/chris/MML1/.team/{task}-r1-review.md", e["id"]
+        assert e["ruling"].startswith(f"orchestrator 2026-12-06 {when}: "), e["id"]
+    assert not d22
     palette = next(e for e in entries if e["id"] == "d5-st00-palette16-frame-r1")
     assert palette["file"] == "src/ovl/st00/text_80118B1C.c" and palette["rule"] == "D5 unused-local"
     assert palette["body_sha256"] == lint_accepted.body_sha256((ROOT / palette["file"]).read_text(), palette["function"])
@@ -515,7 +538,16 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert lint_accepted.cited(e["text"]) <= {c[:12] for c in commits}, e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-fp6split2-r1-review.md", e["id"]
         assert e["ruling"] == "orchestrator 2026-12-04 FP6SPLIT2-Q1 (a)", e["id"]
-    assert len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) + len(shadow) + len(multipart) + len(prepare) == len([e for e in entries if e["tool"] == "fakematch"])
+    # Actor_draw_all: the one marker-and-body event of 05a3f76d16cf (orchestrator 2026-12-05 08:2x, m7-fp6sa1 review P2; m7-fablepass10fix1)
+    actor = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Actor_draw_all"]
+    assert [e["id"] for e in actor] == ["fm-main-actor-draw-all-marker-body"]
+    for e in actor:
+        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/main/game_800203A8.c", e["id"]
+        assert e["commit"] == "05a3f76d16cfac87d0ecb91684b806ac22474968" and e["text"].endswith("after promotion in 05a3f76d16cf"), e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-fp6sa1-r1-review.md", e["id"]
+        assert e["ruling"] == "orchestrator 2026-12-05 08:2x (fp6sa1 review P2)", e["id"]
+    assert (len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) + len(shadow) + len(multipart) + len(prepare) + len(actor)
+            == len([e for e in entries if e["tool"] == "fakematch"]))
     # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
     timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
     assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]

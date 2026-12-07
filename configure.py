@@ -301,8 +301,51 @@ def validate_file_overrides(compilers, name, version="us"):
     for path in files:
         if path not in sources:
             others = [c for c in compilers["units"] if c != name and path in compiler_sources(c, version)]
-            why = f"it is a source of unit {others[0]!r}" if others else "no such C source in its link units"
+            why = f"it is a source of unit {others[0]!r}" if others else (
+                stale_split_hint(name, version, path) or "no such C source in its link units")
             raise SystemExit(f"{where} file '{path}': not a C source this unit builds ({why})")
+
+
+def splat_c_sources(splat_yaml):
+    """The C files (repo-relative) that a splat yaml's `c` segments name: `<src_path>/<name>.c`. What the next split will
+    link, read from the config itself, so it can be compared with the linker script the last split wrote."""
+    cfg = load_yaml(splat_yaml)
+    src = cfg["options"].get("src_path", "src")
+    out = set()
+
+    def walk(segs):
+        for seg in segs or ():
+            if isinstance(seg, list) and len(seg) >= 3 and seg[1] == "c":
+                out.add(f"{src}/{seg[2]}.c")
+            elif isinstance(seg, dict):
+                if seg.get("type") == "c" and seg.get("name"):
+                    out.add(f"{src}/{seg['name']}.c")
+                walk(seg.get("subsegments"))
+    walk(cfg.get("segments"))
+    return out
+
+
+def stale_split_hint(compiler, version, path):
+    """The cause and the fix when C file `path` is missing from the link units of `compiler` only because the local split
+    predates it (a merge brought the C file, its splat segment and its `files:` override, but splat has not run since: the
+    linker script under build/ still lists the old objects). None when no splat yaml of the compiler lists the file (a real
+    config error). Only reads; it never re-splits: configure.py rewrites asm/ and the linker scripts the byte-identical
+    build checks, so the user runs it (m7-pcresplit1)."""
+    for unit in load_units(version).values():
+        if unit["compiler"] != compiler or path not in splat_c_sources(unit["splat"]):
+            continue
+        _, base, opts = splat_inputs(unit["splat"])
+        ld = Path(os.path.normpath(splat_outputs(base, opts)[1]))  # base is `config/..`: say build/us/main.ld
+        try:
+            by_time = splat_is_stale(unit["splat"])
+        except SystemExit:  # an input is missing (a code-only checkout): the timestamps say nothing
+            by_time = False
+        # splat re-runs on its own when an input is newer than its stamp; otherwise only --force-splat makes it
+        cmd = f".venv/bin/python configure.py --version {version}" + ("" if by_time else " --force-splat")
+        ld_rel = ld.relative_to(ROOT) if ld.is_relative_to(ROOT) else ld
+        return (f"the local split is stale: {unit['splat']} lists it, but {ld_rel} from the last split does not; "
+                f"re-split with `{cmd}`, then run the command again (e.g. `make pc`)")
+    return None
 
 
 def unit_compiler(compilers, name, source=None, version="us"):

@@ -2667,7 +2667,7 @@ void St04_defer_record_3C0_free_4E08(StgRec *rec) {
  * then signal its wrapper to release it. The player cue requests message
  * 0 in slot 0 once. */
 void St04_step_walk_to_scene_mark(StgRec *obj) {
-    u8 *walk = (u8 *)obj + 0x368; /* PS1-layout: the sub-record (flag halfword at +0, a position at +0xC/+0x10) */
+    St04Sub368 *walk = (St04Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
     s32 dx;
     s32 dz;
 
@@ -2678,12 +2678,12 @@ void St04_step_walk_to_scene_mark(StgRec *obj) {
         func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, obj->f0C);
         /* fall through */
     case 1:
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(walk + 0xC), obj->f56, 0x20)) & 0xFFF; /* PS1-layout */
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&walk->pos, obj->f56, 0x20)) & 0xFFF;
         func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
-        dx = obj->pos.x - *(s16 *)(walk + 0xC); /* PS1-layout */
-        dz = obj->pos.z - *(s16 *)(walk + 0x10); /* PS1-layout */
+        dx = obj->pos.x - walk->pos.x;
+        dz = obj->pos.z - walk->pos.z;
         if (dx * dx + dz * dz < 0x800) {
-            *(u16 *)walk |= 1;
+            walk->flags |= 1;
         }
         break;
     }
@@ -2691,8 +2691,8 @@ void St04_step_walk_to_scene_mark(StgRec *obj) {
         Sound_queue_command(0x112, 0, 0);
     }
     if (((PL_WORK *)D_800B51B0)->f71 < 0) {
-        if (!(*(u16 *)walk & 2)) {
-            *(u16 *)walk |= 2;
+        if (!(walk->flags & 2)) {
+            walk->flags |= 2;
             func_80053A08(0, 0);
         }
     }
