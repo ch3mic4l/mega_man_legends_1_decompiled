@@ -1004,7 +1004,7 @@ void Stg_message_event_step(StgRec *r) {
     switch (r->state) {
     case 0:
         pl->f09 = 0x10;
-        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         r->state = r->state + 1;
         break;
     case 1:
@@ -1020,7 +1020,7 @@ void Stg_message_event_step(StgRec *r) {
         if (func_8003A13C() == 0) {
             pl->f184 = 0;
             pl->f09 = 0;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             r->f08 = 1;
             r->f09 = 0;
             r->state = 0;
@@ -1063,7 +1063,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
     switch (r->state) {
     case 0:
         pl->f09 = 0x10;
-        *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         r->state++;
         break;
     case 1:
@@ -1091,7 +1091,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         break;
     case 4:
         pl->f09 = 0x11;
-        *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         r->state++;
         break;
     case 5:
@@ -1121,7 +1121,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
             Player_change_life(pl->fB0, 0);
@@ -1139,7 +1139,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             r->state++;
         }
         break;
@@ -1158,7 +1158,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
     case 21:
         if (func_8003A13C() == 0) {
             pl->f09 = 0;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             pl->f184 = 0;
             r->f08 = 1;
             r->f09 = 0;
@@ -1209,7 +1209,7 @@ void Stg_chance_event_step(StgRec *r) {
         pl->fBD |= 0x40;
         if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             r->state++;
         }
         break;
@@ -1245,7 +1245,7 @@ void Stg_chance_event_step(StgRec *r) {
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
             Player_change_life(pl->fB0, 0);
@@ -1267,7 +1267,7 @@ void Stg_chance_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             r->state++;
         }
         break;
@@ -1275,7 +1275,7 @@ void Stg_chance_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             if (pl->fA7 < 0) {
                 pl->f09 = 0x10;
-                *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+                pl->f0A = 0;
                 r->state++;
             }
         }
@@ -1373,7 +1373,7 @@ void Stg_chance_event_step(StgRec *r) {
         if (func_8003A13C() == 0) {
             if (!(r->f0C & 8)) {
                 pl->f09 = 0x10;
-                *((u8 *)pl + 0xA) = 2; /* PS1-layout */
+                pl->f0A = 2;
                 pl->f184 = 0;
                 pl->fBD &= 0xBF;
             }
