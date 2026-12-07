@@ -1662,50 +1662,6 @@ void St1a_dispatch_actor_chaser(ObjHdr *hdr) {
     PS1_FN(StgFn, St1a_actor_chaser_states[obj->f08])(obj);
 }
 
-/* Init step: f15C = 0x200, f15E = 0x4210, f44, f46, f48, f4C, f4E, f50, f54 and f58 cleared, f00
- * |= 2 (mask 0x02), func_8002F9C4, Chase_init(f4E0, 7, -0x60), f78 = the address St1a_actor_chaser_ground_probe_vector,
- * fB0 = f6E = 0x10 * byte +8 of the f02 table record, fB2, f74 and several sub-record words
- * cleared, func_800322A8(rec, 3, 0), f08 = 1, f09, state and f0B cleared. */
-void Stg_actor_chaser_init(StgRec *rec) {
-    s32 f6E_init;
-
-    *(u16 *)((u8 *)rec + 0x158) = 0x200; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
-    rec->f15C = 0x200;
-    rec->f15E = 0x4210;
-    rec->rot_x = 0;
-    rec->rot_z = 0;
-    rec->vel_z = 0;
-    rec->vel_y = 0;
-    rec->vel_x = 0;
-    rec->f50 = 0;
-    rec->accel_y = 0;
-    rec->accel_x = 0;
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
-    Chase_init(rec->f4E0, 7, -0x60);
-    rec->f78 = (s32)PS1_A(&St1a_actor_chaser_ground_probe_vector);
-    f6E_init = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
-    rec->fB2 = 0;
-    rec->f74 = 0;
-    *(u32 *)&rec->f4E0[0x10] = 0;
-    *(u32 *)((u8 *)rec + 0x4F4) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x500) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x504) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x510) = 0; /* PS1-layout */
-    rec->fB0 = f6E_init;
-    rec->f6E = f6E_init;
-    func_800322A8((u8 *)rec, 3, 0);
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
-}
-
-void Stg_take_hit_knock_back(StgRec *arg0);
-void Stg_actor_queue_hit_test(StgRec *arg0);
-void Stg_actor_chaser_check_wall_and_ground(StgRec *r);
-
 typedef struct {
     StgPos pos;
     StgPos32 fix;
@@ -1761,6 +1717,50 @@ STATIC_ASSERT(STG_OFF(St1aActorRec, work) == 0x4E0, st1a_actor_off_work);
 STATIC_ASSERT(STG_OFF(Stg1aActorTail, ground_flags) == 0x14, st1a_actor_off_ground_flags);
 #endif
 
+/* Init step: f15C = 0x200, f15E = 0x4210, f44, f46, f48, f4C, f4E, f50, f54 and f58 cleared, f00
+ * |= 2 (mask 0x02), func_8002F9C4, Chase_init(f4E0, 7, -0x60), f78 = the address St1a_actor_chaser_ground_probe_vector,
+ * fB0 = f6E = 0x10 * byte +8 of the f02 table record, fB2, f74 and several sub-record words
+ * cleared, func_800322A8(rec, 3, 0), f08 = 1, f09, state and f0B cleared. */
+void Stg_actor_chaser_init(StgRec *rec) {
+    s32 f6E_init;
+
+    *(u16 *)((u8 *)rec + 0x158) = 0x200; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
+    rec->f15C = 0x200;
+    rec->f15E = 0x4210;
+    rec->rot_x = 0;
+    rec->rot_z = 0;
+    rec->vel_z = 0;
+    rec->vel_y = 0;
+    rec->vel_x = 0;
+    rec->f50 = 0;
+    rec->accel_y = 0;
+    rec->accel_x = 0;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
+    Chase_init(rec->f4E0, 7, -0x60);
+    rec->f78 = (s32)PS1_A(&St1a_actor_chaser_ground_probe_vector);
+    f6E_init = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
+    rec->fB2 = 0;
+    rec->f74 = 0;
+    *(u32 *)&rec->f4E0[0x10] = 0;
+    ((St1aActorRec *)rec)->work.ground_flags = 0;
+    ((St1aActorRec *)rec)->work.f20 = 0;
+    *(u32 *)((u8 *)rec + 0x504) = 0; /* PS1-layout */
+    ((St1aActorRec *)rec)->work.f30 = 0;
+    rec->fB0 = f6E_init;
+    rec->f6E = f6E_init;
+    func_800322A8((u8 *)rec, 3, 0);
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+}
+
+void Stg_take_hit_knock_back(StgRec *arg0);
+void Stg_actor_queue_hit_test(StgRec *arg0);
+void Stg_actor_chaser_check_wall_and_ground(StgRec *r);
+
 /* The chaser's frame update: f08 slot 1 of St1a_actor_chaser_states (slot 0 Stg_actor_chaser_init). Saves pos/fix/rot to the *2 copies,
  * calls Stg_take_hit_knock_back, stores 1 (f0C == 0) or func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler St1a_actor_chaser_phases[f09];
  * unless f08 == 2 it also calls Stg_actor_chaser_check_wall_and_ground and Stg_actor_queue_hit_test, and func_8002C8CC(0x118, 0x200) when f00 & 2.
@@ -1814,7 +1814,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
                 rec->fB2 = (hit_meter - 1);
             }
         }
-        damage = tail->f20 & ((1u << 24) - 1); /* PS1-layout */
+        damage = tail->f20 & ((1u << 24) - 1);
         if (damage != 0) {
             start_recoil = 0;
             if (rec->f09 == 6) {
@@ -1834,7 +1834,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
             if (start_recoil != 0) {
                 func_800322A8((u8 *)rec, 0xB, 0);
                 rec->fB2 = 0;
-                tail->f30 = 0; /* PS1-layout */
+                tail->f30 = 0;
                 bearing = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), (u8 *)&tail->bearing_pos, rec->f56, 0);
                 if (bearing & 0xFFFF0000) {
                     rec->f56 = bearing;
@@ -1859,7 +1859,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
  * 0x04080000, 0x800000, 0). */
 void Stg_actor_queue_hit_test(StgRec *rec) {
     if (rec->f0D != 0) {
-        *(u32 *)((u8 *)rec + 0x500) = 0; /* PS1-layout */
+        ((St1aActorRec *)rec)->work.f20 = 0;
         *(StgPos *)((u8 *)rec + 0x4F8) = rec->pos; /* PS1-layout */
         ((StgPos *)((u8 *)rec + 0x4F8))->y = ((StgPos *)((u8 *)rec + 0x4F8))->y - 0x80; /* PS1-layout */
         func_800341BC((u8 *)rec + 0x4F8 /* PS1-layout: the address of record +0x4F8 (pad4F4) passed to func_800341BC as a byte pointer */, 0x80, 0, 0x8000, rec->f01, (u8 *)rec + 0x500 /* PS1-layout: the address of record +0x500 (f500) passed to func_800341BC as a byte pointer */, *(s32 *)((u8 *)rec + 0x510) /* PS1-layout: the unnamed bytes at 0x510 (pad502) */ | 0x04080000, 0x800000, 0);
@@ -2156,7 +2156,7 @@ void Stg_dispatch_zero_or_other_state_d(StgRec *record) {
 void Stg_actor_charge_until_anim_end(StgRec *record) {
     if (record->fA7 != 0) {
         func_800322A8((u8 *)record, 0xA, 0);
-        *(u32 *)((u8 *)record + 0x510) = 0; /* PS1-layout */
+        ((St1aActorRec *)record)->work.f30 = 0;
         /* matching form: the store is written in each arm (a ?: or a local for the value moves the registers) */
         if (rand() & 1) {
             *(s16 *)((u8 *)record + 0x51A) = 0x20; /* PS1-layout */
