@@ -332,56 +332,56 @@ s32 func_8004B414(u8 *);
  * FUNCTIONAL form (one block after the switch reached by goto), 100 differing lines, 564 vs 652 B; the block in each phase, 80 lines, 648 B; with the
  * negative test first, the counter's reset as an if/else and the height in a local of its own, MATCH. Equivalence test (kept): src/pc/functest/st00_Stg_actor_back_off_and_fire.c. */
 void Stg_actor_back_off_and_fire(StgRec *obj) {
-    u8 *grp = (u8 *)obj + 0x328; /* PS1-layout */
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout */
     s32 desc_val;
     s32 y;
 
-    /* PS1-layout: the group at +0x328: +0 the flags, +4 the counter, +6 the descriptor row, +8 a halfword cleared at the start, +0x34 the height */
+    /* the group at +0x328: f00 the flags, f04 the counter, f06 the descriptor row, f08 a halfword cleared at the start, f34 the height */
     switch (obj->state) {
     case 0:
         obj->state = 1;
         obj->anim_id = 0x15;
-        *(s16 *)(grp + 4) = 0xD; /* PS1-layout */
-        *(s16 *)(grp + 8) = 0; /* PS1-layout */
+        grp->f04 = 0xD;
+        grp->f08 = 0;
         func_8001A050(0xB1, &obj->pos);
     case 1:
-        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+        grp->f04 -= 1;
+        if (grp->f04 < 0) {
             obj->state = 2;
-            if (*(s16 *)(grp + 6) != 0) { /* PS1-layout */
-                *(s16 *)(grp + 4) = 0; /* PS1-layout */
+            if (grp->f06 != 0) {
+                grp->f04 = 0;
             } else {
-                *(s16 *)(grp + 4) = 0x10; /* PS1-layout */
+                grp->f04 = 0x10;
             }
         } else {
             MOVE_GROUND(-0x70);
             break;
         }
     case 2:
-        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(grp + 4) > 0) { /* PS1-layout */
+        grp->f04 -= 1;
+        if (grp->f04 > 0) {
             break;
         }
         obj->state = 3;
         obj->anim_id = obj->anim_id + 1;
-        *(s16 *)(grp + 4) = 0xB; /* PS1-layout */
+        grp->f04 = 0xB;
         Stg_actor_spawn_shot(obj);
         break;
     case 3:
-        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+        grp->f04 -= 1;
+        if (grp->f04 < 0) {
             obj->state = 4;
-            *(s16 *)(grp + 4) = 6; /* PS1-layout */
+            grp->f04 = 6;
         } else {
-            MOVE_GROUND(-(s32)(s16)*(u16 *)(grp + 4) * 32); /* PS1-layout */
+            MOVE_GROUND(-(s32)grp->f04 * 32);
             break;
         }
     case 4:
-        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
-            desc_val = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[*(s16 *)(grp + 6) * 16 + 0xC]; /* PS1-layout */
-            *(u16 *)grp |= 1;
-            *(s16 *)(grp + 0x34) = desc_val; /* PS1-layout */
+        grp->f04 -= 1;
+        if (grp->f04 < 0) {
+            desc_val = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[grp->f06 * 16 + 0xC];
+            grp->f00 |= 1;
+            grp->f34 = desc_val;
         } else {
             MOVE_GROUND(0xE0);
         }
