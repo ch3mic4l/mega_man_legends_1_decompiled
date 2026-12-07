@@ -2065,6 +2065,7 @@ void Stg_route_actor_step(StgRec *r) {
         /* f71 is read again here as in the original: a cached local changes 6 lines and shrinks the function from 456 to 444 bytes (formlint) */
         if (pl->f71 < 0) {
             if (cc->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                /* NEEDED (formlint): cc->f26 is read twice as in the original; a cached local changes 57 lines, 456 -> 472 B */
                 func_80053A08(0, D_801140A4[cc->f26]);
                 next = cc->f26;
                 cc->f25 = 1;
