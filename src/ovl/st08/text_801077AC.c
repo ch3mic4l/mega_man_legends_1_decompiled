@@ -636,7 +636,7 @@ extern u32 D_800C4C70;
  * request is active, starts the scene when the player brings the lipstick, or advances to the
  * first talk state. */
 void Stg_step_painter_talk(StgRec *painter) {
-    u8 *anim_bytes = (u8 *)painter;
+    St08AnimTail *anim = (St08AnimTail *)((u8 *)painter + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 count;
     u8 anim_index; /* byte local: widening it to u32/s32 changes 11 lines and shrinks the function from 368 to 364 bytes (formlint) */
@@ -657,20 +657,20 @@ void Stg_step_painter_talk(StgRec *painter) {
         painter->f09 = painter->f09 + 1;
         return;
     }
-    count = anim_bytes[0x359]; /* PS1-layout */
+    count = anim->count;
     if (count == 0) {
-        anim_index = anim_bytes[0x35A] + 1; /* PS1-layout */
-        anim_bytes[0x35A] = anim_index; /* PS1-layout */
+        anim_index = anim->index + 1;
+        anim->index = anim_index;
         if (D_80113B1C[anim_index * 2] == 0xFF) {
-            anim_bytes[0x35A] = 0; /* PS1-layout */
+            anim->index = 0;
         }
         /* `<< 1` here, not `* 2`: the product form makes cc1 hoist the table base and grow the frame by 8 bytes. D_80113B1D is
          * element 1 of the pair table D_80113B1C (PS1-layout): the second byte of the entry, read at the same even index. */
-        anim_bytes[0x358] = D_80113B1C[anim_bytes[0x35A] << 1]; /* PS1-layout */
-        anim_bytes[0x359] = D_80113B1D[anim_bytes[0x35A] * 2]; /* PS1-layout */
-        func_800322A8((u8 *)painter, anim_bytes[0x358], 0); /* PS1-layout */
+        anim->anim = D_80113B1C[anim->index << 1];
+        anim->count = D_80113B1D[anim->index * 2];
+        func_800322A8((u8 *)painter, anim->anim, 0);
     } else {
-        anim_bytes[0x359] = count - 1; /* PS1-layout */
+        anim->count = count - 1;
         func_80032488(painter);
     }
     func_80051B68((u8 *)painter, 1, -1, 0U);
@@ -717,12 +717,12 @@ void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
         break;
     case 3:
         if (func_8003A13C() == 0) {
-            u8 *b = (u8 *)rec;
+            St08AnimTail *anim = (St08AnimTail *)((u8 *)rec + 0x348); /* PS1-layout */
             D_800B526D &= 0xBF;
-            b[0x35A] = 0; /* PS1-layout */
-            b[0x358] = D_80113B1C[0]; /* PS1-layout */
-            b[0x359] = D_80113B1D[b[0x35A] << 1]; /* PS1-layout */
-            func_800322A8((u8 *)rec, b[0x358], 0); /* PS1-layout */
+            anim->index = 0;
+            anim->anim = D_80113B1C[0];
+            anim->count = D_80113B1D[anim->index << 1];
+            func_800322A8((u8 *)rec, anim->anim, 0);
             rec->state = 0;
             rec->f09--;
         }
