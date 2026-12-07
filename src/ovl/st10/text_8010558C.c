@@ -161,6 +161,18 @@ void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 s32 func_80048E6C(u8 *arg0);
 
+/* The roaming NPC's group at +0x348 of its record as Stg_roaming_npc_step and Stg_npc_set_turn_rate reach it from one base held in a
+ * register (PS1-layout: offsets from 0x348 in the comments): the three per-frame turn steps (StgRec f360, f362, f364), which
+ * Stg_npc_set_turn_rate sets (0, the turn rate, 0; sh) and Stg_roaming_npc_step adds to rot_x, f56 and rot_z (modes 1 and 6; lhu).
+ * Stg_npc_set_turn_rate also reads the rate (lhu 0x362) before it picks the new one. The first word (StgRec sub) is cleared as one word. */
+typedef struct {
+    u8 pad0[0x18];
+    u16 turn_x;     /* 0x18 (StgRec f360), the step added to rot_x */
+    u16 turn_y;     /* 0x1A (StgRec f362), the step added to f56: the turn rate */
+    u16 turn_z;     /* 0x1C (StgRec f364), the step added to rot_z */
+} St10NpcTurn348;
+PS1_LAYOUT(St10NpcTurn348, 0x1E);
+
 /* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
@@ -173,7 +185,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
     s32 turn_8;
     u32 fa4;
     s32 pos_y;
-    u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
+    St10NpcTurn348 *sub = (St10NpcTurn348 *)((u8 *)actor + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (actor->f08) {
@@ -185,9 +197,9 @@ void Stg_roaming_npc_step(StgRec *actor) {
         actor->f08 = 1;
         break;
     case 1:
-        actor->rot_x = (actor->rot_x + *(u16 *)(sub + 0x18)) & 0xFFF; /* PS1-layout */
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
-        actor->rot_z = (actor->rot_z + *(u16 *)(sub + 0x1C)) & 0xFFF; /* PS1-layout */
+        actor->rot_x = (actor->rot_x + sub->turn_x) & 0xFFF;
+        actor->f56 = (actor->f56 + sub->turn_y) & 0xFFF;
+        actor->rot_z = (actor->rot_z + sub->turn_z) & 0xFFF;
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
         }
@@ -269,7 +281,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
         }
         break;
     case 6:
-        actor->f56 = (actor->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + sub->turn_y) & 0xFFF;
         probe = (s16)func_80048E6C((u8 *)actor) - 0x258; /* (s16) kept: without it 33 differing lines, 1088 -> 1080 B */
         pos_y = actor->pos.y;
         if (probe < (u32)pos_y) {
@@ -361,10 +373,10 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     s32 direction_flags;
     s32 signed_velocity;
     u16 velocity;
-    u8 *sub_bytes;
+    St10NpcTurn348 *sub_bytes;
 
     velocity = (u16)obj->f362;
-    sub_bytes = (u8 *)obj + 0x348; /* PS1-layout */
+    sub_bytes = (St10NpcTurn348 *)((u8 *)obj + 0x348); /* PS1-layout */
     if (hit_flags == 0) {
         velocity = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -380,9 +392,9 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
             velocity = -signed_velocity;
         }
     }
-    *(s16 *)(sub_bytes + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(sub_bytes + 0x1A) = velocity; /* PS1-layout */
-    *(s16 *)(sub_bytes + 0x1C) = 0; /* PS1-layout */
+    sub_bytes->turn_x = 0;
+    sub_bytes->turn_y = velocity;
+    sub_bytes->turn_z = 0;
 }
 
 /* d = Actor_position_distance(Player_work, obj). d below 0x190: f08 = 4. d from 0x190 to 0x257, when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1). d of 0x258 or more, when f08 is 0 or 3 or above: f08 = 1, func_800322A8(obj, 1, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1).
