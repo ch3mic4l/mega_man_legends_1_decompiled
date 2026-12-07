@@ -223,15 +223,15 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         s->f04 = 5;
         s->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 0xA];
     case 1:
-        s->f04 -= 1;
-        if (s->f04 >= 0) {
+        *(u16 *)&s->f04 -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)&s->f04 >= 0) { /* PS1-layout */
             break;
         }
         rec->state = 2;
         s->f04 = 5;
     case 2:
-        s->f04 -= 1;
-        if (s->f04 > 0) {
+        *(u16 *)&s->f04 -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)&s->f04 > 0) { /* PS1-layout */
             break;
         }
         rec->state = 3;
@@ -249,8 +249,8 @@ void Stg_actor_charge_at_player(StgRec *rec) {
             rec->f64 = 0x100;
         }
     case 4:
-        s->f04 -= 1;
-        if (s->f04 < 0) {
+        *(u16 *)&s->f04 -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)&s->f04 < 0) { /* PS1-layout */
             rec->state = 5;
             rec->anim_id = rec->anim_id + 1;
             s->f04 = 0xA;
@@ -258,8 +258,8 @@ void Stg_actor_charge_at_player(StgRec *rec) {
             if (rec->f03 & 0x20) {
                 func_80031824((u8 *)rec);
             }
-            s->f04 -= 1;
-            if (s->f04 < 0) {
+            *(u16 *)&s->f04 -= 1; /* PS1-layout */
+            if ((s16)*(u16 *)&s->f04 < 0) { /* PS1-layout */
                 s->f34 = 0x1E;
                 s->f00 |= 1;
             }
@@ -295,8 +295,8 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         if (rec->f03 & 0x20) {
             func_80031824((u8 *)rec);
         }
-        s->f04 -= 1;
-        if (s->f04 < 0) {
+        *(u16 *)&s->f04 -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)&s->f04 < 0) { /* PS1-layout */
             s->f34 = 0x1E;
             s->f00 |= 1;
         }
@@ -345,8 +345,8 @@ void Stg_actor_back_off_and_fire(StgRec *obj) {
         grp->f08 = 0;
         func_8001A050(0xB1, &obj->pos);
     case 1:
-        grp->f04 -= 1;
-        if (grp->f04 < 0) {
+        *(u16 *)&grp->f04 -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)&grp->f04 < 0) { /* PS1-layout */
             obj->state = 2;
             if (grp->f06 != 0) {
                 grp->f04 = 0;
@@ -358,8 +358,8 @@ void Stg_actor_back_off_and_fire(StgRec *obj) {
             break;
         }
     case 2:
-        grp->f04 -= 1;
-        if (grp->f04 > 0) {
+        *(u16 *)&grp->f04 -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)&grp->f04 > 0) { /* PS1-layout */
             break;
         }
         obj->state = 3;
@@ -368,17 +368,17 @@ void Stg_actor_back_off_and_fire(StgRec *obj) {
         Stg_actor_spawn_shot(obj);
         break;
     case 3:
-        grp->f04 -= 1;
-        if (grp->f04 < 0) {
+        *(u16 *)&grp->f04 -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)&grp->f04 < 0) { /* PS1-layout */
             obj->state = 4;
             grp->f04 = 6;
         } else {
-            MOVE_GROUND(-(s32)grp->f04 * 32);
+            MOVE_GROUND(-(s32)(s16)*(u16 *)&grp->f04 * 32); /* PS1-layout */
             break;
         }
     case 4:
-        grp->f04 -= 1;
-        if (grp->f04 < 0) {
+        *(u16 *)&grp->f04 -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)&grp->f04 < 0) { /* PS1-layout */
             desc_val = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[grp->f06 * 16 + 0xC];
             grp->f00 |= 1;
             grp->f34 = desc_val;
