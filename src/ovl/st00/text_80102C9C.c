@@ -843,31 +843,31 @@ u8 *func_80031518(void);
  * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
  * Position_add_rotated_offset with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
 void Stg_actor_spawn_shot(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     u8 *shot = func_80031518();
 
     STG_SET_HALF_PAIR_WORD(rec->f374, rec->f376, PS1_A(shot));
     if (shot != 0) {
         PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[0] = 1; /* PS1-layout */
-        if (*(s16 *)((u8 *)rec + 0x32E) == 0) { /* PS1-layout */
+        if ((s16)rec->f32E == 0) {
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 6; /* PS1-layout */
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 0; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFC40000; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = rec->f20 + 0xFFC40000; /* PS1-layout */
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x9C) = 0x20; /* PS1-layout */
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0xA0) = 0x10; /* PS1-layout */
             func_8001A050(0xB2, &rec->pos);
         } else {
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 9; /* PS1-layout */
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 3; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFB00000; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = rec->f20 + 0xFFB00000; /* PS1-layout */
         }
-        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C) = *(s32 *)((u8 *)rec + 0x1C); /* PS1-layout */
-        *(s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x24) = *(s32 *)((u8 *)rec + 0x24); /* PS1-layout */
-        *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64) = rec->f56; /* PS1-layout */
-        func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)grp)->f4C))->pos.values); /* PS1-layout */
-        /* PS1-layout: the object at grp + 0x4C, its +0x14, +0x1C and +0x64 */
-        Position_add_rotated_offset((s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x14), (s32 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x1C), /* PS1-layout */
-                      *(s16 *)(PS1_P(u8, *(u32 *)(grp + 0x4C)) + 0x64), 0x6E0, 0, 0); /* PS1-layout */
+        PS1_P(StgRec, grp->f4C)->f1C = rec->f1C;
+        PS1_P(StgRec, grp->f4C)->f24 = rec->f24;
+        PS1_P(StgRec, grp->f4C)->f64 = rec->f56;
+        func_80030150(((StgMotionArr *)PS1_P(u8, grp->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, grp->f4C))->pos.values); /* PS1-layout */
+        /* PS1-layout: the object at grp->f4C, its +0x14 and +0x1C passed on (owner extents) */
+        Position_add_rotated_offset((s16 *)(PS1_P(u8, grp->f4C) + 0x14), (s32 *)(PS1_P(u8, grp->f4C) + 0x1C), /* PS1-layout */
+                      PS1_P(StgRec, grp->f4C)->f64, 0x6E0, 0, 0);
     }
 }
 
