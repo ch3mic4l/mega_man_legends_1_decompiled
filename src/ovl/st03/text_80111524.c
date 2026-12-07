@@ -1189,13 +1189,21 @@ void Stg_tile_cube_wait_event_set(StgRec *rec) {
 }
 
 extern u8 St03_tile_vertex_0_v_offsets[16];
+/* One 12-byte row of the tile cube's model table (the word f44 of St05Cube points to the first): four (u, v) byte pairs, then four bytes.
+ * Stg_tile_cube_flatten adds and Stg_tile_cube_restore subtracts the v offsets at uv[1], uv[3], uv[5] and uv[7] (lbu/sb in both);
+ * Stg_tile_cube_init fills the pairs as words (CUBE_W). */
+typedef struct {
+    u8 uv[8];
+    u8 pad8[4];
+} St03TileUvRow;
+PS1_LAYOUT(St03TileUvRow, 0xC);
 
 /* While f0B is non-zero: f0B--, the matrix at +0x18 is set to the identity words, the halfword at +0x20 = (f0B << 12) / 24, then RotMatrixY(f0C << 10) on it; for four
  * 12-byte entries of the table the word at +0x44 points to, bytes 1, 3, 5, 7 each get the next byte of St03_tile_vertex_0_v_offsets (4 per entry) added. When f0B is 0: f08++.
  * Slot 2 of the tile cube's handler table St03_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *rec) {
     s32 i;
-    u8 *p;
+    St03TileUvRow *p;
     /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused frame words: the original frame is 0x30 bytes */
 
@@ -1211,12 +1219,12 @@ void Stg_tile_cube_flatten(StgRec *rec) {
         RotMatrixY((s32)((u32)(s32)rec->f0C << 10), (MATRIX *)((St05Cube *)rec)->m);
         for (i = 0; i < 4; i++) {
             s32 k;
-            p = PS1_P(u8, ((St05Cube *)rec)->f44) + i * 12;
+            p = PS1_P(St03TileUvRow, ((St05Cube *)rec)->f44) + i;
             k = i * 4; /* assigned after p: this order gives the original's register init order (a1 before a2) */
-            p[1] = p[1] + St03_tile_vertex_0_v_offsets[k]; /* PS1-layout */
-            p[3] = p[3] + St03_tile_vertex_0_v_offsets[k + 1]; /* PS1-layout */
-            p[5] = p[5] + St03_tile_vertex_0_v_offsets[k + 2]; /* PS1-layout */
-            p[7] = p[7] + St03_tile_vertex_0_v_offsets[k + 3]; /* PS1-layout */
+            p->uv[1] = p->uv[1] + St03_tile_vertex_0_v_offsets[k];
+            p->uv[3] = p->uv[3] + St03_tile_vertex_0_v_offsets[k + 1];
+            p->uv[5] = p->uv[5] + St03_tile_vertex_0_v_offsets[k + 2];
+            p->uv[7] = p->uv[7] + St03_tile_vertex_0_v_offsets[k + 3];
         }
         return;
     }
@@ -1245,7 +1253,7 @@ void Stg_tile_cube_restore(StgRec *rec) {
     s32 i;
     s32 j;
     s32 k;
-    u8 *entry;
+    St03TileUvRow *entry;
 
     if (rec->f0B < 0x18) {
         rec->f0B++;
@@ -1260,13 +1268,13 @@ void Stg_tile_cube_restore(StgRec *rec) {
         j = 0;
         k = 0;
         do {
-            entry = PS1_P(u8, ((St05Cube *)rec)->f44) + k;
-            entry[1] -= St03_tile_vertex_0_v_offsets[j]; /* PS1-layout */
+            entry = PS1_P(St03TileUvRow, ((St05Cube *)rec)->f44 + k); /* k steps by the row size, 0xC */
+            entry->uv[1] -= St03_tile_vertex_0_v_offsets[j];
             i++;
-            entry[3] -= St03_tile_vertex_0_v_offsets[j + 1]; /* PS1-layout */
+            entry->uv[3] -= St03_tile_vertex_0_v_offsets[j + 1];
             k += 0xC;
-            entry[5] -= St03_tile_vertex_0_v_offsets[j + 2]; /* PS1-layout */
-            entry[7] -= St03_tile_vertex_0_v_offsets[j + 3]; /* PS1-layout */
+            entry->uv[5] -= St03_tile_vertex_0_v_offsets[j + 2];
+            entry->uv[7] -= St03_tile_vertex_0_v_offsets[j + 3];
             j += 4;
         } while (i < 4);
     } else {
