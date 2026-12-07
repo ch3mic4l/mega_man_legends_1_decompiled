@@ -1631,6 +1631,18 @@ void St03_dispatch_five_tile_animation(ObjHdr *hdr) {
 
 extern u8 St03_tile_strip_0_ticks[], St03_tile_strip_1_ticks[], St03_tile_strip_2_ticks[], St03_tile_strip_3_ticks[], St03_tile_strip_4_ticks[];
 
+/* The five-tile animation's record (a kind type, docs/record-kinds.md form 2; the bytes before 0x0C are the common StgRec fields, f08 the mode):
+ * the frame index of each of the five strips at 0x0C..0x10 (lbu: Stg_five_tile_anim_init reads strips 1..4 after clearing them, Stg_five_tile_anim_step
+ * reads frame[strip]). The countdown bytes 0x11..0x15 are read only by Stg_five_tile_anim_step and stay raw ([M33]). */
+typedef struct {
+    u8 pad00[0xC];
+    u8 frame[5]; /* 0x0C..0x10 */
+} St03FiveTileRec;
+PS1_LAYOUT(St03FiveTileRec, 0x11);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St03FiveTileRec, frame) == 0xC, st03fivetilerec_off_frame);
+#endif
+
 /* Mode 0 of the five-tile animation (f08 table St03_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
  * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
@@ -1646,19 +1658,19 @@ void Stg_five_tile_anim_init(StgRec *rec) {
         func_800319F4((u8 *)rec);
         return;
     }
-    /* PS1-layout: offsets 0x08 and 0x0C..0x15 of the record */
-    record_bytes[0xD] = 0;
-    record_bytes[0x10] = 0;
-    record_bytes[0xF] = 0;
-    record_bytes[0xE] = 0;
-    record_bytes[0xC] = 0;
+    /* PS1-layout: the countdown bytes 0x11..0x15 of the record */
+    ((St03FiveTileRec *)rec)->frame[1] = 0;
+    ((St03FiveTileRec *)rec)->frame[4] = 0;
+    ((St03FiveTileRec *)rec)->frame[3] = 0;
+    ((St03FiveTileRec *)rec)->frame[2] = 0;
+    ((St03FiveTileRec *)rec)->frame[0] = 0;
     record_bytes[0x11] = St03_tile_strip_0_ticks[0];
-    record_bytes[0x12] = St03_tile_strip_1_ticks[record_bytes[0xD] * 2];
-    record_bytes[0x13] = St03_tile_strip_2_ticks[record_bytes[0xE] * 2];
-    record_bytes[0x14] = St03_tile_strip_3_ticks[record_bytes[0xF] * 2];
+    record_bytes[0x12] = St03_tile_strip_1_ticks[((St03FiveTileRec *)rec)->frame[1] * 2];
+    record_bytes[0x13] = St03_tile_strip_2_ticks[((St03FiveTileRec *)rec)->frame[2] * 2];
+    record_bytes[0x14] = St03_tile_strip_3_ticks[((St03FiveTileRec *)rec)->frame[3] * 2];
     /* Independent countdown and step stores; no carried load (11-02 field-order ruling). */
-    record_bytes[0x15] = St03_tile_strip_4_ticks[record_bytes[0x10] * 2];
-    record_bytes[0x8] = record_bytes[0x8] + 1;
+    record_bytes[0x15] = St03_tile_strip_4_ticks[((St03FiveTileRec *)rec)->frame[4] * 2];
+    rec->f08 = rec->f08 + 1;
 }
 
 typedef struct {
@@ -1686,20 +1698,20 @@ void Stg_five_tile_anim_step(StgRec *rec) {
     do {
         strip = strip_count;
         strip_bytes = (u8 *)rec + strip; /* PS1-layout */
-        /* PS1-layout: strip_bytes is the byte-strided animation state of the strip: strip_bytes[0xC] frame index, strip_bytes[0x11] frame countdown */
+        /* PS1-layout: strip_bytes[0x11] is the strip's frame countdown (its frame index is frame[strip]) */
         strip_bytes[0x11] = strip_bytes[0x11] - 1;
         if (strip_bytes[0x11] == 0) {
-            strip_bytes[0xC] = strip_bytes[0xC] + 1; /* PS1-layout */
-            if (St03_tile_strip_frames[strip][strip_bytes[0xC]].frame == 0xFF) { /* PS1-layout */
-                strip_bytes[0xC] = 0; /* PS1-layout */
+            ((St03FiveTileRec *)rec)->frame[strip] = ((St03FiveTileRec *)rec)->frame[strip] + 1;
+            if (St03_tile_strip_frames[strip][((St03FiveTileRec *)rec)->frame[strip]].frame == 0xFF) {
+                ((St03FiveTileRec *)rec)->frame[strip] = 0;
             }
-            strip_bytes[0x11] = St03_tile_strip_frames[strip][strip_bytes[0xC]].time; /* PS1-layout */
+            strip_bytes[0x11] = St03_tile_strip_frames[strip][((St03FiveTileRec *)rec)->frame[strip]].time; /* PS1-layout */
             Stage_node_pair_read(pair_info, *(s32 *)((u8 *)rec + St03_tile_strip_node_indices[strip] * 4 + 0x1C) /* PS1-layout */, 0, 2);
             Table_copy_row8(uvs, pair_info[2], St03_tile_strip_rows[strip]);
-            uvs[0] = St03_tile_strip_u_bases[strip][0] + ((u32)St03_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[2] = St03_tile_strip_u_bases[strip][1] + ((u32)St03_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[4] = St03_tile_strip_u_bases[strip][2] + ((u32)St03_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
-            uvs[6] = St03_tile_strip_u_bases[strip][3] + ((u32)St03_tile_strip_frames[strip][strip_bytes[0xC]].frame << 6); /* PS1-layout */
+            uvs[0] = St03_tile_strip_u_bases[strip][0] + ((u32)St03_tile_strip_frames[strip][((St03FiveTileRec *)rec)->frame[strip]].frame << 6);
+            uvs[2] = St03_tile_strip_u_bases[strip][1] + ((u32)St03_tile_strip_frames[strip][((St03FiveTileRec *)rec)->frame[strip]].frame << 6);
+            uvs[4] = St03_tile_strip_u_bases[strip][2] + ((u32)St03_tile_strip_frames[strip][((St03FiveTileRec *)rec)->frame[strip]].frame << 6);
+            uvs[6] = St03_tile_strip_u_bases[strip][3] + ((u32)St03_tile_strip_frames[strip][((St03FiveTileRec *)rec)->frame[strip]].frame << 6);
             Table_set_row8((s32 (*)[2])PS1_P(s32, (u32)pair_info[2]), St03_tile_strip_rows[strip], (s32 *)uvs);
         }
         strip_count++;
