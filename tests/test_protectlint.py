@@ -1,0 +1,160 @@
+"""tools/protectlint.py and reportlint [X3] (m7-retrotool23 r1, retro 2026-12-06 #3) on a synthetic git repo."""
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import protectlint  # noqa: E402
+import reportlint  # noqa: E402
+
+BASE_C = """\
+/* Steps the thing. */
+void Thing_step(Rec *rec) {
+    u8 *ramp = (u8 *)rec + 0x64; /* PS1-layout */
+    /* NEEDED: signed byte comparison; removing the cast differs by 2 lines (272 B). */
+    if ((s8)ramp[2] >= 0x10) {
+        ramp[2] = 0x10; /* PS1-layout */
+    }
+    rec->f44 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+    rec->f10 = 1;
+    rec->f12 = 2;
+}
+
+/* Keep the permuter's spellings, including the direct casts at the other accesses. */
+void Thing_turn(Rec *obj) {
+    *(u16 *)((u8 *)obj + 0x4FE) = obj->f56; /* PS1-layout */
+    obj->f09 = 5;
+}
+
+void Thing_free(Rec *obj) {
+    *(u16 *)((u8 *)obj + 0x10) = 0; /* PS1-layout */
+}
+"""
+
+
+def git(repo, *args):
+    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def commit(repo, text, msg, path="src/ovl/x/thing.c"):
+    p = repo / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", msg)
+    return git(repo, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def repo(tmp_path):
+    r = tmp_path / "repo"
+    r.mkdir()
+    git(r, "init", "-q", "-b", "main")
+    git(r, "config", "user.email", "t@example.invalid")
+    git(r, "config", "user.name", "t")
+    git(r, "config", "core.hooksPath", "/dev/null")
+    (r / "config").mkdir()
+    shutil.copy(ROOT / protectlint.CONFIG, r / protectlint.CONFIG)
+    base = commit(r, BASE_C, "base")
+    return r, base
+
+
+def run(repo, base, **kw):
+    found, merged, _stats = protectlint.range_findings(base, "HEAD", cwd=repo, **kw)
+    return [(f["line"], f["patterns"]) for f in found], merged
+
+
+def test_protected_set():
+    prot = protectlint.protected_lines(BASE_C, protectlint.load_patterns((ROOT / protectlint.CONFIG).read_text()))
+    assert prot[4] == ["differs-by", "needed"] and prot[5] == ["differs-by", "needed"]   # the warning and the line below it
+    assert 6 not in prot and 9 not in prot                                              # untouched neighbours
+    assert prot[8] == ["D_800B51C4"]
+    assert all(prot.get(k) == ["direct-casts"] for k in range(13, 18))                  # the leading comment and the whole function
+    assert 20 not in prot and 21 not in prot
+
+
+def test_changed_needed_line_is_a_finding(repo):
+    r, base = repo
+    sha = commit(r, BASE_C.replace("if ((s8)ramp[2] >= 0x10) {", "if (sub->f2 >= 0x10) {"), "[st00] type the ramp")
+    found, _ = run(r, base)
+    assert found == [(5, ["differs-by", "needed"])]
+    rec = protectlint.range_findings(base, "HEAD", cwd=r)[0][0]
+    assert rec["commit"] == sha and "type the ramp" in protectlint.fmt(rec)
+
+
+def test_removed_warning_is_a_finding(repo):
+    r, base = repo
+    commit(r, BASE_C.replace("    /* NEEDED: signed byte comparison; removing the cast differs by 2 lines (272 B). */\n", ""), "drop")
+    assert [x[0] for x in run(r, base)[0]] == [4]
+
+
+def test_untouched_protected_lines_are_clean(repo):
+    r, base = repo
+    commit(r, BASE_C.replace("rec->f10 = 1;", "rec->state = 1;").replace(
+        "*(u16 *)((u8 *)obj + 0x10) = 0; /* PS1-layout */", "obj->f10 = 0;"), "[st00] type the free site")
+    commit(r, (r / "src/ovl/x/thing.c").read_text().replace("rec->f12 = 2;", "rec->f12 = 2;\n    rec->f14 = 3;"), "add a line")
+    assert run(r, base)[0] == []
+
+
+def test_d_800b51c4_change_is_a_finding(repo):
+    r, base = repo
+    commit(r, BASE_C.replace("(SVECTOR *)D_800B51C4", "&Player_work.pos"), "[st1d] type the player position")
+    assert run(r, base)[0] == [(8, ["D_800B51C4"])]
+
+
+def test_allow_escape_is_clean(repo, tmp_path):
+    r, base = repo
+    commit(r, BASE_C.replace("(SVECTOR *)D_800B51C4", "&Player_work.pos"), "[st1d] type the player position")
+    brief = "# Task m7-de2acc1\nProtect-allow: D_800B51C4\n"
+    assert protectlint.brief_allows(brief) == {"D_800B51C4"}
+    assert run(r, base, allow=protectlint.brief_allows(brief))[0] == []
+    bf = tmp_path / "brief.md"
+    bf.write_text(brief)
+    assert protectlint.main(["--range", f"{base}..HEAD", "--brief", str(bf), "--tree", str(r)]) == 0
+    assert protectlint.main(["--range", f"{base}..HEAD", "--tree", str(r)]) == 1
+    assert protectlint.main(["--range", base, "--allow", "nosuch", "--tree", str(r)]) == 2
+
+
+def test_function_scope_note_protects_the_body(repo):
+    r, base = repo
+    commit(r, BASE_C.replace("*(u16 *)((u8 *)obj + 0x4FE) = obj->f56; /* PS1-layout */", "obj->sub.f4FE = obj->f56;"), "type")
+    assert run(r, base)[0] == [(15, ["direct-casts"])]
+
+
+def test_moved_unchanged_line_is_clean(repo):
+    r, base = repo
+    # the D_800B51C4 statement moves below the two stores, unchanged; a line above it shifts everything by one
+    moved = BASE_C.replace(
+        "    rec->f44 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);\n    rec->f10 = 1;\n    rec->f12 = 2;\n",
+        "    rec->f10 = 1;\n    rec->f12 = 2;\n    rec->f44 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);\n")
+    commit(r, "/* new header line */\n" + moved, "reorder")
+    assert run(r, base)[0] == []
+    # followed to its new place: a later change there is still found, at its BASE line number
+    commit(r, (r / "src/ovl/x/thing.c").read_text().replace("(SVECTOR *)D_800B51C4", "&Player_work.pos"), "type later")
+    assert run(r, base)[0] == [(8, ["D_800B51C4"])]
+
+
+def test_merge_carried_change_is_not_counted(repo):
+    r, base = repo
+    git(r, "checkout", "-qb", "side")
+    commit(r, BASE_C.replace("(SVECTOR *)D_800B51C4", "&Player_work.pos"), "other lane")
+    git(r, "checkout", "-q", "main")
+    commit(r, BASE_C, "noop", path="src/ovl/x/other.c")
+    git(r, "merge", "-q", "--no-edit", "side")
+    found, merged = run(r, base)
+    assert found == [] and [m["line"] for m in merged] == [8]
+
+
+def test_reportlint_x3(repo, tmp_path):
+    r, base = repo
+    tip = commit(r, BASE_C.replace("if ((s8)ramp[2] >= 0x10) {", "if (sub->f2 >= 0x10) {"), "[st00] m7-x1 r1: type the ramp")
+    brief = "Checks: `tools/protectlint.py --range BASE TIP --brief BRIEF`\n"
+    found, notes = reportlint.protected_lines(str(r), base, tip, 1, brief)
+    assert [f[0] for f in found] == ["X3"] and "thing.c:5 (BASE)" in found[0][2] and notes == []
+    assert reportlint.protected_lines(str(r), base, tip, 1, "Checks: `make check`\n") == ([], [])   # not named: not run
+    assert reportlint.protected_lines(str(r), base, tip, 1, brief + "Protect-allow: needed, differs-by\n")[0] == []
+    assert reportlint.protected_lines(str(r), "nosuchrev", tip, 1, brief)[1][0][0] == "X3"           # an error is a note
