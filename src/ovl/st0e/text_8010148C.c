@@ -2884,10 +2884,10 @@ s32 Stg_leaper_check_blocked(StgRec *rec) {
  * then mode 1 (the turn-back step), state 0. Copies: st09, st0e, st13 (family 575). */
 void Stg_leaper_turn_back_start(StgRec *rec) {
     rec->pos = ((StgMove *)rec)->pos2;
-    *(StgQuad *)((u8 *)rec + 0x1C) = *(StgQuad *)((u8 *)rec + 0x34); /* PS1-layout */
+    ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
     rec->f09 = 1;
     rec->state = 0;
-    *(s16 *)((u8 *)rec + 0xD6) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    ((St0eLeaperRec *)rec)->turn_target = (rec->f56 + 0x800) & 0xFFF;
 }
 
 /* Leap off an edge (Stg_leaper_check_blocked, fEC bit 2) or at the end of an approach: forward speed f44 = 0x180,
@@ -2908,7 +2908,7 @@ void Stg_leaper_leap_start(StgRec *rec) {
     st = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->state;
     rec->f09 = 5;
     rec->state = 0;
-    *(u16 *)((u8 *)rec + 0x108) = st; /* PS1-layout */
+    ((St0eLeaperRec *)rec)->leap_state = st;
 }
 
 /* When the heading f56 has reached the target f0A of the sub-record at +0xCC (record +0xD6), calls Stg_leaper_pick_action; otherwise steps a nonzero
@@ -2999,20 +2999,20 @@ void Stg_leaper_approach_step(StgRec *rec) {
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
     if (Stg_leaper_check_blocked(rec) == 0) {
-        turn = rec->rot_x + *(u16 *)((u8 *)rec + 0x10A); /* PS1-layout */
+        turn = rec->rot_x + ((St0eLeaperRec *)rec)->rock_step;
         rec->rot_x = turn;
         if (turn == 0x40) {
-            *(u16 *)((u8 *)rec + 0x10A) = 0x20; /* PS1-layout */
+            ((St0eLeaperRec *)rec)->rock_step = 0x20;
         }
         if (rec->rot_x == 0x180) {
-            *(s16 *)((u8 *)rec + 0x10A) = -0x20; /* PS1-layout */
+            *(s16 *)((u8 *)rec + 0x10A) = -0x20; /* PS1-layout: NEEDED (m7-subrec19): through the u16 rock_step field the constant is li 0xffe0, the original li -0x20 */
         }
-        left = *(u16 *)((u8 *)rec + 0xD2); /* PS1-layout */
+        left = ((St0eLeaperRec *)rec)->approach_left;
         if (left != 0) {
             left--;
-            *(u16 *)((u8 *)rec + 0xD2) = left; /* PS1-layout */
+            ((St0eLeaperRec *)rec)->approach_left = left;
             func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
-            if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
+            if (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) rec->f80 <= 0x9C40U) {
                     Stg_leaper_leap_start(rec);
                 }
@@ -3021,7 +3021,7 @@ void Stg_leaper_approach_step(StgRec *rec) {
             }
         } else {
 block_10:
-            *(u16 *)((u8 *)rec + 0xD0) = 0x1E; /* PS1-layout */
+            ((St0eLeaperRec *)rec)->wait_left = 0x1E;
             rec->f09 = 3;
             rec->state = 0;
         }
@@ -3047,8 +3047,8 @@ void Stg_leaper_leap_air(StgRec *rec) {
         rec->vel_x = 0;
     }
     if ((s8) rec->f74 == 0) {
-        *(s16 *)((u8 *)rec + 0xD0) = 0x1E; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
+        ((St0eLeaperRec *)rec)->wait_left = 0x1E;
+        ((St0eLeaperRec *)rec)->leap_state = 0;
         rec->f09 = 3;
         rec->state = 0;
         return;
@@ -3056,7 +3056,7 @@ void Stg_leaper_leap_air(StgRec *rec) {
     if (rec->fF8 & 0x02000000) {
         /* matching form: u8 `st` (as u32 or s32: 6 differing lines, same size) */
         u8 st = rec->state + 1;
-        *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
+        ((St0eLeaperRec *)rec)->leap_state = 0;
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
         rec->state = st;
         return;
@@ -3072,7 +3072,7 @@ void Stg_leaper_leap_rebound_fall(StgRec *rec) {
         rec->vel_x = 0;
     }
     if ((s8) rec->f74 == 0) {
-        *(s16 *)((u8 *)rec + 0xD0) = 0x1E; /* PS1-layout */
+        ((St0eLeaperRec *)rec)->wait_left = 0x1E;
         rec->f09 = 3;
         rec->state = 0;
         return;
