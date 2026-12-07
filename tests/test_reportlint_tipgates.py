@@ -312,6 +312,10 @@ def test_h8_h9_accept_no_ack(tree):
     "- branchclash: no conflict (run in the pane: needs local refs)\n",
     "- `tools/formlint.py --range BASE..TIP`: 0 findings, run locally\n",
     "- reportlint: 0 findings (ran direct on the host)\n",
+    "- pytest: 3 passed (run locally)\n",                         # m7-retrotool22 r1 review P2 #4 (the reviewer's probe)
+    "- `pytest -q -k h9`: 12 passed, run in the pane\n",
+    "- make pc-test-quick: 812 passed (ran locally)\n",
+    "- pc-san-test: PASS, run directly on the host\n",
 ])
 def test_h10_check_run_in_the_pane_without_mjs_gap(tree, line):
     base = git(tree, "rev-parse", "HEAD")
@@ -327,8 +331,20 @@ def test_h10_mjs_gap_line_covers_the_check(tree):
     assert lint(tree, base, tip, body) == []
 
 
+def test_h10_mjs_gap_line_covers_a_bare_pytest_row(tree):
+    """The control of the reviewer's probe: an `MJS GAP` line naming pytest covers `- pytest: 3 passed (run locally)`; one
+    naming another check does not."""
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    row = "- pytest: 3 passed (run locally)\n"
+    assert lint(tree, base, tip, row + "- MJS GAP: pytest: the job image lacks the fixture's tool\n") == []
+    assert rules(lint(tree, base, tip, row + "- MJS GAP: branchclash: no lane refs in a job\n")) == ["H10"]
+
+
 @pytest.mark.parametrize("line", [
     "- make check: green in MJS, never locally (MJS job j1)\n",
+    "- pytest: 3 passed in MJS, never locally (MJS job j2)\n",
+    "- pytest: `pytest -q` via the MJS client, collected locally with `--collect-only`\n",
     "- formlint: 0 findings (the direct casts kept)\n",
     "- the walkthrough was read locally, no check named here\n",
     "| every check through MJS | nothing computed in the pane | `commitgate.py --collect-only` (MJS client calls) | PASS |\n",

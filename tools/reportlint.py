@@ -1603,6 +1603,10 @@ H10_CLIENT_RE = re.compile(r"\bMJS client\b|--collect-only\b", re.I)
 H10_TOOLS_RE = re.compile(r"(?<![\w/.-])(?:tools/)?(reportlint|namepreflight|branchclash|commitgate|mergepreflight)(?:\.py)?"
                           r"(?![\w-])")
 H10_GAP_RE = re.compile(r"\bMJS GAP\b", re.I)
+# the suites a check row may name bare (m7-retrotool22 r1 review P2 #4): `pytest: 3 passed`, `make pc-test`, `pc-san-test`,
+# `pc-test-quick`, a functest batch, `release-check`, the lints u_mentions has no bare name for
+H10_SUITES_RE = re.compile(r"(?<![\w/.-])(?:make\s+)?(pytest|pc-(?:san-)?test(?:-quick)?|pc-functests?|functests?|release-check"
+                           r"|routelint|statecmp|reportaudit|recipelint)(?:\.py)?(?![\w-])", re.I)
 
 
 def _check_words(kind):
@@ -1628,7 +1632,11 @@ def pane_runs(lines, in_fence):
                     and not H10_SHOWN_RE.search(x[max(0, m.start() - 30):m.start()])), None)
         if not hit:
             continue
-        kinds = list(dict.fromkeys([k for _a, _b, k in u_mentions(x)] + H10_TOOLS_RE.findall(x)))
+        named = [k for _a, _b, k in u_mentions(x)]
+        suites = [k.lower() for k in H10_SUITES_RE.findall(x)]
+        # `pytest tests/test_x.py` is u_mentions' `pytest test_x`: the bare word adds nothing then
+        suites = [k for k in suites if not (k == "pytest" and any(n.startswith("pytest ") for n in named))]
+        kinds = list(dict.fromkeys(named + H10_TOOLS_RE.findall(x) + suites))
         # git itself (`git diff --check`) is no job (user 2026-12-02 16:5x): it runs in the pane
         bare = [k for k in kinds if k and not k.startswith("git ") and not any(w in gaps for w in _check_words(k))]
         if bare:
