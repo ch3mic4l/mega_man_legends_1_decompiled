@@ -753,6 +753,15 @@ extern u8 St10_homing_shot_end_masks[];
 extern u32 St10_homing_shot_flight_cues[];
 extern u32 St10_homing_effect_spawners[];
 
+/* The homing shot's trail as Stg_homing_shot_init and Stg_homing_shot_step see it (m7-subrec29; PS1-layout, offsets in the comments): the last three
+ * positions, each copied one slot down every step (lwl/lwr 8-byte copies). Readers of each slot: Stg_homing_shot_init and Stg_homing_shot_step;
+ * the fourth slot at 0xEC is only written and stays padding (its store keeps its cast). */
+typedef struct {
+    u8 pad0[0xD4];
+    StgPos trail[3]; /* 0xD4, 0xDC, 0xE4 */
+} St10HomingShot;
+PS1_LAYOUT(St10HomingShot, 0xEC);
+
 /* The same body as st19 Stg_homing_shot_step (a homing projectile's per-frame step; see there).
  * Slot 1 of the homing projectile's state table (by f08) St10_homing_shot_states, after Stg_homing_shot_init. */
 void Stg_homing_shot_step(StgRec *proj) {
@@ -780,10 +789,10 @@ void Stg_homing_shot_step(StgRec *proj) {
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
     ((StgMove *)proj)->pos2 = ((StgMove *)proj)->pos;
-    *(StgPos *)((u8 *)proj + 0xEC) = *(StgPos *)((u8 *)proj + 0xE4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xE4) = *(StgPos *)((u8 *)proj + 0xDC); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)proj + 0xEC) = ((St10HomingShot *)proj)->trail[2]; /* PS1-layout: the fourth slot has no reader */
+    ((St10HomingShot *)proj)->trail[2] = ((St10HomingShot *)proj)->trail[1];
+    ((St10HomingShot *)proj)->trail[1] = ((St10HomingShot *)proj)->trail[0];
+    ((St10HomingShot *)proj)->trail[0] = proj->pos;
     if (proj->f0B-- != 0) {
         to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
