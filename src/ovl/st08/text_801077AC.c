@@ -1903,7 +1903,7 @@ void St08_step_eighth_scale_actor(ObjHdr *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgFnPA, St08_eighth_scale_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj, f28_word);
     mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), mat); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)obj)->rot, mat);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -1935,10 +1935,10 @@ void St08_init_eighth_scale_actor(StgRec *r, u32 unused) {
     r->rot_z = 0;
     r->f00 = cur00 | 6;
     r->f56 = ((u32)cur0c << 9) & 0xE00;
-    func_8002F9C4((u8 *)r, (u8 *)r + 3 /* PS1-layout */);
+    func_8002F9C4((u8 *)r, &r->f03);
     mat = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     r->f02 = 0x2F;
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54 /* PS1-layout */), mat);
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)r)->rot, mat);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -1984,7 +1984,7 @@ void Stg_route_actor_run(StgFx *fx) {
     ((StgMove *)fx)->rot2 = ((StgMove *)fx)->rot;
     PS1_FN(StgFn, St08_route_actor_handlers[((StgRec *)fx)->f08])((StgRec *)fx);
     mat = (MATRIX *)((u8 *)fx + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54), mat); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)fx)->rot, mat);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
