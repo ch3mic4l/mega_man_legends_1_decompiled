@@ -879,7 +879,7 @@ void Stg_turning_actor_wait(StgRec *r) {
         }
     } else if (*(u8 *)&r->f332 & 0x10) {
         r->f09 = 2;
-        r->f32E = (s16) (r->f0D * 0x3C);
+        r->f32E = r->f0D * 0x3C;
     }
 }
 
