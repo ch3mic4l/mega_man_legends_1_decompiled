@@ -5,7 +5,7 @@ Safety rules for all commands: [the index](../commands.md).
 
 ## MJS phase 2
 
-| Command | What it does |
+| Command | Behavior |
 |---|---|
 | `tools/mjs/sync_data.sh [--check] [--with-caches]` | Copy the disc and selected build tools; optional `--with-caches` includes unused extract/expected to `/mjs/data/mml`, checksum-verify and remove write bits. Idempotent; existing differing copies fail closed. `--check` reads only; exit 0 identical/read-only, 1 mismatch, 2 usage. Run outside sandbox. |
 | `.venv/bin/python tools/mjs/codesnap_audit.py --output FILE` | Home-only MJS resource census of the allowed main/overlay objects and linked ELFs (after `make all expected`): TIM/audio headers, headerless pictures (byte-position test) and ADPCM sound in 4096-byte windows aligned to the section start plus gap windows at each half step and at the section end (m7-toolcarry8: a run of 6,143 bytes or more, or of 4,096 or more ending its section, holds a tested window, subject to the repeated-byte window and half exclusions; a run of 4,096 to 6,142 bytes has no alignment-independent guarantee; a run or section under 4,096 bytes cannot hold a whole tested window), with window counts for known pictures, sound and code as controls. Sizes, offsets, symbol names and counts only; no payload bytes. Inventories old snapshot directories without deleting them. Inspect every candidate before publishing a snapshot (docs/mjs.md, "Code-only jobs"). |
