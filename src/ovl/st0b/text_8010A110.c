@@ -4597,6 +4597,14 @@ typedef struct { u8 u, v; } StgUvPair; /* a texture-page (u, v) corner */
 STATIC_ASSERT(sizeof(StgUvPair) == 2, stguvpair_size);
 extern StgUvPair St0b_homing_trail_uvs[]; /* (u, v) pairs; splat labels the v of entry 0 as D_8011BC4D */
 
+/* The homing trail's five saved positions at +0xCC (PS1-layout, partial view; m7-subrec18): 8-byte positions, newest first, each
+ * frame shifted one slot down. Readers: St0b_init_homing_trail (fills trail[0..4] from the spawn position) and St0b_step_homing_trail. */
+typedef struct {
+    u8 pad00[0xCC];
+    StgPos trail[5]; /* 0xCC */
+} St0bHomingTrailRec;
+PS1_LAYOUT(St0bHomingTrailRec, 0xF4);
+
 /* Initializes the trail texture and head pose, fills all five saved positions from the spawn
  * position, and starts the initial motion and 180-tick lifetime. */
 void St0b_init_homing_trail(StgRec *rec) {
@@ -4619,12 +4627,12 @@ void St0b_init_homing_trail(StgRec *rec) {
     trail_head->x = rec->pos.x;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    /* trail of position copies, each from the previous one (PS1-layout) */
-    *(StgPos *)((u8 *)rec + 0xCC) = rec->pos; /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xD4) = *(StgPos *)((u8 *)rec + 0xCC); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
+    /* trail of position copies, each from the previous one */
+    ((St0bHomingTrailRec *)rec)->trail[0] = rec->pos;
+    ((St0bHomingTrailRec *)rec)->trail[1] = ((St0bHomingTrailRec *)rec)->trail[0];
+    ((St0bHomingTrailRec *)rec)->trail[2] = ((St0bHomingTrailRec *)rec)->trail[1];
+    ((St0bHomingTrailRec *)rec)->trail[3] = ((St0bHomingTrailRec *)rec)->trail[2];
+    ((St0bHomingTrailRec *)rec)->trail[4] = ((St0bHomingTrailRec *)rec)->trail[3];
     trail_head->u = St0b_homing_trail_uvs[0].u;
     trail_head->v = St0b_homing_trail_uvs[0].v;
     *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
@@ -4648,11 +4656,11 @@ void St0b_spawn_trail_burst(StgRec *actor);
 /* Shifts the five saved positions, moves the trail object and turns it toward the target. Updates
  * the trail geometry until the lifetime expires, then bursts and releases the object. */
 void St0b_step_homing_trail(StgRec *rec) {
-    *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xD4) = *(StgPos *)((u8 *)rec + 0xCC); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xCC) = rec->pos; /* PS1-layout */
+    ((St0bHomingTrailRec *)rec)->trail[4] = ((St0bHomingTrailRec *)rec)->trail[3];
+    ((St0bHomingTrailRec *)rec)->trail[3] = ((St0bHomingTrailRec *)rec)->trail[2];
+    ((St0bHomingTrailRec *)rec)->trail[2] = ((St0bHomingTrailRec *)rec)->trail[1];
+    ((St0bHomingTrailRec *)rec)->trail[1] = ((St0bHomingTrailRec *)rec)->trail[0];
+    ((St0bHomingTrailRec *)rec)->trail[0] = rec->pos;
     rec->f1C += (u32)(s32)rec->vel_x << 8;
     rec->f20 += (u32)(s32)rec->vel_y << 8;
     rec->f24 += (u32)(s32)rec->vel_z << 8;
