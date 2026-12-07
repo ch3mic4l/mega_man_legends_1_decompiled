@@ -1389,7 +1389,7 @@ void Stg_shooter_run(ObjHdr *h) {
         func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
     }
     if (obj->f36A & 8) {
-        if (*(s32 *)((u8 *)obj + 0x5C) != *(s32 *)&obj->f320) { /* PS1-layout */
+        if (*(s32 *)&obj->prev_rot_x != *(s32 *)&obj->f320) { /* the words over prev_rot_x/y and f320.vx/vy (lw 0x5C, lw 0x320), as st0c */
             if (*(s8 *)&obj->f370 == 0) {
                 func_8001A050(0x147, &obj->pos);
                 *(s8 *)&obj->f370 = 0xA;
