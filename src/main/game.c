@@ -522,7 +522,7 @@ extern u8 Debug_memory_halfword_row_format[]; /* the halfword-row format */
 
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words, mode 1 as four halfwords, mode 2 as eight bytes; any
- * other mode prints nothing. Only Debug_draw_crash_screen (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
+ * other mode prints nothing. Only Debug_draw_crash_screen (the 0xF0000010 event handler, FAKEMATCH) calls it. */
 void Debug_mem_view_draw(u32 addr, u32 mode) {
     u32 row;
 
