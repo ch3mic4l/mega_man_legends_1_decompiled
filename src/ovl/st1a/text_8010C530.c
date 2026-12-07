@@ -748,7 +748,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", Stg_actor_init);
  * at +0x358 and runs the f09 state St1a_chase_actor_modes[f09], then steps the animation, checks the ground (Stg_ground_check_flags) and queues
  * the shadow (func_8002C8CC, 0x78) when f00 bit 1 is set. */
 void Stg_actor_update(StgRec *rec) {
-    StgMove *mv = (StgMove *)rec; /* PS1-layout */
+    StgMove *mv = (StgMove *)rec;
     StgChase348 *tail = (StgChase348 *)((u8 *)rec + 0x348); /* PS1-layout; D7 ruling: a typed sub-record, two field uses (chase, hit) */
 
     mv->pos2 = mv->pos;
@@ -756,7 +756,7 @@ void Stg_actor_update(StgRec *rec) {
     mv->rot2 = mv->rot;
     rec->f15E = 0x4210;
     rec->prev_anim_id = rec->anim_id;
-    rec->f75 = rec->f74; /* PS1-layout: the byte after f74, copied */
+    rec->f75 = rec->f74;
     Stg_take_hit_stun_threshold(rec);
     if (rec->f08 != 2) {
         tail->hit = func_8003648C(tail->chase, (u8 *)rec);
@@ -836,7 +836,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
             r->anim_id = 3;
             r->fB2 = 0;
             ((StgRec386 *)r)->f386 = 0;
-            *(u32 *)((u8 *)r + 0x378) = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000; /* PS1-layout: the word over f378 and f37A */
+            STG_SET_HALF_PAIR_WORD(r->f378, r->f37A, PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000); /* the word over f378 and f37A */
             Stg_actor_hit_hop_start(r);
             r->f09 = 6;
             r->state = 0;
@@ -1282,7 +1282,7 @@ void Stg_ground_obj_run(ObjHdr *hdr) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    *((u8 *)obj + 0x75) = obj->f74; /* PS1-layout */
+    obj->f75 = obj->f74;
     obj->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt, rand());
     PS1_FN(StgFn, St1a_ground_object_modes[obj->f08])(obj);
@@ -1344,7 +1344,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     rec->f64 = 0;
     rec->f66 = 0;
     rec->f74 = 0;
-    *(u8 *)((u8 *)rec + 0x75) = 0; /* PS1-layout */
+    rec->f75 = 0;
     rec->f00 |= 2;
     rec->f56 = ((u32)(s32)rec->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)rec, 0);
@@ -1375,7 +1375,7 @@ void Stg_ground_obj_init(StgRec *rec) {
     rec->f354.w = 0;
     rec->f35E = 0;
     STG_SET_HALF_PAIR(rec->f368, rec->f36A, 0, 0);
-    *(u32 *)((u8 *)rec + 0x36C) = 0; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(rec->f36C, rec->f36E, rec->f36F, 0, 0, 0);
     STG_SET_HALF_PAIR(rec->f378, rec->f37A, 0, 0);
     STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0, 0);
     rec->f350 = 0;
