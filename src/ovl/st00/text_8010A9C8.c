@@ -1519,7 +1519,7 @@ void St00_start_anim_1A(StgRec *rec) {
 
 /* fix.z -= 0x72492; when *f98 (the byte at the address in f98) == 0x15: state++. */
 void St00_move_z_minus_until_frame(StgRec *rec) {
-    ((StgMove *)rec)->fix.z -= 0x72492; /* PS1-layout: the motion block's fix.z at 0x24 */
+    ((StgMove *)rec)->fix.z -= 0x72492;
     if (*PS1_P(u8, rec->f98) == 0x15) {
         rec->state++;
     }
@@ -1660,7 +1660,7 @@ void St00_start_anim_1F(StgRec *rec) {
 
 /* fix.z -= 0x208000; when *f98 (the byte at the address in f98) == 0x28: state++. */
 void St00_step_move_z_until_pose_28(StgRec *rec) {
-    ((StgMove *)rec)->fix.z -= 0x208000; /* PS1-layout: the motion block's fix.z at 0x24 */
+    ((StgMove *)rec)->fix.z -= 0x208000;
     if (*PS1_P(u8, rec->f98) == 0x28) {
         rec->state++;
     }
@@ -1668,7 +1668,7 @@ void St00_step_move_z_until_pose_28(StgRec *rec) {
 
 /* fix.z -= 0x140000; when *f98 (the byte at the address in f98) == 0x3C: state++. */
 void St00_step_move_z_minus_until_frame_3C(StgRec *rec) {
-    ((StgMove *)rec)->fix.z -= 0x140000; /* PS1-layout: the motion block's fix.z at 0x24 */
+    ((StgMove *)rec)->fix.z -= 0x140000;
     if (*PS1_P(u8, rec->f98) == 0x3C) {
         rec->state++;
     }
@@ -3012,7 +3012,7 @@ void Stg_child_actor_init(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    rec->f88 = *(s32 *)(PS1_P(u8, rec->fF0) + 0x88); /* PS1-layout */
+    rec->f88 = PS1_P(StgRec, rec->fF0)->f88;
     rec->fB2 = rec->f0D;
     rec->fBC = 0x10;
     rec->fC0 = 0;
