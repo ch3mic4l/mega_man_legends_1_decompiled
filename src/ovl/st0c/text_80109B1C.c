@@ -510,10 +510,10 @@ void Stg_update_aimed_shot(StgRec *r) {
         return;
     }
     r->f34 = r->f1C;
-    *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
+    ((StgMove *)r)->fix2.y = r->f20;
+    ((StgMove *)r)->fix2.z = r->f24;
     r->f40 = r->f28;
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)r)->pos2 = r->pos;
     if (r->f0B-- != 0) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
