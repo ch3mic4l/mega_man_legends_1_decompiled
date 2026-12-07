@@ -1026,7 +1026,7 @@ s32 St04_apply_hit_damage(StgRec *obj) {
     u32 hit;
     s32 amount;
 
-    hit = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout: word over f35C and f35E */
+    hit = PS1_GET_HALF_PAIR_WORD(obj->f35C, obj->f35E);
     amount = hit & 0x00FFFFFF;
     if ((amount != 0) && (hit & 0x18000000)) {
         obj->fB2 = obj->f6E;
@@ -1078,7 +1078,7 @@ void St04_init_north_gate_tutorial_actor(StgRec *arg0);
  * arrives, turn toward the exit, walk out and release the actor. */
 void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgPos *exit_pos;
+    SVECTOR *exit_pos;
     s32 turn;
 
     if (Sce_flag_test(0x618U) != 0) {
@@ -1098,11 +1098,11 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
             player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
             player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
             player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
-            exit_pos = (StgPos *)((u8 *)obj + 0xC4); /* PS1-layout */
+            exit_pos = &((StgProbeRec *)obj)->probe;
             /* fixed store order: x, z, y */
-            exit_pos->x = -0xD80;
-            exit_pos->z = 0x111D;
-            exit_pos->y = -1;
+            exit_pos->vx = -0xD80;
+            exit_pos->vz = 0x111D;
+            exit_pos->vy = -1;
             obj->f08 = 0x14;
         }
         break;
@@ -1136,7 +1136,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
         break;
     case 24:
         if (Sce_flag_test(0x20U) != 0) {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0xC4), obj->f56, obj->f64); /* PS1-layout */
+            turn = func_80031BEC((SVECTOR *)&obj->pos, &((StgProbeRec *)obj)->probe, obj->f56, obj->f64);
             obj->f56 = (obj->f56 + turn) & 0xFFF;
             /* NEEDED (formlint): cast `(s16)` removed (expression): 31 differing lines, size 660 -> 656 B. */
             if ((s16)turn == 0) {
