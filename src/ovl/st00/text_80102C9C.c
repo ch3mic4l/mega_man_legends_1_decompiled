@@ -893,6 +893,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
             *(u16 *)&rec->fB2 = *(u16 *)&rec->f6E; /* PS1-layout */
             *(u16 *)&rec->f6E -= a; /* PS1-layout */
             if ((s16)*(u16 *)&rec->f6E <= 0) { /* PS1-layout */
+                /* NEEDED: s->f00 read twice; cached in one u16 local, 20 listing lines differ, 708 -> 700 B. */
                 s->f00 = (s->f00 & 0xFFFD) | 0x48;
                 a = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 9];
             }
