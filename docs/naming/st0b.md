@@ -892,3 +892,11 @@ same offset, width and signedness ([M33]); a site whose access differs (an `lhu`
 | `st0b src/ovl/st0b/text_8010A110.c` (type) | `St0bRiseFx` (`x`, `y`, `z`, `vel_x`, `vel_y`, `vel_z`, `accel_y`) | type | behaviour: the unsigned mover halfwords of the rising sprite effect record (position 0x1C..0x21, velocities 0x28..0x2D, vertical acceleration 0x2E). Readers of each: `Stg_effect_rise_to_apex`, `Stg_effect_fade_step`; `Stg_fx_spawn_arc_burst` seeds the velocities. |
 | `st0b src/ovl/st0b/text_8010A110.c` (type) | `St0bFxGrow` (`f24`) | type | behaviour: the unsigned halfword at +0x24 that grows while a particle or sprite effect fades. Readers (`lhu`, add, `sh`): `Stg_particle_fade_step`, `Stg_sprite_fx_fade_grow`, `Stg_sprite_fx_fade_spread`. |
 | `st0b src/ovl/st0b/text_8010A110.c` (existing types) | `St0bSpriteRec`, `StgMove`, `StgFx` | type | no change: `Stg_homing_orb_grow` and `Stg_homing_orb_fly` store the sprite position through `St0bSpriteRec`; the colour word at +0x18 and the state byte at +0x08 of the effect records go through `StgFx`. |
+
+## m7-subrec18fix1 r1: correction to the m7-subrec18 rows (2026-12-07)
+
+No name changes. Correction to the m7-subrec18 rows above: `Stg_fx_spawn_arc_burst` seeds only `St0bRiseFx.vel_y` and `accel_y`
+through the type; its `vel_x`/`vel_z` stores are `s16` and stay raw. `Stg_homing_orb_grow` stores the sprite position through
+`StgPos` (`s16`), so it stays raw; `Stg_homing_orb_fly` still stores `St0bSpriteRec.sprite_y` (`u16`). The `StgSub308` users keep
+their reads; the stores at +0x14 (ground-probe init), +0x18 (lake chase), +0x24 (chase-group init), +0x2C (ground-probe init) and
++0x34 (dispatcher) stay raw where the original access type differs in signedness (`docs/hard/hard-m7-subrec2.md`, m7-subrec18fix1).

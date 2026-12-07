@@ -16,3 +16,14 @@ left tagged were not tried because no existing field or two-reader field fits th
 an `lhu` read of a field other readers read `lh` (`StgSub308` +0x16, +0x18 in `St0b_step_lake_actor_chase`, +0x1A in
 `St0b_step_lake_actor_dispatch`, +0x26), a halfword inside a word (+0x1E/+0x22/+0x26 of the 16.16 position, +0x2C/+0x30 of the
 dispatcher's spot), word stores over two halfwords (+0xBC, +0xC8, +0x18 of the matrix effects) and owner extents passed to callees.
+
+## m7-subrec18fix1
+
+Fix round of m7-subrec18 r1 (farmhits, 2026-12-07; review P2 #1). Twelve stores that subrec18 r1 had moved onto a typed field
+whose signedness differs from the original access went back to their raw tagged form. The bytes never changed (a store `sh`/`sw`
+is the same either way); the rule is that a typed access keeps the C type of the original one. Kept raw, with the field each would
+have used: `St0b_step_lake_actor_dispatch` `*(u32 *)` +0x34 (`StgSub308.f34` is `s32`); `St0b_init_actor_chase_group` `*(s16 *)`
++0x24 (`f24` is `u16`); `St0b_step_lake_actor_chase` three `*(u16 *)` +0x18 stores (`f18` is `s16`); `St0b_init_ground_probe_actor`
+`*(s16 *)` +0x14 (`f14` is `u16`) and `*(s32 *)` +0x2C (`f2C` is `u32`); `Stg_homing_orb_grow` the three `StgPos` (`s16`) stores at
++0x90..+0x95 (`St0bSpriteRec.sprite_x/y/z` are `u16`); `Stg_fx_spawn_arc_burst` `*(s16 *)` +0x28 and +0x2C (`St0bRiseFx.vel_x/vel_z`
+are `u16`). Lever: none needed for matching; a typed form would need a field of the original signedness at that offset.
