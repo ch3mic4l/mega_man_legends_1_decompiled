@@ -620,10 +620,6 @@ void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
     }
 }
 
-typedef struct {
-    u32 w[4];
-} StgWords4;
-PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
@@ -644,7 +640,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         hit_params[2] = 4;
         if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
                 func_800322A8((u8 *)r, 0, 0);
                 r->f0B = 0;
@@ -1298,8 +1294,6 @@ extern s8 D_800B56B8[];
 extern s8 D_800B56B7[];
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
-typedef struct { s32 a, b, c, d; } St10P16; /* four words copied as one unit */
-PS1_LAYOUT(St10P16, 16);
 /* Initializes a shot from its heading or the player aim, with random spread.
  * Builds its matrix and velocity, saves its starting position, advances the shot
  * state, spawns its effect, registers it nearby, and plays sound 0x120. */
@@ -1390,8 +1384,8 @@ void Stg_shot_init(StgRec *shot) {
     shot->fAE = position_y;
     shot->pos.z = position_z;
     shot->fB0 = position_z;
-    *(St10P16 *)((u8 *)shot + 0x34) = *(St10P16 *)((u8 *)shot + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
-    *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
+    ((StgMove *)shot)->pos2 = shot->pos;
     shot->fB4 = 0x02808080;
     shot->f02 = 0x82;
     func_8002F9C4((u8 *)shot, NULL);
@@ -1423,7 +1417,7 @@ void Stg_update_aimed_shot(StgRec *r) {
     STG_SET_HALF_PAIR_WORD(r->f38.x, r->f38.y, r->f20); /* the words at +0x38 and +0x3C */
     STG_SET_HALF_PAIR_WORD(r->f38.z, r->f38.w, r->f24);
     r->f40 = r->f28;
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)r)->pos2 = r->pos;
     if (r->f0B-- != 0) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
