@@ -164,6 +164,12 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
+  [H7-H10] tip gates   (m7-retrotool22 r1) [H7] a range changing config/ or tests/ needs a passing `make mergetests-range` run
+                        of the tip (retro 2026-12-06 #1, [C7]; a pytest of single files never stands in); [H8] a range changing a
+                        make-check input (reportaudit.covered) needs a passing `make check` of the tip, not an earlier SHA (12-06 #2);
+                        [H9] a `Gap:` / `no per-commit job` note on a make-check row, or a `make check` piped without pipefail
+                        (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
+                        naming it (12-05 #3). Document-only ranges (RETRO-Q1) need neither H7 nor H8. [H8] and [H9] accept no ack.
   [Q1-Q4] review packet Check the packet files, task names and Tested commit before running report lint at that revision.
 
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.

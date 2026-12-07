@@ -71,6 +71,8 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
   verdict); the evaluation is a job: reportlint [H6] does it in its MJS job, or `commitgate.py --range BASE..TIP --jobs FILE` in an MJS
   job with that file as input; that job's summary line goes in the report. A promotion task runs that sheet's longer list [P19] instead.
 - [C7] A range touching `config/` or `tests/`: `make mergetests-range BASE=<BASE>` before STATUS; its last line in the report.
+  reportlint checks it at the tip ([H7]), and a code range's tip `make check` ([H8]; no ack); a make-check gap note or an unpiped
+  `make check | tail` ([H9]) and a check run in the pane without an `MJS GAP:` line ([H10]) fail too (m7-retrotool22).
 - [C8] List-scoped retries: the brief's `## Retry pool` (one `- unit:function` per row, `Allowed exclusions:`, `Retry evidence:
   required`) gets a `Retry dispositions` table with result, evidence, counts and expected bytes per disposition, pending and excluded too.
 - [C9] A merge task or any stated state comparison: `.venv/bin/python tools/mergepreflight.py REPORT --brief BRIEF` (0 findings or each
