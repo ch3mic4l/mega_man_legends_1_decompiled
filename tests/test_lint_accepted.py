@@ -419,9 +419,29 @@ def test_marker_body_key_printer_names_the_exact_event_not_the_current_body(tmp_
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 35
+    assert len(entries) == 41
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == (
-        ["St05_step_actor_response_transition"] * 2 + ["Stg_anim_palette16_step"] + ["Stg_chase_player_timed"] * 3)
+        ["St05_step_actor_response_transition"] * 2 + ["Stg_actor_queue_hit_test", "Stg_anim_palette16_step"]
+        + ["Stg_chase_player_timed"] * 3
+        + ["Stg_near_mode2_walk", "Stg_route_actor_check_links"] + ["Stg_spark_emitter_spawn_step"] * 3)
+    assert len([e for e in entries if e["rule"] == "D22 byte-offset-read"]) == 8
+    # st13's four restored D22 reads (orchestrator 2026-12-06 10:3x, SR8F-Q1 (a); m7-subrec12fix1 r1): exact text, current body hash
+    st13 = {e["id"]: e for e in entries if e["rule"] == "D22 byte-offset-read" and e["file"] == "src/ovl/st13/text.c"}
+    assert sorted(st13) == ["d22-st13-queue-hit-test-510", "d22-st13-spark-spawn-188", "d22-st13-spark-spawn-18a", "d22-st13-spark-spawn-18c"]
+    for e in st13.values():
+        assert e["text"].startswith("M39 byte-offset cast read on typed object: "), e["id"]
+        assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / e["file"]).read_bytes().decode("latin-1"), e["function"]), e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-subrec8fix1-r1-review.md" and "SR8F-Q1 (a)" in e["ruling"], e["id"]
+    # two restored D22 accesses the fix-round briefs required or allowed (orchestrator 2026-12-06 07:3x and 08:5x, m7-subrec2fix2)
+    d22 = {"d22-st0d-near-mode2-walk": ("src/ovl/st0d/text_80104C9C.c", "m7-subrec5fix1", "07:3x"),
+           "d22-st08-route-actor-check-links": ("src/ovl/st08/text_8010B248.c", "m7-subrec6fix1", "08:5x")}
+    for e in (e for e in entries if e["id"] in d22):
+        path, task, when = d22.pop(e["id"])
+        assert e["tool"] == "devicelint" and e["rule"] == "D22 byte-offset-read" and e["file"] == path, e["id"]
+        assert e["body_sha256"] == lint_accepted.body_sha256((ROOT / path).read_text(), e["function"]), e["id"]
+        assert e["review"] == f"/home/chris/MML1/.team/{task}-r1-review.md", e["id"]
+        assert e["ruling"].startswith(f"orchestrator 2026-12-06 {when}: "), e["id"]
+    assert not d22
     # DEV-Q1 (a) (orchestrator 2026-12-06 10:1x): the two D22 reads subrec7fix1 restored, keyed to the body they sit in
     dev = sorted((e for e in entries if e["id"].startswith("d22-st05-response-transition-")), key=lambda e: e["id"])
     assert [e["id"] for e in dev] == ["d22-st05-response-transition-442", "d22-st05-response-transition-520"]

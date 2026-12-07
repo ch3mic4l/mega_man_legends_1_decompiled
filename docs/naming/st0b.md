@@ -869,3 +869,12 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0b 0x80120368` | `St0b_kind_0C_actor` (was `D_80120368`) | data | address of the record `St0b_spawn_kind_C_actor` takes. (`src/ovl/st0b/text_80116A88.c:848`) |
 | `st0b 0x8012036C` | `St0b_encounter_kind_2C_actors` (was `D_8012036C`) | data | address of each kind 0x2C actor. (`src/ovl/st0b/text_80116A88.c:1107`) |
 | `st0b 0x801203D4` | `St0b_encounter_kind_32_actors` (was `D_801203D4`) | data | address of each kind 0x32 actor. (`src/ovl/st0b/text_80116A88.c:483`) |
+
+## m7-subrec2 r1: sub-record types for PS1-layout sites (2026-12-05)
+
+New types only; no existing name changed. Each field mirrors the generic `StgRec` field of the same offset where one exists.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0b src/ovl/st0b/text_8010A110.c` (type) | `St0bSpriteRec` (`sprite_x`, `sprite_y`, `sprite_z`, `sprite_u`, `sprite_v`, `sprite_size`, `f9A`) | type | behaviour: the billboard-sprite kinds (sprite drop, homing orb, throwable, homing trail) keep one sprite at 0x88 (tag word f88, colour word f8C, then these fields from 0x90); form 2 of `docs/record-kinds.md`, built from the `StgRec` region macros up to 0x90. Position halfwords copied from pos x/y/z in `Stg_sprite_drop_init`, `Stg_homing_orb_init`, `Stg_throwable_launch`/`_break`/`_draw_still`, `St0b_step_homing_trail`; frame bytes u/v from the `St0b_sprite_drop_flag8_*_frame_bytes_96/97` and `St0b_launched_*shape_u/v` tables; size passed to func_800341BC; f9A cleared by the drop's init, stepped `(it + 8) & 0x3F` by its step. |
+| `st0b src/ovl/st0b/text_80101270.c` (existing type) | `StgSub380` | type | no change: two raw `(u8 *)rec + 0x380` base pointers (`Stg_step_lake_actor_animation_attack`, `St0b_step_timed_player_chase`) now use the file's existing view of the sub-block. `St0b_step_child_spawn_bursts` keeps its raw pointer (NEEDED: the field `f0C` is `s16`, the original reads it with `lhu`; `docs/hard/hard-m7-subrec2.md`); `St0b_apply_multi_part_damage` keeps it too (a halfword read inside `f08` is a devicelint D22 finding on a typed object). |

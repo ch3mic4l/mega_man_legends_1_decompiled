@@ -284,6 +284,16 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
     }
 }
 
+/* The model block of st0d's model-drawn records (PS1-layout: offsets from the record start; StgRec keeps words and bytes there). mtx: the
+ * rotation-scale matrix (Stg_bob_frame_update_no_hit and Stg_circle_around_start_point build it with RotMatrixYXZ and ScaleMatrix). fAC: the
+ * position copy the model is drawn at (the same two functions copy pos here). */
+typedef struct {
+    u8 pad0[0x8C];
+    MATRIX mtx;     /* 0x8C */
+    StgPos fAC;     /* 0xAC */
+} St0dModelRec;
+PS1_LAYOUT(St0dModelRec, 0xB4);
+
 extern u32 St0d_bob_no_hit_state_handlers[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls St0d_bob_no_hit_state_handlers[f08](rec, sub), then
@@ -299,10 +309,10 @@ void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *sub) {
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     PS1_FN(StgFn2, St0d_bob_no_hit_state_handlers[rec->f08])(rec, sub);
-    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    mtx = &((St0dModelRec *)rec)->mtx;
     RotMatrixYXZ((SVECTOR *)&m->rot, mtx);
     ScaleMatrix(mtx, &scale);
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    *(Bytes8 *)&((St0dModelRec *)rec)->fAC = *(Bytes8 *)&rec->pos;
 }
 
 extern s16 D_800BBCF8[];
@@ -367,7 +377,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         }
         m->pos.x = o->cx + ((o->radius * rsin(0x800)) >> 12);
         m->pos.z = o->cz + ((o->radius * rcos(0x800)) >> 12);
-        *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
+        ((St0dModelRec *)(StgRec *)m)->fAC = m->pos;
         if (((StgRec *)m)->f0C == 0) {
             func_8002F9C4((u8 *)(StgRec *)m, 0);
         } else {
@@ -387,13 +397,13 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         m->pos.x = o->cx + ((o->radius * rsin(o->ang)) >> 12);
         m->pos.z = o->cz + ((o->radius * rcos(o->ang)) >> 12);
     }
-    mat = (MATRIX *)((u8 *)(StgRec *)m + 0x8C); /* PS1-layout */
+    mat = &((St0dModelRec *)(StgRec *)m)->mtx;
     m->fix.x = (u32)m->pos.x << 0x10;
     m->fix.y = (u32)m->pos.y << 0x10;
     m->fix.z = (u32)m->pos.z << 0x10;
     RotMatrixYXZ((SVECTOR *)&m->rot, mat);
     ScaleMatrix(mat, &scale);
-    *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
+    ((St0dModelRec *)(StgRec *)m)->fAC = m->pos;
 }
 
 /* Entry 0x25 of St0d_pool_60_handlers, the kind table Stg_install_kind_handlers puts at scratchpad 0x60; Actor_step_pool_60
@@ -3048,7 +3058,7 @@ void Stg_award_a_update(StgRec *rec) {
         p = rec->f38;
         p.y -= 0x2D;
         func_800341BC((u8 *)&p, 0x28, 0, 0x8000, rec->f01, (u8 *)rec + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to func_800341BC (reads/writes block +4) */
-        *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+        ((St05Orb *)rec)->f48 = 0;
     }
 }
 
@@ -3201,8 +3211,8 @@ void Stg_award_a_turn(StgRec *rec) {
             rec->f2C = 0;
             rec->f30 = 0;
             rec->f34 = 0;
-            RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((St05Orb *)rec)->m);
+            RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((St05Orb *)rec)->m);
             rec->f0B = (rec->f0B + 1) & 0x3F;
             return;
         }
@@ -3224,7 +3234,7 @@ void Stg_award_a_turn(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             rec->f09 = 0;
             rec->state = 0;
-            *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: word over f48 and f4A */
+            ((St05Orb *)rec)->f48 = 0;
         }
         break;
     }
@@ -3263,7 +3273,7 @@ void Stg_award_a_part_spawn(StgRec *rec) {
         rec->f30 = 0;
         rec->f34 = 0;
         /* NEEDED (formlint): removing the signed-byte cast changes 1 instruction line. */
-        RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
+        RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((St05Orb *)rec)->m);
         rec->f09 = 0;
     }
 }
@@ -3281,8 +3291,8 @@ void Stg_award_a_part_pose(StgRec *rec) {
     rec->f2C = 0;
     rec->f30 = 0;
     rec->f34 = 0;
-    RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-    RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+    RotMatrixZ((s16)(u16)St0d_award_a_roll_angles[rec->f0B & 7] >> 2, (MATRIX *)((St05Orb *)rec)->m);
+    RotMatrixY((u32)rec->f0B << 6, (MATRIX *)((St05Orb *)rec)->m);
 }
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -3321,10 +3331,10 @@ void Stg_award_a_part_move(StgRec *rec) {
         /* fallthrough */
     case 2:
         reset_height = (s16)((u16)linked_rec->f38.y - 0x50);
-        STG_SET_HALF_PAIR_WORD(rec->vel_z, rec->f4A, *(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ - *(u32 *)((u8 *)rec + 0x4C) /* PS1-layout */);
+        STG_SET_HALF_PAIR_WORD(rec->vel_z, rec->f4A, ((St05Orb *)rec)->f48 - ((St05Orb *)rec)->f4C);
         height = rec->f4A;
         rec->f38.y = height;
-        STG_SET_HALF_PAIR_WORD(rec->accel_x, rec->accel_y, *(u32 *)((u8 *)rec + 0x4C) /* PS1-layout */ + 0xFFFC0000);
+        STG_SET_HALF_PAIR_WORD(rec->accel_x, rec->accel_y, ((St05Orb *)rec)->f4C + 0xFFFC0000);
         if (reset_height < (s16)height) {
             linked_rec->f03 = 0;
             linked_rec->f08 = 1;
@@ -3332,32 +3342,32 @@ void Stg_award_a_part_move(StgRec *rec) {
             STG_SET_HALF_PAIR_WORD(linked_rec->vel_z, linked_rec->f4A, 0);
             STG_SET_HALF_PAIR_WORD(linked_rec->accel_x, linked_rec->accel_y, 0);
             func_8002F9C4((u8 *)linked_rec, &linked_rec->f03);
-            linked_matrix_bytes = (u8 *)linked_rec + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            linked_matrix_bytes = (u8 *)((St05Orb *)linked_rec)->m;
             STG_SET_HALF_PAIR_WORD(linked_rec->pos.z, linked_rec->pos.w, 0x1000);
-            *(u32 *)((u8 *)linked_rec + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            *(u32 *)((u8 *)linked_rec + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixX(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixY((u32)linked_rec->f0B << 6, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-            RotMatrixZ(0, (MATRIX *)linked_matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+            ((St05Orb *)linked_rec)->m[1] = 0;
+            ((St05Orb *)linked_rec)->m[2] = 0x1000;
+            ((St05Orb *)linked_rec)->m[3] = 0;
+            ((St05Orb *)linked_rec)->m[4] = 0x1000;
+            ((St05Orb *)linked_rec)->m[5] = 0;
+            ((St05Orb *)linked_rec)->m[6] = 0;
+            ((St05Orb *)linked_rec)->m[7] = 0;
+            RotMatrixX(0, (MATRIX *)linked_matrix_bytes);
+            RotMatrixY((u32)linked_rec->f0B << 6, (MATRIX *)linked_matrix_bytes);
+            RotMatrixZ(0, (MATRIX *)linked_matrix_bytes);
             Pool_defer_classE0_free((u8 *)rec);
             return;
         }
         STG_SET_HALF_PAIR_WORD(rec->pos.z, rec->pos.w, 0x1000);
-        *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        matrix_bytes = (u8 *)rec + 0x18; /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        RotMatrixZ(St0d_award_a_roll_angles[linked_rec->f0B & 7], (MATRIX *)matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
-        RotMatrixY((s32)((u32)(s8)rec->f0F << 6), (MATRIX *)matrix_bytes); /* PS1-layout: matrix view at +0x18 (8 words), libgte calls */
+        ((St05Orb *)rec)->m[1] = 0;
+        ((St05Orb *)rec)->m[2] = 0x1000;
+        ((St05Orb *)rec)->m[3] = 0;
+        ((St05Orb *)rec)->m[4] = 0x1000;
+        ((St05Orb *)rec)->m[5] = 0;
+        ((St05Orb *)rec)->m[6] = 0;
+        ((St05Orb *)rec)->m[7] = 0;
+        matrix_bytes = (u8 *)((St05Orb *)rec)->m;
+        RotMatrixZ(St0d_award_a_roll_angles[linked_rec->f0B & 7], (MATRIX *)matrix_bytes);
+        RotMatrixY((s32)((u32)(s8)rec->f0F << 6), (MATRIX *)matrix_bytes);
         linked_rec->f0B = linked_rec->f0B + 1;
         return;
     }
@@ -3369,7 +3379,7 @@ void Stg_award_a_part_move(StgRec *rec) {
 s32 Stg_award_a_ready(StgRec *rec) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)rec + 0x44) /* PS1-layout */;
+    flag = ((St05Orb *)rec)->f44;
     if ((*(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
         if (flag == 0 || Sce_flag_test(flag) != 0) {
             if (Sce_flag_test((s8)rec->f0C + 0x400) == 0) {
@@ -3419,7 +3429,7 @@ void Stg_award_b_update(ObjHdr *h) {
     p = arg0->f38;
     p.y -= 0x2D;
     func_800341BC((u8 *)&p, 0x32, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x48, 0x04000000, 0, 0x80); /* PS1-layout: +0x48 block passed to func_800341BC (reads/writes block +4) */
-    *(u32 *)&arg0->vel_z = 0; /* PS1-layout */
+    ((St05Orb *)arg0)->f48 = 0;
 }
 
 extern u8 D_8011249C[];
@@ -3431,24 +3441,24 @@ void Stg_award_b_init(StgRec *rec) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     rec->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = *(s16 *)((u8 *)rec + 0x3E); /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x3E) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x44) = saved; /* PS1-layout */
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
-    /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
-    *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
-    RotMatrixY((u32)(s32)(s8)rec->f0F << 0xA, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
+    saved = ((St05Orb *)rec)->f3E;
+    ((St05Orb *)rec)->f3E = 0;
+    ((St05Orb *)rec)->f44 = saved;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    /* the identity matrix as the original's word stores (sw of 0x1000 / 0), through St05Orb's m[] words: typed halfword stores would emit sh stores */
+    ((St05Orb *)rec)->m[0] = 0x1000;
+    ((St05Orb *)rec)->m[1] = 0;
+    ((St05Orb *)rec)->m[2] = 0x1000;
+    ((St05Orb *)rec)->m[3] = 0;
+    ((St05Orb *)rec)->m[4] = 0x1000;
+    ((St05Orb *)rec)->m[5] = 0;
+    ((St05Orb *)rec)->m[6] = 0;
+    ((St05Orb *)rec)->m[7] = 0;
+    RotMatrixY((u32)(s32)(s8)rec->f0F << 0xA, (MATRIX *)((St05Orb *)rec)->m);
     rec->f40 = 0x808080;
     rec->f10 = (s32)PS1_A(D_8011249C);
-    *(s32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x4C) = 0; /* PS1-layout */
+    ((St05Orb *)rec)->f48 = 0;
+    ((St05Orb *)rec)->f4C = 0;
     rec->f08++;
 }
 
@@ -3541,7 +3551,7 @@ void Stg_award_b_end(StgRec *rec) {
 s32 Stg_award_b_ready(StgRec *rec) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)rec + 0x44) /* PS1-layout */;
+    flag = ((St05Orb *)rec)->f44;
     if (flag == 0 || Sce_flag_test(flag) != 0) {
         if (Sce_flag_test(rec->f0C + 0x400) == 0) {
             if ((s8)rec->f0E != -1) {
@@ -3756,6 +3766,19 @@ typedef struct {
     s8 step;        /* 0x01 */
 } Stg115570Slot;
 PS1_LAYOUT(Stg115570Slot, 2);
+
+/* The slot emitter record of Stg_slot_emitter_spread_step and Stg_slot_emitter_single_step (PS1-layout: offsets from the record start; StgRec
+ * keeps words there): the draw centre x/y/z halfwords at 0x1C..0x20 (both handlers set them from the owner's position plus a turned offset;
+ * the slot draw functions read them) and the 2-byte slot entries from 0x28 (both handlers walk them; Stg_slot_emitter_init clears sixteen). */
+typedef struct {
+    u8 pad0[0x1C];
+    u16 x;          /* 0x1C */
+    u16 y;          /* 0x1E */
+    u16 z;          /* 0x20 */
+    u8 pad22[0x6];
+    Stg115570Slot slots[16]; /* 0x28 */
+} St0dEmitterRec;
+PS1_LAYOUT(St0dEmitterRec, 0x48);
 void Stg_draw_slot_pair_spread(StgRec *, s32, s8);
 /* State 1 of the slot emitter (St0d_spread_emitter_handlers[1]), the st0b copy's code: owner = func_80036294(f0C); when
  * mask 0x01 of the owner's first byte is clear (owner gone), f08++ and return.
@@ -3771,7 +3794,7 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
-    base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: six 2-byte entries from +0x28 */
+    base = ((St0dEmitterRec *)rec)->slots; /* six 2-byte entries from +0x28 */
     owner = (StgMove *)func_80036294(rec->f0C);
     if (!(*(u8 *)owner & 1)) {
         rec->f08++;
@@ -3781,13 +3804,13 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&owner->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&owner->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&owner->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    ((St0dEmitterRec *)rec)->x = *(u16 *)&owner->pos.x;
+    ((St0dEmitterRec *)rec)->y = *(u16 *)&owner->pos.y;
+    ((St0dEmitterRec *)rec)->z = *(u16 *)&owner->pos.z;
+    ((St0dEmitterRec *)rec)->x += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12;
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) -= 0x60; /* PS1-layout */
+    ((St0dEmitterRec *)rec)->z += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12;
+    ((St0dEmitterRec *)rec)->y -= 0x60;
     do {
         if (base[i].flags & 1) {
             Stg_draw_slot_pair_spread(rec, (u16)owner->rot.y & 0xFFF, base[i].step);
@@ -3878,9 +3901,9 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     /* kept as a signed byte: widening changes the code (the function shrinks by 4 bytes) */
     s8 f0F;
 
-    base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */
+    base = ((St0dEmitterRec *)rec)->slots; /* four 2-byte entries from +0x28 */
     t = (StgMove *)func_80036294(rec->f0C);
-    if (*(s16 *)((u8 *)t + 0x44) == 0) { /* PS1-layout */
+    if (((StgRec *)t)->vel_x == 0) {
         rec->f08++;
         return;
     }
@@ -3888,13 +3911,13 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&t->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&t->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&t->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)t->rot.y & 0xFFF) * 0x140) >> 12; /* PS1-layout */
+    ((St0dEmitterRec *)rec)->x = *(u16 *)&t->pos.x;
+    ((St0dEmitterRec *)rec)->y = *(u16 *)&t->pos.y;
+    ((St0dEmitterRec *)rec)->z = *(u16 *)&t->pos.z;
+    ((St0dEmitterRec *)rec)->x += (rsin((u16)t->rot.y & 0xFFF) * 0x140) >> 12;
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)t->rot.y & 0xFFF) * 0x140) >> 12; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) -= 0x10; /* PS1-layout */
+    ((St0dEmitterRec *)rec)->z += (rcos((u16)t->rot.y & 0xFFF) * 0x140) >> 12;
+    ((St0dEmitterRec *)rec)->y -= 0x10;
     do {
         if (base[i].flags & 1) {
             Stg_draw_slot_single(rec, (u16)t->rot.y & 0xFFF, base[i].step);

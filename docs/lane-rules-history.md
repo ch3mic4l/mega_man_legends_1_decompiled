@@ -208,6 +208,12 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
 (`src/main/game_80047318.c`). `tools/fakematch.py` (`SCOPED_SPLIT`) had not yet named it, so the swfix tip cabf520d54 failed
 `make hygiene` (`fakematch --check: 1 finding`). [P5]'s `overlap` stays refused by hand and everywhere else.
 
+2026-12-05, user 20:4x, F066-Q1 (a), second part (m7-f066fm1, 2026-12-06): the eight-word matrix reset of main
+`Effect_scale_start` on its `u8 *` record is registered as `PS1_SET_BYTES_MATRIX(p, w0, ..., w7)` (`include/ps1ops.h`, in its
+`ps1-split macros:` list): PS1 arm the eight word stores at p, PC arm a MATRIX object's members filled from the words and written
+to p in the PS1 layout (`ps1_set_bytes_matrix_`, `include/psyq/libgte.h`). The function stays FUNCTIONAL: its other byte-offset
+casts are outside [P4] (question F066FM-Q1, `docs/hard/hard-m7-f066fm1.md`).
+
 ### P6: FAKEMATCH: lints
 
 (old: `docs/lane-rules.md` lines 142-146)
