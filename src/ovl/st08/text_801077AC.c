@@ -483,7 +483,7 @@ void Stg_leash_obj_return_home(StgRec *r, u32 unused) {
         goto reset_state;
     case 1:
         r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
-        if ((u32)*(s32 *)((u8 *)r + 0x350) >= 2U) { /* PS1-layout */
+        if (PS1_GET_HALF_PAIR_WORD(r->f350, r->f352) >= 2U) {
             break;
         }
 reset_state:
@@ -814,7 +814,7 @@ void Stg_walker_run(ObjHdr *obj) {
         *(StgPos *)((u8 *)sub + 0x14) = ((StgMove *)obj)->pos; /* PS1-layout */
         sub->f16 -= 0x1E;
     }
-    *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
+    sub->fC = 0;
 }
 
 extern u16 D_80113B80[];
@@ -1016,7 +1016,7 @@ void Stg_walker_wake_when_near(StgRec *r) {
 
     dist = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)r);
     state = r->f09;
-    *(u32 *)((u8 *)r + 0x350) = dist; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(r->f350, r->f352, dist);
     switch (state) {
     case 0:
         if (dist < 0x12C) {
