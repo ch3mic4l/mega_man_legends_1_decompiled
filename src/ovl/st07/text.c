@@ -149,7 +149,8 @@ void Stg_dispatch_f04(TitleCtl *c) {
 
 extern u8 St07_title_intro_spawn_record[], St07_title_intro_load_camera_commands[], St07_title_intro_load_cue_rows[], St07_title_intro_confirm_camera_commands[], St07_title_intro_confirm_cue_rows[];
 extern u8 St07_title_record_initializers[]; /* 8-byte records at +0, +4, +6: a byte and two halfwords (PS1-layout) */
-extern u8 D_800BBA90[], D_800BBAB0; /* the title records: 0x38-byte stride, fields at +0, +0x20, +0x22 (PS1-layout) */
+extern u8 D_800BBA90[]; /* the title records: 0x38-byte stride, fields at +0, +0x20, +0x22 (PS1-layout) */
+extern s16 D_800BBAB0; /* the halfword at +0x20 of title record 0, its own symbol (st02 declares it the same) */
 extern s32 D_800BBC20;
 extern s16 D_800BBC26;
 extern u32 D_800BC7F0;
@@ -602,19 +603,19 @@ void Title_enable_scene_7_actors(StgHdlRec *h) {
         a = PS1_P(StgRec, ((StgRec *)h)->f34);
         a->f09 = 1;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         a->f09 = 2;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         a->f09 = 3;
         a->state = 0;
         a = PS1_P(StgRec, ((StgRec *)h)->f40);
         a->f09 = 4;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f44);
         a->f09 = 8;
         a->state = 0;
-        *PS1_P(s16, PS1_A(&D_800BBAB0)) = -0x80; /* PS1-layout: the halfword at +0x20 of title record 0 */
+        D_800BBAB0 = -0x80;
         D_800BBB20 = -0x168;
         D_800BBB90 = -0x168;
         D_800BBBC8 = -0x168;
@@ -676,11 +677,11 @@ void Title_step_scene_6_effects(StgHdlRec *h) {
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f34);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         b->f09 = 2;
         b->state = 0;
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f40);
         b->f00 |= 2;
@@ -749,7 +750,7 @@ void Title_step_linked_actor_cues(StgHdlRec *h) {
         a->f00 |= 2;
     }
     if (((StgRec *)h)->f10 == 0xA) {
-        c = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address word at +0x38 of the record */
+        c = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         c->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x3C) {
@@ -977,19 +978,19 @@ void Title_enable_scene_7_uniform_actors(StgHdlRec *h) {
         a = PS1_P(StgRec, ((StgRec *)h)->f34);
         a->f09 = 1;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         a->f09 = 1;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         a->f09 = 1;
         a->state = 0;
         a = PS1_P(StgRec, ((StgRec *)h)->f40);
         a->f09 = 1;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f44);
         a->f09 = 1;
         a->state = 0;
-        *PS1_P(s16, PS1_A(&D_800BBAB0)) = -0x80; /* PS1-layout: the halfword at +0x20 of title record 0 */
+        D_800BBAB0 = -0x80;
         D_800BBB20 = -0x168;
         D_800BBB90 = -0x168;
         D_800BBBC8 = -0x168;
@@ -1043,13 +1044,13 @@ void Title_start_scene_6_actors(StgHdlRec *h) {
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f34);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f40);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout: an address word at +0x44, over the halfwords f44/f46 */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f44);
         b->f00 |= 2;
         spawn_pos[0] = 0xB8;
         spawn_pos[1] = -0x6E;
