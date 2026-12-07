@@ -3534,18 +3534,18 @@ void St0e_init_hurtable_marker_object(StgRec *object) {
     MATRIX *matrix;
     St0eMarkerBlock *marker;
 
-    *(Bytes8 *)((u8 *)object + 0xAC) = *(Bytes8 *)&object->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
+    *(Bytes8 *)&((St0eModelActor *)object)->model.pos = *(Bytes8 *)&object->pos;
     *(u16 *)&object->rot_x = 0;
     *(u16 *)&object->rot_z = 0;
-    *(u32 *)((u8 *)object + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)object + 0x48) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(object->vel_x, object->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(object->vel_z, object->f4A, 0, 0);
     STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
-    *(u32 *)((u8 *)object + 0x70) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)object + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(object->f70, object->f71, object->f72, object->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(object->f74, object->f75, object->f76, object->f77, 0, 0, 0, 0);
     object->f00 |= 6;
     func_8002F9C4((u8 *)object, (u8 *)object + 3); /* PS1-layout */
-    matrix = (MATRIX *)((u8 *)object + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)object + 0x54), matrix); /* PS1-layout */
+    matrix = &((St0eModelActor *)object)->model.rot;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)object)->rot, matrix);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
@@ -3624,13 +3624,13 @@ void Stg_step_cardon_hit_reaction_and_markers(StgRec *obj) {
         obj->f09 = 1;
     }
     PS1_FN(StgFn, St0e_hit_reaction_marker_modes[obj->f09])(obj);
-    mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, mat);
+    mat = &((St0eModelActor *)obj)->model.rot;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)obj)->rot, mat);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
     ScaleMatrix(mat, (VECTOR *)scale);
-    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
+    *(Bytes8 *)&((St0eModelActor *)obj)->model.pos = *(Bytes8 *)&obj->pos;
     func_80051B68((u8 *)obj, 1, -1, 0);
     if (*(u8 *)(marker + 0x2F) != 0) { /* PS1-layout */
         *(u16 *)marker = obj->pos.x;
@@ -3757,20 +3757,20 @@ void St0e_step_hit_swing_decay(StgRec *rec) {
 /* Calls St0e_tilting_object_handlers[f08](rec); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */
 void St0e_step_and_build_rotation(StgRec *rec) {
     s32 scale[3];
-    u8 *m;
+    MATRIX *m;
 
     PS1_FN(StgFn, St0e_tilting_object_handlers[rec->f08])(rec);
-    m = (u8 *)rec + 0x8C; /* PS1-layout: the sub-record at +0x8C */
-    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, (MATRIX *)m);
+    m = &((St0eModelActor *)rec)->model.rot;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, m);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
-    ScaleMatrix((MATRIX *)m, (VECTOR *)scale);
+    ScaleMatrix(m, (VECTOR *)scale);
 }
 
 /* Init: the position at 0xAC = pos; f54, f58, the words at 0x44, 0x48, 0x64 and 0x74 and f70 = 0; f00 |= 6; func_8002F9C4(rec, &f03); f08 = 1; f0D = 0x28; f09 = 0; fB4 = 0x2C808080; f0E = 0x78. */
 void St0e_init_tilting_object(StgRec *rec) {
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
+    *(Bytes8 *)&((St0eModelActor *)rec)->model.pos = *(Bytes8 *)&rec->pos;
     rec->rot_x = 0;
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
@@ -3798,7 +3798,7 @@ void St0e_dispatch_mode_saving_rotation(StgRec *rec) {
 void St0e_wait_player_ahead_and_set_tile(StgRec *rec) {
     s16 probe_pos[3];
 
-    if ((Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec) < 0x384) && (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56 + 0x400, 0x100, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, (s32) D_800B5206[0], 0x800) != 0)) {
+    if ((Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec) < 0x384) && (Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56 + 0x400, 0x100, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, (s32) D_800B5206[0], 0x800) != 0)) {
         rec->f09 = 1;
         if (rec->f0C == 0) {
             probe_pos[0] = -0x900;
