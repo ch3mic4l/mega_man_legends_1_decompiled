@@ -1003,7 +1003,7 @@ extern u32 St00_rise_fx_pair_b;
 void St00_step_rise_spawn_effect_pair_on_timer(StgRec *rec) {
     s32 t;
 
-    t = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
+    t = STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) - 1; /* the halfword over f0C/f0D */
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, t);
     if ((s16)t == 0) {
         STG_SET_BYTE_PAIR(rec->f0C, rec->f0D, 0x80, 0);
@@ -1020,7 +1020,7 @@ void St00_step_rise_spawn_effect_pair_on_timer(StgRec *rec) {
 void St00_step_paired_effect_cues(StgRec *rec) {
     s32 remaining;
 
-    remaining = *(u16 *)((u8 *)rec + 0xC) - 1; /* PS1-layout: halfword over f0C/f0D */
+    remaining = STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) - 1; /* the halfword over f0C/f0D */
     STG_SET_BYTE_PAIR_HALF(rec->f0C, rec->f0D, remaining);
     if ((s16)remaining == 0x1C) {
         PS1_P(StgRec, St00_rise_fx_pair_a)->f08 = 2;
@@ -1028,7 +1028,7 @@ void St00_step_paired_effect_cues(StgRec *rec) {
         St00_rise_fx_pair_a = PS1_A(StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x244, 1));
         St00_rise_fx_pair_b = PS1_A(StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x244, 1));
     }
-    if (*(s16 *)((u8 *)rec + 0xC) == 4) { /* PS1-layout */
+    if ((s16)STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) == 4) {
         StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x208, 2);
         StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x208, 2);
     }
@@ -1296,7 +1296,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
         rec->vel_x = 0x30;
         rec->accel_x = 4;
         sub->f4 = 0x32;
-        *(s16 *)((u8 *)rec + 0x34E) = 0x19; /* PS1-layout */
+        sub->f6 = 0x19;
         rec->f350 = 0;
         sub->flags &= 0xFFDF;
         /* fallthrough */
