@@ -882,26 +882,26 @@ extern StgPos St00_take_hit_bearing_origin;
  * flag +0x22 bit 0 is clear) into +0x44, the animation becomes 7 or 8 by which side the angle lies and +0x56 the angle (or its opposite), +0xA and +0x332 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 unless the animation is 5). Then +0x15E = 0x7FFF and record flag bit 6 of +3 clears. */
 s32 Stg_actor_take_hit(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
-    u32 w = *(u32 *)(s + 0x14);
+    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
+    u32 w = s->f14;
     s32 a = w & PSX_TAG_ADDR_MASK;
     u32 sum;
     s32 id;
 
     if (a != 0) {
         if (w & 0x38000000) {
-            *(u16 *)((u8 *)rec + 0xB2) = *(u16 *)((u8 *)rec + 0x6E); /* PS1-layout */
-            *(u16 *)((u8 *)rec + 0x6E) -= a; /* PS1-layout */
-            if ((s16)*(u16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
-                *(u16 *)s = (*(u16 *)s & 0xFFFD) | 0x48;
-                a = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 9]; /* PS1-layout */
+            rec->fB2 = rec->f6E;
+            rec->f6E -= a;
+            if (rec->f6E <= 0) {
+                s->f00 = (s->f00 & 0xFFFD) | 0x48;
+                a = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 9];
             }
-            if (*(u16 *)s & 8) {
-                sum = *(u16 *)(s + 0xA) + a;
-                *(u16 *)(s + 0xA) = sum;
-                if (!(*(u32 *)(s + 0x14) & 0x20000000)
-                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 9]) { /* PS1-layout */
-                    if (*(s16 *)(s + 6) == 0) {
+            if (s->f00 & 8) {
+                sum = s->f0A + a;
+                s->f0A = sum;
+                if (!(s->f14 & 0x20000000)
+                    && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 9]) {
+                    if (s->f06 == 0) {
                         if (rec->f09 != 6) {
                             ((StgStateHw *)rec)->state_f0B = 0;
                         }
@@ -913,33 +913,30 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                     goto call_a0;
                 }
                 func_8001A050(0xA2, &rec->pos);
-                if (*(u16 *)(s + 0x22) & 1) {
-                    /* PS1-layout: s16 at s + 0x44, SVECTOR at s + 0x1C */
-                    *(s16 *)(s + 0x44) = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C));
-                    if ((((rec->f56 - *(s16 *)(s + 0x44)) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
+                if (s->f22 & 1) {
+                    s->f44 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)s + 0x1C)); /* PS1-layout: the SVECTOR at +0x1C of the group, passed on */
+                    if ((((rec->f56 - s->f44) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 7;
-                        rec->f56 = *(u16 *)(s + 0x44); /* PS1-layout */
+                        rec->f56 = (u16)s->f44;
                     } else {
                         rec->f09 = 8;
-                        rec->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF; /* PS1-layout */
+                        rec->f56 = ((u16)s->f44 + 0x800) & 0xFFF;
                     }
                 } else {
-                    /* PS1-layout: s16 at s + 0x44, SVECTOR at s + 0x1C */
-                    *(s16 *)(s + 0x44) = Bearing_between_svec((SVECTOR *)&St00_take_hit_bearing_origin, (SVECTOR *)(s + 0x1C));
-                    if ((((*(s16 *)(s + 0x44) - rec->f56) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
+                    s->f44 = Bearing_between_svec((SVECTOR *)&St00_take_hit_bearing_origin, (SVECTOR *)((u8 *)s + 0x1C)); /* PS1-layout: the SVECTOR at +0x1C of the group, passed on */
+                    if ((((s->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 8;
-                        rec->f56 = *(u16 *)(s + 0x44); /* PS1-layout */
+                        rec->f56 = (u16)s->f44;
                     } else {
                         rec->f09 = 7;
-                        rec->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF; /* PS1-layout */
+                        rec->f56 = ((u16)s->f44 + 0x800) & 0xFFF;
                     }
                 }
                 ((StgStateHw *)rec)->state_f0B = 0;
-                *(u16 *)(s + 0xA) = 0;
+                s->f0A = 0;
             } else {
-                if ((*(u32 *)(s + 0x14) & 0x20000000)
-                    /* PS1-layout: s16 at s + 0x6 and s + 0xA */
-                    || (id = 0xA0, !(*(s16 *)(s + 0xA) < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 9]))) {
+                if ((s->f14 & 0x20000000)
+                    || (id = 0xA0, !((s16)s->f0A < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 9]))) {
                     id = 0xA2;
                     if (rec->f09 == 5) {
 call_a0:
