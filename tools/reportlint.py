@@ -169,7 +169,7 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         make-check input (reportaudit.covered) needs a passing `make check` of the tip (its SHA or tree; no earlier SHA,
                         not even before the claim release: STRICT, 2026-12-07; 12-06 #2);
                         [H9] a `Gap:` / `no per-commit job` note on a make-check row, or a `make check` piped without pipefail
-                        (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
+                        set before it (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
                         naming it (12-05 #3). Document-only ranges (RETRO-Q1) need neither H7 nor H8. [H8] and [H9] accept no ack.
   [Q1-Q4] review packet Check the packet files, task names and Tested commit before running report lint at that revision.
 
