@@ -457,17 +457,12 @@ extern s32 St05_message_78_scene_cues;
 
 /* Sets the table pointer at fA4 to St05_message_78_scene_cues, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). */
 void St05_init_scene_cue_script(StgRec *obj) {
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    *(u32 *)((u8 *)obj + 0xA4) = PS1_A(&St05_message_78_scene_cues);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0xB] = 0;
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0xA] = 0;
+    ((StgHdlRec *)obj)->fA4 = PS1_A(&St05_message_78_scene_cues); /* the word at 0xA4 as StgHdlRec has it (StgRec has a byte there); as st04 does */
+    obj->f0B = 0;
+    obj->state = 0;
     STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0x7] = 0;
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0xA] = 0;
+    obj->f07 = 0;
+    obj->state = 0;
     func_8002EE90(0x56, 5);
     Sce_flag_clear(0x246U);
 }
@@ -1041,11 +1036,9 @@ void St05_spawn_actor_list_1B_08F4_4(TitleCtl *h) {
  * actor list 0x15 (Stg_spawn_list_by_index), runs the queued object slots 5 and 7 with scene flag 0x234 set, else 4 and 6
  * (Stg_run_queued_obj_slot_a), and calls func_8001DA8C(0x6F). Named in the form of its siblings (list, table, slot). */
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h) {
-    u8 *record_bytes = (u8 *)h;
     s32 entry_index;
 
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    if (record_bytes[4] == 0) {
+    if (h->state == 0) {
         Stg_spawn_list_by_index(0x15);
         if (Sce_flag_test(0x234) != 0) {
             Stg_run_queued_obj_slot_a(5);
@@ -1056,8 +1049,7 @@ void St05_spawn_actor_list_15_0908_0(TitleCtl *h) {
         }
         Stg_run_queued_obj_slot_a(entry_index);
         func_8001DA8C(0x6FU);
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        record_bytes[4] = 0xFFU;
+        h->state = 0xFFU;
     }
 }
 
@@ -1160,17 +1152,16 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c) {
 void St05_spawn_uptown_kind_32_pair(void) {
     /* The linked loop sign-extends each increment. An s32 counter changes five lines and shrinks 124 B to 112 B. */
     s8 index = 0;
-    u8 *actor;
+    StgRec *actor;
 
     do {
-        actor = Pool_take_class20_actor();
+        actor = (StgRec *)Pool_take_class20_actor();
         if (actor != 0) {
-            /* PS1-layout: actor header bytes at +0, +2, +3, +4 and +0xC. */
-            actor[0] = 1;
-            actor[2] = 0x32;
-            actor[4] = 0;
-            actor[3] = 0;
-            actor[0xC] = index;
+            actor->f00 = 1;
+            actor->f02 = 0x32;
+            actor->f04 = 0;
+            actor->f03 = 0;
+            actor->f0C = index;
         }
         index++;
     } while (index < 2);
@@ -1180,15 +1171,13 @@ u8 *Pool_take_classE0_object(void);
 
 /* Returns 1 when Sce_flag_test(0x200) is set, else 0; when set, it first sets byte 0 of the record Pool_take_classE0_object() returns to 1 and byte 2 to 0x32 (when it is not NULL). */
 s32 St05_test_flag_200_and_arm_object(void) {
-    u8 *spawned_record;
+    StgRec *spawned_record;
 
     if (Sce_flag_test(0x200) != 0) {
-        spawned_record = Pool_take_classE0_object();
+        spawned_record = (StgRec *)Pool_take_classE0_object();
         if (spawned_record != NULL) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            spawned_record[0] = 1;
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            spawned_record[2] = 0x32;
+            spawned_record->f00 = 1;
+            spawned_record->f02 = 0x32;
         }
         return 1;
     }
@@ -1436,7 +1425,7 @@ void Stg_roamer_step(StgRec *obj) {
 /* Mode slot 2 (release) of the roaming actor (st05 St05_roamer_frame_handlers): with f0C set, clears f08 of the child linked at sub.u38.link, then
  * returns the record to the object pool (func_80031824). */
 void Stg_roamer_release(StgRec *obj) {
-    if (*(s8 *)((u8 *)obj + 0xC) != 0) { /* PS1-layout */
+    if (obj->f0C != 0) {
         PS1_P(u8, *(u32 *)((u8 *)obj + 0x380))[8] = 0; /* PS1-layout */
     }
     func_80031824((u8 *)obj);
