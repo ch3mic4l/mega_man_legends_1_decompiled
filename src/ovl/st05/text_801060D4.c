@@ -199,6 +199,16 @@ extern u8 Stage_request_entry;
 extern s16 Fade_timer;
 extern u32 D_80098A58;
 extern u8 D_800BC730[]; /* the camera object (PS1-layout) */
+
+/* A view of the camera object D_800BC730 with its eye words at 0x10..0x18 (16.16 fixed point; m7-subrec38): read as words by main
+ * Camera_build_eye (lw D_800BC740/D_800BC744/D_800BC748) and st1b Flutter_step_scene_dialogue (lw/sw +=), as st06's StgCamObj views them. The
+ * target words at 0x40..0x48 stay padding: no second word-width reader (Camera_build_eye reads their high halves with lh). */
+typedef struct {
+    u8 pad00[0x10];
+    s32 eye[3];   /* 0x10 */
+    u8 pad1C[0x30];
+} St05CamObj;
+PS1_LAYOUT(St05CamObj, 0x4C);
 extern s8 D_80137E78;
 void Camera_reset_to_player(void);
 
@@ -212,7 +222,7 @@ void Camera_reset_to_player(void);
  * Queue the three messages and submit the closing camera request.
  * Clear the scene lock and release the player once the request advances. */
 void Stg_step_downtown_camera_scene(StgRec *scene) {
-    u8 *camera = D_800BC730; /* PS1-layout */
+    St05CamObj *camera = (St05CamObj *)D_800BC730; /* PS1-layout */
     u16 camera_yaw; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
     s32 cos_yaw;
     s8 *request_mode;
@@ -239,14 +249,14 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
             Camera_init_scene_motion(0, 0, 0);
             /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
-            *(s32 *)(camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
+            *(s32 *)((u8 *)camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
             camera_yaw = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
-            *(s32 *)(camera + 0x10) = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(camera_yaw) * 0x3840; /* PS1-layout */
+            camera->eye[0] = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(camera_yaw) * 0x3840;
             cos_yaw = rcos(camera_yaw);
-            *(s32 *)(camera + 0x44) = 0x800000; /* PS1-layout */
-            *(s32 *)(camera + 0x48) = 0x2000000; /* PS1-layout */
-            *(s32 *)(camera + 0x18) = ((PL_WORK *)D_800B51B0)->savedFix.z - cos_yaw * 0x3840; /* PS1-layout */
-            *(s32 *)(camera + 0x14) = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000; /* PS1-layout */
+            *(s32 *)((u8 *)camera + 0x44) = 0x800000; /* PS1-layout */
+            *(s32 *)((u8 *)camera + 0x48) = 0x2000000; /* PS1-layout */
+            camera->eye[2] = ((PL_WORK *)D_800B51B0)->savedFix.z - cos_yaw * 0x3840;
+            camera->eye[1] = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000;
             scene->f04++;
         }
         break;
@@ -275,11 +285,11 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
     case 6:
         /* The heading is read as halfword 0x2B of the record (rot.y, PS1-layout), twice: through ->rot.y cse merges the two reads into one lh (3 differing lines);
          * the yaw is stored before the angle is taken, as in state 1 (the other way round: 6 differing lines) */
-        *(s32 *)(camera + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
+        *(s32 *)((u8 *)camera + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
         camera_yaw = (((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
-        *(s32 *)(camera + 0x10) = ((PL_WORK *)D_800B51B0)->fix.x - rsin(camera_yaw) * 0x3840; /* PS1-layout */
-        *(s32 *)(camera + 0x18) = ((PL_WORK *)D_800B51B0)->fix.z - rcos(camera_yaw) * 0x3840; /* PS1-layout */
-        *(s32 *)(camera + 0x14) = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000; /* PS1-layout */
+        camera->eye[0] = ((PL_WORK *)D_800B51B0)->fix.x - rsin(camera_yaw) * 0x3840;
+        camera->eye[2] = ((PL_WORK *)D_800B51B0)->fix.z - rcos(camera_yaw) * 0x3840;
+        camera->eye[1] = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000;
         break;
     case 7:
         if (func_80042238(D_800B51B0) != 0) {
