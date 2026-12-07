@@ -1256,6 +1256,36 @@ void St00_step_slot0_offset_attachment(StgRec *rec) {
     rec->f40 = 0x02808080;
 }
 
+/* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor Scene_slot_actors[0]
+ * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
+ * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
+void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
+    /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
+    u8 *actor;
+    VECTOR scale;
+    SVECTOR angle;
+    /* result and product are unused: frame slots shared with the sibling St00_step_slot0_offset_attachment, whose asm frame holds its res and mul live at the
+     * same sp+0x28 and sp+0x50 */
+    SVECTOR result;
+    MATRIX rotation;
+    MATRIX product; /* the sibling St00_step_slot0_offset_attachment's slot */
+
+    actor = PS1_P(u8, Scene_slot_actors[0]);
+    angle.vx = 0x400;
+    angle.vy = 0;
+    angle.vz = 0;
+    RotMatrix(&angle, &rotation);
+    MulMatrix0((MATRIX *)(actor + 0x2A0) /* PS1-layout */, &rotation, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+    scale.vz = 0x8000;
+    scale.vy = 0x8000;
+    scale.vx = 0x8000;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &scale); /* PS1-layout */
+    rec->f38.x = (*(s16 *)(actor + 0x1A0) + *(s16 *)(actor + 0x1B8)) / 2; /* PS1-layout */
+    rec->f38.y = (*(s16 *)(actor + 0x1A2) + *(s16 *)(actor + 0x1BA)) / 2; /* PS1-layout */
+    rec->f38.z = (*(s16 *)(actor + 0x1A4) + *(s16 *)(actor + 0x1BC)) / 2; /* PS1-layout */
+    rec->f40 = 0x02808080;
+}
+
 /* Class E0 kind 3 (St00_pool_E0_handlers[3]), subtype 0, state 3 of St00_attachment_transform_mode_handlers.
  * All four states use the matrix at 0x18; state 3 sets position and colour.
  * Actor_step_pool_E0 supplies 0x50-byte slots; this layout ends at 0x44. */
@@ -1271,35 +1301,6 @@ PS1_LAYOUT(St00PointActorRec, 0x44);
 STATIC_ASSERT(STG_OFF(St00PointActorRec, matrix) == 0x18, st00_point_matrix);
 STATIC_ASSERT(STG_OFF(St00PointActorRec, position) == 0x38, st00_point_position);
 STATIC_ASSERT(STG_OFF(St00PointActorRec, colour) == 0x40, st00_point_colour);
-
-/* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor Scene_slot_actors[0]
- * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
- * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
-void St00_set_matrix_at_slot0_actor_midpoint(StgRec *rec) {
-    StgRec *actor;
-    VECTOR scale;
-    SVECTOR angle;
-    /* result and product are unused: frame slots shared with the sibling St00_step_slot0_offset_attachment, whose asm frame holds its res and mul live at the
-     * same sp+0x28 and sp+0x50 */
-    SVECTOR result;
-    MATRIX rotation;
-    MATRIX product; /* the sibling St00_step_slot0_offset_attachment's slot */
-
-    actor = PS1_P(StgRec, Scene_slot_actors[0]);
-    angle.vx = 0x400;
-    angle.vy = 0;
-    angle.vz = 0;
-    RotMatrix(&angle, &rotation);
-    MulMatrix0((MATRIX *)((u8 *)actor + 0x2A0) /* PS1-layout: the actor's matrix, no StgRec field */, &rotation, &((St00PointActorRec *)rec)->matrix);
-    scale.vz = 0x8000;
-    scale.vy = 0x8000;
-    scale.vx = 0x8000;
-    ScaleMatrix(&((St00PointActorRec *)rec)->matrix, &scale);
-    ((St00PointActorRec *)rec)->position.x = (actor->f180[4].vx + actor->f180[7].vx) / 2;
-    ((St00PointActorRec *)rec)->position.y = (actor->f180[4].vy + actor->f180[7].vy) / 2;
-    ((St00PointActorRec *)rec)->position.z = (actor->f180[4].vz + actor->f180[7].vz) / 2;
-    ((St00PointActorRec *)rec)->colour = 0x02808080;
-}
 
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (St00_set_matrix_at_slot0_actor_midpoint's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
