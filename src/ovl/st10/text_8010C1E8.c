@@ -489,7 +489,7 @@ void Stg_chance_event_step(StgRec *obj) {
             p->f0C = 0;
             p->f0D = 0;
             p->f0F = 8;
-            q = (StgPos *)&((StgFx *)p)->f1C; /* the point f1C, f1E, f20 of the func_80031618 slot (StgFx) */
+            q = (StgPos *)((u8 *)p + 0x1C); /* PS1-layout */
             q->x = obj->f38.x + St10_chance_event_offsets[obj->f03 & 3][0];
             q->y = obj->f38.y - 0xC8;
             q->z = obj->f38.z;
