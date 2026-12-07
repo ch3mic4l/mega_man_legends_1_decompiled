@@ -2607,6 +2607,15 @@ extern u8 St0b_homing_shot_homing_frames[];
 extern u32 St0b_homing_shot_launch_cues[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 
+/* The trail of past positions at +0xD4 of the homing shot and the homing orb (PS1-layout, partial view; m7-subrec18): 8-byte
+ * positions, newest first, each frame shifted one slot down. Readers: Stg_homing_shot_init (seeds hist[0..3]), Stg_homing_shot_step
+ * (hist[0..3]) and Stg_homing_orb_fly (hist[0..5]); the homing shot keeps four, the homing orb six. */
+typedef struct {
+    u8 pad00[0xD4];
+    StgPos hist[6]; /* 0xD4 */
+} St0bPosTrailRec;
+PS1_LAYOUT(St0bPosTrailRec, 0x104);
+
 /* Init from row f03 of the 0x2C-byte table at St0b_homing_shot_kinds: zeroes +0xBC, fC0, fC4, +0xC8, f00 |=
  * 6, f78 = St0b_homing_shot_collision_bounds + f03 * 0x2C. Rotates (0, 0, -0x1000) by the matrix at +0x8C, normalises
  * it and stores it at +0xCC; f6E = the St0b_homing_shot_speeds entry, f44, f46, f48 = vector * that >> 4,
@@ -2660,13 +2669,13 @@ void Stg_homing_shot_init(StgRec *rec) {
     rec->f02 = 0;
     rec->f20 = (u32)(s32)rec->pos.y << 16;
     rec->f24 = (u32)(s32)rec->pos.z << 16;
-    *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     /* kept as written: reread `rec->pos` x2 cached in a local changes 61 lines (936 -> 968 B) */
-    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xD4) = rec->pos; /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
+    ((StgMove *)rec)->pos2 = rec->pos;
+    ((St0bPosTrailRec *)rec)->hist[0] = rec->pos;
+    ((St0bPosTrailRec *)rec)->hist[1] = ((St0bPosTrailRec *)rec)->hist[0];
+    ((St0bPosTrailRec *)rec)->hist[2] = ((St0bPosTrailRec *)rec)->hist[1];
+    ((St0bPosTrailRec *)rec)->hist[3] = ((St0bPosTrailRec *)rec)->hist[2];
     rec->fB4 = 0x808080;
     rec->f08++;
     rec->f0B = St0b_homing_shot_homing_frames[rec->f03 * 0x2C]; /* PS1-layout: row of the 0x2C-byte spawn table */
@@ -2711,10 +2720,10 @@ void Stg_homing_shot_step(StgRec *proj) {
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
     ((StgMove *)proj)->pos2 = ((StgMove *)proj)->pos;
-    *(StgPos *)((u8 *)proj + 0xEC) = *(StgPos *)((u8 *)proj + 0xE4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xE4) = *(StgPos *)((u8 *)proj + 0xDC); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xDC) = *(StgPos *)((u8 *)proj + 0xD4); /* PS1-layout */
-    *(StgPos *)((u8 *)proj + 0xD4) = proj->pos; /* PS1-layout */
+    ((St0bPosTrailRec *)proj)->hist[3] = ((St0bPosTrailRec *)proj)->hist[2];
+    ((St0bPosTrailRec *)proj)->hist[2] = ((St0bPosTrailRec *)proj)->hist[1];
+    ((St0bPosTrailRec *)proj)->hist[1] = ((St0bPosTrailRec *)proj)->hist[0];
+    ((St0bPosTrailRec *)proj)->hist[0] = proj->pos;
     if (proj->f0B-- != 0) {
         to_target[0] = PS1_P(StgPos, proj->fB8)->x - proj->pos.x; /* fB8 read 3 times: one cached local gives 31 differing lines, 1144 -> 1128 B (formlint) */
         to_target[1] = PS1_P(StgPos, proj->fB8)->y - proj->pos.y;
@@ -3213,12 +3222,12 @@ void Stg_homing_orb_fly(StgRec *obj) {
         *(u16 *)&obj->f90 = obj->pos.x;
         ((St0bSpriteRec *)obj)->sprite_y = obj->pos.y;
         *(u16 *)&obj->f94 = obj->pos.z;
-        *(StgPos *)((u8 *)obj + 0xD4) = obj->pos; /* PS1-layout: the history of the last positions, 8 bytes each from 0xD4 */
-        *(StgPos *)((u8 *)obj + 0xDC) = *(StgPos *)((u8 *)obj + 0xD4); /* PS1-layout */
-        *(StgPos *)((u8 *)obj + 0xE4) = *(StgPos *)((u8 *)obj + 0xDC); /* PS1-layout */
-        *(StgPos *)((u8 *)obj + 0xEC) = *(StgPos *)((u8 *)obj + 0xE4); /* PS1-layout */
-        *(StgPos *)((u8 *)obj + 0xF4) = *(StgPos *)((u8 *)obj + 0xEC); /* PS1-layout */
-        *(StgPos *)((u8 *)obj + 0xFC) = *(StgPos *)((u8 *)obj + 0xF4); /* PS1-layout */
+        ((St0bPosTrailRec *)obj)->hist[0] = obj->pos;
+        ((St0bPosTrailRec *)obj)->hist[1] = ((St0bPosTrailRec *)obj)->hist[0];
+        ((St0bPosTrailRec *)obj)->hist[2] = ((St0bPosTrailRec *)obj)->hist[1];
+        ((St0bPosTrailRec *)obj)->hist[3] = ((St0bPosTrailRec *)obj)->hist[2];
+        ((St0bPosTrailRec *)obj)->hist[4] = ((St0bPosTrailRec *)obj)->hist[3];
+        ((St0bPosTrailRec *)obj)->hist[5] = ((St0bPosTrailRec *)obj)->hist[4];
         return;
     } else {
         life = obj->f0B - 1;
@@ -3238,12 +3247,12 @@ void Stg_homing_orb_fly(StgRec *obj) {
             obj->f24 += (u32)(s32)obj->vel_z << 8;
             func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
             Stg_row_prims_emit((u8 *)obj);
-            *(StgPos *)((u8 *)obj + 0xFC) = *(StgPos *)((u8 *)obj + 0xF4); /* PS1-layout */
-            *(StgPos *)((u8 *)obj + 0xF4) = *(StgPos *)((u8 *)obj + 0xEC); /* PS1-layout */
-            *(StgPos *)((u8 *)obj + 0xEC) = *(StgPos *)((u8 *)obj + 0xE4); /* PS1-layout */
-            *(StgPos *)((u8 *)obj + 0xE4) = *(StgPos *)((u8 *)obj + 0xDC); /* PS1-layout */
-            *(StgPos *)((u8 *)obj + 0xDC) = *(StgPos *)((u8 *)obj + 0xD4); /* PS1-layout */
-            *(StgPos *)((u8 *)obj + 0xD4) = obj->pos; /* PS1-layout */
+            ((St0bPosTrailRec *)obj)->hist[5] = ((St0bPosTrailRec *)obj)->hist[4];
+            ((St0bPosTrailRec *)obj)->hist[4] = ((St0bPosTrailRec *)obj)->hist[3];
+            ((St0bPosTrailRec *)obj)->hist[3] = ((St0bPosTrailRec *)obj)->hist[2];
+            ((St0bPosTrailRec *)obj)->hist[2] = ((St0bPosTrailRec *)obj)->hist[1];
+            ((St0bPosTrailRec *)obj)->hist[1] = ((St0bPosTrailRec *)obj)->hist[0];
+            ((St0bPosTrailRec *)obj)->hist[0] = obj->pos;
             *(u16 *)&obj->f90 = obj->pos.x;
             ((St0bSpriteRec *)obj)->sprite_y = obj->pos.y;
             *(u16 *)&obj->f94 = obj->pos.z;
