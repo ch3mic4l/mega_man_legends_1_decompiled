@@ -3037,7 +3037,7 @@ void St14_init_expanding_effect(StgRec *rec) {
     MATRIX *matrix;
 
     rec->f78 = PS1_A(St14_expanding_effect_ground_probe_vector);
-    matrix = (MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */;
+    matrix = &((St14MatrixRec *)rec)->matrix;
     *(s32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
     rec->fC0 = 0;
     rec->fC4 = 0;
@@ -3102,7 +3102,7 @@ void St14_step_expanding_fading_effect(StgRec *r) {
         c = (-0x80 - (((s8)n - 0x30) * 8)) & 0xFF;
         r->fB4 = 0x02000000 + (c << 16) + (c << 8) + c; /* the sum in this order keeps the original's register use */
     }
-    m = (MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */;
+    m = &((St14MatrixRec *)r)->matrix;
     rot.vx = (r->f64 + 0x400) & 0xFFF;
     rot.vy = r->f66 & 0xFFF;
     rot.vz = 0; /* stores in this order match */
@@ -3117,11 +3117,11 @@ void St14_step_expanding_fading_effect(StgRec *r) {
     r->f1C += (u32)(s32)r->vel_x << 16;
     r->f20 += (u32)(s32)r->vel_y << 16;
     r->f24 += (u32)(s32)r->vel_z << 16;
-    r->pos.x = *(u16 *)((u8 *)r + 0x1E) /* PS1-layout */;
+    r->pos.x = ((St14FixHalves *)r)->x_hi;
     *(u16 *)(q + 0x24) = r->pos.x; /* PS1-layout */
-    r->pos.y = *(u16 *)((u8 *)r + 0x22) /* PS1-layout */;
+    r->pos.y = ((St14FixHalves *)r)->y_hi;
     *(u16 *)(q + 0x26) = r->pos.y; /* PS1-layout */
-    r->pos.z = *(u16 *)((u8 *)r + 0x26) /* PS1-layout */;
+    r->pos.z = ((St14FixHalves *)r)->z_hi;
     *(u16 *)(q + 0x28) = r->pos.z; /* PS1-layout */
     if ((s8)r->f0F < 0x3C) {
         St14_append_near_object_and_clear_slots(r);
@@ -3132,7 +3132,7 @@ void St14_step_expanding_fading_effect(StgRec *r) {
 /* func_800341BC(&pos, (s8)f0F * 3 + 0x40, 0, 0xA000, f01, arg0 + 0xBC, 0x08000020, 0, 0x80); then
  * the words at +0xBC, +0xC0, +0xC4, +0xC8 = 0. */
 void St14_append_near_object_and_clear_slots(StgRec *arg0) {
-    func_800341BC((u8 *)&arg0->pos, (*(s8 *)((u8 *)arg0 + 0xF) /* PS1-layout */ * 3) + 0x40, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08000020, 0, 0x80);
+    func_800341BC((u8 *)&arg0->pos, (*(s8 *)&arg0->f0F * 3) + 0x40, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0xBC /* PS1-layout */, 0x08000020, 0, 0x80);
     *(s32 *)&arg0->fBC = 0;
     arg0->fC0 = 0;
     arg0->fC4 = 0;
