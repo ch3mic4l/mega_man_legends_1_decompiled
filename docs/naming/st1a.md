@@ -1219,3 +1219,35 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1a 0x801006EC` | `St1a_box_message_06_box` (was `D_801006EC`) | data | behaviour: Rodata rectangle `MainGate_step_box_message_06` passes to `Stg_player_in_box`. (`src/ovl/st1a/text_8012B97C.c:147`) |
 | `st1a 0x801006F0` | `St1a_box_message_08_box` (was `D_801006F0`) | data | behaviour: Rodata rectangle `MainGate_step_box_message_08` passes to `Stg_player_in_box`. (`src/ovl/st1a/text_8012B97C.c:186`) |
 | `st1a 0x801006F4` | `St1a_box_message_07_box` (was `D_801006F4`) | data | behaviour: Rodata rectangle `MainGate_step_box_message_07` passes to `Stg_player_in_box`. (`src/ovl/st1a/text_8012B97C.c:225`) |
+
+## m7-subrec20 r1: st1a `text_8010C530.c` sub-record sites typed
+
+`PS1-layout` lines in `src/ovl/st1a/text_8010C530.c`: 139 at BASE `bdd04ffb0b`, 84 at the tip. Every commit compiles byte-identically (`make check`).
+The FUNCTIONAL body (1, `Stg_actor_init`) and the FAKEMATCH bodies (7) were left alone, and so were the 7 `D_800B51C4` lines. No existing name changed.
+
+New file-local type:
+
+| Type | Fields | Readers |
+|---|---|---|
+| `St1aInteractRec` (kind type, form 2, 0x318; as st13's `St13InteractRec`) | `near_pos` (StgPos at +0x310); the fields before it repeat StgRec's | `Stg_interactive_object_setup` (builds and reads it), `Stg_interactive_object_destroy` (drops its effect there) |
+
+Existing types and macros now used: `StgActTail` (`include/ovl/stgacttail.h`, as st1d's identical `Stg_gunner_update`: `damage_total`,
+`hit_damage`, `f6C`, `contact`, `f64`, `near_x/y/z`) in `Stg_gunner_update` and `Stg_gunner_wander`; this file's `StgGunnerRec` members `timer`
+(StgTmr, +0x1D8) and `gunner.heading` (+0x3AC) in the gunner's update, turn-home, attack, defeat-burst and fire-shot steps (the file-local
+`Stg1D8` view, field for field the same as `StgTmr`, is folded into it); `StgProbeRec.probe` (+0xC4) in `Stg_interactive_object_facing_test`;
+`StgInit` `f02`/`f12` for the cursor block of `MainGate_cue_two_cursor_scene_actor`; `ObjHdr.pad3`; `StgRec` fields by name (`state`, `f75`,
+`f180[0]`); and the [M36] pair macros `STG_SET_HALF_PAIR_WORD` (`f378/f37A`), `STG_SET_HALF_BYTE_BYTE` (`f36C..f36F`) and `STG_GET_BYTE_PAIR_HALF`
+(`sub.f2/sub.cnt`, the rand() halfword), as in st09, st13 and st14. Tags were dropped with no code change where the line was already typed:
+`(StgMove *)rec` and `rec->f75 = rec->f74` in `Stg_actor_update` (as st09) and the `((StgInit *)cursors)->...` lines of `MainGate_step_actor_intro_cues`.
+
+Sites still tagged, and why:
+- FUNCTIONAL / FAKEMATCH bodies, which this brief does not touch (`Stg_init_actor_record`'s 10, `Stg_actor_init`'s 6, `Stg_ground_check_flags`'s 5, `Stg_enemy_hit_step`'s 2, `Stg_ground_obj_mode1_watch`'s 1).
+- Owner extents handed to a callee: Chase_init +0x328 and +0x388, `func_8003648C` +0x328/+0x360/+0x388, `func_800341BC`'s +0x308 group, +0x360/+0x368, the
+  effect vector and request words of the 0x348 group and the gunner's `s1 + 8`, `func_80031F84` +0x370/+0x380, `func_80031BEC`/`func_800302E4` +0x398,
+  the VECTOR at +0x1C, Camera_set_shake_from_distance +0x14, the cursor block at +0x4E0.
+- Word reads over two fields at 0x358, 0x35C, 0x368 and 0x378 (only a ps1-split getter types them, which would make the body FAKEMATCH).
+- No StgRec field of that type or width: the StgPos copies to +0x360 and +0x398, the u16 at +0x15A, the StgBox318 view at +0x318, `StgRec386`'s u16 at +0x386,
+  the u16 at +0x64 of the spawned shot (an unknown pool record), descriptor bytes of D_80098844.
+- One reader only: the s16 heading at +0x384 (`Stg_actor_turn_to_heading` reads it, `Stg_actor_start_turn_around` only writes it).
+- The sub-record views from +0x308/+0x348 (`StgEffect308`, `StgArea308` with its D7 R1 comment, `StgChase348`, `StgHitTail`, `StgGrp348`, `SeekTail`,
+  `StgBurstSub`, `StgTextCur`, the gunner's `StgActTail` cast, the track pair), and the comment blocks that describe a layout.
