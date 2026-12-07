@@ -1184,11 +1184,11 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
         c1 = PS1_P(StgRec, ((StgRec *)h)->f28);
         c1->f09 = 0xB;
         c1->state = 0;
-        c2 = PS1_P(StgRec, ((StgRec *)h)->f30); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((StgRec *)h)->f30);
         *(u8 *)c2 |= 2;
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         c2->f56 = 0x955;
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.z); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         c2->f56 = 0x555;
         c1 = PS1_P(StgRec, ((StgRec *)h)->f2C);
         c1->f0C = 1;
@@ -1198,17 +1198,17 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x78) {
         c1 = PS1_P(StgRec, ((StgRec *)h)->f2C);
         c1->f0C = 0;
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f34); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((StgRec *)h)->f34);
         c2->f110 = 9;
         c2->f09 = 7;
         c2->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x7B) {
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         c2->f110 = 9;
         c2->f09 = 7;
         c2->state = 0;
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.z); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         c2->f110 = 9;
         c2->f09 = 7;
         c2->state = 0;
@@ -1220,7 +1220,7 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
         c2->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x83) {
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->vel_x); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f44);
         c2->f110 = 9;
         c2->f09 = 7;
         c2->state = 0;
