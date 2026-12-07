@@ -57,9 +57,4 @@ int pc_moment_parse(const char *text, PcMoment *out, char *err, size_t err_size)
 /* 1 when the event is the moment (a "cd:N+K" moment is met at the one top with cd == N and since == K) */
 int pc_moment_met(const PcMoment *m, const PcPassEvent *ev);
 
-/* the addresses pc_hook_steer_scratch saw last (include/pc_hooks.h): Math_steer_direction's matrix, its two SVECTORs and its four VECTORs, native
- * file statics of src/main/actor_anim.c; NULL until the function first runs. Read by its function test only. */
-#define PC_STEER_SCRATCH_N 7
-extern void *pc_steer_scratch[PC_STEER_SCRATCH_N];
-
 #endif /* PC_RUNTIME_HOOKS_H */

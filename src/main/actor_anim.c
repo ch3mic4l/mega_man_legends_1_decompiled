@@ -1079,8 +1079,7 @@ void Nearobj_state_clear(void) {
  * in declaration order; config/splat.us.main.yaml links this file's .sbss there, inside the bss markers). Only Math_steer_direction reads
  * them: the frame matrix (columns Q, P, cur), the two candidate directions, two work vectors, and the axes P = dir x cur and Q = cur x P.
  * The four D_ fillers are read by nothing in this build (ruling SBSS-Q1 (a), user 2026-12-06): they keep the later objects at their
- * original addresses (docs/hard/hard-m7-sbss857c.md). On PC these are native statics; the hook steer_scratch hands their addresses to the
- * function test (src/pc/functest/Math_steer_direction.c). */
+ * original addresses (docs/hard/hard-m7-sbss857c.md). On PC the function uses the objects in ps1ram at the same addresses instead (see its PC_HOOK). */
 static MATRIX Steer_frame;
 static s32 D_8009859C[8]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
 static s32 D_800985BC[8]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
@@ -1101,7 +1100,19 @@ SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s
     u32 dot2;
     s16 hi; /* s16 NEEDED: the asm stores the high half of b as a halfword; s32 gives 39 differing lines, 696 -> 704 B (formlint) */
 
-    PC_HOOK(steer_scratch, &Steer_frame, &Steer_candidate1, &Steer_candidate2, &Steer_work1, &Steer_work2, &Steer_axis_p, &Steer_axis_q);
+#ifdef VERSION_PC
+    /* PC: the seven objects are used at their original addresses: the hook returns ps1ram's copy of this file's .sbss window (from 0x8009857C), and
+     * the names stand for the objects in it at their PS1 offsets, so a dir, cur or out lying across two of them aliases them as on the PS1 (the
+     * native statics above stay unused on PC; src/pc/functest/Math_steer_direction.c runs every placement on that window). */
+    u8 *const steer_sbss = PC_HOOK(steer_scratch);
+#define Steer_frame (*(MATRIX *)(steer_sbss + 0x00))      /* PS1-layout: 0x8009857C */
+#define Steer_candidate1 (*(SVECTOR *)(steer_sbss + 0x80)) /* PS1-layout: 0x800985FC */
+#define Steer_candidate2 (*(SVECTOR *)(steer_sbss + 0x88)) /* PS1-layout: 0x80098604 */
+#define Steer_work1 (*(VECTOR *)(steer_sbss + 0x90))       /* PS1-layout: 0x8009860C */
+#define Steer_work2 (*(VECTOR *)(steer_sbss + 0xA0))       /* PS1-layout: 0x8009861C */
+#define Steer_axis_p (*(VECTOR *)(steer_sbss + 0xC0))      /* PS1-layout: 0x8009863C */
+#define Steer_axis_q (*(VECTOR *)(steer_sbss + 0xD0))      /* PS1-layout: 0x8009864C */
+#endif
     /* cur->vx, vy and vz are read again at each use, as the asm loads them (a store into the scratch objects may change a cur that lies on
      * them): NEEDED: caching each in a local gives 43 / 56 / 65 differing lines, 696 -> 688 / 676 / 676 B (formlint) */
     if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
