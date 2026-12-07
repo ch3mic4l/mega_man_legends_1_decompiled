@@ -1498,7 +1498,8 @@ void Stg_track_actor_move(StgRec *rec, u32 unused) {
         return;
     }
     rec->f09 = 2;
-    rec->fDE = rec->fDE + ((s32)(rec->vel_x * 3) >> 5);
+    /* kept raw: the asm reads +0xDE with lhu (u16), and StgRec fDE is s16 */
+    *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ + ((s32)(rec->vel_x * 3) >> 5);
     Stg_track_place_record(rec);
 }
 
