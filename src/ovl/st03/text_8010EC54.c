@@ -858,7 +858,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
 /* The drawn stage actors of this file (the forest actor, the waypoint and route actors): the matrix at 0x8C that their per-frame and set-up handlers
  * build from the angles (RotMatrix or RotMatrixYXZ, then ScaleMatrix by 0x200: St03_forest_actor_run, St03_forest_actor_init, Stg_waypoint_actor_run,
  * Stg_waypoint_actor_init, Stg_route_actor_run, Stg_route_actor_init) and the copy of pos at 0xAC that they refresh (St03_forest_actor_init,
- * St03_forest_waypoint_actor_update, Stg_waypoint_actor_init, Stg_run_route_phase, Stg_route_actor_run, Stg_route_actor_init). The bytes before 0x8C
+ * Stg_waypoint_actor_init, Stg_run_route_phase, Stg_route_actor_run, Stg_route_actor_init). The bytes before 0x8C
  * are the common StgRec fields. */
 typedef struct {
     u8 pad00[0x8C];  /* the common StgRec fields */
@@ -945,9 +945,9 @@ void St03_forest_waypoint_actor_update(StgRec *obj) {
     u8 *flags = (u8 *)obj + 0xBC; /* PS1-layout: the flag halfword and the counter after it */
 
     PS1_FN(StgFn, St03_forest_waypoint_actor_mode_handlers[obj->f09])(obj);
-    ((St03DrawRec *)obj)->pos_draw = ((StgMove *)obj)->pos;
+    *(StgPos *)((u8 *)obj + 0xAC) = ((StgMove *)obj)->pos; /* PS1-layout */
     if (*(u16 *)&obj->fBC & 2) {
-        func_800341BC((u8 *)&obj->pos, 0x30, 0, 0x8000, obj->f01, flags, 0x500000A, 0, 0x80);
+        func_800341BC((u8 *)obj + 0x14, 0x30, 0, 0x8000, obj->f01, flags, 0x500000A, 0, 0x80); /* PS1-layout */
     }
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
 }
