@@ -1632,12 +1632,27 @@ extern u8 St10_tile_vertex_1_v_offsets[16];
 extern u8 St10_tile_vertex_2_v_offsets[16];
 extern u8 St10_tile_vertex_3_v_offsets[16];
 
+/* A 12-byte entry of the model table behind St05Cube's f44 as the flatten and restore handlers see it (m7-subrec29; as st04's St04TileUv): the v bytes
+ * at 1, 3, 5 and 7 (lbu/sb), read by Stg_tile_cube_flatten and Stg_tile_cube_restore; the u bytes have no reader and stay padding. */
+typedef struct {
+    u8 pad0;
+    u8 v0;          /* 0x1 */
+    u8 pad2;
+    u8 v1;          /* 0x3 */
+    u8 pad4;
+    u8 v2;          /* 0x5 */
+    u8 pad6;
+    u8 v3;          /* 0x7 */
+    u8 pad8[4];
+} St10TileUv;
+PS1_LAYOUT(St10TileUv, 0xC);
+
 /* When f0B is nonzero: f0B--; the words at 0x1C, 0x24 = 0 and at 0x18, 0x20, 0x28 = 0x1000; the halfword at 0x20 = ((f0B << 12) / 24); RotMatrixY(f0C << 10, the matrix at 0x18). Then for four records (12 bytes apart) starting at the pointer in the word at 0x44: bytes 1, 3, 5, 7 += St10_tile_vertex_0_v_offsets[ix], St10_tile_vertex_1_v_offsets[ix], St10_tile_vertex_2_v_offsets[ix], St10_tile_vertex_3_v_offsets[ix] (ix steps by 4). When f0B is 0: f08++.
  * Slot 2 of the tile cube's handler table St10_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
 void Stg_tile_cube_flatten(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
-    u8 *e;
+    St10TileUv *e;
     s32 cnt;
     s32 ix;
     s32 off;
@@ -1657,13 +1672,13 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         ix = 0;
         off = 0;
         do {
-            e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */) + off;
-            e[1] += St10_tile_vertex_0_v_offsets[ix]; /* PS1-layout */
+            e = PS1_P(St10TileUv, ((St05Cube *)obj)->f44 + off);
+            e->v0 += St10_tile_vertex_0_v_offsets[ix];
             cnt++;
-            e[3] += St10_tile_vertex_1_v_offsets[ix]; /* PS1-layout */
+            e->v1 += St10_tile_vertex_1_v_offsets[ix];
             off += 12;
-            e[5] += St10_tile_vertex_2_v_offsets[ix]; /* PS1-layout */
-            e[7] += St10_tile_vertex_3_v_offsets[ix]; /* PS1-layout */
+            e->v2 += St10_tile_vertex_2_v_offsets[ix];
+            e->v3 += St10_tile_vertex_3_v_offsets[ix];
             ix += 4;
         } while (cnt < 4);
         return;
@@ -1688,7 +1703,7 @@ void Stg_tile_cube_wait_event_clear(StgRec *obj) {
 void Stg_tile_cube_restore(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
-    u8 *e;
+    St10TileUv *e;
     s32 cnt;
     s32 ix;
     s32 off;
@@ -1708,13 +1723,13 @@ void Stg_tile_cube_restore(StgRec *obj) {
         ix = 0;
         off = 0;
         do {
-            e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */) + off;
-            e[1] -= St10_tile_vertex_0_v_offsets[ix]; /* PS1-layout */
+            e = PS1_P(St10TileUv, ((St05Cube *)obj)->f44 + off);
+            e->v0 -= St10_tile_vertex_0_v_offsets[ix];
             cnt++;
-            e[3] -= St10_tile_vertex_1_v_offsets[ix]; /* PS1-layout */
+            e->v1 -= St10_tile_vertex_1_v_offsets[ix];
             off += 12;
-            e[5] -= St10_tile_vertex_2_v_offsets[ix]; /* PS1-layout */
-            e[7] -= St10_tile_vertex_3_v_offsets[ix]; /* PS1-layout */
+            e->v2 -= St10_tile_vertex_2_v_offsets[ix];
+            e->v3 -= St10_tile_vertex_3_v_offsets[ix];
             ix += 4;
         } while (cnt < 4);
         return;
