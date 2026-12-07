@@ -7,7 +7,7 @@ the plain `IdxRecord .d` store). The cause of the register rotation is now known
 found that need two more things the brief does not admit (below, "Byte-identical forms"). They are recorded here, not committed.
 
 All figures are `tools/diff.py Stage_idx_apply_choices` differing lines on the linked build (the body compiled without its
-`#ifdef NON_MATCHING` guard), measured in MJS jobs. 67 forms, about 70 minutes; no permuter run (the cause was found by
+`#ifdef NON_MATCHING` guard), measured in MJS jobs. 66 forms, about 70 minutes; no permuter run (the cause was found by
 reading cc1's own allocation figures, so a random search had nothing left to find).
 
 ## The cause: global allocation priority of the three loop counters
