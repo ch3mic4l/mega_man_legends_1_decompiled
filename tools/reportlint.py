@@ -1446,20 +1446,39 @@ def _clean_tip_runs(runs, kind, tip, passed=True):
 
 
 H7_COUNTS_RE = re.compile(r"\b\d+ (?:passed|failed|test files? passed)\b|\bPASS(?:ED)?\b", re.I)
+# a clause that says the run did not happen: `not run`, `skipped` (not pytest's `3 skipped`), `missing`, `pending`, an MJS GAP
+H7_NOT_RUN_RE = re.compile(r"\bnot (?:yet )?(?:run|retained|finished|started|submitted|done)\b|\bdid(?:n't| not) run\b|\bno run\b"
+                           r"|(?<!\d )\bskipped\b|\bmissing\b|\bpending\b|\bto be run\b|\bwill run\b|\bMJS GAP\b"
+                           r"|\bTODO\b", re.I)
+H7_CLAUSE_RE = re.compile(r";\s+|\s\|\s|(?<=[\w)\]`'\"])\.\s+(?=[A-Z`(\[])")
+H7_RANGE_RE = re.compile(r"[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}|\bBASE=`?[0-9a-f]{7,40}")      # inputs, not the run's revision
 
 
 def _mergetests_line_revs(tree, lines):
-    """Report lines naming one SHA beside a mergetests result (counts or PASS): the revisions those runs name ([H7]; a failing
-    run counts as run, its failures are [X2]'s)."""
+    """The revisions report lines bind to an executed mergetests run ([H7]; a failing run counts as run, its failures are
+    [X2]'s). A line is cut into clauses (`;`, ` | `, a sentence end); a clause counts when it names one SHA, mentions
+    mergetests, and its result (counts or PASS) follows that mention before any other check's mention; a clause that says
+    the run did not happen (`not run`, `skipped`, `missing`, an MJS GAP, ...) or negates the mention counts for nothing. So a
+    pytest count on the same line never stands in (m7-retrotool22 r1 review P2 #2)."""
     found = set()
     for x in lines:
-        if not re.search(r"\bmergetests\b", x) or not H7_COUNTS_RE.search(x):
+        if not re.search(r"\bmergetests\b", x):
             continue
-        shas = list(dict.fromkeys(reportaudit.SHA.findall(re.sub(r"[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}", " ", x))))
-        if len(shas) == 1:
-            rev = checksummary.resolve(tree, shas[0])
-            if rev:
-                found.add(rev)
+        for clause in H7_CLAUSE_RE.split(x):
+            ms = u_mentions(clause)
+            for j, (a, b, k) in enumerate(ms):
+                if k != "make mergetests-range" or U_NEG_RE.search(clause[max(0, a - 40):a]):
+                    continue
+                end = ms[j + 1][0] if j + 1 < len(ms) else len(clause)
+                result = clause[b:end]
+                if H7_NOT_RUN_RE.search(clause[:a] + " " + result) or not H7_COUNTS_RE.search(result):
+                    continue
+                shas = list(dict.fromkeys(reportaudit.SHA.findall(H7_RANGE_RE.sub(" ", clause))))
+                if len(shas) == 1:
+                    rev = checksummary.resolve(tree, shas[0])
+                    if rev:
+                        found.add(rev)
+                break
     return found
 
 

@@ -108,6 +108,29 @@ def test_h7_failing_run_of_the_tip_counts_as_run(tree):
     assert "H7" not in rules(lint(tree, base, tip, line))
 
 
+def test_h7_not_run_mergetests_with_a_pytest_count_is_a_finding(tree):
+    """m7-retrotool22 r1 review P2 #2 (the reviewer's MJS probe row): a mergetests clause that says it did not run, beside a
+    pytest count on the same line, is no mergetests evidence."""
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "tests/test_x.py")
+    for line in (f"- make mergetests-range at {tip}: not run; pytest tests/test_x.py: 3 passed\n",
+                 f"- make mergetests-range at {tip[:10]}: skipped (MJS GAP), pytest tests/test_x.py: 3 passed\n",
+                 f"- mergetests at {tip[:10]} and pytest tests/test_x.py: 3 passed\n",
+                 f"- no make mergetests-range at {tip[:10]}: 40 passed in the earlier round\n"):
+        assert "H7" in rules(lint(tree, base, tip, line)), line
+
+
+def test_h7_report_line_bound_to_mergetests_counts(tree):
+    """The controls: a mergetests clause with its own result counts, failing or passing, with pytest's skipped count, and
+    beside another check's clause on the same line."""
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "tests/test_x.py")
+    for line in (f"- make mergetests-range at {tip[:10]}: 2 failed, 40 passed (carried, see X2)\n",
+                 f"- `make mergetests-range BASE={base[:10]}` at {tip[:10]}: 40 passed, 3 skipped\n",
+                 f"- pytest tests/test_x.py: 3 passed; make mergetests-range at {tip[:10]}: PASS\n"):
+        assert "H7" not in rules(lint(tree, base, tip, line)), line
+
+
 def test_h7_failing_mjs_job_record_counts_as_run(tree):
     """Dry run (f191watch1): MJS marks a job that exits 1 `failed`, so checksummary fails its record closed; for [H7] it is still
     a finished run of the tip (its failures are [X2]'s). A job with no exit code is none."""
