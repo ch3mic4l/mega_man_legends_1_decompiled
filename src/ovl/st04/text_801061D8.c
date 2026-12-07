@@ -1273,6 +1273,24 @@ void Stg_waypoint_actor_init(StgRec *h) {
 }
 
 
+/* The block at 0xBC of the record (PS1-layout): flag halfword, a halfword masked by 3, the index of the waypoint in the box table. */
+typedef struct {
+    u16 f00;        /* 0x00 (StgRec fBC) */
+    u16 f02;        /* 0x02 (fBE) */
+    u8 pad04[0x4];
+    s16 f08;        /* 0x08 (fC4), the box number */
+} St04Blk;
+PS1_LAYOUT(St04Blk, 0xA);
+/* The record seen through the block at 0xBC (m7-subrec23): blk.f00 (lhu) is read by Stg_run_route_phase and Stg_follow_waypoint_route. */
+typedef struct {
+    u8 pad00[0xBC];
+    St04Blk blk;    /* 0xBC */
+} St04BlkRec;
+PS1_LAYOUT(St04BlkRec, 0xC6);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St04BlkRec, blk) == 0xBC, st04_blk_rec_blk);
+#endif
+
 extern u32 St04_route_phase_mode_handlers[];
 
 /* f00 |= 2 when Sce_flag_test(4); calls St04_route_phase_mode_handlers[f09]; copies 8 bytes from +0x14 to +0xAC; when mask 0x01 of the halfword at +0xBC is set: f09 = 0, state halfword 0, that mask cleared. */
@@ -1283,11 +1301,10 @@ void Stg_run_route_phase(StgRec *obj) {
     PS1_FN(StgFn, St04_route_phase_mode_handlers[obj->f09])(obj);
     /* PS1-layout: record views use the explicit byte offsets below. */
     *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    if (*(u16 *)((u8 *)obj + 0xBC) & 1) {
+    if (((St04BlkRec *)obj)->blk.f00 & 1) {
         obj->f09 = 0;
         ((StgStateHw *)obj)->state_f0B = 0;
-        *(u16 *)((u8 *)obj + 0xBC) = (*(u16 *)((u8 *)obj + 0xBC) & 0xFFFE); /* PS1-layout */
+        ((St04BlkRec *)obj)->blk.f00 = (((St04BlkRec *)obj)->blk.f00 & 0xFFFE);
     }
 }
 
@@ -1319,14 +1336,6 @@ void Stg_route_phase_pause(StgRec *r) {
     }
 }
 
-/* The block at 0xBC of the record (PS1-layout): flag halfword, a halfword masked by 3, the index of the waypoint in the box table. */
-typedef struct {
-    u16 f00;        /* 0x00 (StgRec fBC) */
-    u16 f02;        /* 0x02 (fBE) */
-    u8 pad04[0x4];
-    s16 f08;        /* 0x08 (fC4), the box number */
-} St04Blk;
-PS1_LAYOUT(St04Blk, 0xA);
 
 /* A box of the waypoint tables: centre x, z and the two extents. */
 typedef struct {
@@ -1354,7 +1363,7 @@ extern u8 St04_route_last_waypoint;
  * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
  * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st03, st06. */
 void Stg_follow_waypoint_route(StgRec *r) {
-    St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
+    St04Blk *blk = &((St04BlkRec *)r)->blk;
     St04Box *box;
     s32 turn;
     u16 var; /* narrow: widening it to s32/u32 changes 11 lines */
