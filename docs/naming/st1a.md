@@ -1251,3 +1251,24 @@ Sites still tagged, and why:
 - One reader only: the s16 heading at +0x384 (`Stg_actor_turn_to_heading` reads it, `Stg_actor_start_turn_around` only writes it).
 - The sub-record views from +0x308/+0x348 (`StgEffect308`, `StgArea308` with its D7 R1 comment, `StgChase348`, `StgHitTail`, `StgGrp348`, `SeekTail`,
   `StgBurstSub`, `StgTextCur`, the gunner's `StgActTail` cast, the track pair), and the comment blocks that describe a layout.
+
+## m7-subrec39: text_80113460.c, second sub-record pass (2026-12-07)
+
+No new type or field. `PS1-layout` lines 89 -> 20. Existing types now used:
+
+| Type (where) | Fields | Sites now typed |
+|---|---|---|
+| `StgMsgIn` (file-local; typedef moved to the top of the file, no rename) | `f09` (u8, `lbu 9`), `f10` (s32, `lw 16`) | `MainGate_step_actor_variant_0_scene_cues` (30 lines), `MainGate_step_actor_variant_1_scene_cues` (18 lines); readers before: `MainGate_step_scene_timed_actor`, `MainGate_step_kind_09_actor_scene_cues`, `MainGate_step_kind_0B_actor_scene_cues` |
+| `StgInit` (`include/ovl/stgrec.h`) | `f12` | the cursor flag test of `MainGate_step_actor_variant_0_scene_cues` |
+| `St1aActorRec.work` / `Stg1aActorTail` (file-local; typedefs moved above `Stg_actor_chaser_init`, no rename) | `ground_flags`, `f20`, `f30` (u32), `f34`, `f36` (u16, stores) | `Stg_actor_chaser_init`, `Stg_actor_queue_hit_test`, `Stg_actor_charge_until_anim_end`, `Stg_actor_enter_phase1_clip_0F`, `Stg_actor_return_to_chase`, `Stg_actor_enter_phase2_clip_01`, `Stg_actor_start_charge` |
+| `StgRec` (shared) | `pos` (address), `f00`/`f02`/`f03`/`f0F` (spawned record head), `f180[1]` (the +0x188 vector, copied as its StgPos half) | `Stg_take_hit_knock_back`, `Stg_actor_spark_attack_run` |
+
+`Stg_actor_return_to_chase`'s record is the chaser (it passes the same pointer to `Stg_actor_enter_phase1_clip_0F`): its "unidentified record"
+comment is gone. Stale tags dropped with no code change: `tail->f20` and `tail->f30 = 0` in `Stg_take_hit_knock_back`.
+
+Sites still tagged, and why: the +0x4E0 tail views of `Stg_take_hit_knock_back` and `Stg_actor_chase_player` (as `&((St1aActorRec *)rec)->work`
+the hoisted address is what made the two FAKEMATCH(D7) bodies, `Stg_actor_chaser_frame_update` and `Stg_actor_chaser_check_wall_and_ground`, which
+this pass does not touch); +0x504 (`pad24`, one store, no reader); +0x51A (stores in `Stg_actor_charge_until_anim_end`, one
+reader `Stg_actor_turn_until_anim_end`: [M33] fails); +0x158/+0x15A (stores only, other st1a inits store a word there); the StgPos at +0x4F8 inside
+tail `pad18` (one function) and the owner extents to callees (+3 to `func_8002F9C4`, +0x4F8 to `func_800341BC`, the VECTOR at +0x1C); the
+`D_8009884C` table byte +8 (one reader); the `D_800B51C4` line (m7-de2acc1); the type-definition comments.
