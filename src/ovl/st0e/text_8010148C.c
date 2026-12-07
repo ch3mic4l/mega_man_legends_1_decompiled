@@ -134,6 +134,15 @@ PS1_LAYOUT(St0eLeaperRec, 0x10C);
 STATIC_ASSERT(STG_OFF(St0eLeaperRec, turn_target) == 0xD6, st0e_leaper_turn_target);
 STATIC_ASSERT(STG_OFF(St0eLeaperRec, leap_state) == 0x108, st0e_leaper_leap_state);
 
+/* The Cardon interaction prompt's sprite point at 0x90 (m7-subrec19): a StgPosUV (stgpos.h). x, y and z are stored from pos by
+ * St0e_init_cardon_interaction_prompt and by the prompt's frame step Stg_step_cardon_interaction_prompt; u = 0xA0 and v = 0xC0 by the init. */
+typedef struct {
+    u8 pad00[0x90];
+    StgPosUV sprite; /* 0x90 */
+} St0ePromptRec;
+PS1_LAYOUT(St0ePromptRec, 0x98);
+STATIC_ASSERT(STG_OFF(St0ePromptRec, sprite) == 0x90, st0e_prompt_rec_sprite);
+
 /* DATA-OK: code, not data. The hex literals are field offsets, masks, matrix and GTE constants and the state-handler arithmetic of the stage objects; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
@@ -4048,8 +4057,8 @@ void St0e_init_cardon_interaction_prompt(StgRec *rec) {
     s32 *tail = (s32 *)((u8 *)rec + 0xCC); /* PS1-layout */
 
     rec->f88 = 0x3DC8000B;
-    *((u8 *)rec + 0x96) = 0xA0; /* PS1-layout */
-    *((u8 *)rec + 0x97) = 0xC0; /* PS1-layout */
+    ((St0ePromptRec *)rec)->sprite.u = 0xA0;
+    ((St0ePromptRec *)rec)->sprite.v = 0xC0;
     *(s16 *)((u8 *)rec + 0x98) = 0x18; /* PS1-layout */
     rec->f8C = 0x2C808080;
     rec->rot_x = 0;
@@ -4073,9 +4082,9 @@ void St0e_init_cardon_interaction_prompt(StgRec *rec) {
     rec->accel_y = 0xC;
     rec->f6E = 1;
     rec->f78 = 0;
-    *(s16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+    ((St0ePromptRec *)rec)->sprite.x = rec->pos.x;
+    ((St0ePromptRec *)rec)->sprite.y = rec->pos.y;
+    ((St0ePromptRec *)rec)->sprite.z = rec->pos.z;
     tail[2] = 0;
 }
 
@@ -4099,9 +4108,9 @@ void Stg_step_cardon_interaction_prompt(StgRec *rec) {
                 rec->f09 = rec->f09 + 1;
             }
         }
-        *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+        ((St0ePromptRec *)rec)->sprite.x = rec->pos.x;
+        ((St0ePromptRec *)rec)->sprite.y = rec->pos.y;
+        ((St0ePromptRec *)rec)->sprite.z = rec->pos.z;
         *(Bytes8 *)prompt_block = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
         *(u16 *)(prompt_block + 2) = *(u16 *)(prompt_block + 2) - 0x20; /* PS1-layout */
         func_800341BC((u8 *)prompt_block, 0x20, 0, 0xA000, rec->f01, prompt_block + 8, 0x04080000, 0, 0x80); /* PS1-layout */
