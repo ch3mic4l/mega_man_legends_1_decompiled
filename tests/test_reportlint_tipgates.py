@@ -154,16 +154,39 @@ def test_h8_make_check_at_tip_is_clean(tree):
     assert lint(tree, base, tip) == []
 
 
-def test_h8_claims_only_tip_after_the_checked_commit(tree):
-    """Dry run (subrec20): the claim release after the last checked code commit is the claims-only difference; any other
-    document after it is not."""
+def test_h8_claims_only_tip_after_the_checked_commit_is_a_finding(tree):
+    """Orchestrator ruling 2026-12-07 03:3x (STRICT; m7-retrotool22 r1 review P2 #1): the claim release after the last checked
+    code commit is no exception: RETRO-Q1 exempts the documents-only commit, never the tip, so the tip needs its own `make
+    check` (its SHA or a commit with its tree)."""
     base = git(tree, "rev-parse", "HEAD")
     code = commit(tree, "src/a.c")
     record(tree, "make check", code)
     tip = commit(tree, "docs/claims.md")
+    found = lint(tree, base, tip)
+    assert rules(found) == ["H8"] and code[:10] in found[0][2] and tip[:10] in found[0][2]
+    record(tree, "make check", tip)
     assert lint(tree, base, tip) == []
-    tip = commit(tree, "docs/notes.md")
-    assert rules(lint(tree, base, tip)) == ["H8"]
+
+
+def test_h7_claims_only_tip_after_the_mergetests_run_is_a_finding(tree):
+    """The same strict tip for [H7]: a mergetests run of the commit before the claim release is no run of the tip."""
+    base = git(tree, "rev-parse", "HEAD")
+    code = commit(tree, "tests/test_x.py")
+    record(tree, "make mergetests-range", code)
+    tip = commit(tree, "docs/claims.md")
+    assert "H7" in rules(lint(tree, base, tip))
+
+
+def test_h8_a_commit_with_the_tips_tree_counts(tree):
+    """A revert pair leaves the tip's tree: a run of a commit with the same tree is a run of the tip."""
+    base = git(tree, "rev-parse", "HEAD")
+    code = commit(tree, "src/a.c")
+    record(tree, "make check", code)
+    commit(tree, "docs/claims.md", "y\n")
+    git(tree, "rm", "-q", "docs/claims.md")
+    git(tree, "commit", "-qm", "drop")
+    tip = git(tree, "rev-parse", "HEAD")
+    assert lint(tree, base, tip) == []
 
 
 def test_h8_judges_the_report_tip_not_a_moved_head(tree):

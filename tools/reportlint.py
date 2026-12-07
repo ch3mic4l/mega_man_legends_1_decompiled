@@ -166,7 +166,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
   [H7-H10] tip gates   (m7-retrotool22 r1) [H7] a range changing config/ or tests/ needs a finished `make mergetests-range` run
                         of the tip (retro 2026-12-06 #1, [C7]; failures: [X2]; a pytest of single files never stands in); [H8] a range changing a
-                        make-check input (reportaudit.covered) needs a passing `make check` of the tip, not an earlier SHA (12-06 #2);
+                        make-check input (reportaudit.covered) needs a passing `make check` of the tip (its SHA or tree; no earlier SHA,
+                        not even before the claim release: STRICT, 2026-12-07; 12-06 #2);
                         [H9] a `Gap:` / `no per-commit job` note on a make-check row, or a `make check` piped without pipefail
                         (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
                         naming it (12-05 #3). Document-only ranges (RETRO-Q1) need neither H7 nor H8. [H8] and [H9] accept no ack.
@@ -1418,21 +1419,11 @@ NO_ACK_RULES = frozenset({"H8", "H9"})
 MERGETESTS_INPUTS = ("config/", "tests/")          # docs/lane-rules.md [C7]
 
 
-CLAIM_FILES = ("docs/claims.md", "docs/claims-archive.md")
-
-
 def _at_tip(runs, rev, tip):
-    """True when a run at REV is a run of TIP: the same commit, a commit with its tree, or an ancestor whose difference to TIP is
-    the claim rows only (the claim release that ends a task; brief m7-retrotool22, "the claims-only difference")."""
-    if same_rev(runs.tree, rev, tip) or bool(runs.tree_of(rev) and runs.tree_of(rev) == runs.tree_of(tip)):
-        return True
-    if not runs.tree or not checksummary.is_ancestor(runs.tree, rev, tip):
-        return False
-    try:
-        paths = reportaudit.git(runs.tree, "diff", "--name-only", rev, tip).splitlines()
-    except ValueError:
-        return False
-    return bool(paths) and all(p in CLAIM_FILES for p in paths)
+    """True when a run at REV is a run of TIP: the same commit or a commit with its tree. No ancestor stands in, not even one
+    whose difference to TIP is the claim release (orchestrator ruling 2026-12-07 03:3x, STRICT: CLAUDE.md rule 3 / RETRO-Q1
+    exempt the documents-only commit, never the tip; m7-retrotool22fix1)."""
+    return same_rev(runs.tree, rev, tip) or bool(runs.tree_of(rev) and runs.tree_of(rev) == runs.tree_of(tip))
 
 
 def _finished(o):
