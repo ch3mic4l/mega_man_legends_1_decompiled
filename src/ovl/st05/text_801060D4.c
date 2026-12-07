@@ -1536,7 +1536,7 @@ void Stg_roamer_idle(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 11 differing lines, size 108 -> 100 B. */
     s16 countdown;
-    u8 state;
+    u32 state;
 
     sub = &obj->sub; /* the StgSub group at 0x348 */
     state = obj->state;
