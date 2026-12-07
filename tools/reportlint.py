@@ -1525,16 +1525,59 @@ H9_PIPE_RE = re.compile(r"\bmake check\b[^\n]*?(?<!\|)\|(?!\|)")
 # `set +o pipefail` (or `+euo`) clears it again
 H9_OPT_RE = re.compile(r"(?<![\w-])(?:set|bash|sh|zsh)\s+(?:-[A-Za-z]+\s+)*([-+])[A-Za-z]*o\s+pipefail\b")
 # a PIPESTATUS read that passes the check's status on: `exit ${PIPESTATUS[0]}`, `(( PIPESTATUS[0] == 0 ))`,
-# `[ "${PIPESTATUS[0]}" -eq 0 ]`, `test ${PIPESTATUS[0]} = 0`
-H9_PIPESTATUS_RE = (r"(?:\bexit|\breturn)\s+\"?\$\{{PIPESTATUS\[{n}\]\}}|\(\(\s*\$?\{{?PIPESTATUS\[{n}\]\}}?\s*(?:==|!=)\s*0\s*\)\)"
-                    r"|(?:\[\[?|\btest)\s+\"?\$\{{PIPESTATUS\[{n}\]\}}\"?\s+(?:-eq|-ne|=|==|!=)\s+\"?0\b")
+# `[ "${PIPESTATUS[0]}" -eq 0 ]`, `test ${PIPESTATUS[0]} = 0`; only forms that fail when the check failed (no `!=`, `-ne`
+# or leading `!`: they succeed exactly then; m7-retrotool22fix1 r1 review P2 #1), and the read must be the whole next command
+H9_PIPESTATUS_RE = (r"^\s*(?:(?:\bexit|\breturn)\s+\"?\$\{{PIPESTATUS\[{n}\]\}}\"?"
+                    r"|\(\(\s*\$?\{{?PIPESTATUS\[{n}\]\}}?\s*==\s*0\s*\)\)"
+                    r"|(?:\[\[?|\btest)\s+\"?\$\{{PIPESTATUS\[{n}\]\}}\"?\s+(?:-eq|==?)\s+\"?0\"?(?:\s*\]\]?)?)\s*$")
 
 
-def _pipefail_on(text, pos):
-    """Whether TEXT has pipefail set at POS: the last enabling (`-o`) or disabling (`+o`) option before POS decides."""
+def _quote_scopes(text):
+    """For each position of TEXT, the stack of open quotes it sits in, as a tuple of their start positions: a quote of the
+    other kind inside a quoted region opens a nested one (a shell started inside, e.g. `ssh h 'bash -c "..."'`), a backslash
+    escapes the next character outside single quotes, a `#` comment outside quotes opens none. A position in one quoted region is in another shell than one outside
+    it when that region is a `bash -c` script."""
+    stack, kinds, out, i = [], [], [], 0
+    while i < len(text):
+        c = text[i]
+        out.append(tuple(stack))
+        if c == "\\" and (not kinds or kinds[-1] != "'") and i + 1 < len(text):
+            out.append(tuple(stack))
+            i += 2
+            continue
+        if c == "#" and not kinds and (i == 0 or text[i - 1] in " \t\n;"):   # a comment: `# don't` opens no quote
+            end = text.find("\n", i)
+            end = len(text) if end < 0 else end
+            out.extend(tuple(stack) for _ in range(end - i - 1))
+            i = end
+            continue
+        if c in "'\"":
+            if kinds and kinds[-1] == c:
+                stack.pop(), kinds.pop()
+            else:
+                stack.append(i), kinds.append(c)
+        i += 1
+    out.append(tuple(stack))
+    return out
+
+
+def _pipefail_on(text, pos, scopes=None):
+    """Whether TEXT has pipefail set at POS: the last enabling (`-o`) or disabling (`+o`) option before POS that reaches POS's
+    shell decides (m7-retrotool22fix1 r1 review P3 #2). A `set` option reaches only positions of its own shell (the same quote
+    stack: a parent's option does not reach a `bash -c` script, nor a child script's option the parent); a `bash -o
+    pipefail` option reaches only the script that shell runs, a quoted region opened in the same command right after it."""
+    scopes = scopes or _quote_scopes(text)
+    at = scopes[pos]
     state = False
     for m in H9_OPT_RE.finditer(text, 0, pos):
-        state = m.group(1) == "-"
+        own = scopes[m.start()]
+        if m.group(0).startswith("set"):
+            hit = own == at
+        else:
+            hit = (len(at) == len(own) + 1 and at[:-1] == own and at[-1] >= m.end()
+                   and not re.search(r"[;\n&|]", text[m.end():at[-1]]))
+        if hit:
+            state = m.group(1) == "-"
     return state
 
 
@@ -1544,16 +1587,19 @@ def _unsafe_pipes(text):
     not count), and the next command does not pass `${PIPESTATUS[i]}` (i: the check's place in the pipeline) on
     (m7-retrotool22 r1 review P2 #3)."""
     out = []
+    scopes = _quote_scopes(text)
     for m in H9_PIPE_RE.finditer(text):
-        if _pipefail_on(text, m.start()):
+        if _pipefail_on(text, m.end() - 1, scopes):   # the pipe's shell decides
             continue
         cmd_start = max(text.rfind(c, 0, m.start()) for c in (";", "\n", "&&", "||", "'", '"', "(", "{"))
         index = len(re.findall(r"(?<!\|)\|(?!\|)", text[cmd_start + 1:m.start()]))
         tail = text[m.end():]
         stop = re.search(r";|\n|&&|\|\||'|\"(?!\$)", tail)
         following = tail[stop.end():] if stop else ""
-        nxt = re.split(r";|\n|&&|\|\|", following, maxsplit=1)[0]
-        if stop and re.search(H9_PIPESTATUS_RE.format(n=index), nxt):
+        parts = re.split(r"(;|\n|&&|\|\|)", following, maxsplit=1)
+        nxt = parts[0]
+        rescued = len(parts) > 1 and parts[1] == "||"    # `(( ... == 0 )) || true` succeeds whatever the check did
+        if stop and not rescued and re.search(H9_PIPESTATUS_RE.format(n=index), nxt.rstrip("'\"")):
             continue
         out.append(m.start())
     return out

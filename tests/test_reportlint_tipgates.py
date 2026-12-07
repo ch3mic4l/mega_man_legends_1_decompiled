@@ -297,6 +297,60 @@ def test_h9_pipefail_before_the_pipeline_is_clean(tree, body):
     assert lint(tree, base, tip, body) == []
 
 
+@pytest.mark.parametrize("body", [
+    "- make check: `make check | tail -5; (( PIPESTATUS[0] != 0 ))` exit 0\n",          # succeeds when the check failed
+    "- make check: `make check | tail -5; [ \"${PIPESTATUS[0]}\" -ne 0 ]` exit 0\n",
+    "- make check: `make check | tail -5; ! (( PIPESTATUS[0] == 0 ))` exit 0\n",        # negated
+    "- make check: `make check | tail -5; (( PIPESTATUS[0] == 0 )) || true` exit 0\n",  # rescued
+    "- make check: `make check | tail -5; [[ ${PIPESTATUS[0]} != 0 ]]` exit 0\n",
+])
+def test_h9_inverted_pipestatus_is_a_finding(tree, body):
+    """m7-retrotool22fix1 r1 review P2 #1 (reviewer MJS probe 261207-072636-80663d): a PIPESTATUS form that succeeds when the
+    check failed is no evidence."""
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert rules(lint(tree, base, tip, body)) == ["H9"]
+
+
+@pytest.mark.parametrize("body", [
+    "- make check: `make check | tail -5; exit ${PIPESTATUS[0]}` exit 0\n",             # the probe's direct-exit control
+    "- make check: `make check | tail -5; (( PIPESTATUS[0] == 0 ))` exit 0\n",
+    "- make check: `make check | tail -5; [ \"${PIPESTATUS[0]}\" -eq 0 ]` exit 0\n",
+    "- make check: `bash -c 'make check | tail -5; exit ${PIPESTATUS[0]}'` exit 0\n",
+])
+def test_h9_propagating_pipestatus_is_clean(tree, body):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert lint(tree, base, tip, body) == []
+
+
+@pytest.mark.parametrize("body", [
+    "- make check: `bash -o pipefail -c true; make check | tail -5` exit 0\n",          # the probe's row
+    "- make check: `bash -c 'set -o pipefail; true'; make check | tail -5` exit 0\n",   # the child's set stays there
+    "- make check: `set -o pipefail; bash -c 'make check | tail -5'` exit 0\n",         # the parent's set is not the child's
+    "- make check: `bash -o pipefail -c \"make check\" | tail -5` exit 0\n",            # the pipe is the parent's
+    "```\nbash -eo pipefail -c 'echo hi'\nmake check | tail -5\n```\n",
+])
+def test_h9_child_shell_pipefail_stays_in_the_child(tree, body):
+    """m7-retrotool22fix1 r1 review P3 #2 (reviewer MJS probe 261207-072636-80663d): a child shell's option does not reach a
+    later pipeline of the parent shell, nor a parent's `set` a `bash -c` script."""
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert rules(lint(tree, base, tip, body)) == ["H9"]
+
+
+@pytest.mark.parametrize("body", [
+    "- make check: `set -o pipefail; make check | tail -5` exit 0\n",                  # the probe's control
+    "- make check: `bash -o pipefail -ec \"make check | tail -5\"` exit 0\n",
+    "- make check: `tools/mjs/run.py REV -- bash -ec 'set -o pipefail; make check | tail -5'` exit 0\n",
+    "```\n# don't pipe without it\nset -o pipefail\nmake check | tail -5\n```\n",     # an apostrophe in a comment
+])
+def test_h9_pipefail_in_the_same_shell_is_clean(tree, body):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert lint(tree, base, tip, body) == []
+
+
 def test_h8_h9_accept_no_ack(tree):
     base = git(tree, "rev-parse", "HEAD")
     tip = commit(tree, "src/a.c")
