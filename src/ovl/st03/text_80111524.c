@@ -533,6 +533,18 @@ void Stg_route_actor_check_links(StgRec *rec) {
     }
 }
 
+/* The rotation matrix at +0x8C of the facing, eighth-scale and hovering actors (a kind tail, docs/record-kinds.md form 2, as st09's St09Tail8C
+ * and st13's St13LeaperRec): Stg_facing_actor_run, St03_eighth_scale_actor_run and St03_eighth_scale_actor_init_then_step build it with
+ * RotMatrixYXZ and hand it to ScaleMatrix; Stg_hoverer_run scales it and multiplies it with MulMatrix. The bytes before it are the common StgRec fields. */
+typedef struct {
+    u8 pad00[0x8C]; /* the common StgRec fields */
+    MATRIX mat;     /* 0x8C */
+} St03Tail8C;
+PS1_LAYOUT(St03Tail8C, 0xAC);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St03Tail8C, mat) == 0x8C, st03tail8c_off_mat);
+#endif
+
 extern u32 St03_facing_actor_handlers[];
 
 /* Per-frame update: copies the 8 bytes at +0x14 to +0x2C, fix to fix2, f28 to f40 and the 8 bytes at +0x54 to +0x5C, calls the handler St03_facing_actor_handlers[f08] with the record,
@@ -547,7 +559,7 @@ void Stg_facing_actor_run(StgFx *rec) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     fx = ((StgMove *)rec)->fix.x;
     fy = ((StgMove *)rec)->fix.y;
     fz = ((StgMove *)rec)->fix.z;
@@ -556,10 +568,10 @@ void Stg_facing_actor_run(StgFx *rec) {
     ((StgMove *)rec)->fix2.y = fy;
     ((StgMove *)rec)->fix2.z = fz;
     ((StgRec *)rec)->f40 = f28v;
-    *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFn, St03_facing_actor_handlers[((StgRec *)rec)->f08])((StgRec *)rec);
-    mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mat); /* PS1-layout */
+    mat = &((St03Tail8C *)rec)->mat;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, mat);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -693,16 +705,16 @@ void St03_eighth_scale_actor_run(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
     s32 scale[3];
 
-    *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
-    *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
-    *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
-    *(s16 *)(r + 0xBE) = rand(); /* PS1-layout */
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    ((StgRec *)r)->fBE = rand();
     PS1_FN(StgFn, St03_eighth_scale_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
-    RotMatrixYXZ((SVECTOR *)(r + 0x54) /* PS1-layout */, (MATRIX *)(r + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)r)->rot, &((St03Tail8C *)r)->mat);
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix((MATRIX *)(r + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    ScaleMatrix(&((St03Tail8C *)r)->mat, (VECTOR *)scale);
     if (((StgRec *)obj)->f00 & 1) {
 #ifdef VERSION_PC
         PC_HOOK(hit_queue, r, 1, -1);
@@ -728,17 +740,17 @@ void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
-    *(u32 *)((u8 *)obj + 0x70) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x74) = 0; /* PS1-layout */
+    STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
+    STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, 0);
     *(u16 *)&obj->fBC = 0;
-    *(u32 *)((u8 *)obj + 0xC0) = 0; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
+    obj->fC0 = 0;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)obj)->rot, &((St03Tail8C *)obj)->mat);
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    ScaleMatrix(&((St03Tail8C *)obj)->mat, (VECTOR *)scale);
     obj->f6E = 0x400;
     obj->f78 = (s32)PS1_A(St03_eighth_scale_actor_collision_bounds);
     obj->f10 = (s32)PS1_A(St03_eighth_scale_actor_reach_box);
@@ -974,7 +986,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
         r->rot_x = r->rot_x + 0x190;
-        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)&((StgMove *)r)->fix, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;
@@ -1066,7 +1078,7 @@ void Stg_hoverer_run(ObjHdr *obj) {
     rw[6] = 0;
     rw[7] = 0;
     RotMatrix((SVECTOR *)&((StgMove *)rec)->rot, (MATRIX *)rw);
-    MulMatrix((MATRIX *)((u8 *)rec + 0x8C), (MATRIX *)rw); /* PS1-layout */
+    MulMatrix(&((St03Tail8C *)rec)->mat, (MATRIX *)rw);
     if (rec->f00 & 2) {
         Shadow_queue_at_ground((u8 *)rec + 0xAC, 0x30, 0x200, rec->f56); /* PS1-layout */
     }
