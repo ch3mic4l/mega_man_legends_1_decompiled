@@ -3279,30 +3279,30 @@ void St00_dispatch_particle(StgRec *obj) {
  * tried again until the byte wraps round. Stg_particle_emitter_spawn_warmed calls it n times to warm a new emitter up (the precedent
  * is st1a MainGate_step_particle_emitter). */
 void Stg_particle_emitter_step(StgRec *rec) {
-    StgFx *p;
+    u8 *p;
     s32 i;
     s32 r;
 
     if (++rec->f0B == 8) {
-        p = (StgFx *)func_80031618();
+        p = func_80031618();
         if (p != NULL) {
-            p->kind = 1;
-            p->f3 = 1;
-            p->f06 = rec->f06;
-            p->f0C = 0;
-            p->f0D = (rand() & 7) * 2 + 0x40;
-            p->f1C = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF); /* PS1-layout: the emitter's halfword read with `lhu`, StgFx f1C is s16 */
-            p->f1E = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: read with `lhu`, StgFx f1E is s16 */
+            ((StgFx *)p)->kind = 1;
+            ((StgFx *)p)->f3 = 1;
+            ((StgFx *)p)->f06 = rec->f06;
+            ((StgFx *)p)->f0C = 0;
+            ((StgFx *)p)->f0D = (rand() & 7) * 2 + 0x40;
+            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF); /* PS1-layout */
+            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
             r = rand() & 0xF;
-            p->f20 = *(u16 *)((u8 *)rec + 0x20) + r; /* PS1-layout: read with `lhu`, StgFx f20 is s16 */
-            p->f14 = 0x3D48004E;
-            p->f22 = (rand() & 3) * 0x20 + 0x20;
-            p->f23 = 0;
+            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)rec + 0x20) + r; /* PS1-layout */
+            ((StgFx *)p)->f14 = 0x3D48004E;
+            ((StgFx *)p)->f22 = (rand() & 3) * 0x20 + 0x20;
+            ((StgFx *)p)->f23 = 0;
             /* (s8) kept: without it 2 differing lines (328 -> 320 B) (formlint) */
-            p->f24 = (s8)rec->f0E;
-            p->f0F = rec->f0F;
-            p->f28 = rec->f28;
-            p->f2C = PS1_A(rec);
+            ((StgFx *)p)->f24 = (s8)rec->f0E;
+            ((StgFx *)p)->f0F = rec->f0F;
+            ((StgFx *)p)->f28 = rec->f28;
+            ((StgFx *)p)->f2C = PS1_A(rec);
             for (i = 0; i < ((StgFx *)rec)->f26; i++) {
                 St00_dispatch_particle((StgRec *)p);
             }
