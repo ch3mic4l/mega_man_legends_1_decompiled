@@ -1156,7 +1156,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
     }
     rec->f09 = 1;
     *(u8 *)&rec->f336 = 0;
-    *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
+    sub->cooldown = 0;
 }
 
 
@@ -1184,7 +1184,7 @@ void Stg_turning_actor_recoil(StgRec *obj) {
         } else {
             obj->f09 = 1;
             *(u8 *)&obj->f336 = 0;
-            *((u8 *)obj + 0x33B) = 0; /* PS1-layout */
+            s->cooldown = 0;
             s->f4A = s->f4A & 0xFB;
         }
         break;
@@ -1196,7 +1196,7 @@ void Stg_turning_actor_recoil(StgRec *obj) {
         } else {
             obj->f09 = 1;
             *(u8 *)&obj->f336 = 0;
-            *((u8 *)obj + 0x33B) = 0; /* PS1-layout */
+            s->cooldown = 0;
             s->f4A = s->f4A & 0xFB;
         }
         break;
@@ -1207,7 +1207,7 @@ void Stg_turning_actor_recoil(StgRec *obj) {
         } else if (obj->fA7 == -1) {
             obj->f09 = 1;
             *(u8 *)&obj->f336 = 0;
-            *((u8 *)obj + 0x33B) = 0; /* PS1-layout */
+            s->cooldown = 0;
             obj->anim_id = 0;
             s->f4A = s->f4A & 0xFB;
             Actor_anim_select_no_yaw_pose((u8 *)obj, 0, 0);
