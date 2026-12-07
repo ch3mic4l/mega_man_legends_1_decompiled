@@ -890,7 +890,7 @@ void Stg_actor_chase_player(StgRec *rec) {
             return;
         }
         turn_step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f66);
-        if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)rec->f80 < *(u32 *)((u8 *)tail + 0x34) /* PS1-layout */) {
+        if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)rec->f80 < tail->f34) {
             if (rec->f0C == 0) {
                 rec->f09 = 7;
             } else {
@@ -955,7 +955,7 @@ void Stg_roamer_approach_player(StgRec *rec) {
         if (turn < 0) {
             turn = -turn;
         }
-        if ((s16)turn < 0x10 && (u32)rec->f80 < *(u32 *)((u8 *)sub + 0x34) /* PS1-layout */) {
+        if ((s16)turn < 0x10 && (u32)rec->f80 < sub->f34) {
             if (rec->f0C == 0) { /* a store in each arm: a shared temporary takes v1 and moves the fAD load above the store */
                 rec->f09 = 7;
             } else {
@@ -1067,12 +1067,12 @@ void Stg_roamer_launch_child(StgRec *rec) {
         if ((s16) sub->f4 >= 0) {
             break;
         }
-        PS1_P(StgRec, sub->u38.link)->f08 = 0; /* PS1-layout */
-        PS1_P(StgRec, sub->u38.link)->f64 = rec->f56; /* PS1-layout */
-        obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x9C) = 0x20;              /* PS1-layout */
-        obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0xA0) = 0x10;              /* PS1-layout */
+        PS1_P(StgRec, sub->u38.link)->f08 = 0;
+        PS1_P(StgRec, sub->u38.link)->f64 = rec->f56;
+        obj = PS1_P(StgRec, sub->u38.link);
+        obj->f9C = 0x20;
+        obj = PS1_P(StgRec, sub->u38.link);
+        obj->fA0 = 0x10;
         rec->f0C = 0;
         sub->f4 = 8;
         rec->state = 2;
@@ -2368,8 +2368,8 @@ void Stg_near_mode2_walk(StgRec *rec) {
             goto snap;
         }
         /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as rec->f362, so this is always true here); rec->f362 compiles
-         * differently, and StgSubTail has no f1A field */
-        if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
+         * differently */
+        if (tail->f1A == 0) {
             goto step;
         }
     }
