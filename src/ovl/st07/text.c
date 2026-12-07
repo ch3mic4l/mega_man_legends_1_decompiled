@@ -26,6 +26,17 @@ s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 St07_vertex_track_0F_10_script_cursor;
 extern s16 St07_vertex_track_0F_10_elapsed_ticks;
 
+/* One 4-byte entry of the vertex-track scripts the four *_script_cursor words point at (m7-subrec36): command is the byte
+ * Stg_restart_track_0F_10, Stg_restart_track_11_12, Stg_restart_track_10_11 and Stg_restart_track_12_13 hand to Math_pack_divmod_scaled
+ * (lbu); duration the hold time St07_step_vertex_scripts_0F_12 and St07_step_vertex_scripts_10_13 read (lh): 0 holds, a negative
+ * value jumps back by that many entries, a positive one advances after that many ticks. */
+typedef struct {
+    u8 command;  /* 0x00 */
+    u8 pad1;
+    s16 duration; /* 0x02 */
+} St07VertexStep;
+PS1_LAYOUT(St07VertexStep, 0x4);
+
 void func_800322A8(u8 *, s32, s32);
 
 void func_80031988(u8 *rec);
@@ -1881,7 +1892,7 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, St07_vertex_track_0F_10_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(St07VertexStep, St07_vertex_track_0F_10_script_cursor)->duration;
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St07_vertex_track_0F_10_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St07_vertex_track_0F_10_script_cursor += ...` is cached) */
@@ -1893,13 +1904,13 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, St07_vertex_track_0F_10_script_cursor)[1]) { /* PS1-layout: duration halfword */
+            if (count == PS1_P_LOW(St07VertexStep, St07_vertex_track_0F_10_script_cursor)->duration) {
                 St07_vertex_track_0F_10_script_cursor += 4;
                 Stg_restart_track_0F_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, St07_vertex_track_11_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(St07VertexStep, St07_vertex_track_11_12_script_cursor)->duration;
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St07_vertex_track_11_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St07_vertex_track_11_12_script_cursor += ...` is cached) */
@@ -1911,7 +1922,7 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, St07_vertex_track_11_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
+            if (count == PS1_P_LOW(St07VertexStep, St07_vertex_track_11_12_script_cursor)->duration) {
                 St07_vertex_track_11_12_script_cursor += 4;
                 Stg_restart_track_11_12(record);
             }
@@ -2243,7 +2254,7 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, St07_vertex_track_10_11_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(St07VertexStep, St07_vertex_track_10_11_script_cursor)->duration;
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St07_vertex_track_10_11_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St07_vertex_track_10_11_script_cursor += ...` is cached) */
@@ -2255,13 +2266,13 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, St07_vertex_track_10_11_script_cursor)[1]) { /* PS1-layout: duration halfword */
+            if (count == PS1_P_LOW(St07VertexStep, St07_vertex_track_10_11_script_cursor)->duration) {
                 St07_vertex_track_10_11_script_cursor += 4;
                 Stg_restart_track_10_11(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, St07_vertex_track_12_13_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(St07VertexStep, St07_vertex_track_12_13_script_cursor)->duration;
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St07_vertex_track_12_13_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St07_vertex_track_12_13_script_cursor += ...` is cached) */
@@ -2273,7 +2284,7 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, St07_vertex_track_12_13_script_cursor)[1]) { /* PS1-layout: duration halfword */
+            if (count == PS1_P_LOW(St07VertexStep, St07_vertex_track_12_13_script_cursor)->duration) {
                 St07_vertex_track_12_13_script_cursor += 4;
                 Stg_restart_track_12_13(record);
             }
