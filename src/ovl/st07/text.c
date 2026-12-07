@@ -1704,10 +1704,9 @@ void Stg_step_actor_motion_snapshot(StgRec *obj) {
         obj->f08++;
         return;
     }
-    /* PS1-layout: 0x14 -> 0x2C, 0x1C..0x2B -> 0x34..0x43, 0x54 -> 0x5C */
-    *(StgPos *)((u8 *)obj + 0x2C) = *(StgPos *)((u8 *)obj + 0x14);
-    *(StgPos32 *)((u8 *)obj + 0x34) = *(StgPos32 *)((u8 *)obj + 0x1C);
-    *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     func_80032488(obj);
 }
 
@@ -2133,7 +2132,7 @@ void Stg_step_scripted_actor(ObjHdr *hdr) {
     s32 height;
 
     actor = (StgRec *)hdr;
-    scripts = (StgSeq *)((u8 *)actor + 0x4E0); /* PS1-layout: actor sub-record behind the record */
+    scripts = (StgSeq *)actor->f4E0; /* the sub-record bytes StgRec declares at +0x4E0 */
     if (actor->f08 == 0) {
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, NULL);
