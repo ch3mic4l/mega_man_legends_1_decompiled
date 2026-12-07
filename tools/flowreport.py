@@ -33,6 +33,9 @@ import flowstore
 from flowstore import StoreError
 from orch_wake import WAITING_RE, limit_line
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "orch"))
+import orchwatch  # noqa: E402  (tools/orch/orchwatch.py: the wake watchdog, m7-retrotool24)
+
 class AlertKey(Enum):
     """Keys emitted by compute() and accepted in realert_minutes."""
 
@@ -257,7 +260,8 @@ def load_config(path):
         if not isinstance(doc, dict):
             raise CollectError(f"config {p}: not a mapping")
         for k in doc:
-            if k not in ("thresholds", "realert_hours", "accepted_realert_hours", "realert_minutes", "branches", "history_full_days"):
+            if k not in ("thresholds", "realert_hours", "accepted_realert_hours", "realert_minutes", "branches", "history_full_days",
+                         "watchdog"):
                 raise CollectError(f"config {p}: unknown key {k}")
         t = doc.get("thresholds")
         if t is not None:
@@ -300,7 +304,38 @@ def load_config(path):
             if not isinstance(b, dict) or not all(isinstance(k, str) and isinstance(v, str) and v for k, v in b.items()):
                 raise CollectError(f"config {p}: branches is not a lane -> branch map of strings")
             branches = b
+        try:
+            orchwatch.load(doc.get("watchdog"))  # validated here too, so a bad section fails the run like any other config error
+        except orchwatch.ConfigError as e:
+            raise CollectError(f"config {p}: {e}")
     return th, realert, branches, history_days, per_key
+
+
+def load_watchdog(path):
+    """The `watchdog:` settings of the config file (m7-retrotool24; defaults when the file or the section is missing)."""
+    p = Path(path)
+    doc = None
+    if p.exists():
+        try:
+            doc = yaml.safe_load(p.read_text())
+        except (OSError, ValueError, yaml.YAMLError) as e:
+            raise CollectError(f"config {p}: {e}")
+    try:
+        return orchwatch.load(doc.get("watchdog") if isinstance(doc, dict) else None)
+    except orchwatch.ConfigError as e:
+        raise CollectError(f"config {p}: {e}")
+
+
+def run_watchdog(args, orch, cfg_path, data, alerts, now):
+    """m7-retrotool24: the wake watchdog (tools/orch/orchwatch.py) on a sending run (--notify-agent) or a dry run. Never fails the run."""
+    if not (args.notify_agent or args.dry_run):
+        return None
+    try:
+        return orchwatch.check(alerts, data.get("last_poll"), now, orch, load_watchdog(cfg_path),
+                               lambda cmd: _run(cmd), dry_run=args.dry_run)
+    except Exception as e:
+        print(f"flowreport: warning: watchdog skipped: {type(e).__name__}: " + " ".join(str(e).split())[:200], file=sys.stderr)
+        return None
 
 
 def _servbot_panes(repo):
@@ -2188,7 +2223,9 @@ def _main(argv):
         previous_panes = previous_idle_panes(db_path, now) if data.get("idle_panes") else None
         data["dispositions"] = recent_dispositions(db_path, now, th["starved_disposition_hours"])
         figures, alerts = compute(data, now, th, args.window_hours, previous_panes)
-        return write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key)
+        rc = write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key)
+        run_watchdog(args, orch, cfg, data, alerts, now)
+        return rc
     except (CollectError, StoreError) as e:
         print("flowreport: error: " + " ".join(str(e).split()), file=sys.stderr)  # one line, whatever the exception text
         return 2
