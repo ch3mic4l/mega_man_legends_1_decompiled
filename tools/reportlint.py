@@ -128,6 +128,10 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         `pytest tests/test_a.py at BASE: 1 failed, 20 passed` (`at tip` or the sha likewise, before the colon or
                         after the counts). A sha must be the review range's BASE or tip. Any other line stating a test failure or a
                         BASE count, and a run at any other revision, is an `unparsed: <line>` note.
+  [X3] protected lines  (m7-retrotool23 r1, retro 2026-12-06 #3) With --brief whose `Checks:`/`Also:` lines name `tools/protectlint.py`:
+                        every protected `src/**` line the review range's own commits change is a finding (codegen-warned lines
+                        and frozen symbols, `config/protectlint.txt`); the brief's `Protect-allow: NAME[, NAME...]` lines unfreeze
+                        those patterns. Changes a merge commit carries are info. An error is a note, not a pass.
   [A1] exact file set   With --brief: an `Exact files:` / `Files (exact):` / `Acceptance files:` / `Touch only these files:` line
                         lists what the range's own commits may change (paths, `dir/`, globs; docs/claims.md always); others are a
                         finding. An exact line it cannot parse, and a plain `Files:` list the range goes past, are unchecked notes.
@@ -199,6 +203,7 @@ import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
 import namepreflight  # noqa: E402
+import protectlint  # noqa: E402
 import recipelint  # noqa: E402
 import retrypool  # noqa: E402
 import reportaudit  # noqa: E402
@@ -2631,6 +2636,25 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
     return out, []
 
 
+def protected_lines(tree, rbase, rtip, line, brief, infos=None):
+    """[X3] (m7-retrotool23 r1, retro 2026-12-06 #3): tools/protectlint.py over the review range when the brief's checks name it, with
+    the brief's `Protect-allow:` lines. -> (findings, unchecked notes)."""
+    if not brief or not any(Path(w[0]).name == "protectlint.py" for _c, w in brief_checks(brief)):
+        return [], []
+    try:
+        found, merged, stats = protectlint.range_findings(rbase, rtip, cwd=tree, allow=protectlint.brief_allows(brief))
+    except (ValueError, subprocess.CalledProcessError, OSError) as error:
+        return [], [("X3", line, f"protected lines unchecked ({str(error)[:120]}): not a pass")]
+    if infos is not None:
+        infos.append(f"[X3-info] protectlint: {len(found)} finding(s), {stats['protected']} protected BASE line(s) in "
+                     f"{stats['files']} changed file(s)" + (f"; {len(merged)} changed by merge commits (not counted)" if merged else ""))
+    out = [("X3", line, f"{protectlint.fmt(r)}: restore the BASE line (and its comment), or ask for a `Protect-allow:` line in the "
+                        "brief") for r in found[:40]]
+    if len(found) > 40:
+        out.append(("X3", line, f"... and {len(found) - 40} more protected line(s) changed (`tools/protectlint.py --range` lists them)"))
+    return out, []
+
+
 X2_COUNTS = (r"\d+ (?:failed|passed|skipped|errors?|deselected|xfailed|xpassed|warnings?)"
              r"(?:, \d+ (?:failed|passed|skipped|errors?|deselected|xfailed|xpassed|warnings?))*(?: in [\d.]+s(?: \([\d:]+\))?)?")
 X2_AT = r"at (?:the )?(BASE|tip|HEAD|[0-9a-f]{7,40})"
@@ -4028,6 +4052,9 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         out += found
         notes += unchecked
         found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos, brief)
+        out += found
+        notes += unchecked
+        found, unchecked = protected_lines(tree, rbase, rtip, g_line, brief, infos)
         out += found
         notes += unchecked
     found, unchecked = carried_failures(lines, rbase, rtip or eval_head)
