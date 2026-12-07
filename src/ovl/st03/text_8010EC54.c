@@ -1222,7 +1222,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
     s16 i; /* halfword loop index: the original sign-extends it (sll/sra 16) at each use */
     s16 dx; /* matching: dx and dy stay halfword temporaries (widening just one changes 19 or 21 listing lines and shrinks the function by 8 bytes) */
     s16 dy; /* matching: dx and dy stay halfword temporaries (widening just one changes 19 or 21 listing lines and shrinks the function by 8 bytes) */
-    u8 *p;
+    StgFx *p;
 
     switch (rec->state) {
     case 0:
@@ -1289,23 +1289,22 @@ void Stg_follow_waypoint_route(StgRec *rec) {
     i = 0;
     if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
         do {
-            p = func_80031618();
+            p = (StgFx *)func_80031618();
             if (p == NULL) {
                 break;
             }
-            /* PS1-layout: the effect object's bytes 0, 2, 3 and halfwords 0x1C..0x20 */
-            p[0] = 1;
-            p[2] = 0x83;
-            p[3] = 1;
+            p->kind = 1;
+            p->f2 = 0x83;
+            p->f3 = 1;
             St03_route_effect_pos[0] = rec->pos;
             St03_route_effect_fix[0] = ((StgMove *)rec)->fix;
             off = i * 8 + (cnt->f2 & 3) * 32;
             Position_add_rotated_offset((s16 *)St03_route_effect_pos, (s32 *)St03_route_effect_fix, rec->f56, *(s16 *)((u8 *)St03_route_effect_offsets + off),
                           *(s16 *)((u8 *)St03_route_effect_offsets + 2 + off), *(s16 *)((u8 *)St03_route_effect_offsets + 4 + off));
-            *(u16 *)(p + 0x1C) = St03_route_effect_pos[0].x;
-            *(u16 *)(p + 0x1E) = St03_route_effect_pos[0].y;
+            p->f1C = St03_route_effect_pos[0].x;
+            p->f1E = St03_route_effect_pos[0].y;
             i = i + 1;
-            *(u16 *)(p + 0x20) = St03_route_effect_pos[0].z;
+            p->f20 = St03_route_effect_pos[0].z;
         } while (i < 4);
     }
 }
@@ -1534,12 +1533,12 @@ void Stg_route_aim_point(StgRec *rec) {
     s32 off;
     s32 d;
 
-    rec->f56 = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St03_route_points + *((u8 *)rec + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
-    *((u8 *)rec + 0x9) /* PS1-layout */ = 1;
-    off = *((u8 *)rec + 0xEC) * 8; /* PS1-layout */
+    rec->f56 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(St03_route_points + ((RouteActor *)rec)->route.point * 8)) & 0xFFF;
+    rec->f09 = 1;
+    off = ((RouteActor *)rec)->route.point * 8;
     d = func_800302E4(St03_route_points + off - 8, St03_route_points + off);
-    *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */ = d;
-    *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = d;
+    ((RouteActor *)rec)->route.dist = d;
+    ((RouteActor *)rec)->route.prev_dist = d;
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *mv);
@@ -1561,34 +1560,34 @@ void Stg_route_walk_to_point(StgRec *rec) {
     u8 i;
 
     f44v = rec->vel_x;
-    if (f44v != *(s16 *)((u8 *)rec + 0xEA) /* PS1-layout */) {
+    if (f44v != ((RouteActor *)rec)->route.speed_max) {
         rec->vel_x = f44v + (u16) rec->accel_x;
     }
     func_8002FEA4((u8 *)rec, (s32) rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) rec);
-    pos = (u8 *)rec + 0x14 /* PS1-layout */;
-    *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */;
-    d = func_800302E4(pos, St03_route_points + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */);
-    *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */ = d;
-    if (*(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ < d) {
-        i = *((u8 *)rec + 0xEC) /* PS1-layout */ + 1;
-        *((u8 *)rec + 0xEC) /* PS1-layout */ = i;
+    pos = (u8 *)&rec->pos;
+    ((RouteActor *)rec)->route.prev_dist = ((RouteActor *)rec)->route.dist;
+    d = func_800302E4(pos, St03_route_points + ((RouteActor *)rec)->route.point * 8);
+    ((RouteActor *)rec)->route.dist = d;
+    if (((RouteActor *)rec)->route.prev_dist < d) {
+        i = ((RouteActor *)rec)->route.point + 1;
+        ((RouteActor *)rec)->route.point = i;
         if (i == 0xD) {
-            *((u8 *)rec + 0x9) /* PS1-layout */ = 3;
+            rec->f09 = 3;
             rec->accel_x = 0x200;
             func_8001A050(0x180, (StgPos *) pos);
             return;
         }
-        *((u8 *)rec + 0x9) /* PS1-layout */ = 2;
-        ang = Bearing_between_svec((SVECTOR *) pos, (SVECTOR *) (St03_route_points + *((u8 *)rec + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
-        *(s16 *)((u8 *)rec + 0xE4) /* PS1-layout */ = ang;
+        rec->f09 = 2;
+        ang = Bearing_between_svec((SVECTOR *) pos, (SVECTOR *) (St03_route_points + ((RouteActor *)rec)->route.point * 8)) & 0xFFF;
+        ((RouteActor *)rec)->route.heading = ang;
         diff = rec->f56 - ang;
         adiff = (diff < 0 ? -diff : diff) & 0xFFF;
-        *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = adiff;
+        ((RouteActor *)rec)->route.f1A = adiff;
         if (adiff >= 0x800) {
-            *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = 0x1000 - adiff;
+            ((RouteActor *)rec)->route.f1A = 0x1000 - adiff;
         }
-        *(s16 *)((u8 *)rec + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ / 2;
+        ((RouteActor *)rec)->route.f1C = (s16) (u16) ((RouteActor *)rec)->route.f1A / 2;
     }
 }
 
