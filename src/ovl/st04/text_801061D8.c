@@ -1934,9 +1934,8 @@ void Stg_award_a_update(StgRec *obj) {
         func_80051B68((u8 *)obj, 7, 0, 0);
         tmp.b = *(Bytes8 *)((u8 *)obj + 0x38); /* PS1-layout: the position at 0x38 and the 2 bytes after it */
         tmp.p.y -= 0x2D;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        func_800341BC((u8 *)&tmp, 0x28, 0, 0x8000, *(u8 *)((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
-        /* PS1-layout: record views use the explicit byte offsets below. */
+        /* PS1-layout: +0x48 is handed to func_800341BC as its output block. */
+        func_800341BC((u8 *)&tmp, 0x28, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
         STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     }
 }
