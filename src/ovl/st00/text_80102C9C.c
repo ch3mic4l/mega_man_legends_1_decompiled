@@ -704,7 +704,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
         rec->f32C = 0x5A;
         rec->f330 = 0;
     case 1:
-        if (*(u32 *)((u8 *)rec + 0x80) > 0x480000 && (grp->f00 & 0x10)) { /* PS1-layout */
+        if ((u32)rec->f80 > 0x480000 && (grp->f00 & 0x10)) {
             rec->f09 = 3;
             ((StgStateHw *)rec)->state_f0B = 0;
             return;
@@ -733,13 +733,13 @@ restart:
             rec->f0E = 4;
             return;
         }
-        if (grp->f36 == 0 && *(u32 *)((u8 *)rec + 0x80) <= 0x11FFF) { /* PS1-layout */
+        if (grp->f36 == 0 && (u32)rec->f80 <= 0x11FFF) {
             rec->f09 = 0xA;
             ((StgStateHw *)rec)->state_f0B = 0;
             grp->f00 = grp->f00 & 0xFFFE;
             return;
         }
-        if (grp->f34 == 0 && *(u32 *)((u8 *)rec + 0x80) <= 0x11FFFF) { /* PS1-layout */
+        if (grp->f34 == 0 && (u32)rec->f80 <= 0x11FFFF) {
             s32 t = grp->f44;
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
@@ -852,14 +852,14 @@ void Stg_actor_spawn_shot(StgRec *rec) {
         if ((s16)rec->f32E == 0) {
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 6; /* PS1-layout */
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 0; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = rec->f20 + 0xFFC40000; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFC40000; /* PS1-layout */
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x9C) = 0x20; /* PS1-layout */
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0xA0) = 0x10; /* PS1-layout */
             func_8001A050(0xB2, &rec->pos);
         } else {
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 9; /* PS1-layout */
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 3; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = rec->f20 + 0xFFB00000; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFB00000; /* PS1-layout */
         }
         PS1_P(StgRec, grp->f4C)->f1C = rec->f1C;
         PS1_P(StgRec, grp->f4C)->f24 = rec->f24;
