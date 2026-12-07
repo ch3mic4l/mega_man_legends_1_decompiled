@@ -470,10 +470,10 @@ extern u8 St03_route_segment_targets[];
  * f09 = 3, the byte at +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table St03_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
-    u8 *sub;
+    St03RouteCC *sub;
     s32 v;
 
-    sub = (u8 *)r + 0xCC /* PS1-layout */;
+    sub = &((St03RouteRec *)r)->route;
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + (u16)r->accel_x;
     }
@@ -483,17 +483,17 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)&((StgMove *)r)->fix, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, St03_route_segment_targets + sub[0x20] * 8);
-    *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
+    v = func_800302E4((u8 *)&r->pos, St03_route_segment_targets + sub->point * 8);
+    *(s32 *)((u8 *)sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St03_route_segment_targets + sub[0x20] * 8 - 8);
-        *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
-        *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
+        v = func_800302E4((u8 *)&r->pos, St03_route_segment_targets + sub->point * 8 - 8);
+        *(s32 *)((u8 *)sub + 0x10) /* PS1-layout */ = v;
+        *(s32 *)((u8 *)sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
-        sub[0x21] = 0x3C;
-        *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
+        ((u8 *)sub)[0x21] = 0x3C; /* PS1-layout */
+        *(s16 *)((u8 *)sub + 0x1E) /* PS1-layout */ = 0x400;
         r->vel_x = 0;
     }
 }
@@ -519,17 +519,17 @@ void Stg_route_actor_hit_on_contact(StgMove *mv) {
  * (0x1, 0x2, 0x4, 0x8) of the byte at +0xEE is cleared.
  * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
 void Stg_route_actor_check_links(StgRec *rec) {
-    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xCC))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
+    if (PS1_P(u8, rec->fCC)[2] != 0x33) {
+        ((St03RouteRec *)rec)->route.link_mask &= 0xFE;
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD0))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)rec + 0xEE) &= 0xFD; /* PS1-layout */
+    if (PS1_P(u8, rec->fD0)[2] != 0x33) {
+        ((St03RouteRec *)rec)->route.link_mask &= 0xFD;
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD4))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)rec + 0xEE) &= 0xFB; /* PS1-layout */
+    if (PS1_P(u8, rec->fD4)[2] != 0x33) {
+        ((St03RouteRec *)rec)->route.link_mask &= 0xFB;
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD8))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)rec + 0xEE) &= 0xF7; /* PS1-layout */
+    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD8))[2] != 0x33) { /* PS1-layout: StgRec has the byte fD8 here */
+        ((St03RouteRec *)rec)->route.link_mask &= 0xF7;
     }
 }
 
