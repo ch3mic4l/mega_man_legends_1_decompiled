@@ -77,6 +77,24 @@ MJS queue waits were 7 to 40 min per job; one job sat 40 min (w7, `261205-222235
   and land the body again as MATCHING; (b) keep the test and the function FUNCTIONAL; (c) look for a byte-identical form that
   indexes without a bounded array (not tried).
 - MJS: `261205-205356-ef6162`, `261205-211223-ae4263`, `261205-212741-5b41f4`.
+- **F031-Q1 (a) result (m7-f031chk1, 2026-12-06): MATCHING again** (d19bfd58c7 reverts 69c9c7d63c; the functest's MJS cite fixed in
+  6dd671b86a). Where the indexes come from: the quad list at scratchpad 0x1D0 (16 bytes) and the triangle list at 0x1E0 (12 bytes)
+  are the first 28 bytes of the 32-byte `.sdata` table `D_80097C90`, which `Scene_draw_step` (0x800238B4) copies there with
+  `func_800176DC` (`jal` at 0x80023944) just before it calls `Map_window_draw` or `Map_draw_tiles`; with only `VSync(1)` between.
+  The quads are `0 4 5 6 / 4 1 6 7 / 5 6 2 8 / 6 7 8 3` and the triangles `0 1 4 / 1 3 7 / 3 2 8 / 2 0 5`: the largest index is 8.
+  The table is never written: its only three references in main (`Scene_view_draw` 0x80023864, `Scene_draw_step` 0x80023938 and
+  0x80023BAC) take its address for a copy (to 0x1D0 or 0x120). The tile draw has one entry: `Map_draw_tiles` and `Map_window_draw`
+  are called only by `Scene_draw_step`, `Tile_split_quad` only by `Tile_draw_subdivided`, and that only by `Map_draw_queued_tiles`.
+  The 14 functions reachable from the two map draws (Map_cell_cull, Map_draw_queued_tiles, Map_draw_tiles, Map_scan_columns,
+  Map_scan_rows, Map_window_draw, Memory_clear_mask_bits, Tile_draw, Tile_draw_by_depth, Tile_draw_subdivided, Tile_split_quad,
+  rcos, rsin, sin_1) make no `jalr` and no store to scratchpad 0x1D0..0x1EF. The only stores there in all of main are in the
+  `Model_draw_*` mode 0/2/3 functions and `Actor_anim_decode_frames`, none of them reachable from the map draw. So the game feeds
+  indexes 0..8 only, inside `TileSplitWork`'s `sxy[10]` and `uv[9]`; the functest's 0x5F bytes were a test artefact. Its random
+  index rows now draw 0..8, as `Model_split_quad`'s do; the asm model keeps its own bound.
+  Method: a linked-ELF scan (`main.elf` disassembly: call graph by `jal`, `lui`/`$gp` address tracking for stores and table
+  references), MJS `261206-094513-ca4a61` (make check at BASE + the table bytes) and `261206-100839-351667` (the scan);
+  `261206-100530-b4295d` and `261206-100737-4da0a0` were the script's first two tries (alias labels, then `LM` line labels, broke
+  the function bounds) and are not evidence.
 
 ## F038 main `Model_split_quad` (1344 B) and F041 main `Model_split_quad_copy` (1344 B), worker w7: MATCHING
 

@@ -77,6 +77,8 @@ parameter reused over typed records; `hard-m7-framesib4.md`: 19).
 **GW-Q1.** Land it as `FAKEMATCH(ps1-split, edited body)`, the tier and form of `Mesh_draw_gouraud_tris`? This brief opens
 MATCHING only, so the body is not committed.
 
+`Mesh_draw_gouraud_quads`: promoted FAKEMATCH(ps1-split, edited body) in m7-gwpromo1 (GW-Q1/GW-Q2 (a), orchestrator 2026-12-06 on precedent).
+
 ## `Model_draw_block_bounded`: byte-identical as its sibling's body plus the bound and 16 unused frame bytes
 
 The asm is `Model_draw_jointed_block`'s (FAKEMATCH(ps1-split), same file) with three differences: after each AVSZ the entry's byte
@@ -112,6 +114,8 @@ The 16 bytes have no honest source: no same-file sibling's frame has them at tho
 
 **GW-Q2.** Land it as `FAKEMATCH(ps1-split, frame-pad, edited body)`? The pad is a new device, which this brief excludes, so
 the body is not committed.
+
+`Model_draw_block_bounded`: promoted FAKEMATCH(ps1-split, frame-pad, edited body) in m7-gwpromo1 (GW-Q1/GW-Q2 (a), orchestrator 2026-12-06 on precedent).
 
 ## `Model_draw_billboard`: the lever does nothing on the near-matches
 
