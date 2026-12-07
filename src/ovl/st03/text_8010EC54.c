@@ -1041,6 +1041,15 @@ void Stg_step_forest_script_waypoint(StgRec *rec) {
 
 void func_80030150(s32 *, s16 *);
 
+/* The frame counter halfword at 0xC0 (the low half of StgRec fC0), read unsigned (lhu) and tested as (s16) < 0 after its decrement:
+ * St03_step_timed_actor_fall, Stg_step_forest_actor_bounce (hop_fields[2]) and Stg_route_phase_pause (p[2]) count it down;
+ * St03_step_timed_actor_fall and Stg_follow_waypoint_route set it. The bytes before 0xC0 are the common StgRec fields. */
+typedef struct {
+    u8 pad00[0xC0]; /* the common StgRec fields */
+    u16 frames;     /* 0xC0 */
+} St03FramesRec;
+PS1_LAYOUT(St03FramesRec, 0xC2);
+
 /* Starts a timed fall with sound 0x156. Integrates the vertical
  * acceleration and advances the state when the countdown ends. */
 void St03_step_timed_actor_fall(StgRec *rec) {
@@ -1056,7 +1065,7 @@ void St03_step_timed_actor_fall(StgRec *rec) {
             return;
         }
         rec->state++;
-        *(u16 *)((u8 *)rec + 0xC0) = 0x82; /* PS1-layout: the counter halfword in fC0 */
+        ((St03FramesRec *)rec)->frames = 0x82;
         rec->vel_y = -0x10;
         rec->accel_y = -4;
         Sound_queue_command(0x156, 0, 0);
@@ -1065,8 +1074,8 @@ void St03_step_timed_actor_fall(StgRec *rec) {
     rec->vel_y = speed;
     ((StgMove *)rec)->fix.y += (s32)((u32)speed << 12);
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    frames_left = *(u16 *)((u8 *)rec + 0xC0) - 1; /* PS1-layout: the counter halfword in fC0 */
-    *(u16 *)((u8 *)rec + 0xC0) = frames_left; /* PS1-layout */
+    frames_left = ((St03FramesRec *)rec)->frames - 1;
+    ((St03FramesRec *)rec)->frames = frames_left;
     if ((s16)frames_left < 0) {
         rec->state++;
     }
@@ -1227,7 +1236,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
     switch (rec->state) {
     case 0:
         rec->state = 1;
-        *(s16 *)((u8 *)rec + 0xC0) = 0x1E; /* PS1-layout */
+        ((St03FramesRec *)rec)->frames = 0x1E;
         rec->f00 |= 2;
         /* NEEDED (formlint): rec->f0F is read again in case 1; one local for both reads changes 34 lines (1008 -> 1000 B). */
         if (rec->f0F & 0x40) {
