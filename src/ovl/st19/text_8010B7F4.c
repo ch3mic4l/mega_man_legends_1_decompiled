@@ -779,18 +779,18 @@ void Stg_tile_cube_flatten(StgRec *r) {
     if (r->f0B != 0) {
         r->f0B--;
         /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
-        *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
-        *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
+        ((St05Cube *)r)->m[1] = 0;
+        ((St05Cube *)r)->m[3] = 0;
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
+        ((St05Cube *)r)->m[2] = 0x1000;
+        ((St05Cube *)r)->m[4] = 0x1000;
         *(s16 *)((u8 *)r + 0x20) /* PS1-layout */ = (s32)((u32)r->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)r->f0C << 0xA), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         i = 0;
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */ + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)r)->f44 + ent);
 
             p[1] = p[1] + St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
@@ -832,18 +832,18 @@ void Stg_tile_cube_restore(StgRec *r) {
     if (r->f0B < 0x18) {
         r->f0B++;
         /* raw word stores for the matrix, as in the original (St19_step_sound_script has the same form) */
-        *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
-        *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
+        ((St05Cube *)r)->m[1] = 0;
+        ((St05Cube *)r)->m[3] = 0;
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
+        ((St05Cube *)r)->m[2] = 0x1000;
+        ((St05Cube *)r)->m[4] = 0x1000;
         *(s16 *)((u8 *)r + 0x20) /* PS1-layout */ = (s32)((u32)r->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)r->f0C << 0xA), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         i = 0;
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */ + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)r)->f44 + ent);
 
             p[1] = p[1] - St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
