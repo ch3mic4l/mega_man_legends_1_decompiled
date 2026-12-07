@@ -68,7 +68,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
 import reportaudit  # noqa: E402
 
-MAKE_CHECK_RE = re.compile(r"\bmake\s+(?:-[\w=]+\s+)*check\b(?![-\w])")
+MAKE_CHECK_RE = re.compile(r"\bmake\s+(?:-[-\w=]+\s+)*check\b(?![-\w])")
 MOVES_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:checkout|switch|reset|worktree)\b")
 LOG_RE = re.compile(r"^(?:CHECK|make check)(?:\s+HEAD)?\s+([0-9a-f]{40}):?\s+exit\s*[:=]?\s*(-?\d+)\b", re.M)
 HEX_RE = re.compile(r"(?<![0-9a-f])[0-9a-f]{7,40}(?![0-9a-f])")
