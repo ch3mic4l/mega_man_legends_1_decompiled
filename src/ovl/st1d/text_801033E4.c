@@ -1079,7 +1079,7 @@ extern u8 St1d_linked_object_hit_bearing_origin[];
 /* The hit check of the linked-object actor, run by its two mode steps on group flag 2 (same asm as the st09 copy).
  * Takes the masked address bits of f33C as a tick and stores it in the word at +0x374; does nothing more when it is 0. Otherwise, if f33C has mask 0x38000000: copies f6E to fB2, subtracts the tick from f6E, and when f6E is then <= 0 sets the halfword at +0x328 to (it & 0xFFFD) | 0x820 and reloads the word at +0x374 from byte 9 of the per-kind descriptor D_80098844[f02]. When the halfword at +0x328 has mask 0x20: adds the tick to f332, and when f33C has mask 0x20000000 or f332 has reached descriptor byte 9, plays sound 0xA2 and, by the halfword at +0x34A (mask 1), turns f56 toward Bearing_between_svec of the position and the point at +0x344 (or of St1d_linked_object_hit_bearing_origin and that point) with f09 = 6 or 7, then clears the state/f0B halfword and the halfword at +0x332; else plays sound 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF. Without mask 0x38000000 it plays sound 0xA3. Returns 1. */
 s32 Stg_obj_links_check_hit(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 id;
     s32 tick;
 
@@ -1090,14 +1090,14 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
             rec->fB2 = rec->f6E;
             rec->f6E -= *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
             if (rec->f6E <= 0) {
-                *(u16 *)group = (*(u16 *)group & 0xFFFD) | 0x820;
+                group->f00 = (group->f00 & 0xFFFD) | 0x820;
                 *(u32 *)((u8 *)rec + 0x374) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout */
             }
-            if (*(u16 *)group & 0x20) {
+            if (group->f00 & 0x20) {
                 rec->f332 += *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
                 if ((rec->f33C & 0x20000000) || !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
                     func_8001A050(0xA2, &rec->pos);
-                    if (*(u16 *)(group + 0x22) & 1) { /* PS1-layout */
+                    if (group->f22 & 1) {
                         rec->f64 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x344)); /* PS1-layout */
                         if ((((rec->f56 - rec->f64) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 6;
@@ -1117,7 +1117,7 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
                         }
                     }
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-                    *(u16 *)(group + 0xA) = 0; /* PS1-layout */
+                    group->f0A = 0;
                 } else {
                     func_8001A050(0xA0, &rec->pos);
                 }
@@ -1391,7 +1391,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 
 /* Switch on state. 0: state = 1, fAC = 1, clears the halfword at +0x330, falls into 1. 1: when fA6 is 1 plays sound 0xB0 at the position; f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); stores func_8004B414(rec) in the word at +0x370; sets pos.y = func_80048E6C(rec) (fix.y = pos.y << 16). When pos.y differs from pos2.y by 0x21 or more: copies pos2 to pos and fix2 to fix, f09 = 1, clears the state/f0B halfword and sets f0E = 4 if the halfword at +0x328 has mask 0x10, else 2. Else, when the word at +0x370 has mask 0xF00, does the same stores (f09, halfword clear, f0E) without the copies. Else, when the halfword at +0x328 has mask 0x10, sets mask 1 in it. */
 void Stg_actor_wander_walk(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 height;
     s32 pos_y;
 
@@ -1399,14 +1399,14 @@ void Stg_actor_wander_walk(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+        rec->f330 = 0;
     case 1:
         if (rec->fA6 == 1) {
             func_8001A050(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
-        *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        group->f48 = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
@@ -1416,21 +1416,21 @@ void Stg_actor_wander_walk(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
+        } else if (group->f48 & 0xF00) { /* the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(u16 *)group & 0x10) {
-            *(u16 *)group |= 1;
+        } else if (group->f00 & 0x10) {
+            group->f00 |= 1;
         }
         break;
     }
