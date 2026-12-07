@@ -874,12 +874,12 @@ void St0a_defer_record_3C0_free_9958(u8 *rec) {
  * Slot 0 of the turning actor's f09 table St0a_turning_actor_mode_handlers: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
 void Stg_turning_actor_wait(StgRec *r) {
     if (!(r->f03 & 0xF0)) {
-        if (*(u8 *)&r->f332 & 0x10) {
+        if (*(u8 *)&r->f332 & 0x10) { /* NEEDED: each branch rereads the byte (a cached local: 116 B against 100, 9 lines differ) */
             r->f09 = 1;
         }
     } else if (*(u8 *)&r->f332 & 0x10) {
         r->f09 = 2;
-        r->f32E = (u16) (s16) (r->f0D * 0x3C);
+        r->f32E = (s16) (r->f0D * 0x3C);
     }
 }
 
