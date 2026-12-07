@@ -393,7 +393,7 @@ void Stg_walker_wake_when_near(StgRec *rec) {
 
     d = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec);
     step = rec->f09;
-    *(u32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
+    STG_SET_HALF_PAIR_WORD(rec->f350, rec->f352, d);
     switch (step) {
     case 0:
         if (d < 0x12C) {
@@ -555,12 +555,12 @@ void func_80042314(u8 *);
 extern s16 Fade_timer;
 
 /* Switch on f09 with pl = the player record. 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC (f0C, f0D, two pad bytes) cleared, f09++.
- * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when Fade_timer == 0: func_80063BC8 on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the StgSub halfword f4 (at +0x34C) = 0xB4,
- * pos/pos2/the vector at +0x36C and fix/fix2 are set from the player's pos and fix, pos.y -= 0x32, f09++. 3: f4--, f09++ when it reaches 0, falls into 4.
+ * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when Fade_timer == 0: func_80063BC8 on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the steering countdown (StgSteerSub countdown, at +0x34C) = 0xB4,
+ * pos/pos2/the steering target (at +0x36C) and fix/fix2 are set from the player's pos and fix, pos.y -= 0x32, f09++. 3: countdown--, f09++ when it reaches 0, falls into 4.
  * 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] == 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
- * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+ * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the countdown == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
-    StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f09) {
@@ -582,10 +582,10 @@ void Stg_walker_appear_at_player(StgRec *rec) {
             rec->vel_x = 0x200;
             rec->f56 = 0xA8C;
             rec->f00 |= 2;
-            sub->f4 = 0xB4;
+            sub->countdown = 0xB4;
             ((StgMove *)rec)->pos = pl->pos;
             ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)rec)->pos2; /* PS1-layout */
+            sub->target = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = pl->fix;
             ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
             rec->pos.y -= 0x32;
@@ -593,8 +593,8 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         }
         break;
     case 3:
-        sub->f4--;
-        if (sub->f4 == 0) {
+        sub->countdown--;
+        if (sub->countdown == 0) {
             rec->f09++;
         }
         /* fallthrough */
@@ -693,21 +693,17 @@ void Stg_walker_turn_back_after_hits(StgRec *rec, s32 go) {
             rec->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             rec->f09 = 0x14;
-            *(s16 *)((u8 *)rec + 0x34A) = ((u16)rec->f56 + r) & 0xFFF; /* PS1-layout */
+            STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, ((u16)rec->f56 + r) & 0xFFF);
         }
     }
 }
 
-typedef struct {
-    u32 w[4];
-} StgWords4;
-PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 without effect when the word at +0x350 is 0x64 or more. Otherwise copies the vector at +0x180 to +0xC4 and D_800B51C4's vector to D_800B5274, and calls
- * Actor_probe_target_direction(rec, player, {2, 9, 4}, out); when mask 0x10 of its result is set, returns 1. Else: pos = pos2, a 16-byte block from +0x34 to +0x1C, and if fAC != 0:
- * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and, when f0B is 0x3D or more, func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0.
+ * Actor_probe_target_direction(rec, player, {2, 9, 4}, out); when mask 0x10 of its result is set, returns 1. Else: pos = pos2, fix = fix2, and if fAC != 0:
+ * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and, when f0B is 0x3D or more, func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A (StgSub f2 and cnt) = (f56 + 0x800) & 0xFFF. Returns 0.
  * Mask 0x10 is a negative local Z of the player against the heading, the side behind the object (Offset_rotate_y moves forward along
  * local -Z through RotMatrixY(heading); Actor_probe_target_direction turns by 0x800 - heading): so Stg_walker_step (its sub-states 1 and 11) walks on
  * while the player is behind and, with the player ahead, steps back to pos2 and after 0x3D frames turns half round. */
@@ -719,7 +715,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
      */
     u8 n;
 
-    if (*(u32 *)((u8 *)r + 0x350) /* PS1-layout */ < 0x64) {
+    if (PS1_GET_HALF_PAIR_WORD(r->f350, r->f352) < 0x64) {
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
         D_800B5274 = *(StgPos *)D_800B51C4;
         parm[0] = 2;
@@ -727,8 +723,8 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
         parm[2] = 4;
         if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, parm, out) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
-            if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+            if ((u8)r->anim_id != 0) {
                 func_800322A8((u8 *)r, 0, 0);
                 r->f0B = 0;
             } else {
@@ -737,7 +733,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
                 if (n >= 0x3D) {
                     func_800322A8((u8 *)r, 1, 0);
                     r->f09 = 0x14;
-                    *(s16 *)((u8 *)r + 0x34A) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
+                    STG_SET_BYTE_PAIR_HALF(r->sub.f2, r->sub.cnt, (r->f56 + 0x800) & 0xFFF);
                 }
             }
             return 0;
