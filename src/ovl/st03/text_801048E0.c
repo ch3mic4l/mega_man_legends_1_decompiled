@@ -92,7 +92,7 @@ extern SVECTOR St03_forest_approach_turn_target;
  * turn toward the target and start the scripted walk. */
 void Stg_step_forest_approach_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)rec; /* the handler table St03_cue_player_handlers passes the record; this one is the player's work */
-    u8 *scene = D_800C4C48;
+    SceneRec *scene = (SceneRec *)D_800C4C48;
     SVECTOR target;
     s32 turn;
 
@@ -115,7 +115,7 @@ void Stg_step_forest_approach_player(StgRec *rec) {
         player->f0D++;
         break;
     case 2:
-        if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
+        if (scene->f09 == 3) {
             player->f0D++;
         }
         break;
@@ -251,7 +251,7 @@ extern u32 D_80098A58;
  * at its cue. Advance after each of the player's two lines finishes. */
 void Stg_step_forest_dialog_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)rec;
-    u8 *scene = D_800C4C48;
+    SceneRec *scene = (SceneRec *)D_800C4C48;
 
     switch ((s8)player->f0D) {
     case 0:
@@ -273,19 +273,19 @@ void Stg_step_forest_dialog_player(StgRec *rec) {
         player->f0D++;
         /* fallthrough */
     case 2:
-        if (scene[9] == 1) {
+        if (scene->f09 == 1) {
             func_80053A08(0, 0xB3);
             player->f0D++;
         }
         break;
     case 4:
-        if (scene[9] == 5) {
+        if (scene->f09 == 5) {
             player->savedRot.y = (player->savedRot.y + func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgMove, Scene_slot_actors[0])->pos, player->rot.y, 0x800)) & 0xFFF;
             player->f0D++;
         }
         break;
     case 5:
-        if (scene[9] == 6) {
+        if (scene->f09 == 6) {
             func_80053A08(0, 0xB8);
             player->f0D++;
         }
@@ -634,7 +634,7 @@ clear_state:
 /* Mode slot 2 (release) of the roaming actor (st03 St03_roamer_frame_handlers): with f0C set, clears f08 of the child linked at sub.u38.link, then
  * returns the record to the object pool (func_80031824). */
 void Stg_roamer_release(StgRec *rec) {
-    if (*(s8 *)((u8 *)rec + 0xC) != 0) { /* PS1-layout */
+    if (rec->f0C != 0) {
         PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))[8] = 0; /* PS1-layout */
     }
     func_80031824((u8 *)rec);
