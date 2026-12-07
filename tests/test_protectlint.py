@@ -164,3 +164,68 @@ def test_parse_diff_edge_lines():
     diff = ("diff --git a/src/a.c b/src/a.c\nindex 1..2 100644\n--- a/src/a.c\n+++ b/src/a.c\n@@ -3 +3,2 @@\n"
             "--- x\n+++ y\n+\n\\ No newline at end of file\n\n")
     assert protectlint.parse_diff(diff) == {"src/a.c": [(3, 1, 3, 2, ["-- x"], ["++ y", ""])]}
+
+
+# m7-retrotool23fix1: a multiline warning whose closing delimiter stands on its own line (and an empty interior line) still
+# protects the statement or function after it (the NEEDED block of st11 text_801041A4.c:537-539 is written this way).
+SPLIT_C = """\
+void Thing_rise(Rec *r) {
+    u32 limit;
+
+    /* NEEDED (formlint plain variants): cast (s16) removed: 2 differing lines, size 120 -> 112 B.
+
+     */
+    limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;
+    r->f46 -= 0x10;
+}
+
+/* Keep the direct casts at the other accesses.
+ */
+void Thing_spin(Rec *obj) {
+    *(u16 *)((u8 *)obj + 0x4FE) = obj->f56; /* PS1-layout */
+    obj->f09 = 5;
+}
+
+void Thing_rest(Rec *obj) {
+    obj->f09 = 0;
+}
+"""
+
+
+@pytest.fixture
+def split_repo(tmp_path):
+    r = tmp_path / "split"
+    r.mkdir()
+    git(r, "init", "-q", "-b", "main")
+    git(r, "config", "user.email", "t@example.invalid")
+    git(r, "config", "user.name", "t")
+    git(r, "config", "core.hooksPath", "/dev/null")
+    (r / "config").mkdir()
+    shutil.copy(ROOT / protectlint.CONFIG, r / protectlint.CONFIG)
+    return r, commit(r, SPLIT_C, "base")
+
+
+def test_split_delimiter_protected_set():
+    prot = protectlint.protected_lines(SPLIT_C, protectlint.load_patterns((ROOT / protectlint.CONFIG).read_text()))
+    assert all(prot.get(k) == ["needed"] for k in (4, 5, 6, 7))        # warning, empty interior line, lone `*/`, the statement
+    assert 8 not in prot
+    assert all(prot.get(k) == ["direct-casts"] for k in range(11, 17))  # comment, lone `*/`, the whole function
+    assert not any(k in prot for k in range(18, 21))
+
+
+def test_split_delimiter_changed_statement_is_a_finding(split_repo):
+    r, base = split_repo
+    commit(r, SPLIT_C.replace("limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;", "limit = func_80048E6C((u8 *)r) - 0x7D0;"), "type")
+    assert run(r, base)[0] == [(7, ["needed"])]
+
+
+def test_split_delimiter_untouched_statement_is_clean(split_repo):
+    r, base = split_repo
+    commit(r, SPLIT_C.replace("r->f46 -= 0x10;", "r->speed -= 0x10;").replace("obj->f09 = 0;", "obj->state = 0;"), "type")
+    assert run(r, base)[0] == []
+
+
+def test_split_delimiter_function_scope(split_repo):
+    r, base = split_repo
+    commit(r, SPLIT_C.replace("*(u16 *)((u8 *)obj + 0x4FE) = obj->f56; /* PS1-layout */", "obj->sub.f4FE = obj->f56;"), "type")
+    assert run(r, base)[0] == [(14, ["direct-casts"])]

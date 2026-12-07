@@ -65,8 +65,10 @@ def brief_allows(brief_text):
 
 
 def scan(text):
-    """Per line (0-based): (code text, comment text), C comments and string/char literals understood."""
-    code, comm = [[]], [[]]
+    """Per line (0-based): (code text, comment text, in comment), C comments and string/char literals understood. `in comment`
+    is lexical membership: the line opens a comment or starts inside a block comment, so a line holding only `*/` or an empty
+    interior line of a block comment counts although its comment text is empty (m7-retrotool23fix1)."""
+    code, comm, lex = [[]], [[]], [False]
     i, n, state = 0, len(text), None
     while i < n:
         c = text[i]
@@ -75,6 +77,7 @@ def scan(text):
                 state = None
             code.append([])
             comm.append([])
+            lex.append(state == "block")
             i += 1
             continue
         if state == "block":
@@ -94,11 +97,13 @@ def scan(text):
                 state = None
         elif text.startswith("/*", i):
             state = "block"
+            lex[-1] = True
             comm[-1].append(" ")
             i += 2
             continue
         elif text.startswith("//", i):
             state = "line"
+            lex[-1] = True
             i += 2
             continue
         else:
@@ -106,7 +111,7 @@ def scan(text):
                 state = c
             code[-1].append(c)
         i += 1
-    return [("".join(a), "".join(b)) for a, b in zip(code, comm)]
+    return [("".join(a), "".join(b), c) for a, b, c in zip(code, comm, lex)]
 
 
 def protected_lines(text, patterns, allow=frozenset()):
@@ -119,10 +124,11 @@ def protected_lines(text, patterns, allow=frozenset()):
         if 0 <= ln < len(lines):
             prot.setdefault(ln + 1, set()).add(name)
 
-    comment_only = [bool(cm.strip()) and not cd.strip() for cd, cm in rows]
+    # a comment-only line: lexically in a comment (delimiter-only and empty interior lines included) with no code
+    comment_only = [inc and not cd.strip() for cd, _cm, inc in rows]
     # function spans {header line: [its lines]}: a code line at column 0 holding '(' and no ';' at depth 0, to the closing brace
     spans, depth, start, opened = {}, 0, None, False
-    for k, (cd, _cm) in enumerate(rows):
+    for k, (cd, _cm, _inc) in enumerate(rows):
         if depth == 0 and start is None and re.match(r"[A-Za-z_]", lines[k]) and "(" in cd and not cd.rstrip().endswith(";"):
             start, opened = k, False
             spans[k] = []
@@ -141,7 +147,7 @@ def protected_lines(text, patterns, allow=frozenset()):
     for name, scope, rx in patterns:
         if name in allow:
             continue
-        for k, (cd, cm) in enumerate(rows):
+        for k, (cd, cm, _inc) in enumerate(rows):
             hit = rx.search(lines[k]) if scope == "line" else rx.search(cm)
             if not hit:
                 continue
