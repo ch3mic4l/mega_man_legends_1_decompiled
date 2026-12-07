@@ -3896,8 +3896,8 @@ void Stg_step_cardon_burst_actor(StgRec *rec) {
         *(StgPos *)((u8 *)rec + 0xE0) = ((StgMove *)rec)->pos; /* PS1-layout */
         rec->fE2 = rec->fE2 - 0x80;
         func_800341BC((u8 *)rec + 0xE0 /* PS1-layout */, 0x80, 0, 0x8000, rec->f01, (u8 *)rec + 0xE8 /* PS1-layout */, 0x04080000, 0, 0);
-        *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
-        matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+        *(StgPos *)&((St0eModelActor *)rec)->model.pos = ((StgMove *)rec)->pos;
+        matrix = &((St0eModelActor *)rec)->model.rot;
         RotMatrix((SVECTOR *)&((StgMove *)rec)->rot, matrix);
         matrix_scale.vx = 0x200;
         matrix_scale.vy = 0x200;
