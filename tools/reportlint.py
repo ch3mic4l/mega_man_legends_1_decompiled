@@ -1418,8 +1418,30 @@ NO_ACK_RULES = frozenset({"H8", "H9"})
 MERGETESTS_INPUTS = ("config/", "tests/")          # docs/lane-rules.md [C7]
 
 
+CLAIM_FILES = ("docs/claims.md", "docs/claims-archive.md")
+
+
 def _at_tip(runs, rev, tip):
-    return same_rev(runs.tree, rev, tip) or bool(runs.tree_of(rev) and runs.tree_of(rev) == runs.tree_of(tip))
+    """True when a run at REV is a run of TIP: the same commit, a commit with its tree, or an ancestor whose difference to TIP is
+    the claim rows only (the claim release that ends a task; brief m7-retrotool22, "the claims-only difference")."""
+    if same_rev(runs.tree, rev, tip) or bool(runs.tree_of(rev) and runs.tree_of(rev) == runs.tree_of(tip)):
+        return True
+    if not runs.tree or not checksummary.is_ancestor(runs.tree, rev, tip):
+        return False
+    try:
+        paths = reportaudit.git(runs.tree, "diff", "--name-only", rev, tip).splitlines()
+    except ValueError:
+        return False
+    return bool(paths) and all(p in CLAIM_FILES for p in paths)
+
+
+def _finished(o):
+    """A run that ended with an exit status: a failing run counts (its failures are [X2]'s), a failed-closed one does not,
+    except a job MJS marked `failed` because it exited non-zero (that is its result, not a lost one)."""
+    if o.get("exit") is None:
+        return False
+    why = o.get("failed_closed")
+    return not why or (o["exit"] != 0 and bool(re.match(r"MJS job \S+ is failed \(recorded exit", str(why))))
 
 
 def _clean_tip_runs(runs, kind, tip, passed=True):
@@ -1428,7 +1450,7 @@ def _clean_tip_runs(runs, kind, tip, passed=True):
     def ok(o):
         if passed:
             return u_passed(o) is True
-        return o.get("exit") is not None and not o.get("failed_closed")
+        return _finished(o)
     return [o for o in runs.of(kind) if ok(o) and o.get("dirty") in (None, "0") and o.get("rev") and _at_tip(runs, o["rev"], tip)]
 
 
@@ -1465,7 +1487,7 @@ def tip_gates(tree, base, tip, lines, runs, line):
     outputs the report names) and, as [H1] does, a report line binding one SHA to a result. A range of documents only
     (RETRO-Q1, user 2026-12-04: no path `covered()` accepts) changes neither set. LINES are the report lines with fences and
     quoted diagnostics blanked."""
-    at = runs.head or tip
+    at = tip                     # the report's tip (its review range's); a HEAD moved past it is [T1]/[T2]'s finding
     paths = reportaudit.git(tree, "diff", "--name-only", base, tip).splitlines()
     out = []
     for rule, kind, passed, wanted, what, fix in (
@@ -1529,7 +1551,11 @@ def make_check_notes(lines, fences, in_fence):
 H10_RE = re.compile(r"\bin (?:the|my|this|your|its) (?:own )?pane\b|\blocally\b|\blocal (?:run|process)\b"
                     r"|\bdirect(?:ly)?\b(?!\s+(?:casts?|calls?|access|reads?|writes?|pointers?|fields?|members?|loads?|stores?"
                     r"|index|jumps?|branch(?:es)?|children|parent|use)\b)", re.I)
-H10_NEG_RE = re.compile(r"\b(?:not|never|no|nor|without|instead of|rather than|than)\s+(?:\w+\s+){0,2}$", re.I)
+H10_NEG_RE = re.compile(r"\b(?:not|never|no|nor|none|nothing|without|instead of|rather than|than)\s+(?:\w+\s+){0,2}$", re.I)
+# what is shown in the pane is no run there: `the reply in the pane`, `output in the pane`
+H10_SHOWN_RE = re.compile(r"\b(?:reply|replies|output|message|answer|note|line|result|text|prompt|printed|shown|pasted)\s+$", re.I)
+# an MJS client call (a submit, a wait, `commitgate.py --collect-only`, `checksummary.py record`) belongs in the pane
+H10_CLIENT_RE = re.compile(r"\bMJS client\b|--collect-only\b", re.I)
 H10_TOOLS_RE = re.compile(r"(?<![\w/.-])(?:tools/)?(reportlint|namepreflight|branchclash|commitgate|mergepreflight)(?:\.py)?"
                           r"(?![\w-])")
 H10_GAP_RE = re.compile(r"\bMJS GAP\b", re.I)
@@ -1552,9 +1578,10 @@ def pane_runs(lines, in_fence):
     gaps = " \n".join(x.lower() for x in rows if H10_GAP_RE.search(x))
     out = []
     for i, x in enumerate(rows, 1):
-        if not x or H10_GAP_RE.search(x):
+        if not x or H10_GAP_RE.search(x) or H10_CLIENT_RE.search(x):
             continue
-        hit = next((m for m in H10_RE.finditer(x) if not H10_NEG_RE.search(x[max(0, m.start() - 60):m.start()])), None)
+        hit = next((m for m in H10_RE.finditer(x) if not H10_NEG_RE.search(x[max(0, m.start() - 60):m.start()])
+                    and not H10_SHOWN_RE.search(x[max(0, m.start() - 30):m.start()])), None)
         if not hit:
             continue
         kinds = list(dict.fromkeys([k for _a, _b, k in u_mentions(x)] + H10_TOOLS_RE.findall(x)))

@@ -41,13 +41,13 @@ def commit(tree, path, text="x\n"):
     return git(tree, "rev-parse", "HEAD")
 
 
-def record(tree, check, rev, exit=0, line=None, name=None):
+def record(tree, check, rev, exit=0, line=None, name=None, extra=""):
     """A retained run under tools/checksummary.py's record header, as `checksummary run` writes it."""
     line = line or {"make check": "make check: all 12 files byte-identical",
                     "make mergetests-range": "mergetests: 5 test files passed"}.get(check, f"{check}: 0 findings")
     name = name or f"m7-x-r1-{check.replace(' ', '-')}-{rev[:7]}.txt"
     (tree / ".team" / name).write_text(f"# checksummary: record v1\n# check: {check}\n# label: \n# command: {check}\n"
-                                       f"# rev: {rev}\n# range: \n# lane refs: \n# dirty: 0\n# exit: {exit}\n# ---\n{line}\n")
+                                       f"# rev: {rev}\n# range: \n# lane refs: \n# dirty: 0\n# exit: {exit}\n{extra}# ---\n{line}\n")
 
 
 def lint(tree, base, tip, body=""):
@@ -108,6 +108,19 @@ def test_h7_failing_run_of_the_tip_counts_as_run(tree):
     assert "H7" not in rules(lint(tree, base, tip, line))
 
 
+def test_h7_failing_mjs_job_record_counts_as_run(tree):
+    """Dry run (f191watch1): MJS marks a job that exits 1 `failed`, so checksummary fails its record closed; for [H7] it is still
+    a finished run of the tip (its failures are [X2]'s). A job with no exit code is none."""
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "config/a.yaml")
+    record(tree, "make mergetests-range", tip, exit=1, line="mergetests: 1 failed",
+           extra="# mjs job: 261207-000000-aaaaaa\n# mjs state: failed\n")
+    assert "H7" not in rules(lint(tree, base, tip))
+    record(tree, "make mergetests-range", tip, exit="", line="(no result)",
+           extra="# mjs job: 261207-000000-aaaaaa\n# mjs state: lost\n")
+    assert "H7" in rules(lint(tree, base, tip))
+
+
 def test_h7_h8_document_only_range_is_exempt(tree):
     base = git(tree, "rev-parse", "HEAD")
     commit(tree, "docs/notes.md")
@@ -139,6 +152,27 @@ def test_h8_make_check_at_tip_is_clean(tree):
     tip = commit(tree, "docs/claims.md")
     record(tree, "make check", tip)
     assert lint(tree, base, tip) == []
+
+
+def test_h8_claims_only_tip_after_the_checked_commit(tree):
+    """Dry run (subrec20): the claim release after the last checked code commit is the claims-only difference; any other
+    document after it is not."""
+    base = git(tree, "rev-parse", "HEAD")
+    code = commit(tree, "src/a.c")
+    record(tree, "make check", code)
+    tip = commit(tree, "docs/claims.md")
+    assert lint(tree, base, tip) == []
+    tip = commit(tree, "docs/notes.md")
+    assert rules(lint(tree, base, tip)) == ["H8"]
+
+
+def test_h8_judges_the_report_tip_not_a_moved_head(tree):
+    """Dry run (subrec16): HEAD moved past the report's tip (later tasks); the tip run of the review range's tip counts."""
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "src/a.c")
+    record(tree, "make check", tip)
+    commit(tree, "src/b.c")
+    assert "H8" not in rules(lint(tree, base, tip))
 
 
 def test_h8_report_line_at_tip_is_accepted_as_for_h1(tree):
@@ -221,6 +255,9 @@ def test_h10_mjs_gap_line_covers_the_check(tree):
     "- make check: green in MJS, never locally (MJS job j1)\n",
     "- formlint: 0 findings (the direct casts kept)\n",
     "- the walkthrough was read locally, no check named here\n",
+    "| every check through MJS | nothing computed in the pane | `commitgate.py --collect-only` (MJS client calls) | PASS |\n",
+    "- reportlint: the exact pre-review command, run last: exit 0 (see the reply in the pane)\n",
+    "- commitgate: `tools/commitgate.py --range B..T --task x --collect-only` in the pane\n",
 ])
 def test_h10_negated_or_no_check_is_clean(tree, line):
     base = git(tree, "rev-parse", "HEAD")
