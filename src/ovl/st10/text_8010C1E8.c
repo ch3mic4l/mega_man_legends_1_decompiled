@@ -1218,22 +1218,22 @@ void Stg_hold_marker_init(StgRec *obj) {
     obj->f00 = flags | 2;
     if (obj->f03 == 0) {
         obj->f00 = flags | 6;
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
+        func_8002F9C4((u8 *)obj, &obj->f03);
         /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
+        ((St05Orb *)obj)->m[2] = 0x1000;
+        ((St05Orb *)obj)->m[4] = 0x1000;
+        ((St05Orb *)obj)->m[1] = 0;
+        ((St05Orb *)obj)->m[3] = 0;
+        ((St05Orb *)obj)->m[5] = 0;
+        ((St05Orb *)obj)->m[6] = 0;
+        ((St05Orb *)obj)->m[7] = 0;
         /* the scale is stored z, y, x: the order x, y, z changes two lines */
         sc.vz = 0x300;
         sc.vy = 0x300;
         sc.vx = 0x300;
-        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &sc); /* PS1-layout */
-        RotMatrixX(0x400, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((St05Orb *)obj)->m, &sc);
+        RotMatrixX(0x400, (MATRIX *)((St05Orb *)obj)->m);
         obj->f40 = 0x808080;
     } else {
         idx = 0;
@@ -1245,14 +1245,14 @@ void Stg_hold_marker_init(StgRec *obj) {
             idx++;
         }
         obj->f00 |= 0x28;
-        *(u8 *)((u8 *)obj + 0x22) = St10_hold_marker_size_rows[obj->f03][0]; /* PS1-layout */
-        *(u8 *)((u8 *)obj + 0x23) = St10_hold_marker_size_rows[obj->f03][1]; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x24) = St10_hold_marker_size_rows[obj->f03][2]; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x26) = St10_hold_marker_size_rows[obj->f03][3]; /* PS1-layout */
+        ((StgFx *)obj)->f22 = St10_hold_marker_size_rows[obj->f03][0];
+        ((StgFx *)obj)->f23 = St10_hold_marker_size_rows[obj->f03][1];
+        ((StgFx *)obj)->f24 = St10_hold_marker_size_rows[obj->f03][2];
+        ((StgFx *)obj)->f26 = St10_hold_marker_size_rows[obj->f03][3];
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x8080, 0x80); /* the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
-        *(s16 *)((u8 *)obj + 0x1C) = obj->f38.x; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x1E) = obj->f38.y; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x20) = obj->f38.z; /* PS1-layout */
+        ((StgFx *)obj)->f1C = obj->f38.x;
+        ((StgFx *)obj)->f1E = obj->f38.y;
+        ((StgFx *)obj)->f20 = obj->f38.z;
         if (obj->f03 != 3) {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
                 ((((u32)(s32)St10_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St10_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
@@ -1260,7 +1260,7 @@ void Stg_hold_marker_init(StgRec *obj) {
         } else {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
                 ((u32)St10_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St10_hold_marker_stage_rows[idx].f2 << 5) | St10_hold_marker_stage_rows[idx].f3 | 0x3EC00000);
-            *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout */
+            *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout: two lhu reads, the StgFx fields f1E/f24 are s16 */
         }
     }
     obj->f10 = (s32)PS1_A(D_801149B4);
