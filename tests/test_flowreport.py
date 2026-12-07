@@ -3104,3 +3104,68 @@ def test_replay_counts_only_proven_parked_job_and_accepted_emissions(env, tmp_pa
                                        ("coder3 Opus starved ACCEPTED", False), ("Opus NOT accepted", False)])
 def test_accepted_starvation_uses_existing_model_matching(text, match):
     assert fr.disposition_accepts(text, "coder_starved_minutes", "mml-coder2", CODERS[0]) == match
+
+
+# ---- the wake watchdog through main (m7-retrotool24; tools/orch/orchwatch.py has the unit tests) ---------------------------------
+
+def stalled_tip(poll_age_min=45):
+    """A tip ready for 40 minutes (tip_ready_minutes holds) and a last wake poll poll_age_min old."""
+    t = open_tip(1, status="ready")
+    t["tips"][0]["job"] = "j1"
+    t["tips"][0]["reviews"] = [{"review": "r1"}]
+    return data(tasks=[task("r1", role="review", finished=NOW - 45 * M)], jobs=[{"id": "j1", "finished": NOW - 40 * M}],
+                last_poll=NOW - poll_age_min * M, **t)
+
+
+def watchdog_calls(env):
+    return [c for c in env["calls"] if c[:3] == ["herdr", "agent", "prompt"] and c[4].startswith("Flow watchdog")
+            or c[:3] == ["herdr", "notification", "show"]]
+
+
+def test_watchdog_prompts_once_then_notifies_the_user_then_clears_on_a_new_poll(env):
+    env["state"]["data"] = stalled_tip()
+    fr.main(env["argv"] + ["--notify-agent", "fable"])
+    w = watchdog_calls(env)
+    assert len(w) == 1 and w[0][3] == "mml-orchestrator" and "tip_ready_minutes" in w[0][4]  # the agent comes from the config
+    assert (env["orch"] / "watchdog-state.json").exists()
+    fr.main(at(env, NOW + 15 * M) + ["--notify-agent", "fable"])
+    w = watchdog_calls(env)
+    assert [c[1] for c in w] == ["agent", "notification"]
+    fr.main(at(env, NOW + 30 * M) + ["--notify-agent", "fable"])
+    assert len(watchdog_calls(env)) == 2
+    env["state"]["data"] = stalled_tip(poll_age_min=-40)  # the orchestrator polled at NOW + 40m
+    fr.main(at(env, NOW + 45 * M) + ["--notify-agent", "fable"])
+    assert not (env["orch"] / "watchdog-state.json").exists() and len(watchdog_calls(env)) == 2
+
+
+def test_watchdog_is_silent_without_notify_agent_and_writes_nothing_in_a_dry_run(env, capsys):
+    env["state"]["data"] = stalled_tip()
+    fr.main(env["argv"])
+    assert watchdog_calls(env) == []
+    fr.main(env["argv"] + ["--dry-run"])
+    assert "orchwatch: dry run: would prompt mml-orchestrator" in capsys.readouterr().out
+    assert watchdog_calls(env) == [] and not (env["orch"] / "watchdog-state.json").exists()
+
+
+def test_watchdog_herdr_unavailable_never_fails_the_run(env, monkeypatch, capsys):
+    env["state"]["data"] = stalled_tip()
+    def no_herdr(cmd, cwd=None):
+        raise fr.CollectError(f"cannot run {cmd[0]}: [Errno 2] No such file or directory")
+    monkeypatch.setattr(fr, "_run", no_herdr)
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 1  # the run's own result (a new alert), not 2
+    assert "orchwatch: warning: herdr agent prompt mml-orchestrator failed" in capsys.readouterr().err
+    assert not (env["orch"] / "watchdog-state.json").exists()
+
+
+def test_watchdog_config_section_is_validated(env, capsys):
+    cfgp = Path(env["argv"][env["argv"].index("--config") + 1])
+    cfgp.write_text("watchdog:\n  poll_stale_minutes: 60\n  agent: orch2\n")
+    env["state"]["data"] = stalled_tip(poll_age_min=45)
+    fr.main(env["argv"] + ["--notify-agent", "fable"])
+    assert watchdog_calls(env) == []  # 45m < 60m
+    env["state"]["data"] = stalled_tip(poll_age_min=61)
+    fr.main(at(env, NOW + M) + ["--notify-agent", "fable"])
+    assert [c[3] for c in watchdog_calls(env)] == ["orch2"]
+    cfgp.write_text("watchdog:\n  bogus: 1\n")
+    assert fr.main(env["argv"]) == 2
+    assert "watchdog: unknown key bogus" in capsys.readouterr().err
