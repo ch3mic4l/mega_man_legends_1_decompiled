@@ -413,7 +413,7 @@ s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
  * f330 == 0: pos = the copy at +0x370, fAC = 0x13, f0B = 3, f1C, f20 and f24 = pos x, y, z << 16,
  * f56 = (u16)f362 & 0xFFF. Case 3: when fA7 == -1: mask 0x0001 set in f32C. */
 void St14_step_interpolated_leap_and_turn(StgRec *rec) {
-    StgGrp14 *g = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
+    u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328 */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f0B) {
@@ -426,25 +426,25 @@ void St14_step_interpolated_leap_and_turn(StgRec *rec) {
         } else {
             s32 v = 0xC00;
 
-            if (g->f6 & 1) {
+            if (*(u16 *)(g + 6) & 1) { /* PS1-layout */
                 v = 0x400;
             }
-            g->f3A = v;
-            *(s16 *)((u8 *)g + 0x48) = -0x200; /* PS1-layout: the low halfword of f370, past the group */
+            *(s16 *)(g + 0x3A) = v; /* PS1-layout */
+            *(s16 *)(g + 0x48) = -0x200; /* PS1-layout */
         }
         {
             /* a and b stay s16: as s32 they are 16 and 15 lines off */
-            s16 a = g->f3A;
-            s16 b = g->f38;
+            s16 a = *(s16 *)(g + 0x3A); /* PS1-layout */
+            s16 b = *(s16 *)(g + 0x38); /* PS1-layout */
 
             if (a - b >= 0x800) {
-                g->f38 = b + 0x1000;
+                *(s16 *)(g + 0x38) = b + 0x1000; /* PS1-layout */
             } else if (b - a >= 0x800) {
-                g->f3A = a + 0x1000;
+                *(s16 *)(g + 0x3A) = a + 0x1000; /* PS1-layout */
             }
         }
-        g->fA = 0x1E;
-        g->f8 = 0x1E;
+        *(s16 *)(g + 0xA) = 0x1E; /* PS1-layout */
+        *(s16 *)(g + 8) = 0x1E; /* PS1-layout */
         rec->anim_id = 0x10;
         rec->f0B = 1;
         return;
@@ -801,7 +801,7 @@ s32 St14_queue_near_object_joint(StgRec *r) {
 s32 St14_lake_group_apply_hit_damage(StgRec *rec) {
     u32 flags = rec->f340; /* a flag word here (the field is an object address elsewhere) */
     s32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    StgGrp14 *grp = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328, which the compiler reaches through a register */
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328, which the compiler reaches through a register */
     u32 n;
 
     rec->fB2 = rec->f6E;
@@ -822,12 +822,12 @@ s32 St14_lake_group_apply_hit_damage(StgRec *rec) {
             }
             rec->f6E = 1;
         }
-        if (grp->f4 & 4) {
-            n = *(u16 *)((u8 *)grp + 0xE) + step; /* PS1-layout: the halfword at 0x336, read unsigned (lhu; StgRec f336 is s16) */
-            *(u16 *)((u8 *)grp + 0xE) = n; /* PS1-layout */
+        if (*(u16 *)(grp + 4) & 4) { /* PS1-layout */
+            n = *(u16 *)(grp + 0xE) + step; /* PS1-layout */
+            *(u16 *)(grp + 0xE) = n; /* PS1-layout */
             if ((s16)n >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 4) { /* PS1-layout: model record byte */
-                *(u16 *)((u8 *)grp + 0xE) = 0; /* PS1-layout */
-                grp->f4 |= 0x201;
+                *(u16 *)(grp + 0xE) = 0; /* PS1-layout */
+                *(u16 *)(grp + 4) |= 0x201; /* PS1-layout */
             }
         }
     }
@@ -1164,6 +1164,7 @@ void St14_move_down_3_while_f0E_zero(StgRec *r) {
 void St14_move_yz_by_clip_frame(StgRec *rec) {
     u32 t;
 
+    /* rec->fA4 is read again below, not cached: a local is 7 differing lines (formlint NEEDED) */
     t = rec->fA4;
     if (t < 0x5E) {
         rec->pos.y += 5;
