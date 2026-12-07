@@ -647,14 +647,14 @@ void Stg_obj_links_timed_step_forward(StgRec *rec) {
         /* pos.y is reread from the record: a local holding it differs by 15 lines */
         rec->pos.y = func_80048E6C((u8 *)rec);
         rec->f20 = (u32)(s32)rec->pos.y << 16;
-        dy = rec->pos.y - *(s16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+        dy = rec->pos.y - ((StgMove *)rec)->pos2.y;
         if (dy >= 0) {
             if (dy < 0x21) {
                 return;
             }
             goto snap_back;
         }
-        if (*(s16 *)((u8 *)rec + 0x2E) - rec->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
 snap_back:
             rec->f09 = 0xA;
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
@@ -774,7 +774,7 @@ void Stg_approach_player(StgRec *rec) {
     Stg1dGrp328C *grp = (Stg1dGrp328C *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    grp->player = PS1_A(D_800B51B0);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -805,7 +805,7 @@ void Stg_approach_player(StgRec *rec) {
             break;
         }
         rec->state = 4;
-        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, grp->player) + 0x14), rec->f56, 0x800) / 3; /* PS1-layout */
+        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, grp->player)->pos, rec->f56, 0x800) / 3;
         grp->f04 = 3;
         /* fallthrough */
     case 4:
@@ -814,7 +814,7 @@ void Stg_approach_player(StgRec *rec) {
             grp->flags |= 1;
         }
         turn_step = rec->f66;
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, grp->player) + 0x14), rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF; /* PS1-layout */
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, grp->player)->pos, rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF;
         break;
     }
 }
@@ -998,7 +998,7 @@ void Stg_lunge_then_turn_to_player(StgRec *rec) {
     s32 d;
     s32 lim;
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    g->f58 = PS1_A(D_800B51B0);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1021,14 +1021,14 @@ void Stg_lunge_then_turn_to_player(StgRec *rec) {
         g->f5C = func_8004B414((u8 *)rec);
         rec->pos.y = func_80048E6C((u8 *)rec);
         rec->f20 = (u32)(s32)rec->pos.y << 16;
-        d = rec->pos.y - *(s16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+        d = rec->pos.y - ((StgMove *)rec)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 goto bounce;
             }
             goto snap_back; /* both distance tests reach the same snap-back code */
         }
-        if (*(s16 *)((u8 *)rec + 0x2E) - rec->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
 snap_back:
             rec->f09 = 0xA;
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
@@ -1047,7 +1047,7 @@ slide:
         g->f04 = g->f04 - 1;
         if (g->f04 < 0) {
             rec->state = 3;
-            rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, rec->f56, 0x800) / 3;
+            rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, rec->f56, 0x800) / 3;
             g->f04 = 3;
             /* fallthrough */
     case 3:
@@ -1056,7 +1056,7 @@ slide:
                 g->flags |= 1;
             }
             lim = rec->f66;
-            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, rec->f56, lim < 0 ? -lim : lim)) & 0xFFF;
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, rec->f56, lim < 0 ? -lim : lim)) & 0xFFF;
         }
         break;
     }
