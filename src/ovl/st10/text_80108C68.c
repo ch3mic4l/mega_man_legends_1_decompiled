@@ -1875,7 +1875,7 @@ void Stg_message_event_step(StgRec *obj) {
     switch (obj->state) {
     case 0:
         pl->f09 = 0x10;
-        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         obj->state = obj->state + 1;
         break;
     case 1:
@@ -1891,7 +1891,7 @@ void Stg_message_event_step(StgRec *obj) {
         if (func_8003A13C() == 0) {
             pl->f184 = 0;
             pl->f09 = 0;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->f08 = 1;
             obj->f09 = 0;
             obj->state = 0;
