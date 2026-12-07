@@ -402,7 +402,7 @@ s32 Stg_interactive_object_facing_test(StgRec *rec) {
     s32 out[4];
     s16 req[3];
 
-    *(StgPos *)((u8 *)rec + 0xC4) = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
+    ((StgProbeRec *)rec)->probe = rec->f180[0];
     ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
     req[0] = 2;
     req[1] = 9;
@@ -1304,7 +1304,7 @@ void Stg_actor_update_fade(u8 *);
  * Otherwise Stg_chase_player_timed(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
             rec->state = 0;
@@ -1327,7 +1327,7 @@ void Stg_actor_approach_chase(StgRec *rec) {
         rec->fCA |= 2;
         func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
         func_8001A050(0x15B, &rec->pos);
-        *(s16 *)((u8 *)rec + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC]; /* PS1-layout */
+        rec->fC8 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC];
         Stg_actor_update_fade((u8 *)rec);
         return;
     }
@@ -1441,7 +1441,7 @@ void Stg_actor_close_face_player(StgRec *rec) {
         /* the descriptor byte is read before the state store, kept for the match */
         model = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB]; /* PS1-layout: model byte at descriptor +0xB */
         rec->state = 1;
-        *(s16 *)((u8 *)rec + 0xC8) = model; /* PS1-layout */
+        rec->fC8 = model;
     }
 }
 
@@ -1480,7 +1480,7 @@ void Stg_actor_close_end(StgRec *rec) {
     St0eRecC4 *flags = (St0eRecC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the region at 0xC4 */
 
     if (rec->fA7 == -1) {
-        *((u8 *)rec + 0x386) = 0x3C; /* PS1-layout */
+        rec->f386 = 0x3C;
         if (rec->f03 != 2) {
             rec->f09 = 0;
             rec->state = 6;
