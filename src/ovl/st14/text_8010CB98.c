@@ -1808,15 +1808,16 @@ typedef struct {
 } St14FixHalves;
 PS1_LAYOUT(St14FixHalves, 0x28);
 
-/* The throwable's and the enemy shots' sprite block from 0x90 (in place of StgRec f90..f9B), a view of StgRec (PS1-layout). The two
- * shape bytes at 0x96/0x97 are only written here, so they stay padding (their sites raw); the block from 0x9C is handed to
- * func_800341BC as an owner extent. */
+/* The throwable's and the enemy shots' sprite block from 0x90 (in place of StgRec f90..f9B), a view of StgRec (PS1-layout). The
+ * stores of the sprite x, y, z and the two shape bytes go through the shared StgEffectMotionRec (effect_x..shape_v, the kind 6
+ * sprite view); its effect_x/y/z are s16, while these handlers read the three halfwords unsigned (lhu), hence spr_x/y/z here. The
+ * block from 0x9C is handed to func_800341BC as an owner extent. */
 typedef struct {
     u8 pad0[0x90];
     u16 spr_x;      /* 0x90, the sprite x (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed */
     u16 spr_y;      /* 0x92, the sprite y (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
     u16 spr_z;      /* 0x94, the sprite z (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed */
-    u8 pad96[0x2];
+    u8 pad96[0x2];  /* 0x96/0x97: StgEffectMotionRec shape_u/shape_v (written only) */
     u16 spr_size;   /* 0x98, the sprite size (0x20 or 0x30; lhu, + 0x10 as the hit radius): Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
     u16 spr_frame;  /* 0x9A, the animation phase (+ 8, & 0x3F; lhu): Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
 } St14ShotRec;
@@ -1916,11 +1917,11 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
-        *((u8 *)rec + 0x96) = St14_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St14_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St14_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St14_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St14_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St14_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St14_launched_shape_u[*(s8 *)&rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St14_launched_shape_v[*(s8 *)&rec->f0F * 2];
     }
     ((St14ShotRec *)rec)->spr_size = 0x20;
     rec->f74 = 1;
@@ -1929,9 +1930,9 @@ void Stg_throwable_launch(StgRec *rec) {
         rec->f08 = 3;
         rec->f0D = 0;
     }
-    ((St14ShotRec *)rec)->spr_x = rec->pos.x;
-    ((St14ShotRec *)rec)->spr_y = rec->pos.y - 0x10;
-    ((St14ShotRec *)rec)->spr_z = rec->pos.z;
+    ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
+    ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y - 0x10;
+    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
     rec->f0E &= 0xFB;
     rec->f08++;
 }
@@ -2042,26 +2043,26 @@ void Stg_throwable_break(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_state_tint_step, Stg_throwable_launch, Stg_throwable_draw_still (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 unused_frame[4]; /* unused: the original frame is 0x10 bytes larger (matching form) */
 
-    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = ((St14FixHalves *)rec)->x_hi;
+    y = ((St14FixHalves *)rec)->y_hi;
+    z = ((St14FixHalves *)rec)->z_hi;
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->pos.x = x;
-    *(u16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = x;
     rec->pos.y = y;
-    *(u16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_y = y;
     rec->pos.z = z;
-    *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_z = z;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 20 lines (268 -> 248 B) */
-        *((u8 *)rec + 0x96) = St14_launched_mask80_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St14_launched_mask80_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St14_launched_mask80_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St14_launched_mask80_shape_v[(s8)rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St14_launched_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St14_launched_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St14_launched_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St14_launched_shape_v[(s8)rec->f0F * 2];
     }
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((St14ShotRec *)rec)->spr_size = 0x20;
     fx = func_80031618();
     if (fx != NULL) {
         Stg_throwable_set_break_fx(rec, (StgFx *)fx);
@@ -2170,22 +2171,22 @@ void Stg_throwable_draw_still(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->f7C = 0;
-    *((u8 *)rec + 0x76) = 0; /* PS1-layout */
+    rec->f76 = 0;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
-    *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
-    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
+    ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y - 0x10;
+    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->pos2 = rec->pos;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
-        *((u8 *)rec + 0x96) = St14_launched_mask80_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St14_launched_mask80_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St14_launched_mask80_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St14_launched_mask80_shape_v[(s8)rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St14_launched_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St14_launched_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St14_launched_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St14_launched_shape_v[(s8)rec->f0F * 2];
     }
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((St14ShotRec *)rec)->spr_size = 0x20;
     rec->f00 |= 2;
 }
 
