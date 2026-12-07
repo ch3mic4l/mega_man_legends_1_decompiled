@@ -96,4 +96,9 @@ void pc_hook_stale_tail(const char *sym) __attribute__((noreturn));
  * file's folder (src/ovl/st13/x.c: "st13"), so the report's symbol is "<unit>:<name>", the form pc_hook_stale_tail takes. */
 void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__((noreturn));
 
+/* The entry of Math_steer_direction (src/main/actor_anim.c): where its seven scratch objects live on PC. They are file statics of that file (main's .sbss
+ * on the PS1: SBSS-Q1 (a)); the PC uses them in ps1ram at the same addresses instead, so that vectors lying across two of them alias them as on the PS1.
+ * Returns the host address of the window's first byte (the matrix, PS1 0x8009857C); the function places the objects at their PS1 offsets from it. */
+void *pc_hook_steer_scratch(void);
+
 #endif /* PC_HOOKS_H */

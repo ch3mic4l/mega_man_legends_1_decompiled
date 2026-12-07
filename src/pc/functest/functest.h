@@ -328,6 +328,7 @@ void functest_st19_St19_fire_muzzle(void);
 void functest_st14_Stg_test_flag529_scene_zero(void);
 void functest_st1e_Stg_scroll_sprite_list(void);
 void functest_st04_Stg_step_waypoint_box_tour(void);
+void functest_st04_Stg_award_b_init(void);
 void functest_st04_St04_step_face_player_message(void);
 void functest_st05_Stg_route_point_reached(void);
 void functest_st05_St05_set_message_value_by_count(void);

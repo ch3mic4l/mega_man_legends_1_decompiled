@@ -818,6 +818,7 @@ static const struct {
     {"st14_Stg_test_flag529_scene_zero", functest_st14_Stg_test_flag529_scene_zero},
     {"st1e_Stg_scroll_sprite_list", functest_st1e_Stg_scroll_sprite_list},
     {"st04_Stg_step_waypoint_box_tour", functest_st04_Stg_step_waypoint_box_tour},
+    {"st04_Stg_award_b_init", functest_st04_Stg_award_b_init},
     {"st04_St04_step_face_player_message", functest_st04_St04_step_face_player_message},
     {"st05_Stg_route_point_reached", functest_st05_Stg_route_point_reached},
     {"st0e_Stg_fx_spawn_radial_burst", functest_st0e_Stg_fx_spawn_radial_burst},

@@ -314,3 +314,10 @@ void pc_hook_frame(void) {
         frame_limit_fn();
     }
 }
+
+/* actor_anim.c's .sbss window in ps1ram: config/splat.us.main.yaml links that file's .sbss (Math_steer_direction's scratch objects) from here */
+#define STEER_SBSS_OFF 0x0009857Cu
+
+void *pc_hook_steer_scratch(void) {
+    return PS1_P(u8, PS1_KSEG0_BASE + STEER_SBSS_OFF);
+}

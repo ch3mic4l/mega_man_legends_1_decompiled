@@ -107,7 +107,10 @@ segments:
       - [0x88064, sdata, sdata]
       - [0x8888c, .sdata, game_80064060] # Card_free_blocks's patterns "bu00:*" / "bu10:*" (0x8009808C..0x8009809C), string literals of that file
       - [0x8889c, sdata, sdata_8009809C]
-      - { start: 0x88958, type: bss, vram: 0x80098158 }
+      - { start: 0x88958, type: bss, vram: 0x80098158, name: bss_80098158 }
+      # actor_anim.c's file statics: main's .sbss 0x8009857C-0x8009865C, linked inside the bss markers (SBSS-Q1 (a), docs/hard/hard-m7-sbss857c.md)
+      - { start: 0x88d7c, type: .bss, vram: 0x8009857C, name: actor_anim, linker_section: .sbss }
+      - { start: 0x88e5c, type: bss, vram: 0x8009865C }
   - name: shl_slot
     type: code
     start: 0xc9000

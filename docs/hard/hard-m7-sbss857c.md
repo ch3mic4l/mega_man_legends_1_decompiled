@@ -1,6 +1,6 @@
 # m7-sbss857c1 (lane6, 2026-12-06): F056 `Math_steer_direction`: actor_anim.c owns main's .sbss 0x8009857C-0x8009865C
 
-**Status (2026-12-06): tool part landed in m7-sbsstool1; cut waits on SBSS-Q1.** (`configure.py` needed no change: it already takes `bss_source` from splat's script; `docs/shift.md`, "The one accepted override".)
+**Status (2026-12-06): tool part landed in m7-sbsstool1; cut landed in m7-sbsscut1 (SBSS-Q1 (a)).** (`configure.py` needed no change: it already takes `bss_source` from splat's script; `docs/shift.md`, "The one accepted override".)
 
 Coder: Claude Opus 5.5. BASE `89572c806f` (the Step 0 merge of master into lane6); claim `77c100b98e`. Brief: F056-Q1 (a), user
 2026-12-05 20:4x. **Result: stopped at the design (brief step 3).** The cut needs a change to `tools/shift.py`, which refuses it today.

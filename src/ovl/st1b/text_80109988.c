@@ -256,7 +256,7 @@ typedef struct {
 } St1bRoute;
 PS1_LAYOUT(St1bRoute, 0x22);
 
-/* f56 = Bearing_between_svec(rec+0x14, St1b_route_points + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(St1b_route_points + i * 8 - 8, St1b_route_points + i * 8), with i = the byte at +0xEC.
+/* f56 = Bearing_between_svec(rec+0x14, St1b_route_points + route->point * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(St1b_route_points + i * 8 - 8, St1b_route_points + i * 8), with i = route->point (St1bRoute at +0xCC).
  * Slot 0 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *obj) {
     St1bRoute *route = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */
@@ -271,9 +271,9 @@ void Stg_route_aim_point(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = distance;
 }
 
-/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, St1b_route_points + byte(+0xEC) * 8).
- If the old +0xE0 < d: i = ++byte(+0xEC). If i == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, rec+0x14), return.
- Otherwise f09 = 2; a = Bearing_between_svec(rec+0x14, St1b_route_points + i * 8) & 0xFFF, stored at the halfword +0xE4; h = |f56 - a| & 0xFFF, stored at the halfword +0xE6, and if h >= 0x800 it becomes 0x1000 - h; the halfword at +0xE8 = (the halfword at +0xE6) / 2.
+/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, St1b_route_points + route->point * 8) (St1bRoute at +0xCC).
+ If the old +0xE0 < d: i = ++route->point. If i == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, rec+0x14), return.
+ Otherwise f09 = 2; a = Bearing_between_svec(rec+0x14, St1b_route_points + i * 8) & 0xFFF, stored in route->heading; h = |f56 - a| & 0xFFF, stored in route->f1A, and if h >= 0x800 it becomes 0x1000 - h; route->f1C = route->f1A / 2.
  * Slot 1 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *obj) {
     St1bRoute *route = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */

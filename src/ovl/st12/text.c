@@ -769,7 +769,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         obj->f20 = 0x1000;
         obj->f28 = 0x1000;
         fx->f20 = (s32)((u32)fx->f0B << 0xC) / 24; /* the outer signed cast keeps the original signed division sequence; an all-unsigned division changes the code */
-        RotMatrixY(((u32)(s32)obj->f0C) << 0xA, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout: the signed byte shifted as an unsigned word */
+        RotMatrixY(((u32)(s32)obj->f0C) << 0xA, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout: matrix starts at +0x18 */
         /* separate offset counters (tbl_off = 4 * i, prim_off = 0xC * i) kept as the original computes them; offsets derived from i change 32 lines and the size */
         i = 0;
         tbl_off = 0;

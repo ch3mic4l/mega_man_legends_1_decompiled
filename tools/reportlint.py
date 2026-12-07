@@ -3507,6 +3507,7 @@ def list_inputs(report_path, brief_path=None, tree=None, revisions=()):
     stem = task_stem_of(text, report_path)
     if tree and stem:
         found += checksummary.retained_files(tree, stem, text)
+        found.append(Path(tree) / ".team" / f"commitgate-{checksummary.task_stem(stem)}.txt")     # [H6]'s snapshot
     own_task = own_task_id(text, report_path)
     if tree and own_task:
         dirs = []
@@ -3756,6 +3757,8 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         for rule, check in (
             ("H1", lambda: reportaudit.per_commit(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"))),
             ("H2", lambda: reportaudit.pre_rename(tree, audit_base, audit_tip, audit_lines, brief)),
+            ("H6", lambda: reportaudit.commit_gate(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"),
+                                                   stem)),
             ("O12", lambda: reportaudit.item_rows(tree, audit_base, audit_tip, brief, o_rows_)),
         ):
             try:

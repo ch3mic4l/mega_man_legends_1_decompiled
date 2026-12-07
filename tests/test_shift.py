@@ -1037,8 +1037,24 @@ def splat_script(tmp_path, text, name="s"):
     return (tmp_path / f"{name}.ld").read_text(), path
 
 
-def real_yaml(edit=None, option=""):
+# the real yaml holds the F056 cut since m7-sbsscut1 (SBSS-Q1 (a)): the fixtures below are built on the yaml as it was before it (one
+# bss row), so each keeps testing its own construction; test_the_real_yaml_holds_the_f056_cut checks the real rows themselves
+CUT_BLOCK = ("      - { start: 0x88958, type: bss, vram: 0x80098158, name: bss_80098158 }\n"
+             "      # actor_anim.c's file statics: main's .sbss 0x8009857C-0x8009865C, linked inside the bss markers (SBSS-Q1 (a), "
+             "docs/hard/hard-m7-sbss857c.md)\n"
+             "      - { start: 0x88d7c, type: .bss, vram: 0x8009857C, name: actor_anim, linker_section: .sbss }\n"
+             "      - { start: 0x88e5c, type: bss, vram: 0x8009865C }")
+
+
+def pre_cut_text():
+    """The real yaml with the F056 cut's rows put back to the one bss row they replaced."""
     text = REAL_YAML.read_text()
+    assert CUT_BLOCK in text
+    return text.replace(CUT_BLOCK, BSS_ROW)
+
+
+def real_yaml(edit=None, option=""):
+    text = pre_cut_text()
     assert BSS_ROW in text
     if edit:
         text = text.replace(BSS_ROW, edit)
@@ -1063,11 +1079,11 @@ needs_real_yaml = pytest.mark.skipif(not REAL_YAML.exists(), reason="no yaml")
 
 
 def main_subsegment_counts():
-    """Count the explicit rows of the fixture's main segment by type."""
+    """Count the explicit rows of the fixture's main segment (the pre-cut yaml, as real_yaml builds on it) by type."""
     import yaml
     if not REAL_YAML.exists():
         return Counter()
-    segments = yaml.safe_load(REAL_YAML.read_text())["segments"]
+    segments = yaml.safe_load(pre_cut_text())["segments"]
     main = next(seg for seg in segments if isinstance(seg, dict) and seg.get("name") == "main")
     return Counter(row["type"] if isinstance(row, dict) else row[1] for row in main["subsegments"])
 
@@ -1203,6 +1219,16 @@ def test_the_f056_rows_counts_and_per_object_inputs_follow_splat(tmp_path):
     assert mine[".bss"].lo == mine[".bss"].hi and not mine[".bss"].held       # the file's own (empty) .bss input
     assert [i.object.rsplit("/", 1)[1] for i in orig if i.section == "BSS" and i.held] == \
         ["bss_80098158.bss.s.o", "actor_anim.c.o", "88E5C.bss.s.o"]
+
+
+@needs_real_yaml
+def test_the_real_yaml_holds_the_f056_cut(tmp_path):
+    # the committed rows are the measured ones (F056_ROWS), accepted by read_main, and splat's script for the real yaml agrees
+    text = REAL_YAML.read_text()
+    assert CUT_BLOCK.replace(CUT_BLOCK.splitlines()[1] + "\n", "") == F056_ROWS
+    assert shift.read_main(REAL_YAML)
+    script, yaml_path = splat_script(tmp_path, text)
+    assert shift.scan_main(script.splitlines()).counts == shift.yaml_input_counts(yaml_path)
 
 
 @needs_real_yaml

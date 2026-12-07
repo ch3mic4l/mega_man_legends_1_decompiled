@@ -1075,18 +1075,22 @@ void Nearobj_state_clear(void) {
     Nearobj_switch_cooldown = 0;
 }
 
-#ifdef NON_MATCHING
-/* The original's scratch globals (main's bss): the matrix D_8009857C, the vectors D_800985FC and D_80098604 (halfwords), D_8009860C, D_8009861C, D_8009863C and
- * D_8009864C (words), laid out as the asm uses them. FUNCTIONAL (m7-fablepass13): with the seven objects as this file's own statics (a diagnostic) this body gives
- * the original's instructions exactly (51 lines left, all the names of the same addresses); as externs the member stores are not gp-relative. Landing needs the
- * file to own that part of main's .sbss, a structural cut: question F056-Q1, docs/hard/hard-m7-fablepass13.md. Equivalence test: src/pc/functest/Math_steer_direction.c. */
-extern MATRIX D_8009857C;
-extern SVECTOR D_800985FC;
-extern SVECTOR D_80098604;
-extern VECTOR D_8009860C;
-extern VECTOR D_8009861C;
-extern VECTOR D_8009863C;
-extern VECTOR D_8009864C;
+/* The original's scratch storage: this file's part of main's .sbss (0x8009857C up to 0x8009865C), as file statics in address order (gcc 2.x emits them
+ * in declaration order; config/splat.us.main.yaml links this file's .sbss there, inside the bss markers). Only Math_steer_direction reads
+ * them: the frame matrix (columns Q, P, cur), the two candidate directions, two work vectors, and the axes P = dir x cur and Q = cur x P.
+ * The four D_ fillers are read by nothing in this build (ruling SBSS-Q1 (a), user 2026-12-06): they keep the later objects at their
+ * original addresses (docs/hard/hard-m7-sbss857c.md). On PC the function uses the objects in ps1ram at the same addresses instead (see its PC_HOOK). */
+static MATRIX Steer_frame;
+static s32 D_8009859C[8]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
+static s32 D_800985BC[8]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
+static s32 D_800985DC[8]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
+static SVECTOR Steer_candidate1;
+static SVECTOR Steer_candidate2;
+static VECTOR Steer_work1;
+static VECTOR Steer_work2;
+static s32 D_8009862C[4]; /* no reader in this build; holds the original .sbss layout (SBSS-Q1 (a)) */
+static VECTOR Steer_axis_p;
+static VECTOR Steer_axis_q;
 
 /* Steers the direction dir towards cur: with (dir . cur) << 4 at or above b the result is dir itself. Else the frame (cur x (dir x cur), dir x cur, cur) (the columns
  * of the matrix) turns the two vectors (a, 0, b >> 16) and (-a, 0, b >> 16) to world axes, and the one that lies nearer to dir (the larger dot product; the second one
@@ -1094,48 +1098,60 @@ extern VECTOR D_8009864C;
 SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {
     u32 dot1;
     u32 dot2;
-    s16 hi;
+    s16 hi; /* s16 NEEDED: the asm stores the high half of b as a halfword; s32 gives 39 differing lines, 696 -> 704 B (formlint) */
 
+#ifdef VERSION_PC
+    /* PC: the seven objects are used at their original addresses: the hook returns ps1ram's copy of this file's .sbss window (from 0x8009857C), and
+     * the names stand for the objects in it at their PS1 offsets, so a dir, cur or out lying across two of them aliases them as on the PS1 (the
+     * native statics above stay unused on PC; src/pc/functest/Math_steer_direction.c runs every placement on that window). */
+    u8 *const steer_sbss = PC_HOOK(steer_scratch);
+#define Steer_frame (*(MATRIX *)(steer_sbss + 0x00))      /* PS1-layout: 0x8009857C */
+#define Steer_candidate1 (*(SVECTOR *)(steer_sbss + 0x80)) /* PS1-layout: 0x800985FC */
+#define Steer_candidate2 (*(SVECTOR *)(steer_sbss + 0x88)) /* PS1-layout: 0x80098604 */
+#define Steer_work1 (*(VECTOR *)(steer_sbss + 0x90))       /* PS1-layout: 0x8009860C */
+#define Steer_work2 (*(VECTOR *)(steer_sbss + 0xA0))       /* PS1-layout: 0x8009861C */
+#define Steer_axis_p (*(VECTOR *)(steer_sbss + 0xC0))      /* PS1-layout: 0x8009863C */
+#define Steer_axis_q (*(VECTOR *)(steer_sbss + 0xD0))      /* PS1-layout: 0x8009864C */
+#endif
+    /* cur->vx, vy and vz are read again at each use, as the asm loads them (a store into the scratch objects may change a cur that lies on
+     * them): NEEDED: caching each in a local gives 43 / 56 / 65 differing lines, 696 -> 688 / 676 / 676 B (formlint) */
     if ((s32)(((u32)(dir->vx * cur->vx) + (u32)(dir->vy * cur->vy) + (u32)(dir->vz * cur->vz)) << 4) >= b) {
         *out = *dir;
     } else {
-        D_8009857C.m[0][2] = cur->vx;
-        D_8009857C.m[1][2] = cur->vy;
-        D_8009857C.m[2][2] = cur->vz;
-        D_8009860C.vx = dir->vx;
-        D_8009860C.vy = dir->vy;
-        D_8009860C.vz = dir->vz;
-        D_8009861C.vx = cur->vx;
-        D_8009861C.vy = cur->vy;
-        D_8009861C.vz = cur->vz;
-        OuterProduct12(&D_8009860C, &D_8009861C, &D_8009863C);
-        OuterProduct12(&D_8009861C, &D_8009863C, &D_8009864C);
+        Steer_frame.m[0][2] = cur->vx;
+        Steer_frame.m[1][2] = cur->vy;
+        Steer_frame.m[2][2] = cur->vz;
+        Steer_work1.vx = dir->vx;
+        Steer_work1.vy = dir->vy;
+        Steer_work1.vz = dir->vz;
+        Steer_work2.vx = cur->vx;
+        Steer_work2.vy = cur->vy;
+        Steer_work2.vz = cur->vz;
+        OuterProduct12(&Steer_work1, &Steer_work2, &Steer_axis_p);
+        OuterProduct12(&Steer_work2, &Steer_axis_p, &Steer_axis_q);
         hi = (u32)b >> 16;
-        D_800985FC.vx = a;
-        D_80098604.vx = -(u32)a;
-        D_80098604.vy = 0;
-        D_800985FC.vy = 0;
-        D_80098604.vz = hi;
-        D_800985FC.vz = hi;
-        D_8009857C.m[0][1] = D_8009863C.vx;
-        D_8009857C.m[1][1] = D_8009863C.vy;
-        D_8009857C.m[2][1] = D_8009863C.vz;
-        D_8009857C.m[0][0] = D_8009864C.vx;
-        D_8009857C.m[1][0] = D_8009864C.vy;
-        D_8009857C.m[2][0] = D_8009864C.vz;
-        ApplyMatrix(&D_8009857C, &D_800985FC, &D_8009860C);
-        dot1 = (u32)dir->vx * (u32)D_8009860C.vx + (u32)dir->vy * (u32)D_8009860C.vy + (u32)dir->vz * (u32)D_8009860C.vz;
-        ApplyMatrix(&D_8009857C, &D_80098604, &D_8009861C);
-        dot2 = (u32)dir->vx * (u32)D_8009861C.vx + (u32)dir->vy * (u32)D_8009861C.vy + (u32)dir->vz * (u32)D_8009861C.vz;
+        Steer_candidate1.vx = a;
+        Steer_candidate2.vx = -(u32)a;
+        Steer_candidate2.vy = 0;
+        Steer_candidate1.vy = 0;
+        Steer_candidate2.vz = hi;
+        Steer_candidate1.vz = hi;
+        Steer_frame.m[0][1] = Steer_axis_p.vx;
+        Steer_frame.m[1][1] = Steer_axis_p.vy;
+        Steer_frame.m[2][1] = Steer_axis_p.vz;
+        Steer_frame.m[0][0] = Steer_axis_q.vx;
+        Steer_frame.m[1][0] = Steer_axis_q.vy;
+        Steer_frame.m[2][0] = Steer_axis_q.vz;
+        ApplyMatrix(&Steer_frame, &Steer_candidate1, &Steer_work1);
+        dot1 = (u32)dir->vx * (u32)Steer_work1.vx + (u32)dir->vy * (u32)Steer_work1.vy + (u32)dir->vz * (u32)Steer_work1.vz;
+        ApplyMatrix(&Steer_frame, &Steer_candidate2, &Steer_work2);
+        dot2 = (u32)dir->vx * (u32)Steer_work2.vx + (u32)dir->vy * (u32)Steer_work2.vy + (u32)dir->vz * (u32)Steer_work2.vz;
         if ((s32)dot2 < (s32)dot1) {
-            VectorNormalS(&D_8009860C, &D_800985FC);
+            VectorNormalS(&Steer_work1, &Steer_candidate1);
         } else {
-            VectorNormalS(&D_8009861C, &D_800985FC);
+            VectorNormalS(&Steer_work2, &Steer_candidate1);
         }
-        *out = D_800985FC;
+        *out = Steer_candidate1;
     }
     return out;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", Math_steer_direction);
-#endif
