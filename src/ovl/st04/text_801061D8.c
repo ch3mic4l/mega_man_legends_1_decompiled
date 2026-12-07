@@ -226,13 +226,14 @@ void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
-/* A view of the camera object D_800BC730 (m7-subrec23), as st06's StgCamObj: the eye words at 0x10..0x18 and the target words at 0x40..0x48.
- * Readers (lw): main Camera_build_eye (D_800BC740..48 and D_800BC770..78) and Camera_step_scene_script (its OW(0x10..0x18) and OW(0x40..0x48)). */
+/* A view of the camera object D_800BC730 (m7-subrec23): the eye words at 0x10..0x18.
+ * Readers (lw): main Camera_build_eye (D_800BC740..48) and Camera_step_scene_script (its OW(0x10..0x18)).
+ * The words at 0x40..0x48 stay padding (m7-subrec23fix1): only Camera_step_scene_script reads them as words;
+ * Camera_build_eye reads halfwords at 0x42/0x46 and its target words at 0x70..0x78, so no second same-width reader. */
 typedef struct {
     u8 pad00[0x10];
     s32 eye[3];   /* 0x10 */
-    u8 pad1C[0x24];
-    s32 at[3];    /* 0x40 */
+    u8 pad1C[0x30];
 } St04CamObj;
 PS1_LAYOUT(St04CamObj, 0x4C);
 
@@ -276,9 +277,9 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         camera->eye[0] = 0xF2180000;
         camera->eye[1] = 0xFF380000;
         camera->eye[2] = 0x0BDB0000;
-        camera->at[1] = 0x01800000;
-        camera->at[0] = 0;
-        camera->at[2] = 0x02000000;
+        *(s32 *)((u8 *)camera + 0x44) = 0x01800000; /* PS1-layout */
+        *(s32 *)((u8 *)camera + 0x40) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)camera + 0x48) = 0x02000000; /* PS1-layout */
         heading_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos, player->rot.y, 0x800);
         player->f448 = 0x30;
         player->savedRot.y = (player->savedRot.y + heading_delta) & 0xFFF;
