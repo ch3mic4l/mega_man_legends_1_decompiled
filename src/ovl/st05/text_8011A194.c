@@ -1133,14 +1133,15 @@ void St05_defer_class40_free_B094(StgRec *rec) {
 extern StgPos St05_dash_route_points[];
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
-/* Runs the eight-state landing sequence selected by f09. The flags/counter tail
- * controls animation, turning and the landing callback; states 3 and 5 tint
- * fourteen segments. */
+/* Entry 3 of D_80131988: steps the landing actor `obj` by its state byte f09 (0 to 7). Reads and writes the landing
+ * cycle record (`LandingActor.cycle`: its flags and the blend countdown), the position with its 16.16 copies f1C/f20/f24
+ * and the speeds; states 3 and 5 set the pad word of the fourteen segments to 0x2108. Calls func_8002FEA4 (move by the
+ * Y speed) and St05_spawn_kind3_fx_at_four_points (state 2 on odd countdown values, state 6 once pos.y is no longer negative). */
 void Stg_landing_sequence_step(StgRec *obj) {
     LandingCycle *cycle;
     s16 segment;
-    s16 pitch;
-    u16 counter;
+    s16 speed_y;
+    u16 countdown;
 
     cycle = &((LandingActor *)obj)->cycle;
     switch (obj->f09) {
@@ -1158,9 +1159,9 @@ void Stg_landing_sequence_step(StgRec *obj) {
         if (cycle->blend & 1) {
             St05_spawn_kind3_fx_at_four_points(obj);
         }
-        counter = cycle->blend - 1;
-        cycle->blend = counter;
-        if ((s16)counter == 2) {
+        countdown = cycle->blend - 1;
+        cycle->blend = countdown;
+        if ((s16)countdown == 2) {
             cycle->flags |= 0x10;
         }
         if ((s16)cycle->blend == 0) {
@@ -1171,9 +1172,9 @@ void Stg_landing_sequence_step(StgRec *obj) {
         break;
     case 3:
         obj->anim_id = 0x11;
-        pitch = obj->vel_y + 0x80;
-        obj->vel_y = pitch;
-        func_8002FEA4((u8 *)obj, 0, pitch, 0);
+        speed_y = obj->vel_y + 0x80;
+        obj->vel_y = speed_y;
+        func_8002FEA4((u8 *)obj, 0, speed_y, 0);
         obj->f20 = (u32)(s32)obj->pos.y << 16;
         if (obj->state != 0) {
             segment = 0;
@@ -1215,9 +1216,9 @@ void Stg_landing_sequence_step(StgRec *obj) {
         } while (segment < 14);
         break;
     case 6:
-        pitch = obj->vel_y + 0x80;
-        obj->vel_y = pitch;
-        func_8002FEA4((u8 *)obj, 0, pitch, 0);
+        speed_y = obj->vel_y + 0x80;
+        obj->vel_y = speed_y;
+        func_8002FEA4((u8 *)obj, 0, speed_y, 0);
         if (obj->pos.y >= 0) {
             obj->pos.y = -1;
             obj->vel_z = 0;
