@@ -439,10 +439,10 @@ extern u8 St19_route_segment_targets[];
  * byte[0xED] = 0x3C, s16 at 0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table St19_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
-    u8 *sub;
+    StgSubCC24 *sub;
     s32 v;
 
-    sub = (u8 *)r + 0xCC /* PS1-layout */;
+    sub = (StgSubCC24 *)((u8 *)r + 0xCC); /* PS1-layout */
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + (u16)r->accel_x;
     }
@@ -454,15 +454,15 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub[0x20] * 8);
-    *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
+    v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub->f20 * 8);
+    sub->f10 = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub[0x20] * 8 - 8);
-        *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
-        *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
+        v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub->f20 * 8 - 8);
+        sub->f10 = v;
+        sub->f14 = v;
         r->f09 = 3;
-        sub[0x21] = 0x3C;
-        *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
+        sub->f21 = 0x3C;
+        *(s16 *)((u8 *)sub + 0x1E) /* PS1-layout */ = 0x400;
         r->vel_x = 0;
     }
 }
@@ -521,7 +521,7 @@ void Stg_facing_actor_run(StgFx *fx_rec) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)fx_rec + 0x2C) = *(Bytes8 *)((u8 *)fx_rec + 0x14); /* PS1-layout */
+    ((StgMove *)fx_rec)->pos2 = ((StgMove *)fx_rec)->pos;
     fx = ((StgMove *)fx_rec)->fix.x;
     fy = ((StgMove *)fx_rec)->fix.y;
     fz = ((StgMove *)fx_rec)->fix.z;
@@ -530,7 +530,7 @@ void Stg_facing_actor_run(StgFx *fx_rec) {
     ((StgMove *)fx_rec)->fix2.y = fy;
     ((StgMove *)fx_rec)->fix2.z = fz;
     ((StgRec *)fx_rec)->f40 = saved_f28;
-    *(Bytes8 *)((u8 *)fx_rec + 0x5C) = *(Bytes8 *)((u8 *)fx_rec + 0x54); /* PS1-layout */
+    ((StgMove *)fx_rec)->rot2 = ((StgMove *)fx_rec)->rot;
     PS1_FN(StgFn, St19_facing_actor_handlers[((StgRec *)fx_rec)->f08])((StgRec *)fx_rec);
     mtx = (MATRIX *)((u8 *)fx_rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)fx_rec + 0x54), mtx); /* PS1-layout */
