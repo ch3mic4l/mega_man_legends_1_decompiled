@@ -951,6 +951,18 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
     }
 }
 
+/* The two object addresses a Servbot record keeps at 0x364 and 0x368 (PS1-layout: a view over the whole record; StgRec has the halfwords
+ * f364..f36A there, which other kinds use): the bomb it carries (func_80031518, a StgRec; the same word as StgGrp328 f3C in
+ * Stg_step_servbot_bomb_throw) and the record func_80036294 found for its f0C (St0aTail35C link, St0a_servbot_init), whose heading it
+ * turns from and whose f0F bits it sets. Readers (lw): bomb: Stg_step_servbot_hit_reaction, Stg_step_servbot_bomb_throw (as group f3C);
+ * link: Stg_step_servbot_hit_reaction, St0a_servbot_damage_take. */
+typedef struct {
+    u8 pad0[0x364];
+    u32 bomb;       /* 0x364, address of a StgRec (PS1_P) */
+    u32 link;       /* 0x368, address of a StgRec (PS1_P) */
+} St0aServbotLinks;
+PS1_LAYOUT(St0aServbotLinks, 0x36C);
+
 /* Plays the Servbot's hit animations and backs away. If it is still carrying a bomb, delivers
  * it and signals the boss. Signals the end of the hit reaction after retreating. */
 void Stg_step_servbot_hit_reaction(StgRec *rec) {
@@ -958,7 +970,7 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
     case 0:
         rec->state++;
         rec->anim_id = 0x25;
-        rec->f56 = (PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x368))->f56 + 0x800) & 0xFFF; /* PS1-layout */
+        rec->f56 = (PS1_P(StgRec, ((St0aServbotLinks *)rec)->link)->f56 + 0x800) & 0xFFF;
         rec->f110 = 7;
         rec->f328 &= ~8;
         rec->f32C = 4;
@@ -971,10 +983,10 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
             rec->state++;
             /* NEEDED: f328 is re-read here (a cached local: 464 B, 18 lines off) */
             if (rec->f328 & 0x20) {
-                PS1_P(u8, *(u32 *)((u8 *)rec + 0x364))[8] = 0; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364 /* PS1-layout */)) + 0x64) = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x368))->f56; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364)) + 0x9C) = 0x20; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364)) + 0xA0) = 4; /* PS1-layout */
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->bomb)->f08 = 0;
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->bomb)->f64 = PS1_P(StgRec, ((St0aServbotLinks *)rec)->link)->f56;
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->bomb)->f9C = 0x20;
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->bomb)->fA0 = 4;
             }
         }
         break;
@@ -983,16 +995,16 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
         if ((s16)rec->f32E < 0) {
             rec->state++;
             if (rec->f328 & 0x20) {
-                func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364))); /* PS1-layout */
+                func_800318D8(PS1_P(u8, ((St0aServbotLinks *)rec)->bomb));
                 rec->f328 &= 0xFFDF;
-                PS1_P(u8, *(u32 *)((u8 *)rec + 0x368))[0xF] |= 4; /* PS1-layout */
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->link)->f0F |= 4;
             }
         }
         func_8002FEA4((u8 *)rec, -0xB0, 0, 0);
         break;
     case 3:
         rec->f328 |= 9;
-        PS1_P(u8, *(u32 *)((u8 *)rec + 0x368))[0xF] |= 2; /* PS1-layout */
+        PS1_P(StgRec, ((St0aServbotLinks *)rec)->link)->f0F |= 2;
         break;
     }
 }
@@ -1015,7 +1027,7 @@ s32 St0a_servbot_damage_take(u8 *record_bytes) {
                 ((StgRec *)record_bytes)->f332 = ((StgRec *)record_bytes)->f332 + amt;
                 if ((((StgRec *)record_bytes)->f33C & 0x20000000) || (((StgRec *)record_bytes)->f332 >= PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)record_bytes)->f02])[0x29] /* PS1-layout */)) {
                     func_8001A050(0xA2, &((StgRec *)record_bytes)->pos);
-                    face = PS1_P(StgRec, *(u32 *)(record_bytes + 0x368))->f56; /* PS1-layout */
+                    face = PS1_P(StgRec, ((St0aServbotLinks *)record_bytes)->link)->f56;
                     ((StgRec *)record_bytes)->f09 = 1;
                     *(u16 *)(record_bytes + 0xA) = 0; /* PS1-layout */
                     ((StgRec *)record_bytes)->f332 = 0;
