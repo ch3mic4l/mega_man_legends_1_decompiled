@@ -638,7 +638,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 step;
     s32 height;
-    s16 pos_y;
+    s32 pos_y;
 
     switch (rec->state) {
     case 0:
