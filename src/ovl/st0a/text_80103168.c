@@ -878,14 +878,14 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
     case 0:
         servbot->anim_id = 9;
         servbot->state++;
-        *(s16 *)(group + 4) = 0xA; /* PS1-layout */
-        *(s16 *)(group + 6) = 0; /* PS1-layout */
-        *(u32 *)(group + 0x3C) = PS1_A(func_80031518()); /* PS1-layout */
-        if (*(u32 *)(group + 0x3C) != 0) { /* PS1-layout */
-            PS1_P(u8, *(u32 *)(group + 0x3C))[0] = 1; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(group + 0x3C))[2] = 6; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(group + 0x3C))[3] = 0x81; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(group + 0x3C))[8] = 4; /* PS1-layout */
+        ((StgGrp328 *)group)->f04 = 0xA;
+        ((StgGrp328 *)group)->f06 = 0;
+        ((StgGrp328 *)group)->f3C = PS1_A(func_80031518());
+        if (((StgGrp328 *)group)->f3C != 0) {
+            PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f00 = 1;
+            PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f02 = 6;
+            PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f03 = 0x81;
+            PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f08 = 4;
             *(u16 *)group |= 0x20;
         }
         /* fall through */
@@ -896,8 +896,8 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         }
         *(u16 *)(group + 6) += 1; /* PS1-layout */
         func_8002FEA4((u8 *)servbot, 0xC0, 0, 0);
-        ((StgMove *)PS1_P(u8, *(u32 *)(group + 0x3C)))->fix = ((StgMove *)servbot)->fix; /* PS1-layout */
-        *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0x20) = (u32)(s32)(servbot->pos.y - 0x64) << 16; /* PS1-layout */
+        ((StgMove *)PS1_P(u8, ((StgGrp328 *)group)->f3C))->fix = ((StgMove *)servbot)->fix;
+        PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f20 = (u32)(s32)(servbot->pos.y - 0x64) << 16;
         func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)group)->f3C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)group)->f3C))->pos.values); /* PS1-layout */
         break;
     case 2:
@@ -906,18 +906,18 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         if ((s16)turn_delta >= 0 ? (s16)turn_delta < 0x80 : -(s16)turn_delta < 0x80) {
             servbot->anim_id = 0x30;
             servbot->state++;
-            *(s16 *)(group + 4) = 0xF; /* PS1-layout */
+            ((StgGrp328 *)group)->f04 = 0xF;
         }
         break;
     case 3:
         *(u16 *)(group + 4) -= 1; /* PS1-layout */
         if ((s32)((u32)*(u16 *)(group + 4) << 16) == 0) { /* PS1-layout; the shifted halfword: the plain (s16) test compiles to an andi mask instead of the original sll */
             if (*(u16 *)group & 0x20) {
-                PS1_P(u8, *(u32 *)(group + 0x3C))[3] = 0x80; /* PS1-layout */
-                PS1_P(u8, *(u32 *)(group + 0x3C))[8] = 0; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0x64) = servbot->f56; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0x9C) = 0x20; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0xA0) = 0xC; /* PS1-layout */
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f03 = 0x80;
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f08 = 0;
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f64 = servbot->f56;
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f9C = 0x20;
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->fA0 = 0xC;
                 *(u16 *)group &= 0xFFDF;
             }
             servbot->anim_id = 9;
@@ -929,7 +929,7 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         servbot->f56 = (servbot->f56 + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0) {
             servbot->state++;
-            *(s16 *)(group + 4) = 0xA; /* PS1-layout */
+            ((StgGrp328 *)group)->f04 = 0xA;
         }
         break;
     case 5:
@@ -943,7 +943,7 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         break;
     case 6:
         *(u16 *)group |= 1;
-        PS1_P(u8, *(u32 *)(group + 0x40))[0xF] |= 2; /* PS1-layout */
+        PS1_P(StgRec, ((StgGrp328 *)group)->f40)->f0F |= 2;
         break;
     }
     if (servbot->fA6 != 0) {
