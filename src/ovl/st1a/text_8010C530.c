@@ -1445,7 +1445,7 @@ void Stg_ground_obj_mode2_start(StgRec *obj) {
         obj->anim_id = 1;
         obj->f350 = 0;
         n++;
-        obj->sub.f4 = (*(u16 *)((u8 *)obj + 0x34A) /* PS1-layout */ & 0x1F) + 0x1E;
+        obj->sub.f4 = (STG_GET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt) /* the rand() halfword Stg_ground_obj_run stores */ & 0x1F) + 0x1E;
         obj->f09 = n;
     }
 }
@@ -1511,7 +1511,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
             m = (StgMove *)spawned;
             ((ObjHdr *)spawned)->flag = 1;
             ((ObjHdr *)spawned)->kind = 9;
-            spawned[3] = 3; /* PS1-layout: pad3 of the pool header (ObjHdr) */
+            ((ObjHdr *)spawned)->pad3 = 3;
             m->pos = *(StgPos *)&rec->f180[1];
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
@@ -1582,7 +1582,7 @@ void Stg_ground_obj_mode3_start(StgRec *rec) {
 
     rec->anim_id = 5;
     flags = rec->sub.flags;
-    seed = *(u16 *)((u8 *)rec + 0x34A); /* PS1-layout */
+    seed = STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt); /* the rand() halfword Stg_ground_obj_run stores */
     next_step = next_step + 1;
     rec->sub.flags = flags | 2;
     rec->sub.f4 = (seed & 0x1F) + 0x1E;
@@ -1881,7 +1881,7 @@ void Stg_ground_obj_mode6_set_walk_frames(StgRec *rec) {
                 sub->counters.f4 = vx;
             }
         } else {
-            rec->sub.f4 = (*(u16 *)((u8 *)rec + 0x34A) & 0x1F) + 0x1E; /* PS1-layout */
+            rec->sub.f4 = (STG_GET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt) & 0x1F) + 0x1E; /* the rand() halfword Stg_ground_obj_run stores */
         }
         rec->anim_id = 8;
         rec->f09 = rec->f09 + 1;
@@ -1934,10 +1934,8 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
 /* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
  * the record back to its pool (func_80031824, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *obj) {
-    u8 *rec = (u8 *)obj; /* PS1-layout: the byte view of the record for the untyped callees and the +0x180 address */
-
-    Stage_pickup_drop_first(rec, rec + 0x180); /* PS1-layout */
-    func_80031824(rec);
+    Stage_pickup_drop_first(obj, &obj->f180[0]);
+    func_80031824((u8 *)obj);
 }
 
 extern u32 D_80098844;
