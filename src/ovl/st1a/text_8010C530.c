@@ -2687,7 +2687,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
     s32 ang;
     s32 sinv;
     s32 v;
-    u8 *e;
+    StgTmr *e;
     StgBurstSub *sub;
     s32 flags;
 
@@ -2698,7 +2698,7 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
     sub = (StgBurstSub *)((u8 *)obj + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
     o = tmp;
-    e = (u8 *)obj + 0x1D8; /* PS1-layout */
+    e = &((StgGunnerRec *)obj)->timer;
     if (o != 0) {
         o->kind = 3;
         o->f2 = 1;
@@ -2730,8 +2730,8 @@ void Stg_gunner_fire_shot(StgRec *obj, s32 value) {
             value = rcos(obj->f56 + 0x800);
             sinv = rsin(obj->f56 + 0x800);
         } else {
-            value = rcos(obj->f56 + St1a_burst_heading_offsets[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
-            sinv = rsin(obj->f56 + St1a_burst_heading_offsets[((StgRec *)((u8 *)e - 0x1D8))->f1DE] /* PS1-layout */);
+            value = rcos(obj->f56 + St1a_burst_heading_offsets[e->f6]); /* f1DE, the volley counter */
+            sinv = rsin(obj->f56 + St1a_burst_heading_offsets[e->f6]);
         }
         if (o->fF == 0x10) {
             o->pos.x = obj->f180[0].vx;
@@ -2824,7 +2824,7 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
     case 0:
         if ((((StgRec *)scene)->f09 == 2) && (((StgRec *)scene)->f10 == 0x14)) {
             obj->anim_id = 1;
-            *(s16 *)((u8 *)cursors + 0x2) = 0; /* PS1-layout */
+            ((StgInit *)cursors)->f02 = 0;
             obj->f09 += 1;
         }
         break;
@@ -2833,7 +2833,7 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
             switch (((StgRec *)scene)->f10) {
             case 0x10E:
                 obj->anim_id = 2;
-                *(s16 *)((u8 *)cursors + 0x2) = 0; /* PS1-layout */
+                ((StgInit *)cursors)->f02 = 0;
                 break;
             case 0xF0:
             case 0x140:
@@ -2873,7 +2873,7 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
         } else if (((StgRec *)scene)->f09 == 9) {
             if (((StgRec *)scene)->f10 == 1) {
                 obj->anim_id = 3;
-                *(s16 *)((u8 *)cursors + 0x2) = 0; /* PS1-layout */
+                ((StgInit *)cursors)->f02 = 0;
                 Stg_start_second_script_cursor(obj, cursors, 2);
                 obj->f09 += 1;
             }
@@ -2963,7 +2963,7 @@ void MainGate_cue_two_cursor_scene_actor(StgRec *obj, void *scene, void *cursors
                 break;
             case 40:
                 obj->f00 &= 0xFD;
-                *((u8 *)cursors + 0x12) = 0; /* PS1-layout */
+                ((StgInit *)cursors)->f12 = 0;
                 MainGate_spawn_kind_5_effect_at_offset(obj);
                 obj->f0C += 1;
                 break;
@@ -3640,7 +3640,7 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
 
     switch (actor->f09) {
     case 0:
-        ((StgInit *)cursors)->f12 = 0; /* PS1-layout */
+        ((StgInit *)cursors)->f12 = 0;
         Stg_start_first_script_cursor_b(actor, cursors, 0);
         Stg_start_second_script_cursor_b(actor, cursors, 0);
         MainGate_step_player_script_cursors((u8 *)actor, cursors);
@@ -3685,17 +3685,17 @@ void MainGate_step_actor_intro_cues(StgRec *actor, void *scene_record, void *cur
             actor->anim_id = 0x10;
             actor->f78 = 0;
             actor->prev_anim_id = 0xFF;
-            ((StgInit *)cursors)->f02 = 0; /* PS1-layout */
+            ((StgInit *)cursors)->f02 = 0;
             Stg_start_first_script_cursor_b(actor, cursors, 1);
             Stg_start_second_script_cursor_b(actor, cursors, 0);
             Stg_step_model_row_script_pair_7E((u8 *)actor, cursors);
-            ((StgInit *)cursors)->f12 = 1; /* PS1-layout */
+            ((StgInit *)cursors)->f12 = 1;
             actor->f09 = 0;
             actor->state = 0;
             actor->f0B = 0;
             actor->f08 += 1;
             /* lbu at 80113420: removing the u8 value cast changes 1 line. */
-            func_800322A8((u8 *)actor, (u8)actor->anim_id, ((StgInit *)cursors)->f02 /* PS1-layout */);
+            func_800322A8((u8 *)actor, (u8)actor->anim_id, ((StgInit *)cursors)->f02);
         }
         return;
     }
