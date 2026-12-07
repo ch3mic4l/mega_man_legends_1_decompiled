@@ -1478,13 +1478,13 @@ extern u8 St04_thrown_object_collision_bounds[];
 void St04_init_collision_actor_matrix(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     s32 scale[3];
-    u8 *matrix_bytes;
+    MATRIX *matrix;
 
-    record_bytes[0] |= 6; /* PS1-layout */
+    h->f00 |= 6;
     func_8002F9C4(record_bytes, NULL);
-    matrix_bytes = record_bytes + 0x8C; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x54) = 0x400; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x58) = 0; /* PS1-layout */
+    matrix = &((St04PoseRec *)h)->m;
+    h->rot_x = 0x400;
+    h->rot_z = 0;
     /* the matrix is initialised with raw word stores, as in the original: typed halfword stores (with the padding halfword cleared) change 10 lines and grow the function */
     *(s32 *)(record_bytes + 0x8C) = 0x1000; /* PS1-layout */
     *(s32 *)(record_bytes + 0x90) = 0; /* PS1-layout */
@@ -1494,38 +1494,33 @@ void St04_init_collision_actor_matrix(StgRec *h) {
     *(s32 *)(record_bytes + 0xA0) = 0; /* PS1-layout */
     *(s32 *)(record_bytes + 0xA4) = 0; /* PS1-layout */
     *(s32 *)(record_bytes + 0xA8) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x56) = *(s8 *)&h->f0F * 0x10; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)(record_bytes + 0x54), (MATRIX *)matrix_bytes); /* PS1-layout */
+    h->f56 = *(s8 *)&h->f0F * 0x10;
+    RotMatrixYXZ(&((St04PoseRec *)h)->rot, matrix);
     scale[2] = 0x200; /* stored last-to-first like the original */
     scale[1] = 0x200;
     scale[0] = 0x200;
-    ScaleMatrix((MATRIX *)matrix_bytes, (VECTOR *)scale);
-    *(s16 *)(record_bytes + 0x64) = 0x200; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x44) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x46) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x48) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x4C) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x4E) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x50) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x66) = 0x80; /* PS1-layout */
+    ScaleMatrix(matrix, (VECTOR *)scale);
+    h->f64 = 0x200;
+    h->vel_x = 0;
+    h->vel_y = 0;
+    h->vel_z = 0;
+    h->accel_x = 0;
+    h->accel_y = 0;
+    h->f50 = 0;
+    h->f66 = 0x80;
     *(s32 *)(record_bytes + 0xC8) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0xC4) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0xC0) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0xBC) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0xB4) = 0x808080; /* PS1-layout */
+    h->fC4 = 0;
+    h->fC0 = 0;
+    STG_SET_HALF_PAIR(h->fBC, h->fBE, 0, 0);
+    h->fB4 = 0x808080;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    *(s32 *)(record_bytes + 0x78) = (s32)PS1_A(St04_thrown_object_collision_bounds); /* PS1-layout */
-    func_8004B414(record_bytes); /* PS1-layout: the record */
-    record_bytes[0x74] = 0; /* PS1-layout */
-    record_bytes[0x8] = record_bytes[0x8] + 1; /* PS1-layout */
+    h->f78 = (s32)PS1_A(St04_thrown_object_collision_bounds);
+    func_8004B414(record_bytes);
+    h->f74 = 0;
+    h->f08 = h->f08 + 1;
 }
 
-/* Four words (0x1C..0x2B and 0x34..0x43 of the record). */
-typedef struct {
-    u32 w0, w1, w2, w3;
-} St04Quad;
-PS1_LAYOUT(St04Quad, 0x10);
 void Stg_integrate_thrown_object(StgRec *arg0);
 s32 Stg_collide_thrown_object(StgRec *arg0);
 
@@ -1537,7 +1532,7 @@ void Stg_step_thrown_object(StgRec *obj) {
     /* unused frame slot shared with the sibling functions st06:Stg_step_bounded_turning_move (in other stage overlays): the same 64 B frame, registers saved at sp+40/44/48/52/56, unused local area sp+28..39, sp+60..63 */
     s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller than the original (0x38 instead of 0x40) */
 
-    *(St04Quad *)((u8 *)obj + 0x34) = *(St04Quad *)((u8 *)obj + 0x1C); /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     Stg_integrate_thrown_object(obj);
     if (obj->state != 0) {
@@ -1548,14 +1543,14 @@ void Stg_step_thrown_object(StgRec *obj) {
     } else {
         obj->f74 = 0;
     }
-    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout */
+    matrix = &((St04PoseRec *)obj)->m;
+    RotMatrixYXZ(&((St04PoseRec *)obj)->rot, matrix);
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix(matrix, &scale);
     Stg_collide_thrown_object(obj);
-    if (*(u32 *)((u8 *)obj + 0xBC) & 0x20000000) { /* PS1-layout */
+    if (PS1_GET_HALF_PAIR_WORD(obj->fBC, obj->fBE) & 0x20000000) {
         s32 horizontal_speed = (rand() & 0xF) + 0x20;
         s32 vertical_speed = (rand() & 0xF) + 0x28;
         s16 *heading = &((PL_WORK *)D_800B51B0)->rot.y;
