@@ -178,7 +178,7 @@ void Stg_actor_spawn_shot(StgRec *arg0);
  * fires a shot (Stg_actor_spawn_shot, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
  * halfword +0x35C from the kind's descriptor row (byte 0xC). */
 void Stg_actor_back_off_and_fire(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 h;
     s32 t;
 
@@ -186,18 +186,18 @@ void Stg_actor_back_off_and_fire(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 0x15;
-        *(u16 *)(s + 4) = 0xD; /* PS1-layout */
-        *(u16 *)(s + 8) = 0; /* PS1-layout */
+        s->f04 = 0xD;
+        s->f08 = 0;
         func_8001A050(0xB1, &rec->pos);
         /* fallthrough */
     case 1:
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
+        s->f04 -= 1;
+        if (s->f04 < 0) {
             rec->state = 2;
-            if (*(s16 *)(s + 6) != 0) { /* PS1-layout */
-                *(u16 *)(s + 4) = 0; /* PS1-layout */
+            if (s->f06 != 0) {
+                s->f04 = 0;
             } else {
-                *(u16 *)(s + 4) = 0x10; /* PS1-layout */
+                s->f04 = 0x10;
             }
         } else {
             func_8002FEA4((u8 *)rec, -0x70, 0, 0);
@@ -213,22 +213,22 @@ void Stg_actor_back_off_and_fire(StgRec *rec) {
             break;
         }
     case 2:
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(s + 4) <= 0) { /* PS1-layout */
+        s->f04 -= 1;
+        if (s->f04 <= 0) {
             rec->state = 3;
             rec->anim_id++;
-            *(u16 *)(s + 4) = 0xB; /* PS1-layout */
+            s->f04 = 0xB;
             Stg_actor_spawn_shot(rec);
         }
         break;
     case 3:
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if (*(s16 *)(s + 4) < 0) { /* PS1-layout */
+        s->f04 -= 1;
+        if (s->f04 < 0) {
             rec->state = 4;
-            *(u16 *)(s + 4) = 6; /* PS1-layout */
+            s->f04 = 6;
         } else {
             /* the same walk and bounce as case 1, written out (cc1 cross-jumps them) */
-            func_8002FEA4((u8 *)rec, -*(s16 *)(s + 4) * 0x20, 0, 0); /* PS1-layout */
+            func_8002FEA4((u8 *)rec, -s->f04 * 0x20, 0, 0);
             func_8004B414((u8 *)rec);
             h = func_80048E6C((u8 *)rec);
             ((StgMove *)rec)->pos.y = h;
@@ -240,12 +240,12 @@ void Stg_actor_back_off_and_fire(StgRec *rec) {
             break;
         }
     case 4:
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
+        s->f04 -= 1;
+        if (s->f04 < 0) {
             /* table byte read before the flag store, kept for the match */
-            t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 0xC]; /* PS1-layout */
-            *(u16 *)s |= 1; /* PS1-layout */
-            *(u16 *)(s + 0x34) = t; /* PS1-layout */
+            t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 0xC];
+            s->f00 |= 1;
+            s->f34 = t;
             return;
         }
         func_8002FEA4((u8 *)rec, 0xE0, 0, 0);
