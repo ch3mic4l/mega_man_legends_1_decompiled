@@ -18,6 +18,8 @@ UPDATE = "git submodule update --init --recursive --checkout"
 
 @pytest.fixture
 def checkout(tmp_path, monkeypatch):
+    # This repository is on `integration` and its own config/branches.yaml says so: drop tests/conftest.py's override (m7-cutfix1).
+    monkeypatch.delenv("MML_INTEGRATION_BRANCH", raising=False)
     monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")

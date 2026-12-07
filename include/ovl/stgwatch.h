@@ -28,8 +28,4 @@ typedef struct {
 } StgWatchArea;
 PS1_LAYOUT(StgWatchArea, 12);
 
-/* The pad class code selects (Pool_class_of_id: 0x20, 0x40, 0x60, 0xE0 pick D_800987E8, D_80098B20, D_800987CC, D_800989CC) against the copy of it the
- * last call kept: the bit 31 - (code & 0x1F) when it was set in the copy and has changed. */
-#define STG_EDGE(cur, prev, code) ((((cur) ^ (prev)) & (prev)) & ((1u << 31) >> ((code) & 0x1F)))
-
 #endif
