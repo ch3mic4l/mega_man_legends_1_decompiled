@@ -2788,7 +2788,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
         r->rot_x = r->rot_x + 0x190;
-        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)&((StgMove *)r)->fix /* the three fixed-point words */, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;
@@ -2834,7 +2834,7 @@ void Stg_hoverer_step(StgRec *rec) {
         }
     }
     PS1_FN(StgFn, St14_hoverer_mode_handlers[rec->f09])(rec);
-    func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, 0x20, 0, 0x8000, rec->f01, (u8 *)sub + 0x1C /* PS1-layout */, 0x04080000, 0x800000, 0);
+    func_800341BC((u8 *)&rec->pos, 0x20, 0, 0x8000, rec->f01, (u8 *)sub + 0x1C /* PS1-layout */, 0x04080000, 0x800000, 0);
     sub->f1C = 0;
 }
 
@@ -2842,6 +2842,15 @@ void Stg_hoverer_step(StgRec *rec) {
 void St14_defer_record_10C_free_1AE0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
+
+/* The records that keep a rotation MATRIX at 0x8C in place of StgRec f8C..fA8 (the hoverer, actor 0x23 and the expanding effect), as
+ * shl_09's Shl09MatrixRec does; a view of StgRec (PS1-layout). The matrix is built there (RotMatrix / RotMatrixYXZ) and read back by
+ * ScaleMatrix and MulMatrix: Stg_hoverer_run, St14_actor_23_init_scaled_matrix, St14_init_expanding_effect, St14_step_expanding_fading_effect. */
+typedef struct {
+    u8 pad0[0x8C];
+    MATRIX matrix;  /* 0x8C */
+} St14MatrixRec;
+PS1_LAYOUT(St14MatrixRec, 0xAC);
 
 void Shadow_queue_at_ground(void *, s32, s32, s32);
 extern u32 St14_hoverer_handlers[];
@@ -2864,7 +2873,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     m->rot2 = m->rot;
     PS1_FN(StgFn, St14_hoverer_handlers[r->f08])(r);
     *(StgPos *)((u8 *)r + 0xAC) /* PS1-layout */ = m->pos;
-    mat = (MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */;
+    mat = &((St14MatrixRec *)r)->matrix;
     v = *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */;
     /* matching form: the matrix is initialized word by word (ordinary typed halfword stores change the codegen) */
     *(s32 *)((u8 *)r + 0x8C) /* PS1-layout */ = 0x1000;
@@ -2889,7 +2898,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     *(s32 *)((u8 *)&ident + 0x14) = 0;
     *(s32 *)((u8 *)&ident + 0x18) = 0;
     *(s32 *)((u8 *)&ident + 0x1C) = 0;
-    RotMatrix((SVECTOR *)((u8 *)r + 0x54) /* PS1-layout */, &ident);
+    RotMatrix((SVECTOR *)&m->rot, &ident);
     MulMatrix(mat, &ident);
     if (r->f00 & 2) {
         Shadow_queue_at_ground((u8 *)r + 0xAC /* PS1-layout */, 0x30, 0x200, (s16)r->f56);
@@ -2922,13 +2931,13 @@ void St14_actor_23_init_scaled_matrix(StgRec *r) {
     VECTOR scale;
     MATRIX *mat;
 
-    mat = (MATRIX *)((u8 *)r + 0x8C) /* PS1-layout */;
+    mat = &((St14MatrixRec *)r)->matrix;
     r->rot_x = 0;
     r->f56 = 0x800;
     r->rot_z = 0;
     r->f00 |= 6;
     *(StgPos *)((u8 *)r + 0xAC) /* PS1-layout */ = r->pos;
-    RotMatrix((SVECTOR *)((u8 *)r + 0x54) /* PS1-layout */, mat);
+    RotMatrix((SVECTOR *)&((StgMove *)r)->rot, mat);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -2951,8 +2960,8 @@ void St14_actor_23_wait_select_then_set_flag_635(StgRec *rec) {
     if (D_800B5334 == PS1_A(record_bytes)) {
         if (Sce_flag_test(0x635) == 0) {
             func_8001DA8C(0x635);
-            record_bytes[9] = 0; /* PS1-layout */
-            record_bytes[8] = (record_bytes[8] + 1); /* PS1-layout */
+            rec->f09 = 0;
+            rec->f08 = (rec->f08 + 1);
         }
     }
     func_80051B68(record_bytes, 1, -1, 0);
