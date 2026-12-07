@@ -690,7 +690,7 @@ s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
  * is 0, f80 <= 0x11FFFF, the turn step is under 0x10 and ((f36E + 0x400) & 0xFFF) < 0x800 (f36E in the wrapped half-open
  * interval [-0x400, 0x400): -0x400 is in, +0x400 is out); else group flag 1 when flag 0x10 is clear. */
 void Stg_actor_approach_pick_attack(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 step;
     s32 height;
     s32 y;
@@ -701,19 +701,19 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        *(s16 *)((u8 *)rec + 0x32C) = 0x5A; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+        rec->f32C = 0x5A;
+        rec->f330 = 0;
     case 1:
-        if (*(u32 *)((u8 *)rec + 0x80) > 0x480000 && (*(u16 *)grp & 0x10)) { /* PS1-layout */
+        if (*(u32 *)((u8 *)rec + 0x80) > 0x480000 && (grp->f00 & 0x10)) { /* PS1-layout */
             rec->f09 = 3;
             ((StgStateHw *)rec)->state_f0B = 0;
             return;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
-        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
+        grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
-        *(s32 *)(grp + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        grp->f48 = func_8004B414((u8 *)rec);
         if (rec->fA6 == 1) {
             func_8001A050(0xB0, &rec->pos);
         }
@@ -726,33 +726,33 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             goto restart;
         }
-        if (*(s32 *)(grp + 0x48) & 0xF00) { /* PS1-layout */
+        if (grp->f48 & 0xF00) {
 restart:
             rec->f09 = 1;
             ((StgStateHw *)rec)->state_f0B = 0;
             rec->f0E = 4;
             return;
         }
-        if (*(s16 *)(grp + 0x36) == 0 && *(u32 *)((u8 *)rec + 0x80) <= 0x11FFF) { /* PS1-layout */
+        if (grp->f36 == 0 && *(u32 *)((u8 *)rec + 0x80) <= 0x11FFF) { /* PS1-layout */
             rec->f09 = 0xA;
             ((StgStateHw *)rec)->state_f0B = 0;
-            *(u16 *)grp = *(u16 *)grp & 0xFFFE;
+            grp->f00 = grp->f00 & 0xFFFE;
             return;
         }
-        if (*(s16 *)(grp + 0x34) == 0 && *(u32 *)((u8 *)rec + 0x80) <= 0x11FFFF) { /* PS1-layout */
-            s32 t = *(s16 *)(grp + 0x44); /* PS1-layout */
+        if (grp->f34 == 0 && *(u32 *)((u8 *)rec + 0x80) <= 0x11FFFF) { /* PS1-layout */
+            s32 t = grp->f44;
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
-                if (((*(s16 *)(grp + 0x46) + 0x400) & 0xFFF) < 0x800) { /* PS1-layout */
+                if (((grp->f46 + 0x400) & 0xFFF) < 0x800) {
                     rec->f09 = 4;
                     ((StgStateHw *)rec)->state_f0B = 0;
                     return;
                 }
             }
         }
-        flags = *(u16 *)grp;
+        flags = grp->f00;
         if (!(flags & 0x10)) {
-            *(u16 *)grp = flags | 1;
+            grp->f00 = flags | 1;
         }
         break;
     }
