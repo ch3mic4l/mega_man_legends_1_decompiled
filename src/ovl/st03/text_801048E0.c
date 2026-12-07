@@ -738,8 +738,8 @@ void Stg_roamer_defeat(StgRec *rec) {
  * fAC 0; phase 1 counts it down and, once negative, sets group flag 0x01 so Stg_roamer_step picks the next behaviour. */
 void Stg_roamer_idle(StgRec *rec) {
     StgSub *sub;
-    s16 t;
-    u8 st;
+    s16 t; /* NEEDED (formlint): as s32, 11 differing lines, size 108 -> 100 B */
+    u32 st;
 
     sub = &rec->sub;
     st = rec->state;
@@ -1067,6 +1067,7 @@ void Stg_roamer_launch_child(StgRec *rec) {
         if ((s16) sub->f4 >= 0) {
             break;
         }
+        /* NEEDED (formlint): the link is reread from sub->u38.link at each of its 4 uses; a local copy of it: 32 differing lines, size 240 -> 224 B. */
         PS1_P(StgRec, sub->u38.link)->f08 = 0;
         PS1_P(StgRec, sub->u38.link)->f64 = rec->f56;
         obj = PS1_P(StgRec, sub->u38.link);
