@@ -480,7 +480,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
  * Slot 1 of the interactive object's f08 table St1a_interactive_object_handlers: ticks its countdown and steps on when it runs out; damage through func_80107488. */
 void Stg_interactive_object_countdown(StgRec *rec) {
     u8 step = rec->f09;
-    u8 left;
+    u8 left; /* NEEDED (formlint): as u32 or s32, 5 differing lines, 112 -> 108 B */
 
     switch (step) {
     case 0:
