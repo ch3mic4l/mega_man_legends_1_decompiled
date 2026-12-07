@@ -872,7 +872,7 @@ void Stg_dash_and_slide_attack(StgRec *rec) {
     s32 n;
     s32 v;
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    g->player = PS1_A(D_800B51B0);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -900,14 +900,14 @@ void Stg_dash_and_slide_attack(StgRec *rec) {
         /* rereads pos.y from the record: a local holding it differs by 15 lines */
         rec->pos.y = func_80048E6C((u8 *)rec);
         rec->f20 = (u32)(s32)rec->pos.y << 16;
-        d = rec->pos.y - *(s16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+        d = rec->pos.y - ((StgMove *)rec)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 return;
             }
             goto snap_back; /* both distance tests reach the same snap-back code */
         }
-        if (*(s16 *)((u8 *)rec + 0x2E) - rec->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
 snap_back:
             rec->f09 = 0xA;
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
@@ -932,13 +932,12 @@ snap_back:
                     g->flags &= 0xFDFF;
                     g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {
-                        /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
-                        *PS1_P(u8, g->f54) = 1;
-                        PS1_P(u8, g->f54)[2] = 9;
-                        PS1_P(u8, g->f54)[3] = 0;
-                        *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = rec->pos; /* PS1-layout */
-                        ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)rec)->fix;
-                        Position_add_rotated_offset((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
+                        PS1_P(StgRec, g->f54)->f00 = 1;
+                        PS1_P(StgRec, g->f54)->f02 = 9;
+                        PS1_P(StgRec, g->f54)->f03 = 0;
+                        PS1_P(StgRec, g->f54)->pos = rec->pos;
+                        PS1_P(StgMove, g->f54)->fix = ((StgMove *)rec)->fix;
+                        Position_add_rotated_offset(PS1_P(StgMotionArr, g->f54)->pos.values, PS1_P(StgMotionArr, g->f54)->fix.values, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
                         PS1_P(StgRec, g->f54)->f64 = rec->f56;
                         PS1_P(StgRec, g->f40)->f0F |= 1;
                         PS1_P(StgRec, g->f44)->f09 = 0;
