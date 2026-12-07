@@ -1139,9 +1139,9 @@ s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
  * Y speed) and St05_spawn_kind3_fx_at_four_points (state 2 on odd countdown values, state 6 once pos.y is no longer negative). */
 void Stg_landing_sequence_step(StgRec *obj) {
     LandingCycle *cycle;
-    s16 segment;
-    s16 speed_y;
-    u16 countdown;
+    s16 segment; /* NEEDED: as s32, 40 differing lines (744 B) */
+    s16 speed_y; /* NEEDED: as s32, 23 differing lines (776 B) */
+    u32 countdown;
 
     cycle = &((LandingActor *)obj)->cycle;
     switch (obj->f09) {
