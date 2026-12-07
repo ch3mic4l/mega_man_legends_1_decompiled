@@ -1496,6 +1496,46 @@ def make_check_notes(lines, fences, in_fence):
     return out
 
 
+H10_RE = re.compile(r"\bin (?:the|my|this|your|its) (?:own )?pane\b|\blocally\b|\blocal (?:run|process)\b"
+                    r"|\bdirect(?:ly)?\b(?!\s+(?:casts?|calls?|access|reads?|writes?|pointers?|fields?|members?|loads?|stores?"
+                    r"|index|jumps?|branch(?:es)?|children|parent|use)\b)", re.I)
+H10_NEG_RE = re.compile(r"\b(?:not|never|no|nor|without|instead of|rather than|than)\s+(?:\w+\s+){0,2}$", re.I)
+H10_TOOLS_RE = re.compile(r"(?<![\w/.-])(?:tools/)?(reportlint|namepreflight|branchclash|commitgate|mergepreflight)(?:\.py)?"
+                          r"(?![\w-])")
+H10_GAP_RE = re.compile(r"\bMJS GAP\b", re.I)
+
+
+def _check_words(kind):
+    """The words an `MJS GAP:` line may name check KIND by: its name, and its last word (`mergetests-range`, `test_x`)."""
+    words = {kind.lower()}
+    last = kind.split()[-1].lower()
+    if not last.startswith("-"):
+        words.add(last)
+    return words
+
+
+def pane_runs(lines, in_fence):
+    """[H10] (retro 2026-12-05 #3): a check row that says the check ran "in the pane", "locally" or "direct(ly)" (not negated)
+    while no `MJS GAP` line of the report names that check: every check runs as an MJS job (user 2026-12-02 16:5x); one MJS
+    cannot run is reported on an `MJS GAP:` line, never run in the pane."""
+    rows = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
+    gaps = " \n".join(x.lower() for x in rows if H10_GAP_RE.search(x))
+    out = []
+    for i, x in enumerate(rows, 1):
+        if not x or H10_GAP_RE.search(x):
+            continue
+        hit = next((m for m in H10_RE.finditer(x) if not H10_NEG_RE.search(x[max(0, m.start() - 60):m.start()])), None)
+        if not hit:
+            continue
+        kinds = list(dict.fromkeys([k for _a, _b, k in u_mentions(x)] + H10_TOOLS_RE.findall(x)))
+        bare = [k for k in kinds if k and not any(w in gaps for w in _check_words(k))]
+        if bare:
+            out.append(("H10", i, f"the row says {', '.join(f'`{k}`' for k in bare[:3])} ran `{hit.group(0)}`, and no `MJS GAP` "
+                        "line names it: every check runs as an MJS job (user 2026-12-02 16:5x); run it in MJS and cite the job, "
+                        "or add `MJS GAP: <check>: <what MJS would need>`"))
+    return out
+
+
 def u_name(tree, o):
     return checksummary.rel(tree, o["path"]) if tree else o["path"]
 
@@ -3865,8 +3905,9 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             notes += unchecked
         except Exception as error:
             out.append(("H4", 1, f"variant evidence could not be checked: {error}"))
-    # m7-retrotool22 r1 (retro 2026-12-05 #2 (b) (c)): [H9] gap notes and unpiped make check
+    # m7-retrotool22 r1 (retro 2026-12-05 #2 (b) (c), #3): [H9] gap notes and unpiped make check, [H10] checks run in the pane
     out += make_check_notes(lines, fences, in_fence)
+    out += pane_runs(lines, in_fence)
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
         out += o_rows(lines, brief)

@@ -182,3 +182,35 @@ def test_h8_h9_accept_no_ack(tree):
     report = "- reportlint ack [H8] \"no passing\": the orchestrator tests the tip anyway\n"
     left, done, _bad, notes = rp.account(found, report)
     assert left == found and done == 0 and any("accepts no ack" in t for _n, t in notes)
+
+
+# --- [H10] retro 2026-12-05 #3 -----------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("line", [
+    "- branchclash: no conflict (run in the pane: needs local refs)\n",
+    "- `tools/formlint.py --range BASE..TIP`: 0 findings, run locally\n",
+    "- reportlint: 0 findings (ran direct on the host)\n",
+])
+def test_h10_check_run_in_the_pane_without_mjs_gap(tree, line):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert rules(lint(tree, base, tip, line)) == ["H10"]
+
+
+def test_h10_mjs_gap_line_covers_the_check(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    body = ("- branchclash: no conflict (run in the pane: needs local refs)\n"
+            "- MJS GAP: branchclash: a job has no lane refs; MJS would need a pinned-refs snapshot\n")
+    assert lint(tree, base, tip, body) == []
+
+
+@pytest.mark.parametrize("line", [
+    "- make check: green in MJS, never locally (MJS job j1)\n",
+    "- formlint: 0 findings (the direct casts kept)\n",
+    "- the walkthrough was read locally, no check named here\n",
+])
+def test_h10_negated_or_no_check_is_clean(tree, line):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert lint(tree, base, tip, line) == []
