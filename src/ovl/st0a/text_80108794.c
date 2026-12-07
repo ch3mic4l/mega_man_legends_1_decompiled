@@ -282,7 +282,7 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
     u8 i; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
-    u8 *e;
+    StgSpark *e;
 
     for (i = 0; i < 6; i++) {
         table_bytes[0] = (i < 3) ? 1 : 2; /* PS1-layout */
@@ -318,10 +318,10 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
             if ((table_bytes + i)[4] >= 8) { /* PS1-layout */
                 (table_bytes + i)[4] = 7;
                 for (j = 0; j < 8; j++) {
-                    e = table_bytes + 0x14 + i * 0x80 + j * 0x10; /* PS1-layout */
-                    e[4] = 0; /* PS1-layout */
-                    e[5] = 0; /* PS1-layout */
-                    *(u16 *)(e + 6) = 0; /* PS1-layout */
+                    e = (StgSpark *)(table_bytes + 0x14 + i * 0x80 + j * 0x10); /* PS1-layout: entry j of group i, 16-byte entries from 0x14 */
+                    e->phase = 0;
+                    e->step = 0;
+                    e->life = 0;
                 }
             }
         }
@@ -336,7 +336,7 @@ void Stg_spark_groups_step(StgRec *r, s32 *tbl) { /* the table's type; the bytes
     u8 i; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
-    u8 *e;
+    StgSpark *e;
 
     for (i = 0; i < ((u8 *)tbl)[3]; i++) { /* PS1-layout */
         switch (i) {
@@ -371,10 +371,10 @@ void Stg_spark_groups_step(StgRec *r, s32 *tbl) { /* the table's type; the bytes
             if (((u8 *)tbl + i)[4] >= 8) { /* PS1-layout */
                 ((u8 *)tbl + i)[4] = 7;
                 for (j = 0; j < 8; j++) {
-                    e = (u8 *)tbl + 0x14 + i * 0x80 + j * 0x10; /* PS1-layout */
-                    e[4] = 0; /* PS1-layout */
-                    e[5] = 0; /* PS1-layout */
-                    *(u16 *)(e + 6) = 0; /* PS1-layout */
+                    e = (StgSpark *)((u8 *)tbl + 0x14 + i * 0x80 + j * 0x10); /* PS1-layout: entry j of group i, 16-byte entries from 0x14 */
+                    e->phase = 0;
+                    e->step = 0;
+                    e->life = 0;
                 }
             }
         }
@@ -1883,8 +1883,8 @@ void Stg_leash_obj_return_home(StgRec *r) {
     s32 lim;
     u8 state; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */
 
-    dist = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
-    STG_SET_HALF_PAIR_WORD(r->f350, r->f352, dist);
+    dist = func_800302E4((u8 *)&r->pos, (u8 *)&((StgLeashRec *)r)->home) >> 7;
+    ((StgLeashRec *)r)->home_dist = dist;
     state = r->f09;
     switch (state) {
     case 0:
@@ -1895,8 +1895,8 @@ void Stg_leash_obj_return_home(StgRec *r) {
         }
         goto reset_state;
     case 1:
-        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x364), r->f56, r->f64)) & 0xFFF; /* PS1-layout */
-        if ((u32)*(s32 *)((u8 *)r + 0x350) >= 2U) { /* PS1-layout */
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((StgLeashRec *)r)->home, r->f56, r->f64)) & 0xFFF;
+        if ((u32)((StgLeashRec *)r)->home_dist >= 2U) {
             break;
         }
 reset_state:
