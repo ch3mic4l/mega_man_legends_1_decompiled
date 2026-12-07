@@ -1493,7 +1493,7 @@ void Stg_track_player_pitch(StgRec *);
 /* The same body as st0c Stg_shooter_watch (a per-frame step of an actor with a timer, a flag byte and a probe; see there).
  * Action 0 of the shooter's four-entry action table St10_shooter_mode_handlers (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
 void Stg_shooter_watch(StgRec *actor) {
-    u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
+    StgShooter308 *sub = &((StgShooterRec *)actor)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s8 *)&actor->f36C != 0) {
@@ -1515,14 +1515,14 @@ void Stg_shooter_watch(StgRec *actor) {
                 && *(s8 *)&actor->f36C == 0) {
                 actor->f09 = 1;
                 actor->f36E = 0;
-                *((u8 *)actor + 0x36D) = 3; /* PS1-layout */
+                ((StgShooterRec *)actor)->shooter.burst = 3;
             }
         }
     }
-    if (sub[0x62] & 0x14) { /* PS1-layout */
-        s32 base = actor->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
+    if (sub->f36A & 0x14) {
+        s32 base = actor->f56 + sub->f320.vy;
 
-        *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
+        sub->f320.vy = (sub->f320.vy + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF;
         Stg_track_player_pitch(actor);
     }
 }
@@ -1594,7 +1594,7 @@ void Stg_shooter_fire(StgRec *actor) {
  * Then on f36E: when it is 0 and the signed byte at 0x36D is nonzero, f09 = 1; when it is 0 and that byte is 0, byte 0x36D = 3, byte 0x36C = 0x3C, f09 = 0. Otherwise f36E is decremented.
  * Action 2 of the shooter's four-entry action table St10_shooter_mode_handlers: counts the shot countdown down (turning toward the player), then fires again (action 1) or, with the burst spent, reloads 3 shots with a 0x3C cooldown and watches (action 0). */
 void Stg_shooter_wait_next_shot(StgRec *obj) {
-    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
+    StgShooter308 *sub = &((StgShooterRec *)obj)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if ((obj->f36A & 0x14) && (obj->f36E < 0x3C)) {
@@ -1603,17 +1603,17 @@ void Stg_shooter_wait_next_shot(StgRec *obj) {
         obj->f320.vy = (obj->f320.vy + turn) & 0xFFF;
         Stg_track_player_pitch(obj);
     }
-    if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; obj->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
-        if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
+    if (sub->countdown == 0) { /* f36E through the +0x308 base; obj->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
+        if (sub->burst != 0) {
             obj->f09 = 1;
             return;
         }
-        sub[0x65] = 3; /* PS1-layout */
-        sub[0x64] = 0x3C; /* PS1-layout */
+        sub->burst = 3;
+        sub->cooldown = 0x3C;
         obj->f09 = 0;
         return;
     }
-    sub[0x66] = sub[0x66] - 1; /* PS1-layout: f36E, see the test above */
+    sub->countdown = sub->countdown - 1; /* f36E, see the test above */
 }
 
 /* Hand an effect the third stored point, then initialize or advance the stage record. */
