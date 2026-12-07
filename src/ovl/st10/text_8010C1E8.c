@@ -333,6 +333,34 @@ void Stg_flags_220_advance(void);
 extern u32 D_8008CE0C;
 extern s16 St10_chance_event_offsets[4][2];
 
+/* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here).
+ * The file's other handlers use it as the view of the same words: the matrix words m at 0x18 (Stg_chance_event_step, the award and hold-marker
+ * handlers), the halfword f3E (Stg_award_b_init) and the word f44, the address or flag the record links to (Stg_chance_event_step,
+ * Stg_award_a_part_move, Stg_award_a_ready, Stg_award_b_ready); m7-subrec32. */
+typedef struct {
+    u8 f00;
+    u8 pad01[2];
+    u8 f03;
+    u8 pad04[4];
+    u8 f08;
+    u8 f09;
+    u8 f0A;
+    u8 pad0B;
+    u8 f0C;
+    s8 f0D;
+    u8 pad0E;
+    s8 f0F;
+    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u8 pad14[4];
+    u32 m[8];     /* 0x18 */
+    u8 pad38[6];
+    s16 f3E;      /* 0x3E */
+    u32 f40;      /* 0x40 */
+    s32 f44;      /* 0x44 */
+    u32 f48;      /* 0x48 */
+    u32 f4C;      /* 0x4C */
+} St05Orb;
+PS1_LAYOUT(St05Orb, 0x50);
 /* Switch on state (pl = Player_work); state++ unless stated.
  * 0: pl->fBD |= 0x40; when Actor_has_weapon_action(pl) is 0: pl->f09 = 0x10, pl byte 0xA = 0, state++.
  * 1: when f0C has mask 2: state = 0x1E; else when rand() & 1: Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
@@ -360,7 +388,7 @@ void Stg_chance_event_step(StgRec *obj) {
         pl->fBD |= 0x40;
         if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
@@ -396,7 +424,7 @@ void Stg_chance_event_step(StgRec *obj) {
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
@@ -418,14 +446,14 @@ void Stg_chance_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
     case 16:
         if (!(D_80098A58 & 0x08000000) && (pl->fA7 < 0)) {
             pl->f09 = 0x10;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
@@ -437,7 +465,7 @@ void Stg_chance_event_step(StgRec *obj) {
     case 20:
         obj->f03 += 4;
         func_8002F9C4((u8 *)obj, &obj->f03);
-        m = (u32 *)((u8 *)obj + 0x18); /* PS1-layout: the MATRIX at 0x18 is cleared with word stores, as the original does; matching form: named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
+        m = ((St05Orb *)obj)->m; /* the MATRIX at 0x18 is cleared with word stores, as the original does; matching form: named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
         m[0] = 0x1000;
         m[1] = 0;
         m[2] = 0x1000;
@@ -461,7 +489,7 @@ void Stg_chance_event_step(StgRec *obj) {
             p->f0C = 0;
             p->f0D = 0;
             p->f0F = 8;
-            q = (StgPos *)((u8 *)p + 0x1C); /* PS1-layout */
+            q = (StgPos *)&((StgFx *)p)->f1C; /* the point f1C, f1E, f20 of the func_80031618 slot (StgFx) */
             q->x = obj->f38.x + St10_chance_event_offsets[obj->f03 & 3][0];
             q->y = obj->f38.y - 0xC8;
             q->z = obj->f38.z;
@@ -510,7 +538,7 @@ void Stg_chance_event_step(StgRec *obj) {
         }
         break;
     case 31:
-        p = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)) /* PS1-layout */;
+        p = PS1_P(StgRec, ((St05Orb *)obj)->f44);
         if ((s8)p->f00 == 0) {
             obj->state = 0x28;
         }
@@ -519,7 +547,7 @@ void Stg_chance_event_step(StgRec *obj) {
         if (func_8003A13C() == 0) {
             if (!(obj->f0C & 8)) {
                 pl->f09 = 0x10;
-                *(u8 *)((u8 *)pl + 0xA) = 2; /* PS1-layout */
+                pl->f0A = 2;
                 pl->f184 = 0;
                 pl->fBD &= 0xBF;
             }
@@ -618,31 +646,6 @@ void Stg_award_a_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St10_award_a_handlers[obj->f08])(obj);
 }
 
-/* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
-typedef struct {
-    u8 f00;
-    u8 pad01[2];
-    u8 f03;
-    u8 pad04[4];
-    u8 f08;
-    u8 f09;
-    u8 f0A;
-    u8 pad0B;
-    u8 f0C;
-    s8 f0D;
-    u8 pad0E;
-    s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
-    u8 pad14[4];
-    u32 m[8];     /* 0x18 */
-    u8 pad38[6];
-    s16 f3E;      /* 0x3E */
-    u32 f40;      /* 0x40 */
-    s32 f44;      /* 0x44 */
-    u32 f48;      /* 0x48 */
-    u32 f4C;      /* 0x4C */
-} St05Orb;
-PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
 extern u8 D_80114970[];
 /* Init: f00 |= 6; when f03 is 0: f44 = f3E, f3E = 0. func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f0F << 6, m); f40 = 0x808080; f10 = the address of D_80114970; f48, f4C = 0; f08++. */
