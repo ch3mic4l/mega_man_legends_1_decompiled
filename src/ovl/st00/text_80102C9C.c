@@ -890,9 +890,9 @@ s32 Stg_actor_take_hit(StgRec *rec) {
 
     if (a != 0) {
         if (w & 0x38000000) {
-            rec->fB2 = rec->f6E;
-            rec->f6E -= a;
-            if (rec->f6E <= 0) {
+            *(u16 *)&rec->fB2 = *(u16 *)&rec->f6E; /* PS1-layout */
+            *(u16 *)&rec->f6E -= a; /* PS1-layout */
+            if ((s16)*(u16 *)&rec->f6E <= 0) { /* PS1-layout */
                 s->f00 = (s->f00 & 0xFFFD) | 0x48;
                 a = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 9];
             }
@@ -917,26 +917,26 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                     s->f44 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)s + 0x1C)); /* PS1-layout: the SVECTOR at +0x1C of the group, passed on */
                     if ((((rec->f56 - s->f44) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 7;
-                        rec->f56 = (u16)s->f44;
+                        rec->f56 = *(u16 *)&s->f44; /* PS1-layout */
                     } else {
                         rec->f09 = 8;
-                        rec->f56 = ((u16)s->f44 + 0x800) & 0xFFF;
+                        rec->f56 = (*(u16 *)&s->f44 + 0x800) & 0xFFF; /* PS1-layout */
                     }
                 } else {
                     s->f44 = Bearing_between_svec((SVECTOR *)&St00_take_hit_bearing_origin, (SVECTOR *)((u8 *)s + 0x1C)); /* PS1-layout: the SVECTOR at +0x1C of the group, passed on */
                     if ((((s->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 8;
-                        rec->f56 = (u16)s->f44;
+                        rec->f56 = *(u16 *)&s->f44; /* PS1-layout */
                     } else {
                         rec->f09 = 7;
-                        rec->f56 = ((u16)s->f44 + 0x800) & 0xFFF;
+                        rec->f56 = (*(u16 *)&s->f44 + 0x800) & 0xFFF; /* PS1-layout */
                     }
                 }
                 ((StgStateHw *)rec)->state_f0B = 0;
                 s->f0A = 0;
             } else {
                 if ((s->f14 & 0x20000000)
-                    || (id = 0xA0, !((s16)s->f0A < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 9]))) {
+                    || (id = 0xA0, !(*(s16 *)&s->f0A < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 9]))) { /* PS1-layout */
                     id = 0xA2;
                     if (rec->f09 == 5) {
 call_a0:
@@ -1028,7 +1028,7 @@ void St00_step_paired_effect_cues(StgRec *rec) {
         St00_rise_fx_pair_a = PS1_A(StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x244, 1));
         St00_rise_fx_pair_b = PS1_A(StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x244, 1));
     }
-    if ((s16)STG_GET_BYTE_PAIR_HALF(rec->f0C, rec->f0D) == 4) {
+    if (*(s16 *)&rec->f0C == 4) { /* PS1-layout */
         StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x208, 2);
         StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x208, 2);
     }
