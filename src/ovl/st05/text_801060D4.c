@@ -1673,7 +1673,7 @@ void Stg_actor_chase_player(StgRec *obj) {
             tail->flags |= 1;
             return;
         }
-        if (Bearing_in_windows_vec((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
+        if (Bearing_in_windows_vec((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)&((StgMove *)obj)->fix, obj->f56, 0x400) != 0) {
             obj->f66 = 0x80;
             obj->f09 = 5;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
@@ -1681,7 +1681,7 @@ void Stg_actor_chase_player(StgRec *obj) {
             return;
         }
         turn_step = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f66);
-        if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)obj->f80 < *(u32 *)((u8 *)tail + 0x34) /* PS1-layout */) {
+        if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)obj->f80 < tail->f34) {
             if (obj->f0C == 0) {
                 obj->f09 = 7;
             } else {
@@ -1747,7 +1747,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
             turn = -turn;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 556 -> 548 B. */
-        if ((s16)turn < 0x10 && (u32)obj->f80 < *(u32 *)((u8 *)sub + 0x34) /* PS1-layout */) {
+        if ((s16)turn < 0x10 && (u32)obj->f80 < sub->f34) {
             if (obj->f0C == 0) { /* a store in each arm: a shared temporary takes v1 and moves the fAD load above the store */
                 obj->f09 = 7;
             } else {
@@ -2293,7 +2293,7 @@ void Stg_roamer_rest(StgRec *obj) {
         /* fallthrough */
     case 1:
         if (--sub->f4 < 0) {
-            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x1F) + 8; /* PS1-layout: halfword over sub.f2 and sub.cnt */
+            sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x1F) + 8; /* the halfword over sub.f2 and sub.cnt */
             obj->state = 2;
             obj->anim_id = 0xD;
         case 2:
@@ -2493,7 +2493,7 @@ void Stg_roamer_throw_companion(StgRec *record) {
         /* the table entry is looked up again for each use (a kept pointer takes another register) */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         tgt = PS1_P(StgRec, St05_paired_companions[(s8)record->f0E]);
-        *(SVECTOR *)((u8 *)tgt + 0xC4) = tgt->f180[0]; /* PS1-layout */
+        ((StgProbeRec *)tgt)->probe = tgt->f180[0]; /* the probe copy at 0xC4, as the st0a/st0c shooters make it */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         *(u16 *)((u8 *)PS1_P(StgRec, St05_paired_companions[(s8)record->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
@@ -2544,7 +2544,7 @@ s32 Stg_drift_pick_weighted(StgRec *obj) {
     if (obj->f03 & 1) {
         tab = St05_drift_weights_odd;
     }
-    r = *(u16 *)((u8 *)obj + 0x34A) & 0xF; /* PS1-layout */
+    r = STG_GET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt) & 0xF; /* the halfword over sub.f2 and sub.cnt */
     acc = 0;
     for (i = 0; i < 6; i++) {
         acc += *tab;
