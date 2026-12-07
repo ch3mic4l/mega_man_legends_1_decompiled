@@ -3352,7 +3352,8 @@ void St14_dispatch_lake_message(ObjHdr *h) {
     PS1_FN(StgFn, St14_lake_message_states[rec->f08])(rec);
 }
 
-extern u32 D_800C1C84[];
+/* The halfword at Game_work +0x174: the zone mask St14_init_zone_mask_from_flags builds and the lake message handlers test and set bit by bit (0x6F when all set); every access here is a halfword (lhu/sh). */
+extern u16 D_800C1C84[];
 /* When Sce_flag_test(0x5E) == 0: the halfword at D_800C1C84 |= 0x03 when any of flags 0x531,
  * 0x532, 0x533 is set, |= 0x18 when flag 0x5D is set, |= 0x04 when 0x6E is set, |= 0x40 when 0x41
  * is set. Otherwise that halfword = 0x6F. Then when it equals 0x6F: f08 = 2 and return; else f0D =
@@ -3360,21 +3361,21 @@ extern u32 D_800C1C84[];
 void St14_init_zone_mask_from_flags(StgRec *r) {
     if (Sce_flag_test(0x5E) == 0) {
         if ((Sce_flag_test(0x531) != 0) || (Sce_flag_test(0x532) != 0) || (Sce_flag_test(0x533) != 0)) {
-            *(u16 *)D_800C1C84 /* PS1-layout */ |= 3;
+            D_800C1C84[0] |= 3;
         }
         if (Sce_flag_test(0x5D) != 0) {
-            *(u16 *)D_800C1C84 /* PS1-layout */ |= 0x18;
+            D_800C1C84[0] |= 0x18;
         }
         if (Sce_flag_test(0x6E) != 0) {
-            *(u16 *)D_800C1C84 /* PS1-layout */ |= 4;
+            D_800C1C84[0] |= 4;
         }
         if (Sce_flag_test(0x41) != 0) {
-            *(u16 *)D_800C1C84 /* PS1-layout */ |= 0x40;
+            D_800C1C84[0] |= 0x40;
         }
     } else {
-        *(u16 *)D_800C1C84 /* PS1-layout */ = 0x6F;
+        D_800C1C84[0] = 0x6F;
     }
-    if (*(u16 *)D_800C1C84 /* PS1-layout */ == 0x6F) {
+    if (D_800C1C84[0] == 0x6F) {
         r->f08 = 2;
         return;
     }
@@ -3407,7 +3408,7 @@ typedef s32 Stg14CheckFn(StgRec *);
 void Stg_select_lake_area_message(StgRec *rec) {
     s8 i = 0; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
 
-    if (*(u16 *)D_800C1C84 /* PS1-layout */ == 0x6F) {
+    if (D_800C1C84[0] == 0x6F) {
         rec->f08 = 2;
         return;
     }
@@ -3416,7 +3417,7 @@ void Stg_select_lake_area_message(StgRec *rec) {
     ((StgMove *)rec)->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 16) >> 25;
     for (; i < 7; i++) {
         rec->f0C = i;
-        if (PS1_FN(Stg14CheckFn, St14_lake_message_tests[i])(rec) != 0 && ((*(u16 *)D_800C1C84 /* PS1-layout */ >> rec->f0C) & 1) == 0) {
+        if (PS1_FN(Stg14CheckFn, St14_lake_message_tests[i])(rec) != 0 && ((D_800C1C84[0] >> rec->f0C) & 1) == 0) {
             rec->f09 = 1;
             rec->state = 0;
             return;
@@ -3460,7 +3461,7 @@ void St14_step_cell_message(StgRec *rec) {
         if ((0x48 >> rec->f0C) & 1) {
             pl->fBD |= 0x40;
         }
-        *(u16 *)D_800C1C84 /* PS1-layout */ |= (u32)st << rec->f0C;
+        D_800C1C84[0] |= (u32)st << rec->f0C;
         rec->state = rec->state + 1;
         break;
     case 2:
