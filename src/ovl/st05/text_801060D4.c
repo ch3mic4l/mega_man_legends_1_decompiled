@@ -1861,12 +1861,12 @@ void Stg_roamer_launch_child(StgRec *record) {
         }
         /* NEEDED (formlint): reread `sub->u38.link` x4 cached in a new local of the field's own type: 32 differing
          * lines, size 240 -> 224 B. */
-        PS1_P(StgRec, sub->u38.link)->f08 = 0; /* PS1-layout */
-        PS1_P(StgRec, sub->u38.link)->f64 = record->f56; /* PS1-layout */
-        obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x9C) = 0x20;              /* PS1-layout */
-        obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0xA0) = 0x10;              /* PS1-layout */
+        PS1_P(StgRec, sub->u38.link)->f08 = 0;
+        PS1_P(StgRec, sub->u38.link)->f64 = record->f56;
+        obj = PS1_P(StgRec, sub->u38.link);
+        obj->f9C = 0x20;
+        obj = PS1_P(StgRec, sub->u38.link);
+        obj->fA0 = 0x10;
         record->f0C = 0;
         sub->f4 = 8;
         record->state = 2;
@@ -1906,7 +1906,7 @@ void Stg_roamer_leap_attack(StgRec *obj) {
         obj->anim_id = 0x18;
         obj->vel_x = 0xF;
         sub->f4 = 0xF;
-        ((StgSubTail *)sub)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* PS1-layout: byte +0xA of the selected record */
+        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* byte +0xA of the kind descriptor, as bytes 8 and 9 elsewhere */
         /* fallthrough */
     case 2:
         sub->f4 = sub->f4 - 1;
