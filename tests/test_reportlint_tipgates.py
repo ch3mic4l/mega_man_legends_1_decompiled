@@ -267,6 +267,36 @@ def test_h9_fenced_script_reads_as_one(tree):
     assert lint(tree, base, tip, "```\nset -o pipefail\nmake check 2>&1 | tail -5\n```\n") == []
 
 
+@pytest.mark.parametrize("body", [
+    "```\nmake check 2>&1 | tail -5\nset -o pipefail\n```\n",                         # late: set after the pipeline
+    "- make check: `set +o pipefail; make check | tail -5` exit 0\n",                   # disabled
+    "- make check: `set -o pipefail; set +o pipefail; make check | tail -5` exit 0\n",  # enabled, then cleared
+    "```\nset -euo pipefail\nset +o pipefail\nmake check | tail -5\n```\n",
+    "- make check: `make check | tail -5; echo ${PIPESTATUS[0]}` exit 0\n",            # read, not passed on
+    "- make check: `make check | tail -5; exit ${PIPESTATUS[1]}` exit 0\n",            # the tail's status
+    "- make check: `make check | tail -5 # pipefail` exit 0\n",                        # the word alone
+])
+def test_h9_late_or_disabled_pipefail_is_a_finding(tree, body):
+    """m7-retrotool22 r1 review P2 #3 (the reviewer's MJS probes): pipefail must be set before the pipeline and not cleared
+    again; a PIPESTATUS read counts only when it passes the check's status on."""
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert rules(lint(tree, base, tip, body)) == ["H9"]
+
+
+@pytest.mark.parametrize("body", [
+    "- make check: `bash -eo pipefail -c 'make check | tail -3'` exit 0\n",
+    "- make check: `set -euo pipefail; make check 2>&1 | tail -3` exit 0\n",
+    "- make check: `set +o pipefail; set -o pipefail; make check | tail -3` exit 0\n",
+    "- make check: `make check 2>&1 | tail -3; exit ${PIPESTATUS[0]}` exit 0\n",
+    "```\nset -o pipefail\nmake check 2>&1 | tail -5\nset +o pipefail\n```\n",
+])
+def test_h9_pipefail_before_the_pipeline_is_clean(tree, body):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert lint(tree, base, tip, body) == []
+
+
 def test_h8_h9_accept_no_ack(tree):
     base = git(tree, "rev-parse", "HEAD")
     tip = commit(tree, "src/a.c")
