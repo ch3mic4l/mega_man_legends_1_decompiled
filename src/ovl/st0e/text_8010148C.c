@@ -18,6 +18,7 @@
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
 #include "stage_id.h"
+#include "stgmodel.h"
 /* Views of StgRec regions that a handler reaches through a pointer it forms once (m7-subrec2). Each uses StgRec's own
  * field names and offsets (its region macros where one starts there), so a field of a view is the StgRec field of the same name. */
 /* StgRec 0x064..0x066 as three unsigned colour bytes: Stg_actor_patrol_step and Stg_actor_reaction_step mask each with 0x1F into
@@ -81,6 +82,20 @@ PS1_LAYOUT(St0eMotionBlock, 0x34);
 STATIC_ASSERT(STG_OFF(St0eMotionBlock, active) == 0x10, motion_active_offset);
 STATIC_ASSERT(STG_OFF(St0eMotionBlock, kind) == 0x28, motion_kind_offset);
 STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
+
+/* The model block at 0x88 of the model-drawn records of this file (m7-subrec19): a StgModelRec (stgmodel.h) whose rot is the record's
+ * matrix at 0x8C and whose pos is the record's draw position at 0xAC. model.rot: RotMatrixYXZ/RotMatrix build it and ScaleMatrix scales it in
+ * Stg_eighth_scale_actor_frame_update, Stg_eighth_scale_actor_init, Stg_leaper_frame_update, Stg_hoverer_run, St0e_init_stacked_billboards,
+ * Stg_draw_cardon_stacked_billboards, St0e_init_hurtable_marker_object, the marker frame step, the tilting object step and the Cardon
+ * proximity step. model.pos: the same handlers copy the 8 bytes of pos there (Stg_floater_mode_step, St0e_init_tilting_object too). */
+typedef struct {
+    u8 pad00[0x88];
+    StgModelRec model; /* 0x88 */
+} St0eModelActor;
+PS1_LAYOUT(St0eModelActor, 0xBC);
+STATIC_ASSERT(STG_OFF(St0eModelActor, model.rot) == 0x8C, st0e_model_actor_rot);
+STATIC_ASSERT(STG_OFF(St0eModelActor, model.pos) == 0xAC, st0e_model_actor_pos);
+
 
 /* DATA-OK: code, not data. The hex literals are field offsets, masks, matrix and GTE constants and the state-handler arithmetic of the stage objects; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -2346,17 +2361,17 @@ void Stg_eighth_scale_actor_frame_update(ObjHdr *h) {
     u16 y; /* NEEDED: u16 as the asm's halfword; u32 or s32 gives 2 differing lines (formlint) */
     u32 val;
 
-    *(Bytes8 *)((u8 *)h + 0x2C) = *(Bytes8 *)((u8 *)h + 0x14); /* PS1-layout */
+    *(Bytes8 *)&((StgMove *)h)->pos2 = *(Bytes8 *)&((StgMove *)h)->pos;
     ((StgMove *)h)->fix2.x = ((StgMove *)h)->fix.x;
     ((StgMove *)h)->fix2.y = ((StgMove *)h)->fix.y;
     ((StgMove *)h)->fix2.z = ((StgMove *)h)->fix.z;
     val = ((StgRec *)h)->f28;
     ((StgRec *)h)->f40 = val;
-    *(Bytes8 *)((u8 *)h + 0x5C) = *(Bytes8 *)((u8 *)h + 0x54); /* PS1-layout */
-    mtx = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    *(Bytes8 *)&((StgMove *)h)->rot2 = *(Bytes8 *)&((StgMove *)h)->rot;
+    mtx = &((St0eModelActor *)h)->model.rot;
     ((StgRec *)h)->fBE = rand();
     PS1_FN(StgFn, St0e_eighth_scale_actor_frame_handlers[((StgRec *)h)->f08])((StgRec *)h);
-    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), mtx); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)h)->rot, mtx);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -2383,7 +2398,7 @@ void Stg_eighth_scale_actor_init(StgRec *rec) {
     s32 matrix_scale[3];
     MATRIX *mtx;
 
-    *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
+    *(StgPos *)&((St0eModelActor *)rec)->model.pos = rec->pos;
     STG_SET_HALF_PAIR(rec->rot_x, rec->f56, 0, 0);
     STG_SET_HALF_PAIR(rec->rot_z, rec->f5A, 0, 0);
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
@@ -2396,10 +2411,10 @@ void Stg_eighth_scale_actor_init(StgRec *rec) {
     rec->f00 |= 6;
     rec->f56 = ((u32)(u8)rec->f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)rec, NULL);
-    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    mtx = &((St0eModelActor *)rec)->model.rot;
     rec->fBC = 0;
     rec->fC0 = 0;
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mtx); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, mtx);
     matrix_scale[0] = 0x200;
     matrix_scale[1] = 0x200;
     matrix_scale[2] = 0x200;
@@ -2417,7 +2432,7 @@ void Stg_eighth_scale_actor_init(StgRec *rec) {
  * the 8 bytes at 0xAC = the 8 bytes at pos. When fBC has mask 1: f09 = 0; state and f0B = 0; fBC &= 0xFFFE. */
 void Stg_floater_mode_step(StgRec *rec) {
     PS1_FN(StgFn, St0e_floater_mode_handlers[rec->f09])(rec);
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
+    *(Bytes8 *)&((St0eModelActor *)rec)->model.pos = *(Bytes8 *)&rec->pos;
     if ((u16)rec->fBC & 1) {
         rec->f09 = 0;
         ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: state as u16 */
