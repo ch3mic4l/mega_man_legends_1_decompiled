@@ -1463,6 +1463,7 @@ void Stg_route_actor_step(u8 *h) {
         }
         if (pl->f71 < 0) {
             if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                /* NEEDED (formlint): sub->f26 is read twice, as the original does (one cached local changes 57 lines, 456 -> 472 B) */
                 func_80053A08(0, St03_route_actor_message_ids[sub->f26]);
                 b26 = sub->f26;
                 sub->f25 = 1;
