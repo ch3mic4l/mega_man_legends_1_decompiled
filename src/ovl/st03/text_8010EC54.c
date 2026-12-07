@@ -1321,6 +1321,42 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 extern u32 St03_route_actor_handlers[];
 typedef void StgFnU8(u8 *);
 
+/* The route block at 0xCC of the route actor's record (offsets from 0xCC):
+ * dist (0x10, +0xDC) and prev_dist (0x14, +0xE0), the distances to the next route point: Stg_route_aim_point sets both, Stg_route_walk_to_point
+ *   steps and compares them;
+ * heading (0x18, +0xE4), the bearing to the next point Stg_route_walk_to_point and Stg_route_turn_advance set and Stg_route_turn_advance turns to;
+ * f1A (0x1A, +0xE6) and f1C (0x1C, +0xE8), the turn left and half of it, set by Stg_route_walk_to_point and compared by Stg_route_turn_advance;
+ * speed_max (0x1E, +0xEA), the walking speed Stg_route_actor_init sets and Stg_route_walk_to_point accelerates f44 to;
+ * point (0x20, +0xEC), the index into St03_route_points (8 B each): Stg_route_actor_init, Stg_route_aim_point, Stg_route_walk_to_point and
+ *   Stg_route_turn_advance;
+ * f24 (0x24, +0xF0), the message-once byte Stg_route_actor_init clears and Stg_route_actor_step tests and sets;
+ * f25 and f26 (0x25, 0x26: +0xF1, +0xF2), the player-contact message flag and counter Stg_route_actor_init clears and Stg_route_actor_step steps.
+ * The same block as st19's St19Route. */
+typedef struct {
+    u8 pad0[0x10];  /* 0x00 (StgRec fCC .. 0xDB) */
+    s32 dist;       /* 0x10 (+0xDC) */
+    s32 prev_dist;  /* 0x14 (+0xE0) */
+    s16 heading;    /* 0x18 (StgRec +0xE4) */
+    s16 f1A;        /* 0x1A */
+    s16 f1C;        /* 0x1C */
+    s16 speed_max;  /* 0x1E (+0xEA) */
+    u8 point;       /* 0x20, index into St03_route_points (8 B each) */
+    u8 pad21[0x3];  /* 0x21 (+0xED; +0xEE and +0xEF, only Stg_route_actor_init writes them) */
+    u8 f24;         /* 0x24 (+0xF0) */
+    u8 f25;         /* 0x25 (+0xF1) */
+    u8 f26;         /* 0x26 (+0xF2) */
+} St03Route;
+PS1_LAYOUT(St03Route, 0x28);
+
+typedef struct {
+    u8 header[0x14];
+    SVECTOR position;
+    u8 body[0xB0];
+    St03Route route;
+} RouteActor;
+PS1_LAYOUT(RouteActor, 0xF4);
+
+
 /* An effect handler (St03_route_and_standing_actor_handlers entry 2): the slot is viewed as a StgRec.
  * Kind 0 of the two-entry kind table St03_route_and_standing_actor_handlers (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
@@ -1331,13 +1367,13 @@ void Stg_route_actor_run(StgFx *fx) {
     ((StgMove *)fx)->fix2 = ((StgMove *)fx)->fix;
     ((StgMove *)fx)->rot2 = ((StgMove *)fx)->rot;
     PS1_FN(StgFnU8, St03_route_actor_handlers[((StgRec *)fx)->f08])((u8 *)fx);
-    mat = (MATRIX *)((u8 *)fx + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)fx + 0x54), mat); /* PS1-layout */
+    mat = &((St03DrawRec *)fx)->mat;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)fx)->rot, mat);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
     ScaleMatrix(mat, &scale);
-    *(StgPos *)((u8 *)fx + 0xAC) = ((StgMove *)fx)->pos; /* PS1-layout */
+    ((St03DrawRec *)fx)->pos_draw = ((StgMove *)fx)->pos;
     if (((StgRec *)fx)->f00 & 1) {
         func_80051B68((u8 *)fx, 1, -1, 0x01000008U);
     }
@@ -1357,7 +1393,7 @@ void Stg_route_actor_init(u8 *h) {
     StgRec *rec = (StgRec *)h;
     s32 scale[3];
 
-    *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
+    ((St03DrawRec *)rec)->pos_draw = rec->pos;
     rec->rot_x = 0;
     rec->f56 = 0;
     rec->rot_z = 0;
@@ -1368,13 +1404,13 @@ void Stg_route_actor_init(u8 *h) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->accel_x = 2;
     func_8002F9C4((u8 *)rec, NULL);
-    *(u8 *)((u8 *)rec + 0xEC) = 1; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0xEA) = 0x140; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout */
+    ((RouteActor *)rec)->route.point = 1;
+    ((RouteActor *)rec)->route.speed_max = 0x140;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, &((St03DrawRec *)rec)->mat);
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    ScaleMatrix(&((St03DrawRec *)rec)->mat, (VECTOR *)scale);
     rec->f6E = 0x400;
     rec->f78 = (s32)PS1_A(St03_route_and_facing_collision_bounds);
     rec->f10 = (s32)PS1_A(St03_route_and_facing_reach_box);
@@ -1383,9 +1419,9 @@ void Stg_route_actor_init(u8 *h) {
     rec->fB4 = 0x808080;
     *(u8 *)((u8 *)rec + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0xEF) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0xF0) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0xF1) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0xF2) = 0; /* PS1-layout */
+    ((RouteActor *)rec)->route.f24 = 0;
+    ((RouteActor *)rec)->route.f25 = 0;
+    ((RouteActor *)rec)->route.f26 = 0;
     Stg_route_actor_step((u8 *)rec);
 }
 
@@ -1400,30 +1436,30 @@ extern u8 St03_route_actor_message_ids[];
  * Slot 1 of the route actor's f08 table St03_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(u8 *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
+    St03Route *sub = &((RouteActor *)rec)->route;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 b26; /* narrow copy of sub[0x26] kept for the match: widening it to u32/s32 changes 4 lines and shrinks the function from 456 to 452 bytes */
+    u8 b26; /* narrow copy of sub->f26 kept for the match: widening it to u32/s32 changes 4 lines and shrinks the function from 456 to 452 bytes */
 
     if (rec->f0C == 0) {
         Stg_route_actor_check_links(rec);
         PS1_FN(StgFn, St03_route_actor_mode_handlers[rec->f09])(rec);
-        if (*(u8 *)((u8 *)rec + 0xF0) == 0 /* PS1-layout */ && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+        if (((RouteActor *)rec)->route.f24 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
-            *(u8 *)((u8 *)rec + 0xF0) = 1; /* PS1-layout */
+            ((RouteActor *)rec)->route.f24 = 1;
         }
         /* pl->f71 is read twice, as the original does (a cached local changes 11 lines and shrinks the function from 456 to 444 bytes) */
-        if (sub[0x25] != 0) { /* PS1-layout */
+        if (sub->f25 != 0) {
             if (pl->f71 >= 0) {
-                sub[0x25] = 0; /* PS1-layout */
+                sub->f25 = 0;
             }
         }
         if (pl->f71 < 0) {
-            if (sub[0x25] == 0 && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                func_80053A08(0, St03_route_actor_message_ids[sub[0x26]]); /* PS1-layout */
-                b26 = sub[0x26]; /* PS1-layout */
-                sub[0x25] = 1; /* PS1-layout */
+            if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                func_80053A08(0, St03_route_actor_message_ids[sub->f26]);
+                b26 = sub->f26;
+                sub->f25 = 1;
                 if (b26 != 2) {
-                    sub[0x26] = b26 + 1; /* PS1-layout */
+                    sub->f26 = b26 + 1;
                 }
             }
         }
@@ -1556,26 +1592,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
     }
 }
 
-/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
-typedef struct {
-    u8 pad0[0x18];
-    s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
-    u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into St03_route_points (8 B each) */
-} St03Route;
-PS1_LAYOUT(St03Route, 0x22);
-
 void Stg_route_point_event(StgRec *obj);
-
-typedef struct {
-    u8 header[0x14];
-    SVECTOR position;
-    u8 body[0xB0];
-    St03Route route;
-} RouteActor;
-PS1_LAYOUT(RouteActor, 0xEE);
 
 /* Turns the actor toward its route heading, then advances its speed and position.
  * On reaching the heading, enters state 3 and runs its transition handler.
