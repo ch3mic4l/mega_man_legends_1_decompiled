@@ -39,3 +39,13 @@ history_full_days: 30
 # branch is the basename of the lane's newest task's worktree minus the `MML1-` prefix, looked up in `git worktree list`.
 branches:
   lane1: farmhits
+
+# The wake watchdog (tools/orch/orchwatch.py, m7-retrotool24): on a sending run (--notify-agent) where coder_starved_minutes,
+# review_changes_unhandled or tip_ready_minutes holds and the orchestrator's last wake poll (wake-state.json last_poll) is older than
+# poll_stale_minutes, prompt `agent` once; if the next run sees the same stall (no poll since), show one Herdr notification to the user
+# (notify_user). A new wake poll clears it. State: ORCH/watchdog-state.json.
+watchdog:
+  enabled: true
+  agent: mml-orchestrator
+  poll_stale_minutes: 30
+  notify_user: true
