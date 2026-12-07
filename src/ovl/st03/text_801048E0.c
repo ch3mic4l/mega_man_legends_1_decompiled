@@ -741,7 +741,7 @@ void Stg_roamer_idle(StgRec *rec) {
     s16 t;
     u8 st;
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     st = rec->state;
     switch (st) {
     case 0:
@@ -771,7 +771,7 @@ void Stg_move_arc_timed(StgRec *rec) {
     s32 y;
     s16 t; /* NEEDED (formlint): as s32, 14 differing lines, size 352 -> 348 B */
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -817,7 +817,7 @@ void Stg_move_straight_timed(StgRec *rec) {
     s32 y;
     s16 t; /* NEEDED (formlint): as s32, 8 differing lines, size 336 -> 332 B */
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1181,7 +1181,7 @@ void Stg_roamer_flinch(StgRec *rec) {
     s16 left1; /* s16 needed: s32 is 6 differing lines, 208 -> 204 B */
     s16 left2; /* s16 needed: s32 is 6 differing lines, 208 -> 200 B */
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     switch (rec->state) {
     case 0:
         sub->f4 = 0xA;
@@ -1726,7 +1726,7 @@ s32 Stg_drift_pick_weighted(StgRec *rec) {
     u8 *tab;
     StgSub *sub;
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     tab = St03_drift_weights;
     if (rec->f03 & 1) {
         tab = St03_drift_weights_odd;
