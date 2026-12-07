@@ -409,3 +409,7 @@ The watch initializer looks up the stage, then the entry. Cardon has three entry
 ## m7-xfamname2 r1
 
 The linked dispatch slot and the initializer’s direct call both resolve to `func_801021D4`. The proposed name is `St0e_step_cardon_scene_actor`. Applying it also requires updating the spelling in the one-argument call allowance and its regression test. Toolcarry6 holds that test under ruling 23.
+
+## m7-f191watch1 r1
+
+`Stg_watch_update` (0x8010918C, F191) went from FUNCTIONAL to MATCHING with the form of its six siblings. Its locals carry the siblings' names (`watch`, `entry_addr`, `ent`, `key`, `code`, `slot`, `object`, `work_a`, `work_b`), and the comment names the `StgWatchArea` fields. The four saved pad masks take the family names `St0e_watch_prev_class20/40/60/E0_mask`; the proposal of m7-namepass37 r1 (`watch_previous_pool_<NN>_mask`) is replaced by the stem st09 and st14 already use. [Address rows](../naming/st0e.md#m7-f191watch1-r1-the-watchs-saved-pad-masks-2026-12-06)
