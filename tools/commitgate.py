@@ -110,8 +110,6 @@ def entry_rev(job):
 
 
 SEPS = {";", "&", "&&", "||", "|", "|&", ";;"}
-OPENERS = {"(", "{", "if", "for", "while", "until", "select", "function"}
-CLOSERS = {")", "}", "fi", "done"}
 REDIRS = {">", ">>", "<", ">&", "<&", "&>", "&>>", ">|", "<>", "<<", "<<-", "<<<"}
 HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
 
@@ -207,123 +205,168 @@ def safe_make_option(w):
     return True
 
 
-def set_flags(words, flags):
-    """Apply a `set -e`/`set +e`/`set -o pipefail` command (WORDS) to FLAGS {errexit, pipefail}."""
-    if words[:1] != ["set"]:
-        return
+# Status-only attribution is an ALLOWLIST, not a shell analysis. Three review rounds (commitgate1 r1, commitgate1fix1 r1,
+# commitgate1fix2 r1) each found another shell form that turned a failed or skipped check into a green job status
+# (`|| false` without -e, `exit 0` before the check, grouped handlers `|| { set +e; false; }` / `|| { true || exit 1; }`,
+# `eval 'exit 0'` before the check), so only this small, exact grammar counts; anything else (eval, source/`.`, exit/exec/
+# trap/export, functions, subshells, conditionals, loops, background jobs, command substitution, assignments, other
+# groups, `||` inside a chain, unknown commands) fails closed and needs an explicit `CHECK SHA exit N` log line:
+#   script   := [set -e|-u|-x|-o pipefail|errexit|nounset ;]... list (; list)...   (`set` only enabling, only leading)
+#   list     := pipeline (&& pipeline)... [|| handler]
+#   pipeline := simple (| sink)...            (pipes only under pipefail; sink = tail/head/tee/cat)
+#   simple   := [nice [-n N]] CMD words [> >> < >& &> word]...   CMD from ALLOWED_CMDS or a tools/*.py|*.sh script
+#   handler  := exit N  |  { cat|tail words ; exit N ; }  (N > 0)  |  false (under errexit only)
+# The check is the first simple command is_make_check() accepts; its status reaches the job's when its list ends in a
+# handler, or is the script's last list, or (under errexit) is the check alone (its pipe sinks aside).
+ALLOWED_CMDS = {"make", "ninja", "cd", "echo", "cat", "tail", "head", "tee", "true", "mkdir",
+                "python3", ".venv/bin/python", ".venv/bin/python3"}
+TOOL_RE = re.compile(r"(?:\./)?tools/[\w./-]+\.(?:py|sh)")
+PIPE_SINKS = {"tail", "head", "tee", "cat"}
+HANDLER_CMDS = {"cat", "tail"}
+OK_REDIRS = {">", ">>", "<", ">&", "&>"}
+BAD_WORD_RE = re.compile(r"\$\(|`|[<>]\(|^[{}()!]$")
+
+
+def simple_cmd(words):
+    """WORDS as an allowlisted simple command: its command name, or None."""
+    if not words or any(BAD_WORD_RE.search(w) for w in words):
+        return None
+    i = 0
+    if words[0] == "nice":
+        i = 1
+        if words[1:2] == ["-n"]:
+            i = 3
+        elif len(words) > 1 and re.fullmatch(r"-n?\d+", words[1]):
+            i = 2
+    if i >= len(words) or not (words[i] in ALLOWED_CMDS or TOOL_RE.fullmatch(words[i])):
+        return None
+    j = i + 1
+    while j < len(words):
+        w = words[j]
+        if w in REDIRS:
+            if w not in OK_REDIRS or j + 1 >= len(words) or words[j + 1] in REDIRS or words[j + 1] in SEPS:
+                return None
+            j += 2
+            continue
+        if w in SEPS:
+            return None
+        j += 1
+    return words[i]
+
+
+def split_script(toks):
+    """TOKS as `;`-separated lists [(items, ops)]: items are word lists (a `{ ... }` group is one item, braces kept), ops the
+    `&&`/`||`/`|` between them; None for any other operator, a nested or unclosed group, or an empty command."""
+    lists, items, ops, cur, i = [], [], [], [], 0
+    while i < len(toks):
+        t = toks[i]
+        if t == "{" and not cur:
+            if "}" not in toks[i:]:
+                return None
+            k = toks.index("}", i)
+            if "{" in toks[i + 1:k]:
+                return None
+            cur, i = toks[i:k + 1], k + 1
+            if i < len(toks) and toks[i] not in (";", "&&", "||", "|"):
+                return None
+            continue
+        if t == ";":
+            items.append(cur)
+            lists.append((items, ops))
+            items, ops, cur = [], [], []
+        elif t in ("&&", "||", "|"):
+            items.append(cur)
+            ops.append(t)
+            cur = []
+        elif t in SEPS:
+            return None
+        else:
+            cur.append(t)
+        i += 1
+    items.append(cur)
+    lists.append((items, ops))
+    out = []
+    for items, ops in lists:
+        if items == [[]] and not ops:
+            continue
+        if any(not it for it in items):
+            return None
+        out.append((items, ops))
+    return out
+
+
+def exit_n(words):
+    return len(words) == 2 and words[0] == "exit" and words[1].isdigit() and int(words[1]) > 0
+
+
+def handler_ok(item, errexit):
+    """ITEM (the command after a list's final `||`) is an allowlisted handler that always ends the script non-zero."""
+    if item == ["false"]:
+        return errexit
+    if exit_n(item):
+        return True
+    if item[:1] != ["{"] or item[-2:] != [";", "}"]:
+        return False
+    body = item[1:-2]
+    if body.count(";") != 1:
+        return False
+    k = body.index(";")
+    return simple_cmd(body[:k]) in HANDLER_CMDS and exit_n(body[k + 1:])
+
+
+def set_enable(words, flags):
+    """WORDS is a `set` that only enables options (-e -u -x, -o errexit|pipefail|nounset): apply it to FLAGS, True."""
+    if words[:1] != ["set"] or len(words) < 2:
+        return False
     i = 1
     while i < len(words):
         w = words[i]
-        if w in ("-o", "+o") and i + 1 < len(words):
-            name = {"errexit": "errexit", "pipefail": "pipefail"}.get(words[i + 1])
-            if name:
-                flags[name] = w == "-o"
-            i += 2
-            continue
-        if re.fullmatch(r"[-+][a-zA-Z]+", w):
-            if "e" in w:
-                flags["errexit"] = w[0] == "-"
-            if "o" in w and i + 1 < len(words):
-                if words[i + 1] in ("errexit", "pipefail"):
-                    flags[words[i + 1]] = w[0] == "-"
-                i += 1
+        if not re.fullmatch(r"-[eux]*o?", w) or w == "-":
+            return False
+        if "e" in w:
+            flags["errexit"] = True
+        if w.endswith("o"):
+            if i + 1 >= len(words) or words[i + 1] not in ("errexit", "pipefail", "nounset"):
+                return False
+            if words[i + 1] in flags:
+                flags[words[i + 1]] = True
+            i += 1
         i += 1
-
-
-def script_propagates(toks, flags):
-    """True when a run of the shell script TOKS that ends with status 0 must have run a top-level `make check` that passed."""
-    if toks is None or {"case", "esac", "trap"} & set(toks):
-        return False
-    # split into top-level lists (separated by ; or &) of pipelines (joined by && / ||); nested tokens stay in their command
-    lists, cur_list, cur_cmd, depth, ops, at_start = [], [], [], 0, [], True
-    for t in toks + [";"]:
-        if depth == 0 and t in (";", "&", ";;"):
-            cur_list.append(cur_cmd)
-            lists.append((cur_list, ops, t == "&"))
-            cur_list, cur_cmd, ops, at_start = [], [], [], True
-            continue
-        if depth == 0 and t in ("&&", "||", "|", "|&"):
-            cur_list.append(cur_cmd)
-            ops.append(t)
-            cur_cmd, at_start = [], True
-            continue
-        if t == "(" or (at_start and t in OPENERS):
-            depth += 1
-        elif t == ")" or (at_start and t in CLOSERS):
-            if not depth:
-                return False
-            depth -= 1
-        elif t in ("then", "do", "else", "elif") and depth == 0:
-            return False
-        at_start = t in SEPS or t in ("(", "{", "then", "do", "else", "elif", "!")
-        cur_cmd.append(t)
-    if depth:
-        return False
-    lists = [(cmds, ops, bg) for cmds, ops, bg in lists if any(cmds)]
-    for n, (cmds, ops, bg) in enumerate(lists):
-        hits = [k for k, c in enumerate(cmds) if is_make_check(c)]
-        if hits and not bg:
-            k = hits[0]
-            before = [w for cs, _o, _b in lists[:n] for c in cs for w in c] + [w for c in cmds[:k] for w in c]
-            if not reachable_after(before):
-                return False
-            # pipes join neighbours into one pipeline: its status is the last member's unless pipefail
-            piped = (k > 0 and ops[k - 1] in ("|", "|&")) or (k < len(ops) and ops[k] in ("|", "|&"))
-            if piped and not flags["pipefail"]:
-                pass
-            elif cmds[k][:1] == ["!"]:
-                pass
-            else:
-                andor = [o for o in ops if o not in ("|", "|&")]
-                final = n == len(lists) - 1
-                handler = cmds[-1] if ops and ops[-1] == "||" else None
-                if handler is not None:
-                    andor = andor[:-1]
-                if all(o == "&&" for o in andor):
-                    if handler is not None and exits_nonzero(handler, flags["errexit"]):
-                        return True
-                    if handler is None and (final or (flags["errexit"] and not andor)):
-                        return True
-        for c in cmds:
-            set_flags(c, flags)
-    return False
-
-
-def reachable_after(words):
-    """WORDS (the script's tokens before a `make check`) can only end the script with a failure or carry on to the check: no
-    `exit` other than `exit N` (N > 0), no `exec`/`return`/`logout`, no function definition or alias that could replace
-    `make`, no MAKEFLAGS-style setting (review commitgate1fix1 r1 #1: `exit 0; make check` never runs the check)."""
-    for i, w in enumerate(words):
-        nxt = words[i + 1] if i + 1 < len(words) else ""
-        if w == "exit" and not (nxt.isdigit() and int(nxt) > 0):
-            return False
-        if w in ("exec", "return", "logout", "function", "alias", "enable", "hash", "command", "builtin"):
-            return False
-        if w == "(" and nxt == ")":
-            return False
-        if any(v in w for v in MAKE_FLAG_VARS) or w.startswith("PATH="):
-            return False
     return True
 
 
-def exits_nonzero(words, errexit=False):
-    """A `{ ...; exit N; }` group (N > 0) or a bare `exit N`: it always ends the script with a failure. A `false` (alone or
-    ending such a group) does so only under errexit (review commitgate1fix1 r1 #1: `make check || false; echo finished`
-    without -e reaches the echo and exits 0)."""
-    if words[:1] == ["{"] and words[-1:] == ["}"]:
-        body = [w for w in words[1:-1]]
-        while body and body[-1] == ";":
-            body.pop()
-        cut = max((i for i, w in enumerate(body) if w in SEPS), default=-1)
-        words = body[cut + 1:]
-    if words == ["false"]:
-        return errexit
-    return len(words) == 2 and words[0] == "exit" and words[1].isdigit() and int(words[1]) > 0
+def script_propagates(toks, flags):
+    """True when TOKS (a shell script) matches the allowlisted grammar above, so a run of it that ends with status 0 must
+    have run a `make check` that passed. FLAGS {errexit, pipefail} are the shell's options."""
+    lists = split_script(toks) if toks is not None else None
+    if not lists:
+        return False
+    while lists and not lists[0][1] and set_enable(lists[0][0][0], flags):
+        lists = lists[1:]
+    check = None
+    for n, (items, ops) in enumerate(lists):
+        handler = items[-1] if ops and ops[-1] == "||" else None
+        body, bops = (items[:-1], ops[:-1]) if handler is not None else (items, ops)
+        if (handler is not None and not handler_ok(handler, flags["errexit"])) or "||" in bops:
+            return False
+        for k, it in enumerate(body):
+            name = simple_cmd(it)
+            if name is None or (k and bops[k - 1] == "|" and (name not in PIPE_SINKS or not flags["pipefail"])):
+                return False
+        hits = [k for k, it in enumerate(body) if is_make_check(it)]
+        if check is None and hits:
+            check = (n, hits[0], bops, handler)
+    if check is None:
+        return False
+    n, k, bops, handler = check
+    if k and bops[k - 1] == "|":
+        return False
+    return handler is not None or n == len(lists) - 1 or (flags["errexit"] and all(o == "|" for o in bops))
 
 
 def propagates(job):
     """True when JOB's exit status is its `make check`'s: the command after `entry.sh SHA` is that check itself, or a
-    `bash`/`sh` script that runs it as a top-level step whose failure ends the script non-zero (script_propagates)."""
+    `bash`/`sh -[euxc]... [-o pipefail]` script of the allowlisted grammar (script_propagates); anything else fails closed."""
     argv = job.get("argv") if isinstance(job.get("argv"), list) else None
     if argv is None or len(argv) == 1:
         try:
@@ -339,28 +382,19 @@ def propagates(job):
     if Path(rest[0]).name not in ("bash", "sh"):
         return False
     flags, i = {"errexit": False, "pipefail": False}, 1
-    while i < len(rest) and rest[i].startswith(("-", "+")):
+    while i < len(rest):
         w = rest[i]
-        if w.startswith("--"):
-            i += 1
-            continue
-        if w in ("-o", "+o") and i + 1 < len(rest):
-            if rest[i + 1] in ("errexit", "pipefail"):
-                flags[rest[i + 1]] = w == "-o"
+        if w == "-o" and i + 1 < len(rest) and rest[i + 1] in ("errexit", "pipefail", "nounset"):
+            if rest[i + 1] in flags:
+                flags[rest[i + 1]] = True
             i += 2
             continue
-        if "c" in w and w.startswith("-"):
-            if "e" in w:
-                flags["errexit"] = True
-            if i + 1 >= len(rest):
-                return False
-            return script_propagates(shell_tokens(rest[i + 1]), flags)
+        if not re.fullmatch(r"-[euxc]+", w):
+            return False
         if "e" in w:
-            flags["errexit"] = w[0] == "-"
-        if "o" in w and i + 1 < len(rest):
-            if rest[i + 1] in ("errexit", "pipefail"):
-                flags[rest[i + 1]] = w[0] == "-"
-            i += 1
+            flags["errexit"] = True
+        if "c" in w:
+            return i + 2 == len(rest) and script_propagates(shell_tokens(rest[i + 1]), flags)
         i += 1
     return False
 

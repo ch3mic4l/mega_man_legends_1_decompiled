@@ -364,6 +364,42 @@ def test_errexit_and_safe_options_stay_green(tree, script):
     assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 0
 
 
+# review commitgate1fix2 r1 #1/#2: status-only attribution is an allowlisted grammar; these forms fail closed
+
+
+@pytest.mark.parametrize("script", [
+    "make check || { set +e; false; }; echo finished",      # the reviewer's grouped handler that turns errexit off
+    "make check || { true || exit 1; }; echo finished",     # the reviewer's conditional `exit 1`
+    "eval 'exit 0'; make check",                            # the reviewer's indirect exit before the check
+    "source x; make check", ". x; make check",
+    "trap 'exit 0' ERR; make check",
+    "set +e; make check; echo finished",
+    "make check || { cat log; exit 0; }",
+    "make check || { cat log; exit 1; echo x; }",
+    "make check || { echo red; exit 1; }",
+    "true $(exit 0); make check; echo finished",
+    "ninja || true; make check; echo finished",
+    "unknowntool; make check; echo finished",
+])
+def test_allowlist_fails_closed(tree, capsys, script):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    cmd = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(script)}"
+    assert not cg.propagates({"cmd": cmd}), cmd
+    assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 1, cmd
+    out = capsys.readouterr().out
+    assert f"FAIL missing: {a[:10]}" in out and "unattributed" in out, cmd
+
+
+def test_allowlist_outer_options():
+    """Only enabling `-e/-u/-x/-c` letters and `-o pipefail|errexit|nounset` before the script; nothing after it."""
+    a = "a" * 40
+    assert cg.propagates({"cmd": f"/opt/mml/entry.sh {a} bash -o pipefail -ec 'make check | tail -5'"})
+    for opts in ("+e -c", "--norc -ec", "-ec", "-c"):
+        tail = " extra" if opts in ("-ec", "-c") else ""
+        assert not cg.propagates({"cmd": f"/opt/mml/entry.sh {a} bash {opts} 'make check; echo x'{tail}"}), opts
+
+
 # review commitgate1fix1 r1 #2: host collection takes revision IDs from git and never classifies commits
 
 
