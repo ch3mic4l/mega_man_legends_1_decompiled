@@ -22,6 +22,7 @@
 #include "gte.h"
 #include "bearing.h"
 #include "ovl/st1a_decls.h"
+#include "ovl/stgacttail.h"
 #include "gamehelpers.h"
 
 /* Runs actor entry 2 through the scene's timed cues. At cue 0x10
@@ -2177,44 +2178,44 @@ void Stg_init_actor_record(u8 *p) {
  * object append func_800341BC (+0x3B4 mask 0x08). */
 void Stg_gunner_update(u8 *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *s1;
-    u8 *s2;
+    StgActTail *s1;
+    StgTmr *s2;
     s32 dmg;
     u16 tm; /* NEEDED: `tm` stays u16: as u32 or s32 it changes 3 differing lines */
     u32 fl;
     u32 st;
     s32 ht;
 
-    s1 = (u8 *)rec + 0x348; /* PS1-layout */
-    s2 = (u8 *)rec + 0x1D8; /* PS1-layout */
+    s1 = (StgActTail *)((u8 *)rec + 0x348); /* PS1-layout: the gunner's group at +0x348 (StgActTail, as st1d's copy) */
+    s2 = &((StgGunnerRec *)rec)->timer;
     if (func_8003648C((u8 *)rec + 0x360, (u8 *)rec) == 0) { /* PS1-layout */
         rec->f3B4 = rec->f3B4 & 0xEF;
     } else {
         rec->f3B4 = rec->f3B4 | 0x10;
     }
-    if (*(u16 *)(s1 + 0x66) != 0) { /* PS1-layout */
-        *(u16 *)(s1 + 0x66) = *(u16 *)(s1 + 0x66) - 1; /* PS1-layout */
+    if (s1->damage_total != 0) {
+        s1->damage_total = s1->damage_total - 1;
     }
-    dmg = *(u32 *)(s1 + 8) & 16777215; /* PS1-layout: the damage word's low 24 bits */
+    dmg = s1->hit_damage & 16777215; /* the damage word's low 24 bits */
     if (dmg != 0) {
         /* Matching form: f6E is read twice (the old value to fB2, then the subtraction); one temporary compiles to a single load. */
         rec->fB2 = rec->f6E;
         rec->f6E = (u16)rec->f6E - dmg;
         if (rec->f6E <= 0) {
-            *(s1 + 0x6C) = *(s1 + 0x6C) & 0xF7; /* PS1-layout */
+            s1->f6C = s1->f6C & 0xF7;
             rec->anim_id = 9;
             rec->f09 = 5;
             rec->prev_anim_id = 9;
             func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
-            *(u16 *)s2 = 0; /* PS1-layout */
-            *(s2 + 5) = 0; /* PS1-layout */
+            s2->f0 = 0;
+            s2->f5 = 0;
         } else {
-            fl = *(s1 + 0x6C); /* PS1-layout */
-            tm = *(u16 *)(s1 + 0x66) + dmg; /* PS1-layout */
-            *(u16 *)(s1 + 0x66) = tm; /* PS1-layout */
+            fl = s1->f6C;
+            tm = s1->damage_total + dmg;
+            s1->damage_total = tm;
             if (!(fl & 4) && tm >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 0x10) { /* PS1-layout: byte +9 of the translated per-kind record */
-                *(s1 + 0x6C) = fl | 4; /* PS1-layout */
-                *(u16 *)(s1 + 0x66) = 0; /* PS1-layout */
+                s1->f6C = fl | 4;
+                s1->damage_total = 0;
                 rec->anim_id = 9;
                 rec->f09 = 4;
                 rec->state = 0;
@@ -2236,9 +2237,9 @@ void Stg_gunner_update(u8 *h) {
             rec->f15E = 0x7FFF;
         }
     }
-    if (*(s1 + 0x6C) & 8) { /* PS1-layout */
+    if (s1->f6C & 8) {
         st = rec->f09;
-        if (st != 2 && ((*(u32 *)(s1 + 0x60) & 0xF00) || st == 1)) { /* PS1-layout */
+        if (st != 2 && ((s1->contact & 0xF00) || st == 1)) {
             rec->f09 = 1;
         }
     }
@@ -2247,13 +2248,13 @@ void Stg_gunner_update(u8 *h) {
     if (rec->fA6 & 0x40) {
         func_8001A050(0x1BD, &rec->pos);
     }
-    *(s32 *)(s1 + 0x60) = func_8004B414((u8 *)rec); /* PS1-layout */
+    s1->contact = func_8004B414((u8 *)rec);
     ht = func_80048E6C((u8 *)rec);
     rec->pos.y = ht;
     rec->f20 = (s32)((u32)(s32)ht << 0x10);
-    if ((*(s1 + 0x6C) & 8) && rec->f09 != 1 && (*(u32 *)(s1 + 0x60) & 0xF00)) { /* PS1-layout */
+    if ((s1->f6C & 8) && rec->f09 != 1 && (s1->contact & 0xF00)) {
         /* NEEDED: f56 is read here and again below, as the asm does: cached in a local of its own type it changes 7 differing lines */
-        *(s16 *)(s1 + 0x64) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
+        s1->f64 = (rec->f56 + 0x800) & 0xFFF;
         if (rec->f56 - rec->prev_rot_y > 0) {
             rec->f0C = 0;
         } else {
@@ -2263,11 +2264,11 @@ void Stg_gunner_update(u8 *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0xA0, 0x200, 0);
     }
-    if (*(s1 + 0x6C) & 8) { /* PS1-layout */
-        *(u16 *)s1 = *(u16 *)&rec->f180[0].vx; /* PS1-layout */
-        *(s16 *)(s1 + 2) = *(u16 *)&rec->f180[0].vy - 0x2E; /* PS1-layout */
-        *(u16 *)(s1 + 4) = *(u16 *)&rec->f180[0].vz; /* PS1-layout */
-        func_800341BC(s1, 0xE0, 0, 0x8000, rec->f01, s1 + 8 /* PS1-layout */, *((s8 *)rec + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
+    if (s1->f6C & 8) {
+        s1->near_x = *(u16 *)&rec->f180[0].vx;
+        s1->near_y = *(u16 *)&rec->f180[0].vy - 0x2E;
+        s1->near_z = *(u16 *)&rec->f180[0].vz;
+        func_800341BC((u8 *)s1, 0xE0, 0, 0x8000, rec->f01, (u8 *)s1 + 8 /* PS1-layout */, *((s8 *)rec + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
     }
 }
 
@@ -2280,7 +2281,7 @@ void St1a_defer_record_3C0_free_057C(u8 *rec) {
  * f3B2 to stand, turn left or right, or walk, and steps that (func_8002FEA4); mask 0x10 of f3B4 (the player noticed)
  * sets mask 0x20 and sends it to the attack state (f09 2). Also in st1d. */
 void Stg_gunner_wander(StgRec *rec) {
-    u8 *s2 = (u8 *)rec + 0x348; /* PS1-layout */
+    StgActTail *s2 = (StgActTail *)((u8 *)rec + 0x348); /* PS1-layout: the gunner's group at +0x348 (StgActTail), kept in its own register */
     s16 t; /* NEEDED: `t` stays s16: as s32 it changes 17 differing lines, size 400 -> 396 B */
     u32 k;
     u32 st;
@@ -2321,9 +2322,9 @@ void Stg_gunner_wander(StgRec *rec) {
             func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
         }
     }
-    flags = s2[0x6C]; /* PS1-layout: f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
+    flags = s2->f6C; /* f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
     if (flags & 0x10) {
-        s2[0x6C] = flags | 0x20; /* PS1-layout: f3B4 (+0x3B4) through s2, the record + 0x348 the asm keeps in its own register */
+        s2->f6C = flags | 0x20;
         rec->f09 = 2;
         rec->f0B = 0;
         *tmr = 0;
@@ -2336,7 +2337,7 @@ void Stg_gunner_turn_home(StgRec *obj) {
     s16 heading; /* NEEDED: `heading` stays s16: as s32 it changes 6 differing lines, size 76 -> 68 B */
 
     heading = obj->f56;
-    if (heading == *(s16 *)((u8 *)obj + 0x3AC) /* PS1-layout */) {
+    if (heading == ((StgGunnerRec *)obj)->gunner.heading) {
         obj->f09 = 0;
         obj->f1D8 = 0;
         return;
@@ -2352,24 +2353,15 @@ void Stg_gunner_turn_home(StgRec *obj) {
 extern u32 St1a_gunner_attack_pickers[];
 void Stg_gunner_fire_shot(StgRec *arg0, s32 arg1);
 
-/* The timer words at record +0x1D8 (f1D8, f1DA, f1DC, f1DE) as one view: the original reaches f1DA..f1DE through a pointer kept in s1 (f1D8 itself is
- * stored both ways), so the three states below go through this view and the first and the last through the record. */
-typedef struct {
-    s16 f0;
-    s16 f2;
-    s8 f4;
-    u8 pad5;
-    u8 f6;
-    u8 pad7;
-} Stg1D8;
-PS1_LAYOUT(Stg1D8, 8);
+/* The attack state below reaches the timer words at record +0x1D8 (f1D8, f1DA, f1DC, f1DE) through the gunner's StgTmr member, a pointer the
+ * original keeps in s1 (f1D8 itself is stored both ways: through it and through the record). */
 
 /* The gunner's attack state (entry 2 of its f09 table): turns to the player and walks (f0B 0), runs the pattern pick
  * (Stg_gunner_pick_attack by f03), then fires by f0B: 1 single shots while the animation runs, 2 a timed burst,
  * 3 volleys of four (sounds 0x1BF..0x1C2), each through Stg_gunner_fire_shot; when the animation ends it returns to
  * f0B 0 with a 0x2D-frame wait. Without mask 0x10 of f3B4 and with f0B 0 it clears f09, state and f1D8. Also in st1d. */
 void Stg_gunner_attack_step(StgRec *rec) {
-    Stg1D8 *t = (Stg1D8 *)((u8 *)rec + 0x1D8); /* PS1-layout */
+    StgTmr *t = &((StgGunnerRec *)rec)->timer;
 
     if ((rec->f3B4 & 0x10) || (rec->f0B != 0)) {
         if (rec->f0B < 2U) {
@@ -2648,7 +2640,7 @@ void Stg_gunner_recover_to_attack(StgRec *r) {
 void Stg_gunner_defeat_bursts(StgRec *rec) {
     StgFx *fx;
     u32 idx;
-    u8 *sub = (u8 *)rec + 0x1D8; /* PS1-layout: the sub-record at 0x1D8 (halfword timer, byte at +5 is f1DD) */
+    StgTmr *sub = &((StgGunnerRec *)rec)->timer; /* the timer sub-record at 0x1D8 (halfword timer, byte at +5 is f1DD) */
 
     if (rec->f1D8 == 0) {
         if (rec->f1DD == 8) {
@@ -2677,8 +2669,8 @@ void Stg_gunner_defeat_bursts(StgRec *rec) {
                 fx->f38.z = rec->f180[idx].vz;
             }
         }
-        *(s16 *)sub = 4;
-        sub[5]++; /* PS1-layout */
+        sub->f0 = 4;
+        sub->f5++;
         return;
     }
     rec->f1D8--;
