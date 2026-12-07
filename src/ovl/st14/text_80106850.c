@@ -81,7 +81,7 @@ extern u32 D_80098844;
  * f0D), then charges, turning toward the player (func_80031BEC) and moving 0x300 per frame on the ground. A hit (+0x33C mask
  * 0x02000000) sends it to f09 6, a ledge to f09 8; when the charge runs out it recovers for 0xA frames and sets group flag 1. */
 void Stg_actor_charge_at_player(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 r;
     s32 h;
 
@@ -93,55 +93,55 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 2;
         rec->f64 = 0;
-        *(u16 *)(s + 4) = 5; /* PS1-layout */
-        *(s16 *)(s + 8) /* PS1-layout */ = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) /* PS1-layout */ * 16 + 0xA]; /* PS1-layout: byte +0xA of the 16-byte descriptor row the halfword at s + 6 selects */
+        s->f04 = 5;
+        s->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 0xA]; /* byte +0xA of the 16-byte descriptor row f06 selects */
         /* fallthrough */
     case 1:
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(s + 4) >= 0) { /* PS1-layout */
+        s->f04 -= 1;
+        if (s->f04 >= 0) {
             break;
         }
         rec->state = 2;
-        *(u16 *)(s + 4) = 5; /* PS1-layout */
+        s->f04 = 5;
         /* fallthrough */
     case 2:
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(s + 4) > 0) { /* PS1-layout */
+        s->f04 -= 1;
+        if (s->f04 > 0) {
             break;
         }
         rec->state = 3;
         func_8001A050(0xB4, &rec->pos);
-        if (*(u16 *)s & 0x20) { /* PS1-layout */
-            *(u16 *)(s + 4) = rec->f0D; /* PS1-layout */
-            *(u16 *)s &= 0xFFDF; /* PS1-layout */
+        if (s->f00 & 0x20) {
+            s->f04 = rec->f0D;
+            s->f00 &= 0xFFDF;
             return;
         }
-        *(u16 *)(s + 4) = 0x2D; /* PS1-layout */
+        s->f04 = 0x2D;
         return;
     case 3:
-        if (*(s16 *)(s + 4) < 4) { /* PS1-layout */
+        if (s->f04 < 4) {
             rec->state = 4;
             rec->f64 = 0x100;
         }
         /* fallthrough */
     case 4:
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
+        s->f04 -= 1;
+        if (s->f04 < 0) {
             rec->state = 5;
             rec->anim_id++;
-            *(u16 *)(s + 4) = 0xA; /* PS1-layout */
-            *(u16 *)(s + 8) = 0; /* PS1-layout */
+            s->f04 = 0xA;
+            s->f08 = 0;
         } else {
-            if (*(u32 *)(s + 0x14) & 0x02000000) { /* PS1-layout */
+            if (s->f14 & 0x02000000) {
                 rec->f09 = 6;
                 ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout */
                 return;
             }
             r = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f64);
-            *(s16 *)(s + 0x44) = r; /* PS1-layout */
+            s->f44 = r;
             rec->f56 = (rec->f56 + r) & 0xFFF;
             func_8002FEA4((u8 *)rec, 0x300, 0, 0);
-            *(s32 *)(s + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+            s->f48 = func_8004B414((u8 *)rec);
             h = func_80048E6C((u8 *)rec);
             ((StgMove *)rec)->pos.y = h;
             ((StgMove *)rec)->fix.y = (s32)((u32)h << 16);
@@ -152,10 +152,10 @@ void Stg_actor_charge_at_player(StgRec *rec) {
                 rec->f03 |= 0x40;
                 ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                 ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
-                *(s16 *)(s + 4) = -1; /* PS1-layout */
+                s->f04 = -1;
             }
-            if (*(s32 *)(s + 0x48) & 0xF00) { /* PS1-layout */
-                *(s16 *)(s + 4) = -1; /* PS1-layout */
+            if (s->f48 & 0xF00) {
+                s->f04 = -1;
             }
             break;
         }
@@ -163,10 +163,10 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         if (rec->f03 & 0x20) {
             func_80031824((u8 *)rec);
         }
-        *(u16 *)(s + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
-            *(u16 *)(s + 0x34) = 0x1E; /* PS1-layout */
-            *(u16 *)s |= 1; /* PS1-layout */
+        s->f04 -= 1;
+        if (s->f04 < 0) {
+            s->f34 = 0x1E;
+            s->f00 |= 1;
         }
         break;
     }
