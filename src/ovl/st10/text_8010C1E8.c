@@ -1002,8 +1002,8 @@ s32 Sce_flag_test(u32 arg0);
 s32 Stg_award_a_ready(StgRec *obj) {
     u32 scene_flag;
 
-    scene_flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
-    if ((*(u32 *)((u8 *)obj + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
+    scene_flag = ((St05Orb *)obj)->f44;
+    if ((((St10AwardWord0C *)obj)->f0C_word & 0xFFFF00) != 0x100100) {
         if (scene_flag == 0 || Sce_flag_test(scene_flag) != 0) {
             if (Sce_flag_test((s8)obj->f0C + 0x400) == 0) {
                 if ((s8)obj->f0E != -1) {
@@ -1062,20 +1062,20 @@ void Stg_award_b_init(StgRec *obj) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = *(s16 *)((u8 *)obj + 0x3E); /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x3E) = 0; /* PS1-layout */
+    saved = ((St05Orb *)obj)->f3E;
+    ((St05Orb *)obj)->f3E = 0;
     STG_SET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y, saved);
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)obj, &obj->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
-    RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
+    ((St05Orb *)obj)->m[1] = 0;
+    ((St05Orb *)obj)->m[2] = 0x1000;
+    ((St05Orb *)obj)->m[3] = 0;
+    ((St05Orb *)obj)->m[4] = 0x1000;
+    ((St05Orb *)obj)->m[5] = 0;
+    ((St05Orb *)obj)->m[6] = 0;
+    ((St05Orb *)obj)->m[7] = 0;
+    RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((St05Orb *)obj)->m);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(D_8011499C);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
@@ -1170,7 +1170,7 @@ void Stg_award_b_end(StgRec *obj) {
 s32 Stg_award_b_ready(StgRec *obj) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
+    flag = ((St05Orb *)obj)->f44;
     if (flag == 0 || Sce_flag_test(flag) != 0) {
         if (Sce_flag_test(obj->f0C + 0x400) == 0) {
             if ((s8)obj->f0E != -1) {
