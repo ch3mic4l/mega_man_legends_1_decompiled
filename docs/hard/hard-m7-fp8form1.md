@@ -178,5 +178,10 @@ Named FP8F so they cannot be taken for FP8-Q3 and FP8-Q4 of `docs/hard/hard-m7-f
   `Map_probe_trigger_part` (`hard-m7-mapcoll1-variants.md`).
 - A lesson for the check jobs: keep the PC build's output (`make pc > pc.log 2>&1; echo "exit=$?"`), never `>/dev/null && ...`.
   Two jobs here reported green checks and silently skipped their functests.
+- STAGE_HD2 constant kept by user ruling FP8F-Q1 (a) 2026-12-04; F028 promoted FAKEMATCH(ps1-split) in m7-fp8promo1 (FP8F-Q2/Q3).
+  The same task promoted `Map_draw_queued_tiles`: with `PS1_RESIDUE(v.pad)` (FP8F-Q3) it is byte-identical built in place (the 8 lines left
+  above were the comparison's addresses, not instructions). For the ps1-split body rules both read the node as a typed `StgNode` (`sub[0..2]`
+  for the words at +0x18 / +0x1C / +0x20, no hand cast), and F028's queue arm sits inside the last `else` so every arm of the chain sets `p`
+  (same bytes; MJS 261206-114805-664ec8).
 - The permuter was not run: nothing is left that a rule-clean source change could reach (F028's last line is the assembler's
   operand order; F072's are register choices the earlier passes already searched).
