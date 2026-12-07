@@ -171,23 +171,24 @@ def norm(s):
 
 def parse_diff(diff):
     """{path: [(old_start, old_count, new_start, new_count, [- lines], [+ lines])]} of a `git diff -U0` output."""
-    files, path, hunk = {}, None, None
+    files, path, hunk, head = {}, None, None, False
     for line in diff.split("\n"):
         if line.startswith("diff --git "):
-            path, hunk = None, None
-        elif line.startswith("--- "):
+            path, hunk, head = None, None, True
+        elif head and line.startswith("--- "):
             old = line[4:]
             path = old[2:] if old.startswith("a/") else None
-        elif line.startswith("+++ "):
+        elif head and line.startswith("+++ "):
             new = line[4:]
             if path is None and new.startswith("b/"):
                 path = new[2:]
             files.setdefault(path, [])
         elif (m := HUNK_RE.match(line)) and path is not None:
+            head = False
             os_, oc, ns, nc = int(m.group(1)), int(m.group(2) or 1), int(m.group(3)), int(m.group(4) or 1)
             hunk = (os_, oc, ns, nc, [], [])
             files[path].append(hunk)
-        elif hunk is not None and line[:1] in "-+" and not line.startswith(("--- ", "+++ ")):
+        elif hunk is not None and not head and line[:1] in ("-", "+"):
             (hunk[4] if line[0] == "-" else hunk[5]).append(line[1:])
     return files
 

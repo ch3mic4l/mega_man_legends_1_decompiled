@@ -158,3 +158,9 @@ def test_reportlint_x3(repo, tmp_path):
     assert reportlint.protected_lines(str(r), base, tip, 1, "Checks: `make check`\n") == ([], [])   # not named: not run
     assert reportlint.protected_lines(str(r), base, tip, 1, brief + "Protect-allow: needed, differs-by\n")[0] == []
     assert reportlint.protected_lines(str(r), "nosuchrev", tip, 1, brief)[1][0][0] == "X3"           # an error is a note
+
+
+def test_parse_diff_edge_lines():
+    diff = ("diff --git a/src/a.c b/src/a.c\nindex 1..2 100644\n--- a/src/a.c\n+++ b/src/a.c\n@@ -3 +3,2 @@\n"
+            "--- x\n+++ y\n+\n\\ No newline at end of file\n\n")
+    assert protectlint.parse_diff(diff) == {"src/a.c": [(3, 1, 3, 2, ["-- x"], ["++ y", ""])]}
