@@ -355,7 +355,7 @@ void Stg_bounce_update(StgRec *rec) {
  * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
 void Stg_actor_drop_to_floor(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
-    u16 count;
+    u32 count;
 
     switch (rec->state) {
     case 0:
@@ -636,8 +636,9 @@ extern u32 D_80098844;
  * ground; a height change of 0x21 or more restores the position. */
 void Stg_actor_walk_at_player_timed(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
-    s16 step;
+    s32 step;
     s32 height;
+    s16 pos_y;
 
     switch (rec->state) {
     case 0:
@@ -662,7 +663,8 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
-        if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
+        pos_y = rec->pos.y;
+        if (pos_y - ((StgMove *)rec)->pos2.y >= 0 ? pos_y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - pos_y >= 0x21) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
@@ -766,7 +768,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
             rec->fB2 = rec->f6E;
             rec->f6E -= amount;
             if (rec->f6E <= 0) {
-                grp->f00 = (grp->f00 & 0xFFFD) | 0x48;
+                grp->f00 = (grp->f00 & 0xFFFD) | 0x48; /* NEEDED: grp->f00 read again below, not cached: a local gives 20 differing lines (708 -> 700 B, formlint) */
                 amount = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[grp->f06 * 16 + 9];
             }
             if (grp->f00 & 8) {
@@ -790,7 +792,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                     grp->f44 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)grp + 0x1C)); /* PS1-layout: the point at +0x1C (StgRec +0x344) */
                     if ((((rec->f56 - grp->f44) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 7;
-                        rec->f56 = (u16)grp->f44;
+                        rec->f56 = grp->f44;
                     } else {
                         rec->f09 = 8;
                         rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
@@ -799,7 +801,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                     grp->f44 = Bearing_between_svec((SVECTOR *)&St14_take_hit_bearing_origin, (SVECTOR *)((u8 *)grp + 0x1C)); /* PS1-layout: the point at +0x1C (StgRec +0x344) */
                     if ((((grp->f44 - rec->f56) + 0x400) & 0xFFF) < 0x800) {
                         rec->f09 = 8;
-                        rec->f56 = (u16)grp->f44;
+                        rec->f56 = grp->f44;
                     } else {
                         rec->f09 = 7;
                         rec->f56 = ((u16)grp->f44 + 0x800) & 0xFFF;
