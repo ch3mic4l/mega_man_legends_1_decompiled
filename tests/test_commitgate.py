@@ -429,3 +429,69 @@ def test_collect_does_not_classify(tree, tmp_path_factory, monkeypatch, capsys):
     monkeypatch.setattr(cg.reportaudit, "covered", lambda p: calls.append(p) or real(p))
     assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--jobs", str(snap)]) == 0
     assert "1 code commit(s)" in capsys.readouterr().out and "src/a.c" in calls and "docs/x.md" in calls
+
+
+# review commitgate1fix3 r1 #1: bash keeps only the low 8 bits of an exit status, so `exit 256` ends the script 0; only plain
+# decimal 1..255 counts as a handler's non-zero exit
+
+
+@pytest.mark.parametrize("n", ["256", "512", "0256", "-1", "0", "01", "+1", "0x1", "1000", "$?", "$RC"])
+@pytest.mark.parametrize("form", ["make check || exit {n}", "make check || {{ cat /dev/null; exit {n}; }}"])
+def test_exit_literal_outside_1_255_fails_closed(tree, capsys, form, n):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    cmd = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(form.format(n=n))}"
+    assert not cg.propagates({"cmd": cmd}), cmd
+    assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 1, cmd
+    out = capsys.readouterr().out
+    assert f"FAIL missing: {a[:10]}" in out and "unattributed" in out, cmd
+
+
+@pytest.mark.parametrize("n", ["1", "2", "99", "255"])
+@pytest.mark.parametrize("form", ["make check || exit {n}", "make check || {{ cat /dev/null; exit {n}; }}"])
+def test_exit_literal_1_255_attributes(tree, form, n):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    cmd = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(form.format(n=n))}"
+    assert cg.propagates({"cmd": cmd}), cmd
+    assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 0, cmd
+
+
+# review commitgate1fix3 r1 sweep: literals the grammar accepted by shape that bash or make read otherwise
+
+
+@pytest.mark.parametrize("script", [
+    "echo '<<X'\nexit 0\nX\nmake check",           # a quoted heredoc marker hid `exit 0` from the old body skip
+    "true <<X\nexit 0\nX\nmake check",              # any heredoc fails closed (the grammar accepts none)
+    "true x#; exit 0\n\nmake check",                # shlex read `#` inside a word as a comment, bash does not
+    "true #; make check",                           # bash: the check is a comment
+    "make check # || exit 1",
+    "make check SHELL=true", "make check PYTHON=true", "make check VERSION=jp", "make check JOBS=x",
+    "make check MAKEFLAGS=n", "make check .SHELLFLAGS=-c",
+    "nice --version make check", "nice --help make check", "nice -n x make check", "nice --adjustment=5 make check",
+])
+def test_sweep_shape_literals_fail_closed(tree, capsys, script):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    cmd = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(script)}"
+    assert not cg.propagates({"cmd": cmd}), cmd
+    assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 1, cmd
+    out = capsys.readouterr().out
+    assert f"FAIL missing: {a[:10]}" in out and "unattributed" in out, cmd
+
+
+@pytest.mark.parametrize("direct", ["nice --version make check", "nice --help make check", "make check SHELL=true",
+                                    "make check PYTHON=true", "nice -n x make check"])
+def test_sweep_direct_forms_fail_closed(direct):
+    assert not cg.propagates({"cmd": f"/opt/mml/entry.sh {'a' * 40} {direct}"}), direct
+
+
+@pytest.mark.parametrize("script", ["make check JOBS=8", "nice -n 5 make check", "nice -5 make check", "nice -n5 make check",
+                                    "nice make check PC_JOBS=4", "echo a#b; make check"])
+def test_sweep_kept_forms_stay_green(tree, script):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    cmd = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(script)}"
+    assert cg.propagates({"cmd": cmd}), cmd
+    assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 0, cmd
+    assert cg.propagates({"cmd": f"/opt/mml/entry.sh {a} {script}"}) == (";" not in script), script

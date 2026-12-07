@@ -115,19 +115,16 @@ HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
 
 
 def shell_tokens(script):
-    """SCRIPT's shell words and operators (newline = `;`), heredoc bodies dropped; None when it cannot be read."""
-    lines, out, skip = script.split("\n"), [], None
-    for line in lines:
-        if skip is not None:
-            if line.strip() == skip:
-                skip = None
-            continue
-        out.append(line)
-        m = HEREDOC_RE.search(line)
-        if m:
-            skip = m.group(2)
-    lx = shlex.shlex("\n".join(out), posix=True, punctuation_chars="();<>|&\n")
+    """SCRIPT's shell words and operators (newline = `;`); None when it cannot be read or holds a heredoc marker: the grammar
+    accepts no heredoc, and skipping a body by pattern let a quoted `'<<X'` hide the lines up to `X`, an `exit 0` among
+    them, that bash runs (review commitgate1fix3 r1 sweep)."""
+    if HEREDOC_RE.search(script):
+        return None
+    lx = shlex.shlex(script, posix=True, punctuation_chars="();<>|&\n")
     lx.whitespace, lx.whitespace_split = " \t\r", True
+    # shlex starts a comment at a `#` inside a word, bash only at a word's start (review commitgate1fix3 r1 sweep): no
+    # shlex comments, so `x#` stays one word as in bash, and a word that starts with `#` fails closed in script_propagates
+    lx.commenters = ""
     try:
         raw = list(lx)
     except ValueError:
@@ -146,13 +143,29 @@ def shell_tokens(script):
     return toks
 
 
+def nice_prefix(words):
+    """The index of the command after WORDS' leading `nice [-n N | -N | -nN]` (N plain decimal, `-n` may sign it), 0 without
+    `nice`, None for any other nice option: `nice --version make check` prints a version and never runs make (review
+    commitgate1fix3 r1 sweep)."""
+    if words[:1] != ["nice"]:
+        return 0
+    if words[1:2] == ["-n"]:
+        return 3 if len(words) > 2 and re.fullmatch(r"[+-]?[0-9]+", words[2]) else None
+    if len(words) > 1 and words[1].startswith("-"):
+        return 2 if re.fullmatch(r"-n?[0-9]+", words[1]) else None
+    return 1
+
+
+# the only `VAR=VAL` words accepted after `make check`: any other variable can change what the check runs (SHELL=true,
+# PYTHON=true, VERSION=...; review commitgate1fix3 r1 sweep), MAKEFLAGS & co. can make it a dry run; values plain decimal
+MAKE_SAFE_VARS = {"JOBS", "PC_JOBS"}
+
+
 def is_make_check(words):
-    """WORDS (one simple command) runs `make check` itself: [nice [-n N]] make [-opts] check [VAR=VAL] [redirections]."""
-    i = 0
-    if words[:1] == ["nice"]:
-        i = 1
-        while i < len(words) and words[i].startswith("-"):
-            i += 2 if words[i] == "-n" else 1
+    """WORDS (one simple command) runs `make check` itself: [nice [-n N]] make [-opts] check [JOBS=N] [redirections]."""
+    i = nice_prefix(words)
+    if i is None:
+        return False
     if words[i:i + 1] != ["make"]:
         return False
     i += 1
@@ -169,7 +182,7 @@ def is_make_check(words):
             i += 2
         elif w.isdigit() and i + 1 < len(words) and words[i + 1] in REDIRS:
             i += 1
-        elif re.fullmatch(r"[A-Za-z_]\w*=\S*", w) and w.split("=", 1)[0] not in MAKE_FLAG_VARS:
+        elif re.fullmatch(r"([A-Za-z_]\w*)=[0-9]+", w) and w.split("=", 1)[0] in MAKE_SAFE_VARS:
             i += 1
         else:
             return False
@@ -182,7 +195,6 @@ def is_make_check(words):
 SAFE_SHORT = set("skwBS")
 SAFE_LONG = {"--silent", "--quiet", "--keep-going", "--no-keep-going", "--stop", "--print-directory",
              "--no-print-directory", "--always-make", "--jobs"}
-MAKE_FLAG_VARS = {"MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS"}
 
 
 def safe_make_option(w):
@@ -214,8 +226,9 @@ def safe_make_option(w):
 #   script   := [set -e|-u|-x|-o pipefail|errexit|nounset ;]... list (; list)...   (`set` only enabling, only leading)
 #   list     := pipeline (&& pipeline)... [|| handler]
 #   pipeline := simple (| sink)...            (pipes only under pipefail; sink = tail/head/tee/cat)
-#   simple   := [nice [-n N]] CMD words [> >> < >& &> word]...   CMD from ALLOWED_CMDS or a tools/*.py|*.sh script
-#   handler  := exit N  |  { cat|tail words ; exit N ; }  (N > 0)  |  false (under errexit only)
+#   simple   := [nice [-n N]] CMD words [> >> < >& &> word]...   CMD from ALLOWED_CMDS or a tools/*.py|*.sh script; no word
+#               starts with `#` (a comment in bash), no heredoc anywhere
+#   handler  := exit N  |  { cat|tail words ; exit N ; }  (N plain decimal 1..255)  |  false (under errexit only)
 # The check is the first simple command is_make_check() accepts; its status reaches the job's when its list ends in a
 # handler, or is the script's last list, or (under errexit) is the check alone (its pipe sinks aside).
 ALLOWED_CMDS = {"make", "ninja", "cd", "echo", "cat", "tail", "head", "tee", "true", "mkdir",
@@ -231,14 +244,10 @@ def simple_cmd(words):
     """WORDS as an allowlisted simple command: its command name, or None."""
     if not words or any(BAD_WORD_RE.search(w) for w in words):
         return None
-    i = 0
-    if words[0] == "nice":
-        i = 1
-        if words[1:2] == ["-n"]:
-            i = 3
-        elif len(words) > 1 and re.fullmatch(r"-n?\d+", words[1]):
-            i = 2
-    if i >= len(words) or not (words[i] in ALLOWED_CMDS or TOOL_RE.fullmatch(words[i])):
+    if any(w.startswith("#") for w in words):
+        return None                     # bash reads the rest of the line as a comment (shell_tokens keeps it as words)
+    i = nice_prefix(words)
+    if i is None or i >= len(words) or not (words[i] in ALLOWED_CMDS or TOOL_RE.fullmatch(words[i])):
         return None
     j = i + 1
     while j < len(words):
@@ -296,7 +305,10 @@ def split_script(toks):
 
 
 def exit_n(words):
-    return len(words) == 2 and words[0] == "exit" and words[1].isdigit() and int(words[1]) > 0
+    """WORDS is `exit N` with N plain decimal 1..255: bash keeps only the low 8 bits, so `exit 256`/`exit 512` end the
+    script 0 (review commitgate1fix3 r1 #1); 0, leading zeros, signs, hex, variables and `$?` fail closed too."""
+    return (len(words) == 2 and words[0] == "exit" and re.fullmatch(r"[1-9][0-9]{0,2}", words[1]) is not None
+            and int(words[1]) <= 255)
 
 
 def handler_ok(item, errexit):
