@@ -25,10 +25,11 @@ void Effect_88_dispatch(u8 *effect) {
 #ifdef NON_MATCHING
 #include "stgpos.h"
 /* FUNCTIONAL: initializes the scale effect or its special spray variant. Builds byte-identical (m7-fablepass13: every arm of
- * the mode dispatch makes its own func_8002F9C4 call, and the child position is one eight-byte structure copy), but stays
- * FUNCTIONAL: the matrix reset is word stores over the MATRIX halfwords written by hand on a `u8 *` table handler (the
- * m7-fp7fixa1fix1 case), and the two child copies need PS1_COPY_OVERLAP, admitted so far for func_80049C54 only (FP8-Q1):
- * question F066-Q1, docs/hard/hard-m7-fablepass13.md. Equivalence test: src/pc/functest/Effect_scale_start.c. */
+ * the mode dispatch makes its own func_8002F9C4 call, and the child position is one eight-byte structure copy). The matrix
+ * reset goes through PS1_SET_BYTES_MATRIX and PS1_SET_BYTES_HALF and the two child copies through PS1_COPY_OVERLAP (F066-Q1 (a),
+ * user 2026-12-05), but it stays FUNCTIONAL: the body still holds about twenty other pointer casts over byte offsets of its
+ * `u8 *` record, which [P4] refuses in a ps1-split body (m7-f066fm1, docs/hard/hard-m7-f066fm1.md, question F066FM-Q1).
+ * Equivalence test: src/pc/functest/Effect_scale_start.c. */
 void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 void func_8002F9C4(u8 *rec, u8 *mode);
@@ -98,15 +99,10 @@ void Effect_scale_start(u8 *rec) {
     rec[0xA] = 0;
     *(s16 *)(rec + 0x3E) = 0;
     /* PS1-layout: the matrix at +0x18 set to the identity as words, then its diagonal set to the scale (+0x3E, just cleared). */
-    ((u32 *)(rec + 0x18))[0] = 0x1000;
-    ((u32 *)(rec + 0x18))[1] = 0;
-    ((u32 *)(rec + 0x18))[2] = 0x1000;
-    ((u32 *)(rec + 0x18))[3] = 0;
-    ((u32 *)(rec + 0x18))[4] = 0x1000;
-    ((u32 *)(rec + 0x18))[5] = 0;
-    ((u32 *)(rec + 0x18))[6] = 0;
-    ((u32 *)(rec + 0x18))[7] = 0;
-    *(s16 *)(rec + 0x18) = *(s16 *)(rec + 0x20) = *(s16 *)(rec + 0x28) = 0;
+    PS1_SET_BYTES_MATRIX(rec + 0x18, 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0);
+    PS1_SET_BYTES_HALF(rec + 0x28, 0);
+    PS1_SET_BYTES_HALF(rec + 0x20, 0);
+    PS1_SET_BYTES_HALF(rec + 0x18, 0);
     if (rec[3] & 0x80) {
         entry = 0;
         func_8002F9C4(rec, (u8 *)&entry);

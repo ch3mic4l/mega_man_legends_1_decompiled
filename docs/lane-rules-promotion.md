@@ -241,7 +241,9 @@ Shifts, asm and compiler settings:
   A byte-identical body is FAKEMATCH(ps1-split, edited body), functest kept; otherwise it stays FUNCTIONAL. `tools/fakematch.py`
   (`SCOPED_SPLIT`) holds the macro to these four and `func_80049C54`.
 - F066-Q1 (a) (user 2026-12-05 20:4x): `PS1_COPY_OVERLAP` is admitted also for the two child-position copies of main
-  `Effect_scale_start` (`game_80047318.c`); `SCOPED_SPLIT` names it. Its tier is m7-f066fm1's decision, not this line's.
+  `Effect_scale_start` (`game_80047318.c`); `SCOPED_SPLIT` names it. Its matrix reset goes through `PS1_SET_BYTES_MATRIX(p, w0,
+  ..., w7)` (`include/ps1ops.h`, the same ruling: PS1 arm eight word stores at the byte pointer, PC arm the MATRIX members). The
+  function stays FUNCTIONAL (m7-f066fm1): its other byte-offset casts are outside [P4] (F066FM-Q1).
 - MC-Q2 (user 2026-12-04): class `incompatible-call`, opened for ONE call: main `Map_trigger_lookup`'s box test, which the
   original calls with the box alone while a1 still holds the probe copy's scratchpad address. It is written
   `PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1)` (`include/ps1ops.h`, in its `ps1-split macros:` list): PS1 arm the call through the
