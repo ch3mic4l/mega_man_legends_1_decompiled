@@ -19,6 +19,25 @@
 #include "ovl/st0c_decls.h"
 #include "stage_id.h"
 
+/* The route block at 0xCC of the route actor's record (offsets from 0xCC; StgRec offsets in brackets), the same bytes as the file-local
+ * St0cRoute of text_80105868.c. Only the bytes two functions read are named; the rest (the distance words at 0x10/0x14, the halfword at
+ * 0x1E, the bytes at 0x21 and 0x23) are read by one function each and stay padding (their sites keep PS1-layout casts). */
+typedef struct {
+    u8 pad00[0x20];
+    u8 point;      /* 0x20 [0xEC], the route point index and the event mode (lbu: Stg_route_point_event, Stg_route_curve_to_point; text_80105868.c Stg_route_aim_point, Stg_route_walk_to_point) */
+    u8 pad21;
+    u8 link_flags; /* 0x22 [0xEE], one bit per link word at 0xCC..0xD8 (lbu: Stg_route_point_event tests bits 1/2/4/8, Stg_route_actor_check_links clears them) */
+    u8 pad23[0x5];
+} St0cRouteBlk;
+PS1_LAYOUT(St0cRouteBlk, 0x28);
+
+/* The route actor's record as the three route handlers of this file see it: the StgRec head, then the route block at 0xCC. */
+typedef struct {
+    u8 head[0xCC];
+    St0cRouteBlk route; /* 0xCC */
+} St0cRouteView;
+PS1_LAYOUT(St0cRouteView, 0xF4);
+
 /* The behaviour step of a stage object that goes through scripted modes (no twin of it was found in another overlay; which object it is was not seen). The byte at +0xEC is the mode.
  * Mode 2 is a four-step sequence on the state byte f0A: state 0 waits for bit 27 of D_80098A58 to clear, plays sound 0x17 and stops the speed f44; state 1 waits for bit 0 of the
  * flag byte sub[0x22] (+0xEE) and the D_80098A58 bit to clear and calls Cd_enqueue_7_id (0x140006); state 2 plays sound 0x16; state 3 waits for the D_80098A58 bit, plays effect 0x17C and
@@ -30,10 +49,10 @@
  * Stg_route_aim_point.
  * Slot 3 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
-    u8 *sub = (u8 *)obj + 0xCC; /* PS1-layout */
+    St0cRouteBlk *sub = &((St0cRouteView *)obj)->route;
     u8 st; /* NEEDED: u8; u32 or s32 changes 35 lines, 1036 -> 1032 B (formlint) */
 
-    switch (*((u8 *)obj + 0xEC) /* PS1-layout */) {
+    switch (((St0cRouteView *)obj)->route.point) {
     case 2:
         st = obj->state;
         if (st == 0) {
@@ -43,7 +62,7 @@ void Stg_route_point_event(StgRec *obj) {
                 obj->state = obj->state + 1;
             }
         } else if (st == 1) {
-            if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
+            if (!(sub->link_flags & 1) && !(D_80098A58 & 0x08000000)) {
                 obj->state = st + 1;
                 Cd_enqueue_7_id(0x140006);
             }
@@ -61,12 +80,12 @@ void Stg_route_point_event(StgRec *obj) {
         }
         break;
     case 5:
-        if (!(sub[0x22] & 2)) { /* PS1-layout */
+        if (!(sub->link_flags & 2)) {
             obj->state = obj->state + 1;
         } else {
-            if (sub[0x23] == 0) { /* PS1-layout */
+            if (((u8 *)sub)[0x23] == 0) { /* PS1-layout */
                 func_8001A050(0x17D, &obj->pos);
-                sub[0x23] = 1; /* PS1-layout */
+                ((u8 *)sub)[0x23] = 1; /* PS1-layout */
             }
             obj->vel_x = 0;
         }
@@ -75,18 +94,18 @@ void Stg_route_point_event(StgRec *obj) {
             if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
-            sub[0x23] = 0; /* PS1-layout */
+            ((u8 *)sub)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
     case 7:
-        if (!(sub[0x22] & 4)) { /* PS1-layout */
+        if (!(sub->link_flags & 4)) {
             obj->state = obj->state + 1;
         } else {
-            if (sub[0x23] == 0) { /* PS1-layout */
+            if (((u8 *)sub)[0x23] == 0) { /* PS1-layout */
                 func_8001A050(0x17D, &obj->pos);
-                sub[0x23] = 1; /* PS1-layout */
+                ((u8 *)sub)[0x23] = 1; /* PS1-layout */
             }
             obj->vel_x = 0;
         }
@@ -95,18 +114,18 @@ void Stg_route_point_event(StgRec *obj) {
             if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
-            sub[0x23] = 0; /* PS1-layout */
+            ((u8 *)sub)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
         }
         break;
     case 10:
-        if (!(sub[0x22] & 8)) { /* PS1-layout */
+        if (!(sub->link_flags & 8)) {
             obj->state = obj->state + 1;
         } else {
-            if (sub[0x23] == 0) { /* PS1-layout */
+            if (((u8 *)sub)[0x23] == 0) { /* PS1-layout */
                 func_8001A050(0x17D, &obj->pos);
-                sub[0x23] = 1; /* PS1-layout */
+                ((u8 *)sub)[0x23] = 1; /* PS1-layout */
             }
             obj->vel_x = 0;
         }
@@ -115,7 +134,7 @@ void Stg_route_point_event(StgRec *obj) {
             if (obj->vel_x == 0) {
                 func_8001A050(0x17C, &obj->pos);
             }
-            sub[0x23] = 0; /* PS1-layout */
+            ((u8 *)sub)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
             obj->state = 0;
             Cd_enqueue_7_id(0x140009);
@@ -123,17 +142,17 @@ void Stg_route_point_event(StgRec *obj) {
         break;
     case 12:
         if (obj->state == 0) {
-            if (sub[0x23] == 0) { /* PS1-layout */
+            if (((u8 *)sub)[0x23] == 0) { /* PS1-layout */
                 func_8001A050(0x17D, &obj->pos);
-                sub[0x23] = 1; /* PS1-layout */
+                ((u8 *)sub)[0x23] = 1; /* PS1-layout */
             }
             if (!(D_80098A58 & 0x08000000)) {
                 s32 dist;
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
-                dist = func_800302E4(St0c_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St0c_route_segment_origins + 0x10 + sub[0x20] * 8); /* PS1-layout */
-                *(s32 *)(sub + 0x10) = dist; /* PS1-layout */
-                *(s32 *)(sub + 0x14) = dist; /* PS1-layout */
+                dist = func_800302E4(St0c_route_segment_origins + sub->point * 8, St0c_route_segment_origins + 0x10 + sub->point * 8);
+                *(s32 *)((u8 *)sub + 0x10) = dist; /* PS1-layout */
+                *(s32 *)((u8 *)sub + 0x14) = dist; /* PS1-layout */
                 obj->vel_x = 0;
             }
         } else if (obj->state == 1) {
@@ -143,8 +162,8 @@ void Stg_route_point_event(StgRec *obj) {
                 obj->state = obj->state + 1;
             }
         } else {
-            if (*(s8 *)(sub + 0x21) != 0) { /* PS1-layout */
-                *(s8 *)(sub + 0x21) = *(s8 *)(sub + 0x21) - 1; /* PS1-layout */
+            if (*(s8 *)((u8 *)sub + 0x21) != 0) { /* PS1-layout */
+                *(s8 *)((u8 *)sub + 0x21) = *(s8 *)((u8 *)sub + 0x21) - 1; /* PS1-layout */
             } else {
                 obj->f09 = 1;
                 obj->accel_x = 0xF;
@@ -179,10 +198,10 @@ void Stg_route_point_event(StgRec *obj) {
  * When that result is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, St0c_route_segment_targets + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
-    u8 *sub;
+    St0cRouteBlk *sub;
     s32 v;
 
-    sub = (u8 *)r + 0xCC /* PS1-layout */;
+    sub = &((St0cRouteView *)r)->route;
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + r->accel_x;
     }
@@ -194,15 +213,15 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact(r);
-    v = func_800302E4((u8 *)&r->pos, St0c_route_segment_targets + sub[0x20] * 8); /* PS1-layout */
-    *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
+    v = func_800302E4((u8 *)&r->pos, St0c_route_segment_targets + sub->point * 8);
+    *(s32 *)((u8 *)sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St0c_route_segment_targets + sub[0x20] * 8 - 8); /* PS1-layout */
-        *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
-        *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
+        v = func_800302E4((u8 *)&r->pos, St0c_route_segment_targets + sub->point * 8 - 8);
+        *(s32 *)((u8 *)sub + 0x10) /* PS1-layout */ = v;
+        *(s32 *)((u8 *)sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
-        sub[0x21] = 0x3C; /* PS1-layout */
-        *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
+        ((u8 *)sub)[0x21] = 0x3C; /* PS1-layout */
+        *(s16 *)((u8 *)sub + 0x1E) /* PS1-layout */ = 0x400;
         r->vel_x = 0;
     }
 }
@@ -226,17 +245,17 @@ void Stg_route_actor_hit_on_contact(StgRec *rec) {
 /* For each of the four words at 0xCC, 0xD0, 0xD4 and 0xD8 (a pointer): when the byte at offset 2 of the target is not 0x33, clears mask 1, 2, 4 and 8 respectively in the byte at 0xEE.
  * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
 void Stg_route_actor_check_links(StgRec *rec) {
-    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xCC))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
+    if (PS1_P(u8, rec->fCC)[2] != 0x33) {
+        ((St0cRouteView *)rec)->route.link_flags &= 0xFE;
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD0))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)rec + 0xEE) &= 0xFD; /* PS1-layout */
+    if (PS1_P(u8, rec->fD0)[2] != 0x33) {
+        ((St0cRouteView *)rec)->route.link_flags &= 0xFD;
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD4))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)rec + 0xEE) &= 0xFB; /* PS1-layout */
+    if (PS1_P(u8, rec->fD4)[2] != 0x33) {
+        ((St0cRouteView *)rec)->route.link_flags &= 0xFB;
     }
     if (PS1_P(u8, *(u32 *)((u8 *)rec + 0xD8))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)rec + 0xEE) &= 0xF7; /* PS1-layout */
+        ((St0cRouteView *)rec)->route.link_flags &= 0xF7;
     }
 }
 
