@@ -1203,7 +1203,7 @@ void Stg_player_contact(StgRec *obj) {
     s16 fx_offset[3];
     PL_WORK *player = (PL_WORK *)D_800B51B0; /* kept across the calls */
 
-    if (func_800302E4((u8 *)&player->pos, (u8 *)&obj->f38) < 0x384) { /* the position f38 */
+    if (func_800302E4((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;
