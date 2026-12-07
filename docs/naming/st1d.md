@@ -618,15 +618,18 @@ New sub-record views (PS1-layout; [M33]: each field cites at least two readers).
 
 ### m7-subrec31 r1
 
-First sub-record typing pass over `src/ovl/st1d/text_801033E4.c` (PS1-layout tags 93 -> 58). No new type, no new field, no rename: every
+First sub-record typing pass over `src/ovl/st1d/text_801033E4.c` (PS1-layout tags 93 -> 61). No new type, no new field, no rename: every
 typed site uses a type that already existed, at the same offset, width and signedness as the cast it replaces.
 
 | Type / field | File | Readers | Source |
 |---|---|---|---|
-| `Stg1dGrp328E` (existing, file-local view at +0x328) | `src/ovl/st1d/text_801033E4.c` | `Stg_walk_chase_player`; new reader `Stg_obj_links_charge_forward` | charge_forward's `u8 *group` casts become its fields |
-| `.flags` (u16, +0x00), `.f58` (u32, +0x58: the player record's address), `.f5C` (s32, +0x5C: the hit mask) | | both functions | `lhu` / `lw` reads; the `+0x14` word of charge_forward stays a tagged cast (by the name `rec->f33C` one line differs) |
+| `Stg1dGrp328E.f58` (existing, file-local view at +0x328; u32, the player record's address) | `src/ovl/st1d/text_801033E4.c` | `Stg_walk_chase_player` | its `+0x380` word store of the player record's address is this field (`sw`) |
 | `Stg1dGrp328C` (existing, `include/ovl/st1d_decls.h`) | | new reader `Stg_timed_turn_to_target` (`.flags`, `.f04`, `.f40`, `.f44`, `.player`); `Stg_approach_player` and `Stg_dash_and_slide_attack` now also store `.player` | the `+0x380` word store of the player record's address is the group's `+0x58` |
+| `Stg09Grp328D.f58` (existing, file-local; u32) | | `Stg_lunge_then_turn_to_player` | the same store |
 | `StgGrp328` (existing, `include/ovl/stgrec.h`) | | new readers `Stg_obj_links_check_hit` (`.f00`, `.f0A`, `.f22`) and `Stg_actor_wander_walk` (`.f00`, `.f48`) | replaces their `u8 *group` casts |
 | `StgRec` through `PS1_P` (the made record at group `+0x54`) | | `Stg_walk_chase_player`, `Stg_dash_and_slide_attack` | `.f00`, `.f02`, `.f03` (`sb`), `.pos`; its position arguments through `StgMotionArr` (`.pos.values`, `.fix.values`) |
 | `PL_WORK.pos` (the player record at group `+0x58`) | | `Stg_timed_turn_to_target`, `Stg_approach_player`, `Stg_lunge_then_turn_to_player` | replaces `PS1_P(u8, addr) + 0x14` in the `func_80031BEC` calls |
 | `StgMove.pos2.y` (s16, record `+0x2E`) | | `Stg_obj_links_timed_step_forward`, `Stg_dash_and_slide_attack`, `Stg_lunge_then_turn_to_player` | the `lh` reads only; each function's `lhu` copy of the same halfword stays a tagged `u16` cast |
+
+Not typed: `Stg_obj_links_charge_forward` (typed through `Stg1dGrp328E` in `a80bc8a3fb`, reverted: the word at `+0x14` of its group needs a hand
+cast for codegen, which devicelint D22 refuses on a typed pointer).
