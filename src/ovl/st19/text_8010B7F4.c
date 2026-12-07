@@ -1513,13 +1513,13 @@ extern u32 St19_award_a_subtype_handlers[];
  * their field b reduced by 0x2D; func_800341BC(&sp, 0x28, 0, 0x8000, byte 1 of rec, rec + 0x48, 0x04000000, 0, 0x80);
  * word at f48 = 0. */
 void Stg_award_a_update(StgRec *r) {
-    P8 pt;
+    StgPos pt;
 
     PS1_FN(StgFn, St19_award_a_subtype_handlers[r->f03])(r);
     if (r->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
         func_80051B68((u8 *)r, 7, 0, 0);
-        pt = *(P8 *)((u8 *)r + 0x38); /* PS1-layout */
-        pt.b -= 0x2D;
+        pt = r->f38;
+        pt.y -= 0x2D;
         func_800341BC((u8 *)&pt, 0x28, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
         STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
     }
@@ -1862,12 +1862,12 @@ void Stg_award_a_burst_spawn(StgRec *r) {
  * 0x2D; func_800341BC(&sp, 0x32, 0, 0x8000, byte 1 of rec, rec + 0x48, 0x04000000, 0, 0x80); word at f48 = 0. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    P8 pt;
+    StgPos pt;
 
     func_80051B68((u8 *)r, 7, 0, 0);
     PS1_FN(StgFn, St19_award_b_handlers[r->f08])(r);
-    pt = *(P8 *)((u8 *)r + 0x38); /* PS1-layout */
-    pt.b -= 0x2D;
+    pt = r->f38;
+    pt.y -= 0x2D;
     func_800341BC((u8 *)&pt, 0x32, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
