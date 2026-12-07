@@ -183,6 +183,21 @@ episode if it returns. `--notify-agent NAME` sends the new ones (at most 6 lines
 report path) with one `herdr agent prompt`; without it nothing is sent. `--now EPOCH` replaces the clock, for tests and replays. Tests:
 `tests/test_flowreport.py` (synthetic data; no Servbot or git).
 
+### Wake watchdog
+
+`tools/orch/orchwatch.py` (task m7-retrotool24, retro 2026-12-05 proposal 1: coders sat starved while the orchestrator had stopped polling
+its wakes) runs at the end of every flow run that sends (`--notify-agent`) or is a `--dry-run`. A **stall** is a run where
+`coder_starved_minutes`, `review_changes_unhandled` or `tip_ready_minutes` holds (new or not) and `wake-state.json` `last_poll` is older
+than `poll_stale_minutes`. On the first run of a stall it sends one `herdr agent prompt AGENT` (which alerts hold, how old the poll is, and
+"cycle first (tools/session_cycle.py)" when `orch_context_tokens` holds too) and records it in `watchdog-state.json` (`stall_poll`,
+`prompted_at`, `notified_at`). The next run that still sees the same `last_poll` shows one `herdr notification show "MML orchestrator
+stalled"` to the user (once per stall; never a second prompt). A new wake poll removes the state file. Herdr missing or failing is one
+`orchwatch: warning:` line and nothing is recorded (the next run tries again); the flow run's exit code never changes. `--dry-run` prints
+`orchwatch: dry run: would ...` and writes and sends nothing. No `wake-state.json` = nothing. Settings: the `watchdog:` section of
+`config/flowreport.yaml` (`enabled`, `agent` (default `mml-orchestrator`), `poll_stale_minutes` (30), `notify_user`); an invalid section
+is exit 2 like any config error. Tests: `tests/test_orchwatch.py` (injected clock, fake herdr runner) and the watchdog tests at the end of
+`tests/test_flowreport.py`.
+
 ## Daily retro
 
 `retro_queue.py` (task retro1, 2026-11-17) queues the daily retro: one Sol coder task `mml-retro-DATE` (`--model gpt-6.1-sol-high --role code`: since Servbot's pane roles, sbrole1 2026-11-27, the Codex panes take reviews only; m7-farmnode2) from `config/servbot-templates/retro.md`. It runs
