@@ -226,9 +226,6 @@ s32 func_8001A050(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 St03_north_forest_scene_actor_handlers[];
 void St03_dispatch_north_forest_scene_actor(ObjHdr *h);
-typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
 typedef void StgFnV1(StgRec *, s32);
 extern u32 St03_actor_slot_handlers[];
 void Stg_actor_slot_run(ObjHdr *h);
@@ -858,9 +855,17 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
     return (u8 *)p;
 }
 
+/* The drawn stage actors of this file (the forest actor, the waypoint and route actors): the matrix at 0x8C that their per-frame and set-up handlers
+ * build from the angles (RotMatrix or RotMatrixYXZ, then ScaleMatrix by 0x200: St03_forest_actor_run, St03_forest_actor_init, Stg_waypoint_actor_run,
+ * Stg_waypoint_actor_init, Stg_route_actor_run, Stg_route_actor_init) and the copy of pos at 0xAC that they refresh (St03_forest_actor_init,
+ * St03_forest_waypoint_actor_update, Stg_waypoint_actor_init, Stg_run_route_phase, Stg_route_actor_run, Stg_route_actor_init). The bytes before 0x8C
+ * are the common StgRec fields. */
 typedef struct {
-    s32 a, b, c, d;
-} Quad4;
+    u8 pad00[0x8C];  /* the common StgRec fields */
+    MATRIX mat;      /* 0x8C */
+    StgPos pos_draw; /* 0xAC */
+} St03DrawRec;
+PS1_LAYOUT(St03DrawRec, 0xB4);
 extern u32 St03_forest_actor_handlers[];
 
 /* The forest actor's per-frame class handler (entry 12 of St03_pool_60_handlers; the twin of St03_eighth_scale_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes at
@@ -870,17 +875,17 @@ extern u32 St03_forest_actor_handlers[];
 void St03_forest_actor_run(ObjHdr *obj) {
     s32 scale[3];
 
-    *(Bytes8 *)((u8 *)obj + 0x2C) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
-    *(Quad4 *)((u8 *)obj + 0x34) = *(Quad4 *)((u8 *)obj + 0x1C); /* PS1-layout */
-    *(Bytes8 *)((u8 *)obj + 0x5C) = *(Bytes8 *)((u8 *)obj + 0x54); /* PS1-layout */
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     ((StgRec *)obj)->fB4 = 0x808080;
     ((StgRec *)obj)->fBE = rand();
     PS1_FN(StgFn, St03_forest_actor_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
-    RotMatrix((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
+    RotMatrix((SVECTOR *)&((StgMove *)obj)->rot, &((St03DrawRec *)obj)->mat);
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    ScaleMatrix(&((St03DrawRec *)obj)->mat, (VECTOR *)scale);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
     }
@@ -897,15 +902,15 @@ void St03_forest_actor_init(StgRec *obj) {
     s32 scale[3];
 
     obj->f00 |= 6;
-    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)((u8 *)obj + 0x14); /* PS1-layout */
+    ((St03DrawRec *)obj)->pos_draw = obj->pos;
     obj->rot_x = 0;
     obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     func_8002F9C4((u8 *)obj, &zero);
     obj->f6E = 0x400;
-    *(u16 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x78) = 0; /* PS1-layout */
+    obj->fBC = 0;
+    obj->f78 = 0;
     switch (obj->f03) { /* three arms of their own: a shared 1/2 arm compiles to a range test (252 B against 288 B) */
     case 0:
         obj->f08 = 1;
@@ -925,11 +930,11 @@ void St03_forest_actor_init(StgRec *obj) {
     }
     obj->fB4 = 0x808080;
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
-    RotMatrix((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
+    RotMatrix((SVECTOR *)&((StgMove *)obj)->rot, &((St03DrawRec *)obj)->mat);
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
+    ScaleMatrix(&((St03DrawRec *)obj)->mat, (VECTOR *)scale);
     St03_forest_waypoint_actor_update(obj);
 }
 
@@ -940,9 +945,9 @@ void St03_forest_waypoint_actor_update(StgRec *obj) {
     u8 *flags = (u8 *)obj + 0xBC; /* PS1-layout: the flag halfword and the counter after it */
 
     PS1_FN(StgFn, St03_forest_waypoint_actor_mode_handlers[obj->f09])(obj);
-    *(StgPos *)((u8 *)obj + 0xAC) = ((StgMove *)obj)->pos; /* PS1-layout */
+    ((St03DrawRec *)obj)->pos_draw = ((StgMove *)obj)->pos;
     if (*(u16 *)&obj->fBC & 2) {
-        func_800341BC((u8 *)obj + 0x14, 0x30, 0, 0x8000, obj->f01, flags, 0x500000A, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&obj->pos, 0x30, 0, 0x8000, obj->f01, flags, 0x500000A, 0, 0x80);
     }
     STG_SET_HALF_PAIR(obj->fBC, obj->fBE, 0, 0);
 }
@@ -1080,10 +1085,10 @@ void Stg_waypoint_actor_run(ObjHdr *h) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    mat = &((St03DrawRec *)rec)->mat;
     rec->fBE = rand();
     PS1_FN(StgFn, St03_waypoint_actor_handlers[rec->f08])(rec);
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mat); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, mat);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -1102,7 +1107,7 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     u32 old_f00;
     u32 low_f0C;
 
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    ((St03DrawRec *)rec)->pos_draw = rec->pos;
     old_f00 = rec->f00;
     low_f0C = (u8)rec->f0C; /* (u8) kept: without it 1 differing line */
     STG_SET_HALF_PAIR(rec->rot_x, rec->f56, 0, 0);
@@ -1117,10 +1122,10 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     rec->f00 = old_f00 | 4;
     rec->f56 = ((u32)low_f0C << 9) & 0xE00;
     func_8002F9C4((u8 *)rec, 0);
-    mat = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    mat = &((St03DrawRec *)rec)->mat;
     rec->fBC = 0;
     rec->fC0 = 0;
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mat); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, mat);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -1143,7 +1148,7 @@ void Stg_run_route_phase(StgRec *rec) {
         rec->f00 |= 2;
     }
     PS1_FN(StgFn, St03_route_phase_mode_handlers[rec->f09])(rec);
-    *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
+    ((St03DrawRec *)rec)->pos_draw = ((StgMove *)rec)->pos;
     if (*(u16 *)&rec->fBC & 1) {
         rec->f09 = 0;
         ((StgStateHw *)rec)->state_f0B = 0;
