@@ -2017,10 +2017,9 @@ void Stg_route_actor_init(StgRec *r) {
     STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->accel_x = 2;
     func_8002F9C4((u8 *)r, NULL);
-    *(u8 *)((u8 *)r + 0xEC) = 1; /* PS1-layout */
+    ((St08RouteRec *)r)->route.point = 1;
     *(s16 *)((u8 *)r + 0xEA) = 0x140; /* PS1-layout */
-    /* PS1-layout: +0x54, +0x8C */
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)r)->rot, (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout: +0x8C */
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
@@ -2047,7 +2046,7 @@ extern u8 D_801140A4[];
  * Slot 1 of the route actor's f08 table St08_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
     PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
-    u8 *cc = (u8 *)r + 0xCC; /* PS1-layout */
+    StgSubCC *cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
     u8 next; /* narrow: widening it to s32 or u32 changes 4 lines and shrinks the function from 456 to 452 bytes (formlint) */
 
     pl = (PL_WORK *)D_800B51B0;
@@ -2059,17 +2058,17 @@ void Stg_route_actor_step(StgRec *r) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }
-        if (cc[0x25] != 0 && pl->f71 >= 0) { /* PS1-layout */
-            cc[0x25] = 0; /* PS1-layout */
+        if (cc->f25 != 0 && pl->f71 >= 0) {
+            cc->f25 = 0;
         }
         /* f71 is read again here as in the original: a cached local changes 6 lines and shrinks the function from 456 to 444 bytes (formlint) */
         if (pl->f71 < 0) {
-            if (cc[0x25] == 0 && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                func_80053A08(0, D_801140A4[cc[0x26]]); /* PS1-layout */
-                next = cc[0x26]; /* PS1-layout */
-                cc[0x25] = 1; /* PS1-layout */
+            if (cc->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+                func_80053A08(0, D_801140A4[cc->f26]);
+                next = cc->f26;
+                cc->f25 = 1;
                 if (next != 2) {
-                    cc[0x26] = next + 1; /* PS1-layout */
+                    cc->f26 = next + 1;
                 }
             }
         }
@@ -2132,10 +2131,9 @@ void Stg_route_aim_point(StgRec *r) {
     s32 ofs;
     s32 dist;
 
-    r->f56 = Bearing_between_svec((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, (SVECTOR *)(St08_route_points + *((u8 *)r + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
-    *((u8 *)r + 0x9) /* PS1-layout */ = 1;
-    /* PS1-layout: +0xEC */
-    ofs = *((u8 *)r + 0xEC) * 8;
+    r->f56 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)(St08_route_points + ((St08RouteRec *)r)->route.point * 8)) & 0xFFF;
+    r->f09 = 1;
+    ofs = ((St08RouteRec *)r)->route.point * 8;
     dist = func_800302E4(St08_route_points + ofs - 8, St08_route_points + ofs);
     *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = dist;
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = dist;
@@ -2163,29 +2161,29 @@ void Stg_route_walk_to_point(StgRec *r) {
     }
     func_8002FEA4((u8 *)r, (s32) r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) r);
-    cur_pos = (u8 *)r + 0x14 /* PS1-layout */;
+    cur_pos = (u8 *)&r->pos;
     *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */;
-    dist = func_800302E4(cur_pos, St08_route_points + *((u8 *)r + 0xEC) * 8 /* PS1-layout */);
+    dist = func_800302E4(cur_pos, St08_route_points + ((St08RouteRec *)r)->route.point * 8);
     *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = dist;
     if (*(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ < dist) {
-        wp = *((u8 *)r + 0xEC) /* PS1-layout */ + 1;
-        *((u8 *)r + 0xEC) /* PS1-layout */ = wp;
+        wp = ((St08RouteRec *)r)->route.point + 1;
+        ((St08RouteRec *)r)->route.point = wp;
         if (wp == 0xD) {
-            *((u8 *)r + 0x9) /* PS1-layout */ = 3;
+            r->f09 = 3;
             r->accel_x = 0x200;
             func_8001A050(0x180, (StgPos *) cur_pos);
             return;
         }
-        *((u8 *)r + 0x9) /* PS1-layout */ = 2;
-        new_bearing = Bearing_between_svec((SVECTOR *) cur_pos, (SVECTOR *) (St08_route_points + *((u8 *)r + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
-        *(s16 *)((u8 *)r + 0xE4) /* PS1-layout */ = new_bearing;
+        r->f09 = 2;
+        new_bearing = Bearing_between_svec((SVECTOR *) cur_pos, (SVECTOR *) (St08_route_points + ((St08RouteRec *)r)->route.point * 8)) & 0xFFF;
+        ((St08RouteRec *)r)->route.heading = new_bearing;
         delta = r->f56 - new_bearing;
         turn = (delta < 0 ? -delta : delta) & 0xFFF;
-        *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = turn;
+        ((St08RouteRec *)r)->route.turn_rem = turn;
         if (turn >= 0x800) {
-            *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ = 0x1000 - turn;
+            ((St08RouteRec *)r)->route.turn_rem = 0x1000 - turn;
         }
-        *(s16 *)((u8 *)r + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */ / 2;
+        ((St08RouteRec *)r)->route.turn_half = (s16) (u16) ((St08RouteRec *)r)->route.turn_rem / 2;
     }
 }
 
@@ -2237,5 +2235,5 @@ void Stg_route_turn_advance(StgRec *rec) {
     }
     func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
-    route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St08_route_points + route->point * 8)) & 0xFFF;
+    route->heading = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(St08_route_points + route->point * 8)) & 0xFFF;
 }
