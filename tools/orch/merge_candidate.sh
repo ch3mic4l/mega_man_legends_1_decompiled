@@ -126,7 +126,7 @@ $f: registry merged (lines either side removed are dropped, lines either side ad
         cp $S/mt.out $f; git add $f
         note="$note
 $f: symbols merged (symmerge.py: both sides' entries kept, lines either side removed dropped, no name or address twice)." ;;
-      config/release_milestones.yaml|docs/commands.md|tests/test_release_check.py)
+      config/release_milestones.yaml|docs/commands/release.md|docs/commands.md|tests/test_release_check.py)
         .venv/bin/python tools/orch/relmerge.py $f >> $L 2>&1 \
           || { refuse "$f" "relmerge refused; merge left open for the orchestrator"; continue; }
         git add $f; rel=1
