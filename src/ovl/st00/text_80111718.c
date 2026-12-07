@@ -3249,9 +3249,8 @@ void Stg_particle_fade_step(StgRec *rec) {
     c = rec->f0D;
     ((StgFx *)rec)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
-    /* PS1-layout: the two halfwords are read with `lhu`; StgFx types them s16, so they stay raw */
-    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F;
-    *(u16 *)((u8 *)rec + 0x1E) += rec->f28;
+    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
+    *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout: read with `lhu`, StgFx f1E is s16 */
 }
 
 /* Sets mask 0x02 of f00, f08++, then calls Stg_particle_fade_step(arg0). */
@@ -3292,11 +3291,10 @@ void Stg_particle_emitter_step(StgRec *rec) {
             p->f06 = rec->f06;
             p->f0C = 0;
             p->f0D = (rand() & 7) * 2 + 0x40;
-            /* PS1-layout: the emitter's halfwords +0x1C, +0x1E and +0x20 are read with `lhu`; StgFx types them s16, so the reads stay raw */
-            p->f1C = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF);
-            p->f1E = *(u16 *)((u8 *)rec + 0x1E);
+            p->f1C = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF); /* PS1-layout: the emitter's halfword read with `lhu`, StgFx f1C is s16 */
+            p->f1E = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: read with `lhu`, StgFx f1E is s16 */
             r = rand() & 0xF;
-            p->f20 = *(u16 *)((u8 *)rec + 0x20) + r;
+            p->f20 = *(u16 *)((u8 *)rec + 0x20) + r; /* PS1-layout: read with `lhu`, StgFx f20 is s16 */
             p->f14 = 0x3D48004E;
             p->f22 = (rand() & 3) * 0x20 + 0x20;
             p->f23 = 0;
