@@ -1197,6 +1197,20 @@ void St04_init_north_gate_tutorial_actor(StgRec *obj) {
 
 extern u32 St04_waypoint_actor_handlers[];
 
+/* The record's pose as RotMatrixYXZ sees it (m7-subrec23): the rotation SVECTOR at 0x54 (StgRec rot_x, f56, rot_z, f5A) and the MATRIX at 0x8C
+ * that it builds. Readers (each hands both to RotMatrixYXZ): Stg_waypoint_actor_run, Stg_waypoint_actor_init, St04_init_collision_actor_matrix
+ * and Stg_step_thrown_object; the matrix also goes to ScaleMatrix in each. */
+typedef struct {
+    u8 pad00[0x54];
+    SVECTOR rot;    /* 0x54 */
+    u8 pad5C[0x30];
+    MATRIX m;       /* 0x8C */
+} St04PoseRec;
+PS1_LAYOUT(St04PoseRec, 0xAC);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St04PoseRec, m) == 0x8C, st04_pose_rec_m);
+#endif
+
 /* Saves pos2, fix2 and rot2; fBE = rand(); calls St04_waypoint_actor_handlers[f08]; rebuilds the matrix at +0x8C (RotMatrixYXZ of +0x54, scale 0x200); func_80051B68(rec, 1, -1, 0x01000008). */
 void Stg_waypoint_actor_run(ObjHdr *obj) {
     StgRec *record = (StgRec *)obj;
@@ -1206,10 +1220,10 @@ void Stg_waypoint_actor_run(ObjHdr *obj) {
     ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
     ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
     ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
-    matrix = (MATRIX *)((u8 *)record + 0x8C); /* PS1-layout */
+    matrix = &((St04PoseRec *)record)->m;
     record->fBE = rand();
     PS1_FN(StgFn, St04_waypoint_actor_handlers[record->f08])(record);
-    RotMatrixYXZ((SVECTOR *)((u8 *)record + 0x54), matrix); /* PS1-layout */
+    RotMatrixYXZ(&((St04PoseRec *)record)->rot, matrix);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -1226,41 +1240,36 @@ extern u8 St04_waypoint_actor_collision_bounds[];
 void Stg_waypoint_actor_init(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     s32 scale[3];
-    u8 *matrix_bytes;
+    MATRIX *matrix;
 
     *(Bytes8 *)(record_bytes + 0xAC) = *(Bytes8 *)(record_bytes + 0x14); /* PS1-layout */
-    *(s32 *)(record_bytes + 0x54) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0x58) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0x44) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0x48) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0x64) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(h->rot_x, h->f56, 0, 0);
+    STG_SET_HALF_PAIR(h->rot_z, h->f5A, 0, 0);
+    STG_SET_HALF_PAIR(h->vel_x, h->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(h->vel_z, h->f4A, 0, 0);
+    STG_SET_HALF_PAIR(h->f64, h->f66, 0, 0);
     *(s32 *)(record_bytes + 0x70) = 0; /* PS1-layout */
     *(s32 *)(record_bytes + 0x74) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x54) = 0; /* PS1-layout */
-    *(s16 *)(record_bytes + 0x58) = 0; /* PS1-layout */
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    record_bytes[0] |= 4;
-    *(s16 *)(record_bytes + 0x56) = (record_bytes[0xC] << 9) & 0xE00; /* PS1-layout */
+    h->rot_x = 0;
+    h->rot_z = 0;
+    h->f00 |= 4;
+    h->f56 = ((u8)h->f0C << 9) & 0xE00;
     func_8002F9C4(record_bytes, NULL);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    matrix_bytes = record_bytes + 0x8C;
-    *(s16 *)(record_bytes + 0xBC) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0xC0) = 0; /* PS1-layout */
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    RotMatrixYXZ((SVECTOR *)(record_bytes + 0x54), (MATRIX *)matrix_bytes);
+    matrix = &((St04PoseRec *)h)->m;
+    h->fBC = 0;
+    h->fC0 = 0;
+    RotMatrixYXZ(&((St04PoseRec *)h)->rot, matrix);
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
-    ScaleMatrix((MATRIX *)matrix_bytes, (VECTOR *)scale);
-    *(s16 *)(record_bytes + 0x6E) = 0x400; /* PS1-layout */
-    *(s32 *)(record_bytes + 0x78) = (s32)PS1_A(St04_waypoint_actor_collision_bounds); /* PS1-layout */
-    *(s32 *)(record_bytes + 0x10) = 0; /* PS1-layout */
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    record_bytes[0x8] = 1;
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    record_bytes[0x9] = 0;
-    *(s16 *)(record_bytes + 0xA) = 0; /* PS1-layout */
-    *(s32 *)(record_bytes + 0xB4) = 0x808080; /* PS1-layout */
+    ScaleMatrix(matrix, (VECTOR *)scale);
+    h->f6E = 0x400;
+    h->f78 = (s32)PS1_A(St04_waypoint_actor_collision_bounds);
+    h->f10 = 0;
+    h->f08 = 1;
+    h->f09 = 0;
+    ((StgStateHw *)h)->state_f0B = 0;
+    h->fB4 = 0x808080;
 }
 
 
