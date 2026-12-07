@@ -1028,7 +1028,7 @@ void St00_step_paired_effect_cues(StgRec *rec) {
         St00_rise_fx_pair_a = PS1_A(StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x244, 1));
         St00_rise_fx_pair_b = PS1_A(StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x244, 1));
     }
-    if (*(s16 *)&rec->f0C == 4) { /* PS1-layout */
+    if (*(s16 *)((u8 *)rec + 0xC) == 4) { /* PS1-layout */
         StgFx_spawn_attached(PS1_A(rec), 0x14A, 0xA, 0x208, 2);
         StgFx_spawn_attached(PS1_A(rec), -0x14A, 0xA, 0x208, 2);
     }
