@@ -3296,7 +3296,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
         r->rot_x = r->rot_x + 0x190;
-        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)&((StgMove *)r)->fix, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;
@@ -3367,8 +3367,8 @@ void Stg_hoverer_run(ObjHdr *h) {
     rec->f40 = v28;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFnV1, St0e_hoverer_handlers[rec->f08])(rec, v28);
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
-    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout: a MATRIX over ... (f8C .. fA8) */
+    *(Bytes8 *)&((St0eModelActor *)rec)->model.pos = *(Bytes8 *)&rec->pos;
+    mtx = &((St0eModelActor *)rec)->model.rot;
     scale = *(s16 *)((u8 *)rec + 0xE6); /* PS1-layout: a halfword inside fE4 */
     rec->f8C = 0x1000;
     rec->f90 = 0;
@@ -3433,7 +3433,7 @@ void St0e_init_stacked_billboards(StgRec *rec) {
     MATRIX *matrix;
     u32 model_mode;
 
-    *(StgPos *)((u8 *)rec + 0xAC) = rec->pos; /* PS1-layout */
+    *(StgPos *)&((St0eModelActor *)rec)->model.pos = rec->pos;
     rec->rot_x = 0;
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
@@ -3443,7 +3443,7 @@ void St0e_init_stacked_billboards(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    matrix = &((St0eModelActor *)rec)->model.rot;
     RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, matrix);
     matrix_scale[0] = 0x1000;
     matrix_scale[1] = 0x1000;
@@ -3470,13 +3470,13 @@ void Stg_draw_cardon_stacked_billboards(StgRec *rec) {
     if (Sce_flag_test(0x60F) != 0) {
         *(u16 *)&rec->rot_x = ((*(u16 *)&rec->rot_x + 0x1E) & 0xFFF);
     }
-    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout: a MATRIX over ... (f8C .. fA8) */
+    matrix = &((St0eModelActor *)rec)->model.rot;
     RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, matrix);
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
     ScaleMatrix(matrix, (VECTOR *)scale);
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
+    *(Bytes8 *)&((St0eModelActor *)rec)->model.pos = *(Bytes8 *)&rec->pos;
     *(Bytes8 *)((u8 *)rec + 0xCC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fCC and fD0 */
     render_state = (u8 *)rec + 0xD4; /* PS1-layout: the sub-record at +0xD4 */
     func_800341BC(draw_pos, 0x78, 0, 0x8000, rec->f01, render_state, *(s8 *)((u8 *)rec + 0x73) | 0x05000000, 0, 0x80); /* PS1-layout: a byte inside f70 */
@@ -3505,7 +3505,7 @@ void St0e_step_object_kind_save_prev_pos(ObjHdr *hdr) {
     StgRec *obj = (StgRec *)hdr;
 
     ((StgMove *)obj)->pos2 = obj->pos;
-    *(StgQuad *)((u8 *)obj + 0x34) = *(StgQuad *)&obj->f1C; /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     PS1_FN(StgFn, St0e_pool_60_kind_1C_subhandlers[obj->f03])(obj);
     obj->fD4 = 0;
 }
