@@ -754,10 +754,10 @@ void Stg_particle_fade_step(StgRec *rec) {
         rec->f08++;
     }
     c = rec->f0D;
-    *(s32 *)((u8 *)rec + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    ((StgFx *)rec)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines, 140 -> 132 B */
-    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout */
+    ((StgFx *)rec)->f24 += (s8)rec->f0F;
+    ((StgFx *)rec)->f1E += rec->f28;
 }
 
 /* Sets mask 0x02 of f00, f08++, then calls Stg_particle_fade_step(rec). */
@@ -779,38 +779,36 @@ void St03_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, St03_particle_handlers[obj->f08])(obj);
 }
 
-/* Counts to 8, then spawns a child effect object (func_80031618's pool) at the parent's position plus a small random offset, runs St03_dispatch_particle on it
- * as often as the parent's halfword at 0x26 says and starts the count again at a random 0..3. The halfwords at 0x1C..0x26 lie inside StgRec's words
- * (PS1-layout views). */
+/* Counts to 8, then spawns a child effect object (func_80031618's pool, viewed as StgFx) at the parent's position plus a small random offset, runs St03_dispatch_particle on it
+ * as often as the parent's halfword f26 says and starts the count again at a random 0..3. The parent is an effect object of the same pool (StgFx f1C..f26). */
 void Stg_particle_emitter_step(StgRec *rec) {
-    u8 *p;
+    StgFx *p;
     s32 i;
     s32 r;
 
     if (++rec->f0B == 8) {
-        p = func_80031618();
+        p = (StgFx *)func_80031618();
         if (p != NULL) {
-            /* PS1-layout: p is the child's slot, written at 0x00..0x2F; rec's halfwords at 0x1C, 0x1E, 0x20 and 0x26 lie inside its words */
-            p[0] = 1;
-            p[3] = 1;
-            p[6] = rec->f06;
-            p[0xC] = 0;
-            p[0xD] = (rand() & 7) * 2 + 0x40;
-            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF); /* PS1-layout */
-            *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
+            p->kind = 1;
+            p->f3 = 1;
+            p->f06 = rec->f06;
+            p->f0C = 0;
+            p->f0D = (rand() & 7) * 2 + 0x40;
+            p->f1C = ((StgFx *)rec)->f1C + (rand() & 0xF);
+            p->f1E = ((StgFx *)rec)->f1E;
             r = rand() & 0xF;
-            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)rec + 0x20) + r; /* PS1-layout */
-            *(u32 *)(p + 0x14) = 0x3D48004E;
-            p[0x22] = (rand() & 3) * 0x20 + 0x20;
-            p[0x23] = 0;
-            *(u16 *)(p + 0x24) = (s8)rec->f0E; /* (s8) kept: without it 2 differing lines, 328 -> 320 B */
-            p[0xF] = rec->f0F;
-            *(u32 *)(p + 0x28) = rec->f28;
-            *(u32 *)(p + 0x2C) = PS1_A(rec);
-            for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
+            p->f20 = ((StgFx *)rec)->f20 + r;
+            p->f14 = 0x3D48004E;
+            p->f22 = (rand() & 3) * 0x20 + 0x20;
+            p->f23 = 0;
+            p->f24 = (s8)rec->f0E; /* (s8) kept: without it 2 differing lines, 328 -> 320 B */
+            p->f0F = rec->f0F;
+            p->f28 = rec->f28;
+            p->f2C = PS1_A(rec);
+            for (i = 0; i < ((StgFx *)rec)->f26; i++) {
                 St03_dispatch_particle((StgRec *)p);
             }
-            *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
+            ((StgFx *)rec)->f26 = 0;
             rec->f0B = rand() & 3;
         }
     }
@@ -833,31 +831,31 @@ u8 *func_80031618(void);
 
 /* Creates the effect object (func_80031618's pool): the position halfwords from pos, a and b (bytes 0xE, 0xF), the word w, bit 0x20 of byte 6 from flag, and n rounds of Stg_particle_emitter_step. */
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
-    u8 *p = func_80031618();
+    StgFx *p = (StgFx *)func_80031618();
     s32 i;
 
     if (p != NULL) {
-        p[0] = 1;
-        p[2] = 0;
-        p[3] = 0;
-        p[0xC] = 0;
-        p[0xE] = a;
-        p[0xF] = b;
-        *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
-        *(u16 *)(p + 0x1E) = pos[1];
-        *(u16 *)(p + 0x20) = pos[2];
-        *(u16 *)(p + 0x26) = n;
+        p->kind = 1;
+        p->f2 = 0;
+        p->f3 = 0;
+        p->f0C = 0;
+        p->f0E = a;
+        p->f0F = b;
+        p->f1C = pos[0];
+        p->f1E = pos[1];
+        p->f20 = pos[2];
+        p->f26 = n;
         if (flag != 0) {
-            p[6] |= 0x20;
+            p->f06 |= 0x20;
         } else {
-            p[6] &= 0xDF;
+            p->f06 &= 0xDF;
         }
-        *(u32 *)(p + 0x28) = w;
+        p->f28 = w;
         for (i = 0; i < n; i++) {
             Stg_particle_emitter_step((StgRec *)p);
         }
     }
-    return p;
+    return (u8 *)p;
 }
 
 typedef struct {
