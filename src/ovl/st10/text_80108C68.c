@@ -1244,12 +1244,12 @@ void Stg_step_yass_scaled_actor_and_effect(StgRec *obj, u32 unused_z, u32 unused
     s16 ang;
 
     Stg_emit_yass_timed_effect(obj);
-    *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)&((StgMove *)obj)->rot, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */
+    ((St10ScaledActor *)obj)->model_pos = obj->pos;
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)obj)->rot, &((St10ScaledActor *)obj)->matrix);
     sc.vx = 0x200;
     sc.vy = 0x200;
     sc.vz = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), &sc); /* PS1-layout */
+    ScaleMatrix(&((St10ScaledActor *)obj)->matrix, &sc);
     func_80051B68((u8 *)obj, 1, -1, 0);
     ang = ((StgMove *)obj)->rot.y;
     *(StgPos *)effect_pos = obj->pos;
@@ -1262,7 +1262,7 @@ void Stg_step_yass_scaled_actor_and_effect(StgRec *obj, u32 unused_z, u32 unused
      */
     effect_pos[2] = (s16)(effect_pos[2] + 0);
     func_800341BC((u8 *)effect_pos, 0x80, 0, 0x8000, obj->f01, (u8 *)obj + 0xBC, 0x08880000, 0, 0x80); /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+    ((St10ScaledActor *)obj)->near_owner = 0;
 }
 
 /* Emits a kind 1 effect at an offset from the actor and starts an
