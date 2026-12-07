@@ -207,7 +207,7 @@ void Stg_actor_turn_to_player(StgRec *rec);
  * of +3, restores the motion block from its second copy and the counter -1; group +0x48 bits 0xF00 set the counter -1. Phase 5 frees the record's slot when flag 0x20 of +3 is set (func_80031824),
  * counts the counter down and, below 0, sets group +0x34 = 0x1E and group flag 1. */
 void Stg_actor_charge_at_player(StgRec *rec) {
-    u8 *s = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn;
     s32 h;
     s32 y;
@@ -220,62 +220,61 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 2;
         rec->f64 = 0;
-        *(s16 *)(s + 4) = 5;
-        /* PS1-layout: s16 at s + 0x6 and s + 0x8 */
-        *(s16 *)(s + 8) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)(s + 6) * 16 + 0xA];
+        s->f04 = 5;
+        s->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 0xA];
     case 1:
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) >= 0) {
+        s->f04 -= 1;
+        if (s->f04 >= 0) {
             break;
         }
         rec->state = 2;
-        *(s16 *)(s + 4) = 5;
+        s->f04 = 5;
     case 2:
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) > 0) {
+        s->f04 -= 1;
+        if (s->f04 > 0) {
             break;
         }
         rec->state = 3;
         func_8001A050(0xB4, &rec->pos);
-        if (*(u16 *)s & 0x20) {
-            *(s16 *)(s + 4) = rec->f0D; /* PS1-layout */
-            *(u16 *)s &= 0xFFDF;
+        if (s->f00 & 0x20) {
+            s->f04 = rec->f0D;
+            s->f00 &= 0xFFDF;
         } else {
-            *(s16 *)(s + 4) = 0x2D;
+            s->f04 = 0x2D;
         }
         break;
     case 3:
-        if (*(s16 *)(s + 4) < 4) {
+        if (s->f04 < 4) {
             rec->state = 4;
             rec->f64 = 0x100;
         }
     case 4:
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) < 0) {
+        s->f04 -= 1;
+        if (s->f04 < 0) {
             rec->state = 5;
             rec->anim_id = rec->anim_id + 1;
-            *(s16 *)(s + 4) = 0xA;
-            *(s16 *)(s + 8) = 0;
+            s->f04 = 0xA;
+            s->f08 = 0;
             if (rec->f03 & 0x20) {
                 func_80031824((u8 *)rec);
             }
-            *(u16 *)(s + 4) -= 1; /* PS1-layout: the group at +0x328 */
-            if ((s16)*(u16 *)(s + 4) < 0) { /* PS1-layout */
-                *(s16 *)(s + 0x34) = 0x1E; /* PS1-layout */
-                *(u16 *)s |= 1;
+            s->f04 -= 1;
+            if (s->f04 < 0) {
+                s->f34 = 0x1E;
+                s->f00 |= 1;
             }
             break;
         }
-        if (*(u32 *)(s + 0x14) & 0x02000000) { /* PS1-layout: the group's flag word, +0x33C of the record, read through the group here */
+        if (s->f14 & 0x02000000) { /* f14 is the group's flag word, +0x33C of the record, read through the group here */
             rec->f09 = 6;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f64);
-        *(s16 *)(s + 0x44) = turn;
+        s->f44 = turn;
         rec->f56 = (rec->f56 + turn) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x300, 0, 0);
-        *(s32 *)(s + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        s->f48 = func_8004B414((u8 *)rec);
         h = func_80048E6C((u8 *)rec);
         rec->pos.y = h;
         ((StgMove *)rec)->fix.y = (u32)h << 16;
@@ -286,20 +285,20 @@ void Stg_actor_charge_at_player(StgRec *rec) {
             rec->f03 |= 0x40;
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
-            *(s16 *)(s + 4) = -1;
+            s->f04 = -1;
         }
-        if (*(s32 *)(s + 0x48) & 0xF00) {
-            *(s16 *)(s + 4) = -1;
+        if (s->f48 & 0xF00) {
+            s->f04 = -1;
         }
         break;
     case 5:
         if (rec->f03 & 0x20) {
             func_80031824((u8 *)rec);
         }
-        *(u16 *)(s + 4) -= 1;
-        if ((s16)*(u16 *)(s + 4) < 0) {
-            *(s16 *)(s + 0x34) = 0x1E;
-            *(u16 *)s |= 1;
+        s->f04 -= 1;
+        if (s->f04 < 0) {
+            s->f34 = 0x1E;
+            s->f00 |= 1;
         }
         break;
     }
