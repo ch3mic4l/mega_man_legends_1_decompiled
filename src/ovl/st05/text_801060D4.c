@@ -1436,7 +1436,7 @@ void Stage_pickup_drop_first(void *, void *);
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
  * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
 void Stg_roamer_defeat(StgRec *obj) {
-    StgSub *sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    StgSub *sub = &obj->sub; /* the StgSub group at 0x348 */
     StgFx *fx;
     /* NEEDED (formlint): local `i`: s16 -> s32: 46 differing lines, size 700 -> 696 B. */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
@@ -1538,7 +1538,7 @@ void Stg_roamer_idle(StgRec *obj) {
     s16 countdown;
     u8 state;
 
-    sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &obj->sub; /* the StgSub group at 0x348 */
     state = obj->state;
     switch (state) {
     case 0:
@@ -1564,7 +1564,7 @@ void Stg_move_arc_timed(StgRec *obj) {
     /* NEEDED (formlint): local `t`: s16 -> s32: 14 differing lines, size 352 -> 348 B. */
     s16 t; /* matching: t stays an s16 (a full-width local changes 14 listing lines and shrinks the function from 352 to 348 bytes) */
 
-    sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &obj->sub; /* the StgSub group at 0x348 */
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -1607,7 +1607,7 @@ void Stg_move_straight_timed(StgRec *obj) {
     /* NEEDED (formlint): local `t`: s16 -> s32: 8 differing lines, size 336 -> 332 B. */
     s16 t; /* matching: t stays an s16 (a full-width local changes eight listing lines and shrinks the function by 4 bytes) */
 
-    sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &obj->sub; /* the StgSub group at 0x348 */
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -1969,7 +1969,7 @@ void Stg_roamer_flinch(StgRec *obj) {
     /* NEEDED (formlint): local `final_countdown`: s16 -> s32: 6 differing lines, size 208 -> 200 B. */
     s16 final_countdown;
 
-    sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &obj->sub; /* the StgSub group at 0x348 */
     switch (obj->state) {
     case 0:
         sub->f4 = 0xA;
