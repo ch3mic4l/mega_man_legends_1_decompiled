@@ -29,6 +29,15 @@ typedef struct {
     u8 b; /* 0x2 (0x66) */
 } St0eColour64;
 PS1_LAYOUT(St0eColour64, 3);
+/* The record seen through its colour bytes (m7-subrec19), for the handlers that store them through the record base: St0eColour64 at 0x64.
+ * Stg_actor_variant_wait_player_near, Stg_actor_approach_aim, Stg_actor_hop_step, Stg_actor_knockback_step and Stg_actor_reaction_run_start
+ * store r, g and b; Stg_actor_hop_step and Stg_actor_knockback_step read them (lbu). */
+typedef struct {
+    u8 pad00[0x64];
+    St0eColour64 colour; /* 0x64 */
+} St0eColourRec;
+PS1_LAYOUT(St0eColourRec, 0x67);
+STATIC_ASSERT(STG_OFF(St0eColourRec, colour) == 0x64, st0e_colour_rec_colour);
 /* StgRec 0x0C4..0x0CB (STG_REC_0C4_GENERIC): Stg_actor_variant_step, Stg_actor_update_fade and Stg_actor_close_end set and clear
  * flag bits of fCA through it and clear fCB. */
 typedef struct {
@@ -1035,9 +1044,9 @@ void Stg_actor_variant_release(StgRec *rec) {
 /* When f80 is at most 0x80000 or the u16 Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8(rec, 6, 0), fCA |= 0x40; otherwise func_80032488(rec).
  * When f03 is 2: f15E = -0x8000 and the bytes at 0x64, 0x65 and 0x66 = 0. */
 void Stg_actor_variant_wait_player_near(StgRec *rec) {
-    u8 *colour_bytes;
+    St0eColour64 *colour_bytes;
 
-    colour_bytes = (u8 *)rec + 0x64; /* PS1-layout */
+    colour_bytes = &((St0eColourRec *)rec)->colour;
     if (((u32)rec->f80 <= 0x80000U) || (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_SUB_CITY, 2))) {
         rec->f08 = 1;
         rec->f09 = 5;
@@ -1050,9 +1059,9 @@ void Stg_actor_variant_wait_player_near(StgRec *rec) {
     }
     if (rec->f03 == 2) {
         *(s16 *)&rec->f15E = -0x8000;
-        colour_bytes[2] = 0; /* PS1-layout: record +0x66: the byte at the start of f66 */
-        colour_bytes[1] = 0; /* PS1-layout: record +0x65: a byte inside f64 */
-        colour_bytes[0] = 0; /* PS1-layout: record +0x64: the byte at the start of f64 */
+        colour_bytes->b = 0;
+        colour_bytes->g = 0;
+        colour_bytes->r = 0;
     }
 }
 
@@ -1328,9 +1337,9 @@ void Stg_actor_approach_aim(StgRec *rec) {
     func_800322A8((u8 *)rec, 2, 0);
     if (rec->f03 == 2) {
         rec->f387 = 7;
-        *((u8 *)rec + 0x64) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x65) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x66) = 0; /* PS1-layout */
+        ((St0eColourRec *)rec)->colour.r = 0;
+        ((St0eColourRec *)rec)->colour.g = 0;
+        ((St0eColourRec *)rec)->colour.b = 0;
     }
     rec->vel_x = 0x1E0;
     rec->state = 2;
@@ -1651,24 +1660,24 @@ void Stg_actor_hop_step(StgRec *rec) {
         if (b66 == 0) {
             *(s16 *)((u8 *)rec + 0x15E) = -0x8000; /* PS1-layout */
             /* matching form: the +0x66, +0x65, +0x64 bytes are cleared in this order (forward order changes six lines) */
-            *((u8 *)rec + 0x66) = 0; /* PS1-layout */
-            *((u8 *)rec + 0x65) = 0; /* PS1-layout */
-            *((u8 *)rec + 0x64) = 0; /* PS1-layout */
+            ((St0eColourRec *)rec)->colour.b = 0;
+            ((St0eColourRec *)rec)->colour.g = 0;
+            ((St0eColourRec *)rec)->colour.r = 0;
         } else {
-            rec->f15E = (*((u8 *)rec + 0x64) & 0x1F) | (((u32)*((u8 *)rec + 0x65) & 0x1F) << 5) | (((u32)b66 & 0x1F) << 0xA); /* PS1-layout */
-            *((u8 *)rec + 0x64) -= 4; /* PS1-layout */
-            *((u8 *)rec + 0x65) -= 4; /* PS1-layout */
+            rec->f15E = (((St0eColourRec *)rec)->colour.r & 0x1F) | (((u32)((St0eColourRec *)rec)->colour.g & 0x1F) << 5) | (((u32)b66 & 0x1F) << 0xA);
+            ((St0eColourRec *)rec)->colour.r -= 4;
+            ((St0eColourRec *)rec)->colour.g -= 4;
             if (*(s8 *)((u8 *)rec + 0x64) < 0) { /* PS1-layout */
-                *((u8 *)rec + 0x64) = 0; /* PS1-layout */
-                *((u8 *)rec + 0x65) = 0; /* PS1-layout */
+                ((St0eColourRec *)rec)->colour.r = 0;
+                ((St0eColourRec *)rec)->colour.g = 0;
                 /* matching form: `rec->f15E` read twice (cached in a local: 26 differing lines, 484 -> 480 B) */
                 rec->f15E |= 0x8000;
             }
             if ((s16)rec->f15E & 0x8000) {
-                dec = *((u8 *)rec + 0x66) - 1; /* PS1-layout */
-                *((u8 *)rec + 0x66) = dec; /* PS1-layout */
+                dec = ((St0eColourRec *)rec)->colour.b - 1;
+                ((St0eColourRec *)rec)->colour.b = dec;
                 if ((s8)dec < 0) {
-                    *((u8 *)rec + 0x66) = 0; /* PS1-layout */
+                    ((St0eColourRec *)rec)->colour.b = 0;
                 }
             }
         }
@@ -1750,7 +1759,7 @@ void Stg_actor_hop_end(StgRec *rec) {
 void Stg_actor_knockback_step(StgRec *rec) {
     StgTail348B *blk;
     StgHitC4 *hit;
-    u8 *ch;
+    St0eColour64 *ch;
     s32 tint;
     u8 r, g, b; /* narrow locals: widening them changes 4 to 13 lines (r 12, g 13, b 4) of the load/shift scheduling */
     s32 floor_y;
@@ -1758,20 +1767,20 @@ void Stg_actor_knockback_step(StgRec *rec) {
     blk = (StgTail348B *)((u8 *)rec + 0x348); /* PS1-layout */
     hit = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
     if (rec->f03 == 2) {
-        ch = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
-        r = ch[0] & 0x1F; /* PS1-layout */
-        g = ch[1] & 0x1F; /* PS1-layout */
-        b = ch[2] & 0x1F; /* PS1-layout */
+        ch = &((St0eColourRec *)rec)->colour;
+        r = ch->r & 0x1F;
+        g = ch->g & 0x1F;
+        b = ch->b & 0x1F;
         rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        ch[2]++; /* PS1-layout */
+        ch->b++;
         tint = rec->f15E | ~0x7FFF;
         rec->f15E = tint;
-        if ((s8)ch[2] >= 0x10) { /* PS1-layout */
+        if ((s8)ch->b >= 0x10) {
             rec->f15E = tint & 0x7FFF;
-            ch[2] = 0x10; /* PS1-layout */
-            if ((s8)ch[0] != 0x10) { /* PS1-layout */
-                ch[0] += 4; /* PS1-layout */
-                ch[1] += 4; /* PS1-layout */
+            ch->b = 0x10;
+            if ((s8)ch->r != 0x10) {
+                ch->r += 4;
+                ch->g += 4;
             }
         }
     }
@@ -1926,9 +1935,9 @@ void Stg_actor_reaction_run_start(StgRec *rec) {
     rec->vel_x = 0x1E0;
     rec->f382 = 0x10;
     rec->f387 = 0xF;
-    *(u8 *)((u8 *)rec + 0x64) = 0x10; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0x65) = 0x10; /* PS1-layout */
-    *(u8 *)((u8 *)rec + 0x66) = 0x10; /* PS1-layout */
+    ((St0eColourRec *)rec)->colour.r = 0x10;
+    ((St0eColourRec *)rec)->colour.g = 0x10;
+    ((St0eColourRec *)rec)->colour.b = 0x10;
 }
 
 /* When fC4 has any of mask 0xF00 or f80, compared unsigned, is above 0x200000: f380 = (f56 + 0x800) & 0xFFF; fAC = 0xE when f380 is below f56, else 0xD; func_800322A8(rec, fAC, 0); state = 4; the s16 at 0x380 = (f56 + 0x800) & 0xFFF again.
