@@ -1402,8 +1402,8 @@ void Stg_track_actor_init(StgRec *rec) {
     rec->fD9 = quarter;
     rec->fD8 = quarter;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     ((StgMove *)rec)->ang.x = 0;
     ((StgMove *)rec)->ang.y = 0;
     ((StgMove *)rec)->ang.z = 0;
@@ -1411,12 +1411,12 @@ void Stg_track_actor_init(StgRec *rec) {
     rec->fDC = ST06_ENT(rec)[2] << 4;
     rec->fDB = 0;
     rec->f78 = 0;
-    ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)((u8 *)rec + 0x14)); /* PS1-layout */
+    ((StgMove *)rec)->pos.y = Map_ground_height((s16 *)&((StgMove *)rec)->pos);
     Stg_track_actor_tilt_to_ground(rec, 0x100);
     matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    RotMatrix((SVECTOR *)((u8 *)rec + 0x54), matrix); /* PS1-layout */
+    RotMatrix((SVECTOR *)&((StgMove *)rec)->rot, matrix);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -1443,8 +1443,8 @@ void Stg_track_actor_step(StgRec *rec) {
     s32 fy;
     s32 fz;
 
-    /* PS1-layout: +0x2C, +0x14, +0x5C, +0x54, +0x8C, +0xAC */
-    *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14);
+    /* PS1-layout: +0x8C, +0xAC */
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     fx = ((StgMove *)rec)->fix.x;
     fy = ((StgMove *)rec)->fix.y;
     fz = ((StgMove *)rec)->fix.z;
@@ -1453,7 +1453,7 @@ void Stg_track_actor_step(StgRec *rec) {
     ((StgMove *)rec)->fix2.y = fy;
     ((StgMove *)rec)->fix2.z = fz;
     rec->f40 = step_arg;
-    *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54);
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->rot_z = 0;
     rec->rot_x = 0;
     PS1_FN(StgFnPA, St08_track_actor_mode_handlers[rec->f09])(rec, step_arg);
@@ -1462,7 +1462,7 @@ void Stg_track_actor_step(StgRec *rec) {
     matrix = (MATRIX *)((u8 *)rec + 0x8C);
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14);
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), matrix);
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, matrix);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -1497,8 +1497,8 @@ void Stg_track_actor_move(StgRec *rec, u32 unused) {
         func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
         return;
     }
-    *((u8 *)rec + 0x9) /* PS1-layout */ = 2;
-    *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0xDE) /* PS1-layout */ + ((s32)(rec->vel_x * 3) >> 5);
+    rec->f09 = 2;
+    rec->fDE = rec->fDE + ((s32)(rec->vel_x * 3) >> 5);
     Stg_track_place_record(rec);
 }
 
