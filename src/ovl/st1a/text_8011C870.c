@@ -2676,38 +2676,70 @@ void Stg_step_scaled_motion(StgRec *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_step_scaled_motion);
 #endif
 
-#ifdef NON_MATCHING
+/* PS1-layout: the spinning fade shares the stage header and motion fields.
+ * state counts down to release, f09 supplies yaw and f03 selects the depth update. */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_A
+    STG_REC_048_GENERIC
+    s16 accel_x;
+    STG_REC_04E_TO_064
+    s16 f64, f66;
+    u8 pad68[6];
+    s16 f6E;             /* ScaleMatrix's Y scale and the source of the final shade. */
+    u8 f70, f71, f72, f73, f74, f75, f76, f77;
+    s32 f78;
+    s16 f7C;
+    u8 pad7E[2];
+    s32 f80;
+    u8 pad84[4];
+    St1aSpinDraw draw;    /* RotMatrixY and ScaleMatrix both take its matrix. */
+} St1aFadeRecord;
+PS1_LAYOUT(St1aFadeRecord, 0xB8);
+STATIC_ASSERT(STG_OFF(St1aFadeRecord, f6E) == 0x6E, st1afade_size);
+STATIC_ASSERT(STG_OFF(St1aFadeRecord, draw) == 0x88, st1afade_draw);
+
 /* Releases the effect when its countdown expires, then rotates its matrix.
  * Shrinks and clamps the signed size, updates depth for mode zero, and scales.
  * Packs the size reloaded after the matrix calls into the draw color. */
+/* FAKEMATCH(ps1-split, carry-temp, edited body): PS1_SET_MATRIX_ROT_WORDS writes the rotation pairs and padding (R1, 2026-11-19). nextYaw spans the size store (refused 2026-11-02). */
 void St1a_step_spinning_fade(StgRec *rec) {
-    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)rec + 0x88); /* PS1-layout */
+    St1aSpinDraw *draw;
     VECTOR scale;
     u32 shade;
+    s16 nextSize;  /* Widening to s32 changes one linked line at the same 300-byte size. */
+    u8 nextYaw;
 
     if (--rec->state == 0) {
         func_800318D8((u8 *)rec);
+        nextYaw = rec->f09 + 1;
+        nextSize = rec->f6E - 0x200;
+        rec->f6E = nextSize;
+        rec->f09 = nextYaw;
+        draw = &((St1aFadeRecord *)rec)->draw;
+    } else {
+        nextYaw = rec->f09 + 1;
+        nextSize = rec->f6E - 0x200;
+        rec->f6E = nextSize;
+        rec->f09 = nextYaw;
+        draw = &((St1aFadeRecord *)rec)->draw;
     }
-    rec->f09++;
-    rec->f6E -= 0x200;
-    if (rec->f6E < 0) rec->f6E = 0;
-    else if (rec->f6E > 0x1000) rec->f6E = 0x1000;
-    draw->transform.words[0] = 0x200;
-    draw->transform.words[1] = 0;
-    draw->transform.words[2] = 0x200;
-    draw->transform.words[3] = 0;
-    draw->transform.words[4] = 0x200;
+    if (rec->f6E > 0x1000) rec->f6E = 0x1000;
+    if (rec->f6E < 0) {
+        rec->f6E = 0;
+        PS1_SET_MATRIX_ROT_WORDS(((St1aFadeRecord *)rec)->draw.transform.matrix, 0x200, 0, 0x200, 0, 0x200);
+    } else {
+        PS1_SET_MATRIX_ROT_WORDS(((St1aFadeRecord *)rec)->draw.transform.matrix, 0x200, 0, 0x200, 0, 0x200);
+    }
     RotMatrixY(rec->f09 * 256, &draw->transform.matrix);
     scale.vx = scale.vz = 0x1000;
     scale.vy = rec->f6E;
     if (rec->f03 == 0) draw->depth -= 0x80;
     ScaleMatrix(&draw->transform.matrix, &scale);
-    shade = (s32)rec->f6E >> 5;
-    draw->color = 0x02000000 | shade | (shade << 8) | (shade << 16);
+    shade = (rec->f6E * 0x80) >> 12;
+    ((St1aFadeRecord *)rec)->draw.color = 0x02000000u | shade | (shade << 8) | (shade << 16);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", St1a_step_spinning_fade);
-#endif
 
 /* Calls func_800341BC(&pos, 0x40, 0, 0xA000, f01, the address 0xC4 in the record, 0x04000040, 0,
  * 0x80) and clears fC4. */
