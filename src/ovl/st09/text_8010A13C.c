@@ -610,7 +610,7 @@ void Stg_actor_variant_init(u8 *obj) {
 
 /* The hit-mask bytes at +0xC4 of the record as these handlers hold them through one pointer (PS1-layout, offsets from the record start in the
  * comments): f6 is StgRec fCA (flag bits 0x01..0x80), f7 is fCB (the hit countdown cleared when the 0x80 flag is set), f4 is fC8
- * (the descriptor flags halfword, OR-ed into the packet mode). Readers: Stg_actor_variant_step (f4, f6, f7), Stg_actor_close_end (f6, f7) and Stg_actor_update_fade (f6, f7). Same layout as st13's St13GrpC4. */
+ * (the descriptor flags halfword, OR-ed into the packet mode). Readers: Stg_actor_variant_step (f4, f6, f7), Stg_actor_close_end (f6, f7) and Stg_actor_update_fade (f6; it only writes f7). Same layout as st13's St13GrpC4. */
 typedef struct {
     u8 pad0[0x4];
     u16 f4;         /* 0xC8 (StgRec fC8, the descriptor flags; Stg_actor_approach_chase and Stg_actor_close_face_player set it by name) */
