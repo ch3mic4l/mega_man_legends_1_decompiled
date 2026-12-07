@@ -226,6 +226,15 @@ void Camera_reset_to_player(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+/* A view of the camera object D_800BC730 (m7-subrec23), as st06's StgCamObj: the eye words at 0x10..0x18 and the target words at 0x40..0x48.
+ * Readers (lw): main Camera_build_eye (D_800BC740..48 and D_800BC770..78) and Camera_step_scene_script (its OW(0x10..0x18) and OW(0x40..0x48)). */
+typedef struct {
+    u8 pad00[0x10];
+    s32 eye[3];   /* 0x10 */
+    u8 pad1C[0x24];
+    s32 at[3];    /* 0x40 */
+} St04CamObj;
+PS1_LAYOUT(St04CamObj, 0x4C);
 
 /* Runs an unidentified actor's scripted player/camera sequence, gated by flags
  * and byte timers, then restores control and releases the actor.
@@ -234,9 +243,9 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
  * Follow the dialogue and actor exit, or jump to release on cancel.
  * Restore the player and retire the scene actor. */
 void Stg_step_north_gate_camera(StgRec *actor) {
-    u8 *camera = D_800BC730; /* PS1-layout */
+    St04CamObj *camera = (St04CamObj *)D_800BC730;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgPos *target_pos;
+    SVECTOR *target_pos;
     s32 heading_delta;
     /* Shared unused slot: the sibling Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+0x28/0x2C, unused sp+0x10..0x27)
      * covers this function's unused sp+0x10..0x1F at the same offsets; this function saves registers at sp+0x20..0x2F. */
@@ -255,21 +264,21 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         break;
     case 1:
         if (Sce_flag_test(0x60FU) != 0) {
-            target_pos = (StgPos *)((u8 *)actor + 0xC4); /* PS1-layout */
-            target_pos->x = -0xCB8;
-            target_pos->y = -1;
-            target_pos->z = 0x111D;
+            target_pos = &((StgProbeRec *)actor)->probe;
+            target_pos->vx = -0xCB8;
+            target_pos->vy = -1;
+            target_pos->vz = 0x111D;
             actor->f08 = 0x14;
         }
         break;
     case 20:
         Camera_init_scene_motion(0, 0, 0);
-        *(s32 *)(camera + 0x10) = 0xF2180000; /* PS1-layout */
-        *(s32 *)(camera + 0x14) = 0xFF380000; /* PS1-layout */
-        *(s32 *)(camera + 0x18) = 0x0BDB0000; /* PS1-layout */
-        *(s32 *)(camera + 0x44) = 0x01800000; /* PS1-layout */
-        *(s32 *)(camera + 0x40) = 0; /* PS1-layout */
-        *(s32 *)(camera + 0x48) = 0x02000000; /* PS1-layout */
+        camera->eye[0] = 0xF2180000;
+        camera->eye[1] = 0xFF380000;
+        camera->eye[2] = 0x0BDB0000;
+        camera->at[1] = 0x01800000;
+        camera->at[0] = 0;
+        camera->at[2] = 0x02000000;
         heading_delta = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&actor->pos, player->rot.y, 0x800);
         player->f448 = 0x30;
         player->savedRot.y = (player->savedRot.y + heading_delta) & 0xFFF;
@@ -303,7 +312,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         }
         break;
     case 25:
-        heading_delta = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)actor + 0xC4), actor->f56, actor->f64); /* PS1-layout */
+        heading_delta = func_80031BEC((SVECTOR *)&actor->pos, &((StgProbeRec *)actor)->probe, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + heading_delta) & 0xFFF;
         /* NEEDED (formlint): removing (s16) changes 36 lines, 912 -> 908 B. */
         if ((s16)heading_delta == 0) {
