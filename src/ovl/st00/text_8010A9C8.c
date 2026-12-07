@@ -524,7 +524,7 @@ void Stg_actor4e0_wander(StgRec *obj) {
 void Stg_actor4e0_chase_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *o;
+    StgRec *o;
     s32 turn;
     s32 hit;
     s32 dy;
@@ -543,18 +543,18 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
             break;
         }
         if (sub->f34 == 0 && (u32)obj->f80 <= 0x1FFFFF) {
-            o = func_80031518();
+            o = (StgRec *)func_80031518();
             if (o != 0) {
-                o[0] = 1; /* PS1-layout */
-                o[2] = 6; /* PS1-layout */
-                *(StgPos *)(o + 0x14) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
-                *(u16 *)(o + 0x16) += 0x60; /* PS1-layout */
-                *(s32 *)(o + 0x1C) = (u32)*(s16 *)(o + 0x14) << 16; /* PS1-layout */
-                *(s32 *)(o + 0x24) = (u32)*(s16 *)(o + 0x18) << 16; /* PS1-layout */
-                *(s32 *)(o + 0x20) = (u32)*(s16 *)(o + 0x16) << 16; /* PS1-layout */
-                *(u16 *)(o + 0x64) = sub->f02 & 0xFFF; /* PS1-layout */
-                *(s32 *)(o + 0x9C) = 0; /* PS1-layout */
-                *(s32 *)(o + 0xA0) = 0; /* PS1-layout */
+                o->f00 = 1;
+                o->f02 = 6;
+                o->pos = *(StgPos *)&obj->f180[0];
+                o->pos.y += 0x60;
+                o->f1C = (u32)o->pos.x << 16;
+                o->f24 = (u32)o->pos.z << 16;
+                o->f20 = (u32)o->pos.y << 16;
+                o->f64 = sub->f02 & 0xFFF;
+                o->f9C = 0;
+                o->fA0 = 0;
                 func_8001A050(0xB2, &obj->pos);
             }
             if (obj->f0B < PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xB]) { /* PS1-layout */
@@ -1039,7 +1039,7 @@ s32 Stg_actor4e0_pick_wander(StgRec *obj) {
     u8 *weight = St00_actor4e0_wander_weights;
     s16 sum = 0; /* sum stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 188 B (formlint NEEDED) */
     s16 pick = 0; /* pick stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 184 B (formlint NEEDED) */
-    s32 roll = *(u16 *)((u8 *)obj + 0x4E2) & 0xF; /* PS1-layout */
+    s32 roll = LIFT_SUB(obj)->f02 & 0xF;
 
     while (1) {
         sum = sum + *weight;
@@ -1084,7 +1084,7 @@ PS1_LAYOUT(StgSub4E0, 0x0C);
  * Also in st13. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
-    u32 hitword = *(u32 *)((u8 *)rec + 0x4F4); /* PS1-layout */
+    u32 hitword = LIFT_SUB(rec)->f14;
     s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */
     StgFx *fx;
     s32 id;
