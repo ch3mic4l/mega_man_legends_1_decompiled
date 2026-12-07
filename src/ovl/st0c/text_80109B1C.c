@@ -793,8 +793,8 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
+    ((StgFx *)rec)->f18 += 0xFFDFDFE0;
+    *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout: an lhu read; StgFx f24 is s16 */
 }
 
 /* When f09 is 0: f09 = 1 and, by the signed byte f0C, f18 and f26 are set (0: 0x2E000080 and 8; 1: 0x2E008000 and 0x800; 2: 0x2E008080 and 0x808).
@@ -857,8 +857,8 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout */
+    ((StgFx *)rec)->f18 += 0xFFF5F5F6;
+    *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout: an lhu read; StgFx f24 is s16 */
     rec->f09--;
 }
 
