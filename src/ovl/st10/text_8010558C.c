@@ -162,7 +162,7 @@ void func_80032488(void *);
 s32 func_80048E6C(u8 *arg0);
 
 /* The roaming NPC's group at +0x348 of its record as Stg_roaming_npc_step and Stg_npc_set_turn_rate reach it from one base held in a
- * register (PS1-layout: offsets from 0x348 in the comments): the three per-frame turn steps (StgRec f360, f362, f364), which
+ * register (a view cast from the record at +0x348; offsets from 0x348 in the comments): the three per-frame turn steps (StgRec f360, f362, f364), which
  * Stg_npc_set_turn_rate sets (0, the turn rate, 0; sh) and Stg_roaming_npc_step adds to rot_x, f56 and rot_z (modes 1 and 6; lhu).
  * Stg_npc_set_turn_rate also reads the rate (lhu 0x362) before it picks the new one. The first word (StgRec sub) is cleared as one word. */
 typedef struct {
@@ -619,8 +619,8 @@ STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
 STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
 STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
 
-/* The turning actor's record seen from its base, for the handlers that reach the +0x2E8 sub-record without a pointer to it (PS1-layout: the
- * StgRec head, then StgSub2E8). Readers: Stg_turning_actor_run (clears s.f8 each frame; sw 0x2F0), Stg_turning_actor_wait (tests s.f4A; lbu 0x332),
+/* The turning actor's record seen from its base, for the handlers that reach the +0x2E8 sub-record without a pointer to it (a view of the record
+ * from its base: the StgRec head, then StgSub2E8). Readers: Stg_turning_actor_run (clears s.f8 each frame; sw 0x2F0), Stg_turning_actor_wait (tests s.f4A; lbu 0x332),
  * Stg_turning_actor_approach (tests s.f4A and s.f4B, clears s.sound_timer; lbu 0x332/0x333, sb 0x330). */
 typedef struct {
     u8 head[0x2E8];
