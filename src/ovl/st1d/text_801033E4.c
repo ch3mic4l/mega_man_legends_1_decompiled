@@ -320,10 +320,10 @@ s32 Bearing_in_windows_vec(VECTOR *a, s32 angA, s32 limA, VECTOR *b, s32 angB, s
  * more sends it to f09 0xA, a wall to f09 0xB, and far from its target (f80 above 0x480000) facing it to f09 0xD. Without flag 0x100
  * it is done (flag 1). */
 void Stg_obj_links_charge_forward(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    Stg1dGrp328E *group = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
     StgRec *target;
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    group->f58 = PS1_A(D_800B51B0);
     if (rec->f33C & 0x02000000) {
         rec->f330 = 0;
     }
@@ -336,12 +336,12 @@ void Stg_obj_links_charge_forward(StgRec *rec) {
         if (rec->fA6 == 2) {
             func_8001A050(0xB6, &rec->pos);
         }
-        if (!(*(u16 *)group & 0x100)) {
-            *(u16 *)group |= 1;
+        if (!(group->flags & 0x100)) {
+            group->flags |= 1;
             break;
         }
         func_8002FEA4((u8 *)rec, 0x200, 0, 0);
-        *(s32 *)(group + 0x5C) = func_8004B414((u8 *)rec); /* PS1-layout */
+        group->f5C = func_8004B414((u8 *)rec);
         rec->pos.y = func_80048E6C((u8 *)rec);
         ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 16; /* pos.y reread, not cached: a local gives 17 differing lines */
         if (rec->pos.y - ((StgMove *)rec)->pos2.y >= 0 ? rec->pos.y - ((StgMove *)rec)->pos2.y >= 0x21 : ((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
@@ -349,20 +349,20 @@ void Stg_obj_links_charge_forward(StgRec *rec) {
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->pos.y = ((StgMove *)rec)->pos2.y;
             ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y;
-        } else if ((*(s32 *)(group + 0x5C) & 0xF00) || (*(u32 *)(group + 0x14) & 0x02000000)) { /* PS1-layout */
+        } else if ((group->f5C & 0xF00) || (*(u32 *)((u8 *)group + 0x14) & 0x02000000)) { /* PS1-layout: the cast is needed for codegen (the word at +0x14 of the group is rec->f33C, but read by that name it changes one line: m7-subrec31) */
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 0xB;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         } else if ((u32)rec->f80 > 0x480000U) {
-            target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
+            target = PS1_P(StgRec, group->f58);
             if (Bearing_in_windows_vec((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400) != 0) {
                 rec->f09 = 0xD;
                 STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 if (rec->fA6 == 1) {
-                    *(u16 *)group |= 8;
+                    group->flags |= 8;
                 } else {
-                    *(u16 *)group &= 0xFFF7;
+                    group->flags &= 0xFFF7;
                 }
             }
         }
