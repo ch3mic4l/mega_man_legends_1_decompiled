@@ -92,8 +92,20 @@ def test_h7_mergetests_of_an_earlier_sha_or_failed_is_a_finding(tree):
     record(tree, "make mergetests-range", first)
     found = lint(tree, base, tip)
     assert "H7" in rules(found) and first[:10] in next(m for r, _n, m in found if r == "H7")
-    record(tree, "make mergetests-range", tip, exit=1, line="mergetests: FAILED 1 test file")
+    # a failed-closed run (no memory cap) is no run of the tip
+    record(tree, "make mergetests-range", tip, exit=2, line="mergetests: SETUP FAILED: no memory cap could be set")
     assert "H7" in rules(lint(tree, base, tip))
+
+
+def test_h7_failing_run_of_the_tip_counts_as_run(tree):
+    """A finished run with failures is a run: whether its failures are carried from BASE is [X2]'s check, not [H7]'s."""
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "tests/test_x.py")
+    record(tree, "make mergetests-range", tip, exit=1, line="tests/test_x.py::test_a")
+    assert "H7" not in rules(lint(tree, base, tip))
+    line = f"- make mergetests-range at {tip[:10]}: 2 failed, 40 passed (carried, see X2)\n"
+    (tree / ".team" / f"m7-x-r1-make-mergetests-range-{tip[:7]}.txt").unlink()
+    assert "H7" not in rules(lint(tree, base, tip, line))
 
 
 def test_h7_h8_document_only_range_is_exempt(tree):

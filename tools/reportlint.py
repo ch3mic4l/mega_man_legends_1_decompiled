@@ -164,8 +164,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
-  [H7-H10] tip gates   (m7-retrotool22 r1) [H7] a range changing config/ or tests/ needs a passing `make mergetests-range` run
-                        of the tip (retro 2026-12-06 #1, [C7]; a pytest of single files never stands in); [H8] a range changing a
+  [H7-H10] tip gates   (m7-retrotool22 r1) [H7] a range changing config/ or tests/ needs a finished `make mergetests-range` run
+                        of the tip (retro 2026-12-06 #1, [C7]; failures: [X2]; a pytest of single files never stands in); [H8] a range changing a
                         make-check input (reportaudit.covered) needs a passing `make check` of the tip, not an earlier SHA (12-06 #2);
                         [H9] a `Gap:` / `no per-commit job` note on a make-check row, or a `make check` piped without pipefail
                         (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
@@ -1422,10 +1422,32 @@ def _at_tip(runs, rev, tip):
     return same_rev(runs.tree, rev, tip) or bool(runs.tree_of(rev) and runs.tree_of(rev) == runs.tree_of(tip))
 
 
-def _clean_tip_runs(runs, kind, tip):
-    """The task's retained runs of KIND that passed, clean, at TIP (its revision or a commit with its tree)."""
-    return [o for o in runs.of(kind) if u_passed(o) is True and o.get("dirty") in (None, "0") and o.get("rev")
-            and _at_tip(runs, o["rev"], tip)]
+def _clean_tip_runs(runs, kind, tip, passed=True):
+    """The task's retained runs of KIND at TIP (its revision or a commit with its tree), clean, that passed; with PASSED false,
+    every such run that finished with an exit status and did not fail closed (its failures are [X2]'s to weigh)."""
+    def ok(o):
+        if passed:
+            return u_passed(o) is True
+        return o.get("exit") is not None and not o.get("failed_closed")
+    return [o for o in runs.of(kind) if ok(o) and o.get("dirty") in (None, "0") and o.get("rev") and _at_tip(runs, o["rev"], tip)]
+
+
+H7_COUNTS_RE = re.compile(r"\b\d+ (?:passed|failed|test files? passed)\b|\bPASS(?:ED)?\b", re.I)
+
+
+def _mergetests_line_revs(tree, lines):
+    """Report lines naming one SHA beside a mergetests result (counts or PASS): the revisions those runs name ([H7]; a failing
+    run counts as run, its failures are [X2]'s)."""
+    found = set()
+    for x in lines:
+        if not re.search(r"\bmergetests\b", x) or not H7_COUNTS_RE.search(x):
+            continue
+        shas = list(dict.fromkeys(reportaudit.SHA.findall(re.sub(r"[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}", " ", x))))
+        if len(shas) == 1:
+            rev = checksummary.resolve(tree, shas[0])
+            if rev:
+                found.add(rev)
+    return found
 
 
 def _seen(runs, kind, revs):
@@ -1436,7 +1458,8 @@ def _seen(runs, kind, revs):
 
 def tip_gates(tree, base, tip, lines, runs, line):
     """[H7] (retro 2026-12-06 #1, docs/lane-rules.md [C7]): a range that changes a path under `config/` or `tests/` needs a
-    passing `make mergetests-range` run at the tip; a pytest run of single test files never stands in. [H8] (retro 2026-12-06
+    `make mergetests-range` run of the tip (finished, not failed closed: whether its failures are carried from BASE is [X2]'s
+    check); a pytest run of single test files never stands in. [H8] (retro 2026-12-06
     #2): a range that changes a `make check` input (`reportaudit.covered`) needs a passing `make check` at the tip; a run of an
     earlier commit is no evidence for the tip. Both read the task's retained runs (tools/checksummary.py records and the `.team/`
     outputs the report names) and, as [H1] does, a report line binding one SHA to a result. A range of documents only
@@ -1445,21 +1468,22 @@ def tip_gates(tree, base, tip, lines, runs, line):
     at = runs.head or tip
     paths = reportaudit.git(tree, "diff", "--name-only", base, tip).splitlines()
     out = []
-    for rule, kind, command, wanted, what, fix in (
-            ("H7", "make mergetests-range", "mergetests", [p for p in paths if p.startswith(MERGETESTS_INPUTS)],
+    for rule, kind, passed, wanted, what, fix in (
+            ("H7", "make mergetests-range", False, [p for p in paths if p.startswith(MERGETESTS_INPUTS)],
              "path(s) under config/ or tests/",
              "a pytest run of single test files never stands in (docs/lane-rules.md [C7]): run `make mergetests-range "
              "BASE=<BASE>` in MJS at the tip and retain it (`tools/checksummary.py record`)"),
-            ("H8", "make check", "make check", [p for p in paths if reportaudit.covered(p)], "make-check input(s)",
+            ("H8", "make check", True, [p for p in paths if reportaudit.covered(p)], "make-check input(s)",
              "a run of an earlier commit is no evidence for the tip: run `make check` in MJS at the tip and retain it "
              "(`tools/checksummary.py record`); no ack accepted")):
-        if not wanted or _clean_tip_runs(runs, kind, at):
+        if not wanted or _clean_tip_runs(runs, kind, at, passed):
             continue
-        revs = reportaudit.evidence_revisions(tree, lines, command)
+        revs = reportaudit.evidence_revisions(tree, lines, kind) if passed else _mergetests_line_revs(tree, lines)
         if any(_at_tip(runs, r, at) for r in revs):
             continue
         out.append((rule, line, f"the range changes {len(wanted)} {what} (`{wanted[0]}`{', ...' if len(wanted) > 1 else ''}), "
-                    f"but no passing `{kind}` run is of the tip {at[:10]} (seen: {_seen(runs, kind, revs)}); {fix}"))
+                    f"but no {'passing' if passed else 'finished'} `{kind}` run is of the tip {at[:10]} (seen: "
+                    f"{_seen(runs, kind, revs)}); {fix}"))
     return out
 
 
