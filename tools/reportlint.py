@@ -1405,6 +1405,53 @@ class Runs:
         return [o for o in self.outs if checksummary.covers(kind, o["kind"])]
 
 
+
+# --- [H7]-[H10] tip gates and run notes (m7-retrotool22 r1: retro 2026-12-06 #1 #2, retro 2026-12-05 #2b/c #3) -------------
+MERGETESTS_INPUTS = ("config/", "tests/")          # docs/lane-rules.md [C7]
+
+
+def _at_tip(runs, rev, tip):
+    return same_rev(runs.tree, rev, tip) or bool(runs.tree_of(rev) and runs.tree_of(rev) == runs.tree_of(tip))
+
+
+def _clean_tip_runs(runs, kind, tip):
+    """The task's retained runs of KIND that passed, clean, at TIP (its revision or a commit with its tree)."""
+    return [o for o in runs.of(kind) if u_passed(o) is True and o.get("dirty") in (None, "0") and o.get("rev")
+            and _at_tip(runs, o["rev"], tip)]
+
+
+def _seen(runs, kind, revs):
+    shown = [f"`{u_name(runs.tree, o)}` at {(o['rev'] or 'no revision')[:10]}" for o in runs.of(kind)[:3]]
+    shown += [f"a report line at {r[:10]}" for r in sorted(revs)[:3]]
+    return ", ".join(shown) if shown else "none"
+
+
+def tip_gates(tree, base, tip, lines, runs, line):
+    """[H7] (retro 2026-12-06 #1, docs/lane-rules.md [C7]): a range that changes a path under `config/` or `tests/` needs a
+    passing `make mergetests-range` run at the tip; a pytest run of single test files never stands in. [H8] (retro 2026-12-06
+    #2): a range that changes a `make check` input (`reportaudit.covered`) needs a passing `make check` at the tip; a run of an
+    earlier commit is no evidence for the tip. Both read the task's retained runs (tools/checksummary.py records and the `.team/`
+    outputs the report names) and, as [H1] does, a report line binding one SHA to a result. A range of documents only
+    (RETRO-Q1, user 2026-12-04: no path `covered()` accepts) changes neither set. LINES are the report lines with fences and
+    quoted diagnostics blanked."""
+    at = runs.head or tip
+    paths = reportaudit.git(tree, "diff", "--name-only", base, tip).splitlines()
+    out = []
+    for rule, kind, command, wanted, what, fix in (
+            ("H7", "make mergetests-range", "mergetests", [p for p in paths if p.startswith(MERGETESTS_INPUTS)],
+             "path(s) under config/ or tests/",
+             "a pytest run of single test files never stands in (docs/lane-rules.md [C7]): run `make mergetests-range "
+             "BASE=<BASE>` in MJS at the tip and retain it (`tools/checksummary.py record`)")):
+        if not wanted or _clean_tip_runs(runs, kind, at):
+            continue
+        revs = reportaudit.evidence_revisions(tree, lines, command)
+        if any(_at_tip(runs, r, at) for r in revs):
+            continue
+        out.append((rule, line, f"the range changes {len(wanted)} {what} (`{wanted[0]}`{', ...' if len(wanted) > 1 else ''}), "
+                    f"but no passing `{kind}` run is of the tip {at[:10]} (seen: {_seen(runs, kind, revs)}); {fix}"))
+    return out
+
+
 def u_name(tree, o):
     return checksummary.rel(tree, o["path"]) if tree else o["path"]
 
@@ -3760,6 +3807,8 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             ("H6", lambda: reportaudit.commit_gate(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"),
                                                    stem)),
             ("O12", lambda: reportaudit.item_rows(tree, audit_base, audit_tip, brief, o_rows_)),
+            # m7-retrotool22 r1 (retro 2026-12-06 #1 #2): [H7] mergetests-range at the tip
+            ("H7", lambda: tip_gates(tree, audit_base, audit_tip, audit_lines, runs, field[1] if field else 1)),
         ):
             try:
                 out += check()

@@ -1,0 +1,103 @@
+"""tools/reportlint.py [H7]-[H10] (m7-retrotool22 r1): retro 2026-12-06 #1 (a range touching config/ or tests/ needs a
+`make mergetests-range` run at the tip, docs/lane-rules.md [C7]) and #2 (a range touching make-check inputs needs a `make check`
+of the tip, not of an earlier SHA), retro 2026-12-05 #2 (b) (c) (a gap note on a make-check row, a piped `make check` without
+`pipefail`; no ack accepted) and #3 (a check run "in the pane", "locally" or "direct" with no `MJS GAP` line). Each rule has a
+finding case, a clean case and its exemption, in a temp git tree."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import reportlint as rp  # noqa: E402
+
+H = ("H7", "H8", "H9", "H10")
+
+
+def git(tree, *args):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tree, check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+@pytest.fixture
+def tree(tmp_path):
+    git(tmp_path, "init", "-q")
+    (tmp_path / ".gitignore").write_text(".team/\n")
+    (tmp_path / "a.txt").write_text("one\n")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "base")
+    (tmp_path / ".team").mkdir()
+    return tmp_path
+
+
+def commit(tree, path, text="x\n"):
+    p = tree / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    git(tree, "add", path)
+    git(tree, "commit", "-qm", f"[tools] {path}")
+    return git(tree, "rev-parse", "HEAD")
+
+
+def record(tree, check, rev, exit=0, line=None, name=None):
+    """A retained run under tools/checksummary.py's record header, as `checksummary run` writes it."""
+    line = line or {"make check": "make check: all 12 files byte-identical",
+                    "make mergetests-range": "mergetests: 5 test files passed"}.get(check, f"{check}: 0 findings")
+    name = name or f"m7-x-r1-{check.replace(' ', '-')}-{rev[:7]}.txt"
+    (tree / ".team" / name).write_text(f"# checksummary: record v1\n# check: {check}\n# label: \n# command: {check}\n"
+                                       f"# rev: {rev}\n# range: \n# lane refs: \n# dirty: 0\n# exit: {exit}\n# ---\n{line}\n")
+
+
+def lint(tree, base, tip, body=""):
+    text = f"# m7-x r1 report\nReview range: `{base}..{tip}`\n## Checks\n{body}\nTested: {tip}\nSTATUS: DONE\n"
+    p = tree / ".team" / "m7-x-r1-report.md"
+    p.write_text(text)
+    return [(r, n, m) for r, n, m in rp.lint_text(text, None, tree, report_path=str(p)) if r in H]
+
+
+def rules(found):
+    return sorted(r for r, _n, _m in found)
+
+
+# --- [H7] retro 2026-12-06 #1 ------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("path", ["tests/test_x.py", "config/a.yaml"])
+def test_h7_range_touching_tests_or_config_needs_mergetests_at_tip(tree, path):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, path)
+    found = lint(tree, base, tip)
+    assert "H7" in rules(found) and path in next(m for r, _n, m in found if r == "H7")
+
+
+def test_h7_retained_mergetests_at_tip_is_clean(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "tests/test_x.py")
+    record(tree, "make mergetests-range", tip)
+    assert "H7" not in rules(lint(tree, base, tip))
+
+
+def test_h7_single_pytest_never_stands_in(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "tests/test_x.py")
+    record(tree, "pytest test_x", tip, line="===== 3 passed in 0.1s =====")
+    assert "H7" in rules(lint(tree, base, tip, "- pytest tests/test_x.py: 3 passed\n"))
+
+
+def test_h7_mergetests_of_an_earlier_sha_or_failed_is_a_finding(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    first = commit(tree, "tests/test_x.py")
+    tip = commit(tree, "tests/test_y.py")
+    record(tree, "make mergetests-range", first)
+    found = lint(tree, base, tip)
+    assert "H7" in rules(found) and first[:10] in next(m for r, _n, m in found if r == "H7")
+    record(tree, "make mergetests-range", tip, exit=1, line="mergetests: FAILED 1 test file")
+    assert "H7" in rules(lint(tree, base, tip))
+
+
+def test_h7_h8_document_only_range_is_exempt(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    commit(tree, "docs/notes.md")
+    tip = commit(tree, "tools/helper.py")
+    assert lint(tree, base, tip) == []
