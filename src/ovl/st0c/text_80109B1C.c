@@ -1063,20 +1063,20 @@ void Stg_hold_marker_init(StgRec *rec) {
             idx++;
         }
         rec->f00 |= 0x28;
-        *(u8 *)((u8 *)rec + 0x22) = St0c_hold_marker_size_rows[rec->f03][0]; /* PS1-layout */
-        *(u8 *)((u8 *)rec + 0x23) = St0c_hold_marker_size_rows[rec->f03][1]; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x24) = St0c_hold_marker_size_rows[rec->f03][2]; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x26) = St0c_hold_marker_size_rows[rec->f03][3]; /* PS1-layout */
+        ((StgFx *)rec)->f22 = St0c_hold_marker_size_rows[rec->f03][0];
+        ((StgFx *)rec)->f23 = St0c_hold_marker_size_rows[rec->f03][1];
+        ((StgFx *)rec)->f24 = St0c_hold_marker_size_rows[rec->f03][2];
+        ((StgFx *)rec)->f26 = St0c_hold_marker_size_rows[rec->f03][3];
         STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x8080, 0x80);
-        *(s16 *)((u8 *)rec + 0x1C) = rec->f38.x; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x1E) = rec->f38.y; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x20) = rec->f38.z; /* PS1-layout */
+        ((StgFx *)rec)->f1C = rec->f38.x;
+        ((StgFx *)rec)->f1E = rec->f38.y;
+        ((StgFx *)rec)->f20 = rec->f38.z;
         if (rec->f03 != 3) {
-            *(u32 *)((u8 *)rec + 0x14) = /* PS1-layout */
+            ((StgFx *)rec)->f14 =
                 ((((u32)(s32)St0c_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St0c_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
                 (((u32)St0c_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St0c_hold_marker_stage_rows[idx].f2 << 5) | St0c_hold_marker_stage_rows[idx].f3);
         } else {
-            *(u32 *)((u8 *)rec + 0x14) = /* PS1-layout */
+            ((StgFx *)rec)->f14 =
                 ((u32)St0c_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St0c_hold_marker_stage_rows[idx].f2 << 5) | St0c_hold_marker_stage_rows[idx].f3 | 0x3EC00000;
             *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)((u8 *)rec + 0x1E) - *(u16 *)((u8 *)rec + 0x24); /* PS1-layout */
         }
