@@ -4780,6 +4780,15 @@ void St0b_draw_homing_trail_quads(StgRec *obj) {
     }
 }
 
+/* The unsigned halfword at +0x24 of the particle and sprite-effect records (PS1-layout, partial view; m7-subrec18; StgFx has an s16
+ * there): it grows each frame while the effect fades. Readers (lhu, add, sh): Stg_particle_fade_step, Stg_sprite_fx_fade_grow and
+ * Stg_sprite_fx_fade_spread. The colour word at +0x18 in the same functions is StgFx's f18. */
+typedef struct {
+    u8 pad00[0x24];
+    u16 f24; /* 0x24 */
+} St0bFxGrow;
+PS1_LAYOUT(St0bFxGrow, 0x26);
+
 /* f0D-- (s8); when f0D is 0 or the record at f2C (the parent) has f08 == 2: f0D = 0, f08++. Then
  * the word at +0x18 = c + (c << 8) + (c << 16) + 0x2E000000 with c = f0D; the halfword at +0x24
  * += (s8)f0F; the halfword at +0x1E += f28. */
@@ -4793,9 +4802,9 @@ void Stg_particle_fade_step(StgRec *rec) {
         rec->f08++;
     }
     c = rec->f0D;
-    *(s32 *)((u8 *)rec + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    ((StgFx *)rec)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
-    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F;
+    ((St0bFxGrow *)rec)->f24 += (s8)rec->f0F;
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28;
 }
 
@@ -5373,8 +5382,8 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
+    ((StgFx *)rec)->f18 += 0xFFDFDFE0;
+    ((St0bFxGrow *)rec)->f24 += 8;
 }
 
 /* Steps on f09 (read as a signed int): values 2 and above return at once. With f09 == 0: f09 = 1
@@ -5440,8 +5449,8 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout */
+    ((StgFx *)rec)->f18 += 0xFFF5F5F6;
+    ((St0bFxGrow *)rec)->f24 += rec->f0C;
     rec->f09--;
 }
 
