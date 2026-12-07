@@ -397,49 +397,21 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 
-/* Per-frame step of the kind 0x13 stage object (class entry St04_pool_20_kind_13_subhandlers[2]; the mode handlers are the table St04_kind_13_handlers, indexed by f08,
- * from St04_init_kind_13): copies fAC to fAD (the previous animation number), saves
- * the position, fixed-point position and rotation (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and stores a random halfword (rand) at +0x34A. After the mode handler
- * it restarts the animation when fAC changed (Actor_anim_select_no_yaw_pose; the plain tick Actor_anim_step_pose otherwise), copies the halfword at +0x3E of the group at +0x348 (record +0x386) to the scratchpad
- * halfword 0x132 and runs Actor_pose_build_yaw. With bit 3 of the group's flags it copies the vector at +0x180 into the group (+0xC) and queues the effect func_800341BC (0x20, flags
- * 0x8000, the group's halfword at +8 or 0x4880000). Finally it draws the object (func_8002C8CC), queues the hit test func_80051B68 (kind 1, no id) and clears the group's word at +0x14. */
-void St04_step_kind_13(ObjHdr *obj) {
-    u8 *bytes = (u8 *)obj; /* PS1-layout */
-    StgRec *rec = (StgRec *)bytes; /* PS1-layout */
-    StgMove *mv = (StgMove *)bytes; /* PS1-layout */
-    u8 *grp = bytes + 0x348; /* PS1-layout */
-
-    rec->prev_anim_id = rec->anim_id;
-    mv->pos2 = mv->pos;
-    mv->fix2 = mv->fix;
-    mv->rot2 = mv->rot;
-    rec->f15E = 0x4210;
-    *(u16 *)(grp + 2) = rand(); /* PS1-layout: sub.f2 and sub.cnt (record +0x34A, 0x34B) */
-    PS1_FN(StgFn, St04_kind_13_handlers[rec->f08])(rec);
-    if ((u8)rec->prev_anim_id != (u8)rec->anim_id) {
-        Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
-    } else {
-        Actor_anim_step_pose(rec);
-    }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = *(u16 *)(grp + 0x3E); /* PS1-layout */
-    Actor_pose_build_yaw((u8 *)rec);
-    if (*(u16 *)grp & 8) {
-        *(SVECTOR *)(grp + 0xC) = rec->f180[0]; /* PS1-layout */
-        /* PS1-layout: grp + 0xC (record +0x354), grp + 0x14 (+0x35C) and the halfword at grp + 8 (+0x350) are views into the tail group */
-        func_800341BC(grp + 0xC, 0x20, 0, 0x8000, rec->f01, grp + 0x14, *(u16 *)(grp + 8) | 0x4880000, 0x800000, 0x80);
-    }
-    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
-    func_80051B68((u8 *)rec, 1, -1, 0);
-    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
-}
-
-void Chase_init(u8 *, u8, u32);
-extern u32 D_80098844;
-extern u8 St04_kind_13_collision_bounds[];
-extern u8 St04_kind_13_reach_box[];
+/* The tail of the record from +0x348 as St04_step_quarter_turn_hit_check sees it (PS1-layout): the StgSub group, then two halfwords at +0x3C and +0x3E (StgRec's padding at 0x384 and 0x386).
+ * m7-subrec23: reached as (StgSub64 *)&rec->sub (as St04_step_face_player_message does) by St04_step_kind_13 (f3E, lhu), Stg_step_waypoint_box_tour
+ * (f3C, lhu; f8) and St04_step_quarter_turn_hit_check (f3E; f8). */
+typedef struct {
+    StgSub sub;     /* 0x00 */
+    s16 f8;         /* 0x08 (StgRec f350) */
+    u8 padA[0x32];
+    u16 f3C;        /* 0x3C (record 0x384) */
+    u16 f3E;        /* 0x3E (record 0x386) */
+} StgSub64;
+PS1_LAYOUT(StgSub64, 0x40);
 
 /* Record prefix for the actor initialized by St04_init_kind_13. Its +0x384
- * and +0x386 slots are addressed as halfwords in st04. */
+ * and +0x386 slots are addressed as halfwords in st04. m7-subrec23: f384 (lhu) is read through this view by Stg_step_waypoint_box_tour (state 0),
+ * Stg_step_face_tour_waypoint and Stg_pick_weighted_branch (and as StgSub64 f3C by Stg_step_waypoint_box_tour's step). */
 typedef struct {
     STG_REC_HEAD
     STG_REC_350_GENERIC
@@ -465,6 +437,47 @@ PS1_LAYOUT(St04Kind13Rec, 0x388);
 STATIC_ASSERT(STG_OFF(St04Kind13Rec, f384) == 0x384, st04_actor_off_f384);
 STATIC_ASSERT(STG_OFF(St04Kind13Rec, f386) == 0x386, st04_actor_off_f386);
 #endif
+
+/* Per-frame step of the kind 0x13 stage object (class entry St04_pool_20_kind_13_subhandlers[2]; the mode handlers are the table St04_kind_13_handlers, indexed by f08,
+ * from St04_init_kind_13): copies fAC to fAD (the previous animation number), saves
+ * the position, fixed-point position and rotation (pos2, fix2, rot2), sets the colour halfword f15E to 0x4210 and stores a random halfword (rand) at +0x34A. After the mode handler
+ * it restarts the animation when fAC changed (Actor_anim_select_no_yaw_pose; the plain tick Actor_anim_step_pose otherwise), copies the halfword at +0x3E of the group at +0x348 (record +0x386) to the scratchpad
+ * halfword 0x132 and runs Actor_pose_build_yaw. With bit 3 of the group's flags it copies the vector at +0x180 into the group (+0xC) and queues the effect func_800341BC (0x20, flags
+ * 0x8000, the group's halfword at +8 or 0x4880000). Finally it draws the object (func_8002C8CC), queues the hit test func_80051B68 (kind 1, no id) and clears the group's word at +0x14. */
+void St04_step_kind_13(ObjHdr *obj) {
+    StgRec *rec = (StgRec *)obj;
+    StgMove *mv = (StgMove *)obj;
+    StgSub64 *grp = (StgSub64 *)&rec->sub;
+
+    rec->prev_anim_id = rec->anim_id;
+    mv->pos2 = mv->pos;
+    mv->fix2 = mv->fix;
+    mv->rot2 = mv->rot;
+    rec->f15E = 0x4210;
+    STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
+    PS1_FN(StgFn, St04_kind_13_handlers[rec->f08])(rec);
+    if ((u8)rec->prev_anim_id != (u8)rec->anim_id) {
+        Actor_anim_select_no_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
+    } else {
+        Actor_anim_step_pose(rec);
+    }
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = grp->f3E;
+    Actor_pose_build_yaw((u8 *)rec);
+    if (grp->sub.flags & 8) {
+        *(SVECTOR *)((u8 *)grp + 0xC) = rec->f180[0]; /* PS1-layout */
+        /* PS1-layout: grp + 0xC (record +0x354), grp + 0x14 (+0x35C) and the halfword at grp + 8 (+0x350) are views into the tail group */
+        func_800341BC((u8 *)grp + 0xC, 0x20, 0, 0x8000, rec->f01, (u8 *)grp + 0x14, *(u16 *)((u8 *)grp + 8) | 0x4880000, 0x800000, 0x80);
+    }
+    func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+    func_80051B68((u8 *)rec, 1, -1, 0);
+    *(u32 *)((u8 *)grp + 0x14) = 0; /* PS1-layout: NEEDED, through the tail base (a typed store off the record base changes the base register) */
+}
+
+void Chase_init(u8 *, u8, u32);
+extern u32 D_80098844;
+extern u8 St04_kind_13_collision_bounds[];
+extern u8 St04_kind_13_reach_box[];
+
 
 /* Initializes the kind 0x13 actor and selects its starting animation.
  * Init: f54 = f58 = 0, word at +0x64 cleared, f00 |= 2, f56 = (f0C << 9) & 0xE00, func_8002F9C4, words at +0x158/+0x15C set, sub flags = 0x1E, words at +0x34C, +0x350 and +0x35C cleared,
@@ -752,15 +765,6 @@ void St04_step_anim_chain_10_11_17(StgRec *obj) {
     }
 }
 
-/* The tail of the record from +0x348 as St04_step_quarter_turn_hit_check sees it (PS1-layout): the StgSub group, then two halfwords at +0x3C and +0x3E (StgRec's padding at 0x384 and 0x386). */
-typedef struct {
-    StgSub sub;     /* 0x00 */
-    s16 f8;         /* 0x08 (StgRec f350) */
-    u8 padA[0x32];
-    u16 f3C;        /* 0x3C (record 0x384) */
-    u16 f3E;        /* 0x3E (record 0x386) */
-} StgSub64;
-PS1_LAYOUT(StgSub64, 0x40);
 
 /* St04_actor_action_substate_handlers handler: wait, turn a quarter turn, then move and check hits.
  * Store the hit class in the tail, count down and undo the turn.
