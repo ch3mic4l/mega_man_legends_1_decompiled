@@ -2899,7 +2899,7 @@ s32 Contact_probe_actor(u8 *rec);
  * 0x88: the GPU tag word f88 and colour word f8C of the generic record, then the sprite's position halfwords, its texture
  * frame bytes (u, v), its size and the halfword f9A (m7-subrec2). Form 2 of docs/record-kinds.md: the handlers keep StgRec *rec
  * and cast at each access. Readers: sprite_x..z Stg_sprite_drop_init, Stg_homing_orb_init, Stg_throwable_run, _launch, _break
- * and _draw_still, St0b_step_homing_trail (pos x, y, z copied in); sprite_u/v and sprite_size Stg_sprite_drop_init and _step,
+ * and _draw_still, St0b_step_homing_trail (pos x, y, z copied in), Stg_homing_orb_grow and Stg_homing_orb_fly (pos copied in; m7-subrec18); sprite_u/v and sprite_size Stg_sprite_drop_init and _step,
  * Stg_homing_orb_init, Stg_throwable_launch, _break and _draw_still; f9A Stg_sprite_drop_init (cleared) and Stg_sprite_drop_step
  * ((it + 8) & 0x3F). */
 typedef struct St0bSpriteRec {
@@ -3165,10 +3165,10 @@ void Stg_homing_orb_grow(StgRec *rec) {
     u16 pz;
 
     rec->fCC = rec->fCC + 1;
-    ((StgPos *)((u8 *)rec + 0x90))->x = rec->pos.x; /* PS1-layout */
-    ((StgPos *)((u8 *)rec + 0x90))->y = rec->pos.y; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_x = rec->pos.x;
+    ((St0bSpriteRec *)rec)->sprite_y = rec->pos.y;
     pz = rec->pos.z;
-    ((StgPos *)((u8 *)rec + 0x90))->z = pz; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_z = pz;
     if (rec->f0B == 0) {
         rec->f0C = 1;
         rec->f08 = rec->f08 + 1;
@@ -3211,7 +3211,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     if (obj->f0C >= 0) {
         *(u16 *)&obj->f90 = obj->pos.x;
-        *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
+        ((St0bSpriteRec *)obj)->sprite_y = obj->pos.y;
         *(u16 *)&obj->f94 = obj->pos.z;
         *(StgPos *)((u8 *)obj + 0xD4) = obj->pos; /* PS1-layout: the history of the last positions, 8 bytes each from 0xD4 */
         *(StgPos *)((u8 *)obj + 0xDC) = *(StgPos *)((u8 *)obj + 0xD4); /* PS1-layout */
@@ -3245,7 +3245,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
             *(StgPos *)((u8 *)obj + 0xDC) = *(StgPos *)((u8 *)obj + 0xD4); /* PS1-layout */
             *(StgPos *)((u8 *)obj + 0xD4) = obj->pos; /* PS1-layout */
             *(u16 *)&obj->f90 = obj->pos.x;
-            *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
+            ((St0bSpriteRec *)obj)->sprite_y = obj->pos.y;
             *(u16 *)&obj->f94 = obj->pos.z;
         }
     }
