@@ -2259,7 +2259,7 @@ void Stg_actor_enter_phase1_clip_0F(void *record) {
     StgRec *r = (StgRec *)record;
 
     func_800322A8((u8 *)r, 0xF, 0);
-    *(s16 *)((u8 *)r + 0x514) /* PS1-layout */ = 0x3C;
+    ((St1aActorRec *)r)->work.f34 = 0x3C;
     r->vel_x = 0x200;
     r->vel_y = 0;
     r->accel_y = 0;
@@ -2267,10 +2267,9 @@ void Stg_actor_enter_phase1_clip_0F(void *record) {
     r->state = 0;
 }
 
-/* Clears the halfword at +0x516, then calls Stg_actor_enter_phase1_clip_0F. */
+/* Clears the chaser tail halfword work.f36 (+0x516), then calls Stg_actor_enter_phase1_clip_0F on the same chaser record. */
 void Stg_actor_return_to_chase(u8 *record_bytes) {
-    /* PS1-layout: halfword at +0x516 of an unidentified record */
-    *(s16 *)(record_bytes + 0x516) = 0;
+    ((St1aActorRec *)record_bytes)->work.f36 = 0;
     Stg_actor_enter_phase1_clip_0F(record_bytes);
 }
 
@@ -2279,7 +2278,7 @@ void Stg_actor_return_to_chase(u8 *record_bytes) {
  * state = 0. */
 void Stg_actor_enter_phase2_clip_01(StgRec *record) {
     func_800322A8((u8 *)record, 1, 0);
-    *(s16 *)((u8 *)record + 0x514) /* PS1-layout */ = 0x78;
+    ((St1aActorRec *)record)->work.f34 = 0x78;
     record->vel_x = 0x100;
     record->vel_y = 0;
     record->accel_y = 0;
@@ -2305,11 +2304,11 @@ void Stg_actor_start_charge(StgRec *r) {
 
     func_800322A8((u8 *)r, 9, 0);
     flags = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xA];
-    *(s16 *)((u8 *)r + 0x516) = 0x3C; /* PS1-layout */
+    ((St1aActorRec *)r)->work.f36 = 0x3C;
     r->vel_x = 0x400;
     r->vel_y = 0;
     r->accel_y = 0;
-    *(s32 *)((u8 *)r + 0x510) = flags | 0x01000000; /* PS1-layout */
+    ((St1aActorRec *)r)->work.f30 = flags | 0x01000000;
     func_8001A050(0x1B9, &r->pos);
     r->f09 = 5;
     r->state = 0;
