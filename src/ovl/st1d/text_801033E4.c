@@ -220,7 +220,7 @@ s32 Stg_branch_pick_weighted(StgRec *arg0);
 void Stg_walk_chase_player(StgRec *rec) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    g->f58 = PS1_A(D_800B51B0);
     if (rec->f33C & 0x02000000) {
         rec->f330 = 0;
     }
@@ -295,13 +295,12 @@ void Stg_walk_chase_player(StgRec *rec) {
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
                 g->f54 = PS1_A(func_80031518());
                 if (g->f54 != 0) {
-                    /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
-                    *PS1_P(u8, g->f54) = 1;
-                    PS1_P(u8, g->f54)[2] = 9;
-                    PS1_P(u8, g->f54)[3] = 0;
-                    *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = rec->pos; /* PS1-layout */
-                    ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)rec)->fix;
-                    Position_add_rotated_offset((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
+                    PS1_P(StgRec, g->f54)->f00 = 1;
+                    PS1_P(StgRec, g->f54)->f02 = 9;
+                    PS1_P(StgRec, g->f54)->f03 = 0;
+                    PS1_P(StgRec, g->f54)->pos = rec->pos;
+                    PS1_P(StgMove, g->f54)->fix = ((StgMove *)rec)->fix;
+                    Position_add_rotated_offset(PS1_P(StgMotionArr, g->f54)->pos.values, PS1_P(StgMotionArr, g->f54)->fix.values, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
                     PS1_P(StgRec, g->f54)->f64 = rec->f56;
                     g->f34 = 0x3C;
                     PS1_P(StgRec, g->f40)->f0F |= 1;
