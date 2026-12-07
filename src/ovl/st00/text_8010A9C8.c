@@ -524,7 +524,7 @@ void Stg_actor4e0_wander(StgRec *obj) {
 void Stg_actor4e0_chase_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *o;
+    StgRec *o;
     s32 turn;
     s32 hit;
     s32 dy;
@@ -543,18 +543,18 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
             break;
         }
         if (sub->f34 == 0 && (u32)obj->f80 <= 0x1FFFFF) {
-            o = func_80031518();
+            o = (StgRec *)func_80031518();
             if (o != 0) {
-                o[0] = 1; /* PS1-layout */
-                o[2] = 6; /* PS1-layout */
-                *(StgPos *)(o + 0x14) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
-                *(u16 *)(o + 0x16) += 0x60; /* PS1-layout */
-                *(s32 *)(o + 0x1C) = (u32)*(s16 *)(o + 0x14) << 16; /* PS1-layout */
-                *(s32 *)(o + 0x24) = (u32)*(s16 *)(o + 0x18) << 16; /* PS1-layout */
-                *(s32 *)(o + 0x20) = (u32)*(s16 *)(o + 0x16) << 16; /* PS1-layout */
-                *(u16 *)(o + 0x64) = sub->f02 & 0xFFF; /* PS1-layout */
-                *(s32 *)(o + 0x9C) = 0; /* PS1-layout */
-                *(s32 *)(o + 0xA0) = 0; /* PS1-layout */
+                o->f00 = 1;
+                o->f02 = 6;
+                o->pos = *(StgPos *)&obj->f180[0];
+                o->pos.y += 0x60;
+                o->f1C = (u32)o->pos.x << 16;
+                o->f24 = (u32)o->pos.z << 16;
+                o->f20 = (u32)o->pos.y << 16;
+                o->f64 = sub->f02 & 0xFFF;
+                o->f9C = 0;
+                o->fA0 = 0;
                 func_8001A050(0xB2, &obj->pos);
             }
             if (obj->f0B < PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xB]) { /* PS1-layout */
@@ -1039,7 +1039,7 @@ s32 Stg_actor4e0_pick_wander(StgRec *obj) {
     u8 *weight = St00_actor4e0_wander_weights;
     s16 sum = 0; /* sum stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 188 B (formlint NEEDED) */
     s16 pick = 0; /* pick stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 184 B (formlint NEEDED) */
-    s32 roll = *(u16 *)((u8 *)obj + 0x4E2) & 0xF; /* PS1-layout */
+    s32 roll = LIFT_SUB(obj)->f02 & 0xF;
 
     while (1) {
         sum = sum + *weight;
@@ -1084,7 +1084,7 @@ PS1_LAYOUT(StgSub4E0, 0x0C);
  * Also in st13. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
-    u32 hitword = *(u32 *)((u8 *)rec + 0x4F4); /* PS1-layout */
+    u32 hitword = LIFT_SUB(rec)->f14;
     s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */
     StgFx *fx;
     s32 id;
@@ -1519,7 +1519,7 @@ void St00_start_anim_1A(StgRec *rec) {
 
 /* fix.z -= 0x72492; when *f98 (the byte at the address in f98) == 0x15: state++. */
 void St00_move_z_minus_until_frame(StgRec *rec) {
-    ((StgMove *)rec)->fix.z -= 0x72492; /* PS1-layout: the motion block's fix.z at 0x24 */
+    ((StgMove *)rec)->fix.z -= 0x72492;
     if (*PS1_P(u8, rec->f98) == 0x15) {
         rec->state++;
     }
@@ -1660,7 +1660,7 @@ void St00_start_anim_1F(StgRec *rec) {
 
 /* fix.z -= 0x208000; when *f98 (the byte at the address in f98) == 0x28: state++. */
 void St00_step_move_z_until_pose_28(StgRec *rec) {
-    ((StgMove *)rec)->fix.z -= 0x208000; /* PS1-layout: the motion block's fix.z at 0x24 */
+    ((StgMove *)rec)->fix.z -= 0x208000;
     if (*PS1_P(u8, rec->f98) == 0x28) {
         rec->state++;
     }
@@ -1668,7 +1668,7 @@ void St00_step_move_z_until_pose_28(StgRec *rec) {
 
 /* fix.z -= 0x140000; when *f98 (the byte at the address in f98) == 0x3C: state++. */
 void St00_step_move_z_minus_until_frame_3C(StgRec *rec) {
-    ((StgMove *)rec)->fix.z -= 0x140000; /* PS1-layout: the motion block's fix.z at 0x24 */
+    ((StgMove *)rec)->fix.z -= 0x140000;
     if (*PS1_P(u8, rec->f98) == 0x3C) {
         rec->state++;
     }
@@ -2608,18 +2608,18 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->accel_y = 0x200;
     rec->f8C = 0x2C808080;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x34) = rec->f1C - ((u32)rec->vel_x << 10); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x38) = rec->f20; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x3C) = rec->f24 - ((u32)rec->vel_z << 10); /* PS1-layout */
+    ((StgMove *)rec)->fix2.x = rec->f1C - ((u32)rec->vel_x << 10);
+    ((StgMove *)rec)->fix2.y = rec->f20;
+    ((StgMove *)rec)->fix2.z = rec->f24 - ((u32)rec->vel_z << 10);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
-        *((u8 *)rec + 0x96) = St00_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St00_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_shape_u[*(s8 *)&rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_shape_v[*(s8 *)&rec->f0F * 2];
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f74 = 1;
@@ -2628,9 +2628,9 @@ void Stg_throwable_launch(StgRec *rec) {
         rec->f08 = 3;
         rec->f0D = 0;
     }
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
+    ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y - 0x10;
+    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
     rec->f0E &= 0xFB;
     rec->f08++;
 }
@@ -2728,18 +2728,18 @@ void Stg_throwable_break(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->pos.x = x;
-    *(u16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = x;
     rec->pos.y = y;
-    *(u16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_y = y;
     rec->pos.z = z;
-    *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_z = z;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 20 lines (268 -> 248 B) */
-        *((u8 *)rec + 0x96) = St00_launched_mask80_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_mask80_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_mask80_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_mask80_shape_v[(s8)rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St00_launched_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_shape_v[(s8)rec->f0F * 2];
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     fx = (StgFx *)func_80031618();
@@ -2848,20 +2848,20 @@ void Stg_throwable_draw_still(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->f7C = 0;
-    *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
+    rec->f76 = 0;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x90) = m->pos.x; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x92) = m->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = m->pos.z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = m->pos.x;
+    ((StgEffectMotionRec *)rec)->effect_y = m->pos.y - 0x10;
+    ((StgEffectMotionRec *)rec)->effect_z = m->pos.z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
-        *((u8 *)rec + 0x96) = St00_launched_mask80_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_mask80_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_mask80_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_mask80_shape_v[(s8)rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St00_launched_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_shape_v[(s8)rec->f0F * 2];
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f00 |= 2;
@@ -3012,7 +3012,7 @@ void Stg_child_actor_init(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    rec->f88 = *(s32 *)(PS1_P(u8, rec->fF0) + 0x88); /* PS1-layout */
+    rec->f88 = PS1_P(StgRec, rec->fF0)->f88;
     rec->fB2 = rec->f0D;
     rec->fBC = 0x10;
     rec->fC0 = 0;
