@@ -194,8 +194,6 @@ void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 s32 func_8004B414(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
 void St19_step_paired_part_actor_state_04_idle(StgRec *);
-typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
-PS1_LAYOUT(P8, 8);
 extern u32 St19_kind_40_scene_actor_phases[];
 void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
