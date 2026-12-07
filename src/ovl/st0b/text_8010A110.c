@@ -948,7 +948,7 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
     *(s16 *)(blk + 0x2E) = ((StgRec *)obj)->pos.y - 0x80; /* PS1-layout: f336 */
     hit = (((StgSub308 *)blk)->f14 /* f31C */ & 0xC00) != 0;
     func_800341BC(spot, 0x100, 0, 0x8000, ((StgRec *)obj)->f01, blk + 0x34 /* PS1-layout */, 0x04880000, 0, (u32)hit << 7);
-    ((StgSub308 *)blk)->f34 = 0; /* f33C */
+    *(u32 *)(blk + 0x34) = 0; /* PS1-layout: f33C */
 }
 
 void Chase_init(u8 *, u8, u32);
@@ -987,7 +987,7 @@ void St0b_init_actor_chase_group(StgRec *rec, s32 *group_words) {
         ((StgSub308 *)group)->f22 = 0;
     }
     *(s16 *)(group + 0x28) = *(s8 *)&rec->f0F * 0x14; /* PS1-layout */
-    ((StgSub308 *)group)->f24 = 0x2D;
+    *(s16 *)(group + 0x24) = 0x2D; /* PS1-layout */
     *(s16 *)(group + 0x26) = 0; /* PS1-layout */
     ((StgSub308 *)group)->f34 = 0;
     *(s32 *)(group + 0x38) = 0; /* PS1-layout */
@@ -1341,7 +1341,7 @@ void St0b_step_lake_actor_chase(StgRec *obj, s32 *sub) {
     St0b_set_bob_height_from_counter(obj, sub);
     if (obj->state == 0) {
         u32 heading = (u16)obj->f56; /* the (u16) cast is needed: without it 1 differing line (formlint) */
-        ((StgSub308 *)sub)->f18 = 0;
+        *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
         ((StgSub308 *)sub)->f1A = (heading + 0x800) & 0xFFF;
         obj->state = obj->state + 1;
     }
@@ -1352,14 +1352,14 @@ void St0b_step_lake_actor_chase(StgRec *obj, s32 *sub) {
             timer = ((StgSub308 *)sub)->f24 - 1;
             ((StgSub308 *)sub)->f24 = timer;
             if ((s32)((u32)timer << 16) <= 0) {
-                ((StgSub308 *)sub)->f18 = 0;
+                *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
                 ((StgSub308 *)sub)->f14 = ((StgSub308 *)sub)->f14 & 0xFFF7;
             }
         } else {
             chase = (u8 *)sub + 0x3C; /* PS1-layout */
             if (obj->f03 == 0) {
                 if (Chase_step_toward_player_with_yaw(chase, (u8 *)obj, ((StgSub308 *)sub)->f1A) != 0) {
-                    ((StgSub308 *)sub)->f18 = 0;
+                    *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
                     if ((s32)((u32)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, ((StgSub308 *)sub)->f1A, 0x800) << 16) > 0) {
                         ((StgSub308 *)sub)->f14 = ((StgSub308 *)sub)->f14 | 0x15;
                         return;
@@ -1889,7 +1889,7 @@ void St0b_init_ground_probe_actor(StgRec *rec, s32 *group_words) {
     s32 kind_x16;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
-    ((StgSub308 *)group)->f14 = 2;
+    *(s16 *)(group + 0x14) = 2; /* PS1-layout */
     ((StgSub308 *)group)->f18 = 0;
     ((StgSub308 *)group)->f1A = 0;
     *(s16 *)(group + 0x1E) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: the +0x1E store, and the model record's byte +0xA */
@@ -1901,7 +1901,7 @@ void St0b_init_ground_probe_actor(StgRec *rec, s32 *group_words) {
     ((StgSub308 *)group)->f22 = 8; /* the speed, f22 then f20 */
     ((StgSub308 *)group)->f20 = 8;
     *(s16 *)(group + 0x28) = *(s8 *)&rec->f0E * 0xC8 - 0x6A4; /* PS1-layout */
-    ((StgSub308 *)group)->f2C = 0;
+    *(s32 *)(group + 0x2C) = 0; /* PS1-layout */
     ((StgSub308 *)group)->f30 = 0;
     ((StgSub308 *)group)->f34 = 0;
     *(s16 *)(group + 0x2A) = -1; /* PS1-layout */
