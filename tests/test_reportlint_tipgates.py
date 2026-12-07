@@ -140,3 +140,45 @@ def test_h8_failed_tip_run_is_no_pass(tree):
     tip = commit(tree, "src/a.c")
     record(tree, "make check", tip, exit=2, line="make: *** [check] Error 1")
     assert "H8" in rules(lint(tree, base, tip))
+
+
+# --- [H9] retro 2026-12-05 #2 (b) (c) ----------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("line", [
+    "- make check: Gap: no per-commit job for the two st00 commits\n",
+    "- make check per commit: green, no per-commit job for c2\n",
+    "- make check: `make check 2>&1 | tail -3` exit 0\n",
+])
+def test_h9_gap_note_or_unpiped_make_check_is_a_finding(tree, line):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert rules(lint(tree, base, tip, line)) == ["H9"]
+
+
+@pytest.mark.parametrize("line", [
+    "- make check: `bash -o pipefail -ec 'make check | tail -3'` exit 0\n",
+    "- make check: `make check || exit 1` exit 0\n",
+    "- MJS GAP: make check: the image lacks cpp-12\n",
+    "- make hygiene: Gap: none\n",
+])
+def test_h9_pipefail_or_no_gap_is_clean(tree, line):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    assert lint(tree, base, tip, line) == []
+
+
+def test_h9_fenced_script_reads_as_one(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    piped = "```\nmake check 2>&1 | tail -5\n```\n"
+    assert rules(lint(tree, base, tip, piped)) == ["H9"]
+    assert lint(tree, base, tip, "```\nset -o pipefail\nmake check 2>&1 | tail -5\n```\n") == []
+
+
+def test_h8_h9_accept_no_ack(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "src/a.c")
+    found = lint(tree, base, tip)
+    report = "- reportlint ack [H8] \"no passing\": the orchestrator tests the tip anyway\n"
+    left, done, _bad, notes = rp.account(found, report)
+    assert left == found and done == 0 and any("accepts no ack" in t for _n, t in notes)

@@ -1407,6 +1407,8 @@ class Runs:
 
 
 # --- [H7]-[H10] tip gates and run notes (m7-retrotool22 r1: retro 2026-12-06 #1 #2, retro 2026-12-05 #2b/c #3) -------------
+# [H8] and [H9] accept no `reportlint ack` (retro 2026-12-05 #2: a missing per-commit or tip `make check` is a hard failure).
+NO_ACK_RULES = frozenset({"H8", "H9"})
 MERGETESTS_INPUTS = ("config/", "tests/")          # docs/lane-rules.md [C7]
 
 
@@ -1452,6 +1454,45 @@ def tip_gates(tree, base, tip, lines, runs, line):
             continue
         out.append((rule, line, f"the range changes {len(wanted)} {what} (`{wanted[0]}`{', ...' if len(wanted) > 1 else ''}), "
                     f"but no passing `{kind}` run is of the tip {at[:10]} (seen: {_seen(runs, kind, revs)}); {fix}"))
+    return out
+
+
+H9_GAP_RE = re.compile(r"(?<!MJS )\bGap:|\bno per[- ]commit (?:`?make[- ]check`? )?(?:MJS )?(?:job|run|check)s?\b", re.I)
+H9_PIPE_RE = re.compile(r"\bmake check\b[^\n]*?(?<!\|)\|(?!\|)")
+H9_PIPEFAIL_RE = re.compile(r"\bpipefail\b|\bPIPESTATUS\b")
+
+
+def make_check_notes(lines, fences, in_fence):
+    """[H9] (retro 2026-12-05 #2 (b) (c), no ack accepted): a make-check row that admits a gap (`Gap:`, `no per-commit job`),
+    and a cited `make check` command piped (`make check | tail`) without `pipefail`: the pipe's status is the last command's,
+    so the result is no evidence. LINES are raw; a fenced block is read as one script (a `set -o pipefail` anywhere in it
+    covers its pipes)."""
+    out = []
+    for i, raw in enumerate(lines, 1):
+        if in_fence(i):
+            continue
+        x = diagnostic_cut(raw)
+        if not re.search(r"\bmake check\b", x):
+            continue
+        m = H9_GAP_RE.search(x)
+        if m:
+            out.append(("H9", i, f"a `make check` row admits a gap (`{m.group(0)}`): a missing per-commit or tip `make check` "
+                        "is a hard failure (retro 2026-12-05 #2, no ack accepted): run the missing check in MJS at that "
+                        "commit's SHA and cite it, or stop with STATUS: BLOCKED"))
+        for span in re.findall(r"`([^`\n]+)`", x):
+            if H9_PIPE_RE.search(span) and not H9_PIPEFAIL_RE.search(span):
+                out.append(("H9", i, f"the cited command `{span[:80]}` pipes `make check` without `pipefail`: its status is "
+                            "the last command's, so a red check reads as exit 0 (retro 2026-12-05 #2 (c), no ack accepted): "
+                            "run it with `set -o pipefail` (or unpiped) and cite that run"))
+                break
+    for start, body in fences:
+        if H9_PIPEFAIL_RE.search(body):
+            continue
+        for k, x in enumerate(body.split("\n"), start + 1):
+            if H9_PIPE_RE.search(x):
+                out.append(("H9", k, f"the fenced command `{x.strip()[:80]}` pipes `make check` without `pipefail`: its "
+                            "status is the last command's (retro 2026-12-05 #2 (c), no ack accepted): run it with "
+                            "`set -o pipefail` (or unpiped) and cite that run"))
     return out
 
 
@@ -3824,6 +3865,8 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             notes += unchecked
         except Exception as error:
             out.append(("H4", 1, f"variant evidence could not be checked: {error}"))
+    # m7-retrotool22 r1 (retro 2026-12-05 #2 (b) (c)): [H9] gap notes and unpiped make check
+    out += make_check_notes(lines, fences, in_fence)
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
         out += o_rows(lines, brief)
@@ -3952,6 +3995,10 @@ def account(found, report):
     acks, bad = acknowledgments(report)
     covered, by_identity, notes = set(), {}, []
     for n, rule, at, subject, _ in acks:
+        if rule in NO_ACK_RULES:
+            # m7-retrotool22 r1 (retro 2026-12-05 #2): a missing per-commit or tip `make check` is a hard failure
+            notes.append((n, f"[{rule}] accepts no ack (retro 2026-12-05 #2): fix the evidence; the ack covers nothing"))
+            continue
         hits = [i for i, f in enumerate(found) if f[0] == rule and (at is None or f[1] == at) and subject in f[2]]
         ids = sorted({found[i] for i in hits}, key=lambda f: (f[1], f[2]))
         tag = f"[{rule}{f' line {at}' if at is not None else ''}]"
