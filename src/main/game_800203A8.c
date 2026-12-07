@@ -3651,22 +3651,6 @@ void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
 #undef OUT
 #undef CUR
 
-/* the three vertices of an index word into the GTE and RTPT */
-#define MESH_RTPT3(vt, w) \
-    do { \
-        SVECTOR *a_ = (vt) + ((w) & 0xFF); \
-        SVECTOR *b_ = (vt) + (((w) & 0xFF00) >> 8); \
-        SVECTOR *c_ = (vt) + (((w) >> 16) & 0xFF); \
-        gte_lwc2(0, a_, 0); \
-        gte_lwc2(1, a_, 4); \
-        gte_lwc2(2, b_, 0); \
-        gte_lwc2(3, b_, 4); \
-        gte_lwc2(4, c_, 0); \
-        gte_lwc2(5, c_, 4); \
-        gte_ld_wait(); \
-        gte_rtpt(); \
-    } while (0)
-
 /* Projects and queues the mesh's Gouraud triangles for the current buffer: the vertex table is the word at *verts (an address of 0 reads low RAM on the
  * console, as the first record's RTPT does for an empty list: `PS1_KUSEG_P` translates that address on the PC). Every record's three vertices go through
  * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
@@ -3718,79 +3702,68 @@ void Mesh_draw_gouraud_tris(void *mesh, u32 *ot, u32 *verts) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 31 differing lines, 464 / 484 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t0
- * in the prologue and loads the bias again after the tag store); equivalence test: src/pc/functest/Mesh_draw_gouraud_quads.c. */
 /* As Mesh_draw_gouraud_tris for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
  * first three, its screen point is stored too, the depth is AVSZ4 and the length 9; the first colour word is the colour word at scratchpad 0xE4 with 0x08000000
  * or'ed in (the quad code). */
-void Mesh_draw_gouraud_quads(MeshHdr *mesh, u32 *ot, u32 *verts) {
-    MeshQuadRec *rec = PS1_KUSEG_P(MeshQuadRec, mesh->quads);
-    s32 n = mesh->nquad;
-    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-    SVECTOR *vt = PS1_KUSEG_P(SVECTOR, *verts);
-    MeshQuad *p;
-    SVECTOR *d_;
-    u32 col;
-    u32 w;
-    s32 t[2];
+/* FAKEMATCH(ps1-split, edited body): the scratchpad's colour and fog words through PS1_GET_SCRATCH_WORD (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the mesh's header and its quad list are walked as words, the cursor form of Mesh_draw_gouraud_tris (GW-Q1 (a), orchestrator 2026-12-06 on that precedent). Functest src/pc/functest/Mesh_draw_gouraud_quads.c. */
+void Mesh_draw_gouraud_quads(void *mesh, u32 *ot, u32 *verts) {
+    /* PS1-layout: p is first the mesh header as words (MeshHdr; the caller passes it typed), then the packet being drawn; the quad list as words,
+     * MESH_QUAD_REC_WORDS a record (MeshQuadRec); corner_word stands on a record's index word and p on its packet of the current buffer, two cursors of
+     * one stride, as the original's are (it moves the header's address into the packet cursor's register on entry) */
+    u32 *p = mesh;
+    u32 *list = PS1_KUSEG_P(u32, p[MESH_HDR_QUADS_WORD]);
+    s32 n = (p[MESH_HDR_COUNTS_WORD] >> 8) & 0xFF; /* the quad count, the word's second byte (one lbu at +1 in the asm). NEEDED: the mask (formlint: without it 3 differing lines, 484 -> 488 B) */
+    SVECTOR *vertex = PS1_KUSEG_P(SVECTOR, *verts);
+    u32 *corner_word = list + MESH_QUAD_IDX_WORD;
+    u32 corners;
+    u32 rgb0;
+    u32 addr_mask, len; /* not const: the asm holds each in its own register through the loop */
+    u32 addr;
+    s32 nclip, otz;
 
-    w = rec->idx;
-    MESH_RTPT3(vt, w);
-    {
-        /* the masks are named locals, not const (cc1 folds a const local back into its use): the asm holds each in its own register before the loop */
-        u32 addr_mask = PSX_TAG_ADDR_MASK;
-        u32 tag_len;
-        col = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x08000000u;
-        tag_len = 9u << PSX_TAG_LEN_SHIFT;
-        if (n != 0) {
-            do {
-                p = &rec->prim[buf];
-                w = rec->idx;
-                { /* MESH_RTPT3 written out: the macro's do-while inside the loop changes cc1's register allocation */
-                    SVECTOR *a_ = vt + (w & 0xFF);
-                    SVECTOR *b_ = vt + ((w & 0xFF00) >> 8);
-                    SVECTOR *c_ = vt + ((w >> 16) & 0xFF);
-                    gte_lwc2(0, a_, 0);
-                    gte_lwc2(1, a_, 4);
-                    gte_lwc2(2, b_, 0);
-                    gte_lwc2(3, b_, 4);
-                    gte_lwc2(4, c_, 0);
-                    gte_lwc2(5, c_, 4);
-                    gte_ld_wait();
-                    gte_rtpt();
-                }
-                gte_ld_wait();
-                gte_nclip();
-                n--;
-                gte_swc2(24, &t[0], 0);
-                if (t[0] > 0) {
-                    gte_swc2(12, p, 0x08); /* xy0 */
-                    gte_swc2(13, p, 0x10); /* xy1 */
-                    gte_swc2(14, p, 0x18); /* xy2 */
-                    d_ = vt + (w >> 24);
-                    gte_lwc2(0, d_, 0);
-                    gte_lwc2(1, d_, 4);
-                    gte_ld_wait();
-                    gte_rtps();
-                    gte_swc2(14, &p->xy3, 0);
-                    gte_ld_wait();
-                    gte_avsz4();
-                    p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-                    gte_swc2(7, &t[1], 0);
-                    p->tag = tag_len | ot[t[1] - D_80098550];
-                    PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
-                    p->rgb0 = col;
-                }
-                rec++;
-            } while (n != 0);
+    p = list + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * MESH_QUAD_PRIM_WORDS;
+    corners = *corner_word;
+    /* NEEDED: the third corner's mask (formlint: without it 4 differing lines, 484 -> 480 B) */
+    gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners >> 16) & 0xFF]);
+    gte_rtpt_wait();
+    addr_mask = PSX_TAG_ADDR_MASK;
+    rgb0 = PS1_GET_SCRATCH_WORD(0xE4) | 0x08000000u;
+    len = 9u << PSX_TAG_LEN_SHIFT;
+    while (n != 0) {
+        corners = *corner_word;
+        /* the third corner is `(corners >> 16) & 0xFF` here (the original's srl 13; andi 0x7F8), where the triangles have `(corners & 0xFF0000) >> 16`.
+         * NEEDED: its mask (formlint: without it 14 differing lines, 484 -> 480 B) */
+        gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners >> 16) & 0xFF]);
+        gte_rtpt_wait();
+        gte_nclip_wait();
+        n--;
+        gte_swc2(24, &nclip, 0);
+        if (nclip > 0) {
+            /* the three screen points as three statements (not gte_swc2_sxy3_at): with fewer statements in the loop cc1 moves the fog mask 0xFFF8FFFF
+             * out of it, which the original keeps inside (docs/hard/hard-m7-gtewait1.md) */
+            gte_swc2(12, p, MESH_QUAD_XY0_WORD * 4);
+            gte_swc2(13, p, MESH_QUAD_XY1_WORD * 4);
+            gte_swc2(14, p, MESH_QUAD_XY2_WORD * 4);
+            {
+                SVECTOR *fourth = &vertex[corners >> 24]; /* the fourth vertex: its two words by hand, then RTPS */
+                gte_lwc2(0, fourth, 0);
+                gte_lwc2(1, fourth, 4);
+            }
+            gte_rtps_wait();
+            gte_swc2(14, &p[MESH_QUAD_XY3_WORD], 0);
+            gte_avsz4_wait();
+            p[MESH_QUAD_RGB1_WORD] = (p[MESH_QUAD_RGB1_WORD] & 0xFFF8FFFF) | PS1_GET_SCRATCH_WORD(0xE0);
+            gte_swc2(7, &otz, 0);
+            p[MESH_QUAD_TAG_WORD] = len | ot[otz - D_80098550];
+            PS1_ORDER(); /* the bias is loaded again: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
+            addr = PS1_A(p); /* the packet's address */
+            ot[otz - D_80098550] = addr & addr_mask;
+            p[MESH_QUAD_RGB0_WORD] = rgb0;
         }
+        corner_word += MESH_QUAD_REC_WORDS;
+        p += MESH_QUAD_REC_WORDS;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_quads);
-#endif
 
 extern s32 D_80098550, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
