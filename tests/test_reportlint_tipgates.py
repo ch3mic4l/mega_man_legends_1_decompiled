@@ -258,6 +258,7 @@ def test_h10_mjs_gap_line_covers_the_check(tree):
     "| every check through MJS | nothing computed in the pane | `commitgate.py --collect-only` (MJS client calls) | PASS |\n",
     "- reportlint: the exact pre-review command, run last: exit 0 (see the reply in the pane)\n",
     "- commitgate: `tools/commitgate.py --range B..T --task x --collect-only` in the pane\n",
+    "- git diff --check 9427c6b1b3 HEAD: also run as git in the pane, empty.\n",
 ])
 def test_h10_negated_or_no_check_is_clean(tree, line):
     base = git(tree, "rev-parse", "HEAD")

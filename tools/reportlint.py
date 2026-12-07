@@ -1585,7 +1585,8 @@ def pane_runs(lines, in_fence):
         if not hit:
             continue
         kinds = list(dict.fromkeys([k for _a, _b, k in u_mentions(x)] + H10_TOOLS_RE.findall(x)))
-        bare = [k for k in kinds if k and not any(w in gaps for w in _check_words(k))]
+        # git itself (`git diff --check`) is no job (user 2026-12-02 16:5x): it runs in the pane
+        bare = [k for k in kinds if k and not k.startswith("git ") and not any(w in gaps for w in _check_words(k))]
         if bare:
             out.append(("H10", i, f"the row says {', '.join(f'`{k}`' for k in bare[:3])} ran `{hit.group(0)}`, and no `MJS GAP` "
                         "line names it: every check runs as an MJS job (user 2026-12-02 16:5x); run it in MJS and cite the job, "
