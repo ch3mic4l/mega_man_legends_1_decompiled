@@ -194,8 +194,6 @@ void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 s32 func_8004B414(u8 *);
 void St19_step_actor_fall_and_impact(StgRec *arg0);
 void St19_step_paired_part_actor_state_04_idle(StgRec *);
-typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
-PS1_LAYOUT(P8, 8);
 extern u32 St19_kind_40_scene_actor_phases[];
 void Stg_actor_phase_update(ObjHdr *h);
 void Actor_pose_build_yxz(u8 *);
@@ -439,10 +437,10 @@ extern u8 St19_route_segment_targets[];
  * byte[0xED] = 0x3C, s16 at 0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table St19_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
-    u8 *sub;
+    StgSubCC24 *sub;
     s32 v;
 
-    sub = (u8 *)r + 0xCC /* PS1-layout */;
+    sub = (StgSubCC24 *)((u8 *)r + 0xCC); /* PS1-layout */
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + (u16)r->accel_x;
     }
@@ -454,15 +452,15 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub[0x20] * 8);
-    *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
+    v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub->f20 * 8);
+    sub->f10 = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub[0x20] * 8 - 8);
-        *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
-        *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
+        v = func_800302E4((u8 *)&r->pos, St19_route_segment_targets + sub->f20 * 8 - 8);
+        sub->f10 = v;
+        sub->f14 = v;
         r->f09 = 3;
-        sub[0x21] = 0x3C;
-        *(s16 *)(sub + 0x1E) /* PS1-layout */ = 0x400;
+        sub->f21 = 0x3C;
+        *(s16 *)((u8 *)sub + 0x1E) /* PS1-layout */ = 0x400;
         r->vel_x = 0;
     }
 }
@@ -521,7 +519,7 @@ void Stg_facing_actor_run(StgFx *fx_rec) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)fx_rec + 0x2C) = *(Bytes8 *)((u8 *)fx_rec + 0x14); /* PS1-layout */
+    ((StgMove *)fx_rec)->pos2 = ((StgMove *)fx_rec)->pos;
     fx = ((StgMove *)fx_rec)->fix.x;
     fy = ((StgMove *)fx_rec)->fix.y;
     fz = ((StgMove *)fx_rec)->fix.z;
@@ -530,7 +528,7 @@ void Stg_facing_actor_run(StgFx *fx_rec) {
     ((StgMove *)fx_rec)->fix2.y = fy;
     ((StgMove *)fx_rec)->fix2.z = fz;
     ((StgRec *)fx_rec)->f40 = saved_f28;
-    *(Bytes8 *)((u8 *)fx_rec + 0x5C) = *(Bytes8 *)((u8 *)fx_rec + 0x54); /* PS1-layout */
+    ((StgMove *)fx_rec)->rot2 = ((StgMove *)fx_rec)->rot;
     PS1_FN(StgFn, St19_facing_actor_handlers[((StgRec *)fx_rec)->f08])((StgRec *)fx_rec);
     mtx = (MATRIX *)((u8 *)fx_rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)fx_rec + 0x54), mtx); /* PS1-layout */
@@ -779,18 +777,18 @@ void Stg_tile_cube_flatten(StgRec *r) {
     if (r->f0B != 0) {
         r->f0B--;
         /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
-        *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
-        *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
+        ((St05Cube *)r)->m[1] = 0;
+        ((St05Cube *)r)->m[3] = 0;
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
+        ((St05Cube *)r)->m[2] = 0x1000;
+        ((St05Cube *)r)->m[4] = 0x1000;
         *(s16 *)((u8 *)r + 0x20) /* PS1-layout */ = (s32)((u32)r->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)r->f0C << 0xA), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         i = 0;
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */ + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)r)->f44 + ent);
 
             p[1] = p[1] + St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
@@ -832,18 +830,18 @@ void Stg_tile_cube_restore(StgRec *r) {
     if (r->f0B < 0x18) {
         r->f0B++;
         /* raw word stores for the matrix, as in the original (St19_step_sound_script has the same form) */
-        *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
-        *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
+        ((St05Cube *)r)->m[1] = 0;
+        ((St05Cube *)r)->m[3] = 0;
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
+        ((St05Cube *)r)->m[2] = 0x1000;
+        ((St05Cube *)r)->m[4] = 0x1000;
         *(s16 *)((u8 *)r + 0x20) /* PS1-layout */ = (s32)((u32)r->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)r->f0C << 0xA), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         i = 0;
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)r + 0x44) /* PS1-layout */ + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)r)->f44 + ent);
 
             p[1] = p[1] - St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
@@ -1004,7 +1002,7 @@ void Stg_message_event_step(StgRec *r) {
     switch (r->state) {
     case 0:
         pl->f09 = 0x10;
-        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         r->state = r->state + 1;
         break;
     case 1:
@@ -1020,7 +1018,7 @@ void Stg_message_event_step(StgRec *r) {
         if (func_8003A13C() == 0) {
             pl->f184 = 0;
             pl->f09 = 0;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             r->f08 = 1;
             r->f09 = 0;
             r->state = 0;
@@ -1063,7 +1061,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
     switch (r->state) {
     case 0:
         pl->f09 = 0x10;
-        *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         r->state++;
         break;
     case 1:
@@ -1091,7 +1089,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         break;
     case 4:
         pl->f09 = 0x11;
-        *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         r->state++;
         break;
     case 5:
@@ -1121,7 +1119,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
             Player_change_life(pl->fB0, 0);
@@ -1139,7 +1137,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             r->state++;
         }
         break;
@@ -1158,7 +1156,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
     case 21:
         if (func_8003A13C() == 0) {
             pl->f09 = 0;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             pl->f184 = 0;
             r->f08 = 1;
             r->f09 = 0;
@@ -1209,7 +1207,7 @@ void Stg_chance_event_step(StgRec *r) {
         pl->fBD |= 0x40;
         if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             r->state++;
         }
         break;
@@ -1245,7 +1243,7 @@ void Stg_chance_event_step(StgRec *r) {
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
             Player_change_life(pl->fB0, 0);
@@ -1267,7 +1265,7 @@ void Stg_chance_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
-            *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             r->state++;
         }
         break;
@@ -1275,7 +1273,7 @@ void Stg_chance_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             if (pl->fA7 < 0) {
                 pl->f09 = 0x10;
-                *((u8 *)pl + 0xA) = 0; /* PS1-layout */
+                pl->f0A = 0;
                 r->state++;
             }
         }
@@ -1373,7 +1371,7 @@ void Stg_chance_event_step(StgRec *r) {
         if (func_8003A13C() == 0) {
             if (!(r->f0C & 8)) {
                 pl->f09 = 0x10;
-                *((u8 *)pl + 0xA) = 2; /* PS1-layout */
+                pl->f0A = 2;
                 pl->f184 = 0;
                 pl->fBD &= 0xBF;
             }
@@ -1513,13 +1511,13 @@ extern u32 St19_award_a_subtype_handlers[];
  * their field b reduced by 0x2D; func_800341BC(&sp, 0x28, 0, 0x8000, byte 1 of rec, rec + 0x48, 0x04000000, 0, 0x80);
  * word at f48 = 0. */
 void Stg_award_a_update(StgRec *r) {
-    P8 pt;
+    StgPos pt;
 
     PS1_FN(StgFn, St19_award_a_subtype_handlers[r->f03])(r);
     if (r->f03 != 2) { /* f03 read again: the handler may change it (one cached read: 22 differing lines, 208 -> 212 B) */
         func_80051B68((u8 *)r, 7, 0, 0);
-        pt = *(P8 *)((u8 *)r + 0x38); /* PS1-layout */
-        pt.b -= 0x2D;
+        pt = r->f38;
+        pt.y -= 0x2D;
         func_800341BC((u8 *)&pt, 0x28, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
         STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
     }
@@ -1660,13 +1658,13 @@ void Stg_award_a_turn(StgRec *obj) {
     case 2:
         if ((s8)obj->f0F != obj->f0B) {
             STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            ((St05Orb *)obj)->m[1] = 0;
+            ((St05Orb *)obj)->m[2] = 0x1000;
+            ((St05Orb *)obj)->m[3] = 0;
+            ((St05Orb *)obj)->m[4] = 0x1000;
+            ((St05Orb *)obj)->m[5] = 0;
+            ((St05Orb *)obj)->m[6] = 0;
+            ((St05Orb *)obj)->m[7] = 0;
             idx = obj->f0B & 7;
             rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
             RotMatrixZ((s32)((u32)(u16)St19_award_a_roll_angles[idx] << 16) >> 18, rot);
@@ -1787,13 +1785,13 @@ void Stg_award_a_part_move(StgRec *r) {
             func_8002F9C4((u8 *)holder, (u8 *)holder + 3); /* PS1-layout: the record and its byte at 3 */
             /* identity matrix written word by word, as the original does */
             STG_SET_HALF_PAIR(holder->pos.z, holder->pos.w, 0x1000, 0); /* matrix view at +0x18 (8 words) */
-            *(u32 *)((u8 *)holder + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x34) = 0; /* PS1-layout */
+            ((St05Orb *)holder)->m[1] = 0;
+            ((St05Orb *)holder)->m[2] = 0x1000;
+            ((St05Orb *)holder)->m[3] = 0;
+            ((St05Orb *)holder)->m[4] = 0x1000;
+            ((St05Orb *)holder)->m[5] = 0;
+            ((St05Orb *)holder)->m[6] = 0;
+            ((St05Orb *)holder)->m[7] = 0;
             RotMatrixX(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixY((u32)holder->f0B << 6, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixZ(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
@@ -1801,13 +1799,13 @@ void Stg_award_a_part_move(StgRec *r) {
             return;
         }
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* matrix view at +0x18 (8 words) */
-        *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
+        ((St05Orb *)r)->m[1] = 0;
+        ((St05Orb *)r)->m[2] = 0x1000;
+        ((St05Orb *)r)->m[3] = 0;
+        ((St05Orb *)r)->m[4] = 0x1000;
+        ((St05Orb *)r)->m[5] = 0;
+        ((St05Orb *)r)->m[6] = 0;
+        ((St05Orb *)r)->m[7] = 0;
         RotMatrixZ(St19_award_a_roll_angles[holder->f0B & 7], (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
         RotMatrixY((s32)((u32)(s8)r->f0F << 6), (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
         holder->f0B = holder->f0B + 1;
@@ -1862,12 +1860,12 @@ void Stg_award_a_burst_spawn(StgRec *r) {
  * 0x2D; func_800341BC(&sp, 0x32, 0, 0x8000, byte 1 of rec, rec + 0x48, 0x04000000, 0, 0x80); word at f48 = 0. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
-    P8 pt;
+    StgPos pt;
 
     func_80051B68((u8 *)r, 7, 0, 0);
     PS1_FN(StgFn, St19_award_b_handlers[r->f08])(r);
-    pt = *(P8 *)((u8 *)r + 0x38); /* PS1-layout */
-    pt.b -= 0x2D;
+    pt = r->f38;
+    pt.y -= 0x2D;
     func_800341BC((u8 *)&pt, 0x32, 0, 0x8000, ((u8 *)r)[1], (u8 *)r + 0x48, 0x04000000, 0, 0x80); /* PS1-layout */
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
 }
@@ -1881,19 +1879,19 @@ void Stg_award_b_init(StgRec *r) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     r->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = *(s16 *)((u8 *)r + 0x3E); /* PS1-layout */
-    *(s16 *)((u8 *)r + 0x3E) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)r + 0x44) = saved; /* PS1-layout */
+    saved = ((St05Orb *)r)->f3E;
+    ((St05Orb *)r)->f3E = 0;
+    ((St05Orb *)r)->f44 = saved;
     func_8002F9C4((u8 *)r, (u8 *)r + 3); /* PS1-layout */
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
+    ((St05Orb *)r)->m[1] = 0;
+    ((St05Orb *)r)->m[2] = 0x1000;
+    ((St05Orb *)r)->m[3] = 0;
+    ((St05Orb *)r)->m[4] = 0x1000;
+    ((St05Orb *)r)->m[5] = 0;
+    ((St05Orb *)r)->m[6] = 0;
+    ((St05Orb *)r)->m[7] = 0;
     RotMatrixY((u32)(s32)(s8)r->f0F << 0xA, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
     r->f40 = 0x808080;
     r->f10 = (s32)PS1_A(St19_award_b_reach_box);
