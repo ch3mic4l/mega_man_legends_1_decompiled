@@ -1814,9 +1814,9 @@ PS1_LAYOUT(St14FixHalves, 0x28);
  * block from 0x9C is handed to func_800341BC as an owner extent. */
 typedef struct {
     u8 pad0[0x90];
-    u16 spr_x;      /* 0x90, the sprite x (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed */
+    u16 spr_x;      /* 0x90, the sprite x (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
     u16 spr_y;      /* 0x92, the sprite y (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
-    u16 spr_z;      /* 0x94, the sprite z (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed */
+    u16 spr_z;      /* 0x94, the sprite z (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
     u8 pad96[0x2];  /* 0x96/0x97: StgEffectMotionRec shape_u/shape_v (written only) */
     u16 spr_size;   /* 0x98, the sprite size (0x20 or 0x30; lhu, + 0x10 as the hit radius): Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
     u16 spr_frame;  /* 0x9A, the animation phase (+ 8, & 0x3F; lhu): Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
@@ -2350,26 +2350,26 @@ void Stg_enemy_shot_init(StgRec *rec) {
     rec->f78 = 0;
     rec->f00 |= 0x22;
     /* the upper halves of the fix words 0x1C/0x20/0x24, read after the flag store (matching order) */
-    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = ((St14FixHalves *)rec)->x_hi;
+    y = ((St14FixHalves *)rec)->y_hi;
+    z = ((St14FixHalves *)rec)->z_hi;
     rec->pos.x = x;
-    *(u16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = x;
     rec->pos.y = y;
-    *(u16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_y = y;
     rec->pos.z = z;
-    *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_z = z;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     mode = rec->f03;
-    *((u8 *)rec + 0x96) = 0xE0; /* PS1-layout */
-    *((u8 *)rec + 0x97) = 0x20; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->shape_u = 0xE0;
+    ((StgEffectMotionRec *)rec)->shape_v = 0x20;
+    ((St14ShotRec *)rec)->spr_size = 0x20;
     rec->f0D = 0x14;
-    *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
+    ((St14ShotRec *)rec)->spr_frame = 0;
     switch (mode) {
     case 3:
-        *(u16 *)((u8 *)rec + 0x98) = 0x30; /* PS1-layout */
+        ((St14ShotRec *)rec)->spr_size = 0x30;
         rec->f8C = 0x2C8080FF;
         rec->f0D = 0x28;
         /* fallthrough */
@@ -2451,9 +2451,9 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
             step = rec->state + 2;
         }
         rec->state = step;
-        *((u8 *)rec + 0x96) = St14_enemy_shot_frame_bytes_96[(u8)step]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St14_enemy_shot_frame_bytes_97[rec->state]; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x9A) = (*(u16 *)((u8 *)rec + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St14_enemy_shot_frame_bytes_96[(u8)step];
+        ((StgEffectMotionRec *)rec)->shape_v = St14_enemy_shot_frame_bytes_97[rec->state];
+        ((St14ShotRec *)rec)->spr_frame = (((St14ShotRec *)rec)->spr_frame + 8) & 0x3F;
         ((StgMove *)rec)->fix.x += (u32)(rec->vel_x + rec->accel_x) << 16;
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 16;
         ((StgMove *)rec)->fix.z += (u32)(rec->vel_z + rec->f50) << 16;
@@ -2465,22 +2465,22 @@ void Stg_enemy_shot_fly_aimed(StgRec *rec) {
                 trail->f2 = 0xF;
                 trail->f3 = 4;
                 trail->f0C = 0;
-                trail->f1C = *(u16 *)((u8 *)rec + 0x90); /* PS1-layout */
-                trail->f1E = *(u16 *)((u8 *)rec + 0x92); /* PS1-layout */
-                trail->f20 = *(u16 *)((u8 *)rec + 0x94); /* PS1-layout */
+                trail->f1C = ((St14ShotRec *)rec)->spr_x;
+                trail->f1E = ((St14ShotRec *)rec)->spr_y;
+                trail->f20 = ((St14ShotRec *)rec)->spr_z;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
+        ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y;
+        ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *((u8 *)rec + 0x96) = 0; /* PS1-layout */
-        *((u8 *)rec + 0x97) = 0x40; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = 0;
+        ((StgEffectMotionRec *)rec)->shape_v = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */ + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&rec->pos, ((St14ShotRec *)rec)->spr_size + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -2515,10 +2515,10 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
             n = v + 2;
         }
         rec->state = n;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = St14_enemy_shot_frame_bytes_96[rec->state];
+        ((StgEffectMotionRec *)rec)->shape_u = St14_enemy_shot_frame_bytes_96[rec->state];
         /* Matching form: the 0x97 store comes before the 0x9A update. */
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = St14_enemy_shot_frame_bytes_97[rec->state];
-        *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        ((StgEffectMotionRec *)rec)->shape_v = St14_enemy_shot_frame_bytes_97[rec->state];
+        ((St14ShotRec *)rec)->spr_frame = (((St14ShotRec *)rec)->spr_frame + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)func_80031618();
@@ -2527,22 +2527,22 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = *(u16 *)&rec->f90;
-                fx->f1E = *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */;
-                fx->f20 = *(u16 *)&rec->f94;
+                fx->f1C = ((St14ShotRec *)rec)->spr_x;
+                fx->f1E = ((St14ShotRec *)rec)->spr_y;
+                fx->f20 = ((St14ShotRec *)rec)->spr_z;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)&rec->f90 = rec->pos.x;
-        *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
-        *(u16 *)&rec->f94 = rec->pos.z;
+        ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
+        ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y;
+        ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;
+        ((StgEffectMotionRec *)rec)->shape_u = 0;
+        ((StgEffectMotionRec *)rec)->shape_v = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&rec->pos, ((St14ShotRec *)rec)->spr_size + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -2576,10 +2576,10 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
             n = v + 2;
         }
         rec->state = n;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = St14_enemy_shot_frame_bytes_96[rec->state];
+        ((StgEffectMotionRec *)rec)->shape_u = St14_enemy_shot_frame_bytes_96[rec->state];
         /* Matching form: the 0x97 store comes before the 0x9A update. */
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = St14_enemy_shot_frame_bytes_97[rec->state];
-        *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        ((StgEffectMotionRec *)rec)->shape_v = St14_enemy_shot_frame_bytes_97[rec->state];
+        ((St14ShotRec *)rec)->spr_frame = (((St14ShotRec *)rec)->spr_frame + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             fx = (StgFx *)func_80031618();
@@ -2588,22 +2588,22 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = *(u16 *)&rec->f90;
-                fx->f1E = *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */;
-                fx->f20 = *(u16 *)&rec->f94;
+                fx->f1C = ((St14ShotRec *)rec)->spr_x;
+                fx->f1E = ((St14ShotRec *)rec)->spr_y;
+                fx->f20 = ((St14ShotRec *)rec)->spr_z;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)&rec->f90 = rec->pos.x;
-        *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
-        *(u16 *)&rec->f94 = rec->pos.z;
+        ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
+        ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y;
+        ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;
+        ((StgEffectMotionRec *)rec)->shape_u = 0;
+        ((StgEffectMotionRec *)rec)->shape_v = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&rec->pos, ((St14ShotRec *)rec)->spr_size + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
