@@ -798,7 +798,7 @@ void St0a_servbot_run(u8 *record_bytes) {
     ((StgMove *)record_bytes)->rot2 = ((StgMove *)record_bytes)->rot;
     ((StgRec *)record_bytes)->f15E = 0x4210;
     s = (u8 *)record_bytes + 0x328; /* PS1-layout */
-    *(u16 *)((u8 *)record_bytes + 0x32A) = rand(); /* PS1-layout */
+    ((StgRec *)record_bytes)->f32A = rand();
     if (func_8003648C((u8 *)record_bytes + 0x34C, (u8 *)record_bytes) != 0) { /* PS1-layout */
         *(u16 *)s = *(u16 *)s | 0x10;
     } else {
@@ -1147,7 +1147,7 @@ void Stg_near_actor_step(StgRec *actor) {
     sub = &actor->sub;
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         move = (StgMove *)actor;
-        actor->prev_anim_id = ((u8 *)actor)[0xAC]; /* PS1-layout */
+        actor->prev_anim_id = *(u8 *)&actor->anim_id; /* fAC is a signed byte in StgRec; the original reads it with lbu */
         *(Bytes8 *)&move->pos2 = *(Bytes8 *)&move->pos;
         move->fix2 = move->fix;
         *(Bytes8 *)&move->rot2 = *(Bytes8 *)&move->rot;
@@ -1160,8 +1160,8 @@ void Stg_near_actor_step(StgRec *actor) {
             actor->pos.y = func_80048E6C((u8 *)actor);
             actor->f20 = (u32)actor->pos.y << 16;
         }
-        if (actor->prev_anim_id != ((u8 *)actor)[0xAC]) { /* PS1-layout */
-            func_800322A8((u8 *)actor, ((u8 *)actor)[0xAC], 0); /* PS1-layout */
+        if (actor->prev_anim_id != *(u8 *)&actor->anim_id) {
+            func_800322A8((u8 *)actor, *(u8 *)&actor->anim_id, 0);
         } else {
             func_80032488(actor);
         }
