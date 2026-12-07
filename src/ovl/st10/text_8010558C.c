@@ -603,16 +603,12 @@ typedef struct {
     u8 f4A;         /* 0x332 */
     u8 f4B;         /* 0x333 */
     u8 f4C;         /* 0x334, the f09 mode to resume after the burst (Stg_turning_actor_check_attack saves it; StgBurstTail resume_mode) */
-    u8 resume_state; /* 0x335, the state byte to resume (Stg_turning_actor_check_attack; StgBurstTail resume_state in Stg_turning_actor_fire_burst) */
+    u8 pad4D;       /* 0x335, the state byte to resume (one reader, Stg_turning_actor_fire_burst as StgBurstTail resume_state): raw tagged */
     u8 flags;       /* 0x336, bit 2 armed for throws, 4 bursting, 8 throwing (Stg_turning_actor_check_attack, Stg_turning_actor_throw_fragments) */
-    u8 throws_left; /* 0x337, fragment throws left (Stg_turning_actor_check_attack sets 3, Stg_turning_actor_throw_fragments counts down) */
-    u8 throw_delay; /* 0x338, frames before the first throw (Stg_turning_actor_check_attack sets 0x14, Stg_turning_actor_throw_fragments counts down) */
-    u8 throw_interval; /* 0x339, frames between throws (Stg_turning_actor_check_attack clears it, Stg_turning_actor_throw_fragments sets 5 and counts down) */
-    u8 timer;       /* 0x33A (Stg_turning_actor_check_attack sets 3; StgBurstTail timer in Stg_turning_actor_fire_burst) */
+    u8 pad4F[4];    /* 0x337-0x33A: throws left, throw delay, throw interval, burst timer; one reader each
+                     * (Stg_turning_actor_throw_fragments; Stg_turning_actor_fire_burst for the timer): raw tagged */
     u8 cooldown;    /* 0x33B, frames before the next burst (Stg_turning_actor_check_attack; StgBurstTail cooldown in Stg_turning_actor_fire_burst) */
-    u8 throw_high;  /* 0x33C, 1 when f80 <= 0x1FFFFF: the fragments start 0x78 above the hand, not 0x22 (Stg_turning_actor_throw_fragments;
-                     * Stg_turning_actor_init clears it as StgTalkSub f54) */
-    u8 pad55[3];
+    u8 pad54[4];    /* 0x33C: 1 when f80 <= 0x1FFFFF, the fragments start 0x78 above the hand (one reader, Stg_turning_actor_throw_fragments): raw tagged */
 } StgSub2E8;
 PS1_LAYOUT(StgSub2E8, 0x58);
 STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
@@ -1267,7 +1263,7 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
         if ((Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310 /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x318 /* PS1-layout */), actor->f56 + (s16)actor->f32C) & 2) /* PS1-layout */
             && s->cooldown == 0) {
             s->f4C = actor->f09;
-            s->resume_state = actor->state;
+            ((u8 *)s)[0x4D] = actor->state; /* PS1-layout */
             actor->f09 = 3;
             s->flags |= 4;
         } else if (s->cooldown != 0) {
@@ -1278,14 +1274,14 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
         ((StgProbeRec *)actor)->probe = actor->f180[0];
         if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)((u8 *)s + 0x28 /* PS1-layout */), (s32 *)((u8 *)s + 0x30 /* PS1-layout */)) & 2) && !(s->flags & 0xA)) {
             s->flags |= 2;
-            s->throw_delay = 0x14;
-            s->throws_left = 3;
-            s->throw_interval = 0;
+            ((u8 *)s)[0x50] = 0x14; /* PS1-layout */
+            ((u8 *)s)[0x4F] = 3; /* PS1-layout */
+            ((u8 *)s)[0x51] = 0; /* PS1-layout */
         }
     }
     if (actor->f09 == 3) {
         actor->anim_id = 1;
-        s->timer = 3;
+        ((u8 *)s)[0x52] = 3; /* PS1-layout */
         s->cooldown = 0;
         s->flags &= 0xF5;
         Stg_turning_actor_fire_burst(actor);
@@ -1294,10 +1290,10 @@ void Stg_turning_actor_check_attack(StgRec *actor) {
     }
 }
 
-/* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): `s->throw_high` (+0x54) is set when the actor's f80 is below
- * 0x200000, `s->flags` (+0x4E) bits 2 and 8 (0xA) enable the step, `s->throw_delay` and `s->throw_interval` (+0x50, +0x51) count down two delays,
- * and `s->throws_left` (+0x4F) counts the throws left.
- * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s->throw_high is set), and is moved by Position_add_rotated_offset along the
+/* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): the byte at +0x54 is set when the actor's f80 is below
+ * 0x200000, `s->flags` (+0x4E) bits 2 and 8 (0xA) enable the step, the bytes at +0x50 and +0x51 count down two delays,
+ * and the byte at +0x4F counts the throws left.
+ * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when the byte at +0x54 is set), and is moved by Position_add_rotated_offset along the
  * actor's heading, to one side or the other (the loop's two passes).
  * The same function as st0a's Stg_turning_actor_throw_fragments (identical asm: tools/families.py).
  * Called by Stg_turning_actor_check_attack: throws two fragments (pool objects kind 0x2E, sub-kind 0x42) to either side while its counters allow. */
@@ -1308,16 +1304,16 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
     s8 i; /* NEEDED: a byte counter, the loop tests `sll 24` (as an s32 528 B against 544, 23 lines differ) */
 
     if ((u32)obj->f80 <= 0x1FFFFF) {
-        s->throw_high = 1;
+        ((u8 *)s)[0x54] = 1; /* PS1-layout */
     } else {
-        s->throw_high = 0;
+        ((u8 *)s)[0x54] = 0; /* PS1-layout */
     }
     if (s->flags & 0xA) {
-        if (s->throw_delay == 0) {
+        if (((u8 *)s)[0x50] == 0) { /* PS1-layout */
             s->flags |= 8;
-            if (s->throw_interval == 0) {
-                s->throw_interval = 5;
-                if (s->throws_left != 0) {
+            if (((u8 *)s)[0x51] == 0) { /* PS1-layout */
+                ((u8 *)s)[0x51] = 5; /* PS1-layout */
+                if (((u8 *)s)[0x4F] != 0) { /* PS1-layout */
                     i = 1;
                     do {
                         o = (StgRec *)func_80031518();
@@ -1331,7 +1327,7 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
                             o->pos.z = obj->f180[1].vz;
                             o->f1C = (u32)(s32)o->pos.x << 16;
                             o->f24 = (u32)(s32)o->pos.z << 16;
-                            if (s->throw_high == 0) {
+                            if (((u8 *)s)[0x54] == 0) { /* PS1-layout */
                                 y = obj->f180[1].vy + 0x22;
                                 o->f66 = 0x80;
                                 o->pos.y = y;
@@ -1354,15 +1350,15 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
                             }
                         }
                     } while (--i >= 0);
-                    s->throws_left--;
+                    ((u8 *)s)[0x4F]--; /* PS1-layout */
                 } else {
                     s->flags &= 0xF5;
                 }
             } else {
-                s->throw_interval--;
+                ((u8 *)s)[0x51]--; /* PS1-layout */
             }
         } else {
-            s->throw_delay--;
+            ((u8 *)s)[0x50]--; /* PS1-layout */
         }
     }
 }
