@@ -53,3 +53,14 @@ def synthetic_orch_mjs(request, monkeypatch):
     }:
         from orch_mjs import setup
         setup(request.getfixturevalue("tmp_path") / "mjs", monkeypatch)
+
+
+# Since the cutover (2026-12-06, docs/cutover.md) config/branches.yaml says `integration: mml1-1.0`, but the fixture repositories the
+# tests build are on `master`, and the tools they start read tools/branches.py's integration_branch() (343 failures at mml1-1.0,
+# "unknown revision 'mml1-1.0'"; m7-cutfix1). Every test therefore starts with the fixture repos' branch as the override; the real
+# configuration is read only by a test that removes it (monkeypatch.delenv, after this fixture: tests/test_branches.py,
+# tests/test_branches_servbot.py, tests/test_cutover.py). The tools that act on a real checkout strip the variable themselves
+# (tools/mjs/namepreflight_entry.py, tools/mjs/reportlint_entry.py, tools/orch/cutover.py).
+@pytest.fixture(autouse=True)
+def fixture_integration_branch(monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "master")
