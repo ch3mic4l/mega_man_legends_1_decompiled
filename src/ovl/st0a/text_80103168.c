@@ -1577,9 +1577,9 @@ void Stg_near_mode2_walk(StgRec *r) {
             r->pos = r->f354;
             goto snap;
         }
-        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as r->f362, so this is always true here); r->f362 compiles
-         * differently, and StgSubTail has no f1A field */
-        if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
+        /* codegen: the original reloads f362 through the tail pointer (StgSubTail f1A, the same halfword as r->f362, so this is always true here);
+         * r->f362 compiles differently */
+        if (tail->f1A == 0) {
             goto step;
         }
     }
