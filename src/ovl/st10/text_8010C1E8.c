@@ -919,6 +919,15 @@ void Stg_award_a_part_pose(StgRec *obj) {
     RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((St05Orb *)obj)->m);
 }
 
+/* The word at 0x0C of an award record: its bytes f0C..f0F read as one word (PS1-layout view over the head of the record).
+ * Stg_award_a_part_move (on the holder) and Stg_award_a_ready test (word & 0xFFFF00) == 0x100100, that is f0D == 1 and
+ * f0E == 0x10, with one lw each (m7-subrec32). */
+typedef struct {
+    u8 pad00[0xC];
+    u32 f0C_word;  /* 0x0C */
+} St10AwardWord0C;
+PS1_LAYOUT(St10AwardWord0C, 0x10);
+
 void Stg_award_a_burst_spawn(StgRec *arg0);
 
 /* obj = the record at the word 0x44. Switch on f09. 0: the word at 0x4C = 0x200000, f09 = 1, the word at 0x48 = f38.y << 16 and fall through. 1: when the word at obj + 0xC masked with 0xFFFF00 is 0x100100: Stg_award_a_burst_spawn(obj); then, always, f09++ and fall through.
@@ -930,7 +939,7 @@ void Stg_award_a_part_move(StgRec *record) {
      * B.
      */
     s16 lim;
-    StgRec *obj = (StgRec *)PS1_P(StgRec, *(u32 *)((u8 *)record + 0x44)); /* PS1-layout */
+    StgRec *obj = (StgRec *)PS1_P(StgRec, ((St05Orb *)record)->f44);
 
     switch (record->f09) {
     case 0:
@@ -939,50 +948,50 @@ void Stg_award_a_part_move(StgRec *record) {
         STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, (s32)((u32)(s32)record->f38.y << 0x10));
         /* fallthrough */
     case 1:
-        if ((*(u32 *)((u8 *)obj + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout */
+        if ((((St10AwardWord0C *)obj)->f0C_word & 0xFFFF00) == 0x100100) {
             Stg_award_a_burst_spawn(obj);
         }
         record->f09++;
         /* fallthrough */
     case 2:
         lim = (u16)obj->f38.y - 0x50; /* limit read first, as locals y/lim: the plain form schedules the loads differently */
-        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
+        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, ((St05Orb *)record)->f48 - ((St05Orb *)record)->f4C);
         y = record->f4A;
         record->f38.y = y;
-        STG_SET_HALF_PAIR_WORD(record->accel_x, record->accel_y, *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ + 0xFFFC0000);
+        STG_SET_HALF_PAIR_WORD(record->accel_x, record->accel_y, ((St05Orb *)record)->f4C + 0xFFFC0000);
         if (lim < (s16)y) {
             obj->f03 = 0;
             obj->f08 = 1;
             obj->f09 = 0;
             STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
             STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
-            func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
+            func_8002F9C4((u8 *)obj, &obj->f03);
             /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
             STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            RotMatrixX(0, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
-            RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
-            RotMatrixZ(0, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+            ((St05Orb *)obj)->m[1] = 0;
+            ((St05Orb *)obj)->m[2] = 0x1000;
+            ((St05Orb *)obj)->m[3] = 0;
+            ((St05Orb *)obj)->m[4] = 0x1000;
+            ((St05Orb *)obj)->m[5] = 0;
+            ((St05Orb *)obj)->m[6] = 0;
+            ((St05Orb *)obj)->m[7] = 0;
+            RotMatrixX(0, (MATRIX *)((St05Orb *)obj)->m);
+            RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((St05Orb *)obj)->m);
+            RotMatrixZ(0, (MATRIX *)((St05Orb *)obj)->m);
             Pool_defer_classE0_free((u8 *)record);
             return;
         }
         /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
         STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)record + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x28) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x2C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x30) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x34) = 0; /* PS1-layout */
-        RotMatrixZ((s16)St10_award_a_roll_angles[obj->f0B & 7], (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout */
-        RotMatrixY(((s32)(s8)record->f0F) * 64, (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout */
+        ((St05Orb *)record)->m[1] = 0;
+        ((St05Orb *)record)->m[2] = 0x1000;
+        ((St05Orb *)record)->m[3] = 0;
+        ((St05Orb *)record)->m[4] = 0x1000;
+        ((St05Orb *)record)->m[5] = 0;
+        ((St05Orb *)record)->m[6] = 0;
+        ((St05Orb *)record)->m[7] = 0;
+        RotMatrixZ((s16)St10_award_a_roll_angles[obj->f0B & 7], (MATRIX *)((St05Orb *)record)->m);
+        RotMatrixY(((s32)(s8)record->f0F) * 64, (MATRIX *)((St05Orb *)record)->m);
         obj->f0B++;
         return;
     }
