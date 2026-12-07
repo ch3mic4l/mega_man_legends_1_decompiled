@@ -1739,6 +1739,22 @@ extern u8 St04_tile_vertex_1_v_offsets[13];
 extern u8 St04_tile_vertex_2_v_offsets[13];
 extern u8 St04_tile_vertex_3_v_offsets[13];
 
+/* One 12-byte entry of the model table Stg_tile_cube_init fills (CUBE_W, two words per entry: the u, v bytes of four vertices) as the
+ * flatten and restore handlers see it (m7-subrec23): the v bytes at 1, 3, 5 and 7 (lbu), read by Stg_tile_cube_flatten and Stg_tile_cube_restore;
+ * the u bytes have no reader and stay padding. */
+typedef struct {
+    u8 pad0;
+    u8 v0;          /* 0x1 */
+    u8 pad2;
+    u8 v1;          /* 0x3 */
+    u8 pad4;
+    u8 v2;          /* 0x5 */
+    u8 pad6;
+    u8 v3;          /* 0x7 */
+    u8 pad8[4];
+} St04TileUv;
+PS1_LAYOUT(St04TileUv, 0xC);
+
 /* While f0B != 0: f0B--, rebuild the matrix at +0x18 (scale (f0B << 12) / 24, RotMatrixY(f0C << 10)) and add the column bytes St04_tile_vertex_0_v_offsets..7 to the 4 colour entries behind +0x44 (stride 0xC);
  * otherwise f08++.
  * Slot 2 of the tile cube's handler table St04_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
@@ -1752,7 +1768,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     if (obj->f0B != 0) {
         obj->f0B--;
         /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
+        obj->f1C = 0;
         obj->f24 = 0;
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         obj->f20 = 0x1000;
@@ -1763,14 +1779,14 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
+            St04TileUv *p = PS1_P(St04TileUv, ((St05Cube *)obj)->f44 + ent);
 
-            p[1] = p[1] + St04_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
+            p->v0 = p->v0 + St04_tile_vertex_0_v_offsets[tab];
             i++;
-            p[3] = p[3] + St04_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
+            p->v1 = p->v1 + St04_tile_vertex_1_v_offsets[tab];
             ent += 0xC;
-            p[5] = p[5] + St04_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
-            p[7] = p[7] + St04_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
+            p->v2 = p->v2 + St04_tile_vertex_2_v_offsets[tab];
+            p->v3 = p->v3 + St04_tile_vertex_3_v_offsets[tab];
             tab += 4;
         } while (i < 4);
     } else {
@@ -1803,7 +1819,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
     if (obj->f0B < 0x18) {
         obj->f0B++;
         /* raw word stores for the matrix, as in the original (Stg_tile_cube_flatten has the same form) */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
+        obj->f1C = 0;
         obj->f24 = 0;
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         obj->f20 = 0x1000;
@@ -1814,14 +1830,14 @@ void Stg_tile_cube_restore(StgRec *obj) {
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
+            St04TileUv *p = PS1_P(St04TileUv, ((St05Cube *)obj)->f44 + ent);
 
-            p[1] = p[1] - St04_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
+            p->v0 = p->v0 - St04_tile_vertex_0_v_offsets[tab];
             i++;
-            p[3] = p[3] - St04_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
+            p->v1 = p->v1 - St04_tile_vertex_1_v_offsets[tab];
             ent += 0xC;
-            p[5] = p[5] - St04_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
-            p[7] = p[7] - St04_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
+            p->v2 = p->v2 - St04_tile_vertex_2_v_offsets[tab];
+            p->v3 = p->v3 - St04_tile_vertex_3_v_offsets[tab];
             tab += 4;
         } while (i < 4);
     } else {
