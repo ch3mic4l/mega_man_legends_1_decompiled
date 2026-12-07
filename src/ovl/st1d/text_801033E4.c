@@ -1090,6 +1090,7 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
             rec->fB2 = rec->f6E;
             rec->f6E -= *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
             if (rec->f6E <= 0) {
+                /* rereads group->f00 from the record: a local holding it differs by 20 lines */
                 group->f00 = (group->f00 & 0xFFFD) | 0x820;
                 *(u32 *)((u8 *)rec + 0x374) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout */
             }
@@ -1416,6 +1417,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+            /* rereads group->f00 from the record: a local holding it differs by 23 lines */
             if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
