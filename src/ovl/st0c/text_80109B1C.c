@@ -392,6 +392,18 @@ void Stg_dispatch_and_queue_contact(ObjHdr *h) {
 
 extern u8 St0c_shot_collision_bounds[];
 
+/* The shot record's 16.16 position words at 0x1C, 0x20 and 0x24 (StgRec f1C, f20, f24; StgMove fix) seen through their high halfwords, which
+ * the two shot handlers copy into pos (lhu: Stg_shot_init, Stg_update_aimed_shot). A view of the record base; the low halves are not read here. */
+typedef struct {
+    u8 pad00[0x1E];
+    u16 fix_x_hi;   /* 0x1E */
+    u8 pad20[0x2];
+    u16 fix_y_hi;   /* 0x22 */
+    u8 pad24[0x2];
+    u16 fix_z_hi;   /* 0x26 */
+} St0cShotFixHi;
+PS1_LAYOUT(St0cShotFixHi, 0x28);
+
 /* The set-up of a shot (entry 0 of the table St0c_aimed_shot_handlers; the same function as st05's Stg_shot_init, identical asm: tools/families.py): points the record at its table St0c_shot_collision_bounds (+0x78), clears +0xC4 and +0xC8,
  * aims it with a pitch (the player's heading, or +0x66 for the shots with bit 6 of the byte +3) and a yaw (+0x64) each spread by a random amount (by the level D_800B56B8 unless
  * bit 6), turns the unit vector (0, 0, -0x1000) with the matrix at +0x8C and takes 15/2 (25/4 for the shots with bit 6, or while D_800B56B7 is below 3) of it as the velocity
@@ -468,9 +480,9 @@ void Stg_shot_init(StgRec *r) {
         r->f20 += r->vel_y * 0x1C0;
         r->f24 += r->vel_z * 0x1C0;
     }
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = ((St0cShotFixHi *)r)->fix_x_hi;
+    y = ((St0cShotFixHi *)r)->fix_y_hi;
+    z = ((St0cShotFixHi *)r)->fix_z_hi;
     r->pos.x = x;
     *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
     r->pos.y = y;
@@ -518,9 +530,9 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+        x = ((St0cShotFixHi *)r)->fix_x_hi;
+        y = ((St0cShotFixHi *)r)->fix_y_hi;
+        z = ((St0cShotFixHi *)r)->fix_z_hi;
         r->pos.x = x;
         *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
         r->pos.y = y;
