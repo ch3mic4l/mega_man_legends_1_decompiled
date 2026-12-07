@@ -1477,7 +1477,7 @@ void Stg_shooter_step(u8 *h) {
             obj->state = 0;
             sub[0x62] = sub[0x62] & 0xF7; /* PS1-layout */
         } else {
-            func_8001A050(0xA0, (StgPos *)((u8 *)obj + 0x14)); /* PS1-layout */
+            func_8001A050(0xA0, &obj->pos);
         }
     }
     PS1_FN(StgFn, St10_shooter_mode_handlers[obj->f09])(obj);
@@ -1968,7 +1968,7 @@ void Stg_walker_run(ObjHdr *h) {
         *(StgPos *)((u8 *)sub + 0x14) = obj->pos; /* PS1-layout */
         sub->f16 = sub->f16 - 0x1E;
     }
-    *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
+    sub->fC = 0;
 }
 
 /* The block at 0x348 of a stage record as its initialiser clears it (PS1-layout: offsets from 0x348, StgRec sub.flags, f350 and f354..f358). */
@@ -2001,7 +2001,7 @@ void Stg_walker_init(StgRec *obj) {
     shade = St10_walker_shades[*(s8 *)&obj->f0E];
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(St10_walker_collision_bounds);
-    *(u16 *)((u8 *)obj + 0x15C) = shade; /* PS1-layout */
+    obj->f15C = shade;
     *(u16 *)((u8 *)obj + 0x15A) = shade; /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x158) = shade; /* PS1-layout */
     floor_y = func_80048E6C((u8 *)obj);
