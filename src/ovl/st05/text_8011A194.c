@@ -1133,39 +1133,37 @@ void St05_defer_class40_free_B094(StgRec *rec) {
 extern StgPos St05_dash_route_points[];
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
-#ifdef NON_MATCHING
 /* Runs the eight-state landing sequence selected by f09. The flags/counter tail
  * controls animation, turning and the landing callback; states 3 and 5 tint
- * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
- * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
+ * fourteen segments. */
 void Stg_landing_sequence_step(StgRec *obj) {
-    u16 *cycle_words;
+    LandingCycle *cycle;
     s16 segment;
     s16 pitch;
     u16 counter;
 
-    cycle_words = (u16 *)((u8 *)obj + 0x440); /* PS1-layout */
+    cycle = &((LandingActor *)obj)->cycle;
     switch (obj->f09) {
     case 0:
         break;
     case 1:
         obj->anim_id = 0x10;
         if (obj->fA4 == 4) {
-            cycle_words[2] = 0x78;
-            cycle_words[0] &= 0xFFEF;
+            cycle->blend = 0x78;
+            cycle->flags &= 0xFFEF;
             obj->f09++;
         }
         break;
     case 2:
-        if (cycle_words[2] & 1) {
+        if (cycle->blend & 1) {
             St05_spawn_kind3_fx_at_four_points(obj);
         }
-        counter = cycle_words[2] - 1;
-        cycle_words[2] = counter;
+        counter = cycle->blend - 1;
+        cycle->blend = counter;
         if ((s16)counter == 2) {
-            cycle_words[0] |= 0x10;
+            cycle->flags |= 0x10;
         }
-        if (((s16 *)cycle_words)[2] == 0) {
+        if ((s16)cycle->blend == 0) {
             obj->vel_y = -0x1000;
             obj->f09++;
         }
@@ -1180,40 +1178,39 @@ void Stg_landing_sequence_step(StgRec *obj) {
         if (obj->state != 0) {
             segment = 0;
             do {
-                *(u16 *)((u8 *)obj + ((u32)(s32)segment << 3) + 0x186) = 0x2108; /* PS1-layout */
+                ((LandingActor *)obj)->segments[segment].pad = 0x2108;
                 segment++;
             } while (segment < 14);
         }
         break;
     case 4:
-        cycle_words[0] = (cycle_words[0] & 0xFE7F) | 0x10;
+        cycle->flags = (cycle->flags & 0xFE7F) | 0x10;
         obj->pos.x = 0x800;
         obj->pos.y = -1;
         obj->pos.z = 0x2A00;
+        obj->prev_anim_id = 0;
         obj->vel_y = -0x1400;
-        obj->f09 = 3;
-        obj->prev_anim_id = 0;
         obj->f56 = 0;
-        obj->f1C = (u32)(s32)obj->pos.x << 16;
-        obj->f24 = (u32)(s32)obj->pos.z << 16;
-        goto set_height;
-    case 5:
-        cycle_words[0] |= 0x180;
-        obj->pos.x = 0x400;
-        obj->pos.y = -0x2800;
-        obj->pos.z = 0x2100;
-        counter = 1;
         obj->f09 = 3;
-        obj->state = counter;
-        obj->prev_anim_id = 0;
-        obj->vel_y = 0;
-        /* field order: no moved statement reads a field another writes (reorder allowed, ruling 2026-11-02) */
         obj->f1C = (u32)(s32)obj->pos.x << 16;
         obj->f20 = (u32)(s32)obj->pos.y << 16;
         obj->f24 = (u32)(s32)obj->pos.z << 16;
+        break;
+    case 5:
+        cycle->flags |= 0x180;
+        obj->pos.x = 0x400;
+        obj->pos.y = -0x2800;
+        obj->pos.z = 0x2100;
+        obj->f09 = 3;
+        obj->prev_anim_id = 0;
+        obj->vel_y = 0;
+        obj->f1C = (u32)(s32)obj->pos.x << 16;
+        obj->f20 = (u32)(s32)obj->pos.y << 16;
+        obj->f24 = (u32)(s32)obj->pos.z << 16;
+        obj->state = 1;
         segment = 0;
         do {
-            *(u16 *)((u8 *)obj + ((u32)(s32)segment << 3) + 0x186) = 0x2108; /* PS1-layout */
+            ((LandingActor *)obj)->segments[segment].pad = 0x2108;
             segment++;
         } while (segment < 14);
         break;
@@ -1230,18 +1227,14 @@ void Stg_landing_sequence_step(StgRec *obj) {
             obj->f09 = 0;
             St05_spawn_kind3_fx_at_four_points(obj);
         }
-    set_height:
         obj->f20 = (u32)(s32)obj->pos.y << 16;
         break;
     case 7:
-        cycle_words[0] &= 0xFE7F;
+        cycle->flags &= 0xFE7F;
         obj->f09 = 0;
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_landing_sequence_step);
-#endif
 
 /* Entry 0 of St05_landing_actor_mode_handlers (the handler table of St05_step_landing_actor_states, selected by the byte f09 = 0): waits out the halfword counter at +0x444, decrementing it; at zero the state f09 becomes 1. */
 void St05_step_landing_actor_wait(StgRec *obj) {
