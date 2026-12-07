@@ -2399,7 +2399,7 @@ void St0b_spawn_burst_near_player(StgRec *);
  * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
  * func_8001A050(0x153, pos) when it is 2. */
 void Stg_step_lake_actor_animation_attack(StgRec *rec) {
-    u8 *t = (u8 *)rec + 0x380; /* PS1-layout: the flag halfword f380 and the toggle byte at 0x38F */
+    StgSub380 *t = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 (flags f00, toggle byte f0F) */
     u32 fl;
     s32 hi;
     s32 idx;
@@ -2413,10 +2413,10 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
         rec->f380 |= 0x600;
         /* fallthrough */
     case 1:
-        fl = *(u16 *)t; /* PS1-layout: f380 through the 0x380 base, as the original reloads it */
+        fl = t->f00; /* f380 through the 0x380 base, as the original reloads it */
         if ((fl & 0xC) == 0xC) {
-            rec->anim_id = t[0xF] + 1; /* PS1-layout */
-            t[0xF] ^= 1; /* PS1-layout */
+            rec->anim_id = t->f0F + 1;
+            t->f0F ^= 1;
         } else {
             rec->anim_id = (fl & 4) ? 1 : 2;
         }
@@ -2471,7 +2471,7 @@ s32 Math_horizontal_distance_squared(StgPos *, StgPos *);
  * clears mask 0x400 of f380. After the switch, in every state, increments the word at +0x3E4. */
 void St0b_step_timed_player_chase(StgRec *rec) {
     PL_WORK *pl;
-    u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
+    StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 */
 
     u32 st = rec->state;
 
@@ -2483,7 +2483,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
         rec->vel_x = 0x80;
         rec->accel_x = 0x20;
         *(s32 *)((u8 *)rec + 0x3E4) = 0; /* PS1-layout */
-        *(u16 *)sub |= 0x200;
+        sub->f00 |= 0x200;
         /* fallthrough */
     case 1:
         if (Math_horizontal_distance_squared(&rec->pos, &pl->pos) <= 0x7FFFFF) {
@@ -2497,12 +2497,12 @@ void St0b_step_timed_player_chase(StgRec *rec) {
         }
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x40)) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
-        if (*(u32 *)(sub + 0x64) >= 0x5AB) { /* PS1-layout */
-            *(u16 *)sub = (*(u16 *)sub | 1) & 0xFBFF;
+        if ((u32)sub->f64 >= 0x5AB) {
+            sub->f00 = (sub->f00 | 1) & 0xFBFF;
         }
         break;
     }
-    *(u32 *)(sub + 0x64) = *(u32 *)(sub + 0x64) + 1; /* PS1-layout */
+    sub->f64 = sub->f64 + 1;
 }
 
 /* Advances this actor along stage
@@ -3190,7 +3190,7 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
         fx->f38 = *pos;
         fx->f38.y = -1;
     }
-    Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
+    Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&rec->pos);
     Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
@@ -3232,7 +3232,7 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     StgFx *fx;
 
     *(StgPos *)((u8 *)rec + 0x3C8) = ((StgMove *)rec)->pos; /* PS1-layout */
-    *(StgPos32 *)((u8 *)rec + 0x3D0) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+    *(StgPos32 *)((u8 *)rec + 0x3D0) = ((StgMove *)rec)->fix; /* PS1-layout */
     pos = (StgPos *)((u8 *)rec + 0x3C8);                     /* PS1-layout */
     fix = (s32 *)((u8 *)rec + 0x3D0);                        /* PS1-layout */
     Position_add_rotated_offset((s16 *)pos, fix, rec->f56, 0x1000, 0, 0);

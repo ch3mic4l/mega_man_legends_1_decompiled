@@ -1837,10 +1837,13 @@ extern u8 D_801179CC[];
 
 typedef struct {
     StgPos saved;
-    u8 pad08[0x18];
+    u8 pad08[8];
+    StgPos part_pos[2]; /* 0x10 (0x2D8, 0x2E0); readers: St19_update_linked_part, St19_step_part_damage, St19_step_paired_actor_parts */
     StgEnt8 e[3];
     u8 chase[0x10];
-    u8 pad48[0x1C];
+    u8 pad48[4];
+    StgPos32 fix;       /* 0x4C (0x314..0x323); readers: St19_update_linked_part, St19_track_target_and_turn, St19_step_linked_actor_turn, St19_step_paired_actor_parts */
+    StgPos target_pos;  /* 0x5C (0x324..0x32B); readers: St19_update_linked_part, St19_track_target_and_turn, St19_step_linked_actor_turn, St19_emit_point_fx_until_flag_52 */
     u16 f64, f66;
     s16 f68, f6A;
     u16 f6C, f6E, f70, f72;
@@ -1887,7 +1890,7 @@ void St19_init_part_record(u8 *record_bytes) {
     record->f332 = 0;
     record->f78 = PS1_A(D_801179CC);
     record->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xA]; /* PS1-layout: descriptor byte 0xA */
-    part = &((St19PartRec *)record)->part; /* PS1-layout: st19's part-record */
+    part = &((St19PartRec *)record)->part;
     record->f32C = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
     record->f32E = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x41])[0xC] << 4; /* PS1-layout */
     ((St19PartRec *)record)->part.f83 = 0;
@@ -1901,14 +1904,14 @@ void St19_init_part_record(u8 *record_bytes) {
     }
     record->anim_id = 0;
     func_800322A8((u8 *)record, 0, 0);
-    part->f6C = 0x960; /* PS1-layout */
-    part->f7C = 0xB4; /* PS1-layout */
-    part->f81 = 0; /* PS1-layout */
-    part->f82 = 0; /* PS1-layout */
-    part->f6E = 0; /* PS1-layout */
-    part->f70 = 0; /* PS1-layout */
-    part->f72 = 0; /* PS1-layout */
-    part->f85 = 0; /* PS1-layout */
+    part->f6C = 0x960;
+    part->f7C = 0xB4;
+    part->f81 = 0;
+    part->f82 = 0;
+    part->f6E = 0;
+    part->f70 = 0;
+    part->f72 = 0;
+    part->f85 = 0;
     for (entry = 0; entry < 3; entry++) {
         part->e[entry].f0 = 0;
     }
@@ -1964,11 +1967,11 @@ void St19_update_linked_part(u8 *part) {
     s32 *fix_words;
     SVECTOR *offset;
     u8 *linked;
-    St19Sub2C8 *sub;
+    St19PartWork *sub;
 
     St19_step_part_damage((StgRec *)part);
-    func_8003648C(part + 0x300, part); /* PS1-layout: the record at 0x300 */
-    sub = (St19Sub2C8 *)(part + 0x2C8); /* PS1-layout: st19's sub-record */
+    func_8003648C(((St19PartRec *)part)->part.chase, part);
+    sub = &((St19PartRec *)part)->part;
     if (((StgRec *)part)->f03 == 0) {
         PS1_FN(StgRawFn, St19_linked_part_aim_handlers[*((u8 *)&((StgRec *)part)->sub.flags + 1)])(part);
     }
@@ -1989,23 +1992,23 @@ void St19_update_linked_part(u8 *part) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)&((StgRec *)part)->f332; /* PS1-layout: read as a u16 */
     Actor_pose_build_yaw(part);
     *point = *(StgPos *)&((StgRec *)part)->f180[0];
-    contacts = part + 0x2E8; /* PS1-layout: the group handed to func_800341BC */
+    contacts = (u8 *)((St19PartRec *)part)->part.e;
     *(u16 *)&point->y -= 0xB8; /* unsigned view: the original loads the halfword with lhu */
-    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
     *point = *(StgPos *)&((StgRec *)part)->f180[1];
-    fix_words = (s32 *)(part + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
+    fix_words = (s32 *)&((St19PartRec *)part)->part.fix;
     fix_words[0] = (u32)(s32)point->x << 16;
     fix_words[1] = (u32)(s32)point->y << 16;
     fix_words[2] = (u32)(s32)point->z << 16;
     Position_add_rotated_offset((s16 *)point, fix_words, (u16)((StgRec *)part)->f56 & 0xFFF, 0, 0x3C0, 0x3C0);
-    func_800341BC((u8 *)point, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    func_800341BC((u8 *)point, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
     *point = *(StgPos *)&((StgRec *)part)->f180[3];
     fix_words[0] = (u32)(s32)point->x << 16;
     fix_words[1] = (u32)(s32)point->y << 16;
     fix_words[2] = (u32)(s32)point->z << 16;
     Position_add_rotated_offset((s16 *)point, fix_words, (u16)((StgRec *)part)->f56 & 0xFFF, 0, 0x3C0, -0x3C0);
-    func_800341BC((u8 *)point, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
-    offset = (SVECTOR *)(part + 0x324); /* PS1-layout */
+    func_800341BC((u8 *)point, 0xB4, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
+    offset = (SVECTOR *)&((St19PartRec *)part)->part.target_pos;
     offset->vx = 0;
     offset->vy = 0xC59;
     offset->vz = 0;
@@ -2013,7 +2016,7 @@ void St19_update_linked_part(u8 *part) {
     point->x = ((StgRec *)part)->f180[2].vx + fix_words[0];
     point->y = ((StgRec *)part)->f180[2].vy + fix_words[1];
     point->z = ((StgRec *)part)->f180[2].vz + fix_words[2];
-    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
+    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
     offset->vx = 0;
     offset->vy = 0xC59;
     offset->vz = 0;
@@ -2021,28 +2024,28 @@ void St19_update_linked_part(u8 *part) {
     point->x = ((StgRec *)part)->f180[4].vx + fix_words[0];
     point->y = ((StgRec *)part)->f180[4].vy + fix_words[1];
     point->z = ((StgRec *)part)->f180[4].vz + fix_words[2];
-    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, *(s8 *)(part + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout: a byte inside f70 */
-    point1_copy = (StgPos *)(part + 0x2D8); /* PS1-layout */
+    func_800341BC((u8 *)point, 0x118, 0, 0x8000, ((StgRec *)part)->f01, contacts, (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0x80);
+    point1_copy = &((St19PartRec *)part)->part.part_pos[0];
     *point1_copy = *(StgPos *)&((StgRec *)part)->f180[1];
     fix_words[0] = (u32)(s32)point1_copy->x << 16;
     fix_words[1] = (u32)(s32)point1_copy->y << 16;
     fix_words[2] = (u32)(s32)point1_copy->z << 16;
     Position_add_rotated_offset((s16 *)point1_copy, fix_words, (u16)((StgRec *)part)->f56 & 0xFFF, 0, -0xD40, -0x698);
     if ((s16)((StgRec *)part)->f32C >= 0) {
-        func_800341BC((u8 *)point1_copy, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, part + 0x2F0 /* PS1-layout */, *(s8 *)(part + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
+        func_800341BC((u8 *)point1_copy, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, (u8 *)&((St19PartRec *)part)->part.e[1], (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0);
     }
-    point3_copy = (StgPos *)(part + 0x2E0); /* PS1-layout */
+    point3_copy = &((St19PartRec *)part)->part.part_pos[1];
     *point3_copy = *(StgPos *)&((StgRec *)part)->f180[3];
     fix_words[0] = (u32)(s32)point3_copy->x << 16;
     fix_words[1] = (u32)(s32)point3_copy->y << 16;
     fix_words[2] = (u32)(s32)point3_copy->z << 16;
     Position_add_rotated_offset((s16 *)point3_copy, fix_words, (u16)((StgRec *)part)->f56 & 0xFFF, 0, -0xD40, 0x698);
     if ((s16)((StgRec *)part)->f32E >= 0) {
-        func_800341BC((u8 *)point3_copy, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, part + 0x2F8 /* PS1-layout */, *(s8 *)(part + 0x73) | 0x05080000, 0, 0); /* PS1-layout: a byte inside f70 */
+        func_800341BC((u8 *)point3_copy, 0x8C, 0, 0x8000, ((StgRec *)part)->f01, (u8 *)&((St19PartRec *)part)->part.e[2], (s8)((StgRec *)part)->f73 | 0x05080000, 0, 0);
     }
     i = 0;
     do {
-        sub->ent[i].f0 = 0; /* PS1-layout: the word at +0x00 of each 8-byte entry from 0x2E8 */
+        sub->e[i].f0 = 0;
         i++;
     } while (i < 3);
 }
@@ -2167,26 +2170,26 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_aim_release_child);
 void St19_unwind_two_angles_then_mode_2(u8 *p) {
     s16 h330;
     s16 h332; /* kept as written (formlint: local `h332`: s16 -> s32 gives 6 differing lines, size 148 -> 144 B) */
-    u8 *base;
+    St19PartWork *base;
 
-    h330 = *(s16 *)(p + 0x330);
-    base = p + 0x2C8;
+    h330 = ((St19PartRec *)p)->part.f68;
+    base = &((St19PartRec *)p)->part;
     if (h330 >= 0x801) {
-        *(s16 *)(p + 0x330) = (h330 + 0x20) & 0xFFF; /* PS1-layout */
+        ((St19PartRec *)p)->part.f68 = (h330 + 0x20) & 0xFFF;
     } else {
-        *(s16 *)(p + 0x330) = 0;
-        p[0x34A] = p[0x34A] | 1; /* PS1-layout */
+        ((St19PartRec *)p)->part.f68 = 0;
+        ((St19PartRec *)p)->part.f82 = ((St19PartRec *)p)->part.f82 | 1;
     }
-    h332 = *(s16 *)(base + 0x6A);
+    h332 = base->f6A;
     if (h332 >= 0x801) {
-        *(s16 *)(base + 0x6A) = (h332 + 0x20) & 0xFFF; /* PS1-layout */
+        base->f6A = (h332 + 0x20) & 0xFFF;
     } else {
-        *(s16 *)(base + 0x6A) = 0;
-        base[0x82] = base[0x82] | 2; /* PS1-layout */
+        base->f6A = 0;
+        base->f82 = base->f82 | 2;
     }
-    if (base[0x82] == 3) {
-        base[0x82] = 0;
-        base[0x81] = 2;
+    if (base->f82 == 3) {
+        base->f82 = 0;
+        base->f81 = 2;
     }
 }
 
@@ -2201,10 +2204,10 @@ void St19_track_target_and_turn(u8 *owner_bytes) {
     s16 turn; /* NEEDED: s32 gives 3 lines off, 256 vs 260 B. */
 
     target = (StgRec *)func_80036294(owner->f0C);
-    saved_position = (StgPos *)((u8 *)owner + 0x324); /* PS1-layout: saved target position */
+    saved_position = &((St19PartRec *)owner)->part.target_pos;
     *saved_position = ((StgMove *)target)->pos;
-    *(StgPos32 *)((u8 *)owner + 0x314) = ((StgMove *)target)->fix; /* PS1-layout */
-    Position_add_rotated_offset((s16 *)saved_position, (s32 *)((u8 *)owner + 0x314) /* PS1-layout: four fixed-point words */, target->f56, 0xC00, 0, 0);
+    ((St19PartRec *)owner)->part.fix = ((StgMove *)target)->fix;
+    Position_add_rotated_offset((s16 *)saved_position, (s32 *)&((St19PartRec *)owner)->part.fix, target->f56, 0xC00, 0, 0);
     turn = func_80031BEC((SVECTOR *)&owner->pos, (SVECTOR *)saved_position, owner->f56, 0x20);
     if (turn == 0 && target->f09 != 5) {
         ((St19Rec344 *)owner)->f349 = 0;
@@ -2356,23 +2359,23 @@ extern s16 D_80117A50[];
  * D_80117A50[index] and the index is not 4, repeats the copy and turn (step = the halfword at
  * +0x33C), and when the object's f56 equals the new f56 clears f0D and state. */
 void St19_step_linked_actor_turn(StgRec *r) {
-    u8 *s = (u8 *)r + 0x2C8; /* PS1-layout */
-    u8 *obj;
+    u8 *s = (u8 *)r + 0x2C8; /* PS1-layout: kept for +0x74 (+0x33C) read, which has only this one reader in st19 */
+    StgRec *obj;
 
     if (r->state == 0) {
         if (r->f0D & 4) {
             r->state++;
-            *(s16 *)((u8 *)r + 0x33C) = 0xC; /* PS1-layout */
-            *(s16 *)((u8 *)r + 0x33E) = 8; /* PS1-layout */
+            *(s16 *)((u8 *)r + 0x33C) = 0xC; /* PS1-layout: kept, +0x33C has only this one reader in st19 */
+            *(s16 *)((u8 *)r + 0x33E) = 8; /* PS1-layout: kept, +0x33E has no reader in st19 */
             r->f334 = 0;
             *(u8 *)&r->sub = 0;
             return;
         }
-        obj = func_80036294(r->f0C);
-        *(StgPos *)((u8 *)r + 0x324) = *(StgPos *)(obj + 0x14); /* PS1-layout */
-        *(St19Fix4 *)((u8 *)r + 0x314) = *(St19Fix4 *)(obj + 0x1C); /* PS1-layout */
-        Position_add_rotated_offset((s16 *)((u8 *)r + 0x324) /* PS1-layout */, (s32 *)((u8 *)r + 0x314) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
-        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x324), r->f56, 0x20)) & 0xFFF; /* PS1-layout */
+        obj = (StgRec *)func_80036294(r->f0C);
+        ((St19PartRec *)r)->part.target_pos = obj->pos;
+        ((St19PartRec *)r)->part.fix = ((StgMove *)obj)->fix;
+        Position_add_rotated_offset((s16 *)&((St19PartRec *)r)->part.target_pos, (s32 *)&((St19PartRec *)r)->part.fix, obj->f56, 0xC00, 0, 0);
+        r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((St19PartRec *)r)->part.target_pos, r->f56, 0x20)) & 0xFFF;
         return;
     }
     if (r->f0D & 4) {
@@ -2383,17 +2386,17 @@ void St19_step_linked_actor_turn(StgRec *r) {
         i = *(u8 *)&r->sub; /* matching: read again below, not cached (a cached local changes 41 lines and grows the function from 556 to 592 bytes) */
         if (i != 4) {
             if (r->f334 == D_80117A50[i]) {
-                *(u16 *)((u8 *)r + 0x33C) = D_80117A44[i]; /* PS1-layout */
+                *(u16 *)((u8 *)r + 0x33C) = D_80117A44[i]; /* PS1-layout: kept, +0x33C has only this one reader in st19 */
                 (*(u8 *)&r->sub)++;
             }
         }
-        obj = func_80036294(r->f0C);
-        *(StgPos *)(s + 0x5C) = *(StgPos *)(obj + 0x14); /* PS1-layout */
-        *(St19Fix4 *)(s + 0x4C) = *(St19Fix4 *)(obj + 0x1C); /* PS1-layout */
-        Position_add_rotated_offset((s16 *)(s + 0x5C) /* PS1-layout */, (s32 *)(s + 0x4C) /* PS1-layout */, *(s16 *)(obj + 0x56) /* PS1-layout */, 0xC00, 0, 0);
-        yaw = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)(s + 0x5C) /* PS1-layout */, r->f56, *(s16 *)(s + 0x74) /* PS1-layout */)) & 0xFFF;
+        obj = (StgRec *)func_80036294(r->f0C);
+        ((St19PartWork *)s)->target_pos = obj->pos;
+        ((St19PartWork *)s)->fix = ((StgMove *)obj)->fix;
+        Position_add_rotated_offset((s16 *)&((St19PartWork *)s)->target_pos, (s32 *)&((St19PartWork *)s)->fix, obj->f56, 0xC00, 0, 0);
+        yaw = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((St19PartWork *)s)->target_pos, r->f56, *(s16 *)(s + 0x74) /* PS1-layout: kept, +0x33C has only this one reader in st19 */)) & 0xFFF;
         r->f56 = yaw;
-        if (*(s16 *)(obj + 0x56) == yaw) { /* PS1-layout */
+        if (obj->f56 == yaw) {
             r->f0D = 0;
             r->state = 0;
         }
@@ -2426,7 +2429,7 @@ PS1_LAYOUT(St19PartSub, 0x68);
  * marker object (Stg_particle_emitter_spawn_warmed) and a kind-5 pool object (func_80031618) at its position, or moves the marker there. */
 void St19_step_part_damage(StgRec *rec) {
     St19PartSub *sub = (St19PartSub *)((u8 *)rec + 0x2C8); /* PS1-layout */
-    u8 *pool_obj;
+    StgFx *pool_obj;
     s32 damage;
     u8 part_index; /* stays u8: the asm narrows the counter (andi 0xff) on every use; s32 or u32 changes 72 differing lines */
 
@@ -2440,20 +2443,20 @@ void St19_step_part_damage(StgRec *rec) {
         if (sub->hp[part_index - 1] < 0) {
             if (sub->slot[part_index - 1] == 0) {
                 sub->slot[part_index - 1] = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)&sub->pos[part_index - 1], D_80117A5C, D_80117A5D, D_80117A5E, D_80117A60, 0));
-                pool_obj = func_80031618();
+                pool_obj = (StgFx *)func_80031618();
                 if (pool_obj != NULL) {
-                    pool_obj[0] = 5; /* PS1-layout */
-                    pool_obj[2] = 0x80; /* PS1-layout */
-                    pool_obj[3] = 0x40; /* PS1-layout */
-                    pool_obj[0xD] = 1; /* PS1-layout */
-                    *(u16 *)(pool_obj + 0x38) = sub->pos[part_index - 1].x; /* PS1-layout */
-                    *(u16 *)(pool_obj + 0x3A) = sub->pos[part_index - 1].y; /* PS1-layout */
-                    *(u16 *)(pool_obj + 0x3C) = sub->pos[part_index - 1].z; /* PS1-layout */
+                    pool_obj->kind = 5;
+                    pool_obj->f2 = 0x80;
+                    pool_obj->f3 = 0x40;
+                    pool_obj->f0D = 1;
+                    pool_obj->f38.x = sub->pos[part_index - 1].x;
+                    pool_obj->f38.y = sub->pos[part_index - 1].y;
+                    pool_obj->f38.z = sub->pos[part_index - 1].z;
                 }
             } else {
-                *(u16 *)(PS1_P(u8, sub->slot[part_index - 1]) + 0x1C) = sub->pos[part_index - 1].x; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, sub->slot[part_index - 1]) + 0x1E) = sub->pos[part_index - 1].y; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, sub->slot[part_index - 1]) + 0x20) = sub->pos[part_index - 1].z; /* PS1-layout */
+                PS1_P(StgFx, sub->slot[part_index - 1])->f1C = sub->pos[part_index - 1].x;
+                PS1_P(StgFx, sub->slot[part_index - 1])->f1E = sub->pos[part_index - 1].y;
+                PS1_P(StgFx, sub->slot[part_index - 1])->f20 = sub->pos[part_index - 1].z;
             }
         }
     }
@@ -2467,9 +2470,9 @@ extern u32 St19_paired_actor_part_phases[];
  * scratchpad 0x138 and 0x148, Actor_pose_build_yaw. */
 void St19_step_paired_actor_parts(u8 *h) {
     StgRec *r = (StgRec *)h; /* table handler type */
-    StgPos *a = (StgPos *)((u8 *)r + 0x2D8); /* PS1-layout: two positions at 0x2D8 and 0x2E0 */
-    StgPos *b = (StgPos *)((u8 *)r + 0x2E0); /* PS1-layout */
-    s32 *fix = (s32 *)((u8 *)r + 0x314); /* PS1-layout: the fixed-point words 0x314..0x31C */
+    StgPos *a = &((St19PartRec *)r)->part.part_pos[0];
+    StgPos *b = &((St19PartRec *)r)->part.part_pos[1];
+    s32 *fix = (s32 *)&((St19PartRec *)r)->part.fix;
 
     St19_step_part_damage(r);
     PS1_FN(StgFn, St19_paired_actor_part_phases[r->f09])(r);
@@ -2598,12 +2601,12 @@ extern u32 St19_kind_40_scene_actor_phases[];
  * (func_80032488), else Actor_anim_unpack_pose and Actor_pose_build_yaw. Same asm as st14 Stg_actor_phase_update. */
 void Stg_actor_phase_update(ObjHdr *h) {
     PS1_FN(StgFn, St19_kind_40_scene_actor_phases[((StgRec *)h)->f09])((StgRec *)h);
-    *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
-    *(s32 *)((u8 *)(StgRec *)h + 0x34) = *(s32 *)((u8 *)(StgRec *)h + 0x1C); /* PS1-layout */
-    *(s32 *)((u8 *)(StgRec *)h + 0x38) = *(s32 *)((u8 *)(StgRec *)h + 0x20); /* PS1-layout */
-    *(s32 *)((u8 *)(StgRec *)h + 0x3C) = *(s32 *)((u8 *)(StgRec *)h + 0x24); /* PS1-layout */
-    *(s32 *)((u8 *)(StgRec *)h + 0x40) = *(s32 *)((u8 *)(StgRec *)h + 0x28); /* PS1-layout */
-    *(P8 *)((u8 *)(StgRec *)h + 0x5C) = *(P8 *)((u8 *)(StgRec *)h + 0x54); /* PS1-layout */
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2.x = ((StgMove *)h)->fix.x;
+    ((StgMove *)h)->fix2.y = ((StgMove *)h)->fix.y;
+    ((StgMove *)h)->fix2.z = ((StgMove *)h)->fix.z;
+    ((StgMove *)h)->fix2.w = ((StgMove *)h)->fix.w;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     if ((s8)((StgRec *)h)->f0D == 0) {
         func_80032488((u8 *)(StgRec *)h);
     } else {
@@ -2906,13 +2909,13 @@ void St19_update_eight_point_actor(u8 *record) {
 
     St19_apply_body_and_part_damage(actor);
     if (actor->f08 != 3) {
-        if (*((u8 *)actor + 0x363) & 4) { /* PS1-layout: 0x363 */
+        if (((St19MuzzleRec *)actor)->muzzle.flags & 4) {
             St19_damage_probed_hit_8000((StgMove *)actor);
         }
-        func_8003648C((u8 *)actor + 0x334, (u8 *)actor); /* PS1-layout: the record at 0x334 */
+        func_8003648C(((St19MuzzleRec *)actor)->muzzle.chase, (u8 *)actor);
         PS1_FN(StgFn, St19_eight_point_actor_phases[actor->f09])(actor);
-        if (*(s8 *)&actor->f366 != -1 && (*((u8 *)actor + 0x363) & 4)) { /* PS1-layout: 0x363 */
-            PS1_FN(StgFn, St19_eight_point_muzzle_handlers[*((u8 *)actor + 0x365)])(actor); /* PS1-layout: the byte 0x365 */
+        if (*(s8 *)&actor->f366 != -1 && (((St19MuzzleRec *)actor)->muzzle.flags & 4)) {
+            PS1_FN(StgFn, St19_eight_point_muzzle_handlers[((St19MuzzleRec *)actor)->muzzle.fire_step])(actor);
         }
         Actor_anim_step_pose(actor);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x14A)) = contact->f68;
@@ -2920,39 +2923,39 @@ void St19_update_eight_point_actor(u8 *record) {
         Actor_pose_build_yaw((u8 *)actor);
         contact->pos = *(StgPos *)&actor->f180[0];
         contact->pos.y += 0x40;
-        func_800341BC((u8 *)&contact->pos, 0xB4, 0, 0x8000, actor->f01, (u8 *)&contact->grp[0], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0); /* PS1-layout */
+        func_800341BC((u8 *)&contact->pos, 0xB4, 0, 0x8000, actor->f01, (u8 *)&contact->grp[0], (s8)actor->f73 | 0x05080000, 0, 0);
         contact->pos = *(StgPos *)&actor->f180[1];
         contact->pos.y += 0x14;
-        func_800341BC((u8 *)&contact->pos, 0xA0, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&contact->pos, 0xA0, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], (s8)actor->f73 | 0x05080000, 0, 0x80);
         contact->pos = *(StgPos *)&actor->f180[2];
         contact->pos.y += 0x59;
-        func_800341BC((u8 *)&contact->pos, 0xA0, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&contact->pos, 0xA0, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], (s8)actor->f73 | 0x05080000, 0, 0x80);
         contact->pos = *(StgPos *)&actor->f180[5];
         contact->pos.y += 0x59;
-        func_800341BC((u8 *)&contact->pos, 0xA0, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&contact->pos, 0xA0, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], (s8)actor->f73 | 0x05080000, 0, 0x80);
         contact->pos = *(StgPos *)&actor->f180[3];
         contact->pos.y += 0xA0;
         contact->fix[0] = (u32)(s32)contact->pos.x << 16;
         contact->fix[2] = (u32)(s32)contact->pos.z << 16;
         contact->fix[1] = (u32)(s32)contact->pos.y << 16;
         Position_add_rotated_offset((s16 *)&contact->pos, contact->fix, (u16)actor->f56 & 0xFFF, 0x2C0, 0, 0);
-        func_800341BC((u8 *)&contact->pos, 0xA3, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&contact->pos, 0xA3, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], (s8)actor->f73 | 0x05080000, 0, 0x80);
         contact->pos = *(StgPos *)&actor->f180[6];
         contact->pos.y += 0xA0;
         contact->fix[0] = (u32)(s32)contact->pos.x << 16;
         contact->fix[2] = (u32)(s32)contact->pos.z << 16;
         contact->fix[1] = (u32)(s32)contact->pos.y << 16;
         Position_add_rotated_offset((s16 *)&contact->pos, contact->fix, (u16)actor->f56 & 0xFFF, 0x2C0, 0, 0);
-        func_800341BC((u8 *)&contact->pos, 0xA3, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], *(s8 *)((u8 *)actor + 0x73) | 0x05080000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&contact->pos, 0xA3, 0, 0x8000, actor->f01, (u8 *)&contact->grp[3], (s8)actor->f73 | 0x05080000, 0, 0x80);
         if (contact->f70 > 0) {
             contact->pos = *(StgPos *)&actor->f180[4];
             contact->pos.y -= 0x20;
-            func_800341BC((u8 *)&contact->pos, 0x24, 0, 0x8000, actor->f01, (u8 *)&contact->grp[1], *(s8 *)((u8 *)actor + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
+            func_800341BC((u8 *)&contact->pos, 0x24, 0, 0x8000, actor->f01, (u8 *)&contact->grp[1], (s8)actor->f73 | 0x04080000, 0, 0);
         }
         if (contact->f72 > 0) {
             contact->pos = *(StgPos *)&actor->f180[7];
             contact->pos.y -= 0x20;
-            func_800341BC((u8 *)&contact->pos, 0x24, 0, 0x8000, actor->f01, (u8 *)&contact->grp[2], *(s8 *)((u8 *)actor + 0x73) | 0x04080000, 0, 0); /* PS1-layout */
+            func_800341BC((u8 *)&contact->pos, 0x24, 0, 0x8000, actor->f01, (u8 *)&contact->grp[2], (s8)actor->f73 | 0x04080000, 0, 0);
         }
         if ((u8)actor->fA6 & 1 || (contact->f7B & 1)) {
             flags = contact->f7B;
@@ -2998,30 +3001,30 @@ void St19_defer_record_3C0_free_5E10(u8 *rec) {
  * 0 it is decremented. */
 void St19_aim_muzzle_at_player(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s16 *sub = (s16 *)((u8 *)r + 0x2E8); /* PS1-layout: st19's sub-record, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
+    St19MuzzleWork *sub = &((St19MuzzleRec *)r)->muzzle;
     s32 k;
     s32 ang;
 
-    if (pl->pos.y >= *(s16 *)(func_80036294(r->f0C) + 0x16) /* PS1-layout */
-        && Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+    if (pl->pos.y >= ((StgRec *)func_80036294(r->f0C))->pos.y
+        && Bearing_in_opposed_windows_vec((VECTOR *)&((StgMove *)r)->fix, r->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
         k = 7;
         if (*(s8 *)&r->f366 == 0) {
             k = 4;
         }
-        if (sub[0x38 + *(s8 *)&r->f366] > 0) {
+        if (sub->shot_counts[*(s8 *)&r->f366] > 0) {
             /* in an s32 local: passed straight to the s16 parameter the operands are narrowed to lhu loads */
-            ang = (r->f56 + sub[0x34 + *(s8 *)&r->f366]) & 0xFFF;
-            sub[0x34 + *(s8 *)&r->f366] = (sub[0x34 + *(s8 *)&r->f366] + func_80031BEC(&r->f180[k], (SVECTOR *)&pl->pos, ang, 0xC)) & 0xFFF;
+            ang = (r->f56 + sub->muzzle_angles[*(s8 *)&r->f366]) & 0xFFF;
+            sub->muzzle_angles[*(s8 *)&r->f366] = (sub->muzzle_angles[*(s8 *)&r->f366] + func_80031BEC(&r->f180[k], (SVECTOR *)&pl->pos, ang, 0xC)) & 0xFFF;
         }
         if (*(s8 *)&r->f364 == 0) {
-            if (sub[0x38 + *(s8 *)&r->f366] <= 0) {
-                *(u8 *)((u8 *)r + 0x365) += 1; /* PS1-layout */
+            if (sub->shot_counts[*(s8 *)&r->f366] <= 0) {
+                ((St19MuzzleRec *)r)->muzzle.fire_step += 1;
             } else if ((u32)r->f80 <= 0x7FFFFFU) {
-                *(s32 *)((u8 *)r + 0x2F4) = (u32)(s32)r->f180[k].vx << 16; /* PS1-layout */
-                *(s32 *)((u8 *)r + 0x2F8) = (u32)(s32)r->f180[k].vy << 16; /* PS1-layout */
-                *(s32 *)((u8 *)r + 0x2FC) = (u32)(s32)r->f180[k].vz << 16; /* PS1-layout */
-                if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x2F4 /* PS1-layout */), (r->f56 + sub[0x34 + *(s8 *)&r->f366]) & 0xFFF, 0x10, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
-                    *(u8 *)((u8 *)r + 0x365) += 1; /* PS1-layout */
+                ((St19MuzzleRec *)r)->muzzle.motion.vx = (u32)(s32)r->f180[k].vx << 16;
+                ((St19MuzzleRec *)r)->muzzle.motion.vy = (u32)(s32)r->f180[k].vy << 16;
+                ((St19MuzzleRec *)r)->muzzle.motion.vz = (u32)(s32)r->f180[k].vz << 16;
+                if (Bearing_in_opposed_windows_vec(&((St19MuzzleRec *)r)->muzzle.motion, (r->f56 + sub->muzzle_angles[*(s8 *)&r->f366]) & 0xFFF, 0x10, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0) {
+                    ((St19MuzzleRec *)r)->muzzle.fire_step += 1;
                 }
             }
         } else {
@@ -3237,7 +3240,7 @@ void St19_spawn_breakaway_pieces(StgRec *obj) {
     StgRec *piece;
     StgFx *effect;
     s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
-    u8 *scratch = (u8 *)obj + 0x2E8; /* PS1-layout: st19's scratch-record */
+    St19MuzzleWork *scratch = &((St19MuzzleRec *)obj)->muzzle;
 
     if (obj->fA7 == -1) {
         obj->prev_anim_id = 0xFF;
@@ -3263,14 +3266,14 @@ void St19_spawn_breakaway_pieces(StgRec *obj) {
                 } else {
                     Position_add_rotated_offset((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, obj->f56 & 0xFFF, 0xA30, 0, -0xB0);
                 }
-                ((SVECTOR *)(scratch + 0x24))->vz = 0; /* PS1-layout */
-                ((SVECTOR *)(scratch + 0x24))->vx = -(rand() & 0x3FF); /* PS1-layout */
-                ((SVECTOR *)(scratch + 0x24))->vy = rand() & 0xFFF; /* PS1-layout */
-                RotMatrixYXZ((SVECTOR *)(scratch + 0x24) /* PS1-layout */, (MATRIX *)((u8 *)piece + 0x8C) /* PS1-layout */);
-                ((VECTOR *)(scratch + 0xC))->vz = 0x200; /* PS1-layout */
-                ((VECTOR *)(scratch + 0xC))->vy = 0x200; /* PS1-layout */
-                ((VECTOR *)(scratch + 0xC))->vx = 0x200; /* PS1-layout */
-                ScaleMatrix((MATRIX *)((u8 *)piece + 0x8C) /* PS1-layout */, (VECTOR *)(scratch + 0xC) /* PS1-layout */);
+                scratch->bounds.vz = 0;
+                scratch->bounds.vx = -(rand() & 0x3FF);
+                scratch->bounds.vy = rand() & 0xFFF;
+                RotMatrixYXZ(&scratch->bounds, (MATRIX *)((u8 *)piece + 0x8C) /* PS1-layout */);
+                scratch->motion.vz = 0x200;
+                scratch->motion.vy = 0x200;
+                scratch->motion.vx = 0x200;
+                ScaleMatrix((MATRIX *)((u8 *)piece + 0x8C) /* PS1-layout */, &scratch->motion);
             }
             effect = (StgFx *)func_80031618();
             if (effect != NULL) {
@@ -3301,25 +3304,25 @@ void St19_walk_and_snap_to_waypoint(StgRec *r) {
     u32 n;
     u32 tw;
 
-    if (*(u8 *)((u8 *)r + 0x363) & 2) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+    if (((St19MuzzleRec *)r)->muzzle.flags & 2) {
         func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
-        r->f30C = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
-        tz = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        r->f30C = *(u16 *)(D_80117AD8 + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
+        tz = *(u16 *)(D_80117ADA + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
         r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
-        if (*(u8 *)((u8 *)r + 0x363) & 8) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
-            r->f344 = func_800302E4((u8 *)r + 0x14, (u8 *)r + 0x30C); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
-            *(u8 *)((u8 *)r + 0x363) = *(u8 *)((u8 *)r + 0x363) & 0xF7; /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        if (((St19MuzzleRec *)r)->muzzle.flags & 8) {
+            r->f344 = func_800302E4((u8 *)&r->pos, (u8 *)&((St19MuzzleRec *)r)->muzzle.bounds);
+            ((St19MuzzleRec *)r)->muzzle.flags = ((St19MuzzleRec *)r)->muzzle.flags & 0xF7;
         }
-        *(s32 *)((u8 *)r + 0x348) = r->f344; /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
-        val = func_800302E4((u8 *)r + 0x14, (u8 *)r + 0x30C); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        *(s32 *)((u8 *)r + 0x348) = r->f344; /* PS1-layout: word +0x348 */
+        val = func_800302E4((u8 *)&r->pos, (u8 *)&((St19MuzzleRec *)r)->muzzle.bounds);
         r->f344 = val;
-        if ((*(s32 *)((u8 *)r + 0x348) - val) < 0) { /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
-            tx = *(u16 *)(D_80117AD8 + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
+        if ((*(s32 *)((u8 *)r + 0x348) - val) < 0) { /* PS1-layout: word +0x348 */
+            tx = *(u16 *)(D_80117AD8 + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
             ((StgMove *)r)->pos.x = tx;
-            n = *(u8 *)((u8 *)r + 9);
-            tw = *(u16 *)(D_80117ADA + (*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout: byte views +0x363/+0x367, positions +0x14/+0x30C, word +0x348 */
-            *(u8 *)((u8 *)r + 9) = n + 1;
+            n = r->f09;
+            tw = *(u16 *)(D_80117ADA + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
+            r->f09 = n + 1;
             ((StgMove *)r)->pos.z = tw;
         }
     }
@@ -3350,21 +3353,21 @@ void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
  * bytes (and returns). With turn nonzero and fA7 not -1, mask 0x40 of fA6 resets them and sets
  * mask 0x10. */
 void St19_step_turn_to_waypoint(StgRec *r) {
-    u8 *sub = (u8 *)r + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
+    St19MuzzleWork *sub = &((St19MuzzleRec *)r)->muzzle; /* st19's sub-record; its base is kept in a register for the match */
     s32 turn;
     s16 turn16; /* narrow copy of the turn: the original tests the halfword, not the word, after the call (needed for the match) */
     u8 cnt;
     u32 flags;
     u32 tz; /* the 0x310 value is read before the 0x30E store (needed for the match) */
 
-    if (*(u8 *)((u8 *)r + 0x363) & 4) { /* PS1-layout: byte views +0x363/+0x367 */
-        r->f30C = *(u16 *)(D_80117AD8 + ((u32)*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout */
-        tz = *(u16 *)(D_80117ADA + ((u32)*(u8 *)((u8 *)r + 0x367) << 2)); /* PS1-layout */
+    if (((St19MuzzleRec *)r)->muzzle.flags & 4) {
+        r->f30C = *(u16 *)(D_80117AD8 + ((u32)((St19MuzzleRec *)r)->muzzle.f7F << 2));
+        tz = *(u16 *)(D_80117ADA + ((u32)((St19MuzzleRec *)r)->muzzle.f7F << 2));
         r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
-        turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)r + 0x30C) /* PS1-layout */, r->f56, *(u8 *)((u8 *)r + 0x368)); /* PS1-layout */
+        turn = func_80031BEC((SVECTOR *)&r->pos, &((St19MuzzleRec *)r)->muzzle.bounds, r->f56, ((St19MuzzleRec *)r)->muzzle.direction);
         turn16 = turn;
-        if (!(*(u8 *)((u8 *)r + 0x363) & 0x10)) { /* PS1-layout */
+        if (!(((St19MuzzleRec *)r)->muzzle.flags & 0x10)) {
             r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         }
         if ((turn16 != 0) && ((u8)r->anim_id != r->prev_anim_id)) {
@@ -3378,30 +3381,30 @@ void St19_step_turn_to_waypoint(StgRec *r) {
             Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->anim_id, 0);
         }
         if ((u8)r->fA6 & 8) {
-            func_80036294(r->f0C)[0xD] = 4; /* PS1-layout */
+            ((StgRec *)func_80036294(r->f0C))->f0D = 4;
         }
-        cnt = sub[0x81] + 8; /* PS1-layout */
-        sub[0x81] = cnt; /* PS1-layout */
-        sub[0x80] = cnt / 10 + 0xC; /* PS1-layout */
-        sub[0x81] = sub[0x81] % 10; /* PS1-layout */
+        cnt = sub->direction_timer + 8;
+        sub->direction_timer = cnt;
+        sub->direction = cnt / 10 + 0xC;
+        sub->direction_timer = sub->direction_timer % 10;
         if (turn16 == 0) {
             if (r->fA7 == -1) { /* kept as written (formlint: reread `r->fA7` x2 cached in a new local of the field's own type gives 11 differing lines, size 556 -> 564 B) */
                 r->f09 = r->f09 + 1;
-                sub[0x7B] = (sub[0x7B] | 8) & 0xEF; /* PS1-layout */
+                sub->flags = (sub->flags | 8) & 0xEF;
             }
         } else {
             if (r->fA7 == -1) {
-                sub[0x7B] = sub[0x7B] & 0xEF; /* PS1-layout */
+                sub->flags = sub->flags & 0xEF;
                 Actor_anim_select_no_yaw_pose((u8 *)r, (u8)r->anim_id, 0);
-                sub[0x80] = 0xC; /* PS1-layout */
-                sub[0x81] = 8; /* PS1-layout */
+                sub->direction = 0xC;
+                sub->direction_timer = 8;
                 return;
             }
             if ((u8)r->fA6 & 0x40) {
-                sub[0x80] = 0xC; /* PS1-layout */
-                flags = sub[0x7B]; /* PS1-layout */
-                sub[0x81] = 8; /* PS1-layout */
-                sub[0x7B] = flags | 0x10; /* PS1-layout */
+                sub->direction = 0xC;
+                flags = sub->flags;
+                sub->direction_timer = 8;
+                sub->flags = flags | 0x10;
             }
         }
     }
@@ -3438,7 +3441,7 @@ void St19_respawn_breakaway_pieces(StgRec *r) {
     StgRec *e;
     StgFx *fx;
     s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
-    u8 *sub = (u8 *)r + 0x2E8; /* PS1-layout: st19's sub-record */
+    St19MuzzleWork *sub = &((St19MuzzleRec *)r)->muzzle;
 
     if (r->fA7 == -1) {
         r->f09 = 0;
@@ -3462,14 +3465,14 @@ void St19_respawn_breakaway_pieces(StgRec *r) {
                     } else {
                         Position_add_rotated_offset((s16 *)&e->pos, (s32 *)&((StgMove *)e)->fix, r->f56 & 0xFFF, 0xA30, 0, -0xB0);
                     }
-                    ((SVECTOR *)(sub + 0x24))->vz = 0; /* PS1-layout */
-                    ((SVECTOR *)(sub + 0x24))->vx = -(rand() & 0x3FF); /* PS1-layout */
-                    ((SVECTOR *)(sub + 0x24))->vy = rand() & 0xFFF; /* PS1-layout */
-                    RotMatrixYXZ((SVECTOR *)(sub + 0x24) /* PS1-layout */, (MATRIX *)((u8 *)e + 0x8C) /* PS1-layout */);
-                    ((VECTOR *)(sub + 0xC))->vz = 0x200; /* PS1-layout */
-                    ((VECTOR *)(sub + 0xC))->vy = 0x200; /* PS1-layout */
-                    ((VECTOR *)(sub + 0xC))->vx = 0x200; /* PS1-layout */
-                    ScaleMatrix((MATRIX *)((u8 *)e + 0x8C) /* PS1-layout */, (VECTOR *)(sub + 0xC) /* PS1-layout */);
+                    sub->bounds.vz = 0;
+                    sub->bounds.vx = -(rand() & 0x3FF);
+                    sub->bounds.vy = rand() & 0xFFF;
+                    RotMatrixYXZ(&sub->bounds, (MATRIX *)((u8 *)e + 0x8C) /* PS1-layout */);
+                    sub->motion.vz = 0x200;
+                    sub->motion.vy = 0x200;
+                    sub->motion.vx = 0x200;
+                    ScaleMatrix((MATRIX *)((u8 *)e + 0x8C) /* PS1-layout */, &sub->motion);
                 }
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
@@ -3482,7 +3485,7 @@ void St19_respawn_breakaway_pieces(StgRec *r) {
                     fx->f20 = e->pos.z;
                 }
             }
-            *(s16 *)(sub + 0x74) = 0xB4; /* PS1-layout */
+            sub->f74 = 0xB4;
             return;
         }
         r->f35C = r->f35C - 1;
@@ -3519,8 +3522,8 @@ PS1_LAYOUT(StgSub2E8, 0x74);
  * a kind-5 pool object (func_80031618) 0x20 above it, or moves the marker there. Stg_particle_emitter_spawn_warmed is called with five arguments although it takes six (see its declaration; the PC build passes flag 0 through a hook). */
 void St19_apply_body_and_part_damage(StgRec *r) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)r + 0x2E8); /* PS1-layout */
-    u8 *owner;
-    u8 *fx;
+    StgRec *owner;
+    StgFx *fx;
     s32 dmg;
     u8 row; /* asm: `andi v0,s5,0xff` narrows the counter (s5) that an addiu steps */
     s32 base;
@@ -3528,7 +3531,7 @@ void St19_apply_body_and_part_damage(StgRec *r) {
 
     dmg = r->f314 & 0xFFFFFF;
     if (dmg != 0) {
-        owner = func_80036294(r->f0C);
+        owner = (StgRec *)func_80036294(r->f0C);
         r->f6E = r->f6E - dmg;
         if (r->f6E < 0) {
             goto body;
@@ -3536,19 +3539,19 @@ void St19_apply_body_and_part_damage(StgRec *r) {
         for (row = 0; row < 8; row++) {
             r->f180[row].pad = 0x7FFF;
         }
-        owner[0xE] = 1; /* PS1-layout */
+        owner->f0E = 1;
         func_8001A050(0xA0, &r->pos);
     }
     if (r->f6E < 0) {
 body:
         if (r->f08 != 3) {
-            owner = func_80036294(r->f0C);
+            owner = (StgRec *)func_80036294(r->f0C);
             r->f08 = 3;
             r->f09 = 0;
             r->state = 0;
-            owner[8] = 3; /* PS1-layout */
-            owner[9] = 0; /* PS1-layout */
-            owner[0xA] = 0; /* PS1-layout */
+            owner->f08 = 3;
+            owner->f09 = 0;
+            owner->state = 0;
             r->anim_id = 6;
             Actor_anim_select_no_yaw_pose((u8 *)r, 6, 0);
         }
@@ -3559,10 +3562,10 @@ body:
             sub->obj = PS1_A(((MakeMarkerFn5 *)Stg_particle_emitter_spawn_warmed)((u16 *)&r->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
 #endif
         } else {
-            fx = PS1_P(u8, sub->obj);
-            *(u16 *)(fx + 0x1C) = r->f180[0].vx; /* PS1-layout */
-            *(u16 *)(PS1_P(u8, sub->obj) + 0x1E) = r->f180[0].vy;
-            *(u16 *)(PS1_P(u8, sub->obj) + 0x20) = r->f180[0].vz;
+            fx = PS1_P(StgFx, sub->obj);
+            fx->f1C = r->f180[0].vx;
+            PS1_P(StgFx, sub->obj)->f1E = r->f180[0].vy;
+            PS1_P(StgFx, sub->obj)->f20 = r->f180[0].vz;
         }
     }
     for (row = 0; row < 2; row++) {
@@ -3584,20 +3587,20 @@ body:
 #endif
                 slot = base + 4;
                 *((s8 *)r - (-(slot * 4)) + 0xFB) = -1; /* PS1-layout: byte +0xF of the 12-byte entry j + 1 at 0xFC; the negated index gives the operand order of the addu (permuter) */
-                fx = func_80031618();
+                fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
-                    fx[0] = 5; /* PS1-layout */
-                    fx[2] = 0x80; /* PS1-layout */
-                    fx[3] = 0x40; /* PS1-layout */
-                    fx[0xD] = 1; /* PS1-layout */
-                    *(u16 *)(fx + 0x38) = r->f180[slot].vx; /* PS1-layout */
-                    *(u16 *)(fx + 0x3A) = r->f180[slot].vy - 0x20; /* PS1-layout */
-                    *(u16 *)(fx + 0x3C) = r->f180[slot].vz; /* PS1-layout */
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x40;
+                    fx->f0D = 1;
+                    fx->f38.x = r->f180[slot].vx;
+                    fx->f38.y = r->f180[slot].vy - 0x20;
+                    fx->f38.z = r->f180[slot].vz;
                 }
             } else {
-                *(u16 *)(PS1_P(u8, sub->slot[row]) + 0x1C) = r->f180[row * 3 + 4].vx;
-                *(u16 *)(PS1_P(u8, sub->slot[row]) + 0x1E) = r->f180[row * 3 + 4].vy - 0x20;
-                *(u16 *)(PS1_P(u8, sub->slot[row]) + 0x20) = r->f180[row * 3 + 4].vz;
+                PS1_P(StgFx, sub->slot[row])->f1C = r->f180[row * 3 + 4].vx;
+                PS1_P(StgFx, sub->slot[row])->f1E = r->f180[row * 3 + 4].vy - 0x20;
+                PS1_P(StgFx, sub->slot[row])->f20 = r->f180[row * 3 + 4].vz;
             }
         }
     }
@@ -3735,12 +3738,12 @@ extern u32 St19_kind_41_scene_actor_phases[];
  * Actor_pose_build_yaw. */
 void Stg_actor_phase_update_b(ObjHdr *h) {
     PS1_FN(StgFn, St19_kind_41_scene_actor_phases[((StgRec *)h)->f09])((StgRec *)h);
-    *(P8 *)((u8 *)(StgRec *)h + 0x2C) = *(P8 *)((u8 *)(StgRec *)h + 0x14); /* PS1-layout */
-    *(s32 *)((u8 *)(StgRec *)h + 0x34) = *(s32 *)((u8 *)(StgRec *)h + 0x1C); /* PS1-layout */
-    *(s32 *)((u8 *)(StgRec *)h + 0x38) = *(s32 *)((u8 *)(StgRec *)h + 0x20); /* PS1-layout */
-    *(s32 *)((u8 *)(StgRec *)h + 0x3C) = *(s32 *)((u8 *)(StgRec *)h + 0x24); /* PS1-layout */
-    *(s32 *)((u8 *)(StgRec *)h + 0x40) = *(s32 *)((u8 *)(StgRec *)h + 0x28); /* PS1-layout */
-    *(P8 *)((u8 *)(StgRec *)h + 0x5C) = *(P8 *)((u8 *)(StgRec *)h + 0x54); /* PS1-layout */
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2.x = ((StgMove *)h)->fix.x;
+    ((StgMove *)h)->fix2.y = ((StgMove *)h)->fix.y;
+    ((StgMove *)h)->fix2.z = ((StgMove *)h)->fix.z;
+    ((StgMove *)h)->fix2.w = ((StgMove *)h)->fix.w;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     if ((s8)((StgRec *)h)->f0D == 0) {
         func_80032488((u8 *)(StgRec *)h);
     } else {

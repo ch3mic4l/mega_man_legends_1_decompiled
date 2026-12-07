@@ -564,3 +564,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0a 0x8011B5FC` | `St0a_woods_scene_height` (was `D_8011B5FC`) | data | height written to the linked scene actors' y. (`src/ovl/st0a/text.c:614`) |
 | `st0a 0x8011B600` | `St0a_woods_scene_height_step` (was `D_8011B600`) | data | step of `St0a_woods_scene_height`, chosen from the current height. (`src/ovl/st0a/text.c:615`) |
 | `st0a 0x8011B604` | `St0a_woods_scene_fade_frame` (was `D_8011B604`) | data | frame count of the scene fade; sets the tile's colour level. (`src/ovl/st0a/text.c:767`) |
+
+## m7-subrec5 r1: sub-record types for PS1-layout sites (2026-12-05)
+
+New file-local types only; no existing name changed (`StgFxView` moved up the file unchanged, so the first view can embed it).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a src/ovl/st0a/text_8010F1F0.c` (type) | `St0aRecView` (`f1E`, `f22`, `f26`, `fx`, `fA4`, `trail`) | type | behaviour: the high halfwords of the 16.16 position words (read by `Stg_homing_orb_init`, `Stg_step_woods_homing_object_launch`, `Stg_step_woods_homing_object`, `Stg_throwable_break`, `Stg_enemy_shot_init`, `Stg_shot_init`, `Stg_update_aimed_shot`); the display block `StgFxView` at 0x8C (sprite drop, homing orb, throwable and enemy-shot handlers); the homing orb's steering direction at 0xA4 (`Stg_homing_orb_grow`, `Stg_homing_orb_fly`) and six-slot trail at 0xD4 (`Stg_homing_orb_fly`; `Stg_row_prims_emit` reads its words). |
+| `st0a src/ovl/st0a/text_8010F1F0.c` (type) | `St0aModelRec` (`mtx`, `fAC`) | type | behaviour: the model matrix at 0x8C (`Stg_init_woods_homing_object`, `St0a_prepare_pose_or_destroy`, `Stg_shot_init`) and the drawn position x at 0xAC (`Stg_step_woods_homing_object_launch`, `Stg_step_woods_homing_object`, `Stg_shot_init`, `Stg_update_aimed_shot`; the old comment's "fAC/fAD as one halfword" was this x). |
+| `st0a src/ovl/st0a/text_8010F1F0.c` (existing type) | `StgFx` | type | no change: `Stg_particle_fade_step`, `Stg_particle_emitter_step` and `Stg_particle_emitter_spawn_warmed` now see their 0x48-byte pool records (func_80031618) through it. |

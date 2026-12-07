@@ -395,3 +395,13 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0d 0x8010E490` | `St0d_spark_group_kinds` (was `D_8010E490`) | data | The spark dispatcher selects a handler by kind and passes it the group record and row block at `src/ovl/st0d/text_80104C9C.c:2212`. |
 | `st0d 0x8010E4C0` | `St0d_aged_spark_texture_u` (was `D_8010E4C0`) | data | The sprite writer selects the base texture U by spark life divided by four at `src/ovl/st0d/text_80104C9C.c:2629`. |
 | `st0d 0x8011247C` | `St0d_award_a_roll_angles` (was `D_8011247C`) | data | The award actor selects one of eight angles for RotMatrixZ at `src/ovl/st0d/text_80104C9C.c:3284`. |
+
+## m7-subrec5 r1: sub-record types for PS1-layout sites (2026-12-05)
+
+New file-local types only; no existing name changed.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d src/ovl/st0d/text_80104C9C.c` (type) | `St0dModelRec` (`mtx`, `fAC`) | type | behaviour: the model matrix at 0x8C and the drawn position copy at 0xAC (`Stg_bob_frame_update_no_hit`, `Stg_circle_around_start_point`). |
+| `st0d src/ovl/st0d/text_80104C9C.c` (type) | `St0dEmitterRec` (`x`, `y`, `z`, `slots`) | type | behaviour: the slot emitter's draw centre halfwords at 0x1C..0x20 and its 2-byte slot entries from 0x28 (`Stg_slot_emitter_spread_step`, `Stg_slot_emitter_single_step`). |
+| `st0d src/ovl/st0d/text_80104C9C.c` (existing type) | `St05Orb` | type | no change: the award records' sibling handlers (`Stg_award_a_update`, `_turn`, `_part_spawn`, `_part_pose`, `_part_move`, `_ready`, `Stg_award_b_update`, `_init`, `_ready`) now reach `m[]`, `f3E`, `f44`, `f48`, `f4C` through the view `Stg_award_a_init` already used. |
