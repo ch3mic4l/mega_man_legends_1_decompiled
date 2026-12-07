@@ -2789,7 +2789,7 @@ void Stg_hoverer_spin_then_release(StgRec *r) {
     if (r->f0C == 1) {
         r->f56 = r->f56 + 0x190;
         r->rot_x = r->rot_x + 0x190;
-        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)&((StgMove *)r)->fix /* the three fixed-point words */, r->f66, 0x200, 0, 0);
+        Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f66, 0x200, 0, 0);
     }
     timer = r->fE4 + 0x330000;
     r->fE4 = timer;
