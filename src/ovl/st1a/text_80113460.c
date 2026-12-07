@@ -44,13 +44,13 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
     switch (record->f09) {
     case 0:
         record->prev_anim_id = 0xFF;
-        if (((u8 *)scene)[9] == 9 && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 9 && ((StgMsgIn *)scene)->f10 == 1) {
             record->f09++;
         }
         break;
     case 1:
-        if (((u8 *)scene)[9] == 9) { /* PS1-layout */
-            switch (*(s32 *)((u8 *)scene + 0x10)) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 9) {
+            switch (((StgMsgIn *)scene)->f10) {
             case 0xA:
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x11);
                 break;
@@ -64,10 +64,10 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 1);
                 break;
             }
-        } else if (((u8 *)scene)[9] == 0xC && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
+        } else if (((StgMsgIn *)scene)->f09 == 0xC && ((StgMsgIn *)scene)->f10 == 1) {
             Stg_start_first_script_cursor_b(record, cursor, 2);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0);
-        } else if (((u8 *)scene)[9] == 0xE && *(s32 *)((u8 *)scene + 0x10) == 0x12C) { /* PS1-layout */
+        } else if (((StgMsgIn *)scene)->f09 == 0xE && ((StgMsgIn *)scene)->f10 == 0x12C) {
             Stg_start_first_script_cursor_b(record, cursor, 0xE);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x12);
             record->anim_id = 0x11;
@@ -76,7 +76,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     case 2:
-        if (((u8 *)scene)[9] == 0xF && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0xF && ((StgMsgIn *)scene)->f10 == 1) {
             Stg_start_first_script_cursor_b(record, cursor, 3);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 1);
             record->anim_id = 0x12;
@@ -85,8 +85,8 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     case 3:
-        if (((u8 *)scene)[9] == 0xF) { /* PS1-layout */
-            switch (*(s32 *)((u8 *)scene + 0x10)) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0xF) {
+            switch (((StgMsgIn *)scene)->f10) {
             case 0x28:
             case 5:
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x11);
@@ -96,7 +96,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 1);
                 break;
             }
-        } else if (((u8 *)scene)[9] == 0x11 && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
+        } else if (((StgMsgIn *)scene)->f09 == 0x11 && ((StgMsgIn *)scene)->f10 == 1) {
             Stg_start_first_script_cursor_b(record, cursor, 2);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 3);
             record->f09++;
@@ -106,16 +106,16 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     case 4:
-        if (((u8 *)scene)[9] == 0x11) { /* PS1-layout */
-            if (*(s32 *)((u8 *)scene + 0x10) == 0xA) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x11) {
+            if (((StgMsgIn *)scene)->f10 == 0xA) {
                 Stg_start_first_script_cursor_b(record, cursor, 0xF);
-            } else if (*(s32 *)((u8 *)scene + 0x10) == 0x1E) { /* PS1-layout */
+            } else if (((StgMsgIn *)scene)->f10 == 0x1E) {
                 Stg_start_first_script_cursor_b(record, cursor, 4);
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 4);
                 record->anim_id = 0x14;
                 cursor->f02 = 0;
             }
-        } else if (((u8 *)scene)[9] == 0x12 && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
+        } else if (((StgMsgIn *)scene)->f09 == 0x12 && ((StgMsgIn *)scene)->f10 == 1) {
             record->f56 = 0x700;
             Stg_start_first_script_cursor_b(record, cursor, 2);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 2);
@@ -123,7 +123,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     case 5:
-        if (((u8 *)scene)[9] == 0x13 && *(s32 *)((u8 *)scene + 0x10) == 0xA) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x13 && ((StgMsgIn *)scene)->f10 == 0xA) {
             Stg_start_first_script_cursor_b(record, cursor, 5);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 4);
             record->anim_id = 0x15;
@@ -132,8 +132,8 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     case 6:
-        if (((u8 *)scene)[9] == 0x13) { /* PS1-layout */
-            switch (*(s32 *)((u8 *)scene + 0x10)) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x13) {
+            switch (((StgMsgIn *)scene)->f10) {
             case 0xF:
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x13);
                 break;
@@ -153,7 +153,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 2);
                 break;
             }
-        } else if (((u8 *)scene)[9] == 0x15 && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
+        } else if (((StgMsgIn *)scene)->f09 == 0x15 && ((StgMsgIn *)scene)->f10 == 1) {
             Stg_start_first_script_cursor_b(record, cursor, 2);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 2);
             record->anim_id = 0x16;
@@ -162,7 +162,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     case 7:
-        if (((u8 *)scene)[9] == 0x15 && *(s32 *)((u8 *)scene + 0x10) == 0xA) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x15 && ((StgMsgIn *)scene)->f10 == 0xA) {
             Stg_start_first_script_cursor_b(record, cursor, 0xE);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x13);
         }
@@ -175,8 +175,8 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         break;
     case 8:
         record->prev_anim_id = 0xFF;
-        if (((u8 *)scene)[9] == 0x15) { /* PS1-layout */
-            switch (*(s32 *)((u8 *)scene + 0x10)) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x15) {
+            switch (((StgMsgIn *)scene)->f10) {
             case 0x32:
                 Stg_start_first_script_cursor_b(record, cursor, 3);
                 Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x15);
@@ -191,10 +191,10 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     case 9:
-        if (((u8 *)scene)[9] == 0x15 && *(s32 *)((u8 *)scene + 0x10) == 0x78) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x15 && ((StgMsgIn *)scene)->f10 == 0x78) {
             Stg_start_first_script_cursor_b(record, cursor, 7);
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 5);
-        } else if (((u8 *)scene)[9] == 0x16 && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
+        } else if (((StgMsgIn *)scene)->f09 == 0x16 && ((StgMsgIn *)scene)->f10 == 1) {
             record->anim_id = 0x17;
             cursor->f02 = 0;
             Stg_start_first_script_cursor_b(record, cursor, 2);
@@ -204,7 +204,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         break;
     case 10:
         record->prev_anim_id = 0xFF;
-        if (((u8 *)scene)[9] == 0x17 && *(s32 *)((u8 *)scene + 0x10) == 0x69) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x17 && ((StgMsgIn *)scene)->f10 == 0x69) {
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x11);
             record->f09++;
         }
@@ -220,7 +220,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         break;
     case 12:
         record->prev_anim_id = 0xFF;
-        switch (*(s32 *)((u8 *)scene + 0x10)) { /* PS1-layout */
+        switch (((StgMsgIn *)scene)->f10) {
         case 0x78:
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 0x11);
             break;
@@ -241,9 +241,9 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     case 13:
-        if (((u8 *)scene)[9] == 0x17 && *(s32 *)((u8 *)scene + 0x10) == 0x122) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x17 && ((StgMsgIn *)scene)->f10 == 0x122) {
             Stg_start_second_script_cursor_b(record, (StgInitB *)cursor, 7);
-        } else if (((u8 *)scene)[9] == 0x18 && *(s32 *)((u8 *)scene + 0x10) == 1) { /* PS1-layout */
+        } else if (((StgMsgIn *)scene)->f09 == 0x18 && ((StgMsgIn *)scene)->f10 == 1) {
             record->anim_id = 0x18;
             cursor->f02 = 0;
             record->f108 = 0x14;
@@ -255,12 +255,12 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         break;
     case 14:
         record->prev_anim_id = 0xFF;
-        if (((u8 *)scene)[9] == 0x19 && *(s32 *)((u8 *)scene + 0x10) == 5) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x19 && ((StgMsgIn *)scene)->f10 == 5) {
             record->f09++;
         }
         break;
     case 15:
-        if (((u8 *)scene)[9] == 0x1D && *(s32 *)((u8 *)scene + 0x10) == 5) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x1D && ((StgMsgIn *)scene)->f10 == 5) {
             record->anim_id = 0x19;
             cursor->f02 = 0;
             Stg_start_first_script_cursor_b(record, cursor, 0xA);
@@ -269,8 +269,8 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
         }
         break;
     case 16:
-        if (((u8 *)scene)[9] == 0x20) { /* PS1-layout */
-            switch (*(s32 *)((u8 *)scene + 0x10)) { /* PS1-layout */
+        if (((StgMsgIn *)scene)->f09 == 0x20) {
+            switch (((StgMsgIn *)scene)->f10) {
             case 0x1E:
                 record->anim_id = 0x1A;
                 cursor->f02 = 0;
