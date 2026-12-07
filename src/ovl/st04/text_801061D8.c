@@ -678,7 +678,7 @@ extern u16 St04_tour_waypoint_depths[];
 /* Walks toward the centers of four waypoint boxes. Turns back on collision or a height
  * discontinuity and signals the dispatcher when a waypoint box is reached. */
 void Stg_step_waypoint_box_tour(StgRec *actor) {
-    StgTail348 *tour = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
+    StgSub64 *tour = (StgSub64 *)&actor->sub;
     u16 *waypoint_index;
     s32 collision;
     s32 ground_height;
@@ -692,7 +692,7 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
         actor->state = 1;
         actor->anim_id = 1;
         actor->vel_x = 0x31;
-        waypoint_index = (u16 *)((u8 *)actor + 0x384); /* PS1-layout */
+        waypoint_index = &((St04Kind13Rec *)actor)->f384;
         actor->f37C = St04_tour_waypoint_x[*waypoint_index * 4] + ((s16)St04_tour_waypoint_widths[*waypoint_index * 4] >> 1);
         actor->f37E = 0;
         actor->f380 = St04_tour_waypoint_z[*waypoint_index * 4] + ((s16)St04_tour_waypoint_depths[*waypoint_index * 4] >> 1);
@@ -705,17 +705,17 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
         actor->pos.y = ground_height;
         actor->f20 = (u32)ground_height << 16;
         pos_y = actor->pos.y;
-        delta_y = pos_y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
-        if ((delta_y < 0 ? -(pos_y - *(s16 *)((u8 *)actor + 0x2E)) : delta_y) >= 0x21) { /* PS1-layout */
+        delta_y = pos_y - ((StgMove *)actor)->pos2.y;
+        if ((delta_y < 0 ? -(pos_y - ((StgMove *)actor)->pos2.y) : delta_y) >= 0x21) {
             actor->f56 = (actor->f56 + 0x800) & 0xFFF;
-            actor->pos.y = *(u16 *)((u8 *)actor + 0x2E); /* PS1-layout */
-            actor->f20 = *(u32 *)((u8 *)actor + 0x38); /* PS1-layout */
+            actor->pos.y = ((StgMove *)actor)->pos2.y;
+            actor->f20 = ((StgMove *)actor)->fix2.y;
             return;
         }
         if (collision & 0xF00) {
             actor->f56 = (actor->f56 + 0x800) & 0xFFF;
         }
-        waypoint_index = (u16 *)((u8 *)tour + 0x3C); /* PS1-layout */
+        waypoint_index = &tour->f3C;
         offset_x = actor->pos.x - (s16)St04_tour_waypoint_x[*waypoint_index * 4];
         offset_z = actor->pos.z - (s16)St04_tour_waypoint_z[*waypoint_index * 4];
         if ((u32)offset_x < (u32)(s16)St04_tour_waypoint_widths[*waypoint_index * 4] && (u32)offset_z < (u32)(s16)St04_tour_waypoint_depths[*waypoint_index * 4]) {
@@ -723,7 +723,7 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
             if (*waypoint_index >= 4) {
                 *waypoint_index = 0;
             }
-            tour->flags |= 1;
+            tour->sub.flags |= 1;
         }
         break;
     }
@@ -747,7 +747,7 @@ void St04_step_anim_chain_10_11_17(StgRec *obj) {
         if (subrec->f4 < 0) {
             obj->state = 2;
             obj->anim_id = 0x11;
-            subrec->f4 = (STG_GET_BYTE_PAIR_HALF(subrec->f2, subrec->cnt) & 3) * 0x17; /* PS1-layout */
+            subrec->f4 = (STG_GET_BYTE_PAIR_HALF(subrec->f2, subrec->cnt) & 3) * 0x17;
     case 2:
             subrec->f4 = subrec->f4 - 1;
             if (subrec->f4 < 0) {
@@ -773,7 +773,7 @@ void St04_step_quarter_turn_hit_check(StgRec *obj) {
     StgSub64 *extended_sub;
     s32 hit;
 
-    extended_sub = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
+    extended_sub = (StgSub64 *)&obj->sub;
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -799,7 +799,7 @@ void St04_step_quarter_turn_hit_check(StgRec *obj) {
             obj->state = 2;
             obj->anim_id = 0x14;
             obj->vel_x = 0x26;
-            extended_sub->sub.f6 = (((STG_GET_BYTE_PAIR_HALF(extended_sub->sub.f2, extended_sub->sub.cnt) & 3) + 1) << 5); /* PS1-layout: halfword over f2 and cnt */
+            extended_sub->sub.f6 = (((STG_GET_BYTE_PAIR_HALF(extended_sub->sub.f2, extended_sub->sub.cnt) & 3) + 1) << 5); /* one lhu over f2 and cnt */
             extended_sub->sub.f4 = extended_sub->sub.f6;
         } else {
             if (extended_sub->sub.flags & 0x40) {
@@ -944,7 +944,7 @@ void St04_step_face_player_message(StgRec *obj) {
 /* Faces the selected waypoint over eight ticks and sets the completion bit. The alternate
  * path turns toward a point just ahead of the actor. */
 void Stg_step_face_tour_waypoint(StgRec *obj) {
-    StgTail348 *tail = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    StgTail348 *tail = (StgTail348 *)&obj->sub;
     SVECTOR *pos;
     SVECTOR *target;
     s32 remaining_turn;
@@ -955,10 +955,10 @@ void Stg_step_face_tour_waypoint(StgRec *obj) {
         obj->anim_id = 1;
         if (obj->f03 == 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 14 differing lines, size 420 -> 416 B. */
-            obj->f37C = St04_tour_waypoint_x[*(u16 *)((u8 *)obj + 0x384) * 4] + ((s16)St04_tour_waypoint_widths[*(u16 *)((u8 *)obj + 0x384) * 4] >> 1); /* PS1-layout */
+            obj->f37C = St04_tour_waypoint_x[((St04Kind13Rec *)obj)->f384 * 4] + ((s16)St04_tour_waypoint_widths[((St04Kind13Rec *)obj)->f384 * 4] >> 1);
             obj->f37E = 0; /* store position kept for the match (between the two table reads) */
             /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines, size 420 -> 416 B. */
-            obj->f380 = St04_tour_waypoint_z[*(u16 *)((u8 *)obj + 0x384) * 4] + ((s16)St04_tour_waypoint_depths[*(u16 *)((u8 *)obj + 0x384) * 4] >> 1); /* PS1-layout */
+            obj->f380 = St04_tour_waypoint_z[((St04Kind13Rec *)obj)->f384 * 4] + ((s16)St04_tour_waypoint_depths[((St04Kind13Rec *)obj)->f384 * 4] >> 1);
         } else {
             obj->f37E = 0;
             obj->f37C = obj->pos.x;
@@ -995,11 +995,11 @@ s32 Stg_pick_weighted_branch(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s16 sum = 0;
     s16 i; /* asm: `sll v0,a1,16; sra v0,v0,16` narrows the counter (a1/v0) that an addiu steps */
-    u32 idx = *(u16 *)((u8 *)rec + 0x384); /* PS1-layout */
+    u32 idx = ((St04Kind13Rec *)rec)->f384;
 
     for (i = 0; i < 3; i++) {
         sum += St04_tour_branch_weights[idx][i];
-        if ((*(u16 *)((u8 *)rec + 0x34A) & 0xF) < sum) { /* PS1-layout */
+        if ((STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0xF) < sum) {
             break;
         }
     }
