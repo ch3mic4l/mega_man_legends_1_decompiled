@@ -1399,7 +1399,7 @@ extern u32 St0a_shooter_handlers[];
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
  * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
 void Stg_shooter_run(StgRec *r) {
-    u8 *s = (u8 *)r + 0x308; /* PS1-layout */
+    StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
@@ -1412,7 +1412,7 @@ void Stg_shooter_run(StgRec *r) {
         func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
     }
     if (r->f36A & 8) {
-        if (*(s32 *)((u8 *)r + 0x5C) != *(s32 *)&r->f320) { /* PS1-layout */
+        if (*(s32 *)&r->prev_rot_x != *(s32 *)&r->f320) {
             if (*(s8 *)&r->f370 == 0) {
                 func_8001A050(0x147, &r->pos);
                 *(s8 *)&r->f370 = 0xA;
@@ -1422,11 +1422,11 @@ void Stg_shooter_run(StgRec *r) {
         } else {
             *(s8 *)&r->f370 = 0;
         }
-        *(StgPos *)s = *(StgPos *)((u8 *)r + 0x190); /* PS1-layout */
-        func_800341BC(s, 0xA0, 0, 0x8000, r->f01, s + 0x28 /* PS1-layout */,
-                     *(u16 *)(s + 0x5C) /* PS1-layout */ | 0x4080000, 0, 0);
+        *(StgPos *)sh = *(StgPos *)&r->f180[2]; /* PS1-layout */
+        func_800341BC((u8 *)sh, 0xA0, 0, 0x8000, r->f01, (u8 *)sh + 0x28 /* PS1-layout */,
+                     (u16)sh->f364 | 0x4080000, 0, 0);
     }
-    *(u32 *)(s + 0x28) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(sh->f330, sh->f332, 0, 0);
 }
 
 /* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
@@ -1513,7 +1513,7 @@ void Stg_track_player_pitch(StgRec *);
 /* Action 0 of the shooter (St0a_shooter_mode_handlers[0]; the st0c/st10/st11 copies share the body): counts the cooldown f36C down, probes the line to the
  * player in range and, on a hit with the cooldown at 0, sets f09 = 1 (Stg_shooter_fire) with burst 3; with mask 0x14 of f36A it turns the turret toward the player. */
 void Stg_shooter_watch(StgRec *actor) {
-    u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
+    StgShooter308 *sh = &((StgShooterRec *)actor)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s8 *)&actor->f36C != 0) {
@@ -1535,14 +1535,14 @@ void Stg_shooter_watch(StgRec *actor) {
                 && *(s8 *)&actor->f36C == 0) {
                 actor->f09 = 1;
                 actor->f36E = 0;
-                *((u8 *)actor + 0x36D) = 3; /* PS1-layout */
+                ((StgShooterRec *)actor)->shooter.burst = 3;
             }
         }
     }
-    if (sub[0x62] & 0x14) { /* PS1-layout */
-        s32 base = actor->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
+    if (sh->f36A & 0x14) {
+        s32 base = actor->f56 + sh->f320.vy;
 
-        *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
+        sh->f320.vy = (sh->f320.vy + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF;
         Stg_track_player_pitch(actor);
     }
 }
@@ -1611,7 +1611,7 @@ void Stg_shooter_fire(StgRec *r) {
 /* State handler: while any bit of mask 0x14 of f36A is set and f36E is below 0x3C, f320.vy is turned towards the player (func_80031BEC, step 0x10)
  * and Stg_track_player_pitch is called. Then the countdown f36E counts down by one; at 0 f09 becomes 1 if the byte at 0x36D is not 0, else 0x36D = 3, 0x36C = 0x3C and f09 = 0. */
 void Stg_shooter_wait_next_shot(StgRec *r) {
-    u8 *sub = (u8 *)r + 0x308; /* PS1-layout */
+    StgShooter308 *sh = &((StgShooterRec *)r)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if ((r->f36A & 0x14) && (r->f36E < 0x3C)) {
@@ -1620,17 +1620,17 @@ void Stg_shooter_wait_next_shot(StgRec *r) {
         r->f320.vy = (r->f320.vy + turn) & 0xFFF;
         Stg_track_player_pitch(r);
     }
-    if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; r->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
-        if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
+    if (sh->countdown == 0) { /* f36E through the +0x308 base; r->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
+        if (sh->burst != 0) {
             r->f09 = 1;
             return;
         }
-        sub[0x65] = 3; /* PS1-layout */
-        sub[0x64] = 0x3C; /* PS1-layout */
+        sh->burst = 3;
+        sh->cooldown = 0x3C;
         r->f09 = 0;
         return;
     }
-    sub[0x66] = sub[0x66] - 1; /* PS1-layout: f36E, see the test above */
+    sh->countdown = sh->countdown - 1; /* f36E, see the test above */
 }
 
 #ifdef NON_MATCHING
