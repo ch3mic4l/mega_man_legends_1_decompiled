@@ -721,7 +721,7 @@ void St00_idle_ruin_scene_cue_02_group0(TitleCtl *scene) {
 
 }
 
-/* Title controller: at its counter 0x23 the byte at offset 0x128 of the record f28 is set to 0xC. */
+/* Title controller: at its counter 0x23 the byte f128 of the record f28 is set to 0xC. */
 void St00_cue_set_actor_byte_128(TitleCtl *c) {
     StgRec *rec = (StgRec *)c;
 
@@ -780,7 +780,7 @@ void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
 
 void func_8002EE90(s32 a, s32 b);
 
-/* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0, its byte at offset 0x128 is set to 0xD, and
+/* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0, its byte f128 is set to 0xD, and
  * func_8002EE90(0x40, 0x80) is called. */
 void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
     if (c->f10 == 0) {
