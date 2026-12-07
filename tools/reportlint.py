@@ -1441,7 +1441,10 @@ def tip_gates(tree, base, tip, lines, runs, line):
             ("H7", "make mergetests-range", "mergetests", [p for p in paths if p.startswith(MERGETESTS_INPUTS)],
              "path(s) under config/ or tests/",
              "a pytest run of single test files never stands in (docs/lane-rules.md [C7]): run `make mergetests-range "
-             "BASE=<BASE>` in MJS at the tip and retain it (`tools/checksummary.py record`)")):
+             "BASE=<BASE>` in MJS at the tip and retain it (`tools/checksummary.py record`)"),
+            ("H8", "make check", "make check", [p for p in paths if reportaudit.covered(p)], "make-check input(s)",
+             "a run of an earlier commit is no evidence for the tip: run `make check` in MJS at the tip and retain it "
+             "(`tools/checksummary.py record`); no ack accepted")):
         if not wanted or _clean_tip_runs(runs, kind, at):
             continue
         revs = reportaudit.evidence_revisions(tree, lines, command)
@@ -3807,8 +3810,8 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             ("H6", lambda: reportaudit.commit_gate(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"),
                                                    stem)),
             ("O12", lambda: reportaudit.item_rows(tree, audit_base, audit_tip, brief, o_rows_)),
-            # m7-retrotool22 r1 (retro 2026-12-06 #1 #2): [H7] mergetests-range at the tip
-            ("H7", lambda: tip_gates(tree, audit_base, audit_tip, audit_lines, runs, field[1] if field else 1)),
+            # m7-retrotool22 r1 (retro 2026-12-06 #1 #2): [H7] mergetests-range and [H8] make check at the tip
+            ("H8", lambda: tip_gates(tree, audit_base, audit_tip, audit_lines, runs, field[1] if field else 1)),
         ):
             try:
                 out += check()

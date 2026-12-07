@@ -101,3 +101,42 @@ def test_h7_h8_document_only_range_is_exempt(tree):
     commit(tree, "docs/notes.md")
     tip = commit(tree, "tools/helper.py")
     assert lint(tree, base, tip) == []
+
+
+# --- [H8] retro 2026-12-06 #2 ------------------------------------------------------------------------------------------------
+
+def test_h8_code_range_without_tip_make_check(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "src/a.c")
+    assert rules(lint(tree, base, tip)) == ["H8"]
+
+
+def test_h8_make_check_of_an_earlier_sha_is_a_finding(tree):
+    """The censusjob2fix1 / decompsync1 case: the cited job ran at an earlier commit than the tip handed in."""
+    base = git(tree, "rev-parse", "HEAD")
+    first = commit(tree, "src/a.c")
+    tip = commit(tree, "include/a.h")
+    record(tree, "make check", first)
+    found = lint(tree, base, tip, f"- make check: exit 0 at {first[:10]} (MJS job j1)\n")
+    assert rules(found) == ["H8"] and first[:10] in found[0][2] and tip[:10] in found[0][2]
+
+
+def test_h8_make_check_at_tip_is_clean(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    commit(tree, "src/a.c")
+    tip = commit(tree, "docs/claims.md")
+    record(tree, "make check", tip)
+    assert lint(tree, base, tip) == []
+
+
+def test_h8_report_line_at_tip_is_accepted_as_for_h1(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "src/a.c")
+    assert lint(tree, base, tip, f"- make check at {tip[:10]}: exit 0, byte-identical\n") == []
+
+
+def test_h8_failed_tip_run_is_no_pass(tree):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "src/a.c")
+    record(tree, "make check", tip, exit=2, line="make: *** [check] Error 1")
+    assert "H8" in rules(lint(tree, base, tip))
