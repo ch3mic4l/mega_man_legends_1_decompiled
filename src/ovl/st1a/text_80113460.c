@@ -295,7 +295,7 @@ void MainGate_step_actor_variant_0_scene_cues(StgRec *record, void *scene, void 
     } else {
         func_80032488(record);
     }
-    if (((u8 *)cursor)[0x12] != 0) { /* PS1-layout */
+    if (cursor->f12 != 0) {
         func_8002C8CC((u8 *)record, 0x32, 0x200, 0);
     }
 }
