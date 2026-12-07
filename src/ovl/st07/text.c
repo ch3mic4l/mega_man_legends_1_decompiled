@@ -26,6 +26,17 @@ s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 St07_vertex_track_0F_10_script_cursor;
 extern s16 St07_vertex_track_0F_10_elapsed_ticks;
 
+/* One 4-byte entry of the vertex-track scripts the four *_script_cursor words point at (m7-subrec36): command is the byte
+ * Stg_restart_track_0F_10, Stg_restart_track_11_12, Stg_restart_track_10_11 and Stg_restart_track_12_13 hand to Math_pack_divmod_scaled
+ * (lbu); duration the hold time St07_step_vertex_scripts_0F_12 and St07_step_vertex_scripts_10_13 read (lh): 0 holds, a negative
+ * value jumps back by that many entries, a positive one advances after that many ticks. */
+typedef struct {
+    u8 command;  /* 0x00 */
+    u8 pad1;
+    s16 duration; /* 0x02 */
+} St07VertexStep;
+PS1_LAYOUT(St07VertexStep, 0x4);
+
 void func_800322A8(u8 *, s32, s32);
 
 void func_80031988(u8 *rec);
@@ -149,7 +160,8 @@ void Stg_dispatch_f04(TitleCtl *c) {
 
 extern u8 St07_title_intro_spawn_record[], St07_title_intro_load_camera_commands[], St07_title_intro_load_cue_rows[], St07_title_intro_confirm_camera_commands[], St07_title_intro_confirm_cue_rows[];
 extern u8 St07_title_record_initializers[]; /* 8-byte records at +0, +4, +6: a byte and two halfwords (PS1-layout) */
-extern u8 D_800BBA90[], D_800BBAB0; /* the title records: 0x38-byte stride, fields at +0, +0x20, +0x22 (PS1-layout) */
+extern u8 D_800BBA90[]; /* the title records: 0x38-byte stride, fields at +0, +0x20, +0x22 (PS1-layout) */
+extern s16 D_800BBAB0; /* the halfword at +0x20 of title record 0, its own symbol (st02 declares it the same) */
 extern s32 D_800BBC20;
 extern s16 D_800BBC26;
 extern u32 D_800BC7F0;
@@ -602,19 +614,19 @@ void Title_enable_scene_7_actors(StgHdlRec *h) {
         a = PS1_P(StgRec, ((StgRec *)h)->f34);
         a->f09 = 1;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         a->f09 = 2;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         a->f09 = 3;
         a->state = 0;
         a = PS1_P(StgRec, ((StgRec *)h)->f40);
         a->f09 = 4;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f44);
         a->f09 = 8;
         a->state = 0;
-        *PS1_P(s16, PS1_A(&D_800BBAB0)) = -0x80; /* PS1-layout: the halfword at +0x20 of title record 0 */
+        D_800BBAB0 = -0x80;
         D_800BBB20 = -0x168;
         D_800BBB90 = -0x168;
         D_800BBBC8 = -0x168;
@@ -676,11 +688,11 @@ void Title_step_scene_6_effects(StgHdlRec *h) {
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f34);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         b->f09 = 2;
         b->state = 0;
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f40);
         b->f00 |= 2;
@@ -749,7 +761,7 @@ void Title_step_linked_actor_cues(StgHdlRec *h) {
         a->f00 |= 2;
     }
     if (((StgRec *)h)->f10 == 0xA) {
-        c = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address word at +0x38 of the record */
+        c = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         c->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x3C) {
@@ -977,19 +989,19 @@ void Title_enable_scene_7_uniform_actors(StgHdlRec *h) {
         a = PS1_P(StgRec, ((StgRec *)h)->f34);
         a->f09 = 1;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         a->f09 = 1;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         a->f09 = 1;
         a->state = 0;
         a = PS1_P(StgRec, ((StgRec *)h)->f40);
         a->f09 = 1;
         a->state = 0;
-        a = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout */
+        a = PS1_P(StgRec, ((TitleCtl *)h)->f44);
         a->f09 = 1;
         a->state = 0;
-        *PS1_P(s16, PS1_A(&D_800BBAB0)) = -0x80; /* PS1-layout: the halfword at +0x20 of title record 0 */
+        D_800BBAB0 = -0x80;
         D_800BBB20 = -0x168;
         D_800BBB90 = -0x168;
         D_800BBBC8 = -0x168;
@@ -1043,13 +1055,13 @@ void Title_start_scene_6_actors(StgHdlRec *h) {
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f34);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x38)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x3C)); /* PS1-layout: object address words at +0x38 / +0x3C of the record */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         b->f00 |= 2;
         b = PS1_P(StgRec, ((StgRec *)h)->f40);
         b->f00 |= 2;
-        b = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x44)); /* PS1-layout: an address word at +0x44, over the halfwords f44/f46 */
+        b = PS1_P(StgRec, ((TitleCtl *)h)->f44);
         b->f00 |= 2;
         spawn_pos[0] = 0xB8;
         spawn_pos[1] = -0x6E;
@@ -1183,11 +1195,11 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
         c1 = PS1_P(StgRec, ((StgRec *)h)->f28);
         c1->f09 = 0xB;
         c1->state = 0;
-        c2 = PS1_P(StgRec, ((StgRec *)h)->f30); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((StgRec *)h)->f30);
         *(u8 *)c2 |= 2;
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         c2->f56 = 0x955;
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.z); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         c2->f56 = 0x555;
         c1 = PS1_P(StgRec, ((StgRec *)h)->f2C);
         c1->f0C = 1;
@@ -1197,17 +1209,17 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x78) {
         c1 = PS1_P(StgRec, ((StgRec *)h)->f2C);
         c1->f0C = 0;
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f34); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((StgRec *)h)->f34);
         c2->f110 = 9;
         c2->f09 = 7;
         c2->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x7B) {
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f38);
         c2->f110 = 9;
         c2->f09 = 7;
         c2->state = 0;
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->f38.z); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f3C);
         c2->f110 = 9;
         c2->f09 = 7;
         c2->state = 0;
@@ -1219,7 +1231,7 @@ void Title_step_actor_mode_7_group(StgHdlRec *h) {
         c2->state = 0;
     }
     if (((StgRec *)h)->f10 == 0x83) {
-        c2 = PS1_P(StgRec, *(u32 *)&((StgRec *)h)->vel_x); /* PS1-layout */
+        c2 = PS1_P(StgRec, ((TitleCtl *)h)->f44);
         c2->f110 = 9;
         c2->f09 = 7;
         c2->state = 0;
@@ -1692,10 +1704,9 @@ void Stg_step_actor_motion_snapshot(StgRec *obj) {
         obj->f08++;
         return;
     }
-    /* PS1-layout: 0x14 -> 0x2C, 0x1C..0x2B -> 0x34..0x43, 0x54 -> 0x5C */
-    *(StgPos *)((u8 *)obj + 0x2C) = *(StgPos *)((u8 *)obj + 0x14);
-    *(StgPos32 *)((u8 *)obj + 0x34) = *(StgPos32 *)((u8 *)obj + 0x1C);
-    *(StgPos *)((u8 *)obj + 0x5C) = *(StgPos *)((u8 *)obj + 0x54);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     func_80032488(obj);
 }
 
@@ -1880,7 +1891,7 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines (296 -> 288 B) (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, St07_vertex_track_0F_10_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(St07VertexStep, St07_vertex_track_0F_10_script_cursor)->duration;
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St07_vertex_track_0F_10_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St07_vertex_track_0F_10_script_cursor += ...` is cached) */
@@ -1892,13 +1903,13 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, St07_vertex_track_0F_10_script_cursor)[1]) { /* PS1-layout: duration halfword */
+            if (count == PS1_P_LOW(St07VertexStep, St07_vertex_track_0F_10_script_cursor)->duration) {
                 St07_vertex_track_0F_10_script_cursor += 4;
                 Stg_restart_track_0F_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, St07_vertex_track_11_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(St07VertexStep, St07_vertex_track_11_12_script_cursor)->duration;
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St07_vertex_track_11_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St07_vertex_track_11_12_script_cursor += ...` is cached) */
@@ -1910,7 +1921,7 @@ void St07_step_vertex_scripts_0F_12(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, St07_vertex_track_11_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
+            if (count == PS1_P_LOW(St07VertexStep, St07_vertex_track_11_12_script_cursor)->duration) {
                 St07_vertex_track_11_12_script_cursor += 4;
                 Stg_restart_track_11_12(record);
             }
@@ -2121,7 +2132,7 @@ void Stg_step_scripted_actor(ObjHdr *hdr) {
     s32 height;
 
     actor = (StgRec *)hdr;
-    scripts = (StgSeq *)((u8 *)actor + 0x4E0); /* PS1-layout: actor sub-record behind the record */
+    scripts = (StgSeq *)actor->f4E0; /* the sub-record bytes StgRec declares at +0x4E0 */
     if (actor->f08 == 0) {
         actor->f00 |= 2;
         func_8002F9C4((u8 *)actor, NULL);
@@ -2242,7 +2253,7 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(s16, St07_vertex_track_10_11_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(St07VertexStep, St07_vertex_track_10_11_script_cursor)->duration;
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St07_vertex_track_10_11_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St07_vertex_track_10_11_script_cursor += ...` is cached) */
@@ -2254,13 +2265,13 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, St07_vertex_track_10_11_script_cursor)[1]) { /* PS1-layout: duration halfword */
+            if (count == PS1_P_LOW(St07VertexStep, St07_vertex_track_10_11_script_cursor)->duration) {
                 St07_vertex_track_10_11_script_cursor += 4;
                 Stg_restart_track_10_11(record);
             }
         }
     }
-    duration = PS1_P_LOW(s16, St07_vertex_track_12_13_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
+    duration = PS1_P_LOW(St07VertexStep, St07_vertex_track_12_13_script_cursor)->duration;
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St07_vertex_track_12_13_script_cursor; /* read-modify-write through the global's address, as the original does (plain `St07_vertex_track_12_13_script_cursor += ...` is cached) */
@@ -2272,7 +2283,7 @@ void St07_step_vertex_scripts_10_13(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(s16, St07_vertex_track_12_13_script_cursor)[1]) { /* PS1-layout: duration halfword */
+            if (count == PS1_P_LOW(St07VertexStep, St07_vertex_track_12_13_script_cursor)->duration) {
                 St07_vertex_track_12_13_script_cursor += 4;
                 Stg_restart_track_12_13(record);
             }
