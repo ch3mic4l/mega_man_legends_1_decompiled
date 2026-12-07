@@ -1660,13 +1660,13 @@ void Stg_award_a_turn(StgRec *obj) {
     case 2:
         if ((s8)obj->f0F != obj->f0B) {
             STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            ((St05Orb *)obj)->m[1] = 0;
+            ((St05Orb *)obj)->m[2] = 0x1000;
+            ((St05Orb *)obj)->m[3] = 0;
+            ((St05Orb *)obj)->m[4] = 0x1000;
+            ((St05Orb *)obj)->m[5] = 0;
+            ((St05Orb *)obj)->m[6] = 0;
+            ((St05Orb *)obj)->m[7] = 0;
             idx = obj->f0B & 7;
             rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
             RotMatrixZ((s32)((u32)(u16)St19_award_a_roll_angles[idx] << 16) >> 18, rot);
@@ -1787,13 +1787,13 @@ void Stg_award_a_part_move(StgRec *r) {
             func_8002F9C4((u8 *)holder, (u8 *)holder + 3); /* PS1-layout: the record and its byte at 3 */
             /* identity matrix written word by word, as the original does */
             STG_SET_HALF_PAIR(holder->pos.z, holder->pos.w, 0x1000, 0); /* matrix view at +0x18 (8 words) */
-            *(u32 *)((u8 *)holder + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x34) = 0; /* PS1-layout */
+            ((St05Orb *)holder)->m[1] = 0;
+            ((St05Orb *)holder)->m[2] = 0x1000;
+            ((St05Orb *)holder)->m[3] = 0;
+            ((St05Orb *)holder)->m[4] = 0x1000;
+            ((St05Orb *)holder)->m[5] = 0;
+            ((St05Orb *)holder)->m[6] = 0;
+            ((St05Orb *)holder)->m[7] = 0;
             RotMatrixX(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixY((u32)holder->f0B << 6, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixZ(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
@@ -1801,13 +1801,13 @@ void Stg_award_a_part_move(StgRec *r) {
             return;
         }
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* matrix view at +0x18 (8 words) */
-        *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x2C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x30) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)r + 0x34) = 0; /* PS1-layout */
+        ((St05Orb *)r)->m[1] = 0;
+        ((St05Orb *)r)->m[2] = 0x1000;
+        ((St05Orb *)r)->m[3] = 0;
+        ((St05Orb *)r)->m[4] = 0x1000;
+        ((St05Orb *)r)->m[5] = 0;
+        ((St05Orb *)r)->m[6] = 0;
+        ((St05Orb *)r)->m[7] = 0;
         RotMatrixZ(St19_award_a_roll_angles[holder->f0B & 7], (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
         RotMatrixY((s32)((u32)(s8)r->f0F << 6), (MATRIX *)((u8 *)r + 0x18)); /* PS1-layout */
         holder->f0B = holder->f0B + 1;
