@@ -380,7 +380,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
         }
         s->f4 = 0x10;
         s->f6 = 0;
-        *(s16 *)((u8 *)s + 8) = 0; /* PS1-layout */
+        s->f8 = 0;
         s->flags &= 0xFFD7;
         /* fall through */
     case 2:
@@ -778,7 +778,7 @@ extern u32 St00_matrix_actor_mode_handlers[];
 s32 func_8003648C(void *, u8 *);
 
 /* With the group flags at +0x348: mask 0x10 is set when mask 0x40 is set and func_8003648C(record + 0x36C, record) is not 0, else cleared; with mask 0x02
- * set it calls St00_apply_hit_damage(record). Then it calls the handler St00_matrix_actor_mode_handlers[f09], and decrements the halfword at +0xA of the group when that is
+ * set it calls St00_apply_hit_damage(record). Then it calls the handler St00_matrix_actor_mode_handlers[f09], and decrements the group's halfword fA (StgTail348.fA) when that is
  * not 0. With group flag mask 0x01: f09 0 -> f09 = 1 and the halfword at +0xA of the record cleared; f09 1 -> f02 = 3, f03 = 0x40, the word at +8
  * and the halfword at +0xA of the record cleared; any other f09 -> the halfword at +0xA cleared; then mask 0x01 of the group flags is cleared. */
 void St00_step_actor_contact_dispatch(StgRec *rec) {
@@ -793,8 +793,8 @@ void St00_step_actor_contact_dispatch(StgRec *rec) {
         St00_apply_hit_damage(rec);
     }
     PS1_FN(StgFn, St00_matrix_actor_mode_handlers[rec->f09])(rec);
-    if (*(s16 *)((u8 *)s + 0xA) != 0) {
-        *(s16 *)((u8 *)s + 0xA) -= 1; /* PS1-layout */
+    if (s->fA != 0) {
+        s->fA -= 1;
     }
     if (s->flags & 1) {
         /* f09 is read again here (the state step above may have changed it); a local copy taken before the call does not match (formlint) */

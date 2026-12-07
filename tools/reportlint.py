@@ -93,6 +93,10 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         the range added that names the task, for a check whose retained run of the tip (or of BASE, when the
                         claim says BASE) is non-zero, failed closed, or, for a check the brief requires, missing. A claim it
                         cannot check (no recorded runs, a check the brief does not require) is printed as unchecked.
+                        An MJS job's record (`tools/checksummary.py record --mjs-job ID`, the same record header with `mjs job`
+                        and `mjs state`) counts like a `run` record; one with no finished result, one in state `failed` (any exit
+                        code, 0 included; m7-checksumjob1fix1), or at a revision the tip does not contain, is no pass
+                        (m7-checksumjob1 r1).
   [U2] chronology       "A before/then/precedes/followed by/after/first B" about commits named by sha: checked by ancestry, else
                         commit date; a strong order claim it cannot tie to two commits is printed as unchecked.
   [F1] final-tip farm   With a brief that requires a farm check: a passing, non-dirty farm run of the tip (or of a commit with
@@ -115,6 +119,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
                         --range BASE..TIP --task ID`: exact path, `dir/` prefix, glob or `a` to `b` span; docs/claims.md itself always
                         allowed; master merges skipped). An edit after the release commit, a path never claimed and a path claimed only
                         later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info).
+                        A brief that says "no claim rows" (an instruction: `NO master merge, no claim rows`, `No claim row (...)`; not
+                        quoted) waives the own edits of commits with no row of the task at their parent (info; m7-postsweep1).
   [X2] carried failures (m7-retrotool16 r1; fixed fields since m7-retrotool19, retro 2026-12-03 #2) A pytest or mergetests run
                         with failures at the tip needs a BASE run of the same files, and may not fail more there than at BASE (a
                         tip-only failure is the range's regression, fixed in the range, not carried). Runs are read from two
@@ -150,7 +156,8 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [O10-O12] row evidence A final farm row cites its own clean tested revision (or an explained descendant); a carried repair
                         cites evidence for each named path or symbol; a production experiment quotes its own command and result.
   Class 1 (cited exits/PASS): a run whose exit is 0 but whose result line reports FAIL / NO VERDICT / CONFLICT / `N failed`, or
-                        a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]).
+                        a finding count above 0, backs no PASS ([U1]) and no `exit 0` ([K3] on the output's line, else [K4]); so does
+                        an exit-0 record that failed closed (an MJS job in state `failed`; m7-checksumjob1fix1).
 
   [L1-L2] recipes       For recipe-requesting briefs, import recipelint checks and retain its unchecked notes as notes.
 
@@ -1147,10 +1154,12 @@ def k_segment(i, x, parsed, skip_fm):
             if len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) != rec[0]["exit"]:
                 out.append(("K3", i, f"the line states exit {ex[0].group(1)} for {kind}; its retained output `{outs[0][0]}` "
                             f"recorded exit {rec[0]['exit']}: state the recorded exit status"))
-            elif len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) == 0 and line_failure(rec[0]):
-                # m7-retrotool7 r1 (class 1): `exit 0` agrees with the record's exit, not with its result line
+            elif len(outs) == 1 and len(here) == 1 and rec and len(ex) == 1 and int(ex[0].group(1)) == 0 and \
+                    exit0_failure(rec[0]):
+                # m7-retrotool7 r1 (class 1): `exit 0` agrees with the record's exit, not with its result line (or, since
+                # m7-checksumjob1fix1, with a record that failed closed)
                 out.append(("K3", i, f"the line states exit 0 for {kind}; its retained output `{outs[0][0]}` recorded exit 0, "
-                            f"but its result line is `{line_failure(rec[0])[:80]}`: state the result the output's line gives"))
+                            f"but {exit0_failure(rec[0])}: state the result the output's line gives"))
     if len(here) > 1:
         # m7-retrotool4 r1 (retrotool2 review P2 #1): a sentence naming several outputs binds each stated exit status to the
         # output named last before it (`both`/`all`/`each exit N`: to every one), whatever their kinds and counts
@@ -1163,11 +1172,11 @@ def k_segment(i, x, parsed, skip_fm):
                 if o["exit"] is not None and int(m.group(1)) != o["exit"]:
                     out.append(("K3", i, f"the line states exit {m.group(1)} for `{p}`; that retained output recorded exit "
                                 f"{o['exit']}: state the recorded exit status"))
-                elif int(m.group(1)) == 0 and line_failure(o):
+                elif int(m.group(1)) == 0 and exit0_failure(o):
                     # m7-retrotool7fix r1 (retrotool7 review P2): `exit 0` bound to one of several cited outputs agrees with
                     # that output's recorded exit, not with its result line (the single-output check above, for each target)
-                    out.append(("K3", i, f"the line states exit 0 for `{p}`; that retained output recorded exit 0, but its "
-                                f"result line is `{line_failure(o)[:80]}`: state the result the output's line gives"))
+                    out.append(("K3", i, f"the line states exit 0 for `{p}`; that retained output recorded exit 0, but "
+                                f"{exit0_failure(o)}: state the result the output's line gives"))
     return out
 
 
@@ -1368,6 +1377,13 @@ class Runs:
         # finding; before it (no record header anywhere), unchecked
         self.recorded = any(o["recorded"] for o in self.outs)
         self._trees = {}
+        # m7-checksumjob1 r1: an MJS job record (`checksummary.py record`) backs a PASS like a `run` record, unless it ran at a
+        # revision the tip does not contain (or names none): then it is no pass ([U1], [K4])
+        for o in self.outs:
+            why = checksummary.mjs_foreign(tree, o, head)
+            if why:
+                o["mjs_foreign"] = why
+                o["failed_closed"] = o["failed_closed"] or why
 
     def tree_of(self, rev):
         if rev not in self._trees:
@@ -1407,6 +1423,17 @@ def line_failure(o):
         return line
     if o.get("kind") in K4_FINDING_KINDS and (o.get("count") or 0) > 0:
         return line
+    return None
+
+
+def exit0_failure(o):
+    """Why a recorded exit 0 of output O is no `exit 0` to claim: `its result line is ...` (`line_failure`), or `it failed closed
+    (...)` (m7-checksumjob1fix1: an MJS job the scheduler marked `failed` records exit 0 and fails closed); else None."""
+    bad = line_failure(o)
+    if bad:
+        return f"its result line is `{bad[:80]}`"
+    if o.get("exit") == 0 and o.get("failed_closed"):
+        return f"it failed closed ({o['failed_closed']})"
     return None
 
 
@@ -1464,6 +1491,11 @@ def u_judge(runs, kind, label, where, words, required=None, cited=None):
             return None, (f"{where}says `{words[:90]}`; the output it names, `{u_name(runs.tree, sel[0])}`, passed at "
                           f"{(sel[0]['rev'] or 'an unrecorded revision')[:10]}, not at {rev}: unchecked, not a pass")
         return None, None
+    foreign = [o for o in mine if o.get("mjs_foreign") and not runs.at(o, label)]
+    if foreign and label != "base":
+        o = foreign[0]
+        return (f"{where}says `{words[:90]}`, but its retained MJS job record `{u_name(runs.tree, o)}` is no evidence for "
+                f"{rev}: {o['mjs_foreign']}; record a job that ran at the tip (`tools/checksummary.py record`)"), None
     here = [o for o in mine if runs.at(o, label)]
     good_runs = [o for o in here if u_passed(o)]
     bad = [o for o in here if u_passed(o) is False]
@@ -1708,11 +1740,12 @@ def exit_claims(lines, runs, in_fence):
                 else:
                     here = [o for o in runs.of(kind) if runs.at(o, label) and o["exit"] is not None]
                 exits = sorted({o["exit"] for o in here})
-                if exits == [n] == [0] and any(line_failure(o) for o in here):
-                    # m7-retrotool7 r1 (class 1): the exit agrees, the output's result line does not
-                    o = next(o for o in here if line_failure(o))
+                if exits == [n] == [0] and any(exit0_failure(o) for o in here):
+                    # m7-retrotool7 r1 (class 1): the exit agrees, the output's result line (or its failed-closed record,
+                    # m7-checksumjob1fix1) does not
+                    o = next(o for o in here if exit0_failure(o))
                     found.append(("K4", i, f"the line says `{words[:90]}`; `{u_name(runs.tree, o)}` of {kind} recorded exit 0, "
-                                  f"but its result line is `{line_failure(o)[:80]}`: state the result the output's line gives"))
+                                  f"but {exit0_failure(o)}: state the result the output's line gives"))
                     continue
                 if not exits or exits == [n]:
                     continue
@@ -2268,12 +2301,13 @@ def commit_task(tree, sha, subject, own_task):
     return f"{name} r{max((int(t.split(' r')[1]) for t in tasks if t and t.split(' r')[0] == name), default=1)}"
 
 
-def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
+def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
     """[X1] (m7-retrotool16 r1, retro 2026-12-02 #1): claimslint's --range claim coverage over the review range. Each commit is judged
     against the claim rows of the task its subject names (`commit_task`; m7-reportcarry1), so a range that holds several tasks'
     commits (a shared worktree, C20a) is not read against the reporting task's rows; a commit that names no task is the reporting
     task's. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md at either end (a synthetic one)
-    is not covered: info only."""
+    is not covered: info only. A BRIEF that says "no claim rows" (`claimslint.brief_exemption`; m7-postsweep1, rel10name1 review P3)
+    waives the own task's edits in commits whose parent holds no row of it (info); other tasks' commits are judged as before."""
     if not own_task or " " not in own_task:
         return [], [("X1", line, "the report's own task attempt (`m7-NAME rN`) is unknown: its claim coverage is unchecked, not a pass")]
     has = lambda rev: subprocess.run(["git", "cat-file", "-e", f"{rev}:{claimslint.CLAIMS}"], cwd=tree,
@@ -2291,11 +2325,15 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None):
         return task != own_task
 
     try:
-        found, counts = claimslint.range_findings(rbase, rtip, own_task, cwd=tree, skip=skip)
+        exempt = claimslint.brief_exemption(brief) if brief else None
+        found, counts = claimslint.range_findings(rbase, rtip, own_task, cwd=tree, skip=skip, exempt=bool(exempt))
         for sha, task in others:
             found += claimslint.range_findings(f"{sha}^", sha, task, cwd=tree)[0]
     except (ValueError, subprocess.CalledProcessError, OSError) as error:
         return [], [("X1", line, f"claim coverage unchecked ({str(error)[:120]}): not a pass")]
+    if exempt and infos is not None:
+        infos.append(f"[X1-info] the brief exempts claim rows (\"{exempt[:100]}\"): {counts['waived']} path edit(s) of commits "
+                     "with no row of the task waived")
     if others and infos is not None:
         infos.append(f"[X1-info] {len(others)} commit(s) judged against their own task's claim rows: "
                      f"{', '.join(f'{sha[:10]} ({task})' for sha, task in others[:5])}")
@@ -3469,6 +3507,7 @@ def list_inputs(report_path, brief_path=None, tree=None, revisions=()):
     stem = task_stem_of(text, report_path)
     if tree and stem:
         found += checksummary.retained_files(tree, stem, text)
+        found.append(Path(tree) / ".team" / f"commitgate-{checksummary.task_stem(stem)}.txt")     # [H6]'s snapshot
     own_task = own_task_id(text, report_path)
     if tree and own_task:
         dirs = []
@@ -3510,9 +3549,10 @@ def report_lines(text):
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
-def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None):
+def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=()):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
-    tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info])."""
+    tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info]).
+    UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence)."""
     notes = [] if notes is None else notes
     infos = [] if infos is None else infos
     lines = report_lines(text)
@@ -3651,11 +3691,11 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
                     out.append(("V1", rline, f"{f}: cannot read it at {(eval_head or rtip)[:9]} ({bad}): its evidence claims are "
                                          "unchecked; commit it as UTF-8 text at the tip"))
                 if body_at:
-                    # Host logs deliberately absent from an MJS clone prove
-                    # nothing. Keep grammar/claim failures as findings; only
-                    # the exact missing-log diagnostic becomes an unchecked note.
-                    omitted = {p for p in evidence_paths(body_at, tree, absolute_only=True)
-                               if ".team" not in p.parts and pathroot.ROOT is not None and not p.exists()}
+                    # Host logs the MJS submit deliberately left out of the clone prove nothing. The submit lists them
+                    # (job.json `unchecked_evidence`, passed as --unchecked-evidence), so a host run and a job run judge
+                    # alike: no flag, no note, and a host lint never demotes a finding (m7-toolcarry9). Keep grammar/claim
+                    # failures as findings; only the exact missing-log diagnostic of a listed path becomes an unchecked note.
+                    omitted = {pathroot.job(Path(p)) for p in unchecked_evidence}
                     for n, x in evidence.check(body_at, tree, logs):
                         missing = any(x == f"evidence {pathroot.host(p)} is not there: keep the cited log (or name it by an absolute path in the tree that holds it)"
                                       for p in omitted)
@@ -3700,7 +3740,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         found, unchecked = acceptance_files(brief, tree, rbase, rtip, g_line)
         out += found
         notes += unchecked
-        found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos)
+        found, unchecked = claim_coverage(tree, rbase, rtip, g_line, own_task, infos, brief)
         out += found
         notes += unchecked
     found, unchecked = carried_failures(lines, rbase, rtip or eval_head)
@@ -3717,6 +3757,8 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         for rule, check in (
             ("H1", lambda: reportaudit.per_commit(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"))),
             ("H2", lambda: reportaudit.pre_rename(tree, audit_base, audit_tip, audit_lines, brief)),
+            ("H6", lambda: reportaudit.commit_gate(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"),
+                                                   stem)),
             ("O12", lambda: reportaudit.item_rows(tree, audit_base, audit_tip, brief, o_rows_)),
         ):
             try:
@@ -3927,6 +3969,10 @@ def main(argv=None):
                          "short output, exit 0/1 (Servbot's pre_review check)")
     ap.add_argument("--path-root", help="the host's / is at this folder (an MJS job: tools/mjs/reportlint_job.py); paths the "
                     "report names resolve under it, nothing else changes")
+    ap.add_argument("--unchecked-evidence", action="append", default=[], metavar="PATH",
+                    help="repeatable: a host log a changed document cites that the MJS submit left out on purpose "
+                         "(tools/mjs/reportlint_job.py's job.json `unchecked_evidence`); its missing-log [V1] becomes an "
+                         "unchecked note, not a finding. Absent (every host run): no such note")
     ap.add_argument("--list-inputs", action="store_true",
                     help="with REPORT: print the files outside git the lint would read (one absolute path a line), lint nothing")
     a = ap.parse_args(argv)
@@ -3974,7 +4020,8 @@ def main(argv=None):
             return print_findings(a.report, found)
         print(f"reportlint: review packet Tested {revision}")
     notes, infos = [], []
-    found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos)
+    found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos,
+                      unchecked_evidence=a.unchecked_evidence)
     if a.pre_review:
         return print_pre_review(a.report, found, inputs["report"], notes, infos)
     return print_findings(a.report, found, notes, infos)

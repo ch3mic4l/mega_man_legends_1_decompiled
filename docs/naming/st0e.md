@@ -688,3 +688,26 @@ The st0e rename exposed four extentlint findings in the indexed spawn-code byte 
 | `st0e 0x80110CCC` | `St0e_watch_previous_pool_20_mask` | The stage watch tests the class-0x20 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st0e/text_80109094.c:116`, `src/ovl/st0e/text_80109094.c:203`) |
 | `st0e 0x80110CD0` | `St0e_watch_previous_pool_60_mask` | The stage watch tests the class-0x60 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st0e/text_80109094.c:134`, `src/ovl/st0e/text_80109094.c:205`) |
 | `st0e 0x80110CD4` | `St0e_watch_previous_pool_E0_mask` | The stage watch tests the class-0xE0 mask against this saved word for an edge, then saves the current mask here for the next update. (`src/ovl/st0e/text_80109094.c:143`, `src/ovl/st0e/text_80109094.c:206`) |
+
+## m7-subrec2 r1: sub-record views for PS1-layout sites (2026-12-05)
+
+New file-local types in `src/ovl/st0e/text_8010148C.c`; no existing name changed. The field names are `StgRec`'s own at the same offsets (its region macros where a region starts there).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e src/ovl/st0e/text_8010148C.c` (type) | `St0eColour64` (`r`, `g`, `b`) | type | behaviour: `Stg_actor_patrol_step` and `Stg_actor_reaction_step` mask the three bytes at 0x64..0x66 with 0x1F into the colour f15E (shifts 0, 5, 10), lower r and g by 4 and count b down; unsigned byte loads, so `StgBytes64` (s8) does not fit. |
+| `st0e src/ovl/st0e/text_8010148C.c` (type) | `St0eRecC4` (`STG_REC_0C4_GENERIC`: `fC4`, `fC8`, `fCA`, `fCB`) | type | layout: the pointer at 0xC4 that `Stg_actor_variant_step`, `Stg_actor_update_fade` and `Stg_actor_close_end` form once; they set and clear bits of fCA, clear fCB and read fC8. |
+| `st0e src/ovl/st0e/text_8010148C.c` (type) | `St0eRec1D8` (`f1D8`, `f1DA`, `f1DC`..`f1DF`) | type | layout: `Stg_actor_variant_step`'s pointer at 0x1D8 (clears f1D8 and f1DC, sets f1DD to 0x1E); the other handlers read f1D8 as `rec->f1D8`. |
+| `st0e src/ovl/st0e/text_8010148C.c` (type) | `St0eRec348` (`StgSub sub`, then `StgRec`'s regions from 0x350) | type | layout: the pointer at 0x348 of `Stg_actor_update_fade` (f382 = 0x10, f386 = 0x3C) and `Stg_actor_close_end` (f382 = 0x10). |
+| `st0e src/ovl/st0e/text_8010148C.c` (type) | `St0eChildRec` (`contact`, `fx_pos`, `fx_word`; `f370` as in `StgRec`) | type | behaviour: the spawned child actor (form 2 of `docs/record-kinds.md`). `contact` (0x35C): cleared by `St0e_init_spawned_child_actor` and `St0e_update_move_contact_flags`, which sets bit 1 when func_8004B414 has mask 0xF00 and bit 2 when f74 is zero; tested by `St0e_step_timed_substate`, `St0e_test_child_move_end`, `St0e_step_child_death_fall`. `fx_pos` (0x360) and `fx_word` (0x368): `St0e_add_actor_near_entry` copies pos to `fx_pos`, clears `fx_word`, and passes `&fx_pos` and the eight-byte owner block `(u8 *)rec + 0x368` (spanning `fx_word` and the 0x36C slot word read/written by `func_800341BC`) to `func_800341BC`; `fx_word` is cleared by the init and read by `St0e_apply_child_hit_damage` (damage mask 0x38000000) and `St0e_test_child_move_end` (mask 0x06000000). The words at 0x358 and 0x36C stay pads in this view. |
+
+## m7-f191watch1 r1: the watch's saved pad masks (2026-12-06)
+
+`Stg_watch_update` is MATCHING with its six siblings' form, so the four names deferred under "Deferred watch-mask names" (m7-namepass37 r1: the rename exposed extentlint findings in the `STG_EDGE` argument, which is gone) land with the family stem of st09 and st14 (`watch_prev_class<NN>_mask`) instead of the proposal's `watch_previous_pool_<NN>_mask`: one stem per stage-shared role.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x80110CC8` | `St0e_watch_prev_class40_mask` (was `D_80110CC8`) | data | Family copy of `St14_watch_prev_class40_mask` (docs/naming/st14.md, m7-namepass45 r1): `Stg_watch_update` keeps last call's copy of the class 0x40 mask D_80098B20[0] here, tests it for a bit that was set and has changed, and refreshes it at the end; one u32. (`src/ovl/st0e/text_80109094.c:133`, `src/ovl/st0e/text_80109094.c:232`) |
+| `st0e 0x80110CCC` | `St0e_watch_prev_class20_mask` (was `D_80110CCC`) | data | Family copy of `St14_watch_prev_class20_mask`: the same for the class 0x20 mask D_800987E8; one u32. (`src/ovl/st0e/text_80109094.c:118`, `src/ovl/st0e/text_80109094.c:231`) |
+| `st0e 0x80110CD0` | `St0e_watch_prev_class60_mask` (was `D_80110CD0`) | data | Family copy of `St14_watch_prev_class60_mask`: the same for the class 0x60 mask D_800987CC; one u32. (`src/ovl/st0e/text_80109094.c:148`, `src/ovl/st0e/text_80109094.c:233`) |
+| `st0e 0x80110CD4` | `St0e_watch_prev_classE0_mask` (was `D_80110CD4`) | data | Family copy of `St14_watch_prev_classE0_mask`: the same for the class 0xE0 mask D_800989CC; one u32. (`src/ovl/st0e/text_80109094.c:163`, `src/ovl/st0e/text_80109094.c:234`) |

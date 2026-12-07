@@ -2220,11 +2220,11 @@ void Stg_fall_arc_then_check_life(StgRec *r) {
 }
 
 /* Sub-state 1 of the chaser's knocked-down phase (St1a_fall_and_recover_states[1]; 0 Stg_fall_arc_then_check_life, 2 Stg_actor_get_up_turn_then_chase).
- * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488(rec). */
+ * If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to its state byte; otherwise calls func_80032488(rec). */
 void Stg_actor_wait_anim_end_start_clip_0D(StgRec *rec) {
     if (rec->fA7 != 0) {
         func_800322A8((u8 *)rec, 0xD, 0);
-        *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;
+        rec->state = rec->state + 1;
         return;
     }
     func_80032488(rec);

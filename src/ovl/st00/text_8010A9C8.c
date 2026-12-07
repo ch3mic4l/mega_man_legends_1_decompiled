@@ -524,7 +524,7 @@ void Stg_actor4e0_wander(StgRec *obj) {
 void Stg_actor4e0_chase_player(StgRec *obj) {
     StgLiftSub *sub = LIFT_SUB(obj);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *o;
+    StgRec *o;
     s32 turn;
     s32 hit;
     s32 dy;
@@ -543,18 +543,18 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
             break;
         }
         if (sub->f34 == 0 && (u32)obj->f80 <= 0x1FFFFF) {
-            o = func_80031518();
+            o = (StgRec *)func_80031518();
             if (o != 0) {
-                o[0] = 1; /* PS1-layout */
-                o[2] = 6; /* PS1-layout */
-                *(StgPos *)(o + 0x14) = *(StgPos *)&obj->f180[0]; /* PS1-layout */
-                *(u16 *)(o + 0x16) += 0x60; /* PS1-layout */
-                *(s32 *)(o + 0x1C) = (u32)*(s16 *)(o + 0x14) << 16; /* PS1-layout */
-                *(s32 *)(o + 0x24) = (u32)*(s16 *)(o + 0x18) << 16; /* PS1-layout */
-                *(s32 *)(o + 0x20) = (u32)*(s16 *)(o + 0x16) << 16; /* PS1-layout */
-                *(u16 *)(o + 0x64) = sub->f02 & 0xFFF; /* PS1-layout */
-                *(s32 *)(o + 0x9C) = 0; /* PS1-layout */
-                *(s32 *)(o + 0xA0) = 0; /* PS1-layout */
+                o->f00 = 1;
+                o->f02 = 6;
+                o->pos = *(StgPos *)&obj->f180[0];
+                o->pos.y += 0x60;
+                o->f1C = (u32)o->pos.x << 16;
+                o->f24 = (u32)o->pos.z << 16;
+                o->f20 = (u32)o->pos.y << 16;
+                o->f64 = sub->f02 & 0xFFF;
+                o->f9C = 0;
+                o->fA0 = 0;
                 func_8001A050(0xB2, &obj->pos);
             }
             if (obj->f0B < PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xB]) { /* PS1-layout */
@@ -1039,7 +1039,7 @@ s32 Stg_actor4e0_pick_wander(StgRec *obj) {
     u8 *weight = St00_actor4e0_wander_weights;
     s16 sum = 0; /* sum stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 188 B (formlint NEEDED) */
     s16 pick = 0; /* pick stays s16 (the asm's width): s32 changes 19 differing lines, size 200 -> 184 B (formlint NEEDED) */
-    s32 roll = *(u16 *)((u8 *)obj + 0x4E2) & 0xF; /* PS1-layout */
+    s32 roll = LIFT_SUB(obj)->f02 & 0xF;
 
     while (1) {
         sum = sum + *weight;
@@ -1084,7 +1084,7 @@ PS1_LAYOUT(StgSub4E0, 0x0C);
  * Also in st13. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
-    u32 hitword = *(u32 *)((u8 *)rec + 0x4F4); /* PS1-layout */
+    u32 hitword = LIFT_SUB(rec)->f14;
     s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */
     StgFx *fx;
     s32 id;
@@ -1174,46 +1174,50 @@ void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
     Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St00_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
-#ifdef NON_MATCHING
 /* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor St00_sequence_a_cursor / St00_sequence_b_cursor stays
  * on an entry for `ticks` calls (counter St00_sequence_a_tick_count / St00_sequence_b_tick_count), then moves to the next one and sets that entry's sprite id;
  * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
  * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
- * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
- * counter's address in a3 for its three accesses and updates the cursor through its address; reaching that needs an early
- * `&counter` local and a volatile cursor pointer (20 lines, docs/hard/hard-m7-swfix14.md), both devices. */
-void Stg_step_sequences_ab(StgRec *a) {
-    StgSeq *p;
-    u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */
-    s16 d;
-    u16 n;
-    d = PS1_P_LOW(StgSeq, St00_sequence_a_cursor)->ticks;
-    if (d <= 0) {
+ */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sequences_ab). Device-free form: 40 differing lines, 356 B against the
+ * 360 B symbol. The original keeps the counter's address in a3 for its three accesses and adds to the cursor through its address
+ * with the shift in the branch's delay slot. A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
+ * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
+ * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
+void Stg_step_sequences_ab(StgRec *rec) {
+    StgSeq *entry;
+    u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
+    s16 duration;
+    u16 count;
+
+    duration = PS1_P_LOW(StgSeq, St00_sequence_a_cursor)->ticks;
+    if (duration <= 0) {
         St00_sequence_a_tick_count = 0;
-        St00_sequence_a_cursor += d * 4;
+        St00_sequence_a_cursor += duration * 4;
     }
-    n = St00_sequence_a_tick_count + 1;
-    St00_sequence_a_tick_count = n;
-    c = St00_sequence_a_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        St00_sequence_a_cursor = c + 4;
+    count = St00_sequence_a_tick_count + 1;
+    St00_sequence_a_tick_count = count;
+    cursor = St00_sequence_a_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        St00_sequence_a_cursor = cursor + 4;
         St00_sequence_a_tick_count = 0;
-        Model_rows_copy_with_delta(a->f88, 0x110010, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
-    d = PS1_P_LOW(StgSeq, St00_sequence_b_cursor)->ticks;
-    if (d <= 0) {
+    duration = PS1_P_LOW(StgSeq, St00_sequence_b_cursor)->ticks;
+    if (duration <= 0) {
         St00_sequence_b_tick_count = 0;
-        St00_sequence_b_cursor += d * 4;
+        St00_sequence_b_cursor += duration * 4;
     }
-    n = St00_sequence_b_tick_count + 1;
-    St00_sequence_b_tick_count = n;
-    c = St00_sequence_b_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        St00_sequence_b_cursor = c + 4;
+    count = St00_sequence_b_tick_count + 1;
+    St00_sequence_b_tick_count = count;
+    cursor = St00_sequence_b_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        St00_sequence_b_cursor = cursor + 4;
         St00_sequence_b_tick_count = 0;
-        Model_rows_copy_with_delta(a->f88, 0x130012, Math_pack_divmod_scaled(p[1].id, 0x2A, 0x33, 6));
+        Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
 }
 #else
@@ -1515,7 +1519,7 @@ void St00_start_anim_1A(StgRec *rec) {
 
 /* fix.z -= 0x72492; when *f98 (the byte at the address in f98) == 0x15: state++. */
 void St00_move_z_minus_until_frame(StgRec *rec) {
-    ((StgMove *)rec)->fix.z -= 0x72492; /* PS1-layout: the motion block's fix.z at 0x24 */
+    ((StgMove *)rec)->fix.z -= 0x72492;
     if (*PS1_P(u8, rec->f98) == 0x15) {
         rec->state++;
     }
@@ -1656,7 +1660,7 @@ void St00_start_anim_1F(StgRec *rec) {
 
 /* fix.z -= 0x208000; when *f98 (the byte at the address in f98) == 0x28: state++. */
 void St00_step_move_z_until_pose_28(StgRec *rec) {
-    ((StgMove *)rec)->fix.z -= 0x208000; /* PS1-layout: the motion block's fix.z at 0x24 */
+    ((StgMove *)rec)->fix.z -= 0x208000;
     if (*PS1_P(u8, rec->f98) == 0x28) {
         rec->state++;
     }
@@ -1664,7 +1668,7 @@ void St00_step_move_z_until_pose_28(StgRec *rec) {
 
 /* fix.z -= 0x140000; when *f98 (the byte at the address in f98) == 0x3C: state++. */
 void St00_step_move_z_minus_until_frame_3C(StgRec *rec) {
-    ((StgMove *)rec)->fix.z -= 0x140000; /* PS1-layout: the motion block's fix.z at 0x24 */
+    ((StgMove *)rec)->fix.z -= 0x140000;
     if (*PS1_P(u8, rec->f98) == 0x3C) {
         rec->state++;
     }
@@ -1743,53 +1747,61 @@ void Stg_start_sprite_sequence_b(StgRec *obj, s32 idx) {
     Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St00_sprite_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences). Best device-free form: 31 differing lines, 316 B against
- * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
- * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
- * (22 lines, 312 B) but is the early-address device. */
 /* Steps the two sprite-id sequences of Stg_step_sequences_ab's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
  * St00_sprite_sequence_a_cursor / St00_sprite_sequence_b_cursor stays on an entry for `ticks` calls (counter St00_sprite_sequence_a_tick_count / St00_sprite_sequence_b_tick_count), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
+/* The three devices of the marker below, none changing what runs: (1) the counter is reached through `*(volatile u16 *)&counter`,
+ * which keeps its address in a3 for the three accesses as the original does (the plain global is 31 lines off, 316 B against
+ * 312 B); (2) the first cursor store stands in a one-statement `do { } while (0)`, which keeps the next entry's tick read after
+ * it (without it: 18 lines, 304 B); (3) the id read, the counter clear and the two calls are written in both arms of the
+ * `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7 lines, 320 B). */
+/* FAKEMATCH(volatile, F1, D12, edited body): volatile view of the counter, one-statement block around the first cursor store, the tail written in both arms of the jump test (m7-fablepass10; promoted afresh with its final body in m7-fablepass10fix1; linked comparison MATCH; functest kept). */
 void Stg_step_sprite_sequences(StgRec *obj) {
-    StgSeq *p;
-    u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
-    s16 t;
-    u16 n;
+    StgSeq *entry, *id_entry;
+    u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
+    s32 next_ticks;
+    s32 count;
 
-    n = St00_sprite_sequence_a_tick_count + 1;
-    St00_sprite_sequence_a_tick_count = n;
-    c = St00_sprite_sequence_a_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        next = c + 4;
-        St00_sprite_sequence_a_cursor = next;
-        t = p[1].ticks;
-        if (t <= 0) {
-            St00_sprite_sequence_a_cursor = next + t * 4;
+    count = *(volatile u16 *)&St00_sprite_sequence_a_tick_count + 1;
+    *(volatile u16 *)&St00_sprite_sequence_a_tick_count = count;
+    cursor = St00_sprite_sequence_a_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        next = cursor + 4;
+        do { St00_sprite_sequence_a_cursor = next; } while (0);
+        next_ticks = entry[1].ticks;
+        if (next_ticks <= 0) {
+            St00_sprite_sequence_a_cursor = next + next_ticks * 4;
+            id_entry = PS1_P_LOW(StgSeq, St00_sprite_sequence_a_cursor);
+            *(volatile u16 *)&St00_sprite_sequence_a_tick_count = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
+        } else {
+            id_entry = PS1_P_LOW(StgSeq, St00_sprite_sequence_a_cursor);
+            *(volatile u16 *)&St00_sprite_sequence_a_tick_count = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
         }
-        St00_sprite_sequence_a_tick_count = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, St00_sprite_sequence_a_cursor)->id, 0x2A, 0x33, 6));
     }
-    n = St00_sprite_sequence_b_tick_count + 1;
-    St00_sprite_sequence_b_tick_count = n;
-    c = St00_sprite_sequence_b_cursor;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        next = c + 4;
-        St00_sprite_sequence_b_cursor = next;
-        t = p[1].ticks;
-        if (t <= 0) {
-            St00_sprite_sequence_b_cursor = next + t * 4;
+    count = *(volatile u16 *)&St00_sprite_sequence_b_tick_count + 1;
+    *(volatile u16 *)&St00_sprite_sequence_b_tick_count = count;
+    cursor = St00_sprite_sequence_b_cursor;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        next = cursor + 4;
+        do { St00_sprite_sequence_b_cursor = next; } while (0);
+        next_ticks = entry[1].ticks;
+        if (next_ticks <= 0) {
+            St00_sprite_sequence_b_cursor = next + next_ticks * 4;
+            id_entry = PS1_P_LOW(StgSeq, St00_sprite_sequence_b_cursor);
+            *(volatile u16 *)&St00_sprite_sequence_b_tick_count = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
+        } else {
+            id_entry = PS1_P_LOW(StgSeq, St00_sprite_sequence_b_cursor);
+            *(volatile u16 *)&St00_sprite_sequence_b_tick_count = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
         }
-        St00_sprite_sequence_b_tick_count = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, St00_sprite_sequence_b_cursor)->id, 0x2A, 0x33, 6));
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences);
-#endif
 
 extern u32 St00_sprite_sequence_a_trigger_cursor;
 void Stg_start_sprite_sequence_a(StgRec *, s32);
@@ -2148,53 +2160,61 @@ void Stg_start_sprite_alt_sequence_b(StgRec *obj, s32 idx) {
     Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st00_Stg_step_sprite_sequences_alt). Best device-free form: 31 differing lines, 316 B against
- * the 312 B symbol (PS1_P_LOW reads, so a cursor of 0 needs no guard). Not reached: the original keeps each counter's address in a3
- * for its three accesses and reads the next entry's ticks after the cursor store; a `u16 *cnt = &counter` local reaches that
- * (22 lines, 312 B) but is the early-address device. */
 /* Steps the two sprite-id sequences of Stg_step_sequences_ab's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
  * D_80122490 / D_80122498 stays on an entry for `ticks` calls (counter D_80122494 / D_8012249C), then moves to the next entry
  * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. A cursor of 0
  * reads the bottom of RAM, as the original does (PS1_P_LOW); a step adds to the stored address, keeping its alias. */
+/* The three devices of the marker below, none changing what runs: (1) the counter is reached through `*(volatile u16 *)&counter`,
+ * which keeps its address in a3 for the three accesses as the original does (the plain global is 31 lines off, 316 B against
+ * 312 B); (2) the first cursor store stands in a one-statement `do { } while (0)`, which keeps the next entry's tick read after
+ * it (without it: 18 lines, 304 B); (3) the id read, the counter clear and the two calls are written in both arms of the
+ * `ticks <= 0` test, as the original's 0x2A load ahead of that branch shows (one shared copy: 7 lines, 320 B). */
+/* FAKEMATCH(volatile, F1, D12, edited body): volatile view of the counter, one-statement block around the first cursor store, the tail written in both arms of the jump test (m7-fablepass10; promoted afresh with its final body in m7-fablepass10fix1; linked comparison MATCH; functest kept). */
 void Stg_step_sprite_sequences_alt(StgRec *obj) {
-    StgSeq *p;
-    u32 c, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from p */
-    s16 t;
-    u16 n;
+    StgSeq *entry, *id_entry;
+    u32 cursor, next; /* the cursor and its next entry as the PS1 addresses stored (any alias, 0 included), never rebuilt from entry */
+    s32 next_ticks;
+    s32 count;
 
-    n = D_80122494 + 1;
-    D_80122494 = n;
-    c = D_80122490;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        next = c + 4;
-        D_80122490 = next;
-        t = p[1].ticks;
-        if (t <= 0) {
-            D_80122490 = next + t * 4;
+    count = *(volatile u16 *)&D_80122494 + 1;
+    *(volatile u16 *)&D_80122494 = count;
+    cursor = D_80122490;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        next = cursor + 4;
+        do { D_80122490 = next; } while (0);
+        next_ticks = entry[1].ticks;
+        if (next_ticks <= 0) {
+            D_80122490 = next + next_ticks * 4;
+            id_entry = PS1_P_LOW(StgSeq, D_80122490);
+            *(volatile u16 *)&D_80122494 = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
+        } else {
+            id_entry = PS1_P_LOW(StgSeq, D_80122490);
+            *(volatile u16 *)&D_80122494 = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
         }
-        D_80122494 = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x110010, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122490)->id, 0x2A, 0x33, 6));
     }
-    n = D_8012249C + 1;
-    D_8012249C = n;
-    c = D_80122498;
-    p = PS1_P_LOW(StgSeq, c);
-    if ((s16)n == p->ticks) {
-        next = c + 4;
-        D_80122498 = next;
-        t = p[1].ticks;
-        if (t <= 0) {
-            D_80122498 = next + t * 4;
+    count = *(volatile u16 *)&D_8012249C + 1;
+    *(volatile u16 *)&D_8012249C = count;
+    cursor = D_80122498;
+    entry = PS1_P_LOW(StgSeq, cursor);
+    if ((s16)count == entry->ticks) {
+        next = cursor + 4;
+        do { D_80122498 = next; } while (0);
+        next_ticks = entry[1].ticks;
+        if (next_ticks <= 0) {
+            D_80122498 = next + next_ticks * 4;
+            id_entry = PS1_P_LOW(StgSeq, D_80122498);
+            *(volatile u16 *)&D_8012249C = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
+        } else {
+            id_entry = PS1_P_LOW(StgSeq, D_80122498);
+            *(volatile u16 *)&D_8012249C = 0;
+            Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(id_entry->id, 0x2A, 0x33, 6));
         }
-        D_8012249C = 0;
-        Model_rows_copy_with_delta(obj->f88, 0x130012, Math_pack_divmod_scaled(PS1_P_LOW(StgSeq, D_80122498)->id, 0x2A, 0x33, 6));
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", Stg_step_sprite_sequences_alt);
-#endif
 
 extern u32 D_801224A0;
 void Stg_start_sprite_alt_sequence_a(StgRec *, s32);
@@ -2588,18 +2608,18 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->accel_y = 0x200;
     rec->f8C = 0x2C808080;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x34) = rec->f1C - ((u32)rec->vel_x << 10); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x38) = rec->f20; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x3C) = rec->f24 - ((u32)rec->vel_z << 10); /* PS1-layout */
+    ((StgMove *)rec)->fix2.x = rec->f1C - ((u32)rec->vel_x << 10);
+    ((StgMove *)rec)->fix2.y = rec->f20;
+    ((StgMove *)rec)->fix2.z = rec->f24 - ((u32)rec->vel_z << 10);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 34 lines (504 -> 516 B) */
-        *((u8 *)rec + 0x96) = St00_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_mask80_shape_u[*(s8 *)&rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_mask80_shape_v[*(s8 *)&rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St00_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_shape_u[*(s8 *)&rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_shape_v[*(s8 *)&rec->f0F * 2];
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f74 = 1;
@@ -2608,9 +2628,9 @@ void Stg_throwable_launch(StgRec *rec) {
         rec->f08 = 3;
         rec->f0D = 0;
     }
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
+    ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y - 0x10;
+    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
     rec->f0E &= 0xFB;
     rec->f08++;
 }
@@ -2708,18 +2728,18 @@ void Stg_throwable_break(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->pos.x = x;
-    *(u16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = x;
     rec->pos.y = y;
-    *(u16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_y = y;
     rec->pos.z = z;
-    *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_z = z;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 20 lines (268 -> 248 B) */
-        *((u8 *)rec + 0x96) = St00_launched_mask80_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_mask80_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_mask80_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_mask80_shape_v[(s8)rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St00_launched_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_shape_v[(s8)rec->f0F * 2];
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     fx = (StgFx *)func_80031618();
@@ -2828,20 +2848,20 @@ void Stg_throwable_draw_still(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->f7C = 0;
-    *(u8 *)((u8 *)rec + 0x76) = 0; /* PS1-layout */
+    rec->f76 = 0;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x90) = m->pos.x; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x92) = m->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = m->pos.z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = m->pos.x;
+    ((StgEffectMotionRec *)rec)->effect_y = m->pos.y - 0x10;
+    ((StgEffectMotionRec *)rec)->effect_z = m->pos.z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     if (rec->f03 & 0x80) {
         /* kept as written: reread `rec->f0F` x4 cached in a local changes 19 lines (332 -> 300 B) */
-        *((u8 *)rec + 0x96) = St00_launched_mask80_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_mask80_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_mask80_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_mask80_shape_v[(s8)rec->f0F * 2];
     } else {
-        *((u8 *)rec + 0x96) = St00_launched_shape_u[(s8)rec->f0F * 2]; /* PS1-layout */
-        *((u8 *)rec + 0x97) = St00_launched_shape_v[(s8)rec->f0F * 2]; /* PS1-layout */
+        ((StgEffectMotionRec *)rec)->shape_u = St00_launched_shape_u[(s8)rec->f0F * 2];
+        ((StgEffectMotionRec *)rec)->shape_v = St00_launched_shape_v[(s8)rec->f0F * 2];
     }
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f00 |= 2;
@@ -2992,7 +3012,7 @@ void Stg_child_actor_init(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
-    rec->f88 = *(s32 *)(PS1_P(u8, rec->fF0) + 0x88); /* PS1-layout */
+    rec->f88 = PS1_P(StgRec, rec->fF0)->f88;
     rec->fB2 = rec->f0D;
     rec->fBC = 0x10;
     rec->fC0 = 0;

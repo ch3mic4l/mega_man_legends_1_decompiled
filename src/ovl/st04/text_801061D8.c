@@ -674,7 +674,7 @@ void Stg_step_waypoint_box_tour(StgRec *actor) {
         actor->f37C = St04_tour_waypoint_x[*waypoint_index * 4] + ((s16)St04_tour_waypoint_widths[*waypoint_index * 4] >> 1);
         actor->f37E = 0;
         actor->f380 = St04_tour_waypoint_z[*waypoint_index * 4] + ((s16)St04_tour_waypoint_depths[*waypoint_index * 4] >> 1);
-        *(s16 *)((u8 *)tour + 8) = 0; /* PS1-layout */
+        tour->f8 = 0;
     case 1:
         actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tour + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
         func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
@@ -961,7 +961,7 @@ void Stg_step_face_tour_waypoint(StgRec *obj) {
         }
         obj->f64 = (u32)remaining_turn >> 3;
         tail->f4 = 8;
-        *(s16 *)((u8 *)tail + 8) = 0; /* PS1-layout */
+        tail->f8 = 0;
     case 1:
         tail->f4--;
         if (tail->f4 <= 0) {
@@ -1727,10 +1727,10 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         obj->f0B--;
         /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
-        *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
+        obj->f24 = 0;
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
+        obj->f20 = 0x1000;
+        obj->f28 = 0x1000;
         *(s16 *)((u8 *)obj + 0x20) /* PS1-layout */ = (s32)((u32)obj->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)obj->f0C << 0xA), (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
         i = 0;
@@ -1778,10 +1778,10 @@ void Stg_tile_cube_restore(StgRec *obj) {
         obj->f0B++;
         /* raw word stores for the matrix, as in the original (Stg_tile_cube_flatten has the same form) */
         *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
-        *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
+        obj->f24 = 0;
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
+        obj->f20 = 0x1000;
+        obj->f28 = 0x1000;
         *(s16 *)((u8 *)obj + 0x20) /* PS1-layout */ = (s32)((u32)obj->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)obj->f0C << 0xA), (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
         i = 0;

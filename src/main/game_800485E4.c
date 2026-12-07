@@ -361,6 +361,7 @@ s32 Map_cell_tile_attr(s16 *point) {
 }
 
 typedef s32 BoxTestFn(s16 *box, s32 type);
+typedef s32 BoxTestFn1(s16 *box); /* the one-argument call of Map_trigger_lookup (PS1_CALL_STALE_ARG, MC-Q2) */
 extern u32 D_8008AA24[]; /* the box tests, by (type & 0xF0) >> 4: PS1 code addresses */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the null test on the stored address and PS1_P are for the PC's translation; on the PS1 PS1_P is a
@@ -384,8 +385,6 @@ typedef struct {
     u8 b[8];
 } Bytes8;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 void Map_set_probe_vector(Vec3i *vec);
 s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
 
@@ -395,8 +394,7 @@ s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty);
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind the class `cls` masks out, is cut by
  * Map_part_slope_height and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; `dy` >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
-/* 50 differing lines by name (904 / 872 B, score 1,107; m7-mapcoll1fix1). With the point copied straight to the scratchpad the body is byte-identical; that copy needs the overlap-safe macro of
- * FP8-Q1, which is admitted for func_80049C54 alone (docs/hard/hard-m7-mapcoll1.md, question MC-Q1). */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest func_80048EA4 */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Extents, 12);
@@ -404,13 +402,13 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
     s32 n, prev, k, flip;
-    Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    /* the point straight from the argument, as the original copies it, through the overlap-safe copy (FP8-Q1, MC-Q1): the test passes scratchpad 0xBC, which overlaps 0xC0 */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
     flip = (Pool_class_of_id(cls) == 0) << 15;
+    PS1_RESIDUE(prev); /* set at the loop's top; the lint's flow model does not credit a do body's set to its while (R2: nothing on the PS1) */
     do {
         prev = best;
         k = n;
@@ -425,7 +423,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
                     }
                 }
             } else {
-                MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+                MapCell *rec = PS1_P(MapCell, PS1_GET_SCRATCH_WORD(0x4C)) + tile;
                 MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
                 MapBox *ent;
 
@@ -486,9 +484,6 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     } while (best != prev);
     return best + (s16)((Extents *)MEMMAP_PTR(SCRATCHPAD(0x124)))->y0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 58 differing lines, 592 / 572 B; point-copy code, frame and loop registers differ.
@@ -581,11 +576,8 @@ s32 Map_probe_record_ceiling(u8 *rec) {
     return Map_probe_ceiling((SVECTOR *)(rec + 0x14) /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78)) /* PS1-layout */, rec[1] /* PS1-layout */);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by src/pc/functest/Map_probe_ceiling.c; 38 differing lines by name (796 / 764 B, score 1,017). With the point copied straight to the scratchpad the body is byte-identical; that copy needs the overlap-safe macro of
- * FP8-Q1, which is admitted for func_80049C54 alone (docs/hard/hard-m7-mapcoll1.md, question MC-Q1). */
-
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_probe_ceiling */
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     typedef struct { u16 x1, x0, z1, z0, y1, y0; } Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Extents, 12);
@@ -593,10 +585,9 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     u16 org[3]; /* the cell record's position */
     s32 best = -0x7FFF;
     s32 k, flip;
-    Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    /* the point straight from the argument, as the original copies it, through the overlap-safe copy (FP8-Q1, MC-Q1): the test passes scratchpad 0xBC, which overlaps 0xC0 */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     k = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
     flip = (Pool_class_of_id(cls) == 0) << 15;
@@ -616,14 +607,14 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
                     depth >>= 13;
                     h -= depth * 0x180;
                     h++;
-                    h -= *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
+                    h -= PS1_GET_BYTES_S16(MEMMAP_PTR(SCRATCHPAD(0x12C)));
                     if (best < h) {
                         best = h;
                     }
                 }
             }
         } else {
-            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            MapCell *rec = PS1_P(MapCell, PS1_GET_SCRATCH_WORD(0x4C)) + tile;
             MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
             MapBox *ent;
             if (rec->flags & 0xFFF) {
@@ -668,9 +659,6 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 cls) {
     }
     return best;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_ceiling);
-#endif
 
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 
@@ -689,10 +677,6 @@ s32 Map_wall_probe_actor(u8 *rec) {
     return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - heading_offset + 0x200) >> 10) & 3, rec[1]);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Map_wall_probe.c (pc_functest); the title-rung RAM compare (M7) is pending.
- * 49 differing lines by name (1,144 / 1,112 B, score 1,091; m7-mapcoll1fix1). With the point copied straight to the scratchpad the body is byte-identical; that copy needs the overlap-safe macro of
- * FP8-Q1, which is admitted for func_80049C54 alone (docs/hard/hard-m7-mapcoll1.md, question MC-Q1). */
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
  * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
@@ -702,25 +686,25 @@ s32 Map_wall_probe_actor(u8 *rec) {
  * dir 0 raises it to the box's z1 and dir 1 to its x1 (when above it and the box starts before the point on the other axis), dir 2 lowers it to the
  * box's z0 and dir 3 to its x0. The part list is walked with a do-while: a count of 0 would not stop. Returns the result.
  * The point is copied as one 8-byte unit (the asm's lwl / lwr into registers, then swl / swr): the one caller passes a player record's +0x14 in main RAM, never
- * the scratchpad; the test also passes scratchpad 0xBC, so the copy goes through a local snapshot. */
+ * the scratchpad; the test also passes scratchpad 0xBC, so the copy goes through the overlap-safe PS1_COPY_OVERLAP. */
+/* FAKEMATCH(ps1-split, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 user 2026-12-04; docs/hard/hard-m7-mapcoll1-variants.md); functest Map_wall_probe */
 s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = (dir & 2) ? 0x7FFF : -0x7FFF;
     s32 n, flip;
-    Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot first: the test passes scratchpad 0xBC, which overlaps 0xC0 by four bytes */
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    /* the point straight from the argument, as the original copies it, through the overlap-safe copy (FP8-Q1, MC-Q1): the test passes scratchpad 0xBC, which overlaps 0xC0 */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     Map_set_probe_vector((Vec3i *)vec);
     flip = (Pool_class_of_id(cls) == 0) << 15;
     while (n-- != 0) {
-        s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
+        s32 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
         s32 tile = Map_tile_by_index(cell);
 
         if (tile > 0) {
-            MapCell *rec = PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_CELLS))) + tile;
+            MapCell *rec = PS1_P(MapCell, PS1_GET_SCRATCH_WORD(MAPCOLL_SP_CELLS)) + tile;
             MapChain *chain = PS1_KUSEG_P(MapChain, rec->chain & PSX_TAG_ADDR_MASK);
             MapBox *ent;
 
@@ -736,10 +720,10 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
                 MapPart *part;
                 s32 cnt;
 
-                box[0] = org[0] + ent->x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-                box[1] = org[0] + ent->x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-                box[2] = org[2] + ent->z0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-                box[3] = org[2] + ent->z1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+                box[0] = org[0] + ent->x0 - PS1_GET_SCRATCH_HALF(0x126);
+                box[1] = org[0] + ent->x1 - PS1_GET_SCRATCH_HALF(0x124);
+                box[2] = org[2] + ent->z0 - PS1_GET_SCRATCH_HALF(0x12A);
+                box[3] = org[2] + ent->z1 - PS1_GET_SCRATCH_HALF(0x128);
                 part = PS1_P(MapPart, ent->parts);
                 switch (dir) {
                 case 0:
@@ -798,9 +782,6 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 cls) {
     }
     return best;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_wall_probe);
-#endif
 
 /* The collision probe of an actor record: func_80049C54 on the position at +0x14 and the saved position at +0x2C, with the vector the pointer at +0x78 names (C1) and the
  * byte +1 (the record's class). Returns its result. */
@@ -1241,6 +1222,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 /* FUNCTIONAL: not matched (docs/hard/hard-m7-retry31a.md): 54 differing lines (size 728 vs 696) through the snapshot of the point, which the asm makes in
  * registers (both words loaded before either store) and cc1 builds on the stack; the direct block copy came to 12 lines (the box cursor and the part
  * pointer in s2/s1 where the asm has s1/s2) but is UB when the source overlaps 0xC0..0xC7, as the functest's 0xBC source does (m7-retry31afix).
+ * m7-mapcoll2 (MC-Q1, user 2026-12-04): the direct copy now goes through PS1_COPY_OVERLAP (defined under overlap on PC).
  * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/Map_probe_trigger_part.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
@@ -1261,10 +1243,9 @@ s32 Map_probe_trigger_part(SVECTOR *pos) {
     s16 box[6];
     u16 org[3];
     s32 n;
-    Bytes8 point;
 
-    point = *(Bytes8 *)pos; /* snapshot: both words read before either store (lwl/lwr x4, then two sw), so a source overlapping 0xC0 is copied whole */
-    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
+    /* the point straight from the argument through the overlap-safe copy (FP8-Q1, MC-Q1 user 2026-12-04): the test passes scratchpad 0xBC, which overlaps 0xC0 */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
@@ -3246,13 +3227,6 @@ typedef struct {
 PS1_LAYOUT(Stg_ent, 0x18);
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Stage_trigger_test.c. Near-match:
- * 231 differing lines, same size (score 1065; it was 524 lines, 2176 vs 2256 bytes, score 28936; most of the lines are the jump table's .rodata
- * offsets in the nonmatching link, which move with other files' tables: 980 earlier the same day). What is left is register allocation only: the type
- * lives in s3 here and in s4 in the original, so its every use differs by a register name, and case 3's loop has a0 and a1 swapped (the entry pointer
- * and the hit's z). Not moved by where the type is read (four forms), q's type (four), case 3's tests (five forms) or the locals' order (41 orders);
- * the farm permuter (20 min, 8 cores, 38329 iterations) got 180 against its base 235 only inside a `do { } while (0)`, which is not kept. */
 extern u8 D_8008AA44[], D_8008AA50[], D_8008AA58[], D_8008AA60[], D_8008AA68[], D_8008AA6C[], D_8008AA70[]; /* by type, or by the parameter's low nibble: views of one byte table whose reachable bytes overlap (D_8008AA58 is indexed by the type, 0x20..0x64) */
 extern u32 D_800C1C84[];
 extern u16 D_800C1C8A[];
@@ -3273,12 +3247,17 @@ typedef struct {
  * rest call func_80063BC8 with a byte from the type's table or set a flag. Records whose high nibble of +1 is clear are checked for +0xBD (zero
  * here) and passed to Stage_trigger_actor_can_use (the gate), the others are not. Returns the type, or 0 when nothing was found. The raw record offsets (+0x14.. +0xBD)
  * are the actor record's PS1 layout. */
+
+/* Without the boundary the loop's entry cursor and the hit's z swap a0 and a1 (10 lines, score 55): it puts the loop one level deeper for cc1's use
+ * counts, which ranks the cursor ahead of the hit's z (docs/hard/hard-m7-fableswarm1.md). */
+
+/* FAKEMATCH(F1, edited body): the one-statement do/while boundary around case 3's entry loop (ruling 2026-11-18); functest Stage_trigger_test. */
 u16 Stage_trigger_test(u8 *rec) {
     Stg_hit h;
     u8 *gate; /* rec, or 0 when the record's high nibble of +1 is set: the gate is skipped then */
     Stg_ent *ent;
     u32 type;
-    u16 par;
+    u32 par;
 
     /* PS1-layout: the record's probe vector address +0x78 */
     if (Map_trigger_lookup(rec, *(u32 *)(rec + 0x78), &h) == 0) {
@@ -3334,43 +3313,42 @@ u16 Stage_trigger_test(u8 *rec) {
         }
         break;
     case 3: {
-        s32 hit_x, hit_z;
         if (Stage_trigger_actor_can_use(gate) == 0) {
             break;
         }
-        hit_x = h.pos[0];
-        hit_z = h.pos[2];
-        for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
-            s32 q;
+        do {
+            for (ent = PS1_P(Stg_ent, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50))); ent->flags != -1; ent++) {
+                s32 q;
 
-            if (hit_x != ent->pos[0] || h.pos[1] != ent->pos[1] || hit_z != ent->pos[2]) {
-                continue;
-            }
-            if ((((h.pos[3] - ent->pos[3]) + 0x200) & 0x400) != 0) {
-                continue;
-            }
-            q = (((h.pos[3] + 0x200) / 1024)) & 3;
-            if (q == 0 && *(s16 *)(rec + 0x18) < hit_z) { /* PS1-layout */
-                continue;
-            }
-            if (q == 1 && *(s16 *)(rec + 0x14) < hit_x) { /* PS1-layout */
-                continue;
-            }
-            if (q == 2 && hit_z < *(s16 *)(rec + 0x18)) { /* PS1-layout */
-                continue;
-            }
-            if (q == 3 && hit_x < *(s16 *)(rec + 0x14)) { /* PS1-layout */
-                continue;
-            }
-            if (Stage_trigger_check_locked(ent) != 0) {
+                if (h.pos[0] != ent->pos[0] || h.pos[1] != ent->pos[1] || h.pos[2] != ent->pos[2]) {
+                    continue;
+                }
+                if ((((h.pos[3] - ent->pos[3]) + 0x200) & 0x400) != 0) {
+                    continue;
+                }
+                q = (((h.pos[3] + 0x200) / 1024)) & 3;
+                if (q == 0 && *(s16 *)(rec + 0x18) < h.pos[2]) { /* PS1-layout */
+                    continue;
+                }
+                if (q == 1 && *(s16 *)(rec + 0x14) < h.pos[0]) { /* PS1-layout */
+                    continue;
+                }
+                if (q == 2 && h.pos[2] < *(s16 *)(rec + 0x18)) { /* PS1-layout */
+                    continue;
+                }
+                if (q == 3 && h.pos[0] < *(s16 *)(rec + 0x14)) { /* PS1-layout */
+                    continue;
+                }
+                if (Stage_trigger_check_locked(ent) != 0) {
+                    break;
+                }
+                if (ent->flags & 0x8000) {
+                    goto transfer;
+                }
+                func_8001DA8C(0x7B1);
                 break;
             }
-            if (ent->flags & 0x8000) {
-                goto transfer;
-            }
-            func_8001DA8C(0x7B1);
-            break;
-        }
+        } while (0);
         break;
     }
     case 8:
@@ -3516,27 +3494,24 @@ u16 Stage_trigger_test(u8 *rec) {
     }
     return type;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Stage_trigger_test);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Map_trigger_lookup.c. m7-lane6big6 brought it from
+/* History (the FUNCTIONAL body, equivalence test src/pc/functest/Map_trigger_lookup.c): m7-lane6big6 brought it from
  * 243 differing lines, 1,068 of 1,140 bytes, score 14,680 to 47 lines, 1,144 bytes, score 925 (tools/diff.py --nonmatching): `mov` copied from the record and `pos` from it, the
  * identity a word at a time, Map_set_probe_vector's body written out, the cell's list through its KUSEG address, the probe copy in both arms. The residue is the box test's call: the
  * asm passes a0 alone (a1 keeps the 0x1F8000C0 the copy left), and the typed call loads a1 again after the join (8 bytes). m7-lane6big8: the cell's list as its own
  * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
  * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept.
  * m7-mapcoll1fix1: a part its test refuses steps on where it fails (`ent++; continue;`): 14 lines, score 715; the angle read before the identity's first word: 11 lines,
- * score 595. What is left is the one-argument call (byte-identical with it, measured only: docs/hard/hard-m7-mapcoll1.md, MC-Q2). */
+ * score 595. What was left was the one-argument call: m7-mapcoll2 (MC-Q2, user 2026-12-04) makes it through PS1_CALL_STALE_ARG, byte-identical. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
  * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
  * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
- * nibble of the low byte, called with the box and the stale register value 0x1F8000C0 the asm leaves in a1) accepts the probe point (the moved position
+ * nibble of the low byte, called with the box alone on the PS1, where a1 still holds 0x1F8000C0 from the copy, and with that address on PC) accepts the probe point (the moved position
  * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by Map_part_slope_height, enclose the probe height (scratchpad
  * 0xC2). A hit fills the 12 bytes at `out` (x, y, z at the box and part centres, the record's angle, the part's type byte and its +6 halfword) and
  * returns 1; none zeroes out[4] and out[5] and returns 0. `vec`, when not 0, is a PS1 address of three words that go to scratchpad 0x124..0x12C (else
  * zeros). The raw offsets are the actor record's and the stage data's PS1 layout. */
+/* FAKEMATCH(incompatible-call, edited body): the box test is called with the box alone through PS1_CALL_STALE_ARG, the PC passing the address 0x1F8000C0 the PS1 leaves in a1 (MC-Q2 user 2026-12-04; this one call); functest Map_trigger_lookup */
 s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     SVECTOR pos; /* the record's position as it is */
     SVECTOR mov; /* the same moved along the heading */
@@ -3621,13 +3596,13 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
             } else {
                 *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = pos;
             }
-            if (PS1_FN(BoxTestFn, D_8008AA24[(part->type & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) == 0) {
+            if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[(part->type & 0xF0) >> 4], box, SCRATCHPAD(0xC0)) == 0) {
                 ent++;
                 continue;
             }
             cnt = ent->count;
             do {
-                s16 floor;
+                s32 floor;
 
                 box[4] = org[1] + part->y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
                 box[5] = org[1] + part->y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
@@ -3651,9 +3626,6 @@ s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {
     out->param = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_trigger_lookup);
-#endif
 
 s32 Actor_has_weapon_action(s8 *arg0);
 
@@ -4701,10 +4673,8 @@ typedef struct {
     u32 ot[4]; /* 0x70..0x7C: ordering-table entries 0..3 of the display buffer, one per layer */
 } MojiDB;
 PS1_LAYOUT(MojiDB, 0x80); /* the view's extent (up to the last entry used), not the size of the display buffer */
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Moji_run_windows.c (m7-lane6big5 brought it to 1,976 of 1,980 bytes, the scheduling around the two clip rectangles apart;
- * docs/hard/hard-m7-lane6.md; m7-bigcodegen2: each link's buffer pointer in a block of its own, 68 -> 44 linked lines, docs/hard/hard-m7-bigcodegen2.md; m7-mojicmd1: cy before color and the second clip rectangle's
- * next-primitive store after rect.x, 72 -> 57 differing lines (by name 43 -> 28), docs/hard/hard-m7-mojicmd1.md). The message windows, once a frame: for each active record, run the text script (a byte below
+/* MATCHING since m7-fableswarm1 (native test src/pc/functest/Moji_run_windows.c kept; history: docs/hard/hard-m7-lane6.md, hard-m7-bigcodegen2.md,
+ * hard-m7-mojicmd1.md, hard-m7-fableswarm1.md). The message windows, once a frame: for each active record, run the text script (a byte below
  * 0x84 is a glyph, the rest index the handler table) up to the next glyph pause, then draw the glyphs of that stretch as SPRTs inside a
  * clip rectangle. */
 /* The three handler tables hold code addresses (C1, PS1_FN); the code indexes the first two by the opcode itself, from a base
@@ -4732,19 +4702,20 @@ void Moji_run_windows(void) {
     DR_MODE *mode;
     SPRT *spr;
     RECT rect;
-    s32 unused[2]; /* Original sibling: Start_buster_bars_sum (same file) leaves sp+0x10..0x27 unused, covering this function's
-                    * sp+0x20..0x27 above rect. */
     RECT *clip; /* the whole-screen clip rectangle of this display buffer */
     u32 *next; /* the scratchpad word of the next free primitive */
-    u8 cmd;
+    u32 screen_area; /* PS1 address of the DR_AREA that sets the whole-screen clip: the next-primitive word before it is taken */
+    u32 window_area; /* the same for the DR_AREA of the window's own rectangle */
+    u32 cmd;
 
     if ((D_80098A58 & 0x400000) != 0 || D_80098824[0] != 0) {
         return;
     }
+    r = Moji_work;
     D_80098A58 &= 0x3043FFFF;
     Moji_window_answers = 0;
-    for (r = Moji_work; r < Moji_work + 5; r++) {
-        if ((s32)r->flags < 0) {
+    for (; r < Moji_work + 5; r++) {
+        if (r->flags & (1u << 31)) { /* the slot is active */
             D_80098A58 |= 1u << 31;
             D_80098A58 |= 0x8000000 >> (r - Moji_work);
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
@@ -4788,9 +4759,10 @@ void Moji_run_windows(void) {
             }
             /* the clip rectangle of the whole screen, then the glyphs of this stretch */
             next = &MOJI_NEXT;
-            area = PS1_P(DR_AREA, *next);
             clip = &Moji_clip_rects[MOJI_BUF];
-            *next = PS1_A(area + 1);
+            screen_area = *next; /* take the primitive: read the word, advance it, then use the value read */
+            *next = screen_area + sizeof(DR_AREA);
+            area = PS1_P(DR_AREA, screen_area);
             SetDrawArea(area, clip);
             MOJI_LINK_OWN(r->layer, area)
             r->shade = 0x80;
@@ -4800,7 +4772,7 @@ void Moji_run_windows(void) {
             r->hBE = 0;
             r->cy = r->y + r->lineh;
             r->color = r->colorSet;
-            while (r->draw != r->w6C) {
+            while (r->draw != r->w6C) { /* r->draw is read again at each use: cached in a local, 29 differing lines, 1,944 B (formlint) */
                 cmd = *PS1_P(u8, r->draw);
                 if (cmd < 0x84) {
                     if (!(r->flags & 0x100000)) {
@@ -4810,7 +4782,7 @@ void Moji_run_windows(void) {
                         *next = PS1_A(spr + 1);
                         ((u8 *)spr)[3] = 4;
                         spr->code = 0x64;
-                        spr->r0 = r->shade;
+                        spr->r0 = r->shade; /* the shade is read once per channel: cached, 21 differing lines, 1,964 B (formlint) */
                         spr->g0 = r->shade;
                         spr->b0 = r->shade;
                         spr->x0 = r->cx;
@@ -4829,13 +4801,13 @@ void Moji_run_windows(void) {
                 }
             }
             /* the window's own clip rectangle for what the handlers draw after this */
-            next = &MOJI_NEXT;
-            area = PS1_P(DR_AREA, *next);
             rect.x = r->x;
-            *next = PS1_A(area + 1);
             rect.y = r->y + (MOJI_BUF << 8);
             rect.w = r->wcells * 12;
             rect.h = r->hcells * 12;
+            window_area = MOJI_NEXT;
+            MOJI_NEXT = window_area + sizeof(DR_AREA);
+            area = PS1_P(DR_AREA, window_area);
             SetDrawArea(area, &rect);
             MOJI_LINK_OWN(r->layer, area)
             if (r->flags & 0x4000000) {
@@ -4855,9 +4827,6 @@ void Moji_run_windows(void) {
     MOJI_LINK_OWN(3, mode)
     Moji_frame_counter++;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_run_windows);
-#endif
 
 /* A MojiDrawFn: steps the draw position by 1. */
 void Moji_draw_skip1(MojiSlot *slot) {
@@ -6869,18 +6838,19 @@ extern u8 Moji_name_entry_blink_step;   /* its step (+2 or -2) */
 /* A MojiCmdFn (opcode 0xCE): the name entry. Byte +1 of the command is the name length; the characters are byte +2 of the 3-byte cells
  * before the parse position, cycled through Moji_name_entry_glyphs by the pad while the current one blinks (Moji_name_entry_blink_colour). Returns 0 while editing,
  * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. m7-mainfm2: 41 differing lines, 1,308/1,316 B, score 833 (was 47, 1,473): register choice
- * all through (docs/hard/hard-m7-mainfm2.md). m7-mojicmd1: 48 -> 27 differing lines, by name 41 -> 21, 1,312/1,316 B: ret a u16 and cleared again
- * at the end of the set-up, the opuspass4 seed's devices and blink local, the glyph search compares written glyph-first (docs/hard/hard-m7-mojicmd1.md). */
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. This body builds byte-identical (m7-fableswarm1, 27 -> 0 differing lines), but only with
+ * the `position` read below, whose value C never uses while the original's arms do use that load: a dummy read ([P13]), not the dead load [M3]
+ * allows, so m7-fsw1wrap1 returned the row to this tier (question F088-Q1; without the read the best form is 36 lines). History:
+ * docs/hard/hard-m7-mainfm2.md, docs/hard/hard-m7-mojicmd1.md, docs/hard/hard-m7-fableswarm1.md. */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
-    u16 i;
-    u16 ret;
-    u8 cur;
+    u16 i; /* a 16-bit counter: the asm masks it with `andi ..., 0xffff` at each compare and index (narrow counter, [M3]) */
+    u16 committed; /* 1 once the name is stored: the return value */
+    s32 position; /* the current character's index, read once (unused: below) */
+    u32 glyph; /* the current cell's character, looked up in the glyph list */
 
-    ret = 0;
-    if (!(slot->flags & 0x1000000)) {
-        u8 len;
+    if (!(slot->flags & 0x1000000)) { /* first call: clear the state and fill the name with the first glyph */
+        u32 len;
 
         slot->flags |= 0x1000000;
         slot->hBC = 0;
@@ -6893,37 +6863,38 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         Moji_name_entry_blink_step = 2;
         for (i = 0; i < (s8)slot->b72; i++)
             MOJI_ENTRY_CELL(slot, i)->glyph = Moji_name_entry_glyphs[0];
-        ret = 0; /* again: the clear cc1 schedules here */
     }
-    do { cur = slot->b71; } while (0); /* scheduling device (opuspass4 F088 seed): the two loads stay in this order */
-    do { buttons = slot->pad.w; } while (0); /* scheduling device, as above; the pad word (MojiSlot +0xB8/+0xBA union, user ruling 2026-11-18 (d)) */
+    committed = 0;
     slot->flags |= 0x10000000;
-    if (buttons & 0x40200000) {
-        slot->b71 = cur + 1;
-        if ((s8)slot->b71 >= (s8)slot->b72) {
-            u32 rec;
+    position = slot->b71; /* a read C never uses (the device, [P13]): the original reads the position here, before the pad word and the first button
+                      * test (asm: its byte load and sign shift stand ahead of the test), and both arms below go on from that load */
+    buttons = slot->pad.w; /* the pad word (MojiSlot +0xB8/+0xBA union, user ruling 2026-11-18 (d)) */
+    if (buttons & 0x40200000) { /* forward: the next character, or commit after the last one */
+        slot->b71++;
+        if (slot->b71 >= (s8)slot->b72) {
+            u32 name_rec;
 
             slot->flags &= 0xFEFFFFFF;
-            rec = PS1_A(D_800C1B94) + D_800989D4 * 16 + 4;
+            name_rec = PS1_A(D_800C1B94) + D_800989D4 * 16;
             for (i = 0; i < (s8)slot->b72; i++)
-                *PS1_P(u16, rec + i * 2) = MOJI_ENTRY_CELL(slot, i)->glyph; /* PS1-layout: a name of 7+ runs on into the next records */
-            ret = 1;
+                *PS1_P(u16, name_rec + i * 2 + 4) = MOJI_ENTRY_CELL(slot, i)->glyph; /* PS1-layout: a name of 7+ runs on into the next records */
+            committed = 1;
         } else {
-            cur = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph;
-            for (i = 0; i < 0x25 && cur != Moji_name_entry_glyphs[i]; i++)
+            glyph = MOJI_ENTRY_CELL(slot, slot->b71)->glyph;
+            for (i = 0; i < 0x25 && glyph != Moji_name_entry_glyphs[i]; i++)
                 ;
             slot->h86 = i;
         }
         Sound_queue_command(0x82, 1, 0);
-    } else if (buttons & 0x10800000) {
-        if (cur != 0)
-            slot->b71 = cur - 1;
+    } else if (buttons & 0x10800000) { /* back: the previous character */
+        if (slot->b71 != 0)
+            slot->b71--;
         Sound_queue_command(0x83, 1, 0);
-        cur = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph;
-        for (i = 0; i < 0x25 && cur != Moji_name_entry_glyphs[i]; i++)
+        glyph = MOJI_ENTRY_CELL(slot, slot->b71)->glyph;
+        for (i = 0; i < 0x25 && glyph != Moji_name_entry_glyphs[i]; i++)
             ;
         slot->h86 = i;
-    } else if (slot->pad.h.hBA & 0x10) {
+    } else if (slot->pad.h.hBA & 0x10) { /* a fresh press: the next glyph; held (below): repeats once the hold counter hBC passes 12 */
         slot->hBC = 0;
         slot->h86++;
         Sound_queue_command(0x81, 1, 0);
@@ -6935,7 +6906,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         } else {
             slot->hBC++;
         }
-    } else if (slot->pad.h.hBA & 0x40) {
+    } else if (slot->pad.h.hBA & 0x40) { /* the previous glyph, with the same repeat */
         slot->hBC = 0;
         slot->h86--;
         Sound_queue_command(0x81, 1, 0);
@@ -6952,8 +6923,8 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         slot->h86 = 0;
     if (slot->h86 < 0)
         slot->h86 = 0x24;
-    if ((u16)ret == 0) {
-        u8 step, blink;
+    if (committed == 0) { /* still editing: draw the cells, the current one blinking */
+        u32 step, blink;
 
         for (i = 0; i < (s8)slot->b72; i++)
             MOJI_ENTRY_CELL(slot, i)->colour = 0x50;
@@ -6970,7 +6941,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
         slot->w6C += 2;
     }
     slot->flags |= 0x800000;
-    return ret;
+    return committed;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_CE_name_entry);

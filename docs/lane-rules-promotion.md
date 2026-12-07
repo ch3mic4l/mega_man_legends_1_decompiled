@@ -156,6 +156,12 @@ Calls, prototypes, externs:
   FM8-R R3: a named fault address holding no game variable is outside M27; the PC arm traps or logs (user 2026-11-30 FM8-R).
   TG1-Q1 (b) (user 2026-12-03): exception for `src/main/model_jointed_unflagged.c` only, three addresses: `JOINTREC_A_END` and
   `JOINTREC_B_END` (Model_draw_jointed_pools_unflagged), `FOG_FACTOR_TABLE` (Model_draw_jointed_unflagged).
+  [M27] exception (FP6S-Q1, user 2026-12-03): the draw timer's last reading `D_800D9BE4` may be reached through the registered
+  ps1-split macro `PS1_DRAW_TIMER_LAST()` alone: PS1 arm the word at its fixed address through a `memmap.h` constant, as the original
+  addresses it; PC arm the extern `D_800D9BE4[0]`. Any other game variable through a fixed address stays refused.
+- [M45] Allowed (user SBSS-Q1 (a), 2026-12-06; m7-sbsscut1): unread file statics that hold an original `.sbss` layout (plain `D_<addr>`
+  file statics in address order, each with the comment "no reader in this build; holds the original .sbss layout"); first use main
+  `Math_steer_direction` (`docs/hard/hard-m7-sbss857c.md`).
 - [M7] Retyping a shared field is struct work: its own commit, kept only if `make check` stays green with no other function changed.
 
 Word stores, pairs and views (no hand cast; the named macro holds the cast on PS1, plain stores on PC):
@@ -223,13 +229,28 @@ Shifts, asm and compiler settings:
   before it is set, and uses at least one such macro (devicelint D17, `tools/fakematch.py --check`). Reuse the macros in
   `include/ps1ops.h` (and `PS1_RESIDUE` for an unset local) before adding one. Typed sub-record views are left to the view rulings.
 - [P5] Never FAKEMATCH, stay FUNCTIONAL: any of those UB forms written by hand; `scalar-extern`, `bound-overrun`, `overlap`,
-  `unprototyped-args`, `narrow-param`, `incompatible-call`, and device-unruled codegen-only tricks.
+  `unprototyped-args`, `narrow-param`, `incompatible-call` (one exception: MC-Q2, below), and device-unruled codegen-only tricks.
 - FM8-R R1: asm-label alias extern views remain refused under P5/M27; Pool_flush_pending_frees, Camera_build_orbit_matrix and Actor_test_pool_room stay FUNCTIONAL (user 2026-11-30 FM8-R).
 - FP8-Q1 (user FP8-Q1, 2026-12-02): `PS1_COPY_OVERLAP(dst, src)` (`include/ps1ops.h`, in its `ps1-split macros:` list) is the one
   registered overlap-safe copy: PS1 arm the plain struct assignment `*(dst) = *(src)` the original compiles, PC arm `memmove`
   (through `include/psyq/libc.h`, C4), objects of at most eight bytes. Admitted for the two 8-byte point copies of main
   `func_80049C54` (`game_800485E4.c`), whose functest passes overlapping scratchpad addresses; that function stays FUNCTIONAL
   unless it is byte-identical with no other device. [P5]'s `overlap` stays refused by hand and everywhere else.
+- MC-Q1 (user 2026-12-04): `PS1_COPY_OVERLAP` is admitted also for the 8-byte point copy to scratchpad 0xC0 of main `func_80048EA4`,
+  `Map_probe_ceiling`, `Map_wall_probe` and `Map_probe_trigger_part` (`game_800485E4.c`), whose functests pass the overlapping 0xBC.
+  A byte-identical body is FAKEMATCH(ps1-split, edited body), functest kept; otherwise it stays FUNCTIONAL. `tools/fakematch.py`
+  (`SCOPED_SPLIT`) holds the macro to these four and `func_80049C54`.
+- F066-Q1 (a) (user 2026-12-05 20:4x): `PS1_COPY_OVERLAP` is admitted also for the two child-position copies of main
+  `Effect_scale_start` (`game_80047318.c`); `SCOPED_SPLIT` names it. Its matrix reset goes through `PS1_SET_BYTES_MATRIX(p, w0,
+  ..., w7)` (`include/ps1ops.h`, the same ruling: PS1 arm eight word stores at the byte pointer, PC arm the MATRIX members). The
+  function stays FUNCTIONAL (m7-f066fm1): its other byte-offset casts are outside [P4] (F066FM-Q1).
+- MC-Q2 (user 2026-12-04): class `incompatible-call`, opened for ONE call: main `Map_trigger_lookup`'s box test, which the
+  original calls with the box alone while a1 still holds the probe copy's scratchpad address. It is written
+  `PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1)` (`include/ps1ops.h`, in its `ps1-split macros:` list): PS1 arm the call through the
+  one-parameter type `Fn1` with `a0`, PC arm the call through the table's real type `Fn2` with `a0` and `a1`. Marker
+  `/* FAKEMATCH(incompatible-call, edited body): ... */`; the functest proves the PC arm's address (its spy row). `tools/fakematch.py`
+  holds the class to that function (`SCOPED`), the macro to it (`SCOPED_SPLIT`) and the body to one use (`ONE_CALL`); everywhere else
+  [P5]'s `incompatible-call` stays refused.
 - FP7FIX-Q1 (user 2026-12-03, option (a)): `PS1_CALL_MATRIX_WORDS(fn, arg, w0, ..., w7)` (`include/ps1ops.h`, in its `ps1-split
   macros:` list) is the one registered form for a call that hands a library routine a MATRIX the record declares as eight adjacent
   words (the "incompatible-view" form at a call): PS1 arm the call with the first word's address as the MATRIX pointer, PC arm a
@@ -273,7 +294,8 @@ Shifts, asm and compiler settings:
   a finding (`SYMBOL_VIEW_BESIDE` in the tool), and a second function needs its own ruling.
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs
-  in range mode only.
+  in range mode only, and there only on the marked functions the range adds or changes (m7-fmrange1: a docs or tools range has
+  no body findings; `--all-bodies` judges every marked function).
   Range mode also reports each commit that changes an already-promoted function's marker and body together. A reviewed event can
   have one exact `config/lint_accepted.yaml` entry with `tool: "fakematch"`, `rule: "fakematch marker-body"`, `file`, `function`,
   `text` (the entire finding after `file: `), and the full 40-digit event `commit`, plus `id`, the exact `review` verdict path and

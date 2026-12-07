@@ -483,26 +483,26 @@ void Stg_award_b_update(ObjHdr *h) {
 
 extern u8 St04_award_b_reach_box[];
 
-/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St04_award_b_reach_box and advances f08. */
+/* Starts the object: moves the halfword f38.w into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St04_award_b_reach_box and advances f08. */
+/* FAKEMATCH(frame-pad, edited body): the unused pad[4] gives the original's 40 B frame (registers saved at sp+32/36, unused local area sp+16..31); the functions with that frame, Stg_award_a_init among them, are in other files (text_801061D8.c), no function of this file has it (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_award_b_init(StgRec *obj) {
     s32 saved;
-    /* unused frame slot shared with the sibling functions Stg_award_a_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
-    obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = *(s16 *)((u8 *)obj + 0x3E); /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x3E) = 0; /* PS1-layout */
+    obj->f00 |= 6; /* written first: its byte is read before the f38.w halfword in the original */
+    saved = obj->f38.w;
+    obj->f38.w = 0;
     *(s32 *)((u8 *)obj + 0x44) = saved; /* PS1-layout */
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)obj, &obj->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+    obj->f20 = 0x1000;
+    obj->f24 = 0;
+    obj->f28 = 0x1000;
+    obj->f2C = 0;
+    obj->f30 = 0;
+    obj->f34 = 0;
     RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(St04_award_b_reach_box);

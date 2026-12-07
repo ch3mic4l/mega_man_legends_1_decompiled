@@ -382,16 +382,22 @@ def test_absolute_host_doc_evidence_is_unstaged_and_unchecked(lane, monkeypatch,
     assert proof not in inputs
     assert str(proof) in spec["unchecked_evidence"]
     # --path-root under an empty folder models the isolated clone (the host file stays: m7-toolcarry8 refuses a cited host
-    # log that is gone). Only --path-root enables unchecked notes.
+    # log that is gone). The unchecked note comes only from the submit's list (--unchecked-evidence, m7-toolcarry9): the
+    # same clone without it keeps the missing log a finding.
     from pathroot import set_root
     try:
         monkeypatch.chdir(lane["tree"])
         set_root(tmp_path / "absent-root")
         notes = []
         found = rp.lint_text(lane["report"].read_text(), lane["brief"].read_text(), lane["tree"],
-                             report_path=lane["report"], notes=notes)
+                             report_path=lane["report"], notes=notes, unchecked_evidence=[str(proof)])
         assert any(rule == "V1" and str(proof) in msg and "unchecked" in msg for rule, _, msg in notes)
         assert not any(rule == "V1" and str(proof) in msg for rule, _, msg in found)
+        notes = []
+        found = rp.lint_text(lane["report"].read_text(), lane["brief"].read_text(), lane["tree"],
+                             report_path=lane["report"], notes=notes)
+        assert not any(rule == "V1" and str(proof) in msg for rule, _, msg in notes)
+        assert any(rule == "V1" and str(proof) in msg and "is not there" in msg for rule, _, msg in found)
     finally:
         set_root(None)
     # Exercise actual staging and job entry, not just the guard/planner.
@@ -401,6 +407,28 @@ def test_absolute_host_doc_evidence_is_unstaged_and_unchecked(lane, monkeypatch,
     # The job lists job.json's unchecked_evidence itself, inside the lines --wait prints (m7-toolcarry8).
     assert (f"reportlint-job: unchecked [V1] evidence {proof}: host log cited by a changed document, not staged; "
             "unchecked, not a pass\n") in staged
+
+
+@pytest.mark.parametrize("flag", [False, True], ids=["no-flag", "flag-names-another-log"])
+def test_host_run_missing_absolute_log_stays_a_finding(lane, monkeypatch, flag):
+    """m7-toolcarry9: a host lint (no --path-root) never demotes a finding to a note: a changed doc citing an absolute host
+    log that is gone stays a [V1] finding, with no flag and with a flag naming some other log; main() parses the flag."""
+    gone = lane["tmp"] / "host-build/gone.log"
+    doc_citing(lane, str(gone))
+    monkeypatch.chdir(lane["tree"])
+    other = [str(lane["tmp"] / "host-build/other.log")] if flag else []
+    notes = []
+    found = rp.lint_text(lane["report"].read_text(), lane["brief"].read_text(), lane["tree"],
+                         report_path=lane["report"], notes=notes, unchecked_evidence=other)
+    assert any(rule == "V1" and str(gone) in msg and "is not there" in msg for rule, _, msg in found)
+    assert not any(str(gone) in msg for _, _, msg in notes)
+    seen = {}
+    monkeypatch.setattr(rp, "lint_text", lambda *a, **k: seen.update(k) or [])
+    argv = [str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])]
+    for path in other:
+        argv += ["--unchecked-evidence", path]
+    rp.main(argv)
+    assert seen["unchecked_evidence"] == other
 
 
 def test_missing_absolute_host_doc_evidence_is_refused(lane, monkeypatch):

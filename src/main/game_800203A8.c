@@ -651,32 +651,22 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: the original never writes the vector's pad, which the second LWC2 reads (set to 0 here until m7-fp8form1). 23 differing lines, score 815, 420 B
- * against 424 B (73 lines, 5,953, 464 B before m7-lane6big14: the translations by gte_ctc2_tv, the fog word through a scratchpad pointer set
- * in the load delay, the fog index from the stack's depth word). Left: the original keeps the tile in t0 and the queue count's address
- * unshared (a 16-bit tile parameter gives t0 but turns the caller's andi into sll/sra). */
-/* m7-mainfix1: 24 differing lines, 420/424 B; independent assembly model
- * and mutant checks in src/pc/functest/Tile_draw_by_depth.c. */
-/* m7-fablepass8: 14 differing lines, score 525 (22 before it), with the tile's low halfword in a local of its own from the sign test on (`t`: the
- * original's t0; the height and the table index keep the parameter, its a2). What is left needs rulings (docs/hard/hard-m7-fablepass8.md, FP8-Q2). */
-/* m7-fp8form1 (FP8-Q2 (a)-(c), user 2026-12-02): byte-identical under NON_MATCHING (tools/diff.py --nonmatching: MATCH, 424 / 424 B); kept FUNCTIONAL
- * for the rulings a promotion needs (docs/hard/hard-m7-fp8form1.md, FP8F-Q1 and FP8F-Q2). (b) the queue count as a scalar addressed absolutely: its
- * load and its store each form their own address (16 lines, score 180, 428 B with (b) alone); (a) the vector's pad left unwritten, as the original
- * leaves it (PS1_RESIDUE, a ps1-split macro; zero on the host); (c) the node table as the HD2 chunk's 8-byte records, read at the chunk's fixed
- * address: the assembler step gives the original's `addu $at, index, $at` only for a numeric address and `addu $at, $at, index` for a symbol
- * (1 line, score 10 through a symbol, which no link defines either). The sign test of the tile's low byte is written as the shift the original
- * does on its copy of the tile (t0): `(s8)t < 0` tests the parameter's register (a2) and gives 1 line, score 5. */
+/* Byte-identical since m7-fp8form1 (docs/hard/hard-m7-fp8form1.md; 14 lines, score 525 before it), promoted in m7-fp8promo1 on the user's answers
+ * FP8F-Q1 (a), FP8F-Q2 and FP8F-Q3 of 2026-12-04. The forms it needs: the queue count a scalar addressed absolutely (its load and its store each
+ * form their own address; config/compilers.yaml, absolute_externs); the vector's pad left unwritten, as the original leaves it (PS1_RESIDUE; zero on
+ * the host); the node table as the HD2 chunk's 8-byte records read at the chunk's fixed address (the assembler step gives the original's
+ * `addu $at, index, $at` only for a numeric address); the bit-7 test of the tile's low byte written as the shift the original does on its copy of
+ * the tile (`sll v0, t0, 24; bgez`, no `sra`: `(s8)t < 0` tests the parameter's register, a2, and is 1 line off). */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into Map_tile_queue, up to 0x80 of them, for Map_draw_queued_tiles), or drawn now with Tile_draw on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
  * selects the node of the HD2 chunk's record (tile >> 2) & 0x1F, else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
  * and the translation of scratchpad 0x1C set (0x30 put back after). */
+/* FAKEMATCH(ps1-split, edited body): the vector's pad halfword is never written, as in the original (PS1_RESIDUE: R2, user 2026-11-19; FP8-Q2 (a), user 2026-12-02); the bit-7 test is the original's shift on its copy of the tile (FP8F-Q2, user 2026-12-04). Functest src/pc/functest/Tile_draw_by_depth.c. */
 void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     SVECTOR v;
     s32 mac[3];
-    u8 *tab;
+    StgNode *node;
     u32 p;
     s32 depth;
     u32 *fog;
@@ -691,46 +681,42 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     fog = MEMMAP_PTR(SCRATCHPAD(0x130)); /* the original's two instructions of load delay (no gte_ld_wait) */
     gte_mvmva(1, 0, 0, 0, 0);
     if ((s32)((u32)t << 24) < 0) { /* bit 7 of the tile, as the sign of its low byte */
-        tab = PS1_P(u8, ((HedRecord *)MEMMAP_PTR(STAGE_HD2))[(tile >> 2) & 0x1F].node); /* the HD2 chunk at its fixed address, as the STG chunk below */
+        node = PS1_P(StgNode, ((HedRecord *)MEMMAP_PTR(STAGE_HD2))[(tile >> 2) & 0x1F].node); /* the HD2 chunk at its fixed address, as the STG chunk below */
     } else {
-        tab = MEMMAP_PTR(STAGE_STG);
+        node = MEMMAP_PTR(STAGE_STG);
     }
     gte_swc2(25, mac, 0);
     gte_swc2(26, mac, 4);
     gte_swc2(27, mac, 8);
     depth = mac[2];
     if (depth >= 0x1C21) {
-        p = *(u32 *)(tab + 0x20);
+        p = node->sub[2];
         t &= 0x7FFF;
     } else if (depth >= 0xAF1) {
-        p = *(u32 *)(tab + 0x1C);
+        p = node->sub[1];
         t &= 0x7FFF;
-    } else if (depth < 0x401) {
-        u32 n = Map_tile_queue_count;
-
-        if (n < 0x80) {
-            Map_tile_queue[n] = ((u32)x << 24) | ((u32)y << 16) | t;
-            Map_tile_queue_count = n + 1;
-        }
-        return;
     } else {
-        p = *(u32 *)(tab + 0x18);
+        if (depth < 0x401) { /* near: queued for Map_draw_queued_tiles */
+            u32 n = Map_tile_queue_count;
+
+            if (n < 0x80) {
+                Map_tile_queue[n] = ((u32)x << 24) | ((u32)y << 16) | t;
+                Map_tile_queue_count = n + 1;
+            }
+            return;
+        }
+        p = node->sub[0];
     }
     fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
     Tile_draw(PS1_P(u8, p) + 8, &v, t);
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw_by_depth);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 28 differing lines, 1736 / 1740 B (the original walks the corner words and reaches back for the flags, a cursor outside its array in C;
- * docs/hard/hard-m7-tilestudy1fix1.md); equivalence test: src/pc/functest/Tile_faces.c. */
 /* Draws the faces of the tile at src (the layout: include/tiledraw.h) at pos into the write pointer's packets (scratchpad 0x70) and the ordering table
  * (0x3C). flags: bit 0 turns the tile by 90 degrees and bit 1 by 180, bits 2..6 pick the TileCell row, bit 7 takes the tile's own UVs and CLUT, bit 15 the
  * tile's UVs with that row's cells. Culled faces are skipped. */
+/* FAKEMATCH(ps1-split, edited body): the tile's words behind the callers' byte pointer (PS1_GET_BYTE_QUAD_WORD), the scratchpad words (PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD) and two locals left unset on a path (PS1_RESIDUE): user 2026-11-19 R1/R2, 2026-12-02 FP6-Q1 (a); functest src/pc/functest/Tile_faces.c. */
 void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
     extern TileCell D_800BADB0[];
     TileWork *work = (TileWork *)MEMMAP_PTR(SCRATCHPAD(0x130));
@@ -742,7 +728,8 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
     u32 len = PS1_GET_BYTE_QUAD_WORD(src[0], src[1], src[2], src[3]);  /* the UV list word, then the packet's length tag */
     u32 mask = PS1_GET_BYTE_QUAD_WORD(src[4], src[5], src[6], src[7]); /* the face list word, then the link address mask */
     u32 n = mask >> 24;
-    TileFace *face = PS1_KUSEG_P(TileFace, mask & PSX_TAG_ADDR_MASK);
+    /* PS1-layout: the face list as words, four a face (TileFace); the cursor stands on a face's corner words, as the original's does */
+    u32 *corner = PS1_KUSEG_P(u32, mask & PSX_TAG_ADDR_MASK) + TILE_FACE_CORNER_WORD;
     TileUv *uv = PS1_KUSEG_P(TileUv, len & PSX_TAG_ADDR_MASK);
     s32 shift = (len >> 28) + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74));
     s32 x, y, z;
@@ -761,20 +748,20 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         tile_cell &= 0xFF;
     }
     mask = PSX_TAG_ADDR_MASK;
-    work->clut = work->attr & 0xFFFF0000; /* the asm reads attr again for each half */
+    work->clut = work->attr & 0xFFFF0000; /* the asm reads attr again for each half (one local: 1740 -> 1736 B) */
     work->page = work->attr << 16;
     x = PS1_SLLV((u32)pos->vx, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     y = PS1_SLLV((u32)pos->vy, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     z = PS1_SLLV((u32)pos->vz, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     while (n != 0) {
-        z1 = face->corner[0];
+        z1 = corner[0];
         work->corner[0].vy = y;
-        word = face->corner[1];
+        word = corner[1];
         z2 = word;
         n--;
         work->corner[1].vy = y;
         work->corner[2].vy = y;
-        z3 = face->corner[2];
+        z3 = corner[2];
         if (flags & 1) {
             work->corner[0].vz = -PS1_SLLV((u32)TILE_CORNER_BYTE(z1, 0), shift);
             work->corner[0].vx = PS1_SLLV((u32)TILE_CORNER_BYTE(z1, 2), shift);
@@ -822,7 +809,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         }
         gte_ld_wait();
         gte_nclip();
-        face_flags = face->flags;
+        face_flags = corner[TILE_FACE_FLAGS_WORD - TILE_FACE_CORNER_WORD];
         gte_swc2(24, &nclip, 0);
         if (nclip <= 0) {
             if (!TILE_FACE_TWO_SIDED(face_flags)) {
@@ -872,7 +859,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         gte_dpcs();
         if (!(flags << 24 > 0x7FFFFFFF)) {
             if (flags << 16 > 0x7FFFFFFF) {
-                /* the asm reads the UV words in each arm */
+                /* the asm reads the UV words in each arm (one local: 1740 -> 1736 B) */
                 z2 = uv->first;
                 z3 = uv->last;
                 if (n >= 4) {
@@ -896,7 +883,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         }
         p->uv0 = (z2 & 0xFFFF) | work->clut | work->fog;
         p->uv1 = ((u32)z2 >> 16) | work->page;
-        p->uv2 = z3 & 0xFFFF;
+        p->uv2 = z3 & 0xFFFF; /* the mask is in the asm (without it 1740 -> 1736 B) */
         if (!TILE_FACE_TRI(face_flags)) {
             p->uv3 = (u32)z3 >> 16;
             len = 9u << PSX_TAG_LEN_SHIFT;
@@ -916,7 +903,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
             head = PS1_A(p);
         }
         gte_swc2(22, &p->rgb0, 0);
-        face++;
+        corner += TILE_FACE_WORDS;
         uv++;
         PS1_SET_SCRATCH_WORD(0x70, PS1_GET_SCRATCH_WORD(0x70) + sizeof(TilePacket));
         continue;
@@ -924,25 +911,15 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         if (!TILE_FACE_CHAINED(face_flags)) {
             head = 0;
         }
-        face++;
+        corner += TILE_FACE_WORDS;
         uv++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: the original never writes the vector's pad, which the second LWC2 reads (set to 0 here). 12 differing lines, score 260
- * before m7-fp8form1 (69 lines, 5,023, 428 B against 380 B before m7-lane6big14: the queue through a pointer, which cc1 strength-reduces to the
- * original's walker, the MAC stores by gte_swc2_mac, the translations by gte_ctc2_tv, the fog word through the 0x130 pointer, the tile word
- * taken once). */
-/* m7-fp8form1: 9 differing lines, score 240, 380 / 380 B. The node table is the HD2 chunk's 8-byte records at the chunk's fixed address (FP8-Q2 (c)),
- * which gives the original's `addu $at, idx, $at` (a numeric address's expansion, not a symbol's). The vector is loaded by gte_ldv0, one statement:
- * with the record form and two gte_lwc2 statements cc1 keeps the vector's address in a saved register across the loop (388 B). Left: the pad
- * store, one instruction where the original has its load-delay nop; the other 8 lines are jump targets and symbol displays. With the pad left
- * unwritten as in Tile_draw_by_depth (PS1_RESIDUE) no instruction differs (measured, not applied: FP8-Q2 (a) names Tile_draw_by_depth only). */
+/* Byte-identical since m7-fp8promo1 (FP8F-Q3, user 2026-12-04: the vector's pad left unwritten, as in Tile_draw_by_depth; 9 lines, score 240 with
+ * the pad store, of which that store was the one instruction). The other forms are m7-fp8form1's (docs/hard/hard-m7-fp8form1.md): the node table as
+ * the HD2 chunk's 8-byte records at the chunk's fixed address, which gives the original's `addu $at, idx, $at`, and the vector loaded by gte_ldv0, one
+ * statement (with two gte_lwc2 statements cc1 keeps the vector's address in a saved register across the loop, 388 B). */
 extern u32 Map_tile_queue_count, Map_tile_queue[];
 extern u8 D_800C0DC0[];
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
@@ -952,6 +929,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
  * STG chunk), takes the pointer at its +0x18 and calls Tile_draw_subdivided on the record behind it (+8) and the point, with the
  * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
+/* FAKEMATCH(ps1-split, edited body): the vector's pad halfword is never written, as in the original (PS1_RESIDUE: R2, user 2026-11-19; FP8F-Q3, user 2026-12-04). Functest src/pc/functest/Map_draw_queued_tiles.c. */
 void Map_draw_queued_tiles(void) {
     u32 n = Map_tile_queue_count;
     u32 i;
@@ -962,7 +940,7 @@ void Map_draw_queued_tiles(void) {
         u32 w = queue[i];
         SVECTOR v;
         s32 out[3];
-        u8 *rec;
+        StgNode *node;
         u32 p;
         s32 z;
         u32 tile;
@@ -971,16 +949,16 @@ void Map_draw_queued_tiles(void) {
         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
         v.vy = -((u32)(w & 0x1F00) >> 1);
         tile = w & 0xFFFF;
-        v.pad = 0;
+        PS1_RESIDUE(v.pad); /* the original never writes the pad halfword, which the second LWC2 loads with vz (stack residue on the PS1, zero on the host) */
         gte_ldv0(&v);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         if ((s8)tile < 0) {
-            rec = PS1_P(u8, ((HedRecord *)MEMMAP_PTR(STAGE_HD2))[(w >> 2) & 0x1F].node);
+            node = PS1_P(StgNode, ((HedRecord *)MEMMAP_PTR(STAGE_HD2))[(w >> 2) & 0x1F].node);
         } else {
-            rec = MEMMAP_PTR(STAGE_STG);
+            node = MEMMAP_PTR(STAGE_STG);
         }
-        p = *(u32 *)(rec + 0x18); /* PS1-layout */
+        p = node->sub[0];
         gte_swc2_mac(out);
         z = out[2];
         fog[2] = (u32)D_800C0DC0[(z / 0x200) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
@@ -989,15 +967,10 @@ void Map_draw_queued_tiles(void) {
         gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_draw_queued_tiles);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 29 differing lines, 1844 / 1848 B (the original walks the corner words and reaches back for the flags, a cursor outside its array in C;
- * docs/hard/hard-m7-tilestudy1fix1.md); equivalence test: src/pc/functest/Tile_faces.c. */
 /* Tile_draw for a tile near the camera: a face of a tile with its own UVs (flags bit 7) goes to Tile_split_quad, which reads it from the scratchpad, links its
  * packets and returns the one that heads the chain. A culled one-sided quad ends the whole list. */
+/* FAKEMATCH(ps1-split, edited body): the tile's words behind the callers' byte pointer (PS1_GET_BYTE_QUAD_WORD), the scratchpad words (PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD) and two locals left unset on a path (PS1_RESIDUE): user 2026-11-19 R1/R2, 2026-12-02 FP6-Q1 (a); functest src/pc/functest/Tile_faces.c. */
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
     extern TileCell D_800BADB0[];
     TileWork *work = (TileWork *)MEMMAP_PTR(SCRATCHPAD(0x130));
@@ -1009,7 +982,8 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
     u32 len = PS1_GET_BYTE_QUAD_WORD(src[0], src[1], src[2], src[3]);  /* the UV list word, then the packet's length tag */
     u32 mask = PS1_GET_BYTE_QUAD_WORD(src[4], src[5], src[6], src[7]); /* the face list word, then the link address mask */
     u32 n = mask >> 24;
-    TileFace *face = PS1_KUSEG_P(TileFace, mask & PSX_TAG_ADDR_MASK);
+    /* PS1-layout: the face list as words, four a face (TileFace); the cursor stands on a face's corner words, as the original's does */
+    u32 *corner = PS1_KUSEG_P(u32, mask & PSX_TAG_ADDR_MASK) + TILE_FACE_CORNER_WORD;
     TileUv *uv = PS1_KUSEG_P(TileUv, len & PSX_TAG_ADDR_MASK);
     s32 shift = (len >> 28) + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74));
     s32 x, y, z;
@@ -1028,20 +1002,20 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         tile_cell &= 0xFF;
     }
     mask = PSX_TAG_ADDR_MASK;
-    work->clut = work->attr & 0xFFFF0000; /* the asm reads attr again for each half */
+    work->clut = work->attr & 0xFFFF0000; /* the asm reads attr again for each half (one local: 1848 -> 1844 B) */
     work->page = work->attr << 16;
     x = PS1_SLLV((u32)pos->vx, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     y = PS1_SLLV((u32)pos->vy, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     z = PS1_SLLV((u32)pos->vz, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     while (n != 0) {
-        z1 = face->corner[0];
+        z1 = corner[0];
         work->corner[0].vy = y;
-        word = face->corner[1];
+        word = corner[1];
         z2 = word;
         n--;
         work->corner[1].vy = y;
         work->corner[2].vy = y;
-        z3 = face->corner[2];
+        z3 = corner[2];
         if (flags & 1) {
             work->corner[0].vz = -PS1_SLLV((u32)TILE_CORNER_BYTE(z1, 0), shift);
             work->corner[0].vx = PS1_SLLV((u32)TILE_CORNER_BYTE(z1, 2), shift);
@@ -1089,7 +1063,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         }
         gte_ld_wait();
         gte_nclip();
-        face_flags = face->flags;
+        face_flags = corner[TILE_FACE_FLAGS_WORD - TILE_FACE_CORNER_WORD];
         gte_swc2(24, &nclip, 0);
         if (nclip <= 0) {
             if (!TILE_FACE_TWO_SIDED(face_flags)) {
@@ -1144,7 +1118,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         gte_dpcs();
         if (!(flags << 24 > 0x7FFFFFFF)) {
             if (flags << 16 > 0x7FFFFFFF) {
-                /* the asm reads the UV words in each arm */
+                /* the asm reads the UV words in each arm (one local: 1848 -> 1844 B) */
                 z2 = uv->first;
                 z3 = uv->last;
                 if (n >= 4) {
@@ -1169,13 +1143,13 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
             if (!TILE_FACE_CHAINED(face_flags)) {
                 head = PS1_A(p);
             }
-            face++;
+            corner += TILE_FACE_WORDS;
             uv++;
             continue;
         }
         p->uv0 = (z2 & 0xFFFF) | work->clut | work->fog;
         p->uv1 = ((u32)z2 >> 16) | work->page;
-        p->uv2 = z3 & 0xFFFF;
+        p->uv2 = z3 & 0xFFFF; /* the mask is in the asm (without it 1848 -> 1844 B) */
         if (!TILE_FACE_TRI(face_flags)) {
             p->uv3 = (u32)z3 >> 16;
             len = 9u << PSX_TAG_LEN_SHIFT;
@@ -1202,18 +1176,37 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
             head = 0;
         }
     next:
-        face++;
+        corner += TILE_FACE_WORDS;
         uv++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw_subdivided);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; the native test src/pc/functest/Tile_split_quad.c (pc_functest: literal rows, the asm as a model, random scenes, controls). */
+/* MATCHING since m7-fableswarm1 (FUNCTIONAL before, 284 differing lines): the statements of Model_split_quad (this file) at the tile draw's scratchpad offsets,
+ * which the two functions' asm shows instruction for instruction. Equivalence test kept: src/pc/functest/Tile_split_quad.c (literal rows, the asm as a
+ * model, random scenes, controls). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-#define SW(o) (*(u32 *)SPAD(o))
+
+/* The scratchpad block from 0x130 as Tile_split_quad sees it through one base register (TileWork, include/tiledraw.h, is the same block as the face loops see
+ * it): the colour words, the nine screen words and texture halves of the grid (the four corners' first, then the midpoints M01, M02, the centre, M13, M23)
+ * and the index lists. The layout is SplitWork's (Model_split_quad, this file) at the tile draw's offsets. */
+typedef struct {
+    u8 pad0[8];
+    u32 fog;       /* 0x138 */
+    u32 pad0C;
+    u32 code3;     /* 0x140: the colour word with the quad bit cleared (POLY_FT3) */
+    u32 code;      /* 0x144: the colour word (POLY_FT4) */
+    u8 pad18[8];
+    u32 sxy[10];   /* 0x150: the grid's screen words (nine used) */
+    u32 slot;      /* 0x178: the address of the word the split links behind (an ordering-table slot, or the chain's head primitive) */
+    u32 pad4C;
+    u16 uv[9];     /* 0x180: the grid's texture halves */
+    u8 pad62[0x2E];
+    u32 clut;      /* 0x1C0 */
+    u32 tpage;     /* 0x1C4 */
+    u8 pad98[8];
+    u8 list[0x1C]; /* 0x1D0: the grid's index lists, four quads (4 entries each), then four triangles (3 each) */
+} TileSplitWork;
+PS1_LAYOUT(TileSplitWork, 0xBC);
 
 /* Tile_split_quad (m7-fnname1; proposed earlier as `Tile_grid_draw`): the tile twin of Model_split_quad.
  * The subdividing tile draw's second half (called by Tile_draw_subdivided's face loop for a face with flags bit 7, after Tile_faces has put the face in scratchpad): splits the
@@ -1225,118 +1218,139 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_draw_subdivided);
  * The primitives are chained one to the next; the chain's last (a triangle, else the fourth quad) takes the old link of the word at the address in 0x178 (a slot or the
  * head primitive Tile_faces chains behind), and that word then links the first quad. Returns the fourth quad's address (which heads a chained face). */
 u32 Tile_split_quad(void) {
-    SVECTOR *corner = SPAD(0x1A0);
-    SVECTOR mid[3];
-    u8 *uv_byte = SPAD(0x180);
-    u16 *uv_pair = SPAD(0x180);
-    u32 *screen_xy = SPAD(0x150);
-    u8 *idx;
-    u32 *prim, *first_quad, *last_prim, *link_word;
-    u32 clut_fog, fourth_quad;
+    TileSplitWork *work = SPAD(0x130);
+    /* VZ0..VZ2 take only the low half of each Z word, leaving halfwords 3, 7 and 11 unused. */
+    s16 vectors[12];
+    s32 clip_area;
+    s32 corner_ax, corner_ay, corner_az, corner_bx, corner_by, corner_bz, corner_cx, corner_cy, corner_cz, corner_dx, corner_dy, corner_dz;
+    s32 left_x, left_y, left_z, right_x, right_y, right_z;
+    u32 clut_fog, prim_address, last_quad, last_prim;
+    u8 *indices;
+    s32 list_offset;
+    u32 corner0, index0, index1, index2;
+    u32 *prim;
+    u8 *uv;
 
-    SW(0x140) = SW(0x144) & 0xF7FFFFFF;
-    mid[0].vx = (corner[0].vx + corner[1].vx) >> 1; /* M01 */
-    mid[0].vy = (corner[0].vy + corner[1].vy) >> 1;
-    mid[0].vz = (corner[0].vz + corner[1].vz) >> 1;
-    mid[1].vx = (corner[0].vx + corner[2].vx) >> 1; /* M02 */
-    mid[1].vy = (corner[0].vy + corner[2].vy) >> 1;
-    mid[1].vz = (corner[0].vz + corner[2].vz) >> 1;
-    mid[2].vx = (corner[3].vx + corner[1].vx) >> 1; /* M13 */
-    mid[2].vy = (corner[3].vy + corner[1].vy) >> 1;
-    mid[2].vz = (corner[3].vz + corner[1].vz) >> 1;
-    gte_lwc2(0, &mid[0], 0);
-    gte_lwc2(1, &mid[0], 4);
-    gte_lwc2(2, &mid[1], 0);
-    gte_lwc2(3, &mid[1], 4);
-    gte_lwc2(4, &mid[2], 0);
-    gte_lwc2(5, &mid[2], 4);
+    *(u32 *)SPAD(0x140) = *(u32 *)SPAD(0x144) & 0xF7FFFFFF;
+    corner_ax = *(s16 *)SPAD(0x1A0);
+    corner_ay = *(s16 *)SPAD(0x1A2);
+    corner_az = *(s16 *)SPAD(0x1A4);
+    corner_bx = *(s16 *)SPAD(0x1A8);
+    corner_by = *(s16 *)SPAD(0x1AA);
+    corner_bz = *(s16 *)SPAD(0x1AC);
+    corner_cx = *(s16 *)SPAD(0x1B0);
+    corner_cy = *(s16 *)SPAD(0x1B2);
+    corner_cz = *(s16 *)SPAD(0x1B4);
+    corner_dx = *(s16 *)SPAD(0x1B8);
+    corner_dy = *(s16 *)SPAD(0x1BA);
+    corner_dz = *(s16 *)SPAD(0x1BC);
+    vectors[0] = (corner_ax + corner_bx) >> 1;
+    vectors[1] = (corner_ay + corner_by) >> 1;
+    vectors[2] = (corner_az + corner_bz) >> 1;
+    left_x = (corner_ax + corner_cx) >> 1;
+    left_y = (corner_ay + corner_cy) >> 1;
+    left_z = (corner_az + corner_cz) >> 1;
+    right_x = (corner_dx + corner_bx) >> 1;
+    right_y = (corner_dy + corner_by) >> 1;
+    right_z = (corner_dz + corner_bz) >> 1;
+    vectors[4] = left_x;
+    vectors[5] = left_y;
+    vectors[6] = left_z;
+    vectors[8] = right_x;
+    vectors[9] = right_y;
+    vectors[10] = right_z;
+    gte_lwc2(0, vectors, 0);
+    gte_lwc2(1, vectors, 4);
+    gte_lwc2(2, vectors, 8);
+    gte_lwc2(3, vectors, 12);
+    gte_lwc2(4, vectors, 16);
+    gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
-    /* the second RTPT's three points: the centre, M23 and M13 again (mid[2] stays) */
-    mid[0].vx = (mid[1].vx + mid[2].vx) >> 1;
-    mid[0].vy = (mid[1].vy + mid[2].vy) >> 1;
-    mid[0].vz = (mid[1].vz + mid[2].vz) >> 1;
-    mid[1].vx = (corner[3].vx + corner[2].vx) >> 1;
-    mid[1].vy = (corner[3].vy + corner[2].vy) >> 1;
-    mid[1].vz = (corner[3].vz + corner[2].vz) >> 1;
-    gte_swc2(12, &screen_xy[4], 0);
-    gte_swc2(13, &screen_xy[5], 0);
-    gte_swc2(14, &screen_xy[7], 0);
-    gte_lwc2(0, &mid[0], 0);
-    gte_lwc2(1, &mid[0], 4);
-    gte_lwc2(2, &mid[1], 0);
-    gte_lwc2(3, &mid[1], 4);
-    gte_lwc2(4, &mid[2], 0);
-    gte_lwc2(5, &mid[2], 4);
+    vectors[0] = (left_x + right_x) >> 1;
+    vectors[1] = (left_y + right_y) >> 1;
+    vectors[2] = (left_z + right_z) >> 1;
+    vectors[4] = (corner_dx + corner_cx) >> 1;
+    vectors[5] = (corner_dy + corner_cy) >> 1;
+    vectors[6] = (corner_dz + corner_cz) >> 1;
+    gte_swc2_sxy3(SPAD(0x160), SPAD(0x164), SPAD(0x16C));
+    gte_lwc2(0, vectors, 0);
+    gte_lwc2(1, vectors, 4);
+    gte_lwc2(2, vectors, 8);
+    gte_lwc2(3, vectors, 12);
+    gte_lwc2(4, vectors, 16);
+    gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
-    uv_byte[8] = (uv_byte[0] + uv_byte[2]) >> 1; /* M01 */
-    uv_byte[9] = (uv_byte[1] + uv_byte[3]) >> 1;
-    uv_byte[0xA] = (uv_byte[0] + uv_byte[4]) >> 1; /* M02 */
-    uv_byte[0xB] = (uv_byte[1] + uv_byte[5]) >> 1;
-    uv_byte[0xE] = (uv_byte[2] + uv_byte[6]) >> 1; /* M13 */
-    uv_byte[0xF] = (uv_byte[3] + uv_byte[7]) >> 1;
-    uv_byte[0x10] = (uv_byte[4] + uv_byte[6]) >> 1; /* M23 */
-    uv_byte[0x11] = (uv_byte[5] + uv_byte[7]) >> 1;
-    uv_byte[0xC] = (uv_byte[8] + uv_byte[0x10]) >> 1; /* C */
-    uv_byte[0xD] = (uv_byte[0xB] + uv_byte[0xF]) >> 1;
-    gte_swc2(12, &screen_xy[6], 0);
-    gte_swc2(13, &screen_xy[8], 0);
-    clut_fog = SW(0x1C0) | SW(0x138);
-    first_quad = 0;
-    for (idx = SPAD(0x1D0); idx < (u8 *)SPAD(0x1E0); idx += 4) { /* PS1-layout: four-byte index records of the scratchpad */
-        fourth_quad = SW(0x70);
-        prim = PS1_P(u32, fourth_quad);
-        last_prim = prim;
-        SW(0x70) += 0x28;
-        if (first_quad == 0) {
-            first_quad = prim;
-        }
-        catPrim(prim, prim + 10);
-        setlen(prim, 9);
-        prim[2] = screen_xy[idx[0]];
-        prim[4] = screen_xy[idx[1]];
-        prim[6] = screen_xy[idx[2]];
-        prim[8] = screen_xy[idx[3]];
-        prim[1] = SW(0x144);
-        prim[3] = uv_pair[idx[0]] | clut_fog;
-        prim[5] = uv_pair[idx[1]] | SW(0x1C4);
-        prim[7] = uv_pair[idx[2]];
-        prim[9] = uv_pair[idx[3]];
+    uv = SPAD(0x180);
+    /* PS1-layout: the grid's texture bytes from 0x180, a (u, v) pair each: the corners at 0..7, then M01 8, M02 0xA, the centre 0xC, M13 0xE, M23 0x10. */
+    uv[8] = (uv[0] + uv[2]) >> 1;
+    uv[9] = (uv[1] + uv[3]) >> 1;
+    uv[0xA] = (uv[0] + uv[4]) >> 1;
+    uv[0xB] = (uv[1] + uv[5]) >> 1;
+    uv[0xE] = (uv[2] + uv[6]) >> 1;
+    uv[0xF] = (uv[3] + uv[7]) >> 1;
+    uv[0x10] = (uv[4] + uv[6]) >> 1;
+    uv[0x11] = (uv[5] + uv[7]) >> 1;
+    uv[0xC] = (((uv[0] + uv[2]) >> 1) + ((uv[4] + uv[6]) >> 1)) >> 1;
+    uv[0xD] = (((uv[1] + uv[5]) >> 1) + ((uv[3] + uv[7]) >> 1)) >> 1;
+    gte_swc2(12, SPAD(0x168), 0);
+    gte_swc2(13, SPAD(0x170), 0);
+    indices = work->list;
+    clut_fog = work->clut | work->fog;
+    for (list_offset = 0; list_offset < 16; list_offset += 4) {
+        corner0 = indices[list_offset];
+        index0 = indices[list_offset + 1];
+        index1 = indices[list_offset + 2];
+        index2 = indices[list_offset + 3];
+        prim_address = *(u32 *)SPAD(0x70);
+        *(u32 *)SPAD(0x70) = prim_address + 0x28;
+        last_quad = prim_address;
+        prim = PS1_P(u32, last_quad);
+        catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
+        prim[2] = work->sxy[corner0];
+        prim[4] = work->sxy[index0];
+        prim[6] = work->sxy[index1];
+        prim[8] = work->sxy[index2];
+        prim[1] = work->code;
+        prim[3] = work->uv[corner0] | clut_fog;
+        prim[5] = work->uv[index0] | work->tpage;
+        prim[7] = work->uv[index1];
+        prim[9] = work->uv[index2];
     }
-    for (idx = SPAD(0x1E0); idx < (u8 *)SPAD(0x1EC); idx += 3) { /* PS1-layout: three-byte index records of the scratchpad */
-        u32 sxy_a = screen_xy[idx[0]], sxy_b = screen_xy[idx[1]], sxy_c = screen_xy[idx[2]];
-
-        gte_mtc2(12, sxy_a);
-        gte_mtc2(14, sxy_c);
-        gte_mtc2(13, sxy_b);
+    last_prim = last_quad;
+    list_offset = 16;
+    do {
+        index0 = indices[list_offset];
+        index1 = indices[list_offset + 1];
+        index2 = indices[list_offset + 2];
+        list_offset += 3;
+        gte_mtc2_sxy3(work->sxy[index0], work->sxy[index1], work->sxy[index2]);
+        gte_ld_wait();
         gte_nclip();
-        if ((s32)gte_mfc2(24) > 0) {
-            prim = PS1_P(u32, SW(0x70));
-            last_prim = prim;
-            SW(0x70) += 0x20;
-            catPrim(prim, prim + 8);
-            setlen(prim, 7);
-            prim[2] = sxy_a;
-            prim[4] = sxy_b;
-            prim[6] = sxy_c;
-            prim[1] = SW(0x140);
-            prim[3] = uv_pair[idx[0]] | clut_fog;
-            prim[5] = uv_pair[idx[1]] | SW(0x1C4);
-            prim[7] = uv_pair[idx[2]];
+        gte_swc2(24, &clip_area, 0);
+        if (clip_area > 0) {
+            /* The triangle's address is a local of this block: with the quad loop's address local used again here, 10 lines differ (m7-fableswarm1). */
+            u32 tri = *(u32 *)SPAD(0x70);
+
+            *(u32 *)SPAD(0x70) = tri + 0x20;
+            last_prim = tri;
+            prim = PS1_P(u32, last_prim);
+            catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
+            prim[2] = work->sxy[index0];
+            prim[4] = work->sxy[index1];
+            prim[6] = work->sxy[index2];
+            prim[1] = work->code3;
+            prim[3] = work->uv[index0] | clut_fog;
+            prim[5] = work->uv[index1] | work->tpage;
+            prim[7] = work->uv[index2];
         }
-    }
-    link_word = PS1_P(u32, SW(0x178));
-    setaddr(last_prim, getaddr(link_word));
-    link_word = PS1_P(u32, SW(0x178));
-    catPrim(link_word, first_quad);
-    return fourth_quad;
+    } while (list_offset < 28);
+    /* PS1-layout: first of the four 0x28-byte quads. */
+    addPrims(PS1_P(u32, work->slot), PS1_P(u32, last_quad - 0x78), PS1_P(u32, last_prim));
+    return last_quad;
 }
-#undef SW
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Tile_split_quad);
-#endif
 
 /* Fills the eleven 0x38-byte records at D_800BBA90 from the halfword tables that `tables` lists (a zero entry skips its
    record); a record whose byte at +1 is set also gets its two copies of the x / y pair. Native test: src/pc/functest/Backdrop_load_layers.c. */
@@ -1621,12 +1635,9 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 #undef SP_U16
 #undef SP_U32
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. Linked outside the guard this body
- * is 8 lines from the target (`tools/diff.py Scene_draw_step`, m7-fp6split1), all of them the third timing: the original holds the timer word's
- * address in $s0 as a numeric constant (`lui` / `ori`, split around the block copy), and cc1 forms a symbol's address as one `la` (`lui` / `addiu`).
- * With that one address numeric the body is byte-identical, but [M27] refuses a game variable reached through a fixed address
- * (docs/hard/hard-m7-fablepass6.md, row F033). The scratchpad words and the slot's vector go through the ps1-split macros of FP6-Q1 (a). */
+/* Test: the scene oracle src/pc/functest/Scene_draw_step.c checks calls, RAM, scratchpad, GTE and timer wrap. The third timing reaches the timer word through
+ * PS1_DRAW_TIMER_LAST(): the original holds its address in $s0 there as a numeric constant (`lui` / `ori`, split around the block copy), where its first
+ * two timings use the symbol (docs/hard/hard-m7-fablepass6.md, row F033; with the extern the third timing is 8 lines off). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
@@ -1644,6 +1655,7 @@ void Map_draw_visible_models(void);
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
  * into D_800D9BEC. D_800D9BE4 holds the last reading. */
+/* FAKEMATCH(ps1-split, edited body): scratchpad words and the slot's vector through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the pad unset (R2, user 2026-11-19); the third timing's word through PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Scene_draw_step. */
 void Scene_draw_step(void) {
     u8 *mode;
     s32 i;
@@ -1685,9 +1697,9 @@ void Scene_draw_step(void) {
             }
         }
     }
-    v.vx = (u16)D_800B51C4[0];
-    v.vy = (u16)D_800B51C6[0];
-    v.vz = (u16)D_800B51C8[0];
+    v.vx = D_800B51C4[0];
+    v.vy = D_800B51C6[0];
+    v.vz = D_800B51C8[0];
     PS1_RESIDUE(v.pad); /* the PS1 leaves the pad as the loop left it (VZ0 takes only the low halfword); PC supplies zero */
     gte_ldv0(&v);
     gte_ld_wait();
@@ -1701,14 +1713,12 @@ void Scene_draw_step(void) {
     PS1_SET_SCRATCH_WORD(0x1BC, PS1_GET_SCRATCH_WORD(0x1C0) + 0x172);
     func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
-    D_800D9BE4[0] = VSync(1);
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Map_draw_visible_models();
-    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    /* the mask is the original's `andi` (formlint: without it 4 differing lines, 852 -> 848 B) */
+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF;
 }
 
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Scene_draw_step);
-#endif
 
 void Map_walk_models_mode01(void *block, s32 mode);
 void Map_walk_models_mode23(void *block, s32 mode);
@@ -2069,10 +2079,8 @@ void Model_draw_entry_mode0(u8 *pair) {
 #undef SW
 #undef SPAD
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 13 differing lines, 1344 B as the original (15 lines and 1340 B before m7-fablepass8fix1). Left: two texture bytes of the
- * midpoint block, u1 and v1, are in each other's register (the original has them in t0 and a3); nothing else differs.
- * Equivalence test: src/pc/functest/Model_split_quad.c. */
+/* MATCHING since m7-fableswarm1 (FUNCTIONAL before, 13 differing lines): the texture midpoints are written in address order with the centre last, each
+ * from the bytes it averages, and the triangle's address is a local of its own block. Equivalence test kept: src/pc/functest/Model_split_quad.c. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Splits the textured quad whose four corners (SVECTORs) are at scratchpad 0x198, 0x1A0, 0x1A8 and 0x1B0 (A, B, C, D; their screen positions are the
@@ -2083,147 +2091,139 @@ void Model_draw_entry_mode0(u8 *pair) {
  * bit cleared), the clut word 0x158 | 0x148 and the tpage word 0x15C. The chain is linked in the ordering table slot whose address is at 0x13C. Returns
  * the address of the last quad (the first plus 0x78). The texture bytes of the last midpoint overwrite corner A's x (a shared scratchpad area). */
 u32 Model_split_quad(void) {
-    SplitWork *w = SPAD(0x100);
-    /* VZ0..VZ2 take only the low half of each Z word, leaving sv[3], sv[7] and sv[11] unused. */
-    s16 sv[12];
-    s32 mac0;
-    s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
-    s32 mx, my, mz, nx, ny, nz;
-    s32 u0, v0, u1, v1, u2, v2, u3, v3;
-    u32 clut, prim, lastq, last;
-    u8 *list;
-    s32 k;
-    u32 j, i0, i1, i2;
-    u32 *p;
+    SplitWork *work = SPAD(0x100);
+    /* VZ0..VZ2 take only the low half of each Z word, leaving halfwords 3, 7 and 11 unused. */
+    s16 vectors[12];
+    s32 clip_area;
+    s32 corner_ax, corner_ay, corner_az, corner_bx, corner_by, corner_bz, corner_cx, corner_cy, corner_cz, corner_dx, corner_dy, corner_dz;
+    s32 left_x, left_y, left_z, right_x, right_y, right_z;
+    u32 clut_fog, prim_address, last_quad, last_prim;
+    u8 *indices;
+    s32 list_offset;
+    u32 corner0, index0, index1, index2;
+    u32 *prim;
+    u8 *uv;
 
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
-    ax = *(s16 *)SPAD(0x198);
-    ay = *(s16 *)SPAD(0x19A);
-    az = *(s16 *)SPAD(0x19C);
-    bx = *(s16 *)SPAD(0x1A0);
-    by = *(s16 *)SPAD(0x1A2);
-    bz = *(s16 *)SPAD(0x1A4);
-    cx = *(s16 *)SPAD(0x1A8);
-    cy = *(s16 *)SPAD(0x1AA);
-    cz = *(s16 *)SPAD(0x1AC);
-    dx = *(s16 *)SPAD(0x1B0);
-    dy = *(s16 *)SPAD(0x1B2);
-    dz = *(s16 *)SPAD(0x1B4);
-    sv[0] = (ax + bx) >> 1;
-    sv[1] = (ay + by) >> 1;
-    sv[2] = (az + bz) >> 1;
-    mx = (ax + cx) >> 1;
-    my = (ay + cy) >> 1;
-    mz = (az + cz) >> 1;
-    nx = (dx + bx) >> 1;
-    ny = (dy + by) >> 1;
-    nz = (dz + bz) >> 1;
-    sv[4] = mx;
-    sv[5] = my;
-    sv[6] = mz;
-    sv[8] = nx;
-    sv[9] = ny;
-    sv[10] = nz;
-    gte_lwc2(0, sv, 0);
-    gte_lwc2(1, sv, 4);
-    gte_lwc2(2, sv, 8);
-    gte_lwc2(3, sv, 12);
-    gte_lwc2(4, sv, 16);
-    gte_lwc2(5, sv, 20);
+    corner_ax = *(s16 *)SPAD(0x198);
+    corner_ay = *(s16 *)SPAD(0x19A);
+    corner_az = *(s16 *)SPAD(0x19C);
+    corner_bx = *(s16 *)SPAD(0x1A0);
+    corner_by = *(s16 *)SPAD(0x1A2);
+    corner_bz = *(s16 *)SPAD(0x1A4);
+    corner_cx = *(s16 *)SPAD(0x1A8);
+    corner_cy = *(s16 *)SPAD(0x1AA);
+    corner_cz = *(s16 *)SPAD(0x1AC);
+    corner_dx = *(s16 *)SPAD(0x1B0);
+    corner_dy = *(s16 *)SPAD(0x1B2);
+    corner_dz = *(s16 *)SPAD(0x1B4);
+    vectors[0] = (corner_ax + corner_bx) >> 1;
+    vectors[1] = (corner_ay + corner_by) >> 1;
+    vectors[2] = (corner_az + corner_bz) >> 1;
+    left_x = (corner_ax + corner_cx) >> 1;
+    left_y = (corner_ay + corner_cy) >> 1;
+    left_z = (corner_az + corner_cz) >> 1;
+    right_x = (corner_dx + corner_bx) >> 1;
+    right_y = (corner_dy + corner_by) >> 1;
+    right_z = (corner_dz + corner_bz) >> 1;
+    vectors[4] = left_x;
+    vectors[5] = left_y;
+    vectors[6] = left_z;
+    vectors[8] = right_x;
+    vectors[9] = right_y;
+    vectors[10] = right_z;
+    gte_lwc2(0, vectors, 0);
+    gte_lwc2(1, vectors, 4);
+    gte_lwc2(2, vectors, 8);
+    gte_lwc2(3, vectors, 12);
+    gte_lwc2(4, vectors, 16);
+    gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
-    sv[0] = (mx + nx) >> 1;
-    sv[1] = (my + ny) >> 1;
-    sv[2] = (mz + nz) >> 1;
-    sv[4] = (dx + cx) >> 1;
-    sv[5] = (dy + cy) >> 1;
-    sv[6] = (dz + cz) >> 1;
+    vectors[0] = (left_x + right_x) >> 1;
+    vectors[1] = (left_y + right_y) >> 1;
+    vectors[2] = (left_z + right_z) >> 1;
+    vectors[4] = (corner_dx + corner_cx) >> 1;
+    vectors[5] = (corner_dy + corner_cy) >> 1;
+    vectors[6] = (corner_dz + corner_cz) >> 1;
     gte_swc2_sxy3(SPAD(0x170), SPAD(0x174), SPAD(0x17C));
-    gte_lwc2(0, sv, 0);
-    gte_lwc2(1, sv, 4);
-    gte_lwc2(2, sv, 8);
-    gte_lwc2(3, sv, 12);
-    gte_lwc2(4, sv, 16);
-    gte_lwc2(5, sv, 20);
+    gte_lwc2(0, vectors, 0);
+    gte_lwc2(1, vectors, 4);
+    gte_lwc2(2, vectors, 8);
+    gte_lwc2(3, vectors, 12);
+    gte_lwc2(4, vectors, 16);
+    gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
-    u0 = *(u8 *)SPAD(0x188);
-    v0 = *(u8 *)SPAD(0x189);
-    u1 = *(u8 *)SPAD(0x18A);
-    v1 = *(u8 *)SPAD(0x18B);
-    u2 = *(u8 *)SPAD(0x18C);
-    u3 = *(u8 *)SPAD(0x18E);
-    *(u8 *)SPAD(0x190) = (u0 + u1) >> 1;
-    *(u8 *)SPAD(0x191) = (v0 + v1) >> 1;
-    *(u8 *)SPAD(0x192) = (u0 + u2) >> 1;
-    *(u8 *)SPAD(0x196) = (u1 + u3) >> 1;
-    v2 = *(u8 *)SPAD(0x18D);
-    v3 = *(u8 *)SPAD(0x18F);
-    *(u8 *)SPAD(0x193) = (v0 + v2) >> 1;
-    *(u8 *)SPAD(0x197) = (v1 + v3) >> 1;
-    *(u8 *)SPAD(0x198) = (u2 + u3) >> 1; /* the texture bytes of DC: over the low byte of A.x */
-    *(u8 *)SPAD(0x199) = (v2 + v3) >> 1;
-    *(u8 *)SPAD(0x194) = (((u0 + u1) >> 1) + ((u2 + u3) >> 1)) >> 1;
-    *(u8 *)SPAD(0x195) = (((v0 + v2) >> 1) + ((v1 + v3) >> 1)) >> 1;
+    uv = SPAD(0x188);
+    /* PS1-layout: the grid's texture bytes from 0x188, a (u, v) pair each: the corners at 0..7, then AB 8, AC 0xA, the centre 0xC, DB 0xE, DC 0x10. */
+    uv[8] = (uv[0] + uv[2]) >> 1;
+    uv[9] = (uv[1] + uv[3]) >> 1;
+    uv[0xA] = (uv[0] + uv[4]) >> 1;
+    uv[0xB] = (uv[1] + uv[5]) >> 1;
+    uv[0xE] = (uv[2] + uv[6]) >> 1;
+    uv[0xF] = (uv[3] + uv[7]) >> 1;
+    uv[0x10] = (uv[4] + uv[6]) >> 1; /* the texture bytes of DC: over the low byte of A.x */
+    uv[0x11] = (uv[5] + uv[7]) >> 1;
+    uv[0xC] = (((uv[0] + uv[2]) >> 1) + ((uv[4] + uv[6]) >> 1)) >> 1;
+    uv[0xD] = (((uv[1] + uv[5]) >> 1) + ((uv[3] + uv[7]) >> 1)) >> 1;
     gte_swc2(12, SPAD(0x178), 0);
     gte_swc2(13, SPAD(0x180), 0);
-    list = w->list;
-    clut = w->clut | w->fog;
-    for (k = 0; k < 16; k += 4) {
-        j = list[k];
-        i0 = list[k + 1];
-        i1 = list[k + 2];
-        i2 = list[k + 3];
-        prim = *(u32 *)SPAD(0x70);
-        *(u32 *)SPAD(0x70) = prim + 0x28;
-        lastq = prim;
-        p = PS1_P(u32, lastq);
-        catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
-        p[2] = w->sxy[j];
-        p[4] = w->sxy[i0];
-        p[6] = w->sxy[i1];
-        p[8] = w->sxy[i2];
-        p[1] = w->code;
-        p[3] = w->uv[j] | clut;
-        p[5] = w->uv[i0] | w->tpage;
-        p[7] = w->uv[i1];
-        p[9] = w->uv[i2];
+    indices = work->list;
+    clut_fog = work->clut | work->fog;
+    for (list_offset = 0; list_offset < 16; list_offset += 4) {
+        corner0 = indices[list_offset];
+        index0 = indices[list_offset + 1];
+        index1 = indices[list_offset + 2];
+        index2 = indices[list_offset + 3];
+        prim_address = *(u32 *)SPAD(0x70);
+        *(u32 *)SPAD(0x70) = prim_address + 0x28;
+        last_quad = prim_address;
+        prim = PS1_P(u32, last_quad);
+        catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
+        prim[2] = work->sxy[corner0];
+        prim[4] = work->sxy[index0];
+        prim[6] = work->sxy[index1];
+        prim[8] = work->sxy[index2];
+        prim[1] = work->code;
+        prim[3] = work->uv[corner0] | clut_fog;
+        prim[5] = work->uv[index0] | work->tpage;
+        prim[7] = work->uv[index1];
+        prim[9] = work->uv[index2];
     }
-    last = lastq;
-    k = 16;
+    last_prim = last_quad;
+    list_offset = 16;
     do {
-        i0 = list[k];
-        i1 = list[k + 1];
-        i2 = list[k + 2];
-        k += 3;
-        gte_mtc2_sxy3(w->sxy[i0], w->sxy[i1], w->sxy[i2]);
+        index0 = indices[list_offset];
+        index1 = indices[list_offset + 1];
+        index2 = indices[list_offset + 2];
+        list_offset += 3;
+        gte_mtc2_sxy3(work->sxy[index0], work->sxy[index1], work->sxy[index2]);
         gte_ld_wait();
         gte_nclip();
-        gte_swc2(24, &mac0, 0);
-        if (mac0 > 0) {
-            /* The cursor is advanced first and the triangle is the 0x20 bytes below it: of the spellings measured, the only one that gives
-             * the original's copy of the old address ahead of the add ("take, then advance" is one instruction short). */
-            *(u32 *)SPAD(0x70) += 0x20;
-            last = *(u32 *)SPAD(0x70) - 0x20;
-            p = PS1_P(u32, last);
-            catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
-            p[2] = w->sxy[i0];
-            p[4] = w->sxy[i1];
-            p[6] = w->sxy[i2];
-            p[1] = w->code3;
-            p[3] = w->uv[i0] | clut;
-            p[5] = w->uv[i1] | w->tpage;
-            p[7] = w->uv[i2];
+        gte_swc2(24, &clip_area, 0);
+        if (clip_area > 0) {
+            /* The triangle's address is a local of this block: with the quad loop's address local used again here, 10 lines differ (m7-fableswarm1). */
+            u32 tri = *(u32 *)SPAD(0x70);
+
+            *(u32 *)SPAD(0x70) = tri + 0x20;
+            last_prim = tri;
+            prim = PS1_P(u32, last_prim);
+            catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
+            prim[2] = work->sxy[index0];
+            prim[4] = work->sxy[index1];
+            prim[6] = work->sxy[index2];
+            prim[1] = work->code3;
+            prim[3] = work->uv[index0] | clut_fog;
+            prim[5] = work->uv[index1] | work->tpage;
+            prim[7] = work->uv[index2];
         }
-    } while (k < 28);
+    } while (list_offset < 28);
     /* PS1-layout: first of the four 0x28-byte quads. */
-    addPrims(PS1_P(u32, w->slot), PS1_P(u32, lastq - 0x78), PS1_P(u32, last));
-    return lastq;
+    addPrims(PS1_P(u32, work->slot), PS1_P(u32, last_quad - 0x78), PS1_P(u32, last_prim));
+    return last_quad;
 }
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad);
-#endif
 
 #ifdef NON_MATCHING
 extern u32 Model_draw_mode_handlers[];
@@ -2365,20 +2365,18 @@ void Model_draw_block_mode1(u8 *block_bytes, s32 depth) {
     } while (header_or_word < pair_words);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the link-path test src/pc/functest/Model_draw_entry_mode1.c (pc_functest);
- * the title-rung RAM compare (M7) is pending. m7-lane6big7 brought it from 543 differing lines, score 41,424, 2,292 B to 174 lines, score 5,840, 2,068 B
- * against 2,072 (tools/diff.py --nonmatching) in Model_draw_entry_mode2's form (see there), with the asm's links: a chained face's tag stored as 9 << 24 before the
- * head's 24-bit link goes in, a slot face's tag as 9 << 24 | the slot word before the bit-24 test. m7-lane6big9: the six LWC2 before RTPT through
- * gte_lwc2_m, as there (5,840 -> 5,598, 176 lines, 2,056 B). The residue is Model_draw_entry_mode2's (the SZ stores, the masks in registers: t3 and s6 here) and the PC
- * guards at a chained first face's draw/split boundary. m7-retry32afix: SZ0..SZ3 stored by one gte_swc2_sz4: 176 -> 171 lines,
- * score 5,698 -> 5,073. */
+/* m7-fableswarm1 (FUNCTIONAL before, 161 differing lines): byte-identical with one marked device, the frame pad, in Model_draw_entry_mode0's
+ * and Model_draw_entry_mode2's form (see there and docs/hard/hard-m7-fablepass9.md): the entry's two header words stay in their registers and
+ * are reused (the face word for the clut / tpage word and then the link mask, the colour word for the tag: [M14]), the three-vertex load and
+ * the three screen stores are single statements of gte.h, the early skip of a chained face without a head is a `continue` with the loop's
+ * step written there too, and the PC's test for a chain with no head is PC-only code at a PC_HOOK site. Equivalence test kept:
+ * src/pc/functest/Model_draw_entry_mode1.c. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
+#define SHL(v, n) ((s32)PS1_SLLV((u32)(v), n)) /* the asm's sllv: the count comes from data (PS1_SLLV keeps the R3000's low five bits on the PC) */
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0) /* flag bit b, tested as the asm does: the bit shifted into the sign */
-#define SHL(v, n) ((s32)((u32)(v) << (n))) /* a defined left shift for counts below 32 (the asm's sllv takes the low five bits; a mask costs an andi each) */
 
 /* The sibling of Model_draw_entry_mode2 for one pair of words of a model block (a colour list word and a face list word, laid out as there):
  * the same faces, the same transform and depth, but with no screen-edge test, with a back face (negative NCLIP, or zero) kept only
@@ -2388,30 +2386,34 @@ void Model_draw_block_mode1(u8 *block_bytes, s32 depth) {
  * builds the primitive's tag from the slot it goes into (the slot's length byte or'ed with 9); a chained face (bit 28) is linked right
  * after the previous head primitive with length 9. In the non-chained direct-draw step only, a face with bit 24 draws no primitive: it
  * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by Model_draw_block_mode1 once per pair.
- * Head 0 skips at 0x80025028; head 1 runs culling. Skip only its draw load through address 1 (0x8002563C, after the tag store)
- * and split handoff (slot 1 at scratch 0x13C, 0x80025594, passed to Model_split_quad). */
+ * Head 0 skips at 0x80025028; head 1 (no head face drawn yet) still runs culling. The PS1 code would then load through address 1 (0x8002563C,
+ * after the tag store) or hand slot 1 to Model_split_quad (scratch 0x13C, 0x80025594): an address error, which the game's data never causes. The PC
+ * build skips those two steps of such a face (PC_HOOK(model_chain_no_head), include/pc_hooks.h). */
+/* FAKEMATCH(frame-pad, edited body): pad[0..1] are never used: they give the frame's two empty words at sp+0x10 / sp+0x14, which Model_split_quad (this file) has live at the same offsets in its own frame */
 void Model_draw_entry_mode1(u32 *pair) {
+    QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
+    s32 pad[2]; /* never used: the frame's two words at sp+0x10 / sp+0x14 (the frame-pad device above) */
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
-    u32 facew = pair[1];
-    u32 colw = pair[0];
-    u32 nfaces = facew >> 24;
-    s32 *rec = PS1_KUSEG_P(s32, facew & PSX_TAG_ADDR_MASK) + 1;
-    u32 *col = PS1_KUSEG_P(u32, colw & PSX_TAG_ADDR_MASK);
-    u32 clutw = SW(0x1C8 + ((colw >> 22) & 0x3C));
-    s32 scale = *(u8 *)SPAD(0x74);
-    s32 sh = (colw >> 28) + scale;
-    s32 fogsh = scale + 9;
+    u32 w1 = pair[1]; /* the face list word; then the clut / tpage word; then, ahead of the loop, the link mask (one register in the asm) */
+    u32 w0 = pair[0]; /* the colour list word; then, ahead of the loop, the tag's length byte in place (9 << 24) */
+    u32 nfaces = w1 >> 24;
+    s32 *rec = PS1_KUSEG_P(s32, w1 & PSX_TAG_ADDR_MASK) + 1;
+    u32 *col = PS1_KUSEG_P(u32, w0 & PSX_TAG_ADDR_MASK);
+    s32 scale, sh, fogsh;
     s32 ox, oy, oz; /* the cell origin (scratchpad 0x140..0x144), scaled */
     u32 head = 1;
     s32 fl, near, far, n2, f2, dx, dy;
     u32 *p;
-    QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
-    u32 tag9;
 
-    tag9 = 9 << PSX_TAG_LEN_SHIFT;
+    w1 = SW(0x1C8 + ((w0 >> 22) & 0x3C));
+    scale = *(u8 *)SPAD(0x74);
+    sh = (w0 >> 28) + scale;
+    fogsh = scale + 9;
+    w0 = 9 << PSX_TAG_LEN_SHIFT; /* the tag of a POLY_FT4 */
     SW(0x1FC) = nfaces;
-    SW(0x158) = clutw & 0xFFFF0000;
-    SW(0x15C) = clutw << 16;
+    SW(0x158) = w1 & 0xFFFF0000;
+    SW(0x15C) = w1 << 16;
+    w1 = PSX_TAG_ADDR_MASK; /* the link mask */
     ox = SHL(*(s16 *)SPAD(0x140), scale);
     oy = SHL(*(s16 *)SPAD(0x142), scale);
     oz = SHL(*(s16 *)SPAD(0x144), scale);
@@ -2419,7 +2421,9 @@ void Model_draw_entry_mode1(u32 *pair) {
         fl = rec[-1];
         nfaces--;
         if (FL_BIT(fl, 28) && head == 0) {
-            goto next;
+            rec += 4; /* `continue` passes the step at the loop's end: it is written here too */
+            col += 2;
+            continue;
         }
         z1 = rec[0];
         wk->v[0][0] = SHL(SB(z1, 0), sh) + ox;
@@ -2433,12 +2437,7 @@ void Model_draw_entry_mode1(u32 *pair) {
         wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
         z1 = rec[2];
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
-        gte_lwc2_m(0, wk->v[0], 0);
-        gte_lwc2_m(1, wk->v[0], 4);
-        gte_lwc2_m(2, wk->v[0], 8);
-        gte_lwc2_m(3, wk->v[0], 12);
-        gte_lwc2_m(4, wk->v[0], 16);
-        gte_lwc2_m(5, wk->v[0], 20);
+        gte_ldv3(wk->v[0]);
         gte_ld_wait();
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
@@ -2455,19 +2454,15 @@ void Model_draw_entry_mode1(u32 *pair) {
             opz = -opz;
         }
         p = PS1_P(u32, SW(0x70));
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x10);
-        gte_swc2(14, p, 0x18);
-        gte_swc2(12, &wk->sxy, 0);
-        gte_swc2(13, &wk->sxy, 4);
-        gte_swc2(14, &wk->sxy, 8);
+        gte_swc2_sxy3_at(p, 8, 0x10, 0x18);
+        gte_swc2_sxy3_at(wk->sxy[0], 0, 4, 8);
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
         gte_rtps();
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
-        gte_swc2(14, &wk->sxy, 12);
+        gte_swc2(14, wk->sxy[3], 0);
         gte_swc2_sz4(&z0, &z1, &z2, &z3);
         if (z0 < z1) {
             n2 = z0;
@@ -2507,7 +2502,7 @@ void Model_draw_entry_mode1(u32 *pair) {
             gte_lwc2(6, &wk->code, 0);
             gte_ld_wait();
             gte_dpcs();
-            wk->fog = *((u8 *)SPAD(0x100) + ((z0 >> fogsh) & 0x1F)) << 16;
+            wk->fog = *((u8 *)SPAD(0x100) + (PS1_SRAV(z0, fogsh) & 0x1F)) << 16;
             gte_swc2(22, &wk->code, 0);
         }
         if (fl < 0 && FL_BIT(fl, 27)) {
@@ -2576,9 +2571,11 @@ void Model_draw_entry_mode1(u32 *pair) {
             }
         }
         if FL_BIT(fl, 28) {
-            if (head == 1) {
+#ifdef VERSION_PC
+            if (PC_HOOK(model_chain_no_head, head)) { /* the PS1 code has no such test: see the comment above the function */
                 goto next;
             }
+#endif
             wk->split_slot = head;
         } else {
             wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
@@ -2592,27 +2589,29 @@ void Model_draw_entry_mode1(u32 *pair) {
         goto next;
     draw:
         p[5] = ((u32)z2 >> 16) | wk->tpage;
-        p[7] = z3 & 0xFFFF;
+        p[7] = z3 & 0xFFFF; /* NEEDED: the mask (formlint: without it 7 differing lines, 2072 -> 2068 B) */
         p[9] = (u32)z3 >> 16;
         if FL_BIT(fl, 28) {
             u32 *hp;
 
-            PSX_TAG_WORD(p) = tag9; /* 0x80025638 precedes the unsafe head load. */
-            if (head == 1) {
+            PSX_TAG_WORD(p) = w0; /* the tag is stored before the head is read (0x80025638) */
+#ifdef VERSION_PC
+            if (PC_HOOK(model_chain_no_head, head)) { /* the PS1 code has no such test: see the comment above the function */
                 goto next;
             }
+#endif
             hp = PS1_P(u32, head);
             setaddr(p, getaddr(hp));
             catPrim(hp, p);
         } else {
             u32 *slot = PS1_P(u32, SW(0x3C)) + (z0 >> 3);
 
-            PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(slot);
+            PSX_TAG_WORD(p) = w0 | PSX_TAG_WORD(slot);
             if FL_BIT(fl, 24) { /* no primitive: the slot becomes the head */
                 head = SW(0x3C) + ((z0 >> 3) << 2);
                 goto next;
             }
-            PSX_TAG_WORD(slot) = PSX_LINK(p);
+            PSX_TAG_WORD(slot) = PS1_A(p) & w1;
         }
         p[3] = (z2 & 0xFFFF) | wk->clut | wk->fog;
         if (!FL_BIT(fl, 28)) {
@@ -2630,15 +2629,12 @@ void Model_draw_entry_mode1(u32 *pair) {
         col += 2;
     }
 }
-#undef SHL
 #undef FL_BIT
+#undef SHL
 #undef UB
 #undef SB
 #undef SW
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_entry_mode1);
-#endif
 
 void Model_draw_entry_mode2(u8 *pair);
 
@@ -2988,12 +2984,10 @@ void Model_draw_entry_mode2(u8 *pair) {
 
 /* Emits a textured grid from scratchpad corners/UVs, links its primitive chain
  * into the scratchpad OT slot, and returns the last quad's PS1 address.
- * The same asm as Model_split_quad, but no caller is known (every entry draw calls Model_split_quad), so it keeps func_. */
-#ifdef NON_MATCHING
+ * The same asm as Model_split_quad, but no caller is known (every entry draw calls Model_split_quad), so the name says only that it is the copy. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* FUNCTIONAL: asm-identical to Model_split_quad, and the same statements under other local names: 13 differing lines, 1344 B as the original (17 lines before
- * m7-fablepass8fix1), the same register pair left (u1 and v1 of the midpoint block). Equivalence test in src/pc/functest/Model_split_quad_copy.c.
- * An unreferenced copy: no jal and no table word in main or an overlay names it, so the name says only that. */
+/* MATCHING since m7-fableswarm1 (FUNCTIONAL before, 13 differing lines): asm-identical to Model_split_quad, and the same statements. Equivalence test kept:
+ * src/pc/functest/Model_split_quad_copy.c. An unreferenced copy: no jal and no table word in main or an overlay names it, so the name says only that. */
 u32 Model_split_quad_copy(void) {
     SplitWork *work = SPAD(0x100);
     /* VZ0..VZ2 take only the low half of each Z word, leaving halfwords 3, 7 and 11 unused. */
@@ -3001,12 +2995,12 @@ u32 Model_split_quad_copy(void) {
     s32 clip_area;
     s32 corner_ax, corner_ay, corner_az, corner_bx, corner_by, corner_bz, corner_cx, corner_cy, corner_cz, corner_dx, corner_dy, corner_dz;
     s32 left_x, left_y, left_z, right_x, right_y, right_z;
-    s32 u0, v0, u1, v1, u2, v2, u3, v3;
     u32 clut_fog, prim_address, last_quad, last_prim;
     u8 *indices;
     s32 list_offset;
     u32 corner0, index0, index1, index2;
     u32 *prim;
+    u8 *uv;
 
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
     corner_ax = *(s16 *)SPAD(0x198);
@@ -3059,24 +3053,18 @@ u32 Model_split_quad_copy(void) {
     gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
-    u0 = *(u8 *)SPAD(0x188);
-    v0 = *(u8 *)SPAD(0x189);
-    u1 = *(u8 *)SPAD(0x18A);
-    v1 = *(u8 *)SPAD(0x18B);
-    u2 = *(u8 *)SPAD(0x18C);
-    u3 = *(u8 *)SPAD(0x18E);
-    *(u8 *)SPAD(0x190) = (u0 + u1) >> 1;
-    *(u8 *)SPAD(0x191) = (v0 + v1) >> 1;
-    *(u8 *)SPAD(0x192) = (u0 + u2) >> 1;
-    *(u8 *)SPAD(0x196) = (u1 + u3) >> 1;
-    v2 = *(u8 *)SPAD(0x18D);
-    v3 = *(u8 *)SPAD(0x18F);
-    *(u8 *)SPAD(0x193) = (v0 + v2) >> 1;
-    *(u8 *)SPAD(0x197) = (v1 + v3) >> 1;
-    *(u8 *)SPAD(0x198) = (u2 + u3) >> 1; /* the texture bytes of DC: over the low byte of A.x */
-    *(u8 *)SPAD(0x199) = (v2 + v3) >> 1;
-    *(u8 *)SPAD(0x194) = (((u0 + u1) >> 1) + ((u2 + u3) >> 1)) >> 1;
-    *(u8 *)SPAD(0x195) = (((v0 + v2) >> 1) + ((v1 + v3) >> 1)) >> 1;
+    uv = SPAD(0x188);
+    /* PS1-layout: the grid's texture bytes from 0x188, a (u, v) pair each: the corners at 0..7, then AB 8, AC 0xA, the centre 0xC, DB 0xE, DC 0x10. */
+    uv[8] = (uv[0] + uv[2]) >> 1;
+    uv[9] = (uv[1] + uv[3]) >> 1;
+    uv[0xA] = (uv[0] + uv[4]) >> 1;
+    uv[0xB] = (uv[1] + uv[5]) >> 1;
+    uv[0xE] = (uv[2] + uv[6]) >> 1;
+    uv[0xF] = (uv[3] + uv[7]) >> 1;
+    uv[0x10] = (uv[4] + uv[6]) >> 1; /* the texture bytes of DC: over the low byte of A.x */
+    uv[0x11] = (uv[5] + uv[7]) >> 1;
+    uv[0xC] = (((uv[0] + uv[2]) >> 1) + ((uv[4] + uv[6]) >> 1)) >> 1;
+    uv[0xD] = (((uv[1] + uv[5]) >> 1) + ((uv[3] + uv[7]) >> 1)) >> 1;
     gte_swc2(12, SPAD(0x178), 0);
     gte_swc2(13, SPAD(0x180), 0);
     indices = work->list;
@@ -3113,9 +3101,11 @@ u32 Model_split_quad_copy(void) {
         gte_nclip();
         gte_swc2(24, &clip_area, 0);
         if (clip_area > 0) {
-            /* The cursor step in the form of Model_split_quad's triangle loop (see the comment there). */
-            *(u32 *)SPAD(0x70) += 0x20;
-            last_prim = *(u32 *)SPAD(0x70) - 0x20;
+            /* The triangle's address is a local of this block: with the quad loop's address local used again here, 10 lines differ (m7-fableswarm1). */
+            u32 tri = *(u32 *)SPAD(0x70);
+
+            *(u32 *)SPAD(0x70) = tri + 0x20;
+            last_prim = tri;
             prim = PS1_P(u32, last_prim);
             catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
             prim[2] = work->sxy[index0];
@@ -3132,9 +3122,6 @@ u32 Model_split_quad_copy(void) {
     return last_quad;
 }
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_split_quad_copy);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
@@ -3577,10 +3564,8 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
     } while (accumulated < 1024);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM.
- * m7-retry10d: 43 -> 33 differing lines, 500 / 500 B, with the frame slot shared with its siblings. What is left is the
- * timer address: the original loads D_800D9BE4 as a constant (lui/ori), which only a memmap.h constant would give (question). */
+/* Test: src/pc/functest/Actor_draw_all.c models the assembly calls and RAM. The timer word is reached through PS1_DRAW_TIMER_LAST() throughout: the original
+ * holds its address in $s0 as a numeric constant (`lui` / `ori`) for all ten accesses (docs/hard/hard-m7-fablepass3.md, row F043). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
@@ -3596,6 +3581,7 @@ void Actor_draw_pool_50(void);
  * Player1_ordering_tables) and, when it returns nonzero, Player_draw_mesh_parts with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
  * Actor_draw_pool_50, Shadow_draw_queue and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): the timer word through PS1_DRAW_TIMER_LAST in all ten accesses ([M27] exception FP6S-Q1 (a), user 2026-12-03; refused by hand 2026-11-04); the unused pad[8] gives the original's 40 B frame (sp+16..23 unused; no C function of this file has that slot; refused 2026-11-04, 2026-11-07: same-file sibling only). Functest Actor_draw_all. */
 void Actor_draw_all(void) {
     PL_WORK *pl;
     /* unused frame slot shared with the sibling functions Model_draw_block_mode1, func_80015428 and func_80017ED0 (their asm): the same 40 B frame,
@@ -3605,37 +3591,35 @@ void Actor_draw_all(void) {
     if (D_80098824[0] != 0) {
         return;
     }
-    pl = (PL_WORK *)D_800B51B0;
+    pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (Player_draw_prepare((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare(pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             Player_draw_mesh_parts((u8 *)pl, Player0_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
-    pl = (PL_WORK *)D_800B57A4;
+    pl = PS1_P(PL_WORK, PS1_A(D_800B57A4));
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        if (Player_draw_prepare((u8 *)pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+        if (Player_draw_prepare(pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
             Player_draw_mesh_parts((u8 *)pl, Player1_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
-    D_800D9BE4[0] = VSync(1);
+    /* each elapsed count below keeps the original's `andi` mask (formlint: without any one of the five, 9 differing lines, 500 -> 496 B) */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pools_10C();
-    D_800D9BF0[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
+    D_800D9BF0[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pool_48();
-    D_800D9BF4[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
+    D_800D9BF4[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pool_50();
-    D_800D9BF8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
+    D_800D9BF8[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Shadow_draw_queue();
-    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
     Effect_draw_queued_sprites();
-    D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE8[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Actor_draw_all);
-#endif
 
 extern s32 D_80098550; /* the ordering-table index bias (Player_draw_prepare sets it) */
 #ifdef NON_MATCHING
@@ -3710,145 +3694,119 @@ void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
 #undef OUT
 #undef CUR
 
-/* the three vertices of an index word into the GTE and RTPT */
-#define MESH_RTPT3(vt, w) \
-    do { \
-        SVECTOR *a_ = (vt) + ((w) & 0xFF); \
-        SVECTOR *b_ = (vt) + (((w) & 0xFF00) >> 8); \
-        SVECTOR *c_ = (vt) + (((w) >> 16) & 0xFF); \
-        gte_lwc2(0, a_, 0); \
-        gte_lwc2(1, a_, 4); \
-        gte_lwc2(2, b_, 0); \
-        gte_lwc2(3, b_, 4); \
-        gte_lwc2(4, c_, 0); \
-        gte_lwc2(5, c_, 4); \
-        gte_ld_wait(); \
-        gte_rtpt(); \
-    } while (0)
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 63 differing lines, 396 / 436 B (the original walks the index word and the packet as cursors of one record stride, outside their
- * members in C; docs/hard/hard-m7-tilestudy1fix1.md); equivalence test: src/pc/functest/Mesh_draw_gouraud_tris.c. */
 /* Projects and queues the mesh's Gouraud triangles for the current buffer: the vertex table is the word at *verts (an address of 0 reads low RAM on the
  * console, as the first record's RTPT does for an empty list: `PS1_KUSEG_P` translates that address on the PC). Every record's three vertices go through
  * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
  * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus D_80098550 as the index into `ot`, the length 7 and the
  * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
-void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts) {
-    MeshTriRec *rec = PS1_KUSEG_P(MeshTriRec, mesh->tris);
-    s32 n = mesh->ntri;
-    s32 buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+/* FAKEMATCH(ps1-split, edited body): the scratchpad's colour and fog words through PS1_GET_SCRATCH_WORD (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the mesh's header and its triangle list are walked as words, the cursor form of Tile_draw (fsw1-W5). Functest src/pc/functest/Mesh_draw_gouraud_tris.c. */
+void Mesh_draw_gouraud_tris(void *mesh, u32 *ot, u32 *verts) {
+    /* PS1-layout: p is first the mesh header as words (MeshHdr; the caller passes it typed), then the packet being drawn; the triangle list as words,
+     * MESH_TRI_REC_WORDS a record (MeshTriRec); corner_word stands on a record's index word and p on its packet of the current buffer, two cursors of
+     * one stride, as the original's are (it moves the header's address into the packet cursor's register on entry) */
+    u32 *p = mesh;
+    u32 *list = PS1_KUSEG_P(u32, p[MESH_HDR_TRIS_WORD]);
+    s32 n = p[MESH_HDR_COUNTS_WORD] & 0xFF; /* the triangle count, the word's low byte (one lbu in the asm) */
     SVECTOR *vertex = PS1_KUSEG_P(SVECTOR, *verts);
+    u32 *corner_word = list + MESH_TRI_IDX_WORD;
     u32 corners;
     u32 rgb0;
-    u32 addr_mask, len;
+    u32 addr_mask, len; /* not const: the asm holds each in its own register through the loop */
+    u32 addr;
     s32 nclip, otz;
 
-    corners = rec->idx;
+    p = list + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * MESH_TRI_PRIM_WORDS;
+    corners = *corner_word;
     gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners & 0xFF0000) >> 16]);
     gte_rtpt_wait();
     addr_mask = PSX_TAG_ADDR_MASK;
-    rgb0 = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4));
+    rgb0 = PS1_GET_SCRATCH_WORD(0xE4);
     len = 7u << PSX_TAG_LEN_SHIFT;
     while (n != 0) {
-        MeshTri *p = &rec->prim[buffer];
-
-        corners = rec->idx;
+        corners = *corner_word;
         gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners & 0xFF0000) >> 16]);
         gte_rtpt_wait();
         gte_nclip_wait();
         n--;
         gte_swc2(24, &nclip, 0);
         if (nclip > 0) {
-            gte_swc2_sxy3_at(p, 8, 0x10, 0x18);
+            gte_swc2_sxy3_at(p, MESH_TRI_XY0_WORD * 4, MESH_TRI_XY1_WORD * 4, MESH_TRI_XY2_WORD * 4);
             gte_avsz3_wait();
-            p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            p[MESH_TRI_RGB1_WORD] = (p[MESH_TRI_RGB1_WORD] & 0xFFF8FFFF) | PS1_GET_SCRATCH_WORD(0xE0);
             gte_swc2(7, &otz, 0);
-            p->tag = len | ot[otz - D_80098550];
+            p[MESH_TRI_TAG_WORD] = len | ot[otz - D_80098550];
             PS1_ORDER(); /* the bias is loaded again: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-            ot[otz - D_80098550] = PS1_A(p) & addr_mask;
-            p->rgb0 = rgb0;
+            addr = PS1_A(p); /* the packet's address */
+            ot[otz - D_80098550] = addr & addr_mask;
+            p[MESH_TRI_RGB0_WORD] = rgb0;
         }
-        rec++;
+        corner_word += MESH_TRI_REC_WORDS;
+        p += MESH_TRI_REC_WORDS;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_tris);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 31 differing lines, 464 / 484 B (the original walks the index word and the primitive as two cursors of one record stride, copies mesh to t0
- * in the prologue and loads the bias again after the tag store); equivalence test: src/pc/functest/Mesh_draw_gouraud_quads.c. */
 /* As Mesh_draw_gouraud_tris for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
  * first three, its screen point is stored too, the depth is AVSZ4 and the length 9; the first colour word is the colour word at scratchpad 0xE4 with 0x08000000
  * or'ed in (the quad code). */
-void Mesh_draw_gouraud_quads(MeshHdr *mesh, u32 *ot, u32 *verts) {
-    MeshQuadRec *rec = PS1_KUSEG_P(MeshQuadRec, mesh->quads);
-    s32 n = mesh->nquad;
-    s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-    SVECTOR *vt = PS1_KUSEG_P(SVECTOR, *verts);
-    MeshQuad *p;
-    SVECTOR *d_;
-    u32 col;
-    u32 w;
-    s32 t[2];
+/* FAKEMATCH(ps1-split, edited body): the scratchpad's colour and fog words through PS1_GET_SCRATCH_WORD (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the mesh's header and its quad list are walked as words, the cursor form of Mesh_draw_gouraud_tris (GW-Q1 (a), orchestrator 2026-12-06 on that precedent). Functest src/pc/functest/Mesh_draw_gouraud_quads.c. */
+void Mesh_draw_gouraud_quads(void *mesh, u32 *ot, u32 *verts) {
+    /* PS1-layout: p is first the mesh header as words (MeshHdr; the caller passes it typed), then the packet being drawn; the quad list as words,
+     * MESH_QUAD_REC_WORDS a record (MeshQuadRec); corner_word stands on a record's index word and p on its packet of the current buffer, two cursors of
+     * one stride, as the original's are (it moves the header's address into the packet cursor's register on entry) */
+    u32 *p = mesh;
+    u32 *list = PS1_KUSEG_P(u32, p[MESH_HDR_QUADS_WORD]);
+    s32 n = (p[MESH_HDR_COUNTS_WORD] >> 8) & 0xFF; /* the quad count, the word's second byte (one lbu at +1 in the asm). NEEDED: the mask (formlint: without it 3 differing lines, 484 -> 488 B) */
+    SVECTOR *vertex = PS1_KUSEG_P(SVECTOR, *verts);
+    u32 *corner_word = list + MESH_QUAD_IDX_WORD;
+    u32 corners;
+    u32 rgb0;
+    u32 addr_mask, len; /* not const: the asm holds each in its own register through the loop */
+    u32 addr;
+    s32 nclip, otz;
 
-    w = rec->idx;
-    MESH_RTPT3(vt, w);
-    {
-        /* the masks are named locals, not const (cc1 folds a const local back into its use): the asm holds each in its own register before the loop */
-        u32 addr_mask = PSX_TAG_ADDR_MASK;
-        u32 tag_len;
-        col = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x08000000u;
-        tag_len = 9u << PSX_TAG_LEN_SHIFT;
-        if (n != 0) {
-            do {
-                p = &rec->prim[buf];
-                w = rec->idx;
-                { /* MESH_RTPT3 written out: the macro's do-while inside the loop changes cc1's register allocation */
-                    SVECTOR *a_ = vt + (w & 0xFF);
-                    SVECTOR *b_ = vt + ((w & 0xFF00) >> 8);
-                    SVECTOR *c_ = vt + ((w >> 16) & 0xFF);
-                    gte_lwc2(0, a_, 0);
-                    gte_lwc2(1, a_, 4);
-                    gte_lwc2(2, b_, 0);
-                    gte_lwc2(3, b_, 4);
-                    gte_lwc2(4, c_, 0);
-                    gte_lwc2(5, c_, 4);
-                    gte_ld_wait();
-                    gte_rtpt();
-                }
-                gte_ld_wait();
-                gte_nclip();
-                n--;
-                gte_swc2(24, &t[0], 0);
-                if (t[0] > 0) {
-                    gte_swc2(12, p, 0x08); /* xy0 */
-                    gte_swc2(13, p, 0x10); /* xy1 */
-                    gte_swc2(14, p, 0x18); /* xy2 */
-                    d_ = vt + (w >> 24);
-                    gte_lwc2(0, d_, 0);
-                    gte_lwc2(1, d_, 4);
-                    gte_ld_wait();
-                    gte_rtps();
-                    gte_swc2(14, &p->xy3, 0);
-                    gte_ld_wait();
-                    gte_avsz4();
-                    p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-                    gte_swc2(7, &t[1], 0);
-                    p->tag = tag_len | ot[t[1] - D_80098550];
-                    PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
-                    p->rgb0 = col;
-                }
-                rec++;
-            } while (n != 0);
+    p = list + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * MESH_QUAD_PRIM_WORDS;
+    corners = *corner_word;
+    /* NEEDED: the third corner's mask (formlint: without it 4 differing lines, 484 -> 480 B) */
+    gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners >> 16) & 0xFF]);
+    gte_rtpt_wait();
+    addr_mask = PSX_TAG_ADDR_MASK;
+    rgb0 = PS1_GET_SCRATCH_WORD(0xE4) | 0x08000000u;
+    len = 9u << PSX_TAG_LEN_SHIFT;
+    while (n != 0) {
+        corners = *corner_word;
+        /* the third corner is `(corners >> 16) & 0xFF` here (the original's srl 13; andi 0x7F8), where the triangles have `(corners & 0xFF0000) >> 16`.
+         * NEEDED: its mask (formlint: without it 14 differing lines, 484 -> 480 B) */
+        gte_ldv3p(&vertex[corners & 0xFF], &vertex[(corners & 0xFF00) >> 8], &vertex[(corners >> 16) & 0xFF]);
+        gte_rtpt_wait();
+        gte_nclip_wait();
+        n--;
+        gte_swc2(24, &nclip, 0);
+        if (nclip > 0) {
+            /* the three screen points as three statements (not gte_swc2_sxy3_at): with fewer statements in the loop cc1 moves the fog mask 0xFFF8FFFF
+             * out of it, which the original keeps inside (docs/hard/hard-m7-gtewait1.md) */
+            gte_swc2(12, p, MESH_QUAD_XY0_WORD * 4);
+            gte_swc2(13, p, MESH_QUAD_XY1_WORD * 4);
+            gte_swc2(14, p, MESH_QUAD_XY2_WORD * 4);
+            {
+                SVECTOR *fourth = &vertex[corners >> 24]; /* the fourth vertex: its two words by hand, then RTPS */
+                gte_lwc2(0, fourth, 0);
+                gte_lwc2(1, fourth, 4);
+            }
+            gte_rtps_wait();
+            gte_swc2(14, &p[MESH_QUAD_XY3_WORD], 0);
+            gte_avsz4_wait();
+            p[MESH_QUAD_RGB1_WORD] = (p[MESH_QUAD_RGB1_WORD] & 0xFFF8FFFF) | PS1_GET_SCRATCH_WORD(0xE0);
+            gte_swc2(7, &otz, 0);
+            p[MESH_QUAD_TAG_WORD] = len | ot[otz - D_80098550];
+            PS1_ORDER(); /* the bias is loaded again: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
+            addr = PS1_A(p); /* the packet's address */
+            ot[otz - D_80098550] = addr & addr_mask;
+            p[MESH_QUAD_RGB0_WORD] = rgb0;
         }
+        corner_word += MESH_QUAD_REC_WORDS;
+        p += MESH_QUAD_REC_WORDS;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_gouraud_quads);
-#endif
 
 extern s32 D_80098550, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
@@ -4030,114 +3988,116 @@ void Model_draw_jointed_st17(u8 *obj) {
 /* Draws a ModelHead block for Model_draw_jointed_st17 using scratchpad colour,
  * fog and OT state. Writes projected vertices and textured triangles/quads;
  * depth-rejected faces still consume primitive space. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: model-block projection with an ordering-table depth bound. */
+/* FAKEMATCH(ps1-split, frame-pad, edited body): the body of Model_draw_jointed_block (this file) with the depth bound: the record's four vertex numbers read as one word and each primitive's colour / code word, texture words and fourth screen word stored whole, through PS1_GET_BYTE_QUAD_WORD, PS1_SET_BYTE_QUAD_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_SET_HALF_PAIR_WORD, PS1_SET_TAG_WORD, and the scratchpad words through PS1_GET_SCRATCH_WORD / PS1_SET_SCRATCH_WORD (the access-width rulings of 2026-11-08 and 2026-11-19, R1); the unused s32 pad[4] of the quad loop gives the original 0x48 frame's 16 bytes at sp+0x18..0x27, which nothing touches and no C function of this file has as a slot (refused 2026-11-07: same-file sibling only). GW-Q2 (a), orchestrator 2026-12-06 on precedent. Functest src/pc/functest/Model_draw_block_bounded.c. */
 void Model_draw_block_bounded(ModelHead *head) {
-    u32 vertex_count = head->nvert;
-    u32 texture_bits = head->w;
-    u32 i, faces_left;
-    u32 *screen_xy = MEMMAP_PTR(SCRATCHPAD(0x100));
-    u16 *depths = MEMMAP_PTR(SCRATCHPAD(0x300));
-    u32 *ot_slot;
-    u32 colour_code; /* the colour word with the primitive code */
-    u8 *vertices = PS1_P(u8, head->vtx);
-    u8 *face;
+    u32 addr_mask = PSX_TAG_ADDR_MASK; /* the link mask, in a register of its own ahead of the loops in the asm (not `const`: cc1 folds it back into each use) */
+    u32 *sxy = MEMMAP_PTR(SCRATCHPAD(0x100));
+    u16 *sz = MEMMAP_PTR(SCRATCHPAD(0x300));
+    u32 nvert = head->nvert;
+    u32 w = head->w;
+    SVECTOR *vtx = PS1_P(SVECTOR, head->vtx);
+    u32 i, n;
+    u32 *slot;
+    u32 depth; /* the entry number in the ordering table: half the average z */
+    u32 idx, va, vb, vc, vd; /* a record's index word and its vertex numbers */
+    u32 rgbc;                /* the colour word with the primitive code */
+    u32 len;                 /* the tag's length byte in place: 7 for the triangles, then 9 for the quads (one register in the asm) */
+    MeshFace *rec; /* a triangle or quad record: the texture halfwords, then the vertex numbers */
+    s32 z[3];
+    s32 mac0, otz;
 
-    for (i = 0; i < vertex_count; i += 3) {
-        s32 group_depth[3];
-
-        gte_lwc2(0, vertices, 0);
-        gte_lwc2(1, vertices, 4);
-        gte_lwc2(2, vertices, 8);
-        gte_lwc2(3, vertices, 12);
-        gte_lwc2(4, vertices, 16);
-        gte_lwc2(5, vertices, 20);
-        gte_ld_wait();
-        gte_rtpt();
-        gte_swc2(12, &screen_xy[i], 0);
-        gte_swc2(13, &screen_xy[i], 4);
-        gte_swc2(14, &screen_xy[i], 8);
-        gte_swc2(17, group_depth, 0);
-        gte_swc2(18, group_depth, 4);
-        gte_swc2(19, group_depth, 8);
-        depths[i] = group_depth[0];
-        depths[i + 1] = group_depth[1];
-        depths[i + 2] = group_depth[2];
-        vertices += 0x18;
+    for (i = 0; i < nvert; i += 3) {
+        gte_ldv3(&vtx[i]);
+        gte_rtpt_wait();
+        gte_swc2_sxy3_at(&sxy[i], 0, 4, 8);
+        gte_swc2(17, z, 0);
+        gte_swc2(18, z, 4);
+        gte_swc2(19, z, 8);
+        sz[i] = z[0];
+        sz[i + 1] = z[1];
+        sz[i + 2] = z[2];
     }
-    colour_code = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x24000000; /* the colour word and the POLY_FT3 code */
-    face = PS1_P(u8, head->tri);
-    for (faces_left = head->ntri; faces_left != 0; faces_left--, face += 0xC) { /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
-        u32 indices = *(u32 *)(face + 8); /* PS1-layout */
-        u32 vertex_a = indices & 0xFF, vertex_b = (indices >> 8) & 0xFF, vertex_c = (indices >> 16) & 0xFF;
-        s32 clip_area, average_depth;
-        POLY_FT3 *prim;
+    len = 7u << PSX_TAG_LEN_SHIFT;
+    n = head->ntri;
+    rgbc = PS1_GET_SCRATCH_WORD(0xE4) | 0x24000000; /* the colour word and the POLY_FT3 code */
+    rec = PS1_P(MeshFace, head->tri);
+    while (n != 0) {
+        POLY_FT3 *tri;
 
-        gte_mtc2_sxy3(screen_xy[vertex_a], screen_xy[vertex_b], screen_xy[vertex_c]);
-        gte_ld_wait();
-        gte_nclip();
-        gte_swc2(24, &clip_area, 0);
-        if (clip_area > 0) {
-            prim = PS1_P(POLY_FT3, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim + 1);
-            gte_swc2(12, prim, 8);
-            gte_swc2(13, prim, 0x10);
-            gte_swc2(14, prim, 0x18);
-            gte_mtc2_sz3(depths[vertex_a], depths[vertex_b], depths[vertex_c]);
-            gte_ld_wait();
-            gte_avsz3();
-            gte_swc2(7, &average_depth, 0);
-            if (((u32)average_depth >> 1) >= 0x800)
-                continue; /* allocation and coordinate stores precede the depth rejection */
-            ot_slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)average_depth >> 1);
-            addPrimLen(ot_slot, prim, 7);
-            *(u32 *)&prim->r0 = colour_code;
-            *(u32 *)&prim->u0 = (texture_bits & 0xFFFF0000) | *(u16 *)(face + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
-            *(u32 *)&prim->u1 = (texture_bits << 16) | *(u16 *)(face + 2) | 0x200000; /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
-            *(u32 *)&prim->u2 = *(u16 *)(face + 4); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+        idx = PS1_GET_BYTE_QUAD_WORD(rec->vert[0], rec->vert[1], rec->vert[2], rec->vert[3]); /* the four vertex numbers in one load */
+        va = idx & 0xFF;         /* NEEDED: the mask (formlint: without it 37 differing lines, 1088 -> 1072 B) */
+        vb = (idx >> 8) & 0xFF;  /* NEEDED: the mask (formlint: without it 19 differing lines, 1088 -> 1084 B) */
+        vc = (idx >> 16) & 0xFF; /* NEEDED: the mask (formlint: without it 19 differing lines, 1088 -> 1084 B) */
+        gte_mtc2_sxy3(sxy[va], sxy[vb], sxy[vc]);
+        gte_nclip_wait();
+        n--;
+        gte_swc2(24, &mac0, 0);
+        if (mac0 > 0) {
+            tri = PS1_P(POLY_FT3, PS1_GET_SCRATCH_WORD(0x70));
+            PS1_SET_SCRATCH_WORD(0x70, PS1_A(tri + 1));
+            gte_swc2_sxy3_at(tri, 8, 0x10, 0x18);
+            gte_mtc2_sz3(sz[va], sz[vb], sz[vc]);
+            gte_avsz3_wait();
+            gte_swc2(7, &otz, 0);
+            depth = (u32)otz >> 1;
+            slot = PS1_P(u32, PS1_GET_SCRATCH_WORD(0x3C)) + depth;
+            if (depth * 4 < 0x2000) { /* the bound: only entries below 0x800 are linked (the asm tests the byte offset, sltiu 0x2000) */
+                PS1_SET_TAG_WORD(tri->tag, len | *slot);
+                *slot = PS1_A(tri) & addr_mask;
+                PS1_SET_BYTE_QUAD_WORD(tri->r0, tri->g0, tri->b0, tri->code, rgbc);
+                PS1_SET_BYTE_BYTE_HALF_WORD(tri->u0, tri->v0, tri->clut, (w & 0xFFFF0000) | rec->uv[0] | PS1_GET_SCRATCH_WORD(0xE0));
+                PS1_SET_BYTE_BYTE_HALF_WORD(tri->u1, tri->v1, tri->tpage, (w << 16) | rec->uv[1] | 0x200000);
+                PS1_SET_BYTE_BYTE_HALF_WORD(tri->u2, tri->v2, tri->pad0, rec->uv[2]);
+            }
         }
+        rec++;
     }
-    colour_code = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x2C000000; /* the POLY_FT4 code */
-    face = PS1_P(u8, head->quad);
-    for (faces_left = head->nquad; faces_left != 0; faces_left--, face += 0xC) { /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
-        u32 indices = *(u32 *)(face + 8); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
-        u32 vertex_a = indices & 0xFF, vertex_b = (indices >> 8) & 0xFF, vertex_c = (indices >> 16) & 0xFF, vertex_d = indices >> 24;
-        s32 clip_area, average_depth;
-        POLY_FT4 *prim;
+    len = 9u << PSX_TAG_LEN_SHIFT;
+    n = head->nquad;
+    rgbc = PS1_GET_SCRATCH_WORD(0xE4) | 0x2C000000; /* the POLY_FT4 code */
+    rec = PS1_P(MeshFace, head->quad);
+    while (n != 0) {
+        POLY_FT4 *quad;
+        s32 pad[4]; /* never used: the frame's 16 untouched bytes at sp+0x18..0x27 (the marker above) */
 
-        gte_mtc2_sxy3(screen_xy[vertex_a], screen_xy[vertex_b], screen_xy[vertex_c]);
-        gte_ld_wait();
+        idx = PS1_GET_BYTE_QUAD_WORD(rec->vert[0], rec->vert[1], rec->vert[2], rec->vert[3]); /* the four vertex numbers in one load */
+        va = idx & 0xFF;         /* NEEDED: the mask (formlint: without it 39 differing lines, 1088 -> 1072 B) */
+        vb = (idx >> 8) & 0xFF;  /* NEEDED: the mask (formlint: without it 19 differing lines, 1088 -> 1084 B) */
+        vc = (idx >> 16) & 0xFF; /* NEEDED: the mask (formlint: without it 19 differing lines, 1088 -> 1084 B) */
+        vd = idx >> 24;
+        gte_mtc2_sxy3(sxy[va], sxy[vb], sxy[vc]);
+        gte_ld_wait(); /* NCLIP and AVSZ4 as two statements each in this loop: the statement count decides the head / record register pair (docs/hard/hard-m7-gtewait1.md) */
         gte_nclip();
-        gte_swc2(24, &clip_area, 0);
-        if (clip_area > 0) {
-            prim = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim + 1);
-            gte_swc2(12, prim, 8);
-            gte_swc2(13, prim, 0x10);
-            gte_swc2(14, prim, 0x18);
-            *(u32 *)&prim->x3 = screen_xy[vertex_d];
-            gte_mtc2_sz4(depths[vertex_a], depths[vertex_b], depths[vertex_c], depths[vertex_d]);
+        n--;
+        gte_swc2(24, &mac0, 0);
+        if (mac0 > 0) {
+            quad = PS1_P(POLY_FT4, PS1_GET_SCRATCH_WORD(0x70));
+            PS1_SET_SCRATCH_WORD(0x70, PS1_A(quad + 1));
+            gte_swc2_sxy3_at(quad, 8, 0x10, 0x18);
+            PS1_SET_HALF_PAIR_WORD(quad->x3, quad->y3, sxy[vd]);
+            gte_mtc2_sz4(sz[va], sz[vb], sz[vc], sz[vd]);
             gte_ld_wait();
             gte_avsz4();
-            gte_swc2(7, &average_depth, 0);
-            if (((u32)average_depth >> 1) >= 0x800)
-                continue; /* allocation and coordinate stores precede the depth rejection */
-            ot_slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)average_depth >> 1);
-            addPrimLen(ot_slot, prim, 9);
-            *(u32 *)&prim->r0 = colour_code;
-            *(u32 *)&prim->u0 = (texture_bits & 0xFFFF0000) | *(u16 *)(face + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
-            *(u32 *)&prim->u1 = (texture_bits << 16) | *(u16 *)(face + 2) | 0x200000; /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
-            *(u32 *)&prim->u2 = *(u16 *)(face + 4); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
-            *(u32 *)&prim->u3 = *(u16 *)(face + 6); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+            gte_swc2(7, &otz, 0);
+            depth = (u32)otz >> 1;
+            slot = PS1_P(u32, PS1_GET_SCRATCH_WORD(0x3C)) + depth;
+            if (depth * 4 < 0x2000) {
+                PS1_SET_TAG_WORD(quad->tag, len | *slot);
+                *slot = PS1_A(quad) & addr_mask;
+                PS1_SET_BYTE_QUAD_WORD(quad->r0, quad->g0, quad->b0, quad->code, rgbc);
+                PS1_SET_BYTE_BYTE_HALF_WORD(quad->u0, quad->v0, quad->clut, (w & 0xFFFF0000) | rec->uv[0] | PS1_GET_SCRATCH_WORD(0xE0));
+                PS1_SET_BYTE_BYTE_HALF_WORD(quad->u1, quad->v1, quad->tpage, (w << 16) | rec->uv[1] | 0x200000);
+                PS1_SET_BYTE_BYTE_HALF_WORD(quad->u2, quad->v2, quad->pad0, rec->uv[2]);
+                PS1_SET_BYTE_BYTE_HALF_WORD(quad->u3, quad->v3, quad->pad1, rec->uv[3]);
+            }
         }
+        rec++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_block_bounded);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* Test: src/pc/functest/Model_draw_jointed_pools.c. The first timing's read and the second store reach the timer word through PS1_DRAW_TIMER_LAST(): the original
+ * holds its address in $s0 there as a numeric constant (`lui` / `ori`), where the first store and the last read use the symbol. The loops are the
+ * original's: a count and a byte offset both stepped down, the flag byte +0 read signed (`lb`) in each stage arm (docs/hard/hard-m7-astrapass9.md, F048). */
 extern s8 Game_stage[];
 extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
@@ -4146,41 +4106,49 @@ void Model_draw_jointed_st17(u8 *obj);
 /* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
  * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
+/* FAKEMATCH(ps1-split, edited body): the timer word through PS1_DRAW_TIMER_LAST for the first timing's read and the second store ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Model_draw_jointed_pools. */
 void Model_draw_jointed_pools(void) {
-    s32 i;
+    s32 count;
+    s32 first_offset;
+    s32 second_offset;
     u8 *obj;
 
     if (D_80098824[0] != 0) {
         return;
     }
     D_800D9BE4[0] = VSync(1);
-    for (i = 3; i >= 0; i--) {
-        obj = D_800C3580 + i * 0x5A4;
-        if ((obj[0] & obj[6] & 2) != 0) {
-            if (Game_stage[0] == STAGE_AIR_BATTLE) {
+    count = 4;
+    first_offset = 4 * 0x5A4;
+    do {
+        first_offset -= 0x5A4;
+        obj = D_800C3580 + first_offset;
+        count--;
+        if (Game_stage[0] == STAGE_AIR_BATTLE) {
+            if (((s8)obj[0] & obj[6] & 2) != 0) {
                 Model_draw_jointed_st17(obj);
-            } else {
-                Model_draw_jointed(obj);
             }
+        } else if (((s8)obj[0] & obj[6] & 2) != 0) {
+            Model_draw_jointed(obj);
         }
-    }
-    D_800D9BFC[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
-    D_800D9BE4[0] = VSync(1);
-    for (i = 15; i >= 0; i--) {
-        obj = D_8009F108 + i * 0x3C0;
-        if ((obj[0] & obj[6] & 2) != 0) {
-            if (Game_stage[0] == STAGE_AIR_BATTLE) {
+    } while (count != 0);
+    D_800D9BFC[0] = (VSync(1) - PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed (the original's `andi`): 8 lines, 432 -> 428 B */
+    PS1_DRAW_TIMER_LAST() = VSync(1);
+    count = 16;
+    second_offset = 16 * 0x3C0;
+    do {
+        second_offset -= 0x3C0;
+        obj = D_8009F108 + second_offset;
+        count--;
+        if (Game_stage[0] == STAGE_AIR_BATTLE) {
+            if (((s8)obj[0] & obj[6] & 2) != 0) {
                 Model_draw_jointed_st17(obj);
-            } else {
-                Model_draw_jointed(obj);
             }
+        } else if (((s8)obj[0] & obj[6] & 2) != 0) {
+            Model_draw_jointed(obj);
         }
-    }
-    D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    } while (count != 0);
+    D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF; /* mask needed: 4 lines, 432 -> 428 B */
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Model_draw_jointed_pools);
-#endif
 
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the
  * position vector, +0x88 the address of a table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x15E the base colour,
@@ -4629,7 +4597,7 @@ void func_8002A158(void) {
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
-void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags);
+void Mesh_draw_textured(MeshList *mesh, s32 colour, s32 flags);
 
 /* Draws one placed model rec (+0 the address of its head, +4 a 3 x 3 halfword matrix, +0x24 its position, +0x2A a mesh index, +0x2C a colour) with
  * Mesh_draw_textured. The position is rotated into view (RTPS; its depth / 4 and screen xy decide): it is dropped when deeper than the halfword at scratchpad 6 or
@@ -4729,20 +4697,14 @@ void Model_draw_placed(u8 *rec, s32 flags) {
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
         /* PS1-layout: the placed record's mesh index +0x2A and colour word +0x2C */
-        Mesh_draw_textured(PS1_P(u8, SW(0xE8) + *(s16 *)(rec + 0x2A) * 20), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
+        Mesh_draw_textured(PS1_P(MeshList, SW(0xE8) + *(s16 *)(rec + 0x2A) * 20), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     } else {
         /* PS1-layout: the placed record's colour word +0x2C */
-        Mesh_draw_textured(PS1_P(u8, SW(0xE8)), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
+        Mesh_draw_textured(PS1_P(MeshList, SW(0xE8)), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     }
 }
 #undef SW
 #undef SPAD
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/Mesh_draw_textured.c; the title-rung
- * RAM compare (M7) is pending. Not matched (docs/hard/hard-m7-lane6.md): 137 differing lines, 1,128 vs 1,152 bytes, score 3,561 (m7-lane6big2; 177, 1,124 B,
- * 7,458 before): cc1 leaves the tag constants 0x07000000 / 0x09000000 and the link mask 0xFFFFFF in the loops, where the asm holds them in t8 / t9. */
-#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Draws a small mesh: mesh is its head (byte +0 the triangle count, +1 the quad count, words +4 / +8 the triangle / quad arrays of 12-byte records, +0xC the
  * clut / tpage word, +0x10 the vertex table of 8-byte vertices). A record holds up to four uv halfwords (+0..+6) and the vertex indices after them (+8..). Each
@@ -4750,127 +4712,118 @@ void Model_draw_placed(u8 *rec, s32 flags) {
  * unless flags mask 0x40 is set; a kept one is coloured by DPCS from colour (RGBC code 0x24 / 0x2C) and becomes a POLY_FT3 (0x20 bytes) or POLY_FT4 (0x28), linked
  * at its average depth / 2. flags mask 0x08 keeps the plain colour; without it each face's colour is the one DPCS made (RGB2), which the next face then also
  * stores. The fog word at scratchpad 0xE0 is or-ed into the first uv word. */
-void Mesh_draw_textured(u8 *mesh, s32 colour, s32 flags) {
-    u32 n = mesh[0]; /* PS1-layout */
-    u16 *uv = PS1_P(u16, *(u32 *)(mesh + 4)); /* PS1-layout */
-    u32 w = *(u32 *)(mesh + 0xC); /* PS1-layout */
-    u8 *vtab = PS1_P(u8, *(u32 *)(mesh + 0x10)); /* PS1-layout */
-    SVECTOR *sv = SPAD(0x100);
-    u32 col;  /* in memory: the GTE loads and stores it there (lwc2 / swc2) */
-    s32 mac0; /* the same (swc2) */
-    u32 otz;  /* the same (swc2) */
-    u32 *slot;
-    u32 *p;
+/* MATCHING (m7-fableswarm1; FUNCTIONAL before, 137 differing lines): Mesh_draw_colour_attributes' form (this file). The tag's length byte in
+ * place, the link mask and the scratchpad vertex buffer are locals (the asm holds each in a register of its own ahead of the loops), the
+ * face is one MeshFace pointer, the three-vertex and the one-vertex load are each one statement of gte.h, and a culled face leaves by
+ * `continue`. Equivalence test kept: src/pc/functest/Mesh_draw_textured.c. */
+void Mesh_draw_textured(MeshList *mesh, s32 colour, s32 flags) {
+    u32 len = 7u << PSX_TAG_LEN_SHIFT;
+    u32 addr_mask = PSX_TAG_ADDR_MASK;
+    SVECTOR *corners = (SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 code; /* the colour word with the primitive's code (GTE register 6), replaced by DPCS's colour unless flags mask 0x08 */
+    s32 nclip;
+    s32 otz;
+    u32 count;
+    MeshFace *face;
+    SVECTOR *verts;
+    u32 attr;
 
-    col = colour | 0x24000000;
-    gte_lwc2(6, &col, 0);
-    while (n != 0) {
-        u8 *idx = (u8 *)uv + 8;
+    count = mesh->ntri;
+    face = PS1_P(MeshFace, mesh->tris);
+    code = colour | 0x24000000;
+    verts = PS1_P(SVECTOR, mesh->verts);
+    attr = mesh->attr;
+    gte_lwc2(6, &code, 0);
+    for (; count != 0; face++) {
+        u32 *packet, *slot;
 
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
-        gte_lwc2(0, sv, 0);
-        gte_lwc2(1, sv, 4);
-        gte_lwc2(2, sv, 8);
-        gte_lwc2(3, sv, 12);
-        gte_lwc2(4, sv, 16);
-        gte_lwc2(5, sv, 20);
+        corners[0] = verts[face->vert[0]];
+        corners[1] = verts[face->vert[1]];
+        corners[2] = verts[face->vert[2]];
+        gte_ldv3(corners);
         gte_ld_wait();
         gte_rtpt();
-        n--;
+        count--;
         if (!(flags & 0x40)) {
             gte_ld_wait();
             gte_nclip();
-            gte_swc2(24, &mac0, 0);
-            if (mac0 <= 0) {
-                goto next3;
+            gte_swc2(24, &nclip, 0);
+            if (nclip <= 0) {
+                continue;
             }
         }
         gte_ld_wait();
         gte_dpcs();
-        p = PS1_P(u32, *(u32 *)SPAD(0x70));
-        *(u32 *)SPAD(0x70) += 0x20;
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x10);
-        gte_swc2(14, p, 0x18);
+        packet = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x20;
+        gte_swc2(12, packet, 0x08);
+        gte_swc2(13, packet, 0x10);
+        gte_swc2(14, packet, 0x18);
         gte_ld_wait();
         gte_avsz3();
         gte_swc2(7, &otz, 0);
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-        addPrimLen(slot, p, 7);
+        slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
+        PSX_TAG_WORD(packet) = len | PSX_TAG_WORD(slot);
+        PSX_TAG_WORD(slot) = PS1_A(packet) & addr_mask;
         if (!(flags & 8)) {
-            gte_swc2(22, &col, 0);
+            gte_swc2(22, &code, 0);
         }
-        p[1] = col;
-        p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
-        p[5] = (w << 16) | uv[1];
-        p[7] = uv[2];
-    next3:
-        uv += 6;
+        packet[1] = code;
+        packet[3] = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        packet[5] = (attr << 16) | face->uv[1];
+        packet[7] = face->uv[2];
     }
+    len = 9u << PSX_TAG_LEN_SHIFT;
+    count = mesh->nquad;
+    face = PS1_P(MeshFace, mesh->quads);
+    code = colour | 0x2C000000;
+    gte_lwc2(6, &code, 0);
+    for (; count != 0; face++) {
+        u32 *packet, *slot;
 
-    n = mesh[1]; /* PS1-layout */
-    uv = PS1_P(u16, *(u32 *)(mesh + 8)); /* PS1-layout */
-    col = colour | 0x2C000000;
-    gte_lwc2(6, &col, 0);
-    while (n != 0) {
-        u8 *idx = (u8 *)uv + 8;
-
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
-        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8);
-        gte_lwc2(0, sv, 0);
-        gte_lwc2(1, sv, 4);
-        gte_lwc2(2, sv, 8);
-        gte_lwc2(3, sv, 12);
-        gte_lwc2(4, sv, 16);
-        gte_lwc2(5, sv, 20);
+        corners[0] = verts[face->vert[0]];
+        corners[1] = verts[face->vert[1]];
+        corners[2] = verts[face->vert[2]];
+        corners[3] = verts[face->vert[3]];
+        gte_ldv3(corners);
         gte_ld_wait();
         gte_rtpt();
-        n--;
+        count--;
         if (!(flags & 0x40)) {
             gte_ld_wait();
             gte_nclip();
-            gte_swc2(24, &mac0, 0);
-            if (mac0 <= 0) {
-                goto next4;
+            gte_swc2(24, &nclip, 0);
+            if (nclip <= 0) {
+                continue;
             }
         }
         gte_ld_wait();
         gte_dpcs();
-        p = PS1_P(u32, *(u32 *)SPAD(0x70));
-        *(u32 *)SPAD(0x70) += 0x28;
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x10);
-        gte_swc2(14, p, 0x18);
-        gte_lwc2(0, &sv[3], 0);
-        gte_lwc2(1, &sv[3], 4);
+        packet = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+        gte_swc2(12, packet, 0x08);
+        gte_swc2(13, packet, 0x10);
+        gte_swc2(14, packet, 0x18);
+        gte_ldv0(&corners[3]);
         gte_ld_wait();
         gte_rtps();
-        gte_swc2(14, &p[8], 0);
+        gte_swc2(14, packet + 8, 0);
         gte_ld_wait();
         gte_avsz4();
         gte_swc2(7, &otz, 0);
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-        addPrimLen(slot, p, 9);
+        slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
+        PSX_TAG_WORD(packet) = len | PSX_TAG_WORD(slot);
+        PSX_TAG_WORD(slot) = PS1_A(packet) & addr_mask;
         if (!(flags & 8)) {
-            gte_swc2(22, &col, 0);
+            gte_swc2(22, &code, 0);
         }
-        p[1] = col;
-        p[3] = (w & 0xFFFF0000) | uv[0] | *(u32 *)SPAD(0xE0);
-        p[5] = (w << 16) | uv[1];
-        p[7] = uv[2];
-        p[9] = uv[3];
-    next4:
-        uv += 6;
+        packet[1] = code;
+        packet[3] = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        packet[5] = (attr << 16) | face->uv[1];
+        packet[7] = face->uv[2];
+        packet[9] = face->uv[3];
     }
 }
-#undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_textured);
-#endif
 
 /* Does nothing. */
 void func_8002AB68(void) {
@@ -5293,121 +5246,119 @@ void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
 }
 #undef SPAD
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/Mesh_draw_sequential_colours.c); the build keeps the asm. The sibling of Mesh_draw_indexed_colours for Stg_model_draw_sequential_colours (the same head, vertex copies and GTE
- * sequence), flat in what it takes: the colour table `colour_table` is read in order, three words per triangle record and four per quad record (not by vertex index), shaded by the same three scale bytes of `shade` (the shade word); the
- * codes are the constants 0x36000000 (triangles) and 0x3E000000 (quads); the head word at +0xC is not masked, and the word at +0x18 carries 0x200000; no face is culled. The fourth argument is never read. */
-#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+/* The sibling of Mesh_draw_indexed_colours for Stg_model_draw_sequential_colours: the same head, vertex copies, GTE sequence
+ * and packets (code 0x36 per triangle, 0x3E per quad, both constant), but the colour table is read in order, three words per
+ * triangle record and four per quad record, each shaded by the three scale bytes of shade. The head's attribute word is not
+ * masked and the second texture word carries 0x200000. flags is never read. Functest: src/pc/functest/Mesh_draw_sequential_colours.c. */
 void Mesh_draw_sequential_colours(u32 list, s32 colour_table, s32 shade, s32 flags) {
-    u8 *head = PS1_P(u8, list);
-    u32 *ctab = PS1_P(u32, colour_table);
-    u8 *vtab = PS1_P(u8, *(u32 *)(head + 0x10)); /* PS1-layout: 8-byte vertex records, indexed by byte in the loops below */
-    u32 w = *(u32 *)(head + 0xC); /* PS1-layout: the list header: counts at +0 (triangles) and +1 (quads), record pointers at +4 (triangles) and +8 (quads), the head word at +0xC, the vertex pointer at +0x10 */
-    u32 rs = (u32)shade & 0xFF;
-    u32 gs = ((u32)shade >> 8) & 0xFF;
-    u32 bs = ((u32)shade >> 16) & 0xFF;
-    u32 n = head[0]; /* PS1-layout: the list header's triangle count (+0) */
-    u16 *rec = PS1_P(u16, *(u32 *)(head + 4)); /* PS1-layout: the list header's triangle record pointer (+4) */
-    SVECTOR *sv = SPAD(0x100);
-    u32 *slot;
-    u32 *p;
-    u8 *idx;
+    u32 code;
+    s32 nclip;
+    u32 otz;
+    u32 len = 9u << PSX_TAG_LEN_SHIFT;
+    u32 addr_mask = PSX_TAG_ADDR_MASK;
+    SVECTOR *v = (SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0x100));
+    u32 n = PS1_P(MeshList, list)->ntri;
+    MeshFace *face = PS1_P(MeshFace, PS1_P(MeshList, list)->tris);
+    SVECTOR *verts = PS1_P(SVECTOR, PS1_P(MeshList, list)->verts);
+    u32 attr = PS1_P(MeshList, list)->attr;
+    u32 r, g, b;
     u32 i0, i1, i2, i3;
-    s32 mac0; /* in memory: swc2 stores it there */
-    u32 otz;  /* the same */
+    u32 *ot;
 
-    gte_mtc2(6, 0x36000000u);
+    /* NEEDED: each GTE command is one statement with its two nops (gte_*_wait), in both loops. With gte_ld_wait() and the
+     * command as two statements the quad loop has four more insns, and cc1 then gives the 0xFF0000 mask the register before
+     * the colour cursor's second address ($t4 and $t5 trade places: 14 lines; fableswarm1 W6, MJS 261205-212814-aa268d). */
+    code = 0x36000000;
+    r = shade & 0xFF; /* the mask is in the asm, as in Mesh_draw_indexed_colours */
+    g = ((u32)shade & 0xFF00) >> 8;
+    b = (u32)shade >> 16 & 0xFF; /* the same */
+    gte_lwc2(6, &code, 0);
     while (n != 0) {
-        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        i0 = idx[0]; /* PS1-layout: index byte +0 */
-        i1 = idx[1]; /* PS1-layout: index byte +1 */
-        i2 = idx[2]; /* PS1-layout: index byte +2 */
-        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + i1 * 8); /* PS1-layout: as the line above */
-        sv[2] = *(SVECTOR *)(vtab + i2 * 8); /* PS1-layout: as the line above */
-        gte_lwc2(0, sv, 0);
-        gte_lwc2(1, sv, 4);
-        gte_lwc2(2, sv, 8);
-        gte_lwc2(3, sv, 12);
-        gte_lwc2(4, sv, 16);
-        gte_lwc2(5, sv, 20);
-        gte_ld_wait();
-        gte_rtpt();
-        gte_nclip();
-        gte_swc2(24, &mac0, 0);
+        MeshPacket *p;
+
+        i0 = face->vert[0];
+        i1 = face->vert[1];
+        i2 = face->vert[2];
+        v[0] = verts[i0];
+        v[1] = verts[i1];
+        v[2] = verts[i2];
+        gte_ldv3(v);
+        gte_rtpt_wait();
+        gte_nclip_wait();
         n--;
-        p = PS1_P(u32, *(u32 *)SPAD(0x70));
-        *(u32 *)SPAD(0x70) += 0x28;
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x14);
-        gte_swc2(14, p, 0x20);
-        gte_ld_wait();
-        gte_avsz3();
+        gte_swc2(24, &nclip, 0);
+        p = PS1_P(MeshPacket, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+        gte_swc2_sxy3_at(p, 8, 0x14, 0x20);
+        gte_avsz3_wait();
         gte_swc2(7, &otz, 0);
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-        addPrimLen(slot, p, 9);
-        p[1] = 0x36000000u | stg_shade(ctab[0], rs, gs, bs);
-        p[4] = stg_shade(ctab[1], rs, gs, bs);
-        p[7] = stg_shade(ctab[2], rs, gs, bs);
-        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
-        p[6] = (w << 16) | rec[1] | 0x200000u;
-        p[9] = rec[2];
-        ctab += 3;
-        rec += 6;
+        ot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (otz >> 1);
+        p->tag = len | *ot;
+        *ot = PS1_A(p) & addr_mask;
+        shade = PS1_P(u32, colour_table)[0];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb0 = code | shade;
+        shade = PS1_P(u32, colour_table)[1];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb1 = shade;
+        shade = PS1_P(u32, colour_table)[2];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb2 = shade;
+        p->uv0 = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        p->uv1 = (attr << 16) | face->uv[1] | 0x200000;
+        p->uv2 = face->uv[2];
+        colour_table += 12;
+        face++;
     }
-
-    n = head[1]; /* PS1-layout: the list header's quad count (+1) */
-    rec = PS1_P(u16, *(u32 *)(head + 8)); /* PS1-layout: the list header's quad record pointer (+8) */
-    gte_mtc2(6, 0x3E000000u);
+    len = 12u << PSX_TAG_LEN_SHIFT;
+    n = PS1_P(MeshList, list)->nquad;
+    face = PS1_P(MeshFace, PS1_P(MeshList, list)->quads);
+    code = 0x3E000000;
+    gte_lwc2(6, &code, 0);
     while (n != 0) {
-        idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        i0 = idx[0]; /* PS1-layout: index byte +0 */
-        i1 = idx[1]; /* PS1-layout: index byte +1 */
-        i2 = idx[2]; /* PS1-layout: index byte +2 */
-        i3 = idx[3]; /* PS1-layout: index byte +3 */
-        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + i1 * 8); /* PS1-layout: as the line above */
-        sv[2] = *(SVECTOR *)(vtab + i2 * 8); /* PS1-layout: as the line above */
-        sv[3] = *(SVECTOR *)(vtab + i3 * 8); /* PS1-layout: as the line above */
-        gte_lwc2(0, sv, 0);
-        gte_lwc2(1, sv, 4);
-        gte_lwc2(2, sv, 8);
-        gte_lwc2(3, sv, 12);
-        gte_lwc2(4, sv, 16);
-        gte_lwc2(5, sv, 20);
-        gte_ld_wait();
-        gte_rtpt();
-        gte_nclip();
-        gte_swc2(24, &mac0, 0);
+        MeshPacket *p;
+
+        i0 = face->vert[0];
+        i1 = face->vert[1];
+        i2 = face->vert[2];
+        i3 = face->vert[3];
+        v[0] = verts[i0];
+        v[1] = verts[i1];
+        v[2] = verts[i2];
+        v[3] = verts[i3];
+        gte_ldv3(v);
+        gte_rtpt_wait();
+        gte_nclip_wait();
         n--;
-        p = PS1_P(u32, *(u32 *)SPAD(0x70));
-        *(u32 *)SPAD(0x70) += 0x34;
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x14);
-        gte_swc2(14, p, 0x20);
-        gte_lwc2(0, sv, 24);
-        gte_lwc2(1, sv, 28);
-        gte_ld_wait();
-        gte_rtps();
-        gte_swc2(14, p, 0x2C);
-        gte_ld_wait();
-        gte_avsz4();
+        gte_swc2(24, &nclip, 0);
+        p = PS1_P(MeshPacket, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x34;
+        gte_swc2_sxy3_at(p, 8, 0x14, 0x20);
+        gte_ldv0(&v[3]);
+        gte_rtps_wait();
+        gte_swc2(14, &p->xy3, 0);
+        gte_avsz4_wait();
         gte_swc2(7, &otz, 0);
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
-        addPrimLen(slot, p, 12);
-        p[1] = 0x3E000000u | stg_shade(ctab[0], rs, gs, bs);
-        p[4] = stg_shade(ctab[1], rs, gs, bs);
-        p[7] = stg_shade(ctab[2], rs, gs, bs);
-        p[10] = stg_shade(ctab[3], rs, gs, bs);
-        p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
-        p[6] = (w << 16) | rec[1] | 0x200000u;
-        p[9] = rec[2];
-        p[12] = rec[3];
-        ctab += 4;
-        rec += 6;
+        ot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (otz >> 1);
+        p->tag = len | *ot;
+        *ot = PS1_A(p) & addr_mask;
+        shade = PS1_P(u32, colour_table)[0];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb0 = code | shade;
+        shade = PS1_P(u32, colour_table)[1];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb1 = shade;
+        shade = PS1_P(u32, colour_table)[2];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb2 = shade;
+        shade = PS1_P(u32, colour_table)[3];
+        shade = stg_shade(shade, r, g, b);
+        p->rgb3 = shade;
+        p->uv0 = (attr & 0xFFFF0000) | face->uv[0] | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        p->uv1 = (attr << 16) | face->uv[1] | 0x200000;
+        p->uv2 = face->uv[2];
+        p->uv3 = face->uv[3];
+        colour_table += 16;
+        face++;
     }
 }
-#undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Mesh_draw_sequential_colours);
-#endif

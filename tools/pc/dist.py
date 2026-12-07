@@ -25,7 +25,9 @@ one must hold no PE link time (`check_link_time`);
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
 regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; no member
 of either archive holds a build path (the checkout's root and the builder's home directory, as given and resolved, read at run
-time: `build_paths`; searched as UTF-8 and, in a Windows zip, also as UTF-16LE). The member list (mode, size, sha256) and the archive's sha256 are printed.
+time: `build_paths`; searched as UTF-8 and, in a Windows zip, also as UTF-16LE); the Linux program's SDL3 dlopen notes
+(`.note.dlopen`, FDO dlopen metadata) list every soname of `REQUIRED_DLOPEN` (`libdecor-0.so.0`: without it GNOME/Wayland shows
+no title bar, m7-reldecor1; `libusb-1.0.so.0`: without it SDL's HIDAPI drives no USB pad through libusb, m7-rellibusb1). The member list (mode, size, sha256) and the archive's sha256 are printed.
 
 Version: `--version`, else the platform's `v<version>-linux` or `v<version>-windows` tag on HEAD, else
 `dev-<12-hex commit>`; `-dirty` is added when the tracked tree has changes. Warnings (printed, not fatal): an untagged or dirty
@@ -35,6 +37,7 @@ import argparse
 import gzip
 import hashlib
 import io
+import json
 import os
 import re
 import shlex
@@ -42,6 +45,7 @@ import subprocess
 import sys
 import tarfile
 import stat
+import struct
 import time
 import zipfile
 from pathlib import Path
@@ -58,6 +62,13 @@ RELEASE_EXE = {"linux": RELEASE_NAME, "windows": RELEASE_NAME + ".exe"}
 ALLOWED = (RELEASE_NAME, "THIRD_PARTY_NOTICES.txt", "LICENSE", "README-FIRST.txt")
 EXECUTABLE = set(RELEASE_EXE.values())
 MAX_MEMBER = 64 << 20
+# the sonames the Linux program's SDL3 must be able to load (its `.note.dlopen` lists them), with the build host's development
+# package SDL's configure step needs to find each (it drops a missing one silently) and what the player loses without it
+REQUIRED_DLOPEN = {
+    "libdecor-0.so.0": ("libdecor-0-dev", "GNOME/Wayland shows no title bar"),                       # m7-reldecor1
+    "libusb-1.0.so.0": ("libusb-1.0-0-dev", "SDL's HIDAPI drives no USB pad through libusb"),          # m7-rellibusb1
+}
+DLOPEN_NOTE_TYPE = 0x407C0C0A          # NT_FDO_DLOPEN_METADATA, owner "FDO" (systemd's ELF dlopen metadata spec)
 
 README = """Mega Man Legends PC {version} (Linux x86-64)
 =================================================
@@ -214,6 +225,67 @@ def check_exe(path, forbidden=None):
 
 class Refusal(Exception):
     pass
+
+
+def dlopen_sonames(data):
+    """The sonames an x86-64 little-endian ELF's `.note.dlopen` section lists (FDO dlopen metadata: notes of owner "FDO", type
+    DLOPEN_NOTE_TYPE, each a JSON array of {"soname": [...], ...}); None when the image has no such section. Raises Refusal on a
+    malformed header, section table or note."""
+    def bad(why):
+        return Refusal(f".note.dlopen: {why}")
+    if len(data) < 64 or data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
+        raise bad("not a 64-bit little-endian ELF image")
+    shoff, = struct.unpack_from("<Q", data, 0x28)
+    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 0x3A)
+    if shnum == 0:
+        return None
+    if shentsize < 64 or shstrndx >= shnum or shoff + shnum * shentsize > len(data):
+        raise bad("the section header table lies outside the file")
+    sections = [struct.unpack_from("<IIQQQQIIQQ", data, shoff + i * shentsize) for i in range(shnum)]
+    str_off, str_size = sections[shstrndx][4], sections[shstrndx][5]
+    if str_off + str_size > len(data):
+        raise bad("the section name table lies outside the file")
+    names = data[str_off:str_off + str_size]
+    found = None
+    for sh_name, sh_type, _flags, _addr, off, size, _link, _info, align, _entsize in sections:
+        end = names.find(b"\0", sh_name)
+        if sh_name >= len(names) or end < 0 or names[sh_name:end] != b".note.dlopen":
+            continue
+        if off + size > len(data):
+            raise bad("the section lies outside the file")
+        found = set() if found is None else found
+        pad = 8 if align == 8 else 4
+        note, pos = data[off:off + size], 0
+        while pos + 12 <= len(note):
+            namesz, descsz, ntype = struct.unpack_from("<III", note, pos)
+            name_at = pos + 12
+            desc_at = name_at + -(-namesz // pad) * pad
+            pos = desc_at + -(-descsz // pad) * pad
+            if desc_at + descsz > len(note):
+                raise bad("a note runs past the section's end")
+            if note[name_at:name_at + namesz].rstrip(b"\0") != b"FDO" or ntype != DLOPEN_NOTE_TYPE:
+                continue
+            try:
+                entries = json.loads(note[desc_at:desc_at + descsz].rstrip(b"\0").decode("utf-8"))
+                for entry in entries:
+                    found.update(entry["soname"])
+            except (ValueError, TypeError, KeyError) as e:
+                raise bad(f"a note's JSON cannot be read ({e})")
+    return found
+
+
+def check_dlopen(name, data, required=REQUIRED_DLOPEN):
+    """Refuse a Linux release program whose SDL3 dlopen notes lack one of `required` (m7-reldecor1, m7-rellibusb1). Returns the sonames found."""
+    sonames = dlopen_sonames(data)
+    if sonames is None:
+        raise Refusal(f"{name}: no .note.dlopen section: cannot show that its SDL3 loads {', '.join(required)}")
+    missing = [s for s in required if s not in sonames]
+    if missing:
+        why = "; ".join(f"without {s} {REQUIRED_DLOPEN[s][1]} (the build host needs {REQUIRED_DLOPEN[s][0]})"
+                        if s in REQUIRED_DLOPEN else f"no {s}" for s in missing)
+        raise Refusal(f"{name}: its SDL3 dlopen notes (.note.dlopen) lack {', '.join(missing)}: {why} "
+                      "(tools/mjs/Containerfile, tools/pc/build_sdl3.py)")
+    return sonames
 
 
 def check_link_time(path):
@@ -390,6 +462,8 @@ def check_archive(path, forbidden=None):
                 raise Refusal(f"{member}: not an x86-64 ELF executable")
             if not windows and not mode & 0o100:
                 raise Refusal(f"{member}: not executable")
+            if not windows:
+                check_dlopen(member, data)
         else:
             try:
                 data.decode("utf-8")
@@ -464,6 +538,9 @@ def main(argv=None):
             raise Refusal(f"{target} holds the build path {found[0]}: a release build bakes in no checkout or home path")
         print(f"dist: path check: {target} holds none of {len(build_paths())} build path(s) (checkout root, home"
               f"{'; UTF-8 and UTF-16LE' if windows else ''})")
+        if not windows:
+            sonames = check_dlopen(str(target), game)
+            print(f"dist: dlopen check: {target} lists {', '.join(REQUIRED_DLOPEN)} among its {len(sonames)} SDL3 dlopen soname(s)")
         files = {
             executable: game,
             "THIRD_PARTY_NOTICES.txt": notice.read_bytes(),

@@ -203,6 +203,17 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
   (`unprototyped-args`), a parameter narrower than the callers pass (`narrow-param`), a call through an incompatible type
   (`incompatible-call`) and the device-unruled codegen-only tricks.
 
+2026-12-05, user 20:4x, F066-Q1 (a) (asked in m7-fablepass13's report; allow-list entry added in m7-swfixhyg1, 2026-12-06):
+`PS1_COPY_OVERLAP` (FP8-Q1, MC-Q1) is admitted also for the two child-position copies of main `Effect_scale_start`
+(`src/main/game_80047318.c`). `tools/fakematch.py` (`SCOPED_SPLIT`) had not yet named it, so the swfix tip cabf520d54 failed
+`make hygiene` (`fakematch --check: 1 finding`). [P5]'s `overlap` stays refused by hand and everywhere else.
+
+2026-12-05, user 20:4x, F066-Q1 (a), second part (m7-f066fm1, 2026-12-06): the eight-word matrix reset of main
+`Effect_scale_start` on its `u8 *` record is registered as `PS1_SET_BYTES_MATRIX(p, w0, ..., w7)` (`include/ps1ops.h`, in its
+`ps1-split macros:` list): PS1 arm the eight word stores at p, PC arm a MATRIX object's members filled from the words and written
+to p in the PS1 layout (`ps1_set_bytes_matrix_`, `include/psyq/libgte.h`). The function stays FUNCTIONAL: its other byte-offset
+casts are outside [P4] (question F066FM-Q1, `docs/hard/hard-m7-f066fm1.md`).
+
 ### P6: FAKEMATCH: lints
 
 (old: `docs/lane-rules.md` lines 142-146)
@@ -830,6 +841,12 @@ still apply.
   - 2026-11-04, retry10d questions (user on the first; orchestrator calls from earlier rulings on the rest):
     - Refused (user): a game variable reached through a `memmap.h` fixed-address constant instead of its extern. `memmap.h` is for
       hardware and system addresses. main `func_80027678` stays FUNCTIONAL.
+      Exception FP6S-Q1 (user 2026-12-03 09:3x, option (a), "go with A"; m7-fp6sa1): one word only, the draw timer's last reading
+      `D_800D9BE4`, through the registered ps1-split macro `PS1_DRAW_TIMER_LAST()` alone (PS1 arm the fixed address through the
+      `memmap.h` constant `DRAW_TIMER_LAST`, PC arm the extern `D_800D9BE4[0]`). Raised for main `Scene_draw_step`, `Actor_draw_all`
+      (the `func_80027678` of this ruling) and `Model_draw_jointed_pools`, whose targets hold that address as a numeric `lui`/`ori`
+      constant in a saved register; the question and the measurements are in `docs/hard/hard-m7-fablepass6.md` (FP6S-Q1). Any other
+      game variable through a fixed address stays refused.
     - Refused: a narrower parameter type than the callers pass (`u16 flag` when every caller passes a full word). Prototypes follow
       the callers' asm (11-01). main `func_80031F84` stays FUNCTIONAL.
     - Refused: a cast word store over typed fields (`*(u32 *)&rec->tag = ...`), as with the 11-03 cast word read. main
@@ -1242,3 +1259,23 @@ narrow-counter ruling) and a comment cites the asm: [M44]. First use: main `Moji
 green: [C1], golden rule 3 and the Reviewer rules. reportlint [H1] already worked that way (`covered()` in `tools/reportaudit.py` decides
 which paths are inputs); the written rules still said "before every commit", so reviews of m7-of3arg1, m7-fp7symview1 and
 m7-lane6carry1 raised P2s for such commits.
+
+2026-12-06, user 10:2x, SR7-Q1 (b) ("Go with your recommendations"; rule and tool added in m7-commitgate1): 4 of the last 5 Opus
+subrec tasks broke the per-commit gate (subrec7: 40 commits that do not build, subrec8: 3 red, subrec9: 24 red, each repaired later;
+subrec11: every commit green but checked in batches after descendants existed). [C1] now says: submit each code commit's MJS
+`make check` before the next code commit; a red result is fixed first; the orchestrator squashes a disclosed red run with its repair in
+a local rebuild of the lane before its tip merges (no push, no force-push); coders never rewrite history. `tools/commitgate.py` checks
+the timing (earliest green check's MJS submission at or before the first code descendant's committer time) and reportlint [H6] runs it
+from the saved snapshot when a brief or report asks for per-commit `make check`.
+m7-commitgate1fix1 (review commitgate1 r1): evidence collection and evaluation split. On the host only `--collect-only` (MJS client
+calls: job records, logs, the task's records into the snapshot; no verdict); classifying commits and the verdict run as a job
+(`--jobs FILE` in MJS, or reportlint [H6] in its MJS job; every computation is a job, user 2026-12-02). A job's exit status counts as
+its `make check` result only when the command propagates the check's own status (the check alone, or a top-level step of an
+errexit script, the script's last `&&`-chain, or a chain ending `|| { ...; exit N; }`); otherwise only a `CHECK SHA exit N` log line
+counts, and a failing line always wins over the job's status.
+
+2026-12-06, user 10:2x, SBSS-Q1 (a) ("Go with your recommendations"; asked in m7-sbss857c1's report, rule added in m7-sbsscut1): unread
+file statics that hold an original `.sbss` layout are MATCHING (comment required): [M45]. Each is a plain file static named `D_<addr>`
+at its place in address order, with the comment "no reader in this build; holds the original .sbss layout". First use: main
+`Math_steer_direction` (`src/main/actor_anim.c`, `D_8009859C`, `D_800985BC`, `D_800985DC`, `D_8009862C`; design
+`docs/hard/hard-m7-sbss857c.md`).

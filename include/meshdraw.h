@@ -29,6 +29,15 @@ typedef struct {
     MeshQuad prim[2];
     u32 idx;
 } MeshQuadRec;
+/* The header and the triangle list as words, for the cursors of Mesh_draw_gouraud_tris: its first cursor holds the header, then a record's packet of the
+ * current buffer; its second stands on the record's index word. Both step a whole record, as the original's do. */
+enum { MESH_HDR_COUNTS_WORD, MESH_HDR_TRIS_WORD, MESH_HDR_QUADS_WORD };
+enum { MESH_TRI_TAG_WORD, MESH_TRI_RGB0_WORD, MESH_TRI_XY0_WORD, MESH_TRI_RGB1_WORD, MESH_TRI_XY1_WORD, MESH_TRI_RGB2_WORD, MESH_TRI_XY2_WORD,
+       MESH_TRI_PRIM_WORDS = sizeof(MeshTri) / 4, MESH_TRI_IDX_WORD = 2 * MESH_TRI_PRIM_WORDS, MESH_TRI_REC_WORDS = sizeof(MeshTriRec) / 4 };
+/* The quad list as words, for the same two cursors in Mesh_draw_gouraud_quads. */
+enum { MESH_QUAD_TAG_WORD, MESH_QUAD_RGB0_WORD, MESH_QUAD_XY0_WORD, MESH_QUAD_RGB1_WORD, MESH_QUAD_XY1_WORD, MESH_QUAD_RGB2_WORD, MESH_QUAD_XY2_WORD,
+       MESH_QUAD_RGB3_WORD, MESH_QUAD_XY3_WORD,
+       MESH_QUAD_PRIM_WORDS = sizeof(MeshQuad) / 4, MESH_QUAD_IDX_WORD = 2 * MESH_QUAD_PRIM_WORDS, MESH_QUAD_REC_WORDS = sizeof(MeshQuadRec) / 4 };
 PS1_LAYOUT(MeshHdr, 0x10);
 PS1_LAYOUT(MeshTriRec, 0x44);
 PS1_LAYOUT(MeshQuadRec, 0x54);
@@ -53,8 +62,8 @@ PS1_LAYOUT(MeshList, 0x14);
 PS1_LAYOUT(MeshFace, 0xC);
 PS1_LAYOUT(MeshPacket, 0x34);
 
-void Mesh_draw_gouraud_tris(MeshHdr *mesh, u32 *ot, u32 *verts);
-void Mesh_draw_gouraud_quads(MeshHdr *mesh, u32 *ot, u32 *verts);
+void Mesh_draw_gouraud_tris(void *mesh, u32 *ot, u32 *verts); /* mesh: a MeshHdr, which the function reads as words (MESH_HDR_*_WORD) */
+void Mesh_draw_gouraud_quads(void *mesh, u32 *ot, u32 *verts); /* mesh: a MeshHdr, read as words like the triangles' */
 void Player_draw_mesh_parts(u8 *pl, u32 *ot);
 
 #endif

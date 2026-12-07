@@ -27,19 +27,19 @@ extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_80114350[];
-extern u8 D_801144E4[];
-extern u8 D_801144E8[];
-extern u8 D_80114568[];
-extern u8 D_8011458C[];
-extern u8 D_801145E0[];
+extern u8 St03_pool_20_handler_rows[];
+extern u8 St03_pool_40_handler_rows[];
+extern u8 St03_pool_60_handlers[];
+extern u8 St03_effect_kind_handlers[];
+extern u8 St03_pool_C0_handlers[];
+extern u8 St03_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
-extern u32 D_801150E4[];
-extern u32 D_80115124[];
+extern u32 St03_area_handler_rows[];
+extern u32 St03_entry_scene_handlers[];
 typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
@@ -71,7 +71,7 @@ void St03_spawn_area_list_22_b(TitleCtl *h);
 void St03_spawn_actor_list_23_509C_1(TitleCtl *h);
 void St03_spawn_actor_list_24_509C_2(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
-extern u32 D_8011CA70[];
+extern u32 St03_landing_effect_handles[];
 void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
 void Stg_dispatch_f04(StgRec *obj);
@@ -143,8 +143,8 @@ void Stg_near_mode1_anim_wait(StgRec *rec);
 extern u32 St03_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *obj);
 void Stg_near_mode2_begin(StgRec *rec);
-extern u8 D_80116F70[][16];
-extern u8 D_80116F60[];
+extern u8 St03_near_mode2_delays[][16];
+extern u8 St03_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *rec);
 void Stg_near_mode2_wait(StgRec *hdr);
 void Stg_near_mode2_turn_around(StgRec *rec);
@@ -203,8 +203,8 @@ typedef struct {
 } Quad4;
 PS1_LAYOUT(Quad4, 0x10);
 extern Quad4 D_8011CA98[];
-extern u8 D_80117084[];
-extern u8 D_80117090[];
+extern u8 St03_forest_script_actor_collision_bounds[];
+extern u8 St03_forest_script_actor_reach_box[];
 void func_8002F9C4(u8 *, u8 *);
 void St03_forest_script_actor_run(StgRec *rec);
 
@@ -224,12 +224,12 @@ void Stg_init_forest_script_actor(StgRec *rec) {
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
-    rec->f78 = PS1_A(D_80117084);
+    rec->f78 = PS1_A(St03_forest_script_actor_collision_bounds);
     rec->rot_x = 0;
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
-    rec->f10 = PS1_A(D_80117090);
+    rec->f10 = PS1_A(St03_forest_script_actor_reach_box);
     switch (rec->f03) {
     case 0:
         rec->f08 = 1;
@@ -362,9 +362,9 @@ void Stg_forest_script_wait_for_anim_cue(StgRec *actor) {
     }
 }
 
-extern SVECTOR D_8011709C[];
+extern SVECTOR St03_forest_script_turn_target[];
 
-/* Advances animation on cues from scene flag 0x609, then turns toward D_8011709C.
+/* Advances animation on cues from scene flag 0x609, then turns toward St03_forest_script_turn_target.
  * Sets flag 0x607 when the turn completes. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s1 at entry (addiu s1, s0, 0x348) and keeps it across Sce_flag_test /
  * Sce_flag_clear for its one store; sub is a real member's own type, set at its declaration. */
@@ -408,7 +408,7 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
         }
         break;
     case 5:
-        turn = func_80031BEC((SVECTOR *)&rec->pos, D_8011709C, rec->f56, 0x40);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, St03_forest_script_turn_target, rec->f56, 0x40);
         rec->f56 = ((u16) rec->f56 + (u16)turn) & 0xFFF;
         if ((s16) turn == 0) {
             func_8001DA8C(0x607U);
@@ -421,10 +421,10 @@ void Stg_forest_script_turn_on_cue(StgRec *rec) {
 
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8004B414(u8 *rec);
-extern SVECTOR D_801170A4;
+extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 
-/* Waits for scene flag 0x609, then walks toward D_801170A4.
+/* Waits for scene flag 0x609, then walks toward St03_forest_script_walk_target.
  * Signals arrival with flag 0x607 and plays sound 0x10B on the marked animation frame. */
 /* D7 R2 (user 2026-11-11): the asm forms &rec->sub in s0 at entry and keeps it across Sce_flag_test / Sce_flag_clear for its one store;
  * sub is a real member's own type, set at its declaration. */
@@ -449,12 +449,12 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, &St03_forest_script_walk_target, rec->f56, 0x50);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x140, 0, 0);
         func_8004B414((u8 *)rec);
-        dx = rec->pos.x - D_801170A4.vx;
-        dz = rec->pos.z - D_801170A4.vz;
+        dx = rec->pos.x - St03_forest_script_walk_target.vx;
+        dz = rec->pos.z - St03_forest_script_walk_target.vz;
         if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) < 0x800) {
             func_8001DA8C(0x607U);
             rec->state = rec->state + 1;
@@ -555,9 +555,9 @@ void St03_player_dialog_frame_update(ObjHdr *obj) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_8010A5D0", D_80100294);
+INCLUDE_RODATA("asm/us/ovl/st03/nonmatchings/text_8010A5D0", St03_player_dialog_turn_target);
 
-extern SVECTOR D_80100294;
+extern SVECTOR St03_player_dialog_turn_target;
 void St03_init_dialog_actor_on_floor(StgRec *);
 void func_8001F158(void);
 s32 func_8001A050(s32 id, StgPos *pos);
@@ -655,7 +655,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         }
         break;
     case 13:
-        target = D_80100294;
+        target = St03_player_dialog_turn_target;
         turn_step = func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn_step) & 0xFFF;
         if (turn_step == 0) {
@@ -679,14 +679,14 @@ void Stg_player_dialog_step(StgRec *actor) {
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
-extern s32 D_801170AC;
+extern s32 St03_dialog_actor_reach_box;
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 
 /* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
- * and f20 = that value << 16; f6E, fB0, fB2 = 0; f10 = the address of D_801170AC; func_800322A8(rec, 0, 0); f09 = 0, state = 0. */
+ * and f20 = that value << 16; f6E, fB0, fB2 = 0; f10 = the address of St03_dialog_actor_reach_box; func_800322A8(rec, 0, 0); f09 = 0, state = 0. */
 void St03_init_dialog_actor_on_floor(StgRec *rec) {
     s32 new_y;
 
@@ -703,7 +703,7 @@ void St03_init_dialog_actor_on_floor(StgRec *rec) {
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
-    rec->f10 = PS1_A(&D_801170AC);
+    rec->f10 = PS1_A(&St03_dialog_actor_reach_box);
     func_800322A8((u8 *)rec, 0, 0);
     rec->f09 = 0;
     rec->state = 0;

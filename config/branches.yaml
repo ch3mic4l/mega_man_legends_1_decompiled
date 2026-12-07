@@ -1,4 +1,4 @@
 # The integration branch is the only branch setting. Cutover belongs to the user.
-integration: master
-# Reserved metadata; no tool uses this until the user decides the 1.0 cutover.
-release_1_0_tag: null
+integration: mml1-1.0
+# Metadata only (no tool reads it): the 1.0 release tag. v1.0-linux and v1.0-windows both name 65e4041ccf; cutover 2026-12-06.
+release_1_0_tag: v1.0-linux

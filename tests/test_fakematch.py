@@ -1060,8 +1060,87 @@ def test_body_check_runs_in_range_mode_only(tmp_path):
     assert not hasattr(fakematch, "ACK_PATH")
 
 
+def _bad_promotion(tmp_path):
+    """A repo whose promotion changed a declaration (a body-check finding), committed before the range under test."""
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A.replace("u8 sel", "s32 sel"))
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout, r.stdout + r.stderr
+
+
+def test_range_body_check_skips_bodies_the_range_leaves_alone(tmp_path):
+    # m7-fmrange1: a range with no C change (docs, tools) reports nothing about an old body; --all-bodies keeps the old walk.
+    _bad_promotion(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/notes.md").write_text("a note\n")
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools/other.py").write_text("print(1)\n")
+    _commit(tmp_path, "[docs] notes and a tool")
+    r = _range(tmp_path)
+    assert r.returncode == 0 and "body differs" not in r.stdout, r.stdout + r.stderr
+    assert "body check: 0 of 1 FAKEMATCH function(s) judged (the ones the range adds or changes)" in r.stderr, r.stderr
+    assert "rule file" not in r.stdout
+    a = _check(tmp_path, "--range", "HEAD~1", "--all-bodies")
+    assert a.returncode == 1 and "func_A: FAKEMATCH body differs" in a.stdout, a.stdout + a.stderr
+    assert "body check: 1 of 1 FAKEMATCH function(s) judged (every marked function (--all-bodies))" in a.stderr, a.stderr
+
+
+def test_range_body_check_skips_a_sibling_edit_in_the_same_file(tmp_path):
+    # An edit to another function of the same file leaves the marked body alone: still not judged.
+    _bad_promotion(tmp_path)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(src.read_text() + "void func_B(void) { }\n")
+    _commit(tmp_path, "add func_B")
+    r = _range(tmp_path)
+    assert r.returncode == 0 and "body check: 0 of 1" in r.stderr, r.stdout + r.stderr
+
+
+def test_range_body_check_still_judges_a_body_the_range_changes(tmp_path):
+    # A clean promotion, then a range that edits the marked body: the walk runs and reports it.
+    r = _promote(tmp_path, WRAP.format(body=FUNC_A, name="func_A"), MARK + FUNC_A)
+    assert r.returncode == 0, r.stdout + r.stderr
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(MARK + FUNC_A.replace("sel + 1", "sel + 2"))
+    _commit(tmp_path, "edit the body")
+    r = _range(tmp_path)
+    assert r.returncode == 1 and "func_A: FAKEMATCH body differs" in r.stdout, r.stdout + r.stderr
+    assert "body check: 1 of 1" in r.stderr, r.stderr
+
+
+def test_range_body_check_judges_a_marker_only_change(tmp_path):
+    # The body unchanged but its marker edited (here: `edited body` added after the fact): judged, and the walk refuses it.
+    _bad_promotion(tmp_path)
+    src = tmp_path / "src/ovl/st05/text.c"
+    src.write_text(src.read_text().replace(MARK, EDITED_MARK))
+    _commit(tmp_path, "add the modifier")
+    r = _range(tmp_path)
+    assert "body check: 1 of 1" in r.stderr and r.returncode == 1, r.stdout + r.stderr
+
+
+def test_range_names_a_changed_rule_file_without_a_finding(tmp_path):
+    _bad_promotion(tmp_path)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/lint_accepted.yaml").write_text("accepted: []\n")
+    _commit(tmp_path, "[tools] accepted list")
+    r = _range(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert ("fakematch: note: the range changes rule file(s) config/lint_accepted.yaml; unchanged FAKEMATCH bodies are not "
+            "re-judged in range mode") in r.stdout, r.stdout
+
+
+def test_whole_tree_check_is_unchanged_by_the_range_scope(tmp_path):
+    # make hygiene's call: no body check, no scope line, the same result before and after a docs-only commit; --all-bodies needs
+    # a range.
+    _bad_promotion(tmp_path)
+    before = _check(tmp_path)
+    (tmp_path / "notes.md").write_text("x\n")
+    _commit(tmp_path, "[docs] x")
+    after = _check(tmp_path)
+    assert before.returncode == after.returncode == 0 and before.stdout == after.stdout, before.stdout + after.stdout
+    assert "body check: range mode only" in after.stderr and "FAKEMATCH function(s) judged" not in after.stderr
+    assert _check(tmp_path, "--all-bodies").returncode == 2
+
+
 @pytest.mark.parametrize("case, unit, func, shows", [
-    ("fakematch1_st13", "st13", "func_80109BEC", "u8 sel"),            # m7-fakematch1 r1 review #2: `u8 sel` -> `s32 sel`
+    ("fakematch1_st13", "st13", "func_80109BEC", "u8 sel"),           # m7-fakematch1 r1 review #2: `u8 sel` -> `s32 sel`
     ("fakematch6_st0c", "st0c", "Stg_entry_setup", "s32 entry , rec"),  # m7-fakematch6 r1 review #1: `entry` dropped
 ])
 def test_body_check_catches_the_reviews_real_cases(tmp_path, case, unit, func, shows):
@@ -1220,9 +1299,47 @@ def test_ps1_split_is_an_allowed_class_and_an_excluded_form_points_to_it():
     assert fakematch.marker_problems(SPLIT_MARK + "void f(void) {}\n") == []
     probs = fakematch.marker_problems("/* FAKEMATCH(cast-read): x (refused 2026-11-03) */\nvoid f(void) {}\n")
     assert len(probs) == 1 and "FAKEMATCH(ps1-split)" in probs[0][1]
-    for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args", "incompatible-call"):
+    for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args"):
         probs = fakematch.marker_problems(f"/* FAKEMATCH({r3}): x (refused) */\nvoid f(void) {{}}\n")
         assert len(probs) == 1 and "excluded" in probs[0][1] and "ps1-split" not in probs[0][1]   # R3: still refused
+    # incompatible-call (R3) is open for main Map_trigger_lookup's one call alone (user 2026-12-04 MC-Q2): any other function is a finding
+    probs = fakematch.marker_problems("/* FAKEMATCH(incompatible-call): x (refused) */\nvoid f(void) {}\n")
+    assert len(probs) == 1 and "covers only Map_trigger_lookup, not f" in probs[0][1], probs
+
+
+def test_incompatible_call_is_one_call_of_map_trigger_lookup():
+    # MC-Q2 (user 2026-12-04): FAKEMATCH(incompatible-call) on Map_trigger_lookup, with exactly one PS1_CALL_STALE_ARG in its body
+    mark = "/* FAKEMATCH(incompatible-call, edited body): one-argument box test (MC-Q2 2026-12-04) */\n"
+    call = "    if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0)) == 0) { return 0; }\n"
+    body = "s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {{\n    s16 box[6];\n{calls}    return 1;\n}}\n"
+    assert fakematch.marker_problems(mark + body.format(calls=call)) == []
+    for calls, got in (("", 0), (call + call, 2)):
+        probs = fakematch.marker_problems(mark + body.format(calls=calls))
+        assert len(probs) == 1 and f"covers 1 use of PS1_CALL_STALE_ARG in Map_trigger_lookup, the body has {got}" in probs[0][1], probs
+    assert "incompatible-call" in fakematch.ALLOWED and "incompatible-call" not in fakematch.EXCLUDED
+    assert fakematch.accepted_rules(["incompatible-call"]) == set()
+
+
+def test_mapcoll_split_macros_are_scoped():
+    # MC-Q1/MC-Q2 (user 2026-12-04): PS1_COPY_OVERLAP in the five map probes, PS1_CALL_STALE_ARG in Map_trigger_lookup alone
+    path = "src/main/game_800485E4.c"
+    cp = "s32 {name}(u8 *pos) {{\n    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);\n    return 0;\n}}\n"
+    for name in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling", "Map_wall_probe", "Map_probe_trigger_part"):
+        assert fakematch.scoped_split_problems(texts={path: cp.format(name=name)}) == [], name
+    hits = fakematch.scoped_split_problems(texts={path: cp.format(name="Map_ground_height"),
+                                                  "src/main/game_80010000.c": cp.format(name="func_80048EA4")})
+    assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
+    # F066-Q1 (a) (user 2026-12-05): Effect_scale_start's two child-position copies, in its own file only
+    fx = "void {name}(u8 *rec) {{\n    PS1_COPY_OVERLAP((Bytes8 *)(rec + 0x38), (Bytes8 *)rec);\n}}\n"
+    assert fakematch.scoped_split_problems(texts={"src/main/game_80047318.c": fx.format(name="Effect_scale_start")}) == []
+    hits = fakematch.scoped_split_problems(texts={"src/main/game_80047318.c": fx.format(name="Effect_scale_spray_init"),
+                                                  path: fx.format(name="Effect_scale_start")})
+    assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
+    st = "s32 {name}(s16 *box) {{\n    return PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0));\n}}\n"
+    assert fakematch.scoped_split_problems(texts={path: st.format(name="Map_trigger_lookup")}) == []
+    hits = fakematch.scoped_split_problems(texts={path: st.format(name="Map_collide_move")})
+    assert len(hits) == 1 and "Map_collide_move: uses PS1_CALL_STALE_ARG" in hits[0], hits
+    assert {"PS1_COPY_OVERLAP", "PS1_CALL_STALE_ARG"} <= set(fakematch.split_macros("include/"))
 
 
 def test_split_macro_registry(tmp_path):

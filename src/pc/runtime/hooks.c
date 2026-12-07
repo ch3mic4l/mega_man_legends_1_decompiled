@@ -168,7 +168,7 @@ int pc_hook_st06_ray_hit(void *rec) {
     return PS1_FN(St06_ray_hit_fn, ST06_RAY_HIT_FN)((struct StgRec *)rec);
 }
 
-/* The chain-head word of Model_draw_entry_mode0 / mode2 / mode3 while no head face has been drawn (include/pc_hooks.h): its start value 1 is no primitive's address. */
+/* The chain-head word of Model_draw_entry_mode0 / mode1 / mode2 / mode3 while no head face has been drawn (include/pc_hooks.h): its start value 1 is no primitive's address. */
 int pc_hook_model_chain_no_head(unsigned head) {
     return head == 1;
 }
@@ -313,4 +313,11 @@ void pc_hook_frame(void) {
     if (frame_limit != 0 && frame_calls - 1 == frame_limit && frame_limit_fn != NULL) {
         frame_limit_fn();
     }
+}
+
+/* actor_anim.c's .sbss window in ps1ram: config/splat.us.main.yaml links that file's .sbss (Math_steer_direction's scratch objects) from here */
+#define STEER_SBSS_OFF 0x0009857Cu
+
+void *pc_hook_steer_scratch(void) {
+    return PS1_P(u8, PS1_KSEG0_BASE + STEER_SBSS_OFF);
 }

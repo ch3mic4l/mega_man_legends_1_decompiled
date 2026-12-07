@@ -1037,8 +1037,24 @@ def splat_script(tmp_path, text, name="s"):
     return (tmp_path / f"{name}.ld").read_text(), path
 
 
-def real_yaml(edit=None, option=""):
+# the real yaml holds the F056 cut since m7-sbsscut1 (SBSS-Q1 (a)): the fixtures below are built on the yaml as it was before it (one
+# bss row), so each keeps testing its own construction; test_the_real_yaml_holds_the_f056_cut checks the real rows themselves
+CUT_BLOCK = ("      - { start: 0x88958, type: bss, vram: 0x80098158, name: bss_80098158 }\n"
+             "      # actor_anim.c's file statics: main's .sbss 0x8009857C-0x8009865C, linked inside the bss markers (SBSS-Q1 (a), "
+             "docs/hard/hard-m7-sbss857c.md)\n"
+             "      - { start: 0x88d7c, type: .bss, vram: 0x8009857C, name: actor_anim, linker_section: .sbss }\n"
+             "      - { start: 0x88e5c, type: bss, vram: 0x8009865C }")
+
+
+def pre_cut_text():
+    """The real yaml with the F056 cut's rows put back to the one bss row they replaced."""
     text = REAL_YAML.read_text()
+    assert CUT_BLOCK in text
+    return text.replace(CUT_BLOCK, BSS_ROW)
+
+
+def real_yaml(edit=None, option=""):
+    text = pre_cut_text()
     assert BSS_ROW in text
     if edit:
         text = text.replace(BSS_ROW, edit)
@@ -1063,11 +1079,11 @@ needs_real_yaml = pytest.mark.skipif(not REAL_YAML.exists(), reason="no yaml")
 
 
 def main_subsegment_counts():
-    """Count the explicit rows of the fixture's main segment by type."""
+    """Count the explicit rows of the fixture's main segment (the pre-cut yaml, as real_yaml builds on it) by type."""
     import yaml
     if not REAL_YAML.exists():
         return Counter()
-    segments = yaml.safe_load(REAL_YAML.read_text())["segments"]
+    segments = yaml.safe_load(pre_cut_text())["segments"]
     main = next(seg for seg in segments if isinstance(seg, dict) and seg.get("name") == "main")
     return Counter(row["type"] if isinstance(row, dict) else row[1] for row in main["subsegments"])
 
@@ -1138,8 +1154,10 @@ def test_the_reviewers_linker_section_order_sbss_case_is_refused_by_both_ld_and_
     (", linker_section_order: .sdata", "linker_section_order: .sdata"),
     (", linker_section_order: .rodata", "linker_section_order: .rodata"),
     (", linker_section_order: ''", "linker_section_order: "),
-    (", linker_section: .sbss", "linker_section: .sbss"),
     (", linker_section: .data", "linker_section: .data"),
+    (", linker_section: .sdata", "linker_section: .sdata"),
+    (", linker_section: .text", "linker_section: .text"),
+    (", linker_section_order: .sbss, linker_section: .sbss", "linker_section_order: .sbss"),
     (", linker_section: .rodata", "linker_section: .rodata"),
     (", linker_entry: false", "linker_entry: false"),
     (", linker_entry: 0", "linker_entry: false"),
@@ -1159,6 +1177,81 @@ def test_an_option_that_agrees_with_the_type_is_accepted_and_the_counts_follow_s
     script, yaml_path = splat_script(tmp_path, real_yaml(split_bss(keys)))
     assert shift.scan_main(script.splitlines()).counts == shift.yaml_input_counts(yaml_path)
     assert len(shift.yaml_markers(yaml_path, 0xC8800)) == 10
+
+
+@needs_real_yaml
+@pytest.mark.parametrize("kind", ["bss", ".bss"])
+def test_a_bss_subsegment_naming_its_input_sbss_is_accepted_and_stays_between_the_bss_markers(tmp_path, kind):
+    # m7-sbsstool1 (F056, docs/hard/hard-m7-sbss857c.md): `linker_section: .sbss` on a bss row makes splat write
+    # `file.o(.sbss);` inside main_BSS_START/_END (its marker pair is still `.bss`), counted as bss like the row's type says
+    rows = split_bss(", linker_section: .sbss").replace("type: bss,", f"type: {kind},", 1)
+    script, yaml_path = splat_script(tmp_path, real_yaml(rows))
+    lines = script.splitlines()
+    lo = next(i for i, l in enumerate(lines) if "main_BSS_START = ." in l)
+    hi = next(i for i, l in enumerate(lines) if "main_BSS_END = ." in l)
+    sbss = [i for i, l in enumerate(lines) if "(.sbss);" in l]
+    assert sbss and all(lo < i < hi for i in sbss), sbss
+    assert shift.read_main(yaml_path)[5][-2][1:] == (kind, "BSS", 0x80098158, ".sbss")
+    assert shift.scan_main(lines).counts == shift.yaml_input_counts(yaml_path)
+    assert shift.yaml_markers(yaml_path, 0xC8800) == shift.yaml_markers(REAL_YAML, 0xC8800)
+    assert "(.bss);" in lines[shift.last_bss_object(script)[1]]    # the tail is still the plain bss row's input
+
+
+# the F056 cut's rows (docs/hard/hard-m7-sbss857c.md, MJS 261206-074239-aa8721): the middle row is named like the text
+# file `actor_anim`, whose own `.bss` input splat still adds (its siblings are keyed by input section, `.sbss` here)
+F056_ROWS = ("      - { start: 0x88958, type: bss, vram: 0x80098158, name: bss_80098158 }\n"
+             "      - { start: 0x88d7c, type: .bss, vram: 0x8009857C, name: actor_anim, linker_section: .sbss }\n"
+             "      - { start: 0x88e5c, type: bss, vram: 0x8009865C }")
+
+
+@needs_real_yaml
+def test_the_f056_rows_counts_and_per_object_inputs_follow_splat(tmp_path):
+    script, yaml_path = splat_script(tmp_path, real_yaml(F056_ROWS))
+    lines = script.splitlines()
+    assert sum("/actor_anim.c.o(.bss);" in l for l in lines) == 1 and sum("/actor_anim.c.o(.sbss);" in l for l in lines) == 1
+    scan = shift.scan_main(lines)
+    assert scan.counts == shift.yaml_input_counts(yaml_path)
+    assert scan.counts["bss"] == PLAIN["bss"] + 2
+    orig = shift.original_inputs(yaml_path, 0xC8800, [(pair, o, secs) for _, pair, o, secs in scan.inputs])
+    mine = {i.secname: i for i in orig if i.object.endswith("/actor_anim.c.o") and i.section == "BSS"}
+    assert sorted(mine) == [".bss", ".sbss"]
+    assert (mine[".sbss"].lo, mine[".sbss"].hi, mine[".sbss"].held) == (0x8009857C, 0x8009865C, True)
+    assert mine[".bss"].lo == mine[".bss"].hi and not mine[".bss"].held       # the file's own (empty) .bss input
+    assert [i.object.rsplit("/", 1)[1] for i in orig if i.section == "BSS" and i.held] == \
+        ["bss_80098158.bss.s.o", "actor_anim.c.o", "88E5C.bss.s.o"]
+
+
+@needs_real_yaml
+def test_the_real_yaml_holds_the_f056_cut(tmp_path):
+    # the committed rows are the measured ones (F056_ROWS), accepted by read_main, and splat's script for the real yaml agrees
+    text = REAL_YAML.read_text()
+    assert CUT_BLOCK.replace(CUT_BLOCK.splitlines()[1] + "\n", "") == F056_ROWS
+    assert shift.read_main(REAL_YAML)
+    script, yaml_path = splat_script(tmp_path, text)
+    assert shift.scan_main(script.splitlines()).counts == shift.yaml_input_counts(yaml_path)
+
+
+@needs_real_yaml
+def test_an_sbss_input_as_the_last_bss_statement_is_refused_by_ld(tmp_path):
+    # the tail must stay the asm blob's `(.bss)` input: an override on the LAST bss row leaves `ld` no blob to trim
+    rows = (f"      - {{ start: 0x88958, type: bss, vram: 0x80098158 }}\n"
+            f"      - {{ start: 0x88978, type: bss, vram: 0x80098178, linker_section: .sbss }}")
+    script, yaml_path = splat_script(tmp_path, real_yaml(rows))
+    assert shift.read_main(yaml_path)
+    assert "expected the last statement before `main_BSS_END = .;`" in refused(shift.last_bss_object, script)
+
+
+@needs_real_yaml
+@pytest.mark.parametrize("row,kind", [("      - [0x70ec8, data, data]", "data"),
+                                      ("      - [0x8889c, sdata, sdata_8009809C]", "sdata")])
+def test_linker_section_sbss_on_a_subsegment_that_is_not_bss_is_still_refused(tmp_path, row, kind):
+    text = REAL_YAML.read_text()
+    assert row in text
+    start, _, name = row.strip()[3:-1].split(", ")
+    path = tmp_path / "x.yaml"
+    path.write_text(text.replace(row, f"      - {{ start: {start}, type: {kind}, name: {name}, linker_section: .sbss }}"))
+    msg = refused(shift.read_main, path)
+    assert msg and "linker_section: .sbss" in msg and "only ." in msg
 
 
 @needs_real_yaml

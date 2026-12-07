@@ -15,13 +15,23 @@ The build runs at `nice -n 19` with at most 16 jobs (`-j`, default 16; tools/pc/
 It is never part of `make`, `make check`, `make tools` or tools/ci_local.sh: `make pc` runs it through the ninja file
 tools/pc/configure_pc.py writes.
 
+A desktop (not headless) build requires libdecor (m7-reldecor1): SDL draws a window's title bar on GNOME/Wayland only through
+libdecor, and SDL's configure step drops it without an error when its development package (`libdecor-0-dev`) is missing; the
+1.0 release candidate e0caf90bed shipped that way, without a title bar. The build asks for it (`SDL_WAYLAND_LIBDECOR=ON`, loaded
+at run time like SDL's other desktop libraries) and stops with exit 3 when SDL's configure summary does not show it enabled and
+dynamically loaded (`check_libdecor`), naming the package to install. tools/pc/dist.py checks the shipped program as well.
+libusb is required the same way (m7-rellibusb1): SDL's HIDAPI drives some USB pads through libusb, and SDL's configure step drops
+it silently without `libusb-1.0-0-dev` (the 1.0 release was built so: `SDL_HIDAPI_LIBUSB (Wanted: ON): OFF`). The build asks for
+it (`SDL_HIDAPI_LIBUSB=ON`, dlopen'ed) and stops with exit 3 when the summary does not show it (`check_libusb`).
+
 `MML_SDL3_HEADLESS=1` in the environment: a headless SDL3 (`SDL_UNIX_CONSOLE_BUILD=ON`, no X11/Wayland video drivers),
 for a system without their development packages; only tools/pc/pc_farm_build.py's farm job sets it.
 
-Exit 0; 2 when the source is missing, or CMake is not installed; else CMake's own status.
+Exit 0; 2 when the source is missing, or CMake is not installed; 3 when a desktop build lacks libdecor or libusb; else CMake's own status.
 """
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -47,10 +57,22 @@ CMAKE_OPTIONS = {
     # nothing outside the distribution's prefixes (linuxbrew puts libraries and wayland-scanner on the search path)
     "CMAKE_IGNORE_PREFIX_PATH": "/home/linuxbrew/.linuxbrew",
 }
+# desktop builds only (not headless, not the Windows build, which reuses CMAKE_OPTIONS): libdecor and libusb are required,
+# and dlopen'ed
+DESKTOP_OPTIONS = {
+    "SDL_WAYLAND_LIBDECOR": "ON",
+    "SDL_WAYLAND_LIBDECOR_SHARED": "ON",
+    "SDL_HIDAPI_LIBUSB": "ON",
+    "SDL_HIDAPI_LIBUSB_SHARED": "ON",
+}
+# the configure summary lines that must read ON for a desktop build (`--   NAME   (Wanted: ON): ON`)
+REQUIRED_SUMMARY = ("SDL_WAYLAND_LIBDECOR", "SDL_WAYLAND_LIBDECOR_SHARED")
+REQUIRED_LIBUSB_SUMMARY = ("SDL_HIDAPI_LIBUSB", "SDL_HIDAPI_LIBUSB_SHARED")    # m7-rellibusb1
 MAX_JOBS = jobs.PC_JOBS
 # the backend lines SDL3's configure step prints (and the summary of what was enabled)
 BACKEND_HINTS = ("Video drivers", "Audio drivers", "Joystick drivers", "Camera drivers", "SDL_X11", "SDL_WAYLAND",
-                 "SDL_ALSA", "SDL_PULSEAUDIO", "SDL_PIPEWIRE", "SDL_KMSDRM", "SDL_VULKAN", "SDL_OPENGL", "SDL_UNIX_CONSOLE")
+                 "SDL_ALSA", "SDL_PULSEAUDIO", "SDL_PIPEWIRE", "SDL_KMSDRM", "SDL_VULKAN", "SDL_OPENGL", "SDL_UNIX_CONSOLE",
+                 "SDL_HIDAPI")
 
 
 HEADLESS_ENV = "MML_SDL3_HEADLESS"
@@ -67,8 +89,33 @@ def configure_command(src, build, install, headless=False):
     opts = dict(CMAKE_OPTIONS, CMAKE_INSTALL_PREFIX=str(install))
     if headless:
         opts["SDL_UNIX_CONSOLE_BUILD"] = "ON"
+    else:
+        opts.update(DESKTOP_OPTIONS)
     return ["cmake", "-S", str(src), "-B", str(build), "-G", "Ninja", "--fresh",
             *[f"-D{k}={v}" for k, v in opts.items()]]
+
+
+def summary_off(log_text, required):
+    """The entries of `required` that SDL's configure summary (`log_text`) does not show enabled (`(Wanted: ON): ON`): a
+    missing line counts as not enabled, so a summary that cannot be read never passes."""
+    found = {}
+    for line in log_text.splitlines():
+        m = re.match(r"--\s+(SDL_\w+)\s+\(Wanted:\s*(\w+)\):\s*(\w+)\s*$", line)
+        if m:
+            found[m.group(1)] = (m.group(2), m.group(3))
+    return [name for name in required if found.get(name, (None, None))[1] != "ON"]
+
+
+def check_libusb(log_text):
+    """The entries of REQUIRED_LIBUSB_SUMMARY the configure summary does not show enabled (m7-rellibusb1; as check_libdecor)."""
+    return summary_off(log_text, REQUIRED_LIBUSB_SUMMARY)
+
+
+def check_libdecor(log_text):
+    """The entries of REQUIRED_SUMMARY that SDL's configure summary (`log_text`) does not show enabled (`(Wanted: ON): ON`): a
+    missing line counts as not enabled, so a summary that cannot be read never passes. CMake keeps an ON option in its cache
+    even when the package is missing (the cache says ON, the summary OFF), so only the summary is trusted."""
+    return summary_off(log_text, REQUIRED_SUMMARY)
 
 
 def build_command(build, jobs):
@@ -101,8 +148,9 @@ def main(argv=None):
     install = build / "install"
     build.mkdir(parents=True, exist_ok=True)
     log = build / "configure.log"
+    headless = os.environ.get(HEADLESS_ENV) == "1"
     with open(log, "w") as f:
-        rc = run(configure_command(src, build, install, headless=os.environ.get(HEADLESS_ENV) == "1"), f)
+        rc = run(configure_command(src, build, install, headless=headless), f)
     if rc != 0:
         print(log.read_text(), file=sys.stderr)
         print(f"build_sdl3: cmake configure failed (exit {rc}), log {log}", file=sys.stderr)
@@ -110,6 +158,20 @@ def main(argv=None):
     for line in log.read_text().splitlines():
         if any(h in line for h in BACKEND_HINTS):
             print(line)
+    missing = [] if headless else check_libdecor(log.read_text())
+    if missing:
+        print(f"build_sdl3: SDL3's configure summary does not show {', '.join(missing)} enabled (log {log}): the window "
+              "would have no title bar on GNOME/Wayland. Install libdecor's development package (Debian/Ubuntu: "
+              f"libdecor-0-dev; the MJS image: tools/mjs/Containerfile), or set {HEADLESS_ENV}=1 for a build without "
+              "desktop video drivers", file=sys.stderr)
+        return 3
+    missing = [] if headless else check_libusb(log.read_text())
+    if missing:
+        print(f"build_sdl3: SDL3's configure summary does not show {', '.join(missing)} enabled (log {log}): SDL's HIDAPI "
+              "could not drive USB pads through libusb. Install libusb's development package (Debian/Ubuntu: "
+              f"libusb-1.0-0-dev; the MJS image: tools/mjs/Containerfile), or set {HEADLESS_ENV}=1 for a build without "
+              "desktop drivers", file=sys.stderr)
+        return 3
     for cmd in (build_command(build, args.jobs), install_command(build)):
         rc = run(cmd)
         if rc != 0:

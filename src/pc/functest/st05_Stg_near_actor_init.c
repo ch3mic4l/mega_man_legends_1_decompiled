@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 void st05__Stg_near_actor_init(StgRec *);
-extern u8 D_801310DC[];
+extern u8 St05_near_actor_reach_box[];
 #define REC 0x140010u
 #define WIN 0x420u
 static u8 expected[WIN];
@@ -40,7 +40,7 @@ static long long call(int kind, long long a, long long b, long long c) {
         half(0x348, 2); half(0x350, 0); half(0x368, (flags_byte & 0x10) ? 0x2710 : 0x1388);
         memcpy(expected + 16 + 0x354, expected + 16 + 0x14, 8);
         memcpy(expected + 16 + 0x352, expected + 16 + 0x56, 2);
-        word(0x10, PS1_A(D_801310DC)); word(0x78, 0);
+        word(0x10, PS1_A(St05_near_actor_reach_box)); word(0x78, 0);
         half(0x54, 0); half(0x58, 0); half(0x44, 0); half(0x48, 0);
         half(0x6E, 0); half(0xB0, 0); half(0xB2, 0);
         expected[16 + 8] = 1; expected[16 + 9] = flags_byte & 7;

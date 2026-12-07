@@ -550,3 +550,7 @@ Identifier-only data names; types, access forms and codegen comments retained. E
 - `D_801140A4` -> `St1d_pool_20_handler_rows`: Installed at scratchpad 0x58; main game_800155A4.c pool dispatch consumes this table.
 - `D_80114244` -> `St1d_pool_40_handler_rows`: Installed at scratchpad 0x5C; main game_800155A4.c pool dispatch consumes this table.
 - `D_80114394` -> `St1d_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_800155A4.c pool dispatch consumes this table.
+
+## m7-namepass46 r1
+
+The four words `Stg_watch_update` keeps as last frame's copies of the pool-class bit words (classes 0x20, 0x40, 0x60, 0xE0) for its `STG_EDGE` change test: `St1d_watch_previous_pool_{20,40,60,E0}_mask`, identifier-only. [Address rows](../naming/st1d.md#m7-namepass46-r1). The other st1d leftovers are in `text_80105FB0.c` (held by lane8carry3) or are main globals.

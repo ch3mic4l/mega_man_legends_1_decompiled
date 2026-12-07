@@ -30,19 +30,19 @@ extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u8 D_80114350[];
-extern u8 D_801144E4[];
-extern u8 D_801144E8[];
-extern u8 D_80114568[];
-extern u8 D_8011458C[];
-extern u8 D_801145E0[];
+extern u8 St03_pool_20_handler_rows[];
+extern u8 St03_pool_40_handler_rows[];
+extern u8 St03_pool_60_handlers[];
+extern u8 St03_effect_kind_handlers[];
+extern u8 St03_pool_C0_handlers[];
+extern u8 St03_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
-extern u32 D_801150E4[];
-extern u32 D_80115124[];
+extern u32 St03_area_handler_rows[];
+extern u32 St03_entry_scene_handlers[];
 typedef s32 TitleFnR(TitleCtl *);
 void Stg_area_handler_run(void);
 void St03_spawn_area_list_11_unless_flag_2(TitleCtl *h);
@@ -74,7 +74,7 @@ void St03_spawn_area_list_22_b(TitleCtl *h);
 void St03_spawn_actor_list_23_509C_1(TitleCtl *h);
 void St03_spawn_actor_list_24_509C_2(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
-extern u32 D_8011CA70[];
+extern u32 St03_landing_effect_handles[];
 void St03_set_forest_landing_effects_state_2(void);
 extern u32 D_80115370[];
 void Stg_dispatch_f04(StgRec *obj);
@@ -146,8 +146,8 @@ void Stg_near_mode1_anim_wait(StgRec *rec);
 extern u32 St03_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *obj);
 void Stg_near_mode2_begin(StgRec *rec);
-extern u8 D_80116F70[][16];
-extern u8 D_80116F60[];
+extern u8 St03_near_mode2_delays[][16];
+extern u8 St03_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *rec);
 void Stg_near_mode2_wait(StgRec *hdr);
 void Stg_near_mode2_turn_around(StgRec *rec);
@@ -205,10 +205,10 @@ void Stg_advance_from_state_0_clear_fAC(StgRec *rec);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 void Sce_flag_clear(u32 arg0);
 s32 func_8004B414(u8 *rec);
-extern SVECTOR D_801170A4;
+extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
-extern s32 D_801170AC;
+extern s32 St03_dialog_actor_reach_box;
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
@@ -299,10 +299,10 @@ void Stg_talk_object_step(StgRec *rec) {
     func_80051B68((u8 *)rec, 1, -1, 0U);
 }
 
-extern u8 D_8011716C[];
+extern u8 St03_floor_actor_reach_box[];
 /* Set-up step 0 of Stg_talk_object_step: clears the rotation (f54, f58), registers the record in the stage bank
  * (func_8002F9C4), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (func_80048E6C, f20 = y << 16), points
- * f10 at D_8011716C and starts animation 3 with state 0. Twin: st1b Stg_actor_init_on_floor. */
+ * f10 at St03_floor_actor_reach_box and starts animation 3 with state 0. Twin: st1b Stg_actor_init_on_floor. */
 void Stg_actor_init_on_floor(StgRec *rec) {
     s32 py;
 
@@ -321,7 +321,7 @@ void Stg_actor_init_on_floor(StgRec *rec) {
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
-    rec->f10 = (s32)PS1_A(D_8011716C);
+    rec->f10 = (s32)PS1_A(St03_floor_actor_reach_box);
     func_800322A8((u8 *)rec, 3, 0);
     rec->state = 0;
 }
@@ -363,9 +363,9 @@ s32 Stg_talk_npc_wait_select_b(StgRec *rec) {
 
 extern u32 St03_leash_obj_handlers[];
 
-/* Per-frame wrapper of the stage object D_80114348 names: keeps last frame's position, fix and turn (pos2, fix2, rot2), runs the state handler
+/* Per-frame wrapper of the stage object St03_pool_20_kind_4E_subhandlers names: keeps last frame's position, fix and turn (pos2, fix2, rot2), runs the state handler
  * St03_leash_obj_handlers[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
- * The leashed object's per-frame wrapper (entry of D_80114348): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
+ * The leashed object's per-frame wrapper (entry of St03_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -514,7 +514,7 @@ void Stg_leash_obj_pick_wander(StgRec *rec) {
 
 extern u32 St03_walker_handlers[];
 
-/* Per-frame wrapper of the stage object D_8011434C names: keeps last frame's position, fix and turn and fAC in fAD, runs the state handler
+/* Per-frame wrapper of the stage object St03_pool_20_kind_62_subhandlers names: keeps last frame's position, fix and turn and fAC in fAD, runs the state handler
  * St03_walker_handlers[f08], func_80032488 from the second frame on, the shadow (size 0x30) while flag bit 1 is set, func_80051B68 outside state 7; in state 1
  * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St03_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
@@ -546,12 +546,12 @@ void Stg_walker_run(ObjHdr *h) {
     *(u32 *)((u8 *)s + 0xC) = 0; /* PS1-layout: record +0x354 */
 }
 
-extern u8 D_801171B8[];
-extern u8 D_801171C4[];
-extern u16 D_801171D0[];
+extern u8 St03_walker_reach_box[];
+extern u8 St03_walker_collision_bounds[];
+extern u16 St03_walker_colours[];
 
 /* Initialiser of a drifting stage object (the st13 Stg_walker_init / st1b Stg_walker_init family): clears its steps, sets the brightness and colour (the
- * colour halfword from D_801171D0 by the index byte f0E, stored over 0x158..0x15E), drops the object to the ground height func_80048E6C returns and
+ * colour halfword from St03_walker_colours by the index byte f0E, stored over 0x158..0x15E), drops the object to the ground height func_80048E6C returns and
  * keeps that position at 0x36C, installs its handler tables (f78, f10), clears its counters and sub-record, then picks the animation and state by
  * the kind byte f03 (0: anim 1, state 1; 1: anim 3, state 3; 2: anim 2, state 7 and flag bit 1 cleared).
  * Slot 0 of the walking object's two-entry handler table St03_walker_handlers. */
@@ -565,9 +565,9 @@ void Stg_walker_init(StgRec *rec) {
     rec->f64 = 0x40;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    col = D_801171D0[(s8)rec->f0E];
+    col = St03_walker_colours[(s8)rec->f0E];
     rec->f15E = 0x4210;
-    rec->f78 = (s32)PS1_A(D_801171C4);
+    rec->f78 = (s32)PS1_A(St03_walker_collision_bounds);
     rec->f15C = col;
     ((StgScale *)((u8 *)rec + 0x158))->y = col; /* PS1-layout */
     ((StgScale *)((u8 *)rec + 0x158))->x = col; /* PS1-layout */
@@ -575,7 +575,7 @@ void Stg_walker_init(StgRec *rec) {
     rec->pos.y = y;
     rec->f20 = (u32)y << 16;
     *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
-    rec->f10 = (s32)PS1_A(D_801171B8);
+    rec->f10 = (s32)PS1_A(St03_walker_reach_box);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;

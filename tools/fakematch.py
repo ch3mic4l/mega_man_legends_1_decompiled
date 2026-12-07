@@ -2,7 +2,7 @@
 """The FAKEMATCH tier: byte-identical C that keeps one marked style device (user ruling 2026-11-16).
 
     .venv/bin/python tools/fakematch.py [--list] [PATH...]
-    .venv/bin/python tools/fakematch.py --check [--range BASE [--head HEAD]] [PATH...]
+    .venv/bin/python tools/fakematch.py --check [--range BASE [--head HEAD] [--all-bodies]] [PATH...]
 
 Tiers: ASM -> FUNCTIONAL -> FAKEMATCH -> MATCHING. A FUNCTIONAL body that already builds byte-identical through a refused
 device that is only a matter of style may become plain C on the PS1 side, with a marker directly above the definition:
@@ -21,7 +21,9 @@ src/main, src/ovl, src/logo): a known class, no excluded class, a definition rig
 that the marked function's body holds no excluded UB-class form (a cast word read or store over narrower fields: D14's +0x15C casts, D16's
 cast stores and the `cast-read` reads, found by tools/devicelint.py's own walk, `source_ub_sites`; the record layouts come from the working
 tree's include/, with --range from the --head revision's include/). It checks the body in range mode only (m7-retrolint1,
-fixed by m7-retrolint1fix): without the edited-body modifier, the marked definition must be the FUNCTIONAL one the
+fixed by m7-retrolint1fix), and there only for the marked functions the range adds or changes (definition, wrapper or marker
+differs from BASE's same file, or the file is new; m7-fmrange1: no finding on a body the range leaves alone; `--all-bodies` judges
+every marked function; a range that changes a rule file prints a note, not a finding): without the edited-body modifier, the marked definition must be the FUNCTIONAL one the
 promotion replaced (normally the `#ifdef NON_MATCHING` one), token for token
 with comments removed (a lexer that keeps string/character literals and directive literals as written). The history of the file is
 walked back commit by commit (git's simplified history, so a lane's own commits) to the promotion; in each parent the function is
@@ -113,9 +115,17 @@ ALLOWED = {
     # pointer from a member, a record extern that begins mid-record) and stays a finding.
     SYMBOL_VIEW: ("a word with its own symbol reached through the typed view of the neighbouring real symbol that holds it; the "
                   "marker names both symbols (user ruling 2026-12-02, FP7-Q1)", set()),
+    # User 2026-12-04 MC-Q2: R3's incompatible-call, opened for ONE call: main Map_trigger_lookup's box test, made with the box alone
+    # on the PS1 (a1 keeps the address the probe copy left) through the split macro PS1_CALL_STALE_ARG, the address passed on PC.
+    # SCOPED holds the class to that function, SCOPED_SPLIT the macro, ONE_CALL the body to one use of it.
+    "incompatible-call": ("the one-argument box-test call of main Map_trigger_lookup through PS1_CALL_STALE_ARG (PS1: a0 alone, "
+                          "a1 left as the copy set it; PC: the address passed) (user ruling 2026-12-04, MC-Q2; this one call)", set()),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
-SCOPED = {"ps1-varargs": {"Debug_text_append"}}  # user ruling 2026-11-19 covers the debug formatter alone
+SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers the debug formatter alone
+          "incompatible-call": {"Map_trigger_lookup"}}  # user ruling 2026-12-04 MC-Q2: this one call site
+# A class a ruling grants for a set number of uses of one macro: {class: (macro, uses)}; the marked body must hold exactly that many.
+ONE_CALL = {"incompatible-call": ("PS1_CALL_STALE_ARG", 1)}  # MC-Q2: one call
 
 
 def scope_problem(cls, func):
@@ -127,7 +137,8 @@ def scope_problem(cls, func):
 
 # Never a FAKEMATCH class: forms a ruling calls UB. Written by hand they stay FUNCTIONAL; the access-width ones and unset-local
 # (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
-# The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused.
+# The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused; the one
+# exception is incompatible-call for main Map_trigger_lookup's one box-test call (ALLOWED, SCOPED, ONE_CALL; user 2026-12-04 MC-Q2).
 EXCLUDED = {
     "D14": "a cast word store or read at StgRec +0x15C",
     "D16": "a cast word store over narrower fields",
@@ -139,7 +150,6 @@ EXCLUDED = {
     "unprototyped-args": "extra arguments through an unprototyped declaration",
     "narrow-param": "a parameter narrower than the callers pass",
     "overlap": "an overlapping object view",
-    "incompatible-call": "a call through an incompatible function type",
 }
 # The devicelint rules an excluded class stands for: a marker never accepts these.
 EXCLUDED_RULES = {"D14", "D16"}
@@ -221,6 +231,12 @@ def marker_problems(text):
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
             elif scope_problem(c, name):
                 out.append((line, scope_problem(c, name)))
+            elif c in ONE_CALL and name is not None:
+                macro, want = ONE_CALL[c]
+                rows = [r for r in definitions(text).get(name, []) if not r[2]]
+                got = sum(1 for k, t in rows[0][0] if k == "id" and t == macro) if rows else 0
+                if got != want:
+                    out.append((line, f"FAKEMATCH({c}): the ruling covers {want} use of {macro} in {name}, the body has {got}"))
         if name is None:
             out.append((line, "FAKEMATCH marker is not directly above a function definition"))
         if not note:
@@ -493,6 +509,14 @@ def split_initializers(include_dir):
 SCOPED_SPLIT = {
     "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "St05_finish_title_player_handoff")},
                          "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
+    "PS1_COPY_OVERLAP": ({("src/main/game_800485E4.c", f) for f in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling",
+                                                                     "Map_wall_probe", "Map_probe_trigger_part")}
+                         # F066-Q1 (a), user 2026-12-05 20:4x: Effect_scale_start's two child-position copies (m7-swfixhyg1)
+                         | {("src/main/game_80047318.c", "Effect_scale_start")},
+                         "user FP8-Q1 2026-12-02 (func_80049C54), MC-Q1 2026-12-04 (the four probes) and F066-Q1 (a) 2026-12-05 "
+                         "(Effect_scale_start's two child-position copies): the overlap-safe point copy"),
+    "PS1_CALL_STALE_ARG": ({("src/main/game_800485E4.c", "Map_trigger_lookup")},
+                           "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
 }
 
 
@@ -3654,6 +3678,24 @@ def marker_body_edits(before, after):
             yield name
 
 
+# The files whose edit changes what the range checks themselves say (m7-fmrange1): a range that changes one of them gets a note.
+RULE_FILES = ("tools/fakematch.py", "tools/devicelint.py", "tools/lint_accepted.py", "config/lint_accepted.yaml",
+              "config/lint_baseline/")
+
+
+def body_changed(func, text, base_text):
+    """True when the range BASE..HEAD adds or changes the marked function `func` of one file (m7-fmrange1): `text` is the file
+    at HEAD, `base_text` at BASE (None: the file is new or moved in). Changed: no definition of that name in the BASE file, a
+    different definition (header and body tokens, the NON_MATCHING wrapper), or a different marker (classes or text)."""
+    if base_text is None:
+        return True
+    cur, old = pick_definition(definitions(text), func), pick_definition(definitions(base_text), func)
+    if cur is None or old is None or cur[0] != old[0] or cur[2] != old[2]:
+        return True
+    mark = lambda t: [(m[2], m[3]) for m in _markers(t) if m[1] == func]     # the `edited body` modifier included
+    return mark(text) != mark(base_text)
+
+
 def marker_body_events(base, head):
     """Only commits in this range; inherited marker/body edits do not become new findings.
 
@@ -3702,10 +3744,15 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--range", metavar="BASE")
     ap.add_argument("--head", default="HEAD")
+    ap.add_argument("--all-bodies", action="store_true",
+                    help="range mode: run the body (history) check on every marked function, not only those the range changes")
     ap.add_argument("paths", nargs="*")
     args = ap.parse_args(argv)
     if args.range and not args.check:
-        print("usage: fakematch.py --check --range BASE [--head HEAD]", file=sys.stderr)
+        print("usage: fakematch.py --check --range BASE [--head HEAD] [--all-bodies]", file=sys.stderr)
+        return 2
+    if args.all_bodies and not args.range:
+        print("usage: --all-bodies needs --check --range BASE", file=sys.stderr)
         return 2
     paths = args.paths or [d for d in SOURCE_DIRS if os.path.isdir(d)]
     if not args.check:
@@ -3768,7 +3815,14 @@ def main(argv=None):
     for msg in scoped_split_problems(head, include_dir=inc):
         print(msg)
         total += 1
+    in_scope = judged = 0
     if args.range:
+        # m7-fmrange1: the body check judges only the marked functions the range adds or changes (body_changed); a range that
+        # changes a rule file says so in one line (not a finding: --all-bodies re-judges every body under the new rules).
+        rules = [p for p in git_lines("diff", "--no-renames", "--name-only", base, head, "--", *RULE_FILES)]
+        if rules and not args.all_bodies:
+            print(f"fakematch: note: the range changes rule file(s) {', '.join(rules)}; unchanged FAKEMATCH bodies are not "
+                  f"re-judged in range mode (`--all-bodies` runs the body check on every marked function under the new rules)")
         for path, func, commit in marker_body_events(base, head):
             msg = marker_body_text(func, commit)
             try:
@@ -3832,6 +3886,11 @@ def main(argv=None):
                     total += 1
         for func in sorted(funcs) if args.range else ():
             # The promoted body is the FUNCTIONAL body it replaced (the history of HEAD; range mode only, orchestrator 2026-11-17).
+            # Only a body the range adds or changes, unless --all-bodies (m7-fmrange1: no findings on bodies a range left alone).
+            in_scope += 1
+            if not args.all_bodies and not body_changed(func, text, previous if previous is not None else git_show(base, p)):
+                continue
+            judged += 1
             notices, trace = [], {}
             for msg in body_findings(p, func, text, head, notices=notices, base=base, trace=trace):
                 # The accepted-findings list (config/lint_accepted.yaml, m7-linttool1fix2): only an exact listed history finding.
@@ -3867,6 +3926,9 @@ def main(argv=None):
             total += 1
     if tmp is not None:
         tmp.cleanup()
+    if args.range:
+        how = "every marked function (--all-bodies)" if args.all_bodies else "the ones the range adds or changes"
+        print(f"body check: {judged} of {in_scope} FAKEMATCH function(s) judged ({how})", file=sys.stderr)
     print(f"fakematch --check: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
     return 1 if total else 0
 

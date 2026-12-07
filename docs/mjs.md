@@ -270,8 +270,8 @@ normal home route. A snapshot is pinned to REV; create one for each new revision
 
 Code-only submissions mention the exact snapshot/run subfolder, mirrors, bin
 and accepted verdict inputs. They never reference a whole runs folder, parent
-traversal or the baked disc entry. MJS chooses placement; do not add host pins,
-`--when farm-open`, or `--home-only`. The existing source-only and binary-batch
+traversal or the baked disc entry. MJS chooses placement; do not add host pins
+or `--home-only`. The existing source-only and binary-batch
 portable commands use only their staged own-folder inputs. Portable permuter
 compiler/tool wrappers use the worker's explicit `MML_PORTABLE_ROOT`, with no
 parent-directory traversal; completed digest-marked work is reusable on rerun.
@@ -294,8 +294,7 @@ image, audio ripped from it and graphical assets must stay home (`disks/`,
 disassembly/assembly, expected objects, compilers, built code and test verdicts
 may leave home. This does not widen any audited kind's input list: the permuter
 still packages one named function, and unknown closures remain nonportable.
-Eligible jobs use plain `--portable`, without `--when farm-open`; MJS chooses
-house or farm placement. The explicit package allow-lists below still apply.
+Eligible jobs use plain `--portable`; MJS chooses house or farm placement. The explicit package allow-lists below still apply.
 
 The allow-list has the source-only kind, binary-only function batches, and the
 one-function permuter exception below:
@@ -343,7 +342,8 @@ is refused. `--portable` requires a known `--kind` and
 its exact fixed command; arbitrary commands, arguments, maps, environment,
 cwd, image overrides and post-commands are refused. Explicit `-c`, `-m`, `-t`
 and `--key` are required, with at most 16 CPUs and 6 GiB. `--when` is refused
-for every value on portable submits. A new kind needs an
+for every value, on portable and nonportable submits alike: MJS removed it (it
+ignores it with a note) and MML never passes it. A new kind needs an
 input/tool audit and boundary tests before it enters this allow-list.
 
 ### One-function permuter
@@ -458,9 +458,8 @@ The built executable's embedded launcher banner is committed project art.
 
 Farm job listings expose command lines and `-e` values; pass any secret as a file through `--input`, never on the command line or in `-e`.
 
-Use plain `--portable`, with no `--when` (user ruling relayed by the
-orchestrator, 2026-12-02 14:0x). MJS chooses placement: house capacity first,
-then possible farm overflow. A calendar restriction would prevent house placement.
+Use plain `--portable` (user ruling relayed by the orchestrator, 2026-12-02
+14:0x). MJS chooses placement: house capacity first, then possible farm overflow.
 Retain the ID, actual placement, status/exit/reason and log. A successful
 house run proves the staged path there; it is not a measured farm run.
 
@@ -749,7 +748,12 @@ snapshot (a guarded `.team/*.txt` file); `--tree DIR` chooses the source repo;
 `--dry-run` prints the plan without staging or submitting.
 
 The wrapper imports reportlint_job's publish, staging, guard and terminal-state
-cleanup helpers. The integration and worktree branches, census REV and tool
+cleanup helpers. The plan selects the integration branch, existing branches in the census default
+lane list and branches named by live tasks in `run_lane` or `lane`. A live task whose
+names are no local branch (a queue lane such as `lane1`) plans the branch checked out in
+its `worktree` instead, as `fnlcensus.resolve_lanes` does, and gets that branch as its
+`run_lane`. A task lane that neither resolves prints `note: planned lane X has no local
+branch`; the caller also prints a `note:` for each other worktree branch it skips. The selected tips, census REV and tool
 HEAD go under private `refs/mjs/fnlcensus-<hash>/...` refs in `/mjs/repos/mml.git`.
 Before publication, tips already ancestral to the plan's pinned integration
 tip are excluded: they contain no unmerged work. The output lists each excluded
@@ -827,6 +831,11 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   listed unchecked [V1]; other evidence outside `.team/` is refused like any other input.
 - **Servbot's pre-review gate** can call the helper as its command (same arguments plus `--wait`; exit 0 clean, 1 findings,
   2 setup); MJS queue time counts against its timeout.
+
+**Citing an MJS result in a report.** After the job ends, retain it with `.venv/bin/python tools/checksummary.py record --task ID
+--check NAME --mjs-job JOB_ID` (once per check the job ran; `docs/commands.md`) and paste `checksummary.py summary`'s line: the record
+is a retained run like a `run` record, so reportlint's [U1]/[K3]/[K4] accept its PASS and `exit 0` (m7-checksumjob1 r1). The
+record lives in `.team/`, so this helper stages it like any other retained run.
 
 ## Name preflight in MJS
 

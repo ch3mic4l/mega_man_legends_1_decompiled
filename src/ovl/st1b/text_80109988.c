@@ -245,25 +245,38 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
     }
 }
 
-/* f56 = Bearing_between_svec(rec+0x14, St1b_route_points + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(St1b_route_points + i * 8 - 8, St1b_route_points + i * 8), with i = the byte at +0xEC.
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
+typedef struct {
+    u8 pad0[0x18];
+    s16 heading; /* 0x18 (StgRec +0xE4) */
+    s16 f1A;     /* 0x1A */
+    s16 f1C;     /* 0x1C */
+    u8 pad1E[0x2];
+    u8 point;    /* 0x20, index into St1b_route_points (8 B each) */
+} St1bRoute;
+PS1_LAYOUT(St1bRoute, 0x22);
+
+/* f56 = Bearing_between_svec(rec+0x14, St1b_route_points + route->point * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(St1b_route_points + i * 8 - 8, St1b_route_points + i * 8), with i = route->point (St1bRoute at +0xCC).
  * Slot 0 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *obj) {
+    St1bRoute *route = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */
     s32 point_offset;
     s32 distance;
 
-    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + *((u8 *)obj + 0xEC) * 8) /* PS1-layout */) & 0xFFF;
-    *((u8 *)obj + 0x9) /* PS1-layout */ = 1;
-    point_offset = *((u8 *)obj + 0xEC) /* PS1-layout */ * 8;
+    obj->f56 = Bearing_between_svec((SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + route->point * 8) /* PS1-layout */) & 0xFFF;
+    obj->f09 = 1;
+    point_offset = route->point * 8;
     distance = func_800302E4(St1b_route_points + point_offset - 8, St1b_route_points + point_offset);
     STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = distance;
 }
 
-/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, St1b_route_points + byte(+0xEC) * 8).
- If the old +0xE0 < d: i = ++byte(+0xEC). If i == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, rec+0x14), return.
- Otherwise f09 = 2; a = Bearing_between_svec(rec+0x14, St1b_route_points + i * 8) & 0xFFF, stored at the halfword +0xE4; h = |f56 - a| & 0xFFF, stored at the halfword +0xE6, and if h >= 0x800 it becomes 0x1000 - h; the halfword at +0xE8 = (the halfword at +0xE6) / 2.
+/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, St1b_route_points + route->point * 8) (St1bRoute at +0xCC).
+ If the old +0xE0 < d: i = ++route->point. If i == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, rec+0x14), return.
+ Otherwise f09 = 2; a = Bearing_between_svec(rec+0x14, St1b_route_points + i * 8) & 0xFFF, stored in route->heading; h = |f56 - a| & 0xFFF, stored in route->f1A, and if h >= 0x800 it becomes 0x1000 - h; route->f1C = route->f1A / 2.
  * Slot 1 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *obj) {
+    St1bRoute *route = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */
     s32 heading;
     /* NEEDED (formlint plain variants): local speed: s16 -> s32: 12 differing lines.
      */
@@ -285,40 +298,29 @@ void Stg_route_walk_to_point(StgRec *obj) {
     Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
-    distance = func_800302E4(pos_bytes, St1b_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */);
+    distance = func_800302E4(pos_bytes, St1b_route_points + route->point * 8 /* PS1-layout */);
     STG_SET_HALF_PAIR_WORD(obj->fDC, obj->fDE, distance);
     if (*(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ < distance) {
-        next_point = *((u8 *)obj + 0xEC) /* PS1-layout */ + 1;
-        *((u8 *)obj + 0xEC) /* PS1-layout */ = next_point;
+        next_point = route->point + 1;
+        route->point = next_point;
         if (next_point == 0xD) {
-            *((u8 *)obj + 0x9) /* PS1-layout */ = 3;
+            obj->f09 = 3;
             obj->accel_x = 0x200;
             func_8001A050(0x180, (StgPos *) pos_bytes);
             return;
         }
-        *((u8 *)obj + 0x9) /* PS1-layout */ = 2;
-        heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (St1b_route_points + *((u8 *)obj + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
-        *(s16 *)((u8 *)obj + 0xE4) /* PS1-layout */ = heading;
+        obj->f09 = 2;
+        heading = Bearing_between_svec((SVECTOR *) pos_bytes, (SVECTOR *) (St1b_route_points + route->point * 8 /* PS1-layout */)) & 0xFFF;
+        route->heading = heading;
         turn = obj->f56 - heading;
         wrapped_turn = (turn < 0 ? -turn : turn) & 0xFFF;
-        *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = wrapped_turn;
+        route->f1A = wrapped_turn;
         if (wrapped_turn >= 0x800) {
-            *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ = 0x1000 - wrapped_turn;
+            route->f1A = 0x1000 - wrapped_turn;
         }
-        *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
+        route->f1C = (s16) (u16) route->f1A / 2;
     }
 }
-
-/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
-typedef struct {
-    u8 pad0[0x18];
-    s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
-    u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into St1b_route_points (8 B each) */
-} St1bRoute;
-PS1_LAYOUT(St1bRoute, 0x22);
 
 void Stg_route_point_event(StgRec *obj);
 

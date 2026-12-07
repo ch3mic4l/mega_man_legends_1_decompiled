@@ -6,14 +6,14 @@
 #include "psyq/libgte.h"
 
 /* The records of the map's tile drawing functions (src/main/game_800203A8.c), one layout for all of them. Every address in them is a PS1 address
- * (a u32). Field readers (D = Tile_draw, S = Tile_draw_subdivided; Q = Tile_split_quad reads the same words through its own scratchpad pointers):
+ * (a u32). Field readers (D = Tile_draw, S = Tile_draw_subdivided; Q = Tile_split_quad reads the same words through its own view of the block, TileSplitWork in the C file):
  *
  *   (the tile)  three words, read through the callers' byte pointer (src, at the second one) with PS1_GET_BYTE_QUAD_WORD: D, S
  *     src - 4   the CLUT (high half) and texture page (low half) word of a tile with its own UVs (draw flag 0x80)
  *     src + 0   bits 0..23 the address of the TileUv list, bits 28..31 the shift of the corner bytes
  *     src + 4   bits 0..23 the address of the TileFace list, bits 24..31 the number of faces
- *   TileFace    flags       bits 0..25 the colour word's low bits; TILE_FACE_CHAINED, TILE_FACE_TRI, TILE_FACE_TWO_SIDED: D, S
- *               corner      four corners of three bytes (x, 0, z, signed), read as three words (TILE_CORNER_BYTE): D, S
+ *   TileFace    flags       bits 0..25 the colour word's low bits; TILE_FACE_CHAINED, TILE_FACE_TRI, TILE_FACE_TWO_SIDED: D, S (as the word TILE_FACE_FLAGS_WORD)
+ *               corner      four corners of three bytes (x, 0, z, signed), read as three words (TILE_CORNER_BYTE): D, S (the words from TILE_FACE_CORNER_WORD)
  *   TileUv      first, last the UV words of corners 0 and 1, and of 2 and 3: D, S
  *   TileCell    attr, cells one row of D_800BADB0 (draw flag bits 2..6): CLUT and cell number, then the cell bytes of the last faces: D, S
  *   TilePacket  ...         the packet drawn, a POLY_FT4 (a triangle uses the first 0x20 bytes): D, S
@@ -55,6 +55,8 @@ typedef struct {
     u32 clut, page;
 } TileWork; /* scratchpad 0x130 */
 PS1_LAYOUT(TileFace, 16);
+/* The face list as words, for the cursor of D and S: it stands on a face's first corner word and reads the flags one word back, as the original's does. */
+enum { TILE_FACE_FLAGS_WORD, TILE_FACE_CORNER_WORD, TILE_FACE_WORDS = sizeof(TileFace) / 4 };
 PS1_LAYOUT(TileUv, 8);
 PS1_LAYOUT(TileCell, 8);
 PS1_LAYOUT(TilePacket, 40);
