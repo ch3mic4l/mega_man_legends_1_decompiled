@@ -1147,7 +1147,7 @@ void St14_play_clip_1_and_count_frame_56(StgRec *rec) {
         rec->f0D = 0;
         rec->state = rec->state + 1;
     }
-    if (*((u8 *)rec + 0xA4) == 0x56) { /* PS1-layout */
+    if (rec->fA4 == 0x56) {
         rec->f0D = rec->f0D + 1;
     }
 }
@@ -1164,13 +1164,13 @@ void St14_move_down_3_while_f0E_zero(StgRec *r) {
 void St14_move_yz_by_clip_frame(StgRec *rec) {
     u32 t;
 
-    t = *(u8 *)((u8 *)rec + 0xA4) /* PS1-layout */;
+    t = rec->fA4;
     if (t < 0x5E) {
         rec->pos.y += 5;
     } else if (t < 0x6F) {
         rec->pos.y -= 1;
     }
-    t = *(u8 *)((u8 *)rec + 0xA4) /* PS1-layout */;
+    t = rec->fA4;
     if (t < 0x67) {
         rec->pos.z += 0xB;
     } else if (t < 0x6F) {
@@ -1791,9 +1791,36 @@ s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 void St14_boss_turn_to_target_pos(StgRec *r) {
     s32 turn;
 
-    turn = func_80031BEC((SVECTOR *)((u8 *)r + 0x14) /* PS1-layout */, &((St14BossRec *)r)->work.target_pos, r->f56, 0x80);
+    turn = func_80031BEC((SVECTOR *)&r->pos, &((St14BossRec *)r)->work.target_pos, r->f56, 0x80);
     r->f56 = (r->f56 + turn) & 0xFFF;
 }
+
+/* The upper halves of the fixed-point position words f1C, f20 and f24 as the throwable, enemy-shot and expanding-effect handlers read
+ * them: each a halfword read unsigned (lhu). A view of StgRec (PS1-layout); readers: Stg_throwable_break, Stg_enemy_shot_init and
+ * St14_step_expanding_fading_effect (each reads all three). */
+typedef struct {
+    u8 pad0[0x1E];
+    u16 x_hi;       /* 0x1E, the upper half of f1C */
+    u8 pad20[0x2];
+    u16 y_hi;       /* 0x22, the upper half of f20 */
+    u8 pad24[0x2];
+    u16 z_hi;       /* 0x26, the upper half of f24 */
+} St14FixHalves;
+PS1_LAYOUT(St14FixHalves, 0x28);
+
+/* The throwable's and the enemy shots' sprite block from 0x90 (in place of StgRec f90..f9B), a view of StgRec (PS1-layout). The two
+ * shape bytes at 0x96/0x97 are only written here, so they stay padding (their sites raw); the block from 0x9C is handed to
+ * func_800341BC as an owner extent. */
+typedef struct {
+    u8 pad0[0x90];
+    u16 spr_x;      /* 0x90, the sprite x (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed */
+    u16 spr_y;      /* 0x92, the sprite y (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
+    u16 spr_z;      /* 0x94, the sprite z (lhu): Stg_throwable_run, Stg_enemy_shot_fly_aimed */
+    u8 pad96[0x2];
+    u16 spr_size;   /* 0x98, the sprite size (0x20 or 0x30; lhu, + 0x10 as the hit radius): Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
+    u16 spr_frame;  /* 0x9A, the animation phase (+ 8, & 0x3F; lhu): Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2 */
+} St14ShotRec;
+PS1_LAYOUT(St14ShotRec, 0x9C);
 
 void Sound_request_mix_fade(u8);
 void Pool_defer_class40_free(u8 *);
@@ -1835,9 +1862,9 @@ void Stg_throwable_run(ObjHdr *h) {
     if (*(s8 *)&r->f0F == 6) {
         r->f0F = 0;
     }
-    pos.x = *(u16 *)&r->f90;
-    pos.y = *(u16 *)((u8 *)r + 0x92) /* PS1-layout */;
-    pos.z = *(u16 *)&r->f94;
+    pos.x = ((St14ShotRec *)r)->spr_x;
+    pos.y = ((St14ShotRec *)r)->spr_y;
+    pos.z = ((St14ShotRec *)r)->spr_z;
     PS1_RESIDUE(pos.w);
     if (!(r->f03 & 1)) {
         /* Matching form: the call is duplicated per arm, differing in the 0x4000 / 0x8000 argument; one call with a conditional argument changes codegen. */
@@ -1882,9 +1909,9 @@ void Stg_throwable_launch(StgRec *rec) {
     rec->accel_y = 0x200;
     rec->f8C = 0x2C808080;
     func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x34) = rec->f1C - ((u32)rec->vel_x << 10); /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x38) = rec->f20; /* PS1-layout */
-    *(s32 *)((u8 *)rec + 0x3C) = rec->f24 - ((u32)rec->vel_z << 10); /* PS1-layout */
+    ((StgMove *)rec)->fix2.x = rec->f1C - ((u32)rec->vel_x << 10);
+    ((StgMove *)rec)->fix2.y = rec->f20;
+    ((StgMove *)rec)->fix2.z = rec->f24 - ((u32)rec->vel_z << 10);
     func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values); /* PS1-layout */
     rec->f78 = 0;
     if (rec->f03 & 0x80) {
@@ -1895,16 +1922,16 @@ void Stg_throwable_launch(StgRec *rec) {
         *((u8 *)rec + 0x96) = St14_launched_shape_u[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
         *((u8 *)rec + 0x97) = St14_launched_shape_v[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
     }
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((St14ShotRec *)rec)->spr_size = 0x20;
     rec->f74 = 1;
     rec->f00 |= 2;
     if ((s16)Stg_throwable_hit_bounce(rec)) { /* kept as written: cast `(s16)` removed changes 2 lines (504 -> 500 B) */
         rec->f08 = 3;
         rec->f0D = 0;
     }
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+    ((St14ShotRec *)rec)->spr_x = rec->pos.x;
+    ((St14ShotRec *)rec)->spr_y = rec->pos.y - 0x10;
+    ((St14ShotRec *)rec)->spr_z = rec->pos.z;
     rec->f0E &= 0xFB;
     rec->f08++;
 }
