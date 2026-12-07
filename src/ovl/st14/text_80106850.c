@@ -134,7 +134,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         } else {
             if (s->f14 & 0x02000000) {
                 rec->f09 = 6;
-                ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 return;
             }
             r = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f64);
@@ -148,7 +148,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
             /* |pos.y - pos2.y| as a ternary on the difference (a stored d with d = -d gives negu, not the second subtraction) */
             if ((((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y < 0 ? -(((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y) : ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y) > 0x20) {
                 rec->f09 = 8;
-                ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout */
+                STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                 rec->f03 |= 0x40;
                 ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
                 ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
