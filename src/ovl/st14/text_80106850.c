@@ -354,7 +354,7 @@ void Stg_bounce_update(StgRec *rec) {
  * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
  * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
 void Stg_actor_drop_to_floor(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     u16 count;
 
     switch (rec->state) {
@@ -365,8 +365,8 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
         rec->f330 = 0;
         /* fallthrough */
     case 1:
-        count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
-        *(u16 *)(grp + 4) = count; /* PS1-layout */
+        count = (u16)grp->f04 - 1;
+        grp->f04 = count;
         if ((s16)count < 0) {
             rec->state = 2;
         } else {
@@ -375,8 +375,8 @@ void Stg_actor_drop_to_floor(StgRec *rec) {
         /* fallthrough */
     case 2:
         func_8002FEA4((u8 *)rec, 0, (u32)rec->vel_y << 7, 0);
-        if ((func_8004B414((u8 *)rec) & 0x1000) && (s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
-            *(u16 *)grp |= 1; /* PS1-layout */
+        if ((func_8004B414((u8 *)rec) & 0x1000) && grp->f04 < 0) {
+            grp->f00 |= 1;
         }
         return;
     }
@@ -390,7 +390,7 @@ extern u8 St14_backward_hop_steps[];
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
  * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
 void Stg_actor_hops_back(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 step;
     s32 count;
     s32 result;
@@ -408,40 +408,40 @@ void Stg_actor_hops_back(StgRec *rec) {
         }
         /* fallthrough */
     case 1:
-        if (*(s16 *)(grp + 4) < 0) { /* PS1-layout */
+        if (grp->f04 < 0) {
             rec->state = 2;
         }
         /* fallthrough */
     case 2:
-        count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
-        *(u16 *)(grp + 4) = count; /* PS1-layout */
+        count = (u16)grp->f04 - 1;
+        grp->f04 = count;
         step = St14_backward_hop_steps[1 + rec->f0B] - count;
         rec->vel_y = step * 8;
         func_8002FEA4((u8 *)rec, rec->vel_x * 16, (s32)((u32)step << 19) >> 12, 0);
         result = func_8004B414((u8 *)rec);
-        *(s32 *)(grp + 0x48) = result; /* PS1-layout */
+        grp->f48 = result;
         if (result != 0) {
             if (result & 0xF00) {
                 rec->vel_x = 0;
             }
-            if (*(s32 *)(grp + 0x48) & 0x1000) { /* PS1-layout */
+            if (grp->f48 & 0x1000) {
                 func_8001A050(0xDE, &rec->pos);
                 rec->f0B += 2;
                 if (rec->f0B < 0xA) {
                     rec->state = 1;
                     rec->vel_x = -0x10;
                     rec->anim_id++;
-                    *(u16 *)(grp + 4) = St14_backward_hop_steps[rec->f0B]; /* PS1-layout */
-                    *(u16 *)grp |= 8; /* PS1-layout */
+                    grp->f04 = St14_backward_hop_steps[rec->f0B];
+                    grp->f00 |= 8;
                     return;
                 }
                 if (rec->f6E <= 0) {
-                    *(u16 *)grp |= 1; /* PS1-layout */
+                    grp->f00 |= 1;
                     return;
                 }
                 rec->state = 3;
                 rec->anim_id = 0x11;
-                *(u16 *)(grp + 4) = 0x12; /* PS1-layout */
+                grp->f04 = 0x12;
                 return;
             }
         }
@@ -840,11 +840,11 @@ void Stg_actor_slot_run(ObjHdr *h) {
     u32 saved_word28;
 
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
-    *(u32 *)((u8 *)h + 0x34) /* PS1-layout */ = *(u32 *)((u8 *)h + 0x1C) /* PS1-layout */;
-    *(u32 *)((u8 *)h + 0x38) /* PS1-layout */ = *(u32 *)((u8 *)h + 0x20) /* PS1-layout */;
-    *(u32 *)((u8 *)h + 0x3C) /* PS1-layout */ = *(u32 *)((u8 *)h + 0x24) /* PS1-layout */;
-    saved_word28 = *(u32 *)((u8 *)h + 0x28) /* PS1-layout */;
-    *(u32 *)((u8 *)h + 0x40) /* PS1-layout */ = saved_word28;
+    ((StgMove *)h)->fix2.x = ((StgMove *)h)->fix.x;
+    ((StgMove *)h)->fix2.y = ((StgMove *)h)->fix.y;
+    ((StgMove *)h)->fix2.z = ((StgMove *)h)->fix.z;
+    saved_word28 = ((StgMove *)h)->fix.w;
+    ((StgMove *)h)->fix2.w = saved_word28;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn2, St14_actor_slot_handlers[((StgRec *)h)->f03])((StgRec *)h, PS1_P(s32, saved_word28));
     if (((StgRec *)h)->f00 & 2) {
