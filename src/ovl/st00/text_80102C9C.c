@@ -701,10 +701,10 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        rec->f32C = 0x5A;
+        *(s16 *)&rec->f32C = 0x5A; /* PS1-layout */
         rec->f330 = 0;
     case 1:
-        if ((u32)rec->f80 > 0x480000 && (grp->f00 & 0x10)) {
+        if (*(u32 *)&rec->f80 > 0x480000 && (grp->f00 & 0x10)) { /* PS1-layout */
             rec->f09 = 3;
             ((StgStateHw *)rec)->state_f0B = 0;
             return;
@@ -733,13 +733,13 @@ restart:
             rec->f0E = 4;
             return;
         }
-        if (grp->f36 == 0 && (u32)rec->f80 <= 0x11FFF) {
+        if (grp->f36 == 0 && *(u32 *)&rec->f80 <= 0x11FFF) { /* PS1-layout */
             rec->f09 = 0xA;
             ((StgStateHw *)rec)->state_f0B = 0;
             grp->f00 = grp->f00 & 0xFFFE;
             return;
         }
-        if (grp->f34 == 0 && (u32)rec->f80 <= 0x11FFFF) {
+        if (grp->f34 == 0 && *(u32 *)&rec->f80 <= 0x11FFFF) { /* PS1-layout */
             s32 t = grp->f44;
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
@@ -773,14 +773,14 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 4;
-        rec->f32C = 0x2D;
-        rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xA];
+        *(s16 *)&rec->f32C = 0x2D; /* PS1-layout */
+        rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[*(s16 *)&rec->f32E * 16 + 0xA]; /* PS1-layout */
     case 1:
         if (rec->fA6 == 1) {
             func_8001A050(0xB5, &rec->pos);
         }
-        grp->f04 -= 1;
-        if (grp->f04 <= 0) {
+        *(u16 *)&grp->f04 -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)&grp->f04 <= 0) { /* PS1-layout */
             grp->f36 = 0x2D;
             grp->f00 |= 1;
         }
@@ -849,7 +849,7 @@ void Stg_actor_spawn_shot(StgRec *rec) {
     STG_SET_HALF_PAIR_WORD(rec->f374, rec->f376, PS1_A(shot));
     if (shot != 0) {
         PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[0] = 1; /* PS1-layout */
-        if ((s16)rec->f32E == 0) {
+        if (*(s16 *)&rec->f32E == 0) { /* PS1-layout */
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[2] = 6; /* PS1-layout */
             PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 0; /* PS1-layout */
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFC40000; /* PS1-layout */
@@ -862,8 +862,8 @@ void Stg_actor_spawn_shot(StgRec *rec) {
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFB00000; /* PS1-layout */
         }
         PS1_P(StgRec, grp->f4C)->f1C = rec->f1C;
-        PS1_P(StgRec, grp->f4C)->f24 = rec->f24;
-        PS1_P(StgRec, grp->f4C)->f64 = rec->f56;
+        *(s32 *)&PS1_P(StgRec, grp->f4C)->f24 = *(s32 *)&rec->f24; /* PS1-layout */
+        *(u16 *)&PS1_P(StgRec, grp->f4C)->f64 = rec->f56; /* PS1-layout */
         func_80030150(((StgMotionArr *)PS1_P(u8, grp->f4C))->fix.values, ((StgMotionArr *)PS1_P(u8, grp->f4C))->pos.values); /* PS1-layout */
         /* PS1-layout: the object at grp->f4C, its +0x14 and +0x1C passed on (owner extents) */
         Position_add_rotated_offset((s16 *)(PS1_P(u8, grp->f4C) + 0x14), (s32 *)(PS1_P(u8, grp->f4C) + 0x1C), /* PS1-layout */
