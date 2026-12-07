@@ -22,7 +22,11 @@ Evidence (each run: revision, exit status, start time, source), read from a snap
   for a job at one revision (`/opt/mml/entry.sh SHA ...`, no `git checkout`/`switch`/`reset`/`worktree`) whose command
   demonstrably propagates the check's status (`propagates()`): `make check` run as the whole command, or as a top-level step
   of a bash script where a failure ends the script non-zero (`bash -e`/`set -e` and a step of its own, or the last
-  `&&`-chain of the script, or an `&&`-chain ending in `|| { ...; exit N; }` with N > 0); never inside a pipe (without
+  `&&`-chain of the script, or an `&&`-chain ending in `|| { ...; exit N; }` with N > 0, or `|| false` under errexit),
+  only with make options that still run every recipe (no -n/-q/-t/-i or their long forms, alone or combined) and only when
+  nothing before it can end the script successfully or replace `make` (no `exit 0`/bare `exit`/`exec`/`return`, function
+  definition, alias, MAKEFLAGS, PATH=; review commitgate1fix1 r1 #1: anything else fails closed to explicit per-check
+  evidence); never inside a pipe (without
   `pipefail`), a conditional, a loop, a group, after `!` or in the background, and never a mere mention (echo, grep, comment,
   an argument of another tool). A job that names a range revision and mentions `make check` but proves nothing for it is an
   `unattributed` note, never a pass. A job in state `failed` is the scheduler's failure verdict and proves nothing
@@ -39,7 +43,8 @@ all take the job's time (the earliest time the records carry for them).
 
 Collection and evaluation are separate (user 2026-12-02: every computation is an MJS job; an MJS job has no MJS client):
 - `--collect-only [FILE]` (alias `--save [FILE]`; default `.team/commitgate-<stem>.txt` with --task) runs on the submitting
-  host as an MJS client call: it writes the raw records of the `done` jobs that mention `make check` and name a revision of
+  host as an MJS client call: it takes the range's revision IDs from git (no commit classification: `covered()` runs only in
+  the evaluation) and writes the raw records of the `done` jobs that mention `make check` and name a revision of
   the range (`mjs ls -a --json`; `$CHECKSUMMARY_MJS` names another client, for tests), their logs (`mjs logs ID`) and the
   task's checksummary records, as JSON, and evaluates nothing (no verdict, no FAIL line; exit 0 written, 2 no client).
 - `--jobs FILE` evaluates that snapshot: run it as an MJS job (or let reportlint [H6] do it in its MJS job). Without
@@ -78,6 +83,12 @@ def code_commits(tree, base, tip):
         paths = reportaudit.git(tree, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).splitlines()
         out.append((sha, int(ct), any(reportaudit.covered(p) for p in paths)))
     return out
+
+
+def range_revs(tree, base, tip):
+    """BASE..TIP's first-parent non-merge revision IDs from git alone, no classification: what host collection needs
+    (review commitgate1fix1 r1 #2: `covered()` runs only in the MJS evaluation)."""
+    return set(reportaudit.git(tree, "log", "--first-parent", "--no-merges", "--format=%H", f"{base}..{tip}").split())
 
 
 def job_time(job, which):
@@ -148,6 +159,8 @@ def is_make_check(words):
         return False
     i += 1
     while i < len(words) and words[i].startswith("-") and len(words[i]) > 1:
+        if not safe_make_option(words[i]):
+            return False
         i += 1
     if words[i:i + 1] != ["check"]:
         return False
@@ -158,9 +171,38 @@ def is_make_check(words):
             i += 2
         elif w.isdigit() and i + 1 < len(words) and words[i + 1] in REDIRS:
             i += 1
-        elif re.fullmatch(r"[A-Za-z_]\w*=\S*", w):
+        elif re.fullmatch(r"[A-Za-z_]\w*=\S*", w) and w.split("=", 1)[0] not in MAKE_FLAG_VARS:
             i += 1
         else:
+            return False
+    return True
+
+
+# make options that still run every recipe and still end make non-zero when one fails (review commitgate1fix1 r1 #1): a
+# whitelist, so a dry-run/question/touch/ignore-errors option (-n --dry-run --just-print --recon -q --question -t --touch
+# -i --ignore-errors, alone, abbreviated or inside combined short flags like -sn) fails closed
+SAFE_SHORT = set("skwBS")
+SAFE_LONG = {"--silent", "--quiet", "--keep-going", "--no-keep-going", "--stop", "--print-directory",
+             "--no-print-directory", "--always-make", "--jobs"}
+MAKE_FLAG_VARS = {"MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS"}
+
+
+def safe_make_option(w):
+    """W (one make option word) keeps `make check` a real run whose failure ends make non-zero."""
+    if w.startswith("--"):
+        name, _eq, val = w.partition("=")
+        if name == "--jobs":
+            return not _eq or val.isdigit()
+        if name.startswith("--output-sync"):
+            return True
+        return not _eq and name in SAFE_LONG
+    body = w[1:]
+    for n, ch in enumerate(body):
+        if ch == "j":
+            return body[n + 1:].isdigit() or body[n + 1:] == ""
+        if ch == "O":
+            return True
+        if ch not in SAFE_SHORT:
             return False
     return True
 
@@ -222,6 +264,9 @@ def script_propagates(toks, flags):
         hits = [k for k, c in enumerate(cmds) if is_make_check(c)]
         if hits and not bg:
             k = hits[0]
+            before = [w for cs, _o, _b in lists[:n] for c in cs for w in c] + [w for c in cmds[:k] for w in c]
+            if not reachable_after(before):
+                return False
             # pipes join neighbours into one pipeline: its status is the last member's unless pipefail
             piped = (k > 0 and ops[k - 1] in ("|", "|&")) or (k < len(ops) and ops[k] in ("|", "|&"))
             if piped and not flags["pipefail"]:
@@ -235,7 +280,7 @@ def script_propagates(toks, flags):
                 if handler is not None:
                     andor = andor[:-1]
                 if all(o == "&&" for o in andor):
-                    if handler is not None and exits_nonzero(handler):
+                    if handler is not None and exits_nonzero(handler, flags["errexit"]):
                         return True
                     if handler is None and (final or (flags["errexit"] and not andor)):
                         return True
@@ -244,8 +289,27 @@ def script_propagates(toks, flags):
     return False
 
 
-def exits_nonzero(words):
-    """A `{ ...; exit N; }` group (N > 0) or a bare `exit N` / `false`: it always ends the script with a failure."""
+def reachable_after(words):
+    """WORDS (the script's tokens before a `make check`) can only end the script with a failure or carry on to the check: no
+    `exit` other than `exit N` (N > 0), no `exec`/`return`/`logout`, no function definition or alias that could replace
+    `make`, no MAKEFLAGS-style setting (review commitgate1fix1 r1 #1: `exit 0; make check` never runs the check)."""
+    for i, w in enumerate(words):
+        nxt = words[i + 1] if i + 1 < len(words) else ""
+        if w == "exit" and not (nxt.isdigit() and int(nxt) > 0):
+            return False
+        if w in ("exec", "return", "logout", "function", "alias", "enable", "hash", "command", "builtin"):
+            return False
+        if w == "(" and nxt == ")":
+            return False
+        if any(v in w for v in MAKE_FLAG_VARS) or w.startswith("PATH="):
+            return False
+    return True
+
+
+def exits_nonzero(words, errexit=False):
+    """A `{ ...; exit N; }` group (N > 0) or a bare `exit N`: it always ends the script with a failure. A `false` (alone or
+    ending such a group) does so only under errexit (review commitgate1fix1 r1 #1: `make check || false; echo finished`
+    without -e reaches the echo and exits 0)."""
     if words[:1] == ["{"] and words[-1:] == ["}"]:
         body = [w for w in words[1:-1]]
         while body and body[-1] == ";":
@@ -253,7 +317,7 @@ def exits_nonzero(words):
         cut = max((i for i, w in enumerate(body) if w in SEPS), default=-1)
         words = body[cut + 1:]
     if words == ["false"]:
-        return True
+        return errexit
     return len(words) == 2 and words[0] == "exit" and words[1].isdigit() and int(words[1]) > 0
 
 
@@ -426,7 +490,7 @@ SNAPSHOT_VERSION = 2
 
 def collect(tree, base, tip, task, jobs, logs=None):
     """The raw evidence snapshot (host side, MJS client calls only): candidate job records, their logs, the task's records."""
-    revs = {sha for sha, _ct, _c in code_commits(tree, base, tip)}
+    revs = range_revs(tree, base, tip)
     logs = logs or (lambda jid: checksummary.mjs_out("logs", jid))
     cand = candidates(jobs, revs)
     texts = {}
@@ -474,7 +538,6 @@ def main(argv=None):
     base, tip = a.range.split("..", 1)
     try:
         base, tip = (reportaudit.git(tree, "rev-parse", "--verify", x + "^{commit}").strip() for x in (base, tip or "HEAD"))
-        commits = code_commits(tree, base, tip)
     except (ValueError, subprocess.SubprocessError) as error:
         print(f"commitgate: {error}", file=sys.stderr)
         return 2
@@ -483,7 +546,11 @@ def main(argv=None):
         if jobs is None:
             print("commitgate: no MJS client could be read: nothing collected", file=sys.stderr)
             return 2
-        snap = collect(tree, base, tip, a.task, jobs)
+        try:
+            snap = collect(tree, base, tip, a.task, jobs)
+        except (ValueError, subprocess.SubprocessError) as error:
+            print(f"commitgate: {error}", file=sys.stderr)
+            return 2
         path = Path(a.collect) if a.collect else default_snapshot(tree, a.task)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(snap, indent=1) + "\n")
@@ -491,6 +558,11 @@ def main(argv=None):
               f"{len(snap['records'])} record(s) for {base[:10]}..{tip[:10]} to {path}; no verdict here: evaluate with "
               f"`--jobs {path}` in an MJS job (or reportlint [H6])")
         return 0
+    try:
+        commits = code_commits(tree, base, tip)        # classification (covered()): evaluation only, in the MJS job
+    except (ValueError, subprocess.SubprocessError) as error:
+        print(f"commitgate: {error}", file=sys.stderr)
+        return 2
     revs = {sha for sha, _ct, _c in commits}
     try:
         runs, notes = load_snapshot(a.jobs, revs, tree, a.task)

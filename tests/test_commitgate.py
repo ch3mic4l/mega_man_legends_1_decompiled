@@ -313,3 +313,83 @@ def test_embedded_record_counts(tree):
            "# dirty: 0\n# exit: 0\n# ---\nmake check: all 3 files byte-identical\n")
     snap = snapshot(tree, [], records={".team/m7-x-r1-make-check.txt": rec})
     assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)]) == 0
+
+
+# review commitgate1fix1 r1 #1: status-only attribution only for forms that prove the check ran and its failure ends the job
+
+
+@pytest.mark.parametrize("script", [
+    "make check || false; echo finished",           # the reviewer's probe: `false` does not end a shell without -e
+    "make check || { echo red; false; }; echo finished",
+    "exit 0; make check",                           # the reviewer's probe: the check is unreachable
+    "exit; make check",
+    "true && exit 0\nmake check",
+    "exec true; make check",
+    "make() { true; }; make check",                 # a function that replaces make
+    "function make { true; }; make check",
+    "export MAKEFLAGS=n; make check",
+    "PATH=/fake:$PATH; make check",
+    "make -n check",                                # the reviewer's probe: make only prints the recipes
+    "make --dry-run check", "make --just-print check", "make --recon check", "make --dry check",
+    "make -q check", "make --question check", "make -t check", "make --touch check",
+    "make -i check", "make --ignore-errors check",
+    "make -sn check", "make -kq check", "make -ns check",      # inside combined short flags
+    "make check MAKEFLAGS=n", "nice make -n check",
+])
+def test_unproven_forms_not_attributed(tree, capsys, script):
+    """Without -e (and for the make options and earlier exits, with it too) these forms can end 0 although the check failed
+    or never ran: no status-only attribution, an `unattributed` note, the commit missing."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    for flag in ("-c", "-ec") if "||" not in script else ("-c",):
+        cmd = f"/opt/mml/entry.sh {a} bash {flag} {shlex.quote(script)}"
+        assert not cg.propagates({"cmd": cmd}), cmd
+        assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 1, cmd
+        out = capsys.readouterr().out
+        assert f"FAIL missing: {a[:10]}" in out and "unattributed" in out, cmd
+    for direct in ("make -n check", "make --question check", "make -sn check"):
+        assert not cg.propagates({"cmd": f"/opt/mml/entry.sh {a} {direct}"}), direct
+
+
+@pytest.mark.parametrize("script", [
+    "make check || false; echo finished",           # under errexit the failing `false` ends the script
+    "cd . || exit 1; make check",                   # an earlier failure exit cannot make the check look green
+    "make -s check", "make -j16 check", "make --no-print-directory -k check", "make --jobs=8 check",
+])
+def test_errexit_and_safe_options_stay_green(tree, script):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    cmd = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(script)}"
+    assert cg.propagates({"cmd": cmd}), cmd
+    assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 0
+
+
+# review commitgate1fix1 r1 #2: host collection takes revision IDs from git and never classifies commits
+
+
+def test_collect_does_not_classify(tree, tmp_path_factory, monkeypatch, capsys):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    b = commit(tree, "docs/x.md", "doc\n", 3)
+    d = tmp_path_factory.mktemp("client")
+    (d / "jobs.json").write_text(json.dumps([job("j1", a, 2), job("j2", b, 4)]))
+    client = d / "mjs"
+    client.write_text(f"#!/bin/sh\n[ \"$1\" = ls ] && cat {d / 'jobs.json'}\n[ \"$1\" = logs ] && echo \"log of $2\"\nexit 0\n")
+    client.chmod(0o755)
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+
+    def boom(*_a, **_k):
+        raise AssertionError("host collection classified commits")
+    monkeypatch.setattr(cg, "code_commits", boom)
+    monkeypatch.setattr(cg.reportaudit, "covered", boom)
+    snap = tree / ".team" / "c.txt"
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--collect-only", str(snap)]) == 0
+    assert "collected 2 job record(s), 2 log(s)" in capsys.readouterr().out
+    assert {j["id"] for j in json.loads(snap.read_text())["jobs"]} == {"j1", "j2"}
+    monkeypatch.undo()
+    # evaluation still classifies with covered(): the docs-only commit b is exempt, a is the only code commit
+    calls = []
+    real = cg.reportaudit.covered
+    monkeypatch.setattr(cg.reportaudit, "covered", lambda p: calls.append(p) or real(p))
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--jobs", str(snap)]) == 0
+    assert "1 code commit(s)" in capsys.readouterr().out and "src/a.c" in calls and "docs/x.md" in calls
