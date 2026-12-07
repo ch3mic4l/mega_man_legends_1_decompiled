@@ -970,6 +970,14 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     PS1_FN(StgFn, St10_sprite_drop_states[obj->f08])(obj);
 }
 
+/* The sprite drop's size halfword at 0x98 (m7-subrec29; PS1-layout): 0x20 or 0x10, func_800341BC's second argument. Readers (lhu): Stg_sprite_drop_init
+ * and Stg_sprite_drop_step. The packet bytes around it (0x90..0x97, 0x9A) have one reader or none in this file and stay raw. */
+typedef struct {
+    u8 pad0[0x98];
+    u16 size;       /* 0x98 */
+} St10SpriteRec;
+PS1_LAYOUT(St10SpriteRec, 0x9A);
+
 extern u8 St10_sprite_drop_frame_u[12];
 extern u8 St10_sprite_drop_frame_v[11];
 extern u8 St10_sprite_drop_mask8_frame_u[12];
@@ -1010,14 +1018,14 @@ void Stg_sprite_drop_init(StgRec *obj) {
     *(u16 *)((u8 *)obj + 0x92) = obj->pos.y; /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x94) = obj->pos.z; /* PS1-layout */
     if (!(obj->f0F & 2)) {
-        *(u16 *)((u8 *)obj + 0x98) = 0x20; /* PS1-layout */
+        ((St10SpriteRec *)obj)->size = 0x20;
         if (!(obj->f0F & 0x10)) {
             obj->f0E = 4;
         } else {
             obj->f0E = 0x20;
         }
     } else {
-        *(u16 *)((u8 *)obj + 0x98) = 0x10; /* PS1-layout */
+        ((St10SpriteRec *)obj)->size = 0x10;
         obj->f0E = 8;
     }
     if (!(obj->f0F & 0x20)) {
@@ -1028,7 +1036,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     obj->f10 = 0;
     obj->f78 = 0;
     *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
-    func_800341BC((u8 *)&obj->pos, *(u16 *)((u8 *)obj + 0x98) /* PS1-layout */, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
+    func_800341BC((u8 *)&obj->pos, ((St10SpriteRec *)obj)->size, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)obj) != 0) {
         obj->f08 = 2;
@@ -1089,7 +1097,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f08++;
         return;
     }
-    func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, *(u16 *)&rec->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
+    func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, ((St10SpriteRec *)rec)->size, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     *(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
     ret = Contact_probe_actor((u8 *)rec);
     if (ret != 0) {
