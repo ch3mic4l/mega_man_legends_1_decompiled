@@ -789,9 +789,6 @@ s32 Contact_probe_actor(u8 *rec) {
     return func_80049C54(rec + 0x14, rec + 0x2C, PS1_P(s32, *(u32 *)(rec + 0x78)), rec[1]);
 }
 
-#define SP16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
-#define SPU16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
-
 /* The move probe, the sibling of Map_wall_probe and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
  * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
@@ -814,13 +811,13 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
      * (overlapping 0xC0) for pos and 0xC0 or 0xC4 for pos2 (pos2 then reads the first copy; 0xC4 also overlaps 0xC8). */
     PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC8)), (Bytes8 *)pos2);
-    if ((SPU16(0xC0) ^ SPU16(0xC8)) & 0x8000) {
-        if (abs((s16)SPU16(0xC0)) > 0x4000) {
+    if ((PS1_GET_SCRATCH_HALF(MAPCOLL_SP_POINT) ^ PS1_GET_SCRATCH_HALF(MAPCOLL_SP_DST)) & 0x8000) {
+        if (abs(((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT)))->vx) > 0x4000) {
             return (s32)(1u << 31); /* bit 31: the step crosses the world's wrap */
         }
     }
-    if ((SPU16(0xC4) ^ SPU16(0xCC)) & 0x8000) {
-        s32 m = (s16)SPU16(0xC4);
+    if ((PS1_GET_SCRATCH_HALF(MAPCOLL_SP_POINT + 4) ^ PS1_GET_SCRATCH_HALF(MAPCOLL_SP_DST + 4)) & 0x8000) {
+        s32 m = ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT)))->vz;
 
         if (m >= 0 ? m > 0x4000 : -m > 0x4000) {
             return (s32)(1u << 31); /* bit 31: the step crosses the world's wrap */
@@ -841,14 +838,14 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
                 s32 floor = -((tile & 0x1F00) >> 1);
                 s32 top = floor - 1;
 
-                if (top - SP16(0x12E) < SP16(0xC2)) {
-                    return tile & 0xFFFF;
+                if (top - PS1_GET_BYTES_S16(MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_VEC + 10))) < ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT)))->vy) {
+                    return tile & 0xFFFF; /* the tile's low 16 bits: this cell blocks */
                 }
                 if (tile & 0x6000) {
                     s32 low = floor - ((tile & 0x6000) >> 13) * 0x180 + 1;
 
-                    if (SP16(0xC2) < low - SP16(0x12C)) {
-                        return tile & 0xFFFF;
+                    if (((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT)))->vy < low - PS1_GET_BYTES_S16(MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_VEC + 8)))) {
+                        return tile & 0xFFFF; /* the tile's low 16 bits: this cell blocks */
                     }
                 }
             }
@@ -883,7 +880,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
                     }
                     cnt = ent->count;
                     do { /* a part is 8 bytes: +0 and +2 the two heights, +4 the type, +6 the flag halfword */
-                        u16 param = part->flags;
+                        u32 param = part->flags;
 
                         if (!(param & (flip ^ 0x8000))) {
                             s32 c2;
@@ -891,7 +888,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
                             box[4] = org[1] + part->y0;
                             box[5] = org[1] + part->y1;
                             Map_part_slope_height(box, part->type);
-                            c2 = SP16(0xC2);
+                            c2 = ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(MAPCOLL_SP_POINT)))->vy;
                             if (box[4] < c2 && c2 < box[5]) {
                                 return (tile & 0xFFFF) | ((param & 0xF) << 16);
                             }
@@ -905,9 +902,6 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 cls) {
     }
     return 0;
 }
-#undef SP16
-#undef SPU16
-
 #define SPH(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
 /* Scale using the low word of the product, then divide it as a signed height. */
