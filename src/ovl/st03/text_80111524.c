@@ -1202,16 +1202,16 @@ void Stg_tile_cube_flatten(StgRec *rec) {
     if (rec->f0B != 0) {
         rec->f0B--;
         /* identity first (the original's store order), then the f20 halfword, then RotMatrixY overwrites the matrix */
-        *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
+        ((St05Cube *)rec)->m[1] = 0;
+        ((St05Cube *)rec)->m[3] = 0;
         STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
+        ((St05Cube *)rec)->m[2] = 0x1000;
+        ((St05Cube *)rec)->m[4] = 0x1000;
         *(s16 *)((u8 *)rec + 0x20) = (s32)((u32)rec->f0B << 12) / 24; /* PS1-layout */
-        RotMatrixY((s32)((u32)(s32)rec->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)rec->f0C << 10), (MATRIX *)((St05Cube *)rec)->m);
         for (i = 0; i < 4; i++) {
             s32 k;
-            p = PS1_P(u8, *(u32 *)((u8 *)rec + 0x44)) + i * 12; /* PS1-layout */
+            p = PS1_P(u8, ((St05Cube *)rec)->f44) + i * 12;
             k = i * 4; /* assigned after p: this order gives the original's register init order (a1 before a2) */
             p[1] = p[1] + St03_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             p[3] = p[3] + St03_tile_vertex_0_v_offsets[k + 1]; /* PS1-layout */
@@ -1249,18 +1249,18 @@ void Stg_tile_cube_restore(StgRec *rec) {
 
     if (rec->f0B < 0x18) {
         rec->f0B++;
-        *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
+        ((St05Cube *)rec)->m[1] = 0;
+        ((St05Cube *)rec)->m[3] = 0;
         STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
+        ((St05Cube *)rec)->m[2] = 0x1000;
+        ((St05Cube *)rec)->m[4] = 0x1000;
         *(s16 *)((u8 *)rec + 0x20) = (rec->f0B << 0xC) / 24; /* the original stores the halfword */ /* PS1-layout */
-        RotMatrixY((s32)((u32)(s32)rec->f0C << 10), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+        RotMatrixY((s32)((u32)(s32)rec->f0C << 10), (MATRIX *)((St05Cube *)rec)->m);
         i = 0;
         j = 0;
         k = 0;
         do {
-            entry = PS1_P(u8, *(u32 *)((u8 *)rec + 0x44)) + k; /* PS1-layout */
+            entry = PS1_P(u8, ((St05Cube *)rec)->f44) + k;
             entry[1] -= St03_tile_vertex_0_v_offsets[j]; /* PS1-layout */
             i++;
             entry[3] -= St03_tile_vertex_0_v_offsets[j + 1]; /* PS1-layout */
@@ -1300,13 +1300,13 @@ void St03_init_pool_object_eighth_scale(StgRec *rec) {
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     /* the matrix's eight words at 0x18..0x34, stored word-wise as the original does */
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
+    rec->f20 = 0x1000;
+    rec->f28 = 0x1000;
+    rec->f1C = 0;
+    rec->f24 = 0;
+    rec->f2C = 0;
+    rec->f30 = 0;
+    rec->f34 = 0;
     /* Required for matching: the scale is stored z, y, x (changing it to x/y/z changes two listing lines at the same 180-byte size). */
     v.vz = 0x200;
     v.vy = 0x200;
