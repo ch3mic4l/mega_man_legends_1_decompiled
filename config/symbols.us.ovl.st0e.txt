@@ -438,3 +438,7 @@ St0e_interactive_object_reach_box = 0x801102B0;
 St0e_entry_object_default_reach_box = 0x801105EC;
 St0e_entry_object_alternate_reach_box = 0x801105F8;
 St0e_object_subtype_handlers = 0x80110604;
+St0e_watch_prev_class40_mask = 0x80110CC8;
+St0e_watch_prev_class20_mask = 0x80110CCC;
+St0e_watch_prev_class60_mask = 0x80110CD0;
+St0e_watch_prev_classE0_mask = 0x80110CD4;
