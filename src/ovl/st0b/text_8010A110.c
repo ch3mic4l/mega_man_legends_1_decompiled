@@ -2608,8 +2608,9 @@ extern u32 St0b_homing_shot_launch_cues[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 
 /* The trail of past positions at +0xD4 of the homing shot and the homing orb (PS1-layout, partial view; m7-subrec18): 8-byte
- * positions, newest first, each frame shifted one slot down. Readers: Stg_homing_shot_init (seeds hist[0..3]), Stg_homing_shot_step
- * (hist[0..3]) and Stg_homing_orb_fly (hist[0..5]); the homing shot keeps four, the homing orb six. */
+ * positions, newest first, each frame shifted one slot down. Readers: Stg_homing_shot_step (hist[0..3]) and Stg_homing_orb_fly
+ * (hist[0..5]); the homing shot keeps four, the homing orb six. Stg_homing_shot_init seeds them with its tagged raw stores (kept:
+ * its frame-pad comment is a devicelint D5 finding once the function is in a range; m7-subrec18). */
 typedef struct {
     u8 pad00[0xD4];
     StgPos hist[6]; /* 0xD4 */
@@ -2669,13 +2670,13 @@ void Stg_homing_shot_init(StgRec *rec) {
     rec->f02 = 0;
     rec->f20 = (u32)(s32)rec->pos.y << 16;
     rec->f24 = (u32)(s32)rec->pos.z << 16;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    *(StgPos32 *)((u8 *)rec + 0x34) = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
     /* kept as written: reread `rec->pos` x2 cached in a local changes 61 lines (936 -> 968 B) */
-    ((StgMove *)rec)->pos2 = rec->pos;
-    ((St0bPosTrailRec *)rec)->hist[0] = rec->pos;
-    ((St0bPosTrailRec *)rec)->hist[1] = ((St0bPosTrailRec *)rec)->hist[0];
-    ((St0bPosTrailRec *)rec)->hist[2] = ((St0bPosTrailRec *)rec)->hist[1];
-    ((St0bPosTrailRec *)rec)->hist[3] = ((St0bPosTrailRec *)rec)->hist[2];
+    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)rec + 0xD4) = rec->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
     rec->fB4 = 0x808080;
     rec->f08++;
     rec->f0B = St0b_homing_shot_homing_frames[rec->f03 * 0x2C]; /* PS1-layout: row of the 0x2C-byte spawn table */
