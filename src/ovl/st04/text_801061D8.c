@@ -402,7 +402,7 @@ s32 func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
  * (f3C, lhu; f8) and St04_step_quarter_turn_hit_check (f3E; f8). */
 typedef struct {
     StgSub sub;     /* 0x00 */
-    s16 f8;         /* 0x08 (StgRec f350) */
+    u16 f8;         /* 0x08 (StgRec f350); its one read, St04_step_kind_13's, is lhu (the other users only clear it) */
     u8 padA[0x32];
     u16 f3C;        /* 0x3C (record 0x384) */
     u16 f3E;        /* 0x3E (record 0x386) */
@@ -465,8 +465,8 @@ void St04_step_kind_13(ObjHdr *obj) {
     Actor_pose_build_yaw((u8 *)rec);
     if (grp->sub.flags & 8) {
         *(SVECTOR *)((u8 *)grp + 0xC) = rec->f180[0]; /* PS1-layout */
-        /* PS1-layout: grp + 0xC (record +0x354), grp + 0x14 (+0x35C) and the halfword at grp + 8 (+0x350) are views into the tail group */
-        func_800341BC((u8 *)grp + 0xC, 0x20, 0, 0x8000, rec->f01, (u8 *)grp + 0x14, *(u16 *)((u8 *)grp + 8) | 0x4880000, 0x800000, 0x80);
+        /* PS1-layout: grp + 0xC (record +0x354) and grp + 0x14 (+0x35C) are views into the tail group */
+        func_800341BC((u8 *)grp + 0xC, 0x20, 0, 0x8000, rec->f01, (u8 *)grp + 0x14, grp->f8 | 0x4880000, 0x800000, 0x80);
     }
     func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     func_80051B68((u8 *)rec, 1, -1, 0);
@@ -1198,8 +1198,8 @@ void St04_init_north_gate_tutorial_actor(StgRec *obj) {
 extern u32 St04_waypoint_actor_handlers[];
 
 /* The record's pose as RotMatrixYXZ sees it (m7-subrec23): the rotation SVECTOR at 0x54 (StgRec rot_x, f56, rot_z, f5A) and the MATRIX at 0x8C
- * that it builds. Readers (each hands both to RotMatrixYXZ): Stg_waypoint_actor_run, Stg_waypoint_actor_init, St04_init_collision_actor_matrix
- * and Stg_step_thrown_object; the matrix also goes to ScaleMatrix in each. */
+ * that it builds. Readers (each hands both to RotMatrixYXZ): Stg_waypoint_actor_run, Stg_waypoint_actor_init and St04_init_collision_actor_matrix;
+ * the matrix also goes to ScaleMatrix in each. */
 typedef struct {
     u8 pad00[0x54];
     SVECTOR rot;    /* 0x54 */
@@ -1521,6 +1521,11 @@ void St04_init_collision_actor_matrix(StgRec *h) {
     h->f08 = h->f08 + 1;
 }
 
+/* Four words (0x1C..0x2B and 0x34..0x43 of the record). */
+typedef struct {
+    u32 w0, w1, w2, w3;
+} St04Quad;
+PS1_LAYOUT(St04Quad, 0x10);
 void Stg_integrate_thrown_object(StgRec *arg0);
 s32 Stg_collide_thrown_object(StgRec *arg0);
 
@@ -1532,7 +1537,7 @@ void Stg_step_thrown_object(StgRec *obj) {
     /* unused frame slot shared with the sibling functions st06:Stg_step_bounded_turning_move (in other stage overlays): the same 64 B frame, registers saved at sp+40/44/48/52/56, unused local area sp+28..39, sp+60..63 */
     s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller than the original (0x38 instead of 0x40) */
 
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    *(St04Quad *)((u8 *)obj + 0x34) = *(St04Quad *)((u8 *)obj + 0x1C); /* PS1-layout: the four words +0x1C..+0x28 to +0x34..+0x40 */
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     Stg_integrate_thrown_object(obj);
     if (obj->state != 0) {
@@ -1543,14 +1548,14 @@ void Stg_step_thrown_object(StgRec *obj) {
     } else {
         obj->f74 = 0;
     }
-    matrix = &((St04PoseRec *)obj)->m;
-    RotMatrixYXZ(&((St04PoseRec *)obj)->rot, matrix);
+    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout */
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix(matrix, &scale);
     Stg_collide_thrown_object(obj);
-    if (PS1_GET_HALF_PAIR_WORD(obj->fBC, obj->fBE) & 0x20000000) {
+    if (*(u32 *)((u8 *)obj + 0xBC) & 0x20000000) { /* PS1-layout */
         s32 horizontal_speed = (rand() & 0xF) + 0x20;
         s32 vertical_speed = (rand() & 0xF) + 0x28;
         s16 *heading = &((PL_WORK *)D_800B51B0)->rot.y;
