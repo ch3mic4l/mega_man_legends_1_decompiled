@@ -2560,7 +2560,7 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
             return;
         }
         obj = PS1_P(u8, r->f80);
-        if (*(s8 *)(obj + 0xC) != 0) { /* PS1-layout */
+        if (((StgRec *)obj)->f0C != 0) {
             rec->anim_id = 4;
             rec->state++;
             r->f4 = 0xE;
@@ -2709,7 +2709,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
         rec->anim_id = 0;
         rec->state++;
         r->f4 = 0xF;
-        ((s16 *)r)[0x37] = (u32)ABS(func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x200)) >> 4; /* PS1-layout: the halfword at 0x4AE; ABS calls func_80031BEC twice, as the original does */
+        r->s68.w = (u32)ABS(func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x200)) >> 4; /* the halfword at 0x4AE; ABS calls func_80031BEC twice, as the original does */
         r->f0 |= 0x2000;
         break;
     case 1:
@@ -2721,7 +2721,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
             r->f0 |= 2;
         }
         if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(rec))) {
-            turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, ((s16 *)r)[0x37]); /* PS1-layout */
+            turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, r->s68.w);
             rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
             r->f42 = (r->f42 - turn) & 0xFFF;
             return;
@@ -2746,8 +2746,8 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
         if ((s16)cnt < 0) {
             obj = (StgRec *)Pool_take_class20_actor();
             if (obj != NULL) {
-                StgMove *dst = (StgMove *)obj; /* PS1-layout: the motion block of the new record */
-                StgMove *src = (StgMove *)rec; /* PS1-layout */
+                StgMove *dst = (StgMove *)obj; /* the motion block of the new record */
+                StgMove *src = (StgMove *)rec;
                 obj->f00 = 1;
                 obj->f02 = 0;
                 obj->f04 = 6;
@@ -3281,7 +3281,7 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
         s32 yaw_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&player->pos, record->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
         boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
-        if (*(s8 *)(PS1_P(u8, boss->f80) + 0xC) != 0 && *(s8 *)(PS1_P(u8, boss->f84) + 0xC) != 0) { /* PS1-layout */
+        if (PS1_P(StgRec, boss->f80)->f0C != 0 && PS1_P(StgRec, boss->f84)->f0C != 0) {
             record->anim_id = 0xE;
             record->state += 3;
         }
@@ -3291,7 +3291,7 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
         s32 yaw_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&player->pos, record->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
         boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
-        if (*(s8 *)(PS1_P(u8, boss->f80) + 0xC) != 0) { /* PS1-layout */
+        if (PS1_P(StgRec, boss->f80)->f0C != 0) {
             record->anim_id = 0xE;
             record->state += 2;
         }
@@ -3301,7 +3301,7 @@ void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
         s32 yaw_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&player->pos, record->f56, 0x10); /* block-scope local: it lands in v0 as the original has it */
         record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
         boss->f42 = ((boss->f42 - yaw_step) & 0xFFF);
-        if (*(s8 *)(PS1_P(u8, boss->f84) + 0xC) != 0) { /* PS1-layout */
+        if (PS1_P(StgRec, boss->f84)->f0C != 0) {
             record->anim_id = 0xE;
             record->state += 1;
         }
