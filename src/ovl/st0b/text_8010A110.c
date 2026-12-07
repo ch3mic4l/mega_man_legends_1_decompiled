@@ -872,6 +872,28 @@ void Actor_anim_select_no_yaw_pose(u8 *arg0, s32 arg1, s32 arg2);
 void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yaw(u8 *arg0);
 
+typedef struct {
+    u8 pad00[0x4];
+    u32 f04;        /* 0x04 (record +0x30C): address of an effect */
+    u8 pad08[0xC];
+    u16 f14;        /* 0x14 */
+    u8 f16;         /* 0x16 */
+    u8 pad17;
+    s16 f18;        /* 0x18 */
+    s16 f1A;        /* 0x1A, a heading (lh): St0b_step_lake_actor_chase and St0b_step_lake_actor_shoot (m7-subrec18) */
+    s16 f1C;        /* 0x1C */
+    u8 pad1E[0x2];
+    s16 f20;        /* 0x20, a speed (lh): Stg_step_lake_actor_dash (StgDash f20) and St0b_step_vertical_toward_limit (m7-subrec18) */
+    s16 f22;        /* 0x22, a speed (lh): Stg_step_lake_actor_dash (StgDash f22) and St0b_step_vertical_toward_limit (m7-subrec18) */
+    u16 f24;        /* 0x24 */
+    u8 pad26[0x6];
+    u32 f2C;        /* 0x2C */
+    s32 f30;        /* 0x30 */
+    s32 f34;        /* 0x34 */
+} StgSub308; /* the sub-record at +0x308 as Stg_step_lake_actor_descent_burst sees it (PS1-layout); the lake actor's
+              * state handlers and the ground-probe handlers use the same offsets for f14, f18, f1A, f1C, f20, f22, f24 and f2C..f34 (m7-subrec18) */
+PS1_LAYOUT(StgSub308, 0x38);
+
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 void St0b_set_actor_or_parts_tint(StgRec *arg0, s16 arg1);
 
@@ -924,9 +946,9 @@ void St0b_step_lake_actor_dispatch(ObjHdr *obj) {
     *(u16 *)(blk + 0x2C) += ((StgRec *)obj)->pos.x; /* PS1-layout: f334 */
     *(u16 *)(blk + 0x30) += ((StgRec *)obj)->pos.z; /* PS1-layout */
     *(s16 *)(blk + 0x2E) = ((StgRec *)obj)->pos.y - 0x80; /* PS1-layout: f336 */
-    hit = (*(u16 *)(blk + 0x14) /* PS1-layout: f31C */ & 0xC00) != 0;
+    hit = (((StgSub308 *)blk)->f14 /* f31C */ & 0xC00) != 0;
     func_800341BC(spot, 0x100, 0, 0x8000, ((StgRec *)obj)->f01, blk + 0x34 /* PS1-layout */, 0x04880000, 0, (u32)hit << 7);
-    *(u32 *)(blk + 0x34) = 0; /* PS1-layout: f33C */
+    ((StgSub308 *)blk)->f34 = 0; /* f33C */
 }
 
 void Chase_init(u8 *, u8, u32);
@@ -941,35 +963,35 @@ void St0b_init_actor_chase_group(StgRec *rec, s32 *group_words) {
     s32 kind_x4;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x3C */
-    *(u16 *)(group + 0x14) = 0; /* PS1-layout */
-    *(s16 *)(group + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(group + 0x1A) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    ((StgSub308 *)group)->f14 = 0;
+    ((StgSub308 *)group)->f18 = 0;
+    ((StgSub308 *)group)->f1A = (rec->f56 + 0x800) & 0xFFF;
     *(s16 *)(group + 0x1E) = rec->f0C * 0x10; /* PS1-layout */
-    *(s16 *)(group + 0x1C) = rec->f0D * 0x64; /* PS1-layout */
+    ((StgSub308 *)group)->f1C = rec->f0D * 0x64;
     /* NEEDED: f0E is read at each test; one cached read is 9 lines, 496 B (original 508 B) */
     if (rec->f0E & 1) {
-        *(u16 *)(group + 0x14) |= 0x80; /* PS1-layout */
+        ((StgSub308 *)group)->f14 |= 0x80;
     } else if (rec->f0E & 2) {
-        *(u16 *)(group + 0x14) |= 0x100; /* PS1-layout */
+        ((StgSub308 *)group)->f14 |= 0x100;
     }
-    if (*(u16 *)(group + 0x14) & 0x180) { /* PS1-layout */
+    if (((StgSub308 *)group)->f14 & 0x180) {
         if (rec->f0E & 4) {
-            *(s16 *)(group + 0x20) = 1; /* PS1-layout */
-            *(s16 *)(group + 0x22) = 0x200; /* PS1-layout */
+            ((StgSub308 *)group)->f20 = 1;
+            ((StgSub308 *)group)->f22 = 0x200;
         } else {
-            *(s16 *)(group + 0x20) = 2; /* PS1-layout */
-            *(s16 *)(group + 0x22) = 0x100; /* PS1-layout */
+            ((StgSub308 *)group)->f20 = 2;
+            ((StgSub308 *)group)->f22 = 0x100;
         }
     } else {
-        *(s16 *)(group + 0x20) = 0; /* PS1-layout */
-        *(s16 *)(group + 0x22) = 0; /* PS1-layout */
+        ((StgSub308 *)group)->f20 = 0;
+        ((StgSub308 *)group)->f22 = 0;
     }
     *(s16 *)(group + 0x28) = *(s8 *)&rec->f0F * 0x14; /* PS1-layout */
-    *(s16 *)(group + 0x24) = 0x2D; /* PS1-layout */
+    ((StgSub308 *)group)->f24 = 0x2D;
     *(s16 *)(group + 0x26) = 0; /* PS1-layout */
-    *(s32 *)(group + 0x34) = 0; /* PS1-layout */
+    ((StgSub308 *)group)->f34 = 0;
     *(s32 *)(group + 0x38) = 0; /* PS1-layout */
-    *(u16 *)(group + 0x14) |= 8; /* PS1-layout */
+    ((StgSub308 *)group)->f14 |= 8;
     Chase_init(group + 0x3C, 0xA, 0); /* PS1-layout */
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     rec->scale_xy = 0x02000200;
@@ -1054,58 +1076,58 @@ void St0b_apply_hit_damage_and_flash(StgRec *arg0, StgRec *arg1);
  * 0x400 is set, which falls into 4: f08 = 2, f09 = 0), state = 0 in every case, then clears mask
  * 0x01 of flags. */
 void St0b_step_lake_actor_states(StgRec *obj, s32 *grp) {
-    if (*(u16 *)((u8 *)grp + 0x14) & 2) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
-        if (*(u16 *)((u8 *)grp + 0x14) & 0x40) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+    if (((StgSub308 *)grp)->f14 & 2) {
+        if (((StgSub308 *)grp)->f14 & 0x40) {
             Stg_step_lake_actor_dash(obj, (StgDash *)grp);
         }
         St0b_apply_hit_damage_and_flash(obj, (StgRec *)grp);
     }
     if ((u8)obj->anim_id == 0) {
-        if (obj->f03 == 1 && (*(u16 *)((u8 *)grp + 0x14) & 4)) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+        if (obj->f03 == 1 && (((StgSub308 *)grp)->f14 & 4)) {
             obj->anim_id = 1;
         }
-        if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+        if (((StgSub308 *)grp)->f14 & 0x800) {
             obj->anim_id = 2;
         }
     } else if ((u8)obj->anim_id == 1) {
         if (obj->fA7 == -1) {
             obj->anim_id = 0;
         }
-        if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+        if (((StgSub308 *)grp)->f14 & 0x800) {
             obj->anim_id = 2;
         }
     }
     /* NEEDED: obj->f09 is read again for the table call and the switch below; caching it in a local gives 35 differing lines (formlint) */
     PS1_FN(StgFn2, St0b_lake_actor_mode_handlers[obj->f09])(obj, grp);
-    if (*(u16 *)((u8 *)grp + 0x14) & 1) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+    if (((StgSub308 *)grp)->f14 & 1) {
         switch (obj->f09) {
         case 1:
-            if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            if (((StgSub308 *)grp)->f14 & 0x800) {
                 goto set4;
-            } else if (*(u16 *)((u8 *)grp + 0x14) & 0x200) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            } else if (((StgSub308 *)grp)->f14 & 0x200) {
                 goto set3;
-            } else if (*(u16 *)((u8 *)grp + 0x14) & 4) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            } else if (((StgSub308 *)grp)->f14 & 4) {
                 obj->f09 = 2;
             }
             obj->state = 0;
             break;
         case 2:
-            if (*(u16 *)((u8 *)grp + 0x14) & 0x800) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            if (((StgSub308 *)grp)->f14 & 0x800) {
                 goto set4;
             } else {
-                if (*(u16 *)((u8 *)grp + 0x14) & 0x200) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+                if (((StgSub308 *)grp)->f14 & 0x200) {
                 set3:
                     obj->f09 = 3;
                 } else {
                     obj->f09 = 1;
-                    *(u16 *)((u8 *)grp + 0x24) = 0x2D; /* PS1-layout: grp+0x24 is the record's timer at 0x32C */
-                    *(u16 *)((u8 *)grp + 0x14) |= 8; /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+                    ((StgSub308 *)grp)->f24 = 0x2D;
+                    ((StgSub308 *)grp)->f14 |= 8;
                 }
             }
             obj->state = 0;
             break;
         case 3:
-            if (!(*(u16 *)((u8 *)grp + 0x14) & 0x400)) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+            if (!(((StgSub308 *)grp)->f14 & 0x400)) {
             set4:
                 obj->f09 = 4;
                 obj->state = 0;
@@ -1121,7 +1143,7 @@ void St0b_step_lake_actor_states(StgRec *obj, s32 *grp) {
             obj->state = 0;
             break;
         }
-        *(u16 *)((u8 *)grp + 0x14) &= 0xFFFE; /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
+        ((StgSub308 *)grp)->f14 &= 0xFFFE;
     }
 }
 
@@ -1319,34 +1341,34 @@ void St0b_step_lake_actor_chase(StgRec *obj, s32 *sub) {
     St0b_set_bob_height_from_counter(obj, sub);
     if (obj->state == 0) {
         u32 heading = (u16)obj->f56; /* the (u16) cast is needed: without it 1 differing line (formlint) */
-        *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
-        *(s16 *)((u8 *)sub + 0x1A) = (heading + 0x800) & 0xFFF; /* PS1-layout */
+        ((StgSub308 *)sub)->f18 = 0;
+        ((StgSub308 *)sub)->f1A = (heading + 0x800) & 0xFFF;
         obj->state = obj->state + 1;
     }
-    flags = *(u16 *)((u8 *)sub + 0x14); /* PS1-layout */
+    flags = ((StgSub308 *)sub)->f14;
     if (!(flags & 0x800)) {
         if (flags & 8) {
             Chase_reset((u8 *)sub + 0x3C); /* PS1-layout */
-            timer = *(u16 *)((u8 *)sub + 0x24) - 1; /* PS1-layout */
-            *(u16 *)((u8 *)sub + 0x24) = timer; /* PS1-layout */
+            timer = ((StgSub308 *)sub)->f24 - 1;
+            ((StgSub308 *)sub)->f24 = timer;
             if ((s32)((u32)timer << 16) <= 0) {
-                *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
-                *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) & 0xFFF7; /* PS1-layout */
+                ((StgSub308 *)sub)->f18 = 0;
+                ((StgSub308 *)sub)->f14 = ((StgSub308 *)sub)->f14 & 0xFFF7;
             }
         } else {
             chase = (u8 *)sub + 0x3C; /* PS1-layout */
             if (obj->f03 == 0) {
-                if (Chase_step_toward_player_with_yaw(chase, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A)) != 0) { /* PS1-layout */
-                    *(u16 *)((u8 *)sub + 0x18) = 0; /* PS1-layout */
-                    if ((s32)((u32)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */, 0x800) << 16) > 0) {
-                        *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) | 0x15; /* PS1-layout */
+                if (Chase_step_toward_player_with_yaw(chase, (u8 *)obj, ((StgSub308 *)sub)->f1A) != 0) {
+                    ((StgSub308 *)sub)->f18 = 0;
+                    if ((s32)((u32)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, ((StgSub308 *)sub)->f1A, 0x800) << 16) > 0) {
+                        ((StgSub308 *)sub)->f14 = ((StgSub308 *)sub)->f14 | 0x15;
                         return;
                     }
-                    *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) | 0x25; /* PS1-layout */
+                    ((StgSub308 *)sub)->f14 = ((StgSub308 *)sub)->f14 | 0x25;
                 }
             } else if (func_8003648C(chase, (u8 *)obj) != 0) {
                 if (!(*(u16 *)((u8 *)sub + 0x18) & 0xF) && !(*(u16 *)((u8 *)sub + 0x16) & 3)) { /* PS1-layout */
-                    *(u16 *)((u8 *)sub + 0x14) = *(u16 *)((u8 *)sub + 0x14) | 5; /* PS1-layout */
+                    ((StgSub308 *)sub)->f14 = ((StgSub308 *)sub)->f14 | 5;
                 }
                 *(u16 *)((u8 *)sub + 0x18) = *(u16 *)((u8 *)sub + 0x18) + 1; /* PS1-layout */
             }
@@ -1375,7 +1397,7 @@ void Stg_step_lake_actor_sweeping_shot(u8 *arg0, u8 *arg1);
 void St0b_step_lake_actor_shoot(StgRec *obj, s32 *sub) {
     St0b_set_bob_height_from_counter(obj, sub);
     if (obj->f03 == 0) {
-        Chase_step_toward_player_with_yaw((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, *(s16 *)((u8 *)sub + 0x1A) /* PS1-layout */);
+        Chase_step_toward_player_with_yaw((u8 *)sub + 0x3C /* PS1-layout */, (u8 *)obj, ((StgSub308 *)sub)->f1A);
         Stg_step_lake_actor_sweeping_shot((u8 *)obj, (u8 *)sub);
         return;
     }
@@ -1542,7 +1564,7 @@ void Stg_step_lake_actor_rise(StgRec *rec, s32 *rise) {
         break;
     case 1:
         if ((u32)rec->f80 > 0x240000) {
-            *(u16 *)((u8 *)rise + 0x14) = (*(u16 *)((u8 *)rise + 0x14) | 0x400) & 0xFFFD; /* PS1-layout */
+            ((StgSub308 *)rise)->f14 = (((StgSub308 *)rise)->f14 | 0x400) & 0xFFFD;
             rec->vel_y = 0x12;
             rec->state += 1;
         }
@@ -1563,7 +1585,7 @@ void Stg_step_lake_actor_rise(StgRec *rec, s32 *rise) {
         /* fallthrough */
     case 3:
         if (rec->pos.y >= 0x259) {
-            *(u16 *)((u8 *)rise + 0x14) |= 1; /* PS1-layout */
+            ((StgSub308 *)rise)->f14 |= 1;
         }
         break;
     }
@@ -1665,7 +1687,7 @@ void Stg_step_lake_actor_rise_fade(StgRec *rec, s32 *rise) {
                 PS1_P(StgFx, rise[i + 1])->f0A = 0x10;
             }
         }
-        *(u16 *)((u8 *)rise + 0x14) |= 1; /* PS1-layout */
+        ((StgSub308 *)rise)->f14 |= 1;
         break;
     }
     rec->f15E = 0;
@@ -1867,21 +1889,21 @@ void St0b_init_ground_probe_actor(StgRec *rec, s32 *group_words) {
     s32 kind_x16;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
-    *(s16 *)(group + 0x14) = 2; /* PS1-layout */
-    *(s16 *)(group + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(group + 0x1A) = 0; /* PS1-layout */
+    ((StgSub308 *)group)->f14 = 2;
+    ((StgSub308 *)group)->f18 = 0;
+    ((StgSub308 *)group)->f1A = 0;
     *(s16 *)(group + 0x1E) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: the +0x1E store, and the model record's byte +0xA */
     if (rec->f0C == 1) {
         *(s16 *)(group + 0x26) = rec->f0D * 0x200; /* PS1-layout */
     } else {
         *(s16 *)(group + 0x26) = 0; /* PS1-layout */
     }
-    *(s16 *)(group + 0x22) = 8; /* PS1-layout: the speed, +0x22 then +0x20 */
-    *(s16 *)(group + 0x20) = 8; /* PS1-layout */
+    ((StgSub308 *)group)->f22 = 8; /* the speed, f22 then f20 */
+    ((StgSub308 *)group)->f20 = 8;
     *(s16 *)(group + 0x28) = *(s8 *)&rec->f0E * 0xC8 - 0x6A4; /* PS1-layout */
-    *(s32 *)(group + 0x2C) = 0; /* PS1-layout */
-    *(s32 *)(group + 0x30) = 0; /* PS1-layout */
-    *(s32 *)(group + 0x34) = 0; /* PS1-layout */
+    ((StgSub308 *)group)->f2C = 0;
+    ((StgSub308 *)group)->f30 = 0;
+    ((StgSub308 *)group)->f34 = 0;
     *(s16 *)(group + 0x2A) = -1; /* PS1-layout */
     *(s32 *)(group + 0x38) = 0; /* PS1-layout */
     *(s32 *)(group + 0x3C) = 0; /* PS1-layout */
@@ -1919,33 +1941,33 @@ extern u32 St0b_ground_probe_actor_mode_handlers[];
 void St0b_step_flagged_substates(StgRec *rec, s32 *h) {
     u32 flags;
 
-    if (*(u16 *)((u8 *)h + 0x14) & 2) { /* PS1-layout */
+    if (((StgSub308 *)h)->f14 & 2) {
         St0b_apply_pending_damage(rec, (StgRec *)h);
     }
-    if (!(*(u16 *)((u8 *)h + 0x14) & 0x80)) { /* PS1-layout */
+    if (!(((StgSub308 *)h)->f14 & 0x80)) {
         St0b_ramp_f54_and_spawn_effect_pairs(rec, (StgRec *)h);
         St0b_step_turn_lean_sway(rec, (u8 *)h);
         St0b_step_vertical_toward_limit(rec, (u8 *)h);
     }
     switch ((u8)rec->anim_id) {
     case 0:
-        if (*(u16 *)((u8 *)h + 0x14) & 4) { /* PS1-layout */
+        if (((StgSub308 *)h)->f14 & 4) {
             rec->anim_id = 1;
         }
-        if (*(u16 *)((u8 *)h + 0x14) & 0x100) { /* PS1-layout */
+        if (((StgSub308 *)h)->f14 & 0x100) {
             rec->anim_id = 2;
         }
         break;
     case 1:
         if (rec->fA7 == -1) { /* fA7 is read again in case 2: one cached local changes 25 lines, 524 -> 532 B */
-            if (*(u16 *)((u8 *)h + 0x14) & 4) { /* PS1-layout */
+            if (((StgSub308 *)h)->f14 & 4) {
                 rec->anim_id = 1;
                 rec->prev_anim_id = 0xFF;
             } else {
                 rec->anim_id = 0;
             }
         }
-        if (*(u16 *)((u8 *)h + 0x14) & 0x100) { /* PS1-layout */
+        if (((StgSub308 *)h)->f14 & 0x100) {
             rec->anim_id = 2;
         }
         break;
@@ -1956,7 +1978,7 @@ void St0b_step_flagged_substates(StgRec *rec, s32 *h) {
         break;
     }
     PS1_FN(StgFnSub, St0b_ground_probe_actor_mode_handlers[rec->f09])(rec, (u8 *)h); /* f09 is read again for the switch: one cached local changes 43 lines */
-    flags = *(u16 *)((u8 *)h + 0x14); /* PS1-layout */
+    flags = ((StgSub308 *)h)->f14;
     if (flags & 1) {
         switch (rec->f09) {
         case 0:
@@ -1984,7 +2006,7 @@ clear_mode:
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
-        *(u16 *)((u8 *)h + 0x14) = *(u16 *)((u8 *)h + 0x14) & 0xFFFE; /* PS1-layout */
+        ((StgSub308 *)h)->f14 = ((StgSub308 *)h)->f14 & 0xFFFE;
     }
 }
 
@@ -2129,7 +2151,7 @@ extern s16 St0b_lean_sway_angles[36];
  * rec f56 the yaw, f58 the lean): bit 0x10 / 0x8 turns the yaw by +0x20 / -0x20 (mod 0x1000) and leans it down to -0x80 / up to 0x80 in steps of 8, counter = -1; otherwise, counter -1:
  * the lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table St0b_lean_sway_angles[counter % 36] and the counter runs up (mod 0x8000). */
 void St0b_step_turn_lean_sway(StgRec *rec, u8 *blk) {
-    u32 f = *(u16 *)(blk + 0x14); /* PS1-layout */
+    u32 f = ((StgSub308 *)blk)->f14;
 
     if (f & 0x10) {
         rec->f56 = ((u16)rec->f56 + 0x20) & 0xFFF;
@@ -2187,30 +2209,30 @@ void St0b_step_vertical_toward_limit(StgRec *rec, u8 *blk) {
         limit = -0x7D0; /* matching form: see above */
     }
     if (rec->pos.y > limit) { /* matching form: y on the left (operand order decides the load order) */
-        t = *(s16 *)(blk + 0x20); /* PS1-layout */
+        t = ((StgSub308 *)blk)->f20;
         if (t < 0x20) {
-            *(s16 *)(blk + 0x20) = t + 8; /* PS1-layout */
+            ((StgSub308 *)blk)->f20 = t + 8;
         }
-        *(s16 *)(blk + 0x22) = 8; /* PS1-layout */
+        ((StgSub308 *)blk)->f22 = 8;
         t = (u16)rec->pos.y - *(u16 *)(blk + 0x20); /* PS1-layout */
         rec->pos.y = t;
         if (t < limit) {
             rec->pos.y = limit;
         }
     } else if (rec->pos.y < limit) {
-        t = *(s16 *)(blk + 0x22); /* PS1-layout */
+        t = ((StgSub308 *)blk)->f22;
         if (t < 0x20) {
-            *(s16 *)(blk + 0x22) = t + 8; /* PS1-layout */
+            ((StgSub308 *)blk)->f22 = t + 8;
         }
-        *(s16 *)(blk + 0x20) = 8; /* PS1-layout */
+        ((StgSub308 *)blk)->f20 = 8;
         t = (u16)rec->pos.y + *(u16 *)(blk + 0x22); /* PS1-layout */
         rec->pos.y = t;
         if (limit < t) {
             rec->pos.y = limit;
         }
     } else {
-        *(s16 *)(blk + 0x22) = 8; /* PS1-layout */
-        *(s16 *)(blk + 0x20) = 8; /* PS1-layout */
+        ((StgSub308 *)blk)->f22 = 8;
+        ((StgSub308 *)blk)->f20 = 8;
     }
     rec->f20 = (u32)(s32)rec->pos.y << 16;
 }
@@ -2242,7 +2264,7 @@ void St0b_step_lake_advance_and_turn_flags(StgRec *rec, u8 *blk) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (rec->state == 0) {
-        *(s16 *)(blk + 0x18) = (*(s16 *)(blk + 0x16) % 40) + 0x5A; /* PS1-layout */
+        ((StgSub308 *)blk)->f18 = (*(s16 *)(blk + 0x16) % 40) + 0x5A; /* PS1-layout */
         rec->state = rec->state + 1;
     }
     r = func_8003648C(blk + 0x40, (u8 *)rec);
@@ -2252,21 +2274,21 @@ void St0b_step_lake_advance_and_turn_flags(StgRec *rec, u8 *blk) {
         *(s16 *)(blk + 0x26) = v26 - 0x30; /* PS1-layout */
     }
     if (r != 0) {
-        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x20; /* PS1-layout */
+        ((StgSub308 *)blk)->f14 = ((StgSub308 *)blk)->f14 | 0x20;
     } else {
-        *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) & 0xFFDF; /* PS1-layout */
-        if ((rec->f0C == 2) && (*(s16 *)(blk + 0x18) < 0) && ((s8)rec->f0F == 0)) {
+        ((StgSub308 *)blk)->f14 = ((StgSub308 *)blk)->f14 & 0xFFDF;
+        if ((rec->f0C == 2) && (((StgSub308 *)blk)->f18 < 0) && ((s8)rec->f0F == 0)) {
             if ((s32)((u32)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) << 16) > 0) {
-                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 0x11; /* PS1-layout */
+                ((StgSub308 *)blk)->f14 = ((StgSub308 *)blk)->f14 | 0x11;
             } else {
-                *(u16 *)(blk + 0x14) = *(u16 *)(blk + 0x14) | 9; /* PS1-layout */
+                ((StgSub308 *)blk)->f14 = ((StgSub308 *)blk)->f14 | 9;
             }
         }
     }
     if ((rec->f0C == 1) && (*(s16 *)(blk + 0x26) < 0)) {
-        *(u16 *)(blk + 0x14) = (*(u16 *)(blk + 0x14) & 0xFFDF) | 9; /* PS1-layout */
+        ((StgSub308 *)blk)->f14 = (((StgSub308 *)blk)->f14 & 0xFFDF) | 9;
     }
-    *(s16 *)(blk + 0x18) = (u16)*(s16 *)(blk + 0x18) - 1; /* PS1-layout */
+    ((StgSub308 *)blk)->f18 = (u16)((StgSub308 *)blk)->f18 - 1;
 }
 
 s32 Stg_actor_faces_player(StgRec *);
@@ -2277,16 +2299,16 @@ void St0b_step_timed_contact_advance(StgRec *rec, u8 *contact_state) {
     if (rec->state == 0) {
         /* the store is written in each arm: a shared local or a ?: puts the 0x40 in a0 (3 lines differ) or grows the function */
         if (rec->f0C == 1) {
-            *(s16 *)((u8 *)contact_state + 0x18) = 0x40; /* PS1-layout */
+            ((StgSub308 *)contact_state)->f18 = 0x40;
         } else {
-            *(s16 *)((u8 *)contact_state + 0x18) = (*(u16 *)((u8 *)contact_state + 0x16) & 0x1F) + 0x40; /* PS1-layout */
+            ((StgSub308 *)contact_state)->f18 = (*(u16 *)((u8 *)contact_state + 0x16) & 0x1F) + 0x40; /* PS1-layout */
         }
         rec->state = rec->state + 1;
     }
     func_8002FEA4((u8 *)rec, 0x120, 0, 0);
     if ((rec->f0C == 1) || (*(s8 *)&rec->f0F == 1)) {
         Chase_reset((u8 *)contact_state + 0x40); /* PS1-layout */
-        if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
+        if (((StgSub308 *)contact_state)->f18 == 0) {
             rec->f0C = 0;
             goto set_flag;
         }
@@ -2295,32 +2317,13 @@ void St0b_step_timed_contact_advance(StgRec *rec, u8 *contact_state) {
         if (Stg_actor_faces_player(rec) != 0) {
             goto set_flag;
         }
-        if (*(s16 *)((u8 *)contact_state + 0x18) /* PS1-layout */ == 0) {
+        if (((StgSub308 *)contact_state)->f18 == 0) {
 set_flag:
-            *(u16 *)((u8 *)contact_state + 0x14) = (*(u16 *)((u8 *)contact_state + 0x14) & 0xFFE7) | 1; /* PS1-layout */
+            ((StgSub308 *)contact_state)->f14 = (((StgSub308 *)contact_state)->f14 & 0xFFE7) | 1;
         }
     }
-    *(s16 *)((u8 *)contact_state + 0x18) = (u16)*(s16 *)((u8 *)contact_state + 0x18) - 1; /* PS1-layout */
+    ((StgSub308 *)contact_state)->f18 = (u16)((StgSub308 *)contact_state)->f18 - 1;
 }
-
-typedef struct {
-    u8 pad00[0x4];
-    u32 f04;        /* 0x04 (record +0x30C): address of an effect */
-    u8 pad08[0xC];
-    u16 f14;        /* 0x14 */
-    u8 f16;         /* 0x16 */
-    u8 pad17;
-    s16 f18;        /* 0x18 */
-    u8 pad1A[0x2];
-    s16 f1C;        /* 0x1C */
-    u8 pad1E[0x6];
-    u16 f24;        /* 0x24 */
-    u8 pad26[0x6];
-    u32 f2C;        /* 0x2C */
-    s32 f30;        /* 0x30 */
-    s32 f34;        /* 0x34 */
-} StgSub308; /* the sub-record at +0x308 as Stg_step_lake_actor_descent_burst sees it (PS1-layout) */
-PS1_LAYOUT(StgSub308, 0x38);
 
 /* Advances the actor's descent and spawns effects before the burst. The burst clears f00 bit 1,
  * then sets the completion bit in the actor sub-record. */
