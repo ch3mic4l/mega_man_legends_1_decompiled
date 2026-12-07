@@ -646,7 +646,7 @@ void Stage_pickup_drop_first(void *, void *);
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
  * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
 void Stg_roamer_defeat(StgRec *rec) {
-    StgSub *sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    StgSub *sub = &rec->sub;
     StgFx *fx;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     u32 left; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
@@ -678,10 +678,10 @@ void Stg_roamer_defeat(StgRec *rec) {
             i++;
         } while (i < 6);
         *(s8 *)((u8 *)rec + 0xFB) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x103) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x107) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
+        rec->f103 = -1;
+        rec->f107 = -1;
+        rec->f10B = -1;
+        rec->f10F = -1;
         Stage_pickup_drop_first(rec, rec->f180);
         /* fall through */
     case 1:
@@ -1528,8 +1528,8 @@ void Stg_roamer_rise_and_drop(StgRec *rec) {
         rec->f00 |= 2;
         sub->f4 = 8;
         sub->f8 = 0;
-        *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
+        rec->f10B = -1;
+        rec->f10F = -1;
         /* fallthrough */
     case 2:
         if (--sub->f4 < 0) {
@@ -1582,8 +1582,8 @@ void Stg_roamer_throw_child(StgRec *obj) {
         sub->f4 = 0xF;
         obj->state = 1;
         obj->f350 = 0;
-        *(s8 *)((u8 *)obj + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)obj + 0x10F) = -1; /* PS1-layout */
+        obj->f10B = -1;
+        obj->f10F = -1;
         obj->f00 |= 2;
         /* fall through */
     case 1:
@@ -1653,8 +1653,8 @@ void Stg_roamer_throw_companion(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 0x30;
-        *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
+        rec->f10B = -1;
+        rec->f10F = -1;
         sub->f4 = 0xF;
         rec->f0D = 0;
         rec->f350 = 0;
@@ -1684,7 +1684,7 @@ void Stg_roamer_throw_companion(StgRec *rec) {
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* the table entry is looked up again for each use (a kept pointer takes another register) */
         tgt = PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E]);
-        *(SVECTOR *)((u8 *)tgt + 0xC4) = tgt->f180[0]; /* PS1-layout */
+        ((StgProbeRec *)tgt)->probe = tgt->f180[0]; /* the probe position at 0xC4 (StgProbeRec, as st1a and st10) */
         *(u16 *)((u8 *)PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
         Math_aim_at_target((u8 *)obj, (u8 *)PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E]), 0x18, 0);
         PS1_P(StgRec, St03_paired_companions[(s8)PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E])->f0D])->f0F &= 0xBF;
