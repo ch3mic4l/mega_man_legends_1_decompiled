@@ -1818,12 +1818,12 @@ void Stg_take_hit_knock_back(StgRec *rec) {
         if (damage != 0) {
             start_recoil = 0;
             if (rec->f09 == 6) {
-                func_8001A050(0xA3, (StgPos *)((u8 *)rec + 0x14)); /* PS1-layout */
+                func_8001A050(0xA3, &rec->pos);
                 return;
             }
             rec->f6E = (rec->f6E - damage);
             rec->fB2 = (rec->fB2 + damage);
-            func_8001A050(0xA0, (StgPos *)((u8 *)rec + 0x14)); /* PS1-layout */
+            func_8001A050(0xA0, &rec->pos);
             rec->f15E = 0x7FFF;
             if (rec->f6E <= 0) {
                 rec->f6E = 0;
@@ -1835,7 +1835,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
                 func_800322A8((u8 *)rec, 0xB, 0);
                 rec->fB2 = 0;
                 tail->f30 = 0;
-                bearing = func_80031F84((StgPos *)((u8 *)rec + 0x14 /* PS1-layout: the address of pos (+0x14) passed to func_80031F84 as a byte pointer */), (u8 *)&tail->bearing_pos, rec->f56, 0);
+                bearing = func_80031F84(&rec->pos, (u8 *)&tail->bearing_pos, rec->f56, 0);
                 if (bearing & 0xFFFF0000) {
                     rec->f56 = bearing;
                 } else {
@@ -2085,11 +2085,11 @@ void Stg_actor_spark_attack_run(StgRec *record) {
         spawned = func_80031518();
         if (spawned != NULL) {
             m = (StgMove *)spawned;
-            spawned[0] = 1; /* PS1-layout */
-            spawned[2] = 5; /* PS1-layout */
-            spawned[3] = 0; /* PS1-layout */
-            spawned[0xF] = record->f01; /* PS1-layout */
-            m->pos = *(StgPos *)((u8 *)record + 0x188); /* PS1-layout */
+            ((StgRec *)spawned)->f00 = 1;
+            ((StgRec *)spawned)->f02 = 5;
+            ((StgRec *)spawned)->f03 = 0;
+            ((StgRec *)spawned)->f0F = record->f01;
+            m->pos = *(StgPos *)&record->f180[1]; /* the pos half of the 8-byte vector f180[1] (+0x188) */
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
