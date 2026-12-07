@@ -5753,7 +5753,8 @@ void Stg_effect_init_lifetime(u8 *h) {
 
 /* The mover halfwords of the rising sprite effect's 0x48-byte record (PS1-layout, partial view; m7-subrec18): the position x, y, z at
  * 0x1C..0x21, the velocities at 0x28..0x2D and the vertical acceleration at 0x2E, all read and written as unsigned halfwords (lhu).
- * Readers of every field: Stg_effect_rise_to_apex and Stg_effect_fade_step. StgFx has signed or word fields at these offsets. */
+ * Readers of every field: Stg_effect_rise_to_apex and Stg_effect_fade_step; Stg_fx_spawn_arc_burst seeds the velocities. StgFx has
+ * signed or word fields at these offsets. */
 typedef struct {
     u8 pad00[0x1C];
     u16 x;       /* 0x1C */
@@ -5945,10 +5946,10 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
                 fx->f22 = row->a.fC;
                 fx->f23 = row->a.fD;
             }
-            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * row->head.speed) >> 12;
-            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * row->head.speed) >> 12;
-            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = row->head.f2;
-            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = row->head.f4;
+            ((St0bRiseFx *)fx)->vel_x = (rsin(angle) * row->head.speed) >> 12;
+            ((St0bRiseFx *)fx)->vel_z = (rcos(angle) * row->head.speed) >> 12;
+            ((St0bRiseFx *)fx)->vel_y = row->head.f2;
+            ((St0bRiseFx *)fx)->accel_y = row->head.f4;
             fx->f24 = row->head.f6;
         }
         angle += step + (rand() & 0x3F);
