@@ -164,12 +164,12 @@ s32 func_80048E6C(u8 *arg0);
 /* The roaming NPC's group at +0x348 of its record as Stg_roaming_npc_step and Stg_npc_set_turn_rate reach it from one base held in a
  * register (a view cast from the record at +0x348; offsets from 0x348 in the comments): the three per-frame turn steps (StgRec f360, f362, f364), which
  * Stg_npc_set_turn_rate sets (0, the turn rate, 0; sh) and Stg_roaming_npc_step adds to rot_x, f56 and rot_z (modes 1 and 6; lhu).
- * Stg_npc_set_turn_rate also reads the rate (lhu 0x362) before it picks the new one. The first word (StgRec sub) is cleared as one word. */
+ * Stg_npc_set_turn_rate also reads the rate (lhu 0x362) before it picks the new one. The first word (StgRec sub) is cleared as one word.
+ * Only the turn rate (+0x1A) is typed: it has two readers; the steps at +0x18 and +0x1C have one (Stg_roaming_npc_step) and stay raw. */
 typedef struct {
-    u8 pad0[0x18];
-    u16 turn_x;     /* 0x18 (StgRec f360), the step added to rot_x */
+    u8 pad0[0x1A];  /* 0x18 and the step at 0x1C: one reader each, raw tagged accesses */
     u16 turn_y;     /* 0x1A (StgRec f362), the step added to f56: the turn rate */
-    u16 turn_z;     /* 0x1C (StgRec f364), the step added to rot_z */
+    u8 pad1C[2];
 } St10NpcTurn348;
 PS1_LAYOUT(St10NpcTurn348, 0x1E);
 
@@ -197,9 +197,9 @@ void Stg_roaming_npc_step(StgRec *actor) {
         actor->f08 = 1;
         break;
     case 1:
-        actor->rot_x = (actor->rot_x + sub->turn_x) & 0xFFF;
+        actor->rot_x = (actor->rot_x + *(u16 *)((u8 *)sub + 0x18)) & 0xFFF; /* PS1-layout */
         actor->f56 = (actor->f56 + sub->turn_y) & 0xFFF;
-        actor->rot_z = (actor->rot_z + sub->turn_z) & 0xFFF;
+        actor->rot_z = (actor->rot_z + *(u16 *)((u8 *)sub + 0x1C)) & 0xFFF; /* PS1-layout */
         if (Stg_npc_move_or_free(actor, &probe) & 0xFF) { /* & 0xFF kept: without it 40 differing lines, 1088 -> 1084 B */
             return;
         }
@@ -392,9 +392,9 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
             velocity = -signed_velocity;
         }
     }
-    sub_bytes->turn_x = 0;
+    *(s16 *)((u8 *)sub_bytes + 0x18) = 0; /* PS1-layout */
     sub_bytes->turn_y = velocity;
-    sub_bytes->turn_z = 0;
+    *(s16 *)((u8 *)sub_bytes + 0x1C) = 0; /* PS1-layout */
 }
 
 /* d = Actor_position_distance(Player_work, obj). d below 0x190: f08 = 4. d from 0x190 to 0x257, when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1). d of 0x258 or more, when f08 is 0 or 3 or above: f08 = 1, func_800322A8(obj, 1, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1).
