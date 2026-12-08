@@ -7795,12 +7795,12 @@ void Stg_tile_cube_restore(StgRec *obj) {
         *(s16 *)&obj->f20 = (s32)((u32)obj->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)obj->f0C << 10), (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         for (i = 0, k = 0; i < 4; i++, k += 4) {
-            u8 *e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
+            St05TileByteRow *e = PS1_P(St05TileByteRow, ((St05Cube *)obj)->f44) + i;
 
-            e[1] -= St05_tile_vertex_0_v_offsets[k]; /* PS1-layout */
-            e[3] -= St05_tile_vertex_1_v_offsets[k]; /* PS1-layout */
-            e[5] -= St05_tile_vertex_2_v_offsets[k]; /* PS1-layout */
-            e[7] -= St05_tile_vertex_3_v_offsets[k]; /* PS1-layout */
+            e->byte01 -= St05_tile_vertex_0_v_offsets[k];
+            e->byte03 -= St05_tile_vertex_1_v_offsets[k];
+            e->byte05 -= St05_tile_vertex_2_v_offsets[k];
+            e->byte07 -= St05_tile_vertex_3_v_offsets[k];
         }
         return;
     }
