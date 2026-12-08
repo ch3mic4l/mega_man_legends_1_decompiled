@@ -60,7 +60,10 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
   - *Locals and parameters* (`arg0`, `temp_v0`, `var_s0`, `sp10`, m2c's defaults): every one gets a name for its role (`obj`, `count`,
     `i`, `angle_y`, `out_pos`). The names never reach the object code (a `static` local does: it is a symbol, rename it as a global), so this is always possible and needs no table row; `make check`
     proves the bytes did not change. Keep the declaration order and types as they are (those can change the code), avoid shadowing a
-    global or another local, and leave the codegen comments in place.
+    global or another local, and leave the codegen comments in place. In a **FAKEMATCH** body the locals and parameters that already have
+    readable names may be renamed too (FMLOC-Q1 (a), user 2026-12-07): a consistent one-to-one rename in its own `[sym]` commit, no
+    global, field, type or callee beyond ruling 18, proved by `tools/fakematch.py --check` and `make check` green at that commit; a
+    local spelled like a member the body also uses (`clut` beside `p->clut`) cannot be told apart by the token check and keeps its name.
   - *Globals* (`D_800XXXXX`) the function reads or writes: a name when the meaning is certain (the rules above, a table row, "Renaming
     a symbol" with its PC step; the PC side also keys data names in `config/pc_native_data.yaml` and `config/pc_lint_acknowledged.yaml`).
     One that is not certain keeps `D_` and the function's comment says what it holds as far as known.
