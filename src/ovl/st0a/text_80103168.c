@@ -378,7 +378,7 @@ void Stg_step_woods_actor_retreat(StgRec *actor, u8 *unused, s16 *counters) {
         if (actor->fA4 >= 0xA && actor->fA4 < 0x1B) {
             func_8002FEA4((u8 *)actor, 0x30, -0x30, 0);
         } else if (actor->fA4 == 0x1B) {
-            *(s16 *)((u8 *)actor + 0x16) = -0x34; /* PS1-layout */
+            actor->pos.y = -0x34;
             actor->f20 = 0xFFCC0000;
         }
         if (actor->fA7 != -1) {
@@ -668,7 +668,7 @@ void Stg_step_woods_partner_descent(StgRec *actor, u8 *unused, s16 *counters) {
         if (actor->fA4 >= 0xA && actor->fA4 < 0x1B) {
             func_8002FEA4((u8 *)actor, 0x30, -0x30, 0);
         } else if (actor->fA4 == 0x1B) {
-            *(s16 *)((u8 *)actor + 0x16) = -0x34; /* PS1-layout */
+            actor->pos.y = -0x34;
             actor->f20 = 0xFFCC0000;
         }
         if (actor->fA7 == -1) {
@@ -798,7 +798,7 @@ void St0a_servbot_run(u8 *record_bytes) {
     ((StgMove *)record_bytes)->rot2 = ((StgMove *)record_bytes)->rot;
     ((StgRec *)record_bytes)->f15E = 0x4210;
     s = (u8 *)record_bytes + 0x328; /* PS1-layout */
-    *(u16 *)((u8 *)record_bytes + 0x32A) = rand(); /* PS1-layout */
+    ((StgRec *)record_bytes)->f32A = rand();
     if (func_8003648C((u8 *)record_bytes + 0x34C, (u8 *)record_bytes) != 0) { /* PS1-layout */
         *(u16 *)s = *(u16 *)s | 0x10;
     } else {
@@ -878,14 +878,14 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
     case 0:
         servbot->anim_id = 9;
         servbot->state++;
-        *(s16 *)(group + 4) = 0xA; /* PS1-layout */
-        *(s16 *)(group + 6) = 0; /* PS1-layout */
-        *(u32 *)(group + 0x3C) = PS1_A(func_80031518()); /* PS1-layout */
-        if (*(u32 *)(group + 0x3C) != 0) { /* PS1-layout */
-            PS1_P(u8, *(u32 *)(group + 0x3C))[0] = 1; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(group + 0x3C))[2] = 6; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(group + 0x3C))[3] = 0x81; /* PS1-layout */
-            PS1_P(u8, *(u32 *)(group + 0x3C))[8] = 4; /* PS1-layout */
+        ((StgGrp328 *)group)->f04 = 0xA;
+        ((StgGrp328 *)group)->f06 = 0;
+        ((StgGrp328 *)group)->f3C = PS1_A(func_80031518());
+        if (((StgGrp328 *)group)->f3C != 0) {
+            PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f00 = 1;
+            PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f02 = 6;
+            PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f03 = 0x81;
+            PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f08 = 4;
             *(u16 *)group |= 0x20;
         }
         /* fall through */
@@ -896,8 +896,8 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         }
         *(u16 *)(group + 6) += 1; /* PS1-layout */
         func_8002FEA4((u8 *)servbot, 0xC0, 0, 0);
-        ((StgMove *)PS1_P(u8, *(u32 *)(group + 0x3C)))->fix = ((StgMove *)servbot)->fix; /* PS1-layout */
-        *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0x20) = (u32)(s32)(servbot->pos.y - 0x64) << 16; /* PS1-layout */
+        ((StgMove *)PS1_P(u8, ((StgGrp328 *)group)->f3C))->fix = ((StgMove *)servbot)->fix;
+        PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f20 = (u32)(s32)(servbot->pos.y - 0x64) << 16;
         func_80030150(((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)group)->f3C))->fix.values, ((StgMotionArr *)PS1_P(u8, ((StgGrp328 *)group)->f3C))->pos.values); /* PS1-layout */
         break;
     case 2:
@@ -906,18 +906,18 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         if ((s16)turn_delta >= 0 ? (s16)turn_delta < 0x80 : -(s16)turn_delta < 0x80) {
             servbot->anim_id = 0x30;
             servbot->state++;
-            *(s16 *)(group + 4) = 0xF; /* PS1-layout */
+            ((StgGrp328 *)group)->f04 = 0xF;
         }
         break;
     case 3:
         *(u16 *)(group + 4) -= 1; /* PS1-layout */
         if ((s32)((u32)*(u16 *)(group + 4) << 16) == 0) { /* PS1-layout; the shifted halfword: the plain (s16) test compiles to an andi mask instead of the original sll */
             if (*(u16 *)group & 0x20) {
-                PS1_P(u8, *(u32 *)(group + 0x3C))[3] = 0x80; /* PS1-layout */
-                PS1_P(u8, *(u32 *)(group + 0x3C))[8] = 0; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0x64) = servbot->f56; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0x9C) = 0x20; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)(group + 0x3C)) + 0xA0) = 0xC; /* PS1-layout */
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f03 = 0x80;
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f08 = 0;
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f64 = servbot->f56;
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->f9C = 0x20;
+                PS1_P(StgRec, ((StgGrp328 *)group)->f3C)->fA0 = 0xC;
                 *(u16 *)group &= 0xFFDF;
             }
             servbot->anim_id = 9;
@@ -929,7 +929,7 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         servbot->f56 = (servbot->f56 + turn_delta) & 0xFFF;
         if ((s16)turn_delta == 0) {
             servbot->state++;
-            *(s16 *)(group + 4) = 0xA; /* PS1-layout */
+            ((StgGrp328 *)group)->f04 = 0xA;
         }
         break;
     case 5:
@@ -943,13 +943,25 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         break;
     case 6:
         *(u16 *)group |= 1;
-        PS1_P(u8, *(u32 *)(group + 0x40))[0xF] |= 2; /* PS1-layout */
+        PS1_P(StgRec, ((StgGrp328 *)group)->f40)->f0F |= 2;
         break;
     }
     if (servbot->fA6 != 0) {
         func_8001A050(0xD7, &servbot->pos);
     }
 }
+
+/* The two object addresses a Servbot record keeps at 0x364 and 0x368 (PS1-layout: a view over the whole record; StgRec has the halfwords
+ * f364..f36A there, which other kinds use): the bomb it carries (func_80031518, a StgRec; the same word as StgGrp328 f3C in
+ * Stg_step_servbot_bomb_throw) and the record func_80036294 found for its f0C (St0aTail35C link, St0a_servbot_init), whose heading it
+ * turns from and whose f0F bits it sets. Readers (lw): bomb: Stg_step_servbot_hit_reaction, Stg_step_servbot_bomb_throw (as group f3C);
+ * link: Stg_step_servbot_hit_reaction, St0a_servbot_damage_take. */
+typedef struct {
+    u8 pad0[0x364];
+    u32 bomb;       /* 0x364, address of a StgRec (PS1_P) */
+    u32 link;       /* 0x368, address of a StgRec (PS1_P) */
+} St0aServbotLinks;
+PS1_LAYOUT(St0aServbotLinks, 0x36C);
 
 /* Plays the Servbot's hit animations and backs away. If it is still carrying a bomb, delivers
  * it and signals the boss. Signals the end of the hit reaction after retreating. */
@@ -958,7 +970,7 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
     case 0:
         rec->state++;
         rec->anim_id = 0x25;
-        rec->f56 = (PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x368))->f56 + 0x800) & 0xFFF; /* PS1-layout */
+        rec->f56 = (PS1_P(StgRec, ((St0aServbotLinks *)rec)->link)->f56 + 0x800) & 0xFFF;
         rec->f110 = 7;
         rec->f328 &= ~8;
         rec->f32C = 4;
@@ -971,10 +983,10 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
             rec->state++;
             /* NEEDED: f328 is re-read here (a cached local: 464 B, 18 lines off) */
             if (rec->f328 & 0x20) {
-                PS1_P(u8, *(u32 *)((u8 *)rec + 0x364))[8] = 0; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364 /* PS1-layout */)) + 0x64) = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x368))->f56; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364)) + 0x9C) = 0x20; /* PS1-layout */
-                *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364)) + 0xA0) = 4; /* PS1-layout */
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->bomb)->f08 = 0;
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->bomb)->f64 = PS1_P(StgRec, ((St0aServbotLinks *)rec)->link)->f56;
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->bomb)->f9C = 0x20;
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->bomb)->fA0 = 4;
             }
         }
         break;
@@ -983,16 +995,16 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
         if ((s16)rec->f32E < 0) {
             rec->state++;
             if (rec->f328 & 0x20) {
-                func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364))); /* PS1-layout */
+                func_800318D8(PS1_P(u8, ((St0aServbotLinks *)rec)->bomb));
                 rec->f328 &= 0xFFDF;
-                PS1_P(u8, *(u32 *)((u8 *)rec + 0x368))[0xF] |= 4; /* PS1-layout */
+                PS1_P(StgRec, ((St0aServbotLinks *)rec)->link)->f0F |= 4;
             }
         }
         func_8002FEA4((u8 *)rec, -0xB0, 0, 0);
         break;
     case 3:
         rec->f328 |= 9;
-        PS1_P(u8, *(u32 *)((u8 *)rec + 0x368))[0xF] |= 2; /* PS1-layout */
+        PS1_P(StgRec, ((St0aServbotLinks *)rec)->link)->f0F |= 2;
         break;
     }
 }
@@ -1015,7 +1027,7 @@ s32 St0a_servbot_damage_take(u8 *record_bytes) {
                 ((StgRec *)record_bytes)->f332 = ((StgRec *)record_bytes)->f332 + amt;
                 if ((((StgRec *)record_bytes)->f33C & 0x20000000) || (((StgRec *)record_bytes)->f332 >= PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)record_bytes)->f02])[0x29] /* PS1-layout */)) {
                     func_8001A050(0xA2, &((StgRec *)record_bytes)->pos);
-                    face = PS1_P(StgRec, *(u32 *)(record_bytes + 0x368))->f56; /* PS1-layout */
+                    face = PS1_P(StgRec, ((St0aServbotLinks *)record_bytes)->link)->f56;
                     ((StgRec *)record_bytes)->f09 = 1;
                     *(u16 *)(record_bytes + 0xA) = 0; /* PS1-layout */
                     ((StgRec *)record_bytes)->f332 = 0;
@@ -1147,7 +1159,7 @@ void Stg_near_actor_step(StgRec *actor) {
     sub = &actor->sub;
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         move = (StgMove *)actor;
-        actor->prev_anim_id = ((u8 *)actor)[0xAC]; /* PS1-layout */
+        actor->prev_anim_id = *(u8 *)&actor->anim_id; /* fAC is a signed byte in StgRec; the original reads it with lbu */
         *(Bytes8 *)&move->pos2 = *(Bytes8 *)&move->pos;
         move->fix2 = move->fix;
         *(Bytes8 *)&move->rot2 = *(Bytes8 *)&move->rot;
@@ -1160,8 +1172,8 @@ void Stg_near_actor_step(StgRec *actor) {
             actor->pos.y = func_80048E6C((u8 *)actor);
             actor->f20 = (u32)actor->pos.y << 16;
         }
-        if (actor->prev_anim_id != ((u8 *)actor)[0xAC]) { /* PS1-layout */
-            func_800322A8((u8 *)actor, ((u8 *)actor)[0xAC], 0); /* PS1-layout */
+        if (actor->prev_anim_id != *(u8 *)&actor->anim_id) {
+            func_800322A8((u8 *)actor, *(u8 *)&actor->anim_id, 0);
         } else {
             func_80032488(actor);
         }
@@ -1338,9 +1350,9 @@ void Stg_near_mode1_walk(StgRec *r) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode1_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: halfword countdown at +0x350 (StgRec f350 is s16; the decrement loads it with lhu) */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -1565,9 +1577,9 @@ void Stg_near_mode2_walk(StgRec *r) {
             r->pos = r->f354;
             goto snap;
         }
-        /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as r->f362, so this is always true here); r->f362 compiles
-         * differently, and StgSubTail has no f1A field */
-        if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
+        /* codegen: the original reloads f362 through the tail pointer (StgSubTail f1A, the same halfword as r->f362, so this is always true here);
+         * r->f362 compiles differently */
+        if (tail->f1A == 0) {
             goto step;
         }
     }
@@ -1636,9 +1648,9 @@ void Stg_turn_step(StgRec *obj) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode2_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: halfword countdown at +0x350 (StgRec f350 is s16; the decrement loads it with lhu) */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -1857,9 +1869,9 @@ void Stg_wander_walk(StgRec *r) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_wander_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: halfword countdown at +0x350 (StgRec f350 is s16; the decrement loads it with lhu) */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
