@@ -458,7 +458,7 @@ def test_splatrc1_without_rerun_a_cleared_hold_reruns_the_same_merge_command():
 def test_splatrc1_rerun_drops_the_hold_and_merges_with_a_rerun_count(tmp_path, capsys):
     """`--rerun t243` records rerun 1 at the held revision; the next poll drops the hold and runs the merge under MML_ORCH_MJS_RERUN=1;
     a poll after an interrupted merge uses 1 again (mjs_job.py reattaches); a second failure holds it with rerun 1 until --rerun asks 2."""
-    sh, notes = Fake([dict(T243)], rc=1, output=CF), []
+    sh, notes = Fake([dict(T243)], rc=1, output=CF_JOB), []
     sh.load_reruns = lambda: am.load_reruns(tmp_path)
     am.step(sh, "mml", "m")
     held = tmp_path / am.HELD_FILE
@@ -471,7 +471,7 @@ def test_splatrc1_rerun_drops_the_hold_and_merges_with_a_rerun_count(tmp_path, c
     sh.rc, sh.output = 3, "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging\n"
     assert am.step(sh, "mml", "m", note=notes.append) is None                                          # interrupted: not now
     assert "t243" not in sh.held and "rerun 1 requested; hold dropped" in notes[0]
-    sh.rc, sh.output = 1, CF
+    sh.rc, sh.output = 1, CF_JOB
     assert am.step(sh, "mml", "m")[0].startswith("AUTOMERGE merge FAILED")
     assert sh.ran[1] == sh.ran[2] == ["env", "MML_ORCH_MJS_RERUN=1", "m", "decomp", "4" * 40, "x"]
     assert sh.held["t243"]["rerun"] == 1
