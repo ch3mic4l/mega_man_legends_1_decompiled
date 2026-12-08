@@ -4434,19 +4434,19 @@ extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp 
  * has bit 5), projected with an identity matrix. flags bit 3 links the primitive with the colour word at +4, else the colour is depth-cued through
  * DPCS and the byte table D_800C0DC0 gives the fog word at scratchpad 0xE0 (stored, not put in the primitive). Linked at depth / 8; the fourth
  * and third corners come from the first three by 2C - B and 2C - A. The word at +0 holds the texture page (low half) and the CLUT (high half),
- * the halfword at +0xE (the local clut) the UV origin of the 32 x 32 texel square; mac is the rotated point, v the three corners, sxy their
- * screen positions. Handler of Model_slot_draw_handlers (two of its entries). */
+ * the halfword at +0xE (the local clut) the UV origin of the 32 x 32 texel square; view is the rotated point, corner the three corners,
+ * screen their screen positions. Handler of Model_slot_draw_handlers (two of its entries). */
 /* FAKEMATCH(ps1-split, edited body): the record's words and halfwords behind the table's byte pointer (PS1_GET_BYTE_QUAD_WORD, PS1_GET_BYTES_HALF, PS1_GET_BYTES_S16), the scratchpad words and halfword (PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD, PS1_GET_SCRATCH_HALF), the primitive's colour / code word, texture words and last two screen words stored whole (PS1_SET_BYTE_QUAD_WORD, PS1_SET_BYTE_BYTE_HALF_WORD, PS1_SET_HALF_PAIR_WORD) (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the three vertex pads unset (PS1_RESIDUE: R2, user 2026-11-19). Functest src/pc/functest/Model_draw_billboard.c kept. */
 void Model_draw_billboard(u8 *rec, s32 flags) {
-    u32 id[8];
-    s32 mac[3];
-    SVECTOR v[3];
-    struct { s16 x, y; } sxy[3]; /* NEEDED: the halfwords SXY0..SXY2 are stored as (formlint: x as s32 12 differing lines, y as s32 11) */
-    POLY_FT4 *p;
-    u32 packet_addr;
+    u32 identity[8];
+    s32 view[3];
+    SVECTOR corner[3];
+    struct { s16 x, y; } screen[3]; /* NEEDED: the halfwords SXY0..SXY2 are stored as (formlint: x as s32 12 differing lines, y as s32 11) */
+    POLY_FT4 *prim;
+    u32 prim_addr;
     u32 *slot;
     u32 size;
-    s32 shift, depth;
+    s32 scale, depth;
     u16 clut; /* NEEDED: the record's halfword (formlint: u32 or s32 9 differing lines, 1344 -> 1340 B) */
 
     if (*(u8 *)SPAD(0x74) == 0) {
@@ -4455,8 +4455,8 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         gte_ldv0(rec + 8); /* PS1-layout */
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2_mac(mac);
-        if ((s32)(PS1_GET_SCRATCH_HALF(6) << 2) < mac[2] || mac[2] < 0xC0) {
+        gte_swc2_mac(view);
+        if ((s32)(PS1_GET_SCRATCH_HALF(6) << 2) < view[2] || view[2] < 0xC0) {
             return;
         }
         size = PS1_GET_BYTES_HALF(rec + 0x10); /* PS1-layout */
@@ -4466,99 +4466,99 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         gte_ldv0(rec + 8); /* PS1-layout */
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2_mac(mac);
-        if ((s32)(PS1_GET_SCRATCH_HALF(6) << 2) < mac[2]) {
+        gte_swc2_mac(view);
+        if ((s32)(PS1_GET_SCRATCH_HALF(6) << 2) < view[2]) {
             return;
         }
-        shift = *(u8 *)SPAD(0x74);
-        if (mac[2] < PS1_SRAV(0xC0, shift)) {
+        scale = *(u8 *)SPAD(0x74);
+        if (view[2] < PS1_SRAV(0xC0, scale)) {
             return;
         }
         gte_ctc2_tr(SPAD(8));
         /* PS1-layout: record XYZ at +0x08, +0x0A and +0x0C. */
-        v[0].vx = PS1_SLLV((u32)PS1_GET_BYTES_S16(rec + 8), shift);
-        v[0].vy = PS1_SLLV((u32)PS1_GET_BYTES_S16(rec + 0xA), shift);
-        v[0].vz = PS1_SLLV((u32)PS1_GET_BYTES_S16(rec + 0xC), shift);
-        PS1_RESIDUE(v[0].pad); /* the original never writes the pad halfword, which the second LWC2 loads with vz (stack residue on the PS1, zero on the host) */
-        gte_ldv0(v);
+        corner[0].vx = PS1_SLLV((u32)PS1_GET_BYTES_S16(rec + 8), scale);
+        corner[0].vy = PS1_SLLV((u32)PS1_GET_BYTES_S16(rec + 0xA), scale);
+        corner[0].vz = PS1_SLLV((u32)PS1_GET_BYTES_S16(rec + 0xC), scale);
+        PS1_RESIDUE(corner[0].pad); /* the original never writes the pad halfword, which the second LWC2 loads with vz (stack residue on the PS1, zero on the host) */
+        gte_ldv0(corner);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2_mac(mac);
-        if (mac[2] < 0) {
+        gte_swc2_mac(view);
+        if (view[2] < 0) {
             return;
         }
         size = PS1_SLLV((u32)PS1_GET_BYTES_HALF(rec + 0x10), *(u8 *)SPAD(0x74)); /* PS1-layout */
     }
-    id[0] = 0x1000;
-    id[1] = 0;
-    id[2] = 0x1000;
-    id[3] = 0;
-    id[4] = 0x1000;
-    id[5] = 0;
-    id[6] = 0;
-    id[7] = 0;
-    gte_ctc2_rt(id);
-    gte_ctc2_tr(id);
-    packet_addr = PS1_GET_SCRATCH_WORD(0x70);
-    PS1_SET_SCRATCH_WORD(0x70, packet_addr + sizeof(*p));
-    p = PS1_P(POLY_FT4, packet_addr);
+    identity[0] = 0x1000;
+    identity[1] = 0;
+    identity[2] = 0x1000;
+    identity[3] = 0;
+    identity[4] = 0x1000;
+    identity[5] = 0;
+    identity[6] = 0;
+    identity[7] = 0;
+    gte_ctc2_rt(identity);
+    gte_ctc2_tr(identity);
+    prim_addr = PS1_GET_SCRATCH_WORD(0x70);
+    PS1_SET_SCRATCH_WORD(0x70, prim_addr + sizeof(*prim));
+    prim = PS1_P(POLY_FT4, prim_addr);
     if (flags & 0x20) {
-        s32 i = PS1_GET_BYTES_HALF(rec + 0x12) & 0x3F; /* PS1-layout */
-        u32 sn = (D_800BBCF8[i] * size) >> 12;
-        u32 cs = (Math_cos_table[i] * size) >> 12;
+        s32 angle = PS1_GET_BYTES_HALF(rec + 0x12) & 0x3F; /* PS1-layout */
+        u32 sin_size = (D_800BBCF8[angle] * size) >> 12;
+        u32 cos_size = (Math_cos_table[angle] * size) >> 12;
 
-        v[0].vx = mac[0] - cs + sn;
-        v[0].vy = mac[1] - cs - sn;
-        v[1].vx = mac[0] + cs + sn;
-        v[1].vy = mac[1] - cs + sn;
+        corner[0].vx = view[0] - cos_size + sin_size;
+        corner[0].vy = view[1] - cos_size - sin_size;
+        corner[1].vx = view[0] + cos_size + sin_size;
+        corner[1].vy = view[1] - cos_size + sin_size;
     } else {
-        v[0].vx = mac[0] - size;
-        v[0].vy = mac[1] - size;
-        v[1].vx = mac[0] + size;
-        v[1].vy = mac[1] - size;
+        corner[0].vx = view[0] - size;
+        corner[0].vy = view[1] - size;
+        corner[1].vx = view[0] + size;
+        corner[1].vy = view[1] - size;
     }
-    v[2].vx = mac[0];
-    v[2].vy = mac[1];
-    depth = mac[2];
-    v[0].vz = v[1].vz = v[2].vz = depth;
-    PS1_RESIDUE(v[0].pad); /* the three pads are never written (as above): the VZ loads take them as their upper halves */
-    PS1_RESIDUE(v[1].pad);
-    PS1_RESIDUE(v[2].pad);
-    gte_ldv3(v);
+    corner[2].vx = view[0];
+    corner[2].vy = view[1];
+    depth = view[2];
+    corner[0].vz = corner[1].vz = corner[2].vz = depth;
+    PS1_RESIDUE(corner[0].pad); /* the three pads are never written (as above): the VZ loads take them as their upper halves */
+    PS1_RESIDUE(corner[1].pad);
+    PS1_RESIDUE(corner[2].pad);
+    gte_ldv3(corner);
     gte_ld_wait();
     gte_rtpt();
     slot = PS1_P(u32, PS1_GET_SCRATCH_WORD(0x3C)) + (depth >> 3);
     clut = PS1_GET_BYTES_HALF(rec + 0xE); /* PS1-layout */
     if (flags & 8) {
         /* PS1-layout: the record's colour word at +4 and its texture word at +0. */
-        PS1_SET_TAG_WORD(p->tag, (9u << PSX_TAG_LEN_SHIFT) | *slot);
-        *slot = PSX_LINK(p);
-        PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, PS1_GET_BYTE_QUAD_WORD(rec[4], rec[5], rec[6], rec[7]) | 0x2C000000);
-        PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, clut | (PS1_GET_BYTE_QUAD_WORD(rec[0], rec[1], rec[2], rec[3]) & 0xFFFF0000U));
+        PS1_SET_TAG_WORD(prim->tag, (9u << PSX_TAG_LEN_SHIFT) | *slot);
+        *slot = PSX_LINK(prim);
+        PS1_SET_BYTE_QUAD_WORD(prim->r0, prim->g0, prim->b0, prim->code, PS1_GET_BYTE_QUAD_WORD(rec[4], rec[5], rec[6], rec[7]) | 0x2C000000);
+        PS1_SET_BYTE_BYTE_HALF_WORD(prim->u0, prim->v0, prim->clut, clut | (PS1_GET_BYTE_QUAD_WORD(rec[0], rec[1], rec[2], rec[3]) & 0xFFFF0000U));
     } else {
-        u32 rgb;
+        u32 cued;
 
         /* PS1-layout: the record's colour word at +4 and its texture word at +0. */
         PS1_SET_SCRATCH_WORD(0xE0, (u32)D_800C0DC0[(depth / 0x200) & 0x1F] << 16);
         gte_lwc2(6, rec + 4, 0);
         gte_ld_wait();
         gte_dpcs();
-        PS1_SET_TAG_WORD(p->tag, (9u << PSX_TAG_LEN_SHIFT) | *slot);
-        *slot = PSX_LINK(p);
-        gte_swc2(22, &rgb, 0);
-        PS1_SET_BYTE_QUAD_WORD(p->r0, p->g0, p->b0, p->code, rgb);
-        PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, (clut | (PS1_GET_BYTE_QUAD_WORD(rec[0], rec[1], rec[2], rec[3]) & 0xFFFF0000U)) | PS1_GET_SCRATCH_WORD(0xE0));
+        PS1_SET_TAG_WORD(prim->tag, (9u << PSX_TAG_LEN_SHIFT) | *slot);
+        *slot = PSX_LINK(prim);
+        gte_swc2(22, &cued, 0);
+        PS1_SET_BYTE_QUAD_WORD(prim->r0, prim->g0, prim->b0, prim->code, cued);
+        PS1_SET_BYTE_BYTE_HALF_WORD(prim->u0, prim->v0, prim->clut, (clut | (PS1_GET_BYTE_QUAD_WORD(rec[0], rec[1], rec[2], rec[3]) & 0xFFFF0000U)) | PS1_GET_SCRATCH_WORD(0xE0));
     }
     /* PS1-layout: the record's texture word at +0. The original stores the first texture word a second time, without the fog word. */
-    PS1_SET_BYTE_BYTE_HALF_WORD(p->u0, p->v0, p->clut, (PS1_GET_BYTE_QUAD_WORD(rec[0], rec[1], rec[2], rec[3]) & 0xFFFF0000U) | clut);
-    PS1_SET_BYTE_BYTE_HALF_WORD(p->u1, p->v1, p->tpage, (PS1_GET_BYTE_QUAD_WORD(rec[0], rec[1], rec[2], rec[3]) << 16) | (clut + 0x1FU));
-    PS1_SET_BYTE_BYTE_HALF_WORD(p->u2, p->v2, p->pad0, clut + 0x1F00U);
-    PS1_SET_BYTE_BYTE_HALF_WORD(p->u3, p->v3, p->pad1, clut + 0x1F1FU);
-    gte_swc2_sxy3_at(sxy, 0, 4, 8);
-    gte_swc2(12, &p->x0, 0);
-    gte_swc2(13, &p->x1, 0);
-    PS1_SET_HALF_PAIR_WORD(p->x2, p->y2, ((u32)(sxy[2].y * 2 - sxy[1].y) << 16) | (u16)(sxy[2].x * 2 - sxy[1].x));
-    PS1_SET_HALF_PAIR_WORD(p->x3, p->y3, ((u32)(sxy[2].y * 2 - sxy[0].y) << 16) | (u16)(sxy[2].x * 2 - sxy[0].x));
+    PS1_SET_BYTE_BYTE_HALF_WORD(prim->u0, prim->v0, prim->clut, (PS1_GET_BYTE_QUAD_WORD(rec[0], rec[1], rec[2], rec[3]) & 0xFFFF0000U) | clut);
+    PS1_SET_BYTE_BYTE_HALF_WORD(prim->u1, prim->v1, prim->tpage, (PS1_GET_BYTE_QUAD_WORD(rec[0], rec[1], rec[2], rec[3]) << 16) | (clut + 0x1FU));
+    PS1_SET_BYTE_BYTE_HALF_WORD(prim->u2, prim->v2, prim->pad0, clut + 0x1F00U);
+    PS1_SET_BYTE_BYTE_HALF_WORD(prim->u3, prim->v3, prim->pad1, clut + 0x1F1FU);
+    gte_swc2_sxy3_at(screen, 0, 4, 8);
+    gte_swc2(12, &prim->x0, 0);
+    gte_swc2(13, &prim->x1, 0);
+    PS1_SET_HALF_PAIR_WORD(prim->x2, prim->y2, ((u32)(screen[2].y * 2 - screen[1].y) << 16) | (u16)(screen[2].x * 2 - screen[1].x));
+    PS1_SET_HALF_PAIR_WORD(prim->x3, prim->y3, ((u32)(screen[2].y * 2 - screen[0].y) << 16) | (u16)(screen[2].x * 2 - screen[0].x));
 }
 #undef SPAD
 
