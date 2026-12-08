@@ -289,7 +289,7 @@ void Stg_watch_update(StgRec *rec) {
  * Slot 2 of the watch record's state table St0e_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, ((StgWatchArea *)((u8 *)rec + 0x14))->current);
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, ((StgWatchArea *)((u8 *)rec + 0x14))->current); /* PS1-layout: shared watch area at record +0x14 */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = St0e_watch_spawn_pairs;
     StgWatchArea *w = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout: the shared watch area */
