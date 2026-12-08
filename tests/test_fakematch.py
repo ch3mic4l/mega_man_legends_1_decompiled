@@ -995,8 +995,8 @@ def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sy
     _commit(tmp_path, "[sym] member names")
     r = _range(tmp_path)
     assert r.returncode == 1 and "does not cover the member, tag or typedef name(s) f4D" in r.stdout, r.stdout
-    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("sel", "mode"))
-    _commit(tmp_path, "[sym] more names")          # `sel` was no default name: a change, not a naming pass
+    src.write_text(MARK + FUNC_A.replace("var_s0", "count").replace("rec->f4C", "rec->f4E"))
+    _commit(tmp_path, "[sym] more names")          # a member given another default member name: a change, not a naming pass
     r = _range(tmp_path)
     assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
     # the same default-name rename outside a [sym] commit is a change too
@@ -1006,6 +1006,85 @@ def test_body_check_allows_a_later_consistent_rename_of_default_names_only_in_sy
     _commit(tmp_path / "b", "[st05] tidy")
     r = _range(tmp_path / "b")
     assert r.returncode == 1 and "body differs" in r.stdout and "count" in r.stdout, r.stdout
+
+
+# FMLOC-Q1 (a), user 2026-12-07 23:2x: a [sym] naming pass may rename a FAKEMATCH body's NON-default locals and parameters
+# (consistent, one-to-one, declared at the same token positions in both revisions, no shadowing, no default name).
+LOC_FILE = ("extern s32 Stage_pos;\nextern s32 Stage_other;\n#define LIMIT 4\ntypedef int Count;\nvoid Stg_call(s32 x);\n"
+            "void func_B(s32 x);\n")
+FUNC_L = ("void func_A(StgRec *rec, s32 mode) {\n    u8 sel = rec->state;\n    s32 n, k;\n\n    n = sel + mode;\n    k = n + 1;\n"
+          "    if (k) {\n        s32 i = k * 2;\n        rec->state = i;\n    }\n    rec->level = k + Stage_pos;\n    func_B(k);\n}\n")
+
+
+def _loc_repo(tmp_path, new_body, subject="[sym] names", marker=MARK):
+    _promote(tmp_path, LOC_FILE + WRAP.format(body=FUNC_L, name="func_A"), LOC_FILE + MARK + FUNC_L)
+    (tmp_path / "src/ovl/st05/text.c").write_text(LOC_FILE + marker + new_body)
+    _commit(tmp_path, subject)
+    return _range(tmp_path)
+
+
+def _swap(text, a, b):
+    return re.sub(rf"\b({a}|{b})\b", lambda m: b if m[1] == a else a, text)
+
+
+@pytest.mark.parametrize("case, new_body", [
+    ("local", re.sub(r"\bsel\b", "level_byte", FUNC_L)),
+    ("parameter", re.sub(r"\bmode\b", "phase", FUNC_L)),
+    ("block local", re.sub(r"\bi\b", "doubled", FUNC_L)),
+    ("two locals swapped", _swap(FUNC_L, "n", "k")),
+    ("several at once", re.sub(r"\bn\b", "sum", re.sub(r"\bsel\b", "level_byte", re.sub(r"\bmode\b", "phase", FUNC_L)))),
+])
+def test_fmloc_sym_rename_of_a_local_or_parameter_is_accepted(tmp_path, case, new_body):
+    assert new_body != FUNC_L
+    r = _loc_repo(tmp_path, new_body)
+    assert r.returncode == 0, case + "\n" + r.stdout + r.stderr
+
+
+def test_fmloc_marker_naming_the_new_local_is_accepted(tmp_path):
+    # the marker text is not compared: one that names the new local passes (the stale-name choice: accept, not report)
+    marker = MARK.replace("a pointer held across a call", "`level_byte` held across a call")
+    r = _loc_repo(tmp_path, re.sub(r"\bsel\b", "level_byte", FUNC_L), marker=marker)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("case, new_body", [
+    ("shadows a global", re.sub(r"\bsel\b", "Stage_other", FUNC_L)),
+    ("shadows a macro", re.sub(r"\bsel\b", "LIMIT", FUNC_L)),
+    ("shadows a type", re.sub(r"\bsel\b", "Count", FUNC_L)),
+    ("shadows a function", re.sub(r"\bsel\b", "Stg_call", FUNC_L)),
+    ("collides with another local", re.sub(r"\bsel\b", "n", FUNC_L)),
+    ("collides with a used global", re.sub(r"\bsel\b", "Stage_pos", FUNC_L)),
+    ("global without proof", FUNC_L.replace("Stage_pos", "Stage_sel")),
+    ("field", FUNC_L.replace("rec->state", "rec->mode_byte")),
+    ("type", FUNC_L.replace("StgRec", "StgRecord")),
+    ("callee without proof", FUNC_L.replace("func_B", "Stg_call")),
+    ("inconsistent", FUNC_L.replace("n = sel + mode", "n = level_byte + mode")),
+    ("rename with a token change", re.sub(r"\bsel\b", "level_byte", FUNC_L).replace("n + 1", "n + 2")),
+    ("into a default name", re.sub(r"\bsel\b", "temp_v0", FUNC_L)),
+    ("into a keyword", re.sub(r"\bsel\b", "int", FUNC_L)),
+])
+def test_fmloc_sym_rename_negatives_stay_findings(tmp_path, case, new_body):
+    assert new_body != FUNC_L
+    r = _loc_repo(tmp_path, new_body)
+    assert r.returncode == 1 and "body differs" in r.stdout, case + "\n" + r.stdout + r.stderr
+
+
+def test_fmloc_local_rename_outside_a_sym_commit_is_a_change(tmp_path):
+    r = _loc_repo(tmp_path, re.sub(r"\bsel\b", "level_byte", FUNC_L), subject="[st05] tidy")
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout
+
+
+def test_fmloc_local_declarations_reader():
+    text = ("void f(u8 *rec, s32 flags, void (*cb)(int, int)) {\n    u32 id[8];\n    struct { s16 x, y; } sxy[3];\n"
+            "    POLY_FT4 *p;\n    s32 shift, depth = 1, *q;\n    unsigned int u;\n    extern s32 Glob;\n    s32 (*fp)(void);\n"
+            "    s32 after;\n    shift = 2;\n    if (flags) {\n        s32 i = PS1_GET(rec + 2) & 0x3F;\n        u32 sn = (T[i] * 2) >> 12;\n"
+            "        i = sn;\n    }\n}\n")
+    defn = fakematch.definitions(text)["f"][0][0]
+    got = fakematch.local_declarations(defn)
+    # the function-pointer parameter and local, the block extern and everything after the unparsed declaration are not attributed
+    assert set(got) == {"rec", "flags", "id", "sxy", "p", "shift", "depth", "q", "u", "i", "sn"}, got
+    assert all(defn[k][1] == name for name, at in got.items() for k in at)
+    assert "x" not in got and "Glob" not in got and "cb" not in got and "fp" not in got and "after" not in got
 
 
 CALLS = ("void func_80102222(void) {}\nvoid func_80103333(void) {}\n")
