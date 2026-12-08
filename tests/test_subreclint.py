@@ -1,0 +1,148 @@
+"""tools/subreclint.py: the sub-record typing lint, on a throwaway repository with synthetic C and synthetic opcodes (no game bytes)."""
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import subreclint  # noqa: E402
+
+HDR = ("typedef struct {\n    u8 kind;\n    u8 f1;\n    s16 cnt;\n    u16 ucnt;\n    s16 pad6;\n    s32 w8;\n} Rec;\nPS1_LAYOUT(Rec, 0xC);\n")
+BASE_C = ('#include "rec.h"\n'
+          "void rd1(u8 *r) {\n    g(*(s16 *)((u8 *)r + 0x2)); /* PS1-layout */\n}\n"
+          "void rd2(u8 *r) {\n    g(*(u16 *)((u8 *)r + 0x4)); /* PS1-layout */\n}\n"
+          "void rd3(u8 *r) {\n    g(*(u32 *)((u8 *)r + 0x8)); /* PS1-layout */\n}\n")
+TIP_C = ('#include "rec.h"\n'
+         "void rd1(Rec *r) {\n    g(r->cnt);\n}\n"
+         "void rd2(Rec *r) {\n    g(r->ucnt);\n}\n"
+         "void rd3(u8 *r) {\n    g(*(u32 *)((u8 *)r + 0x8)); /* PS1-layout */\n}\n")
+
+
+def enc(name, off, base=4):
+    code = {v[0]: k for k, v in subreclint.LOADS.items()}
+    code.update({v[0]: k for k, v in subreclint.STORES.items()})
+    return struct.pack("<I", (code[name] << 26) | (base << 21) | (2 << 16) | (off & 0xFFFF))
+
+
+class FakeObjects:
+    def __init__(self, table):
+        self.table = {k: subreclint.decode_ops(b"".join(enc(*o) for o in v), 0) for k, v in table.items()}
+
+    def funcs(self, path):
+        return self.table
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def commit(repo, files, msg):
+    for path, text in files.items():
+        p = repo / path
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", msg)
+    return git(repo, "rev-parse", "HEAD")
+
+
+def repo_with(tmp_path, tip_files):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, {"include/rec.h": HDR, "src/ovl/zz/a.c": BASE_C}, "base")
+    tip = commit(repo, tip_files, "tip")
+    return repo, base, tip
+
+
+def findings(repo, base, tip, table):
+    out = []
+    subreclint.range_findings(subreclint.Git(str(repo)), base, tip, FakeObjects(table), out)
+    return out
+
+
+def test_selftest_passes(capsys):
+    assert subreclint.selftest() == 0
+    assert "0 fail" in capsys.readouterr().out
+
+
+def test_every_accepted_form_has_a_negative_control():
+    for form, accept, negative in subreclint.ACCEPTED:
+        assert accept.startswith("accept_") and negative.startswith("neg_"), form
+
+
+def test_decode_skips_stack_and_gp_and_normalises_lwl():
+    ops = subreclint.decode_ops(enc("lh", 2) + enc("lw", 0x10, base=29) + enc("lw", 0x10, base=28) + enc("lwl", 0x0B), 0x100)
+    assert [(o.name, o.off, o.addr) for o in ops] == [("lh", 2, 0x100), ("lwl", 8, 0x10C)]
+
+
+def test_shared_type_right_opcodes_is_clean(tmp_path):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
+    assert findings(repo, base, tip, {"rd1": [("lh", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]}) == []
+
+
+def test_lhu_on_signed_field_is_a_sign_finding(tmp_path):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
+    out = findings(repo, base, tip, {"rd1": [("lhu", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+    assert len(out) == 1 and out[0].startswith("src/ovl/zz/a.c:3 Rec.cnt +0x2 lhu sign:"), out
+
+
+def test_signed_word_view_replaced_by_unsigned_field_is_cast_sign(tmp_path):
+    tip_c = TIP_C.replace("void rd3(u8 *r) {\n    g(*(u32 *)((u8 *)r + 0x8)); /* PS1-layout */",
+                          "void rd3(Rec *r) {\n    g(r->w8);")
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": tip_c})
+    out = findings(repo, base, tip, {"rd1": [("lh", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+    assert len(out) == 1 and " lw cast-sign: declared s32" in out[0], out
+
+
+def test_no_opcode_at_offset_is_unproven_never_a_pass(tmp_path):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
+    out = findings(repo, base, tip, {"rd1": [("lh", 0x40)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+    assert len(out) == 1 and " unproven: " in out[0], out
+
+
+def test_missing_symbol_is_unproven(tmp_path):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
+    out = findings(repo, base, tip, {"rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+    assert len(out) == 1 and "no symbol rd1" in out[0], out
+
+
+LOCAL_C = ('#include "rec.h"\n'
+           "typedef struct {\n    s16 a;\n    u8 b;\n    u8 pad3;\n} Loc;\nPS1_LAYOUT(Loc, 4);\n"
+           "void r1(Loc *p) {\n    g(p->a, p->b);\n}\n"
+           "void r2(Loc *p) {\n    g(p->a);\n}\n"
+           "void w1(Loc *p) {\n    p->b = 0;\n}\n")
+
+
+def test_m33_new_field_needs_two_distinct_readers(tmp_path):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/b.c": LOCAL_C})
+    out = findings(repo, base, tip, {"r1": [("lh", 0), ("lbu", 2)], "r2": [("lh", 0)], "w1": [("sb", 2)]})
+    # a: two readers (r1, r2) -> clean; b: r1 reads, w1 only stores -> M33; pad3 is padding
+    assert len(out) == 1 and out[0].startswith("src/ovl/zz/b.c:4 Loc.b +0x2 lbu M33: 1 reading function(s) (r1)"), out
+
+
+def test_m33_repeat_in_one_function_does_not_count(tmp_path):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/b.c": LOCAL_C})
+    out = findings(repo, base, tip, {"r1": [("lh", 0), ("lh", 0), ("lbu", 2)], "r2": [("sh", 0)], "w1": [("lbu", 2)]})
+    assert any("Loc.a +0x0 lh M33: 1 reading function(s) (r1)" in x for x in out), out
+
+
+def test_m33_wrong_signedness_reader_does_not_count(tmp_path):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/b.c": LOCAL_C})
+    out = findings(repo, base, tip, {"r1": [("lh", 0), ("lbu", 2)], "r2": [("lhu", 0)], "w1": [("lbu", 2)]})
+    assert any("Loc.a +0x0 lh M33" in x for x in out), out
+
+
+def test_cli_refuses_when_head_is_not_tip(tmp_path, capsys):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
+    git(repo, "checkout", "-q", base)
+    assert subreclint.main(["--range", f"{base}..{tip}", "--root", str(repo)]) == 2
+    assert "is not TIP" in capsys.readouterr().err
+
+
+def test_cli_missing_elf_is_a_tool_error(tmp_path, capsys):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
+    assert subreclint.main(["--range", f"{base}..{tip}", "--root", str(repo)]) == 2
+    assert "missing (build TIP first)" in capsys.readouterr().err

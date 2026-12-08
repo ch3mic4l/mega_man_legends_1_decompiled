@@ -1,0 +1,664 @@
+#!/usr/bin/env python3
+"""subreclint.py --range BASE..TIP [--root DIR] [--build-dir DIR] [--selftest]
+
+The sub-record typing lint (m7-retrotool26, retro 2026-12-07 #1). The subrec tasks replace byte-offset views (`/* PS1-layout */` sites) with
+typed fields, and their reviews kept sending them back for the same two rules. This lint checks both against the BUILT OBJECT, not a report:
+
+  sign / width   Every typed access the range introduced (an access on an added line of a changed function that BASE's text of that function
+                 does not already hold) is mapped to the load/store opcodes at its offset in the function's object code (the TIP ELF). A load must
+                 agree with the field's declared type: `lb` -> s8, `lbu` -> u8, `lh` -> s16, `lhu` -> u16, `lw`/`lwl`/`lwr`/`lwc2` -> 32-bit;
+                 stores are width-only. An explicit cast of the same width on the access (`(u16)r->f56`) is the access's type.
+  cast-sign      A typed access that replaced a raw view at the same offset and width in the same function (`*(s32 *)((u8 *)r + 0x48)` ->
+                 `r->f48`) keeps the view's signedness (a 32-bit `lw` cannot show it, the BASE cast can; subrec32 #1).
+  M33            Every NEW scalar or aggregate field (a member of a record type defined in a changed file that BASE's type of that name, or the
+                 same-size type the range removed, lacks at that offset, width and signedness) needs LOADS in at least two DISTINCT functions
+                 that name the field: a load at its offset with its width and signedness (any load inside an aggregate). Stores, init clears
+                 and repeated reads in one function do not count. Padding (`pad*`, `unk*`, `_*`) is not a field.
+  unproven       An access the lint cannot map to an opcode (no load or store at its offset in the function, a base whose type it cannot
+                 read, a non-constant index, a pointer member followed by `->`) is a finding, never a pass (retro 2026-12-07 #3).
+
+Accepted forms (everything else is `unproven`; the self-test holds one negative control per form, `ACCEPTED` below):
+  `v->a.b[K]` / `((T *)v)->a` with `v` a parameter or local of a record pointer type, K a literal; a view local initialised once from
+  `(T *)((u8 *)x + 0xN)` (its accesses may also sit at N + offset from `x`); an argument of a `PS1_/STG_ SET_/GET_` field-pair macro
+  (the pair's combined width is also accepted at the first field's offset, unsigned); an aggregate member (any load/store inside it).
+  An op is "explained" for another access of the same function at the same offset and width (a kept raw view or another field), so a
+  load another access needs is not charged to this one.
+
+Reads TIP's and BASE's text from git (any checkout holding both commits; the working tree is not read), and the object code from
+`--build-dir` (default `build/us`: `main.elf`, `ovl/<unit>.elf`), which must be built from TIP: the lint refuses (exit 2) when the
+checkout's HEAD is not TIP. The BASE object is not read: `make check` proves both builds byte-identical to the original, so BASE's
+opcodes at a site are TIP's.
+Output: one line per finding `file:line field +0xOFF opcode rule: detail`, then `subreclint: N finding(s)`. Exit 0 clean, 1 findings,
+2 tool error (usage, git, a missing ELF or symbol). Stdlib only; reuses extentlint's TypeDB/decl reader and tablecheck's ELF reader.
+"""
+import argparse
+import difflib
+import os
+import re
+import struct
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import extentlint  # noqa: E402
+import fieldmacros  # noqa: E402
+
+# --- scalar types -----------------------------------------------------------------------------------------------
+SCALAR = {"u8": (1, False), "s8": (1, True), "char": (1, True), "uint8": (1, False), "sint8": (1, True),
+          "u16": (2, False), "s16": (2, True), "short": (2, True), "uint16": (2, False), "sint16": (2, True),
+          "u32": (4, False), "s32": (4, True), "int": (4, True), "long": (4, True), "uint32": (4, False), "sint32": (4, True),
+          "ptr": (4, None)}
+SIGNED_NAME = {(1, True): "s8", (1, False): "u8", (2, True): "s16", (2, False): "u16", (4, True): "s32", (4, False): "u32", (4, None): "ptr"}
+
+# --- MIPS loads and stores ----------------------------------------------------------------------------------------
+LOADS = {0x20: ("lb", 1, True), 0x21: ("lh", 2, True), 0x22: ("lwl", 4, None), 0x23: ("lw", 4, None), 0x24: ("lbu", 1, False),
+         0x25: ("lhu", 2, False), 0x26: ("lwr", 4, None), 0x32: ("lwc2", 4, None)}
+STORES = {0x28: ("sb", 1), 0x29: ("sh", 2), 0x2A: ("swl", 4), 0x2B: ("sw", 4), 0x2E: ("swr", 4), 0x3A: ("swc2", 4)}
+SP, GP = 29, 28
+
+ACCEPTED = [  # (form, the self-test case that proves it passes, the negative control that proves a wrong one fails)
+    ("signed halfword field read by lh", "accept_lh", "neg_lhu_s16"),
+    ("unsigned halfword field read by lhu", "accept_lhu", "neg_lh_u16"),
+    ("byte field read by lb/lbu", "accept_lbu", "neg_lb_u8"),
+    ("word field read by lw, same signedness as the replaced view", "accept_lw", "neg_cast_sign"),
+    ("store width only", "accept_store", "neg_store_width"),
+    ("explicit same-width cast on the access", "accept_cast", "neg_cast_other_width"),
+    ("view local from (T *)((u8 *)x + 0xN)", "accept_view", "neg_view_none"),
+    ("field-pair macro argument", "accept_macro", "neg_macro_width"),
+    ("aggregate member", "accept_aggregate", "neg_aggregate_none"),
+    ("new field with two distinct reading functions", "accept_m33", "neg_m33_store"),
+]
+
+
+class ToolError(Exception):
+    pass
+
+
+class Op:
+    __slots__ = ("addr", "name", "width", "signed", "load", "base", "off")
+
+    def __init__(self, addr, name, width, signed, load, base, off):
+        self.addr, self.name, self.width, self.signed, self.load, self.base, self.off = addr, name, width, signed, load, base, off
+
+
+def decode_ops(code, addr):
+    """The record loads and stores of a function's code (not $sp/$gp based); `lwl` normalised to the word's first byte."""
+    out = []
+    for i in range(0, len(code) - 3, 4):
+        w = struct.unpack_from("<I", code, i)[0]
+        opc, rs = w >> 26, (w >> 21) & 31
+        imm = w & 0xFFFF
+        imm = imm - 0x10000 if imm & 0x8000 else imm
+        if rs in (SP, GP):
+            continue
+        if opc in LOADS:
+            nm, wd, sg = LOADS[opc]
+            out.append(Op(addr + i, nm, wd, sg, True, rs, imm - 3 if nm == "lwl" else imm))
+        elif opc in STORES:
+            nm, wd = STORES[opc]
+            out.append(Op(addr + i, nm, wd, None, False, rs, imm - 3 if nm == "swl" else imm))
+    return out
+
+
+class Objects:
+    """Function name -> its ops, per ELF (tablecheck's reader)."""
+
+    def __init__(self, build_dir):
+        self.build_dir, self.cache = build_dir, {}
+
+    def elf_path(self, path):
+        parts = path.split("/")
+        if parts[:2] == ["src", "main"]:
+            return os.path.join(self.build_dir, "main.elf")
+        if parts[:2] == ["src", "ovl"] and len(parts) > 3:
+            return os.path.join(self.build_dir, "ovl", parts[2] + ".elf")
+        return None
+
+    def funcs(self, path):
+        elf = self.elf_path(path)
+        if elf is None:
+            return None
+        if elf not in self.cache:
+            if not os.path.isfile(elf):
+                raise ToolError(f"{elf}: missing (build TIP first)")
+            import tablecheck
+            e = tablecheck.Elf(elf)
+            syms = sorted((v, s, n) for n, v, s, t, b, sh in e.symbols if t == tablecheck.STT_FUNC and v)
+            table = {}
+            for k, (v, s, n) in enumerate(syms):
+                sec = next((x for x in e.sections if x[4] is not None and x[1] <= v < x[1] + x[2] and x[3] & 4), None)
+                if sec is None:
+                    continue
+                end = v + s if s else (syms[k + 1][0] if k + 1 < len(syms) else sec[1] + sec[2])
+                end = min(end, sec[1] + sec[2])
+                table[n] = decode_ops(sec[4][v - sec[1]: end - sec[1]], v)
+            self.cache[elf] = table
+        return self.cache[elf]
+
+
+# --- git ------------------------------------------------------------------------------------------------------------
+class Git:
+    def __init__(self, root):
+        self.root = root
+
+    def run(self, *args, ok=False):
+        r = subprocess.run(["git", "-C", self.root, *args], capture_output=True, text=True, errors="replace")
+        if r.returncode and not ok:
+            raise ToolError(f"git {' '.join(args)}: {r.stderr.strip()}")
+        return r.stdout if r.returncode == 0 else None
+
+    def show(self, rev, path):
+        return self.run("show", f"{rev}:{path}", ok=True)
+
+    def ls(self, rev, *paths):
+        return [p for p in self.run("ls-tree", "-r", "--name-only", rev, "--", *paths).split("\n") if p]
+
+
+# --- C text ---------------------------------------------------------------------------------------------------------
+def strip(text):
+    return extentlint.strip_comments(text)
+
+
+def typedb(header_texts, file_text):
+    db = extentlint.TypeDB()
+    texts = [fieldmacros.expand(t) for t in header_texts]
+    for _ in range(2):                                   # a second pass lays out the types that use a later header's type
+        for t in texts:
+            db.add_text(t)
+    db.add_text(fieldmacros.expand(file_text))
+    return db
+
+
+def type_blocks(text):
+    """{type name: (first line, body text)} of the `typedef struct/union {...} Name;` blocks of a file (line numbers 1-based)."""
+    out = {}
+    s = strip(fieldmacros.expand(text))
+    for m in re.finditer(r"\btypedef\s+(struct|union)(?:\s+\w+)?\s*\{", s):
+        close = extentlint._bclose(s, m.end() - 1)
+        if close < 0:
+            continue
+        nm = re.match(r"\s*(\w+)\s*;", s[close + 1:])
+        if nm:
+            out[nm.group(1)] = (s.count("\n", 0, m.start()) + 1, s[m.end():close], s.count("\n", 0, m.end()))
+    return out
+
+
+def member_line(text, tname, member):
+    blk = type_blocks(text).get(tname)
+    if not blk:
+        return 0
+    first, body, body_start = blk
+    m = re.search(r"\b" + re.escape(member) + r"\b", body)
+    return body_start + 1 + body.count("\n", 0, m.start()) if m else first
+
+
+NUM = r"(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*"
+MACRO = re.compile(r"\b(?:PS1|STG)_(?:SET|GET)_\w+\s*\(")
+CAST_BASE = re.compile(r"\(\s*\(\s*(\w+)\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\)")
+CHAIN = r"((?:\s*(?:->|\.)\s*[A-Za-z_]\w*(?:\s*\[[^\[\]]*\])*)+)"
+TYPED = re.compile(r"(?:" + CAST_BASE.pattern + r"|(?<![\w.>])([A-Za-z_]\w*))" + CHAIN)
+STEP = re.compile(r"\s*(->|\.)\s*([A-Za-z_]\w*)((?:\s*\[[^\[\]]*\])*)")
+RAW = [  # (pattern, groups: type, var, offset) of the byte-offset views
+    re.compile(r"\*\s*\(\s*(\w+)\s*\*\s*\)\s*\(\s*\(\s*[us]8\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\+\s*(" + NUM + r")\s*\)"),
+    re.compile(r"\*\s*\(\s*(\w+)\s*\*\s*\)\s*\(\s*([A-Za-z_]\w*)\s*\+\s*(" + NUM + r")\s*\)"),
+    re.compile(r"\*\s*\(\s*(\w+)\s*\*\s*\)\s*&\s*\(\s*\(\s*[us]8\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\)\s*\[\s*(" + NUM + r")\s*\]"),
+]
+RAW_INDEX = re.compile(r"(?<![\w.>\]])(?:\(\s*\(\s*([us]8)\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\)|([A-Za-z_]\w*))\s*\[\s*(" + NUM + r")\s*\]")
+VIEW_INIT = re.compile(r"^\(\s*(\w+)\s*\*\s*\)\s*\(\s*\(\s*[us]8\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\+\s*(" + NUM + r")\s*\)$")
+
+
+def num(s):
+    return int(re.sub(r"[uUlL]+$", "", s), 0)
+
+
+class Access:
+    __slots__ = ("key", "path", "tname", "member", "off", "width", "signed", "aggregate", "size", "cast", "macro", "view", "line", "why",
+                 "raw", "owner")
+
+    def __init__(self, **kw):
+        for k in self.__slots__:
+            setattr(self, k, kw.get(k))
+
+
+class Func:
+    """One function's text with its declarations, for resolving accesses."""
+
+    def __init__(self, name, text, first_line, db):
+        self.name, self.text, self.first, self.db = name, text, first_line, db
+        self.types, inits = extentlint.decl_info(text)
+        self.views = {}
+        for v, init in inits.items():
+            m = VIEW_INIT.match(re.sub(r"\s+", " ", init.strip()))
+            if m and m.group(1) == self.types.get(v):
+                self.views[v] = num(m.group(3))
+        self.lines = strip(text).split("\n")
+
+    def chain(self, tname, chain_text, first_is_ptr):
+        """(member type, count, offset, size, member name, path, owner type) of a member chain from record type `tname`, or a reason string."""
+        off, ty, cnt, size, path, last, owner = 0, tname, None, None, tname, None, tname
+        steps = list(STEP.finditer(chain_text))
+        for k, st in enumerate(steps):
+            op, name, idx = st.group(1), st.group(2), st.group(3)
+            if k == 0 and (op == "->") != first_is_ptr:
+                return "not a record pointer access"
+            if k > 0 and op == "->":
+                return f"pointer member followed by -> ({path})"
+            rec = self.db.t.get(ty)
+            if rec is None or rec.get("bad"):
+                return f"type {ty} has no layout"
+            mem = rec["members"].get(name)
+            if mem is None:
+                return f"{ty} has no member {name}"
+            owner = ty
+            ty, cnt, moff, size = mem
+            off += moff
+            path += "." + name
+            last = name
+            idxs = re.findall(r"\[([^\[\]]*)\]", idx)
+            for i in idxs:
+                i = i.strip()
+                if not re.fullmatch(NUM, i):
+                    return f"non-constant index [{i}]"
+                if not cnt:
+                    return f"index on a non-array member {name}"
+                esz = size // cnt
+                off += num(i) * esz
+                size, cnt = esz, None
+                path += f"[{i}]"
+        return ty, cnt, off, size, last, path, owner
+
+    def accesses(self, line_no, line, with_raw=True):
+        """The typed (and raw) accesses of one stripped line."""
+        out = []
+        macro_spans = []
+        for m in MACRO.finditer(line):
+            close = extentlint.match_close(line, m.end() - 1)
+            if close < 0:
+                close = len(line)
+            macro_spans.append((m.end(), close))
+        for m in TYPED.finditer(line):
+            ctype, cvar, var, chain = m.group(1), m.group(2), m.group(3), m.group(4)
+            start = m.start()
+            before = line[:start].rstrip()
+            if before.endswith("&") and not before.endswith("&&"):
+                continue                                         # an address, not an access
+            if var and (var in extentlint.KEYWORDS or var in SCALAR):
+                continue
+            if var and var not in self.types:
+                continue                                         # a global or a macro: not a record access of this function
+            tname = ctype or self.types.get(var)
+            base = cvar or var
+            cm = re.search(r"\(\s*(\w+)\s*\)\s*$", before)
+            cast = cm.group(1) if cm and cm.group(1) in SCALAR else None
+            in_macro = any(a <= start < b for a, b in macro_spans)
+            if not ctype and tname in SCALAR:
+                continue
+            r = self.chain(tname, chain, True)
+            if isinstance(r, str):
+                if r == "not a record pointer access":
+                    continue                                     # `local.member`: a stack aggregate, not a record view
+                out.append(Access(key=f"{tname}:{chain.replace(' ', '')}", path=f"{base}{chain.strip()}", why=r, line=line_no, cast=cast,
+                                  macro=in_macro))
+                continue
+            ty, cnt, off, size, member, path, owner = r
+            if cnt or ty not in SCALAR:
+                agg, w, sg = True, size, None
+            else:
+                agg, (w, sg) = False, SCALAR[ty]
+            view = self.views.get(base) if not ctype else None
+            out.append(Access(key=f"{tname}:{re.sub(r'[ ]', '', chain)}", path=path, tname=tname, member=member, off=off, width=w, signed=sg,
+                              aggregate=agg, size=size, cast=cast, macro=in_macro, view=view, line=line_no, raw=False, owner=owner))
+        if with_raw:
+            for pat in RAW:
+                for m in pat.finditer(line):
+                    if m.group(1) in SCALAR:
+                        w, sg = SCALAR[m.group(1)]
+                        out.append(Access(key=f"raw:{m.group(1)}:{m.group(2)}+{num(m.group(3)):#x}", path=m.group(0), off=num(m.group(3)),
+                                          width=w, signed=sg, line=line_no, raw=True, aggregate=False))
+            for m in RAW_INDEX.finditer(line):
+                ty = m.group(1) or self.types.get(m.group(3))
+                if ty in ("u8", "s8"):
+                    w, sg = SCALAR[ty]
+                    out.append(Access(key=f"raw:{ty}:{m.group(2) or m.group(3)}[{num(m.group(4)):#x}]", path=m.group(0), off=num(m.group(4)),
+                                      width=w, signed=sg, line=line_no, raw=True, aggregate=False))
+        return out
+
+    def all_accesses(self):
+        out = []
+        for i, ln in enumerate(self.lines):
+            out += self.accesses(self.first + i, ln)
+        return out
+
+
+def functions(text, db):
+    import tablecheck
+    lines = text.split("\n")
+    out = {}
+    for name, i, k in tablecheck._function_spans(lines):
+        out.setdefault(name, Func(name, "\n".join(lines[i:k + 1]) + "\n", i + 1, db))
+    return out
+
+
+# --- the checks -----------------------------------------------------------------------------------------------------
+def candidates(a):
+    offs = {a.off}
+    if a.view is not None:
+        offs.add(a.view + a.off)
+    return offs
+
+
+def explains(acc, op):
+    """Another access `acc` of the function accounts for `op` (same offset already checked by the caller)."""
+    if acc.aggregate or acc.width is None:
+        return False
+    w, sg = acc.width, acc.signed
+    if acc.cast in SCALAR and SCALAR[acc.cast][0] == w:
+        sg = SCALAR[acc.cast][1]
+    if op.width != w:
+        return False
+    return not op.load or op.signed is None or sg is None or op.signed == sg
+
+
+def check_access(a, ops, others):
+    """None when the opcodes at the access's offset prove it, else (opcode, rule, detail)."""
+    if a.why:
+        return ("-", "unproven", a.why)
+    offs = candidates(a)
+    if a.aggregate:
+        hit = [o for o in ops if any(c <= o.off < c + (a.size or 0) for c in offs)]
+        return None if hit else ("-", "unproven", f"no load or store inside the {a.size:#x}-byte member")
+    at = [o for o in ops if o.off in offs]
+    if a.macro:                                                    # a pair macro's combined access may start at an earlier field
+        at += [o for o in ops if o not in at and any(o.off < c and c + (a.width or 1) <= o.off + o.width for c in offs)]
+    if not at:
+        return ("-", "unproven", "no load or store at this offset in the function's object code")
+    w, sg = a.width, a.signed
+    if a.cast in SCALAR and SCALAR[a.cast][0] == w:
+        sg = SCALAR[a.cast][1]
+    if a.macro:
+        same = [o for o in at if o.width >= w]                     # the field's own access or the pair's combined one (width only)
+    else:
+        same = [o for o in at if o.width == w]
+    if not same:
+        return (",".join(sorted({o.name for o in at})), "width", f"declared {SIGNED_NAME.get((w, sg), w)}, no {w}-byte access at the offset")
+    for o in same:
+        if not o.load or o.signed is None or sg is None:
+            continue
+        if o.width != w or o.off not in offs:
+            continue                                               # a macro's combined access: width only
+        if o.signed != sg and not any(explains(x, o) for x in others):
+            return (o.name, "sign", f"declared {SIGNED_NAME.get((w, sg))}, the object loads it with {o.name}")
+    return None
+
+
+def removed_added(base_text, tip_text):
+    a, b = base_text.split("\n"), tip_text.split("\n")
+    rem, add = set(), set()
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag in ("replace", "delete"):
+            rem.update(range(i1, i2))
+        if tag in ("replace", "insert"):
+            add.update(range(j1, j2))
+    return rem, add
+
+
+def range_findings(git, base, tip, objects, out):
+    changed = [p for p in git.run("diff", "--name-only", base, tip, "--").split("\n") if p]
+    headers = {}
+    for rev in (base, tip):
+        hs = git.ls(rev, "include")
+        headers[rev] = {p: git.show(rev, p) or "" for p in hs if p.endswith(".h")}
+    cfiles = [p for p in changed if p.startswith("src/") and p.endswith(".c") and not p.startswith("src/pc/")]
+    hdrs = [p for p in changed if p.startswith("include/") and p.endswith(".h")]
+    findings = []
+
+    def emit(path, line, field, off, opcode, rule, detail):
+        findings.append(f"{path}:{line} {field} {('+%#x' % off) if off is not None else '+?'} {opcode} {rule}: {detail}")
+
+    dbs = {}
+
+    def db_for(rev, path, text):
+        k = (rev, path)
+        if k not in dbs:
+            dbs[k] = typedb(list(headers[rev].values()), text or "")
+        return dbs[k]
+
+    # 1. sites: every typed access a changed function gained
+    for path in cfiles:
+        tip_text = git.show(tip, path)
+        base_text = git.show(base, path) or ""
+        if tip_text is None:
+            continue
+        tdb, bdb = db_for(tip, path, tip_text), db_for(base, path, base_text)
+        tf, bf = functions(tip_text, tdb), functions(base_text, bdb)
+        fobj = objects.funcs(path)
+        for name, f in tf.items():
+            b = bf.get(name)
+            if b is not None and strip(b.text) == strip(f.text):
+                continue
+            rem, add = removed_added(strip(b.text) if b else "", strip(f.text))
+            base_keys = {}
+            if b:
+                for x in b.all_accesses():
+                    base_keys[x.key] = base_keys.get(x.key, 0) + 1
+            base_raw = [x for i, ln in enumerate(b.lines) if i in rem for x in b.accesses(i, ln) if x.raw] if b else []
+            tip_all = f.all_accesses()
+            seen = {}
+            new = []
+            for x in tip_all:
+                seen[x.key] = seen.get(x.key, 0) + 1
+                if x.raw or (x.line - f.first) not in add:
+                    continue
+                if seen[x.key] <= base_keys.get(x.key, 0):
+                    continue
+                new.append(x)
+            if not new:
+                continue
+            if fobj is None:
+                for x in new:
+                    emit(path, x.line, x.path, x.off, "-", "unproven", "no object for this file")
+                continue
+            ops = fobj.get(name)
+            if ops is None:
+                for x in new:
+                    emit(path, x.line, x.path, x.off, "-", "unproven", f"no symbol {name} in the object")
+                continue
+            for x in new:
+                others = [y for y in tip_all if y is not x and not y.why and y.off is not None
+                          and candidates(y) & candidates(x) and y.key != x.key]
+                r = check_access(x, ops, others)
+                if r:
+                    emit(path, x.line, x.path, x.off, r[0], r[1], r[2])
+                    continue
+                if x.aggregate or x.signed is None:
+                    continue
+                paired = [y for y in base_raw if y.off in candidates(x) and y.width == x.width and y.signed is not None]
+                if paired and not any(y.signed == x.signed for y in paired):
+                    emit(path, x.line, x.path, x.off, "lw" if x.width == 4 else "-", "cast-sign",
+                         f"declared {SIGNED_NAME[(x.width, x.signed)]}, replaced {paired[0].path} (BASE {SIGNED_NAME[(paired[0].width, paired[0].signed)]})")
+
+    # 2. [M33]: new fields need two distinct reading functions
+    for path in cfiles + hdrs:
+        tip_text, base_text = git.show(tip, path), git.show(base, path) or ""
+        if tip_text is None:
+            continue
+        tdb = db_for(tip, path, tip_text if path.endswith(".c") else "")
+        bdb = db_for(base, path, base_text if path.endswith(".c") else "")
+        tblocks, bblocks = type_blocks(tip_text), type_blocks(base_text)
+        removed = [t for t in bblocks if t not in tblocks]
+        for tname in tblocks:
+            rec = tdb.t.get(tname)
+            if rec is None or rec.get("bad"):
+                if tname not in bblocks or strip(bblocks[tname][1]) != strip(tblocks[tname][1]):
+                    emit(path, tblocks[tname][0], tname, None, "-", "unproven", "the type has no layout the lint can read")
+                continue
+            if tname in bblocks and strip(bblocks[tname][1]) == strip(tblocks[tname][1]):
+                continue
+            old = bdb.t.get(tname)
+            if old is None:
+                old = next((bdb.t[r] for r in removed if r in bdb.t and bdb.t[r]["size"] == rec["size"]), None)
+            old_slots = set()
+            if old:
+                for mty, mcnt, moff, msz in old["members"].values():
+                    old_slots.add((moff, msz, None if mcnt or mty not in SCALAR else SCALAR[mty][1]))
+            for mname, (mty, mcnt, moff, msz) in rec["members"].items():
+                if re.match(r"_|pad|unk|unused|reserved", mname, re.I):
+                    continue
+                sg = None if mcnt or mty not in SCALAR else SCALAR[mty][1]
+                if (moff, msz, sg) in old_slots:
+                    continue                                       # the slot existed (a rename or an unchanged member): not new
+                readers = m33_readers(git, tip, tname, mname, moff, msz, sg, mcnt or mty not in SCALAR, path, objects, headers[tip])
+                if isinstance(readers, str):
+                    emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, "-", "unproven", readers)
+                elif len(readers) < 2:
+                    op = {1: "lb/lbu", 2: "lh/lhu", 4: "lw"}.get(msz, "load")
+                    if sg is not None and msz < 4:
+                        op = LOADS[[k for k, v in LOADS.items() if v[1] == msz and v[2] == sg][0]][0]
+                    emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, op, "M33",
+                         f"{len(readers)} reading function(s) ({', '.join(sorted(readers)) or 'none'}); two distinct readers needed")
+    out.extend(findings)
+
+
+def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects, tip_headers):
+    """The distinct functions that name `tname.mname` and load it (the object proves the load), or a reason string."""
+    files = [path] if path.endswith(".c") else [p for p in git.ls(tip, "src") if p.endswith(".c") and not p.startswith("src/pc/")]
+    readers = set()
+    for p in files:
+        text = git.show(tip, p)
+        if text is None or not re.search(r"\b" + re.escape(mname) + r"\b", text) or (p != path and tname not in text):
+            continue
+        db = typedb(list(tip_headers.values()), text)
+        fobj = objects.funcs(p)
+        for name, f in functions(text, db).items():
+            if not re.search(r"\b" + re.escape(mname) + r"\b", f.text):
+                continue
+            hits = [x for x in f.all_accesses() if not x.raw and not x.why and x.owner == tname and x.member == mname]
+            if not hits or fobj is None or name not in fobj:
+                continue
+            for x in hits:
+                offs = candidates(x)
+                for o in fobj[name]:
+                    if not o.load:
+                        continue
+                    if aggregate:
+                        ok = any(c <= o.off < c + msz for c in offs)
+                    else:
+                        ok = o.off in offs and o.width == msz and (o.signed is None or sg is None or o.signed == sg)
+                    if ok:
+                        readers.add(name)
+                        break
+    return readers
+
+
+# --- self-test (synthetic snippets only: no game bytes) ---------------------------------------------------------------
+def _enc(name, rt, base, off):
+    opc = {v[0]: k for k, v in LOADS.items()}
+    opc.update({v[0]: k for k, v in STORES.items()})
+    return struct.pack("<I", (opc[name] << 26) | (base << 21) | (rt << 16) | (off & 0xFFFF))
+
+
+def selftest():
+    hdr = ("typedef struct { u8 kind; u8 f1; s16 cnt; u16 ucnt; u8 b6; s8 b7; s32 w8; u32 wC; s16 pos[3]; s16 f16; } Rec;\n"
+           "PS1_LAYOUT(Rec, 0x18);\n"
+           "typedef struct { s16 a; s16 b; } Sub;\n")
+    db = typedb([hdr], "")
+    cases = {
+        # name: (function text, ops [(name, off)], expected rules)
+        "accept_lh": ("void f(Rec *r) {\n    r->cnt--;\n}", [("lh", 2), ("sh", 2)], []),
+        "neg_lhu_s16": ("void f(Rec *r) {\n    r->cnt--;\n}", [("lhu", 2), ("sh", 2)], ["sign"]),
+        "accept_lhu": ("void f(Rec *r) {\n    g(r->ucnt);\n}", [("lhu", 4)], []),
+        "neg_lh_u16": ("void f(Rec *r) {\n    g(r->ucnt);\n}", [("lh", 4)], ["sign"]),
+        "accept_lbu": ("void f(Rec *r) {\n    g(r->b6, r->b7);\n}", [("lbu", 6), ("lb", 7)], []),
+        "neg_lb_u8": ("void f(Rec *r) {\n    g(r->b6);\n}", [("lb", 6)], ["sign"]),
+        "accept_lw": ("void f(Rec *r) {\n    g(r->w8);\n}", [("lw", 8)], []),
+        "neg_cast_sign": ("void f(Rec *r) {\n    g(r->wC);\n}", [("lw", 0xC)], ["cast-sign"]),
+        "accept_store": ("void f(Rec *r) {\n    r->cnt = 0;\n}", [("sh", 2)], []),
+        "neg_store_width": ("void f(Rec *r) {\n    r->cnt = 0;\n}", [("sw", 2)], ["width"]),
+        "accept_cast": ("void f(Rec *r) {\n    g((u16)r->cnt);\n}", [("lhu", 2)], []),
+        "neg_cast_other_width": ("void f(Rec *r) {\n    g((u32)r->cnt);\n}", [("lhu", 2)], ["sign"]),
+        "accept_view": ("void f(u8 *o) {\n    Sub *s = (Sub *)((u8 *)o + 0x40);\n    g(s->b);\n}", [("lh", 0x42)], []),
+        "neg_view_none": ("void f(u8 *o) {\n    Sub *s = (Sub *)((u8 *)o + 0x40);\n    g(s->b);\n}", [("lh", 0x50)], ["unproven"]),
+        "accept_macro": ("void f(Rec *r) {\n    STG_SET_HALF_PAIR_WORD(r->cnt, r->ucnt, 1);\n}", [("sw", 2)], []),
+        "neg_macro_width": ("void f(Rec *r) {\n    STG_SET_HALF_PAIR_WORD(r->cnt, r->ucnt, 1);\n}", [("sb", 2), ("sb", 4)], ["width", "width"]),
+        "accept_aggregate": ("void f(Rec *r) {\n    h(r->pos);\n}", [("lh", 0x12)], []),
+        "neg_aggregate_none": ("void f(Rec *r) {\n    h(r->pos);\n}", [("lh", 0x30)], ["unproven"]),
+        "neg_index_var": ("void f(Rec *r, int i) {\n    g(r->pos[i]);\n}", [("lh", 0x10)], ["unproven"]),
+    }
+    base_raw = {"neg_cast_sign": [Access(off=0xC, width=4, signed=True, raw=True, path="*(s32 *)((u8 *)r + 0xC)")]}
+    bad = []
+    for name, (text, ops, want) in cases.items():
+        f = Func("f", text, 1, db)
+        code = b"".join(_enc(n, 2, 4, o) for n, o in ops)
+        objs = decode_ops(code, 0)
+        acc = [x for x in f.all_accesses() if not x.raw]
+        got = []
+        for x in acc:
+            others = [y for y in acc if y is not x and y.key != x.key and y.off is not None and candidates(y) & candidates(x)]
+            r = check_access(x, objs, others)
+            if r:
+                got.append(r[1])
+                continue
+            for y in base_raw.get(name, []):
+                if y.off in candidates(x) and y.width == x.width and x.signed is not None and y.signed != x.signed:
+                    got.append("cast-sign")
+        if sorted(got) != sorted(want):
+            bad.append(f"{name}: want {want}, got {got}")
+    # [M33]: two functions with loads count, a store and a repeat in one function do not
+    m33_text = ("void r1(Rec *r) {\n    g(r->f16);\n}\nvoid r2(Rec *r) {\n    g(r->f16 + r->f16);\n}\nvoid s1(Rec *r) {\n    r->f16 = 0;\n}\n")
+    fs = functions(m33_text, db)
+    obj = {"r1": decode_ops(_enc("lh", 2, 4, 0x16), 0), "r2": decode_ops(_enc("lh", 2, 4, 0x16) + _enc("lh", 3, 4, 0x16), 0),
+           "s1": decode_ops(_enc("sh", 0, 4, 0x16), 0)}
+
+    def readers(names):
+        n = set()
+        for k in names:
+            for x in fs[k].all_accesses():
+                if x.member == "f16" and any(o.load and o.off == 0x16 and o.width == 2 and o.signed for o in obj[k]):
+                    n.add(k)
+        return n
+    if len(readers(["r1", "r2", "s1"])) != 2:
+        bad.append("accept_m33: want 2 readers")
+    if len(readers(["r2", "s1"])) != 1:
+        bad.append("neg_m33_store: want 1 reader (store and repeat do not count)")
+    names = {c for _, a, b in ACCEPTED for c in (a, b)}
+    missing = [n for n in names if n not in cases and n not in ("accept_m33", "neg_m33_store")]
+    if missing:
+        bad.append(f"ACCEPTED cases without a test: {missing}")
+    for b in bad:
+        print("selftest FAIL " + b)
+    print(f"subreclint selftest: {len(cases) + 2 - len(bad)} pass, {len(bad)} fail")
+    return 1 if bad else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--range", dest="rng")
+    ap.add_argument("--root", default=os.getcwd(), help="the checkout (git and build), default the current directory")
+    ap.add_argument("--build-dir", default=None, help="default ROOT/build/us")
+    ap.add_argument("--selftest", action="store_true")
+    a = ap.parse_args(argv)
+    if a.selftest:
+        return selftest()
+    if not a.rng or ".." not in a.rng:
+        print("subreclint: error: --range BASE..TIP is required", file=sys.stderr)
+        return 2
+    try:
+        git = Git(a.root)
+        base, tip = (git.run("rev-parse", "--verify", x + "^{commit}").strip() for x in a.rng.split("..", 1))
+        head = git.run("rev-parse", "HEAD").strip()
+        if head != tip:
+            raise ToolError(f"the checkout's HEAD {head[:10]} is not TIP {tip[:10]}: build TIP and run there (the object must be TIP's)")
+        objects = Objects(a.build_dir or os.path.join(a.root, "build", "us"))
+        out = []
+        range_findings(git, base, tip, objects, out)
+    except ToolError as e:
+        print(f"subreclint: error: {e}", file=sys.stderr)
+        return 2
+    for line in out:
+        print(line)
+    print(f"subreclint: {len(out)} finding(s)")
+    return 1 if out else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
