@@ -36,15 +36,32 @@ typedef struct {
 } ThreadSlot;
 PS1_LAYOUT(ThreadSlot, 0x80);
 
-/* The part of a kernel thread control block the setup touches (psx-spx, "BIOS Threads"; 0xC0 bytes each). */
+/* A kernel thread control block (psx-spx, "BIOS Threads"; 0xC0 bytes each): the saved registers r0..r31 (gp is reg[28],
+ * at 0x78), then epc, hi, lo, sr and cause. Thread_init_slots reads the BIOS gp and sets each slot's sr; the crash screen
+ * copies the faulting thread's whole record. */
 typedef struct {
-    u8 pad0[0x78];
-    u32 gp;         /* 0x78 */
-    u8 pad7C[0x18];
+    u32 status;     /* 0x00 */
+    u32 mode;       /* 0x04 */
+    u32 reg[32];    /* 0x08, r0..r31 */
+    u32 epc;        /* 0x88 */
+    u32 hi;         /* 0x8C */
+    u32 lo;         /* 0x90 */
     u32 sr;         /* 0x94 */
-    u8 pad98[0xC0 - 0x98];
+    u32 cause;      /* 0x98 */
+    u32 unused9C[9];
 } Tcb;
 PS1_LAYOUT(Tcb, 0xC0);
+#ifndef STG_OFF
+#if defined(VERSION_PC) && !defined(PS1_NO_GENERIC)   /* as include/support.h: no pointer-to-integer cast on LLP64 */
+#define STG_OFF(T, f) ((long)__builtin_offsetof(T, f))
+#else
+#define STG_OFF(T, f) ((long)&((T *)0)->f)
+#endif
+#endif
+STATIC_ASSERT(STG_OFF(Tcb, reg[28]) == 0x78, tcb_off_gp);
+STATIC_ASSERT(STG_OFF(Tcb, epc) == 0x88, tcb_off_epc);
+STATIC_ASSERT(STG_OFF(Tcb, sr) == 0x94, tcb_off_sr);
+STATIC_ASSERT(STG_OFF(Tcb, cause) == 0x98, tcb_off_cause);
 
 /* One pad's state (PS1-layout; the two instances at 0x800C0C00 and 0x800C0D68 are 0x168 apart, taken as the size). The
  * raw read is at +0..+7; Pad_update derives the rest each frame. */
@@ -358,17 +375,6 @@ typedef struct {
     u32 name[16];
 } CrashNames;
 PS1_LAYOUT(CrashNames, 0x40);
-/* A whole kernel thread control block (psx-spx, "BIOS Threads": 0xC0 bytes; the saved registers are r0..r31, then epc, hi, lo, sr and cause). Tcb,
- * above, names only the two fields the thread setup touches. */
-typedef struct {
-    u32 status;
-    u32 mode;
-    u32 reg[40];
-    u32 system[6];
-} CrashTcb;
-PS1_LAYOUT(CrashTcb, 0xC0);
-#define CRASH_TCB_EPC 32   /* reg[] index of the saved epc; hi, lo, sr and cause follow */
-#define CRASH_TCB_CAUSE 36 /* reg[] index of the saved cause */
 extern CrashRow Debug_crash_register_labels[]; /* the 37 fixed labels of the register page */
 extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
 extern u8 Debug_crash_hex_format[]; /* "%08x" */
@@ -390,17 +396,17 @@ void Debug_mem_view_draw(u32 addr, u32 mode);
 s32 Debug_draw_crash_screen(void) {
     CrashNames names = Debug_exception_name_table[0];
     u32 cursors[2];
-    CrashTcb regs;
-    CrashTcb *tcb;
+    Tcb regs;
+    Tcb *tcb;
     u32 cause, epc, region, page, pad, num, i;
     s32 buf;
     GameDB *db;
     u32 pos, name;
 
-    tcb = PS1_P(CrashTcb, *PS1_P(u32, *PS1_KUSEG_P(u32, PS1_KVAR_PCB)));
+    tcb = PS1_P(Tcb, *PS1_P(u32, *PS1_KUSEG_P(u32, PS1_KVAR_PCB)));
     regs = *tcb;
-    cause = tcb->reg[CRASH_TCB_CAUSE];
-    epc = tcb->reg[CRASH_TCB_EPC];
+    cause = tcb->cause;
+    epc = tcb->epc;
     ExitCriticalSection();
     page = region = 0;
     cursors[0] = PS1_KSEG0_BASE;
@@ -473,11 +479,11 @@ s32 Debug_draw_crash_screen(void) {
                 Debug_text_append(((num * 20 + 7) << 3) | ((i - num * 20 + 4) << 12), Debug_crash_hex_format, (s32)regs.reg[i]);
             }
             /* epc, hi, lo, sr, cause */
-            Debug_text_append(0x100D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC]);
-            Debug_text_append(0x110D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 1]);
-            Debug_text_append(0x120D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 2]);
-            Debug_text_append(0x130D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 3]);
-            Debug_text_append(0x140D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 4]);
+            Debug_text_append(0x100D8, Debug_crash_hex_format, (s32)regs.epc);
+            Debug_text_append(0x110D8, Debug_crash_hex_format, (s32)regs.hi);
+            Debug_text_append(0x120D8, Debug_crash_hex_format, (s32)regs.lo);
+            Debug_text_append(0x130D8, Debug_crash_hex_format, (s32)regs.sr);
+            Debug_text_append(0x140D8, Debug_crash_hex_format, (s32)regs.cause);
         } else {
             Debug_move_memory_cursor(&cursors[region]);
             Debug_mem_view_draw(cursors[region], page - 1);
@@ -561,7 +567,7 @@ void Thread_init_slots(void) {
     /* The asm holds 0x100 (BIOS kernel variable table base) in $t2 ahead of the loop and loads 0x110 as kvars[4] (0x10($t2)). */
     u32 *kvars = PS1_KUSEG_P(u32, PS1_KVAR_TCB - 0x10);
     s32 i;
-    u32 gp = PS1_P(Tcb, *PS1_KUSEG_P(u32, PS1_KVAR_TCB))->gp;
+    u32 gp = PS1_P(Tcb, *PS1_KUSEG_P(u32, PS1_KVAR_TCB))->reg[28]; /* the BIOS thread's gp */
     u32 *routine_dst;
 
     for (i = 0; i < 4; i++) {
