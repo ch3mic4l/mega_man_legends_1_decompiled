@@ -43,13 +43,13 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
         if (o != NULL) {
             ((ObjHdr *)o)->flag = 1;
             ((ObjHdr *)o)->kind = 0x33;
-            o[3] = 0xFC; /* PS1-layout */
-            *(s16 *)(o + 0x14) = 0xC8; /* PS1-layout */
-            *(s16 *)(o + 0x16) = 0xC8; /* PS1-layout */
-            *(s16 *)(o + 0x18) = 0xC8; /* PS1-layout */
-            *(s16 *)(o + 0x1A) = 0x700; /* PS1-layout */
+            ((StgRec *)o)->f03 = 0xFC;
+            ((StgRec *)o)->pos.x = 0xC8;
+            ((StgRec *)o)->pos.y = 0xC8;
+            ((StgRec *)o)->pos.z = 0xC8;
+            ((StgRec *)o)->pos.w = 0x700;
             o[0xB] = 0x20; /* PS1-layout; matching form: byte +0xB is stored before +0xA (forward order changes two lines) */
-            o[0xA] = 0; /* PS1-layout */
+            ((StgRec *)o)->state = 0;
         }
         Sound_queue_command(0x20C, 0, 0);
         Hud_life_gauge_blink_clear();
@@ -119,16 +119,16 @@ void Stg_boss_step_opening_wait(StgRec *rec) {
     if ((st == 0) || (st != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
         obj = func_80031518();
         if (obj != NULL) {
-            /* PS1-layout: initialize the allocated record at offsets 0, 2, 3, 0xA, 0xB, 0x14, 0x16, 0x18 and 0x1A. */
-            obj[0] = 1;
-            obj[2] = 0x33;
-            obj[3] = 0xFC;
+            /* PS1-layout: unsigned halfword stores at 0x14, 0x16, 0x18 and 0x1A. */
+            ((ObjHdr *)obj)->flag = 1;
+            ((ObjHdr *)obj)->kind = 0x33;
+            ((StgRec *)obj)->f03 = 0xFC;
             *(u16 *)&obj[0x16] = 0x10;
             *(u16 *)&obj[0x18] = 0x10;
             *(u16 *)&obj[0x1A] = 0x500;
             *(u16 *)&obj[0x14] = 0;
-            obj[0xB] = 0x1E;
-            obj[0xA] = 0;
+            ((StgRec *)obj)->f0B = 0x1E;
+            ((StgRec *)obj)->state = 0;
         }
         rec->f0B = 0x1E;
         rec->state = rec->state + 1;
@@ -284,15 +284,15 @@ void Stg_boss_step_charge_attack(StgRec *record) {
     switch (record->state) {
     case 0: /* stacked on default */
     default:
-        *(StgPos *)attack = ((PL_WORK *)D_800B51B0)->pos; /* PS1-layout */
+        ((StgSub440 *)attack)->pos = ((PL_WORK *)D_800B51B0)->pos;
         record->state = record->state + 1;
         return;
     case 1:
         yaw_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)attack, record->f56 & 0xFFF, 0x80);
         if (yaw_step == 0) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            attack[0x9A] = 1; /* PS1-layout */
-            attack[0x9B] = 0; /* PS1-layout */
+            ((StgSub440 *)attack)->f9A = 1;
+            ((StgSub440 *)attack)->f9B = 0;
             if (!(rand() & 3)) {
                 func_8001A050(0x1FC, &record->pos);
             }
@@ -308,8 +308,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         record->f20 = (u32)record->pos.y << 16;
         if (record->fA7 < 0) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            attack[0x9A] = 2; /* PS1-layout */
-            attack[0x9B] = 0; /* PS1-layout */
+            ((StgSub440 *)attack)->f9A = 2;
+            ((StgSub440 *)attack)->f9B = 0;
             record->state = record->state + 1;
             return;
         }
@@ -318,8 +318,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         if (record->fA7 < 0) {
             func_8001A050(0x1EC, &record->pos);
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            attack[0x9A] = 3; /* PS1-layout */
-            attack[0x9B] = 0; /* PS1-layout */
+            ((StgSub440 *)attack)->f9A = 3;
+            ((StgSub440 *)attack)->f9B = 0;
             *(u16 *)(attack + 0x9C) = 1; /* PS1-layout */
             *(u16 *)(attack + 0xC8) = 0; /* PS1-layout */
             record->state = record->state + 1;
@@ -354,8 +354,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         break;
     case 5:
         *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-        attack[0x9A] = 4; /* PS1-layout */
-        attack[0x9B] = 0; /* PS1-layout */
+        ((StgSub440 *)attack)->f9A = 4;
+        ((StgSub440 *)attack)->f9B = 0;
         *(u16 *)(attack + 0x9C) = 0; /* PS1-layout */
         record->state = record->state + 1;
         return;
@@ -371,8 +371,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         yaw_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)target_pos, record->f56 & 0xFFF, 0x80);
         if ((record->fA7 < 0) && (yaw_step == 0) && (record->pos.y == -0x33)) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            attack[0x9A] = 0; /* PS1-layout */
-            attack[0x9B] = 0; /* PS1-layout */
+            ((StgSub440 *)attack)->f9A = 0;
+            ((StgSub440 *)attack)->f9B = 0;
             record->state = record->state + 1;
             return;
         }
@@ -910,10 +910,10 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                     secondary_effect->kind = 1;
                     secondary_effect->f2 = 0x33;
                     secondary_effect->f3 = 0xFC;
-                    *(s16 *)((u8 *)secondary_effect + 0x14) = 0xFF; /* PS1-layout */
-                    *(s16 *)((u8 *)secondary_effect + 0x16) = 0x10; /* PS1-layout */
-                    *(s16 *)((u8 *)secondary_effect + 0x18) = 0x10; /* PS1-layout */
-                    *(s16 *)((u8 *)secondary_effect + 0x1A) = 0x500; /* PS1-layout */
+                    ((StgRec *)secondary_effect)->pos.x = 0xFF;
+                    ((StgRec *)secondary_effect)->pos.y = 0x10;
+                    ((StgRec *)secondary_effect)->pos.z = 0x10;
+                    ((StgRec *)secondary_effect)->pos.w = 0x500;
                     secondary_effect->f0B = 0x1E;
                     secondary_effect->f0A = 0;
                 }
@@ -942,7 +942,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                     secondary_effect->kind = 1;
                     secondary_effect->f2 = 0x32;
                     secondary_effect->f3 = 0;
-                    *(StgPos *)((u8 *)secondary_effect + 0x14) = PS1_P(StgFx, attack->fD0)->f38; /* PS1-layout */
+                    ((StgRec *)secondary_effect)->pos = PS1_P(StgFx, attack->fD0)->f38;
                 }
             }
         }
@@ -956,10 +956,10 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                 secondary_effect->kind = 1;
                 secondary_effect->f2 = 0x33;
                 secondary_effect->f3 = 0xFC;
-                *(s16 *)((u8 *)secondary_effect + 0x16) = 0x10; /* PS1-layout */
-                *(s16 *)((u8 *)secondary_effect + 0x18) = 0x10; /* PS1-layout */
-                *(s16 *)((u8 *)secondary_effect + 0x1A) = 0x3E8; /* PS1-layout */
-                *(s16 *)((u8 *)secondary_effect + 0x14) = 0; /* PS1-layout */
+                ((StgRec *)secondary_effect)->pos.y = 0x10;
+                ((StgRec *)secondary_effect)->pos.z = 0x10;
+                ((StgRec *)secondary_effect)->pos.w = 0x3E8;
+                ((StgRec *)secondary_effect)->pos.x = 0;
                 secondary_effect->f0B = 0x1E;
                 secondary_effect->f0A = 0;
             }
@@ -1239,7 +1239,7 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
         if (((PL_WORK *)D_800B51B0)->life >= 0) {
             ((PL_WORK *)D_800B51B0)->f449 = 1;
             record->f6E = 0;
-            *(s16 *)(hit_work + 0x98) = -1; /* PS1-layout: the halfword at record 0x4D8 */
+            ((StgSub440 *)hit_work)->f98 = -1;
             record->f09 = 7;
             record->state = 0;
             record->f0B = 0;
@@ -1511,8 +1511,8 @@ void Stg_sprite_drop_init(StgRec *record) {
     /* `record->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = record->f0F;
     if (!(flags & 1)) {
-        *((u8 *)record + 0x96) = 0x40; /* PS1-layout */
-        *((u8 *)record + 0x97) = 0x80; /* PS1-layout */
+        ((StgEffectMotionRec *)record)->shape_u = 0x40;
+        ((StgEffectMotionRec *)record)->shape_v = 0x80;
         if (!(record->f0F & 0x10)) {
             record->f8C = 0x2C808080;
         } else {
@@ -1521,11 +1521,11 @@ void Stg_sprite_drop_init(StgRec *record) {
         record->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)record + 0x96) = D_80133060[0]; /* PS1-layout */
-            *((u8 *)record + 0x97) = D_80133061[0]; /* PS1-layout */
+            ((StgEffectMotionRec *)record)->shape_u = D_80133060[0];
+            ((StgEffectMotionRec *)record)->shape_v = D_80133061[0];
         } else {
-            *((u8 *)record + 0x96) = D_8013306C[0]; /* PS1-layout */
-            *((u8 *)record + 0x97) = D_8013306D[0]; /* PS1-layout */
+            ((StgEffectMotionRec *)record)->shape_u = D_8013306C[0];
+            ((StgEffectMotionRec *)record)->shape_v = D_8013306D[0];
         }
         record->f8C = 0x2C808080;
         record->f88 = 0x3D48000E;
@@ -1588,11 +1588,11 @@ void Stg_sprite_drop_step(StgRec *record) {
     } else {
         idx = (0xF0 - cnt) % 6;
         if (!(flags & 8)) {
-            *((u8 *)record + 0x96) = D_80133060[idx * 2]; /* PS1-layout */
-            *((u8 *)record + 0x97) = D_80133061[idx * 2]; /* PS1-layout */
+            ((StgEffectMotionRec *)record)->shape_u = D_80133060[idx * 2];
+            ((StgEffectMotionRec *)record)->shape_v = D_80133061[idx * 2];
         } else {
-            *((u8 *)record + 0x96) = D_8013306C[idx * 2]; /* PS1-layout */
-            *((u8 *)record + 0x97) = D_8013306D[idx * 2]; /* PS1-layout */
+            ((StgEffectMotionRec *)record)->shape_u = D_8013306C[idx * 2];
+            ((StgEffectMotionRec *)record)->shape_v = D_8013306D[idx * 2];
         }
         record->f8C = 0x2C808080;
         Shadow_queue_at_ground(&record->pos, 0x30, 0x200, 0);
@@ -2976,25 +2976,19 @@ void St1a_step_carried_shot(StgRec *record) {
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
  * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
 void Stg_advance_record_state(StgRec *h) {
-    u8 *record_bytes = (u8 *)h;
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    record_bytes[8]++;
+    h->f08++;
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family (its b copy in st1a by the suffix rule): eleven
  * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
 void Stg_advance_record_state_b(StgRec *h) {
-    u8 *record_bytes = (u8 *)h;
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    record_bytes[8]++;
+    h->f08++;
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family (its c copy in st1a by the suffix rule): eleven
  * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
 void Stg_advance_record_state_c(StgRec *h) {
-    u8 *record_bytes = (u8 *)h;
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    record_bytes[8]++;
+    h->f08++;
 }
 extern s16 D_80133130;
 void MainGate_queue_homing_trail_near_object(StgRec *arg0);

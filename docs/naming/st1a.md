@@ -1295,3 +1295,29 @@ Sites still tagged, and why: the `f180[i].pad` tint loops (+0x186 + 8 * i; the l
 (`St1a_foe_apply_hit_damage`); the `D_8009884C` descriptor bytes +8/+9/+0xA/+0xB (a cross-overlay record read in at least six units:
 left for a shared-header task); the callee owner extents (+0x28 to `Chase_init`, +0x240, +0x10/+0x18, +0x14 and +0x38 to
 `Camera_set_shake_from_distance`); the typed view casts and type-definition comments; the FUNCTIONAL `Stg_draw_radial_bands`.
+
+## m7-subrec47: text_8011C870.c, first sub-record pass (2026-12-07)
+
+Reuses existing shared types only; no new fields, names, layouts or reader-count claims.
+All replacements preserve the original access width and signedness. The BASE opcode survey
+and per-commit linked comparisons are recorded in the task report.
+
+| Existing view | Fields and original accesses | Functions |
+|---|---|---|
+| `StgRec` / `ObjHdr` | unsigned bytes `f03`, `state`, `f0B`, `flag`, `kind` (`sb`); signed `pos.x/y/z/w` (`sh`) | `MainGate_step_kind_16_joint_bursts`, `Stg_boss_step_opening_wait` (byte stores only) |
+| `StgSub440` | `pos` (same eight-byte `StgPos` copy); unsigned bytes `f9A/f9B` (`sb`) | `Stg_boss_step_charge_attack` |
+| `StgRec` | signed `pos.x/y/z/w` (`sh`), complete `pos` copy | `Stg_boss_step_alternating_quakes`, allocated secondary actors from `func_80031518` |
+| `StgSub440` | signed halfword `f98` (`sh`, source C `s16`) | `Stg_boss_apply_hit_damage` |
+| `StgEffectMotionRec` | unsigned bytes `shape_u/shape_v` at +0x96/+0x97 (`sb`) | `Stg_sprite_drop_init`, `Stg_sprite_drop_step` |
+| `StgRec` | unsigned byte `f08` (`lbu`/`sb`) | `Stg_advance_record_state`, `_b`, `_c` |
+
+Kept: all FUNCTIONAL and FAKEMATCH bodies; codegen-warning sites; `D_800B51C4` lines;
+raw cross-overlay `D_8009884C` descriptors; owner extents passed to callees; mixed signed/unsigned
+burst and charge counters; unsigned coordinate accesses where existing fields are signed;
+positions or packet tails beyond an existing type's extent; the 15-position walk beyond the
+declared array; unmatched high halves of words and whole matrix-row copies. The carried-shot
+SVECTOR copy does not acquire a different aggregate type merely because its size matches.
+The final part counter is signed while the existing subrecord field is unsigned, and the final
+owner-joint read is unsigned while the shared position component is signed. These remain raw
+and tagged. The survey reached EOF; remaining raw groups are work for a later pass, not an
+exhaustion claim.
