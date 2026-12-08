@@ -2047,7 +2047,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
         record->state = record->state + 1;
         *(s16 *)((u8 *)record + 0x490) = -0x60; /* PS1-layout */
         record->anim_id = 0;
-        *(s16 *)((u8 *)record + 0x444) = 0; /* PS1-layout */
+        actor->f04 = 0;
         record->f440 |= 0x20;
         *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
         *((u8 *)record + 0x493) = 0; /* PS1-layout */
