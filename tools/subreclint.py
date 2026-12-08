@@ -9,11 +9,15 @@ typed fields, and their reviews kept sending them back for the same two rules. T
                  agree with the field's declared type: `lb` -> s8, `lbu` -> u8, `lh` -> s16, `lhu` -> u16, `lw`/`lwl`/`lwr`/`lwc2` -> 32-bit;
                  stores are width-only. An explicit cast of the same width on the access (`(u16)r->f56`) is the access's type.
   cast-sign      A typed access that replaced a raw view at the same offset and width in the same function (`*(s32 *)((u8 *)r + 0x48)` ->
-                 `r->f48`) keeps the view's signedness (a 32-bit `lw` cannot show it, the BASE cast can; subrec32 #1).
+                 `r->f48`) keeps the view's signedness where the opcode cannot decide it: a word (`lw` cannot show it; subrec32 #1) or a
+                 pure store (`sh` cannot; subrec33 #1). A store is waived when a load of the same field elsewhere in the file shows the
+                 declared signedness (subrec33's `frames`). A halfword/byte load was already decided by `sign`.
   M33            Every NEW scalar or aggregate field (a member of a record type defined in a changed file that BASE's type of that name, or the
                  same-size type the range removed, lacks at that offset, width and signedness) needs LOADS in at least two DISTINCT functions
-                 that name the field: a load at its offset with its width and signedness (any load inside an aggregate). Stores, init clears
-                 and repeated reads in one function do not count. Padding (`pad*`, `unk*`, `_*`) is not a field.
+                 that name the field: a load at its offset with its width and signedness (any load inside an aggregate), or keep a raw view
+                 of it with an explicit cast of that width and signedness (`*(u16 *)((u8 *)r + 0xC0)`, `u16 *p = (u16 *)((u8 *)r + 0xBC); p[2]`).
+                 Stores, init clears and repeated reads in one function do not count. Padding (`pad*`, `unk*`, `_*`) is not a field. An
+                 aggregate with fewer than two readers whose address is taken (`&r->mat` to a call) is `unproven`, not M33.
   unproven       An access the lint cannot map to an opcode (no load or store at its offset in the function, a base whose type it cannot
                  read, a non-constant index, a pointer member followed by `->`) is a finding, never a pass (retro 2026-12-07 #3).
 
@@ -28,6 +32,10 @@ Reads TIP's and BASE's text from git (any checkout holding both commits; the wor
 `--build-dir` (default `build/us`: `main.elf`, `ovl/<unit>.elf`), which must be built from TIP: the lint refuses (exit 2) when the
 checkout's HEAD is not TIP. The BASE object is not read: `make check` proves both builds byte-identical to the original, so BASE's
 opcodes at a site are TIP's.
+Layouts: extentlint's TypeDB over the PS1 branch of the headers, with field-list regions expanded (also a region made only of other regions,
+and through comment lines inside a region) and constant-expression dimensions evaluated; a partial record (StgRec) is trusted when its
+computed size is not larger than the asserted one and every `STATIC_ASSERT(STG_OFF(T, m) == N)` agrees. `--explain-type REV PATH TYPE`
+prints a type's layout or why it has none.
 Output: one line per finding `file:line field +0xOFF opcode rule: detail`, then `subreclint: N finding(s)`. Exit 0 clean, 1 findings,
 2 tool error (usage, git, a missing ELF or symbol). Stdlib only; reuses extentlint's TypeDB/decl reader and tablecheck's ELF reader.
 """
