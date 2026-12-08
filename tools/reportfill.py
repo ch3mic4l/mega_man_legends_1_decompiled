@@ -3,7 +3,7 @@
 tree and the task's retained runs, printed as Markdown ready to paste, so the coder writes only the prose.
 
   .venv/bin/python tools/reportfill.py BASE [TIP] [--task ID] [--brief BRIEF] [--report REPORT] [--tree DIR] [--no-tiers]
-                                       [--no-progress] [--farm-line LINE]
+                                       [--no-progress] [--farm-line LINE] [--gate SNAPSHOT]
 
 TIP defaults to HEAD; both are read in the tree (default: the current directory's worktree). Printed, in this order:
 
@@ -18,8 +18,15 @@ TIP defaults to HEAD; both are read in the tree (default: the current directory'
   `## Checks`: `tools/checksummary.py summary --task ID --range BASE..TIP [--brief BRIEF] [--report REPORT]` exactly as printed:
       one canonical result line per retained run (make check, make pc-check's file count, formlint, devicelint, fakematch, ...),
       the brief's required checks marked MISSING when not retained. Without `--task` the section says how to get it.
+  `## Per-commit make check` (m7-slpre1, sesslog 2026-12-07 item 3: [H1]/[T1]/[U1] lines generated, never typed): one row per
+      code commit of the range (a make-check input changed: reportaudit.covered, as tools/commitgate.py) and one for the tip, each
+      `- make check at `SHA`: exit 0 (MJS JOB; submitted ...)` from the recorded runs: the task's commitgate snapshot
+      (`tools/commitgate.py --range BASE..TIP --task ID --collect-only`, default `.team/commitgate-<stem>.txt`, or `--gate FILE`)
+      read with commitgate's own attribution (its log lines, a propagating job's exit status, checksummary records). A red or
+      missing run is printed as such, with what to do; never a pass. A documents-only range says it needs none (RETRO-Q1).
   The `Tested:` line for the end of the report (above `STATUS:`): `Tested: <full TIP> (make check, make pc-check; local test: lane
-      tip, orchestrator)` ([C23]), or with `--farm-line` the farm line quoted whole ([C25]).
+      tip, orchestrator)` ([C23]); when the snapshot holds a green `make check` of TIP, its MJS job is named in it; with
+      `--farm-line` the farm line quoted whole ([C25]).
 
 It decides nothing: no verdict, no STATUS line, no prose. Each part that cannot be read says so on its own line (`reportfill: ...`)
 and the rest is still printed. Exit 0, 2 when BASE or TIP is not a commit of the tree. Tests: tests/test_reportfill.py.
@@ -220,20 +227,64 @@ def checks_section(tree, base, tip, task, brief, report):
     return lines + body + [""]
 
 
-def tested_line(tip, farm_line=None):
+def gate_section(tree, base, tip, task=None, snapshot=None):
+    """(lines, the tip's green run or None): the per-commit `make check` rows from the commitgate snapshot (no MJS call here)."""
+    import commitgate
+    lines = ["## Per-commit make check", ""]
+    try:
+        code = [sha for sha, _ct, is_code in commitgate.code_commits(tree, base, tip) if is_code]
+    except Exception as e:  # noqa: BLE001  a git error: said, the rest still printed
+        return lines + [f"reportfill: per-commit rows not read ({e})", ""], None
+    path = Path(snapshot) if snapshot else commitgate.default_snapshot(tree, task) if task else None
+    if not code:
+        lines.append("No commit of the range changes a make-check input (documents only, RETRO-Q1): no per-commit `make check`.")
+    runs, notes = [], []
+    if path is None or not path.exists():
+        why = "no `--task` or `--gate FILE`" if path is None else f"no snapshot {path}"
+        lines.append(f"reportfill: {why}: run `.venv/bin/python tools/commitgate.py --range {base}..{tip} --task ID --collect-only` "
+                     "(host, MJS client calls only), then rerun reportfill; until then no row below is a result.")
+    else:
+        try:
+            runs, notes = commitgate.load_snapshot(path, commitgate.range_revs(tree, base, tip), tree, task)
+        except (OSError, ValueError) as e:
+            lines.append(f"reportfill: snapshot {path} not read ({e})")
+    rows = list(dict.fromkeys(code + [tip]))
+    tip_green = None
+    for sha in rows:
+        own = [r for r in runs if r.get("rev") == sha]
+        green = sorted((r for r in own if r.get("exit") == 0), key=lambda r: commitgate.job_time(r, "submitted") or 0)
+        what = " (the tip)" if sha == tip else ""
+        if green:
+            lines.append(f"- make check at `{sha}`{what}: exit 0 ({commitgate.describe(green[0])})")
+            if sha == tip:
+                tip_green = green[0]
+        elif own:
+            lines.append(f"- make check at `{sha}`{what}: red, exit {own[0].get('exit')} ({commitgate.describe(own[0])}): fix it "
+                         "in a new commit and check that commit")
+        else:
+            lines.append(f"- make check at `{sha}`{what}: no recorded run (submit `.venv/bin/python tools/mjs/run.py {sha[:10]} -d "
+                         "--home-only ... -- make check` from this worktree, then collect the snapshot again)")
+    lines += [f"reportfill: commitgate note: {n}" for n in notes]
+    return lines + [""], tip_green
+
+
+def tested_line(tip, farm_line=None, tip_run=None):
     if farm_line:
         return f"Tested: {tip} ({farm_line.strip()})"
-    return f"Tested: {tip} (make check, make pc-check; local test: lane tip, orchestrator)"
+    job = f" (MJS {tip_run['job']}, exit 0)" if tip_run and tip_run.get("job") else ""
+    return f"Tested: {tip} (make check{job}, make pc-check; local test: lane tip, orchestrator)"
 
 
-def fill(tree, base, tip, task=None, brief=None, report=None, tiers=True, want_progress=True, farm_line=None):
+def fill(tree, base, tip, task=None, brief=None, report=None, tiers=True, want_progress=True, farm_line=None, snapshot=None):
     """The Markdown, as a list of lines."""
     lines = [f"Review range: `{base}..{tip}`", ""]
     lines += commit_section(tree, base, tip)
     if tiers:
         lines += tier_section(tree, base, tip, want_progress)
     lines += checks_section(tree, base, tip, task, brief, report)
-    lines += ["Put this line above `STATUS:` (the last check lines, then it):", "", tested_line(tip, farm_line)]
+    gate, tip_run = gate_section(tree, base, tip, task, snapshot)
+    lines += gate
+    lines += ["Put this line above `STATUS:` (the last check lines, then it):", "", tested_line(tip, farm_line, tip_run)]
     return lines
 
 
@@ -248,6 +299,7 @@ def main(argv=None):
     ap.add_argument("--no-tiers", action="store_true", help="skip the Tiers section (no demotecheck, no progress)")
     ap.add_argument("--no-progress", action="store_true", help="skip the `make progress` figures")
     ap.add_argument("--farm-line", help="a `pc-functest FARM: ...` line to quote whole on the Tested line")
+    ap.add_argument("--gate", help="the commitgate snapshot to read (default: .team/commitgate-<task stem>.txt with --task)")
     a = ap.parse_args(argv)
     tree = git(a.tree, "rev-parse", "--show-toplevel", check=False)
     if not tree:
@@ -258,7 +310,7 @@ def main(argv=None):
     except Error as e:
         print(f"reportfill: {e}", file=sys.stderr)
         return 2
-    print("\n".join(fill(tree, base, tip, a.task, a.brief, a.report, not a.no_tiers, not a.no_progress, a.farm_line)))
+    print("\n".join(fill(tree, base, tip, a.task, a.brief, a.report, not a.no_tiers, not a.no_progress, a.farm_line, a.gate)))
     return 0
 
 

@@ -892,7 +892,7 @@ void Stg_near_mode2_walk(StgRec *r) {
             goto snap;
         }
         /* codegen: the original reloads f362 through the tail pointer (+0x1A, same halfword as r->f362, so this is always true here); r->f362 compiles
-         * differently, and StgSubTail has no f1A field */
+         * differently (StgSubTail now declares f1A at +0x1A; raw tail + 0x1A form kept as-is) */
         if (*(s16 *)((u8 *)tail + 0x1A) == 0) { /* PS1-layout */
             goto step;
         }

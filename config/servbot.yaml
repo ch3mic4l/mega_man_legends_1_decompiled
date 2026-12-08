@@ -14,7 +14,7 @@ brief_dir: .team/briefs
 report_dir: .team
 worker_env: [MML_ROLE]         # team.sh and session_cycle.py set it (even empty) in every worker pane: only the orchestrator adds tasks
 never_dispatch: '(^|\W)MML Orchestrator$|^(mml-)?orchestrator$'   # 2026-11-24: the exact title and name only; a bare 'orchestrator' refused Codex reviewers titled "Review orchestrator ..."
-prompt_extra: "Also allowed (orchestrator 2026-11-25): read-only `servbot show ID` and `servbot ls` on any task (the live-claim test your brief asks for), and the servbot calls the project tools make for you (tools/pc/functest_farm.py `servbot current`, tools/namepreflight.py, tools/checksummary.py). These change nothing."   # 2026-11-25 21:00: stgapply76 r1 BLOCKED reading the dispatch line as forbidding these reads
+prompt_extra: "Also allowed (orchestrator 2026-11-25): read-only `servbot show ID` and `servbot ls` on any task (the live-claim test your brief asks for), and the servbot calls the project tools make for you (tools/pc/functest_farm.py `servbot current`, tools/namepreflight.py, tools/checksummary.py). These change nothing. Your last step is ONE foreground command (docs/lane-rules.md [C12]; m7-slpre1): `.venv/bin/python tools/mjs/reportlint_job.py REPORT --brief BRIEF --pre-review --wait && servbot done ID --report REPORT`; never end your turn between writing `STATUS:` and `servbot done`."   # 2026-11-25 21:00: stgapply76 r1 BLOCKED reading the dispatch line as forbidding these reads
 
 # When a report counts as finished. A coder report ends with `STATUS: DONE|BLOCKED`; every MML1 review ends with its verdict and then `REVIEW: DONE`
 # (the orchestrator's watchers rely on that format): the verdict is the non-empty line right above the closing line, and a review that has its verdict
@@ -163,6 +163,7 @@ web:
     - {name: Runner, command: [.venv/bin/python, tools/servbot_status.py, runner]}
 # Pre-review check (user 2026-11-24: "Do your recommendations for both"; Servbot ee874d2, lane4 m7-prereview1): before a code task's
 # review starts, master's reportlint checks the report; a failure sends the task back to its lane with the output (2 retries, then failed).
+# It starts on `servbot done` (a Claude coder is never reaped from an idle pane: Servbot m7-slpre1) or, for a Codex/agy coder, on the reap.
 # Absolute paths: master's reportlint and venv, so a lane tree that has not merged master yet cannot break it.
 pre_review:
   command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/reportlint.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}", "--pre-review"]

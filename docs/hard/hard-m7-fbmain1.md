@@ -84,7 +84,7 @@ comparison: full-unit 9 differing lines (score 115), single-function 6 lines (sc
 | Map_walk_models_mode01 | FBM 12 seed | `261208-082642-dd8477` | `261208-083227-7f586b` | 3107 | 2656 | the same `bits = group_end;` reuse as above |
 | Map_walk_models_mode23 | FBM 12 seed | `261208-082651-c76c25` | `261208-083235-0b56fd` | 3107 | 2837 | `end = group_end;` and `while (rec < end)`: reuses `end` (clobbers the table end; wrong behaviour) |
 
-Outcome: **no hit** (no score 0); every best output changes the walk's behaviour, so none is a candidate form and none was linked.
+Outcome: **no hit** (no score 0); none is a candidate form and none was linked. Three best outputs change the walk's behaviour (`Map_walk_models_mode01` committed and FBM 12 seed clobber `bits`; `Map_walk_models_mode23` FBM 12 seed clobbers `end`), while the fourth (`Map_walk_models_mode23` committed) only fails to match with rejected form changes (unset `tail`, `(&rec->tail)` reads, and a dead `if (group_end) ... else` branch).
 The FBM 12 seed starts lower (3107 against 3339) and ends lower, consistent with its register-only residue. Both walks stay
 FUNCTIONAL at FBM 2 (9 lines); FBM12-Q1 (the ruling on FBM 12's split read-then-store) stays open. Retained results:
 `build/us/permute/Map_walk_models_mode{01,23}/mjs-<search id>/` (gitignored).

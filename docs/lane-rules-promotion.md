@@ -322,6 +322,11 @@ Shifts, asm and compiler settings:
   identifier pairs, every use a member declarator, a `.x`/`->x` access or an offset assert's member and label, under both preprocessors;
   one map per struct or union when the access's record can be told; header-only commits before the rename are steps of their own when
   the renamed records stay the same but for split declaration lists); a refused rename goes in its own commits.
+  A later `[sym]` commit may also rename a FAKEMATCH body's own non-default locals and parameters (FMLOC-Q1 (a), user 2026-12-07): consistent
+  and one-to-one over the whole function, declared at the same token positions before and after, the new name no keyword, base type,
+  default name or file-scope symbol/macro/type of the unit's scope; globals, fields, types and callees keep ruling 18 and [P7];
+  `tools/fakematch.py --check` proves it (the PS1 and PC preprocessed definitions follow the map at every token, macro-expanded
+  references included; a unit that does not preprocess refuses it, m7-fmloc1fix1) and `make check` is green at that commit.
 - [P8] `make progress` counts the tier apart and credits it in the %.
 - [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
   lanes stay padding.

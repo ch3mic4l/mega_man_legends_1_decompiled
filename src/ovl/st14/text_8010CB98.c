@@ -1,5 +1,6 @@
 /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm; the 1,024-literal limit is passed only because the file is long and commented. */
 #include "common.h"
+#include "entryalias.h"
 #include "psyq/libgpu.h"
 #include "gamehelpers.h"
 #include "nearobj.h"
@@ -594,20 +595,20 @@ void St14_spawn_effect_5_and_play_sound_193(StgRec *rec) {
     func_8001A050(0x193, &((StgMove *)rec)->pos);
 }
 
-/* fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x17, f3 = 0, f0C = arg, f38.x = 0 when
- * bit 1 of arg is set (else -0x400), f38.y = pos.y - 0x80, f38.z = pos.z. Always, after that:
- * func_8001A050(0x195 when bit 0 of arg is set, else 0x192, &pos). The asm body runs on into
- * St14_stop_at_crossing_fx_tail (its first word stores f38.z), so on the PS1 side both symbols stay asm. */
-#ifdef NON_MATCHING
+/* Spawns the crossing effect: fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x17, f3 = 0, f0C = the low byte of `arg`,
+ * f38.x = 0 when bit 1 of arg is set (else -0x400), f38.y = pos.y - 0x80, f38.z = pos.z. Always, after that: func_8001A050(0x195 when
+ * bit 0 of arg is set, else 0x192, &pos). Its last 56 bytes are also the stale-tail entry St14_stop_at_crossing_fx_tail (the
+ * PS1_ENTRY_ALIAS line below). */
 void St14_spawn_crossing_fx(StgRec *rec, s32 arg) {
     StgFx *fx;
+    u8 kind = arg; /* the byte stored at f0C and tested for the sound; the original keeps it in its own register ($s2) */
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x17;
         fx->f3 = 0;
-        fx->f0C = arg;
+        fx->f0C = kind;
         if (arg & 2) {
             fx->f38.x = 0;
         } else {
@@ -616,23 +617,15 @@ void St14_spawn_crossing_fx(StgRec *rec, s32 arg) {
         fx->f38.y = (u16)rec->pos.y - 0x80;
         fx->f38.z = rec->pos.z;
     }
-    func_8001A050((arg & 1) ? 0x195 : 0x192, &rec->pos);
+    func_8001A050(!(kind & 1) ? 0x192 : 0x195, &rec->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_spawn_crossing_fx);
-#endif
 
-#ifdef NON_MATCHING
-/* Not a function: the PS1 symbol is the tail of St14_spawn_crossing_fx (whose C above covers it), code that runs on that
- * function's s0/s1 and pops its frame. Its only callers are the 16 calls St14_stop_at_crossing_fx_tail(0, k, 1, &p) in St14_call_stale_tail_at_square_offsets
- * (text_801011D4.c), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
- * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
-void St14_stop_at_crossing_fx_tail(s32 zero, s32 kind, s32 count, void *pos) {
-    PC_HOOK(stale_tail, "st14:func_8010D9F8");
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_stop_at_crossing_fx_tail);
-#endif
+/* Not a function: the tail of St14_spawn_crossing_fx from its f38.z store on, run on that function's s0/s2 and frame. Its only callers
+ * are the 16 calls St14_stop_at_crossing_fx_tail(0, k, 1, &p) in St14_call_stale_tail_at_square_offsets (text_801011D4.c), a stale copy
+ * of st0e code meant for st0e's spark ring at the same address. [M42] form (i): on PC it stops with the missing-function report
+ * (include/entryalias.h STOP, pc_hook_stale_tail_entry). */
+void St14_stop_at_crossing_fx_tail(s32 zero, s32 kind, s32 count, void *pos);
+PS1_ENTRY_ALIAS(St14_stop_at_crossing_fx_tail, St14_spawn_crossing_fx, 116, 56, STOP);
 
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
