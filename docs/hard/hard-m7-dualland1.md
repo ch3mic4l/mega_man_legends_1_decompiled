@@ -55,3 +55,13 @@ PC side: the STOP arm reports `st14:St14_stop_at_crossing_fx_tail` through `pc_h
 `st14:func_8010D9F8` with the address 0x8010D9F8. `pc_missing_stop` reads the address only from a `func_` name, so st14's report
 now shows `0x00000000`. The functest `st13_st14_func_8010D9F8.c` checks the new name and that address field; giving
 `pc_hook_stale_tail_entry` the address (a lookup from the symbol tables) is a possible follow-up outside this task's claim.
+
+## Tooling found on the way: `tools/diff.py` and a FORWARD target
+
+`tools/formlint.py --range` failed its baseline on `St03_step_face_near_object` (47 differing lines, MJS 261208-095309-80be24):
+`alias_extents` gave the target its expected extent, but asm-differ dumps a function from its own label, and the split never
+named D404, so the expected dump was empty; `tools/diff.py St03_step_face_near_object` also answered "no unit has a function".
+Fixed in `tools/diff.py` (d092e2e935, af604bfce1): the expected side of a target is dumped from the split symbol holding its start
+and trimmed to it (`trim_dump(..., from_label=True)`), and the unit lookup (`has_function`) accepts a name the built object's
+alias places on the expected side. Tests in `tests/test_diff.py`. At af604bfce1 (MJS 261208-104345-4bf2bc): the five diffs MATCH,
+formlint clean over the range.
