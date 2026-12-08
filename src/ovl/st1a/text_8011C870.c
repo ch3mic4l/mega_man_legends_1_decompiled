@@ -2802,7 +2802,6 @@ void St1a_fx_spawn_kind5_f3_2_at_pos(StgRec *record) {
  * f38 = pos). */
 void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    StgPos *ang;
     StgFx *fx;
     u32 z;
     u32 x;
@@ -2814,10 +2813,9 @@ void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     }
     m->fix2 = m->fix;
     m->pos2 = m->pos;
-    ang = (StgPos *)((u8 *)rec + 0x44); /* PS1-layout */
-    m->fix.x = m->fix.x + (s32)((u32)ang->x << 0xC);
-    m->fix.y = m->fix.y + (s32)((u32)ang->y << 0xC);
-    m->fix.z = m->fix.z + (s32)((u32)ang->z << 0xC);
+    m->fix.x = m->fix.x + (s32)((u32)rec->vel_x << 0xC);
+    m->fix.y = m->fix.y + (s32)((u32)rec->vel_y << 0xC);
+    m->fix.z = m->fix.z + (s32)((u32)rec->vel_z << 0xC);
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
     y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
