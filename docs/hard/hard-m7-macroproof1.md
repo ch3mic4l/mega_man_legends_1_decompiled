@@ -108,3 +108,13 @@ Before this task the same trial gave 5 fakematch findings and 3 devicelint findi
   promoted` stays and no proof note is printed (`tests/test_fakematch_expansion.py`, a patched `configure.unit_compiler`).
 - **Routing (review P3 #3).** macroproof1 r1's local `python3 -m py_compile` of four edited files was a routing deviation (every
   compile and check is an MJS job, user 2026-12-02 16:5x), not "MJS GAP: none"; fix1 ran no local check.
+
+## Corrections (m7-macroproof1fix2 r1, 2026-12-08)
+- **Stale reporting after a proved rename (macroproof1fix1 review P2 #1).** fix1's `Baseline.stale` called the shared proof and the
+  fresh lint with the baseline-era name; after a proved `[sym]` rename that name has no definition at HEAD, so the entry fell out of
+  the report silently. `Baseline.current_names` now gives the proof the current name (the baseline name while HEAD still defines it,
+  else each HEAD function whose history walk reaches the entry's base under the baseline name); the same `_proof` alone decides, and
+  the fresh lint runs on the proved current name. Regression: swap `put(D_800B51C8 * 0)` -> `put(ZERO_TERM())`, then `[sym]`
+  `func_80101000` -> `Stg_test_hold` with its symbol row: `--stale` reports the one D2 entry (exit 1), D7 stays baselined. The
+  `BASELINE STALE` line still names the entry's baseline function. `docs/commands/lints.md`'s `--stale` clause still says "under their
+  baseline function name": no flag or output line changed, so it is left for the post-tag docs sweep (brief scope).
