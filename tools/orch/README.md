@@ -233,7 +233,9 @@ running and no longer starts its own `orch_wake.py` (the service holds `.team/or
 `systemd/mml-orch-automerge.service` runs `tools/orch_automerge.py` the same way, with no prompt of its own: its
 `.team/orch/am-MMDD-HHMM.log` is what the wake service reports as `AUTOMERGE`, so the orchestrator is prompted once. Its last event
 is in `.team/orch/automerge-latest.md`. With `automerge: {push: true}` (`config/orch.yaml` overlay; default off, m7-sluser1) it
-pushes the integration branch after each merge it makes and says so in the event line. Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
+pushes the integration branch after each merge it makes and says so in the event line. A tip it holds after a CHECK FAILED merge (`checkfailed.json`) is
+checked again only by `.venv/bin/python tools/orch_automerge.py --rerun TIP` (m7-splatrc1): deleting the hold by hand reruns nothing for an unchanged
+merge sha (the same MJS key returns the cached failed job); `--rerun` makes the next poll drop the hold and submit under `...-rerunN`. Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
 
 On a wake prompt, run `tools/orch/wakeread.py` from the main checkout and act on every printed block, oldest first. It prints
 each event with its timestamp and clears the queue after flushing stdout. A shared `wake-unread.lock` serializes the writer
