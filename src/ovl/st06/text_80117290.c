@@ -36,6 +36,20 @@ typedef struct {
     StgTail440 tail; /* 0x440 */
 } St06Tail440Rec;
 PS1_LAYOUT(St06Tail440Rec, 0x4E0);
+/* Twelve-byte tile rows: Stg_tile_cube_flatten and Stg_tile_cube_restore
+ * both read +1/+3/+5/+7 with lbu and write them with sb. */
+typedef struct {
+    u8 pad0;
+    u8 f01;
+    u8 pad2;
+    u8 f03;
+    u8 pad4;
+    u8 f05;
+    u8 pad6;
+    u8 f07;
+    u8 pad8[4];
+} St06TileVertexRow;
+PS1_LAYOUT(St06TileVertexRow, 0xC);
 extern u32 St06_flyer_mode_handlers[];
 
 /* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler St06_flyer_mode_handlers[f09](r). When t f00 has mask 1: a switch on f09 (case 4: Pool_defer_class40_free(r), Hud_row_remove_object(r), a record from Pool_take_class20_actor() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = Bearing_between_svec(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise Actor_anim_unpack_pose(r) and Actor_pose_build_yaw(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, Shadow_queue_at_ground(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
@@ -1007,7 +1021,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
     s32 i;
     s32 k;
     s32 o;
-    u8 *e;
+    St06TileVertexRow *e;
     /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
 
@@ -1024,13 +1038,13 @@ void Stg_tile_cube_flatten(StgRec *r) {
         k = 0;
         o = 0;
         do {
-            e = PS1_P(u8, ((St05Cube *)r)->f44) + o;
-            e[1] = e[1] + St06_tile_vertex_0_v_offsets[k]; /* PS1-layout */
+            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->f44) + o);
+            e->f01 = e->f01 + St06_tile_vertex_0_v_offsets[k];
             i++;
-            e[3] = e[3] + St06_tile_vertex_1_v_offsets[k]; /* PS1-layout */
+            e->f03 = e->f03 + St06_tile_vertex_1_v_offsets[k];
             o += 0xC;
-            e[5] = e[5] + St06_tile_vertex_2_v_offsets[k]; /* PS1-layout */
-            e[7] = e[7] + St06_tile_vertex_3_v_offsets[k]; /* PS1-layout */
+            e->f05 = e->f05 + St06_tile_vertex_2_v_offsets[k];
+            e->f07 = e->f07 + St06_tile_vertex_3_v_offsets[k];
             k += 4;
         } while (i < 4);
         return;
@@ -1056,7 +1070,7 @@ void Stg_tile_cube_restore(StgRec *r) {
     s32 i;
     s32 k;
     s32 o;
-    u8 *e;
+    St06TileVertexRow *e;
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
 
@@ -1073,13 +1087,13 @@ void Stg_tile_cube_restore(StgRec *r) {
         k = 0;
         o = 0;
         do {
-            e = PS1_P(u8, ((St05Cube *)r)->f44) + o;
-            e[1] = e[1] - St06_tile_vertex_0_v_offsets[k]; /* PS1-layout */
+            e = (St06TileVertexRow *)(PS1_P(u8, ((St05Cube *)r)->f44) + o);
+            e->f01 = e->f01 - St06_tile_vertex_0_v_offsets[k];
             i++;
-            e[3] = e[3] - St06_tile_vertex_1_v_offsets[k]; /* PS1-layout */
+            e->f03 = e->f03 - St06_tile_vertex_1_v_offsets[k];
             o += 0xC;
-            e[5] = e[5] - St06_tile_vertex_2_v_offsets[k]; /* PS1-layout */
-            e[7] = e[7] - St06_tile_vertex_3_v_offsets[k]; /* PS1-layout */
+            e->f05 = e->f05 - St06_tile_vertex_2_v_offsets[k];
+            e->f07 = e->f07 - St06_tile_vertex_3_v_offsets[k];
             k += 4;
         } while (i < 4);
         return;
