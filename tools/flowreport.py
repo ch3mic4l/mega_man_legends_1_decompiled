@@ -1893,8 +1893,29 @@ def same_alert_cause(key, original, current):
 
 def disposition_accepts(text, key, subject, coder=None):
     """Match an explicit key and subject in the same accepted clause; never borrow another clause's ACCEPTED."""
+    return accepted_clause(text, key, subject, coder) is not None
+
+
+def _own_disposition(clause, named, pane_pattern, subject_names):
+    """The part of an accepting clause that belongs to the subject (m7-slwake1fix1): from its pane to the next other pane, plus
+    a leading label before the first pane (`ACCEPTED until changed: coder3 starved, coder2 waits`) when that part states no time
+    of its own. Its time (acceptance_hours) is never borrowed from another pane's disposition."""
+    end = next((m.start() for m in re.finditer(pane_pattern, clause[named.end():], re.I)
+                if m.group(0).lower() not in subject_names), None)
+    own = clause[named.start():] if end is None else clause[named.start():named.end() + end]
+    first = re.search(pane_pattern, clause, re.I)
+    label = clause[:first.start()] if first else ""
+    if acceptance_hours(own) is None and acceptance_hours(label) is not None:
+        return label + " " + own
+    return own
+
+
+def accepted_clause(text, key, subject, coder=None):
+    """The disposition text that accepts (key, subject), or None: one clause of the row, narrowed to the subject's own part when
+    the clause names other panes, so a stated time binds to the subject it was written for (m7-slwake1 review #1)."""
     pane_pattern = r"(?<![\w-])(?:mml-coder\d*|coder\d+)(?![\w-])"
-    for clause in re.split(r"[;\n.+]", text):
+    # A dot before a digit is a decimal point (`ACCEPTED for 1.5h`), not a clause end.
+    for clause in re.split(r"[;\n+]|\.(?!\d)", text):
         if not re.search(r"\bACCEPTED\b", clause, re.I) or re.search(r"\b(?:not|never)\s+accepted\b|\bunaccepted\b", clause, re.I):
             continue
         subject_names = [subject]
@@ -1919,13 +1940,13 @@ def disposition_accepts(text, key, subject, coder=None):
             unaside = re.sub(r"\([^()]*\)", " ", clause)
             if (not other_panes or re.search(accepted_direct, clause, re.I) or re.search(accepted_direct, unaside, re.I)
                     or re.search(accepted_label, clause, re.I)):
-                return True
+                return _own_disposition(clause, named, pane_pattern, [n.lower() for n in subject_names])
         if key == "coder_starved_minutes" and coder:
             # Keep the existing model/alias matching, but an explicitly named pane narrows the disposition.
             other_keys = [k for k in ALERT_KEYS if k != key and k in clause]
             if not panes and not other_keys and starvation_disposition(coder, [(1, clause)], 2, 6).startswith("disposition "):
-                return True
-    return False
+                return clause
+    return None
 
 
 UNTIL_CHANGED_RE = re.compile(r"\buntil (?:it |the (?:cause|subject) )?chang(?:ed|es)\b", re.I)
@@ -1956,7 +1977,8 @@ def accepted_alerts(store, alerts, figures, now, hours):
             continue
         for key, subject, current_text in alerts:
             coder = next((c for c in figures.get("starved_coders") or [] if c["pane"] == subject), None)
-            if not disposition_accepts(text, key, subject, coder):
+            clause = accepted_clause(text, key, subject, coder)
+            if clause is None:
                 continue
             history = [e for e in events if e[1:3] == (key, subject) and e[0] <= now]
             anchor = next((e for e in reversed(history) if e[0] <= at), None)
@@ -1981,7 +2003,7 @@ def accepted_alerts(store, alerts, figures, now, hours):
                 same = False
             else:
                 same = same_alert_cause(key, original, current)
-            result[(key, subject)] = (at, same, acceptance_hours(text))
+            result[(key, subject)] = (at, same, acceptance_hours(clause))  # the subject's own clause, never the whole row
     return result
 
 

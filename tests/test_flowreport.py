@@ -3215,3 +3215,46 @@ def test_queue_below_acceptance_survives_task_changes_and_until_changed_survives
         d["agent_states"] = {c["pane"]: agent_rec(c) for c in d["coders"]}
         d["tasks"].append(dict(coder_task("t3", state="running", lane="lane4"), pane="mml-coder4"))
         assert _fired(env, NOW + 7 * H + M, capsys)
+
+
+def _starved_alerts(env, t, capsys):
+    fr.main(at(env, t))
+    out = capsys.readouterr().out
+    return {p for p in ("mml-coder2", "mml-coder3") if f"ALERT coder_starved_minutes {p}" in out}
+
+
+def _two_starved(env):
+    env["state"]["data"] = data(coders=CODERS, tasks=[done_on("mml-coder2", NOW - H, id="d2"),
+                                                      done_on("mml-coder3", NOW - H, model="sol", id="d3")])
+
+
+def test_an_acceptance_time_binds_to_its_own_subject_in_a_shared_row(env, capsys):
+    """m7-slwake1 review #1: `coder2 ... for 1h; coder3 ... until changed` in ONE row gave coder2 `until changed` too (the whole row
+    was read for the time), so its accepted hour never ran out."""
+    _two_starved(env)
+    assert _starved_alerts(env, NOW, capsys) == {"mml-coder2", "mml-coder3"}
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED for 1h; coder3 starved ACCEPTED until changed")
+    assert _starved_alerts(env, NOW + 30 * M, capsys) == set()
+    assert _starved_alerts(env, NOW + H + 2 * M, capsys) == {"mml-coder2"}   # its hour is over
+    assert "mml-coder3" not in _starved_alerts(env, NOW + 7 * H, capsys)       # until changed: still held
+
+
+def test_two_finite_acceptance_times_in_one_row_each_keep_their_own(env, capsys):
+    _two_starved(env)
+    assert _starved_alerts(env, NOW, capsys) == {"mml-coder2", "mml-coder3"}
+    add_acceptance(env, NOW + M, "coder2 starved ACCEPTED for 1h; coder3 starved ACCEPTED for 3h")
+    assert _starved_alerts(env, NOW + H + 2 * M, capsys) == {"mml-coder2"}
+    assert "mml-coder3" in _starved_alerts(env, NOW + 3 * H + 2 * M, capsys)
+
+
+@pytest.mark.parametrize("text, subject, hours", [
+    ("coder2 starved ACCEPTED for 1h; coder3 starved ACCEPTED until changed", "mml-coder2", 1.0),
+    ("coder2 starved ACCEPTED for 1h; coder3 starved ACCEPTED until changed", "mml-coder3", math.inf),
+    ("coder3 starved ACCEPTED until changed, coder2 starved ACCEPTED for 1.5h", "mml-coder2", 1.5),
+    ("coder3 starved ACCEPTED until changed, coder2 starved ACCEPTED for 1.5h", "mml-coder3", math.inf),
+    ("coder2 starved ACCEPTED for 2h. coder3 starved ACCEPTED", "mml-coder3", None),
+    ("ACCEPTED until changed: coder2 starved", "mml-coder2", math.inf),
+    ("ACCEPTED for 4h: coder3 starved, coder2 starved ACCEPTED for 1h", "mml-coder2", 1.0)])
+def test_accepted_clause_holds_only_the_subjects_own_time(text, subject, hours):
+    clause = fr.accepted_clause(text, "coder_starved_minutes", subject)
+    assert clause is not None and fr.acceptance_hours(clause) == hours
