@@ -18,7 +18,11 @@ F246 `nop`s, so that design was not kept.
 `process_line`) and only marks a qualifying load (`self.hilo_load`). The load's own nop step, `_handle_nop_before_next_instruction` (which
 all four load branches call), adds `nop` after it, after any label, exactly where it already puts the load-delay `nop` when the `mult`
 reads the loaded register, and only when that step put no `nop` there itself. So the output differs from the old one only by that `nop`
-line. The mark is read and cleared at the next call, and must equal the line being processed.
+line. The mark is the load's **line index** in `self.lines` (reset in `process_lines`); only the call made while that very line is
+processed consumes it (fix round m7-maspsxnop1fix1, review P2 #1). In r1 the mark was the load's text and every call cleared it, so the
+`div`/`divu`/`rem`/`remu` handlers' own call for the division line (made after `_handle_mflo_mfhi` returned nothing) wiped it and an
+independent load after an expanded division lost its `nop` (reviewer MJS probe `261208-102250-1943e6`; test case 8). A load that reads
+the quotient's register is still never marked (case 6 and case 8's control).
 
 The note's points: (a) with the kept design nothing is consumed in `_handle_mflo_mfhi`; the labels the nop goes after are skipped through
 `self.skip_instructions`, as in the existing load-delay branch (test cases 1, 3 and 5); (b) `strip_comments` ends in `.strip()`: no
@@ -220,8 +224,11 @@ print("N1: substituted", end - start, "->", len(body), "chars")
 | `261208-092500-3f1a31` | `6b8cec62a1` (first design) | `make check` green (253 C objects, fresh clone), 324 + 151 tests passed; whole-tree comparison **FAIL**: 27 files with `.loc`/`LM` lines moved (above); the N1 diff did not run (stale ELF: the step had no build) |
 | `261208-093126-ca6f9c` | `6b8cec62a1` | `make check` green (the commit hook's record of that commit) |
 | `261208-093140-c673ff` | `4e70c7a2b9` (kept design) | `make check` green (253 C objects built in the job's fresh clone); `tools/maspsx-patch.sh status` 0001-0003 applied; `tests/test_maspsx_hilo_load.py` + the four maspsx-related test files: 324 passed; `tools/maspsx/tests`: 151 passed, 12 subtests; whole-tree comparison **PASS** (below); F246 committed body 2 differing lines, **N1 body MATCH** |
+| `261208-093547-0252d4` | `9fa02d87dd` (r1 tip) | same proof as above: 324 + 151 tests, whole-tree **PASS** (same figures); the review then found the expanded-div gap (case 8) |
+| `261208-114853-bae10a` | `f893dca0b8` (fix: mark by line index) | `make check` green (`all 251 files byte-identical`) |
+| `261208-114906-99c1bb` | `f893dca0b8` | `make check` green; before-fix step (r1's 0003 applied, tip's tests): case 8 **8 failed** (the four expanded divisions x `-G0`/`-G32`), its 8 quotient controls + case 6 passed; with the fixed 0003: `maspsx-patch.sh status` 0001-0003 applied, test file + the four maspsx-related files **340 passed**, `-k expanded_div` 17 passed (case 8's 16 + case 6), `tools/maspsx/tests` 151 passed + 12 subtests; whole-tree comparison **PASS** (below, unchanged) |
 
-Whole-tree comparison at `4e70c7a2b9`: 231 C files x 2 (plain, `-DNON_MATCHING`), compilers logo, main, overlays; 0 failed stages. Plain: 0
+Whole-tree comparison at `4e70c7a2b9`, `9fa02d87dd` and the fix `f893dca0b8` (identical figures): 231 C files x 2 (plain, `-DNON_MATCHING`), compilers logo, main, overlays; 0 failed stages. Plain: 0
 files differ. `-DNON_MATCHING`: 1 file, 2 lines, both `+ nop` in `Shl_append_beam_segments` (`src/ovl/shl_0d/text.c`). The patch's `nop`
 comment appears exactly at those 2 sites (where the `mult` reads the load, the old load-delay `nop` is already there, so the patch adds
 nothing and writes no comment).
