@@ -729,7 +729,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
     case 1:
         func_8002EE90(0x56, 0x80);
         obj = Scene_spawn_record(St0b_boat_shop_scene_spawn_record);
-        obj[6] &= 0xDF; /* PS1-layout */
+        ((StgRec *)obj)->f06 &= 0xDF;
         Cd_enqueue_4_id(0x20010008);
         r->f05++;
         break;
@@ -2336,7 +2336,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
 void St0b_free_multi_part_actor_and_child(StgRec *rec) {
     /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
     Pool_defer_class40_free((u8 *)rec);
-    func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));
+    func_80031824(PS1_P(u8, ((StgSub380 *)((u8 *)rec + 0x380))->fD0));
 }
 
 /* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
@@ -2482,7 +2482,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
         rec->anim_id = 3;
         rec->vel_x = 0x80;
         rec->accel_x = 0x20;
-        *(s32 *)((u8 *)rec + 0x3E4) = 0; /* PS1-layout */
+        sub->f64 = 0;
         sub->f00 |= 0x200;
         /* fallthrough */
     case 1:
@@ -3018,7 +3018,7 @@ void St0b_on_part_1_destroyed(StgRec *rec) {
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x1A0); /* PS1-layout */
+        fx->f38 = ((StgMultipartActor *)rec)->parts[4];
     }
     rec->f107 = -1;
     rec->f10B = -1;
@@ -3038,7 +3038,7 @@ void St0b_spawn_effect_and_advance(StgRec *rec) {
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x1B0); /* PS1-layout */
+        fx->f38 = ((StgMultipartActor *)rec)->parts[6];
     }
     rec->f10F = -1;
     rec->f113 = -1;
@@ -3058,7 +3058,7 @@ void St0b_spawn_burst_at_sub_point(StgRec *rec) {
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x1C0); /* PS1-layout */
+        fx->f38 = ((StgMultipartActor *)rec)->parts[8];
     }
     rec->f11B = -1;
     *(u8 *)&rec->f0D += 1;
@@ -3077,7 +3077,7 @@ void St0b_on_part_4_destroyed(StgRec *rec) {
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x1B8); /* PS1-layout */
+        fx->f38 = ((StgMultipartActor *)rec)->parts[7];
     }
     rec->f117 = -1;
     *(u8 *)&rec->f0D += 1;
@@ -3168,7 +3168,7 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
     s32 bearing;
 
     *pos = pl->pos;
-    *(StgPos32 *)((u8 *)rec + 0x3D0) = pl->fix; /* PS1-layout */
+    ((StgSub380 *)((u8 *)rec + 0x380))->fx_fix = pl->fix; /* PS1-layout */
     dist = ((rand() & 3) << 7) + 0x100;
     bearing = Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos);
     Position_add_rotated_offset((s16 *)pos, (s32 *)((u8 *)rec + 0x3D0) /* PS1-layout */, (bearing + ((rand() & 3) << 5)) & 0xFFF, dist * 0x10, 0, 0);
@@ -3231,8 +3231,8 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     s32 *fix;
     StgFx *fx;
 
-    *(StgPos *)((u8 *)rec + 0x3C8) = ((StgMove *)rec)->pos; /* PS1-layout */
-    *(StgPos32 *)((u8 *)rec + 0x3D0) = ((StgMove *)rec)->fix; /* PS1-layout */
+    ((StgSub380 *)((u8 *)rec + 0x380))->fx_pos = ((StgMove *)rec)->pos; /* PS1-layout */
+    ((StgSub380 *)((u8 *)rec + 0x380))->fx_fix = ((StgMove *)rec)->fix; /* PS1-layout */
     pos = (StgPos *)((u8 *)rec + 0x3C8);                     /* PS1-layout */
     fix = (s32 *)((u8 *)rec + 0x3D0);                        /* PS1-layout */
     Position_add_rotated_offset((s16 *)pos, fix, rec->f56, 0x1000, 0, 0);
