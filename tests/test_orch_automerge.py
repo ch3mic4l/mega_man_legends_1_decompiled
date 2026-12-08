@@ -464,8 +464,9 @@ def test_splatrc1_rerun_drops_the_hold_and_merges_with_a_rerun_count(tmp_path, c
     held = tmp_path / am.HELD_FILE
     held.parent.mkdir(parents=True)
     held.write_text(json.dumps(sh.held))
-    assert am.request_rerun("t8", tmp_path) == 2          # not held: nothing to rerun
-    assert am.request_rerun("t243", tmp_path) == 0
+    ended = lambda job, key: ("ended", "MJS x failed")    # noqa: E731  (m7-splatrc1fix1: a fresh key needs the held job ended)
+    assert am.request_rerun("t8", tmp_path, job_state=ended) == 2          # not held: nothing to rerun
+    assert am.request_rerun("t243", tmp_path, job_state=ended) == 0
     assert "rerun 1 requested" in capsys.readouterr().out
     sh.rc, sh.output = 3, "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging\n"
     assert am.step(sh, "mml", "m", note=notes.append) is None                                          # interrupted: not now
@@ -476,13 +477,91 @@ def test_splatrc1_rerun_drops_the_hold_and_merges_with_a_rerun_count(tmp_path, c
     assert sh.held["t243"]["rerun"] == 1
     assert am.step(sh, "mml", "m") is None and len(sh.ran) == 3                                       # held again: rerun 1 is spent
     held.write_text(json.dumps(sh.held))
-    assert am.request_rerun("t243", tmp_path) == 0
+    assert am.request_rerun("t243", tmp_path, job_state=ended) == 0
     sh.rc, sh.output = 0, "ok\n"
     assert am.step(sh, "mml", "m")[0].startswith("AUTOMERGE merged decomp")
     assert sh.ran[-1][:2] == ["env", "MML_ORCH_MJS_RERUN=2"] and sh.held == {}
     sh.tips = [dict(T243, rev="5" * 40)]                                                               # a new revision: no rerun count
     am.step(sh, "mml", "m")
     assert sh.ran[-1] == ["m", "decomp", "5" * 40, "x"]
+
+
+JOB = "261208-120000-abc123"
+CF_JOB = (f"CHECK FAILED (MJS: wait ended while job was active; reattach using the same key) in decomp (nothing merged; MJS {JOB} "
+          f"key mml-merge-decomp-{'7' * 12}; see .team/orch/mergetip.log)\n")
+
+
+def held_rerun_walk(tmp_path, output, job_state):
+    """A merge whose output is OUTPUT is held; `--rerun t243` (with JOB_STATE) is recorded; the next poll's merge command."""
+    sh, notes = Fake([dict(T243)], rc=1, output=output), []
+    sh.load_reruns = lambda: am.load_reruns(tmp_path)
+    am.step(sh, "mml", "m")
+    held = tmp_path / am.HELD_FILE
+    held.parent.mkdir(parents=True, exist_ok=True)
+    held.write_text(json.dumps(sh.held))
+    asked = []
+    assert am.request_rerun("t243", tmp_path, job_state=lambda job, key: asked.append((job, key)) or job_state) == 0
+    sh.rc, sh.output = 0, "ok\n"
+    assert am.step(sh, "mml", "m", note=notes.append)[0].startswith("AUTOMERGE merged decomp")   # the hold was dropped
+    return sh, asked, notes
+
+
+@pytest.mark.parametrize("state", ["active", "unknown"])
+def test_splatrc1fix1_a_rerun_of_a_live_or_unconfirmed_job_keeps_its_key(tmp_path, capsys, state):
+    """m7-splatrc1fix1 (review P2): the hold keeps the job and key of its CHECK FAILED line; while MJS does not confirm that job ended
+    (queued/running, or unknown: fail closed), `--rerun` drops the hold but allocates no new key, so the next poll reattaches."""
+    sh, asked, notes = held_rerun_walk(tmp_path, CF_JOB, (state, f"MJS {JOB} queued"))
+    assert asked == [(JOB, f"mml-merge-decomp-{'7' * 12}")]
+    out = capsys.readouterr().out
+    assert f"its job is {state}" in out and "no new key" in out and "rerun 1" not in out
+    assert sh.ran[1] == sh.ran[0] == ["m", "decomp", "4" * 40, "x"]                 # no MML_ORCH_MJS_RERUN: the original key
+    assert "same key: reattach" in notes[0]
+    r = am.load_reruns(tmp_path)["t243"]
+    assert r["count"] == 0 and r["asks"] == 1
+
+
+def test_splatrc1fix1_a_hold_without_a_job_is_unknown_and_keeps_the_key(tmp_path, capsys):
+    """An older CHECK FAILED line names no job: MJS cannot be asked, so no new key (fail closed)."""
+    sh, asked, _ = held_rerun_walk(tmp_path, CF, ("ended", "never asked"))
+    assert asked == [] and "job" not in json.loads((tmp_path / am.HELD_FILE).read_text())["t243"]
+    assert "its job is unknown (the hold names no MJS job)" in capsys.readouterr().out
+    assert sh.ran[1] == sh.ran[0] == ["m", "decomp", "4" * 40, "x"]
+    assert am.mjs_job_state(None) == ("unknown", "the hold names no MJS job")
+
+
+def test_splatrc1fix1_a_rerun_of_an_ended_job_gets_the_fresh_key(tmp_path, capsys):
+    sh, asked, _ = held_rerun_walk(tmp_path, CF_JOB, ("ended", f"MJS {JOB} failed"))
+    assert asked == [(JOB, f"mml-merge-decomp-{'7' * 12}")]
+    assert "rerun 1 requested" in capsys.readouterr().out
+    assert sh.ran[1] == ["env", "MML_ORCH_MJS_RERUN=1", "m", "decomp", "4" * 40, "x"]
+
+
+@pytest.mark.parametrize("rc, stdout, want", [
+    (0, json.dumps({"id": JOB, "key": "k", "state": "failed", "exit": 1}), "ended"),
+    (0, json.dumps({"id": JOB, "key": "k", "state": "cancelled"}), "ended"),
+    (0, json.dumps({"id": JOB, "key": "k", "state": "done", "exit": 0}), "ended"),
+    (0, json.dumps({"id": JOB, "key": "k", "state": "queued"}), "active"),
+    (0, json.dumps({"id": JOB, "key": "k", "state": "running", "active": True}), "active"),
+    (0, json.dumps({"id": JOB, "key": "k", "state": "failed", "active": True}), "active"),
+    (0, json.dumps({"id": JOB, "key": "other", "state": "failed"}), "unknown"),            # another key
+    (0, json.dumps({"id": "261208-000000-ffffff", "key": "k", "state": "failed"}), "unknown"),
+    (0, "null", "unknown"),                                                                # pruned
+    (0, json.dumps({"id": JOB, "key": "k", "state": "weird"}), "unknown"),
+    (1, "", "unknown"),                                                                    # MJS did not answer
+    (0, "not json", "unknown"),
+])
+def test_splatrc1fix1_only_a_confirmed_ended_job_counts_as_ended(monkeypatch, rc, stdout, want):
+    calls = []
+    monkeypatch.setattr(am.subprocess, "run", lambda argv, **kw: calls.append(argv) or subprocess.CompletedProcess(argv, rc, stdout, ""))
+    assert am.mjs_job_state(JOB, "k")[0] == want
+    assert calls == [["mjs", "status", JOB, "--json"]]
+
+
+def test_splatrc1fix1_mjs_unreachable_is_unknown(monkeypatch):
+    def boom(argv, **kw):
+        raise subprocess.TimeoutExpired(argv, 60)
+    monkeypatch.setattr(am.subprocess, "run", boom)
+    assert am.mjs_job_state(JOB, "k")[0] == "unknown"
 
 
 def test_splatrc1_rerun_refuses_a_merge_refused_hold(tmp_path, capsys):

@@ -289,3 +289,107 @@ def test_splatrc1_a_rerun_count_checks_an_unchanged_failed_merge_under_a_new_key
     assert finished["id"] == queued["id"] and finished["state"] == "failed" and queued["id"] in second.stdout
     bad, _ = run(*args, MML_ORCH_MJS_RERUN="x")
     assert bad.returncode == 1 and "is not a count" in bad.stdout and len(records()) == 2
+
+
+def automerge_shell(root, run, tip):
+    """orch_automerge.py's shell for one ready tip t9 whose merge command runs the fixture's mergetip.sh (env: .env + the argv's)."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import orch_automerge as am
+
+    class Shell:
+        env = {}
+
+        def merge_open(self):
+            return False
+
+        def gate_running(self):
+            return None
+
+        def ready_tips(self, queue):
+            return [dict(id="t9", lane="lane", rev=tip, title="feature", created=1.0)]
+
+        def load_untitled(self):
+            return {}
+
+        def save_untitled(self, d):
+            pass
+
+        def load_held(self):
+            return am.load_held(root)
+
+        def save_held(self, d):
+            am.save_held(d, root)
+
+        def load_reruns(self):
+            return am.load_reruns(root)
+
+        def merge(self, argv):
+            env = dict(self.env)
+            while argv[0] == "env":
+                argv = argv[1:]
+                while "=" in argv[0]:
+                    k, v = argv[0].split("=", 1)
+                    env[k] = v
+                    argv = argv[1:]
+            p, _ = run(*argv, **env)
+            return p.returncode, p.stdout + p.stderr
+
+        def mark_merged(self, tip_id, sha):
+            return True, ""
+
+        def head(self):
+            return sh(root, "rev-parse", "HEAD")
+
+        def push_config(self):
+            return False, "origin"
+
+    return am, Shell()
+
+
+def test_splatrc1fix1_waiter_timeout_hold_rerun_and_poll_keep_one_job(repo):
+    """m7-splatrc1fix1 (review P2): a waiter timeout ends in CHECK FAILED; automerge holds the tip with the job and key; `--rerun` while
+    MJS still has the job queued allocates no new key; the next poll reattaches to it. One MJS job across the original and any
+    `-rerunN` key, and it is the one that merges."""
+    root, run = repo
+    tip = lane(root)
+    am, shell = automerge_shell(root, run, tip)
+    shell.env = {"FAKE_WAIT_TIMEOUT": "1"}
+    event, _ = am.step(shell, "mml", "mergetip.sh")
+    assert event.startswith("AUTOMERGE merge FAILED lane"), event
+    queued, = records()
+    hold = am.load_held(root)["t9"]
+    assert queued["state"] == "queued" and hold["job"] == queued["id"] and hold["key"] == queued["key"]
+    assert am.request_rerun("t9", root, say=lambda x: None) == 0
+    assert am.load_reruns(root)["t9"]["count"] == 0
+    event, _ = am.step(shell, "mml", "mergetip.sh")                  # the next poll: the job still queued
+    assert event.startswith("AUTOMERGE merge FAILED lane") and records() == [queued]
+    assert am.request_rerun("t9", root, say=lambda x: None) == 0     # still active: again no new key
+    shell.env = {}
+    event, _ = am.step(shell, "mml", "mergetip.sh")                  # the waiter now sees it through
+    done, = records()
+    assert event.startswith("AUTOMERGE merged lane"), event
+    assert done["id"] == queued["id"] and done["state"] == "done" and not done["key"].endswith(("-rerun1", "-rerun2"))
+    assert am.load_held(root) == {}
+
+
+def test_splatrc1fix1_a_rerun_after_the_job_failed_gets_the_fresh_key(repo):
+    """The held job ended (failed): `--rerun` gives rerun 1 and the next poll checks the unchanged merge under `...-rerun1`."""
+    root, run = repo
+    sh(root, "checkout", "-qb", "lane")
+    (root / "broken-pc").touch()
+    sh(root, "add", "broken-pc")
+    sh(root, "commit", "-qm", "synthetic failing PC build")
+    tip = sh(root, "rev-parse", "HEAD")
+    sh(root, "checkout", "-q", "master")
+    am, shell = automerge_shell(root, run, tip)
+    am.step(shell, "mml", "mergetip.sh")
+    failed, = records()
+    hold = am.load_held(root)["t9"]
+    assert failed["state"] == "failed" and hold["job"] == failed["id"] and hold["key"] == failed["key"]
+    assert am.request_rerun("t9", root, say=lambda x: None) == 0
+    assert am.load_reruns(root)["t9"]["count"] == 1
+    am.step(shell, "mml", "mergetip.sh")
+    rerun, = [j for j in records() if j["id"] != failed["id"]]
+    assert rerun["key"] == failed["key"] + "-rerun1" and rerun["rev"] == failed["rev"]
+    assert am.load_held(root)["t9"]["key"] == rerun["key"]
