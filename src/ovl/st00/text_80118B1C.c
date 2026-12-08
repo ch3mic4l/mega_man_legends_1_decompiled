@@ -882,7 +882,6 @@ void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 /* Palette-animation step, per call: advances its phase and count, refreshes the three
  * image sources from St00_palette_anim_baseline, and updates every entry of the four lists in St00_palette_anim_image_lists through
  * Table_copy_row8 / Table_set_row8, compensating when the phase wraps. */
-#ifdef NON_MATCHING
 void St00_palette_anim_step(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 list[4];
@@ -892,9 +891,8 @@ void St00_palette_anim_step(StgRec *rec) {
     } ent;
     s32 wrapped = 0;
     u32 add;
-    u32 j;
     u32 k;
-    u32 i;
+    u32 i; /* first the palette index, then the counter of both inner loops: the original keeps all three in one register (s0); a separate local for the index is 21 differing lines (score 135) */
     u32 n;
 
     a->phase += 0x1000;
@@ -902,17 +900,17 @@ void St00_palette_anim_step(StgRec *rec) {
         a->phase -= 0x40000;
         wrapped = 1;
     }
-    j = (a->phase >> 12) & 0x3F;
+    i = (a->phase >> 12) & 0x3F;
     a->count++;
     if (a->count * 128 >= 0x800) {
         a->count = 0;
     }
-    add = j | (j << 16);
+    add = i | (i << 16);
     for (k = 0; k < 3; k++) {
         u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
-        for (j = 0; j < 8; j += 2) {
-            dst[j] = St00_palette_anim_baseline[k][0][j] + add;
-            dst[j + 1] = St00_palette_anim_baseline[k][0][j + 1] + add;
+        for (i = 0; i < 8; i += 2) {
+            dst[i] = St00_palette_anim_baseline[k][0][i] + add;
+            dst[i + 1] = St00_palette_anim_baseline[k][0][i + 1] + add;
         }
     }
     for (n = 0; n < 4; n++) {
@@ -933,9 +931,6 @@ void St00_palette_anim_step(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", St00_palette_anim_step);
-#endif
 
 /* An animation pool slot's handler (St00_pool_C0_handlers[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte
  * at +8 selects from St00_anim_script_switch_handlers (StgAnimFn, on the slot viewed as a StgAnim). */
