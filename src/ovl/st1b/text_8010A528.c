@@ -219,17 +219,19 @@ void Stg_route_actor_hit_on_contact(StgMove *obj) {
 /* For each of the four words at +0xCC, +0xD0, +0xD4, +0xD8 (addresses): if the byte at +2 of what it points to != 0x33, clears the matching mask (0x01, 0x02, 0x04, 0x08) in the byte at +0xEE.
  * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
 void Stg_route_actor_check_links(StgRec *obj) {
+    St1bRoute *route = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */
+
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)obj + 0xEE) &= 0xFE; /* PS1-layout */
+        route->link_bits &= 0xFE;
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD0))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)obj + 0xEE) &= 0xFD; /* PS1-layout */
+        route->link_bits &= 0xFD;
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD4))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)obj + 0xEE) &= 0xFB; /* PS1-layout */
+        route->link_bits &= 0xFB;
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD8))[2] != 0x33) { /* PS1-layout */
-        *((u8 *)obj + 0xEE) &= 0xF7; /* PS1-layout */
+        route->link_bits &= 0xF7;
     }
 }
 

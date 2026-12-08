@@ -11,6 +11,10 @@ typedef struct {
     s16 f1C;     /* 0x1C */
     u8 pad1E[0x2];
     u8 point;    /* 0x20, index into St1b_route_points (8 B each) */
+    u8 pad21;
+    u8 link_bits; /* 0x22 (StgRec +0xEE), bit i set while linked object i (the addresses at 0x00..0x0C) is alive: Stg_route_actor_init sets 0xF,
+                   * Stg_route_actor_check_links clears a bit when its object's byte 2 is no longer 0x33, Stg_route_point_event tests bits 1/2/4/8 */
+    u8 pad23;
 } St1bRoute;
-PS1_LAYOUT(St1bRoute, 0x22);
+PS1_LAYOUT(St1bRoute, 0x24);
 #endif
