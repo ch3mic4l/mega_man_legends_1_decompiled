@@ -277,7 +277,7 @@ void Stg_walker_wake_when_near(StgRec *obj) {
 
     distance = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)obj);
     step = obj->f09;
-    *(u32 *)((u8 *)obj + 0x350) = distance; /* PS1-layout */
+    ((StgSteerSub *)((u8 *)obj + 0x348))->dist = distance; /* PS1-layout */
     switch (step) {
     case 0:
         if (distance < 0x12C) {
@@ -441,15 +441,15 @@ s32 func_80042238(u8 *);
 extern s16 Fade_timer;
 void func_80042314(u8 *);
 /* The same function as st08's Stg_walker_appear_at_player (identical asm: tools/families.py).
- * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+ * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the steering countdown (+0x34C) == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     PL_WORK *pl;
-    StgTail348 *sub;
+    StgSteerSub *sub;
     s32 mode = obj->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
     s32 timer;
     u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
 
-    sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
     case 0:
@@ -470,10 +470,10 @@ void Stg_walker_appear_at_player(StgRec *obj) {
             obj->vel_x = 0x200;
             obj->f56 = 0xA8C;
             obj->f00 |= 2;
-            sub->f4 = 0xB4;
+            sub->countdown = 0xB4;
             ((StgMove *)obj)->pos = pl->pos;
             ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)obj)->pos2; /* PS1-layout */
+            sub->target = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = pl->fix;
             ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
             next = obj->f09 + 1;
@@ -482,8 +482,8 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         }
         break;
     case 3:
-        timer = (u16)sub->f4 - 1;
-        sub->f4 = timer;
+        timer = (u16)sub->countdown - 1;
+        sub->countdown = timer;
         if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
             obj->f09 = obj->f09 + 1;
         }
@@ -597,22 +597,18 @@ void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
             obj->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             obj->f09 = 0x14;
-            *(s16 *)((u8 *)obj + 0x34A) = ((u16)obj->f56 + r) & 0xFFF; /* PS1-layout */
+            ((StgSteerSub *)((u8 *)obj + 0x348))->heading = ((u16)obj->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }
 
-typedef struct {
-    u32 w[4];
-} StgWords4;
-PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4, the
  * StgPos at D_800B51C4 into D_800B5274, and calls Actor_probe_target_direction(r, D_800B51B0, {2, 9, 4}, hit_result);
- * when mask 0x10 of its result is set returns 1. Otherwise: pos = pos2, copies the four words at
- * +0x34 to +0x1C; if the byte at +0xAC is nonzero it calls func_800322A8(r, 0, 0) and sets f0B to
+ * when mask 0x10 of its result is set returns 1. Otherwise: pos = pos2, fix = fix2;
+ * if anim_id is nonzero it calls func_800322A8(r, 0, 0) and sets f0B to
  * 0; else it increments f0B and, once f0B >= 0x3D, calls func_800322A8(r, 1, 0), sets f09 to 0x14
  * and the halfword at +0x34A to (f56 + 0x800) & 0xFFF. Returns 0. */
 s32 Stg_walker_check_player_behind(StgRec *r) {
@@ -623,16 +619,16 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
      */
     u8 n;
 
-    if (*(u32 *)((u8 *)r + 0x350) /* PS1-layout */ < 0x64) {
-        *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
+    if (((StgSteerSub *)((u8 *)r + 0x348))->dist /* PS1-layout */ < 0x64) {
+        ((StgProbeRec *)r)->probe = r->f180[0];
         D_800B5274 = *(StgPos *)D_800B51C4;
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;
         if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, hit_params, hit_result) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
-            if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
+            if ((u8)r->anim_id != 0) {
                 func_800322A8((u8 *)r, 0, 0);
                 r->f0B = 0;
             } else {
@@ -641,7 +637,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
                 if (n >= 0x3D) {
                     func_800322A8((u8 *)r, 1, 0);
                     r->f09 = 0x14;
-                    *(s16 *)((u8 *)r + 0x34A) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
+                    ((StgSteerSub *)((u8 *)r + 0x348))->heading = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
                 }
             }
             return 0;
