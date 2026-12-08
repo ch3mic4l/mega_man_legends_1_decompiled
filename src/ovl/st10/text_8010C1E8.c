@@ -335,8 +335,8 @@ extern s16 St10_chance_event_offsets[4][2];
 
 /* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here).
  * The file's other handlers use it as the view of the same words: the matrix words m at 0x18 (Stg_chance_event_step, the award and hold-marker
- * handlers) and the halfword f3E (Stg_award_b_init); m7-subrec32. The word at 0x44 (the linked record's address or the scene flag) and
- * the words at 0x48/0x4C stay tagged in the readers whose signedness differs from f44 (s32) / f48, f4C (u32); m7-subrec32fix1. */
+ * handlers) and the halfword f3E (Stg_award_b_init); m7-subrec32. The readers of the words at 0x44 (u32) and 0x48 (s32) use the
+ * St10OrbWords44 view below instead, as St05Orb's f44 (s32) and f48 (u32) have the other signedness (m7-subrec32fix1). */
 typedef struct {
     u8 f00;
     u8 pad01[2];
@@ -361,6 +361,17 @@ typedef struct {
     u32 f4C;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
+
+/* The words at 0x44 and 0x48 of the same record, with the signedness their readers load them with (m7-subrec32fix1):
+ * f44_word (u32), the linked record's address or the scene flag: Stg_chance_event_step, Stg_award_a_part_move, Stg_award_a_ready,
+ * Stg_award_b_ready; f48_word (s32), the 16.16 height: Stg_award_a_part_move and W48's readers (Stg_award_a_wait, Stg_award_b_wait).
+ * The s32 word at 0x4C has one reader function (Stg_award_a_part_move) and stays tagged. */
+typedef struct {
+    u8 pad00[0x44];
+    u32 f44_word; /* 0x44 */
+    s32 f48_word; /* 0x48 */
+} St10OrbWords44;
+PS1_LAYOUT(St10OrbWords44, 0x4C);
 /* Switch on state (pl = Player_work); state++ unless stated.
  * 0: pl->fBD |= 0x40; when Actor_has_weapon_action(pl) is 0: pl->f09 = 0x10, pl byte 0xA = 0, state++.
  * 1: when f0C has mask 2: state = 0x1E; else when rand() & 1: Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
@@ -538,7 +549,7 @@ void Stg_chance_event_step(StgRec *obj) {
         }
         break;
     case 31:
-        p = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)) /* PS1-layout */;
+        p = PS1_P(StgRec, ((St10OrbWords44 *)obj)->f44_word);
         if ((s8)p->f00 == 0) {
             obj->state = 0x28;
         }
@@ -717,7 +728,7 @@ void Stg_award_a_state_run(StgRec *obj) {
     PS1_FN(StgFn, St10_award_a_mode_handlers[obj->f09])(obj);
 }
 
-#define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
+#define W48(r) (((St10OrbWords44 *)(r))->f48_word)
 s32 Stg_award_a_ready(StgRec *arg0);
 void Stg_award_a_part_spawn(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -939,7 +950,7 @@ void Stg_award_a_part_move(StgRec *record) {
      * B.
      */
     s16 lim;
-    StgRec *obj = (StgRec *)PS1_P(StgRec, *(u32 *)((u8 *)record + 0x44)); /* PS1-layout */
+    StgRec *obj = (StgRec *)PS1_P(StgRec, ((St10OrbWords44 *)record)->f44_word);
 
     switch (record->f09) {
     case 0:
@@ -955,7 +966,7 @@ void Stg_award_a_part_move(StgRec *record) {
         /* fallthrough */
     case 2:
         lim = (u16)obj->f38.y - 0x50; /* limit read first, as locals y/lim: the plain form schedules the loads differently */
-        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
+        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, ((St10OrbWords44 *)record)->f48_word - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
         y = record->f4A;
         record->f38.y = y;
         STG_SET_HALF_PAIR_WORD(record->accel_x, record->accel_y, *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ + 0xFFFC0000);
@@ -1002,7 +1013,7 @@ s32 Sce_flag_test(u32 arg0);
 s32 Stg_award_a_ready(StgRec *obj) {
     u32 scene_flag;
 
-    scene_flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
+    scene_flag = ((St10OrbWords44 *)obj)->f44_word;
     if ((((St10AwardWord0C *)obj)->f0C_word & 0xFFFF00) != 0x100100) {
         if (scene_flag == 0 || Sce_flag_test(scene_flag) != 0) {
             if (Sce_flag_test((s8)obj->f0C + 0x400) == 0) {
@@ -1170,7 +1181,7 @@ void Stg_award_b_end(StgRec *obj) {
 s32 Stg_award_b_ready(StgRec *obj) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
+    flag = ((St10OrbWords44 *)obj)->f44_word;
     if (flag == 0 || Sce_flag_test(flag) != 0) {
         if (Sce_flag_test(obj->f0C + 0x400) == 0) {
             if ((s8)obj->f0E != -1) {
