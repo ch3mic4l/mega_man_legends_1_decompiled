@@ -1041,9 +1041,15 @@ def test_fmloc_sym_rename_of_a_local_or_parameter_is_accepted(tmp_path, case, ne
 
 
 def test_fmloc_marker_naming_the_new_local_is_accepted(tmp_path):
-    # the marker text is not compared: one that names the new local passes (the stale-name choice: accept, not report)
+    # the marker text is not compared to the body: after the rename, a marker that names the new local passes (the choice: accept,
+    # a stale old name is not reported); the marker is edited in its own commit (a commit editing marker and body together stays a
+    # finding of the marker-body rule)
+    body = re.sub(r"\bsel\b", "level_byte", FUNC_L)
+    assert _loc_repo(tmp_path, body).returncode == 0
     marker = MARK.replace("a pointer held across a call", "`level_byte` held across a call")
-    r = _loc_repo(tmp_path, re.sub(r"\bsel\b", "level_byte", FUNC_L), marker=marker)
+    (tmp_path / "src/ovl/st05/text.c").write_text(LOC_FILE + marker + body)
+    _commit(tmp_path, "[sym] marker names the local")
+    r = _range(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
 
 

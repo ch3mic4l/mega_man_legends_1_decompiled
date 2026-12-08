@@ -41,7 +41,8 @@ new name no C keyword or base type, no default name, no file-scope symbol, macro
 parent and commit) and no symbol row; a member, tag or typedef role inside the function's own preprocessed definition still refuses
 it (sym_shared_names). A declaration the reader cannot attribute to the function (a function-pointer declarator, a block `extern`)
 keeps the old rules (fail closed); globals, callees, fields and types are never admitted by this path. The FAKEMATCH marker text is
-not compared: a marker that names the new local passes, and a stale old name in it is left to review (not reported).
+not compared: a marker that names the new local passes (edited in its own commit: a commit that edits marker and body together
+stays a marker-body finding), and a stale old name in it is left to review (not reported).
 Every name and address lookup is keyed by the unit's scope (m7-fmscope1: src/ovl/<overlay>/, src/main, src/logo; an overlay
 also sees main): its own symbol file and main's, declarations in its own sources and the headers it sees, file moves within the
 scope (an include/ovl/ header counts for main and LOGO too only when they include it); stage overlays share addresses, so another
