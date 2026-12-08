@@ -475,7 +475,26 @@ def test_a_ready_tip_nobody_merges_wakes_after_five_polls(world):
     sh.automerging = False
     text = w.poll()
     assert text.startswith("TIP READY ") and "no automerge runs" in text and "t7 lane6 131961073 street 3" in text
-    assert all(w.poll() is None for _ in range(4)) and w.poll().startswith("TIP READY ")   # and again five polls later, not every minute
+    assert all(w.poll() is None for _ in range(10))                             # once per tip (m7-slwake1), not every five polls
+
+
+def test_tip_ready_is_said_once_per_tip_over_restarts_and_again_for_a_new_rev(world):
+    """m7-slwake1 item 1: TIP READY repeated about every 5 minutes while a tip waited (48 of 55 such wakes did nothing): each wake
+    ends the process and the restarted one counted from zero. Now once per tip and revision, kept in wake-state.json."""
+    sh, w, root, clock, *_ = world
+    sh.tips = [a_tip(status="ready", test="passed", why="")]
+    polls = [w.poll() for _ in range(5)]
+    assert polls[-1].startswith("TIP READY ") and polls[:-1] == [None] * 4
+    for _ in range(3):                                                           # the wakeloop starts a new process after each wake
+        w = ow.Watcher(sh, root=root, now=lambda: clock[0])
+        assert all(w.poll() is None for _ in range(6))
+    sh.tips = [a_tip(status="ready", test="passed", why="", rev="2222222222abcdef")]   # the tip moved: say it again
+    w = ow.Watcher(sh, root=root, now=lambda: clock[0])
+    assert [w.poll() for _ in range(5)][-1].startswith("TIP READY ")
+    sh.tips = [a_tip(status="waiting")]                                           # left ready, then ready again: said again
+    assert w.poll() is None
+    sh.tips = [a_tip(status="ready", test="passed", why="", rev="2222222222abcdef")]
+    assert [w.poll() for _ in range(5)][-1].startswith("TIP READY ")
 
 
 def test_a_finished_coder_task_shows_the_lanes_tip_or_how_to_add_one(world):
@@ -663,3 +682,63 @@ def test_a_no_verdict_with_no_automerge_or_no_retest_left_wakes(world, automergi
     sh.tips = [a_tip(status="failed", test="failed", why="test j1328 failed", test_result=NV)]
     text = w.poll()
     assert text.startswith("JOB FINISHED ") and "j1328: did not PASS (tip t7 of lane6)" in text and "NO VERDICT" in text
+
+
+def test_a_coder_done_whose_review_is_queued_is_a_note_not_a_wake(world):
+    """m7-slwake1 item 2: about 240 of 368 coder-DONE wakes only read and wrote a note (the review was already queued)."""
+    sh, w, root, *_ = world
+    rep = root / ".team/m7-pcplay61-r1-report.md"
+    rep.write_text("# report\n- landed\nSTATUS: DONE\n")
+    sh.tasks["mml-m7-pcplay61-r1"]["state"] = "running"
+    sh.tasks["mml-m7-pcplay61-r1-review"]["state"] = "queued"
+    assert w.poll() is None
+    sh.tasks["mml-m7-pcplay61-r1"]["state"] = "done"
+    assert w.poll() is None
+    log = (root / ".team/orch/wake-events.log").read_text()
+    assert "pcplay61 DONE (lane6): review mml-m7-pcplay61-r1-review is queued; report " in log
+    finish_review(sh, root / ".team/m7-pcplay61-r1-review.md")                  # the VERDICT wakes, with the note above it
+    text = w.poll()
+    assert text.startswith("FINISHED ") and "VERDICT CHANGES REQUESTED" in text and "pcplay61 DONE (lane6)" in text
+
+
+@pytest.mark.parametrize("status, review, why", [
+    ("BLOCKED", True, "STATUS BLOCKED: read the report's reason"), (None, True, "STATUS missing"),
+    ("DONE", False, "no review is live for it: queue one (`--role review --of mml-m7-pcplay61-r1 --after mml-m7-pcplay61-r1`)"),
+])
+def test_a_coder_task_still_wakes_when_blocked_or_without_a_queued_review(world, status, review, why):
+    sh, w, root, *_ = world
+    rep = root / ".team/m7-pcplay61-r1-report.md"
+    rep.write_text("# report\n" + (f"STATUS: {status}\n" if status else "no status yet\n"))
+    sh.tasks["mml-m7-pcplay61-r1"]["state"] = "running"
+    if not review:
+        del sh.tasks["mml-m7-pcplay61-r1-review"]
+        sh.tasks["mml-m7-pcplay62-r1"]["deps"] = []
+    assert w.poll() is None
+    sh.tasks["mml-m7-pcplay61-r1"]["state"] = "done"
+    text = w.poll()
+    assert text.startswith("FINISHED ") and f"  next: {why}" in text
+
+
+def test_a_finished_wake_carries_the_task_row_queue_and_next_step(world):
+    """m7-slwake1 item 4: a FINISHED wake cost 7.1 requests because the turn re-fetched `servbot ls`, the report and `servbot show`."""
+    sh, w, root, clock, review, _ = world
+    sh.tasks["mml-m7-pcplay61-r1-review"].update(model="gpt-6.2-sol", pane="mml-reviewer")
+    finish_review(sh, review)
+    text = w.poll()
+    assert "  task: mml-m7-pcplay61-r1-review state=done role=review model=gpt-6.2-sol pane=mml-reviewer of=mml-m7-pcplay61-r1" in text
+    assert "  queued after it: mml-m7-pcplay62-r1" in text and "  queue: 1 queued" in text
+    assert ("  next: queue a fix round of pcplay61 with its own review, then `servbot after mml-m7-pcplay62-r1 --drop "
+            "mml-m7-pcplay61-r1-review --add <the fix round's review>`") in text
+
+
+def test_an_approve_with_no_tip_names_the_tip_add_as_next_step(world):
+    sh, w, root, clock, review, _ = world
+    finish_review(sh, review, "VERDICT: APPROVE\nREVIEW: DONE\n")
+    text = w.poll()
+    assert "  next: `servbot tip add --lane lane6 --rev SHA --task mml-m7-pcplay61-r1 --test --title TEXT`" in text
+
+
+def test_report_status(tmp_path):
+    r = tmp_path / "r.md"
+    r.write_text("STATUS: BLOCKED\nreason\nSTATUS: DONE\n")
+    assert ow.report_status(r) == "DONE" and ow.report_status(tmp_path / "none.md") is None and ow.report_status(None) is None

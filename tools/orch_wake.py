@@ -19,6 +19,8 @@ Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
                  each is said once
   FINISHED       a task left the queue's live set (done, failed, cancelled). A coder task comes with the head of its report and its
                  `Tested:`/`STATUS:` lines; a review comes with its verdict, its findings' titles and why it was not handled here.
+                 Each entry also carries its task row (`task:`), the live tasks queued after it (`queued after it:`), the queue's
+                 counts (`queue:`) and one suggested next step (`next:`), so the turn needs no `servbot ls`/`show` (m7-slwake1).
   JOB FINISHED   a taskless job (a lane-tip farm test) ended and did not PASS, or passed for a tip no list knows; a NO VERDICT tip test
                  that tools/orch_automerge.py tests again (a retest due and an automerge running, or already relaunched) is logged, no wake
   PRE-REVIEW CONFIG ERROR  a code task's pre-review check could not start (Servbot's `prereview` row in state `config`: OSError at
@@ -33,6 +35,8 @@ Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
   TIMEOUT        --max seconds (default $MAX, else 10800) passed since this run started: time for the stuck-worker check
 
 Handled here, with no wake (each one a line in `.team/orch/wake-events.log`, printed at the next wake under "Handled without waking"):
+  * a coder task that ended done with `STATUS: DONE` while its review is live in the queue (m7-slwake1, sesslog 2026-12-07 item 5:
+    two thirds of these wakes only wrote a note): the reviewer takes it, and the review's VERDICT wakes the orchestrator.
   * a lane-tip farm test that PASSED: its `held-tips.txt` line gets `jN PASS` (`jN pending` or `+ jN` before); a job that
     `pending-merges.txt` lists is left to automerge.sh, whose own AUTOMERGE event wakes the orchestrator.
   * with lane tips in Servbot (`servbot tip add`, 2026-11-15; `held-tips.txt` and `pending-merges.txt` are then not needed): a passed
@@ -46,7 +50,9 @@ Handled here, with no wake (each one a line in `.team/orch/wake-events.log`, pri
   own review and re-points them (`servbot after TASK --drop REVIEW --add FIX-REVIEW`). Nothing is written into a follow-up's brief or
   into held-tips.txt any more (user 2026-11-17: a fix round is never folded into the next task; until then, P2/P3 findings were folded
   in here as a brief line `0b.`).
-  TIP READY      a tip has been `ready` for 5 polls and no automerge runs to take it
+  TIP READY      a tip has been `ready` for 5 polls and no automerge runs to take it: once per tip and revision (`ready_said` in the
+                 state, kept over the restart each wake causes; m7-slwake1: it used to repeat every 5 polls), said again only after
+                 the tip left `ready` or moved to another revision
 
 State: `.team/orch/wake-state.json` keeps the live task and open job sets between runs, so an event that happens while the
 orchestrator is busy with another one is still reported by the next run (wake2.sh kept the tasks only; its `wake2.state` is read
@@ -72,6 +78,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
 CARRY = 'carry: the findings go into the lane\'s next brief as "Also first" (verdict rule 2026-11-24)'   # an APPROVE with findings (m7-prereview1)
 READY_POLLS = 5       # a ready tip nobody merges for this many polls wakes the orchestrator
+STATUS_RE = re.compile(r"^STATUS:\s*(\S.*?)\s*$")
 FINDING_RE = re.compile(r"^\s*(?:\d+\.|[-*])\s*(?:\*\*)?\s*[\[(]?(P[0-3])\b[\]),:]?\s*(?:[—–:-]\s*)?(.*)$")
 REF_RE = re.compile(r"`([\w./-]+:\d+(?:-\d+)?)`")
 GATE_LOG_RE = re.compile(r"gate(\d+)\.log")
@@ -142,6 +149,34 @@ def mark_job_pass(text, job):
                 line += f"; {job} PASS"
         out.append(line)
     return "\n".join(out) + ("\n" if out else ""), hit
+
+
+def report_status(path):
+    """-> the report's last `STATUS:` line's value ('DONE', 'BLOCKED', ...), or None (no report, no such line)."""
+    try:
+        rows = Path(path).read_text(errors="replace").splitlines()
+    except (OSError, TypeError):
+        return None
+    return next((m.group(1) for m in map(STATUS_RE.match, reversed(rows)) if m), None)
+
+
+def task_row(t):
+    """The task's row as `servbot ls` would show it, on one line (m7-slwake1 item 4)."""
+    keys = ("state", "role", "lane", "model", "pane", "of")
+    return f"  task: {t.get('id')} " + " ".join(f"{k}={t[k]}" for k in keys if t.get(k))
+
+
+def queue_line(live):
+    """`queue: N running, N queued, ...` from the live set (m7-slwake1 item 4: the wake replaces a `servbot ls`)."""
+    counts = {}
+    for r in (live or {}).values():
+        counts[r.get("state") or "?"] = counts.get(r.get("state") or "?", 0) + 1
+    return "  queue: " + (", ".join(f"{n} {s}" for s, n in sorted(counts.items())) or "empty")
+
+
+def after_line(tid, live):
+    succ = sorted(r["id"] for r in (live or {}).values() if tid in (r.get("deps") or []))
+    return f"  queued after it: {', '.join(succ)}" if succ else "  queued after it: nothing"
 
 
 def report_head(path, lines=14, width=450):
@@ -224,6 +259,8 @@ class Watcher:
         # LIMITED once per task and pane: the "TASK PANE" strings already said, kept over restarts because every wake ends this process
         # (a pane-only string of an older state matches no task and is dropped at the first poll)
         self.limited = set(st.get("limited", []))
+        # TIP READY once per tip and revision (m7-slwake1): tip id -> the rev said; dropped once the tip is no longer ready
+        self.ready_said = dict(st.get("ready_said", {}))
         # A set saved by the last run still holds what finished since; what is live now joins it, and the first poll reports the rest
         for cur, mine in ((self._live_tasks(), self.tasks), (self._open_jobs(), self.jobs)):
             if cur is not None:
@@ -245,7 +282,8 @@ class Watcher:
             write_atomic(self.state_path, json.dumps({"tasks": sorted(self.tasks), "jobs": sorted(self.jobs), "last_poll": self.now(),
                                                       "events_seen": self.events_seen, "gates_since": self.gates_since,
                                                       "gates_reported": self.gates_reported, "merge_said": self.merge_said,
-                                                      "config_said": self.config_said, "limited": sorted(self.limited)}))
+                                                      "config_said": self.config_said, "limited": sorted(self.limited),
+                                                      "ready_said": self.ready_said}))
 
     def _event_count(self):
         try:
@@ -336,7 +374,8 @@ class Watcher:
         rid, of, path = t["id"], t.get("of") or "", t.get("report") or ""
         short = short_name(rid)
         verdict, done, findings = parse_review(self._read(path))
-        head = [f"{rid} ({t.get('state')}): VERDICT {verdict or 'missing'}{'' if done else ' (no REVIEW: DONE line)'}", f"  review {path}"]
+        head = [f"{rid} ({t.get('state')}): VERDICT {verdict or 'missing'}{'' if done else ' (no REVIEW: DONE line)'}", task_row(t),
+                f"  review {path}"]
         head += [f"  {p}: {title[:300]}" + (f" ({ref})" if ref else "") for p, title, ref in findings]
         lane = self._task(of).get("lane") if of else None
         tip = next((x for x in self._tips() if of and of in (x.get("tasks") or [])), None)
@@ -346,17 +385,21 @@ class Watcher:
         if held_line:
             head.append(f"  held: {held_line[:400]}")
 
-        def wake(why):
-            return head + [f"  not handled here: {why}"]
+        def wake(why, step):
+            return head + [after_line(rid, live), queue_line(live), f"  not handled here: {why}", f"  next: {step}"]
         if t.get("state") != "done" or verdict is None or not done:
-            return wake("the review did not finish with a verdict")
+            return wake("the review did not finish with a verdict",
+                        f"read {path or 'the review'}; `servbot retry {rid}` if the reviewer stopped")
         if verdict == "APPROVE":
             if findings:
                 head.append(f"  {CARRY}")
             if not tip:
-                return wake("APPROVE is a merge decision (no open tip names the task: `servbot tip add --lane L --rev SHA --task ID`)")
+                return wake("APPROVE is a merge decision (no open tip names the task: `servbot tip add --lane L --rev SHA --task ID`)",
+                            f"`servbot tip add --lane {lane or 'LANE'} --rev SHA --task {of} --test --title TEXT`"
+                            + (" and carry the findings into the lane's next brief" if findings else ""))
             if findings:
-                return wake(f"APPROVE with {len(findings)} finding(s): the tip goes on as its status says; the findings are carried")
+                return wake(f"APPROVE with {len(findings)} finding(s): the tip goes on as its status says; the findings are carried",
+                            "carry the findings into the lane's next brief (\"Also first\"); nothing else")
             notes = "; ".join(f"{p} {title[:80]}" for p, title, _ in findings)
             self._log(f"{short} review APPROVE: tip {tip['id']} of {tip['lane']} is {tip['status']}" + (f" ({tip['why']})" if tip.get("why") else "")
                       + (f"; the review's notes: {notes}" if notes else ""))
@@ -367,9 +410,11 @@ class Watcher:
                         f"`servbot after {succ[0]} --drop {rid} --add <the fix round's review>`")
         else:
             head.append("  no live task is queued --after this review")
+        fix = (f"queue a fix round of {short_name(of or rid)} with its own review"
+               + (f", then `servbot after {succ[0]} --drop {rid} --add <the fix round's review>`" if succ else ""))
         if not findings:
-            return wake("CHANGES REQUESTED, and no finding line parsed (a list item that starts with P0-P3)")
-        return wake("CHANGES REQUESTED: a fix round is its own task with its own review (never folded into a follow-up's brief)")
+            return wake("CHANGES REQUESTED, and no finding line parsed (a list item that starts with P0-P3)", f"read {path}; {fix}")
+        return wake("CHANGES REQUESTED: a fix round is its own task with its own review (never folded into a follow-up's brief)", fix)
 
     # ---- one poll
     def config_errors(self, live):
@@ -428,14 +473,35 @@ class Watcher:
                 t.setdefault("id", tid)
                 if t.get("role") == "review":
                     woke += self.review_finished(t, live)
+                    continue
+                status = report_status(t["report"]) if t.get("report") else None
+                review = next((r for r in sorted(live.values(), key=lambda x: x["id"])
+                               if r.get("role") == "review" and r.get("of") == tid), None)
+                if t.get("state") == "done" and status == "DONE" and review:
+                    # m7-slwake1 item 2: the reviewer takes it and its VERDICT wakes the orchestrator; a note line only
+                    self._log(f"{short_name(tid)} DONE ({t.get('lane')}): review {review['id']} is {review.get('state')}; "
+                              f"report {t['report']}")
+                    continue
+                woke += [f"{tid} ({t.get('state')}, {t.get('lane')}){': ' + t['note'] if t.get('note') else ''}", task_row(t)]
+                woke += report_head(t["report"]) if t.get("report") else []
+                if t.get("lane") and t.get("role") == "code":
+                    tips = [x for x in self._tips() if x.get("lane") == t["lane"]]
+                    woke += [f"  tip: {x['id']} {x['rev'][:9]} {x['status']} ({', '.join(x.get('tasks') or [])})" for x in tips]
+                    if not any(tid in (x.get("tasks") or []) for x in tips):
+                        woke.append(f"  no tip names it yet: servbot tip add --lane {t['lane']} --rev SHA --task {tid} --test --title TEXT")
+                woke += [after_line(tid, live), queue_line(live)]
+                if review:
+                    woke.append(f"  review: {review['id']} {review.get('state')}")
+                if t.get("state") != "done":
+                    step = f"read the report and decide: `servbot retry {tid}`, a new task, or leave it {t.get('state')}"
+                elif status != "DONE":
+                    step = (f"STATUS {status or 'missing'}: read the report's reason above the STATUS line; "
+                            f"a new task or `servbot retry {tid}`")
+                elif t.get("role") == "code":
+                    step = f"no review is live for it: queue one (`--role review --of {tid} --after {tid}`)"
                 else:
-                    woke += [f"{tid} ({t.get('state')}, {t.get('lane')}){': ' + t['note'] if t.get('note') else ''}"]
-                    woke += report_head(t["report"]) if t.get("report") else []
-                    if t.get("lane") and t.get("role") == "code":
-                        tips = [x for x in self._tips() if x.get("lane") == t["lane"]]
-                        woke += [f"  tip: {x['id']} {x['rev'][:9]} {x['status']} ({', '.join(x.get('tasks') or [])})" for x in tips]
-                        if not any(tid in (x.get("tasks") or []) for x in tips):
-                            woke.append(f"  no tip names it yet: servbot tip add --lane {t['lane']} --rev SHA --task {tid} --test --title TEXT")
+                    step = "read the report; queue its follow-up if it needs one"
+                woke.append(f"  next: {step}")
             if woke:
                 out += [f"FINISHED {hm}"] + woke
         jobs = self._open_jobs()
@@ -480,9 +546,12 @@ class Watcher:
             return self._wake(out)
         ready = {x["id"]: x for x in self._tips() if x.get("status") == "ready"}
         self.ready_polls = {i: self.ready_polls.get(i, 0) + 1 for i in ready}
-        stuck = [x for i, x in ready.items() if self.ready_polls[i] >= READY_POLLS]
+        # once per tip and revision (m7-slwake1 item 1): a tip that left `ready` or moved to another revision may be said again
+        self.ready_said = {i: rev for i, rev in self.ready_said.items() if i in ready and ready[i].get("rev") == rev}
+        stuck = [x for i, x in ready.items() if self.ready_polls[i] >= READY_POLLS and i not in self.ready_said]
         if stuck and not self.sh.automerge_running() and not self.sh.merge_running() and not (self.root / ".git/MERGE_HEAD").exists():
             self.ready_polls = {}
+            self.ready_said.update({x["id"]: x.get("rev") for x in stuck})
             return self._wake([f"TIP READY {hm}: no automerge runs (start `.venv/bin/python tools/orch_automerge.py`)"]
                               + [f"  {x['id']} {x['lane']} {x['rev'][:9]} {x.get('title') or '(no title)'}"[:200] for x in stuck])
         if self.now() - self.start >= self.max_s:              # from the start, whatever was handled here: the stuck-worker check stays periodic
