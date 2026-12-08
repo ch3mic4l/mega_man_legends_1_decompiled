@@ -221,13 +221,13 @@ void Stg_route_actor_hit_on_contact(StgMove *obj) {
 void Stg_route_actor_check_links(StgRec *obj) {
     St1bRoute *route = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */
 
-    if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
+    if (PS1_P(u8, obj->fCC)[2] != 0x33) {
         route->link_bits &= 0xFE;
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD0))[2] != 0x33) { /* PS1-layout */
+    if (PS1_P(u8, obj->fD0)[2] != 0x33) {
         route->link_bits &= 0xFD;
     }
-    if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD4))[2] != 0x33) { /* PS1-layout */
+    if (PS1_P(u8, obj->fD4)[2] != 0x33) {
         route->link_bits &= 0xFB;
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD8))[2] != 0x33) { /* PS1-layout */
