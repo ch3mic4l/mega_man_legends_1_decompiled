@@ -2191,7 +2191,11 @@ u32 *Effect_take_sprite_primitive(void);
 /* Draws the ring of one entry (`index` 0 or 1) of the record's entry table: for each of the 24 bands whose 16-frame window
  * holds the entry's age, takes a sprite packet (Effect_take_sprite_primitive, never checked for NULL) and places it around
  * the entry's position at the band's angle, with radius and height shrinking and the grey level rising (to 128) over the
- * window. Reads the age and the entry table again after each call. Called by the sequential-rings and spinning-rings states. */
+ * window. Reads the age and the entry table again after each call.
+ * Index contract: `index` is 0 or 1, nothing else. The function has eight call sites, all in this file, each with a constant:
+ * Stg_foe_step_spinning_rings passes 0, 1, 0, 1 (`jal` at 0x8011A6B8, 0x8011A6C4, 0x8011A71C, 0x8011A744) and
+ * Stg_foe_step_sequential_rings passes 0, 0, 1, 1 (0x8011B69C, 0x8011B74C, 0x8011B874, 0x8011B928); no table holds its
+ * address. So `age[slot]` is always one of the two age bytes (0x4B2, 0x4B3; other fields follow from 0x4B4). */
 void Stg_draw_radial_bands(StgRec *record, s32 index) {
     /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte (`andi 0xFF` before the compare and the table index). */
     u8 band;
@@ -2207,7 +2211,7 @@ void Stg_draw_radial_bands(StgRec *record, s32 index) {
     u8 red, green, blue;
     StgPos position;
     s32 offset;
-    /* The callers pass 0 or 1; the asm masks the argument (`andi 0xFF`, 0x8011BDEC). Without the cast: 1 differing line. */
+    /* 0 or 1 (the index contract above); the asm masks the argument (`andi 0xFF`, 0x8011BDEC). Without the cast: 1 differing line. */
     u32 slot = (u8)index;
 
     for (band = 0; band < 24; band++) {
