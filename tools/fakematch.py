@@ -39,10 +39,12 @@ names (local_renamable): the old name a parameter or block-scope local the funct
 token positions in the new body (in both revisions), consistent one-to-one over the whole function (two locals may swap names), the
 new name no C keyword or base type, no default name, no file-scope symbol, macro or type the unit's scope declares (declared_at,
 parent and commit) and no symbol row; a member, tag or typedef role inside the function's own preprocessed definition still refuses
-it (sym_shared_names). A declaration the reader cannot attribute to the function (a function-pointer declarator, a block `extern`)
-keeps the old rules (fail closed); globals, callees, fields and types are never admitted by this path. The FAKEMATCH marker text is
-not compared: a marker that names the new local passes (edited in its own commit: a commit that edits marker and body together
-stays a marker-body finding), and a stale old name in it is left to review (not reported).
+it (sym_shared_names), and so does a preprocessed definition (PS1 or PC view, old or new) that cannot be obtained or does not follow
+the map at every token, macro-expanded references included (m7-fmloc1fix1). A declaration the reader cannot attribute to the
+function (a function-pointer declarator, a block `extern`) keeps the old rules (fail closed); globals, callees, fields and types are
+never admitted by this path. The FAKEMATCH marker text is not compared: a marker that names the new local passes (edited in its own
+commit: a commit that edits marker and body together stays a marker-body finding), and a stale old name in it is left to review
+(not reported).
 Every name and address lookup is keyed by the unit's scope (m7-fmscope1: src/ovl/<overlay>/, src/main, src/logo; an overlay
 also sees main): its own symbol file and main's, declarations in its own sources and the headers it sees, file moves within the
 scope (an include/ovl/ header counts for main and LOGO too only when they include it); stage overlays share addresses, so another
@@ -3720,7 +3722,10 @@ def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit, 
 
     A non-default local or parameter name (FMLOC-Q1 (a), user 2026-12-07; local_renamable) is judged by the roles inside the function's
     own preprocessed definition only (`funcs`: its (old, new) names; unit_function): another record's member of the same spelling
-    elsewhere in the unit is another namespace. A unit whose definition is not found once refuses it (fail closed)."""
+    elsewhere in the unit is another namespace. A unit whose definition is not found once refuses it (fail closed). It is admitted
+    only when, under both preprocessors, the old and new preprocessed definitions obey the whole map at every token, references a
+    macro expansion brings in included (preprocessed_map_kept; m7-fmloc1fix1, review P2); a unit that does not preprocess, or whose
+    definition cannot be attributed, refuses it: the raw bodies alone never admit a local rename."""
     if not renames:
         return []
     local = local_renamable(old_def, new_def)
@@ -3731,22 +3736,48 @@ def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit, 
 
     found = {a for a in renames if a in accessed(old_def)} | {a for a, b in renames.items() if b in accessed(new_def)}
     for mode in PP_MODES:
-        for rev, upath, names in ((before, old_path, {a: a for a in renames}), (commit, path, renames)):
+        bodies = []
+        for rev, upath, names, fname in ((before, old_path, {a: a for a in renames}, funcs and funcs[0]),
+                                         (commit, path, renames, funcs and funcs[1])):
             try:
                 _, toks, _ = preprocessed_unit(rev, upath, mode)
             except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                found |= own_scope      # m7-fmloc1fix1 (review P2): no preprocessed definition, no local-rename admission
+                bodies.append(None)
                 continue
             roles = name_roles(toks)
             found |= {a for a, x in names.items() if a not in own_scope and set(roles.get(x, {})) - {"ordinary"}}
             if own_scope:
-                fname = funcs[0] if rev == before else funcs[1]
                 body = unit_function(toks, fname)
+                bodies.append(body)
                 if body is None:
                     found |= own_scope
                 else:
                     roles = name_roles(body)
                     found |= {a for a, x in names.items() if a in own_scope and set(roles.get(x, {})) - {"ordinary"}}
+        if own_scope and not preprocessed_map_kept(renames, *bodies):
+            found |= own_scope
     return sorted(a for a in renames if a in found)
+
+
+def preprocessed_map_kept(renames, old_body, new_body):
+    """Whether a [sym] rename map {old: new} carries the old preprocessed definition token for token onto the new one (m7-fmloc1fix1,
+    review P2 of m7-fmloc1): same length, every non-identifier token equal, and at every position the new identifier is the map's
+    image of the old one and the old one the map's preimage of the new one. So a reference a macro expansion brings in (`#define
+    READ_N() n`) must follow the map as a written one does: after a swap of `n` and `k` the unchanged macro still reads `n`, which
+    the map sends to `k`, so the swap is refused. A missing definition (None) keeps nothing (fail closed)."""
+    if old_body is None or new_body is None or len(old_body) != len(new_body):
+        return False
+    back = {b: a for a, b in renames.items()}
+    for x, y in zip(old_body, new_body):
+        if x[0] != y[0]:
+            return False
+        if x[0] == "id":
+            if y[1] != renames.get(x[1], x[1]) or x[1] != back.get(y[1], y[1]):
+                return False
+        elif x[1] != y[1]:
+            return False
+    return True
 
 
 def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):

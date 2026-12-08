@@ -1016,9 +1016,13 @@ FUNC_L = ("void func_A(StgRec *rec, s32 mode) {\n    u8 sel = rec->state;\n    s
           "    if (k) {\n        s32 i = k * 2;\n        rec->state = i;\n    }\n    rec->level = k + Stage_pos;\n    func_B(k);\n}\n")
 
 
-def _loc_repo(tmp_path, new_body, subject="[sym] names", marker=MARK):
-    _promote(tmp_path, LOC_FILE + WRAP.format(body=FUNC_L, name="func_A"), LOC_FILE + MARK + FUNC_L)
-    (tmp_path / "src/ovl/st05/text.c").write_text(LOC_FILE + marker + new_body)
+def _loc_repo(tmp_path, new_body, subject="[sym] names", marker=MARK, context=True, head=LOC_FILE, base=FUNC_L):
+    # m7-fmloc1fix1: `context` gives the repo the build configuration both preprocessors need, so an accepted rename is proved on
+    # the PS1 and PC preprocessed definitions (without it the unit does not preprocess and the rename is refused: fail closed)
+    if context:
+        _overlay_cpp_config(tmp_path)
+    _promote(tmp_path, head + WRAP.format(body=base, name="func_A"), head + MARK + base)
+    (tmp_path / "src/ovl/st05/text.c").write_text(head + marker + new_body)
     _commit(tmp_path, subject)
     return _range(tmp_path)
 
@@ -1073,6 +1077,46 @@ def test_fmloc_sym_rename_negatives_stay_findings(tmp_path, case, new_body):
     assert new_body != FUNC_L
     r = _loc_repo(tmp_path, new_body)
     assert r.returncode == 1 and "body differs" in r.stdout, case + "\n" + r.stdout + r.stderr
+
+
+# m7-fmloc1fix1 (review P2 of m7-fmloc1): a reference a macro expansion brings in must follow the local map too. `READ_N()` reads
+# `n`; after a swap of `n` and `k` the raw bodies are consistent, but the unchanged macro now reads the other local.
+MACRO_HEAD = LOC_FILE + "#define READ_N() n\n"
+MACRO_FUNC = FUNC_L.replace("rec->level = k + Stage_pos;", "rec->level = READ_N() + Stage_pos;")
+
+
+def test_fmloc_swap_captured_by_a_macro_is_a_finding(tmp_path):
+    assert MACRO_FUNC != FUNC_L
+    r = _loc_repo(tmp_path, _swap(MACRO_FUNC, "n", "k"), head=MACRO_HEAD, base=MACRO_FUNC)
+    assert r.returncode == 1 and "body differs" in r.stdout, r.stdout + r.stderr
+
+
+def test_fmloc_rename_a_macro_does_not_reach_is_accepted_beside_it(tmp_path):
+    # the control: the same unit, a local the macro does not name, renamed; both preprocessed views follow the map
+    r = _loc_repo(tmp_path, re.sub(r"\bsel\b", "level_byte", MACRO_FUNC), head=MACRO_HEAD, base=MACRO_FUNC)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("case, context, head", [
+    ("no build configuration", False, LOC_FILE),
+    ("PS1 view does not preprocess", True, LOC_FILE + "#ifndef VERSION_PC\n#error PS1 view fails\n#endif\n"),
+    ("PC view does not preprocess", True, LOC_FILE + "#ifdef VERSION_PC\n#error PC view fails\n#endif\n"),
+])
+def test_fmloc_rename_without_a_preprocessed_definition_is_a_finding(tmp_path, case, context, head):
+    # fail closed: a unit either preprocessor cannot read admits no local rename (the raw bodies alone never do)
+    r = _loc_repo(tmp_path, _swap(FUNC_L, "n", "k"), context=context, head=head)
+    assert r.returncode == 1 and "body differs" in r.stdout, case + "\n" + r.stdout + r.stderr
+
+
+def test_fmloc_preprocessed_map_kept():
+    def toks(text):
+        return [(k, t) for k, t in fakematch.flat_tokens(text) if k != "eol"]
+    swap = {"n": "k", "k": "n"}
+    assert fakematch.preprocessed_map_kept(swap, toks("x = n + k;"), toks("x = k + n;"))
+    assert not fakematch.preprocessed_map_kept(swap, toks("x = n + k;"), toks("x = n + n;"))     # a macro's `n` kept
+    assert not fakematch.preprocessed_map_kept({"sel": "lvl"}, toks("x = lvl;"), toks("x = lvl;"))  # new name already read
+    assert not fakematch.preprocessed_map_kept(swap, toks("x = n;"), toks("x = k + 1;"))
+    assert not fakematch.preprocessed_map_kept(swap, None, toks("x;"))
 
 
 def test_fmloc_assembler_include_is_no_c_scope(tmp_path):
