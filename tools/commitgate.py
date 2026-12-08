@@ -18,7 +18,9 @@ so a commit of documents only is exempt (RETRO-Q1). For each code commit:
   `commitgate: note tie:` line naming both SHAs and times, never a FAIL and never a pass; a later second is `late`;
 - a late green run is a `retry` note instead (never a FAIL, never a pass) only when an earlier job at the same SHA was
   submitted in time (a tie counts) and an accepted proof (abort_proof(): today only `configure`, make's configure error as
-  the log's last step line with no check-recipe or build line) shows it ended before its check started.
+  the log's last step line with no check-recipe or build line) shows it ended before its check started; the log is read
+  only for a command that is a single `make check` attempt in the entry checkout with its whole output in the log
+  (abort_shape(); review m7-h6gate1 r1 #1), any other shape stays `late`.
 
 Evidence (each run: revision, exit status, start time, source), read from a snapshot (`--jobs FILE`) only:
 - MJS jobs. A job counts when its state is `done` and it gives an attributable per-check result for a revision it names:
@@ -460,12 +462,87 @@ CONFIGURE_ERR_RE = re.compile(r"^make(?:\[\d+\])?: \*\*\* \[Makefile:\d+: config
 CHECK_OUTPUT_RE = re.compile(r"^(?:make check:|CHECK\s)|byte-identical|^\[\d+/\d+\]", re.M)
 
 
+# The command shapes whose log can prove where their check stopped (review m7-h6gate1 r1 #1): the log is read only when the
+# command after `entry.sh SHA` is a single `make check` attempt in the entry checkout whose whole output reaches the log, so
+# its last step line is that attempt's own. An ALLOWLIST, anything else fails closed (the finding stays `late`):
+#   argv   := [nice [-n N]] make [-opts] check [JOBS=N]               (no redirection: argv words are not the shell's)
+#   bash   := bash|sh -[euxc]... [-o pipefail|errexit|nounset] -c SCRIPT
+#   SCRIPT := [set -e|-u|-x|-o pipefail|errexit|nounset ;]... CHECK [2>&1] (| tail [-n N|-N] | tee FILE... | cat)...
+# so no second step at all: no earlier check (or one with its output redirected away), no later step that could print a
+# configure error of its own (`make check >log 2>&1; make configure`), no `cd`, no script file or other opaque command, no
+# `head` (it drops the end of the log) and no redirection other than stderr into the pipe.
+ABORT_SINK_ARGS = {"tail": re.compile(r"-n?[0-9]+"), "tee": re.compile(r"[\w./-]+"), "cat": re.compile(r"(?!)")}
+
+
+def abort_check(words, merge_ok):
+    """WORDS is `make check` (is_make_check) with no redirection but, when MERGE_OK, one trailing `2>&1`."""
+    if not is_make_check(words):
+        return False
+    if merge_ok and words[-3:] == ["2", ">&", "1"]:
+        words = words[:-3]
+    return not any(w in REDIRS for w in words)
+
+
+def abort_sink(words):
+    """WORDS is a pipe sink that passes the end of its input on whole: `tail [-n] N`, `tee FILE...`, plain `cat`."""
+    name = words[0] if words else None
+    if name not in ABORT_SINK_ARGS or any(w in REDIRS or w in SEPS for w in words):
+        return False
+    args = words[1:]
+    if name == "tail" and len(args) == 2 and args[0] == "-n":
+        return args[1].isdigit()
+    return len(args) <= (0 if name == "cat" else 1 if name == "tail" else 8) and all(
+        ABORT_SINK_ARGS[name].fullmatch(a) and not (name == "tee" and a.startswith("-")) for a in args)
+
+
+def abort_shape(job):
+    """True when JOB's command is one of the allowlisted single-check shapes above."""
+    argv = job.get("argv") if isinstance(job.get("argv"), list) else None
+    if argv is None or len(argv) == 1:
+        try:
+            argv = shlex.split(str(job.get("cmd") or (argv or [""])[0]))
+        except ValueError:
+            return False
+    argv = [str(a) for a in argv]
+    if len(argv) < 3 or Path(argv[0]).name != "entry.sh" or entry_rev(job) is None:
+        return False
+    rest = argv[2:]
+    if Path(rest[0]).name not in ("bash", "sh"):
+        return abort_check(rest, merge_ok=False)
+    flags, i, script = {"errexit": False, "pipefail": False}, 1, None
+    while i < len(rest):
+        w = rest[i]
+        if w == "-o" and i + 1 < len(rest) and rest[i + 1] in ("errexit", "pipefail", "nounset"):
+            i += 2
+            continue
+        if not re.fullmatch(r"-[euxc]+", w):
+            return False
+        if "c" in w:
+            if i + 2 != len(rest):
+                return False
+            script = rest[i + 1]
+            break
+        i += 1
+    toks = shell_tokens(script) if script is not None else None
+    lists = split_script(toks) if toks is not None else None
+    if not lists:
+        return False
+    while lists and not lists[0][1] and set_enable(lists[0][0][0], flags):
+        lists = lists[1:]
+    if len(lists) != 1:
+        return False
+    items, ops = lists[0]
+    if any(o != "|" for o in ops) or any(w.startswith("#") or BAD_WORD_RE.search(w) for it in items for w in it):
+        return False
+    return abort_check(items[0], merge_ok=True) and all(abort_sink(it) for it in items[1:])
+
+
 def abort_proof(job, log):
     """The name of the accepted proof that JOB (failed, at one revision, a make-check job) never started its check, or None."""
     if job.get("state") not in ("failed", "done") or not isinstance(job.get("exit"), int) or job["exit"] == 0:
         return None
     cmd = job_cmd(job)
-    if entry_rev(job) is None or MOVES_RE.search(cmd) or not MAKE_CHECK_RE.search(cmd):
+    if entry_rev(job) is None or MOVES_RE.search(cmd) or not MAKE_CHECK_RE.search(cmd) or not abort_shape(job):
         return None
     log = log or ""
     if CHECK_OUTPUT_RE.search(log) or LOG_RE.search(log):

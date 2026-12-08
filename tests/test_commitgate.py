@@ -738,6 +738,59 @@ def test_retry_cancelled_or_moving_job_no_proof(tree):
     assert cg.abort_proof({**jobs[0], "cmd": f"/opt/mml/entry.sh {a} bash -ec 'make pc-check'"}, logs["j1"]) is None
 
 
+@pytest.mark.parametrize("script", [
+    # review m7-h6gate1 r1 #1, the reviewer's negative control: the first check ran with its output redirected away, the
+    # configure error in the log is a later step's
+    "make check >check.log 2>&1; make configure",
+    # (c) an opaque step: a script file could run a check (or print anything)
+    "tools/check_all.sh",
+    "set -o pipefail; tools/run_check.sh 2>&1 | tail -25",
+    # an earlier check whose output a pipe or redirection hides, then the visible one
+    "make check >/dev/null 2>&1 || true; make check 2>&1 | tail -25",
+    "make check 2>&1 | tail -1 >/dev/null; make check 2>&1 | tail -25",
+    # any second step at all, a cd to an unchecked directory, an output redirection or a sink that drops the log's end
+    ".venv/bin/python configure.py --version us && make check 2>&1 | tail -25",
+    "cd /tmp/other && make check 2>&1 | tail -25",
+    "make check >check.log 2>&1",
+    "make check 2>&1 | head -25",
+    "make check 2>&1 | tail -25 >out.log",
+    "make check 2>&1 | tee -a out.log",
+    "make check || make configure",
+])
+def test_retry_needs_a_single_check_command(tree, capsys, script):
+    """A configure error ends the log, the job was in time and the SHA passed later, but the command is not a single make
+    check attempt whose whole output reaches the log: no proof, the finding stays late (review m7-h6gate1 r1 #1)."""
+    base, a, b, jobs, logs = retry_case(tree)
+    for j in jobs[:2]:
+        j["cmd"] = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(script)}"
+    assert cg.abort_proof(jobs[0], logs["j1"]) is None
+    assert run_gate(tree, base, b, jobs, logs=logs) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL late: {a[:10]}" in out and "0 retry" in out
+
+
+def test_retry_script_file_command_stays_late(tree, capsys):
+    """(c) an opaque shape: entry.sh runs a script file named on the command line (not `bash -c`)."""
+    base, a, b, jobs, logs = retry_case(tree)
+    jobs[0]["cmd"] = f"/opt/mml/entry.sh {a} bash -e tools/make_check.sh make check"
+    assert cg.abort_proof(jobs[0], logs["j1"]) is None
+    assert run_gate(tree, base, b, jobs, logs=logs) == 1
+    assert f"FAIL late: {a[:10]}" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("rest", [
+    "bash -ec 'set -o pipefail; make check 2>&1 | tail -25'",     # (b) the real 271a448960 shape (MJS 261208-065642-0f9697)
+    "make check",
+    "nice -n 10 make -k check JOBS=8",
+    "bash -c 'make check 2>&1 | tee check.log | tail -n 40'",
+    "bash -e -o pipefail -c 'set -x; make check'",
+])
+def test_retry_single_check_shapes_accepted(tree, rest):
+    """The accepted shapes: one make check attempt in the entry checkout, its whole output reaching the log."""
+    _base, a, _b, jobs, logs = retry_case(tree)
+    assert cg.abort_proof({**jobs[0], "cmd": f"/opt/mml/entry.sh {a} {rest}"}, logs["j1"]) == "configure"
+
+
 def test_collect_keeps_failed_jobs_for_proofs(tree, tmp_path_factory, monkeypatch, capsys):
     """--collect-only keeps failed make-check jobs at range revisions (with their logs) so the evaluation can read a proof."""
     base, a, b, jobs, logs = retry_case(tree)
