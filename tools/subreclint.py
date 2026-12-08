@@ -320,7 +320,7 @@ class Func:
                 if ty in ("u8", "s8"):
                     w, sg = SCALAR[ty]
                     out.append(Access(key=f"raw:{ty}:{m.group(2) or m.group(3)}[{num(m.group(4)):#x}]", path=m.group(0), off=num(m.group(4)),
-                                      width=w, signed=sg, line=line_no, raw=True, aggregate=False))
+                                      width=w, signed=sg, line=line_no, raw=True, aggregate=False, why="byte index"))
         return out
 
     def all_accesses(self):
@@ -464,7 +464,7 @@ def range_findings(git, base, tip, objects, out):
                     emit(path, x.line, x.path, x.off, "-", "unproven", f"no symbol {name} in the object")
                 continue
             for x in new:
-                others = [y for y in tip_all if y is not x and not y.why and y.off is not None
+                others = [y for y in tip_all if y is not x and (y.raw or not y.why) and y.off is not None
                           and candidates(y) & candidates(x) and y.key != x.key]
                 r = check_access(x, ops, others)
                 if r:
@@ -472,7 +472,7 @@ def range_findings(git, base, tip, objects, out):
                     continue
                 if x.aggregate or x.signed is None:
                     continue
-                paired = [y for y in base_raw if y.off in candidates(x) and y.width == x.width and y.signed is not None]
+                paired = [y for y in base_raw if y.off in candidates(x) and y.width == x.width and y.signed is not None and not y.why]
                 if paired and not any(y.signed == x.signed for y in paired):
                     emit(path, x.line, x.path, x.off, "lw" if x.width == 4 else "-", "cast-sign",
                          f"declared {SIGNED_NAME[(x.width, x.signed)]}, replaced {paired[0].path} (BASE {SIGNED_NAME[(paired[0].width, paired[0].signed)]})")
@@ -630,15 +630,52 @@ def selftest():
     return 1 if bad else 0
 
 
+def explain_type(git, rev, path, tname):
+    """Why `tname` (as `path` at `rev` sees it) has no layout: the first member statement TypeDB cannot lay out, or the size mismatch."""
+    headers = [git.show(rev, p) or "" for p in git.ls(rev, "include") if p.endswith(".h")]
+    text = git.show(rev, path) or "" if path else ""
+    db = typedb(headers, text)
+    rec = db.t.get(tname)
+    if rec is not None:
+        print(f"{tname}: size {rec['size']:#x}" + (" BAD (computed size disagrees with its assert)" if rec.get("bad") else "")
+              + f", {len(rec['members'])} member(s)" + (" partial" if tname in db.partial else ""))
+        for name, mismatch_c, mismatch_a in db.mismatch:
+            if name == tname:
+                print(f"  computed {mismatch_c:#x}, asserted {mismatch_a:#x}")
+        for k, (ty, cnt, off, size) in sorted(rec["members"].items(), key=lambda kv: kv[1][2]):
+            print(f"  +{off:#05x} {size:#x} {ty}{'[%d]' % cnt if cnt else ''} {k}")
+        return 0
+    for t in headers + [text]:
+        blk = type_blocks(t).get(tname)
+        if not blk:
+            continue
+        stmts = [x for x in extentlint.split_top(blk[1], ";") if x.strip()]
+        for k in range(1, len(stmts) + 1):
+            if db.layout(";".join(stmts[:k]) + ";", False) is None:
+                print(f"{tname}: no layout: member statement {k} `{' '.join(stmts[k - 1].split())}` (an unknown type size or a declarator form)")
+                return 1
+        print(f"{tname}: every member lays out alone; the type is missing for another reason")
+        return 1
+    print(f"{tname}: no typedef found")
+    return 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--range", dest="rng")
     ap.add_argument("--root", default=os.getcwd(), help="the checkout (git and build), default the current directory")
     ap.add_argument("--build-dir", default=None, help="default ROOT/build/us")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--explain-type", nargs=3, metavar=("REV", "PATH", "TYPE"), help="print TYPE's layout as PATH at REV sees it, or why it has none")
     a = ap.parse_args(argv)
     if a.selftest:
         return selftest()
+    if a.explain_type:
+        try:
+            return explain_type(Git(a.root), *a.explain_type)
+        except ToolError as e:
+            print(f"subreclint: error: {e}", file=sys.stderr)
+            return 2
     if not a.rng or ".." not in a.rng:
         print("subreclint: error: --range BASE..TIP is required", file=sys.stderr)
         return 2
