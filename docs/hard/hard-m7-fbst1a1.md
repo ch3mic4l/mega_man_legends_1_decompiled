@@ -43,7 +43,7 @@ other views of this file: 0x4A0 as `StgRecSlots.f4A0` (`Stg_foe_take_kind_30_eff
 | 261208-085547-614662 (`cc344edc32`), linked | 4: the committed text (`F-plain`: `for (band = 0; ...)`, defined-behaviour spellings of `packet[2]`, `packet[4]` and the products); `u8 band = 0;` in the declaration; plain `position.y << 16`; plain `s32` products | all four linked MATCH |
 | 261208-090043-5de62e (`556a9c34fe`), linked | 5: `(u32)` casts on the colour shifts (extentlint), with `u` suffix, blue first, `(u32)red`, control | all five linked MATCH |
 
-144 forms in six jobs. No permuter run: the brief asks for one on the best non-matching form, and the form matched.
+127 forms in six jobs. No permuter run: the brief asks for one on the best non-matching form, and the form matched.
 
 ## Lessons
 
