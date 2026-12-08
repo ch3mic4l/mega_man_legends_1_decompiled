@@ -463,8 +463,8 @@ void Stg_update_paired_actor(StgRec *obj) {
                     PS1_P(StgRec, St05_pair_first_companion)->f09 = 7;
                     PS1_P(StgRec, St05_pair_first_actor)->f09 = 10;
                 }
-                STG_SET_BYTE_PAIR(PS1_P(StgRec, St05_pair_first_companion)->state, PS1_P(StgRec, St05_pair_first_companion)->f0B, 0, 0);
-                STG_SET_BYTE_PAIR(PS1_P(StgRec, St05_pair_first_actor)->state, PS1_P(StgRec, St05_pair_first_actor)->f0B, 0, 0);
+                *PS1_P(u16, St05_pair_first_companion + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, St05_pair_first_actor + 0xA) = 0; /* PS1-layout: halfword +0xA. */
                 PS1_P(StgRec, St05_pair_second_companion)->f0D = St05_pair_member_indices[pair][0];
                 PS1_P(StgRec, St05_pair_second_companion)->f0E |= 2;
                 if (PS1_P(StgRec, St05_pair_second_companion)->f0F & 0x40) {
@@ -475,8 +475,8 @@ void Stg_update_paired_actor(StgRec *obj) {
                     PS1_P(StgRec, St05_pair_second_companion)->f09 = 7;
                     PS1_P(StgRec, St05_pair_second_actor)->f09 = 10;
                 }
-                STG_SET_BYTE_PAIR(PS1_P(StgRec, St05_pair_second_companion)->state, PS1_P(StgRec, St05_pair_second_companion)->f0B, 0, 0);
-                STG_SET_BYTE_PAIR(PS1_P(StgRec, St05_pair_second_actor)->state, PS1_P(StgRec, St05_pair_second_actor)->f0B, 0, 0);
+                *PS1_P(u16, St05_pair_second_companion + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                *PS1_P(u16, St05_pair_second_actor + 0xA) = 0; /* PS1-layout: halfword +0xA. */
                 St05_pair_action_on = 1;
                 break;
             }
@@ -1380,7 +1380,7 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
         r->f30C = 0x3C;
         r->f310 = 0;
         PS1_P(StgRec, r->f33C)->f09 = 2;
-        STG_SET_BYTE_PAIR(PS1_P(StgRec, r->f33C)->state, PS1_P(StgRec, r->f33C)->f0B, 0, 0);
+        *(u16 *)((u8 *)PS1_P(StgRec, r->f33C) + 0xA) = 0; /* PS1-layout: state and f0B */
         r->f308 &= 0xFEFF;
         /* fallthrough */
     case 1:
