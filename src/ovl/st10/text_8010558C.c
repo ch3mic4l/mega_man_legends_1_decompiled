@@ -411,25 +411,27 @@ void Stg_npc_pick_mode_by_distance(StgRec *obj) {
     }
 }
 
-/* Byte at +0x107 = 0 when enabled is nonzero, otherwise -1. */
+/* StgRec f107 (the byte at +0x107) = 0 when enabled is nonzero, otherwise -1. */
 void Stg_set_slot2_flag(u8 *obj_bytes, u8 enabled) {
-    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
+    StgRec *rec = (StgRec *)obj_bytes; /* the callers (Stg_roaming_npc_step, Stg_npc_pick_mode_by_distance and their copies in the other st10 files) pass their StgRec as bytes */
+
     if (enabled) {
-        *(s8 *)(obj_bytes + 0x107) = 0; /* PS1-layout: fields of the enclosing record */
+        rec->f107 = 0;
     } else {
-        *(s8 *)(obj_bytes + 0x107) = -1; /* PS1-layout: fields of the enclosing record */
+        rec->f107 = -1;
     }
 }
 
-/* Bytes at +0xFF and +0x103 = 0 when enabled is nonzero, otherwise -1. */
+/* StgRec fFF and f103 (the bytes at +0xFF and +0x103) = 0 when enabled is nonzero, otherwise -1. */
 void Stg_set_slot01_flags(u8 *obj_bytes, u8 enabled) {
-    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
+    StgRec *rec = (StgRec *)obj_bytes; /* the callers (Stg_roaming_npc_step, Stg_npc_pick_mode_by_distance and their copies in the other st10 files) pass their StgRec as bytes */
+
     if (enabled) {
-        *(s8 *)(obj_bytes + 0xFF) = 0; /* PS1-layout: fields of the enclosing record */
-        *(s8 *)(obj_bytes + 0x103) = 0; /* PS1-layout: fields of the enclosing record */
+        rec->fFF = 0;
+        rec->f103 = 0;
     } else {
-        *(s8 *)(obj_bytes + 0xFF) = -1; /* PS1-layout: fields of the enclosing record */
-        *(s8 *)(obj_bytes + 0x103) = -1; /* PS1-layout: fields of the enclosing record */
+        rec->fFF = -1;
+        rec->f103 = -1;
     }
 }
 
@@ -571,7 +573,46 @@ void Stg_npc_rise_away_step(StgRec *r) {
 /* The handler type of St10_shooter_handlers: its one converted handler, St10_defer_record_3C0_free_7B88, is defined on a bare u8 pointer. */
 typedef void StgBytesFn(u8 *);
 extern u32 St10_turning_actor_handlers[];
-/* Copies pos, fix and rot into pos2, fix2 and rot2; f15E = 0x4210; calls St10_turning_actor_handlers[f08](obj); the word at 0x2F0 = 0. */
+/* The sub-record at 0x2E8 of the record (PS1-layout, 0x55 bytes seen, padded to 0x58): the position copied for the near-object entry, the countdown and the state flags,
+ * and from +0x4C the attack bytes (the mode and state to resume after a burst, the attack flags, the throw counters, the burst timer and cooldown). */
+typedef struct {
+    u16 f0;         /* 0x2E8 */
+    s16 f2;         /* 0x2EA */
+    u16 f4;         /* 0x2EC */
+    u8 pad6[2];
+    u32 f8;         /* 0x2F0, the low 24 bits are subtracted from the record's f6E each tick */
+    u8 padC[0x34];
+    u16 f40;        /* 0x328 */
+    u16 f42;        /* 0x32A */
+    u16 f44;        /* 0x32C */
+    u16 countdown;  /* 0x32E */
+    s8 sound_timer; /* 0x330 */
+    s8 side_sound_timer; /* 0x331 */
+    u8 f4A;         /* 0x332 */
+    u8 f4B;         /* 0x333 */
+    u8 f4C;         /* 0x334, the f09 mode to resume after the burst (Stg_turning_actor_check_attack saves it; StgBurstTail resume_mode) */
+    u8 pad4D;       /* 0x335, the state byte to resume (one reader, Stg_turning_actor_fire_burst as StgBurstTail resume_state): raw tagged */
+    u8 flags;       /* 0x336, bit 2 armed for throws, 4 bursting, 8 throwing (Stg_turning_actor_check_attack, Stg_turning_actor_throw_fragments) */
+    u8 pad4F[4];    /* 0x337-0x33A: throws left, throw delay, throw interval, burst timer; one reader each
+                     * (Stg_turning_actor_throw_fragments; Stg_turning_actor_fire_burst for the timer): raw tagged */
+    u8 cooldown;    /* 0x33B, frames before the next burst (Stg_turning_actor_check_attack; StgBurstTail cooldown in Stg_turning_actor_fire_burst) */
+    u8 pad54[4];    /* 0x33C: 1 when f80 <= 0x1FFFFF, the fragments start 0x78 above the hand (one reader, Stg_turning_actor_throw_fragments): raw tagged */
+} StgSub2E8;
+PS1_LAYOUT(StgSub2E8, 0x58);
+STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
+STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
+STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
+
+/* The turning actor's record seen from its base, for the handlers that reach the +0x2E8 sub-record without a pointer to it (a view of the record
+ * from its base: the StgRec head, then StgSub2E8). Readers: Stg_turning_actor_run (clears s.f8 each frame; sw 0x2F0), Stg_turning_actor_wait (tests s.f4A; lbu 0x332),
+ * Stg_turning_actor_approach (tests s.f4A and s.f4B, clears s.sound_timer; lbu 0x332/0x333, sb 0x330). */
+typedef struct {
+    u8 head[0x2E8];
+    StgSub2E8 s;    /* 0x2E8 */
+} St10TurnRec;
+PS1_LAYOUT(St10TurnRec, 0x340);
+
+/* Copies pos, fix and rot into pos2, fix2 and rot2; f15E = 0x4210; calls St10_turning_actor_handlers[f08](obj); the word at 0x2F0 (StgSub2E8 f8) = 0. */
 void Stg_turning_actor_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -580,7 +621,7 @@ void Stg_turning_actor_run(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     obj->f15E = 0x4210;
     PS1_FN(StgBytesFn, St10_turning_actor_handlers[obj->f08])((u8 *)obj);
-    *(u32 *)((u8 *)obj + 0x2F0) = 0; /* PS1-layout */
+    ((St10TurnRec *)obj)->s.f8 = 0;
 }
 
 typedef struct {
@@ -681,29 +722,6 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 D_80098844; /* the stored address of a table of descriptor addresses */
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 St10_turning_actor_mode_handlers[];
-
-/* The sub-record at 0x2E8 of the record (PS1-layout, 0x4D bytes seen, padded to 0x50): the position copied for the near-object entry, the countdown and the state flags. */
-typedef struct {
-    u16 f0;         /* 0x2E8 */
-    s16 f2;         /* 0x2EA */
-    u16 f4;         /* 0x2EC */
-    u8 pad6[2];
-    u32 f8;         /* 0x2F0, the low 24 bits are subtracted from the record's f6E each tick */
-    u8 padC[0x34];
-    u16 f40;        /* 0x328 */
-    u16 f42;        /* 0x32A */
-    u16 f44;        /* 0x32C */
-    u16 countdown;  /* 0x32E */
-    s8 sound_timer; /* 0x330 */
-    s8 side_sound_timer; /* 0x331 */
-    u8 f4A;         /* 0x332 */
-    u8 f4B;         /* 0x333 */
-    u8 f4C;         /* 0x334 */
-} StgSub2E8;
-PS1_LAYOUT(StgSub2E8, 0x50);
-STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
-STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
-STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
 
 /* Apply pending damage from the sub-record at +0x2E8, select its reaction and sound,
  * then dispatch f09 while the scene is idle. Update the actor and register its optional effects.
@@ -814,10 +832,10 @@ void St10_defer_record_3C0_free_65FC(u8 *rec) {
  * Slot 0 of the turning actor's f09 table St10_turning_actor_mode_handlers: waits for the trigger bit (byte +0x332 mask 0x10), then slot 1 or 2. */
 void Stg_turning_actor_wait(StgRec *obj) {
     if (!(obj->f03 & 0xF0)) {
-        if (*((u8 *)obj + 0x332) & 0x10) { /* PS1-layout */
+        if (((St10TurnRec *)obj)->s.f4A & 0x10) {
             obj->f09 = 1;
         }
-    } else if (*((u8 *)obj + 0x332) & 0x10) { /* PS1-layout */
+    } else if (((St10TurnRec *)obj)->s.f4A & 0x10) {
         obj->f09 = 2;
         obj->f32E = (u16) (s16) (obj->f0D * 0x3C);
     }
@@ -982,10 +1000,10 @@ void Stg_turning_actor_approach(StgRec *obj) {
     s32 cur;
 
     if (*(s16 *)&obj->f32E != 0) { /* lh: the timer is tested signed */
-        if ((*((u8 *)obj + 0x333) /* PS1-layout */ & 0x18) == 0x18) {
+        if ((((St10TurnRec *)obj)->s.f4B & 0x18) == 0x18) {
             func_8001A050(0xDB, &obj->pos);
         }
-        pos = (SVECTOR *)((u8 *)obj + 0x14) /* PS1-layout */;
+        pos = (SVECTOR *)&obj->pos;
         turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, obj->f56 & 0xFFF, 0xC);
         ang = (obj->f56 + turn) & 0xFFF;
         obj->f56 = ang;
@@ -995,13 +1013,13 @@ void Stg_turning_actor_approach(StgRec *obj) {
         obj->f32C = (obj->f32C + turn) & 0xFFF;
         func_8002FEA4((u8 *)obj, 0xA0, 0, 0);
         obj->f32E = obj->f32E - 1;
-        if (*((u8 *)obj + 0x332) /* PS1-layout */ & 0x10) {
+        if (((St10TurnRec *)obj)->s.f4A & 0x10) {
             obj->f09 = 1;
             Stg_turning_actor_step(obj);
         }
     } else {
         obj->f09 = 0;
-        *((u8 *)obj + 0x330) /* PS1-layout */ = 0;
+        ((St10TurnRec *)obj)->s.sound_timer = 0;
         Stg_turning_actor_wait(obj);
     }
 }
@@ -1122,7 +1140,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
     }
     rec->f09 = 1;
     *(u8 *)&rec->f336 = 0;
-    *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
+    sub->cooldown = 0;
 }
 
 
@@ -1150,7 +1168,7 @@ void Stg_turning_actor_recoil(StgRec *obj) {
         } else {
             obj->f09 = 1;
             *(u8 *)&obj->f336 = 0;
-            *((u8 *)obj + 0x33B) = 0; /* PS1-layout */
+            s->cooldown = 0;
             s->f4A = s->f4A & 0xFB;
         }
         break;
@@ -1162,7 +1180,7 @@ void Stg_turning_actor_recoil(StgRec *obj) {
         } else {
             obj->f09 = 1;
             *(u8 *)&obj->f336 = 0;
-            *((u8 *)obj + 0x33B) = 0; /* PS1-layout */
+            s->cooldown = 0;
             s->f4A = s->f4A & 0xFB;
         }
         break;
@@ -1173,7 +1191,7 @@ void Stg_turning_actor_recoil(StgRec *obj) {
         } else if (obj->fA7 == -1) {
             obj->f09 = 1;
             *(u8 *)&obj->f336 = 0;
-            *((u8 *)obj + 0x33B) = 0; /* PS1-layout */
+            s->cooldown = 0;
             obj->anim_id = 0;
             s->f4A = s->f4A & 0xFB;
             Actor_anim_select_no_yaw_pose((u8 *)obj, 0, 0);
@@ -1224,65 +1242,66 @@ void Stg_turning_actor_throw_fragments(StgRec *);
 /* The same body as st0c Stg_turning_actor_check_attack (a per-frame step of an actor with a probe, a cooldown and an attack state; see there).
  * The turning actor's per-frame step (called by Stg_turning_actor_step): probes the player and enters the attack state 3, else runs Stg_turning_actor_throw_fragments. */
 void Stg_turning_actor_check_attack(StgRec *actor) {
-    u8 *s = (u8 *)actor + 0x2E8; /* PS1-layout */
+    StgSub2E8 *s = (StgSub2E8 *)((u8 *)actor + 0x2E8); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     pl->fC4 = pl->pos;
     ((StgProbeRec *)actor)->probe = actor->f180[1];
     if ((u32)actor->f80 <= 0x7FFFFF && (actor->f06 & 0x80)) {
         if ((Actor_probe_player_direction((u8 *)actor, (u8 *)pl, (SVECTOR *)((u8 *)actor + 0x310 /* PS1-layout */), (VECTOR *)((u8 *)actor + 0x318 /* PS1-layout */), actor->f56 + (s16)actor->f32C) & 2) /* PS1-layout */
-            && s[0x53] == 0) { /* PS1-layout */
-            s[0x4C] = actor->f09; /* PS1-layout */
-            s[0x4D] = *((u8 *)actor + 0xA); /* PS1-layout */
+            && s->cooldown == 0) {
+            s->f4C = actor->f09;
+            ((u8 *)s)[0x4D] = actor->state; /* PS1-layout */
             actor->f09 = 3;
-            s[0x4E] |= 4; /* PS1-layout */
-        } else if (s[0x53] != 0) { /* PS1-layout */
-            s[0x53] = s[0x53] - 1; /* PS1-layout */
+            s->flags |= 4;
+        } else if (s->cooldown != 0) {
+            s->cooldown = s->cooldown - 1;
         }
     }
     if (actor->f09 != 3) {
         ((StgProbeRec *)actor)->probe = actor->f180[0];
-        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)(s + 0x28 /* PS1-layout */), (s32 *)(s + 0x30 /* PS1-layout */)) & 2) && !(s[0x4E] & 0xA)) { /* PS1-layout */
-            s[0x4E] |= 2; /* PS1-layout */
-            s[0x50] = 0x14; /* PS1-layout */
-            s[0x4F] = 3; /* PS1-layout */
-            s[0x51] = 0; /* PS1-layout */
+        if ((Actor_probe_target_direction((u8 *)actor, (u8 *)pl, (s16 *)((u8 *)s + 0x28 /* PS1-layout */), (s32 *)((u8 *)s + 0x30 /* PS1-layout */)) & 2) && !(s->flags & 0xA)) {
+            s->flags |= 2;
+            ((u8 *)s)[0x50] = 0x14; /* PS1-layout */
+            ((u8 *)s)[0x4F] = 3; /* PS1-layout */
+            ((u8 *)s)[0x51] = 0; /* PS1-layout */
         }
     }
     if (actor->f09 == 3) {
         actor->anim_id = 1;
-        s[0x52] = 3; /* PS1-layout */
-        s[0x53] = 0; /* PS1-layout */
-        s[0x4E] &= 0xF5; /* PS1-layout */
+        ((u8 *)s)[0x52] = 3; /* PS1-layout */
+        s->cooldown = 0;
+        s->flags &= 0xF5;
         Stg_turning_actor_fire_burst(actor);
     } else {
         Stg_turning_actor_throw_fragments(actor);
     }
 }
 
-/* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): `s[0x54]` is set when the actor's f80 is below
- * 0x200000, `s[0x4E]` bits 2 and 8 (0xA) enable the step, `s[0x50]` and `s[0x51]` count down two delays, and `s[0x4F]` counts the throws left.
- * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when s[0x54] is set), and is moved by Position_add_rotated_offset along the
+/* A per-frame step of an actor that throws two fragments (pool objects of kind 0x2E, sub-kind 0x42): the byte at +0x54 is set when the actor's f80 is below
+ * 0x200000, `s->flags` (+0x4E) bits 2 and 8 (0xA) enable the step, the bytes at +0x50 and +0x51 count down two delays,
+ * and the byte at +0x4F counts the throws left.
+ * Each fragment starts at the actor's second saved position, 0x22 above it (0x78 when the byte at +0x54 is set), and is moved by Position_add_rotated_offset along the
  * actor's heading, to one side or the other (the loop's two passes).
  * The same function as st0a's Stg_turning_actor_throw_fragments (identical asm: tools/families.py).
  * Called by Stg_turning_actor_check_attack: throws two fragments (pool objects kind 0x2E, sub-kind 0x42) to either side while its counters allow. */
 void Stg_turning_actor_throw_fragments(StgRec *obj) {
-    u8 *s = (u8 *)obj + 0x2E8; /* PS1-layout */
+    StgSub2E8 *s = (StgSub2E8 *)((u8 *)obj + 0x2E8); /* PS1-layout */
     StgRec *o;
     s16 y; /* NEEDED: a halfword (5 listing lines differ as an s32) */
     s8 i; /* NEEDED: a byte counter, the loop tests `sll 24` (as an s32 528 B against 544, 23 lines differ) */
 
     if ((u32)obj->f80 <= 0x1FFFFF) {
-        s[0x54] = 1; /* PS1-layout */
+        ((u8 *)s)[0x54] = 1; /* PS1-layout */
     } else {
-        s[0x54] = 0; /* PS1-layout */
+        ((u8 *)s)[0x54] = 0; /* PS1-layout */
     }
-    if (s[0x4E] & 0xA) { /* PS1-layout */
-        if (s[0x50] == 0) { /* PS1-layout */
-            s[0x4E] |= 8; /* PS1-layout */
-            if (s[0x51] == 0) { /* PS1-layout */
-                s[0x51] = 5; /* PS1-layout */
-                if (s[0x4F] != 0) { /* PS1-layout */
+    if (s->flags & 0xA) {
+        if (((u8 *)s)[0x50] == 0) { /* PS1-layout */
+            s->flags |= 8;
+            if (((u8 *)s)[0x51] == 0) { /* PS1-layout */
+                ((u8 *)s)[0x51] = 5; /* PS1-layout */
+                if (((u8 *)s)[0x4F] != 0) { /* PS1-layout */
                     i = 1;
                     do {
                         o = (StgRec *)func_80031518();
@@ -1296,7 +1315,7 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
                             o->pos.z = obj->f180[1].vz;
                             o->f1C = (u32)(s32)o->pos.x << 16;
                             o->f24 = (u32)(s32)o->pos.z << 16;
-                            if (s[0x54] == 0) { /* PS1-layout */
+                            if (((u8 *)s)[0x54] == 0) { /* PS1-layout */
                                 y = obj->f180[1].vy + 0x22;
                                 o->f66 = 0x80;
                                 o->pos.y = y;
@@ -1319,15 +1338,15 @@ void Stg_turning_actor_throw_fragments(StgRec *obj) {
                             }
                         }
                     } while (--i >= 0);
-                    s[0x4F]--; /* PS1-layout */
+                    ((u8 *)s)[0x4F]--; /* PS1-layout */
                 } else {
-                    s[0x4E] &= 0xF5; /* PS1-layout */
+                    s->flags &= 0xF5;
                 }
             } else {
-                s[0x51]--; /* PS1-layout */
+                ((u8 *)s)[0x51]--; /* PS1-layout */
             }
         } else {
-            s[0x50]--; /* PS1-layout */
+            ((u8 *)s)[0x50]--; /* PS1-layout */
         }
     }
 }
@@ -1354,7 +1373,7 @@ void Stg_shooter_run(ObjHdr *h) {
         func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
     }
     if (obj->f36A & 8) {
-        if (*(s32 *)((u8 *)obj + 0x5C) != *(s32 *)&obj->f320) { /* PS1-layout */
+        if (*(s32 *)&obj->prev_rot_x != *(s32 *)&obj->f320) { /* the words over prev_rot_x/y and f320.vx/vy (lw 0x5C, lw 0x320), as st0c */
             if (*(s8 *)&obj->f370 == 0) {
                 func_8001A050(0x147, &obj->pos);
                 *(s8 *)&obj->f370 = 0xA;
@@ -1442,7 +1461,7 @@ void Stg_shooter_step(u8 *h) {
             obj->state = 0;
             sub[0x62] = sub[0x62] & 0xF7; /* PS1-layout */
         } else {
-            func_8001A050(0xA0, (StgPos *)((u8 *)obj + 0x14)); /* PS1-layout */
+            func_8001A050(0xA0, &obj->pos);
         }
     }
     PS1_FN(StgFn, St10_shooter_mode_handlers[obj->f09])(obj);
@@ -1458,7 +1477,7 @@ void Stg_track_player_pitch(StgRec *);
 /* The same body as st0c Stg_shooter_watch (a per-frame step of an actor with a timer, a flag byte and a probe; see there).
  * Action 0 of the shooter's four-entry action table St10_shooter_mode_handlers (run by Stg_shooter_step): watches for the player and, when its probe toward the player (Actor_probe_player_direction) reports bit 2 with the cooldown at 0, starts a burst of 3 shots (action 1, Stg_shooter_fire). */
 void Stg_shooter_watch(StgRec *actor) {
-    u8 *sub = (u8 *)actor + 0x308; /* PS1-layout */
+    StgShooter308 *sub = &((StgShooterRec *)actor)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (*(s8 *)&actor->f36C != 0) {
@@ -1480,14 +1499,14 @@ void Stg_shooter_watch(StgRec *actor) {
                 && *(s8 *)&actor->f36C == 0) {
                 actor->f09 = 1;
                 actor->f36E = 0;
-                *((u8 *)actor + 0x36D) = 3; /* PS1-layout */
+                ((StgShooterRec *)actor)->shooter.burst = 3;
             }
         }
     }
-    if (sub[0x62] & 0x14) { /* PS1-layout */
-        s32 base = actor->f56 + *(s16 *)(sub + 0x1A); /* PS1-layout */
+    if (sub->f36A & 0x14) {
+        s32 base = actor->f56 + sub->f320.vy;
 
-        *(s16 *)(sub + 0x1A) = (*(s16 *)(sub + 0x1A) + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF; /* PS1-layout */
+        sub->f320.vy = (sub->f320.vy + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, base & 0xFFF, 0x10)) & 0xFFF;
         Stg_track_player_pitch(actor);
     }
 }
@@ -1559,7 +1578,7 @@ void Stg_shooter_fire(StgRec *actor) {
  * Then on f36E: when it is 0 and the signed byte at 0x36D is nonzero, f09 = 1; when it is 0 and that byte is 0, byte 0x36D = 3, byte 0x36C = 0x3C, f09 = 0. Otherwise f36E is decremented.
  * Action 2 of the shooter's four-entry action table St10_shooter_mode_handlers: counts the shot countdown down (turning toward the player), then fires again (action 1) or, with the burst spent, reloads 3 shots with a 0x3C cooldown and watches (action 0). */
 void Stg_shooter_wait_next_shot(StgRec *obj) {
-    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
+    StgShooter308 *sub = &((StgShooterRec *)obj)->shooter;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if ((obj->f36A & 0x14) && (obj->f36E < 0x3C)) {
@@ -1568,17 +1587,17 @@ void Stg_shooter_wait_next_shot(StgRec *obj) {
         obj->f320.vy = (obj->f320.vy + turn) & 0xFFF;
         Stg_track_player_pitch(obj);
     }
-    if (sub[0x66] == 0) { /* PS1-layout: f36E through the +0x308 base; obj->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
-        if (*(s8 *)(sub + 0x65) != 0) { /* PS1-layout */
+    if (sub->countdown == 0) { /* f36E through the +0x308 base; obj->f36E here and at the decrement costs 2 lines / 20 (lbu/sb 0x36e(s0) for 0x66(s1); m7-rul28a r2) */
+        if (sub->burst != 0) {
             obj->f09 = 1;
             return;
         }
-        sub[0x65] = 3; /* PS1-layout */
-        sub[0x64] = 0x3C; /* PS1-layout */
+        sub->burst = 3;
+        sub->cooldown = 0x3C;
         obj->f09 = 0;
         return;
     }
-    sub[0x66] = sub[0x66] - 1; /* PS1-layout: f36E, see the test above */
+    sub->countdown = sub->countdown - 1; /* f36E, see the test above */
 }
 
 /* Hand an effect the third stored point, then initialize or advance the stage record. */
@@ -1933,7 +1952,7 @@ void Stg_walker_run(ObjHdr *h) {
         *(StgPos *)((u8 *)sub + 0x14) = obj->pos; /* PS1-layout */
         sub->f16 = sub->f16 - 0x1E;
     }
-    *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
+    sub->fC = 0;
 }
 
 /* The block at 0x348 of a stage record as its initialiser clears it (PS1-layout: offsets from 0x348, StgRec sub.flags, f350 and f354..f358). */
@@ -1966,7 +1985,7 @@ void Stg_walker_init(StgRec *obj) {
     shade = St10_walker_shades[*(s8 *)&obj->f0E];
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(St10_walker_collision_bounds);
-    *(u16 *)((u8 *)obj + 0x15C) = shade; /* PS1-layout */
+    obj->f15C = shade;
     *(u16 *)((u8 *)obj + 0x15A) = shade; /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x158) = shade; /* PS1-layout */
     floor_y = func_80048E6C((u8 *)obj);
