@@ -113,3 +113,48 @@ def test_fixround_writes_brief_with_stub_queue_only(name, tmp_path):
     assert run(name, *args, cwd=tmp_path, env=env).returncode != 0
     assert (team / 'm7-demo-r1-task.md').read_bytes() == before
     assert (repo / 'queue-calls').read_text().splitlines() == calls
+
+
+def _line_repo(tmp_path, n=4):
+    repo = tmp_path / 'repo'
+    repo.mkdir()
+    git(repo, 'init', '-q', '-b', 'lane')
+    git(repo, 'config', 'user.name', 'Synthetic Tester')
+    git(repo, 'config', 'user.email', 'tester@example.invalid')
+    commits = []
+    for k in range(n):
+        (repo / 'file').write_text(str(k))
+        git(repo, 'add', 'file')
+        git(repo, 'commit', '-qm', f'change {k}')
+        commits.append(git(repo, 'rev-parse', 'HEAD'))
+    return repo, commits
+
+
+def test_lanerebuild_validation_survives_python_O(tmp_path):
+    """slcmd1 review P3 5: the checks are SystemExit, not assert, so `python -O` still refuses a red run with a merge."""
+    repo, (base, start) = _line_repo(tmp_path, 2)
+    git(repo, 'checkout', '-q', '-b', 'side', base)
+    (repo / 'side').write_text('s')
+    git(repo, 'add', 'side')
+    git(repo, 'commit', '-qm', 'side')
+    git(repo, 'checkout', '-q', 'lane')
+    git(repo, 'merge', '-q', '--no-edit', 'side')
+    (repo / 'file').write_text('end')
+    git(repo, 'commit', '-qam', 'end')
+    end = git(repo, 'rev-parse', 'HEAD')
+    result = subprocess.run([sys.executable, '-O', str(TOOLS / 'lanerebuild.py'), end, start, end, 'demo',
+                             '--repo', repo, '--write', 'refs/rebuild/demo'], capture_output=True, text=True)
+    assert result.returncode != 0
+    assert 'lanerebuild: ' in result.stderr
+    assert 'refs/rebuild/demo' not in git(repo, 'for-each-ref', '--format=%(refname)')
+
+
+def test_lanerebuild_map_goes_to_main_checkout_from_a_worktree(tmp_path):
+    """slcmd1 review P3 5: --repo a lane worktree writes the map under the main checkout's .team/orch."""
+    repo, (base, start, end, tip) = _line_repo(tmp_path)
+    wt = tmp_path / 'lanewt'
+    git(repo, 'worktree', 'add', '-q', '-b', 'lanewt', str(wt), tip)
+    result = run('lanerebuild.py', tip, start, end, 'demo', '--repo', wt, '--write', 'refs/rebuild/demo')
+    assert result.returncode == 0, result.stderr
+    assert (repo / '.team/orch/rebuild-map-demo.txt').is_file()
+    assert not (wt / '.team').exists()
