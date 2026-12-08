@@ -1731,11 +1731,11 @@ void Stg_spark_emitter_init(StgRec *rec) {
     rec->f0D = 0;
     rec->f0E = 0x18;
     rec->pos.x = x;
-    *(s16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = x;
     rec->pos.y = y;
-    *(s16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_y = y;
     rec->pos.z = z;
-    *(s16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_z = z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     rec->fCC = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
