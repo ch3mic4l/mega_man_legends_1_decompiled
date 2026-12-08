@@ -1512,6 +1512,23 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     PS1_FN(StgFn, St1a_sprite_drop_states[record->f08])(record);
 }
 
+/* File-local sprite/shot tail at 0x90..0x9B of a StgRec: unsigned previous position (fx_x, fx_y, fx_z),
+ * sprite size (fx_size) and animation phase (fx_phase). Readers (all lhu):
+ *   fx_x, fx_y, fx_z: Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2
+ *   fx_size: Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2
+ *   fx_phase: Stg_sprite_drop_step, Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2
+ */
+typedef struct {
+    u8 pad00[0x90];
+    u16 fx_x;     /* 0x90 */
+    u16 fx_y;     /* 0x92 */
+    u16 fx_z;     /* 0x94 */
+    u8 pad96[0x2];
+    u16 fx_size;  /* 0x98 */
+    u16 fx_phase; /* 0x9A */
+} St1aSpriteFxRec;
+PS1_LAYOUT(St1aSpriteFxRec, 0x9C);
+
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80133060 (flag 8 clear) / D_8013306C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
@@ -1521,7 +1538,7 @@ void Stg_sprite_drop_init(StgRec *record) {
     u32 flags;
 
     record->f00 |= 0x22;
-    *(u16 *)((u8 *)record + 0x9A) = 0; /* PS1-layout */
+    ((St1aSpriteFxRec *)record)->fx_phase = 0;
     /* `record->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = record->f0F;
     if (!(flags & 1)) {
@@ -1544,18 +1561,18 @@ void Stg_sprite_drop_init(StgRec *record) {
         record->f8C = 0x2C808080;
         record->f88 = 0x3D48000E;
     }
-    *(u16 *)((u8 *)record + 0x90) = record->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)record + 0x92) = record->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)record + 0x94) = record->pos.z; /* PS1-layout */
+    ((St1aSpriteFxRec *)record)->fx_x = record->pos.x;
+    ((St1aSpriteFxRec *)record)->fx_y = record->pos.y;
+    ((St1aSpriteFxRec *)record)->fx_z = record->pos.z;
     if (!(record->f0F & 2)) {
-        *(u16 *)((u8 *)record + 0x98) = 0x20; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_size = 0x20;
         if (!(record->f0F & 0x10)) {
             record->f0E = 4;
         } else {
             record->f0E = 0x20;
         }
     } else {
-        *(u16 *)((u8 *)record + 0x98) = 0x10; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_size = 0x10;
         record->f0E = 8;
     }
     if (!(record->f0F & 0x20)) {
@@ -1566,7 +1583,7 @@ void Stg_sprite_drop_init(StgRec *record) {
     record->f10 = 0;
     record->f78 = 0;
     STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
-    func_800341BC((u8 *)&record->pos, *(u16 *)((u8 *)record + 0x98) /* PS1-layout */, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */,
+    func_800341BC((u8 *)&record->pos, ((St1aSpriteFxRec *)record)->fx_size, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */,
                   *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)record) != 0) {
         record->f08 = 2;
