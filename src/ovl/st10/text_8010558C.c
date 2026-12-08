@@ -363,6 +363,7 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     u32 velocity;
     u8 *sub_bytes;
 
+    /* NEEDED (formlint plain variants): cast (u16) removed: 1 differing line (lh vs lhu). */
     velocity = (u16)obj->f362;
     sub_bytes = (u8 *)obj + 0x348; /* PS1-layout */
     if (hit_flags == 0) {
@@ -373,7 +374,7 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
             velocity = 0x10;
         }
         if (direction_flags & 2) {
-            /* NEEDED (formlint plain variants): cast (s16) removed: 3 differing lines, size 136 ->
+            /* NEEDED (formlint plain variants): cast (s16) removed: 4 differing lines, size 136 ->
              * 132 B.
              */
             signed_velocity = (s16)velocity;
