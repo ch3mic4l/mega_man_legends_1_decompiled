@@ -12,7 +12,7 @@ No codegen gap (survey). Landed as the survey's form (ii):
   `St03_face_body` in the code commit, named `St03_step_face_near_object` in the naming pass.
 - `PS1_ENTRY_ALIAS(Stg_face_near_obj_step, St03_step_idle, 28, 192, FORWARD(St03_step_face_near_object))`.
 
-Evidence: `make check` at `df20d8a419` (MJS 261208-075654-9202a7 and 261208-081026-61220a): all 251 files byte-identical,
+Note: `make check` at `df20d8a419` (MJS 261208-075654-9202a7 and 261208-081026-61220a): all 251 files byte-identical,
 `dualentry: 3 site(s) (2 live, 1 pending)`; at `a7a372fa7a` (MJS 261208-081038-43d76d) the same; `tools/diff.py St03_step_idle`
 and `tools/diff.py Stg_face_near_obj_step`: MATCH (MJS 261208-081308-6e5ccb). `tools/diff.py St03_step_face_near_object` answers
 "no unit has a function named" (the split has no symbol at D404; diff.py compares it as part of the alias, which MATCHes).
