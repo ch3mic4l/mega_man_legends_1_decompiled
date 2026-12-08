@@ -576,20 +576,20 @@ void Stg_hold_marker_init(StgRec *obj) {
             idx++;
         }
         obj->f00 |= 0x28;
-        *(u8 *)((u8 *)obj + 0x22) = St11_hold_marker_kind_params[obj->f03][0]; /* PS1-layout */
-        *(u8 *)((u8 *)obj + 0x23) = St11_hold_marker_kind_params[obj->f03][1]; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x24) = St11_hold_marker_kind_params[obj->f03][2]; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x26) = St11_hold_marker_kind_params[obj->f03][3]; /* PS1-layout */
+        ((StgFx *)obj)->f22 = St11_hold_marker_kind_params[obj->f03][0];
+        ((StgFx *)obj)->f23 = St11_hold_marker_kind_params[obj->f03][1];
+        ((StgFx *)obj)->f24 = St11_hold_marker_kind_params[obj->f03][2];
+        ((StgFx *)obj)->f26 = St11_hold_marker_kind_params[obj->f03][3];
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x8080, 0x80); /* the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
-        *(s16 *)((u8 *)obj + 0x1C) = obj->f38.x; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x1E) = obj->f38.y; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x20) = obj->f38.z; /* PS1-layout */
+        ((StgFx *)obj)->f1C = obj->f38.x;
+        ((StgFx *)obj)->f1E = obj->f38.y;
+        ((StgFx *)obj)->f20 = obj->f38.z;
         if (obj->f03 != 3) {
-            *(u32 *)((u8 *)obj + 0x14) = /* PS1-layout */
+            ((StgFx *)obj)->f14 =
                 ((((u32)(s32)St11_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St11_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
                 (((u32)St11_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St11_hold_marker_stage_rows[idx].f2 << 5) | St11_hold_marker_stage_rows[idx].f3);
         } else {
-            *(u32 *)((u8 *)obj + 0x14) = /* PS1-layout */
+            ((StgFx *)obj)->f14 =
                 ((u32)St11_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St11_hold_marker_stage_rows[idx].f2 << 5) | St11_hold_marker_stage_rows[idx].f3 | 0x3EC00000;
             *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout */
         }
