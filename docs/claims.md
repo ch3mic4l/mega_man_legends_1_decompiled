@@ -6,6 +6,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
+| farmhits | m7-subrec40fix1 r1 (mml-m7-subrec40fix1-r2, 2026-12-08, BASE `808e27d780`), fix round of m7-subrec40 r1: `docs/claims.md` (own row), `src/ovl/st09/text_80115014.c` (the +0xF2 site only), `docs/naming/st09.md` (m7-subrec40 section, a correction line at its end); local test: lane tip (orchestrator) | live |
 | farmhits | m7-subrec51 r1 (mml-m7-subrec51-r1, 2026-12-07, BASE `627825e74b`): `docs/claims.md` (own row), `src/ovl/st14/text_801011D4.c` (MATCHING bodies only), `docs/naming/st14.md` (one new section at its end); existing or file-local types only | released; five MATCHING bodies typed; final tests in MJS |
 | farmhits | m7-subrec45 r1 (mml-m7-subrec45-r1, 2026-12-07, BASE `158e5348ed`): `docs/claims.md` (own row), `src/ovl/st05/text_80113E6C.c` (MATCHING bodies only), `docs/naming/st05.md` (one new section at its end); existing/file-local sub-record typing only | released; five D16 macro trials restored; own MJS final tests pending |
 | farmhits | m7-subrec42 r1 (mml-m7-subrec42-r1, 2026-12-07, BASE `6447b382c7`): `docs/claims.md` (own row), `src/ovl/st04/text_801094D8.c` (MATCHING bodies only), `docs/naming/st04.md` (one new section at its end); existing StgRec field typing | released; local test: lane tip (orchestrator) |
