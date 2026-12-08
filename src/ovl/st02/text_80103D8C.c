@@ -361,7 +361,7 @@ void Stg_particle_fade_step(StgRec *rec) {
         rec->f08++;
     }
     intensity = rec->f0D;
-    *(s32 *)((u8 *)rec + 0x18) = intensity + ((u32)intensity << 8) + ((u32)intensity << 16) + 0x2E000000; /* PS1-layout */
+    ((StgFx *)rec)->f18 = intensity + ((u32)intensity << 8) + ((u32)intensity << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
     *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout: child size halfword */ /* NEEDED: cast (s8) removed; 5 differing lines, size 140 -> 132 B (formlint). */
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout: child y halfword */
@@ -447,22 +447,22 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s
     s32 tick;
 
     if (emitter != NULL) {
-        emitter[0] = 1; /* PS1-layout: effect record field */
-        emitter[2] = 0; /* PS1-layout: effect record field */
-        emitter[3] = 0; /* PS1-layout: effect record field */
-        emitter[0xC] = 0; /* PS1-layout: effect record field */
-        emitter[0xE] = initial_size; /* PS1-layout: effect record field */
-        emitter[0xF] = size_step; /* PS1-layout: effect record field */
-        *(u16 *)(emitter + 0x1C) = pos[0]; /* PS1-layout */
-        *(u16 *)(emitter + 0x1E) = pos[1]; /* PS1-layout: effect record field */
-        *(u16 *)(emitter + 0x20) = pos[2]; /* PS1-layout: effect record field */
-        *(u16 *)(emitter + 0x26) = warmup_ticks; /* PS1-layout: effect record field */
+        ((StgFx *)emitter)->kind = 1;
+        ((StgFx *)emitter)->f2 = 0;
+        ((StgFx *)emitter)->f3 = 0;
+        ((StgFx *)emitter)->f0C = 0;
+        ((StgFx *)emitter)->f0E = initial_size;
+        ((StgFx *)emitter)->f0F = size_step;
+        ((StgFx *)emitter)->f1C = pos[0];
+        ((StgFx *)emitter)->f1E = pos[1];
+        ((StgFx *)emitter)->f20 = pos[2];
+        ((StgFx *)emitter)->f26 = warmup_ticks;
         if (draw_flag != 0) {
-            emitter[6] |= 0x20; /* PS1-layout: effect record field */
+            ((StgFx *)emitter)->f06 |= 0x20;
         } else {
-            emitter[6] &= 0xDF; /* PS1-layout: effect record field */
+            ((StgFx *)emitter)->f06 &= 0xDF;
         }
-        *(u32 *)(emitter + 0x28) = vertical_step; /* PS1-layout: effect record field */
+        ((StgFx *)emitter)->f28 = vertical_step;
         for (tick = 0; tick < warmup_ticks; tick++) {
             Stg_particle_emitter_step((StgRec *)emitter);
         }
