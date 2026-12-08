@@ -18,7 +18,8 @@ for (M accounted)`; exit 0 when N is 0, 1 otherwise, 2 usage.
 --rev SHA pins revision checks and committed evidence (including T1/T2/U1/F1) to an explicit commit; by default use an ancestor tip named by the report, otherwise HEAD.
 
 REPORT is the task's report (`.team/<task>-report.md`); the tree is the worktree it lies in unless --tree names one. One line per
-finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exit 0 clean, 1 findings, 2 usage.
+finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then one `reportlint: how to clear [RULE]: ...` line per
+code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; then every other code, m7-slpre1fix1), then a summary; exit 0 clean, 1 findings, 2 usage.
 
   [S1] status line      The last line is exactly `STATUS: DONE` or `STATUS: BLOCKED`.
   [T1] tested revision  A line `Tested: <sha> (...)` whose sha is the tree's HEAD. A sha that is an ancestor of HEAD gets the commits made
@@ -4243,6 +4244,126 @@ def account(found, report):
     return left, len(covered), bad, notes
 
 
+# How to clear the codes reports fail on most (m7-slpre1, sesslog 2026-12-07 item 3: coders read this file's source in 182 sessions
+# to learn what a finding wants). One line each, printed once per code present, these codes first in this order.
+HOW_TO_CLEAR = {
+    "U1": "record the check's run at the tip (`tools/checksummary.py run --task ID --check NAME -- CMD`, or for an MJS job "
+          "`checksummary.py record --task ID --check NAME --mjs-job JOB`), then paste `tools/reportfill.py BASE --task ID`'s Checks "
+          "lines; never type a PASS by hand",
+    "S1": "make the last line exactly `STATUS: DONE` or `STATUS: BLOCKED`, written only after every check has its result",
+    "T1": "commit everything, then paste `tools/reportfill.py BASE --task ID`'s `Tested:` line: its sha is the tree's HEAD",
+    "C1": "give each backticked command of the brief's `Checks:`/`Also:` lines a report line with its result (`- NAME: ...`), "
+          "or say why it was not run (`MJS GAP: ...`)",
+    "O4": "add an obligation-table row for the naming pass / naming rows: the `docs/naming/<unit>.md` rows it added and their result",
+    "E1": "retain `tools/namepreflight.py BASE..TIP --evidence`'s whole output (heading, table, last line) as a named `.team/` file "
+          "the report cites, over the review range",
+    "H1": "give each code commit its own `make check` (`tools/mjs/run.py SHA -d ...` from this worktree, recorded with "
+          "`checksummary.py record --mjs-job JOB`) and a report line binding that sha to its result; a red one is fixed in a new commit",
+    "X1": "add the path to your LIVE `docs/claims.md` row in a commit BEFORE the commit that touches it (`tools/claimslint.py --range "
+          "BASE..TIP --task ID` lists them); a committed range is not rewritten: acknowledge the ones already in it",
+    # m7-slpre1fix1 (review of m7-slpre1 r1, finding 1): every other code reportlint can emit (its own findings and those of
+    # retrypool, recipelint, reportaudit and reporttime it forwards), in code order. tests/test_reportlint_howto.py fails closed
+    # when an emitted code has no line here.
+    "A1": "touch only the files the brief's `Exact files:` line lists: revert the others in a new commit, or ask the "
+          "orchestrator to widen the list",
+    "B1": "fix the brief's `## Retry pool`: one `- unit:function` line per entry and one `Allowed exclusions:` line "
+          "(`... none` when there are none); an orchestrator edit, not a coder's",
+    "B2": "add `Retry evidence: required` to the brief's new `## Retry pool` section (an orchestrator edit of the brief)",
+    "D1": "inside the time box, keep working on the item the summary names as not done; after it, name the item as not done "
+          "with its best result and lever (STATUS: BLOCKED only when the task cannot go on)",
+    "E2": "add a line `lane refs: <branch> <sha>, ...` naming each lane ref the `namepreflight --evidence` run used "
+          "(`lane refs: none` when it had none)",
+    "E3": "give formlint, devicelint, extentlint and claimslint one result line each (`- formlint: <result>`), or say why "
+          "one was not run (`MJS GAP: ...`)",
+    "E4": "retain `tools/fakematch.py --check --range BASE`'s output (a fenced paste or a named `.team/` file) and state the "
+          "finding count it prints",
+    "F1": "quote a passing, non-dirty farm/MJS run of the tip (or a commit with the tip's tree) on the `Tested:` line, or "
+          "cite the brief's lane-tip delegation or waiver",
+    "G1": "merge only the integration branch at Step 0 (`git merge --no-edit mml1-1.0`); another merge needs the brief's "
+          "`Authorized merge: <sha> (<reason>)` line, so ask the orchestrator",
+    "G2": "update the table the renamed file is listed in (docs/claims.md row, the config path still named outside docs/, "
+          "or the functest registry) in a new commit",
+    "H2": "for each rename commit, cite the pre-rename check (namepreflight / lint) run at its parent or an earlier "
+          "ancestor, with that run's sha and result",
+    "H3": "retain one `###` section per measured form in the hard-log appendix and make the log's stated form count equal "
+          "the sections kept (or reduce the count and say where the rest went)",
+    "H4": "make each appendix form reconstructable (its full C, unit and function named) so the lint can rebuild it, or "
+          "drop the form from the appendix",
+    "H5": "remove the whitespace errors `git diff --check BASE TIP` prints for the hard log and its appendix, in a new commit",
+    "H6": "submit each code commit's `make check` (`tools/mjs/run.py SHA -d ...`) before your next code commit and collect "
+          "the timed evidence with `tools/commitgate.py --range BASE..TIP --task ID --collect-only` on the host",
+    "H7": "run `set -o pipefail; make mergetests-range BASE=<BASE>` in MJS at the tip (`tools/mjs/run.py TIP -d ...`) and "
+          "record it (`checksummary.py record --mjs-job JOB`); single pytest files never stand in",
+    "H8": "run `set -o pipefail; make check` in MJS at the tip sha (`tools/mjs/run.py TIP -d ...`), record it "
+          "(`checksummary.py record --mjs-job JOB`) and cite it; an earlier sha never counts",
+    "H9": "rerun the make check as `set -o pipefail; make check | tail ...` in MJS and replace the `Gap:` / no-per-commit-job "
+          "note with that run's result",
+    "H10": "run that check as an MJS job at the tip and cite its MJS ID, or add an `MJS GAP: <check> ...` line saying why it "
+           "could not run in MJS",
+    "K1": "copy the lane refs from one retained run's record (`tools/checksummary.py summary` prints them), not a mix of runs",
+    "K2": "state each BASE and tip count from its own run's output: paste `tools/checksummary.py summary`'s lines",
+    "K3": "make the count or exit status on that line the one the named output records: paste `tools/checksummary.py "
+          "summary`'s line",
+    "K4": "state the retained run's exit status, failure or finding count on a line naming its file or tool: paste "
+          "`tools/checksummary.py summary`'s line",
+    "K5": "give the final tip run's lane refs (`tools/checksummary.py summary`), or mark the refs as the earlier run's",
+    "L1": "move the free-form commands of the recipe section into a ```recipe block so recipelint can read them",
+    "L2": "assign each recipe variable before its first use and write paths without `..`, so the paths can be compared",
+    "M1": "paste `tools/namepreflight.py BASE..TIP --skipped REPORT`'s heading, table, `Skipped files` section and last line "
+          "over the exact review range, unedited",
+    "N1": "make the stated total equal the sum of the table's rows (or fix the row that is wrong)",
+    "O1": "add the obligation table the brief asks for (`## Obligations`, one row per obligation) and give each row a real "
+          "result, not pending or triage",
+    "O2": "add an obligation row per lint of the brief's baseline census, naming the lint and its measured count",
+    "O3": "add an obligation row or `## Carried` line per carried repair of the brief's `Also first` line, naming its task, "
+          "file or `Item N`",
+    "O5": "add a `docs/naming/<unit>.md` row for each non-default name the range adds to config/symbols*.txt",
+    "O6": "add an obligation row for each experiment of the brief's `## Do` items (`item N` and its result); a substitute "
+          "run is no PASS",
+    "O7": "restore the tier the range lowered (a new commit), or ask for a `Demote:` line naming the function in the brief",
+    "O8": "make the row's tier the function's tier at the tip (`tools/demotecheck.py` measures it)",
+    "O9": "make the FAKEMATCH marker cite a function defined in that unit or file (or drop the citation)",
+    "O10": "give the farm/MJS row the final job's retained output or result for the tested revision, and explain any "
+           "descendant tested",
+    "O11": "cite in the row's Evidence cell the repairing commit or a check for each path or symbol the carried repair names",
+    "O12": "give each brief item its own obligation row: name the item in the obligation cell, with its evidence and result",
+    "P1": "add the `## Retry dispositions` table (`Function / Disposition / Exclusion`) with one row per pool entry, and "
+          "`Retry evidence: required` in the brief",
+    "P2": "cite measured evidence in the row's Evidence cell: a measured form and result, a hard-log row or a farm/MJS job",
+    "P3": "end a pending row's evidence with `<br>Pending: <the outstanding work>`",
+    "P4": "state each tier's subtotal once as `TIER: N functions, N B` in the summary",
+    "P5": "build the expected objects in the lane (`make expected`, in MJS) so the function sizes can be read, or fix the "
+          "subtotal to them",
+    "P6": "cite a linked figure or linked `tools/diff.py` verdict for the row, as the brief requires",
+    "P7": "fix the retry row the message names (its id, disposition or exclusion code) to match the brief's pool",
+    "Q2": "pass the report's own brief to `--review-packet` (or name the brief's task in the report)",
+    "Q3": "keep exactly one `Tested: <sha> (...)` line in the report",
+    "Q4": "name a commit of the lane branch on the `Tested:` line (its HEAD when the task is done)",
+    "R1": "cite each release check's `.../release-check/<run>/results.json` from a run of the tested revision with no dirty "
+          "files, and the count it records",
+    "T2": "make the review range end at the tree's HEAD (`BASE..<HEAD sha>`) and rerun the lints over that whole range",
+    "U2": "make the order claim agree with git (`git merge-base --is-ancestor A B`), or name the two commits by sha",
+    "V1": "make each `Evidence:` line agree with the log it names (rerun the probe and retain the log, or correct the claim)",
+    "W1": "name the keep-going retry box's claim-to-record commit interval (its claim commit and record commit)",
+    "W2": "count only permuter jobs that searched: a queue-only job is no search and no row minutes",
+    "X2": "fix the tip-only test failures in the range (a new commit), and state each run as a `tools/checksummary.py "
+          "summary` line or `pytest FILES at BASE|tip: N failed, M passed`",
+    "X3": "restore the protected line as it was at BASE (with its comment), or ask for a `Protect-allow:` line in the brief",
+}
+
+
+def print_how_to_clear(found):
+    """One `reportlint: how to clear [RULE]: ...` line per code among `found`, HOW_TO_CLEAR's order (m7-slpre1fix1: every
+    code; one the table lacks still gets a line, pointing at its docstring entry, never silence)."""
+    codes = {rule for rule, _line, _message in found}
+    for rule, text in HOW_TO_CLEAR.items():
+        if rule in codes:
+            print(f"reportlint: how to clear [{rule}]: {text}")
+    for rule in sorted(codes - set(HOW_TO_CLEAR)):
+        print(f"reportlint: how to clear [{rule}]: no guidance line yet: read the [{rule}] entry of `tools/reportlint.py`'s "
+              "docstring and the finding's own message")
+
+
 def print_pre_review(path, found, report, unchecked=(), infos=()):
     """--pre-review: print only the findings the report does not acknowledge one by one, then one summary line; 1 when any is left."""
     left, done, bad, notes = account(found, report)
@@ -4250,6 +4371,7 @@ def print_pre_review(path, found, report, unchecked=(), infos=()):
         print(f"reportlint: {msg}")
     for rule, line, message in left:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
+    print_how_to_clear(left)
     for line, problem in bad:
         print(f"reportlint: ack {path}:{line}: {problem}")
     for line, text in notes:
@@ -4274,6 +4396,7 @@ def print_findings(path, found, notes=(), infos=()):
         print(f"reportlint: {msg}")
     for rule, line, message in found:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
+    print_how_to_clear(found)
     print_unchecked(path, notes)
     print(f"reportlint: {len(found)} finding{'s' if len(found) != 1 else ''}")
     return 1 if found else 0

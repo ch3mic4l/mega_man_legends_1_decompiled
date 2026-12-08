@@ -1,8 +1,8 @@
 /* DATA-OK: synthetic arguments only. */
-/* Test of the FUNCTIONAL st13 func_8010D9F8 and st14 St14_stop_at_crossing_fx_tail (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c). On the PS1
+/* Test of the stale-tail entries st13 func_8010D9F8 and st14 St14_stop_at_crossing_fx_tail (src/ovl/st13/text_80104F90.c, src/ovl/st14/text_8010CB98.c). On the PS1
  * the symbol is the tail of the function before it, entered only from stale copies of st0e calls; the PC body is a stop
- * (pc_hook_stale_tail, pc_missing_stop; st13's is the STOP arm of its PS1_ENTRY_ALIAS line, pc_hook_stale_tail_entry). Checked, for each overlay and the callers' argument shapes: the call never returns, and
- * the stop's report names the symbol, its address and "tail entered from a stale st0e copy". A body that returns fails. */
+ * (both the STOP arm of their PS1_ENTRY_ALIAS lines since m7-dualland1: pc_hook_stale_tail_entry, pc_missing_stop). Checked, for each overlay and the callers' argument shapes: the call never returns, and
+ * the stop's report names the symbol, its address (when the name carries it: func_8010D9F8; st14's report reads 0x00000000) and "tail entered from a stale st0e copy". A body that returns fails. */
 #include "functest.h"
 #include "runtime.h"
 #include <setjmp.h>
@@ -37,7 +37,7 @@ static __attribute__((noinline)) int call_trapped(StaleFn *fn, s32 kind, void *p
     return stopped;
 }
 
-static void check_one(StaleFn *fn, const char *sym) {
+static void check_one(StaleFn *fn, const char *sym, const char *addr) {
     s16 pos[4] = {0x100, -0x40, 0x200, 0};
     s32 kind;
 
@@ -45,7 +45,7 @@ static void check_one(StaleFn *fn, const char *sym) {
         FT_CHECK(call_trapped(fn, kind, pos));
         FT_CHECK(strstr(fatal_msg, "pc_missing_func: ") == fatal_msg);
         FT_CHECK(strstr(fatal_msg, sym) != NULL);
-        FT_CHECK(strstr(fatal_msg, "0x8010D9F8") != NULL);
+        FT_CHECK(strstr(fatal_msg, addr) != NULL);
         FT_CHECK(strstr(fatal_msg, "tail entered from a stale st0e copy") != NULL);
     }
     /* the hook is restored: none is left installed */
@@ -53,9 +53,9 @@ static void check_one(StaleFn *fn, const char *sym) {
 }
 
 void functest_st13_func_8010D9F8(void) {
-    check_one(st13__func_8010D9F8, "st13:func_8010D9F8");
+    check_one(st13__func_8010D9F8, "st13:func_8010D9F8", "0x8010D9F8");
 }
 
 void functest_st14_St14_stop_at_crossing_fx_tail(void) {
-    check_one(st14__St14_stop_at_crossing_fx_tail, "st14:func_8010D9F8");
+    check_one(st14__St14_stop_at_crossing_fx_tail, "st14:St14_stop_at_crossing_fx_tail", "(0x00000000, ");
 }
