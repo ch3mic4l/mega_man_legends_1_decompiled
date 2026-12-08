@@ -7029,14 +7029,14 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
     if (obj->vel_x < 0x20 || func_8004B414((u8 *)obj) != 0) {
         fragment = (StgRec *)Scene_spawn_preserving_slot(St05_downtown_burst_spawn_records);
         fragment->pos = obj->pos;
-        *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
-        *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
+        ((StgMove *)fragment)->fix = ((StgMove *)obj)->fix;
+        ((StgMove *)fragment)->rot = ((StgMove *)obj)->rot;
         fragment->f56 = fragment->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->vel_y = -0xC0;
         fragment = (StgRec *)Scene_spawn_preserving_slot(St05_downtown_burst_spawn_records);
         fragment->pos = obj->pos;
-        *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
-        *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
+        ((StgMove *)fragment)->fix = ((StgMove *)obj)->fix;
+        ((StgMove *)fragment)->rot = ((StgMove *)obj)->rot;
         fragment->f56 = fragment->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->vel_y = -0xC0;
         marker = (StgRec *)Scene_spawn_preserving_slot(St05_downtown_burst_spawn_records + 0x14);
@@ -7044,8 +7044,8 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
         marker->f0F = (u8)obj->f56 >> 6;
         fragment = (StgRec *)Scene_spawn_preserving_slot(St05_downtown_burst_spawn_records + 0x28);
         fragment->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
-        *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
-        *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */
+        ((StgMove *)fragment)->fix = PS1_P(StgMove, obj->fB8)->fix;
+        ((StgMove *)fragment)->rot = PS1_P(StgMove, obj->fB8)->rot;
         func_8002FEA4((u8 *)fragment, 0, 0, -0xC80);
         effect = (StgRec *)func_80031618();
         if (effect != NULL) {
