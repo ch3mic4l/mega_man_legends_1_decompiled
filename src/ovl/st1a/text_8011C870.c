@@ -1921,9 +1921,9 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
             s = t + 2;
         }
         record->state = s;
-        *((u8 *)record + 0x96) = D_801330A4[s & 0xFF]; /* PS1-layout */
-        *((u8 *)record + 0x97) = D_801330A5[record->state]; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x9A) = (*(u16 *)((u8 *)record + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((StgEffectMotionRec *)record)->shape_u = D_801330A4[s & 0xFF];
+        ((StgEffectMotionRec *)record)->shape_v = D_801330A5[record->state];
+        ((St1aSpriteFxRec *)record)->fx_phase = (((St1aSpriteFxRec *)record)->fx_phase + 8) & 0x3F;
         ((StgMove *)record)->fix.x += (u32)(s32)(record->vel_x + record->accel_x) << 16;
         ((StgMove *)record)->fix.y += (u32)(s32)record->vel_y << 16;
         ((StgMove *)record)->fix.z += (u32)(s32)(record->vel_z + record->f50) << 16;
@@ -1940,22 +1940,22 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = *(u16 *)((u8 *)record + 0x90); /* PS1-layout */
-                fx->f1E = *(u16 *)((u8 *)record + 0x92); /* PS1-layout */
-                fx->f20 = *(u16 *)((u8 *)record + 0x94); /* PS1-layout */
+                fx->f1C = ((St1aSpriteFxRec *)record)->fx_x;
+                fx->f1E = ((St1aSpriteFxRec *)record)->fx_y;
+                fx->f20 = ((St1aSpriteFxRec *)record)->fx_z;
                 record->f0E = 2;
             }
         }
-        *(u16 *)((u8 *)record + 0x90) = ((StgMove *)record)->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x92) = ((StgMove *)record)->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x94) = ((StgMove *)record)->pos.z; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_x = ((StgMove *)record)->pos.x;
+        ((St1aSpriteFxRec *)record)->fx_y = ((StgMove *)record)->pos.y;
+        ((St1aSpriteFxRec *)record)->fx_z = ((StgMove *)record)->pos.z;
     }
     if (Contact_probe_actor((u8 *)record) != 0 || (record->f9C & 0x02000000)) {
         record->f08 = 4;
-        *((u8 *)record + 0x96) = 0; /* PS1-layout */
-        *((u8 *)record + 0x97) = 0x40; /* PS1-layout */
+        ((StgEffectMotionRec *)record)->shape_u = 0;
+        ((StgEffectMotionRec *)record)->shape_v = 0x40;
     } else if (record->f00 & 1) {
-        func_800341BC((u8 *)&((StgMove *)record)->pos, *(u16 *)((u8 *)record + 0x98) /* PS1-layout */ + 0x10, 0, 0xA000, record->f01, (u8 *)record + 0x9C, record->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&((StgMove *)record)->pos, ((St1aSpriteFxRec *)record)->fx_size + 0x10, 0, 0xA000, record->f01, (u8 *)record + 0x9C, record->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
     }
     record->f9C = 0;
 }
