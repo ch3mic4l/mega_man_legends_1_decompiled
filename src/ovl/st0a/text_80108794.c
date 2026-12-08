@@ -272,12 +272,15 @@ void Stg_spark_class_run(ObjHdr *arg0);
 void Stg_spark_entry_step_and_draw(void *, s32, s32);
 
 /* The sparks effect's group table (PS1-layout): six group levels from byte 4 (lbu in Stg_spark_groups_step_six, Stg_spark_groups_step and
- * Stg_spark_groups_step_six_always) and six groups of eight StgSpark entries from 0x14 (0x80 bytes a group). The bytes before 4 and the words at
- * 0x0C and 0x10 each have one reader in this file and stay unnamed. */
+ * Stg_spark_groups_step_six_always), a counter word at 0x0C (lw in Stg_spark_groups_step_six_always, which adds 1 to it each call, and in
+ * Stg_spark_step_slow_rise) and six groups of eight StgSpark entries from 0x14 (0x80 bytes a group). The bytes before 4 and the word at 0x10
+ * each have one reader in this file and stay unnamed. */
 typedef struct {
     u8 pad0[0x4];
     u8 level[6];        /* 0x04: group i's level (its entry count is level >> 3; it rises to 0x40, drops to 7 when off) */
-    u8 padA[0xA];
+    u8 padA[0x2];
+    s32 fC;             /* 0x0C: a call counter */
+    u8 pad10[0x4];
     StgSpark grp[6][8]; /* 0x14 */
 } StgSparkTab;
 PS1_LAYOUT(StgSparkTab, 0x314);
@@ -408,7 +411,7 @@ void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type
             ((StgSparkTab *)tbl)->level[i]++;
         }
     }
-    tbl[3]++;
+    ((StgSparkTab *)tbl)->fC++;
 }
 
 extern u32 St0a_spark_motion_handlers[];
@@ -573,7 +576,7 @@ void Stg_spark_step_slow_rise(StgRec *rec, StgSpark *spark) {
         spark->life = spark->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
         spark->fC = spark->fC - 1;
         if (spark->life == 0) {
-            if (*(s32 *)((u8 *)rec + 0xC) /* PS1-layout */ >= 0x12D) {
+            if (((StgSparkTab *)rec)->fC >= 0x12D) { /* rec is the group table (St0a_spark_motion_handlers are called with it) */
                 spark->phase = 2;
             } else {
                 spark->phase = 0;
