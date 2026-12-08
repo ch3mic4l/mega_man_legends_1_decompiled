@@ -1511,8 +1511,8 @@ void Stg_sprite_drop_init(StgRec *record) {
     /* `record->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = record->f0F;
     if (!(flags & 1)) {
-        *((u8 *)record + 0x96) = 0x40; /* PS1-layout */
-        *((u8 *)record + 0x97) = 0x80; /* PS1-layout */
+        ((StgEffectMotionRec *)record)->shape_u = 0x40;
+        ((StgEffectMotionRec *)record)->shape_v = 0x80;
         if (!(record->f0F & 0x10)) {
             record->f8C = 0x2C808080;
         } else {
@@ -1521,11 +1521,11 @@ void Stg_sprite_drop_init(StgRec *record) {
         record->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)record + 0x96) = D_80133060[0]; /* PS1-layout */
-            *((u8 *)record + 0x97) = D_80133061[0]; /* PS1-layout */
+            ((StgEffectMotionRec *)record)->shape_u = D_80133060[0];
+            ((StgEffectMotionRec *)record)->shape_v = D_80133061[0];
         } else {
-            *((u8 *)record + 0x96) = D_8013306C[0]; /* PS1-layout */
-            *((u8 *)record + 0x97) = D_8013306D[0]; /* PS1-layout */
+            ((StgEffectMotionRec *)record)->shape_u = D_8013306C[0];
+            ((StgEffectMotionRec *)record)->shape_v = D_8013306D[0];
         }
         record->f8C = 0x2C808080;
         record->f88 = 0x3D48000E;
