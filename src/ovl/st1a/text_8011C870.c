@@ -284,15 +284,15 @@ void Stg_boss_step_charge_attack(StgRec *record) {
     switch (record->state) {
     case 0: /* stacked on default */
     default:
-        *(StgPos *)attack = ((PL_WORK *)D_800B51B0)->pos; /* PS1-layout */
+        ((StgSub440 *)attack)->pos = ((PL_WORK *)D_800B51B0)->pos;
         record->state = record->state + 1;
         return;
     case 1:
         yaw_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)attack, record->f56 & 0xFFF, 0x80);
         if (yaw_step == 0) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            attack[0x9A] = 1; /* PS1-layout */
-            attack[0x9B] = 0; /* PS1-layout */
+            ((StgSub440 *)attack)->f9A = 1;
+            ((StgSub440 *)attack)->f9B = 0;
             if (!(rand() & 3)) {
                 func_8001A050(0x1FC, &record->pos);
             }
@@ -308,8 +308,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         record->f20 = (u32)record->pos.y << 16;
         if (record->fA7 < 0) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            attack[0x9A] = 2; /* PS1-layout */
-            attack[0x9B] = 0; /* PS1-layout */
+            ((StgSub440 *)attack)->f9A = 2;
+            ((StgSub440 *)attack)->f9B = 0;
             record->state = record->state + 1;
             return;
         }
@@ -318,8 +318,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         if (record->fA7 < 0) {
             func_8001A050(0x1EC, &record->pos);
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            attack[0x9A] = 3; /* PS1-layout */
-            attack[0x9B] = 0; /* PS1-layout */
+            ((StgSub440 *)attack)->f9A = 3;
+            ((StgSub440 *)attack)->f9B = 0;
             *(u16 *)(attack + 0x9C) = 1; /* PS1-layout */
             *(u16 *)(attack + 0xC8) = 0; /* PS1-layout */
             record->state = record->state + 1;
@@ -354,8 +354,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         break;
     case 5:
         *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-        attack[0x9A] = 4; /* PS1-layout */
-        attack[0x9B] = 0; /* PS1-layout */
+        ((StgSub440 *)attack)->f9A = 4;
+        ((StgSub440 *)attack)->f9B = 0;
         *(u16 *)(attack + 0x9C) = 0; /* PS1-layout */
         record->state = record->state + 1;
         return;
@@ -371,8 +371,8 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         yaw_step = func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)target_pos, record->f56 & 0xFFF, 0x80);
         if ((record->fA7 < 0) && (yaw_step == 0) && (record->pos.y == -0x33)) {
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
-            attack[0x9A] = 0; /* PS1-layout */
-            attack[0x9B] = 0; /* PS1-layout */
+            ((StgSub440 *)attack)->f9A = 0;
+            ((StgSub440 *)attack)->f9B = 0;
             record->state = record->state + 1;
             return;
         }
