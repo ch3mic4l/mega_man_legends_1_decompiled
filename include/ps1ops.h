@@ -247,7 +247,8 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * (through include/psyq/libc.h, C4: the file that uses the macro includes it), which is defined for overlapping objects and
  * gives that same result. Objects of at most eight bytes (a larger block move stores before its last load); each pointer
  * evaluated once. MC-Q1 (user 2026-12-04) admits it also for the point copies of main func_80048EA4, Map_probe_ceiling,
- * Map_wall_probe and Map_probe_trigger_part (tools/fakematch.py SCOPED_SPLIT holds it to those five functions).
+ * Map_wall_probe and Map_probe_trigger_part, and F069-Q1 (a) (user 2026-12-07) for that of Map_ground_height (tools/fakematch.py
+ * SCOPED_SPLIT holds it to the functions it lists).
  *
  * PS1_CALL_STALE_ARG(Fn1, Fn2, v, a0, a1): the call through the code address v that the original makes with a0 alone, its second
  * parameter's register a1 left holding a1, the value an earlier statement put there (MC-Q2, user 2026-12-04; the
