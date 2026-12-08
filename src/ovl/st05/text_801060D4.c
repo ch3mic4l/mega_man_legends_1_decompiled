@@ -199,6 +199,16 @@ extern u8 Stage_request_entry;
 extern s16 Fade_timer;
 extern u32 D_80098A58;
 extern u8 D_800BC730[]; /* the camera object (PS1-layout) */
+
+/* A view of the camera object D_800BC730 with its eye words at 0x10..0x18 (16.16 fixed point; m7-subrec38): read as words by main
+ * Camera_build_eye (lw D_800BC740/D_800BC744/D_800BC748) and st1b Flutter_step_scene_dialogue (lw/sw +=), as st06's StgCamObj views them. The
+ * target words at 0x40..0x48 stay padding: no second word-width reader (Camera_build_eye reads their high halves with lh). */
+typedef struct {
+    u8 pad00[0x10];
+    s32 eye[3];   /* 0x10 */
+    u8 pad1C[0x30];
+} St05CamObj;
+PS1_LAYOUT(St05CamObj, 0x4C);
 extern s8 D_80137E78;
 void Camera_reset_to_player(void);
 
@@ -212,7 +222,7 @@ void Camera_reset_to_player(void);
  * Queue the three messages and submit the closing camera request.
  * Clear the scene lock and release the player once the request advances. */
 void Stg_step_downtown_camera_scene(StgRec *scene) {
-    u8 *camera = D_800BC730; /* PS1-layout */
+    St05CamObj *camera = (St05CamObj *)D_800BC730; /* PS1-layout */
     u16 camera_yaw; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
     s32 cos_yaw;
     s8 *request_mode;
@@ -239,14 +249,14 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
             Camera_init_scene_motion(0, 0, 0);
             /* the camera yaw is stored before the angle is taken: the other way round one load serves both (7 differing lines) */
-            *(s32 *)(camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
+            *(s32 *)((u8 *)camera + 0x40) = (u32)(((PL_WORK *)D_800B51B0)->rot.y + 0x800) << 16; /* PS1-layout */
             camera_yaw = (((PL_WORK *)D_800B51B0)->rot.y + 0x800) & 0xFFF;
-            *(s32 *)(camera + 0x10) = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(camera_yaw) * 0x3840; /* PS1-layout */
+            camera->eye[0] = ((PL_WORK *)D_800B51B0)->savedFix.x - rsin(camera_yaw) * 0x3840;
             cos_yaw = rcos(camera_yaw);
-            *(s32 *)(camera + 0x44) = 0x800000; /* PS1-layout */
-            *(s32 *)(camera + 0x48) = 0x2000000; /* PS1-layout */
-            *(s32 *)(camera + 0x18) = ((PL_WORK *)D_800B51B0)->savedFix.z - cos_yaw * 0x3840; /* PS1-layout */
-            *(s32 *)(camera + 0x14) = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000; /* PS1-layout */
+            *(s32 *)((u8 *)camera + 0x44) = 0x800000; /* PS1-layout */
+            *(s32 *)((u8 *)camera + 0x48) = 0x2000000; /* PS1-layout */
+            camera->eye[2] = ((PL_WORK *)D_800B51B0)->savedFix.z - cos_yaw * 0x3840;
+            camera->eye[1] = ((PL_WORK *)D_800B51B0)->savedFix.y - 0x2BC0000;
             scene->f04++;
         }
         break;
@@ -275,11 +285,11 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
     case 6:
         /* The heading is read as halfword 0x2B of the record (rot.y, PS1-layout), twice: through ->rot.y cse merges the two reads into one lh (3 differing lines);
          * the yaw is stored before the angle is taken, as in state 1 (the other way round: 6 differing lines) */
-        *(s32 *)(camera + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
+        *(s32 *)((u8 *)camera + 0x40) = (u32)(((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) << 16; /* PS1-layout */
         camera_yaw = (((s16 *)(PL_WORK *)D_800B51B0)[0x2B] + 0x800) & 0xFFF; /* PS1-layout */
-        *(s32 *)(camera + 0x10) = ((PL_WORK *)D_800B51B0)->fix.x - rsin(camera_yaw) * 0x3840; /* PS1-layout */
-        *(s32 *)(camera + 0x18) = ((PL_WORK *)D_800B51B0)->fix.z - rcos(camera_yaw) * 0x3840; /* PS1-layout */
-        *(s32 *)(camera + 0x14) = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000; /* PS1-layout */
+        camera->eye[0] = ((PL_WORK *)D_800B51B0)->fix.x - rsin(camera_yaw) * 0x3840;
+        camera->eye[2] = ((PL_WORK *)D_800B51B0)->fix.z - rcos(camera_yaw) * 0x3840;
+        camera->eye[1] = ((PL_WORK *)D_800B51B0)->fix.y - 0x2BC0000;
         break;
     case 7:
         if (func_80042238(D_800B51B0) != 0) {
@@ -447,17 +457,12 @@ extern s32 St05_message_78_scene_cues;
 
 /* Sets the table pointer at fA4 to St05_message_78_scene_cues, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). */
 void St05_init_scene_cue_script(StgRec *obj) {
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    *(u32 *)((u8 *)obj + 0xA4) = PS1_A(&St05_message_78_scene_cues);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0xB] = 0;
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0xA] = 0;
+    ((StgHdlRec *)obj)->fA4 = PS1_A(&St05_message_78_scene_cues); /* the word at 0xA4 as StgHdlRec has it (StgRec has a byte there); as st04 does */
+    obj->f0B = 0;
+    obj->state = 0;
     STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0x7] = 0;
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0xA] = 0;
+    obj->f07 = 0;
+    obj->state = 0;
     func_8002EE90(0x56, 5);
     Sce_flag_clear(0x246U);
 }
@@ -1031,11 +1036,9 @@ void St05_spawn_actor_list_1B_08F4_4(TitleCtl *h) {
  * actor list 0x15 (Stg_spawn_list_by_index), runs the queued object slots 5 and 7 with scene flag 0x234 set, else 4 and 6
  * (Stg_run_queued_obj_slot_a), and calls func_8001DA8C(0x6F). Named in the form of its siblings (list, table, slot). */
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h) {
-    u8 *record_bytes = (u8 *)h;
     s32 entry_index;
 
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    if (record_bytes[4] == 0) {
+    if (h->state == 0) {
         Stg_spawn_list_by_index(0x15);
         if (Sce_flag_test(0x234) != 0) {
             Stg_run_queued_obj_slot_a(5);
@@ -1046,8 +1049,7 @@ void St05_spawn_actor_list_15_0908_0(TitleCtl *h) {
         }
         Stg_run_queued_obj_slot_a(entry_index);
         func_8001DA8C(0x6FU);
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        record_bytes[4] = 0xFFU;
+        h->state = 0xFFU;
     }
 }
 
@@ -1150,17 +1152,16 @@ s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c) {
 void St05_spawn_uptown_kind_32_pair(void) {
     /* The linked loop sign-extends each increment. An s32 counter changes five lines and shrinks 124 B to 112 B. */
     s8 index = 0;
-    u8 *actor;
+    StgRec *actor;
 
     do {
-        actor = Pool_take_class20_actor();
+        actor = (StgRec *)Pool_take_class20_actor();
         if (actor != 0) {
-            /* PS1-layout: actor header bytes at +0, +2, +3, +4 and +0xC. */
-            actor[0] = 1;
-            actor[2] = 0x32;
-            actor[4] = 0;
-            actor[3] = 0;
-            actor[0xC] = index;
+            actor->f00 = 1;
+            actor->f02 = 0x32;
+            actor->f04 = 0;
+            actor->f03 = 0;
+            actor->f0C = index;
         }
         index++;
     } while (index < 2);
@@ -1170,15 +1171,13 @@ u8 *Pool_take_classE0_object(void);
 
 /* Returns 1 when Sce_flag_test(0x200) is set, else 0; when set, it first sets byte 0 of the record Pool_take_classE0_object() returns to 1 and byte 2 to 0x32 (when it is not NULL). */
 s32 St05_test_flag_200_and_arm_object(void) {
-    u8 *spawned_record;
+    StgRec *spawned_record;
 
     if (Sce_flag_test(0x200) != 0) {
-        spawned_record = Pool_take_classE0_object();
+        spawned_record = (StgRec *)Pool_take_classE0_object();
         if (spawned_record != NULL) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            spawned_record[0] = 1;
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            spawned_record[2] = 0x32;
+            spawned_record->f00 = 1;
+            spawned_record->f02 = 0x32;
         }
         return 1;
     }
@@ -1426,7 +1425,7 @@ void Stg_roamer_step(StgRec *obj) {
 /* Mode slot 2 (release) of the roaming actor (st05 St05_roamer_frame_handlers): with f0C set, clears f08 of the child linked at sub.u38.link, then
  * returns the record to the object pool (func_80031824). */
 void Stg_roamer_release(StgRec *obj) {
-    if (*(s8 *)((u8 *)obj + 0xC) != 0) { /* PS1-layout */
+    if (obj->f0C != 0) {
         PS1_P(u8, *(u32 *)((u8 *)obj + 0x380))[8] = 0; /* PS1-layout */
     }
     func_80031824((u8 *)obj);
@@ -1437,7 +1436,7 @@ void Stage_pickup_drop_first(void *, void *);
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
  * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
 void Stg_roamer_defeat(StgRec *obj) {
-    StgSub *sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    StgSub *sub = &obj->sub; /* the StgSub group at 0x348 */
     StgFx *fx;
     /* NEEDED (formlint): local `i`: s16 -> s32: 46 differing lines, size 700 -> 696 B. */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
@@ -1537,9 +1536,9 @@ void Stg_roamer_idle(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint): local `countdown`: s16 -> s32: 11 differing lines, size 108 -> 100 B. */
     s16 countdown;
-    u8 state;
+    u32 state;
 
-    sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &obj->sub; /* the StgSub group at 0x348 */
     state = obj->state;
     switch (state) {
     case 0:
@@ -1565,7 +1564,7 @@ void Stg_move_arc_timed(StgRec *obj) {
     /* NEEDED (formlint): local `t`: s16 -> s32: 14 differing lines, size 352 -> 348 B. */
     s16 t; /* matching: t stays an s16 (a full-width local changes 14 listing lines and shrinks the function from 352 to 348 bytes) */
 
-    sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &obj->sub; /* the StgSub group at 0x348 */
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -1608,7 +1607,7 @@ void Stg_move_straight_timed(StgRec *obj) {
     /* NEEDED (formlint): local `t`: s16 -> s32: 8 differing lines, size 336 -> 332 B. */
     s16 t; /* matching: t stays an s16 (a full-width local changes eight listing lines and shrinks the function by 4 bytes) */
 
-    sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &obj->sub; /* the StgSub group at 0x348 */
     switch (obj->state) {
     case 0:
         obj->state = 1;
@@ -1682,7 +1681,7 @@ void Stg_actor_chase_player(StgRec *obj) {
             return;
         }
         turn_step = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f66);
-        if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)obj->f80 < *(u32 *)((u8 *)tail + 0x34) /* PS1-layout */) {
+        if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)obj->f80 < tail->f34) {
             if (obj->f0C == 0) {
                 obj->f09 = 7;
             } else {
@@ -1748,7 +1747,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
             turn = -turn;
         }
         /* NEEDED (formlint): cast `(s16)` removed (expression): 8 differing lines, size 556 -> 548 B. */
-        if ((s16)turn < 0x10 && (u32)obj->f80 < *(u32 *)((u8 *)sub + 0x34) /* PS1-layout */) {
+        if ((s16)turn < 0x10 && (u32)obj->f80 < sub->f34) {
             if (obj->f0C == 0) { /* a store in each arm: a shared temporary takes v1 and moves the fAD load above the store */
                 obj->f09 = 7;
             } else {
@@ -1862,12 +1861,12 @@ void Stg_roamer_launch_child(StgRec *record) {
         }
         /* NEEDED (formlint): reread `sub->u38.link` x4 cached in a new local of the field's own type: 32 differing
          * lines, size 240 -> 224 B. */
-        PS1_P(StgRec, sub->u38.link)->f08 = 0; /* PS1-layout */
-        PS1_P(StgRec, sub->u38.link)->f64 = record->f56; /* PS1-layout */
-        obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x9C) = 0x20;              /* PS1-layout */
-        obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0xA0) = 0x10;              /* PS1-layout */
+        PS1_P(StgRec, sub->u38.link)->f08 = 0;
+        PS1_P(StgRec, sub->u38.link)->f64 = record->f56;
+        obj = PS1_P(StgRec, sub->u38.link);
+        obj->f9C = 0x20;
+        obj = PS1_P(StgRec, sub->u38.link);
+        obj->fA0 = 0x10;
         record->f0C = 0;
         sub->f4 = 8;
         record->state = 2;
@@ -1907,7 +1906,7 @@ void Stg_roamer_leap_attack(StgRec *obj) {
         obj->anim_id = 0x18;
         obj->vel_x = 0xF;
         sub->f4 = 0xF;
-        ((StgSubTail *)sub)->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* PS1-layout: byte +0xA of the selected record */
+        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0xA]; /* byte +0xA of the kind descriptor, as bytes 8 and 9 elsewhere */
         /* fallthrough */
     case 2:
         sub->f4 = sub->f4 - 1;
@@ -1970,7 +1969,7 @@ void Stg_roamer_flinch(StgRec *obj) {
     /* NEEDED (formlint): local `final_countdown`: s16 -> s32: 6 differing lines, size 208 -> 200 B. */
     s16 final_countdown;
 
-    sub = (StgSub *)((u8 *)obj + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &obj->sub; /* the StgSub group at 0x348 */
     switch (obj->state) {
     case 0:
         sub->f4 = 0xA;
@@ -2294,7 +2293,7 @@ void Stg_roamer_rest(StgRec *obj) {
         /* fallthrough */
     case 1:
         if (--sub->f4 < 0) {
-            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x1F) + 8; /* PS1-layout: halfword over sub.f2 and sub.cnt */
+            sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x1F) + 8; /* the halfword over sub.f2 and sub.cnt */
             obj->state = 2;
             obj->anim_id = 0xD;
         case 2:
@@ -2494,7 +2493,7 @@ void Stg_roamer_throw_companion(StgRec *record) {
         /* the table entry is looked up again for each use (a kept pointer takes another register) */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         tgt = PS1_P(StgRec, St05_paired_companions[(s8)record->f0E]);
-        *(SVECTOR *)((u8 *)tgt + 0xC4) = tgt->f180[0]; /* PS1-layout */
+        ((StgProbeRec *)tgt)->probe = tgt->f180[0]; /* the probe copy at 0xC4, as the st0a/st0c shooters make it */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         *(u16 *)((u8 *)PS1_P(StgRec, St05_paired_companions[(s8)record->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
@@ -2545,7 +2544,7 @@ s32 Stg_drift_pick_weighted(StgRec *obj) {
     if (obj->f03 & 1) {
         tab = St05_drift_weights_odd;
     }
-    r = *(u16 *)((u8 *)obj + 0x34A) & 0xF; /* PS1-layout */
+    r = STG_GET_BYTE_PAIR_HALF(obj->sub.f2, obj->sub.cnt) & 0xF; /* the halfword over sub.f2 and sub.cnt */
     acc = 0;
     for (i = 0; i < 6; i++) {
         acc += *tab;

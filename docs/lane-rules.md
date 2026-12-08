@@ -26,7 +26,9 @@ is `git merge --no-ff mml1-1.0` by name (its own `branches.yaml` still says `mas
   `config/`, `tools/maspsx/`, `tools/maspsx-patches/`, `tools/asm/`, `tools/disc/` and the paths in its `BUILD_INPUTS` (`Makefile`, `configure.py`, ...).
   Submit each code commit's MJS `make check` before your next code commit; a red result is fixed before anything else. A disclosed
   run of red commits is squashed with its repair into one commit by the orchestrator in a local rebuild of the lane before its tip
-  merges (SR7-Q1 (b), user 2026-12-06); coders never rewrite history. `tools/commitgate.py` checks it (reportlint [H6]).
+  merges (SR7-Q1 (b), user 2026-12-06); coders never rewrite history. `tools/commitgate.py` checks it (reportlint [H6]); the pre-commit hook `tools/commitorder.py`
+  refuses a code commit until the previous code commit's `make check` was submitted with `tools/mjs/run.py REV -d` from this worktree.
+  Its override `MML_COMMITORDER_SKIP=<reason>` is the orchestrator's alone: coders never set it (and never `--no-verify`).
 - [C2] Start with `git merge --no-ff "$(python3 tools/branches.py integration)"`, then run `git submodule update --init --recursive --checkout` before building
   (`make check` green). That merge is your BASE unless the brief says otherwise. Do a review's
   addendum fixes first. Never reset, amend or rebase commits that are parked, in review or merged. A branch with the old single
