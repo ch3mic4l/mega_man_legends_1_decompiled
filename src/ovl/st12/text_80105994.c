@@ -16,6 +16,7 @@
 #include "stgreq_ids.h"
 #include "objhdr.h"
 #include "stage_id.h"
+#include "ovl/st12_route.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void Stg_leash_obj_hover(StgRec *);
@@ -899,17 +900,6 @@ void Stg_route_walk_to_point(StgRec *obj) {
         *(s16 *)((u8 *)obj + 0xE8) /* PS1-layout */ = (s16) (u16) *(s16 *)((u8 *)obj + 0xE6) /* PS1-layout */ / 2;
     }
 }
-
-/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
-typedef struct {
-    u8 pad0[0x18];
-    s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
-    u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into St12_route_points (8 B each) */
-} St12Route;
-PS1_LAYOUT(St12Route, 0x22);
 
 void Stg_route_point_event(StgRec *obj);
 

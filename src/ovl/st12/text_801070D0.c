@@ -13,6 +13,7 @@
 #include "scene.h"
 #include "actorhelpers.h"
 #include "stage_id.h"
+#include "ovl/st12_route.h"
 void Stg_leash_obj_hover(StgRec *);
 extern u8 D_801087A0[];
 void Scene_spawn_list(void *);
