@@ -174,3 +174,38 @@ def test_a_tool_error_fails_closed(monkeypatch):
     new = fakematch.tokens("int f(void) { return g(M()); }")
     strip = lambda t: [(k, s) for k, s, _ in t]
     assert fakematch.macro_expansion_swap(strip(old), strip(new), UNIT, UNIT, "HEAD", "HEAD", "f") == ()
+
+
+def test_a_compiler_context_systemexit_fails_closed(monkeypatch):
+    """configure.unit_compiler and its override validator raise SystemExit on a missing or invalid compiler configuration: the proof
+    returns () (m7-macroproof1fix1, macroproof1 review P2 #2)."""
+    def boom(*args, **kwargs):
+        raise SystemExit("config/compilers.yaml has no unit 'overlays'")
+    monkeypatch.setattr(fakematch, "macro_context", boom)
+    old = fakematch.tokens("int f(void) { return g((S *)D); }")
+    new = fakematch.tokens("int f(void) { return g(M()); }")
+    strip = lambda t: [(k, s) for k, s, _ in t]
+    assert fakematch.macro_expansion_swap(strip(old), strip(new), UNIT, UNIT, "HEAD", "HEAD", "f") == ()
+
+
+def test_a_compiler_context_systemexit_keeps_the_old_refusal(tmp_path, monkeypatch, capsys):
+    """A proved-shape swap whose compiler context raises SystemExit (a patched configure.unit_compiler) gets the ordinary refusal with
+    the old diagnostic and no proof note, and the range check ends normally (m7-macroproof1fix1, macroproof1 review P2 #2)."""
+    sys.path.insert(0, str(ROOT))
+    import configure
+
+    src = _promoted(tmp_path)
+    src.write_text(INCLUDE + MARK + _swap(BODY, "use((SVECTOR *)D_800B51C4", "use(POS_SV()"))
+    _commit(tmp_path, "swap")
+
+    def no_unit(*args, **kwargs):
+        raise SystemExit("config/compilers.yaml has no unit 'overlays'")
+    monkeypatch.setattr(configure, "unit_compiler", no_unit)
+    for f in vars(fakematch).values():
+        if hasattr(f, "cache_clear"):
+            f.cache_clear()
+    monkeypatch.chdir(tmp_path)
+    rc = fakematch.main(["--check", "--range", "HEAD~1", "src"])
+    out = capsys.readouterr().out
+    assert rc == 1 and "func_A: FAKEMATCH body" in out and REFUSED in out, out
+    assert "macro expansion swap" not in out, out

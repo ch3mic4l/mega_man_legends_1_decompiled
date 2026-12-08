@@ -2128,7 +2128,9 @@ def macro_expansion_swap(old_def, new_def, old_path, path, parent, commit, name)
             return ()
         old_pp = _sentinel_expansion(parent, old_path, old_text, name, list(old_def), [(lo, hi) for lo, hi, _, _ in sites], "old")
         new_pp = _sentinel_expansion(commit, path, new_text, name, list(new_def), [(s, e) for _, _, s, e in sites], "new")
-    except Exception:               # noqa: BLE001 -- fail closed: any tool error leaves the old refusal standing
+    # fail closed: any tool error leaves the old refusal standing; SystemExit too (configure.unit_compiler and its override
+    # validator raise it on a missing or invalid compiler configuration), never KeyboardInterrupt (m7-macroproof1fix1)
+    except (Exception, SystemExit):  # noqa: BLE001
         return ()
     if not old_pp or not new_pp:
         return ()
