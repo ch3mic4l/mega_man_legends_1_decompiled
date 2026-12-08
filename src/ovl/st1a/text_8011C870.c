@@ -582,9 +582,9 @@ void Stg_boss_step_leap_attack(StgRec *record) {
                 shot->f02 = 0x33;
                 shot->f03 = 0xFF;
                 shot->f88 = record->f88;
-                shot->fAC = *(StgPos *)((u8 *)record + 0x1F8); /* PS1-layout */
+                shot->fAC = ((St1aCarrier *)record)->attachment;
                 shot->fAC.w = 0xF;
-                shot->f8C = *(MATRIX *)((u8 *)record + 0x420); /* PS1-layout */
+                shot->f8C = ((StgJointRec *)record)->mat[15];
             }
         }
         if (MainGate_add_height_clamp_at_minus_33(record, -5) != 0) {
