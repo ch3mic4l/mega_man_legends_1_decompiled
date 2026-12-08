@@ -168,6 +168,13 @@ finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exi
   [P1-P5] retry pool    Reconcile IDs and exclusions, require measured evidence or an explicit pending reason and check subtotals
                         against expected function symbol sizes for briefs with `Retry evidence: required` (tools/retrypool.py).
   [B1-B2] brief only    Check the pool's syntax, known exclusion codes and evidence requirement.
+  [H7-H10] tip gates   (m7-retrotool22 r1) [H7] a range changing config/ or tests/ needs a finished `make mergetests-range` run
+                        of the tip (retro 2026-12-06 #1, [C7]; failures: [X2]; a pytest of single files never stands in); [H8] a range changing a
+                        make-check input (reportaudit.covered) needs a passing `make check` of the tip (its SHA or tree; no earlier SHA,
+                        not even before the claim release: STRICT, 2026-12-07; 12-06 #2);
+                        [H9] a `Gap:` / `no per-commit job` note on a make-check row, or a `make check` piped without pipefail
+                        set before it (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
+                        naming it (12-05 #3). Document-only ranges (RETRO-Q1) need neither H7 nor H8. [H8] and [H9] accept no ack.
   [Q1-Q4] review packet Check the packet files, task names and Tested commit before running report lint at that revision.
 
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
@@ -1408,6 +1415,286 @@ class Runs:
 
     def of(self, kind):
         return [o for o in self.outs if checksummary.covers(kind, o["kind"])]
+
+
+
+# --- [H7]-[H10] tip gates and run notes (m7-retrotool22 r1: retro 2026-12-06 #1 #2, retro 2026-12-05 #2b/c #3) -------------
+# [H8] and [H9] accept no `reportlint ack` (retro 2026-12-05 #2: a missing per-commit or tip `make check` is a hard failure).
+NO_ACK_RULES = frozenset({"H8", "H9"})
+MERGETESTS_INPUTS = ("config/", "tests/")          # docs/lane-rules.md [C7]
+
+
+def _at_tip(runs, rev, tip):
+    """True when a run at REV is a run of TIP: the same commit or a commit with its tree. No ancestor stands in, not even one
+    whose difference to TIP is the claim release (orchestrator ruling 2026-12-07 03:3x, STRICT: CLAUDE.md rule 3 / RETRO-Q1
+    exempt the documents-only commit, never the tip; m7-retrotool22fix1)."""
+    return same_rev(runs.tree, rev, tip) or bool(runs.tree_of(rev) and runs.tree_of(rev) == runs.tree_of(tip))
+
+
+def _finished(o):
+    """A run that ended with an exit status: a failing run counts (its failures are [X2]'s), a failed-closed one does not,
+    except a job MJS marked `failed` because it exited non-zero (that is its result, not a lost one)."""
+    if o.get("exit") is None:
+        return False
+    why = o.get("failed_closed")
+    return not why or (o["exit"] != 0 and bool(re.match(r"MJS job \S+ is failed \(recorded exit", str(why))))
+
+
+def _clean_tip_runs(runs, kind, tip, passed=True):
+    """The task's retained runs of KIND at TIP (its revision or a commit with its tree), clean, that passed; with PASSED false,
+    every such run that finished with an exit status and did not fail closed (its failures are [X2]'s to weigh)."""
+    def ok(o):
+        if passed:
+            return u_passed(o) is True
+        return _finished(o)
+    return [o for o in runs.of(kind) if ok(o) and o.get("dirty") in (None, "0") and o.get("rev") and _at_tip(runs, o["rev"], tip)]
+
+
+H7_COUNTS_RE = re.compile(r"\b\d+ (?:passed|failed|test files? passed)\b|\bPASS(?:ED)?\b", re.I)
+# a clause that says the run did not happen: `not run`, `skipped` (not pytest's `3 skipped`), `missing`, `pending`, an MJS GAP
+H7_NOT_RUN_RE = re.compile(r"\bnot (?:yet )?(?:run|retained|finished|started|submitted|done)\b|\bdid(?:n't| not) run\b|\bno run\b"
+                           r"|(?<!\d )\bskipped\b|\bmissing\b|\bpending\b|\bto be run\b|\bwill run\b|\bMJS GAP\b"
+                           r"|\bTODO\b", re.I)
+H7_CLAUSE_RE = re.compile(r";\s+|\s\|\s|(?<=[\w)\]`'\"])\.\s+(?=[A-Z`(\[])")
+H7_RANGE_RE = re.compile(r"[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}|\bBASE=`?[0-9a-f]{7,40}")      # inputs, not the run's revision
+
+
+def _mergetests_line_revs(tree, lines):
+    """The revisions report lines bind to an executed mergetests run ([H7]; a failing run counts as run, its failures are
+    [X2]'s). A line is cut into clauses (`;`, ` | `, a sentence end); a clause counts when it names one SHA, mentions
+    mergetests, and its result (counts or PASS) follows that mention before any other check's mention; a clause that says
+    the run did not happen (`not run`, `skipped`, `missing`, an MJS GAP, ...) or negates the mention counts for nothing. So a
+    pytest count on the same line never stands in (m7-retrotool22 r1 review P2 #2)."""
+    found = set()
+    for x in lines:
+        if not re.search(r"\bmergetests\b", x):
+            continue
+        for clause in H7_CLAUSE_RE.split(x):
+            ms = u_mentions(clause)
+            for j, (a, b, k) in enumerate(ms):
+                if k != "make mergetests-range" or U_NEG_RE.search(clause[max(0, a - 40):a]):
+                    continue
+                end = ms[j + 1][0] if j + 1 < len(ms) else len(clause)
+                result = clause[b:end]
+                if H7_NOT_RUN_RE.search(clause[:a] + " " + result) or not H7_COUNTS_RE.search(result):
+                    continue
+                shas = list(dict.fromkeys(reportaudit.SHA.findall(H7_RANGE_RE.sub(" ", clause))))
+                if len(shas) == 1:
+                    rev = checksummary.resolve(tree, shas[0])
+                    if rev:
+                        found.add(rev)
+                break
+    return found
+
+
+def _seen(runs, kind, revs):
+    shown = [f"`{u_name(runs.tree, o)}` at {(o['rev'] or 'no revision')[:10]}" for o in runs.of(kind)[:3]]
+    shown += [f"a report line at {r[:10]}" for r in sorted(revs)[:3]]
+    return ", ".join(shown) if shown else "none"
+
+
+def tip_gates(tree, base, tip, lines, runs, line):
+    """[H7] (retro 2026-12-06 #1, docs/lane-rules.md [C7]): a range that changes a path under `config/` or `tests/` needs a
+    `make mergetests-range` run of the tip (finished, not failed closed: whether its failures are carried from BASE is [X2]'s
+    check); a pytest run of single test files never stands in. [H8] (retro 2026-12-06
+    #2): a range that changes a `make check` input (`reportaudit.covered`) needs a passing `make check` at the tip; a run of an
+    earlier commit is no evidence for the tip. Both read the task's retained runs (tools/checksummary.py records and the `.team/`
+    outputs the report names) and, as [H1] does, a report line binding one SHA to a result. A range of documents only
+    (RETRO-Q1, user 2026-12-04: no path `covered()` accepts) changes neither set. LINES are the report lines with fences and
+    quoted diagnostics blanked."""
+    at = tip                     # the report's tip (its review range's); a HEAD moved past it is [T1]/[T2]'s finding
+    paths = reportaudit.git(tree, "diff", "--name-only", base, tip).splitlines()
+    out = []
+    for rule, kind, passed, wanted, what, fix in (
+            ("H7", "make mergetests-range", False, [p for p in paths if p.startswith(MERGETESTS_INPUTS)],
+             "path(s) under config/ or tests/",
+             "a pytest run of single test files never stands in (docs/lane-rules.md [C7]): run `make mergetests-range "
+             "BASE=<BASE>` in MJS at the tip and retain it (`tools/checksummary.py record`)"),
+            ("H8", "make check", True, [p for p in paths if reportaudit.covered(p)], "make-check input(s)",
+             "a run of an earlier commit is no evidence for the tip: run `make check` in MJS at the tip and retain it "
+             "(`tools/checksummary.py record`); no ack accepted")):
+        if not wanted or _clean_tip_runs(runs, kind, at, passed):
+            continue
+        revs = reportaudit.evidence_revisions(tree, lines, kind) if passed else _mergetests_line_revs(tree, lines)
+        if any(_at_tip(runs, r, at) for r in revs):
+            continue
+        out.append((rule, line, f"the range changes {len(wanted)} {what} (`{wanted[0]}`{', ...' if len(wanted) > 1 else ''}), "
+                    f"but no {'passing' if passed else 'finished'} `{kind}` run is of the tip {at[:10]} (seen: "
+                    f"{_seen(runs, kind, revs)}); {fix}"))
+    return out
+
+
+H9_GAP_RE = re.compile(r"(?<!MJS )\bGap:|\bno per[- ]commit (?:`?make[- ]check`? )?(?:MJS )?(?:job|run|check)s?\b", re.I)
+H9_PIPE_RE = re.compile(r"\bmake check\b[^\n]*?(?<!\|)\|(?!\|)")
+# a shell option that sets pipefail: `set -o pipefail`, `set -euo pipefail`, `bash -o pipefail`, `bash -eo pipefail -c`;
+# `set +o pipefail` (or `+euo`) clears it again
+H9_OPT_RE = re.compile(r"(?<![\w-])(?:set|bash|sh|zsh)\s+(?:-[A-Za-z]+\s+)*([-+])[A-Za-z]*o\s+pipefail\b")
+# a PIPESTATUS read that passes the check's status on: `exit ${PIPESTATUS[0]}`, `(( PIPESTATUS[0] == 0 ))`,
+# `[ "${PIPESTATUS[0]}" -eq 0 ]`, `test ${PIPESTATUS[0]} = 0`; only forms that fail when the check failed (no `!=`, `-ne`
+# or leading `!`: they succeed exactly then; m7-retrotool22fix1 r1 review P2 #1), and the read must be the whole next command
+H9_PIPESTATUS_RE = (r"^\s*(?:(?:\bexit|\breturn)\s+\"?\$\{{PIPESTATUS\[{n}\]\}}\"?"
+                    r"|\(\(\s*\$?\{{?PIPESTATUS\[{n}\]\}}?\s*==\s*0\s*\)\)"
+                    r"|(?:\[\[?|\btest)\s+\"?\$\{{PIPESTATUS\[{n}\]\}}\"?\s+(?:-eq|==?)\s+\"?0\"?(?:\s*\]\]?)?)\s*$")
+
+
+def _quote_scopes(text):
+    """For each position of TEXT, the stack of open quotes it sits in, as a tuple of their start positions: a quote of the
+    other kind inside a quoted region opens a nested one (a shell started inside, e.g. `ssh h 'bash -c "..."'`), a backslash
+    escapes the next character outside single quotes, a `#` comment outside quotes opens none. A position in one quoted region is in another shell than one outside
+    it when that region is a `bash -c` script."""
+    stack, kinds, out, i = [], [], [], 0
+    while i < len(text):
+        c = text[i]
+        out.append(tuple(stack))
+        if c == "\\" and (not kinds or kinds[-1] != "'") and i + 1 < len(text):
+            out.append(tuple(stack))
+            i += 2
+            continue
+        if c == "#" and not kinds and (i == 0 or text[i - 1] in " \t\n;"):   # a comment: `# don't` opens no quote
+            end = text.find("\n", i)
+            end = len(text) if end < 0 else end
+            out.extend(tuple(stack) for _ in range(end - i - 1))
+            i = end
+            continue
+        if c in "'\"":
+            if kinds and kinds[-1] == c:
+                stack.pop(), kinds.pop()
+            else:
+                stack.append(i), kinds.append(c)
+        i += 1
+    out.append(tuple(stack))
+    return out
+
+
+def _pipefail_on(text, pos, scopes=None):
+    """Whether TEXT has pipefail set at POS: the last enabling (`-o`) or disabling (`+o`) option before POS that reaches POS's
+    shell decides (m7-retrotool22fix1 r1 review P3 #2). A `set` option reaches only positions of its own shell (the same quote
+    stack: a parent's option does not reach a `bash -c` script, nor a child script's option the parent); a `bash -o
+    pipefail` option reaches only the script that shell runs, a quoted region opened in the same command right after it."""
+    scopes = scopes or _quote_scopes(text)
+    at = scopes[pos]
+    state = False
+    for m in H9_OPT_RE.finditer(text, 0, pos):
+        own = scopes[m.start()]
+        if m.group(0).startswith("set"):
+            hit = own == at
+        else:
+            hit = (len(at) == len(own) + 1 and at[:-1] == own and at[-1] >= m.end()
+                   and not re.search(r"[;\n&|]", text[m.end():at[-1]]))
+        if hit:
+            state = m.group(1) == "-"
+    return state
+
+
+def _unsafe_pipes(text):
+    """The start of each `make check` pipeline in TEXT (one shell span, or a fenced block read as one script) whose status is
+    not the check's: pipefail is not set before it (an option after it, or one cleared again with `set +o pipefail`, does
+    not count), and the next command does not pass `${PIPESTATUS[i]}` (i: the check's place in the pipeline) on
+    (m7-retrotool22 r1 review P2 #3)."""
+    out = []
+    scopes = _quote_scopes(text)
+    for m in H9_PIPE_RE.finditer(text):
+        if _pipefail_on(text, m.end() - 1, scopes):   # the pipe's shell decides
+            continue
+        cmd_start = max(text.rfind(c, 0, m.start()) for c in (";", "\n", "&&", "||", "'", '"', "(", "{"))
+        index = len(re.findall(r"(?<!\|)\|(?!\|)", text[cmd_start + 1:m.start()]))
+        tail = text[m.end():]
+        stop = re.search(r";|\n|&&|\|\||'|\"(?!\$)", tail)
+        following = tail[stop.end():] if stop else ""
+        parts = re.split(r"(;|\n|&&|\|\|)", following, maxsplit=1)
+        nxt = parts[0]
+        rescued = len(parts) > 1 and parts[1] == "||"    # `(( ... == 0 )) || true` succeeds whatever the check did
+        if stop and not rescued and re.search(H9_PIPESTATUS_RE.format(n=index), nxt.rstrip("'\"")):
+            continue
+        out.append(m.start())
+    return out
+
+
+def make_check_notes(lines, fences, in_fence):
+    """[H9] (retro 2026-12-05 #2 (b) (c), no ack accepted): a make-check row that admits a gap (`Gap:`, `no per-commit job`),
+    and a cited `make check` command piped (`make check | tail`) without pipefail set before the pipeline (or a next command
+    passing `${PIPESTATUS[i]}` on): the pipe's status is the last command's, so the result is no evidence. LINES are raw; a
+    fenced block is read as one script (an option before the pipe covers it; a later `set +o pipefail` clears it)."""
+    out = []
+    for i, raw in enumerate(lines, 1):
+        if in_fence(i):
+            continue
+        x = diagnostic_cut(raw)
+        if not re.search(r"\bmake check\b", x):
+            continue
+        m = H9_GAP_RE.search(x)
+        if m:
+            out.append(("H9", i, f"a `make check` row admits a gap (`{m.group(0)}`): a missing per-commit or tip `make check` "
+                        "is a hard failure (retro 2026-12-05 #2, no ack accepted): run the missing check in MJS at that "
+                        "commit's SHA and cite it, or stop with STATUS: BLOCKED"))
+        for span in re.findall(r"`([^`\n]+)`", x):
+            if _unsafe_pipes(span):
+                out.append(("H9", i, f"the cited command `{span[:80]}` pipes `make check` without `pipefail` set before the "
+                            "pipeline: its status is the last command's, so a red check reads as exit 0 (retro 2026-12-05 "
+                            "#2 (c), no ack accepted): run it with `set -o pipefail` first (or unpiped) and cite that run"))
+                break
+    for start, body in fences:
+        for pos in _unsafe_pipes(body):
+            k = start + 1 + body.count("\n", 0, pos)
+            x = body.split("\n")[k - start - 1]
+            out.append(("H9", k, f"the fenced command `{x.strip()[:80]}` pipes `make check` without `pipefail` set before "
+                        "it: its status is the last command's (retro 2026-12-05 #2 (c), no ack accepted): run it with "
+                        "`set -o pipefail` first (or unpiped) and cite that run"))
+    return out
+
+
+H10_RE = re.compile(r"\bin (?:the|my|this|your|its) (?:own )?pane\b|\blocally\b|\blocal (?:run|process)\b"
+                    r"|\bdirect(?:ly)?\b(?!\s+(?:casts?|calls?|access|reads?|writes?|pointers?|fields?|members?|loads?|stores?"
+                    r"|index|jumps?|branch(?:es)?|children|parent|use)\b)", re.I)
+H10_NEG_RE = re.compile(r"\b(?:not|never|no|nor|none|nothing|without|instead of|rather than|than)\s+(?:\w+\s+){0,2}$", re.I)
+# what is shown in the pane is no run there: `the reply in the pane`, `output in the pane`
+H10_SHOWN_RE = re.compile(r"\b(?:reply|replies|output|message|answer|note|line|result|text|prompt|printed|shown|pasted)\s+$", re.I)
+# an MJS client call (a submit, a wait, `commitgate.py --collect-only`, `checksummary.py record`) belongs in the pane
+H10_CLIENT_RE = re.compile(r"\bMJS client\b|--collect-only\b", re.I)
+H10_TOOLS_RE = re.compile(r"(?<![\w/.-])(?:tools/)?(reportlint|namepreflight|branchclash|commitgate|mergepreflight)(?:\.py)?"
+                          r"(?![\w-])")
+H10_GAP_RE = re.compile(r"\bMJS GAP\b", re.I)
+# the suites a check row may name bare (m7-retrotool22 r1 review P2 #4): `pytest: 3 passed`, `make pc-test`, `pc-san-test`,
+# `pc-test-quick`, a functest batch, `release-check`, the lints u_mentions has no bare name for
+H10_SUITES_RE = re.compile(r"(?<![\w/.-])(?:make\s+)?(pytest|pc-(?:san-)?test(?:-quick)?|pc-functests?|functests?|release-check"
+                           r"|routelint|statecmp|reportaudit|recipelint)(?:\.py)?(?![\w-])", re.I)
+
+
+def _check_words(kind):
+    """The words an `MJS GAP:` line may name check KIND by: its name, and its last word (`mergetests-range`, `test_x`)."""
+    words = {kind.lower()}
+    last = kind.split()[-1].lower()
+    if not last.startswith("-"):
+        words.add(last)
+    return words
+
+
+def pane_runs(lines, in_fence):
+    """[H10] (retro 2026-12-05 #3): a check row that says the check ran "in the pane", "locally" or "direct(ly)" (not negated)
+    while no `MJS GAP` line of the report names that check: every check runs as an MJS job (user 2026-12-02 16:5x); one MJS
+    cannot run is reported on an `MJS GAP:` line, never run in the pane."""
+    rows = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
+    gaps = " \n".join(x.lower() for x in rows if H10_GAP_RE.search(x))
+    out = []
+    for i, x in enumerate(rows, 1):
+        if not x or H10_GAP_RE.search(x) or H10_CLIENT_RE.search(x):
+            continue
+        hit = next((m for m in H10_RE.finditer(x) if not H10_NEG_RE.search(x[max(0, m.start() - 60):m.start()])
+                    and not H10_SHOWN_RE.search(x[max(0, m.start() - 30):m.start()])), None)
+        if not hit:
+            continue
+        named = [k for _a, _b, k in u_mentions(x)]
+        suites = [k.lower() for k in H10_SUITES_RE.findall(x)]
+        # `pytest tests/test_x.py` is u_mentions' `pytest test_x`: the bare word adds nothing then
+        suites = [k for k in suites if not (k == "pytest" and any(n.startswith("pytest ") for n in named))]
+        kinds = list(dict.fromkeys(named + H10_TOOLS_RE.findall(x) + suites))
+        # git itself (`git diff --check`) is no job (user 2026-12-02 16:5x): it runs in the pane
+        bare = [k for k in kinds if k and not k.startswith("git ") and not any(w in gaps for w in _check_words(k))]
+        if bare:
+            out.append(("H10", i, f"the row says {', '.join(f'`{k}`' for k in bare[:3])} ran `{hit.group(0)}`, and no `MJS GAP` "
+                        "line names it: every check runs as an MJS job (user 2026-12-02 16:5x); run it in MJS and cite the job, "
+                        "or add `MJS GAP: <check>: <what MJS would need>`"))
+    return out
 
 
 def u_name(tree, o):
@@ -3787,6 +4074,8 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             ("H6", lambda: reportaudit.commit_gate(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"),
                                                    stem)),
             ("O12", lambda: reportaudit.item_rows(tree, audit_base, audit_tip, brief, o_rows_)),
+            # m7-retrotool22 r1 (retro 2026-12-06 #1 #2): [H7] mergetests-range and [H8] make check at the tip
+            ("H8", lambda: tip_gates(tree, audit_base, audit_tip, audit_lines, runs, field[1] if field else 1)),
         ):
             try:
                 out += check()
@@ -3799,6 +4088,9 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             notes += unchecked
         except Exception as error:
             out.append(("H4", 1, f"variant evidence could not be checked: {error}"))
+    # m7-retrotool22 r1 (retro 2026-12-05 #2 (b) (c), #3): [H9] gap notes and unpiped make check, [H10] checks run in the pane
+    out += make_check_notes(lines, fences, in_fence)
+    out += pane_runs(lines, in_fence)
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
         out += o_rows(lines, brief)
@@ -3927,6 +4219,10 @@ def account(found, report):
     acks, bad = acknowledgments(report)
     covered, by_identity, notes = set(), {}, []
     for n, rule, at, subject, _ in acks:
+        if rule in NO_ACK_RULES:
+            # m7-retrotool22 r1 (retro 2026-12-05 #2): a missing per-commit or tip `make check` is a hard failure
+            notes.append((n, f"[{rule}] accepts no ack (retro 2026-12-05 #2): fix the evidence; the ack covers nothing"))
+            continue
         hits = [i for i, f in enumerate(found) if f[0] == rule and (at is None or f[1] == at) and subject in f[2]]
         ids = sorted({found[i] for i in hits}, key=lambda f: (f[1], f[2]))
         tag = f"[{rule}{f' line {at}' if at is not None else ''}]"
