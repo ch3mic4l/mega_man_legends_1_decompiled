@@ -367,6 +367,20 @@ void St09_step_mode_handler(ObjHdr *h) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void St09_update_pacing_object(StgRec *arg0);
+/* This object kind's record as St09_update_pacing_object sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
+ * words at 0xBC are its own fields: the init (St09_init_pacing_object) clears 0xCC as a halfword and 0xBC as a word, Stg_step_pacing_object tests masks of the 0xBC word. */
+typedef struct {
+    u8 pad00[0x8C];  /* the common StgRec fields */
+    MATRIX mat;      /* 0x8C, the model's rotation, scaled by 0x200 on each axis */
+    Bytes8 pos_draw; /* 0xAC, the 8 bytes of pos, copied after the handler */
+    u8 padB4[0x8];   /* 0xB4 (StgRec fB4, the colour word) */
+    u32 near[2];     /* 0xBC, the 8-byte near-object block func_800341BC gets as `f` (it masks [1]); [0] holds flag bits */
+    u8 padC4[0x8];
+    s16 fCC;         /* 0xCC */
+    s16 noise;       /* 0xCE, a rand() value every frame */
+} St09Tail8C;
+PS1_LAYOUT(St09Tail8C, 0xD0);
+
 /* Sets up the pacing object's timers, speed and starting yaw from
  * its map fields. Builds the scaled matrix and runs the first update. */
 void St09_init_pacing_object(StgRec *obj) {
@@ -376,18 +390,18 @@ void St09_init_pacing_object(StgRec *obj) {
 
     flag = 0;
     obj->f00 |= 6;
-    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&obj->pos; /* PS1-layout: the 8 bytes at 0xAC */
+    ((St09Tail8C *)obj)->pos_draw = *(Bytes8 *)&obj->pos;
     obj->rot_x = 0;
     obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     func_8002F9C4((u8 *)obj, &flag);
-    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: the matrix from 0x8C */
+    matrix = &((St09Tail8C *)obj)->mat;
     obj->f6E = 0x400;
     obj->fB4 = 0x808080;
     obj->f08 = 1;
-    *(s16 *)((u8 *)obj + 0xCC) = 0; /* PS1-layout: halfword at 0xCC */
+    ((St09Tail8C *)obj)->fCC = 0;
     STG_SET_BYTE_PAIR_HALF(obj->fD8, obj->fD9, 0);
     obj->f78 = 0;
     obj->f09 = 0;
@@ -412,19 +426,6 @@ extern u32 St09_pacing_object_mode_handlers[];
 extern s32 St09_pacing_object_scale[3]; /* the scale vector: x here, y = St09_pacing_object_scale_vy, z = St09_pacing_object_scale_vz (each also stored through its own symbol) */
 extern s32 St09_pacing_object_scale_vy;
 extern s32 St09_pacing_object_scale_vz;
-/* This object kind's record as St09_update_pacing_object sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
- * words at 0xBC are its own fields: the init above clears 0xCC as a halfword and 0xBC as a word, Stg_step_pacing_object tests masks of the 0xBC word. */
-typedef struct {
-    u8 pad00[0x8C];  /* the common StgRec fields */
-    MATRIX mat;      /* 0x8C, the model's rotation, scaled by 0x200 on each axis */
-    Bytes8 pos_draw; /* 0xAC, the 8 bytes of pos, copied after the handler */
-    u8 padB4[0x8];   /* 0xB4 (StgRec fB4, the colour word) */
-    u32 near[2];     /* 0xBC, the 8-byte near-object block func_800341BC gets as `f` (it masks [1]); [0] holds flag bits */
-    u8 padC4[0x8];
-    s16 fCC;         /* 0xCC */
-    s16 noise;       /* 0xCE, a rand() value every frame */
-} St09Tail8C;
-PS1_LAYOUT(St09Tail8C, 0xD0);
 
 /* Per-frame step of one st09 object kind: saves pos/fix/rot to their copies, sets the colour and a rand() noise halfword, plays
  * sound 0xA3 on flag bits 0x39000000, runs the handler St09_pacing_object_mode_handlers[f09], then copies pos for drawing, builds the scaled matrix
@@ -484,7 +485,7 @@ void Stg_step_pacing_object(StgRec *obj) {
         obj->state = 1;
         /* fallthrough */
     case 1:
-        if (*(u32 *)((u8 *)obj + 0xBC) & 0x04000000) { /* PS1-layout */
+        if (((St09Tail8C *)obj)->near[0] & 0x04000000) {
             motion->f0A = -motion->f0A;
             motion->f06 = (obj->f0D - motion->f06 < 0) ? (motion->f06 - obj->f0D) : (obj->f0D - motion->f06);
         }
@@ -537,12 +538,12 @@ void Stg_leaper_init(StgRec *r) {
     Chase_init((u8 *)r + 0xD8, 9, -0x60);
     r->f78 = (s32)PS1_A(&St09_leaper_ground_probe_vector);
     r->f74 = 0;
-    *(u8 *)((u8 *)r + 0xCC) = 0; /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.phase = 0;
     r->fE8 = 0;
-    *(u32 *)((u8 *)r + 0xEC) = 0; /* PS1-layout */
+    r->fEC = 0;
     r->fF8 = 0;
-    *(u32 *)((u8 *)r + 0xFC) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x108) = 0; /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.fFC = 0;
+    ((StgTurnMotionRec *)r)->motion.proximity_flags = 0;
     r->f08 = 1;
     r->f09 = 0;
     r->state = 0;
@@ -571,17 +572,17 @@ void Stg_leaper_frame_update(StgRec *obj) {
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     ((StgRec *)obj)->fB4 = 0x808080;
-    *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
+    ((StgRec *)obj)->f75 = ((StgRec *)obj)->f74;
     Stg_start_hit_knockback((StgRec *)obj);
     ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
     PS1_FN(StgFn, St09_leaper_mode_handlers[((StgRec *)obj)->f09])((StgRec *)obj);
     if (((StgRec *)obj)->f08 != 2) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
         mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: the matrix from 0x8C */
-        phase = *(u8 *)((u8 *)obj + 0xCC); /* PS1-layout */
-        *(u8 *)((u8 *)obj + 0xCC) = phase + 1; /* PS1-layout */
+        phase = ((StgTurnMotionRec *)obj)->motion.phase;
+        ((StgTurnMotionRec *)obj)->motion.phase = phase + 1;
         ((StgRec *)obj)->fAE += St09_leaper_bob_steps[phase];
-        *(u8 *)((u8 *)obj + 0xCC) &= 0x1F; /* PS1-layout */
+        ((StgTurnMotionRec *)obj)->motion.phase &= 0x1F;
         RotMatrixYXZ((SVECTOR *)&m->rot, mat);
         scale[0] = 0x200;
         scale[1] = 0x200;
@@ -608,13 +609,13 @@ void Stg_leaper_pick_action(StgRec *r) {
     u32 pick_b;
 
     if ((rand() & 0xF) < 0xE) {
-        *(u8 *)((u8 *)r + 0xCD) = rand() & 1; /* PS1-layout: the byte at 0xCD inside fCC */
+        ((StgTurnMotionRec *)r)->motion.turn_direction = rand() & 1;
         r->vel_x = 0x64;
         r->vel_y = 0;
         r->accel_y = 0;
         pick_a = St09_leaper_action_durations[rand() & 7];
         r->f09 = 0;
-        *(u16 *)((u8 *)r + 0xCE) = pick_a; /* PS1-layout: the halfword at 0xCE inside fCC */
+        ((StgTurnMotionRec *)r)->motion.wander_timer = pick_a;
     } else {
         pick_b = St09_leaper_action_durations[rand() & 7];
         r->f09 = 2;
@@ -628,11 +629,11 @@ void Stg_leaper_pick_action(StgRec *r) {
  * +0x10A = 0x20, the approach count +0xD2 = 0x5A, f46 = f4E = 0, mode 4, state 0. Called from the walk step and the
  * mode-2 wait. Copies: st09, st0e, st13 (family 604). */
 void Stg_leaper_start_approach(StgRec *r) {
-    if (*(u32 *)((u8 *)r + 0xE8) != 0) { /* PS1-layout */
+    if (r->fE8 != 0) {
         r->rot_x = 0x40;
         r->vel_x = 0xC8;
-        *(s16 *)((u8 *)r + 0x10A) = 0x20; /* PS1-layout */
-        *(s16 *)((u8 *)r + 0xD2) = 0x5A; /* PS1-layout */
+        ((StgTurnMotionRec *)r)->motion.turn_step = 0x20;
+        ((StgTurnMotionRec *)r)->motion.approach_timer = 0x5A;
         r->vel_y = 0;
         r->accel_y = 0;
         r->f09 = 4;
@@ -710,10 +711,10 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
  * the halfword at +0x108 | 0x04080000, 0x800000, 0). */
 void Stg_leaper_queue_hit_test(StgRec *r) {
     r->fF8 = 0;
-    *(StgPos *)((u8 *)r + 0xF0) = ((StgMove *)r)->pos; /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.hit_position = ((StgMove *)r)->pos;
     *(u16 *)((u8 *)r + 0xF2) -= 0x28; /* PS1-layout */
-    /* PS1-layout: +0xF0, +0xF8, +0x108 */
-    func_800341BC((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, *(u16 *)((u8 *)r + 0x108) | 0x04080000, 0x800000, 0); /* PS1-layout */
+    /* PS1-layout: +0xF0, +0xF8 */
+    func_800341BC((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, ((StgTurnMotionRec *)r)->motion.proximity_flags | 0x04080000, 0x800000, 0); /* PS1-layout */
 }
 
 void Stg_leaper_tilt_forward(StgRec *arg0);
@@ -748,15 +749,15 @@ void Stg_leaper_walk_step(StgRec *r) {
     u16 cnt;
 
     if (Stg_leaper_check_blocked(r) == 0) {
-        cnt = *(u16 *)((u8 *)r + 0xCE) /* PS1-layout */;
+        cnt = ((StgTurnMotionRec *)r)->motion.wander_timer;
         cnt = cnt - 1;
-        *(u16 *)((u8 *)r + 0xCE) /* PS1-layout */ = cnt;
+        ((StgTurnMotionRec *)r)->motion.wander_timer = cnt;
         if (cnt == 0) {
             Stg_leaper_pick_action(r);
             return;
         }
         if ((rand() & 0xF) >= 0xA) {
-            if (*(s8 *)((u8 *)r + 0xCD) /* PS1-layout */ != 0) {
+            if ((s8)((StgTurnMotionRec *)r)->motion.turn_direction != 0) { /* signed byte read (lb), as the original */
                 r->f56 = r->f56 + 0x40;
             } else {
                 r->f56 = r->f56 - 0x40;
@@ -796,7 +797,7 @@ void Stg_leaper_turn_back_start(StgRec *r) {
     *(StgQuad *)((u8 *)r + 0x1C) = *(StgQuad *)((u8 *)r + 0x34); /* PS1-layout */
     r->f09 = 1;
     r->state = 0;
-    *(s16 *)((u8 *)r + 0xD6) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.target_heading = (r->f56 + 0x800) & 0xFFF;
 }
 
 extern u32 D_80098928;
@@ -811,14 +812,14 @@ void Stg_leaper_leap_start(StgRec *r) {
     r->vel_y = -0x200;
     r->accel_y = 0x50;
     r->rot_x = 0xE80;
-    func_8001A050(0x15C, (StgPos *)((u8 *)r + 0x14)); /* PS1-layout */
+    func_8001A050(0x15C, &r->pos);
     r->f74 = 1;
     func_8002FEA4((u8 *)r, (s32)r->vel_x, (s32)r->vel_y, (s32)r->vel_z);
     r->vel_y += r->accel_y;
     st = PS1_P(StgRec, PS1_P(u32, D_80098928)[r->f02])->state;
     r->f09 = 5;
     r->state = 0;
-    *(u16 *)((u8 *)r + 0x108) = st; /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.proximity_flags = st;
 }
 
 /* When f56 equals the halfword at +0xD6 it calls Stg_leaper_pick_action and returns. Otherwise a nonzero f54 steps by 0x20 (up from
@@ -854,7 +855,7 @@ void Stg_leaper_turn_back_step(StgRec *r) {
  * mode 2, tries to start an approach (Stg_leaper_start_approach; acts only when the probe word fE8 is set).
  * Copies: st09, st0e, st13 (family 555). */
 void Stg_leaper_wait_step(StgRec *r) {
-    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
+    StgTurnMotionCC *sub = (StgTurnMotionCC *)((u8 *)r + 0xCC); /* PS1-layout: the motion member at +0xCC, held from the top */
     s32 tilt;
 
     tilt = r->rot_x;
@@ -866,11 +867,11 @@ void Stg_leaper_wait_step(StgRec *r) {
         }
         r->rot_x &= 0xFFF;
     }
-    if (*(u16 *)&sub->f04 == 0) { /* PS1-layout: the low halfword of the word at +0xD0 is the counter */
+    if (sub->pause_timer == 0) {
         Stg_leaper_pick_action(r);
         return;
     }
-    *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
+    sub->pause_timer = sub->pause_timer - 1;
     if (r->f09 == 2) {
         Stg_leaper_start_approach(r);
     }
@@ -911,18 +912,18 @@ void Stg_leaper_approach_step(StgRec *r) {
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
     if (Stg_leaper_check_blocked(r) == 0) {
-        new_f54 = (u16) r->rot_x + *(u16 *)((u8 *)r + 0x10A); /* PS1-layout */
+        new_f54 = (u16) r->rot_x + (u16) ((StgTurnMotionRec *)r)->motion.turn_step;
         r->rot_x = new_f54;
         if (new_f54 == 0x40) {
-            *(u16 *)((u8 *)r + 0x10A) = 0x20; /* PS1-layout */
+            ((StgTurnMotionRec *)r)->motion.turn_step = 0x20;
         }
         if (r->rot_x == 0x180) {
-            *(s16 *)((u8 *)r + 0x10A) = -0x20; /* PS1-layout */
+            ((StgTurnMotionRec *)r)->motion.turn_step = -0x20;
         }
-        counter = *(u16 *)((u8 *)r + 0xD2); /* PS1-layout */
+        counter = ((StgTurnMotionRec *)r)->motion.approach_timer;
         if (counter != 0) {
             counter = counter - 1;
-            *(u16 *)((u8 *)r + 0xD2) = counter; /* PS1-layout */
+            ((StgTurnMotionRec *)r)->motion.approach_timer = counter;
             func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, r->vel_z);
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) r->f80 <= 0x9C40U) {
@@ -933,7 +934,7 @@ void Stg_leaper_approach_step(StgRec *r) {
             }
         } else {
 block_10:
-            *(u16 *)((u8 *)r + 0xD0) = 0x1E; /* PS1-layout */
+            ((StgTurnMotionRec *)r)->motion.pause_timer = 0x1E;
             r->f09 = 3;
             r->state = 0;
         }
@@ -962,8 +963,8 @@ void Stg_leaper_leap_air(StgRec *r) {
         r->vel_x = 0;
     }
     if ((s8) r->f74 == 0) {
-        *(s16 *)((u8 *)r + 0xD0) = 0x1E; /* PS1-layout */
-        *(u16 *)((u8 *)r + 0x108) = 0; /* PS1-layout */
+        ((StgTurnMotionRec *)r)->motion.pause_timer = 0x1E;
+        ((StgTurnMotionRec *)r)->motion.proximity_flags = 0;
         r->f09 = 3;
         r->state = 0;
         return;
@@ -971,7 +972,7 @@ void Stg_leaper_leap_air(StgRec *r) {
     if (r->fF8 & 0x02000000) {
         /* matching form: u8 `st` (as u32 or s32: 6 differing lines, same size) */
         u8 st = r->state + 1;
-        *(u16 *)((u8 *)r + 0x108) = 0; /* PS1-layout */
+        ((StgTurnMotionRec *)r)->motion.proximity_flags = 0;
         r->f56 = (r->f56 + 0x800) & 0xFFF;
         r->state = st;
         return;
@@ -982,11 +983,11 @@ void Stg_leaper_leap_air(StgRec *r) {
 
 /* The word at +0xEC with mask 1 -> f44 = 0. When (s8)f74 is 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0, return. Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
 void Stg_leaper_leap_rebound_fall(StgRec *r) {
-    if (*(u32 *)((u8 *)r + 0xEC) & 1) { /* PS1-layout */
+    if (r->fEC & 1) {
         r->vel_x = 0;
     }
     if ((s8) r->f74 == 0) {
-        *(s16 *)((u8 *)r + 0xD0) = 0x1E; /* PS1-layout */
+        ((StgTurnMotionRec *)r)->motion.pause_timer = 0x1E;
         r->f09 = 3;
         r->state = 0;
         return;
