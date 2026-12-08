@@ -209,6 +209,9 @@ Shifts, asm and compiler settings:
 - [P2] A post-promotion edit may swap PC-side macros when `tools/fakematch.py --check --range` proves identical PS1-preprocessed tokens.
   It may insert standalone `PS1_RESIDUE(lvalue);` statements in a FAKEMATCH or MATCHING body when a normal PS1 link proves
   the function bytes identical to the editing commit's actual parent and all other body tokens are preserved (user 2026-11-28 H-Q1).
+  Macro expansion swaps (DE2ACC-Q1 (a), user 2026-12-07): after the promotion an expression may be replaced by a macro call when
+  `tools/fakematch.py --check --range` proves identical PS1 and PC preprocessed function tokens (one outer parenthesis pair allowed
+  at an argument or right-hand-side position); the body's lint baseline entries stand.
 - [P3] Allowed classes (`tools/fakematch.py`): `D7`, `countdown-row`, `frame-pad`, `reload-block`, `carry-temp`, `parked-const`, `F354`,
   `addr-across-call`, `volatile`, `F1` (one-statement `do { S; } while (0);`), `D12` (F2 duplicate arms), `ps1-varargs`, `ps1-split`, `narrow-latch`, `symbol-view` (FP7-Q1, below).
   The 2026-11-29 RB1 ruling admits an s8/u8 register-only latch holding only 0 or 1, with no byte loads or stores in the asm.
