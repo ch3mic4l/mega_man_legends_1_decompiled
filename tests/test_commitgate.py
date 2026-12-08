@@ -761,8 +761,7 @@ def test_retry_needs_a_single_check_command(tree, capsys, script):
     """A configure error ends the log, the job was in time and the SHA passed later, but the command is not a single make
     check attempt whose whole output reaches the log: no proof, the finding stays late (review m7-h6gate1 r1 #1)."""
     base, a, b, jobs, logs = retry_case(tree)
-    for j in jobs[:2]:
-        j["cmd"] = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(script)}"
+    jobs[0]["cmd"] = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(script)}"      # the aborted in-time job; j2 stays green
     assert cg.abort_proof(jobs[0], logs["j1"]) is None
     assert run_gate(tree, base, b, jobs, logs=logs) == 1
     out = capsys.readouterr().out
