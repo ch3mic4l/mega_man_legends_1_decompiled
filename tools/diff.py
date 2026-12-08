@@ -172,11 +172,24 @@ def find_units(root, func, units):
         if not target.is_file():
             continue
         seen += 1
-        if func in function_symbols(target):
+        if has_function(root, u, func):
             found.append(u)
     if not seen:
         raise DiffError("no expected objects: run `make expected`")
     return found
+
+
+def has_function(root, unit, func):
+    """True if the unit's expected object has `func`, or (a [M42] FORWARD target, which the split never named) the built object
+    has it and `alias_extents` gives it a place on the expected side."""
+    target = Path(root) / unit["target"]
+    if func in function_symbols(target):
+        return True
+    base = Path(root) / unit["base"] if unit.get("base") else None
+    if base is None or not base.is_file():
+        return False
+    built = function_table(base)
+    return func in built and func in alias_extents(built, function_table(target))
 
 
 def resolve(root, func, unit_name=None):
@@ -189,7 +202,7 @@ def resolve(root, func, unit_name=None):
         target = Path(root) / chosen[0]["target"]
         if not target.is_file():
             raise DiffError(f"{target} is missing: run `make expected`")
-        if func not in function_symbols(target):
+        if not has_function(root, chosen[0], func):
             raise DiffError(f"unit {unit_name} has no function {func}")
         return chosen[0]
     found = find_units(root, func, units)

@@ -527,3 +527,15 @@ def test_a_forward_target_without_its_own_expected_label_is_compared_from_its_st
     for name in ("idle", "body", "face"):
         score, n, listing, size = diff.diff_function(ROOT, name, built, expected)
         assert (score, n, size) == (0, 0, None), listing
+
+
+def test_has_function_finds_a_forward_target_through_the_built_objects_alias(tmp_path):
+    """`diff.py BODY` resolves the unit of a FORWARD target although the expected object has no symbol of that name."""
+    rest = "addiu $2,$2,1\njr $31\nnop\n"
+    assemble(tmp_path / "e.o", ".globl idle\n.type idle,@function\nidle:\njr $31\n.size idle,.-idle\n" + func("face", "nop\n" + rest))
+    assemble(tmp_path / "b.o", func("idle", "jr $31\nnop\n") + func("body", rest) + func("other", "jr $31\nnop\n")
+             + ".globl face\n.type face,@function\n.set face, idle + 4\n.size face, 16\n")
+    unit = {"name": "u", "target": "e.o", "base": "b.o"}
+    assert diff.has_function(tmp_path, unit, "face") and diff.has_function(tmp_path, unit, "body")
+    assert not diff.has_function(tmp_path, unit, "other")            # in the built object only, no alias gives it a place
+    assert not diff.has_function(tmp_path, {"name": "u", "target": "e.o", "base": "missing.o"}, "body")
