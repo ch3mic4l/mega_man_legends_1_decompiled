@@ -117,3 +117,21 @@ def test_dry_run_submits_nothing(capsys, monkeypatch):
 def test_tip_needs_base():
     with pytest.raises(SystemExit):
         gate.main(["--task", "t", "--kind", "tip", "--dry-run"])
+
+
+@pytest.mark.parametrize("rc", [0, 2])
+def test_make_check_step_keeps_the_summary_line_and_makes_status(tmp_path, rc):
+    """The census line checksummary reads survives 100 lines of notes after it (a plain `| tail -n 40` cut it), and the
+    step's status is make's."""
+    (tmp_path / "bin").mkdir()
+    fake = tmp_path / "bin" / "make"
+    fake.write_text("#!/bin/sh\necho 'make check: all 12 files byte-identical (EXEs, payloads, archives)'\n"
+                    f"i=0; while [ $i -lt 100 ]; do echo \"absrefs: note: $i\"; i=$((i+1)); done\nexit {rc}\n")
+    fake.chmod(0o755)
+    env = {"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "TMPDIR": str(tmp_path)}
+    r = subprocess.run(["bash", "-o", "pipefail", "-c", dict(gate.steps("commit", "t", None, R, [], [], []))["make check"]],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == rc
+    lines = r.stdout.splitlines()
+    assert lines[0].startswith("make check: all 12 files byte-identical") and lines.count(lines[0]) == 1
+    assert lines[-1] == "absrefs: note: 99" and len(lines) == 31

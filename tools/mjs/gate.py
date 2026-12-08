@@ -38,6 +38,10 @@ sys.path.insert(0, str(ROOT / "tools" / "mjs"))
 SIZES = {"commit": ("4", "8G", "1h"), "tip": ("4", "12G", "2h"), "final": ("8", "16G", "4h")}
 PY = ".venv/bin/python"
 WAKE = "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py"
+# the full output goes to a file; the summary line checksummary reads (`make check: all N files byte-identical`) is printed first, then the
+# tail without it (a plain `| tail` cut that line: 40 lines of absrefs notes follow it; job 261208-144308-1eac98), the status is make's
+MAKE_CHECK = ('f="${TMPDIR:-/tmp}/gate-make-check.log"; make check >"$f" 2>&1; rc=$?; grep -E "^make check: all [0-9]+ files" "$f"; '
+              'tail -n 30 "$f" | grep -v -E "^make check: all [0-9]+ files"; exit $rc')
 
 
 def git(*args, check=True):
@@ -75,7 +79,7 @@ def other_tips(current):
 
 def steps(kind, task, base, rev, files, tips, also):
     """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last."""
-    out = [("make check", "make check 2>&1 | tail -n 40")]
+    out = [("make check", MAKE_CHECK)]
     if kind == "commit":
         return out + [(c, c) for c in also]
     out += [("make pc-check", "make pc-check 2>&1 | tail -n 30"),
