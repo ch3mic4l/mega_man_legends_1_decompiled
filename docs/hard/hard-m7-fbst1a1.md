@@ -32,6 +32,29 @@ views (MJS 261208-085800-541297): `StgRingTail.slots`, `StgRingTail.age` and `St
 other views of this file: 0x4A0 as `StgRecSlots.f4A0` (`Stg_foe_take_kind_30_effect`), 0x4B2/0x4B3 as `StgTail440C.f72`/`f73`
 (`Stg_foe_step_spinning_rings`, `Stg_foe_step_sequential_rings`, signed tests), and +0x14 is the record head's `pos`.
 
+## Fix round m7-fbst1a1fix1 r1 (review P2 #1 and #2)
+
+**Index contract (P2 #1, option (a)).** `index` is 0 or 1 and nothing else. The function has eight call sites, all in
+`src/ovl/st1a/text_80117BCC.c`, each loading a constant into `$a1` in the linked code (MJS 261208-151705-b5b015 at the base and
+261208-152733-a39000): `Stg_foe_step_spinning_rings` at 0x8011A6B8 (`move a1,zero`), 0x8011A6C4 (`li a1,1`), 0x8011A71C (0),
+0x8011A744 (1); `Stg_foe_step_sequential_rings` at 0x8011B69C (0), 0x8011B74C (0), 0x8011B874 (`li a1,1` at 0x8011B868) and
+0x8011B928 (1). The overlay holds no data word with the function's address (0 hits), so there is no indirect caller. The contract
+is in the function comment. The functest ran slots 0..255 before (254 of them past `age[2]`); it now runs every seed with index
+0 and with index 1 only (`pc-functest: PASS (418818 checks, 1 function(s))`). What the fixture gave up: the high bits of the
+argument, which the asm masks off (`andi 0xFF`), are no longer driven, because no caller passes them. No PS1 code change.
+
+**The five subreclint lines (P2 #2): accounted for, not fixed.** They cannot be cleared inside this function's scope: the lint
+counts readers per type name, and the two views are file-local with one user; a non-constant index is `unproven` by rule.
+
+| Line | Field, offset | The function's loads | Other readers of the same storage |
+|---|---|---|---|
+| `work->age[slot]` (two lines) | `StgRingTail.age`, 0x72 + slot (0x4B2, 0x4B3 of the record) | `lb` at 0x8011BE34 (window test), `lbu` at 0x8011BE70 with the shift pair (signed byte both times, `s8`) | index 0 or 1 by the contract above. `Stg_foe_step_spinning_rings` and `Stg_foe_step_sequential_rings` (`src/ovl/st1a/text_80117BCC.c`) count and test the two bytes signed as `StgTail440C.f72`/`f73`; `Stg_foe_init_combat_actor` clears them |
+| `StgRingTail.slots` | 0x60 (0x4A0), `u32` | `lw` at 0x8011BF54, 0x8011BF94, 0x8011BFB8 | `Stg_foe_take_kind_30_effect` (`StgRecSlots.f4A0`, same stride 0x10C) and `Stg_foe_init_combat_actor` (stores it as `f60`), both `src/ovl/st1a/text_80117BCC.c`; `Stg_foe_step_spin_and_fade` reads it to free the record |
+| `StgRingTail.age` | 0x72, `s8[2]` | as the first row (the lint prints `lh/lhu`; the object code has `lb`/`lbu`) | as the first row |
+| `StgRingSlot.pos` | 0x14 of a 0x10C-byte entry, `StgPos` (three `s16`) | `lhu` at 0x8011BF60 (x), 0x8011BFA0 (z, +0x18), 0x8011BFC4 (y, +0x16) | the entry at 0x4A0 is the kind-0x34 class-0x60 part record `Stg_foe_init_combat_actor` takes third; its handler `St1a_pool_60_handlers[0x34]` = `Stg_child_actor_run` runs `Stg_step_owner_driven_part`, which reads this position as `StgRec.pos` (copies to `pos2` and to +0xAC), and its phase `Stg_step_part_drop_and_rise` reads it too (`effect->f38 = part->pos`): two distinct readers, both `src/ovl/st1a/text_8011C870.c` |
+
+Index 1 reads the 0x10C bytes after that record, the next slot of the same pool; which record sits there is not shown here.
+
 ## Trials
 
 | Job (revision) | Forms | Result |
