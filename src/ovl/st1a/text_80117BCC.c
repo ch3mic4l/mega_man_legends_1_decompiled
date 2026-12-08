@@ -22,23 +22,22 @@
  * func_80032488(rec) and f09++. Case 3: St1a_start_script_track_1_b(owner, 9), St1a_start_script_track_0_b(owner, 5), f09++,
  * then falls into case 4, which calls func_80032488(rec). Cases 2 and 5 do nothing. */
 void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
-    u8 *record_bytes = (u8 *)h;
-    switch (record_bytes[9]) { /* PS1-layout: record_bytes is a u8 * view of the record */
+    switch (h->f09) {
     case 0:
-        func_800322A8(record_bytes, 0x11, 0);
+        func_800322A8((u8 *)h, 0x11, 0);
         goto next;
     case 1:
-        func_80032488(record_bytes);
+        func_80032488(h);
     next:
-        record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
+        h->f09++;
         break;
     case 3:
         St1a_start_script_track_1_b(owner, 9);
         St1a_start_script_track_0_b(owner, 5);
-        record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
+        h->f09++;
         /* fallthrough */
     case 4:
-        func_80032488(record_bytes);
+        func_80032488(h);
         break;
     case 2:
     case 5:
@@ -167,13 +166,13 @@ void St1a_step_actor_animation_801C(StgRec *record, StgRec *unused) {
  * 0x28 and 0x91 call St1a_start_script_track_1_b(owner, 3). */
 void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
-    s32 s = record_bytes[9]; /* PS1-layout: record_bytes is a u8 * view of the record */
+    s32 s = h->f09;
 
     if (s != 1) {
         if (s < 2) {
             if (s == 0) {
                 func_800322A8(record_bytes, 0x15, 0);
-                record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
+                h->f09++;
             }
         }
     } else {
@@ -749,8 +748,10 @@ typedef struct {
     } flags;         /* 0x00 */
     u8 pad04[0x14];
     u32 f18;         /* 0x18 */
+    u8 pad1C[0x5E];
+    s16 f7A;         /* 0x7A (0x4BA), an arming counter: lh in this handler and in the hop, ring, spin and hit handlers */
 } StgFoeFlags;
-PS1_LAYOUT(StgFoeFlags, 0x1C);
+PS1_LAYOUT(StgFoeFlags, 0x7C);
 
 
 /* Per-frame handler of class-0x40 kind 0x13 sub 2 (St1a_pool_40_kind_13_handlers[2]): runs the state handler St1a_foe_states[f08], then, while the
@@ -762,10 +763,10 @@ void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
 
     PS1_FN(StgFn, St1a_foe_states[((StgRec *)h)->f08])((StgRec *)h);
     sub = (StgFoeFlags *)((u8 *)h + 0x440); /* PS1-layout */
-    if (*(s16 *)((u8 *)h + 0x4BA) < 2) { /* PS1-layout */
+    if (sub->f7A < 2) {
         if (D_800B521E <= 0) {
             if (!(sub->flags.w & 0x10200)) {
-                *(s16 *)((u8 *)h + 0x4BA) = 2; /* PS1-layout */
+                sub->f7A = 2;
                 *(s16 *)((u8 *)h + 0x4B8) = 0x3C; /* PS1-layout */
                 func_8001A050(0x1E9, &((StgMove *)h)->pos);
             }
@@ -884,7 +885,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         PS1_P(StgFoeEff, combat->f58)->f02 = 0x34;
         PS1_P(StgFoeEff, combat->f58)->fC = foe->f01;
         PS1_P(StgFoeEff, combat->f58)->fD = 5;
-        *(s8 *)((u8 *)foe + 0x10F) = -1; /* PS1-layout */
+        foe->f10F = -1;
         PS1_P(StgFoeEff, combat->f58)->f06 |= 0x20;
     }
     effect = func_80031518();
@@ -895,7 +896,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         PS1_P(StgFoeEff, combat->f5C)->f02 = 0x34;
         PS1_P(StgFoeEff, combat->f5C)->fC = foe->f01;
         PS1_P(StgFoeEff, combat->f5C)->fD = 0xA;
-        *(s8 *)((u8 *)foe + 0x123) = -1; /* PS1-layout */
+        foe->f123 = -1;
         PS1_P(StgFoeEff, combat->f5C)->f06 |= 0x20;
     }
     effect = func_80031518();
@@ -906,7 +907,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         PS1_P(StgFoeEff, combat->f60)->f02 = 0x34;
         PS1_P(StgFoeEff, combat->f60)->fC = foe->f01;
         PS1_P(StgFoeEff, combat->f60)->fD = 6;
-        *(s8 *)((u8 *)foe + 0x113) = -1; /* PS1-layout */
+        foe->f113 = -1;
         PS1_P(StgFoeEff, combat->f60)->f06 |= 0x20;
     }
     effect = func_80031518();
@@ -917,7 +918,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         PS1_P(StgFoeEff, combat->f64)->f02 = 0x34;
         PS1_P(StgFoeEff, combat->f64)->fC = foe->f01;
         PS1_P(StgFoeEff, combat->f64)->fD = 0xB;
-        *(s8 *)((u8 *)foe + 0x127) = -1; /* PS1-layout */
+        foe->f127 = -1;
         PS1_P(StgFoeEff, combat->f64)->f06 |= 0x20;
     }
     hit_points = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
@@ -1887,7 +1888,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + func_80031BEC(&record->f180[5], (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF;
         if (work->f06 == 0) {
             Stg_draw_radial_bands(record, 0);
             work->f72 += 1;
@@ -1906,7 +1907,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + func_80031BEC(&record->f180[5], (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF;
         if ((s8)work->f72 < 0) {
             Stg_draw_radial_bands(record, 0);
             work->f72 -= 4;
@@ -1939,7 +1940,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + func_80031BEC(&record->f180[10], (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF;
         Stg_draw_radial_bands(record, 1);
         work->f73 += 1;
         if (work->f04 == 0) {
@@ -1955,7 +1956,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + func_80031BEC(&record->f180[10], (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF;
         if ((s8)work->f73 < 0) {
             Stg_draw_radial_bands(record, 1);
             work->f73 -= 4;
@@ -2046,7 +2047,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
         record->state = record->state + 1;
         *(s16 *)((u8 *)record + 0x490) = -0x60; /* PS1-layout */
         record->anim_id = 0;
-        *(s16 *)((u8 *)record + 0x444) = 0; /* PS1-layout */
+        actor->f04 = 0;
         record->f440 |= 0x20;
         *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
         *((u8 *)record + 0x493) = 0; /* PS1-layout */

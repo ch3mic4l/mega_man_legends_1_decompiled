@@ -146,7 +146,8 @@ class SimHerdr:
 
 def opts(**kw):
     d = dict(prompt=sc.DEFAULT_PROMPT, settle=10.0, timeout=15.0, max_handoff_age=60.0, dry_run=False, poll=1.0, clear_timeout=30.0,
-             ready_settle=3.0, ready_timeout=120.0, land_timeout=10.0)
+             ready_settle=3.0, ready_timeout=120.0, land_timeout=10.0,
+             answer_quiet=5.0, ignore_answer=False)
     d.update(kw)
     return argparse.Namespace(**d)
 
@@ -301,6 +302,17 @@ def test_a_stale_handoff_at_send_time_refuses(checkout, tmp_path):
     os.utime(checkout / "HANDOFF.md", (time.time() - 50, time.time() - 50))  # 50 s old: fresh enough at the start only
     clock.hooks.append(lambda t: os.utime(checkout / "HANDOFF.md", (time.time() - 61, time.time() - 61)) if t >= 25 else None)
     with pytest.raises(sc.Refused, match="fresh"):
+        cyc.run()
+    assert sim.sent() == []
+
+
+def test_an_answer_saved_while_the_cycle_waits_refuses_before_the_clear(checkout, tmp_path):
+    """m7-sluser1: the user answers while the detached cycle waits for the turn to end: no /clear."""
+    cyc, sim, clock = make(checkout, tmp_path, status="working", events=[(30, {"agent_status": "done"})])
+    stamp = checkout / sc.ANSWER_STAMP
+    stamp.parent.mkdir(parents=True)
+    clock.hooks.append(lambda t: stamp.write_text(json.dumps({"time": time.time()})) if t >= 20 else None)
+    with pytest.raises(sc.Refused, match="user answer"):
         cyc.run()
     assert sim.sent() == []
 
@@ -828,6 +840,36 @@ def test_stale_handoff_is_refused(env):
     assert r.returncode == 2 and "fresh" in r.stderr and env.sends() == []
     r = env.run("--foreground", "--max-handoff-age", "120", *FAST)  # the limit is an option
     assert r.returncode == 0, r.stderr
+
+
+def test_a_cycle_within_five_minutes_of_a_saved_user_answer_is_refused(env):
+    """m7-sluser1: tools/orch/answer.py's stamp holds the cycle for --answer-quiet minutes (default 5); --ignore-answer overrides."""
+    stamp = env.co / ".team/orch/last-answer.json"
+    stamp.parent.mkdir(parents=True)
+    stamp.write_text(json.dumps({"time": time.time() - 60, "qid": "FOO-Q1"}))
+    r = env.run(*FAST)
+    assert r.returncode == 2 and "user answer was saved" in r.stderr and env.sends() == []
+    r = env.run("--foreground", "--ignore-answer", *FAST)
+    assert r.returncode == 0, r.stderr
+
+
+def test_an_answer_older_than_the_quiet_time_or_no_stamp_does_not_hold_the_cycle(env):
+    stamp = env.co / ".team/orch/last-answer.json"
+    stamp.parent.mkdir(parents=True)
+    stamp.write_text(json.dumps({"time": time.time() - 60, "qid": "FOO-Q1"}))
+    r = env.run("--foreground", "--answer-quiet", "0.5", *FAST)  # 1 min old, quiet time 30 s
+    assert r.returncode == 0, r.stderr
+
+
+def test_answer_quiet_reads_the_stamp(tmp_path):
+    (tmp_path / ".team/orch").mkdir(parents=True)
+    sc.answer_quiet(tmp_path, 5, now=1000.0)                      # no stamp: nothing known, no refusal
+    (tmp_path / sc.ANSWER_STAMP).write_text("not json")
+    sc.answer_quiet(tmp_path, 5, now=1000.0)                      # unreadable: no refusal
+    (tmp_path / sc.ANSWER_STAMP).write_text(json.dumps({"time": 1000.0 - 299}))
+    with pytest.raises(sc.Refused, match="--ignore-answer"):
+        sc.answer_quiet(tmp_path, 5, now=1000.0)
+    sc.answer_quiet(tmp_path, 5, now=1000.0 + 2)                  # 5 min 1 s: free
 
 
 def test_a_second_cycle_is_refused_while_one_holds_the_lock(env):
