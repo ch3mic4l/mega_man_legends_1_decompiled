@@ -119,16 +119,16 @@ void Stg_boss_step_opening_wait(StgRec *rec) {
     if ((st == 0) || (st != 1)) { /* redundant == 0 test kept: it makes cc1 emit the original beqz/beq pair */
         obj = func_80031518();
         if (obj != NULL) {
-            /* PS1-layout: initialize the allocated record at offsets 0, 2, 3, 0xA, 0xB, 0x14, 0x16, 0x18 and 0x1A. */
-            obj[0] = 1;
-            obj[2] = 0x33;
-            obj[3] = 0xFC;
+            /* PS1-layout: unsigned halfword stores at 0x14, 0x16, 0x18 and 0x1A. */
+            ((ObjHdr *)obj)->flag = 1;
+            ((ObjHdr *)obj)->kind = 0x33;
+            ((StgRec *)obj)->f03 = 0xFC;
             *(u16 *)&obj[0x16] = 0x10;
             *(u16 *)&obj[0x18] = 0x10;
             *(u16 *)&obj[0x1A] = 0x500;
             *(u16 *)&obj[0x14] = 0;
-            obj[0xB] = 0x1E;
-            obj[0xA] = 0;
+            ((StgRec *)obj)->f0B = 0x1E;
+            ((StgRec *)obj)->state = 0;
         }
         rec->f0B = 0x1E;
         rec->state = rec->state + 1;
