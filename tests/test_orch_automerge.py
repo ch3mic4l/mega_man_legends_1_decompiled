@@ -120,6 +120,11 @@ class Fake:
     def save_held(self, d):
         self.held = json.loads(json.dumps(d))
 
+    reruns = None                                             # m7-splatrc1: the reruns `--rerun` recorded
+
+    def load_reruns(self):
+        return json.loads(json.dumps(self.reruns or {}))
+
     def load_retests(self):
         return dict(self.retests or {})
 
@@ -438,6 +443,54 @@ def test_a_check_failed_tip_is_not_merged_again_until_its_revision_changes():
     sh.tips = [dict(T243, rev="5" * 40)]                          # a new revision: merged again, the hold dropped
     assert am.step(sh, "mml", "m")[0] == f"AUTOMERGE merged decomp {'5' * 40} (tip t243) as abc1234"
     assert sh.held == {} and len(sh.ran) == 3
+
+
+def test_splatrc1_without_rerun_a_cleared_hold_reruns_the_same_merge_command():
+    """Old behaviour, kept: deleting the hold by hand merges again with the same command (mjs_job.py then hands back MJS's cached
+    failed job for an unchanged merge sha, so the tip is held again)."""
+    sh = Fake([dict(T243)], rc=1, output=CF)
+    am.step(sh, "mml", "m")
+    sh.held = {}
+    am.step(sh, "mml", "m")
+    assert sh.ran[0] == sh.ran[1] == ["m", "decomp", "4" * 40, "x"] and "t243" in sh.held
+
+
+def test_splatrc1_rerun_drops_the_hold_and_merges_with_a_rerun_count(tmp_path, capsys):
+    """`--rerun t243` records rerun 1 at the held revision; the next poll drops the hold and runs the merge under MML_ORCH_MJS_RERUN=1;
+    a poll after an interrupted merge uses 1 again (mjs_job.py reattaches); a second failure holds it with rerun 1 until --rerun asks 2."""
+    sh, notes = Fake([dict(T243)], rc=1, output=CF), []
+    sh.load_reruns = lambda: am.load_reruns(tmp_path)
+    am.step(sh, "mml", "m")
+    held = tmp_path / am.HELD_FILE
+    held.parent.mkdir(parents=True)
+    held.write_text(json.dumps(sh.held))
+    assert am.request_rerun("t8", tmp_path) == 2          # not held: nothing to rerun
+    assert am.request_rerun("t243", tmp_path) == 0
+    assert "rerun 1 requested" in capsys.readouterr().out
+    sh.rc, sh.output = 3, "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock); not merging\n"
+    assert am.step(sh, "mml", "m", note=notes.append) is None                                          # interrupted: not now
+    assert "t243" not in sh.held and "rerun 1 requested; hold dropped" in notes[0]
+    sh.rc, sh.output = 1, CF
+    assert am.step(sh, "mml", "m")[0].startswith("AUTOMERGE merge FAILED")
+    assert sh.ran[1] == sh.ran[2] == ["env", "MML_ORCH_MJS_RERUN=1", "m", "decomp", "4" * 40, "x"]
+    assert sh.held["t243"]["rerun"] == 1
+    assert am.step(sh, "mml", "m") is None and len(sh.ran) == 3                                       # held again: rerun 1 is spent
+    held.write_text(json.dumps(sh.held))
+    assert am.request_rerun("t243", tmp_path) == 0
+    sh.rc, sh.output = 0, "ok\n"
+    assert am.step(sh, "mml", "m")[0].startswith("AUTOMERGE merged decomp")
+    assert sh.ran[-1][:2] == ["env", "MML_ORCH_MJS_RERUN=2"] and sh.held == {}
+    sh.tips = [dict(T243, rev="5" * 40)]                                                               # a new revision: no rerun count
+    am.step(sh, "mml", "m")
+    assert sh.ran[-1] == ["m", "decomp", "5" * 40, "x"]
+
+
+def test_splatrc1_rerun_refuses_a_merge_refused_hold(tmp_path, capsys):
+    held = tmp_path / am.HELD_FILE
+    held.parent.mkdir(parents=True)
+    held.write_text(json.dumps({"t243": {"rev": "4" * 40, "said": True, "tree": "abc"}}))
+    assert am.request_rerun("t243", tmp_path) == 2 and "MERGE REFUSED" in capsys.readouterr().out
+    assert not (tmp_path / am.RERUNS_FILE).exists()
 
 
 DEMOTED = ("demotecheck: tip t243 (decomp) tasks mml-m7-x-r1\n"

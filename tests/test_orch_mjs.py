@@ -260,3 +260,32 @@ def test_only_confirmed_infrastructure_loss_retries_once(repo, loss):
     else:
         assert result.returncode == 1 and "CHECK FAILED (MJS: synthetic host loss" in result.stdout
         assert retry["id"] in result.stdout and sh(root, "rev-parse", "HEAD") == base and not cmds
+
+
+def test_splatrc1_a_rerun_count_checks_an_unchanged_failed_merge_under_a_new_key(repo):
+    """m7-splatrc1: without MML_ORCH_MJS_RERUN an unchanged merge sha gets MJS's cached failed job back (old behaviour); with
+    MML_ORCH_MJS_RERUN=1 (orch_automerge.py --rerun) it gets a fresh job under `...-rerun1`, and an interrupted wait reattaches to it."""
+    root, run = repo
+    sh(root, "checkout", "-qb", "lane")
+    (root / "broken-pc").touch()
+    sh(root, "add", "broken-pc")
+    sh(root, "commit", "-qm", "synthetic failing PC build")
+    tip = sh(root, "rev-parse", "HEAD")
+    sh(root, "checkout", "-q", "master")
+    args = ("mergetip.sh", "lane", tip, "feature")
+    first, _ = run(*args)
+    assert first.returncode == 1 and "CHECK FAILED" in first.stdout
+    failed, = records()
+    assert failed["state"] == "failed" and failed["key"] == "mml-merge-lane-" + failed["rev"][:12]
+    again, _ = run(*args)                                         # the hold cleared by hand, no rerun: the cached job again
+    assert again.returncode == 1 and records() == [failed] and failed["id"] in again.stdout
+    waiting, _ = run(*args, MML_ORCH_MJS_RERUN="1", FAKE_WAIT_TIMEOUT="1")
+    assert waiting.returncode == 1 and "reattach using the same key" in waiting.stdout
+    queued, = [j for j in records() if j["id"] != failed["id"]]
+    assert queued["key"] == failed["key"] + "-rerun1" and queued["rev"] == failed["rev"] and queued["state"] == "queued"
+    second, _ = run(*args, MML_ORCH_MJS_RERUN="1")                # a later poll at the same revision: the same rerun job
+    assert second.returncode == 1 and len(records()) == 2
+    finished, = [j for j in records() if j["id"] != failed["id"]]
+    assert finished["id"] == queued["id"] and finished["state"] == "failed" and queued["id"] in second.stdout
+    bad, _ = run(*args, MML_ORCH_MJS_RERUN="x")
+    assert bad.returncode == 1 and "is not a count" in bad.stdout and len(records()) == 2
