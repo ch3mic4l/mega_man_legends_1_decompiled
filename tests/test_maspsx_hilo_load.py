@@ -131,3 +131,26 @@ def test_expanded_div_load_from_quotient_unchanged(base):
 def test_rule_off_below_2_30(base, lines):
     new, old = both(base, src(*lines), aspsx=OFF)
     assert new == old
+
+
+# ---- 8. expanded div/divu/rem/remu, then an independent load: the nop survives the division's own handling ----------
+# (review of m7-maspsxnop1 r1, P2: the division handler's call for the div line cleared the mark; MJS probe
+# 261208-102250-1943e6). The quotient-reading load stays excluded, as in case 6.
+
+DIVS = (("div", "mflo"), ("divu", "mflo"), ("rem", "mfhi"), ("remu", "mfhi"))
+
+
+@pytest.mark.parametrize("g", (0, 32))
+@pytest.mark.parametrize("op,mf", DIVS)
+def test_expanded_div_then_independent_load_gets_the_hilo_nop(base, op, mf, g):
+    new, old = both(base, src(f"{op}\t$4,$4,$7", "lw\t$2,28($17)", "mult\t$6,$3"), g=g)
+    assert new[-4:] == [f"{mf}\t$4", "lw\t$2,28($17)", "nop", "mult\t$6,$3"]
+    assert old[-3:] == [f"{mf}\t$4", "lw\t$2,28($17)", "mult\t$6,$3"]      # the gap the review found
+    assert new[:-2] == old[:-1]                                             # the expansion itself is unchanged
+
+
+@pytest.mark.parametrize("g", (0, 32))
+@pytest.mark.parametrize("op,mf", DIVS)
+def test_expanded_div_then_quotient_load_unchanged(base, op, mf, g):
+    new, old = both(base, src(f"{op}\t$4,$4,$7", "lw\t$2,0($4)", "mult\t$6,$3"), g=g)
+    assert new == old

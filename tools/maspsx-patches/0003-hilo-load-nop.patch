@@ -38,19 +38,29 @@ diff --git a/maspsx/__init__.py b/maspsx/__init__.py
  def uses_at(line: str) -> bool:
      line = strip_comments(line)
 
-@@ -761,6 +777,11 @@
+@@ -633,6 +649,7 @@
+         self.is_reorder = True
+         self.skip_instructions = 0
+         self.file_num = 1
++        self.hilo_load = None  # line index of the load between mflo/mfhi and mult/div
+
+         self.bss_entries = {}
+         self.sbss_entries = {}
+@@ -761,6 +778,13 @@
      ) -> List[str]:
          res: List[str] = []
 
-+        # the load between mflo/mfhi and mult/div (marked by _handle_mflo_mfhi)
-+        hilo_load = getattr(self, "hilo_load", None)
-+        hilo_load = hilo_load is not None and hilo_load == self.lines[self.line_index]
-+        self.hilo_load = None
++        # the load between mflo/mfhi and mult/div (marked by _handle_mflo_mfhi by its
++        # line index): only that line's own call consumes the mark, so the div/divu
++        # handlers' call for the div line itself leaves it in place
++        hilo_load = self.hilo_load is not None and self.hilo_load == self.line_index
++        if hilo_load:
++            self.hilo_load = None
 +
          if line_loads_from_reg(next_instruction, r_dest, loads_to_reg=self.nop_lw_lw):
              nop_required = False
 
-@@ -795,6 +816,22 @@
+@@ -795,6 +819,22 @@
                  f"#nop # DEBUG: '{next_instruction}' does not load from {r_dest}"
              )
 
@@ -73,7 +83,7 @@ diff --git a/maspsx/__init__.py b/maspsx/__init__.py
          return res
 
      def _handle_mflo_mfhi(self, r_source=None) -> List[str]:
-@@ -858,6 +895,18 @@
+@@ -858,6 +898,22 @@
                  if inst == next_instruction:
                      op, *_ = inst.strip().split()
                      if op in load_mnemonics:
@@ -88,7 +98,11 @@ diff --git a/maspsx/__init__.py b/maspsx/__init__.py
 +                            )
 +                        ):
 +                            # the load's own nop handling adds the hi/lo nop
-+                            self.hilo_load = inst
++                            i, n = self.line_index + 1, skip - 1
++                            while not (is_instruction(self.lines[i]) and n == 0):
++                                n -= is_instruction(self.lines[i])
++                                i += 1
++                            self.hilo_load = i
                          # allow for $at handling later in the script
                          skip = 0
                          break
