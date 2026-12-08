@@ -227,12 +227,13 @@ means a new alert) and `mml-retro` (daily 08:00 local: `retro_queue.py`; `Persis
 `systemd/mml-orch-wake.service` runs `tools/orch_wake.py` again and again through `wakeloop.py`. Each event's full text goes to
 `.team/orch/wake-unread.json` in arrival order and replaces `.team/orch/wake-latest.md`. The `mml-orchestrator` pane is prompted
 with the first line, unread count and reader command, only while the pane is idle or done
-(never into a running turn; a pane that never becomes idle within 4 h is logged as undelivered and the loop goes on). The limit, as for
+(never into a running turn; a pane that never becomes idle within 4 h is logged as undelivered and the loop goes on), and never while its input line holds typed text, m7-sluser1). The limit, as for
 the mjs skill's `mjswake.py --wake` (it replaced the farm skill's `farmwake.py`): **a pane waiting on its own background shell reports `working`**, so the orchestrator leaves no background shell
 running and no longer starts its own `orch_wake.py` (the service holds `.team/orch/wake.lock`; a hand-started one exits 4).
 `systemd/mml-orch-automerge.service` runs `tools/orch_automerge.py` the same way, with no prompt of its own: its
 `.team/orch/am-MMDD-HHMM.log` is what the wake service reports as `AUTOMERGE`, so the orchestrator is prompted once. Its last event
-is in `.team/orch/automerge-latest.md`. Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
+is in `.team/orch/automerge-latest.md`. With `automerge: {push: true}` (`config/orch.yaml` overlay; default off, m7-sluser1) it
+pushes the integration branch after each merge it makes and says so in the event line. Both run in `~/MML1` (master). No sudo: these are user units, like `servbot-watch`.
 
 On a wake prompt, run `tools/orch/wakeread.py` from the main checkout and act on every printed block, oldest first. It prints
 each event with its timestamp and clears the queue after flushing stdout. A shared `wake-unread.lock` serializes the writer
