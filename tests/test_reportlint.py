@@ -1323,7 +1323,9 @@ def test_harden7_a_valid_two_endpoint_range_with_its_preflight_passes(ntree):
     git(ntree, "commit", "-qam", "[docs] m7-x r1: claim row")
     tip = sym_rename(ntree)
     real = real_preflight(ntree, base, tip)
-    p = report(ntree, tip, checks=f"- make check: OK\n\nReview range: `{base}..{tip}`.\n{real}")
+    # m7-retrotool22 [H7]/[H8]: the range changes config/ and src/, so the clean control names its tip runs
+    p = report(ntree, tip, checks=f"- make check at {tip[:10]}: exit 0, byte-identical\n- make mergetests-range at {tip[:10]}: PASS\n"
+               f"\nReview range: `{base}..{tip}`.\n{real}")
     assert cli(p, ntree) == (0, [])
 
 
