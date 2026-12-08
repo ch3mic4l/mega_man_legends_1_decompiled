@@ -748,15 +748,15 @@ void Stg_leaper_walk_step(StgRec *r) {
     u16 cnt;
 
     if (Stg_leaper_check_blocked(r) == 0) {
-        cnt = *(u16 *)((u8 *)r + 0xCE) /* PS1-layout */;
+        cnt = ((StgTurnMotionRec *)r)->motion.wander_timer;
         cnt = cnt - 1;
-        *(u16 *)((u8 *)r + 0xCE) /* PS1-layout */ = cnt;
+        ((StgTurnMotionRec *)r)->motion.wander_timer = cnt;
         if (cnt == 0) {
             Stg_leaper_pick_action(r);
             return;
         }
         if ((rand() & 0xF) >= 0xA) {
-            if (*(s8 *)((u8 *)r + 0xCD) /* PS1-layout */ != 0) {
+            if ((s8)((StgTurnMotionRec *)r)->motion.turn_direction != 0) { /* signed byte read (lb), as the original */
                 r->f56 = r->f56 + 0x40;
             } else {
                 r->f56 = r->f56 - 0x40;
@@ -796,7 +796,7 @@ void Stg_leaper_turn_back_start(StgRec *r) {
     *(StgQuad *)((u8 *)r + 0x1C) = *(StgQuad *)((u8 *)r + 0x34); /* PS1-layout */
     r->f09 = 1;
     r->state = 0;
-    *(s16 *)((u8 *)r + 0xD6) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.target_heading = (r->f56 + 0x800) & 0xFFF;
 }
 
 extern u32 D_80098928;
@@ -811,14 +811,14 @@ void Stg_leaper_leap_start(StgRec *r) {
     r->vel_y = -0x200;
     r->accel_y = 0x50;
     r->rot_x = 0xE80;
-    func_8001A050(0x15C, (StgPos *)((u8 *)r + 0x14)); /* PS1-layout */
+    func_8001A050(0x15C, &r->pos);
     r->f74 = 1;
     func_8002FEA4((u8 *)r, (s32)r->vel_x, (s32)r->vel_y, (s32)r->vel_z);
     r->vel_y += r->accel_y;
     st = PS1_P(StgRec, PS1_P(u32, D_80098928)[r->f02])->state;
     r->f09 = 5;
     r->state = 0;
-    *(u16 *)((u8 *)r + 0x108) = st; /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.proximity_flags = st;
 }
 
 /* When f56 equals the halfword at +0xD6 it calls Stg_leaper_pick_action and returns. Otherwise a nonzero f54 steps by 0x20 (up from
@@ -854,7 +854,7 @@ void Stg_leaper_turn_back_step(StgRec *r) {
  * mode 2, tries to start an approach (Stg_leaper_start_approach; acts only when the probe word fE8 is set).
  * Copies: st09, st0e, st13 (family 555). */
 void Stg_leaper_wait_step(StgRec *r) {
-    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
+    StgTurnMotionCC *sub = (StgTurnMotionCC *)((u8 *)r + 0xCC); /* PS1-layout: the motion member at +0xCC, held from the top */
     s32 tilt;
 
     tilt = r->rot_x;
@@ -866,11 +866,11 @@ void Stg_leaper_wait_step(StgRec *r) {
         }
         r->rot_x &= 0xFFF;
     }
-    if (*(u16 *)&sub->f04 == 0) { /* PS1-layout: the low halfword of the word at +0xD0 is the counter */
+    if (sub->pause_timer == 0) {
         Stg_leaper_pick_action(r);
         return;
     }
-    *(u16 *)&sub->f04 = *(u16 *)&sub->f04 - 1;
+    sub->pause_timer = sub->pause_timer - 1;
     if (r->f09 == 2) {
         Stg_leaper_start_approach(r);
     }
