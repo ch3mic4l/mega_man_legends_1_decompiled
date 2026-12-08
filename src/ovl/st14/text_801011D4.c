@@ -69,11 +69,11 @@ void Stg_watch_update(StgRec *arg0);
  * sound/event request through Sce_flag_clear (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update. */
 void Stg_watch_init(StgRec *rec) {
     u32 first;
+    StgWatchArea *watch = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout */
 
-    /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */
     rec->f00 = 1;
-    *(s8 *)((u8 *)rec + 0x1D) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)rec + 0x1C) = -1; /* PS1-layout */
+    watch->f09 = -1;
+    watch->key = -1;
     /* the table word is read before the +0x18 store, as the original does (a temporary kept for the match) */
     first = PS1_P(u32, St14_watch_lists_by_stage[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
