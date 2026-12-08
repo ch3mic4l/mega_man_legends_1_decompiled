@@ -31,6 +31,7 @@ LOC_RE = re.compile(r'(?<![\w/.~-])((?:~|/)?[\w.~-]*(?:/[\w.~-]+)*\.[A-Za-z0-9]+
 SHA_RE = re.compile(r'(?<![0-9a-f])([0-9a-f]{10,40})(?![0-9a-f])')
 JOB_RE = re.compile(r'\b(\d{6}-\d{6}-[0-9a-f]{6})\b')
 BEGIN, END = '<!-- evidenceonly:begin -->', '<!-- evidenceonly:end -->'
+SUBMIT = subprocess.run  # the tools/mjs/run.py call; tests replace it
 
 # Checks a finding may ask for: (name, keyword pattern, command template, -c, -m, -t, per-SHA).
 CHECKS = [
@@ -113,7 +114,7 @@ def submit(job, stem, dry_run):
             '-t', tlim, '-n', f'mml-evonly-{stem}-{slug}', '--key', key, '--', 'bash', '-ec', 'set -o pipefail; ' + cmd]
     if dry_run:
         return 'dry-run', ' '.join(argv[1:])
-    result = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
+    result = SUBMIT(argv, cwd=ROOT, capture_output=True, text=True)
     ids = JOB_RE.findall(result.stdout + result.stderr)
     if result.returncode != 0 or not ids:
         return 'submit failed', (result.stderr or result.stdout).strip().splitlines()[-1:] or ['no output']

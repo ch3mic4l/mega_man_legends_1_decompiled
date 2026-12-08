@@ -70,7 +70,7 @@ def test_submit_records_and_exit_codes(tmp_path, monkeypatch, capsys):
         calls.append(argv)
         return subprocess.CompletedProcess(argv, 0, 'mjs-submit: rev=x\n261208-000000-abcdef\n', '')
 
-    monkeypatch.setattr(ev.subprocess, 'run', fake_run)
+    monkeypatch.setattr(ev, 'SUBMIT', fake_run)
     states = iter(['green'] * 10)
     monkeypatch.setattr(ev, 'mjs_state', lambda job_id: next(states))
     # Finding 1 needs a change and mergetests has no --base: exit 4 (pending), recorded above STATUS.
@@ -91,9 +91,9 @@ def test_submit_records_and_exit_codes(tmp_path, monkeypatch, capsys):
 def test_all_green_evidence_only_exits_zero_and_bad_rev(tmp_path, monkeypatch):
     review = tmp_path / 'r.md'
     review.write_text('1. **[P2] class=rule Check submitted after the next commit.** `.team/x-report.md:3`.\n')
-    monkeypatch.setattr(ev.subprocess, 'run', lambda argv, **k: subprocess.CompletedProcess(argv, 0, '261208-000000-000001\n', ''))
+    monkeypatch.setattr(ev, 'SUBMIT', lambda argv, **k: subprocess.CompletedProcess(argv, 0, '261208-000000-000001\n', ''))
     monkeypatch.setattr(ev, 'mjs_state', lambda job_id: 'green')
     assert ev.main([str(review), '--submit', 'HEAD']) == 0
-    monkeypatch.setattr(ev.subprocess, 'run', lambda argv, **k: subprocess.CompletedProcess(argv, 1, '', 'refused\n'))
+    monkeypatch.setattr(ev, 'SUBMIT', lambda argv, **k: subprocess.CompletedProcess(argv, 1, '', 'refused\n'))
     assert ev.main([str(review), '--submit', 'HEAD']) == 5  # submission failure is an MJS gap, not a red check
     assert ev.main([str(review), '--submit', 'no-such-rev-xyz']) == 2
