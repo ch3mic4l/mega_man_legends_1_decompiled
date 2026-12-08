@@ -8315,17 +8315,14 @@ void Moji_draw_card_mode_background(MojiSlot *slot) {
     slot->endIdx = 7;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 29 differing lines (score 385, `tools/diff.py --nonmatching`), 548 / 556 B (m7-fbmain2, docs/hard/hard-m7-fbmain2.md; the body before it: 50
- * lines, score 2965). The difference left is the gradient columns' addresses: from the one base Moji_window_gradients cc1 derives columns 0, 1 and 2 from
- * column 3 (base + 3, then -3, -2, -1), where the target forms columns 1 and 2 from their own symbols (D_80097F79, D_80097F7A) and only column 0 from
- * column 3. Equivalence test: src/pc/functest/Moji_build_window_prims.c. */
 typedef struct { u8 rgb0[3], rgb1[3]; } MojiWindowColour; /* a colour entry: the RGB of the first flat quad, then of the second */
 PS1_LAYOUT(MojiWindowColour, 6);
 extern MojiWindowColour Moji_window_colours[];
 typedef struct { u8 a, b, c, d; } MojiGradient; /* one gradient quad's intensities, one per vertex */
 PS1_LAYOUT(MojiGradient, 4);
 extern MojiGradient Moji_window_gradients[]; /* four records, right after the two colour entries */
+extern u8 D_80097F79[][4]; /* the gradients' column 1 (b) as rows of 4: starts 1 byte into Moji_window_gradients */
+extern u8 D_80097F7A[][4]; /* the gradients' column 2 (c) as rows of 4: starts 2 bytes into Moji_window_gradients */
 
 /* A byte of the primitive whose address is the slot word w, at the offset off (POLY_F4/POLY_G4: +3 the length, +4..6 the colour, +7 the code, +0xC, +0x14,
  * +0x1C the next vertices' colours). The asm stores these as bytes through a pointer it loads from the slot each time, and the pointer need not be aligned
@@ -8336,6 +8333,7 @@ extern MojiGradient Moji_window_gradients[]; /* four records, right after the tw
 /* Builds the primitives of a window background in the primitive buffer (scratchpad +0x70 is its write pointer): two 0x18-byte flat quads (+0x98, +0x9C;
  * code 0x28 with the semi-transparent bit, the colour entry `colour` of Moji_window_colours) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
  * 0x38, the intensities of the records of Moji_window_gradients). */
+/* FAKEMATCH(column-view, edited body): gradient columns 1 and 2 are read through D_80097F79 and D_80097F7A declared u8 [][4], row views that start inside the 0x80097F78 table at the original's own relocation targets (overlapping view, refused [M1]; F091-Q1 (b), user 2026-12-08); columns 0 and 3 through Moji_window_gradients; functest Moji_build_window_prims kept. */
 void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
     u32 p;
     s32 i;
@@ -8367,20 +8365,17 @@ void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
         MOJI_PB(slot->prim[2 + i], 4) = Moji_window_gradients[i].a;
         MOJI_PB(slot->prim[2 + i], 5) = Moji_window_gradients[i].a;
         MOJI_PB(slot->prim[2 + i], 6) = Moji_window_gradients[i].a;
-        MOJI_PB(slot->prim[2 + i], 0xC) = Moji_window_gradients[i].b;
-        MOJI_PB(slot->prim[2 + i], 0xD) = Moji_window_gradients[i].b;
-        MOJI_PB(slot->prim[2 + i], 0xE) = Moji_window_gradients[i].b;
-        MOJI_PB(slot->prim[2 + i], 0x14) = Moji_window_gradients[i].c;
-        MOJI_PB(slot->prim[2 + i], 0x15) = Moji_window_gradients[i].c;
-        MOJI_PB(slot->prim[2 + i], 0x16) = Moji_window_gradients[i].c;
+        MOJI_PB(slot->prim[2 + i], 0xC) = D_80097F79[i][0];
+        MOJI_PB(slot->prim[2 + i], 0xD) = D_80097F79[i][0];
+        MOJI_PB(slot->prim[2 + i], 0xE) = D_80097F79[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x14) = D_80097F7A[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x15) = D_80097F7A[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x16) = D_80097F7A[i][0];
         MOJI_PB(slot->prim[2 + i], 0x1C) = Moji_window_gradients[i].d;
         MOJI_PB(slot->prim[2 + i], 0x1D) = Moji_window_gradients[i].d;
         MOJI_PB(slot->prim[2 + i], 0x1E) = Moji_window_gradients[i].d;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_build_window_prims);
-#endif
 
 extern u32 Moji_decimal_places[]; /* the six decimal places, 100000 down to 1 */
 extern u8 Moji_blank_digit_glyphs[];  /* the blank glyph of a leading zero, by mode */
