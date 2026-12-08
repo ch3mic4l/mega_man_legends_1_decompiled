@@ -38,7 +38,7 @@ PS1_LAYOUT(ThreadSlot, 0x80);
 
 /* A kernel thread control block (psx-spx, "BIOS Threads"; 0xC0 bytes each): the saved registers r0..r31 (gp is reg[28],
  * at 0x78), then epc, hi, lo, sr and cause. Thread_init_slots reads the BIOS gp and sets each slot's sr. CrashTcb, below,
- * is the same record for the crash screen's FAKEMATCH body, whose tokens stay frozen (m7-tcbunify1). */
+ * is the same record for the crash screen, whose body tokens stay frozen (m7-tcbunify1). */
 typedef struct {
     u32 status;     /* 0x00 */
     u32 mode;       /* 0x04 */
@@ -370,8 +370,8 @@ typedef struct {
     u32 name[16];
 } CrashNames;
 PS1_LAYOUT(CrashNames, 0x40);
-/* The same kernel thread control block as Tcb, above, as the crash screen's FAKEMATCH body spells it: reg[32..36] are
- * epc, hi, lo, sr and cause. Kept apart because fakematch's body history admits only member renames ([P7]; m7-tcbunify1). */
+/* The same kernel thread control block as Tcb, above, as the crash screen's frozen body spells it: reg[32..36] are
+ * epc, hi, lo, sr and cause. Kept apart because tools/fakematch.py's body history admits only member renames ([P7]; m7-tcbunify1). */
 typedef struct {
     u32 status;
     u32 mode;
