@@ -1899,12 +1899,17 @@ def disposition_accepts(text, key, subject, coder=None):
 def _own_disposition(clause, named, pane_pattern, subject_names):
     """The part of an accepting clause that belongs to the subject (m7-slwake1fix1): from its pane to the next other pane, plus
     a leading label before the first pane (`ACCEPTED until changed: coder3 starved, coder2 waits`) when that part states no time
-    of its own. Its time (acceptance_hours) is never borrowed from another pane's disposition."""
-    end = next((m.start() for m in re.finditer(pane_pattern, clause[named.end():], re.I)
-                if m.group(0).lower() not in subject_names), None)
-    own = clause[named.start():] if end is None else clause[named.start():named.end() + end]
-    first = re.search(pane_pattern, clause, re.I)
-    label = clause[:first.start()] if first else ""
+    of its own. Its time (acceptance_hours) is never borrowed from another pane's disposition. A pane named inside a closed
+    parenthetical aside (`coder3 starved (coder2 holds X) ACCEPTED for 1h`) is part of the disposition, not the start of the
+    next one, as in accepted_clause's `unaside` matcher (m7-slwake1fix2)."""
+    asides = [(m.start(), m.end()) for m in re.finditer(r"\([^()]*\)", clause)]
+    outside = [m for m in re.finditer(pane_pattern, clause, re.I) if not any(s <= m.start() < e for s, e in asides)]
+    # The subject's own disposition starts where it is named outside an aside (`coder3 starved (coder2 holds X) ACCEPTED for 1h,
+    # coder2 starved ACCEPTED for 3h`: coder2's starts at its second mention).
+    named = next((m for m in outside if m.group(0).lower() in subject_names), named)
+    end = next((m.start() for m in outside if m.start() >= named.end() and m.group(0).lower() not in subject_names), None)
+    own = clause[named.start():] if end is None else clause[named.start():end]
+    label = clause[:outside[0].start()] if outside else ""
     if acceptance_hours(own) is None and acceptance_hours(label) is not None:
         return label + " " + own
     return own

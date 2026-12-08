@@ -3258,3 +3258,31 @@ def test_two_finite_acceptance_times_in_one_row_each_keep_their_own(env, capsys)
 def test_accepted_clause_holds_only_the_subjects_own_time(text, subject, hours):
     clause = fr.accepted_clause(text, "coder_starved_minutes", subject)
     assert clause is not None and fr.acceptance_hours(clause) == hours
+
+
+def test_an_acceptance_time_after_an_aside_naming_another_pane_is_kept(env, capsys):
+    """m7-slwake1fix1 review P2: a pane named inside a closed aside cut the disposition at the aside, so `for 1h` was lost and the
+    six-hour default muted coder3 for five extra hours (m7-slwake1fix2)."""
+    _two_starved(env)
+    assert _starved_alerts(env, NOW, capsys) == {"mml-coder2", "mml-coder3"}
+    add_acceptance(env, NOW + M, "coder3 starved (coder2 holds wincfg1) ACCEPTED for 1h")
+    assert _starved_alerts(env, NOW + 30 * M, capsys) == {"mml-coder2"}       # the aside accepts nothing for coder2
+    assert "mml-coder3" in _starved_alerts(env, NOW + H + 2 * M, capsys)       # its hour is over
+
+
+def test_until_changed_after_an_aside_naming_another_pane_holds(env, capsys):
+    _two_starved(env)
+    assert _starved_alerts(env, NOW, capsys) == {"mml-coder2", "mml-coder3"}
+    add_acceptance(env, NOW + M, "coder3 starved (coder2 holds wincfg1) ACCEPTED until changed")
+    assert _starved_alerts(env, NOW + 30 * M, capsys) == {"mml-coder2"}
+    assert "mml-coder3" not in _starved_alerts(env, NOW + 7 * H, capsys)       # past the 6 h default: still held
+
+
+@pytest.mark.parametrize("text, subject, hours", [
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED for 1h", "mml-coder3", 1.0),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED until changed", "mml-coder3", math.inf),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED for 1h, coder2 starved ACCEPTED for 3h", "mml-coder3", 1.0),
+    ("coder3 starved (coder2 holds wincfg1) ACCEPTED for 1h, coder2 starved ACCEPTED for 3h", "mml-coder2", 3.0)])
+def test_accepted_clause_keeps_the_time_after_an_aside(text, subject, hours):
+    clause = fr.accepted_clause(text, "coder_starved_minutes", subject)
+    assert clause is not None and fr.acceptance_hours(clause) == hours
