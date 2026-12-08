@@ -146,3 +146,52 @@ def test_cli_missing_elf_is_a_tool_error(tmp_path, capsys):
     repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
     assert subreclint.main(["--range", f"{base}..{tip}", "--root", str(repo)]) == 2
     assert "missing (build TIP first)" in capsys.readouterr().err
+
+
+def test_region_made_of_regions_dims_and_ps1_branch_lay_out():
+    hdr = ("#define REG_A \\\n    u8 kind; /* 0x0 */ \\\n    u8 f1;\n#define REG_B \\\n    s16 cnt;\n#define REG_AB \\\n    REG_A \\\n    REG_B\n"
+           "typedef struct {\n    REG_AB\n#ifdef VERSION_PC\n    void *p;\n    u8 pcpad[0x10];\n#else\n    u32 p;\n#endif\n"
+           "    u8 pad8[0x10 - 0x8];\n} Big;\nPS1_LAYOUT(Big, 0x10);\n")
+    db = subreclint.typedb([hdr], "")
+    rec = db.t["Big"]
+    assert not rec.get("bad") and rec["size"] == 0x10
+    assert rec["members"]["cnt"][2] == 2 and rec["members"]["p"][:3] == ("u32", None, 4) and "pcpad" not in rec["members"]
+    assert rec["members"]["pad8"][1:] == (8, 8, 8)
+
+
+RENAME_BASE = ('#include "rec.h"\n'
+               "typedef struct {\n    s16 f0;\n    s16 f2;\n} OldSub;\n"
+               "void tick(u8 *o) {\n    OldSub *s = (OldSub *)((u8 *)o + 0x40);\n    s->f2--;\n}\n")
+RENAME_TIP = ('#include "rec.h"\n'
+              "typedef struct {\n    s16 f0;\n    s16 countdown;\n} NewSub;\n"
+              "void tick(u8 *o) {\n    NewSub *s = (NewSub *)((u8 *)o + 0x40);\n    s->countdown--;\n}\n")
+
+
+def test_a_renamed_field_at_the_same_slot_is_not_a_new_site(tmp_path):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, {"include/rec.h": HDR, "src/ovl/zz/c.c": RENAME_BASE}, "base")
+    tip = commit(repo, {"src/ovl/zz/c.c": RENAME_TIP}, "tip")
+    # the BASE code already loaded it with lhu: inherited, not this range's; the type's slots are unchanged (no M33 either)
+    assert findings(repo, base, tip, {"tick": [("lhu", 0x42), ("sh", 0x42)]}) == []
+
+
+def test_a_pure_store_is_not_charged_with_a_load_of_the_offset(tmp_path):
+    tip_c = TIP_C.replace("g(r->cnt);", "r->cnt = h(r);")
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": tip_c})
+    assert findings(repo, base, tip, {"rd1": [("lhu", 2), ("sh", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]}) == []
+
+
+ADDR_C = ('#include "rec.h"\n'
+          "typedef struct {\n    s16 m[4];\n} Mat;\nPS1_LAYOUT(Mat, 8);\n"
+          "void a1(Mat *p) {\n    h(&p->m);\n}\n"
+          "void a2(Mat *p) {\n    h(&p->m);\n}\n")
+
+
+def test_an_aggregate_used_only_by_address_is_unproven_not_m33(tmp_path):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/d.c": ADDR_C})
+    out = findings(repo, base, tip, {"a1": [], "a2": []})
+    assert len(out) == 1 and " Mat.m +0x0 - unproven: 0 reading function(s) (none); its address is taken in a1, a2" in out[0], out

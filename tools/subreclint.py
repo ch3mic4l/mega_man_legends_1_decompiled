@@ -159,20 +159,75 @@ def strip(text):
     return extentlint.strip_comments(text)
 
 
+def ps1_branch(text):
+    """`text` with the VERSION_PC side of each `#if(n)def VERSION_PC` / `#if defined(VERSION_PC) ...` block blanked (newlines kept): the PS1 layout."""
+    out, stack = [], []                                   # stack: (mentions VERSION_PC, keep the current branch)
+    for ln in text.split("\n"):
+        d = re.match(r"\s*#\s*(ifn?def|if|elif|else|endif)\b(.*)", ln)
+        if d:
+            kw, rest = d.group(1), d.group(2)
+            if kw in ("ifdef", "ifndef", "if"):
+                pc = "VERSION_PC" in rest
+                keep = not pc or kw == "ifndef" or (kw == "if" and re.match(r"\s*!\s*defined", rest) is not None)
+                stack.append((pc, keep))
+            elif kw in ("else", "elif") and stack and stack[-1][0]:
+                stack[-1] = (True, not stack[-1][1])
+            elif kw == "endif" and stack:
+                stack.pop()
+            out.append("")
+            continue
+        out.append(ln if all(k for _, k in stack) else "")
+    return "\n".join(out)
+
+
+def expand_fields(text):
+    """Comments gone, the PS1 branch kept, and every field-list macro use replaced by its body (`fieldmacros`' rule, plus a region made only of
+    other regions, `#define STG_REC_HEAD_TAIL STG_REC_010 ...`, which `fieldmacros.expand` leaves alone), array dimensions that are a constant
+    expression (`[0x40 - 0x2C]`) evaluated."""
+    s = ps1_branch(strip(text))
+    defs = {m.group(1): m.group(2).replace("\\\n", "\n") for m in fieldmacros.DEF.finditer(s)}
+    fields = {k for k, b in defs.items() if ";" in b}
+    grew = True
+    while grew:
+        grew = False
+        for k, b in defs.items():
+            if k not in fields and b.split() and all(t in fields for t in b.split()):
+                fields.add(k)
+                grew = True
+    if fields:
+        s = fieldmacros.DEF.sub(lambda m: "\n" * m.group(0).count("\n") if m.group(1) in fields else m.group(0), s)
+        use = re.compile(r"^[ \t]*(%s)[ \t]*$" % "|".join(map(re.escape, sorted(fields, key=len, reverse=True))), re.M)
+        for _ in range(12):
+            new = use.sub(lambda m: defs[m.group(1)], s)
+            if new == s:
+                break
+            s = new
+
+    def dim(m):
+        e = m.group(1)
+        if not re.search(r"[-+*/]", e):
+            return m.group(0)
+        try:
+            return "[%d]" % eval(re.sub(r"(?<![/])/(?!/)", "//", re.sub(r"[uUlL]+\b", "", e)), {"__builtins__": {}}, {})
+        except Exception:
+            return m.group(0)
+    return re.sub(r"\[([0-9a-fA-FxX\s+\-*/()uUlL]+)\]", dim, s)
+
+
 def typedb(header_texts, file_text):
     db = extentlint.TypeDB()
-    texts = [fieldmacros.expand(t) for t in header_texts]
+    texts = [expand_fields(t) for t in header_texts]
     for _ in range(2):                                   # a second pass lays out the types that use a later header's type
         for t in texts:
             db.add_text(t)
-    db.add_text(fieldmacros.expand(file_text))
+    db.add_text(expand_fields(file_text))
     return db
 
 
 def type_blocks(text):
     """{type name: (first line, body text)} of the `typedef struct/union {...} Name;` blocks of a file (line numbers 1-based)."""
     out = {}
-    s = strip(fieldmacros.expand(text))
+    s = expand_fields(text)
     for m in re.finditer(r"\btypedef\s+(struct|union)(?:\s+\w+)?\s*\{", s):
         close = extentlint._bclose(s, m.end() - 1)
         if close < 0:
@@ -213,7 +268,7 @@ def num(s):
 
 class Access:
     __slots__ = ("key", "path", "tname", "member", "off", "width", "signed", "aggregate", "size", "cast", "macro", "view", "line", "why",
-                 "raw", "owner")
+                 "raw", "owner", "store", "base")
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -232,6 +287,12 @@ class Func:
             if m and m.group(1) == self.types.get(v):
                 self.views[v] = num(m.group(3))
         self.lines = strip(text).split("\n")
+
+    def raw_base(self, v):
+        """The record a view local was cut from (`s = (T *)((u8 *)x + N)` -> x), else the variable itself."""
+        init = extentlint.decl_info(self.text)[1].get(v, "")
+        m = VIEW_INIT.match(re.sub(r"\s+", " ", init.strip()))
+        return m.group(2) if m else v
 
     def chain(self, tname, chain_text, first_is_ptr):
         """(member type, count, offset, size, member name, path, owner type) of a member chain from record type `tname`, or a reason string."""
@@ -306,15 +367,20 @@ class Func:
             else:
                 agg, (w, sg) = False, SCALAR[ty]
             view = self.views.get(base) if not ctype else None
-            out.append(Access(key=f"{tname}:{re.sub(r'[ ]', '', chain)}", path=path, tname=tname, member=member, off=off, width=w, signed=sg,
+            after, pre = line[m.end():], before
+            store = re.match(r"\s*=(?!=)", after) is not None and not re.search(r"(\+\+|--)\s*$", pre)
+            vbase = base if view is None else f"{self.raw_base(base)}"
+            voff = off if view is None else view + off
+            out.append(Access(key=f"{vbase}:{voff:#x}:{w}:{sg}:{cast}:{'s' if store else 'l'}", store=store, base=base, path=path, tname=tname, member=member, off=off, width=w, signed=sg,
                               aggregate=agg, size=size, cast=cast, macro=in_macro, view=view, line=line_no, raw=False, owner=owner))
         if with_raw:
             for pat in RAW:
                 for m in pat.finditer(line):
                     if m.group(1) in SCALAR:
                         w, sg = SCALAR[m.group(1)]
+                        store = re.match(r"\s*=(?!=)", line[m.end():]) is not None
                         out.append(Access(key=f"raw:{m.group(1)}:{m.group(2)}+{num(m.group(3)):#x}", path=m.group(0), off=num(m.group(3)),
-                                          width=w, signed=sg, line=line_no, raw=True, aggregate=False))
+                                          width=w, signed=sg, line=line_no, raw=True, aggregate=False, store=store))
             for m in RAW_INDEX.finditer(line):
                 ty = m.group(1) or self.types.get(m.group(3))
                 if ty in ("u8", "s8"):
@@ -382,7 +448,7 @@ def check_access(a, ops, others):
     if not same:
         return (",".join(sorted({o.name for o in at})), "width", f"declared {SIGNED_NAME.get((w, sg), w)}, no {w}-byte access at the offset")
     for o in same:
-        if not o.load or o.signed is None or sg is None:
+        if a.store or not o.load or o.signed is None or sg is None:
             continue
         if o.width != w or o.off not in offs:
             continue                                               # a macro's combined access: width only
@@ -507,22 +573,26 @@ def range_findings(git, base, tip, objects, out):
                 sg = None if mcnt or mty not in SCALAR else SCALAR[mty][1]
                 if (moff, msz, sg) in old_slots:
                     continue                                       # the slot existed (a rename or an unchanged member): not new
-                readers = m33_readers(git, tip, tname, mname, moff, msz, sg, mcnt or mty not in SCALAR, path, objects, headers[tip])
-                if isinstance(readers, str):
-                    emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, "-", "unproven", readers)
+                readers, addressed = m33_readers(git, tip, tname, mname, moff, msz, sg, mcnt or mty not in SCALAR, path, objects, headers[tip])
+                if len(readers) < 2 and addressed:
+                    emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, "-", "unproven",
+                         f"{len(readers)} reading function(s) ({', '.join(sorted(readers)) or 'none'}); its address is taken in "
+                         f"{', '.join(sorted(addressed))}: reads through the address are not visible")
                 elif len(readers) < 2:
                     op = {1: "lb/lbu", 2: "lh/lhu", 4: "lw"}.get(msz, "load")
                     if sg is not None and msz < 4:
                         op = LOADS[[k for k, v in LOADS.items() if v[1] == msz and v[2] == sg][0]][0]
                     emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, op, "M33",
                          f"{len(readers)} reading function(s) ({', '.join(sorted(readers)) or 'none'}); two distinct readers needed")
-    out.extend(findings)
+    out.extend(dict.fromkeys(findings))
 
 
 def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects, tip_headers):
-    """The distinct functions that name `tname.mname` and load it (the object proves the load), or a reason string."""
+    """(readers, addressed): the distinct functions that read `tname.mname` (a typed access that is not a pure store, or a kept raw view with an
+    explicit cast at the same offset, width and signedness) and whose object code holds that load; the functions that take its address."""
     files = [path] if path.endswith(".c") else [p for p in git.ls(tip, "src") if p.endswith(".c") and not p.startswith("src/pc/")]
-    readers = set()
+    readers, addressed = set(), set()
+    addr = re.compile(r"&\s*\(?\s*(?:\(\s*\w+\s*\*\s*\)\s*)?\w+\s*\)?\s*(?:(?:->|\.)\s*\w+\s*)*(?:->|\.)\s*" + re.escape(mname) + r"\b(?!\s*[\[.])")
     for p in files:
         text = git.show(tip, p)
         if text is None or not re.search(r"\b" + re.escape(mname) + r"\b", text) or (p != path and tname not in text):
@@ -532,7 +602,11 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
         for name, f in functions(text, db).items():
             if not re.search(r"\b" + re.escape(mname) + r"\b", f.text):
                 continue
-            hits = [x for x in f.all_accesses() if not x.raw and not x.why and x.owner == tname and x.member == mname]
+            if addr.search(strip(f.text)) and tname in f.text:
+                addressed.add(name)
+            hits = [x for x in f.all_accesses() if not x.why and not x.store and (
+                (not x.raw and x.owner == tname and x.member == mname)
+                or (x.raw and not aggregate and x.off == moff and x.width == msz and x.signed == sg))]
             if not hits or fobj is None or name not in fobj:
                 continue
             for x in hits:
@@ -547,7 +621,7 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
                     if ok:
                         readers.add(name)
                         break
-    return readers
+    return readers, addressed
 
 
 # --- self-test (synthetic snippets only: no game bytes) ---------------------------------------------------------------
