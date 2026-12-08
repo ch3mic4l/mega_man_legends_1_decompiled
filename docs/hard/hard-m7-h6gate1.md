@@ -13,7 +13,8 @@ Task m7-h6gate1 r1 (2026-12-08, lane `farmhits`, BASE `ae8139d855`). Tool: `tool
    `make check: no CHECK line (no git HEAD | git status failed | tracked tree dirty)`. The exit status and the
    other output are unchanged. Explicit lines already won over a job's own status, so a batched job's `make check | tail -N`
    now attributes its entry SHA, whatever the steps around it do. It still has to sit at that SHA or name it; that rule is
-   unchanged.
+   unchanged. When a batched job's other step fails, MJS marks the whole job `failed`. So the explicit lines of a `failed`
+   job count too (`aff1cbf6db`); its exit status still never does.
 3. **Record-named jobs.** `--collect-only` also keeps the job that each retained checksummary record names (`# mjs job:`),
    whatever that job's command is. The evaluation times the record from that job's `submitted`. A record that names a job the
    client does not list stays `untimed`.
@@ -71,3 +72,12 @@ the job was unattributed. The only evidence left was the report text, which has 
 Item 4's [H1] finding came from the report text. Its line `make check at 271a448960: PASS exit=0 (... failed in configure ...)`
 holds `failed` in the same clause, so `evidence_revisions` skips it. `per_commit(stem=)` now reads the snapshot's green run at
 the exact SHA. This takes effect once reportlint passes `stem` (see the carry).
+
+## Fresh batched job (step 5)
+
+MJS `261208-095403-56e317` ran at `b049c54473` with the command `bash -c 'make check | tail -3; .venv/bin/python -c "raise
+SystemExit(3)"'`. It ended in state `failed`, exit 3, and `propagates()` is False for it. Its log's last check line was `CHECK
+HEAD b049c54473262d8a400411835e063e9cbecc04c0 exit 0`. In MJS `261208-100727-e88372`, `commitgate.job_runs` (tools at
+`aff1cbf6db`) gave one run: `b049c54473 exit 0 via log line`, with no notes. The same job rerun of the four ranges with those
+tools returned the same verdicts as the table above. The only change is that subrec47 now cites 14 MJS jobs instead of 13,
+because a failed job's log lines are read; its 8 findings are the same.
