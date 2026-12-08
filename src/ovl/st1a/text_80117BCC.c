@@ -2192,6 +2192,7 @@ u32 *Effect_take_sprite_primitive(void);
  * Computes wrapped trig offsets, captures source coordinates, then fills the packet.
  * The allocator is required to return the packet the original code dereferences. */
 void Stg_draw_radial_bands(StgRec *record, s32 index) {
+    /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte (`andi 0xFF` before the compare and the table index). */
     u8 band;
     StgRingTail *work = (StgRingTail *)((u8 *)record + 0x440); /* PS1-layout */
     u32 *packet;
@@ -2200,9 +2201,12 @@ void Stg_draw_radial_bands(StgRec *record, s32 index) {
     s16 angle;
     s16 height;
     s16 radius;
+    /* Byte colours: the asm masks each with `andi 0xFF` when it builds the word (0x8011BF88, 0x8011BFD4, 0x8011BFE4).
+     * Word locals (formlint): red 19, green 13, blue 3 differing lines, 676 against 680 B. */
     u8 red, green, blue;
     StgPos position;
     s32 offset;
+    /* The callers pass 0 or 1; the asm masks the argument (`andi 0xFF`, 0x8011BDEC). Without the cast: 1 differing line. */
     u32 slot = (u8)index;
 
     for (band = 0; band < 24; band++) {
@@ -2227,7 +2231,7 @@ void Stg_draw_radial_bands(StgRec *record, s32 index) {
             offset = (s32)((u32)rcos(angle) * (u32)radius) >> 12;
             position.z = PS1_P(StgRingSlot, work->slots)[slot].pos.z + offset;
             position.y = PS1_P(StgRingSlot, work->slots)[slot].pos.y + height;
-            packet[1] = 0x2E000000 | (blue << 16) | (green << 8) | red;
+            packet[1] = 0x2E000000 | ((u32)blue << 16) | ((u32)green << 8) | red;
             packet[2] = ((u32)(s32)position.y << 16) + (u32)(s32)position.x;
             packet[4] = (s32)position.z;
             packet[3] = 0x3D482040;
