@@ -2322,16 +2322,16 @@ void Stg_hoverer_run(ObjHdr *h) {
     s32 fixed_w;
     s32 scale;
 
-    *(Bytes8 *)((u8 *)record + 0x2C) = *(Bytes8 *)((u8 *)record + 0x14); /* PS1-layout */
+    ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
     fixed_x = record->f1C;
     fixed_y = (s32)record->f20;
     fixed_z = (s32)record->f24;
     fixed_w = (s32)record->f28;
     record->f34 = fixed_x;
-    *(s32 *)((u8 *)record + 0x38) = fixed_y; /* PS1-layout */
-    *(s32 *)((u8 *)record + 0x3C) = fixed_z; /* PS1-layout */
+    ((StgMove *)record)->fix2.y = fixed_y;
+    ((StgMove *)record)->fix2.z = fixed_z;
     record->f40 = fixed_w;
-    *(Bytes8 *)((u8 *)record + 0x5C) = *(Bytes8 *)((u8 *)record + 0x54); /* PS1-layout */
+    ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
     PS1_FN(StgFn, St1a_hoverer_handlers[record->f08])(record);
     *(Bytes8 *)((u8 *)record + 0xAC) = *(Bytes8 *)((u8 *)record + 0x14); /* PS1-layout */
     matrix = (MATRIX *)((u8 *)record + 0x8C); /* PS1-layout */
