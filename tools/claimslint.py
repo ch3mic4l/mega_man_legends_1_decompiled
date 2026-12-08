@@ -606,6 +606,21 @@ def range_findings(base, tip, tid, cwd=None, skip=None, exempt=False):
     return findings, counts
 
 
+def scope_items(cell, key):
+    """The `; `-separated scope items of a row's scope cell, after its `KEY ...: ` lead-in.
+
+    --add compares a new scope with these items exactly, so `text.c` still extends a row naming
+    `src/ovl/st02/text.c`, and `foo.c` a row naming `foo.c (Func_a only)` (slcmd1 review P3 3).
+    """
+    body = cell
+    if body.startswith(key):
+        rest = body[len(key):]
+        colon = rest.find(": ")
+        if colon >= 0:
+            body = rest[colon + 2:]
+    return [item.strip() for item in body.split("; ")]
+
+
 def edit_claim(text, task, lane, scope=None, release=False):
     """Add/extend one lane's live row, or release its exact task; preserve other rows.
 
@@ -635,10 +650,12 @@ def edit_claim(text, task, lane, scope=None, release=False):
     if found:
         i, cells = found[0]
         if release:
+            if not is_live(cells[2]):
+                return text  # already closed: keep its state text (and any annotation) as it is
             cells[2] = "released"
         elif not is_live(cells[2]):
             raise ValueError("task row is already closed; use a new attempt")
-        elif scope.strip() not in cells[1]:
+        elif scope.strip() not in scope_items(cells[1], key):
             cells[1] += "; " + scope.strip()
         else:
             return text

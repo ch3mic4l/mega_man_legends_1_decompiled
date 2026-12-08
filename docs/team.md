@@ -2,6 +2,9 @@
 
 ## Current setup (moved from CLAUDE.md, 2026-10-10; it overrides older text below where they differ)
 
+Orchestrator recipes and numbered lessons (hand merge, fix rounds, queue lessons), read on demand: [orch-recipes](orch-recipes.md);
+handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest: `tools/orch/status.py`.
+
 **The team as of 2026-11-27 (m7-teamdocs1; this block overrides the per-pane text below where they differ).**
 - **One shared queue (user 2026-11-26 20:40, `.team/orch/speedup-2026-11-26.md` item 11).** A task names the **coder type** it needs (Opus,
   Codex Sol, Neon: `servbot add --model`), not a lane, and any free coder of that type takes the next one by priority. A "lane" only names a
