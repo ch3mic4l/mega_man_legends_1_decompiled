@@ -3,6 +3,7 @@ three finding forms with and without class=, a missing review file, re-alerting,
 Synthetic data only: no Servbot, no git, no real clock (`now` is a constant)."""
 import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
@@ -3169,3 +3170,48 @@ def test_watchdog_config_section_is_validated(env, capsys):
     cfgp.write_text("watchdog:\n  bogus: 1\n")
     assert fr.main(env["argv"]) == 2
     assert "watchdog: unknown key bogus" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("text, hours", [("coder_type_queue_below astra ACCEPTED until changed: paused", math.inf),
+    ("ACCEPTED until it changes", math.inf), ("x ACCEPTED for 12h: overnight", 12.0), ("ACCEPTED for 1.5 hours", 1.5),
+    ("coder2 starved ACCEPTED", None), ("ACCEPTED: unchanged backlog", None)])
+def test_acceptance_hours_reads_the_time_a_disposition_states(text, hours):
+    assert fr.acceptance_hours(text) == hours
+
+
+def test_an_until_changed_acceptance_has_no_time_cap_but_a_changed_cause_still_repeats():
+    a = [("coder_type_queue_below", "opus", "queue below")]
+    key = a[0][:2]
+    assert not fr.new_alerts(a, {key: NOW}, NOW + 30 * H, 6, accepted={key: (NOW, True, math.inf)}, accepted_hours=6)[0]
+    assert fr.new_alerts(a, {key: NOW}, NOW + 30 * M, 6, accepted={key: (NOW, False, math.inf)}, accepted_hours=6)[0] == a
+    assert fr.new_alerts(a, {key: NOW}, NOW + 3 * H, 6, accepted={key: (NOW, True, 2.0)}, accepted_hours=6)[0] == a
+
+
+def _queue_below_world(env):
+    d = data(coders=CODERS[:1], tasks=[dict(coder_task("t1", state="running"), pane="mml-coder2")])
+    env["state"]["data"] = d
+    return d
+
+
+def _fired(env, t, capsys):
+    fr.main(at(env, t))
+    return "coder_type_queue_below" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("until", [True, False])
+def test_queue_below_acceptance_survives_task_changes_and_until_changed_survives_six_hours(env, capsys, until):
+    """m7-slwake1 item 3: the gpt-6.2-astra alert fired 9 times in 6 h while ACCEPTED (its lane was off on purpose): the tasks the
+    coders are on were part of the cause, so every new task ended the acceptance; and an acceptance lasted 6 h at most."""
+    d = _queue_below_world(env)
+    assert _fired(env, NOW, capsys)
+    add_acceptance(env, NOW + M, "coder_type_queue_below opus ACCEPTED" + (" until changed" if until else "") + ": opus paused")
+    assert not _fired(env, NOW + 31 * M, capsys)
+    d["tasks"] = [dict(coder_task("t2", state="running"), pane="mml-coder2")]      # another task: the same cause
+    assert not _fired(env, NOW + 2 * H, capsys)
+    assert _fired(env, NOW + 7 * H, capsys) is not until                          # plain ACCEPTED keeps its 6 h cap
+    if until:
+        c4 = dict(CODERS[0], pane="mml-coder4", lane="lane4", worktrees=["/home/u/MML1-lane4"])
+        d["coders"] = [CODERS[0], c4]                                                # one more opus coder: the subject changed
+        d["agent_states"] = {c["pane"]: agent_rec(c) for c in d["coders"]}
+        d["tasks"].append(dict(coder_task("t3", state="running", lane="lane4"), pane="mml-coder4"))
+        assert _fired(env, NOW + 7 * H + M, capsys)

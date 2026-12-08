@@ -1877,6 +1877,11 @@ def alert_cause(key, subject, text, figures):
         text = re.sub(r"context [\d,]+ tokens", "context <usage> tokens", text)
         text = re.sub(r"last request at .*?: input", "last request: input", text)
         return (text, (figures.get("orch_context") or {}).get("session"))
+    if key == "coder_type_queue_below":
+        # m7-slwake1 (sesslog 2026-12-07 item 5): the subject is the model and how many of its coders are enabled; which tasks they
+        # are on and which are parked change every hour and are observations (the Astra alert repeated 9 times in 6 h while ACCEPTED)
+        m = re.search(r"\ball (\d+) enabled\b", text)
+        return ("enabled", int(m.group(1))) if m else text
     return text
 
 
@@ -1923,6 +1928,19 @@ def disposition_accepts(text, key, subject, coder=None):
     return False
 
 
+UNTIL_CHANGED_RE = re.compile(r"\buntil (?:it |the (?:cause|subject) )?chang(?:ed|es)\b", re.I)
+FOR_HOURS_RE = re.compile(r"\bfor (\d+(?:\.\d+)?) ?h(?:ours?)?\b", re.I)
+
+
+def acceptance_hours(text):
+    """The time a disposition states for itself (m7-slwake1): `ACCEPTED until changed` -> inf (muted until the cause changes or the
+    alert clears), `ACCEPTED for 12h` -> 12.0; None -> the configured accepted_realert_hours."""
+    if UNTIL_CHANGED_RE.search(text):
+        return math.inf
+    m = FOR_HOURS_RE.search(text)
+    return float(m.group(1)) if m else None
+
+
 def accepted_alerts(store, alerts, figures, now, hours):
     """Bind acceptances to the alert event and figures visible when they were written.
 
@@ -1963,7 +1981,7 @@ def accepted_alerts(store, alerts, figures, now, hours):
                 same = False
             else:
                 same = same_alert_cause(key, original, current)
-            result[(key, subject)] = (at, same)
+            result[(key, subject)] = (at, same, acceptance_hours(text))
     return result
 
 
@@ -1981,9 +1999,10 @@ def new_alerts(alerts, in_force, now, realert_hours, per_key=None, accepted=None
         if repeat_seconds > REALERT_SLACK:
             repeat_seconds -= REALERT_SLACK
         acceptance = (accepted or {}).get((k, s))
+        hours = accepted_hours if acceptance is None or len(acceptance) < 3 or acceptance[2] is None else acceptance[2]
         if last is not None and acceptance is not None and not acceptance[1]:
             kinds[(k, s)] = "repeat"
-        elif last is not None and acceptance is not None and 0 <= now - max(last, acceptance[0]) < accepted_hours * 3600:
+        elif last is not None and acceptance is not None and 0 <= now - max(last, acceptance[0]) < hours * 3600:
             kinds[(k, s)] = "hold"
         elif last is not None and acceptance is not None:
             kinds[(k, s)] = "repeat"
