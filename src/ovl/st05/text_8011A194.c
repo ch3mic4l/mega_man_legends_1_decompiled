@@ -7297,6 +7297,22 @@ void Stg_near_obj_register(StgRec *obj);
 extern s8 D_800B56B7[], D_800B56B8[];
 extern u8 St05_aimed_shot_collision_bounds[];
 
+/* Unsigned high halves of the shot's fixed-point position. Each field is read
+ * with lhu by Stg_shot_init (cb28/cb2c/cb30) and Stg_update_aimed_shot
+ * (cd00/cd08/cd0c), offsets in the st05 object. Low halves remain padding. */
+typedef struct {
+    u8 pad00[0x1E];
+    u16 x_hi;       /* 0x1E */
+    u8 pad20[2];
+    u16 y_hi;       /* 0x22 */
+    u8 pad24[2];
+    u16 z_hi;       /* 0x26 */
+} St05ShotPosHi;
+PS1_LAYOUT(St05ShotPosHi, 0x28);
+STATIC_ASSERT(STG_OFF(St05ShotPosHi, x_hi) == 0x1E, st05shotposhi_x);
+STATIC_ASSERT(STG_OFF(St05ShotPosHi, y_hi) == 0x22, st05shotposhi_y);
+STATIC_ASSERT(STG_OFF(St05ShotPosHi, z_hi) == 0x26, st05shotposhi_z);
+
 /* Initializes a shot from its heading or the player aim, with random spread.
  * Builds its matrix and velocity, saves its starting position, advances the shot
  * state, spawns its effect, registers it nearby, and plays sound 0x120. */
@@ -7344,7 +7360,7 @@ void Stg_shot_init(StgRec *shot) {
             break;
         }
     }
-    matrix = (MATRIX *)((u8 *)shot + 0x8C); /* PS1-layout */
+    matrix = &((St05ModelRec *)shot)->mtx;
     RotMatrixYXZ(&rotation, matrix);
     /* Independent vector fields may be initialized in any order (11-01 ruling). */
     vector.vy = 0x1000;
@@ -7378,9 +7394,9 @@ void Stg_shot_init(StgRec *shot) {
         shot->f20 = (u32)shot->f20 + shot->vel_y * 0x1C0;
         shot->f24 = (u32)shot->f24 + shot->vel_z * 0x1C0;
     }
-    position_x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    position_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
-    position_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
+    position_x = ((St05ShotPosHi *)shot)->x_hi;
+    position_y = ((St05ShotPosHi *)shot)->y_hi;
+    position_z = ((St05ShotPosHi *)shot)->z_hi;
     shot->pos.x = position_x;
     *(u16 *)((u8 *)shot + 0xAC) = position_x; /* PS1-layout: fAC/fAD as one halfword */
     shot->pos.y = position_y;
@@ -7388,7 +7404,7 @@ void Stg_shot_init(StgRec *shot) {
     shot->pos.z = position_z;
     shot->fB0 = position_z;
     *(St05P16 *)((u8 *)shot + 0x34) = *(St05P16 *)((u8 *)shot + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
-    *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)shot)->pos2 = shot->pos;
     shot->fB4 = 0x02808080;
     shot->f02 = 0x82;
     func_8002F9C4((u8 *)shot, NULL);
