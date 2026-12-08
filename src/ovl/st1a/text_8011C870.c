@@ -43,13 +43,13 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
         if (o != NULL) {
             ((ObjHdr *)o)->flag = 1;
             ((ObjHdr *)o)->kind = 0x33;
-            o[3] = 0xFC; /* PS1-layout */
-            *(s16 *)(o + 0x14) = 0xC8; /* PS1-layout */
-            *(s16 *)(o + 0x16) = 0xC8; /* PS1-layout */
-            *(s16 *)(o + 0x18) = 0xC8; /* PS1-layout */
-            *(s16 *)(o + 0x1A) = 0x700; /* PS1-layout */
+            ((StgRec *)o)->f03 = 0xFC;
+            ((StgRec *)o)->pos.x = 0xC8;
+            ((StgRec *)o)->pos.y = 0xC8;
+            ((StgRec *)o)->pos.z = 0xC8;
+            ((StgRec *)o)->pos.w = 0x700;
             o[0xB] = 0x20; /* PS1-layout; matching form: byte +0xB is stored before +0xA (forward order changes two lines) */
-            o[0xA] = 0; /* PS1-layout */
+            ((StgRec *)o)->state = 0;
         }
         Sound_queue_command(0x20C, 0, 0);
         Hud_life_gauge_blink_clear();
