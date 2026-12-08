@@ -2976,25 +2976,19 @@ void St1a_step_carried_shot(StgRec *record) {
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
  * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
 void Stg_advance_record_state(StgRec *h) {
-    u8 *record_bytes = (u8 *)h;
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    record_bytes[8]++;
+    h->f08++;
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family (its b copy in st1a by the suffix rule): eleven
  * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
 void Stg_advance_record_state_b(StgRec *h) {
-    u8 *record_bytes = (u8 *)h;
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    record_bytes[8]++;
+    h->f08++;
 }
 
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family (its c copy in st1a by the suffix rule): eleven
  * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
 void Stg_advance_record_state_c(StgRec *h) {
-    u8 *record_bytes = (u8 *)h;
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    record_bytes[8]++;
+    h->f08++;
 }
 extern s16 D_80133130;
 void MainGate_queue_homing_trail_near_object(StgRec *arg0);
