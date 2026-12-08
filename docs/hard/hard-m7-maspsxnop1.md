@@ -215,4 +215,16 @@ print("N1: substituted", end - start, "->", len(body), "chars")
 
 ## Results
 
-(filled in from the MJS jobs below)
+| MJS job | Revision | Result |
+|---|---|---|
+| `261208-092500-3f1a31` | `6b8cec62a1` (first design) | `make check` green (253 C objects, fresh clone), 324 + 151 tests passed; whole-tree comparison **FAIL**: 27 files with `.loc`/`LM` lines moved (above); the N1 diff did not run (stale ELF: the step had no build) |
+| `261208-093126-ca6f9c` | `6b8cec62a1` | `make check` green (the commit hook's record of that commit) |
+| `261208-093140-c673ff` | `4e70c7a2b9` (kept design) | `make check` green (253 C objects built in the job's fresh clone); `tools/maspsx-patch.sh status` 0001-0003 applied; `tests/test_maspsx_hilo_load.py` + the four maspsx-related test files: 324 passed; `tools/maspsx/tests`: 151 passed, 12 subtests; whole-tree comparison **PASS** (below); F246 committed body 2 differing lines, **N1 body MATCH** |
+
+Whole-tree comparison at `4e70c7a2b9`: 231 C files x 2 (plain, `-DNON_MATCHING`), compilers logo, main, overlays; 0 failed stages. Plain: 0
+files differ. `-DNON_MATCHING`: 1 file, 2 lines, both `+ nop` in `Shl_append_beam_segments` (`src/ovl/shl_0d/text.c`). The patch's `nop`
+comment appears exactly at those 2 sites (where the `mult` reads the load, the old load-delay `nop` is already there, so the patch adds
+nothing and writes no comment).
+
+F246 (`Shl_append_beam_segments`, `tools/diff.py --nonmatching`): committed FUNCTIONAL body 4 -> **2** differing lines (the +0x5A0 register
+choice); fableswarm2 w6's N1 body (above) 2 -> **MATCH** (768 -> 776 B). Its promotion (functest, lints, naming pass) is a separate task.
