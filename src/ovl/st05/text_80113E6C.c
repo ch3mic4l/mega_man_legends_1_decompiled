@@ -1888,19 +1888,19 @@ void St05_update_support_choice_actor(StgRec *rec) {
     u8 animation;
 
     rec->prev_anim_id = rec->anim_id;
-    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f34 = rec->f1C;
     STG_SET_HALF_PAIR_WORD(rec->f38.x, rec->f38.y, rec->f20);
     STG_SET_HALF_PAIR_WORD(rec->f38.z, rec->f38.w, rec->f24);
     rec->f40 = rec->f28;
-    *(StgPos *)((u8 *)rec + 0x5C) = *(StgPos *)((u8 *)rec + 0x54); /* PS1-layout */
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     PS1_FN(StgFn, St05_support_choice_actor_mode_handlers[rec->f09])(rec);
-    if (*(u16 *)((u8 *)rec + 0x348) & 1) { /* PS1-layout: the flags halfword of the +0x348 group */
+    if (rec->sub.flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        *(u16 *)((u8 *)rec + 0x348) = *(u16 *)((u8 *)rec + 0x348) & 0xFFFE; /* PS1-layout: the flags halfword of the +0x348 group */
+        rec->sub.flags = rec->sub.flags & 0xFFFE;
     }
     animation = rec->anim_id;
     if (rec->prev_anim_id != animation) {
