@@ -2187,10 +2187,10 @@ typedef struct {
 } StgRingSlot;
 PS1_LAYOUT(StgRingSlot, 0x10C);
 u32 *Effect_take_sprite_primitive(void);
-/* Draws the active radial bands for one byte-selected actor slot.
- * Reads the band table and age again after allocating each packet.
- * Computes wrapped trig offsets, captures source coordinates, then fills the packet.
- * The allocator is required to return the packet the original code dereferences. */
+/* Draws the ring of one entry (`index` 0 or 1) of the record's entry table: for each of the 24 bands whose 16-frame window
+ * holds the entry's age, takes a sprite packet (Effect_take_sprite_primitive, never checked for NULL) and places it around
+ * the entry's position at the band's angle, with radius and height shrinking and the grey level rising (to 128) over the
+ * window. Reads the age and the entry table again after each call. Called by the sequential-rings and spinning-rings states. */
 void Stg_draw_radial_bands(StgRec *record, s32 index) {
     /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte (`andi 0xFF` before the compare and the table index). */
     u8 band;

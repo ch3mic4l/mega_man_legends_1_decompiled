@@ -1298,3 +1298,11 @@ The final part counter is signed while the existing subrecord field is unsigned,
 owner-joint read is unsigned while the shared position component is signed. These remain raw
 and tagged. The survey reached EOF; remaining raw groups are work for a later pass, not an
 exhaustion claim.
+
+### m7-fbst1a1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8011BDD8` | `Stg_draw_radial_bands` | func (MATCHING) | m7-fbst1a1 r1: name kept (m7-stgfn1 r1); behaviour: draws one sprite packet per band of `D_80132DFC` whose window holds the entry's age. Locals `work` (the 0x440 block), `age` (the entry's age, then the time since the band's start), `angle`, `height`, `radius`, `red`/`green`/`blue`, `position`, `offset`, `slot`. (`src/ovl/st1a/text_80117BCC.c`) |
+| `st1a` type | `StgRingTail` (`slots` 0x60, `age[2]` 0x72) | type (file-local) | behaviour: the 0x440 block as `Stg_draw_radial_bands` reads it: `slots` is the entry-table address `Stg_foe_take_kind_30_effect` reads as `StgRecSlots.f4A0`; `age[]` are the two bytes the ring states count as `StgTail440C.f72`/`f73` and test signed. |
+| `st1a` type | `StgRingSlot` (`pos` 0x14, 0x10C bytes) | type (file-local) | behaviour: one entry of that table as far as `Stg_draw_radial_bands` reads it: its `StgPos`, at the record head's own offset. |
