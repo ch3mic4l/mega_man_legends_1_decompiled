@@ -207,7 +207,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
     switch (obj->state) {
     case 0:
         pl->f09 = 0x10;
-        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         obj->state++;
         break;
     case 1:
@@ -235,7 +235,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         break;
     case 4:
         pl->f09 = 0x11;
-        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         obj->state++;
         break;
     case 5:
@@ -264,7 +264,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
@@ -282,7 +282,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
@@ -308,7 +308,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
     case 21:
         if (func_8003A13C() == 0) {
             pl->f09 = 0;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             pl->f184 = 0;
             obj->f08 = 1;
             obj->f09 = 0;
@@ -333,6 +333,45 @@ void Stg_flags_220_advance(void);
 extern u32 D_8008CE0C;
 extern s16 St10_chance_event_offsets[4][2];
 
+/* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here).
+ * The file's other handlers use it as the view of the same words: the matrix words m at 0x18 (Stg_chance_event_step, the award and hold-marker
+ * handlers) and the halfword f3E (Stg_award_b_init); m7-subrec32. The readers of the words at 0x44 (u32) and 0x48 (s32) use the
+ * St10OrbWords44 view below instead, as St05Orb's f44 (s32) and f48 (u32) have the other signedness (m7-subrec32fix1). */
+typedef struct {
+    u8 f00;
+    u8 pad01[2];
+    u8 f03;
+    u8 pad04[4];
+    u8 f08;
+    u8 f09;
+    u8 f0A;
+    u8 pad0B;
+    u8 f0C;
+    s8 f0D;
+    u8 pad0E;
+    s8 f0F;
+    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u8 pad14[4];
+    u32 m[8];     /* 0x18 */
+    u8 pad38[6];
+    s16 f3E;      /* 0x3E */
+    u32 f40;      /* 0x40 */
+    s32 f44;      /* 0x44 */
+    u32 f48;      /* 0x48 */
+    u32 f4C;      /* 0x4C */
+} St05Orb;
+PS1_LAYOUT(St05Orb, 0x50);
+
+/* The words at 0x44 and 0x48 of the same record, with the signedness their readers load them with (m7-subrec32fix1):
+ * f44_word (u32), the linked record's address or the scene flag: Stg_chance_event_step, Stg_award_a_part_move, Stg_award_a_ready,
+ * Stg_award_b_ready; f48_word (s32), the 16.16 height: Stg_award_a_part_move and W48's readers (Stg_award_a_wait, Stg_award_b_wait).
+ * The s32 word at 0x4C has one reader function (Stg_award_a_part_move) and stays tagged. */
+typedef struct {
+    u8 pad00[0x44];
+    u32 f44_word; /* 0x44 */
+    s32 f48_word; /* 0x48 */
+} St10OrbWords44;
+PS1_LAYOUT(St10OrbWords44, 0x4C);
 /* Switch on state (pl = Player_work); state++ unless stated.
  * 0: pl->fBD |= 0x40; when Actor_has_weapon_action(pl) is 0: pl->f09 = 0x10, pl byte 0xA = 0, state++.
  * 1: when f0C has mask 2: state = 0x1E; else when rand() & 1: Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
@@ -360,7 +399,7 @@ void Stg_chance_event_step(StgRec *obj) {
         pl->fBD |= 0x40;
         if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
@@ -396,7 +435,7 @@ void Stg_chance_event_step(StgRec *obj) {
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
@@ -418,14 +457,14 @@ void Stg_chance_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
     case 16:
         if (!(D_80098A58 & 0x08000000) && (pl->fA7 < 0)) {
             pl->f09 = 0x10;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
@@ -437,7 +476,7 @@ void Stg_chance_event_step(StgRec *obj) {
     case 20:
         obj->f03 += 4;
         func_8002F9C4((u8 *)obj, &obj->f03);
-        m = (u32 *)((u8 *)obj + 0x18); /* PS1-layout: the MATRIX at 0x18 is cleared with word stores, as the original does; matching form: named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
+        m = ((St05Orb *)obj)->m; /* the MATRIX at 0x18 is cleared with word stores, as the original does; matching form: named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
         m[0] = 0x1000;
         m[1] = 0;
         m[2] = 0x1000;
@@ -510,7 +549,7 @@ void Stg_chance_event_step(StgRec *obj) {
         }
         break;
     case 31:
-        p = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)) /* PS1-layout */;
+        p = PS1_P(StgRec, ((St10OrbWords44 *)obj)->f44_word);
         if ((s8)p->f00 == 0) {
             obj->state = 0x28;
         }
@@ -519,7 +558,7 @@ void Stg_chance_event_step(StgRec *obj) {
         if (func_8003A13C() == 0) {
             if (!(obj->f0C & 8)) {
                 pl->f09 = 0x10;
-                *(u8 *)((u8 *)pl + 0xA) = 2; /* PS1-layout */
+                pl->f0A = 2;
                 pl->f184 = 0;
                 pl->fBD &= 0xBF;
             }
@@ -618,31 +657,6 @@ void Stg_award_a_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St10_award_a_handlers[obj->f08])(obj);
 }
 
-/* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
-typedef struct {
-    u8 f00;
-    u8 pad01[2];
-    u8 f03;
-    u8 pad04[4];
-    u8 f08;
-    u8 f09;
-    u8 f0A;
-    u8 pad0B;
-    u8 f0C;
-    s8 f0D;
-    u8 pad0E;
-    s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
-    u8 pad14[4];
-    u32 m[8];     /* 0x18 */
-    u8 pad38[6];
-    s16 f3E;      /* 0x3E */
-    u32 f40;      /* 0x40 */
-    s32 f44;      /* 0x44 */
-    u32 f48;      /* 0x48 */
-    u32 f4C;      /* 0x4C */
-} St05Orb;
-PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
 extern u8 D_80114970[];
 /* Init: f00 |= 6; when f03 is 0: f44 = f3E, f3E = 0. func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f0F << 6, m); f40 = 0x808080; f10 = the address of D_80114970; f48, f4C = 0; f08++. */
@@ -714,7 +728,7 @@ void Stg_award_a_state_run(StgRec *obj) {
     PS1_FN(StgFn, St10_award_a_mode_handlers[obj->f09])(obj);
 }
 
-#define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
+#define W48(r) (((St10OrbWords44 *)(r))->f48_word)
 s32 Stg_award_a_ready(StgRec *arg0);
 void Stg_award_a_part_spawn(StgRec *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -825,15 +839,15 @@ void Stg_award_a_turn(StgRec *rec) {
     case 2:
         if ((s8)rec->f0F != rec->f0B) {
             STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-            *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
-            RotMatrixZ((s32)((u32)St10_award_a_roll_angles[rec->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
-            RotMatrixY(rec->f0B << 6, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+            ((St05Orb *)rec)->m[1] = 0;
+            ((St05Orb *)rec)->m[2] = 0x1000;
+            ((St05Orb *)rec)->m[3] = 0;
+            ((St05Orb *)rec)->m[4] = 0x1000;
+            ((St05Orb *)rec)->m[5] = 0;
+            ((St05Orb *)rec)->m[6] = 0;
+            ((St05Orb *)rec)->m[7] = 0;
+            RotMatrixZ((s32)((u32)St10_award_a_roll_angles[rec->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((St05Orb *)rec)->m);
+            RotMatrixY(rec->f0B << 6, (MATRIX *)((St05Orb *)rec)->m);
             rec->f0B = (rec->f0B + 1) & 0x3F;
             return;
         }
@@ -896,7 +910,7 @@ void Stg_award_a_part_spawn(StgRec *rec) {
         rec->f30 = 0;
         rec->f34 = 0;
         /* NEEDED (formlint): removing (s8) changes 1 line, 216 -> 216 B. */
-        RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: matrix view at +0x18 (8 words), libgte call */
+        RotMatrixY((s8)rec->f0F * 64, (MATRIX *)((St05Orb *)rec)->m);
         rec->f09 = 0;
     }
 }
@@ -905,16 +919,25 @@ void Stg_award_a_part_spawn(StgRec *rec) {
 void Stg_award_a_part_pose(StgRec *obj) {
     /* the MATRIX at 0x18 is set to identity with word stores, as the original does */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
-    RotMatrixZ((s32)((u32)St10_award_a_roll_angles[obj->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
-    RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+    ((St05Orb *)obj)->m[1] = 0;
+    ((St05Orb *)obj)->m[2] = 0x1000;
+    ((St05Orb *)obj)->m[3] = 0;
+    ((St05Orb *)obj)->m[4] = 0x1000;
+    ((St05Orb *)obj)->m[5] = 0;
+    ((St05Orb *)obj)->m[6] = 0;
+    ((St05Orb *)obj)->m[7] = 0;
+    RotMatrixZ((s32)((u32)St10_award_a_roll_angles[obj->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((St05Orb *)obj)->m);
+    RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((St05Orb *)obj)->m);
 }
+
+/* The word at 0x0C of an award record: its bytes f0C..f0F read as one word (PS1-layout view over the head of the record).
+ * Stg_award_a_part_move (on the holder) and Stg_award_a_ready test (word & 0xFFFF00) == 0x100100, that is f0D == 1 and
+ * f0E == 0x10, with one lw each (m7-subrec32). */
+typedef struct {
+    u8 pad00[0xC];
+    u32 f0C_word;  /* 0x0C */
+} St10AwardWord0C;
+PS1_LAYOUT(St10AwardWord0C, 0x10);
 
 void Stg_award_a_burst_spawn(StgRec *arg0);
 
@@ -927,7 +950,7 @@ void Stg_award_a_part_move(StgRec *record) {
      * B.
      */
     s16 lim;
-    StgRec *obj = (StgRec *)PS1_P(StgRec, *(u32 *)((u8 *)record + 0x44)); /* PS1-layout */
+    StgRec *obj = (StgRec *)PS1_P(StgRec, ((St10OrbWords44 *)record)->f44_word);
 
     switch (record->f09) {
     case 0:
@@ -936,14 +959,14 @@ void Stg_award_a_part_move(StgRec *record) {
         STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, (s32)((u32)(s32)record->f38.y << 0x10));
         /* fallthrough */
     case 1:
-        if ((*(u32 *)((u8 *)obj + 0xC) & 0xFFFF00) == 0x100100) { /* PS1-layout */
+        if ((((St10AwardWord0C *)obj)->f0C_word & 0xFFFF00) == 0x100100) {
             Stg_award_a_burst_spawn(obj);
         }
         record->f09++;
         /* fallthrough */
     case 2:
         lim = (u16)obj->f38.y - 0x50; /* limit read first, as locals y/lim: the plain form schedules the loads differently */
-        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, *(s32 *)((u8 *)record + 0x48) /* PS1-layout */ - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
+        STG_SET_HALF_PAIR_WORD(record->vel_z, record->f4A, ((St10OrbWords44 *)record)->f48_word - *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */);
         y = record->f4A;
         record->f38.y = y;
         STG_SET_HALF_PAIR_WORD(record->accel_x, record->accel_y, *(s32 *)((u8 *)record + 0x4C) /* PS1-layout */ + 0xFFFC0000);
@@ -953,33 +976,33 @@ void Stg_award_a_part_move(StgRec *record) {
             obj->f09 = 0;
             STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
             STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
-            func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
+            func_8002F9C4((u8 *)obj, &obj->f03);
             /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
             STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-            RotMatrixX(0, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
-            RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
-            RotMatrixZ(0, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+            ((St05Orb *)obj)->m[1] = 0;
+            ((St05Orb *)obj)->m[2] = 0x1000;
+            ((St05Orb *)obj)->m[3] = 0;
+            ((St05Orb *)obj)->m[4] = 0x1000;
+            ((St05Orb *)obj)->m[5] = 0;
+            ((St05Orb *)obj)->m[6] = 0;
+            ((St05Orb *)obj)->m[7] = 0;
+            RotMatrixX(0, (MATRIX *)((St05Orb *)obj)->m);
+            RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((St05Orb *)obj)->m);
+            RotMatrixZ(0, (MATRIX *)((St05Orb *)obj)->m);
             Pool_defer_classE0_free((u8 *)record);
             return;
         }
         /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
         STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)record + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x28) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x2C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x30) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x34) = 0; /* PS1-layout */
-        RotMatrixZ((s16)St10_award_a_roll_angles[obj->f0B & 7], (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout */
-        RotMatrixY(((s32)(s8)record->f0F) * 64, (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout */
+        ((St05Orb *)record)->m[1] = 0;
+        ((St05Orb *)record)->m[2] = 0x1000;
+        ((St05Orb *)record)->m[3] = 0;
+        ((St05Orb *)record)->m[4] = 0x1000;
+        ((St05Orb *)record)->m[5] = 0;
+        ((St05Orb *)record)->m[6] = 0;
+        ((St05Orb *)record)->m[7] = 0;
+        RotMatrixZ((s16)St10_award_a_roll_angles[obj->f0B & 7], (MATRIX *)((St05Orb *)record)->m);
+        RotMatrixY(((s32)(s8)record->f0F) * 64, (MATRIX *)((St05Orb *)record)->m);
         obj->f0B++;
         return;
     }
@@ -990,8 +1013,8 @@ s32 Sce_flag_test(u32 arg0);
 s32 Stg_award_a_ready(StgRec *obj) {
     u32 scene_flag;
 
-    scene_flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
-    if ((*(u32 *)((u8 *)obj + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
+    scene_flag = ((St10OrbWords44 *)obj)->f44_word;
+    if ((((St10AwardWord0C *)obj)->f0C_word & 0xFFFF00) != 0x100100) {
         if (scene_flag == 0 || Sce_flag_test(scene_flag) != 0) {
             if (Sce_flag_test((s8)obj->f0C + 0x400) == 0) {
                 if ((s8)obj->f0E != -1) {
@@ -1050,20 +1073,20 @@ void Stg_award_b_init(StgRec *obj) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger (0x28, not 0x18) */
 
     obj->f00 |= 6; /* written first: its byte is read before the 0x3E halfword in the original */
-    saved = *(s16 *)((u8 *)obj + 0x3E); /* PS1-layout */
-    *(s16 *)((u8 *)obj + 0x3E) = 0; /* PS1-layout */
+    saved = ((St05Orb *)obj)->f3E;
+    ((St05Orb *)obj)->f3E = 0;
     STG_SET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y, saved);
-    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+    func_8002F9C4((u8 *)obj, &obj->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
-    RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((u8 *)obj + 0x18) /* PS1-layout */);
+    ((St05Orb *)obj)->m[1] = 0;
+    ((St05Orb *)obj)->m[2] = 0x1000;
+    ((St05Orb *)obj)->m[3] = 0;
+    ((St05Orb *)obj)->m[4] = 0x1000;
+    ((St05Orb *)obj)->m[5] = 0;
+    ((St05Orb *)obj)->m[6] = 0;
+    ((St05Orb *)obj)->m[7] = 0;
+    RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((St05Orb *)obj)->m);
     obj->f40 = 0x808080;
     obj->f10 = (s32)PS1_A(D_8011499C);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
@@ -1158,7 +1181,7 @@ void Stg_award_b_end(StgRec *obj) {
 s32 Stg_award_b_ready(StgRec *obj) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
+    flag = ((St10OrbWords44 *)obj)->f44_word;
     if (flag == 0 || Sce_flag_test(flag) != 0) {
         if (Sce_flag_test(obj->f0C + 0x400) == 0) {
             if ((s8)obj->f0E != -1) {
@@ -1206,22 +1229,22 @@ void Stg_hold_marker_init(StgRec *obj) {
     obj->f00 = flags | 2;
     if (obj->f03 == 0) {
         obj->f00 = flags | 6;
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
+        func_8002F9C4((u8 *)obj, &obj->f03);
         /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout: fields of the enclosing record */ /* PS1-layout */
+        ((St05Orb *)obj)->m[2] = 0x1000;
+        ((St05Orb *)obj)->m[4] = 0x1000;
+        ((St05Orb *)obj)->m[1] = 0;
+        ((St05Orb *)obj)->m[3] = 0;
+        ((St05Orb *)obj)->m[5] = 0;
+        ((St05Orb *)obj)->m[6] = 0;
+        ((St05Orb *)obj)->m[7] = 0;
         /* the scale is stored z, y, x: the order x, y, z changes two lines */
         sc.vz = 0x300;
         sc.vy = 0x300;
         sc.vx = 0x300;
-        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), &sc); /* PS1-layout */
-        RotMatrixX(0x400, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((St05Orb *)obj)->m, &sc);
+        RotMatrixX(0x400, (MATRIX *)((St05Orb *)obj)->m);
         obj->f40 = 0x808080;
     } else {
         idx = 0;
@@ -1233,14 +1256,14 @@ void Stg_hold_marker_init(StgRec *obj) {
             idx++;
         }
         obj->f00 |= 0x28;
-        *(u8 *)((u8 *)obj + 0x22) = St10_hold_marker_size_rows[obj->f03][0]; /* PS1-layout */
-        *(u8 *)((u8 *)obj + 0x23) = St10_hold_marker_size_rows[obj->f03][1]; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x24) = St10_hold_marker_size_rows[obj->f03][2]; /* PS1-layout */
-        *(u16 *)((u8 *)obj + 0x26) = St10_hold_marker_size_rows[obj->f03][3]; /* PS1-layout */
+        ((StgFx *)obj)->f22 = St10_hold_marker_size_rows[obj->f03][0];
+        ((StgFx *)obj)->f23 = St10_hold_marker_size_rows[obj->f03][1];
+        ((StgFx *)obj)->f24 = St10_hold_marker_size_rows[obj->f03][2];
+        ((StgFx *)obj)->f26 = St10_hold_marker_size_rows[obj->f03][3];
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x8080, 0x80); /* the store order of 0x18/0x1C/0x1E/0x20 is the one that matches */
-        *(s16 *)((u8 *)obj + 0x1C) = obj->f38.x; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x1E) = obj->f38.y; /* PS1-layout */
-        *(s16 *)((u8 *)obj + 0x20) = obj->f38.z; /* PS1-layout */
+        ((StgFx *)obj)->f1C = obj->f38.x;
+        ((StgFx *)obj)->f1E = obj->f38.y;
+        ((StgFx *)obj)->f20 = obj->f38.z;
         if (obj->f03 != 3) {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
                 ((((u32)(s32)St10_hold_marker_stage_rows[idx].f6 << 6) | (u32)(St10_hold_marker_stage_rows[idx].f4 / 16)) << 0x10) |
@@ -1248,7 +1271,7 @@ void Stg_hold_marker_init(StgRec *obj) {
         } else {
             STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y,
                 ((u32)St10_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St10_hold_marker_stage_rows[idx].f2 << 5) | St10_hold_marker_stage_rows[idx].f3 | 0x3EC00000);
-            *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout */
+            *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout: two lhu reads, the StgFx fields f1E/f24 are s16 */
         }
     }
     obj->f10 = (s32)PS1_A(D_801149B4);
