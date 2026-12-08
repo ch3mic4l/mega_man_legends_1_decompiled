@@ -1239,7 +1239,7 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
         if (((PL_WORK *)D_800B51B0)->life >= 0) {
             ((PL_WORK *)D_800B51B0)->f449 = 1;
             record->f6E = 0;
-            *(s16 *)(hit_work + 0x98) = -1; /* PS1-layout: the halfword at record 0x4D8 */
+            ((StgSub440 *)hit_work)->f98 = -1;
             record->f09 = 7;
             record->state = 0;
             record->f0B = 0;
