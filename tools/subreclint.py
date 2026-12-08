@@ -17,7 +17,11 @@ typed fields, and their reviews kept sending them back for the same two rules. T
                  that name the field: a load at its offset with its width and signedness (any load inside an aggregate), or keep a raw view
                  of it with an explicit cast of that width and signedness (`*(u16 *)((u8 *)r + 0xC0)`, `u16 *p = (u16 *)((u8 *)r + 0xBC); p[2]`).
                  Stores, init clears and repeated reads in one function do not count. Padding (`pad*`, `unk*`, `_*`) is not a field. An
-                 aggregate with fewer than two readers whose address is taken (`&r->mat` to a call) is `unproven`, not M33.
+                 aggregate with fewer than two readers whose address is taken (`&r->mat` to a call) is `unproven`, not M33. A reader counts
+                 only when its load's base is the access's ABI parameter register ($a0-$a3); a typed reader whose matching load uses another
+                 base (a local, a parameter moved to $s0) is an unproven reader: when proven + unproven readers reach two but proven ones
+                 alone do not, the field is `unproven`, not M33. Only a `*_SET_*` macro's destination arguments are stores (`SET_DESTS`);
+                 its value arguments are reads; a SET macro the table lacks is `unproven`.
   unproven       An access the lint cannot map to an opcode (no load or store at its offset in the function, a base whose type it cannot
                  read, a non-constant index, a pointer member followed by `->`) is a finding, never a pass (retro 2026-12-07 #3).
 
@@ -287,7 +291,40 @@ def member_line(text, tname, member):
 
 
 NUM = r"(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*"
-MACRO = re.compile(r"\b(?:PS1|STG)_(?:SET|GET)_\w+\s*\(")
+MACRO = re.compile(r"\b(?:PS1|STG)_(SET|GET)_(\w+)\s*\(")
+# The destination arguments (0-based) of each `PS1_SET_*`/`STG_SET_*` macro (include/ps1ops.h, include/ovl/stgrec.h,
+# include/psyq/libgpu.h): only those are stores; every other argument is a value, read. A SET macro missing here is `unproven`.
+SET_DESTS = {
+    "HALF_PAIR": (0, 1), "BYTE_PAIR": (0, 1), "BYTE_PAIR_HALF": (0, 1), "HALF_PAIR_WORD": (0, 1),
+    "BYTE_QUAD": (0, 1, 2, 3), "BYTE_QUAD_WORD": (0, 1, 2, 3),
+    "BYTE_BYTE_HALF": (0, 1, 2), "BYTE_BYTE_HALF_WORD": (0, 1, 2), "HALF_BYTE_BYTE": (0, 1, 2), "HALF_BYTE_BYTE_WORD": (0, 1, 2),
+    "CAMERA_PROBE": (0, 1, 2), "HALF_VIA": (2,), "SCALEZ_COLOUR": (0,), "WORD_SCALAR": (0,), "WORD_HALF": (0,), "WORD_BYTE": (0,),
+    "TAG_WORD": (0,), "MATRIX_PAD_WORD": (0,), "MATRIX_ROT_WORDS": (0,), "BYTES_HALF": (0,), "BYTES_MATRIX": (0,), "SCRATCH_WORD": (),
+}
+
+
+def macro_args(line, open_):
+    """[(start, end)] of the top-level arguments of the call whose `(` is at `open_` (nested parentheses skipped with
+    extentlint.match_close); an unclosed call's last span runs to the line end (a later line of the call is outside every span)."""
+    close = extentlint.match_close(line, open_)
+    end = close if close >= 0 else len(line)
+    spans, start, i = [], open_ + 1, open_ + 1
+    while i < end:
+        c = line[i]
+        if c == "(":
+            j = extentlint.match_close(line, i)
+            if j < 0 or j > end:
+                break
+            i = j + 1
+            continue
+        if c == ",":
+            spans.append((start, i))
+            start = i + 1
+        i += 1
+    spans.append((start, end))
+    return spans
+
+
 CAST_BASE = re.compile(r"\(\s*\(\s*(\w+)\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\)")
 CHAIN = r"((?:\s*(?:->|\.)\s*[A-Za-z_]\w*(?:\s*\[[^\[\]]*\])*)+)"
 TYPED = re.compile(r"(?:" + CAST_BASE.pattern + r"|(?<![\w.>])([A-Za-z_]\w*))" + CHAIN)
@@ -323,7 +360,7 @@ class Func:
         local_types, inits = extentlint.decl_info(text)
         self.types.update(local_types)
         # Only a direct ABI parameter has a register identity we can establish
-        # without data-flow analysis. Unknown/local/global bases fail closed in M33.
+        # without data-flow analysis. Other bases make an unproven reader in M33 (typed) or none (raw).
         signature = text[:text.find("{")]
         params = signature[signature.find("(") + 1:signature.rfind(")")].split(",")
         self.registers = {}
@@ -384,12 +421,18 @@ class Func:
     def accesses(self, line_no, line, with_raw=True):
         """The typed (and raw) accesses of one stripped line."""
         out = []
-        macro_spans = []
-        for m in MACRO.finditer(line):
-            close = extentlint.match_close(line, m.end() - 1)
-            if close < 0:
-                close = len(line)
-            macro_spans.append((m.end(), close, "_SET_" in m.group(0)))
+        macro_spans = []                                         # (start, end, role spans): role "get" (a GET argument), "dest"
+        for m in MACRO.finditer(line):                           # (a SET destination), "value" (a SET value, read) or a reason
+            args = macro_args(line, m.end() - 1)
+            roles = []
+            if m.group(1) == "GET":
+                roles = [(a, b, "get") for a, b in args]
+            elif m.group(2) not in SET_DESTS:
+                roles = [(a, b, f"argument roles of the SET macro {m.group(0)[:-1].strip()} unknown") for a, b in args]
+            else:
+                dests = SET_DESTS[m.group(2)]
+                roles = [(a, b, "dest" if k in dests else "value") for k, (a, b) in enumerate(args)]
+            macro_spans.append((m.end(), args[-1][1], roles))
         for m in TYPED.finditer(line):
             ctype, cvar, var, chain = m.group(1), m.group(2), m.group(3), m.group(4)
             start = m.start()
@@ -402,10 +445,18 @@ class Func:
             base = cvar or var
             cm = re.search(r"\(\s*(\w+)\s*\)\s*$", before)
             cast = cm.group(1) if cm and cm.group(1) in SCALAR else None
-            in_macro = any(a <= start < b for a, b, _ in macro_spans)
+            role = None                                          # the innermost macro argument holding the access decides
+            for a, b, roles in macro_spans:
+                for ra, rb, r in roles:
+                    if ra <= start < rb:
+                        role = r
+            in_macro = role in ("get", "dest")
+            macro_why = role if role not in (None, "get", "dest", "value") else None
             if not ctype and tname in SCALAR:
                 continue
             r = self.chain(tname, chain, True)
+            if macro_why and not isinstance(r, str):
+                r = macro_why
             if isinstance(r, str):
                 if r == "not a record pointer access":
                     continue                                     # `local.member`: a stack aggregate, not a record view
@@ -423,7 +474,7 @@ class Func:
                        or re.search(r"(?:\+\+|--)\s*$", pre))
             store = re.match(r"\s*=(?!=)", after) is not None and not re.search(r"(\+\+|--)\s*$", pre)
             if in_macro:
-                store = any(a <= start < b and is_set for a, b, is_set in macro_spans)
+                store = role == "dest"                           # a SET macro's destination argument; a GET argument is a read
             vbase = base if view is None else f"{self.raw_base(base)}"
             voff = off if view is None else view + off
             out.append(Access(key=f"{vbase}:{voff:#x}:{w}:{sg}:{cast}:{'rw' if rmw else 's' if store else 'l'}", store=store, base=base, path=path, tname=tname, member=member, off=off, width=w, signed=sg,
@@ -719,8 +770,13 @@ def range_findings(git, base, tip, objects, out):
                 sg = None if mcnt or mty not in SCALAR else SCALAR[mty][1]
                 if (moff, msz, sg) in old_slots:
                     continue                                       # the slot existed (a rename or an unchanged member): not new
-                readers, addressed = m33_readers(git, tip, tname, mname, moff, msz, sg, mcnt or mty not in SCALAR, path, objects, headers[tip])
-                if len(readers) < 2 and addressed:
+                readers, addressed, unproven = m33_readers(git, tip, tname, mname, moff, msz, sg, mcnt or mty not in SCALAR, path, objects,
+                                                           headers[tip])
+                if len(readers) < 2 and len(readers) + len(unproven) >= 2:
+                    emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, "-", "unproven",
+                         f"{len(readers)} proven reading function(s) ({', '.join(sorted(readers)) or 'none'}); {len(unproven)} reader(s) whose "
+                         f"object loads cannot be tied to the record: {', '.join(sorted(unproven))}")
+                elif len(readers) < 2 and addressed:
                     emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, "-", "unproven",
                          f"{len(readers)} reading function(s) ({', '.join(sorted(readers)) or 'none'}); its address is taken in "
                          f"{', '.join(sorted(addressed))}: reads through the address are not visible")
@@ -734,10 +790,12 @@ def range_findings(git, base, tip, objects, out):
 
 
 def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects, tip_headers):
-    """(readers, addressed): the distinct functions that read `tname.mname` (a typed access that is not a pure store, or a kept raw view with an
-    explicit cast at the same offset, width and signedness) and whose object code holds that load; the functions that take its address."""
+    """(readers, addressed, unproven): the distinct functions that read `tname.mname` (a typed access that is not a pure store, or a kept raw
+    view with an explicit cast at the same offset, width and signedness) and whose object code holds that load through the access's ABI
+    parameter register; the functions that take its address; the functions with a typed read and a matching load whose base register
+    cannot be tied to the record (a local or a parameter moved to a saved register: not proven, not absent)."""
     files = [path] if path.endswith(".c") else [p for p in git.ls(tip, "src") if p.endswith(".c") and not p.startswith("src/pc/")]
-    readers, addressed = set(), set()
+    readers, addressed, unproven = set(), set(), set()
     addr = re.compile(r"&\s*\(?\s*(?:\(\s*\w+\s*\*\s*\)\s*)?\w+\s*\)?\s*(?:(?:->|\.)\s*\w+\s*)*(?:->|\.)\s*" + re.escape(mname) + r"\b(?!\s*[\[.])")
     for p in files:
         text = git.show(tip, p)
@@ -757,16 +815,24 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
             for x in hits:
                 offs = candidates(x)
                 for o in fobj[name]:
-                    if not o.load or x.register is None or o.base != x.register:
+                    if not o.load:
                         continue
                     if aggregate:
                         ok = any(c <= o.off < c + msz for c in offs)
                     else:
                         ok = o.off in offs and o.width == msz and (o.signed is None or sg is None or o.signed == sg)
-                    if ok:
+                    if not ok:
+                        continue
+                    if x.register is not None and o.base == x.register:
                         readers.add(name)
                         break
-    return readers, addressed
+                    if not x.raw:
+                        # a typed reader whose matching load's base is not its ABI register (a local, a parameter moved to
+                        # $s0 in a non-leaf function): neither a proven reader nor proven absent
+                        unproven.add(name)
+                if name in readers:
+                    break
+    return readers, addressed, unproven - readers
 
 
 # --- self-test (synthetic snippets only: no game bytes) ---------------------------------------------------------------

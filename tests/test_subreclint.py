@@ -332,3 +332,68 @@ def test_existing_read_changed_to_increment_requires_store(tmp_path):
     tip = commit(repo, {"src/ovl/zz/a.c": TIP_C.replace('g(r->cnt);', 'r->cnt++;')}, 'increment')
     out = findings(repo, base, tip, {"rd1": [("lh", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
     assert any('unproven: no matching store' in x for x in out), out
+
+
+def test_m33_typed_readers_through_locals_are_unproven_not_m33(tmp_path):
+    text = ('typedef struct {\n    s16 value;\n} NewRec;\n'
+            'void a(u32 p) {\n    NewRec *obj = PS1_P(NewRec, p);\n    g(obj->value);\n}\n'
+            'void b(u32 p) {\n    NewRec *obj = PS1_P(NewRec, p);\n    g(obj->value);\n}\n')
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/b.c": text})
+    out = findings(repo, base, tip, {"a": [("lh", 0, 16)], "b": [("lh", 0, 16)]})
+    assert not any(' M33:' in x for x in out), out
+    assert any('NewRec.value +0x0 - unproven: 0 proven reading function(s) (none); 2 reader(s) whose object loads cannot be tied '
+               'to the record: a, b' in x for x in out), out
+
+
+def test_m33_typed_readers_through_saved_parameter_registers_are_unproven_not_m33(tmp_path):
+    text = ('typedef struct {\n    s16 value;\n} NewRec;\n'
+            'void a(NewRec *r) {\n    h();\n    g(r->value);\n}\n'
+            'void b(NewRec *r) {\n    h();\n    g(r->value);\n}\n')
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/b.c": text})
+    out = findings(repo, base, tip, {"a": [("lh", 0, 16)], "b": [("lh", 0, 16)]})
+    assert not any(' M33:' in x for x in out), out
+    assert any('NewRec.value +0x0 - unproven: 0 proven reading function(s) (none); 2 reader(s) whose object loads cannot be tied '
+               'to the record: a, b' in x for x in out), out
+    # one proven ($a0) reader plus one unproven ($s0) reader is still unproven; two proven readers are clean; a wrong-width load is no reader
+    out = findings(repo, base, tip, {"a": [("lh", 0)], "b": [("lh", 0, 16)]})
+    assert any('unproven: 1 proven reading function(s) (a); 1 reader(s) whose object loads cannot be tied to the record: b' in x
+               for x in out), out
+    assert findings(repo, base, tip, {"a": [("lh", 0)], "b": [("lh", 0)]}) == []
+    out = findings(repo, base, tip, {"a": [("lb", 0, 16)], "b": [("lb", 0, 16)]})
+    assert any('NewRec.value +0x0 lh M33: 0 reading' in x for x in out), out
+
+
+PAIR_HDR = ('typedef struct {\n    s16 a;\n    s16 b;\n    s16 cnt;\n    s16 pad6;\n} Pair;\nPS1_LAYOUT(Pair, 8);\n')
+
+
+def _pair_repo(tmp_path, body):
+    repo = tmp_path / 'r'
+    repo.mkdir()
+    git(repo, 'init', '-q', '-b', 'master')
+    git(repo, 'config', 'user.email', 't@example.invalid')
+    git(repo, 'config', 'user.name', 't')
+    base = commit(repo, {'include/pair.h': PAIR_HDR, 'src/ovl/zz/p.c': '#include "pair.h"\nvoid f(Pair *r) {\n    g(0);\n}\n'}, 'base')
+    tip = commit(repo, {'src/ovl/zz/p.c': '#include "pair.h"\nvoid f(Pair *r) {\n    ' + body + '\n}\n'}, 'tip')
+    return repo, base, tip
+
+
+def test_set_macro_value_argument_is_a_read(tmp_path):
+    repo, base, tip = _pair_repo(tmp_path, 'STG_SET_HALF_PAIR(r->a, r->b, r->cnt + 1);')
+    assert findings(repo, base, tip, {'f': [('lh', 4), ('sh', 0), ('sh', 2)]}) == []
+    out = findings(repo, base, tip, {'f': [('sh', 4), ('sh', 0), ('sh', 2)]})
+    assert any('Pair.cnt +0x4 sh unproven: no matching load' in x for x in out), out
+    out = findings(repo, base, tip, {'f': [('lh', 4), ('lh', 0), ('lh', 2)]})
+    assert any('Pair.a +0x0 lh unproven: no matching store' in x for x in out), out
+
+
+def test_set_macro_nested_get_value_and_unknown_set_macro(tmp_path):
+    # a GET macro inside a SET value argument is a read (its combined word load proves both halves); the destination is a store
+    repo, base, tip = _pair_repo(tmp_path, 'PS1_SET_HALF_VIA(r, 0, r->a, PS1_GET_HALF_PAIR_WORD(r->b, r->cnt));')
+    assert findings(repo, base, tip, {'f': [('lw', 2), ('sh', 0)]}) == []
+    out = findings(repo, base, tip, {'f': [('sw', 2), ('sh', 0)]})
+    assert sum('unproven: no matching load' in x for x in out) == 2, out
+    import shutil
+    shutil.rmtree(repo)
+    repo, base, tip = _pair_repo(tmp_path, 'STG_SET_NEW_THING(r->a, r->cnt);')
+    out = findings(repo, base, tip, {'f': [('lh', 4), ('sh', 0)]})
+    assert sum('unproven: argument roles of the SET macro STG_SET_NEW_THING unknown' in x for x in out) == 2, out
