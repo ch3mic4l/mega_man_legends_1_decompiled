@@ -92,7 +92,7 @@ extern SVECTOR St03_forest_approach_turn_target;
  * turn toward the target and start the scripted walk. */
 void Stg_step_forest_approach_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)rec; /* the handler table St03_cue_player_handlers passes the record; this one is the player's work */
-    u8 *scene = D_800C4C48;
+    SceneRec *scene = (SceneRec *)D_800C4C48;
     SVECTOR target;
     s32 turn;
 
@@ -115,7 +115,7 @@ void Stg_step_forest_approach_player(StgRec *rec) {
         player->f0D++;
         break;
     case 2:
-        if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
+        if (scene->f09 == 3) {
             player->f0D++;
         }
         break;
@@ -251,7 +251,7 @@ extern u32 D_80098A58;
  * at its cue. Advance after each of the player's two lines finishes. */
 void Stg_step_forest_dialog_player(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)rec;
-    u8 *scene = D_800C4C48;
+    SceneRec *scene = (SceneRec *)D_800C4C48;
 
     switch ((s8)player->f0D) {
     case 0:
@@ -273,19 +273,19 @@ void Stg_step_forest_dialog_player(StgRec *rec) {
         player->f0D++;
         /* fallthrough */
     case 2:
-        if (scene[9] == 1) {
+        if (scene->f09 == 1) {
             func_80053A08(0, 0xB3);
             player->f0D++;
         }
         break;
     case 4:
-        if (scene[9] == 5) {
+        if (scene->f09 == 5) {
             player->savedRot.y = (player->savedRot.y + func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgMove, Scene_slot_actors[0])->pos, player->rot.y, 0x800)) & 0xFFF;
             player->f0D++;
         }
         break;
     case 5:
-        if (scene[9] == 6) {
+        if (scene->f09 == 6) {
             func_80053A08(0, 0xB8);
             player->f0D++;
         }
@@ -634,7 +634,7 @@ clear_state:
 /* Mode slot 2 (release) of the roaming actor (st03 St03_roamer_frame_handlers): with f0C set, clears f08 of the child linked at sub.u38.link, then
  * returns the record to the object pool (func_80031824). */
 void Stg_roamer_release(StgRec *rec) {
-    if (*(s8 *)((u8 *)rec + 0xC) != 0) { /* PS1-layout */
+    if (rec->f0C != 0) {
         PS1_P(u8, *(u32 *)((u8 *)rec + 0x380))[8] = 0; /* PS1-layout */
     }
     func_80031824((u8 *)rec);
@@ -646,7 +646,7 @@ void Stage_pickup_drop_first(void *, void *);
  * bounces (moved by f4C/f4E, both halved at each landing, hit mask 0x1000) until the third landing, blinks (f00 mask 0x02 toggled) for
  * sub.f4 frames and sets group flag 0x01; Stg_roamer_step then frees the record. */
 void Stg_roamer_defeat(StgRec *rec) {
-    StgSub *sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    StgSub *sub = &rec->sub;
     StgFx *fx;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     u32 left; /* codegen: one temporary per state, as the original has (a shared one takes another register) */
@@ -678,10 +678,10 @@ void Stg_roamer_defeat(StgRec *rec) {
             i++;
         } while (i < 6);
         *(s8 *)((u8 *)rec + 0xFB) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x103) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x107) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
+        rec->f103 = -1;
+        rec->f107 = -1;
+        rec->f10B = -1;
+        rec->f10F = -1;
         Stage_pickup_drop_first(rec, rec->f180);
         /* fall through */
     case 1:
@@ -738,10 +738,10 @@ void Stg_roamer_defeat(StgRec *rec) {
  * fAC 0; phase 1 counts it down and, once negative, sets group flag 0x01 so Stg_roamer_step picks the next behaviour. */
 void Stg_roamer_idle(StgRec *rec) {
     StgSub *sub;
-    s16 t;
-    u8 st;
+    s16 t; /* NEEDED (formlint): as s32, 11 differing lines, size 108 -> 100 B */
+    u32 st;
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     st = rec->state;
     switch (st) {
     case 0:
@@ -771,7 +771,7 @@ void Stg_move_arc_timed(StgRec *rec) {
     s32 y;
     s16 t; /* NEEDED (formlint): as s32, 14 differing lines, size 352 -> 348 B */
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -817,7 +817,7 @@ void Stg_move_straight_timed(StgRec *rec) {
     s32 y;
     s16 t; /* NEEDED (formlint): as s32, 8 differing lines, size 336 -> 332 B */
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -890,7 +890,7 @@ void Stg_actor_chase_player(StgRec *rec) {
             return;
         }
         turn_step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f66);
-        if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)rec->f80 < *(u32 *)((u8 *)tail + 0x34) /* PS1-layout */) {
+        if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)rec->f80 < tail->f34) {
             if (rec->f0C == 0) {
                 rec->f09 = 7;
             } else {
@@ -955,7 +955,7 @@ void Stg_roamer_approach_player(StgRec *rec) {
         if (turn < 0) {
             turn = -turn;
         }
-        if ((s16)turn < 0x10 && (u32)rec->f80 < *(u32 *)((u8 *)sub + 0x34) /* PS1-layout */) {
+        if ((s16)turn < 0x10 && (u32)rec->f80 < sub->f34) {
             if (rec->f0C == 0) { /* a store in each arm: a shared temporary takes v1 and moves the fAD load above the store */
                 rec->f09 = 7;
             } else {
@@ -1067,12 +1067,13 @@ void Stg_roamer_launch_child(StgRec *rec) {
         if ((s16) sub->f4 >= 0) {
             break;
         }
-        PS1_P(StgRec, sub->u38.link)->f08 = 0; /* PS1-layout */
-        PS1_P(StgRec, sub->u38.link)->f64 = rec->f56; /* PS1-layout */
-        obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x9C) = 0x20;              /* PS1-layout */
-        obj = PS1_P(StgRec, sub->u38.link); /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0xA0) = 0x10;              /* PS1-layout */
+        /* NEEDED (formlint): the link is reread from sub->u38.link at each of its 4 uses; a local copy of it: 32 differing lines, size 240 -> 224 B. */
+        PS1_P(StgRec, sub->u38.link)->f08 = 0;
+        PS1_P(StgRec, sub->u38.link)->f64 = rec->f56;
+        obj = PS1_P(StgRec, sub->u38.link);
+        obj->f9C = 0x20;
+        obj = PS1_P(StgRec, sub->u38.link);
+        obj->fA0 = 0x10;
         rec->f0C = 0;
         sub->f4 = 8;
         rec->state = 2;
@@ -1181,7 +1182,7 @@ void Stg_roamer_flinch(StgRec *rec) {
     s16 left1; /* s16 needed: s32 is 6 differing lines, 208 -> 204 B */
     s16 left2; /* s16 needed: s32 is 6 differing lines, 208 -> 200 B */
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     switch (rec->state) {
     case 0:
         sub->f4 = 0xA;
@@ -1528,8 +1529,8 @@ void Stg_roamer_rise_and_drop(StgRec *rec) {
         rec->f00 |= 2;
         sub->f4 = 8;
         sub->f8 = 0;
-        *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
+        rec->f10B = -1;
+        rec->f10F = -1;
         /* fallthrough */
     case 2:
         if (--sub->f4 < 0) {
@@ -1582,8 +1583,8 @@ void Stg_roamer_throw_child(StgRec *obj) {
         sub->f4 = 0xF;
         obj->state = 1;
         obj->f350 = 0;
-        *(s8 *)((u8 *)obj + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)obj + 0x10F) = -1; /* PS1-layout */
+        obj->f10B = -1;
+        obj->f10F = -1;
         obj->f00 |= 2;
         /* fall through */
     case 1:
@@ -1653,8 +1654,8 @@ void Stg_roamer_throw_companion(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 0x30;
-        *(s8 *)((u8 *)rec + 0x10B) = -1; /* PS1-layout */
-        *(s8 *)((u8 *)rec + 0x10F) = -1; /* PS1-layout */
+        rec->f10B = -1;
+        rec->f10F = -1;
         sub->f4 = 0xF;
         rec->f0D = 0;
         rec->f350 = 0;
@@ -1684,7 +1685,7 @@ void Stg_roamer_throw_companion(StgRec *rec) {
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
         /* the table entry is looked up again for each use (a kept pointer takes another register) */
         tgt = PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E]);
-        *(SVECTOR *)((u8 *)tgt + 0xC4) = tgt->f180[0]; /* PS1-layout */
+        ((StgProbeRec *)tgt)->probe = tgt->f180[0]; /* the probe position at 0xC4 (StgProbeRec, as st1a and st10) */
         *(u16 *)((u8 *)PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E]) + 0xC6) -= 0x140; /* PS1-layout */
         Math_aim_at_target((u8 *)obj, (u8 *)PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E]), 0x18, 0);
         PS1_P(StgRec, St03_paired_companions[(s8)PS1_P(StgRec, St03_paired_companions[(s8)rec->f0E])->f0D])->f0F &= 0xBF;
@@ -1726,7 +1727,7 @@ s32 Stg_drift_pick_weighted(StgRec *rec) {
     u8 *tab;
     StgSub *sub;
 
-    sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub tail of the record */
+    sub = &rec->sub;
     tab = St03_drift_weights;
     if (rec->f03 & 1) {
         tab = St03_drift_weights_odd;
@@ -2139,10 +2140,9 @@ void Stg_near_mode1_walk(StgRec *rec) {
 /* State 3 of near-actor mode 1 (the table of Stg_near_mode1_run); the same code is Stg_near_mode2_wait and Stg_wander_wait.
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode1_wait(StgRec *hdr) {
-    u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+    /* PS1-layout: halfword countdown at +0x350, loaded with lhu (StgRec.f350 is s16, so it stays raw) */
+    if (--*(s16 *)((u8 *)hdr + 0x350) == 0) {
+        hdr->state = 1;
     }
 }
 
@@ -2437,10 +2437,9 @@ void Stg_turn_step(StgRec *obj) {
 /* State 4 of near-actor mode 2 (the table of Stg_near_mode2_run); the same code as Stg_near_mode1_wait.
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode2_wait(StgRec *hdr) {
-    u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+    /* PS1-layout: halfword countdown at +0x350, loaded with lhu (StgRec.f350 is s16, so it stays raw) */
+    if (--*(s16 *)((u8 *)hdr + 0x350) == 0) {
+        hdr->state = 1;
     }
 }
 
@@ -2655,10 +2654,9 @@ void Stg_wander_walk(StgRec *rec) {
 /* State 3 of the wander mode (the table of Stg_wander_run); the same code as Stg_near_mode1_wait.
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_wander_wait(StgRec *hdr) {
-    u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+    /* PS1-layout: halfword countdown at +0x350, loaded with lhu (StgRec.f350 is s16, so it stays raw) */
+    if (--*(s16 *)((u8 *)hdr + 0x350) == 0) {
+        hdr->state = 1;
     }
 }
 

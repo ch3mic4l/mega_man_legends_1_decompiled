@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
-/* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
+/* Equivalence test of `func_80049C54`, FAKEMATCH(ps1-split) since m7-fableswarm2, FUNCTIONAL before (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
  * Chase_step_toward_object and Player_reset_weapon_slots). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
  * Map_cell_tile, Map_cells_around_point, Map_set_probe_vector, Pool_class_of_id, Map_tile_by_index, Map_cell_index, Map_part_slope_height and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
