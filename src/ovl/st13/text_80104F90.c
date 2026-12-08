@@ -26,6 +26,7 @@
 #include "stgreq_ids.h"
 #include "playerpos.h"
 #include "stage_id.h"
+#include "entryalias.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and record constants; the unit passed the hygiene check's
  * 1024-literal limit as more of its functions became C. */
@@ -4828,15 +4829,18 @@ void Stg_actor_patrol_turn_back(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-#ifdef NON_MATCHING
 /* Turns f56 toward the player position D_800B51C4 (func_80031BEC, rate f382) and moves by f44 (func_8002FEA4). With f03 2, f09 0 and
  * state 6 it does so only while the counter fCB is below 0xB4, counting it; at the limit it clears it and the state, sets f09 = 1 and
- * clears mask 0x80 of fCA. The same behaviour as st0e Stg_chase_player_timed. 264 B vs 208 B; the 60 B func_8010D9F8 below is this
- * function's tail, cut off by the split. */
+ * clears mask 0x80 of fCA. The same function as st0e and st14 Stg_chase_player_timed (268 B). The split cut its last 60 B off as
+ * func_8010D9F8 (the PS1_ENTRY_ALIAS line below). */
+/* FAKEMATCH(ps1-split, D7, edited body): the mode test reads f08..f0B as one word through PS1_GET_BYTE_QUAD_WORD (a cast word read over byte fields, refused 2026-11-03; R1, user 2026-11-19); the tail pointer is formed at the top and read after the calls on the last path (D7, refused 2026-11-02); functest st13_Stg_chase_player_timed */
 void Stg_chase_player_timed(StgRec *rec) {
-    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: D7 R1, the asm forms this address at the top (addiu a1,s0,0x348)
+                                                           * and reads f382 through it (lh a3,0x3A(a1)) on the last path, with no call between */
+
+    if (rec->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(rec->f08, rec->f09, rec->state, rec->f0B) & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, PLAYER_POS_SVECTOR(), rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->vel_x, 0, 0);
             rec->fCB++;
             return;
@@ -4847,24 +4851,16 @@ void Stg_chase_player_timed(StgRec *rec) {
         rec->fCA &= 0x7F;
         return;
     }
-    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, PLAYER_POS_SVECTOR(), rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->vel_x, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_chase_player_timed);
-#endif
 
-#ifdef NON_MATCHING
-/* Not a function: the PS1 symbol is the tail of Stg_chase_player_timed (whose C above covers it), code that runs on that
- * function's s0/s1 and pops its frame. Its only callers are the 16 calls func_8010D9F8(0, k, 1, &p) in St13_call_stale_tail_at_square_offsets
- * (this file), a stale copy of st0e code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the
- * PC build stops here with the missing-function report (pc_hooks.h, pc_hook_stale_tail). */
-void func_8010D9F8(s32 zero, s32 kind, s32 count, void *pos) {
-    PC_HOOK(stale_tail, "st13:func_8010D9F8");
-}
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D9F8);
-#endif
+/* Not a function: the PS1 symbol is the last 60 B of Stg_chase_player_timed above (its tail, which runs on that function's s0/s1
+ * and pops its frame), so it is a second entry into that C, not code of its own ([M42], docs/dualentry-survey.md DE2). Its only
+ * callers are the 16 calls func_8010D9F8(0, k, 1, &p) in St13_call_stale_tail_at_square_offsets (this file), a stale copy of st0e
+ * code meant for st0e's spark ring at the same address. 1.0 is the unchanged game, so the PC build stops there with the
+ * missing-function report (include/entryalias.h STOP, pc_hook_stale_tail_entry). */
+PS1_ENTRY_ALIAS(func_8010D9F8, Stg_chase_player_timed, 208, 60, STOP);
 
 extern u32 St13_approach_states[];
 
