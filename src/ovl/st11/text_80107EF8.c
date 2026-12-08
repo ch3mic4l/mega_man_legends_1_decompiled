@@ -439,7 +439,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)obj)->f44 + ent);
 
             p[1] = p[1] + St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
@@ -491,7 +491,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         tab = 0;
         ent = 0;
         do {
-            u8 *p = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */ + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)obj)->f44 + ent);
 
             p[1] = p[1] - St11_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
