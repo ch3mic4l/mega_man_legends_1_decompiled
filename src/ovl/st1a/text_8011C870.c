@@ -1984,10 +1984,10 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
             next_state = current_state + 2;
         }
         rec->state = next_state;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = D_801330A4[rec->state];
+        ((StgEffectMotionRec *)rec)->shape_u = D_801330A4[rec->state];
         /* Matching form: the 0x97 store comes before the 0x9A update. */
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = D_801330A5[rec->state];
-        *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        ((StgEffectMotionRec *)rec)->shape_v = D_801330A5[rec->state];
+        ((St1aSpriteFxRec *)rec)->fx_phase = (((St1aSpriteFxRec *)rec)->fx_phase + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             effect = (StgFx *)func_80031618();
@@ -1996,22 +1996,22 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
                 effect->f2 = 0xF;
                 effect->f3 = 4;
                 effect->f0C = 0;
-                effect->f1C = *(u16 *)&rec->f90;
-                effect->f1E = *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */;
-                effect->f20 = *(u16 *)&rec->f94;
+                effect->f1C = ((St1aSpriteFxRec *)rec)->fx_x;
+                effect->f1E = ((St1aSpriteFxRec *)rec)->fx_y;
+                effect->f20 = ((St1aSpriteFxRec *)rec)->fx_z;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)&rec->f90 = rec->pos.x;
-        *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
-        *(u16 *)&rec->f94 = rec->pos.z;
+        ((St1aSpriteFxRec *)rec)->fx_x = rec->pos.x;
+        ((St1aSpriteFxRec *)rec)->fx_y = rec->pos.y;
+        ((St1aSpriteFxRec *)rec)->fx_z = rec->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;
+        ((StgEffectMotionRec *)rec)->shape_u = 0;
+        ((StgEffectMotionRec *)rec)->shape_v = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&rec->pos, ((St1aSpriteFxRec *)rec)->fx_size + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -2040,10 +2040,10 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
             next_state = current_state + 2;
         }
         rec->state = next_state;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = D_801330A4[rec->state];
+        ((StgEffectMotionRec *)rec)->shape_u = D_801330A4[rec->state];
         /* Matching form: the 0x97 store comes before the 0x9A update. */
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = D_801330A5[rec->state];
-        *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        ((StgEffectMotionRec *)rec)->shape_v = D_801330A5[rec->state];
+        ((St1aSpriteFxRec *)rec)->fx_phase = (((St1aSpriteFxRec *)rec)->fx_phase + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             effect = (StgFx *)func_80031618();
@@ -2052,22 +2052,22 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
                 effect->f2 = 0xF;
                 effect->f3 = 4;
                 effect->f0C = 0;
-                effect->f1C = *(u16 *)&rec->f90;
-                effect->f1E = *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */;
-                effect->f20 = *(u16 *)&rec->f94;
+                effect->f1C = ((St1aSpriteFxRec *)rec)->fx_x;
+                effect->f1E = ((St1aSpriteFxRec *)rec)->fx_y;
+                effect->f20 = ((St1aSpriteFxRec *)rec)->fx_z;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)&rec->f90 = rec->pos.x;
-        *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
-        *(u16 *)&rec->f94 = rec->pos.z;
+        ((St1aSpriteFxRec *)rec)->fx_x = rec->pos.x;
+        ((St1aSpriteFxRec *)rec)->fx_y = rec->pos.y;
+        ((St1aSpriteFxRec *)rec)->fx_z = rec->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;
+        ((StgEffectMotionRec *)rec)->shape_u = 0;
+        ((StgEffectMotionRec *)rec)->shape_v = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&rec->pos, ((St1aSpriteFxRec *)rec)->fx_size + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
