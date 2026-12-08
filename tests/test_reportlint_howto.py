@@ -137,11 +137,13 @@ def test_clean_run_prints_none(capsys):
 def test_the_last_step_is_one_foreground_command_in_c12_and_the_dispatch_text():
     """[C12] and the tracked dispatch text name the same last step: the pre-review lint and `servbot done` in one command."""
     import yaml
-    step = "tools/mjs/reportlint_job.py REPORT --brief BRIEF --pre-review --wait && servbot done ID --report REPORT"
+    # m7-slmjs1 (SESSLOG-Q1): the report lint runs in the pane, no MJS job and no --wait
+    step = "tools/reportlint.py REPORT --brief BRIEF --pre-review && servbot done ID --report REPORT"
     rules = (ROOT / "docs/lane-rules.md").read_text()
     c12 = rules[rules.index("- [C12]"):rules.index("- Route and release-entry ranges")]
     assert step in c12
     extra = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())["prompt_extra"]
     assert step in extra and "never end your turn between writing `STATUS:` and `servbot done`" in extra
     end = (ROOT / "config/servbot-templates/_coder-end.md").read_text()
-    assert "--pre-review --wait && servbot done {{id}} --report {{report}}" in end
+    assert "tools/reportlint.py {{report}} --brief BRIEF --pre-review && servbot done {{id}} --report {{report}}" in end
+    assert "reportlint_job.py" not in c12 and "reportlint_job.py" not in extra and "reportlint_job.py" not in end
