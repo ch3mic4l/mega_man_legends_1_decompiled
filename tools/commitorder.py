@@ -13,8 +13,9 @@ branch already holds. When one exists, this worktree's submission record (below)
 that SHA whose command is an allowlisted `make check` form; otherwise the commit is refused, naming the SHA and the
 command to submit.
 
-Not checked (exit 0): a detached HEAD, the integration branch, master, a branch no row of docs/claims.md or its archive
-names (as the claim-coverage hook, m7-retrotool20), a merge in progress (MERGE_HEAD), a commit of documents only, and the
+Not checked (exit 0): a detached HEAD, the integration branch, a branch no row of docs/claims.md or its archive names (as
+the claim-coverage hook, m7-retrotool20; the docs-only default branch is no lane, so it falls here: no branch literal,
+tests/test_branches.py), a merge in progress (MERGE_HEAD), a commit of documents only, and the
 first code commit after a merge of the integration branch (or the first of a new lane).
 
 Submission record: `tools/mjs/run.py` appends one JSON line per successful nonportable submit to
@@ -145,7 +146,7 @@ def staged(cwd=None):
         integration = integration_branch()
     except (OSError, ValueError) as error:
         return 1, f"commitorder: the integration branch cannot be read ({error}); commit refused"
-    if branch in (integration, "master") or git("rev-parse", "-q", "--verify", "MERGE_HEAD", cwd=cwd)[0] == 0:
+    if branch == integration or git("rev-parse", "-q", "--verify", "MERGE_HEAD", cwd=cwd)[0] == 0:
         return 0, None
     _rc, paths = git("diff", "--cached", "--no-renames", "--name-only", "-z", cwd=cwd)
     if not is_code([p for p in paths.split("\0") if p]):
