@@ -748,8 +748,10 @@ typedef struct {
     } flags;         /* 0x00 */
     u8 pad04[0x14];
     u32 f18;         /* 0x18 */
+    u8 pad1C[0x5E];
+    s16 f7A;         /* 0x7A (0x4BA), an arming counter: lh in this handler and in the hop, ring, spin and hit handlers */
 } StgFoeFlags;
-PS1_LAYOUT(StgFoeFlags, 0x1C);
+PS1_LAYOUT(StgFoeFlags, 0x7C);
 
 
 /* Per-frame handler of class-0x40 kind 0x13 sub 2 (St1a_pool_40_kind_13_handlers[2]): runs the state handler St1a_foe_states[f08], then, while the
@@ -761,10 +763,10 @@ void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
 
     PS1_FN(StgFn, St1a_foe_states[((StgRec *)h)->f08])((StgRec *)h);
     sub = (StgFoeFlags *)((u8 *)h + 0x440); /* PS1-layout */
-    if (*(s16 *)((u8 *)h + 0x4BA) < 2) { /* PS1-layout */
+    if (sub->f7A < 2) {
         if (D_800B521E <= 0) {
             if (!(sub->flags.w & 0x10200)) {
-                *(s16 *)((u8 *)h + 0x4BA) = 2; /* PS1-layout */
+                sub->f7A = 2;
                 *(s16 *)((u8 *)h + 0x4B8) = 0x3C; /* PS1-layout */
                 func_8001A050(0x1E9, &((StgMove *)h)->pos);
             }
