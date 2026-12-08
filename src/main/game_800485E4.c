@@ -8894,7 +8894,7 @@ void Hud_draw_life_gauge(u8 *obj) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 64 differing lines (address-resolved, docs/hard/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 41 differing lines (score 905, `tools/diff.py --nonmatching`) at 516 vs 520 bytes with the original 0x38 frame (m7-fbmain2, docs/hard/hard-m7-fbmain2.md; the body before it: 62 lines, score 1338). Everything outside the table lookup matches; the target loads the table address into $a2 and 0x7FFF into $a3 right after the first call, ahead of the slot read, where this C folds the address into the load (`%lo(D_80089EAC)($at)`) and loads 0x7FFF at the compare. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 Weapon_gauge_shifts[]; /* 12-byte records, the shift at +0 */
 extern u8 Hud_weapon_gauge_base_sprite[], Hud_weapon_gauge_top_sprite[], Hud_weapon_gauge_fill_sprites[], Hud_weapon_gauge_capacity_sprite[], Hud_weapon_gauge_unlimited_sprite[]; /* sprite records (PS1-layout, 0x14 bytes each) */
@@ -8907,7 +8907,7 @@ extern u16 D_8008D640[], D_8008D668[];
 void Hud_draw_weapon_gauge(u8 *rec) {
     s32 unused[2]; /* Original sibling: Start_weapon_charge_draw (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
                     * this function's slot; the twin Hud_draw_life_gauge leaves it unused too. */
-    s32 x, y, h, v, x2;
+    s32 x, y, h, v;
     s32 i, r, t, sh;
     u8 *p;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -8915,19 +8915,18 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     extern u32 Hud_drawn_gauges;
 
     Hud_drawn_gauges |= 2;
-    x = 0x118;
     if (rec[0xE] != 0) { /* PS1-layout */
         x = *(s16 *)(rec + 0x14); /* PS1-layout */
         y = *(s16 *)(rec + 0x16); /* PS1-layout */
     } else {
+        x = 0x118; /* the defaults in the else arm, as in the twin Hud_draw_life_gauge */
         y = 0xBE;
     }
     h = 0;
     if (rec[0xD] != 0) { /* PS1-layout */
         h = *(s16 *)(rec + 0x1A); /* PS1-layout */
     }
-    x2 = x;
-    Hud_draw_sprite(Hud_weapon_gauge_base_sprite, x2, y, 0);
+    Hud_draw_sprite(Hud_weapon_gauge_base_sprite, (s16)x, y, 0);
     i = pl->f170;
     p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
     v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
@@ -8935,15 +8934,15 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     t = *(s16 *)(p + 0x4FA) - 1;
     r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
     if (v == 0x7FFF) {
-        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
+        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, (s16)x, (s16)(y + h), 0);
     } else {
         v = (s32)((u32)v << 16) >> sh;
         if (r != 0) {
             top = (y + h) - r;
-            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
-            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites + 0x14, x2, (s16)top, 0);
+            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites, (s16)x, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
+            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites + 0x14, (s16)x, (s16)top, 0);
         }
-        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, (s16)x, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
     }
     Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)((y + h) - v), 0);
 }
