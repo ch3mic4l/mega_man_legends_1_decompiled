@@ -346,6 +346,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
     StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, ((StgWatchArea *)((u8 *)rec + 0x14))->current); /* PS1-layout */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = St14_watch_spawn_pairs;
+    /* kept separate from the inline +0x14 load above so the prologue stays byte-identical (not folded in this comment-only sweep) */
     StgWatchArea *w = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout */
 
     if (e->id != -1) {
