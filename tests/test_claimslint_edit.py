@@ -95,3 +95,9 @@ def test_add_key_substring_is_new_scope():
     row = '| lane3 | m7-demo r1: `a.py` | live |\n'
     assert 'm7-demo r1: `a.py`; demo |' in claims.edit_claim(HEAD + row + TAIL, 'mml-m7-demo-r1', 'lane3', 'demo')
 
+
+@pytest.mark.parametrize('state', ['released after the F228 correction', 'done', 'released 2026-12-07: 4 commits'])
+def test_release_keeps_a_closed_row_unchanged(state):
+    """slcmd1 review P3 4: releasing a row that is already not live is a no-op (annotation kept)."""
+    before = HEAD + OTHER + f'| lane3 | m7-demo r1: a | {state} |\n' + TAIL
+    assert claims.edit_claim(before, 'mml-m7-demo-r1', 'lane3', release=True) == before

@@ -650,6 +650,8 @@ def edit_claim(text, task, lane, scope=None, release=False):
     if found:
         i, cells = found[0]
         if release:
+            if not is_live(cells[2]):
+                return text  # already closed: keep its state text (and any annotation) as it is
             cells[2] = "released"
         elif not is_live(cells[2]):
             raise ValueError("task row is already closed; use a new attempt")
