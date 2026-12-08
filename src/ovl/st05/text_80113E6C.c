@@ -1653,7 +1653,7 @@ void St05_swap_route_descriptors(StgRec *r) {
     *((u8 *)r + 0x351) = *PS1_P(u16, r->f340); /* PS1-layout */
     r->sub.flags = PS1_P(u16, r->f344)[2]; /* PS1-layout: descriptor halfword 2 */
     old_descriptor = r->f340;
-    *(u16 *)((u8 *)r + 0x34A) = 0; /* PS1-layout */
+    STG_SET_BYTE_PAIR(r->sub.f2, r->sub.cnt, 0, 0);
     next_countdown = PS1_P(u16, r->f344)[3]; /* PS1-layout: descriptor halfword 3 */
     r->f340 = cur;
     r->f344 = old_descriptor;
@@ -1970,7 +1970,7 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
     case 0:
         obj->state = st + 1;
         obj->anim_id = 0;
-        obj->f64 = *(u16 *)((u8 *)obj + 0xC); /* PS1-layout: the halfword over f0C/f0D */
+        obj->f64 = STG_GET_BYTE_PAIR_HALF(obj->f0C, obj->f0D);
         /* fallthrough */
     case 1:
         base = obj->f56 + *(s16 *)(sub + 0xA);
