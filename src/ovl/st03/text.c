@@ -1163,9 +1163,9 @@ void Stg_step_police_car_scene(StgRec *record) {
         player->savedFix.z = 0x13C90000;
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
         player->savedRot.y = 0x8C0;
-        PS1_P(u8, St03_spawned_slot_3_actor[0])[9] = 1;
+        PS1_P(StgRec, St03_spawned_slot_3_actor[0])->f09 = 1;
         *(s16 *)(PS1_P(u8, St03_spawned_slot_3_actor[0]) + 0xA) = 0; /* PS1-layout: the state byte and f0B cleared together */
-        *(s16 *)(PS1_P(u8, St03_spawned_slot_3_actor[0]) + 0x56) = 0x600; /* PS1-layout */
+        PS1_P(StgRec, St03_spawned_slot_3_actor[0])->f56 = 0x600;
         controller->f07 = 0xA;
         controller->f06++;
         break;
