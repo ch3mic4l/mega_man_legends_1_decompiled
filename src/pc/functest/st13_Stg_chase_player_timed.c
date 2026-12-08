@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `Stg_chase_player_timed` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_chase_player_timed): an actor record's turn and move step.
- * The split symbol func_8010D9F8 (its 60 B tail) stays INCLUDE_ASM; the C folds the tail in as the path every record takes except the fast one (state 2).
+/* Equivalence test of the FAKEMATCH `Stg_chase_player_timed` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_chase_player_timed): an actor record's turn and move step.
+ * The split symbol func_8010D9F8 (its 60 B tail) is a PS1_ENTRY_ALIAS into this C ([M42]); the C holds the tail as the path every record takes except the fast one (state 2).
  * The asm model is d9_model() in st13_d928_model.h (its text describes it). Its two callees, func_80031BEC and func_8002FEA4, are recording wraps.h hooks.
  *
  * Expectations. (1) `d9_model()` on an image of ps1ram; the C's call log and the whole of ps1ram (and the scratchpad) must equal the model's.
