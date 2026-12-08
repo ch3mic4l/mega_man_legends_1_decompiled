@@ -778,10 +778,8 @@ typedef struct {
     u8 f4A;         /* 0x332 */
     u8 f4B;         /* 0x333 */
     u8 f4C;         /* 0x334 */
-    u8 pad4D[6];
-    u8 f53;         /* 0x33B, a flag byte (lbu in Stg_turning_actor_check_attack and Stg_turning_actor_fire_burst; StgTalkSub f53) */
 } StgSub2E8;
-PS1_LAYOUT(StgSub2E8, 0x54);
+PS1_LAYOUT(StgSub2E8, 0x50);
 STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
 STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
 STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
@@ -1196,7 +1194,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
     }
     rec->f09 = 1;
     *(u8 *)&rec->f336 = 0;
-    sub->f53 = 0;
+    *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
 }
 
 
@@ -1223,7 +1221,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         } else {
             rec->f09 = 1;
             *(u8 *)&rec->f336 = 0;
-            s->f53 = 0;
+            *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
             s->f4A = s->f4A & 0xFB;
         }
         break;
@@ -1235,7 +1233,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         } else {
             rec->f09 = 1;
             *(u8 *)&rec->f336 = 0;
-            s->f53 = 0;
+            *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
             s->f4A = s->f4A & 0xFB;
         }
         break;
@@ -1246,7 +1244,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         } else if (rec->fA7 == -1) {
             rec->f09 = 1;
             *(u8 *)&rec->f336 = 0;
-            s->f53 = 0;
+            *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
             rec->anim_id = 0;
             s->f4A = s->f4A & 0xFB;
             Actor_anim_select_no_yaw_pose((u8 *)rec, 0, 0);
