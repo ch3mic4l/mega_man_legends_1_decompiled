@@ -76,3 +76,56 @@ def test_an_unproved_edit_counts_the_baseline_finding_again(repo, new):
     r = py(repo, "devicelint.py", "--range", base, head)
     assert r.returncode == 1 and "[D7 early-address]" in r.stdout, r.stdout + r.stderr
     assert "BASELINE (bl-devicelint-ovl.st05-func_80101000-" not in r.stdout, r.stdout
+
+
+# Stale-entry reporting (m7-macroproof1fix1, macroproof1 review P2 #1): a second call argument whose D2 finding (a term multiplied by
+# literal 0) a proved swap can remove, beside the D7 shape the swap keeps.
+SRC_D2 = (SRC.replace("void use(SVECTOR *v);\n", "void use(SVECTOR *v);\nvoid put(int v);\n")
+          .replace("    use((SVECTOR *)D_800B51C4);\n", "    use((SVECTOR *)D_800B51C4);\n    put(D_800B51C8 * 0);\n"))
+POS_H_D2 = POS_H + "extern int D_800B51C8;\n#define ZERO_TERM() (D_800B51C8 * 0)\n"
+STALE_ID = "BASELINE STALE (bl-devicelint-ovl.st05-func_80101000-"
+
+
+@pytest.fixture
+def repo_d2(tmp_path):
+    run(tmp_path, "git", "init", "-q")
+    base = commit(tmp_path, {
+        UNIT: SRC_D2, "include/pos.h": POS_H_D2, "config/symbols.us.ovl.st05.txt": "func_8002F9C4 = 0x8002F9C4;\n",
+        "config/units.us.yaml": "overlays: {compiler: overlays}\n",
+        "config/compilers.yaml": ("default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
+                                  "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")}, "base")
+    py(tmp_path, "lint_accepted.py", "--baseline", base, "--tool", "devicelint", "--write", ok=(0,))
+    rules = {e["rule"] for e in lint_accepted.Baseline(root=str(tmp_path)).entries()}
+    assert {"D7 early-address", "D2 cancelling-ops"} <= rules, rules
+    return tmp_path, base
+
+
+def test_a_proved_swap_that_removes_a_baselined_finding_reports_it_stale(repo_d2):
+    repo, base = repo_d2
+    head = commit(repo, {UNIT: SRC_D2.replace("put(D_800B51C8 * 0)", "put(ZERO_TERM())")}, "zero term macro")
+    r = py(repo, "devicelint.py", "--range", base, head)
+    assert r.returncode == 0 and "[D7 early-address]" in r.stdout and "D2" not in r.stdout, r.stdout + r.stderr
+    r = py(repo, "lint_accepted.py", "--stale", base, head)
+    assert r.returncode == 1, r.stdout + r.stderr
+    stale = [x for x in r.stdout.splitlines() if x.startswith(STALE_ID)]
+    assert len(stale) == 1 and "[D2 cancelling-ops] a term is multiplied by literal 0" in stale[0], r.stdout
+    assert "[D7 early-address]" not in r.stdout, r.stdout                 # still found, still matched: not stale
+    assert "lint_accepted --stale: 1 stale baseline entry" in r.stderr, r.stderr
+
+
+def test_a_proved_swap_that_keeps_the_baselined_findings_reports_none_stale(repo_d2):
+    repo, base = repo_d2
+    head = commit(repo, {UNIT: SRC_D2.replace("use((SVECTOR *)D_800B51C4)", "use(POS_SV())")}, "accessor")
+    r = py(repo, "devicelint.py", "--range", base, head)
+    assert r.returncode == 0 and r.stdout.count("BASELINE (bl-devicelint-ovl.st05-func_80101000-") == 2, r.stdout + r.stderr
+    r = py(repo, "lint_accepted.py", "--stale", base, head)
+    assert r.returncode == 0 and "BASELINE STALE" not in r.stdout, r.stdout + r.stderr
+    assert "lint_accepted --stale: 0 stale baseline entries" in r.stderr, r.stderr
+
+
+def test_an_unproved_edit_that_removes_a_finding_is_not_judged_stale(repo_d2):
+    """Without a proved swap no entry is carried: the range check counts the function's other findings again; --stale is silent."""
+    repo, base = repo_d2
+    head = commit(repo, {UNIT: SRC_D2.replace("put(D_800B51C8 * 0)", "put(D_800B51C8)")}, "edit")
+    r = py(repo, "lint_accepted.py", "--stale", base, head)
+    assert r.returncode == 0 and "BASELINE STALE" not in r.stdout, r.stdout + r.stderr
