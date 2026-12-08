@@ -90,3 +90,21 @@ The ten D17 baseline entries stay in `config/lint_baseline/devicelint.ovl.*.yaml
 (`lint_accepted.py --baseline REV --write` drops them); range mode has no unmatched-entry report (carried in the report).
 
 Before this task the same trial gave 5 fakematch findings and 3 devicelint findings (m7-de2acc1, MJS `261207-173218-730418`).
+
+## Corrections (m7-macroproof1fix1 r1, review of macroproof1 r1)
+
+- **Stale entries (review P2 #1).** The line above ("range mode has no unmatched-entry report") no longer holds: `tools/lint_accepted.py
+  --stale BASE [HEAD]` reports, with the same shared proof (the swap's empty map), each devicelint/extentlint entry carried across a
+  proved macro expansion swap whose finding a fresh whole-function lint at HEAD no longer gives (`BASELINE STALE (<id>): ...`, exit 1).
+  Synthetic: `tests/test_lint_accepted_expansion.py` (a swap that removes a baselined D2 finding: stale; the kept D7: not; a swap that
+  keeps both: none). Trial rerun: MJS `261208-003827-301d77` at `defe2f2caa` (trial commit `59bbfa6dfd` in the job's clone only, the
+  same ten replacements, `include/playerpos.h` already in BASE): `devicelint --range`: rc 0, `0 finding(s), 3 baseline finding(s)
+  skipped` (the three D7 `tail` entries `BASELINE`); `lint_accepted --stale`: rc 1, `10 stale baseline entries`, all ten
+  `bl-devicelint-promotion-ovl.{st09,st0e,st14,st1d}-Stg_chase_player_timed{,_b}-{1,2}` `[D17 fakematch-marker]` entries, no D7;
+  `fakematch --check --range`: rc 0, 5 `macro expansion swap` lines (`PLAYER_POS_SVECTOR() x2` each), `0 finding(s), 46 baseline
+  finding(s) skipped`. The range checks themselves still print nothing for a stale entry: run `--stale` beside them after a swap.
+- **SystemExit (review P2 #2).** `macro_expansion_swap` now also catches `SystemExit` (a compiler-context error from
+  `configure.unit_compiler` or its override validator), never `KeyboardInterrupt`: the ordinary refusal with `differs from the body
+  promoted` stays and no proof note is printed (`tests/test_fakematch_expansion.py`, a patched `configure.unit_compiler`).
+- **Routing (review P3 #3).** macroproof1 r1's local `python3 -m py_compile` of four edited files was a routing deviation (every
+  compile and check is an MJS job, user 2026-12-02 16:5x), not "MJS GAP: none"; fix1 ran no local check.
