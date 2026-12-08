@@ -1615,7 +1615,7 @@ void Stg_sprite_drop_step(StgRec *record) {
     cnt = record->f0B - 1;
     record->f0B = cnt;
     if (!(flags & 1)) {
-        *(u16 *)((u8 *)record + 0x9A) = (*(u16 *)((u8 *)record + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_phase = (((St1aSpriteFxRec *)record)->fx_phase + 8) & 0x3F;
     } else {
         idx = (0xF0 - cnt) % 6;
         if (!(flags & 8)) {
@@ -1639,9 +1639,9 @@ void Stg_sprite_drop_step(StgRec *record) {
         record->f20 = record->f20 + (s32)((u32)(s32)record->vel_y << 8);
         record->f24 = record->f24 + (s32)((u32)(s32)record->vel_z << 8);
         func_80030150(((StgMotionArr *)record)->fix.values, ((StgMotionArr *)record)->pos.values);
-        *(u16 *)((u8 *)record + 0x90) = record->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x92) = record->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x94) = record->pos.z; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_x = record->pos.x;
+        ((St1aSpriteFxRec *)record)->fx_y = record->pos.y;
+        ((St1aSpriteFxRec *)record)->fx_z = record->pos.z;
     } else {
         record->f00 = 0;
         func_800318D8((u8 *)record);
@@ -1651,7 +1651,7 @@ void Stg_sprite_drop_step(StgRec *record) {
         record->f08 = record->f08 + 1;
         return;
     }
-    func_800341BC((u8 *)&record->pos, *(u16 *)&record->f98, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */, *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
+    func_800341BC((u8 *)&record->pos, ((St1aSpriteFxRec *)record)->fx_size, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */, *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
     STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     r = Contact_probe_actor((u8 *)record);
     if (r != 0) {
