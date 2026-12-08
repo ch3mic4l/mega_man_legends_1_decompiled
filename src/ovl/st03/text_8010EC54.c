@@ -804,10 +804,10 @@ void Stg_particle_emitter_step(StgRec *rec) {
             p[0xF] = rec->f0F;
             *(u32 *)(p + 0x28) = rec->f28;
             *(u32 *)(p + 0x2C) = PS1_A(rec);
-            for (i = 0; i < *(u16 *)((u8 *)rec + 0x26); i++) { /* PS1-layout */
+            for (i = 0; i < ((StgFx *)rec)->f26; i++) {
                 St03_dispatch_particle((StgRec *)p);
             }
-            *(u16 *)((u8 *)rec + 0x26) = 0; /* PS1-layout */
+            ((StgFx *)rec)->f26 = 0;
             rec->f0B = rand() & 3;
         }
     }
@@ -834,6 +834,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
     s32 i;
 
     if (p != NULL) {
+        /* PS1-layout: p is the new effect object's slot: bytes 0, 2, 3, 6, 0xC, 0xE, 0xF, halfwords 0x1C, 0x1E, 0x20, 0x26 (u16), word 0x28 (u32) */
         p[0] = 1;
         p[2] = 0;
         p[3] = 0;
@@ -841,15 +842,15 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
         p[0xE] = a;
         p[0xF] = b;
         *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
-        *(u16 *)(p + 0x1E) = pos[1];
-        *(u16 *)(p + 0x20) = pos[2];
-        *(u16 *)(p + 0x26) = n;
+        *(u16 *)(p + 0x1E) = pos[1]; /* PS1-layout */
+        *(u16 *)(p + 0x20) = pos[2]; /* PS1-layout */
+        *(u16 *)(p + 0x26) = n; /* PS1-layout */
         if (flag != 0) {
-            p[6] |= 0x20;
+            p[6] |= 0x20; /* PS1-layout */
         } else {
-            p[6] &= 0xDF;
+            p[6] &= 0xDF; /* PS1-layout */
         }
-        *(u32 *)(p + 0x28) = w;
+        *(u32 *)(p + 0x28) = w; /* PS1-layout */
         for (i = 0; i < n; i++) {
             Stg_particle_emitter_step((StgRec *)p);
         }
@@ -1555,21 +1556,22 @@ void Stg_route_walk_to_point(StgRec *rec) {
     s32 d;
     s32 diff;
     u8 *pos;
+    u8 *raw = (u8 *)rec; /* PS1-layout: the route block's distance words 0xDC, 0xE0 (s32) and speed 0xEA (s16), one reader each */
     /* NEEDED (formlint): local `i`: u8 -> u32: 6 differing lines, size 352 -> 348 B. */
     /* NEEDED (formlint): local `i`: u8 -> s32: 6 differing lines, size 352 -> 348 B. */
     u8 i;
 
     f44v = rec->vel_x;
-    if (f44v != *(s16 *)((u8 *)rec + 0xEA) /* PS1-layout */) {
+    if (f44v != *(s16 *)(raw + 0xEA) /* PS1-layout */) {
         rec->vel_x = f44v + (u16) rec->accel_x;
     }
     func_8002FEA4((u8 *)rec, (s32) rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) rec);
     pos = (u8 *)&rec->pos;
-    *(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */;
+    *(s32 *)(raw + 0xE0) /* PS1-layout */ = *(s32 *)(raw + 0xDC) /* PS1-layout */;
     d = func_800302E4(pos, St03_route_points + ((RouteActor *)rec)->route.point * 8);
-    *(s32 *)((u8 *)rec + 0xDC) /* PS1-layout */ = d;
-    if (*(s32 *)((u8 *)rec + 0xE0) /* PS1-layout */ < d) {
+    *(s32 *)(raw + 0xDC) /* PS1-layout */ = d;
+    if (*(s32 *)(raw + 0xE0) /* PS1-layout */ < d) {
         i = ((RouteActor *)rec)->route.point + 1;
         ((RouteActor *)rec)->route.point = i;
         if (i == 0xD) {
