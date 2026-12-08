@@ -510,11 +510,14 @@ SCOPED_SPLIT = {
     "PL_BASE_FROM_F09": ({("src/ovl/st05/text.c", "St05_finish_title_player_handoff")},
                          "user 2026-11-20 09:35 (m7-ps1split2fix Q3): the interior f09 pointer back to the PL_WORK base, this function only"),
     "PS1_COPY_OVERLAP": ({("src/main/game_800485E4.c", f) for f in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling",
-                                                                     "Map_wall_probe", "Map_probe_trigger_part")}
+                                                                     "Map_wall_probe", "Map_probe_trigger_part",
+                                                                     # F069-Q1 (a), user 2026-12-07 11:5x (m7-f069fm1)
+                                                                     "Map_ground_height")}
                          # F066-Q1 (a), user 2026-12-05 20:4x: Effect_scale_start's two child-position copies (m7-swfixhyg1)
                          | {("src/main/game_80047318.c", "Effect_scale_start")},
-                         "user FP8-Q1 2026-12-02 (func_80049C54), MC-Q1 2026-12-04 (the four probes) and F066-Q1 (a) 2026-12-05 "
-                         "(Effect_scale_start's two child-position copies): the overlap-safe point copy"),
+                         "user FP8-Q1 2026-12-02 (func_80049C54), MC-Q1 2026-12-04 (the four probes), F066-Q1 (a) 2026-12-05 "
+                         "(Effect_scale_start's two child-position copies) and F069-Q1 (a) 2026-12-07 (Map_ground_height): "
+                         "the overlap-safe point copy"),
     "PS1_CALL_STALE_ARG": ({("src/main/game_800485E4.c", "Map_trigger_lookup")},
                            "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
 }
@@ -1945,6 +1948,209 @@ def macro_swap(old_def, new_def, old_path, path, parent, commit, name):
         if not all(definitions_at_swap) or old_ps1[old] == old_pc[old] or new_ps1[new] == new_pc[new]:
             return ()
     return sorted(swaps)
+
+
+# DE2ACC-Q1 (a), user 2026-12-07 (m7-macroproof1): an expression replaced by a macro call whose PS1 and PC preprocessed expansions
+# give the same tokens (one outer parenthesis pair allowed where it cannot change the parse; docs/hard/hard-m7-macroproof1.md).
+EXPANSION_SENTINEL = "__fakematch_expansion_swap_{}_{}"
+
+
+def _macro_calls(toks, macros):
+    """[(start, end)] of the outermost invocations in `toks` (raw (kind, text) tokens) of the macros in `macros` ({name: params or
+    None}): a function-like one with its balanced argument list, an object-like one alone; None when an argument list is unbalanced."""
+    out, k = [], 0
+    while k < len(toks):
+        kind, tok = toks[k]
+        if kind != "id" or tok not in macros:
+            k += 1
+            continue
+        if macros[tok] is None:
+            out.append((k, k + 1))
+            k += 1
+            continue
+        if toks[k + 1:k + 2] != [("op", "(")]:
+            k += 1                  # a function-like name without arguments is no invocation
+            continue
+        depth, j = 0, k + 1
+        while j < len(toks):
+            depth += 1 if toks[j] == ("op", "(") else -1 if toks[j] == ("op", ")") else 0
+            if depth == 0:
+                break
+            j += 1
+        if j == len(toks):
+            return None
+        out.append((k, j + 1))
+        k = j + 1
+    return out
+
+
+def _expansion_sites(old_def, new_def, macros):
+    """[(old start, old end, new start, new end)] of the token runs of `old_def` that `new_def` replaces by one outermost call of a
+    macro in `macros` each, when every other token is unchanged; None for any other change (or none)."""
+    calls = _macro_calls(new_def, macros)
+    if calls is None:
+        return None
+    matcher = difflib.SequenceMatcher(None, old_def, new_def, autojunk=False)
+    matched = {}
+    for a, b, size in matcher.get_matching_blocks():
+        for t in range(size):
+            matched[b + t] = a + t
+    sites = []
+    for s, e in calls:
+        if s == 0 or e >= len(new_def) or s - 1 not in matched or e not in matched:
+            continue                # the body's first and last tokens are no macro call; refused below when it changed
+        lo, hi = matched[s - 1] + 1, matched[e]
+        if lo < hi and old_def[lo:hi] != new_def[s:e]:
+            sites.append((lo, hi, s, e))
+    if not sites:
+        return None
+    rebuilt, at = [], 0
+    for lo, hi, s, e in sites:
+        rebuilt += new_def[at:s] + old_def[lo:hi]
+        at = e
+    rebuilt += new_def[at:]
+    return sites if rebuilt == old_def else None
+
+
+def _sentinel_text(definition, ranges, side):
+    """The definition's tokens joined by spaces, each range (start, end) between its open and close sentinel identifiers."""
+    opens = {start: k for k, (start, _) in enumerate(ranges)}
+    closes = {end: k for k, (_, end) in enumerate(ranges)}
+    out = []
+    for i, (_, tok) in enumerate(definition + [("", "")]):
+        if i in closes:
+            out.append(EXPANSION_SENTINEL.format(side, f"close{closes[i]}"))
+        if i in opens:
+            out.append(EXPANSION_SENTINEL.format(side, f"open{opens[i]}"))
+        out.append(tok)
+    return " ".join(out).rstrip() + "\n"
+
+
+def _sentinel_expansion(rev, path, text, name, definition, ranges, side):
+    """{mode: preprocessed definition tokens} of `name` for the PS1 and the PC preprocessor, from `path` at `rev` whose text is cut
+    before the definition's first line and followed by the definition with sentinels around `ranges`. None when the file's
+    definition is not `definition`, the cut changes the preprocessed definition (its sentinels removed: compared with
+    macro_context's), or anything fails."""
+    found = definitions(text).get(name) or []
+    if len(found) != 1 or found[0][0] != definition or any(kind == "pp" for kind, _ in definition):
+        return None
+    line = found[0][1]
+    synthetic = "".join(text.splitlines(keepends=True)[:line - 1]) + "\n" + _sentinel_text(definition, ranges, side)
+    context = macro_context(rev, path, name)
+    if not context:
+        return None
+    out = {}
+    with cpp_tree(rev, path) as (root, pair):
+        (root / path).write_text(synthetic)
+        for mode, real in (("ps1", context[0]), ("pc", context[3])):
+            pp = subprocess.run([*pp_command(pair, mode), "-E", "-P", str(path)], cwd=root, check=True,
+                                capture_output=True, text=True).stdout
+            got = definitions(pp).get(name) or []
+            if len(got) != 1 or any(kind == "pp" for kind, _ in got[0][0]):
+                return None
+            body = list(got[0][0])
+            if [t for t in body if not t[1].startswith(EXPANSION_SENTINEL.format(side, ""))] != list(real):
+                return None
+            out[mode] = body
+    return out
+
+
+def _sentinel_pieces(body, count, side):
+    """(outside runs, inside runs) of a preprocessed body between its sentinels: count + 1 outside, count inside; None unless each
+    sentinel appears once, in order."""
+    marks = [(i, t[1]) for i, t in enumerate(body) if t[1].startswith(EXPANSION_SENTINEL.format(side, ""))]
+    want = [EXPANSION_SENTINEL.format(side, f"{w}{k}") for k in range(count) for w in ("open", "close")]
+    if [t for _, t in marks] != want:
+        return None
+    outside, inside, at = [], [], 0
+    for k in range(count):
+        o, c = marks[2 * k][0], marks[2 * k + 1][0]
+        outside.append(body[at:o])
+        inside.append(body[o + 1:c])
+        at = c + 1
+    outside.append(body[at:])
+    return outside, inside
+
+
+ASSIGN_OPS = {"=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "^=", "|="}
+
+
+def _whole_expression(run):
+    """True when `run` (preprocessed tokens) is non-empty, balanced in (), [] and {}, and holds no comma outside them: a whole
+    expression that one more pair of parentheses around it cannot split (no `;` either)."""
+    depth = 0
+    for _, tok in run:
+        if tok in ("(", "[", "{"):
+            depth += 1
+        elif tok in (")", "]", "}"):
+            depth -= 1
+            if depth < 0:
+                return False
+        elif tok in (",", ";") and depth == 0:
+            return False
+    return bool(run) and depth == 0
+
+
+def _paren_place(before, after):
+    """True when a parenthesized expression between the tokens `before` and `after` stands where the extra pair cannot change the
+    parse: a whole call argument (`f(`/`,` on the left, `,`/`)` on the right; `(` only after a callee: a name that is no keyword,
+    `)` or `]`), a whole brace initializer element (`{`/`,` .. `,`/`}`) or the whole right side of an assignment or initializer
+    (`=` and the assignment operators .. `;`/`,`/`}`)."""
+    if len(before) < 2 or not after:
+        return False
+    left, right, callee = before[-1], after[0], before[-2]
+    if left == ("op", "("):
+        call = (callee[0] == "id" and callee[1] not in FIXED_IDS) or callee in (("op", ")"), ("op", "]"))
+        return call and right[1] in (",", ")")
+    if left == ("op", ","):
+        return right[1] in (",", ")", "}")
+    if left == ("op", "{"):
+        return right[1] in (",", "}")
+    if left[0] == "op" and left[1] in ASSIGN_OPS:
+        return right[1] in (";", ",", "}")
+    return False
+
+
+def macro_expansion_swap(old_def, new_def, old_path, path, parent, commit, name):
+    """[(macro, count)] when the change replaces token runs by macro calls whose preprocessed expansions equal them, for the PS1
+    and the PC preprocessor alike (an extra outer parenthesis pair allowed only at a call argument, initializer or assignment right
+    side: `_paren_place`), and changes nothing else; () otherwise (any doubt, error or missing context: fail closed)."""
+    if old_def is None or old_def == new_def or old_path != path:
+        return ()
+    try:
+        after = macro_context(commit, path, name)
+        if not after:
+            return ()
+        # a macro both preprocessors define at the definition, function-like in both or object-like in both
+        macros = {m: v for m, v in after[1].items() if m in after[2] and (v is None) == (after[2][m] is None)}
+        sites = _expansion_sites(list(old_def), list(new_def), macros)
+        if not sites:
+            return ()
+        old_text, new_text = git_show(parent, old_path), git_show(commit, path)
+        if old_text is None or new_text is None:
+            return ()
+        old_pp = _sentinel_expansion(parent, old_path, old_text, name, list(old_def), [(lo, hi) for lo, hi, _, _ in sites], "old")
+        new_pp = _sentinel_expansion(commit, path, new_text, name, list(new_def), [(s, e) for _, _, s, e in sites], "new")
+    # fail closed: any tool error leaves the old refusal standing; SystemExit too (configure.unit_compiler and its override
+    # validator raise it on a missing or invalid compiler configuration), never KeyboardInterrupt (m7-macroproof1fix1)
+    except (Exception, SystemExit):  # noqa: BLE001
+        return ()
+    if not old_pp or not new_pp:
+        return ()
+    for mode in PP_MODES:
+        olds = _sentinel_pieces(old_pp[mode], len(sites), "old")
+        news = _sentinel_pieces(new_pp[mode], len(sites), "new")
+        if not olds or not news or olds[0] != news[0]:
+            return ()
+        outside = olds[0]
+        for k, (was, now) in enumerate(zip(olds[1], news[1])):
+            if now == was and was:
+                continue
+            if not (len(now) == len(was) + 2 and now[0] == ("op", "(") and now[-1] == ("op", ")") and now[1:-1] == was
+                    and _whole_expression(was) and _paren_place(outside[k], outside[k + 1])):
+                return ()
+    counts = collections.Counter(new_def[s][1] + ("()" if macros[new_def[s][1]] is not None else "") for _, _, s, _ in sites)
+    return sorted(counts.items())
 
 
 def body_rename_edits(old_def, new_def):
@@ -3493,6 +3699,11 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     names = ", ".join(f"{a} -> {b}" for a, b in swaps)
     if swaps:
         return {}, (old_def, new_def, f"PC macro swap at {commit[:12]}: {names} (identical PS1 preprocessed tokens)"), None
+    expansion = macro_expansion_swap(old_def, new_def, old_path, path, candidates[0], commit, name)
+    if expansion:
+        names = ", ".join(f"{m} x{n}" for m, n in expansion)
+        note = f"macro expansion swap at {commit[:12]}: {names} (identical PS1 and PC preprocessed tokens)"
+        return {}, (old_def, new_def, note), None
     residue = pc_residue_insertion(old_def, new_def, old_path, path, candidates[0], commit, name)
     if residue:
         note = f"PS1_RESIDUE insertion at {commit[:12]}: {residue} statement(s) (identical linked PS1 bytes)"

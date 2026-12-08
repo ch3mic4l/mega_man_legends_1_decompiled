@@ -22,7 +22,8 @@ thresholds:
 
 # A new alert is reported at once. An alert that stays active repeats after this many hours unless it has a per-key interval.
 realert_hours: 6
-# ACCEPTED dispositions hold an unchanged cause for this many hours, overriding shorter repeat intervals.
+# ACCEPTED dispositions hold an unchanged cause for this many hours, overriding shorter repeat intervals; a disposition may state
+# its own: `ACCEPTED until changed` (until the cause changes or the alert clears) or `ACCEPTED for 12h` (m7-slwake1).
 accepted_realert_hours: 6
 # Per-key repeat intervals are positive whole minutes. Omitted keys use the built-in defaults (30 minutes for these three)
 # or realert_hours if the key has no built-in interval.

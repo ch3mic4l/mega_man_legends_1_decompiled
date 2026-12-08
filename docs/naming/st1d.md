@@ -615,3 +615,25 @@ New sub-record views (PS1-layout; [M33]: each field cites at least two readers).
 | `.f3` (s8, +0x67) | | both readers | latch of the sound played last (0x190 / 0x191) |
 | `St1dChan64` (3 B view at +0x64, unsigned) | `src/ovl/st1d/text_8010A570.c` | `Stg_actor_knockback_step`, `Stg_actor_update_fade_alt` | the unsigned (lbu) twin of `StgBytes64` |
 | `.f0`, `.f1`, `.f2` (u8, colour bytes 0x64..0x66) | | both readers | masked to 5 bits and packed into f15E; f2 counts up to 0x10, f0 and f1 rise by 4 |
+
+### m7-subrec31 r1
+
+First sub-record typing pass over `src/ovl/st1d/text_801033E4.c` (PS1-layout tags 93 -> 63 after the fix round m7-subrec31fix1 r1; 93 -> 61 before it). No new type, no new field, no rename: every
+typed site uses a type that already existed, at the same offset, width and signedness as the cast it replaces.
+
+| Type / field | File | Readers | Source |
+|---|---|---|---|
+| `Stg1dGrp328E.f58` (existing, file-local view at +0x328; u32, the player record's address) | `src/ovl/st1d/text_801033E4.c` | `Stg_walk_chase_player` | its `+0x380` word store of the player record's address is this field (`sw`) |
+| `Stg1dGrp328C` (existing, `include/ovl/st1d_decls.h`) | | new reader `Stg_timed_turn_to_target` (`.flags`, `.f40`, `.f44`, `.player`; not `.f04`, see below); `Stg_approach_player` and `Stg_dash_and_slide_attack` now also store `.player` | the `+0x380` word store of the player record's address is the group's `+0x58` |
+| `Stg09Grp328D.f58` (existing, file-local; u32) | | `Stg_lunge_then_turn_to_player` | the same store |
+| `StgGrp328` (existing, `include/ovl/stgrec.h`) | | new readers `Stg_obj_links_check_hit` (`.f00`, `.f0A`, `.f22`) and `Stg_actor_wander_walk` (`.f00`, `.f48`) | replaces their `u8 *group` casts |
+| `StgRec` through `PS1_P` (the made record at group `+0x54`) | | `Stg_walk_chase_player`, `Stg_dash_and_slide_attack` | `.f00`, `.f02`, `.f03` (`sb`), `.pos`; its position arguments through `StgMotionArr` (`.pos.values`, `.fix.values`) |
+| `PL_WORK.pos` (the player record at group `+0x58`) | | `Stg_timed_turn_to_target`, `Stg_approach_player`, `Stg_lunge_then_turn_to_player` | replaces `PS1_P(u8, addr) + 0x14` in the `func_80031BEC` calls |
+| `StgMove.pos2.y` (s16, record `+0x2E`) | | `Stg_obj_links_timed_step_forward`, `Stg_dash_and_slide_attack`, `Stg_lunge_then_turn_to_player` | the `lh` reads only; each function's `lhu` copy of the same halfword stays a tagged `u16` cast |
+
+Not typed: `Stg_obj_links_charge_forward` (typed through `Stg1dGrp328E` in `a80bc8a3fb`, reverted: the word at `+0x14` of its group needs a hand
+cast for codegen, which devicelint D22 refuses on a typed pointer).
+
+Kept raw (m7-subrec31fix1 r1, review P2): the countdown at group `+4` in `Stg_timed_turn_to_target`. Its decrement load is `lhu` (then `sll 16` for the
+sign test), and `Stg1dGrp328C.f04` is `s16`, so the two accesses stay the tagged casts they were (NEEDED: an `lhu` read is not typed through a
+signed field, even when the bytes are identical). The function keeps one `u8 *group` and reaches its typed fields through `(Stg1dGrp328C *)group` (a second, typed pointer local changed the code: red at `c7d195beb3`).
