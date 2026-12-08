@@ -271,13 +271,24 @@ extern u32 St0a_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
 void Stg_spark_entry_step_and_draw(void *, s32, s32);
 
+/* The sparks effect's group table (PS1-layout): six group levels from byte 4 (lbu in Stg_spark_groups_step_six, Stg_spark_groups_step and
+ * Stg_spark_groups_step_six_always) and six groups of eight StgSpark entries from 0x14 (0x80 bytes a group). The bytes before 4 and the words at
+ * 0x0C and 0x10 each have one reader in this file and stay unnamed. */
+typedef struct {
+    u8 pad0[0x4];
+    u8 level[6];        /* 0x04: group i's level (its entry count is level >> 3; it rises to 0x40, drops to 7 when off) */
+    u8 padA[0xA];
+    StgSpark grp[6][8]; /* 0x14 */
+} StgSparkTab;
+PS1_LAYOUT(StgSparkTab, 0x314);
+
 /* Per-frame update of a table of six spark groups. Group i (i < 3: kind 1, else kind 2; byte 0 of the table is rewritten with the kind each time) is
  * switched on by mask 0x01, 0x02 or 0x04 of the record byte at 0x0C (i = 0..2) or 0x0D (i = 3..5). A group that is on calls Stg_spark_entry_step_and_draw(tab, i, j) for
  * j below its count / 8 and then raises the count byte (table byte 4 + i) by 1, up to 0x40. A group that is off and has a count of 8 or more resets the
  * count to 7 and zeroes bytes 4..7 of each of its 8 entries (16-byte entries at 0x14 + i * 0x80). */
 void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
     u8 *record_bytes = (u8 *)rec; /* the table calls this as (StgRec *, s32 *); the bytes are read through byte views */
-    u8 *table_bytes = (u8 *)tab;
+    StgSparkTab *t = (StgSparkTab *)tab;
     u8 on = 0;
     u8 i; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
@@ -285,7 +296,7 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
     StgSpark *e;
 
     for (i = 0; i < 6; i++) {
-        table_bytes[0] = (i < 3) ? 1 : 2; /* PS1-layout */
+        ((u8 *)t)[0] = (i < 3) ? 1 : 2; /* PS1-layout: the kind byte (one reader, Stg_spark_entry_step_and_draw) */
         switch (i) {
         case 0:
             on = record_bytes[0xC] & 1; /* PS1-layout */
@@ -307,18 +318,18 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
             break;
         }
         if (on) {
-            n = (table_bytes + i)[4] >> 3; /* PS1-layout */
+            n = t->level[i] >> 3;
             for (j = 0; j < n; j++) {
-                Stg_spark_entry_step_and_draw(table_bytes, i, j);
+                Stg_spark_entry_step_and_draw(t, i, j);
             }
-            if ((table_bytes + i)[4] < 0x40) { /* PS1-layout */
-                (table_bytes + i)[4]++;
+            if (t->level[i] < 0x40) {
+                t->level[i]++;
             }
         } else {
-            if ((table_bytes + i)[4] >= 8) { /* PS1-layout */
-                (table_bytes + i)[4] = 7;
+            if (t->level[i] >= 8) {
+                t->level[i] = 7;
                 for (j = 0; j < 8; j++) {
-                    e = (StgSpark *)(table_bytes + 0x14 + i * 0x80 + j * 0x10); /* PS1-layout: entry j of group i, 16-byte entries from 0x14 */
+                    e = &t->grp[i][j];
                     e->phase = 0;
                     e->step = 0;
                     e->life = 0;
@@ -338,7 +349,7 @@ void Stg_spark_groups_step(StgRec *r, s32 *tbl) { /* the table's type; the bytes
     u8 n;
     StgSpark *e;
 
-    for (i = 0; i < ((u8 *)tbl)[3]; i++) { /* PS1-layout */
+    for (i = 0; i < ((u8 *)tbl)[3]; i++) { /* PS1-layout: the group count byte (one reader) */
         switch (i) {
         case 0:
             on = ((u8 *)r)[0xC] & 1; /* PS1-layout */
@@ -360,18 +371,18 @@ void Stg_spark_groups_step(StgRec *r, s32 *tbl) { /* the table's type; the bytes
             break;
         }
         if (on) {
-            n = ((u8 *)tbl + i)[4] >> 3; /* PS1-layout */
+            n = ((StgSparkTab *)tbl)->level[i] >> 3;
             for (j = 0; j < n; j++) {
                 Stg_spark_entry_step_and_draw(tbl, i, j);
             }
-            if (((u8 *)tbl + i)[4] < 0x40) { /* PS1-layout */
-                ((u8 *)tbl + i)[4]++;
+            if (((StgSparkTab *)tbl)->level[i] < 0x40) {
+                ((StgSparkTab *)tbl)->level[i]++;
             }
         } else {
-            if (((u8 *)tbl + i)[4] >= 8) { /* PS1-layout */
-                ((u8 *)tbl + i)[4] = 7;
+            if (((StgSparkTab *)tbl)->level[i] >= 8) {
+                ((StgSparkTab *)tbl)->level[i] = 7;
                 for (j = 0; j < 8; j++) {
-                    e = (StgSpark *)((u8 *)tbl + 0x14 + i * 0x80 + j * 0x10); /* PS1-layout: entry j of group i, 16-byte entries from 0x14 */
+                    e = &((StgSparkTab *)tbl)->grp[i][j];
                     e->phase = 0;
                     e->step = 0;
                     e->life = 0;
@@ -389,12 +400,12 @@ void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type
     u8 n;
 
     for (i = 0; i < 6; i++) {
-        n = ((u8 *)tbl + i)[4] >> 3; /* PS1-layout */
+        n = ((StgSparkTab *)tbl)->level[i] >> 3;
         for (j = 0; j < n; j++) {
             Stg_spark_entry_step_and_draw(tbl, i, j);
         }
-        if (((u8 *)tbl + i)[4] < 0x40) { /* PS1-layout */
-            ((u8 *)tbl + i)[4]++;
+        if (((StgSparkTab *)tbl)->level[i] < 0x40) {
+            ((StgSparkTab *)tbl)->level[i]++;
         }
     }
     tbl[3]++;
@@ -412,7 +423,7 @@ typedef void StgSlotArgFn(StgSpark *, s32);
 void Stg_spark_entry_step_and_draw(void *table_state, s32 group_index, s32 slot_index) {
     u8 *r = (u8 *)table_state;
     s32 bit = group_index & 0xFF; /* mask kept: without it the andi is dropped (1 differing line) */
-    StgSpark *slot = (StgSpark *)(r + (((u32)bit << 7) + 0x14) + ((slot_index & 0xFF) << 4)); /* PS1-layout */
+    StgSpark *slot = &((StgSparkTab *)r)->grp[bit][slot_index & 0xFF];
 
     /* PS1-layout: record bytes 0, 1, 0xB and the word at 0x10 */
     PS1_FN(StgSlotFn, St0a_spark_motion_handlers[(s8)r[0]])((StgRec *)r, slot);
