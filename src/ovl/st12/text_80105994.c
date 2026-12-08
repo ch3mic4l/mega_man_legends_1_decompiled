@@ -724,7 +724,7 @@ void Stg_route_actor_init(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
     obj->fB4 = 0x808080;
-    *(u8 *)((u8 *)obj + 0xEE) = 0xF; /* PS1-layout */
+    ((St12Route *)((u8 *)obj + 0xCC))->link_bits = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xEF) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF1) = 0; /* PS1-layout */
