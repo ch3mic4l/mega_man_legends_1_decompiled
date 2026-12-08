@@ -288,12 +288,11 @@ void Stg_watch_update(StgRec *rec) {
  * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
  * Slot 2 of the watch record's state table St0e_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *rec) {
-    /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout: a word inside pos */
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, ((StgWatchArea *)((u8 *)rec + 0x14))->current);
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = St0e_watch_spawn_pairs;
-    u8 *w = (u8 *)rec + 0x14;
+    StgWatchArea *w = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout: the shared watch area */
 
     if (e->id != -1) {
         do {
@@ -371,9 +370,9 @@ void Stg_watch_spawn_list(StgRec *rec) {
     *(s8 *)pair = -1;
     pair[1] = 0xFF;
     PS1_ORDER();
-    w[8] = hdr->h2; /* PS1-layout: record +0x1C: the byte at the start of f1C */
+    w->key = hdr->h2;
     PS1_ORDER();
-    w[9] = hdr->h0; /* PS1-layout: record +0x1D: a byte inside f1C */
+    w->f09 = hdr->h0;
     rec->f08 = 1;
 }
 
