@@ -385,26 +385,26 @@ void Stg_obj_links_idle_hold(StgRec *rec) {
  * then the done flag. Also in st09. */
 void Stg_timed_turn_to_target(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
-    Stg1dGrp328C *group = (Stg1dGrp328C *)((u8 *)actor + 0x328); /* PS1-layout */
+    u8 *group = (u8 *)actor + 0x328; /* PS1-layout: typed below as Stg1dGrp328C, but for the countdown at +4 (its decrement load is unsigned) */
 
-    group->player = PS1_A(D_800B51B0);
+    ((Stg1dGrp328C *)group)->player = PS1_A(D_800B51B0);
     switch (actor->state) {
     case 0:
         actor->state = 1;
         actor->anim_id = 5;
-        actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&PS1_P(PL_WORK, group->player)->pos, actor->f56, 0x800) >> 2;
+        actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&PS1_P(PL_WORK, ((Stg1dGrp328C *)group)->player)->pos, actor->f56, 0x800) >> 2;
         actor->f32C = 4;
         actor->f330 = 0;
-        PS1_P(StgRec, group->f40)->f0F |= 1;
-        PS1_P(StgRec, group->f44)->f09 = 0;
+        PS1_P(StgRec, ((Stg1dGrp328C *)group)->f40)->f0F |= 1;
+        PS1_P(StgRec, ((Stg1dGrp328C *)group)->f44)->f09 = 0;
         PS1_P(u8, actor->f370)[9] = 0;
     case 1:
-        group->f04 -= 1;
-        if (group->f04 < 0) {
-            group->flags |= 1;
+        *(s16 *)(group + 4) -= 1; /* PS1-layout */
+        if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
+            ((Stg1dGrp328C *)group)->flags |= 1;
         }
         step = actor->f66;
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&PS1_P(PL_WORK, group->player)->pos, actor->f56, step < 0 ? -step : step)) & 0xFFF;
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&PS1_P(PL_WORK, ((Stg1dGrp328C *)group)->player)->pos, actor->f56, step < 0 ? -step : step)) & 0xFFF;
         break;
     }
 }
