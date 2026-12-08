@@ -4,8 +4,11 @@ import datetime
 import hashlib
 import json
 from pathlib import Path
+import re
+import shlex
 import subprocess
 import sys
+import time
 import uuid
 
 import portable
@@ -269,7 +272,34 @@ def main(argv):
     # Explicit entry is needed because MJS starts its own shell wrapper.
     args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
-    return subprocess.run(args, cwd=ROOT).returncode
+    if mode != 'run' or not detached(options):
+        if mode == 'run':
+            print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
+        return subprocess.run(args, cwd=ROOT).returncode
+    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE)
+    print(result.stdout or '', end='', flush=True)
+    if result.returncode == 0:
+        record_submission((result.stdout or '').strip(), sha, entry)
+    return result.returncode
+
+
+def detached(options):
+    """OPTIONS ask `mjs run` to submit and return (-d, or --detach as MJS's argparse resolves it)."""
+    return any(v == '-d' or mjs_option(v.partition('=')[0]) == '--detach' for v in options)
+
+
+def record_submission(job, sha, entry):
+    """Append the submit to this worktree's record (tools/commitorder.py, the pre-commit check order gate; m7-retrotool25).
+    A record that cannot be written only warns: the submit itself succeeded."""
+    try:
+        if not re.fullmatch(r'[A-Za-z0-9][\w.-]*', job):
+            raise ValueError(f'no job id in the output of mjs run: {job[:80]!r}')
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import commitorder
+        commitorder.append_record({'kind': 'submit', 'job': job, 'rev': sha, 'submitted': time.time(),
+                                   'argv': [str(a) for a in entry], 'cmd': shlex.join(str(a) for a in entry)}, cwd=ROOT)
+    except Exception as error:  # noqa: BLE001 - a record failure must never fail the submit
+        print(f'mjs-submit: warning: submission record not written: {error}', file=sys.stderr)
 
 
 if __name__ == '__main__':
