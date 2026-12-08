@@ -20,6 +20,7 @@ UNIT = "src/ovl/st05/text.c"
 REFUSED = "differs from the body promoted"
 HEADER = """typedef struct SVECTOR { short vx, vy, vz, pad; } SVECTOR;
 extern short D_800B51C4[], D_800B51C6[];
+void use(SVECTOR *a, SVECTOR *b);
 #define POS_SV() ((SVECTOR *)D_800B51C4)
 #define POS_SV_OBJ ((SVECTOR *)D_800B51C4)
 #define AS_SV(p) ((SVECTOR *)p)
@@ -37,8 +38,7 @@ extern short D_800B51C4[], D_800B51C6[];
 """
 INCLUDE = '#include "pos.h"\n'
 CAST = "(SVECTOR *)D_800B51C4"
-BODY = ("void use(SVECTOR *a, SVECTOR *b);\n"
-        "int func_A(int x) {\n    SVECTOR *p = (SVECTOR *)D_800B51C4;\n    use((SVECTOR *)D_800B51C4, p);\n"
+BODY = ("int func_A(int x) {\n    SVECTOR *p = (SVECTOR *)D_800B51C4;\n    use((SVECTOR *)D_800B51C4, p);\n"
         "    use(p, (SVECTOR *)D_800B51C4);\n    return x + D_800B51C4[0];\n}\n")
 
 
@@ -78,9 +78,8 @@ def _range(repo):
 
 
 def _swap(body, old, new, count=1):
-    """`body` with the first `count` occurrences of `old` inside func_A replaced by `new`."""
-    head, _, rest = body.partition("int func_A")
-    return head + "int func_A" + rest.replace(old, new, count)
+    """`body` (func_A) with the first `count` occurrences of `old` replaced by `new`."""
+    return body.replace(old, new, count)
 
 
 @pytest.mark.parametrize("edit, include, proof", [
