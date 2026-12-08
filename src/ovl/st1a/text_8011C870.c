@@ -264,6 +264,29 @@ void Stg_boss_step_select_attack(StgRec *record) {
 s32 St1a_pos_in_octagon_inner(StgPos *);
 extern s8 D_80132F10[];
 
+/* The record as MainGate_queue_kind_16_joint_near_objects walks it (PS1-layout): 16 joint positions at 0x180 (StgRec's f180 declares 11) and 16 joint matrices at 0x240. */
+typedef struct {
+    u8 pad000[0x180];
+    SVECTOR pos[16]; /* 0x180 */
+    u8 pad200[0x40];
+    MATRIX mat[16];  /* 0x240 */
+} StgJointRec;
+PS1_LAYOUT(StgJointRec, 0x440);
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    SVECTOR f180[11];
+    StgPos point_a;
+    u8 pad1E0[0x18];
+    StgPos attachment;
+} St1aCarrier;
+PS1_LAYOUT(St1aCarrier, 0x200);
+STATIC_ASSERT(STG_OFF(St1aCarrier, attachment) == 0x1F8, st1a_carrier_attachment);
+
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
  * player pos into it; 1 turns toward it with func_80031BEC (adding the step to f56) and, once
  * the step is 0, sets sub fields and calls func_8001A050(0x1EB) (plus 0x1FC one time in four by
@@ -344,9 +367,9 @@ void Stg_boss_step_charge_attack(StgRec *record) {
             effect->f0D = 0;
             effect->f3 = 0x22;
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-                effect->f38 = *(StgPos *)((u8 *)record + 0x1D8); /* PS1-layout */
+                effect->f38 = ((St1aCarrier *)record)->point_a;
             } else {
-                effect->f38 = *(StgPos *)((u8 *)record + 0x1F8); /* PS1-layout */
+                effect->f38 = ((St1aCarrier *)record)->attachment;
             }
             effect->f38.y = -0x1F;
             return;
@@ -1172,15 +1195,6 @@ typedef struct {
     u8 joint;        /* 0x7 */
 } StgJointPt;
 PS1_LAYOUT(StgJointPt, 8);
-
-/* The record as MainGate_queue_kind_16_joint_near_objects walks it (PS1-layout): 16 joint positions at 0x180 (StgRec's f180 declares 11) and 16 joint matrices at 0x240. */
-typedef struct {
-    u8 pad000[0x180];
-    SVECTOR pos[16]; /* 0x180 */
-    u8 pad200[0x40];
-    MATRIX mat[16];  /* 0x240 */
-} StgJointRec;
-PS1_LAYOUT(StgJointRec, 0x440);
 
 extern StgJointPt D_80132F90[18];
 extern u32 D_80133020[][4];
@@ -2848,19 +2862,6 @@ STATIC_ASSERT(STG_OFF(St1aCarriedShot, fog) == 0x2C, st1a_carried_shot_fog);
 STATIC_ASSERT(STG_OFF(St1aCarriedShot, direction) == 0x44, st1a_carried_shot_direction);
 STATIC_ASSERT(STG_OFF(St1aCarriedShot, saved_direction) == 0xCC, st1a_carried_shot_saved_direction);
 
-typedef struct {
-    STG_REC_HEAD_PREFIX
-    u8 f0F;
-    STG_REC_010
-    STG_REC_0C4_GENERIC
-    STG_REC_0CC
-    SVECTOR f180[11];
-    StgPos point_a;
-    u8 pad1E0[0x18];
-    StgPos attachment;
-} St1aCarrier;
-PS1_LAYOUT(St1aCarrier, 0x200);
-STATIC_ASSERT(STG_OFF(St1aCarrier, attachment) == 0x1F8, st1a_carrier_attachment);
 extern u8 D_8013311C[];
 void MainGate_set_matrix_from_velocity(StgRec *arg0);
 
