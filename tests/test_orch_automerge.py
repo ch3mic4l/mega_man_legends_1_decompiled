@@ -40,6 +40,24 @@ class Fake:
     def head(self):
         return "abc1234"
 
+    # m7-sluser1: the push after a merge (off unless a test sets push_cfg)
+    push_cfg = (False, "origin")
+    branch_at = "abc1234" + "0" * 33
+    push_rc, push_out = 0, "To origin\n=\trefs/heads/mml1-1.0:refs/heads/mml1-1.0\t[up to date]\nDone\n"
+    pushes = None
+
+    def push_config(self):
+        if isinstance(self.push_cfg, Exception):
+            raise self.push_cfg
+        return self.push_cfg
+
+    def branch_sha(self, branch):
+        return self.branch_at
+
+    def push(self, remote, branch):
+        self.pushes = (self.pushes or []) + [(remote, branch)]
+        return self.push_rc, self.push_out
+
     def merge_open(self):
         return self.open_merge
 
@@ -624,3 +642,77 @@ def test_recipewire1_contained_short_uppercase_and_mark_failure(stored, mark_ok)
 def test_recipewire1_contained_output_must_match_stored_prefix():
     sh = Fake(TIPS, output=f"tip {'a' * 40} already in master at abc1234: no checks\n")
     assert "already in master" not in am.step(sh, "mml", "m")[0]
+
+
+# m7-sluser1: the automerge unit pushes the integration branch after a merged gate, behind config/orch.yaml's automerge.push (default off).
+MERGED = f"AUTOMERGE merged lane6 {'1' * 40} (tip t7) as abc1234"
+
+
+def test_push_is_off_by_default_and_nothing_is_pushed():
+    sh = Fake(TIPS)
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED and sh.pushes is None
+
+
+def test_with_the_flag_on_a_merge_is_pushed_plainly(monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    sh = Fake(TIPS)
+    sh.push_cfg = (True, "origin")
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED + "; pushed origin/mml1-1.0"
+    assert sh.pushes == [("origin", "mml1-1.0")]
+
+
+def test_a_failed_push_is_said_in_the_event(monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    sh = Fake(TIPS)
+    sh.push_cfg, sh.push_rc, sh.push_out = (True, "origin"), 1, "! [rejected] mml1-1.0 -> mml1-1.0 (non-fast-forward)\n"
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED + "; push FAILED (exit 1): ! [rejected] mml1-1.0 -> mml1-1.0 (non-fast-forward)"
+
+
+def test_no_push_when_the_branch_moved_or_the_config_is_unreadable_or_the_merge_failed(monkeypatch):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    sh = Fake(TIPS)
+    sh.push_cfg, sh.branch_at = (True, "origin"), "f" * 40
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED + "; push skipped: mml1-1.0 is at ffffffffff, not the merged abc1234"
+    sh = Fake(TIPS)
+    sh.push_cfg = ValueError("config/orch.yaml: not YAML")
+    assert am.step(sh, "mml", "bash m.sh")[0] == MERGED + "; push skipped: config/orch.yaml: not YAML"
+    sh = Fake(TIPS, rc=1, output="CHECK FAILED (make check)\n")
+    sh.push_cfg = (True, "origin")
+    assert "merge FAILED" in am.step(sh, "mml", "bash m.sh")[0] and sh.pushes is None
+
+
+def test_push_config_reads_the_tracked_file_and_its_overlay(tmp_path):
+    assert am.push_config(tmp_path) == (False, "origin")                          # no file: off
+    (tmp_path / "config/local").mkdir(parents=True)
+    (tmp_path / "config/orch.yaml").write_text("overlay: local/orch.local.yaml\nautomerge:\n  push: false\n  remote: origin\n")
+    assert am.push_config(tmp_path) == (False, "origin")
+    (tmp_path / "config/local/orch.local.yaml").write_text("automerge: {push: true}\n")
+    assert am.push_config(tmp_path) == (True, "origin")
+    (tmp_path / "config/local/orch.local.yaml").write_text("automerge: {push: 'yes'}\n")
+    with pytest.raises(ValueError, match="true/false"):
+        am.push_config(tmp_path)
+    (tmp_path / "config/local/orch.local.yaml").write_text("automerge: {push: true, remote: '-f origin'}\n")
+    with pytest.raises(ValueError):
+        am.push_config(tmp_path)
+
+
+def test_the_tracked_config_ships_with_push_off():
+    import cfgoverlay
+    assert cfgoverlay.load(ROOT / "config/orch.yaml", overlay=False)["automerge"] == {"push": False, "remote": "origin"}
+
+
+def test_shell_push_is_a_plain_push_to_a_bare_remote(tmp_path, monkeypatch):
+    """The real Shell.push and branch_sha on a temporary repository: a fast-forward goes, a rewritten branch is refused (no force)."""
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    g = lambda *a, cwd=tmp_path / "w": subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+    subprocess.run(["git", "init", "-q", "--bare", str(tmp_path / "r.git")], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "mml1-1.0", str(tmp_path / "w")], check=True)
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "a")
+    g("remote", "add", "origin", str(tmp_path / "r.git"))
+    sh = am.Shell(tmp_path / "w")
+    assert sh.branch_sha("mml1-1.0") == g("rev-parse", "HEAD") and sh.branch_sha("nope") is None
+    assert sh.push("origin", "mml1-1.0")[0] == 0
+    assert g("rev-parse", "mml1-1.0", cwd=tmp_path / "r.git") == g("rev-parse", "HEAD")
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--amend", "--allow-empty", "-m", "b")
+    rc, out = sh.push("origin", "mml1-1.0")
+    assert rc != 0 and "rejected" in out                                          # never forced

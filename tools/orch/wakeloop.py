@@ -19,6 +19,12 @@ pattern of the mjs skill's mjswake.py --wake (/home/chris/mega_job_scheduler/con
 skill's farmwake.py), with its limit: **a pane whose agent waits on its own background shell
 reports `working`, so it looks busy** and is not prompted until that shell ends. The orchestrator therefore leaves no background
 shell running while the service watches for it (it no longer needs its own `orch_wake.py` run: the service holds the lock).
+**The user's half-typed line is never overwritten** (m7-sluser1; session-log review 2026-12-07 item 8: 5 wakes were typed into the line the
+user was writing): before each prompt the pane's visible screen is read with its styling (`herdr agent read PANE --source visible
+--lines 60 --format ansi`); while Claude Code's input box at the bottom (a rule line, the `❯` line, a rule line: the parsing of
+tools/session_cycle.py) holds anything but nothing or its dim built-in placeholder, the wake is held like a busy pane (one log line
+`input line not empty: wake held`, polled every --poll seconds, within --wake-timeout). A box of more than one line is typed text too.
+A screen that cannot be read, or shows no input box, holds nothing (the idle state alone decides, as before).
 
 The loop's own lines (one per round, timestamped) go to stdout, which systemd keeps in the journal (`journalctl --user -u UNIT`).
 Test hooks: $WAKELOOP_HERDR (default `herdr`). --runs N stops after N rounds (tests). Tests: tests/test_orch_wakeloop.py.
@@ -36,6 +42,8 @@ from wakeread import append_event, unread_count
 
 ROOT = Path(__file__).resolve().parents[2]
 HERDR = os.environ.get("WAKELOOP_HERDR", "herdr")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # tools/: the input-box parsing of session_cycle.py
+from session_cycle import SGR, _typed_after_prompt, is_rule  # noqa: E402
 
 
 def log(msg):
@@ -51,18 +59,48 @@ def agent_info(pane):
     return rec if isinstance(rec, dict) else None
 
 
+def input_pending(ansi):
+    """True when the screen's last input box (rule, `❯` line(s), rule) holds typed text; False when it holds nothing or only the dim
+    built-in placeholder, and when no box is seen (nothing to protect)."""
+    raw = [ln.rstrip("\r") for ln in (ansi or "").split("\n")]
+    plain = [SGR.sub("", ln).replace("\xa0", " ").rstrip() for ln in raw]
+    rules = [i for i, ln in enumerate(plain) if is_rule(ln)]
+    if len(rules) < 2:
+        return False
+    body = [i for i in range(rules[-2] + 1, rules[-1]) if plain[i].strip()]  # the last two rule lines: the box, if any
+    if not body or not plain[body[0]].startswith("❯"):
+        return False
+    return len(body) > 1 or _typed_after_prompt(raw[body[0]]) is not None
+
+
+def screen_input(pane):
+    """True when the pane's input line holds typed text; False when it does not, or the screen cannot be read."""
+    try:
+        p = subprocess.run([HERDR, "agent", "read", pane, "--source", "visible", "--lines", "60", "--format", "ansi"],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return p.returncode == 0 and input_pending(p.stdout)
+
+
 def wake(pane, name, first, orch, timeout, poll, took, sleep=time.sleep, now=time.time):
     """Prompt `pane` once its agent is idle/done -> True when the prompt started a turn."""
     deadline = now() + timeout
     reader = "tools/orch/wakeread.py"
     if name != "wake":
         reader += f" --name {shlex.quote(name)}"
+    held = False
     for attempt in (1, 2):
         while True:
             rec = agent_info(pane)
             status = rec.get("agent_status") if rec else None
             if status in ("idle", "done"):
-                break
+                if not screen_input(pane):
+                    break
+                if not held:
+                    held = True
+                    log(f"{pane}: input line not empty: wake held")
+                status = f"{status}, input line not empty"
             if now() > deadline:
                 log(f"{pane} not idle within {timeout:.0f} s (last status {status}): wake undelivered")
                 return False
