@@ -574,3 +574,25 @@ New file-local types only; no existing name changed (`StgFxView` moved up the fi
 | `st0a src/ovl/st0a/text_8010F1F0.c` (type) | `St0aRecView` (`f1E`, `f22`, `f26`, `fx`, `fA4`, `trail`) | type | behaviour: the high halfwords of the 16.16 position words (read by `Stg_homing_orb_init`, `Stg_step_woods_homing_object_launch`, `Stg_step_woods_homing_object`, `Stg_throwable_break`, `Stg_enemy_shot_init`, `Stg_shot_init`, `Stg_update_aimed_shot`); the display block `StgFxView` at 0x8C (sprite drop, homing orb, throwable and enemy-shot handlers); the homing orb's steering direction at 0xA4 (`Stg_homing_orb_grow`, `Stg_homing_orb_fly`) and six-slot trail at 0xD4 (`Stg_homing_orb_fly`; `Stg_row_prims_emit` reads its words). |
 | `st0a src/ovl/st0a/text_8010F1F0.c` (type) | `St0aModelRec` (`mtx`, `fAC`) | type | behaviour: the model matrix at 0x8C (`Stg_init_woods_homing_object`, `St0a_prepare_pose_or_destroy`, `Stg_shot_init`) and the drawn position x at 0xAC (`Stg_step_woods_homing_object_launch`, `Stg_step_woods_homing_object`, `Stg_shot_init`, `Stg_update_aimed_shot`; the old comment's "fAC/fAD as one halfword" was this x). |
 | `st0a src/ovl/st0a/text_8010F1F0.c` (existing type) | `StgFx` | type | no change: `Stg_particle_fade_step`, `Stg_particle_emitter_step` and `Stg_particle_emitter_spawn_warmed` now see their 0x48-byte pool records (func_80031618) through it. |
+
+## m7-subrec37 r1: sub-record types for PS1-layout sites (2026-12-07)
+
+Sub-record typing of `src/ovl/st0a/text_80103168.c` (PS1-layout views; [M33]: each new field cites at least two readers, two different
+functions with the same offset, width and opcode). No renames of existing names. One new file-local type; the rest reuse existing types:
+`StgRec` (`include/ovl/stgrec.h`: `pos.y`, `state`, `f32A`, `anim_id` read as a byte, and the head fields of the bomb and link records),
+the shared `StgGrp328` (`f04`, `f06`, `f3C`, `f40`) and the shared `StgSubTail` (`f1A`).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a src/ovl/st0a/text_80103168.c` (type) | `St0aServbotLinks` (`bomb`, `link`) | type | behaviour: a view over the whole Servbot record for its two object words. `bomb` (u32, 0x364): the bomb object from `func_80031518` (a `StgRec`, as st11 treats that pool's records), read with `lw 0x364` by `Stg_step_servbot_hit_reaction` and with `lw 0x3C` from the group at 0x328 (the same record word, `StgGrp328.f3C`) by `Stg_step_servbot_bomb_throw`. `link` (u32, 0x368): the record `func_80036294` finds for `f0C` (`St0aTail35C.link`, `St0a_servbot_init`), read with `lw 0x368` by `Stg_step_servbot_hit_reaction` and `St0a_servbot_damage_take` (its heading `f56`, `lhu`) |
+| `st0a src/ovl/st0a/text_80103168.c` (existing type) | `StgGrp328` | type | no change: `Stg_step_servbot_bomb_throw` now stores `f04`/`f06` (`sh`) and reads `f3C`/`f40` (`lw`) through it; its `lhu` reads of +4/+6 stay raw (the fields are s16) |
+| `st0a src/ovl/st0a/text_80103168.c` (existing type) | `StgRec` | type | no change: `Stg_step_woods_actor_retreat` and `Stg_step_woods_partner_descent` store `pos.y` (`sh 0x16`); `Stg_near_mode1_wait`, `Stg_near_mode2_wait` and `Stg_wander_wait` store `state` (`sb 0xA`); `St0a_servbot_run` stores `f32A` (`sh`); `Stg_near_actor_step` reads `anim_id` as `*(u8 *)&` (`lbu 0xAC`, as its st08/st10 copies); the bomb (`f00`, `f02`, `f03`, `f08` `sb`; `f20`, `f9C`, `fA0` `sw`; `f64` `sh`) and link (`f56` `lhu`, `f0F` `lbu`/`sb`) records of `Stg_step_servbot_bomb_throw` and `Stg_step_servbot_hit_reaction` |
+| `st0a src/ovl/st0a/text_80103168.c` (existing type) | `StgSubTail` | type | no change: `Stg_near_mode2_walk` now reads `f1A` (`lh`, through the tail pointer the original reloads; the old comment said the field did not exist yet) |
+
+Kept tagged (46 lines at the tip): the owner byte block's `[7]` (`Stg_step_woods_actor_climb` writes it, only
+`St0a_step_woods_actor_backstep_handoff` reads it: one reader); the kind-row bytes 0x28 and 0x29 of `D_80098844` (one reader each);
+the `lhu` reads of the group's +4/+6 (bomb throw) and +0xA (`lh`, `St0a_servbot_run`, against the u16 `StgGrp328.f0A`) and +0xE
+(`lhu` on the s16 f336), the `lhu` countdown at 0x350 of the three waits (StgRec `f350` is s16); the owner extents passed to callees
+(`+0x34C` to `func_8003648C`, `s + 0xC`/`s + 0x14` to `func_800341BC`, the group's `+0x34` to `func_80031BEC`); the P8 copy into the
+group's +0xC; the `StgPos` read at the tail's +0xC and the halfword at its +0x10; the base casts of the 0x328/0x348/0x35C views;
+the FAKEMATCH `Stg_near_mode2_pick`; the type comments.
