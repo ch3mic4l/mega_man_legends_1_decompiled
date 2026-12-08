@@ -884,7 +884,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         PS1_P(StgFoeEff, combat->f58)->f02 = 0x34;
         PS1_P(StgFoeEff, combat->f58)->fC = foe->f01;
         PS1_P(StgFoeEff, combat->f58)->fD = 5;
-        *(s8 *)((u8 *)foe + 0x10F) = -1; /* PS1-layout */
+        foe->f10F = -1;
         PS1_P(StgFoeEff, combat->f58)->f06 |= 0x20;
     }
     effect = func_80031518();
@@ -895,7 +895,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         PS1_P(StgFoeEff, combat->f5C)->f02 = 0x34;
         PS1_P(StgFoeEff, combat->f5C)->fC = foe->f01;
         PS1_P(StgFoeEff, combat->f5C)->fD = 0xA;
-        *(s8 *)((u8 *)foe + 0x123) = -1; /* PS1-layout */
+        foe->f123 = -1;
         PS1_P(StgFoeEff, combat->f5C)->f06 |= 0x20;
     }
     effect = func_80031518();
@@ -906,7 +906,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         PS1_P(StgFoeEff, combat->f60)->f02 = 0x34;
         PS1_P(StgFoeEff, combat->f60)->fC = foe->f01;
         PS1_P(StgFoeEff, combat->f60)->fD = 6;
-        *(s8 *)((u8 *)foe + 0x113) = -1; /* PS1-layout */
+        foe->f113 = -1;
         PS1_P(StgFoeEff, combat->f60)->f06 |= 0x20;
     }
     effect = func_80031518();
@@ -917,7 +917,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         PS1_P(StgFoeEff, combat->f64)->f02 = 0x34;
         PS1_P(StgFoeEff, combat->f64)->fC = foe->f01;
         PS1_P(StgFoeEff, combat->f64)->fD = 0xB;
-        *(s8 *)((u8 *)foe + 0x127) = -1; /* PS1-layout */
+        foe->f127 = -1;
         PS1_P(StgFoeEff, combat->f64)->f06 |= 0x20;
     }
     hit_points = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
