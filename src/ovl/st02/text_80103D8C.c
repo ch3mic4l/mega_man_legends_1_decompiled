@@ -399,27 +399,27 @@ void Stg_particle_emitter_step(StgRec *emitter) {
     if (++emitter->f0B == 8) {
         child = func_80031618();
         if (child != NULL) {
-            child[0] = 1; /* PS1-layout: effect record field */
-            child[3] = 1; /* PS1-layout: effect record field */
-            child[6] = emitter->f06; /* PS1-layout: effect record field */
-            child[0xC] = 0; /* PS1-layout: effect record field */
-            child[0xD] = (rand() & 7) * 2 + 0x40; /* PS1-layout: effect record field */
+            ((StgFx *)child)->kind = 1;
+            ((StgFx *)child)->f3 = 1;
+            ((StgFx *)child)->f06 = emitter->f06;
+            ((StgFx *)child)->f0C = 0;
+            ((StgFx *)child)->f0D = (rand() & 7) * 2 + 0x40;
             *(u16 *)(child + 0x1C) = *(u16 *)((u8 *)emitter + 0x1C) + (rand() & 0xF); /* PS1-layout: effect record field */
             *(u16 *)(child + 0x1E) = *(u16 *)((u8 *)emitter + 0x1E); /* PS1-layout: effect record field */
             spread_z = rand() & 0xF;
             *(u16 *)(child + 0x20) = *(u16 *)((u8 *)emitter + 0x20) + spread_z; /* PS1-layout: effect record field */
-            *(u32 *)(child + 0x14) = 0x3D48004E; /* PS1-layout: effect record field */
-            child[0x22] = (rand() & 3) * 0x20 + 0x20; /* PS1-layout: effect record field */
-            child[0x23] = 0; /* PS1-layout: effect record field */
+            ((StgFx *)child)->f14 = 0x3D48004E;
+            ((StgFx *)child)->f22 = (rand() & 3) * 0x20 + 0x20;
+            ((StgFx *)child)->f23 = 0;
             /* (s8) kept: without it 2 differing lines (328 -> 320 B) (formlint) */
             *(u16 *)(child + 0x24) = (s8)emitter->f0E; /* PS1-layout: effect record field */ /* NEEDED: cast (s8) removed; 2 differing lines, size 328 -> 320 B (formlint). */
-            child[0xF] = emitter->f0F; /* PS1-layout: effect record field */
-            *(u32 *)(child + 0x28) = emitter->f28; /* PS1-layout: effect record field */
-            *(u32 *)(child + 0x2C) = PS1_A(emitter); /* PS1-layout: effect record field */
-            for (step = 0; step < *(u16 *)((u8 *)emitter + 0x26); step++) { /* PS1-layout: effect record field */
+            ((StgFx *)child)->f0F = emitter->f0F;
+            ((StgFx *)child)->f28 = emitter->f28;
+            ((StgFx *)child)->f2C = PS1_A(emitter);
+            for (step = 0; step < ((StgFx *)emitter)->f26; step++) {
                 St02_dispatch_particle((StgRec *)child);
             }
-            *(u16 *)((u8 *)emitter + 0x26) = 0; /* PS1-layout: effect record field */
+            ((StgFx *)emitter)->f26 = 0;
             emitter->f0B = rand() & 3;
         }
     }
