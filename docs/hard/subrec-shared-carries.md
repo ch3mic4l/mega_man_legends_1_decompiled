@@ -74,4 +74,3 @@ that carried the group; the shared type and offset (record offset in brackets); 
 A new member must add none on balance: m7-subrechdr1 wrote the split pads in decimal (`u8 padC[8]`) and named masks and record
 offsets by field name in the comments. The next shared-header pass hits the same wall; raising the cap for headers (or a per-path
 exception) is a tooling question for the orchestrator.
-
