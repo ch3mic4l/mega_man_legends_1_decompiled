@@ -205,3 +205,37 @@ def test_a_partial_record_is_trusted_only_when_its_offset_asserts_agree():
     assert subreclint.typedb([bad], "").t["P"].get("bad")
     larger = good.replace("== 0x10", "== 2")           # computed 4 > asserted 2: never trusted
     assert subreclint.typedb([larger], "").t["P"].get("bad")
+
+
+STORE_BASE = ('#include "rec.h"\n'
+              "void st(u8 *r) {\n    *(s16 *)((u8 *)r + 0x4) = 1; /* PS1-layout */\n}\n"
+              "void ld(Rec *r) {\n    g(r->ucnt);\n}\n")
+STORE_TIP = STORE_BASE.replace("void st(u8 *r) {\n    *(s16 *)((u8 *)r + 0x4) = 1; /* PS1-layout */", "void st(Rec *r) {\n    r->ucnt = 1;")
+
+
+def _store_repo(tmp_path):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, {"include/rec.h": HDR, "src/ovl/zz/e.c": STORE_BASE}, "base")
+    return repo, base, commit(repo, {"src/ovl/zz/e.c": STORE_TIP}, "tip")
+
+
+def test_a_store_over_a_view_of_the_other_signedness_is_waived_by_a_proving_load(tmp_path):
+    repo, base, tip = _store_repo(tmp_path)
+    assert findings(repo, base, tip, {"st": [("sh", 4)], "ld": [("lhu", 4)]}) == []
+
+
+def test_a_store_over_a_view_of_the_other_signedness_without_a_proving_load_is_cast_sign(tmp_path):
+    repo, base, tip = _store_repo(tmp_path)
+    out = findings(repo, base, tip, {"st": [("sh", 4)], "ld": [("lh", 4)]})
+    assert len(out) == 1 and " cast-sign: declared u16, replaced *(s16 *)((u8 *)r + 0x4) (BASE s16)" in out[0], out
+
+
+def test_a_scalar_pointer_view_is_a_kept_raw_reader():
+    db = subreclint.typedb([HDR], "")
+    f = subreclint.Func("f", "void f(u8 *rec) {\n    u16 *p = (u16 *)((u8 *)rec + 0xBC);\n    g(p[2]);\n}", 1, db)
+    raw = [x for x in f.all_accesses() if x.raw and not x.why]
+    assert [(sorted(subreclint.candidates(x)), x.width, x.signed, x.store) for x in raw] == [([4, 0xC0], 2, False, False)]

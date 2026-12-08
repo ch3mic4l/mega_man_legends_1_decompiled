@@ -296,7 +296,7 @@ def num(s):
 
 class Access:
     __slots__ = ("key", "path", "tname", "member", "off", "width", "signed", "aggregate", "size", "cast", "macro", "view", "line", "why",
-                 "raw", "owner", "store", "base")
+                 "raw", "owner", "store", "base", "offs")
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -309,11 +309,14 @@ class Func:
     def __init__(self, name, text, first_line, db):
         self.name, self.text, self.first, self.db = name, text, first_line, db
         self.types, inits = extentlint.decl_info(text)
-        self.views = {}
+        self.views, self.scalar_views = {}, {}
         for v, init in inits.items():
             m = VIEW_INIT.match(re.sub(r"\s+", " ", init.strip()))
             if m and m.group(1) == self.types.get(v):
-                self.views[v] = num(m.group(3))
+                if m.group(1) in SCALAR and m.group(1) != "ptr":
+                    self.scalar_views[v] = (m.group(1), num(m.group(3)))      # `u16 *p = (u16 *)((u8 *)rec + 0xBC);`: p[K] is a raw view
+                else:
+                    self.views[v] = num(m.group(3))
         self.lines = strip(text).split("\n")
 
     def raw_base(self, v):
@@ -409,7 +412,16 @@ class Func:
                         store = re.match(r"\s*=(?!=)", line[m.end():]) is not None
                         out.append(Access(key=f"raw:{m.group(1)}:{m.group(2)}+{num(m.group(3)):#x}", path=m.group(0), off=num(m.group(3)),
                                           width=w, signed=sg, line=line_no, raw=True, aggregate=False, store=store))
+            for v, (ty, base_off) in self.scalar_views.items():
+                for m in re.finditer(r"(?<![\w.>])" + re.escape(v) + r"\s*\[\s*(" + NUM + r")\s*\]", line):
+                    w, sg = SCALAR[ty]
+                    k = num(m.group(1)) * w
+                    store = re.match(r"\s*=(?!=)", line[m.end():]) is not None
+                    out.append(Access(key=f"raw:{ty}:{v}[{k:#x}]", path=m.group(0), off=base_off + k, offs=(k, base_off + k), width=w, signed=sg,
+                                      line=line_no, raw=True, aggregate=False, store=store))
             for m in RAW_INDEX.finditer(line):
+                if m.group(3) in self.scalar_views:
+                    continue
                 ty = m.group(1) or self.types.get(m.group(3))
                 if ty in ("u8", "s8"):
                     w, sg = SCALAR[ty]
@@ -435,6 +447,8 @@ def functions(text, db):
 
 # --- the checks -----------------------------------------------------------------------------------------------------
 def candidates(a):
+    if a.offs:
+        return set(a.offs)
     offs = {a.off}
     if a.view is not None:
         offs.add(a.view + a.off)
@@ -510,6 +524,23 @@ def range_findings(git, base, tip, objects, out):
         findings.append(f"{path}:{line} {field} {('+%#x' % off) if off is not None else '+?'} {opcode} {rule}: {detail}")
 
     dbs = {}
+    proven = {}
+
+    def proven_sign(path, x):
+        """A typed load of x's field (same owner and member) somewhere in the file whose opcode shows x's declared signedness."""
+        key = (path, x.owner, x.member)
+        if key not in proven:
+            proven[key] = False
+            fobj = objects.funcs(path) or {}
+            for name, f in tip_funcs.get(path, {}).items():
+                for y in f.all_accesses():
+                    if y.raw or y.why or y.store or y.owner != x.owner or y.member != x.member or name not in fobj:
+                        continue
+                    if any(o.load and o.off in candidates(y) and o.width == x.width and o.signed == x.signed for o in fobj[name]):
+                        proven[key] = True
+            proven[key] = proven[key]
+        return proven[key]
+    tip_funcs = {}
 
     def db_for(rev, path, text):
         k = (rev, path)
@@ -525,6 +556,7 @@ def range_findings(git, base, tip, objects, out):
             continue
         tdb, bdb = db_for(tip, path, tip_text), db_for(base, path, base_text)
         tf, bf = functions(tip_text, tdb), functions(base_text, bdb)
+        tip_funcs[path] = tf
         fobj = objects.funcs(path)
         for name, f in tf.items():
             b = bf.get(name)
@@ -567,6 +599,10 @@ def range_findings(git, base, tip, objects, out):
                 if x.aggregate or x.signed is None:
                     continue
                 paired = [y for y in base_raw if y.off in candidates(x) and y.width == x.width and y.signed is not None and not y.why]
+                if paired and not any(y.signed == x.signed for y in paired) and x.width < 4 and not x.store:
+                    continue                                       # a halfword/byte load: the opcode decided the signedness above
+                if paired and not any(y.signed == x.signed for y in paired) and x.store and x.owner and proven_sign(path, x):
+                    continue                                       # a store; a load of the same field elsewhere proves its declared signedness
                 if paired and not any(y.signed == x.signed for y in paired):
                     emit(path, x.line, x.path, x.off, "lw" if x.width == 4 else "-", "cast-sign",
                          f"declared {SIGNED_NAME[(x.width, x.signed)]}, replaced {paired[0].path} (BASE {SIGNED_NAME[(paired[0].width, paired[0].signed)]})")
@@ -634,7 +670,7 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
                 addressed.add(name)
             hits = [x for x in f.all_accesses() if not x.why and not x.store and (
                 (not x.raw and x.owner == tname and x.member == mname)
-                or (x.raw and not aggregate and x.off == moff and x.width == msz and x.signed == sg))]
+                or (x.raw and not aggregate and moff in candidates(x) and x.width == msz and x.signed == sg))]
             if not hits or fobj is None or name not in fobj:
                 continue
             for x in hits:
