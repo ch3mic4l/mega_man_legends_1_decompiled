@@ -2225,9 +2225,12 @@ u32 Model_split_quad(void) {
 }
 #undef SPAD
 
-#ifdef NON_MATCHING
+/* The model walks' callback table (four code addresses per mode) and its entries' type; at file scope so that either walk builds alone
+ * (tools/diff.py --inplace, the permuter's start file). */
 extern u32 Model_draw_mode_handlers[];
 typedef void ModelFn(u8 *data, s32 depth);
+
+#ifdef NON_MATCHING
 /* The original has two byte-for-byte copies of the model walk, this one and Map_walk_models_mode23.
  * FUNCTIONAL: 12 differing lines, score 430, 416 / 416 B (22 lines before m7-fablepass8fix1). Left: the order of the prologue's constant
  * loads (see Map_walk_models_mode23, the same body).
