@@ -220,7 +220,7 @@ s32 Stg_branch_pick_weighted(StgRec *arg0);
 void Stg_walk_chase_player(StgRec *rec) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)rec + 0x328); /* PS1-layout */
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    g->f58 = PS1_A(D_800B51B0);
     if (rec->f33C & 0x02000000) {
         rec->f330 = 0;
     }
@@ -295,13 +295,12 @@ void Stg_walk_chase_player(StgRec *rec) {
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), (rec->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
                 g->f54 = PS1_A(func_80031518());
                 if (g->f54 != 0) {
-                    /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
-                    *PS1_P(u8, g->f54) = 1;
-                    PS1_P(u8, g->f54)[2] = 9;
-                    PS1_P(u8, g->f54)[3] = 0;
-                    *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = rec->pos; /* PS1-layout */
-                    ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)rec)->fix;
-                    Position_add_rotated_offset((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
+                    PS1_P(StgRec, g->f54)->f00 = 1;
+                    PS1_P(StgRec, g->f54)->f02 = 9;
+                    PS1_P(StgRec, g->f54)->f03 = 0;
+                    PS1_P(StgRec, g->f54)->pos = rec->pos;
+                    PS1_P(StgMove, g->f54)->fix = ((StgMove *)rec)->fix;
+                    Position_add_rotated_offset(PS1_P(StgMotionArr, g->f54)->pos.values, PS1_P(StgMotionArr, g->f54)->fix.values, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
                     PS1_P(StgRec, g->f54)->f64 = rec->f56;
                     g->f34 = 0x3C;
                     PS1_P(StgRec, g->f40)->f0F |= 1;
@@ -386,26 +385,26 @@ void Stg_obj_links_idle_hold(StgRec *rec) {
  * then the done flag. Also in st09. */
 void Stg_timed_turn_to_target(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
-    u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
+    u8 *group = (u8 *)actor + 0x328; /* PS1-layout: typed below as Stg1dGrp328C, but for the countdown at +4 (its decrement load is unsigned) */
 
-    *(u32 *)((u8 *)actor + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    ((Stg1dGrp328C *)group)->player = PS1_A(D_800B51B0);
     switch (actor->state) {
     case 0:
         actor->state = 1;
         actor->anim_id = 5;
-        actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)((u8 *)actor + 0x380)) + 0x14), actor->f56, 0x800) >> 2; /* PS1-layout */
+        actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&PS1_P(PL_WORK, ((Stg1dGrp328C *)group)->player)->pos, actor->f56, 0x800) >> 2;
         actor->f32C = 4;
         actor->f330 = 0;
-        PS1_P(u8, *(u32 *)((u8 *)actor + 0x368 /* PS1-layout */))[0xF] |= 1;
-        PS1_P(u8, *(u32 *)((u8 *)actor + 0x36C /* PS1-layout */))[9] = 0;
+        PS1_P(StgRec, ((Stg1dGrp328C *)group)->f40)->f0F |= 1;
+        PS1_P(StgRec, ((Stg1dGrp328C *)group)->f44)->f09 = 0;
         PS1_P(u8, actor->f370)[9] = 0;
     case 1:
         *(s16 *)(group + 4) -= 1; /* PS1-layout */
         if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
-            *(u16 *)group |= 1;
+            ((Stg1dGrp328C *)group)->flags |= 1;
         }
         step = actor->f66;
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&PS1_P(PL_WORK, ((Stg1dGrp328C *)group)->player)->pos, actor->f56, step < 0 ? -step : step)) & 0xFFF;
         break;
     }
 }
@@ -648,14 +647,14 @@ void Stg_obj_links_timed_step_forward(StgRec *rec) {
         /* pos.y is reread from the record: a local holding it differs by 15 lines */
         rec->pos.y = func_80048E6C((u8 *)rec);
         rec->f20 = (u32)(s32)rec->pos.y << 16;
-        dy = rec->pos.y - *(s16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+        dy = rec->pos.y - ((StgMove *)rec)->pos2.y;
         if (dy >= 0) {
             if (dy < 0x21) {
                 return;
             }
             goto snap_back;
         }
-        if (*(s16 *)((u8 *)rec + 0x2E) - rec->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
 snap_back:
             rec->f09 = 0xA;
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
@@ -775,7 +774,7 @@ void Stg_approach_player(StgRec *rec) {
     Stg1dGrp328C *grp = (Stg1dGrp328C *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 turn_step;
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    grp->player = PS1_A(D_800B51B0);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -806,7 +805,7 @@ void Stg_approach_player(StgRec *rec) {
             break;
         }
         rec->state = 4;
-        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, grp->player) + 0x14), rec->f56, 0x800) / 3; /* PS1-layout */
+        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, grp->player)->pos, rec->f56, 0x800) / 3;
         grp->f04 = 3;
         /* fallthrough */
     case 4:
@@ -815,7 +814,7 @@ void Stg_approach_player(StgRec *rec) {
             grp->flags |= 1;
         }
         turn_step = rec->f66;
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, grp->player) + 0x14), rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF; /* PS1-layout */
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, grp->player)->pos, rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF;
         break;
     }
 }
@@ -873,7 +872,7 @@ void Stg_dash_and_slide_attack(StgRec *rec) {
     s32 n;
     s32 v;
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    g->player = PS1_A(D_800B51B0);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -901,14 +900,14 @@ void Stg_dash_and_slide_attack(StgRec *rec) {
         /* rereads pos.y from the record: a local holding it differs by 15 lines */
         rec->pos.y = func_80048E6C((u8 *)rec);
         rec->f20 = (u32)(s32)rec->pos.y << 16;
-        d = rec->pos.y - *(s16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+        d = rec->pos.y - ((StgMove *)rec)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 return;
             }
             goto snap_back; /* both distance tests reach the same snap-back code */
         }
-        if (*(s16 *)((u8 *)rec + 0x2E) - rec->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
 snap_back:
             rec->f09 = 0xA;
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
@@ -933,13 +932,12 @@ snap_back:
                     g->flags &= 0xFDFF;
                     g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {
-                        /* PS1-layout: the made record's bytes 0, 2 and 3 are stored through its address (PS1_P) */
-                        *PS1_P(u8, g->f54) = 1;
-                        PS1_P(u8, g->f54)[2] = 9;
-                        PS1_P(u8, g->f54)[3] = 0;
-                        *(StgPos *)(PS1_P(u8, g->f54) + 0x14) = rec->pos; /* PS1-layout */
-                        ((StgMove *)PS1_P(u8, g->f54))->fix = ((StgMove *)rec)->fix;
-                        Position_add_rotated_offset((s16 *)(PS1_P(u8, g->f54) + 0x14) /* PS1-layout */, (s32 *)(PS1_P(u8, g->f54) + 0x1C) /* PS1-layout */, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
+                        PS1_P(StgRec, g->f54)->f00 = 1;
+                        PS1_P(StgRec, g->f54)->f02 = 9;
+                        PS1_P(StgRec, g->f54)->f03 = 0;
+                        PS1_P(StgRec, g->f54)->pos = rec->pos;
+                        PS1_P(StgMove, g->f54)->fix = ((StgMove *)rec)->fix;
+                        Position_add_rotated_offset(PS1_P(StgMotionArr, g->f54)->pos.values, PS1_P(StgMotionArr, g->f54)->fix.values, (rec->f56 + g->f3C) & 0xFFF, 0x6E0, -0xD00, 0);
                         PS1_P(StgRec, g->f54)->f64 = rec->f56;
                         PS1_P(StgRec, g->f40)->f0F |= 1;
                         PS1_P(StgRec, g->f44)->f09 = 0;
@@ -999,7 +997,7 @@ void Stg_lunge_then_turn_to_player(StgRec *rec) {
     s32 d;
     s32 lim;
 
-    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    g->f58 = PS1_A(D_800B51B0);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1022,14 +1020,14 @@ void Stg_lunge_then_turn_to_player(StgRec *rec) {
         g->f5C = func_8004B414((u8 *)rec);
         rec->pos.y = func_80048E6C((u8 *)rec);
         rec->f20 = (u32)(s32)rec->pos.y << 16;
-        d = rec->pos.y - *(s16 *)((u8 *)rec + 0x2E); /* PS1-layout */
+        d = rec->pos.y - ((StgMove *)rec)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 goto bounce;
             }
             goto snap_back; /* both distance tests reach the same snap-back code */
         }
-        if (*(s16 *)((u8 *)rec + 0x2E) - rec->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)rec)->pos2.y - rec->pos.y >= 0x21) {
 snap_back:
             rec->f09 = 0xA;
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
@@ -1048,7 +1046,7 @@ slide:
         g->f04 = g->f04 - 1;
         if (g->f04 < 0) {
             rec->state = 3;
-            rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, rec->f56, 0x800) / 3;
+            rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, rec->f56, 0x800) / 3;
             g->f04 = 3;
             /* fallthrough */
     case 3:
@@ -1057,7 +1055,7 @@ slide:
                 g->flags |= 1;
             }
             lim = rec->f66;
-            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(PS1_P(u8, g->f58) + 0x14) /* PS1-layout */, rec->f56, lim < 0 ? -lim : lim)) & 0xFFF;
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, rec->f56, lim < 0 ? -lim : lim)) & 0xFFF;
         }
         break;
     }
@@ -1081,7 +1079,7 @@ extern u8 St1d_linked_object_hit_bearing_origin[];
 /* The hit check of the linked-object actor, run by its two mode steps on group flag 2 (same asm as the st09 copy).
  * Takes the masked address bits of f33C as a tick and stores it in the word at +0x374; does nothing more when it is 0. Otherwise, if f33C has mask 0x38000000: copies f6E to fB2, subtracts the tick from f6E, and when f6E is then <= 0 sets the halfword at +0x328 to (it & 0xFFFD) | 0x820 and reloads the word at +0x374 from byte 9 of the per-kind descriptor D_80098844[f02]. When the halfword at +0x328 has mask 0x20: adds the tick to f332, and when f33C has mask 0x20000000 or f332 has reached descriptor byte 9, plays sound 0xA2 and, by the halfword at +0x34A (mask 1), turns f56 toward Bearing_between_svec of the position and the point at +0x344 (or of St1d_linked_object_hit_bearing_origin and that point) with f09 = 6 or 7, then clears the state/f0B halfword and the halfword at +0x332; else plays sound 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF. Without mask 0x38000000 it plays sound 0xA3. Returns 1. */
 s32 Stg_obj_links_check_hit(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 id;
     s32 tick;
 
@@ -1092,14 +1090,15 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
             rec->fB2 = rec->f6E;
             rec->f6E -= *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
             if (rec->f6E <= 0) {
-                *(u16 *)group = (*(u16 *)group & 0xFFFD) | 0x820;
+                /* rereads group->f00 from the record: a local holding it differs by 20 lines */
+                group->f00 = (group->f00 & 0xFFFD) | 0x820;
                 *(u32 *)((u8 *)rec + 0x374) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout */
             }
-            if (*(u16 *)group & 0x20) {
+            if (group->f00 & 0x20) {
                 rec->f332 += *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
                 if ((rec->f33C & 0x20000000) || !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
                     func_8001A050(0xA2, &rec->pos);
-                    if (*(u16 *)(group + 0x22) & 1) { /* PS1-layout */
+                    if (group->f22 & 1) {
                         rec->f64 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x344)); /* PS1-layout */
                         if ((((rec->f56 - rec->f64) + 0x400) & 0xFFF) < 0x800) {
                             rec->f09 = 6;
@@ -1119,7 +1118,7 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
                         }
                     }
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-                    *(u16 *)(group + 0xA) = 0; /* PS1-layout */
+                    group->f0A = 0;
                 } else {
                     func_8001A050(0xA0, &rec->pos);
                 }
@@ -1393,7 +1392,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 
 /* Switch on state. 0: state = 1, fAC = 1, clears the halfword at +0x330, falls into 1. 1: when fA6 is 1 plays sound 0xB0 at the position; f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); stores func_8004B414(rec) in the word at +0x370; sets pos.y = func_80048E6C(rec) (fix.y = pos.y << 16). When pos.y differs from pos2.y by 0x21 or more: copies pos2 to pos and fix2 to fix, f09 = 1, clears the state/f0B halfword and sets f0E = 4 if the halfword at +0x328 has mask 0x10, else 2. Else, when the word at +0x370 has mask 0xF00, does the same stores (f09, halfword clear, f0E) without the copies. Else, when the halfword at +0x328 has mask 0x10, sets mask 1 in it. */
 void Stg_actor_wander_walk(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
     s32 height;
     s32 pos_y;
 
@@ -1401,14 +1400,14 @@ void Stg_actor_wander_walk(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+        rec->f330 = 0;
     case 1:
         if (rec->fA6 == 1) {
             func_8001A050(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
-        *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        group->f48 = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
@@ -1418,21 +1417,22 @@ void Stg_actor_wander_walk(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            /* rereads group->f00 from the record: a local holding it differs by 23 lines */
+            if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
+        } else if (group->f48 & 0xF00) { /* the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(u16 *)group & 0x10) {
-            *(u16 *)group |= 1;
+        } else if (group->f00 & 0x10) {
+            group->f00 |= 1;
         }
         break;
     }
