@@ -486,8 +486,8 @@ def test_splatrc1_rerun_drops_the_hold_and_merges_with_a_rerun_count(tmp_path, c
     assert sh.ran[-1] == ["m", "decomp", "5" * 40, "x"]
 
 
-JOB = "261208-120000-abc123"
-CF_JOB = (f"CHECK FAILED (MJS: wait ended while job was active; reattach using the same key) in decomp (nothing merged; MJS {JOB} "
+HELD_JOB = "261208-120000-abc123"
+CF_JOB = (f"CHECK FAILED (MJS: wait ended while job was active; reattach using the same key) in decomp (nothing merged; MJS {HELD_JOB} "
           f"key mml-merge-decomp-{'7' * 12}; see .team/orch/mergetip.log)\n")
 
 
@@ -510,8 +510,8 @@ def held_rerun_walk(tmp_path, output, job_state):
 def test_splatrc1fix1_a_rerun_of_a_live_or_unconfirmed_job_keeps_its_key(tmp_path, capsys, state):
     """m7-splatrc1fix1 (review P2): the hold keeps the job and key of its CHECK FAILED line; while MJS does not confirm that job ended
     (queued/running, or unknown: fail closed), `--rerun` drops the hold but allocates no new key, so the next poll reattaches."""
-    sh, asked, notes = held_rerun_walk(tmp_path, CF_JOB, (state, f"MJS {JOB} queued"))
-    assert asked == [(JOB, f"mml-merge-decomp-{'7' * 12}")]
+    sh, asked, notes = held_rerun_walk(tmp_path, CF_JOB, (state, f"MJS {HELD_JOB} queued"))
+    assert asked == [(HELD_JOB, f"mml-merge-decomp-{'7' * 12}")]
     out = capsys.readouterr().out
     assert f"its job is {state}" in out and "no new key" in out and "rerun 1" not in out
     assert sh.ran[1] == sh.ran[0] == ["m", "decomp", "4" * 40, "x"]                 # no MML_ORCH_MJS_RERUN: the original key
@@ -530,38 +530,38 @@ def test_splatrc1fix1_a_hold_without_a_job_is_unknown_and_keeps_the_key(tmp_path
 
 
 def test_splatrc1fix1_a_rerun_of_an_ended_job_gets_the_fresh_key(tmp_path, capsys):
-    sh, asked, _ = held_rerun_walk(tmp_path, CF_JOB, ("ended", f"MJS {JOB} failed"))
-    assert asked == [(JOB, f"mml-merge-decomp-{'7' * 12}")]
+    sh, asked, _ = held_rerun_walk(tmp_path, CF_JOB, ("ended", f"MJS {HELD_JOB} failed"))
+    assert asked == [(HELD_JOB, f"mml-merge-decomp-{'7' * 12}")]
     assert "rerun 1 requested" in capsys.readouterr().out
     assert sh.ran[1] == ["env", "MML_ORCH_MJS_RERUN=1", "m", "decomp", "4" * 40, "x"]
 
 
 @pytest.mark.parametrize("rc, stdout, want", [
-    (0, json.dumps({"id": JOB, "key": "k", "state": "failed", "exit": 1}), "ended"),
-    (0, json.dumps({"id": JOB, "key": "k", "state": "cancelled"}), "ended"),
-    (0, json.dumps({"id": JOB, "key": "k", "state": "done", "exit": 0}), "ended"),
-    (0, json.dumps({"id": JOB, "key": "k", "state": "queued"}), "active"),
-    (0, json.dumps({"id": JOB, "key": "k", "state": "running", "active": True}), "active"),
-    (0, json.dumps({"id": JOB, "key": "k", "state": "failed", "active": True}), "active"),
-    (0, json.dumps({"id": JOB, "key": "other", "state": "failed"}), "unknown"),            # another key
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "failed", "exit": 1}), "ended"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "cancelled"}), "ended"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "done", "exit": 0}), "ended"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "queued"}), "active"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "running", "active": True}), "active"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "failed", "active": True}), "active"),
+    (0, json.dumps({"id": HELD_JOB, "key": "other", "state": "failed"}), "unknown"),            # another key
     (0, json.dumps({"id": "261208-000000-ffffff", "key": "k", "state": "failed"}), "unknown"),
     (0, "null", "unknown"),                                                                # pruned
-    (0, json.dumps({"id": JOB, "key": "k", "state": "weird"}), "unknown"),
+    (0, json.dumps({"id": HELD_JOB, "key": "k", "state": "weird"}), "unknown"),
     (1, "", "unknown"),                                                                    # MJS did not answer
     (0, "not json", "unknown"),
 ])
 def test_splatrc1fix1_only_a_confirmed_ended_job_counts_as_ended(monkeypatch, rc, stdout, want):
     calls = []
     monkeypatch.setattr(am.subprocess, "run", lambda argv, **kw: calls.append(argv) or subprocess.CompletedProcess(argv, rc, stdout, ""))
-    assert am.mjs_job_state(JOB, "k")[0] == want
-    assert calls == [["mjs", "status", JOB, "--json"]]
+    assert am.mjs_job_state(HELD_JOB, "k")[0] == want
+    assert calls == [["mjs", "status", HELD_JOB, "--json"]]
 
 
 def test_splatrc1fix1_mjs_unreachable_is_unknown(monkeypatch):
     def boom(argv, **kw):
         raise subprocess.TimeoutExpired(argv, 60)
     monkeypatch.setattr(am.subprocess, "run", boom)
-    assert am.mjs_job_state(JOB, "k")[0] == "unknown"
+    assert am.mjs_job_state(HELD_JOB, "k")[0] == "unknown"
 
 
 def test_splatrc1_rerun_refuses_a_merge_refused_hold(tmp_path, capsys):
