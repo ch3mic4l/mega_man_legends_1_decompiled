@@ -3018,7 +3018,7 @@ void St0b_on_part_1_destroyed(StgRec *rec) {
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x1A0); /* PS1-layout */
+        fx->f38 = ((StgMultipartActor *)rec)->parts[4];
     }
     rec->f107 = -1;
     rec->f10B = -1;
@@ -3038,7 +3038,7 @@ void St0b_spawn_effect_and_advance(StgRec *rec) {
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x1B0); /* PS1-layout */
+        fx->f38 = ((StgMultipartActor *)rec)->parts[6];
     }
     rec->f10F = -1;
     rec->f113 = -1;
@@ -3058,7 +3058,7 @@ void St0b_spawn_burst_at_sub_point(StgRec *rec) {
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x1C0); /* PS1-layout */
+        fx->f38 = ((StgMultipartActor *)rec)->parts[8];
     }
     rec->f11B = -1;
     *(u8 *)&rec->f0D += 1;
@@ -3077,7 +3077,7 @@ void St0b_on_part_4_destroyed(StgRec *rec) {
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        fx->f38 = *(StgPos *)((u8 *)rec + 0x1B8); /* PS1-layout */
+        fx->f38 = ((StgMultipartActor *)rec)->parts[7];
     }
     rec->f117 = -1;
     *(u8 *)&rec->f0D += 1;
