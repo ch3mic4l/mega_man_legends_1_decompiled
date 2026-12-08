@@ -3168,7 +3168,7 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
     s32 bearing;
 
     *pos = pl->pos;
-    *(StgPos32 *)((u8 *)rec + 0x3D0) = pl->fix; /* PS1-layout */
+    ((StgSub380 *)((u8 *)rec + 0x380))->fx_fix = pl->fix;
     dist = ((rand() & 3) << 7) + 0x100;
     bearing = Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos);
     Position_add_rotated_offset((s16 *)pos, (s32 *)((u8 *)rec + 0x3D0) /* PS1-layout */, (bearing + ((rand() & 3) << 5)) & 0xFFF, dist * 0x10, 0, 0);
@@ -3231,8 +3231,8 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     s32 *fix;
     StgFx *fx;
 
-    *(StgPos *)((u8 *)rec + 0x3C8) = ((StgMove *)rec)->pos; /* PS1-layout */
-    *(StgPos32 *)((u8 *)rec + 0x3D0) = ((StgMove *)rec)->fix; /* PS1-layout */
+    ((StgSub380 *)((u8 *)rec + 0x380))->fx_pos = ((StgMove *)rec)->pos;
+    ((StgSub380 *)((u8 *)rec + 0x380))->fx_fix = ((StgMove *)rec)->fix;
     pos = (StgPos *)((u8 *)rec + 0x3C8);                     /* PS1-layout */
     fix = (s32 *)((u8 *)rec + 0x3D0);                        /* PS1-layout */
     Position_add_rotated_offset((s16 *)pos, fix, rec->f56, 0x1000, 0, 0);
