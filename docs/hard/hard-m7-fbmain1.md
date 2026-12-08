@@ -69,9 +69,22 @@ nearer in substance (a register-only residue) but has more lines, and its split 
 beyond the order, so it would need a ruling before any promotion ([M1] "a statement order nothing in the logic explains"; it is not
 [M15]'s carry temp, since no store lies between the read and the store). It is the start the permuter should get.
 
-## Permuter (step 3): not run
+## Permuter (step 3)
 
-The brief's one permuter run per function (`tools/permute.sh Map_walk_models_mode01|mode23 --unit main/game_800203A8 --time 30m
---cores 8 --detach`, seeded from the committed body; FBM 12 as an extra seed) was refused by the pane's permission check before any
-submit; nothing reached MJS. L5 has made the start file buildable for both walks, so the next run needs only that permission.
-Recommended seeds: FBM 12 (a register-only s5/s6 residue) for both walks, and the committed body.
+Run in the fix round m7-fbmain1fix1 r1 (2026-12-08, revision `71a6958546`, the committed FBM 2 body), through the host MJS caller
+`tools/permute.sh FUNC --unit main/game_800203A8 --time 30m --cores 8 --detach` (portable search, 1800 s each). The FBM 12 seeds are the
+preparation's own `package/base.c` with only the prologue changed to the FBM 12 form (`u32 first = bits[0] & 0x7FFFFFFF;` after
+`bits`, `bits[0] = first;` between `fns` and `end`), passed with `--seed`. Every preparation reported the committed body's linked
+comparison: full-unit 9 differing lines (score 115), single-function 6 lines (score 100).
+
+| function | start | preparation MJS | search MJS | start score | best score | best output's change |
+|---|---|---|---|---|---|---|
+| Map_walk_models_mode01 | committed (FBM 2) | `261208-081925-c32b95` | `261208-082555-27d63f` | 3339 | 2756 | `bits = group_end;` and `while (rec < bits)`: reuses `bits` as the group bound (clobbers the bitmap pointer; wrong behaviour) |
+| Map_walk_models_mode23 | committed (FBM 2) | `261208-081928-99f1c0` | `261208-082604-65cb5a` | 3339 | 2896 | `tail` left unset, reads through `(&rec->tail)`, and a dead `if (group_end) ... else` branch around the bit step |
+| Map_walk_models_mode01 | FBM 12 seed | `261208-082642-dd8477` | `261208-083227-7f586b` | 3107 | 2656 | the same `bits = group_end;` reuse as above |
+| Map_walk_models_mode23 | FBM 12 seed | `261208-082651-c76c25` | `261208-083235-0b56fd` | 3107 | 2837 | `end = group_end;` and `while (rec < end)`: reuses `end` (clobbers the table end; wrong behaviour) |
+
+Outcome: **no hit** (no score 0); every best output changes the walk's behaviour, so none is a candidate form and none was linked.
+The FBM 12 seed starts lower (3107 against 3339) and ends lower, consistent with its register-only residue. Both walks stay
+FUNCTIONAL at FBM 2 (9 lines); FBM12-Q1 (the ruling on FBM 12's split read-then-store) stays open. Retained results:
+`build/us/permute/Map_walk_models_mode{01,23}/mjs-<search id>/` (gitignored).
