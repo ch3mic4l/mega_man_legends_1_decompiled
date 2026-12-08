@@ -348,49 +348,61 @@ void Debug_toggle_trap_flag(void) {
     }
 }
 
-#ifdef NON_MATCHING
 typedef struct {
     u8 x, y, z, pad; /* text position: column (x 8 px), row, and the z field at bit 17 */
     u32 str;         /* PS1 address of the label (C1) */
 } CrashRow;
 PS1_LAYOUT(CrashRow, 8);
+/* The 16 exception-code names as PS1 addresses (C1); a record so the table is copied to the frame as one block, as the original copies it. */
+typedef struct {
+    u32 name[16];
+} CrashNames;
+PS1_LAYOUT(CrashNames, 0x40);
+/* A whole kernel thread control block (psx-spx, "BIOS Threads": 0xC0 bytes; the saved registers are r0..r31, then epc, hi, lo, sr and cause). Tcb,
+ * above, names only the two fields the thread setup touches. */
+typedef struct {
+    u32 status;
+    u32 mode;
+    u32 reg[40];
+    u32 system[6];
+} CrashTcb;
+PS1_LAYOUT(CrashTcb, 0xC0);
+#define CRASH_TCB_EPC 32   /* reg[] index of the saved epc; hi, lo, sr and cause follow */
+#define CRASH_TCB_CAUSE 36 /* reg[] index of the saved cause */
 extern CrashRow Debug_crash_register_labels[]; /* the 37 fixed labels of the register page */
 extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
 extern u8 Debug_crash_hex_format[]; /* "%08x" */
 extern u16 D_800C0D92[];      /* pad bits of the second PadState record (Pad_state_port2 + 0x2A): bit 0 pages, bit 0x1000 toggles */
 extern s8 D_800987D4[];
-extern u32 Debug_exception_name_table[];      /* 16 PS1 addresses of the exception-code names */
+extern CrashNames Debug_exception_name_table[];      /* one record: the 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
 void Debug_move_memory_cursor(u32 *cursor);
 void Debug_mem_view_draw(u32 addr, u32 mode);
 
 #define CRASH_POS(r) (((u32)(r).x << 3) | ((u32)(r).y << 12) | ((u32)(r).z << 17))
+#define CRASH_EXC_CODE(cause) (((cause) >> 2) & 0xF) /* the exception code field of the cause register */
 
-/* The crash screen, handler of event 0xF0000010: copies the 16 exception-code names and the faulting thread's 48 TCB words, resets
- * both display buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
- * page, bit 0x1000 switches the dump between RAM and scratchpad. FUNCTIONAL (test src/pc/functest/Debug_draw_crash_screen.c); PC_HOOK(frame)
- * at the loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
+/* The crash screen, handler of event 0xF0000010: copies the 16 exception-code names and the faulting thread's TCB, resets both display
+ * buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
+ * page, bit 0x1000 switches the dump between RAM and scratchpad. Test src/pc/functest/Debug_draw_crash_screen.c; PC_HOOK(frame) at the
+ * loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
+/* FAKEMATCH(carry-temp, edited body): the title row's position is computed into `pos` and the exception name read into `name` before the unrelated D_800987D4 store and both are passed after it; `pos` only orders the loop's hoisted addresses (the asm reads the row's bytes after the store), so carry Q2 does not cover it (refused 2026-11-02, [M15]; fableswarm2 W3) */
 s32 Debug_draw_crash_screen(void) {
-    u32 names[16];
+    CrashNames names = Debug_exception_name_table[0];
     u32 cursors[2];
-    u32 regs[48];
-    u32 *tcb;
-    u32 cause, epc, code, memory_region, page, buf, pad, break_code, column;
-    s32 i;
-    CrashRow *header_rows;
-    u8 *cur_buf;
+    CrashTcb regs;
+    CrashTcb *tcb;
+    u32 cause, epc, region, page, pad, num, i;
+    s32 buf;
+    GameDB *db;
+    u32 pos, name;
 
-    for (i = 0; i < 16; i++) {
-        names[i] = Debug_exception_name_table[i];
-    }
-    tcb = PS1_P(u32, *PS1_P(u32, *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_PCB)));
-    for (i = 0; i < 48; i++) {
-        regs[i] = tcb[i];
-    }
-    cause = tcb[0x98 / 4];
-    epc = tcb[0x88 / 4];
+    tcb = PS1_P(CrashTcb, *PS1_P(u32, *PS1_KUSEG_P(u32, PS1_KVAR_PCB)));
+    regs = *tcb;
+    cause = tcb->reg[CRASH_TCB_CAUSE];
+    epc = tcb->reg[CRASH_TCB_EPC];
     ExitCriticalSection();
-    memory_region = 0;
+    page = region = 0;
     cursors[0] = PS1_KSEG0_BASE;
     cursors[1] = PS1_SCRATCH_BASE;
     Display_buffers[0].draw.ofs[1] = 0;
@@ -407,10 +419,6 @@ s32 Debug_draw_crash_screen(void) {
     Display_buffers[1].draw.dfe = 1;
     D_80098824[0] = 0;
     func_80020A40();
-    page = 0;
-    header_rows = Debug_crash_header_rows;
-    code = (cause >> 2) & 0xF;
-    cur_buf = (u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     for (;;) {
         PC_HOOK(frame);
         VSync(0);
@@ -418,57 +426,64 @@ s32 Debug_draw_crash_screen(void) {
         PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         DrawOTag(&PS1_P(GameDB, D_80098934)->ot[7]);
         Pads_update();
-        buf = *cur_buf ^ 1;
-        D_80098934 = PS1_A(&Display_buffers[buf]);
-        *cur_buf = buf;
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
-        ClearOTagR(Display_buffers[buf].ot, 8);
-        ClearOTagR(D_800A4D40 + ((u32)*cur_buf << 12), 0x1000);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*cur_buf << 17);
+        /* flip the buffer, as Game_run_frame_loop does */
+        buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) ^ 1;
+        db = &Display_buffers[buf];
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = buf;
+        D_80098934 = PS1_A(db);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
+        ClearOTagR(db->ot, 8);
+        ClearOTagR(D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12), 0x1000);
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 17);
         Debug_draw_text();
+        pos = CRASH_POS(Debug_crash_header_rows[0]);
+        name = names.name[CRASH_EXC_CODE(cause)];
         D_800987D4[0] = 0;
-        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)names[code]);
+        Debug_text_append(pos, PS1_P(u8, Debug_crash_header_rows[0].str), (s32)name);
         pad = D_800C0D92[0];
         if (pad & 1) {
             page = (page + 1) & 3;
         }
         if (pad & 0x1000) {
-            memory_region ^= 1;
+            region ^= 1;
         }
-        if (page != 0) {
-            Debug_move_memory_cursor(&cursors[memory_region]);
-            Debug_mem_view_draw(cursors[memory_region], page - 1);
-            continue;
-        }
-        if (code == 9) { /* break: the code field of the instruction at epc */
-            break_code = *PS1_P(u32, epc) >> 6;
-            if (break_code == 0x1800) {
-                Debug_text_append(CRASH_POS(header_rows[2]), PS1_P(u8, header_rows[2].str));
-            } else if (break_code == 0x1C00) {
-                Debug_text_append(CRASH_POS(header_rows[1]), PS1_P(u8, header_rows[1].str));
-            } else {
-                Debug_text_append(0x3010, Debug_crash_hex_format, (s32)break_code);
+        if (page == 0) {
+            if (CRASH_EXC_CODE(cause) == 9) { /* break: the code field of the instruction at epc */
+                num = *PS1_P(u32, epc) >> 6;
+                switch (num) {
+                case 0x1C00:
+                    Debug_text_append(CRASH_POS(Debug_crash_header_rows[1]), PS1_P(u8, Debug_crash_header_rows[1].str));
+                    break;
+                case 0x1800:
+                    Debug_text_append(CRASH_POS(Debug_crash_header_rows[2]), PS1_P(u8, Debug_crash_header_rows[2].str));
+                    break;
+                default:
+                    Debug_text_append(0x3010, Debug_crash_hex_format, (s32)num);
+                    break;
+                }
             }
-        }
-        Debug_text_append(0x20B0, Debug_crash_hex_format, (s32)epc);
-        for (i = 0; i < 37; i++) {
-            Debug_text_append(CRASH_POS(Debug_crash_register_labels[i]), PS1_P(u8, Debug_crash_register_labels[i].str));
-        }
-        column = 0;
-        for (i = 0; i < 32; i++) { /* r0..r31: 20 rows in the first column, the rest in the second */
-            if (i >= 20) {
-                column = 1;
+            Debug_text_append(0x20B0, Debug_crash_hex_format, (s32)epc);
+            for (i = 0; i < 37; i++) {
+                Debug_text_append(CRASH_POS(Debug_crash_register_labels[i]), PS1_P(u8, Debug_crash_register_labels[i].str));
             }
-            Debug_text_append(((column * 20 + 7) << 3) | ((i - column * 20 + 4) << 12), Debug_crash_hex_format, (s32)regs[2 + i]);
-        }
-        for (i = 0; i < 5; i++) { /* epc, hi, lo, sr, cause */
-            Debug_text_append(0x100D8 + i * 0x1000, Debug_crash_hex_format, (s32)regs[0x22 + i]);
+            for (i = 0, num = 0; i < 32; i++) { /* r0..r31: 20 rows in the first column, the rest in the second */
+                if (i >= 20) {
+                    num = 1;
+                }
+                Debug_text_append(((num * 20 + 7) << 3) | ((i - num * 20 + 4) << 12), Debug_crash_hex_format, (s32)regs.reg[i]);
+            }
+            /* epc, hi, lo, sr, cause */
+            Debug_text_append(0x100D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC]);
+            Debug_text_append(0x110D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 1]);
+            Debug_text_append(0x120D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 2]);
+            Debug_text_append(0x130D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 3]);
+            Debug_text_append(0x140D8, Debug_crash_hex_format, (s32)regs.reg[CRASH_TCB_EPC + 4]);
+        } else {
+            Debug_move_memory_cursor(&cursors[region]);
+            Debug_mem_view_draw(cursors[region], page - 1);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", Debug_draw_crash_screen);
-#endif
 
 extern s32 Debug_exception_event_handle;
 s32 Debug_draw_crash_screen(void);
@@ -507,7 +522,7 @@ extern u8 Debug_memory_halfword_row_format[]; /* the halfword-row format */
 
 /* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words, mode 1 as four halfwords, mode 2 as eight bytes; any
- * other mode prints nothing. Only Debug_draw_crash_screen (the 0xF0000010 event handler, FUNCTIONAL) calls it. */
+ * other mode prints nothing. Only Debug_draw_crash_screen (the 0xF0000010 event handler, byte-identical since m7-fableswarm2) calls it. */
 void Debug_mem_view_draw(u32 addr, u32 mode) {
     u32 row;
 
