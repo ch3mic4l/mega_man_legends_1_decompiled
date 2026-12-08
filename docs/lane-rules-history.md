@@ -153,6 +153,10 @@ no naming pass is needed. `make check` must be green (an "in place" near-match t
 - **PC initialization (user 2026-11-28 H-Q1):** A promoted FAKEMATCH or MATCHING body may gain standalone
   `PS1_RESIDUE(lvalue);` statements with every other body token preserved. Prove identity of the complete function bytes from
   the normal PS1 links of the editing commit and its actual parent. A missing proof leaves the edit refused.
+- **Macro expansion swaps (DE2ACC-Q1 (a), user 2026-12-07 20:4x; m7-macroproof1):** after the promotion an expression may be
+  replaced by a macro call when `tools/fakematch.py --check --range` proves identical PS1 and PC preprocessed function tokens (one
+  outer parenthesis pair allowed at a call argument, initializer or assignment right side); the body's lint baseline entries stand
+  ([P2], [P20]).
 
 ### P3: FAKEMATCH: allowed classes, ps1-varargs
 

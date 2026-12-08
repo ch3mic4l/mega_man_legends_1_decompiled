@@ -220,9 +220,6 @@ void St04_step_countdown_flag(StgRec *arg0);
 void St04_step_anim_chain_10_11_17(StgRec *arg0);
 extern u32 St04_waypoint_actor_handlers[];
 void Stg_waypoint_actor_run(ObjHdr *obj);
-typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 St04_route_phase_mode_handlers[];
 void Stg_run_route_phase(StgRec *arg0);
 void St04_defer_record_10C_free_7F60(StgRec *arg0);
@@ -261,13 +258,13 @@ void Stg_award_a_turn(StgRec *obj) {
     case 2:
         if ((s8)obj->f0F != obj->f0B) {
             STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            obj->f1C = 0;
+            obj->f20 = 0x1000;
+            obj->f24 = 0;
+            obj->f28 = 0x1000;
+            obj->f2C = 0;
+            obj->f30 = 0;
+            obj->f34 = 0;
             idx = obj->f0B & 7;
             rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
             RotMatrixZ(St04_award_a_roll_angles[idx] >> 2, rot);
@@ -334,15 +331,15 @@ void Stg_award_a_part_spawn(StgRec *parent) {
 
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
 void Stg_award_a_part_pose(StgRec *obj) {
-    /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
+    /* Identity uses word stores (sw of 0x1000 / 0), including the shared word fields. */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+    obj->f1C = 0;
+    obj->f20 = 0x1000;
+    obj->f24 = 0;
+    obj->f28 = 0x1000;
+    obj->f2C = 0;
+    obj->f30 = 0;
+    obj->f34 = 0;
     RotMatrixZ(St04_award_a_roll_angles[obj->f0B & 7] >> 2, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
     RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
 }
@@ -387,16 +384,16 @@ void Stg_award_a_part_move(StgRec *obj) {
             holder->f09 = 0;
             STG_SET_HALF_PAIR(holder->vel_z, holder->f4A, 0, 0);
             STG_SET_HALF_PAIR(holder->accel_x, holder->accel_y, 0, 0);
-            func_8002F9C4((u8 *)holder, (u8 *)holder + 3); /* PS1-layout: the record and its byte at 3 */
+            func_8002F9C4((u8 *)holder, &holder->f03);
             /* identity matrix written word by word, as the original does */
             STG_SET_HALF_PAIR(holder->pos.z, holder->pos.w, 0x1000, 0);
-            *(u32 *)((u8 *)holder + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x34) = 0; /* PS1-layout */
+            holder->f1C = 0;
+            holder->f20 = 0x1000;
+            holder->f24 = 0;
+            holder->f28 = 0x1000;
+            holder->f2C = 0;
+            holder->f30 = 0;
+            holder->f34 = 0;
             RotMatrixX(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixY((u32)holder->f0B << 6, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixZ(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
@@ -404,13 +401,13 @@ void Stg_award_a_part_move(StgRec *obj) {
             return;
         }
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+        obj->f1C = 0;
+        obj->f20 = 0x1000;
+        obj->f24 = 0;
+        obj->f28 = 0x1000;
+        obj->f2C = 0;
+        obj->f30 = 0;
+        obj->f34 = 0;
         RotMatrixZ(St04_award_a_roll_angles[holder->f0B & 7], (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         RotMatrixY((s32)((u32)(s8)obj->f0F << 6), (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         holder->f0B = holder->f0B + 1;
@@ -466,18 +463,14 @@ extern u32 St04_award_b_handlers[];
 /* func_80051B68(rec, 7, 0, 0); calls St04_award_b_handlers[f08]; copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80); clears the word at +0x48. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    union {
-        StgPos p;
-        Bytes8 b;
-    } tmp;
+    StgPos tmp;
 
     func_80051B68((u8 *)obj, 7, 0, 0);
     PS1_FN(StgFn, St04_award_b_handlers[obj->f08])(obj);
-    tmp.b = *(Bytes8 *)((u8 *)obj + 0x38); /* PS1-layout: the position at 0x38 and the 2 bytes after it */
-    tmp.p.y -= 0x2D;
+    tmp = obj->f38;
+    tmp.y -= 0x2D;
     /* PS1-layout: record views use the explicit byte offsets below. */
-    func_800341BC((u8 *)&tmp, 0x32, 0, 0x8000, *(u8 *)((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
-    /* PS1-layout: record views use the explicit byte offsets below. */
+    func_800341BC((u8 *)&tmp, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }
 
