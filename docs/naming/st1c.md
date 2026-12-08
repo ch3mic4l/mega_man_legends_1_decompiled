@@ -143,3 +143,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1c 0x80102CB0` | `Stg_near_stand_anim` (was `func_80102CB0`) | func | `Stg_idle_wait_start` selects the standing animation with this 16-byte stage function. It returns 1 when the low byte equals 0x11 and 0 otherwise. (`src/ovl/st1c/text.c:335`, `:1545`) |
+
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |

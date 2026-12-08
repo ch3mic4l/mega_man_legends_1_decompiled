@@ -529,3 +529,9 @@ walk reads), +0xED (s8, only `Stg_route_point_event` reads), +0xEF (u8, only poi
 the +0xAC position stores (no reader); the codegen-commented `Stg_facing_check` halfword; the callee owner extents (+0x8C/+0x54/+0x18
 matrices and vectors, +0x1C words, +3, `&f38`); the tile-cube vertex walk and the five-tile strip bytes (skipped: G14/G15/G16); the
 `D_800B51C4` lines; the typed view casts and type-definition comments.
+
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |

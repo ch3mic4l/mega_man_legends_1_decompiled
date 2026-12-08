@@ -914,3 +914,9 @@ No new types, fields or names. Ten accesses in nine MATCHING functions reuse exi
 Whole positions retain eight-byte unaligned copies, fixed positions sixteen-byte word copies.
 Owner extents handed to `Position_add_rotated_offset` stay raw and tagged.
 The earlier f0C unsigned-read/signed-field conflict and f08-half refusal stay raw as required by the brief.
+
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |

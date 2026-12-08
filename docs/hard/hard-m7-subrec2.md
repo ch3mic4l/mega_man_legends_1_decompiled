@@ -35,3 +35,14 @@ have used: `St0b_step_lake_actor_dispatch` `*(u32 *)` +0x34 (`StgSub308.f34` is 
 `*(s16 *)` +0x14 (`f14` is `u16`) and `*(s32 *)` +0x2C (`f2C` is `u32`); `Stg_homing_orb_grow` the three `StgPos` (`s16`) stores at
 +0x90..+0x95 (`St0bSpriteRec.sprite_x/y/z` are `u16`); `Stg_fx_spawn_arc_burst` `*(s16 *)` +0x28 and +0x2C (`St0bRiseFx.vel_x/vel_z`
 are `u16`). Lever: none needed for matching; a typed form would need a field of the original signedness at that offset.
+
+## m7-subrechdr1
+
+First shared-header pass of the subrec family (lane3, r1, 2026-12-08, BASE `8bd14c177f`). The worklist and its method are in
+`docs/hard/subrec-shared-carries.md` (34 carried groups: 6 CANDIDATE, 1 GONE, 5 HELD, 15 NO PAIR, 5 STILL OPEN, 2 WORD VIEW).
+Landed: `StgTail348.hit_flags` (+0x14, 13 sites), `StgSubTail.centre_z` (+0x10, 18 sites), `StgGrp328.target` (+0x58, 3 sites);
+`git grep -c 'PS1-layout' src/ovl` 8553 -> 8520. No typed form changed the bytes, so no site of this pass is NEEDED. Kept raw, with
+the reason: the five `Stg_hopper_wait_hit` copies of st05, st06, st0a, st10, st11 (a formlint baseline keyed on the body's hash: an
+edit re-activates the inherited finding) and the `Stg_roamer_frame` store (st03, extentlint baseline). Left for a follow-up: the
+`StgHdlRec` words at +0x30 / +0x24 (their st02 readers carry matching-form comments: the raw word read keeps its load after the global
+stores), StgRec 0x520 (st05, one file of one kind), and the HELD rows once m7-de2swap1 and m7-subrec46 release their files.
