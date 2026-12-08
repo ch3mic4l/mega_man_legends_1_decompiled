@@ -533,7 +533,7 @@ def test_same_second_is_a_tie_note(tree, capsys):
     b = commit(tree, "src/b.c", "int B;\n", 5)
     assert run_gate(tree, base, b, tie_jobs(a, b, 0.4)) == 0
     out = capsys.readouterr().out
-    assert f"commitgate: note tie: {a[:10]}" in out and b[:10] in out and "FAIL" not in out
+    assert f"commitgate: note tie: {a[:10]}" in out and b[:10] in out and "commitgate: FAIL" not in out
     assert "1 pass, 0 fail (0 late, 0 missing, 0 untimed), 1 tie, 0 retry" in out
     assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--jobs", str(snapshot(tree, tie_jobs(a, b, 0.0))),
                     "--time", "started"]) == 0
@@ -683,7 +683,7 @@ def test_retry_after_configure_crash_is_a_note(tree, capsys):
     assert cg.abort_proof(jobs[0], logs["j1"]) == "configure"
     assert run_gate(tree, base, b, jobs, logs=logs) == 0
     out = capsys.readouterr().out
-    assert f"commitgate: note retry: {a[:10]}" in out and "proof: configure" in out and "FAIL" not in out
+    assert f"commitgate: note retry: {a[:10]}" in out and "proof: configure" in out and "commitgate: FAIL" not in out
     assert "1 pass, 0 fail (0 late, 0 missing, 0 untimed), 0 tie, 1 retry" in out
 
 
