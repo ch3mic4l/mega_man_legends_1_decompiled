@@ -12,7 +12,10 @@ fix round (exit 3); the orchestrator never reruns a check by hand.
   evidenceonly.py REVIEW --submit REV [--base B] [--record REPORT] [--dry-run]
                                                   submit (or find) the MJS checks and record them in REPORT
 
-Exit: 0 listed / every check green; 1 a finding needs a change (with --submit); 2 usage or parse error;
+Exit: 0 listed / every check green; 1 a finding needs a change (with --submit); 2 usage error, or the review
+is not complete (no VERDICT/REVIEW: DONE footer, a finding-shaped line in another format, bad numbering, an empty
+finding, CHANGES REQUESTED with no finding): a parse failure never exits 0, so --source-files never reports "no
+source file" for it and the fixround helpers keep the full brief;
 3 a check is red: its command ran and exited non-zero (open a fix round); 4 a check still pending (rerun the same
 command later); 5 a submission failed or MJS gave no state; 6 a job ended without a check result (lost, cancelled,
 start failure, timeout, out of memory). 5 and 6 are an MJS GAP: report the MJS ID, never run the check in the pane.
@@ -27,6 +30,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FINDING_RE = re.compile(r'^\s*(?:#+\s*)?(\d+)\.\s+\**\s*\[(P[0-9])\]\**\s*class=(\w+)\**\s*(.*)$')
 END_RE = re.compile(r'^\s*(?:VERDICT:|REVIEW:\s*DONE)')
+VERDICT_RE = re.compile(r'^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$')
+CLASSES = ('docs', 'lint', 'rule', 'code', 'process')
+# A line that starts like a finding (a severity tag first, in a list item or heading, bracketed or not).
+SHAPE_RE = re.compile(r'^\s*(?:#+\s*)?(?:(?:[-*+]|\d+[.)])\s+)?[*_]*\s*\[?P[0-9]\]?[*_]*(?:[\s:.,—-]|class=|$)')
 # A cited location: a path with a line number (`path:12`, `path:12-14`), in backticks or bare.
 LOC_RE = re.compile(r'(?<![\w/.~-])((?:~|/)?[\w.~-]*(?:/[\w.~-]+)*\.[A-Za-z0-9]+|Makefile):(\d+)')
 SHA_RE = re.compile(r'(?<![0-9a-f])([0-9a-f]{10,40})(?![0-9a-f])')
@@ -71,6 +78,34 @@ def parse(text):
         # Only the heading names the check: bodies cite many checks in passing. None named = recorded only.
         f['checks'] = [c for c in CHECKS if re.search(c[1], f['title'], re.I)]
     return findings
+
+
+def validate(text, findings):
+    """Errors that make the review unusable: no finished footer, finding-shaped lines the parser missed, bad
+    numbering, empty findings, or CHANGES REQUESTED with no finding. [] = a complete review (zero findings is valid)."""
+    errors = []
+    rows = [line.strip() for line in text.splitlines() if line.strip()]
+    if not rows:
+        return ['empty review']
+    if len(rows) < 2 or rows[-1] != 'REVIEW: DONE' or not VERDICT_RE.match(rows[-2]):
+        errors.append('no `VERDICT: APPROVE|CHANGES REQUESTED` + `REVIEW: DONE` footer at the end (truncated or unfinished)')
+    for i, line in enumerate(text.splitlines(), 1):
+        if SHAPE_RE.match(line) and not FINDING_RE.match(line):
+            errors.append(f'line {i}: finding-shaped line not in the `N. **[Pn] class=X ...**` format: {line.strip()[:80]}')
+    for k, f in enumerate(findings, 1):
+        if f['n'] != k:
+            errors.append(f"finding {f['n']}: numbered out of order (expected {k})")
+            break
+    for f in findings:
+        if f['cls'] not in CLASSES:
+            errors.append(f"finding {f['n']}: unknown class `{f['cls']}` (one of {', '.join(CLASSES)})")
+        body = FINDING_RE.sub(lambda m: m.group(4), f['text'], count=1)
+        if not re.sub(r'[\s*_`.:—-]+', '', body):
+            errors.append(f"finding {f['n']}: empty")
+    verdict = VERDICT_RE.match(rows[-2]) if len(rows) >= 2 else None
+    if verdict and verdict.group(1) == 'CHANGES REQUESTED' and not findings:
+        errors.append('CHANGES REQUESTED with no parsed finding')
+    return errors
 
 
 def resolve(rev):
@@ -173,9 +208,16 @@ def main(argv=None):
     ap.add_argument('--dry-run', action='store_true', help='print the submissions, submit nothing')
     args = ap.parse_args(argv)
     try:
-        findings = parse(Path(args.review).read_text())
+        text = Path(args.review).read_text()
     except OSError as error:
         print(f'evidenceonly: {error}', file=sys.stderr)
+        return 2
+    findings = parse(text)
+    errors = validate(text, findings)
+    if errors:  # never an empty --source-files or a 0 exit for a review the parser could not read whole
+        for error in errors:
+            print(f'evidenceonly: {args.review}: {error}', file=sys.stderr)
+        print('evidenceonly: review not parsed: handle it by hand', file=sys.stderr)
         return 2
     if args.source_files:
         for path in sorted({p for f in findings for p in f['locs'] if not p.endswith('.md')}):

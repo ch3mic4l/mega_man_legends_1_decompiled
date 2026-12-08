@@ -57,7 +57,7 @@ def test_source_files_and_listing(tmp_path, capsys):
     assert ev.main([str(review)]) == 0
     assert 'evidenceonly: 4 evidence-only, 3 need a change' in capsys.readouterr().out
     only = tmp_path / 'only.md'
-    only.write_text('1. **[P2] class=lint X1 claim.** `.team/r-report.md:5`.\nVERDICT: APPROVE\n')
+    only.write_text('1. **[P2] class=lint X1 claim.** `.team/r-report.md:5`.\nVERDICT: APPROVE\nREVIEW: DONE\n')
     assert ev.main([str(only), '--source-files']) == 0
     assert capsys.readouterr().out == ''
 
@@ -93,7 +93,8 @@ def test_submit_records_and_exit_codes(tmp_path, monkeypatch, capsys):
 
 def test_all_green_evidence_only_exits_zero_and_bad_rev(tmp_path, monkeypatch):
     review = tmp_path / 'r.md'
-    review.write_text('1. **[P2] class=rule Check submitted after the next commit.** `.team/x-report.md:3`.\n')
+    review.write_text('1. **[P2] class=rule Check submitted after the next commit.** `.team/x-report.md:3`.\n'
+                      'VERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
     monkeypatch.setattr(ev, 'SUBMIT', lambda argv, **k: subprocess.CompletedProcess(argv, 0, '261208-000000-000001\n', ''))
     monkeypatch.setattr(ev, 'mjs_state', lambda job_id: 'green')
     assert ev.main([str(review), '--submit', 'HEAD']) == 0
@@ -154,3 +155,64 @@ def test_mjs_state_from_status_json(case, tmp_path, monkeypatch):
     assert ev.main([str(review), '--submit', 'HEAD', '--record', str(report)]) == code
     if state == 'gap':
         assert 'MJS GAP' in report.read_text() and '(red)' not in report.read_text()
+
+
+FOOTER = '\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n'
+BROKEN = {
+    'empty': '',
+    'truncated': REVIEW.split('6. **')[0],  # cut mid-review: no verdict, no REVIEW: DONE
+    'verdict only': '1. **[P2] class=rule Check late.** `.team/x-report.md:3`.\nVERDICT: CHANGES REQUESTED\n',
+    'bullet format': '- **[P2] class=rule** Check late. `.team/x-report.md:3`.' + FOOTER,
+    'no class tag': '1. **[P2] Check late.** `src/game/a.c:12`.' + FOOTER,
+    'bare severity': '1. P2 code: parser drops rows, `tools/x.py:4`.' + FOOTER,
+    'second finding unrecognised': ('1. **[P2] class=rule Check late.** `.team/x-report.md:3`.\n\n'
+                                    '2) [P2] (code) The parser drops rows. `tools/x.py:4`.' + FOOTER),
+    'unknown class': '1. **[P2] class=style Check late.** `.team/x-report.md:3`.' + FOOTER,
+    'numbering gap': ('1. **[P2] class=rule Check late.** `.team/x-report.md:3`.\n'
+                      '3. **[P2] class=rule Other.** `.team/x-report.md:4`.' + FOOTER),
+    'empty finding': '1. **[P2] class=rule**' + FOOTER,
+    'changes without findings': 'Looks wrong somewhere.' + FOOTER,
+}
+
+
+@pytest.mark.parametrize('case', sorted(BROKEN))
+def test_unparsed_review_is_an_error(case, tmp_path, monkeypatch, capsys):
+    """Empty, truncated or unrecognised reviews exit 2 in every mode: never 0, never an empty --source-files."""
+    review = tmp_path / 'r.md'
+    review.write_text(BROKEN[case])
+    monkeypatch.setattr(ev, 'SUBMIT', lambda argv, **k: pytest.fail('a broken review must submit nothing'))
+    assert ev.main([str(review), '--source-files']) == 2
+    assert ev.main([str(review)]) == 2
+    assert ev.main([str(review), '--submit', 'HEAD']) == 2
+    assert 'review not parsed' in capsys.readouterr().err
+
+
+def test_valid_zero_finding_review(tmp_path, monkeypatch, capsys):
+    """A complete review with no finding is valid: exit 0, nothing to submit, no source file."""
+    review = tmp_path / 'r.md'
+    review.write_text('# m7-x r1 review\n\nEvidence:\n- MJS 261208-075625-9008be done exit 0; reportlint [P3] none.\n'
+                      '\nVERDICT: APPROVE\nREVIEW: DONE\n')
+    monkeypatch.setattr(ev, 'SUBMIT', lambda argv, **k: pytest.fail('nothing to submit'))
+    assert ev.main([str(review), '--source-files']) == 0
+    assert capsys.readouterr().out == ''
+    assert ev.main([str(review), '--submit', 'HEAD']) == 0
+    assert ev.main([str(review)]) == 0
+    assert 'evidenceonly: 0 evidence-only, 0 need a change' in capsys.readouterr().out
+
+
+def test_review_m7_slrules1_r1_shape_parses():
+    """The shape of a real review (findings, an evidence section of bullets, footer) is complete."""
+    text = ('''# m7-slrules1 r1 review
+
+Reviewed `/home/u/MML1-lane6`, range `a5b31bf5e5..e27f517b14`.
+
+1. **[P2] class=code Require a resolved check.** `tools/evidenceonly.py:70-71,178-180`: only the heading is searched.
+
+2. **[P2] class=code Reject reviews whose findings could not be parsed.** `tools/evidenceonly.py:147-151`: empty.
+
+Evidence and scope:
+- Verified MJS `261208-074552-c03aae`: done, exit 0.
+- Reportlint: 0 findings; four unchecked claim notes (U1/X2).
+''' + FOOTER)
+    found = ev.parse(text)
+    assert [f['n'] for f in found] == [1, 2] and ev.validate(text, found) == []
