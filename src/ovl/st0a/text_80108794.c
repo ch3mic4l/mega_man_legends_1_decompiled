@@ -2069,7 +2069,7 @@ extern u32 D_8009884C;
  * most of the +0x440 block and takes shades from the descriptor D_8009884C[f02] (bytes 0xE and 8, << 5). Then f08 = 1, f09 = 0,
  * animation 0 starts (func_800322A8) and Stg_woods_boss_step runs. */
 void St0a_woods_boss_init(StgRec *rec) {
-    u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
+    StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout: the woods boss block */
     u8 *slot;
     s32 i;
     s32 shade;
@@ -2094,43 +2094,43 @@ void St0a_woods_boss_init(StgRec *rec) {
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
-    *(u16 *)blk = 0x180C; /* PS1-layout: f440, written through blk like the rest of the block (rec->f440 changes the base register) */
-    *(u16 *)(blk + 0xF2) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x4) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x8) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x14) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x50) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x54) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x60) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x64) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x80) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x84) = 0; /* PS1-layout */
-    *(u16 *)(blk + 0x40) = 0; /* PS1-layout */
-    *(u16 *)(blk + 0xF6) = 0; /* PS1-layout */
-    for (i = 1, slot = blk + 4; i >= 0; i--, slot -= 4) { /* PS1-layout */
-        *(u32 *)(slot + 0xE8) = 0; /* PS1-layout */
+    blk->f0 = 0x180C; /* through blk like the rest of the block (rec->f440 changes the base register) */
+    blk->fF2 = 0;
+    STG_SET_HALF_PAIR(blk->f4, blk->f6, 0, 0); /* one sw clears both */
+    *(u32 *)((u8 *)blk + 0x8) = 0; /* PS1-layout: pad8 and fA (pad8 has no reader) */
+    blk->f14 = 0;
+    *(u32 *)((u8 *)blk + 0x18) = 0; /* PS1-layout: pad18 (no reader) */
+    *(u32 *)((u8 *)blk + 0x50) = 0; /* PS1-layout: g50, no reader in this file */
+    *(u32 *)((u8 *)blk + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)blk + 0x60) = 0; /* PS1-layout: g60, no reader in this file */
+    *(u32 *)((u8 *)blk + 0x64) = 0; /* PS1-layout */
+    blk->f80 = 0;
+    blk->f84 = 0;
+    blk->f40 = 0;
+    blk->fF6 = 0;
+    for (i = 1; i >= 0; i--) {
+        blk->fE8[i] = 0;
     }
     for (i = 0; i < 6; i++) {
-        slot = blk + i * 0x10;
+        slot = (u8 *)blk + i * 0x10; /* PS1-layout: the rows of f90 */
         *(u32 *)(slot + 0x90) = 0; /* PS1-layout */
         *(u32 *)(slot + 0x94) = 0; /* PS1-layout */
     }
-    Chase_init(blk + 0x24, 0, -0x320); /* PS1-layout */
-    *(u16 *)(blk + 0x42) = 0xC00; /* PS1-layout */
-    *(u16 *)(blk + 0x44) = (rec->f56 + 0xC00) & 0xFFF; /* PS1-layout */
+    Chase_init((u8 *)blk + 0x24, 0, -0x320); /* PS1-layout: an owner extent (pad18) */
+    blk->f42 = 0xC00;
+    blk->f44 = (rec->f56 + 0xC00) & 0xFFF;
     /* matching form: the descriptor D_8009884C[f02] is read again for each byte (a cached f02: 12 differing lines, 468 -> 452 B) */
     shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xE] << 5; /* PS1-layout: entry of the table, byte +0xE */
-    *(u16 *)(blk + 0xF0) = 0; /* PS1-layout */
-    *(u16 *)(blk + 0xF4) = shade; /* PS1-layout */
-    *(u16 *)(blk + 0x46) = shade; /* PS1-layout */
+    blk->fF0 = 0;
+    blk->fF4 = shade;
+    blk->f46 = shade;
     base_shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] << 5; /* PS1-layout: entry of the table, byte +8 */
     rec->f6E = base_shade;
     rec->f78 = 0;
     rec->f10 = 0;
     rec->fB0 = base_shade;
     rec->fB2 = base_shade;
-    *(u16 *)(blk + 0xF8) = rec->f6E; /* PS1-layout */
+    blk->fF8 = rec->f6E;
     rec->f08 = 1;
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one sh clears both */
