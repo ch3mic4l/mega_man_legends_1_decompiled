@@ -116,7 +116,8 @@ there for big runs; delete it at the end and say so in the report.
 - [C21] Never target a farm host.
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the
-report's summary (which rule, what blocks it, the choices); name the part as not done.
+report's summary (which rule, what blocks it, the choices); name the part as not done. That `QUESTION:` line (with your recommendation)
+is the one question channel, for every question: never a dialog tool (`request_user_input_async`, `send_message_to_user_async`: 3 of 24 answered).
 
 - [C30] Hard logs: write task logs as `docs/hard/hard-m7-<task>.md`; `docs/hard.md` and non-m7 logs stay in place.
   Hygiene rejects `docs/hard-m7-*.md` at the old location; fix with `git mv docs/hard-m7-NAME.md docs/hard/`.
