@@ -515,7 +515,9 @@ class Baseline:
         """The rename map of one step of `walk` when fakematch proves it rename-only, else None. The proof is fakematch's own,
         `body_change`, whole (the 11-19 rulings; m7-lintbase1fix #1): the shared-header member rename proof (PS1 and PC preprocessed
         units), or a `[sym]` commit's default-name renames with their scoped symbol rows, a map that touches a member, tag or typedef
-        name refused (`sym_shared_names`), and no refused own, callee or global rename. A PC macro swap is no rename; a give-back to a
+        name refused (`sym_shared_names`), and no refused own, callee or global rename; or fakematch's macro expansion swap (an
+        expression replaced by a macro call with identical PS1 and PC preprocessed tokens; DE2ACC-Q1 (a)), an empty map. A PC macro
+        swap is no rename; a give-back to a
         default spelling other than the function's own is not accepted here (it is a rename only as the second half of a pair the
         history walk would have to see: promotion_finding); `proof` accepts it only as the exact undo of the newest kept proved
         rename (GB-Q1, user 2026-11-30), else it counts again. Returns {old: new}; a pad collapse's key is `x[0]`."""
@@ -534,6 +536,11 @@ class Baseline:
             if (rewrite[2].startswith(f"shared-header rename at {c[:12]}:") and list(rewrite[0]) == old_def
                     and list(rewrite[1]) == new_def and old == name):
                 m = {(a + "[0]" if collapse else a): b for _, _, a, b, _, collapse in fakematch.body_rename_edits(old_def, new_def)}
+            elif (rewrite[2].startswith(f"macro expansion swap at {c[:12]}:") and list(rewrite[0]) == old_def
+                    and list(rewrite[1]) == new_def and old == name):
+                # DE2ACC-Q1 (a), user 2026-12-07 (m7-macroproof1): fakematch's macro expansion swap proof (identical PS1 and PC
+                # preprocessed tokens) renames nothing, so the baselined findings keep their text: an empty map
+                m = {}
         elif renames and not any(fakematch.DEFAULT_NAME_RE.match(b) and (a, b) != own for a, b in renames.items()):
             mapped = [(k, renames.get(t, t) if k == "id" else t) for k, t in old_def]
             if mapped == new_def and (old == name or renames.get(old) == name):
