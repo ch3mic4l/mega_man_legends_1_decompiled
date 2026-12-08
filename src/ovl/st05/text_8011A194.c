@@ -7712,6 +7712,26 @@ extern u8 St05_tile_vertex_1_v_offsets[13];
 extern u8 St05_tile_vertex_2_v_offsets[13];
 extern u8 St05_tile_vertex_3_v_offsets[13];
 
+/* Twelve-byte entries read by Stg_tile_cube_flatten (d508/d518/d534/d550)
+ * and Stg_tile_cube_restore (d6a0/d6b0/d6cc/d6e8), all lbu with sb writes
+ * in the BASE st05 object. The other byte lanes remain padding. */
+typedef struct {
+    u8 pad00;
+    u8 byte01;
+    u8 pad02;
+    u8 byte03;
+    u8 pad04;
+    u8 byte05;
+    u8 pad06;
+    u8 byte07;
+    u8 pad08[4];
+} St05TileByteRow;
+PS1_LAYOUT(St05TileByteRow, 0xC);
+STATIC_ASSERT(STG_OFF(St05TileByteRow, byte01) == 1, st05tilebyterow_01);
+STATIC_ASSERT(STG_OFF(St05TileByteRow, byte03) == 3, st05tilebyterow_03);
+STATIC_ASSERT(STG_OFF(St05TileByteRow, byte05) == 5, st05tilebyterow_05);
+STATIC_ASSERT(STG_OFF(St05TileByteRow, byte07) == 7, st05tilebyterow_07);
+
 /* Counts the byte at +0xB down to 0 (then the byte at +8 is advanced): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
  * 12-byte table entries behind +0x44 have the colour bytes of the table at St05_tile_vertex_0_v_offsets added.
  * Slot 2 of the tile cube's handler table St05_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
@@ -7732,12 +7752,12 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         *(s16 *)&obj->f20 = (s32)((u32)obj->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)obj->f0C << 10), (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         for (i = 0, k = 0; i < 4; i++, k += 4) {
-            u8 *e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
+            St05TileByteRow *e = PS1_P(St05TileByteRow, ((St05Cube *)obj)->f44) + i;
 
-            e[1] += St05_tile_vertex_0_v_offsets[k]; /* PS1-layout */
-            e[3] += St05_tile_vertex_1_v_offsets[k]; /* PS1-layout */
-            e[5] += St05_tile_vertex_2_v_offsets[k]; /* PS1-layout */
-            e[7] += St05_tile_vertex_3_v_offsets[k]; /* PS1-layout */
+            e->byte01 += St05_tile_vertex_0_v_offsets[k];
+            e->byte03 += St05_tile_vertex_1_v_offsets[k];
+            e->byte05 += St05_tile_vertex_2_v_offsets[k];
+            e->byte07 += St05_tile_vertex_3_v_offsets[k];
         }
         return;
     }
