@@ -240,6 +240,8 @@ Shifts, asm and compiler settings:
   `Map_probe_ceiling`, `Map_wall_probe` and `Map_probe_trigger_part` (`game_800485E4.c`), whose functests pass the overlapping 0xBC.
   A byte-identical body is FAKEMATCH(ps1-split, edited body), functest kept; otherwise it stays FUNCTIONAL. `tools/fakematch.py`
   (`SCOPED_SPLIT`) holds the macro to these four and `func_80049C54`.
+  F069-Q1 (a) (user 2026-12-07 11:5x): the same copy of `Map_ground_height` too, landed as FAKEMATCH(ps1-split, F1, edited body)
+  (F1: the fourth box store in a one-statement `do { } while (0)`; m7-f069fm1); `SCOPED_SPLIT` lists it with the five above.
 - F066-Q1 (a) (user 2026-12-05 20:4x): `PS1_COPY_OVERLAP` is admitted also for the two child-position copies of main
   `Effect_scale_start` (`game_80047318.c`); `SCOPED_SPLIT` names it. Its matrix reset goes through `PS1_SET_BYTES_MATRIX(p, w0,
   ..., w7)` (`include/ps1ops.h`, the same ruling: PS1 arm eight word stores at the byte pointer, PC arm the MATRIX members). The

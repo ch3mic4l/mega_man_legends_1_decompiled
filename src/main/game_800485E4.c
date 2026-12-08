@@ -485,15 +485,13 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls) {
     return best + (s16)((Extents *)MEMMAP_PTR(SCRATCHPAD(0x124)))->y0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 58 differing lines, 592 / 572 B; point-copy code, frame and loop registers differ.
- * Equivalence test: src/pc/functest/Map_ground_height.c. */
 /* The ground height under a point (8 bytes at pos, copied to scratchpad 0xC0): the tile of its map cell (Map_cell_tile); at or below 0 it is a flat floor
  * and the result is ~((tile & 0x1F00) >> 1). A tile above 0 selects a record of the table at scratchpad 0x4C (the origin in its first three halfwords, the
  * box list of the chain block its word at +8 names, at +4 when the halfword at +6 has a bit in 0xFFF, else at +8): the scratchpad words 0x124, 0x128, 0x12C
  * are cleared, and each box (0x10 bytes: x0 x1 z0 z1, the part list at +8, the count at +0xC) whose test (D_8008AA24 by the high nibble of the first
  * part's type, called with the box and the type) accepts has its parts cut by Map_part_slope_height; a part whose top (box[4]) is below the candidate and whose
  * bottom (box[5]) is above the point's height (halfword 0xC2) lowers the candidate to its top. The result is the candidate (0x7FFF at the start). */
+/* FAKEMATCH(ps1-split, F1, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 2026-12-04, F069-Q1 (a) user 2026-12-07); the fourth box store is a one-statement do { } while (0) (refused as MATCHING [M1]); functest Map_ground_height kept */
 s32 Map_ground_height(s16 *pos) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u32 tag, normal, alternate;} Chain;
@@ -505,68 +503,61 @@ s32 Map_ground_height(s16 *pos) {
     PS1_LAYOUT(Part, 8);
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callees read all six) */
     u16 org[3]; /* the cell record's position */
-    s32 best = 0x7FFF;
+    s32 best;
     s32 tile;
     Cell *rec;
-    u8 *ent;
     Box *entry;
-    StgPos point;
 
     tile = Map_cell_tile(pos);
+    best = 0x7FFF;
     if (tile <= 0) {
         return ~((tile & 0x1F00) >> 1);
     }
-    point = *(StgPos *)pos; /* snapshot before the potentially overlapping destination stores */
-    PS1_ORDER();
-    *(StgPos *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
-    rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+    /* the point straight from the argument, as the original copies it, through the overlap-safe copy: the test passes scratchpad 0xBC, which overlaps 0xC0 */
+    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
+    rec = PS1_P(Cell, PS1_GET_SCRATCH_WORD(0x4C)) + tile;
     {
         Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
         if (rec->flags & 0xFFF) {
-            ent = PS1_P(u8, chain->normal);
+            entry = PS1_P(Box, chain->normal);
         } else {
-            ent = PS1_P(u8, chain->alternate);
+            entry = PS1_P(Box, chain->alternate);
         }
     }
     org[0] = rec->x;
     org[1] = rec->y;
     org[2] = rec->z;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
-    entry = (Box *)ent;
+    PS1_SET_SCRATCH_WORD(0x124, 0);
+    PS1_SET_SCRATCH_WORD(0x128, 0);
+    PS1_SET_SCRATCH_WORD(0x12C, 0);
     if (entry->parts != 0) {
         do {
-            Part *part = PS1_P(Part, entry->parts);
-            u16 type = part->type;
+            Part *part;
             s32 cnt;
 
             box[0] = org[0] + entry->x0;
             box[1] = org[0] + entry->x1;
             box[2] = org[2] + entry->z0;
-            box[3] = org[2] + entry->z1;
-            if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+            do { box[3] = org[2] + entry->z1; } while (0);
+            part = PS1_P(Part, entry->parts);
+            if (PS1_FN(BoxTestFn, D_8008AA24[(part->type & 0xF0) >> 4])(box, part->type) != 0) {
 
                 cnt = entry->count;
                 do {
                     box[4] = org[1] + part->y0;
                     box[5] = org[1] + part->y1;
                     Map_part_slope_height(box, part->type);
-                    if (box[4] < best && *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < box[5]) {
+                    if (box[4] < best && ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy < box[5]) {
                         best = box[4];
                     }
-                    cnt--;
                     part++;
-                } while (cnt != 0);
+                } while (--cnt != 0);
             }
             entry++;
         } while (entry->parts != 0);
     }
     return best;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_ground_height);
-#endif
 
 s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 arg2);
 
