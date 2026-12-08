@@ -1781,6 +1781,7 @@ Moji_glyph_advances = 0x8008AE7C;
 Moji_colour_cluts = 0x80097F30;
 Moji_clip_rects = 0x80097F50;
 Moji_window_colours = 0x80097F6C;
+Moji_window_gradients = 0x80097F78;
 Moji_window_colour_by_end = 0x8008AF18;
 Debug_text_buffer_end = 0x800BEF88;
 Moji_window_answers = 0x80098B2C;

@@ -225,6 +225,10 @@ Shifts, asm and compiler settings:
   `param-copy` (user 2026-12-03 OF5-Q1 (b)): full-width local copies of parameters, declared first, each taking its parameter's value
   unchanged at the parameter's own width and used only in place of the parameter, whose sole codegen effect is the prologue's
   parameter save order; narrow or changed-value copies stay refused under [M14].
+  `column-view` (user 2026-12-08 F091-Q1 (b)): row views (`u8 [][4]` externs) that start inside one table at the original's own
+  relocation targets, read for that table's columns: main `Moji_build_window_prims` alone (gradient columns 1 and 2 through
+  `D_80097F79` / `D_80097F7A` inside `Moji_window_gradients`; `tools/fakematch.py` `SCOPED`), functest kept; it accepts no devicelint
+  rule. Everywhere else [M1]'s overlapping view stays a device.
 - [P4] `ps1-split`: the access-width UB forms (`cast-read`, `wide-store`, `f15C-union`, `incompatible-view`, `matrix-padding`,
   `partial-field-store`) and `unset-local` go FAKEMATCH only through a **named split macro** registered in a `ps1-split macros: NAME,
   ...` comment in the record's header or `include/ps1ops.h`, defined twice: PS1 arm (also PERMUTER, M2CTX) the exact access (or the

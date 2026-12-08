@@ -1320,6 +1320,19 @@ def test_incompatible_call_is_one_call_of_map_trigger_lookup():
     assert fakematch.accepted_rules(["incompatible-call"]) == set()
 
 
+def test_column_view_is_scoped_to_moji_build_window_prims():
+    # F091-Q1 (b) (user 2026-12-08): row views of one table at its own relocation targets, main Moji_build_window_prims alone
+    mark = ("/* FAKEMATCH(column-view, edited body): gradient columns 1 and 2 through D_80097F79 and D_80097F7A declared u8 [][4] "
+            "(F091-Q1 (b), user 2026-12-08) */\n")
+    assert fakematch.marker_problems(mark + "void Moji_build_window_prims(MojiSlot *slot, s32 colour) {}\n") == []
+    assert fakematch.marked(mark + "void Moji_build_window_prims(MojiSlot *slot, s32 colour) {}\n") == {
+        "Moji_build_window_prims": ["column-view"]}
+    probs = fakematch.marker_problems(mark + "void Moji_draw_window_background(MojiSlot *r) {}\n")
+    assert len(probs) == 1 and "covers only Moji_build_window_prims, not Moji_draw_window_background" in probs[0][1], probs
+    assert "column-view" in fakematch.ALLOWED and "column-view" not in fakematch.EXCLUDED
+    assert fakematch.accepted_rules(["column-view"]) == set()
+
+
 def test_mapcoll_split_macros_are_scoped():
     # MC-Q1/MC-Q2 (user 2026-12-04): PS1_COPY_OVERLAP in the five map probes, PS1_CALL_STALE_ARG in Map_trigger_lookup alone;
     # F069-Q1 (a) (user 2026-12-07): PS1_COPY_OVERLAP also in Map_ground_height (a sixth probe), not in other functions of the file
