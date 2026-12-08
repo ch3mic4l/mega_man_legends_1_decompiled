@@ -1082,7 +1082,11 @@ typedef struct {
     s16 f6;         /* 0x06 */
     s16 f8;         /* 0x08 (StgRec f350) */
     s16 fA;         /* 0x0A (StgRec f352), a countdown (lh) */
-    u8 padC[0x28];
+    u8 padC[8];
+    u32 hit_flags;  /* 0x14 (StgRec f35C and f35E as one word): the hit result word whose address the handlers pass to func_800341BC;
+                     * readers test its bits 25 and 29 or its low 24 bits (the damage taken); Stg_roamer_frame clears it
+                     * (m7-subrechdr1: 18 reader functions, all lw) */
+    u8 pad18[28];
     u32 f34;        /* 0x34 (StgRec f37C as one word), compared unsigned */
     union {
         u32 link;   /* 0x38, address of the linked object (a StgRec) */

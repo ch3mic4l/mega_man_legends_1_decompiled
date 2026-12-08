@@ -1123,7 +1123,7 @@ void Stg_roamer_leap_attack(StgRec *rec) {
         /* fall through */
     case 2:
         sub->f4 = sub->f4 - 1;
-        if (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout: a word over f35C and f35E */ & 0x02000000) {
+        if (sub->hit_flags & 0x02000000) {
             rec->vel_x = 0;
         }
         rise = 8 - *(u16 *)&sub->f4;
