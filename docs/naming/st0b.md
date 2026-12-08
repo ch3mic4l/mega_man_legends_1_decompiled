@@ -900,3 +900,17 @@ through the type; its `vel_x`/`vel_z` stores are `s16` and stay raw. `Stg_homing
 `StgPos` (`s16`), so it stays raw; `Stg_homing_orb_fly` still stores `St0bSpriteRec.sprite_y` (`u16`). The `StgSub308` users keep
 their reads; the stores at +0x14 (ground-probe init), +0x18 (lake chase), +0x24 (chase-group init), +0x2C (ground-probe init) and
 +0x34 (dispatcher) stay raw where the original access type differs in signedness (`docs/hard/hard-m7-subrec2.md`, m7-subrec18fix1).
+
+## m7-subrec48 r1: existing views in `text_80101270.c`, second pass (2026-12-07)
+
+No new types, fields or names. Ten accesses in nine MATCHING functions reuse existing views; no shared header changed.
+`St0b_on_part_1_destroyed`, `St0b_spawn_effect_and_advance`, `St0b_spawn_burst_at_sub_point` and
+`St0b_on_part_4_destroyed` copy complete `StgMultipartActor.parts[4/6/8/7]` positions at +0x1A0/+0x1B0/+0x1C0/+0x1B8.
+`St0b_step_entry_scene_table_switch` clears the spawned record's unsigned byte `StgRec.f06` (lbu/sb).
+`St0b_free_multi_part_actor_and_child` reads the PS1 address `StgSub380.fD0` at +0x450;
+`St0b_step_timed_player_chase` clears `StgSub380.f64` at +0x3E4 (sw).
+`St0b_spawn_burst_near_player` copies complete `fx_fix` at +0x3D0, and
+`Stg_spawn_lake_actor_forward_burst` copies `fx_pos` at +0x3C8 and `fx_fix` at +0x3D0.
+Whole positions retain eight-byte unaligned copies, fixed positions sixteen-byte word copies.
+Owner extents handed to `Position_add_rotated_offset` stay raw and tagged.
+The earlier f0C unsigned-read/signed-field conflict and f08-half refusal stay raw as required by the brief.
