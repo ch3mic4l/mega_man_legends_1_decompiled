@@ -365,7 +365,7 @@ def test_h8_h9_accept_no_ack(tree):
 @pytest.mark.parametrize("line", [
     "- branchclash: no conflict (run in the pane: needs local refs)\n",
     "- `tools/formlint.py --range BASE..TIP`: 0 findings, run locally\n",
-    "- reportlint: 0 findings (ran direct on the host)\n",
+    "- namepreflight: 0 findings (ran direct on the host)\n",   # was reportlint: a pane exception since SESSLOG-Q1
     "- pytest: 3 passed (run locally)\n",                         # m7-retrotool22 r1 review P2 #4 (the reviewer's probe)
     "- `pytest -q -k h9`: 12 passed, run in the pane\n",
     "- make pc-test-quick: 812 passed (ran locally)\n",
