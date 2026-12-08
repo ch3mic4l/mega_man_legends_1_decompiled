@@ -334,15 +334,15 @@ void Stg_award_a_part_spawn(StgRec *parent) {
 
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
 void Stg_award_a_part_pose(StgRec *obj) {
-    /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
+    /* Identity uses word stores (sw of 0x1000 / 0), including the shared word fields. */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+    obj->f1C = 0;
+    obj->f20 = 0x1000;
+    obj->f24 = 0;
+    obj->f28 = 0x1000;
+    obj->f2C = 0;
+    obj->f30 = 0;
+    obj->f34 = 0;
     RotMatrixZ(St04_award_a_roll_angles[obj->f0B & 7] >> 2, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
     RotMatrixY((u32)obj->f0B << 6, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
 }
