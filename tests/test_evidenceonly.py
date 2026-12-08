@@ -44,7 +44,8 @@ def test_classifies_by_cited_locations(tmp_path):
     assert [n for n, f in found.items() if f['evidence']] == [2, 3, 4, 6]
     assert not found[1]['evidence'] and not found[7]['evidence']
     assert not found[5]['evidence']  # class code never is evidence-only
-    assert [c[0] for c in found[2]['checks']] == ['make check']  # heading only, not the body's pc-check
+    # heading and body together (review slrules1fix1 r1 #1): the body's pc-check is required too
+    assert [c[0] for c in found[2]['checks']] == ['make check', 'make pc-check']
     assert [c[0] for c in found[3]['checks']] == ['make check']
     assert found[4]['checks'] == []
     assert [c[0] for c in found[6]['checks']] == ['mergetests-range']
@@ -82,7 +83,8 @@ def test_submit_records_and_exit_codes(tmp_path, monkeypatch, capsys):
     assert text.rstrip().endswith('STATUS: DONE')
     assert text.count(ev.BEGIN) == 1 and 'needs a change' in text and 'needs --base' in text
     assert f'`make check` at `{head[:10]}`' in text and 'MJS ID 261208-000000-abcdef (green)' in text
-    assert len(calls) == 1  # findings 2 and 3 name the same check at the same revision: one job
+    # findings 2 and 3 name the same `make check` at the same revision: one job; finding 2's body adds pc-check
+    assert [c[-1].split('; ', 1)[1] for c in calls] == ['make check', 'make pc-check']
     assert '--home-only' in calls[0] and '-d' in calls[0]
     assert calls[0][calls[0].index('--key') + 1] == f'mml-evonly-demo-r1-review-make-check-{head[:10]}'
     # Rerun with --base: the block is replaced, not duplicated; a red result exits 3.
