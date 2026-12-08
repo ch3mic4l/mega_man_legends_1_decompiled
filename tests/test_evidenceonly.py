@@ -280,3 +280,55 @@ def test_make_targets_read_whole():
     assert ev.checks_named('run `make pc-test` at TIP')[1] == ['make pc-test']
     checks, unsupported = ev.checks_named('`make pc-check` and `make pc-san-test`; make sure it is green')
     assert [c[0] for c in checks] == ['make pc-check', 'make pc-san-test'] and unsupported == []
+
+
+UNION = {  # review slrules1fix1 r1 #1: heading AND body requirements count (the union)
+    'heading make check, body unsupported make pc-test': (
+        '1. **[P2] class=rule Missing make check and validation evidence.** `.team/x-report.md:3`: the body requires\n'
+        '   `make check` and `make pc-test` at TIP.', ['make check'], ['make pc-test']),
+    'heading make check, body supported make hygiene': (
+        '1. **[P2] class=rule Missing make check evidence.** `.team/x-report.md:3`: the body also requires\n'
+        '   `make hygiene` at TIP.', ['make check', 'make hygiene'], []),
+}
+
+
+@pytest.mark.parametrize('case', sorted(UNION))
+def test_heading_and_body_requirements_union(case, tmp_path, monkeypatch, capsys):
+    """Every check named in the heading or the body is required: an unsupported one = unresolved (exit 7, nothing
+    submitted for it, never 0 on the other check's green); a second supported one is submitted and must be green."""
+    text, supported, unsupported = UNION[case]
+    found = ev.parse(text + '\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
+    assert [c[0] for c in found[0]['checks']] == supported and found[0]['unsupported'] == unsupported
+    review = tmp_path / 'r.md'
+    review.write_text(text + '\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
+    calls = _fed(monkeypatch, STATUS_CASES['green'][0])
+    code = ev.main([str(review), '--submit', 'HEAD'])
+    if unsupported:
+        assert code == 7 and 'UNRESOLVED' in capsys.readouterr().out
+    else:
+        assert code == 0 and sorted(c[-1].split('; ', 1)[1] for c in calls) == ['make check', 'make hygiene']
+        _fed(monkeypatch, STATUS_CASES['queued'][0])
+        assert ev.main([str(review), '--submit', 'HEAD']) == 4  # one check not green yet: never 0
+
+
+@pytest.mark.parametrize('target', ['make check-extra', 'make checks', 'make check_all', 'make pc-check-full',
+                                    'pc-checker', 'tools/claimslint2.py'])
+def test_command_tokens_match_whole(target, tmp_path, monkeypatch, capsys):
+    """Review slrules1fix1 r1 #2: a command that starts with a supported name is a different, unsupported command:
+    unresolved (exit 7), never satisfied by the supported command's green job."""
+    assert ev.checks_named(f'requires `{target}` at TIP') == ([], [target])
+    review = tmp_path / 'r.md'
+    review.write_text(f'1. **[P2] class=rule Missing evidence.** `.team/x-report.md:3`: explicitly requires `{target}`'
+                      ' at TIP.\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
+    calls = _fed(monkeypatch, STATUS_CASES['green'][0])
+    assert ev.main([str(review), '--submit', 'HEAD']) == 7 and calls == []
+    assert 'UNRESOLVED' in capsys.readouterr().out
+
+
+def test_prose_aliases_stay_separate():
+    """Diagnostic codes still name their check, prose `make sure` is no command, and exact names still match."""
+    assert [c[0] for c in ev.checks_named('reportlint [H6]: make sure the per-commit check is green')[0]] == \
+        ['make check']
+    assert ev.checks_named('make sure it is done') == ([], [])
+    checks, unsupported = ev.checks_named('`tools/claimslint.py`, `mergetests-range` and Make Check')
+    assert [c[0] for c in checks] == ['make check', 'mergetests-range', 'claimslint'] and unsupported == []

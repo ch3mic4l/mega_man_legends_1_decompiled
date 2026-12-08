@@ -21,7 +21,8 @@ command later); 5 a submission failed or MJS gave no state; 6 a job ended withou
 start failure, timeout, out of memory). 5 and 6 are an MJS GAP: report the MJS ID, never run the check in the pane;
 7 an evidence-only finding's check is unresolved (it names a command this tool does not run, such as `make pc-test`,
 none at all (P1/P2), or a revision that does not resolve): nothing is proven green, handle it by hand.
-The check comes from the finding's heading; a heading that names none hands over to the body.
+Every check the finding's heading or body requires counts; a command token is matched whole (`make check-extra` is
+not `make check`), and one unsupported command anywhere leaves the finding unresolved.
 Precedence when several apply: 3, 7, 6, 5, 4, 1.
 """
 import argparse
@@ -42,28 +43,36 @@ SHAPE_RE = re.compile(r'^\s*(?:#+\s*)?(?:(?:[-*+]|\d+[.)])\s+)?[*_]*\s*\[?P[0-9]
 LOC_RE = re.compile(r'(?<![\w/.~-])((?:~|/)?[\w.~-]*(?:/[\w.~-]+)*\.[A-Za-z0-9]+|Makefile):(\d+)')
 SHA_RE = re.compile(r'(?<![0-9a-f])([0-9a-f]{10,40})(?![0-9a-f])')
 JOB_RE = re.compile(r'\b(\d{6}-\d{6}-[0-9a-f]{6})\b')
-# A command or check a finding may name. Anything here that no CHECKS row matches is unsupported (fail closed).
-CMD_RE = re.compile(r'\bmake\s+(?:[a-z]\w*-[\w-]*\w|check|hygiene|verify|progress|extract|redux|pc)(?![\w-])'
+# A command a finding may name, read whole: `make TARGET` (a hyphenated or Makefile-like target; prose such as
+# `make sure` is not a command), a `tools/....py` script, or a bare check or lint name with any suffix. Each token is
+# compared EXACTLY with the CHECKS rows' command names, so `make check-extra`, `make checks` or `pc-checker` is an
+# unsupported command, never `make check` or `make pc-check` (review slrules1fix1 r1 #2). Fail closed.
+MAKE_WORDS = r'(?:check|hygiene|verify|progress|extract|redux|pc|mergetests|test|lint|san|dist|win|release|all|clean)'
+CMD_RE = re.compile(r'\bmake\s+(?:[a-z]\w*-[\w-]*\w|' + MAKE_WORDS + r'\w*)(?![\w-])'
                     r'|\btools/[\w/.-]+\.py\b'
-                    r'|\b(?:pc-test(?:-quick|-mjs)?|pc-san-test|pc-check|formlint|devicelint|extentlint|functests?'
-                    r'|mergetests(?:-range)?|namepreflight|protectlint|commitgate|tablecheck|routelint|xdeclcheck'
-                    r'|claimslint|branchclash|fakematch|nullslot|dataclash|reportlint)\b', re.I)
+                    r'|(?<![\w/.-])(?:pc-[\w-]*\w|(?:formlint|devicelint|extentlint|functest|mergetests|namepreflight'
+                    r'|protectlint|commitgate|tablecheck|routelint|xdeclcheck|claimslint|branchclash|fakematch|nullslot'
+                    r'|dataclash|reportlint|hygiene)[\w-]*)(?![\w-])', re.I)
 BEGIN, END = '<!-- evidenceonly:begin -->', '<!-- evidenceonly:end -->'
 SUBMIT = subprocess.run  # the tools/mjs/run.py call; tests replace it
 
-# Checks a finding may ask for: (name, keyword pattern, command template, -c, -m, -t, per-SHA).
+# Checks a finding may ask for: (name, exact command tokens, prose alias pattern, command template, -c, -m, -t,
+# per-SHA). The exact tokens are compared whole with CMD_RE tokens; the alias pattern holds only diagnostic codes and
+# phrases (reportlint codes, "per-commit"), never a command name, and is searched in the text with every command token
+# masked out, so a longer command cannot match an alias either (review slrules1fix1 r1 #2).
 CHECKS = [
-    ('make check', r'\bH[68]\b|\bSR7|make check|per-commit|late submission|submitted after',
+    ('make check', {'make check'}, r'\bH[68]\b|\bSR7|per-commit|late submission|submitted after',
      'make check', 8, '12G', '1h', True),
-    ('mergetests-range', r'mergetests|\bH7\b', 'make mergetests-range BASE={base}', 8, '12G', '2h', False),
-    ('branchclash', r'branchclash', '.venv/bin/python tools/branchclash.py', 2, '4G', '30m', False),
-    ('claimslint', r'claimslint|\bX1\b', '.venv/bin/python tools/claimslint.py', 1, '2G', '20m', False),
-    ('make pc-check', r'pc-check', 'make pc-check', 8, '12G', '1h', False),
-    ('make hygiene', r'hygiene', 'make hygiene', 2, '4G', '30m', False),
-    ('make pc-san-test', r'pc-san-test', 'make pc-san-test', 8, '12G', '4h', False),
+    ('mergetests-range', {'make mergetests-range', 'mergetests-range', 'mergetests'}, r'\bH7\b',
+     'make mergetests-range BASE={base}', 8, '12G', '2h', False),
+    ('branchclash', {'branchclash', 'tools/branchclash.py'}, None, '.venv/bin/python tools/branchclash.py', 2, '4G',
+     '30m', False),
+    ('claimslint', {'claimslint', 'tools/claimslint.py'}, r'\bX1\b', '.venv/bin/python tools/claimslint.py', 1, '2G',
+     '20m', False),
+    ('make pc-check', {'make pc-check', 'pc-check'}, None, 'make pc-check', 8, '12G', '1h', False),
+    ('make hygiene', {'make hygiene', 'hygiene'}, None, 'make hygiene', 2, '4G', '30m', False),
+    ('make pc-san-test', {'make pc-san-test', 'pc-san-test'}, None, 'make pc-san-test', 8, '12G', '4h', False),
 ]
-
-
 def is_evidence_path(path):
     path = path.replace('\\', '/')
     return '.team/' in path or path.endswith('-report.md') or path.endswith('docs/claims.md') or path == 'claims.md'
@@ -85,25 +94,31 @@ def parse(text):
         f['locs'] = sorted({m.group(1) for m in LOC_RE.finditer(f['text'])})
         f['evidence'] = (f['sev'] != 'P1' and f['cls'] != 'code' and bool(f['locs'])
                          and all(is_evidence_path(p) for p in f['locs']))
-        # The heading names the check; a heading that names none hands over to the body (review slrules1 r1 #1).
-        # A command this tool cannot run (`make pc-test`, a lint) is `unsupported`: the finding stays unresolved.
-        f['checks'], f['unsupported'] = checks_named(f['title'])
-        if not f['checks'] and not f['unsupported']:
-            f['checks'], f['unsupported'] = checks_named(f['text'])
+        # Every check the heading OR the body requires counts (the union; review slrules1fix1 r1 #1): each one must
+        # be submitted and green. A command this tool cannot run (`make pc-test`, a lint) is `unsupported`: the
+        # finding stays unresolved, whatever else it names.
+        f['checks'], f['unsupported'] = checks_named(f['text'])
     return findings
 
 
 def checks_named(text):
-    """(supported CHECKS rows, unsupported command names) that TEXT asks for."""
-    checks = [c for c in CHECKS if re.search(c[1], text, re.I)]
-    unsupported = []
+    """(supported CHECKS rows, unsupported command names) that TEXT asks for.
+
+    Command tokens are matched whole against each row's exact names; the alias patterns (diagnostic codes) see the
+    text with the command tokens blanked out."""
+    found, unsupported = set(), []
     for m in CMD_RE.finditer(text):
-        token = re.sub(r'\s+', ' ', m.group(0))
-        if re.search(r'reportlint', token, re.I):  # the lint that reports; its [H]/[X] codes name the check
+        token = re.sub(r'\s+', ' ', m.group(0)).lower()
+        if re.fullmatch(r'(?:tools/)?reportlint(?:\.py)?', token):  # the lint that reports; its codes name the check
             continue
-        if not any(re.search(c[1], token, re.I) for c in CHECKS) and token not in unsupported:
+        rows = [c[0] for c in CHECKS if token in c[1]]
+        if rows:
+            found.update(rows)
+        elif token not in unsupported:
             unsupported.append(token)
-    return checks, unsupported
+    prose = CMD_RE.sub(lambda m: ' ' * len(m.group(0)), text)
+    found.update(c[0] for c in CHECKS if c[2] and re.search(c[2], prose, re.I))
+    return [c for c in CHECKS if c[0] in found], unsupported
 
 
 def validate(text, findings):
@@ -148,7 +163,7 @@ def plan(finding, rev, base):
     sha None = not submittable: command 'needs --base', or 'unknown revision X' (a SHA the finding names that
     does not resolve: the check cannot be placed, so the finding stays unresolved)."""
     jobs = []
-    for name, _, cmd, cpus, mem, tlim, per_sha in finding['checks']:
+    for name, _, _, cmd, cpus, mem, tlim, per_sha in finding['checks']:
         if '{base}' in cmd and not base:
             jobs.append((name, None, 'needs --base', cpus, mem, tlim))
             continue
