@@ -1380,7 +1380,7 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
         r->f30C = 0x3C;
         r->f310 = 0;
         PS1_P(StgRec, r->f33C)->f09 = 2;
-        *(u16 *)((u8 *)PS1_P(StgRec, r->f33C) + 0xA) = 0; /* PS1-layout: state and f0B */
+        STG_SET_BYTE_PAIR(PS1_P(StgRec, r->f33C)->state, PS1_P(StgRec, r->f33C)->f0B, 0, 0);
         r->f308 &= 0xFEFF;
         /* fallthrough */
     case 1:
