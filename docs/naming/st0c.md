@@ -431,3 +431,20 @@ now also type the shooter's +0x308 block in `Stg_shooter_run`, `Stg_shooter_watc
 | `.tex_u`, `.tex_v` (u8, 0x96/0x97) | both (from `St0c_sprite_drop_frame_u/v` and the mask-8 tables) | |
 | `.size` (u16, 0x98) | `Stg_sprite_drop_init` (stores 0x20 / 0x10, passes it to func_800341BC), `Stg_sprite_drop_step` (passes `(u16)f98`, the same halfword) | |
 | `.scroll` (u16, 0x9A) | `Stg_sprite_drop_init` (= 0), `Stg_sprite_drop_step` ((+ 8) & 0x3F) | |
+
+### m7-subrec30 r1
+
+Sub-record typing of `src/ovl/st0c/text_80109B1C.c` (PS1-layout views; [M33]: each new field cites at least two different reading
+functions with the same offset, width and load opcode). No renames of existing names. The new types are file-local to
+`text_80109B1C.c`; existing shared types used: `StgRec` (`fCC`, `fD0`, `fD4` in `Stg_route_actor_check_links`), `StgMove` (`fix2.y`,
+`fix2.z`, `pos2` in `Stg_update_aimed_shot`), `StgFx` (`f14`, `f1C`, `f1E`, `f20`, `f22`, `f23`, `f24`, `f26` stores in
+`Stg_hold_marker_init`; `f18` in `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`).
+
+| Name | Readers (load opcode) | Notes |
+| --- | --- | --- |
+| `St0cRouteBlk` (the route block at 0xCC, 0x28 bytes) | `Stg_route_point_event`, `Stg_route_curve_to_point`, `Stg_route_actor_check_links` | the same bytes as text_80105868.c's file-local `St0cRoute`; the distance words, the halfword at 0x1E and the bytes at 0x21/0x23 have one reader each here and stay padding |
+| `.point` (u8, 0x20 = 0xEC) | `Stg_route_point_event` (lbu, the mode switch and the table index), `Stg_route_curve_to_point` (lbu, table index); text_80105868.c `Stg_route_aim_point`, `Stg_route_walk_to_point` | the route point index |
+| `.link_flags` (u8, 0x22 = 0xEE) | `Stg_route_point_event` (lbu, tests 1/2/4/8), `Stg_route_actor_check_links` (lbu, clears them) | one bit per link word at 0xCC..0xD8 |
+| `St0cRouteView` (whole-record view: 0xCC head bytes, then `route`) | the three route handlers above | |
+| `St0cShotFixHi` (whole-record view, 0x28 bytes) | `Stg_shot_init`, `Stg_update_aimed_shot` | the high halfwords of the 16.16 position words f1C/f20/f24 (StgMove fix) |
+| `.fix_x_hi`, `.fix_y_hi`, `.fix_z_hi` (u16, 0x1E/0x22/0x26) | `Stg_shot_init` (lhu), `Stg_update_aimed_shot` (lhu) | copied into pos and pos.x to 0xAC |

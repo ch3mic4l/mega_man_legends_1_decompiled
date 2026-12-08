@@ -1,0 +1,16 @@
+# Protected-line patterns for tools/protectlint.py (m7-retrotool23, retro 2026-12-06 #3).
+# One pattern per line: NAME | SCOPE | REGEX (Python syntax, matched case-insensitively). `#` starts a comment line.
+# SCOPE:
+#   comment   the regex is matched against the comment text of a line. A hit protects that line; when the line is
+#             comment-only, it also protects the whole comment block it belongs to and the first code line after it
+#             (a warning written on the line above a statement).
+#   function  as `comment`, and when the block is the leading comment of a function definition, the whole function
+#             (header to closing brace) is protected (a "keep the direct casts at the other accesses" note).
+#   line      the regex is matched against the whole line, code included; a hit protects that line only (a frozen symbol).
+# A brief unfreezes a pattern with a line `Protect-allow: NAME[, NAME...]` (docs/commands.md, protectlint row).
+needed       | comment  | \bneeded\b
+codegen      | comment  | \bcodegen\b
+changes-code | comment  | \bchanges? the code\b
+differs-by   | comment  | \bdiffers? by \d+ (?:differing )?lines?\b
+direct-casts | function | \bdirect casts?\b
+D_800B51C4   | line     | \bD_800B51C4\b
