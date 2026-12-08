@@ -810,19 +810,19 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
 
 /* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
 s32 St06_apply_hit_damage_mode_4(StgRec *r) {
-    u8 *s2;
+    StgTail440 *s2;
     u32 hit;
     u32 step;
     u32 t;
 
-    s2 = (u8 *)r + 0x440; /* PS1-layout */
-    hit = *(u32 *)(s2 + 0x18); /* PS1-layout */
+    s2 = &((St06Tail440Rec *)r)->tail;
+    hit = *(u32 *)((u8 *)s2 + 0x18); /* PS1-layout */
     step = hit & ((1u << 24) - 1);
     r->f440 = r->f440 & 0xF6FF;
     if (step != 0) {
         if (hit & 0x38000000) {
-            *(u16 *)(s2 + 0xC) = 0; /* PS1-layout */
-            if (*(u16 *)(s2 + 0xE) == 0) { /* PS1-layout */
+            s2->f0C = 0;
+            if (s2->f0E == 0) {
                 r->f440 = r->f440 & 0xFBFF;
             }
             r->f440 = r->f440 | 0x900;
@@ -841,12 +841,12 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
                     r->f6E = 1;
                 }
             }
-            if (*(u16 *)s2 & 8) { /* PS1-layout: read through the sub-record pointer as the original does */
-                t = *(u16 *)(s2 + 0xA) + step; /* PS1-layout */
-                *(u16 *)(s2 + 0xA) = t; /* PS1-layout */
-                if ((*(u32 *)(s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]) { /* PS1-layout */
+            if (s2->f00 & 8) {
+                t = *(u16 *)((u8 *)s2 + 0xA) + step; /* PS1-layout */
+                *(u16 *)((u8 *)s2 + 0xA) = t; /* PS1-layout */
+                if ((*(u32 *)((u8 *)s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]) { /* PS1-layout */
                     func_8001A050(0xA2, &((StgMove *)r)->pos);
-                    *(u16 *)(s2 + 0xA) = 0; /* PS1-layout */
+                    *(u16 *)((u8 *)s2 + 0xA) = 0; /* PS1-layout */
                 }
             } else {
                 func_8001A050(0xA0, &((StgMove *)r)->pos);
