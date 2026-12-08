@@ -387,16 +387,16 @@ void Stg_award_a_part_move(StgRec *obj) {
             holder->f09 = 0;
             STG_SET_HALF_PAIR(holder->vel_z, holder->f4A, 0, 0);
             STG_SET_HALF_PAIR(holder->accel_x, holder->accel_y, 0, 0);
-            func_8002F9C4((u8 *)holder, (u8 *)holder + 3); /* PS1-layout: the record and its byte at 3 */
+            func_8002F9C4((u8 *)holder, &holder->f03);
             /* identity matrix written word by word, as the original does */
             STG_SET_HALF_PAIR(holder->pos.z, holder->pos.w, 0x1000, 0);
-            *(u32 *)((u8 *)holder + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)holder + 0x34) = 0; /* PS1-layout */
+            holder->f1C = 0;
+            holder->f20 = 0x1000;
+            holder->f24 = 0;
+            holder->f28 = 0x1000;
+            holder->f2C = 0;
+            holder->f30 = 0;
+            holder->f34 = 0;
             RotMatrixX(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixY((u32)holder->f0B << 6, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
             RotMatrixZ(0, (MATRIX *)((u8 *)holder + 0x18)); /* PS1-layout */
@@ -404,13 +404,13 @@ void Stg_award_a_part_move(StgRec *obj) {
             return;
         }
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+        obj->f1C = 0;
+        obj->f20 = 0x1000;
+        obj->f24 = 0;
+        obj->f28 = 0x1000;
+        obj->f2C = 0;
+        obj->f30 = 0;
+        obj->f34 = 0;
         RotMatrixZ(St04_award_a_roll_angles[holder->f0B & 7], (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         RotMatrixY((s32)((u32)(s8)obj->f0F << 6), (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         holder->f0B = holder->f0B + 1;
