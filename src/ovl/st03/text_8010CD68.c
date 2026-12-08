@@ -1,4 +1,5 @@
 #include "common.h"
+#include "entryalias.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -463,55 +464,43 @@ void St03_defer_record_3C0_free_D3C4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When the state byte (+0x0A) is 0 it becomes 1 and the byte at +0xAC is cleared. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the C compiles to the asm's seven instructions (`lbu`, `nop`, `bnez` with `addiu v0,v0,1` in its delay slot, the two `sb`, `jr`) plus the `nop` of the `jr` delay
- * slot, which the original shares with Stg_face_near_obj_step: the asm's first word (D400) is that `nop`, so the original function is 28 bytes and the next symbol starts on the delay
- * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_St03_step_idle.c.
- * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
+/* A handler's first-call set-up: when the state byte (+0x0A) is 0 it becomes 1 and the byte at +0xAC is cleared.
+ * Its `jr` delay-slot `nop` (0x8010D400) is also the first word of the second entry Stg_face_near_obj_step (the PS1_ENTRY_ALIAS line below). */
 void St03_step_idle(StgRec *rec) {
     if (rec->state == 0) {
         rec->state++;
         rec->anim_id = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", St03_step_idle);
-#endif
 
 /* A two-state approach handler (the same turn as St03_step_fast_walk_to_near_object):
  * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (func_80036294) to +0x354 and turn
- * +0x56 toward it by func_80031BEC's angle; any other state does nothing. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the C is the asm from 0x8010D404 on, in order (tools/diff.py --nonmatching: 22 differing lines, 168 B against 192 B). The original keeps the address of the record's
- * tail +0x348 in `s1` across the calls, which no form of a pointer local reproduced (the compiler folds it into `s0 + 0x354`). The asm's first word (0x8010D400) is the `nop` that is the
- * delay slot of St03_step_idle's `jr`, and the table entry St03_fast_walk_substate_handlers[2] is the address after it (the PC build's table has that address as a second entry of this function: tools/pc/closure.py,
- * R4_ENTRY_ALIASES), so the PS1 build keeps the asm (docs/hard-ptrorder.md, St03_step_idle). Equivalence: src/pc/functest/st03_Stg_face_near_obj_step.c. */
-void Stg_face_near_obj_step(StgRec *rec) {
-    StgRec *target; /* the near-object rec->f0C names */
+ * +0x56 toward it by func_80031BEC's angle; any other state does nothing. Entered at 0x8010D404 (St03_fast_walk_substate_handlers[2]) and, through the `nop` before it, as
+ * Stg_face_near_obj_step (0x8010D400, Stg_roamer_frame's call). */
+void St03_step_face_near_object(StgRec *rec) {
+    s32 st;
+    u8 *sub;
     s32 turn;
-    u8 state;
+    StgRec *target;
 
-    state = rec->state;
-    switch (state) {
+    st = rec->state;
+    sub = (u8 *)rec + 0x348; /* PS1-layout: the StgSub and the position at +0xC, from the record base */
+    switch (st & 0xFF) {
     case 0:
-        rec->state++;
+        rec->state = st + 1;
         rec->anim_id = 0;
         rec->f64 = 0x20;
-        /* fall through */
     case 1:
+        target = (StgRec *)func_80036294(rec->f0C);
+        *(StgPos *)(sub + 0xC) = target->pos; /* PS1-layout */
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
+        rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
         break;
-    default:
-        return;
     }
-    target = (StgRec *)func_80036294(rec->f0C);
-    rec->f354 = target->pos;
-    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64); /* +0x56 is read again after the call, as the asm does */
-    rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010CD68", Stg_face_near_obj_step);
-#endif
+
+/* [M42] form (ii), shared prefix: Stg_face_near_obj_step is St03_step_idle + 28 (its `nop`), 192 bytes running on into St03_step_face_near_object; on PC a call to it is a call to the body. */
+PS1_ENTRY_ALIAS(Stg_face_near_obj_step, St03_step_idle, 28, 192, FORWARD(St03_step_face_near_object));
 
 /* Turns the actor toward the player, then waits for the scene cue
  * to start animation 8. Returns to the wait when that animation ends. */

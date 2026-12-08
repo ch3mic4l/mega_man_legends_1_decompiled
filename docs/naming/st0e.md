@@ -729,7 +729,7 @@ New file-local types in `src/ovl/st0e/text_8010148C.c`; no existing name changed
 
 `Stg_watch_spawn_list` in `src/ovl/st0e/text_80109094.c` reuses the existing
 `StgWatchArea` at record +0x14. Its `current` word at area +4 (record +0x18)
-is read with `lw` by both `Stg_watch_update` and `Stg_watch_spawn_list`.
+is stored with `sw` by `Stg_watch_update` and read with `lw` by `Stg_watch_spawn_list`.
 The spawn handler stores `key` and `f09` with `sb` at area +8/+9 (record
 +0x1C/+0x1D). No new type or field is introduced. The initialization site's
 codegen warning and raw signed byte stores remain unchanged.

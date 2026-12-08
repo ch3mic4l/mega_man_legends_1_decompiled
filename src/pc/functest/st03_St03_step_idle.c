@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St03_step_idle` of the st03 overlay (src/ovl/st03/text_8010CD68.c; the C symbol of the PC build is st03__St03_step_idle; m7-card-t9m).
+/* Equivalence test of `St03_step_idle` (FUNCTIONAL until m7-dualland1, MATCHING since) of the st03 overlay (src/ovl/st03/text_8010CD68.c; the C symbol of the PC build is st03__St03_step_idle; m7-card-t9m).
  * The asm (St03_step_idle.s of the matching build's split), step by step, with R the record in a0:
  *   - v0 = lbu R+0x0A [the state byte]; if v0 != 0 return (the `bnez` skips the two stores);
  *   - in the delay slot of that `bnez`, v0 = v0 + 1 (always executed, so on the taken path it is 1); then sb v0, R+0x0A (the byte becomes 1) and sb zero, R+0xAC.
