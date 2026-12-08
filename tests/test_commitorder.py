@@ -178,6 +178,54 @@ def test_merge_of_another_branch_does_not_reset_the_order(lane):
     assert code == 1 and prev in msg
 
 
+def test_direct_merge_of_a_topic_integration_holds_does_not_reset_the_order(lane):
+    """Review m7-retrotool25 r1 #1: T forked from the lane base, merged into integ --no-ff, integ advances; the lane makes
+    unchecked code commit A, then merges T directly. T is an ancestor of integ but no integ tip: A still needs its check."""
+    git(lane, "checkout", "-q", "-b", "topic", "integ")
+    commit(lane, "src/t.c")
+    git(lane, "checkout", "-q", "integ")
+    git(lane, "merge", "-q", "--no-ff", "--no-edit", "topic")
+    commit(lane, "docs/integ.md")                      # integ advances past the topic merge
+    git(lane, "checkout", "-q", "lane9")
+    a = commit(lane, "src/a.c")                        # unchecked code commit A
+    git(lane, "merge", "-q", "--no-ff", "--no-edit", "topic")
+    assert git(lane, "merge-base", "--is-ancestor", "topic", "integ") == ""   # T is held by integ
+    stage(lane, "src/b.c")
+    code, msg = gate(lane)
+    assert code == 1 and a in msg
+    record(lane, a, entry(a, "make", "check"))         # with A's record the same commit goes through
+    assert gate(lane) == (0, None)
+
+
+def test_merge_of_an_older_integration_tip_keeps_its_exemption(lane):
+    """Positive control: a merge of a tip integ has since moved past (still on its first-parent history) resets."""
+    commit(lane, "src/a.c")                            # unchecked, but before the merge
+    git(lane, "checkout", "-q", "-b", "topic", "integ")
+    commit(lane, "src/t.c")
+    git(lane, "checkout", "-q", "integ")
+    git(lane, "merge", "-q", "--no-ff", "--no-edit", "topic")
+    old_tip = git(lane, "rev-parse", "HEAD")           # an integration tip that is itself a merge
+    commit(lane, "docs/integ.md")                      # integ advances
+    git(lane, "checkout", "-q", "lane9")
+    git(lane, "merge", "-q", "--no-ff", "--no-edit", old_tip)
+    stage(lane, "src/b.c")
+    assert gate(lane) == (0, None)
+
+
+def test_unreadable_integration_history_is_refused(lane, monkeypatch):
+    commit(lane, "src/a.c")
+    git(lane, "checkout", "-q", "integ")
+    commit(lane, "docs/integ.md")
+    git(lane, "checkout", "-q", "lane9")
+    git(lane, "merge", "-q", "--no-ff", "--no-edit", "integ")
+    real = co.git
+    monkeypatch.setattr(co, "git", lambda *a, cwd=None: (128, "") if a[:2] == ("rev-list", "--first-parent")
+                        and "HEAD" not in a else real(*a, cwd=cwd))
+    stage(lane, "src/b.c")
+    code, msg = gate(lane)
+    assert code == 1 and "fail closed" in msg
+
+
 def test_merge_in_progress_is_allowed(lane):
     commit(lane, "src/a.c")
     git(lane, "checkout", "-q", "integ")

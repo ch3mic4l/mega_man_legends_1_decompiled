@@ -9,7 +9,9 @@ the fact; this hook refuses the commit that would break it. A commit being made 
 make-check input (`covered()` of tools/reportaudit.py, as commitgate). For a code commit on a lane branch, the previous
 code commit is HEAD's most recent first-parent non-merge commit that changes a make-check input, walking back no further
 than the last merge of the integration branch (`tools/branches.py integration`) and never into commits the integration
-branch already holds. When one exists, this worktree's submission record (below) must hold a `submit` line for exactly
+branch already holds. A merge counts as a merge of the integration branch only when a merged parent lies on the
+integration branch's FIRST-PARENT history (one of its own tips); a topic merged directly that integration merely contains
+(an ancestor off that history) resets nothing (m7-retrotool25fix1). When one exists, this worktree's submission record (below) must hold a `submit` line for exactly
 that SHA whose command is an allowlisted `make check` form; otherwise the commit is refused, naming the SHA and the
 command to submit.
 
@@ -115,8 +117,9 @@ def lane_named(lane, cwd=None):
 
 
 def previous_code_commit(integration, cwd=None):
-    """HEAD's most recent first-parent non-merge code commit since the last merge of INTEGRATION and not held by it, or
-    None. ValueError when the integration branch cannot be resolved (fail closed)."""
+    """HEAD's most recent first-parent non-merge code commit since the last merge of an INTEGRATION tip (a merged parent
+    on its first-parent history) and not held by it, or None. ValueError when the integration branch or its history
+    cannot be read (fail closed)."""
     rc, ref = git("rev-parse", "-q", "--verify", f"refs/heads/{integration}^{{commit}}", cwd=cwd)
     if rc:
         raise ValueError(f"the integration branch {integration!r} does not resolve here")
@@ -124,12 +127,18 @@ def previous_code_commit(integration, cwd=None):
     rc, out = git("rev-list", "--first-parent", "--parents", "HEAD", "--not", ref, cwd=cwd)
     if rc:
         return None                                     # no HEAD yet (first commit of a repository)
+    spine = None                                        # INTEGRATION's first-parent history, read at the first merge
     for line in out.splitlines():
         sha, *parents = line.split()
         if len(parents) > 1:
-            if any(git("merge-base", "--is-ancestor", p, ref, cwd=cwd)[0] == 0 for p in parents[1:]):
-                return None                             # a merge of the integration branch: the next code commit is first
-            continue
+            if spine is None:
+                rc, hist = git("rev-list", "--first-parent", ref, cwd=cwd)
+                if rc:
+                    raise ValueError(f"the history of the integration branch {integration!r} cannot be read")
+                spine = set(hist.split())
+            if any(p in spine for p in parents[1:]):
+                return None                             # a merge of an integration tip: the next code commit is first
+            continue                                    # any other merge (a topic integration also holds) resets nothing
         _rc, paths = git("diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha, cwd=cwd)
         if is_code(paths.splitlines()):
             return sha
