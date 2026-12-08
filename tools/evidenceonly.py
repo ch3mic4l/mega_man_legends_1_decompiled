@@ -43,7 +43,7 @@ LOC_RE = re.compile(r'(?<![\w/.~-])((?:~|/)?[\w.~-]*(?:/[\w.~-]+)*\.[A-Za-z0-9]+
 SHA_RE = re.compile(r'(?<![0-9a-f])([0-9a-f]{10,40})(?![0-9a-f])')
 JOB_RE = re.compile(r'\b(\d{6}-\d{6}-[0-9a-f]{6})\b')
 # A command or check a finding may name. Anything here that no CHECKS row matches is unsupported (fail closed).
-CMD_RE = re.compile(r'\bmake\s+(?:check|hygiene|verify|progress|extract|redux|pc|[a-z][\w]*-[\w-]+)\b'
+CMD_RE = re.compile(r'\bmake\s+(?:[a-z]\w*-[\w-]*\w|check|hygiene|verify|progress|extract|redux|pc)(?![\w-])'
                     r'|\btools/[\w/.-]+\.py\b'
                     r'|\b(?:pc-test(?:-quick|-mjs)?|pc-san-test|pc-check|formlint|devicelint|extentlint|functests?'
                     r'|mergetests(?:-range)?|namepreflight|protectlint|commitgate|tablecheck|routelint|xdeclcheck'

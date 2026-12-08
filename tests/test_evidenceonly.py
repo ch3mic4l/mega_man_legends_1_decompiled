@@ -273,3 +273,10 @@ def test_listing_names_unsupported_checks(tmp_path, capsys):
     review.write_text(RESOLVE['unsupported in heading'][0] + '\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
     assert ev.main([str(review)]) == 0
     assert 'make pc-test (unsupported)' in capsys.readouterr().out
+
+
+def test_make_targets_read_whole():
+    """`make pc-test` is not `make pc`; `make pc-check` and `make pc-san-test` stay supported."""
+    assert ev.checks_named('run `make pc-test` at TIP')[1] == ['make pc-test']
+    checks, unsupported = ev.checks_named('`make pc-check` and `make pc-san-test`; make sure it is green')
+    assert [c[0] for c in checks] == ['make pc-check', 'make pc-san-test'] and unsupported == []
