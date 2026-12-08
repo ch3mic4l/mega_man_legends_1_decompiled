@@ -706,13 +706,14 @@ def test_a_coder_done_whose_review_is_queued_is_a_note_not_a_wake(world):
     ("DONE", False, "no review is live for it: queue one (`--role review --of mml-m7-pcplay61-r1 --after mml-m7-pcplay61-r1`)"),
 ])
 def test_a_coder_task_still_wakes_when_blocked_or_without_a_queued_review(world, status, review, why):
-    sh, w, root, *_ = world
+    sh, w, root, clock, *_ = world
     rep = root / ".team/m7-pcplay61-r1-report.md"
     rep.write_text("# report\n" + (f"STATUS: {status}\n" if status else "no status yet\n"))
     sh.tasks["mml-m7-pcplay61-r1"]["state"] = "running"
-    if not review:
+    if not review:                                                               # never queued: a fresh world without it
         del sh.tasks["mml-m7-pcplay61-r1-review"]
         sh.tasks["mml-m7-pcplay62-r1"]["deps"] = []
+        w = ow.Watcher(sh, root=root, now=lambda: clock[0])
     assert w.poll() is None
     sh.tasks["mml-m7-pcplay61-r1"]["state"] = "done"
     text = w.poll()

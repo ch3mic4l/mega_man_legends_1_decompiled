@@ -163,7 +163,7 @@ def report_status(path):
 def task_row(t):
     """The task's row as `servbot ls` would show it, on one line (m7-slwake1 item 4)."""
     keys = ("state", "role", "lane", "model", "pane", "of")
-    return f"  task: {t.get('id')} " + " ".join(f"{k}={t[k]}" for k in keys if t.get(k))
+    return " ".join([f"  task: {t.get('id')}"] + [f"{k}={t[k]}" for k in keys if t.get(k)])
 
 
 def queue_line(live):
