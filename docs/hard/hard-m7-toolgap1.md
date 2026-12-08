@@ -10,7 +10,7 @@ Jobs `261203-105211-b87909`, `261203-113922-17d672` and `261203-125740-a70c42` a
 
 | Row | Cause | Lever | Cost | After it |
 |---|---|---|---|---|
-| F246 shl_0d `Shl_append_beam_segments` (776 B) | maspsx leaves out the hi/lo `nop` when a one-instruction load stands between `mflo` and `mult` | a local maspsx patch (`tools/maspsx-patches/0002-*.patch`), then upstream; no flag reaches it | about 6 lines and one test | one register choice stays: **not yet a match** |
+| F246 shl_0d `Shl_append_beam_segments` (776 B) | maspsx leaves out the hi/lo `nop` when a one-instruction load stands between `mflo` and `mult` | a local maspsx patch, then upstream; no flag reaches it. **Done 2026-12-08:** `tools/maspsx-patches/0003-hilo-load-nop.patch` (m7-maspsxnop1, `docs/hard/hard-m7-maspsxnop1.md`) | about 6 lines and one test | one register choice stays with the committed body; fableswarm2 w6's N1 body closes it and should now be byte-identical (measured: `docs/hard/hard-m7-maspsxnop1.md`, "Results"); its promotion is a separate task |
 | F107 main `Model_draw_jointed_pools_unflagged` (144 B) | the counters' small `li` is `ori` in the original, `addiu` at aspsx 2.56; the end addresses are not the gap | aspsx 2.34 for this function | refused twice by the user; also needs a file cut, a new per-file key and an [M27] answer | 0 words off |
 
 ## F246: the load case of the hi/lo rule

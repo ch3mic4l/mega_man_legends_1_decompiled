@@ -577,6 +577,18 @@ ASPSX to settle; `aspsx/ASM/GP_OFFST.S` covers only `.comm` and `.lcomm`.
 numeric offset below -32768 becomes `lui $at; ori $at; addu $at, $at, base; op 0($at)`, for an aspsx below 2.50 only (maspsx's `expand_li`). From
 2.50 on nothing changes: main `func_800221E0` and `func_8002196C` have such offsets at 2.56. Test: `tests/test_maspsx_old_aspsx.py`.
 
+### maspsx hi/lo load patch
+
+`tools/maspsx-patches/0003-hilo-load-nop.patch` (2026-12-08, m7-maspsxnop1; F246 of `docs/hard/hard-m7-toolgap1.md`) is applied like 0001
+and 0002. ASPSX puts a `mult`/`div` at least two instructions after `mflo`/`mfhi`. With one instruction between, maspsx already adds a `nop`
+after a store, `li` or other one-op instruction, but gave up on every load and left it to the load-delay rule, which adds a `nop` only when the
+`mult` reads the loaded register. The patch adds the `nop` after a **one-instruction** load (`l{b,bu,h,hu,w,wl,wr} $r,N($base)`,
+-32768 <= N <= 32767, not a macro), after any label that stands between the load and the `mult`. Unchanged: symbol and `%lo` loads (they
+expand or go through `$gp`), out-of-range offsets, `.set noreorder`, the expanded-div case whose load reads the quotient's register, and
+aspsx below 2.30 (no hi/lo rule). Where the `mult` reads the load the bytes are the same as before (one `nop`). Evidence: in the split asm the
+pattern `mflo/mfhi; load; nop; mult/div` occurs 48 times and without the `nop` never. Whole-tree proof and results:
+`docs/hard/hard-m7-maspsxnop1.md`. Test: `tests/test_maspsx_hilo_load.py`.
+
 ### Extern redeclaration
 
 With the patch, five main-EXE entries stopped matching at `-G` 8 and up (24/24 fell to 19/24 at the
