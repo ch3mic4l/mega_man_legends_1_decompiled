@@ -131,10 +131,15 @@ ALLOWED = {
     # SCOPED holds the class to that function, SCOPED_SPLIT the macro, ONE_CALL the body to one use of it.
     "incompatible-call": ("the one-argument box-test call of main Map_trigger_lookup through PS1_CALL_STALE_ARG (PS1: a0 alone, "
                           "a1 left as the copy set it; PC: the address passed) (user ruling 2026-12-04, MC-Q2; this one call)", set()),
+    # User 2026-12-08 F091-Q1 (b): row views of one table at the original's own relocation targets, for main Moji_build_window_prims
+    # alone (SCOPED): gradient columns 1 and 2 through D_80097F79 / D_80097F7A declared u8 [][4] inside Moji_window_gradients.
+    "column-view": ("row views (`u8 [][4]` externs) that start inside one table at the original's own relocation targets, read "
+                    "for that table's columns (user ruling 2026-12-08, F091-Q1 (b); main Moji_build_window_prims only)", set()),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
 SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers the debug formatter alone
-          "incompatible-call": {"Map_trigger_lookup"}}  # user ruling 2026-12-04 MC-Q2: this one call site
+          "incompatible-call": {"Map_trigger_lookup"},  # user ruling 2026-12-04 MC-Q2: this one call site
+          "column-view": {"Moji_build_window_prims"}}  # user ruling 2026-12-08 F091-Q1 (b): this one function
 # A class a ruling grants for a set number of uses of one macro: {class: (macro, uses)}; the marked body must hold exactly that many.
 ONE_CALL = {"incompatible-call": ("PS1_CALL_STALE_ARG", 1)}  # MC-Q2: one call
 
