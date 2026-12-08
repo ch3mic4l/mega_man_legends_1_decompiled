@@ -59,5 +59,5 @@ expansion gives the same tokens; the macro's outer parentheses would have to go 
 `config/lint_accepted.yaml` entries, or a ruling. That is a rule decision, not this task's: question DE2ACC-Q1 in the report.
 Nothing of the trial is on the branch, and the ten baseline entries stand.
 
-Other `(SVECTOR *)D_800B51C4` sites: 273 in `src/` at BASE (all in stage overlays), 271 at the tip (st13's two gone). Out of
+Other `(SVECTOR *)D_800B51C4` sites: 273 in `src/` at BASE, 271 at the tip (st13's two gone). Out of
 scope here; the accessor is there for them.
