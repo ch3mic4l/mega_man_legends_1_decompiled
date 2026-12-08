@@ -2709,7 +2709,7 @@ void St1a_step_spinning_fade(StgRec *rec) {
     VECTOR scale;
     u32 shade;
     s16 nextSize;  /* Widening to s32 changes one linked line at the same 300-byte size. */
-    u8 nextYaw;
+    u32 nextYaw;
 
     if (--rec->state == 0) {
         func_800318D8((u8 *)rec);
