@@ -269,15 +269,19 @@ ORCH_CONFIG = "config/orch.yaml"
 
 def push_config(root=ROOT):
     """(push?, remote) of `automerge` in config/orch.yaml with its overlay; a missing file is (False, "origin"); ValueError when the
-    file or overlay cannot be read or `push` is not a boolean."""
+    file or overlay cannot be read, the file or its `automerge` section is not a mapping (an overlay's `automerge: true`, a string or a
+    list replaces the tracked mapping; m7-sluser1fix1), or `push` is not a boolean. An absent or empty section is the defaults."""
     p = Path(root) / ORCH_CONFIG
     if not p.exists():
         return False, "origin"
     import cfgoverlay                                        # PyYAML: only when there is a config to read
     try:
-        cfg = (cfgoverlay.load(p) or {}).get("automerge") or {}
+        cfg = cfgoverlay.load(p).get("automerge")           # load() refuses a file or overlay that is not a mapping
     except cfgoverlay.OverlayError as e:
         raise ValueError(str(e))
+    cfg = {} if cfg is None else cfg
+    if not isinstance(cfg, dict):
+        raise ValueError(f"{p}: automerge must be a mapping (with its overlay), not {type(cfg).__name__} {str(cfg)[:40]!r}")
     push, remote = cfg.get("push", False), cfg.get("remote", "origin")
     if not isinstance(push, bool) or not isinstance(remote, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", remote):
         raise ValueError(f"{p}: automerge.push must be true/false and automerge.remote a remote name")

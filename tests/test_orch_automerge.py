@@ -696,6 +696,44 @@ def test_push_config_reads_the_tracked_file_and_its_overlay(tmp_path):
         am.push_config(tmp_path)
 
 
+# m7-sluser1fix1 (review of m7-sluser1 r1, P2 #2): an overlay whose `automerge:` is not a mapping replaces the tracked mapping; it is a
+# ValueError (so `push skipped`), never an AttributeError that loses the merged event.
+NOT_A_MAPPING = ["automerge: true\n", "automerge: false\n", "automerge: 'push'\n", "automerge: [push]\n", "automerge: 1\n"]
+
+
+def overlay_config(tmp_path, overlay_text):
+    (tmp_path / "config/local").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "config/orch.yaml").write_text("overlay: local/orch.local.yaml\nautomerge:\n  push: false\n  remote: origin\n")
+    (tmp_path / "config/local/orch.local.yaml").write_text(overlay_text)
+
+
+@pytest.mark.parametrize("overlay_text", NOT_A_MAPPING)
+def test_push_config_rejects_a_section_that_is_not_a_mapping(tmp_path, overlay_text):
+    overlay_config(tmp_path, overlay_text)
+    with pytest.raises(ValueError, match="automerge must be a mapping"):
+        am.push_config(tmp_path)
+
+
+def test_push_config_rejects_a_file_that_is_not_a_mapping_and_takes_an_empty_section_as_defaults(tmp_path):
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/orch.yaml").write_text("- automerge\n")
+    with pytest.raises(ValueError, match="not a mapping"):
+        am.push_config(tmp_path)
+    (tmp_path / "config/orch.yaml").write_text("automerge:\n")
+    assert am.push_config(tmp_path) == (False, "origin")
+
+
+@pytest.mark.parametrize("overlay_text", NOT_A_MAPPING)
+def test_the_merged_event_survives_an_overlay_section_that_is_not_a_mapping(tmp_path, monkeypatch, overlay_text):
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    overlay_config(tmp_path, overlay_text)
+    sh = Fake(TIPS)
+    sh.push_config = lambda: am.push_config(tmp_path)                   # the real reader, as the shell's
+    event = am.step(sh, "mml", "bash m.sh")[0]
+    assert event.startswith(MERGED + "; push skipped: ") and "automerge must be a mapping" in event
+    assert sh.marked and sh.pushes is None
+
+
 def test_the_tracked_config_ships_with_push_off():
     import cfgoverlay
     assert cfgoverlay.load(ROOT / "config/orch.yaml", overlay=False)["automerge"] == {"push": False, "remote": "origin"}
