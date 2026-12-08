@@ -141,7 +141,7 @@ void Stg_route_actor_init(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->accel_x = 2;
     func_8002F9C4((u8 *)obj, NULL);
-    *(u8 *)((u8 *)obj + 0xEC) = 1; /* PS1-layout */
+    ((St1bRoute *)((u8 *)obj + 0xCC))->point = 1; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0xEA) = 0x140; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */);
     scale[0] = 0x200;
@@ -154,7 +154,7 @@ void Stg_route_actor_init(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
     obj->fB4 = 0x808080;
-    *(u8 *)((u8 *)obj + 0xEE) = 0xF; /* PS1-layout */
+    ((St1bRoute *)((u8 *)obj + 0xCC))->link_bits = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xEF) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF1) = 0; /* PS1-layout */
