@@ -896,7 +896,7 @@ void St06_step_model_byte_cycle(StgRec *r) {
     r->f0D = (u8)r->f0D + 4;
     /* p points at a model entry; the bytes at offsets 0, 2, 4 and 6 are read and written in the condition and both arms (tagged per line). */
     do {
-        p = Model_table_entry(*(u32 *)((u8 *)r + 0x14), i + 0x10000); /* PS1-layout */
+        p = Model_table_entry(((St05Cube *)r)->f14, i + 0x10000);
         if (moved != 0 || (i == 0 && p[0] >= 0xA0)) { /* PS1-layout */
             moved = 1;
             p[0] -= 0x1C; /* PS1-layout */
@@ -1024,7 +1024,7 @@ void Stg_tile_cube_flatten(StgRec *r) {
         k = 0;
         o = 0;
         do {
-            e = PS1_P(u8, *(u32 *)((u8 *)r + 0x44)) + o; /* PS1-layout */
+            e = PS1_P(u8, ((St05Cube *)r)->f44) + o;
             e[1] = e[1] + St06_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             i++;
             e[3] = e[3] + St06_tile_vertex_1_v_offsets[k]; /* PS1-layout */
@@ -1073,7 +1073,7 @@ void Stg_tile_cube_restore(StgRec *r) {
         k = 0;
         o = 0;
         do {
-            e = PS1_P(u8, *(u32 *)((u8 *)r + 0x44)) + o; /* PS1-layout */
+            e = PS1_P(u8, ((St05Cube *)r)->f44) + o;
             e[1] = e[1] - St06_tile_vertex_0_v_offsets[k]; /* PS1-layout */
             i++;
             e[3] = e[3] - St06_tile_vertex_1_v_offsets[k]; /* PS1-layout */
