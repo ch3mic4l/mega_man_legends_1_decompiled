@@ -1848,7 +1848,7 @@ void Stg_step_officer_scene(StgRec *record) {
         }
         break;
     case 6:
-        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)((u8 *)actor + 0x14), player->savedRot.y, 0x20); /* PS1-layout */
+        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)&actor->pos, player->savedRot.y, 0x20);
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         if (((u32)turn_delta << 16) == 0) {
             player->f448 = 0x31;
@@ -1957,17 +1957,17 @@ void Stg_run_queued_obj_handlers(void) {
     if (St03_spawned_slot_mask != 0) {
         do {
             if (St03_spawned_slot_mask & ((1u << 31) >> i)) {
-                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-                u8 *p = PS1_P(u8, St03_spawned_slot_actors[i]);
+                /* a stage object record: f01 (class), f02 (kind), f04 (sub), f08 (state) */
+                StgRec *p = PS1_P(StgRec, St03_spawned_slot_actors[i]);
 
-                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
+                switch (Pool_class_of_id(p->f01)) {
                 case 0x20:
-                    p[8] = 2;
-                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p);
+                    p->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p->f02])[p->f04])((ObjHdr *)p);
                     break;
                 case 0x60:
-                    p[8] = 2;
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p);
+                    p->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p->f02])((ObjHdr *)p);
                     break;
                 }
                 St03_spawned_slot_mask &= ~((1u << 31) >> i);
@@ -1982,17 +1982,17 @@ void Stg_run_queued_obj_handlers(void) {
 /* Required for matching: the narrow s8 parameter (changing n to s32 changes 13 listing lines and shrinks the function from 256 to 248 bytes). */
 void Stg_run_queued_obj_slot(s8 n) {
     if (St03_spawned_slot_mask & ((1u << 31) >> n)) {
-        u8 *p = PS1_P(u8, St03_spawned_slot_actors[n]);
+        StgRec *p = PS1_P(StgRec, St03_spawned_slot_actors[n]);
 
-        /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-        switch (Pool_class_of_id(p[1])) {
+        /* a stage object record: f01 (class), f02 (kind), f04 (sub), f08 (state) */
+        switch (Pool_class_of_id(p->f01)) {
         case 0x20:
-            p[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+            p->f08 = 2;
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p->f02])[p->f04])((ObjHdr *)p);
             break;
         case 0x60:
-            p[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+            p->f08 = 2;
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p->f02])((ObjHdr *)p);
             break;
         }
         St03_spawned_slot_mask &= ~((1u << 31) >> n);
