@@ -1681,9 +1681,11 @@ void Stg_start_sequence_b(StgRec *rec, s32 sequence_index) {
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st02_Stg_step_sequences_ab). Device-free form: 46 differing lines, 356 B against the
- * 360 B symbol. The original keeps the counter's address in a3 for its three accesses and adds to the cursor through its address
- * with the shift in the branch's delay slot. A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
+/* FUNCTIONAL: equivalence checked against the asm (functest st02_Stg_step_sequences_ab). Device-free form: 21 differing lines, 356 B against the
+ * 360 B symbol (m7-fbst02a1: the counter's address in a local and the backstep through a cursor pointer; was 39). The original keeps
+ * the counter's address in a3 for its three accesses and adds to the cursor through its address with the shift in the branch's
+ * delay slot; this form has both, but the duration lands in v1, not a0, so the shift stays out of the delay slot (prologue order
+ * too). A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
  * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
  * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
 void Stg_step_sequences_ab(StgRec *rec) {
@@ -1691,33 +1693,39 @@ void Stg_step_sequences_ab(StgRec *rec) {
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
     s16 duration;
     u16 count;
+    u16 *counter;
+    volatile u32 *cursor_p;
 
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_a_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_a_tick_count = 0;
-        St02_sequence_a_cursor += duration * 4;
+        cursor_p = &St02_sequence_a_cursor;
+        *cursor_p += duration * 4;
     }
-    count = St02_sequence_a_tick_count + 1;
-    St02_sequence_a_tick_count = count;
+    counter = &St02_sequence_a_tick_count;
+    count = *counter + 1;
+    *counter = count;
     cursor = St02_sequence_a_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)count == entry->ticks) {
         St02_sequence_a_cursor = cursor + 4;
-        St02_sequence_a_tick_count = 0;
+        *counter = 0;
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_b_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_b_tick_count = 0;
-        St02_sequence_b_cursor += duration * 4;
+        cursor_p = &St02_sequence_b_cursor;
+        *cursor_p += duration * 4;
     }
-    count = St02_sequence_b_tick_count + 1;
-    St02_sequence_b_tick_count = count;
+    counter = &St02_sequence_b_tick_count;
+    count = *counter + 1;
+    *counter = count;
     cursor = St02_sequence_b_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)count == entry->ticks) {
         St02_sequence_b_cursor = cursor + 4;
-        St02_sequence_b_tick_count = 0;
+        *counter = 0;
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x2A, 0x33, 6));
     }
 }
@@ -2000,9 +2008,11 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
  */
 /* The twin of Stg_step_sequences_ab over cursors St02_sequence_c_cursor and St02_sequence_d_cursor (id call 0x33, 0x37, 5), in its form. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm (functest st02_Stg_step_sequences_cd). Device-free form: 46 differing lines, 356 B against the
- * 360 B symbol. The original keeps the counter's address in a3 for its three accesses and adds to the cursor through its address
- * with the shift in the branch's delay slot. A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
+/* FUNCTIONAL: equivalence checked against the asm (functest st02_Stg_step_sequences_cd). Device-free form: 21 differing lines, 356 B against the
+ * 360 B symbol (m7-fbst02a1: the counter's address in a local and the backstep through a cursor pointer; was 39). The original keeps
+ * the counter's address in a3 for its three accesses and adds to the cursor through its address with the shift in the branch's
+ * delay slot; this form has both, but the duration lands in v1, not a0, so the shift stays out of the delay slot (prologue order
+ * too). A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
  * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
  * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
 void Stg_step_sequences_cd(StgRec *rec) {
@@ -2010,33 +2020,39 @@ void Stg_step_sequences_cd(StgRec *rec) {
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
     s16 duration;
     u16 count;
+    u16 *counter;
+    volatile u32 *cursor_p;
 
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_c_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_c_tick_count = 0;
-        St02_sequence_c_cursor += duration * 4;
+        cursor_p = &St02_sequence_c_cursor;
+        *cursor_p += duration * 4;
     }
-    count = St02_sequence_c_tick_count + 1;
-    St02_sequence_c_tick_count = count;
+    counter = &St02_sequence_c_tick_count;
+    count = *counter + 1;
+    *counter = count;
     cursor = St02_sequence_c_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)count == entry->ticks) {
         St02_sequence_c_cursor = cursor + 4;
-        St02_sequence_c_tick_count = 0;
+        *counter = 0;
         Model_rows_copy_with_delta(rec->f88, 0x110010, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
     }
     duration = PS1_P_LOW(StgSeqEnt, St02_sequence_d_cursor)->ticks;
     if (duration <= 0) {
         St02_sequence_d_tick_count = 0;
-        St02_sequence_d_cursor += duration * 4;
+        cursor_p = &St02_sequence_d_cursor;
+        *cursor_p += duration * 4;
     }
-    count = St02_sequence_d_tick_count + 1;
-    St02_sequence_d_tick_count = count;
+    counter = &St02_sequence_d_tick_count;
+    count = *counter + 1;
+    *counter = count;
     cursor = St02_sequence_d_cursor;
     entry = PS1_P_LOW(StgSeqEnt, cursor);
     if ((s16)count == entry->ticks) {
         St02_sequence_d_cursor = cursor + 4;
-        St02_sequence_d_tick_count = 0;
+        *counter = 0;
         Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(entry[1].id, 0x33, 0x37, 5));
     }
 }
