@@ -182,6 +182,8 @@ Word stores, pairs and views (no hand cast; the named macro holds the cast on PS
   union for a 16.16 value.
 - [M33] [M34] Allowed: a typed view of a record area or tail with honest fields when the function uses at least two of its fields;
   [M34] refused: a one-field word view, a `u16` view over two byte fields, a store into `MATRIX` padding.
+  A sub-record typing range runs `tools/subreclint.py --range BASE..TIP` in its MJS job on the TIP build: it checks each new field access's
+  signedness/width against the object's opcodes and each new field's two distinct reading functions (`docs/commands/lints.md`).
 - [M35] Allowed: a `p != NULL ? p : PS1_P_LOW(StgRec, 0)` guard through one named macro when PS1 codegen is unchanged. Refused until
   per-kind record types: a whole `StgPos` copy to +0x364 through a view; a st19 byte view over a sub-record.
 - Field layout facts: [M34] `StgRec` +0x370 is one `u32 f370`. [M35] A byte only ever written by a word clear is a real named field in
