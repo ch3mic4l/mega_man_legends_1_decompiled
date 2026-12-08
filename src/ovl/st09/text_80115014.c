@@ -911,18 +911,18 @@ void Stg_leaper_approach_step(StgRec *r) {
     u8 *pl = D_800B51B0; /* PS1-layout: Player_work base, kept across the calls */
 
     if (Stg_leaper_check_blocked(r) == 0) {
-        new_f54 = (u16) r->rot_x + *(u16 *)((u8 *)r + 0x10A); /* PS1-layout */
+        new_f54 = (u16) r->rot_x + (u16) ((StgTurnMotionRec *)r)->motion.turn_step;
         r->rot_x = new_f54;
         if (new_f54 == 0x40) {
-            *(u16 *)((u8 *)r + 0x10A) = 0x20; /* PS1-layout */
+            ((StgTurnMotionRec *)r)->motion.turn_step = 0x20;
         }
         if (r->rot_x == 0x180) {
-            *(s16 *)((u8 *)r + 0x10A) = -0x20; /* PS1-layout */
+            ((StgTurnMotionRec *)r)->motion.turn_step = -0x20;
         }
-        counter = *(u16 *)((u8 *)r + 0xD2); /* PS1-layout */
+        counter = ((StgTurnMotionRec *)r)->motion.approach_timer;
         if (counter != 0) {
             counter = counter - 1;
-            *(u16 *)((u8 *)r + 0xD2) = counter; /* PS1-layout */
+            ((StgTurnMotionRec *)r)->motion.approach_timer = counter;
             func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, r->vel_z);
             if (Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)r + 0x1C /* PS1-layout */), r->f56, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, (s32) D_800B5206[0], 0x800) != 0) {
                 if ((u32) r->f80 <= 0x9C40U) {
@@ -933,7 +933,7 @@ void Stg_leaper_approach_step(StgRec *r) {
             }
         } else {
 block_10:
-            *(u16 *)((u8 *)r + 0xD0) = 0x1E; /* PS1-layout */
+            ((StgTurnMotionRec *)r)->motion.pause_timer = 0x1E;
             r->f09 = 3;
             r->state = 0;
         }
@@ -962,8 +962,8 @@ void Stg_leaper_leap_air(StgRec *r) {
         r->vel_x = 0;
     }
     if ((s8) r->f74 == 0) {
-        *(s16 *)((u8 *)r + 0xD0) = 0x1E; /* PS1-layout */
-        *(u16 *)((u8 *)r + 0x108) = 0; /* PS1-layout */
+        ((StgTurnMotionRec *)r)->motion.pause_timer = 0x1E;
+        ((StgTurnMotionRec *)r)->motion.proximity_flags = 0;
         r->f09 = 3;
         r->state = 0;
         return;
@@ -971,7 +971,7 @@ void Stg_leaper_leap_air(StgRec *r) {
     if (r->fF8 & 0x02000000) {
         /* matching form: u8 `st` (as u32 or s32: 6 differing lines, same size) */
         u8 st = r->state + 1;
-        *(u16 *)((u8 *)r + 0x108) = 0; /* PS1-layout */
+        ((StgTurnMotionRec *)r)->motion.proximity_flags = 0;
         r->f56 = (r->f56 + 0x800) & 0xFFF;
         r->state = st;
         return;
@@ -982,11 +982,11 @@ void Stg_leaper_leap_air(StgRec *r) {
 
 /* The word at +0xEC with mask 1 -> f44 = 0. When (s8)f74 is 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0, return. Otherwise func_8002FEA4(rec, f44, f46, f48) and f46 += f4E. */
 void Stg_leaper_leap_rebound_fall(StgRec *r) {
-    if (*(u32 *)((u8 *)r + 0xEC) & 1) { /* PS1-layout */
+    if (r->fEC & 1) {
         r->vel_x = 0;
     }
     if ((s8) r->f74 == 0) {
-        *(s16 *)((u8 *)r + 0xD0) = 0x1E; /* PS1-layout */
+        ((StgTurnMotionRec *)r)->motion.pause_timer = 0x1E;
         r->f09 = 3;
         r->state = 0;
         return;
