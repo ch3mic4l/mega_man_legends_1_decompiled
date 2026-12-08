@@ -882,9 +882,9 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             PS1_P(StgFx, attack->fD0)->f0E = 1;
             PS1_P(StgFx, attack->fD0)->f0F = 1;
             PS1_P(StgFx, attack->fD0)->f3 = 3;
-            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + *(s16 *)((u8 *)record + 0x1F8)) >> 1; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.y = (record->f1DA + *(s16 *)((u8 *)record + 0x1FA)) >> 1; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.z = (*(s16 *)((u8 *)record + 0x1DC) + *(s16 *)((u8 *)record + 0x1FC)) >> 1; /* PS1-layout */
+            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
+            PS1_P(StgFx, attack->fD0)->f38.y = (record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1;
+            PS1_P(StgFx, attack->fD0)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
         }
         func_8001A050(0x1FE, &record->pos);
         func_8001A050(0x1F7, &record->pos);
@@ -952,9 +952,9 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                     effect->f38.y = -1;
                 }
             }
-            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + *(s16 *)((u8 *)record + 0x1F8)) >> 1; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.y = ((record->f1DA + *(s16 *)((u8 *)record + 0x1FA)) >> 1) - 0x64; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.z = (*(s16 *)((u8 *)record + 0x1DC) + *(s16 *)((u8 *)record + 0x1FC)) >> 1; /* PS1-layout */
+            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
+            PS1_P(StgFx, attack->fD0)->f38.y = ((record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1) - 0x64;
+            PS1_P(StgFx, attack->fD0)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
             PS1_P(StgFx, attack->fD0)->f0F += 0xA;
             if ((u8)PS1_P(StgFx, attack->fD0)->f0F >= 0xDC) {
                 PS1_P(StgFx, attack->fD0)->f0F = 0xDC;
@@ -996,9 +996,9 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 3:
         anim_frame = record->fA4;
         if (anim_frame < 8) {
-            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + *(s16 *)((u8 *)record + 0x1F8)) >> 1; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.y = ((record->f1DA + *(s16 *)((u8 *)record + 0x1FA)) >> 1) - 0x64; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.z = (*(s16 *)((u8 *)record + 0x1DC) + *(s16 *)((u8 *)record + 0x1FC)) >> 1; /* PS1-layout */
+            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
+            PS1_P(StgFx, attack->fD0)->f38.y = ((record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1) - 0x64;
+            PS1_P(StgFx, attack->fD0)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
             PS1_P(StgFx, attack->fD0)->f0D -= 0x10;
         } else if (anim_frame == 8) {
             func_80031988(PS1_P(u8, attack->fD0));
