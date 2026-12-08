@@ -18,7 +18,8 @@ for (M accounted)`; exit 0 when N is 0, 1 otherwise, 2 usage.
 --rev SHA pins revision checks and committed evidence (including T1/T2/U1/F1) to an explicit commit; by default use an ancestor tip named by the report, otherwise HEAD.
 
 REPORT is the task's report (`.team/<task>-report.md`); the tree is the worktree it lies in unless --tree names one. One line per
-finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then a summary; exit 0 clean, 1 findings, 2 usage.
+finding, `reportlint: [RULE] REPORT:LINE: what and the fix`, then one `reportlint: how to clear [RULE]: ...` line per
+code that has one (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1; m7-slpre1), then a summary; exit 0 clean, 1 findings, 2 usage.
 
   [S1] status line      The last line is exactly `STATUS: DONE` or `STATUS: BLOCKED`.
   [T1] tested revision  A line `Tested: <sha> (...)` whose sha is the tree's HEAD. A sha that is an ancestor of HEAD gets the commits made
@@ -4243,6 +4244,34 @@ def account(found, report):
     return left, len(covered), bad, notes
 
 
+# How to clear the codes reports fail on most (m7-slpre1, sesslog 2026-12-07 item 3: coders read this file's source in 182 sessions
+# to learn what a finding wants). One line each, printed once per code present, these codes first in this order.
+HOW_TO_CLEAR = {
+    "U1": "record the check's run at the tip (`tools/checksummary.py run --task ID --check NAME -- CMD`, or for an MJS job "
+          "`checksummary.py record --task ID --check NAME --mjs-job JOB`), then paste `tools/reportfill.py BASE --task ID`'s Checks "
+          "lines; never type a PASS by hand",
+    "S1": "make the last line exactly `STATUS: DONE` or `STATUS: BLOCKED`, written only after every check has its result",
+    "T1": "commit everything, then paste `tools/reportfill.py BASE --task ID`'s `Tested:` line: its sha is the tree's HEAD",
+    "C1": "give each backticked command of the brief's `Checks:`/`Also:` lines a report line with its result (`- NAME: ...`), "
+          "or say why it was not run (`MJS GAP: ...`)",
+    "O4": "add an obligation-table row for the naming pass / naming rows: the `docs/naming/<unit>.md` rows it added and their result",
+    "E1": "retain `tools/namepreflight.py BASE..TIP --evidence`'s whole output (heading, table, last line) as a named `.team/` file "
+          "the report cites, over the review range",
+    "H1": "give each code commit its own `make check` (`tools/mjs/run.py SHA -d ...` from this worktree, recorded with "
+          "`checksummary.py record --mjs-job JOB`) and a report line binding that sha to its result; a red one is fixed in a new commit",
+    "X1": "add the path to your LIVE `docs/claims.md` row in a commit BEFORE the commit that touches it (`tools/claimslint.py --range "
+          "BASE..TIP --task ID` lists them); a committed range is not rewritten: acknowledge the ones already in it",
+}
+
+
+def print_how_to_clear(found):
+    """One `reportlint: how to clear [RULE]: ...` line per code among `found` that has one, HOW_TO_CLEAR's order."""
+    codes = {rule for rule, _line, _message in found}
+    for rule, text in HOW_TO_CLEAR.items():
+        if rule in codes:
+            print(f"reportlint: how to clear [{rule}]: {text}")
+
+
 def print_pre_review(path, found, report, unchecked=(), infos=()):
     """--pre-review: print only the findings the report does not acknowledge one by one, then one summary line; 1 when any is left."""
     left, done, bad, notes = account(found, report)
@@ -4250,6 +4279,7 @@ def print_pre_review(path, found, report, unchecked=(), infos=()):
         print(f"reportlint: {msg}")
     for rule, line, message in left:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
+    print_how_to_clear(left)
     for line, problem in bad:
         print(f"reportlint: ack {path}:{line}: {problem}")
     for line, text in notes:
@@ -4274,6 +4304,7 @@ def print_findings(path, found, notes=(), infos=()):
         print(f"reportlint: {msg}")
     for rule, line, message in found:
         print(f"reportlint: [{rule}] {path}:{line}: {message}")
+    print_how_to_clear(found)
     print_unchecked(path, notes)
     print(f"reportlint: {len(found)} finding{'s' if len(found) != 1 else ''}")
     return 1 if found else 0
