@@ -1888,7 +1888,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + func_80031BEC(&record->f180[5], (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF;
         if (work->f06 == 0) {
             Stg_draw_radial_bands(record, 0);
             work->f72 += 1;
@@ -1907,7 +1907,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1A8), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + func_80031BEC(&record->f180[5], (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF;
         if ((s8)work->f72 < 0) {
             Stg_draw_radial_bands(record, 0);
             work->f72 -= 4;
@@ -1940,7 +1940,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + func_80031BEC(&record->f180[10], (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF;
         Stg_draw_radial_bands(record, 1);
         work->f73 += 1;
         if (work->f04 == 0) {
@@ -1956,7 +1956,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f66 < 0x80) {
             record->f66 += 0x10;
         }
-        record->f56 = (record->f56 + func_80031BEC((SVECTOR *)((u8 *)record + 0x1D0), (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF; /* PS1-layout */
+        record->f56 = (record->f56 + func_80031BEC(&record->f180[10], (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, record->f66)) & 0xFFF;
         if ((s8)work->f73 < 0) {
             Stg_draw_radial_bands(record, 1);
             work->f73 -= 4;
