@@ -1473,8 +1473,7 @@ void Stg_retarget_angle_toward(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-/* FAKEMATCH(D7, edited body): the +0x308 shooter pointer is held from entry for the prev_f80 store after the step calls; prev_f80
- * has no reader outside this function (m7-pitchtail1fix1, 2026-12-05; user PITCH-Q1 2026-12-07); functest st0a_Stg_track_player_pitch */
+/* FAKEMATCH(D7, edited body): the +0x308 shooter pointer is held from entry for the prev_f80 store after the step calls; prev_f80 has no reader outside this function (m7-pitchtail1fix1, 2026-12-05; user PITCH-Q1 2026-12-07); functest st0a_Stg_track_player_pitch */
 void Stg_track_player_pitch(StgRec *r) {
     StgShooter308 *shooter = &((StgShooterRec *)r)->shooter;
     /* The two angle arguments of the step calls, in call order: target (f368) then current (f328) in the unchanged branch,
