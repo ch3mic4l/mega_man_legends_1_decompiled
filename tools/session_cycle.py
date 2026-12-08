@@ -458,6 +458,22 @@ def screen_prompt(ansi):
     return True, ""
 
 
+ANSWER_STAMP = ".team/orch/last-answer.json"  # tools/orch/answer.py writes it when it saves a user answer (m7-sluser1)
+
+
+def answer_quiet(checkout, minutes, now=None):
+    """Refused when the last user answer `tools/orch/answer.py` saved is under `minutes` old: the user may still be reading the
+    reply to it (session-log review 2026-12-07 item 8: 3 answers lost to a cycle). No stamp, or an unreadable one: no answer known."""
+    try:
+        at = float(json.loads((checkout / ANSWER_STAMP).read_text())["time"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    age = ((time.time() if now is None else now) - at) / 60
+    if 0 <= age < minutes:
+        raise Refused(f"a user answer was saved {age:.1f} min ago ({checkout / ANSWER_STAMP}); no cycle within {minutes:g} min of one "
+                      "(--ignore-answer to cycle anyway)")
+
+
 def handoff_age(checkout, limit):
     """Minutes since HANDOFF.md was written; Refused when it is missing or older than `limit`."""
     p = checkout / "HANDOFF.md"
@@ -640,6 +656,8 @@ class Cycle:
         while True:
             a = self.wait_ready("waiting for the turn to end", o.settle)
             handoff_age(self.checkout, o.max_handoff_age)
+            if not o.ignore_answer:  # an answer saved while the cycle waited for the turn to end holds it too (m7-sluser1)
+                answer_quiet(self.checkout, o.answer_quiet)
             old = a["session"]
             before = None
             if old is None:
@@ -841,6 +859,9 @@ def parse(argv):
     ap.add_argument("--settle", type=float, default=10.0, help="seconds the agent must stay idle/done before /clear (default 10)")
     ap.add_argument("--timeout", type=float, default=15.0, help="overall timeout, minutes (default 15)")
     ap.add_argument("--max-handoff-age", type=float, default=60.0, help="HANDOFF.md must be younger than this, minutes (default 60)")
+    ap.add_argument("--answer-quiet", type=float, default=5.0,
+                    help="refuse while the last saved user answer (tools/orch/answer.py) is younger than this, minutes (default 5)")
+    ap.add_argument("--ignore-answer", action="store_true", help="cycle even within --answer-quiet of a saved user answer")
     ap.add_argument("--dry-run", action="store_true", help="check the guards and log what would be sent; send nothing, do not wait")
     ap.add_argument("--foreground", action="store_true", help="run in this process instead of detaching (debugging, tests)")
     ap.add_argument("--poll", type=float, default=1.0, help="seconds between state polls (default 1)")
@@ -892,6 +913,8 @@ def preflight(args, herdr, checkout):
         except (OSError, Unusable) as e:
             raise Refused(f"cannot identify the calling pane {own}: {e}")
     handoff_age(checkout, args.max_handoff_age)
+    if not args.ignore_answer:
+        answer_quiet(checkout, args.answer_quiet)
     return pane, terminal
 
 
