@@ -38,36 +38,57 @@ diff --git a/maspsx/__init__.py b/maspsx/__init__.py
  def uses_at(line: str) -> bool:
      line = strip_comments(line)
 
-@@ -858,9 +874,29 @@
+@@ -761,6 +777,11 @@
+     ) -> List[str]:
+         res: List[str] = []
+
++        # the load between mflo/mfhi and mult/div (marked by _handle_mflo_mfhi)
++        hilo_load = getattr(self, "hilo_load", None)
++        hilo_load = hilo_load is not None and hilo_load == self.lines[self.line_index]
++        self.hilo_load = None
++
+         if line_loads_from_reg(next_instruction, r_dest, loads_to_reg=self.nop_lw_lw):
+             nop_required = False
+
+@@ -795,6 +816,22 @@
+                 f"#nop # DEBUG: '{next_instruction}' does not load from {r_dest}"
+             )
+
++        if hilo_load and not any(x.startswith("nop") for x in res):
++            # a one-instruction load does not cover the hi/lo hazard: ASPSX still puts
++            # the mult/div two instructions after mflo/mfhi. Placed like the load-delay
++            # nop above (after any label), so the output differs only by this line.
++            skip = 0
++            while True:
++                maybe_label = self.get_next_instruction(
++                    skip=skip, ignore_nop=True, ignore_set=True
++                )
++                if not is_label(maybe_label):
++                    break
++                res.append(maybe_label)
++                skip += 1
++                self.skip_instructions = skip
++            res.append("nop  # DEBUG: mflo/mfhi with mult/div/rem and 1 load")
++
+         return res
+
+     def _handle_mflo_mfhi(self, r_source=None) -> List[str]:
+@@ -858,6 +895,18 @@
                  if inst == next_instruction:
                      op, *_ = inst.strip().split()
                      if op in load_mnemonics:
--                        # allow for $at handling later in the script
--                        skip = 0
--                        break
 +                        if (
-+                            no_reorder
-+                            or not is_single_insn_load(inst)
-+                            or (
++                            not no_reorder
++                            and is_single_insn_load(inst)
++                            and not (
 +                                r_source
 +                                and line_loads_from_reg(
 +                                    inst, r_source, loads_to_reg=self.nop_lw_lw
 +                                )
 +                            )
 +                        ):
-+                            # allow for $at handling later in the script
-+                            skip = 0
-+                            break
-+                        # a one-instruction load does not cover the hazard: ASPSX
-+                        # still puts the mult/div two instructions after mflo/mfhi.
-+                        # This nop is also the load-delay nop if mult/div reads the
-+                        # load; it goes after any label, so the label keeps its address.
-+                        res.append(inst)
-+                        while is_label(maybe_label := self.get_next_instruction(skip=skip)):
-+                            res.append(maybe_label)
-+                            skip += 1
-+                        res.append("nop  # DEBUG: mflo/mfhi with mult/div/rem and 1 load")
-+                        continue
-
-                     if op in ("mflo", "mfhi"):
-                         # allow for mflo/mfhi handling later on
++                            # the load's own nop handling adds the hi/lo nop
++                            self.hilo_load = inst
+                         # allow for $at handling later in the script
+                         skip = 0
+                         break
