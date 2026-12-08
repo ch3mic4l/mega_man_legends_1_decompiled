@@ -100,8 +100,8 @@ Base B0 = frameslot1's 43-line form (`(s16)x` at every call but the last, no `x2
 | L3u, L3bu, L3cu, L3vu (+ `unused`) | 40 / 46 / 40 / 41 | 1125 / 1175 / 1125 / 905 | 516 | A, C |
 | L4a / L4b the lookup written twice through a macro / + `unused` | 73 / 59 / 41 | 2913 / 1043 / 905 | 520 / 516 / 516 | A, C |
 | L5a/L5b/L5d `r` before the table read, test on the assignment / L5c the fill computed in the else arm / L5au | 59 / 85 / 41 | 1043 / 2793 / 905 | 516 / 508 / 516 | A, C |
-| D1/D4/D5 probes (L2's shape, diagnostic only): `do { } while (0)` around the lookup to the end / around the lookup / `for (;;) { ...; break; }` to the end | 33 | 705 | 516 | D |
-| D2/D6 probes: the same ending before the last call | 43 | 1770 | 516 | D |
+| D1/D4/D5 probes, scope deviation (L2's shape, outside the brief; orchestrator accepted 2026-12-08 as measurement only; not a candidate form; further L2 work needs the user's ruling): `do { } while (0)` around the lookup to the end / around the lookup / `for (;;) { ...; break; }` to the end | 33 | 705 | 516 | D |
+| D2/D6 probes, scope deviation (L2's shape, outside the brief; orchestrator accepted 2026-12-08 as measurement only; not a candidate form; further L2 work needs the user's ruling): the same ending before the last call | 43 | 1770 | 516 | D |
 
 What the forms show:
 - B0u matches everything but the lookup block: the target loads the table address into `$a2` and 0x7FFF into `$a3` right after the
@@ -111,8 +111,12 @@ What the forms show:
   but also moves the slot and table loads out of the loop with it, and never puts the table address in a register. The target's
   slot read stays after the constants, which fits a loop whose body also holds a call (memory loads cannot move past it) better
   than a lookup-only loop.
-- L2's one-pass loops (D probes) hoist neither constant: gcc 2.7 drops the loop of a `while (0)` / `break`-only body before loop
-  optimisation. So L2, even if admitted, does not reach the target: no ruling is asked for it.
+- Permitted diagnostics: the brief authorized L1 alone as a diagnostic (L1a-L1d above, jobs A and C). The D probes (D1/D2/D4/D5/D6,
+  job D, MJS 261208-060435-068f7f) have L2's shape, which the brief put out of scope pending a user ruling: they are a disclosed scope
+  deviation, not an authorized diagnostic. The orchestrator accepted them on 2026-12-08 as measurements only; they are not candidate
+  forms, no L2 form is in the landed code, and any further L2 work needs the user's ruling.
+- What the D measurements show (kept as evidence only): the one-pass loops hoist neither constant; gcc 2.7 drops the loop of a
+  `while (0)` / `break`-only body before loop optimisation. This is no basis for skipping the ruling: L2 stays out of scope.
 - L3 (inline helper), L4 (double read) and L5 (order) leave the lookup as it is: none changes the address folding.
 
 Landed (`332f563db7`): FUNCTIONAL B0u, 41 lines, score 905, 516 B in its batch (39 lines, score 895 as measured at `f4b59413dd`, MJS 261208-061640-c27bb9; from 62 lines, 1338, 504 B).
