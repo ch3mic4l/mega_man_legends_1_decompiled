@@ -214,13 +214,41 @@ def expand_fields(text):
     return re.sub(r"\[([0-9a-fA-FxX\s+\-*/()uUlL]+)\]", dim, s)
 
 
+OFF_ASSERT = re.compile(r"\bSTATIC_ASSERT\s*\(\s*(?:STG_OFF|offsetof|__builtin_offsetof)\s*\(\s*(\w+)\s*,\s*([\w.]+)\s*\)\s*==\s*("
+                        r"0[xX][0-9A-Fa-f]+|\d+)")
+
+
 def typedb(header_texts, file_text):
+    """extentlint's TypeDB over the PS1 layout. A type whose computed size disagrees with its asserted size (`bad`) is trusted again when the
+    computed size is not larger and every `STATIC_ASSERT(STG_OFF(T, m) == N)` of it agrees (a partial record such as StgRec lays out its known
+    prefix); `checked` counts those offset asserts. The object check still has to find an opcode at every offset it uses."""
     db = extentlint.TypeDB()
-    texts = [expand_fields(t) for t in header_texts]
+    texts = [expand_fields(t) for t in header_texts] + [expand_fields(file_text)]
     for _ in range(2):                                   # a second pass lays out the types that use a later header's type
-        for t in texts:
+        for t in texts[:-1]:
             db.add_text(t)
-    db.add_text(expand_fields(file_text))
+    db.add_text(texts[-1])
+    asserts = {}
+    for t in texts:
+        for m in OFF_ASSERT.finditer(t):
+            asserts.setdefault(m.group(1), []).append((m.group(2), int(m.group(3), 0)))
+    for name, rec in db.t.items():
+        if not rec.get("bad"):
+            continue
+        computed = next((c for n, c, a in reversed(db.mismatch) if n == name), None)
+        if computed is None or computed > rec["size"]:
+            continue
+        disagree = []
+        for member, off in asserts.get(name, []):
+            if "." in member:
+                continue                                 # a nested path: not checked here
+            mem = rec["members"].get(member)
+            if mem is None or mem[2] != off:
+                disagree.append(f"{member} asserted {off:#x}, computed {'none' if mem is None else hex(mem[2])}")
+        rec["disagree"] = disagree
+        if not disagree:
+            rec["bad"] = False
+            rec["checked"] = len(asserts.get(name, []))
     return db
 
 
@@ -713,9 +741,10 @@ def explain_type(git, rev, path, tname):
     if rec is not None:
         print(f"{tname}: size {rec['size']:#x}" + (" BAD (computed size disagrees with its assert)" if rec.get("bad") else "")
               + f", {len(rec['members'])} member(s)" + (" partial" if tname in db.partial else ""))
-        for name, mismatch_c, mismatch_a in db.mismatch:
+        for name, mismatch_c, mismatch_a in dict.fromkeys(db.mismatch):
             if name == tname:
-                print(f"  computed {mismatch_c:#x}, asserted {mismatch_a:#x}")
+                print(f"  computed {mismatch_c:#x}, asserted {mismatch_a:#x}; {rec.get('checked', 0)} offset assert(s) agree"
+                      + (f"; disagree: {'; '.join(rec.get('disagree', [])[:3])}" if rec.get("disagree") else ""))
         for k, (ty, cnt, off, size) in sorted(rec["members"].items(), key=lambda kv: kv[1][2]):
             print(f"  +{off:#05x} {size:#x} {ty}{'[%d]' % cnt if cnt else ''} {k}")
         return 0

@@ -195,3 +195,13 @@ def test_an_aggregate_used_only_by_address_is_unproven_not_m33(tmp_path):
     repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/d.c": ADDR_C})
     out = findings(repo, base, tip, {"a1": [], "a2": []})
     assert len(out) == 1 and " Mat.m +0x0 - unproven: 0 reading function(s) (none); its address is taken in a1, a2" in out[0], out
+
+
+def test_a_partial_record_is_trusted_only_when_its_offset_asserts_agree():
+    good = ("typedef struct {\n    u8 a;\n    s16 b;\n} P;\nSTATIC_ASSERT(sizeof(P) == 0x10, p_partial_end);\nSTATIC_ASSERT(STG_OFF(P, b) == 2, p_b);\n")
+    db = subreclint.typedb([good], "")
+    assert not db.t["P"].get("bad") and db.t["P"]["checked"] == 1
+    bad = good.replace("STG_OFF(P, b) == 2", "STG_OFF(P, b) == 4")
+    assert subreclint.typedb([bad], "").t["P"].get("bad")
+    larger = good.replace("== 0x10", "== 2")           # computed 4 > asserted 2: never trusted
+    assert subreclint.typedb([larger], "").t["P"].get("bad")
