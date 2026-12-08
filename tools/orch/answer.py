@@ -7,7 +7,11 @@ Three writes, each atomic (temporary file + rename, under `.team/orch/answer.loc
   1. `.team/orch/questions-next.md`: a line `- **QID ANSWERED HH:MM YYYY-MM-DD (user): "WORDS"** NOTE` right under the `## LIVE LIST`
      heading (the open question's own lines stay; the orchestrator closes them when it acts). No LIVE LIST heading: exit 2, nothing written.
   2. `.team/orch/decisions/YYYY-MM-DD.md` (the answer's date): the line `- HH:MM QID: "WORDS"` NOTE appended (the file is created).
-  3. `.team/orch/last-answer.json` (`{"time": epoch, "qid", "at"}`): `tools/session_cycle.py` refuses to cycle within 5 minutes of it.
+  3. `.team/orch/last-answer.json` (`{"time": epoch, "qid", "at", "words"}`): `tools/session_cycle.py` refuses to cycle within 5 minutes
+     of it.
+"WORDS" is the user's text kept verbatim (m7-sluser1fix1): a JSON string literal (`json.dumps`, non-ASCII kept), so double quotes,
+backslashes, repeated spaces and newlines are escaped on the one line and `json.loads` gives the exact text back (`words_in()` reads it from
+a line of record 1 or 2); the stamp holds the text itself under "words".
 The time is now unless --at gives it. Prints what it wrote. Exit 0 saved, 2 refused (no live list, empty QID/words). Tests:
 tests/test_orch_answer.py.
 """
@@ -45,6 +49,25 @@ def last_answer(root=ROOT):
         return None
 
 
+def quote(words):
+    """The user's words as one JSON string literal: `"..."` with quotes, backslashes and control characters escaped; nothing else changes."""
+    return json.dumps(words, ensure_ascii=False)
+
+
+WORDS_AT = re.compile(r'(?:\(user\): |^- \d\d:\d\d \S+: )(?=")')
+
+
+def words_in(line):
+    """The exact words saved in a live-list or decisions-log line written by save() (None when the line holds none)."""
+    m = WORDS_AT.search(line)
+    if not m:
+        return None
+    try:
+        return json.JSONDecoder().raw_decode(line, m.end())[0]
+    except ValueError:
+        return None
+
+
 def save(root, qid, words, at, note=""):
     """Write the three records; returns the lines written. ValueError when there is no LIVE LIST heading."""
     orch = Path(root) / ".team/orch"
@@ -53,16 +76,16 @@ def save(root, qid, words, at, note=""):
     m = LIVE.search(text)
     if not m:
         raise ValueError(f"{q}: no '## LIVE LIST' heading; nothing written")
-    words = " ".join(words.split()).replace('"', "'")
+    shown = quote(words)                                     # lossless: escaped only for the one-line records, never rewritten
     tail = f" {note.strip()}" if note and note.strip() else ""
-    live = f'- **{qid} ANSWERED {at:%H:%M %Y-%m-%d} (user): "{words}"** (saved by tools/orch/answer.py){tail}\n'
+    live = f'- **{qid} ANSWERED {at:%H:%M %Y-%m-%d} (user): {shown}** (saved by tools/orch/answer.py){tail}\n'
     rest = text[m.end():]
     write_atomic(q, text[:m.end()] + "\n" + live + (rest[1:] if rest.startswith("\n") else rest))
     log = orch / "decisions" / f"{at:%Y-%m-%d}.md"
     old = log.read_text() if log.exists() else f"# User answers {at:%Y-%m-%d} (tools/orch/answer.py)\n\n"
-    entry = f'- {at:%H:%M} {qid}: "{words}"{tail}\n'
+    entry = f'- {at:%H:%M} {qid}: {shown}{tail}\n'
     write_atomic(log, old + ("" if old.endswith("\n") else "\n") + entry)
-    write_atomic(Path(root) / LAST, json.dumps({"time": at.timestamp(), "qid": qid, "at": f"{at:%Y-%m-%d %H:%M}"}) + "\n")
+    write_atomic(Path(root) / LAST, json.dumps({"time": at.timestamp(), "qid": qid, "at": f"{at:%Y-%m-%d %H:%M}", "words": words}) + "\n")
     return [f"{q}: {live.strip()}", f"{log}: {entry.strip()}", f"{Path(root) / LAST}: {at:%Y-%m-%d %H:%M}"]
 
 

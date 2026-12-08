@@ -5,8 +5,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "tools/orch/answer.py"
+sys.path.insert(0, str(TOOL.parent))
+import answer  # noqa: E402
 
 QUESTIONS = """## OPEN 2026-12-06 (2.0, not urgent)
 - something
@@ -32,20 +36,49 @@ def setup(tmp_path, text=QUESTIONS):
 
 def test_saves_live_list_decision_log_and_stamp(tmp_path):
     orch = setup(tmp_path)
-    r = run(tmp_path, "FOO-Q1", 'go with   your "recommendation"', "--at", "2026-12-08 10:05", "--note", "= (a)")
+    r = run(tmp_path, "FOO-Q1", 'go with your "recommendation"', "--at", "2026-12-08 10:05", "--note", "= (a)")
     assert r.returncode == 0, r.stderr
     lines = (orch / "questions-next.md").read_text().splitlines()
     i = lines.index("## LIVE LIST (kept current). Every question carries a recommendation.")
-    assert lines[i + 1] == ("- **FOO-Q1 ANSWERED 10:05 2026-12-08 (user): \"go with your 'recommendation'\"** "
+    assert lines[i + 1] == ('- **FOO-Q1 ANSWERED 10:05 2026-12-08 (user): "go with your \\"recommendation\\""** '
                             "(saved by tools/orch/answer.py) = (a)")
     assert lines[i + 2].startswith("- **FOO-Q1 OPEN")              # the open question's line stays
     assert "## ANSWERED earlier" in lines and "- something" in lines
     log = (orch / "decisions/2026-12-08.md").read_text()
     assert log.startswith("# User answers 2026-12-08")
-    assert log.endswith("- 10:05 FOO-Q1: \"go with your 'recommendation'\" = (a)\n")
+    assert log.endswith('- 10:05 FOO-Q1: "go with your \\"recommendation\\"" = (a)\n')
     stamp = json.loads((orch / "last-answer.json").read_text())
     assert stamp["qid"] == "FOO-Q1" and stamp["at"] == "2026-12-08 10:05"
     assert stamp["time"] == datetime(2026, 12, 8, 10, 5).timestamp()
+
+
+# m7-sluser1fix1 (review of m7-sluser1 r1, P2 #1): the user's words are kept verbatim, never rewritten.
+VERBATIM = [
+    'run   echo "$HOME"  then\n  "stop"',                          # double quotes, repeated spaces, a newline
+    'a\\b "c"\t\n\nlast line  ',                                  # a backslash, a tab, blank lines, trailing spaces
+    "  leading spaces, unicode \u00e9 \u2014 and 'single' quotes",
+]
+
+
+@pytest.mark.parametrize("words", VERBATIM)
+def test_words_are_recovered_exactly_from_every_record(tmp_path, words):
+    orch = setup(tmp_path)
+    r = run(tmp_path, "FOO-Q1", words, "--at", "2026-12-08 10:05", "--note", "= (a)")
+    assert r.returncode == 0, r.stderr
+    live = [x for x in (orch / "questions-next.md").read_text().splitlines() if x.startswith("- **FOO-Q1 ANSWERED")]
+    assert len(live) == 1 and answer.words_in(live[0]) == words
+    assert live[0].endswith("** (saved by tools/orch/answer.py) = (a)")
+    log = (orch / "decisions/2026-12-08.md").read_text().splitlines()
+    assert log[-1].startswith("- 10:05 FOO-Q1: ") and log[-1].endswith(" = (a)")    # still one line per answer
+    assert answer.words_in(log[-1]) == words
+    assert json.loads(log[-1][len("- 10:05 FOO-Q1: "):-len(" = (a)")]) == words
+    assert json.loads((orch / "last-answer.json").read_text())["words"] == words
+
+
+def test_words_in_reads_only_saved_lines():
+    assert answer.words_in('- 10:05 X-Q1: "a \\"b\\"  c" = (a)') == 'a "b"  c'
+    assert answer.words_in("- **X-Q1 OPEN 10:00 12-08**: (a)?") is None
+    assert answer.words_in('- 10:05 X-Q1: "unterminated') is None
 
 
 def test_second_answer_appends_and_goes_on_top(tmp_path):
