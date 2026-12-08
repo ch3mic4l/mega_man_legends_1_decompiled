@@ -709,7 +709,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
         if (((u32)(a4 - 2) < 9U) && !(a4 & 1)) {
             obj = (StgEffObj *)func_80031518();
             if (obj != NULL) {
-                target = (StgPos *)((u8 *)rec + 0x1D8); /* PS1-layout */
+                target = &((St1aCarrier *)rec)->point_a;
                 obj->f00 = 1;
                 obj->f02 = 0x32;
                 obj->f03 = 3;
