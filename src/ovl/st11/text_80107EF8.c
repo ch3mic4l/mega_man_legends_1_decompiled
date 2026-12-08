@@ -241,7 +241,7 @@ void Stg_sprite_fx_fade_grow(StgRec *obj) {
         func_80031988((u8 *)obj);
         return;
     }
-    *(s32 *)((u8 *)obj + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    ((StgFx *)obj)->f18 += 0xFFDFDFE0;
     *(u16 *)((u8 *)obj + 0x24) += 8; /* PS1-layout */
 }
 
@@ -304,7 +304,7 @@ void Stg_sprite_fx_fade_spread(StgRec *obj) {
         func_80031988((u8 *)obj);
         return;
     }
-    *(s32 *)((u8 *)obj + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    ((StgFx *)obj)->f18 += 0xFFF5F5F6;
     *(u16 *)((u8 *)obj + 0x24) += obj->f0C; /* PS1-layout */
     obj->f09--;
 }
