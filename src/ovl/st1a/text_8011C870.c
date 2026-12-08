@@ -264,6 +264,29 @@ void Stg_boss_step_select_attack(StgRec *record) {
 s32 St1a_pos_in_octagon_inner(StgPos *);
 extern s8 D_80132F10[];
 
+/* The record as MainGate_queue_kind_16_joint_near_objects walks it (PS1-layout): 16 joint positions at 0x180 (StgRec's f180 declares 11) and 16 joint matrices at 0x240. */
+typedef struct {
+    u8 pad000[0x180];
+    SVECTOR pos[16]; /* 0x180 */
+    u8 pad200[0x40];
+    MATRIX mat[16];  /* 0x240 */
+} StgJointRec;
+PS1_LAYOUT(StgJointRec, 0x440);
+
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    SVECTOR f180[11];
+    StgPos point_a;
+    u8 pad1E0[0x18];
+    StgPos attachment;
+} St1aCarrier;
+PS1_LAYOUT(St1aCarrier, 0x200);
+STATIC_ASSERT(STG_OFF(St1aCarrier, attachment) == 0x1F8, st1a_carrier_attachment);
+
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
  * player pos into it; 1 turns toward it with func_80031BEC (adding the step to f56) and, once
  * the step is 0, sets sub fields and calls func_8001A050(0x1EB) (plus 0x1FC one time in four by
@@ -344,9 +367,9 @@ void Stg_boss_step_charge_attack(StgRec *record) {
             effect->f0D = 0;
             effect->f3 = 0x22;
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
-                effect->f38 = *(StgPos *)((u8 *)record + 0x1D8); /* PS1-layout */
+                effect->f38 = ((St1aCarrier *)record)->point_a;
             } else {
-                effect->f38 = *(StgPos *)((u8 *)record + 0x1F8); /* PS1-layout */
+                effect->f38 = ((St1aCarrier *)record)->attachment;
             }
             effect->f38.y = -0x1F;
             return;
@@ -559,9 +582,9 @@ void Stg_boss_step_leap_attack(StgRec *record) {
                 shot->f02 = 0x33;
                 shot->f03 = 0xFF;
                 shot->f88 = record->f88;
-                shot->fAC = *(StgPos *)((u8 *)record + 0x1F8); /* PS1-layout */
+                shot->fAC = ((St1aCarrier *)record)->attachment;
                 shot->fAC.w = 0xF;
-                shot->f8C = *(MATRIX *)((u8 *)record + 0x420); /* PS1-layout */
+                shot->f8C = ((StgJointRec *)record)->mat[15];
             }
         }
         if (MainGate_add_height_clamp_at_minus_33(record, -5) != 0) {
@@ -686,7 +709,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
         if (((u32)(a4 - 2) < 9U) && !(a4 & 1)) {
             obj = (StgEffObj *)func_80031518();
             if (obj != NULL) {
-                target = (StgPos *)((u8 *)rec + 0x1D8); /* PS1-layout */
+                target = &((St1aCarrier *)rec)->point_a;
                 obj->f00 = 1;
                 obj->f02 = 0x32;
                 obj->f03 = 3;
@@ -859,9 +882,9 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             PS1_P(StgFx, attack->fD0)->f0E = 1;
             PS1_P(StgFx, attack->fD0)->f0F = 1;
             PS1_P(StgFx, attack->fD0)->f3 = 3;
-            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + *(s16 *)((u8 *)record + 0x1F8)) >> 1; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.y = (record->f1DA + *(s16 *)((u8 *)record + 0x1FA)) >> 1; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.z = (*(s16 *)((u8 *)record + 0x1DC) + *(s16 *)((u8 *)record + 0x1FC)) >> 1; /* PS1-layout */
+            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
+            PS1_P(StgFx, attack->fD0)->f38.y = (record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1;
+            PS1_P(StgFx, attack->fD0)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
         }
         func_8001A050(0x1FE, &record->pos);
         func_8001A050(0x1F7, &record->pos);
@@ -929,9 +952,9 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                     effect->f38.y = -1;
                 }
             }
-            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + *(s16 *)((u8 *)record + 0x1F8)) >> 1; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.y = ((record->f1DA + *(s16 *)((u8 *)record + 0x1FA)) >> 1) - 0x64; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.z = (*(s16 *)((u8 *)record + 0x1DC) + *(s16 *)((u8 *)record + 0x1FC)) >> 1; /* PS1-layout */
+            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
+            PS1_P(StgFx, attack->fD0)->f38.y = ((record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1) - 0x64;
+            PS1_P(StgFx, attack->fD0)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
             PS1_P(StgFx, attack->fD0)->f0F += 0xA;
             if ((u8)PS1_P(StgFx, attack->fD0)->f0F >= 0xDC) {
                 PS1_P(StgFx, attack->fD0)->f0F = 0xDC;
@@ -973,9 +996,9 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
     case 3:
         anim_frame = record->fA4;
         if (anim_frame < 8) {
-            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + *(s16 *)((u8 *)record + 0x1F8)) >> 1; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.y = ((record->f1DA + *(s16 *)((u8 *)record + 0x1FA)) >> 1) - 0x64; /* PS1-layout */
-            PS1_P(StgFx, attack->fD0)->f38.z = (*(s16 *)((u8 *)record + 0x1DC) + *(s16 *)((u8 *)record + 0x1FC)) >> 1; /* PS1-layout */
+            PS1_P(StgFx, attack->fD0)->f38.x = (record->f1D8 + ((St1aCarrier *)record)->attachment.x) >> 1;
+            PS1_P(StgFx, attack->fD0)->f38.y = ((record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1) - 0x64;
+            PS1_P(StgFx, attack->fD0)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
             PS1_P(StgFx, attack->fD0)->f0D -= 0x10;
         } else if (anim_frame == 8) {
             func_80031988(PS1_P(u8, attack->fD0));
@@ -1172,15 +1195,6 @@ typedef struct {
     u8 joint;        /* 0x7 */
 } StgJointPt;
 PS1_LAYOUT(StgJointPt, 8);
-
-/* The record as MainGate_queue_kind_16_joint_near_objects walks it (PS1-layout): 16 joint positions at 0x180 (StgRec's f180 declares 11) and 16 joint matrices at 0x240. */
-typedef struct {
-    u8 pad000[0x180];
-    SVECTOR pos[16]; /* 0x180 */
-    u8 pad200[0x40];
-    MATRIX mat[16];  /* 0x240 */
-} StgJointRec;
-PS1_LAYOUT(StgJointRec, 0x440);
 
 extern StgJointPt D_80132F90[18];
 extern u32 D_80133020[][4];
@@ -1498,6 +1512,23 @@ void Stg_sprite_drop_run(ObjHdr *h) {
     PS1_FN(StgFn, St1a_sprite_drop_states[record->f08])(record);
 }
 
+/* File-local sprite/shot tail at 0x90..0x9B of a StgRec: unsigned previous position (fx_x, fx_y, fx_z),
+ * sprite size (fx_size) and animation phase (fx_phase). Readers (all lhu):
+ *   fx_x, fx_y, fx_z: Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2
+ *   fx_size: Stg_sprite_drop_init, Stg_sprite_drop_step, Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2
+ *   fx_phase: Stg_sprite_drop_step, Stg_enemy_shot_fly_aimed, Stg_enemy_shot_fly_kind1, Stg_enemy_shot_fly_kind2
+ */
+typedef struct {
+    u8 pad00[0x90];
+    u16 fx_x;     /* 0x90 */
+    u16 fx_y;     /* 0x92 */
+    u16 fx_z;     /* 0x94 */
+    u8 pad96[0x2];
+    u16 fx_size;  /* 0x98 */
+    u16 fx_phase; /* 0x9A */
+} St1aSpriteFxRec;
+PS1_LAYOUT(St1aSpriteFxRec, 0x9C);
+
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_80133060 (flag 8 clear) / D_8013306C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
@@ -1507,7 +1538,7 @@ void Stg_sprite_drop_init(StgRec *record) {
     u32 flags;
 
     record->f00 |= 0x22;
-    *(u16 *)((u8 *)record + 0x9A) = 0; /* PS1-layout */
+    ((St1aSpriteFxRec *)record)->fx_phase = 0;
     /* `record->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = record->f0F;
     if (!(flags & 1)) {
@@ -1530,18 +1561,18 @@ void Stg_sprite_drop_init(StgRec *record) {
         record->f8C = 0x2C808080;
         record->f88 = 0x3D48000E;
     }
-    *(u16 *)((u8 *)record + 0x90) = record->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)record + 0x92) = record->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)record + 0x94) = record->pos.z; /* PS1-layout */
+    ((St1aSpriteFxRec *)record)->fx_x = record->pos.x;
+    ((St1aSpriteFxRec *)record)->fx_y = record->pos.y;
+    ((St1aSpriteFxRec *)record)->fx_z = record->pos.z;
     if (!(record->f0F & 2)) {
-        *(u16 *)((u8 *)record + 0x98) = 0x20; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_size = 0x20;
         if (!(record->f0F & 0x10)) {
             record->f0E = 4;
         } else {
             record->f0E = 0x20;
         }
     } else {
-        *(u16 *)((u8 *)record + 0x98) = 0x10; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_size = 0x10;
         record->f0E = 8;
     }
     if (!(record->f0F & 0x20)) {
@@ -1552,7 +1583,7 @@ void Stg_sprite_drop_init(StgRec *record) {
     record->f10 = 0;
     record->f78 = 0;
     STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
-    func_800341BC((u8 *)&record->pos, *(u16 *)((u8 *)record + 0x98) /* PS1-layout */, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */,
+    func_800341BC((u8 *)&record->pos, ((St1aSpriteFxRec *)record)->fx_size, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */,
                   *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)record) != 0) {
         record->f08 = 2;
@@ -1584,7 +1615,7 @@ void Stg_sprite_drop_step(StgRec *record) {
     cnt = record->f0B - 1;
     record->f0B = cnt;
     if (!(flags & 1)) {
-        *(u16 *)((u8 *)record + 0x9A) = (*(u16 *)((u8 *)record + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_phase = (((St1aSpriteFxRec *)record)->fx_phase + 8) & 0x3F;
     } else {
         idx = (0xF0 - cnt) % 6;
         if (!(flags & 8)) {
@@ -1608,9 +1639,9 @@ void Stg_sprite_drop_step(StgRec *record) {
         record->f20 = record->f20 + (s32)((u32)(s32)record->vel_y << 8);
         record->f24 = record->f24 + (s32)((u32)(s32)record->vel_z << 8);
         func_80030150(((StgMotionArr *)record)->fix.values, ((StgMotionArr *)record)->pos.values);
-        *(u16 *)((u8 *)record + 0x90) = record->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x92) = record->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x94) = record->pos.z; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_x = record->pos.x;
+        ((St1aSpriteFxRec *)record)->fx_y = record->pos.y;
+        ((St1aSpriteFxRec *)record)->fx_z = record->pos.z;
     } else {
         record->f00 = 0;
         func_800318D8((u8 *)record);
@@ -1620,7 +1651,7 @@ void Stg_sprite_drop_step(StgRec *record) {
         record->f08 = record->f08 + 1;
         return;
     }
-    func_800341BC((u8 *)&record->pos, *(u16 *)&record->f98, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */, *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
+    func_800341BC((u8 *)&record->pos, ((St1aSpriteFxRec *)record)->fx_size, 0, 0xA000, record->f01, (u8 *)record + 0xBC /* PS1-layout */, *(s8 *)&record->f0E | 0x08000000, 0, 0x80);
     STG_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
     r = Contact_probe_actor((u8 *)record);
     if (r != 0) {
@@ -1700,11 +1731,11 @@ void Stg_spark_emitter_init(StgRec *rec) {
     rec->f0D = 0;
     rec->f0E = 0x18;
     rec->pos.x = x;
-    *(s16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_x = x;
     rec->pos.y = y;
-    *(s16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_y = y;
     rec->pos.z = z;
-    *(s16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->effect_z = z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
     rec->fCC = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
@@ -1778,22 +1809,22 @@ void Stg_enemy_shot_init(StgRec *rec) {
     y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
     rec->pos.x = x;
-    *(u16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((St1aSpriteFxRec *)rec)->fx_x = x;
     rec->pos.y = y;
-    *(u16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((St1aSpriteFxRec *)rec)->fx_y = y;
     rec->pos.z = z;
-    *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((St1aSpriteFxRec *)rec)->fx_z = z;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     mode = rec->f03;
-    *((u8 *)rec + 0x96) = 0xE0; /* PS1-layout */
-    *((u8 *)rec + 0x97) = 0x20; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->shape_u = 0xE0;
+    ((StgEffectMotionRec *)rec)->shape_v = 0x20;
+    ((St1aSpriteFxRec *)rec)->fx_size = 0x20;
     rec->f0D = 0x14;
-    *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
+    ((St1aSpriteFxRec *)rec)->fx_phase = 0;
     switch (mode) {
     case 3:
-        *(u16 *)((u8 *)rec + 0x98) = 0x30; /* PS1-layout */
+        ((St1aSpriteFxRec *)rec)->fx_size = 0x30;
         rec->f8C = 0x2C8080FF;
         rec->f0D = 0x28;
         /* fallthrough */
@@ -1890,9 +1921,9 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
             s = t + 2;
         }
         record->state = s;
-        *((u8 *)record + 0x96) = D_801330A4[s & 0xFF]; /* PS1-layout */
-        *((u8 *)record + 0x97) = D_801330A5[record->state]; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x9A) = (*(u16 *)((u8 *)record + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((StgEffectMotionRec *)record)->shape_u = D_801330A4[s & 0xFF];
+        ((StgEffectMotionRec *)record)->shape_v = D_801330A5[record->state];
+        ((St1aSpriteFxRec *)record)->fx_phase = (((St1aSpriteFxRec *)record)->fx_phase + 8) & 0x3F;
         ((StgMove *)record)->fix.x += (u32)(s32)(record->vel_x + record->accel_x) << 16;
         ((StgMove *)record)->fix.y += (u32)(s32)record->vel_y << 16;
         ((StgMove *)record)->fix.z += (u32)(s32)(record->vel_z + record->f50) << 16;
@@ -1909,22 +1940,22 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = *(u16 *)((u8 *)record + 0x90); /* PS1-layout */
-                fx->f1E = *(u16 *)((u8 *)record + 0x92); /* PS1-layout */
-                fx->f20 = *(u16 *)((u8 *)record + 0x94); /* PS1-layout */
+                fx->f1C = ((St1aSpriteFxRec *)record)->fx_x;
+                fx->f1E = ((St1aSpriteFxRec *)record)->fx_y;
+                fx->f20 = ((St1aSpriteFxRec *)record)->fx_z;
                 record->f0E = 2;
             }
         }
-        *(u16 *)((u8 *)record + 0x90) = ((StgMove *)record)->pos.x; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x92) = ((StgMove *)record)->pos.y; /* PS1-layout */
-        *(u16 *)((u8 *)record + 0x94) = ((StgMove *)record)->pos.z; /* PS1-layout */
+        ((St1aSpriteFxRec *)record)->fx_x = ((StgMove *)record)->pos.x;
+        ((St1aSpriteFxRec *)record)->fx_y = ((StgMove *)record)->pos.y;
+        ((St1aSpriteFxRec *)record)->fx_z = ((StgMove *)record)->pos.z;
     }
     if (Contact_probe_actor((u8 *)record) != 0 || (record->f9C & 0x02000000)) {
         record->f08 = 4;
-        *((u8 *)record + 0x96) = 0; /* PS1-layout */
-        *((u8 *)record + 0x97) = 0x40; /* PS1-layout */
+        ((StgEffectMotionRec *)record)->shape_u = 0;
+        ((StgEffectMotionRec *)record)->shape_v = 0x40;
     } else if (record->f00 & 1) {
-        func_800341BC((u8 *)&((StgMove *)record)->pos, *(u16 *)((u8 *)record + 0x98) /* PS1-layout */ + 0x10, 0, 0xA000, record->f01, (u8 *)record + 0x9C, record->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
+        func_800341BC((u8 *)&((StgMove *)record)->pos, ((St1aSpriteFxRec *)record)->fx_size + 0x10, 0, 0xA000, record->f01, (u8 *)record + 0x9C, record->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
     }
     record->f9C = 0;
 }
@@ -1953,10 +1984,10 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
             next_state = current_state + 2;
         }
         rec->state = next_state;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = D_801330A4[rec->state];
+        ((StgEffectMotionRec *)rec)->shape_u = D_801330A4[rec->state];
         /* Matching form: the 0x97 store comes before the 0x9A update. */
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = D_801330A5[rec->state];
-        *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        ((StgEffectMotionRec *)rec)->shape_v = D_801330A5[rec->state];
+        ((St1aSpriteFxRec *)rec)->fx_phase = (((St1aSpriteFxRec *)rec)->fx_phase + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             effect = (StgFx *)func_80031618();
@@ -1965,22 +1996,22 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
                 effect->f2 = 0xF;
                 effect->f3 = 4;
                 effect->f0C = 0;
-                effect->f1C = *(u16 *)&rec->f90;
-                effect->f1E = *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */;
-                effect->f20 = *(u16 *)&rec->f94;
+                effect->f1C = ((St1aSpriteFxRec *)rec)->fx_x;
+                effect->f1E = ((St1aSpriteFxRec *)rec)->fx_y;
+                effect->f20 = ((St1aSpriteFxRec *)rec)->fx_z;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)&rec->f90 = rec->pos.x;
-        *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
-        *(u16 *)&rec->f94 = rec->pos.z;
+        ((St1aSpriteFxRec *)rec)->fx_x = rec->pos.x;
+        ((St1aSpriteFxRec *)rec)->fx_y = rec->pos.y;
+        ((St1aSpriteFxRec *)rec)->fx_z = rec->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;
+        ((StgEffectMotionRec *)rec)->shape_u = 0;
+        ((StgEffectMotionRec *)rec)->shape_v = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&rec->pos, ((St1aSpriteFxRec *)rec)->fx_size + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -2009,10 +2040,10 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
             next_state = current_state + 2;
         }
         rec->state = next_state;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = D_801330A4[rec->state];
+        ((StgEffectMotionRec *)rec)->shape_u = D_801330A4[rec->state];
         /* Matching form: the 0x97 store comes before the 0x9A update. */
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = D_801330A5[rec->state];
-        *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        ((StgEffectMotionRec *)rec)->shape_v = D_801330A5[rec->state];
+        ((St1aSpriteFxRec *)rec)->fx_phase = (((St1aSpriteFxRec *)rec)->fx_phase + 8) & 0x3F;
         func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             effect = (StgFx *)func_80031618();
@@ -2021,22 +2052,22 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
                 effect->f2 = 0xF;
                 effect->f3 = 4;
                 effect->f0C = 0;
-                effect->f1C = *(u16 *)&rec->f90;
-                effect->f1E = *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */;
-                effect->f20 = *(u16 *)&rec->f94;
+                effect->f1C = ((St1aSpriteFxRec *)rec)->fx_x;
+                effect->f1E = ((St1aSpriteFxRec *)rec)->fx_y;
+                effect->f20 = ((St1aSpriteFxRec *)rec)->fx_z;
                 rec->f0E = 2;
             }
         }
-        *(u16 *)&rec->f90 = rec->pos.x;
-        *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = rec->pos.y;
-        *(u16 *)&rec->f94 = rec->pos.z;
+        ((St1aSpriteFxRec *)rec)->fx_x = rec->pos.x;
+        ((St1aSpriteFxRec *)rec)->fx_y = rec->pos.y;
+        ((St1aSpriteFxRec *)rec)->fx_z = rec->pos.z;
     }
     if (Contact_probe_actor((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
         rec->f08 = 4;
-        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;
+        ((StgEffectMotionRec *)rec)->shape_u = 0;
+        ((StgEffectMotionRec *)rec)->shape_v = 0x40;
     } else if (rec->f00 & 1) {
-        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&rec->pos, ((St1aSpriteFxRec *)rec)->fx_size + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
     rec->f9C = 0;
 }
@@ -2291,16 +2322,16 @@ void Stg_hoverer_run(ObjHdr *h) {
     s32 fixed_w;
     s32 scale;
 
-    *(Bytes8 *)((u8 *)record + 0x2C) = *(Bytes8 *)((u8 *)record + 0x14); /* PS1-layout */
+    ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
     fixed_x = record->f1C;
     fixed_y = (s32)record->f20;
     fixed_z = (s32)record->f24;
     fixed_w = (s32)record->f28;
     record->f34 = fixed_x;
-    *(s32 *)((u8 *)record + 0x38) = fixed_y; /* PS1-layout */
-    *(s32 *)((u8 *)record + 0x3C) = fixed_z; /* PS1-layout */
+    ((StgMove *)record)->fix2.y = fixed_y;
+    ((StgMove *)record)->fix2.z = fixed_z;
     record->f40 = fixed_w;
-    *(Bytes8 *)((u8 *)record + 0x5C) = *(Bytes8 *)((u8 *)record + 0x54); /* PS1-layout */
+    ((StgMove *)record)->rot2 = ((StgMove *)record)->rot;
     PS1_FN(StgFn, St1a_hoverer_handlers[record->f08])(record);
     *(Bytes8 *)((u8 *)record + 0xAC) = *(Bytes8 *)((u8 *)record + 0x14); /* PS1-layout */
     matrix = (MATRIX *)((u8 *)record + 0x8C); /* PS1-layout */
@@ -2771,7 +2802,6 @@ void St1a_fx_spawn_kind5_f3_2_at_pos(StgRec *record) {
  * f38 = pos). */
 void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
-    StgPos *ang;
     StgFx *fx;
     u32 z;
     u32 x;
@@ -2783,10 +2813,9 @@ void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     }
     m->fix2 = m->fix;
     m->pos2 = m->pos;
-    ang = (StgPos *)((u8 *)rec + 0x44); /* PS1-layout */
-    m->fix.x = m->fix.x + (s32)((u32)ang->x << 0xC);
-    m->fix.y = m->fix.y + (s32)((u32)ang->y << 0xC);
-    m->fix.z = m->fix.z + (s32)((u32)ang->z << 0xC);
+    m->fix.x = m->fix.x + (s32)((u32)rec->vel_x << 0xC);
+    m->fix.y = m->fix.y + (s32)((u32)rec->vel_y << 0xC);
+    m->fix.z = m->fix.z + (s32)((u32)rec->vel_z << 0xC);
     x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
     y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
@@ -2848,19 +2877,6 @@ STATIC_ASSERT(STG_OFF(St1aCarriedShot, fog) == 0x2C, st1a_carried_shot_fog);
 STATIC_ASSERT(STG_OFF(St1aCarriedShot, direction) == 0x44, st1a_carried_shot_direction);
 STATIC_ASSERT(STG_OFF(St1aCarriedShot, saved_direction) == 0xCC, st1a_carried_shot_saved_direction);
 
-typedef struct {
-    STG_REC_HEAD_PREFIX
-    u8 f0F;
-    STG_REC_010
-    STG_REC_0C4_GENERIC
-    STG_REC_0CC
-    SVECTOR f180[11];
-    StgPos point_a;
-    u8 pad1E0[0x18];
-    StgPos attachment;
-} St1aCarrier;
-PS1_LAYOUT(St1aCarrier, 0x200);
-STATIC_ASSERT(STG_OFF(St1aCarrier, attachment) == 0x1F8, st1a_carrier_attachment);
 extern u8 D_8013311C[];
 void MainGate_set_matrix_from_velocity(StgRec *arg0);
 
@@ -2941,7 +2957,7 @@ void St1a_step_carried_shot(StgRec *record) {
         record->fB2 += 0x10;
     }
     record->f0B++;
-    m->pos = *(StgPos *)(PS1_P(u8, record->fD4) + 0x1F8); /* PS1-layout */
+    m->pos = PS1_P(St1aCarrier, record->fD4)->attachment;
     *(s16 *)((u8 *)record + 0xAC) = m->pos.x; /* PS1-layout */
     record->fAE = m->pos.y;
     record->fB0 = m->pos.z;
@@ -2958,7 +2974,7 @@ void St1a_step_carried_shot(StgRec *record) {
         dir.vy = target->y - m->pos.y;
         dir.vz = target->z - m->pos.z;
         VectorNormalS(&dir, (SVECTOR *)((u8 *)record + 0x44)); /* PS1-layout */
-        *(StgPos *)((u8 *)record + 0xCC) = *(StgPos *)((u8 *)record + 0x44); /* PS1-layout */
+        ((St1aCarriedShot *)record)->saved_direction = ((St1aCarriedShot *)record)->direction;
         unit = *(SVECTOR *)((u8 *)record + 0xCC); /* PS1-layout */
         record->f6E = D_80133128;
         speed = (s16)D_80133128; /* kept as written: cast `(s16)` removed changes 19 lines (608 -> 604 B) */
@@ -3461,7 +3477,7 @@ void Stg_step_owner_driven_part(StgRec *part) {
         *(StgPos32 *)((u8 *)part + 0x8C) = *(StgPos32 *)owner_row; /* PS1-layout */
         *(StgPos32 *)((u8 *)part + 0x9C) = *(StgPos32 *)(owner_row + 0x10); /* PS1-layout */
     }
-    *(StgPos *)((u8 *)part + 0xAC) = part->pos; /* PS1-layout */
+    ((St1aHomingRec *)part)->origin = part->pos;
     part->fB2 = (s8)(u8)part->f0D; /* the original reads the byte unsigned (lbu) and sign-extends it again */
     if (part_state->flags & 1) {
         part->f09 = 0;
