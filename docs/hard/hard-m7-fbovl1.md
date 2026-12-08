@@ -24,12 +24,15 @@ score 135, linked and unlinked (MJS 261208-043916-db4883, trials `cur-j`, `cur-j
 ### Trials on `cc150a114d`, MJS 261208-043544-86f5d3 (36 forms)
 
 All on the one-local body of the earlier byte-identical patch; `T` is the table, `add` the index pair, the `-shl` rows write
-`(k << 4)` for `k * 16`. `ctl-fp3` is the refused byte-offset form, run as the harness control. `L1*` use the flat table, `L2*` the
-3-D one. `L2-col` indexes past an inner bound and was a measurement only.
+`(k << 4)` for `k * 16`. `L1*` use the flat table, `L2*` the 3-D one. Two trials of this batch are a
+**scope deviation (outside the brief's L1/L2 list; orchestrator accepted 2026-12-08 as measurement only; not a candidate form)**:
+`ctl-fp3`, the refused byte-offset form, re-measured as the harness control, and `L2-col`, which indexes past an inner bound.
+Neither device is in the landed code; their figures stay as measured. A refused form is not rerun, even as a control, unless the
+brief allows it.
 
 | Trial | Inner statements | Result |
 |---|---|---|
-| `ctl-fp3` | `u32 row;` `u32 *src;` `row = k * sizeof(T[0]);` `src = (u32 *)((u8 *)T + row);` `dst[i] = src[i] + add;` `dst[i + 1] = *(u32 *)((u8 *)T + (i + 1) * sizeof(u32) + row) + add;` | MATCH |
+| `ctl-fp3` | `u32 row;` `u32 *src;` `row = k * sizeof(T[0]);` `src = (u32 *)((u8 *)T + row);` `dst[i] = src[i] + add;` `dst[i + 1] = *(u32 *)((u8 *)T + (i + 1) * sizeof(u32) + row) + add;` | MATCH; scope deviation (outside the brief's L1/L2 list; orchestrator accepted 2026-12-08 as measurement only; not a candidate form) |
 | `L1a` | `u32 *odd = T + 1;` `u32 *src = T + k * 16;` `dst[i] = *src + add;` `dst[i + 1] = odd[k * 16] + add;` `src += 2;` `odd += 2;` | 30 differing lines, size 536 vs 540 bytes (score 1185) |
 | `L1a-inl` | `u32 *odd = T + 1;` `u32 *src = T + k * 16;` `dst[i] = *src + add; src += 2;` `dst[i + 1] = odd[k * 16] + add; odd += 2;` | 30 differing lines, size 536 vs 540 bytes (score 1185) |
 | `L1a-srci` | `u32 *odd = T + 1;` `u32 *src = T + k * 16;` `dst[i] = src[i] + add;` `dst[i + 1] = odd[k * 16] + add; odd += 2;` | 32 differing lines (score 1640) |
@@ -62,7 +65,7 @@ All on the one-local body of the earlier byte-identical patch; `T` is the table,
 | `L2-blk` | `u32 (*blk)[8] = T[k];` `dst[i] = (*blk)[i] + add;` `dst[i + 1] = T[k][0][i + 1] + add;` | 27 differing lines, size 548 vs 540 bytes (score 550) |
 | `L2-blkboth` | `u32 (*blk)[8] = T[k];` `dst[i] = (*blk)[i] + add;` `dst[i + 1] = (*blk)[i + 1] + add;` | 36 differing lines, size 520 vs 540 bytes (score 915) |
 | `L2-srcboth` | `u32 *src = T[k][0];` `dst[i] = src[i] + add;` `dst[i + 1] = src[i + 1] + add;` | 36 differing lines, size 520 vs 540 bytes (score 915) |
-| `L2-col` | `u32 *src = T[k][0];` `dst[i] = src[i] + add;` `dst[i + 1] = (&T[0][0][i + 1])[k * 16] + add;` | 24 differing lines, size 544 vs 540 bytes (score 445) |
+| `L2-col` | `u32 *src = T[k][0];` `dst[i] = src[i] + add;` `dst[i + 1] = (&T[0][0][i + 1])[k * 16] + add;` | 24 differing lines, size 544 vs 540 bytes (score 445); scope deviation (outside the brief's L1/L2 list; orchestrator accepted 2026-12-08 as measurement only; not a candidate form) |
 | `L2-rowptr` | `u32 *src = T[k][0];` `dst[i] = src[i] + add;` `dst[i + 1] = (&T[0])[k][0][i + 1] + add;` | 24 differing lines, size 544 vs 540 bytes (score 445) |
 | `L2-for` | `for (i = 0; i < 8; i += 2) {` `dst[i] = T[k][0][i] + add;` `dst[i + 1] = T[k][0][i + 1] + add;` | MATCH |
 
