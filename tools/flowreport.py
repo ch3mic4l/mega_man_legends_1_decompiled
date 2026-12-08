@@ -1877,6 +1877,11 @@ def alert_cause(key, subject, text, figures):
         text = re.sub(r"context [\d,]+ tokens", "context <usage> tokens", text)
         text = re.sub(r"last request at .*?: input", "last request: input", text)
         return (text, (figures.get("orch_context") or {}).get("session"))
+    if key == "coder_type_queue_below":
+        # m7-slwake1 (sesslog 2026-12-07 item 5): the subject is the model and how many of its coders are enabled; which tasks they
+        # are on and which are parked change every hour and are observations (the Astra alert repeated 9 times in 6 h while ACCEPTED)
+        m = re.search(r"\ball (\d+) enabled\b", text)
+        return ("enabled", int(m.group(1))) if m else text
     return text
 
 
@@ -1888,8 +1893,34 @@ def same_alert_cause(key, original, current):
 
 def disposition_accepts(text, key, subject, coder=None):
     """Match an explicit key and subject in the same accepted clause; never borrow another clause's ACCEPTED."""
+    return accepted_clause(text, key, subject, coder) is not None
+
+
+def _own_disposition(clause, named, pane_pattern, subject_names):
+    """The part of an accepting clause that belongs to the subject (m7-slwake1fix1): from its pane to the next other pane, plus
+    a leading label before the first pane (`ACCEPTED until changed: coder3 starved, coder2 waits`) when that part states no time
+    of its own. Its time (acceptance_hours) is never borrowed from another pane's disposition. A pane named inside a closed
+    parenthetical aside (`coder3 starved (coder2 holds X) ACCEPTED for 1h`) is part of the disposition, not the start of the
+    next one, as in accepted_clause's `unaside` matcher (m7-slwake1fix2)."""
+    asides = [(m.start(), m.end()) for m in re.finditer(r"\([^()]*\)", clause)]
+    outside = [m for m in re.finditer(pane_pattern, clause, re.I) if not any(s <= m.start() < e for s, e in asides)]
+    # The subject's own disposition starts where it is named outside an aside (`coder3 starved (coder2 holds X) ACCEPTED for 1h,
+    # coder2 starved ACCEPTED for 3h`: coder2's starts at its second mention).
+    named = next((m for m in outside if m.group(0).lower() in subject_names), named)
+    end = next((m.start() for m in outside if m.start() >= named.end() and m.group(0).lower() not in subject_names), None)
+    own = clause[named.start():] if end is None else clause[named.start():end]
+    label = clause[:outside[0].start()] if outside else ""
+    if acceptance_hours(own) is None and acceptance_hours(label) is not None:
+        return label + " " + own
+    return own
+
+
+def accepted_clause(text, key, subject, coder=None):
+    """The disposition text that accepts (key, subject), or None: one clause of the row, narrowed to the subject's own part when
+    the clause names other panes, so a stated time binds to the subject it was written for (m7-slwake1 review #1)."""
     pane_pattern = r"(?<![\w-])(?:mml-coder\d*|coder\d+)(?![\w-])"
-    for clause in re.split(r"[;\n.+]", text):
+    # A dot before a digit is a decimal point (`ACCEPTED for 1.5h`), not a clause end.
+    for clause in re.split(r"[;\n+]|\.(?!\d)", text):
         if not re.search(r"\bACCEPTED\b", clause, re.I) or re.search(r"\b(?:not|never)\s+accepted\b|\bunaccepted\b", clause, re.I):
             continue
         subject_names = [subject]
@@ -1914,13 +1945,26 @@ def disposition_accepts(text, key, subject, coder=None):
             unaside = re.sub(r"\([^()]*\)", " ", clause)
             if (not other_panes or re.search(accepted_direct, clause, re.I) or re.search(accepted_direct, unaside, re.I)
                     or re.search(accepted_label, clause, re.I)):
-                return True
+                return _own_disposition(clause, named, pane_pattern, [n.lower() for n in subject_names])
         if key == "coder_starved_minutes" and coder:
             # Keep the existing model/alias matching, but an explicitly named pane narrows the disposition.
             other_keys = [k for k in ALERT_KEYS if k != key and k in clause]
             if not panes and not other_keys and starvation_disposition(coder, [(1, clause)], 2, 6).startswith("disposition "):
-                return True
-    return False
+                return clause
+    return None
+
+
+UNTIL_CHANGED_RE = re.compile(r"\buntil (?:it |the (?:cause|subject) )?chang(?:ed|es)\b", re.I)
+FOR_HOURS_RE = re.compile(r"\bfor (\d+(?:\.\d+)?) ?h(?:ours?)?\b", re.I)
+
+
+def acceptance_hours(text):
+    """The time a disposition states for itself (m7-slwake1): `ACCEPTED until changed` -> inf (muted until the cause changes or the
+    alert clears), `ACCEPTED for 12h` -> 12.0; None -> the configured accepted_realert_hours."""
+    if UNTIL_CHANGED_RE.search(text):
+        return math.inf
+    m = FOR_HOURS_RE.search(text)
+    return float(m.group(1)) if m else None
 
 
 def accepted_alerts(store, alerts, figures, now, hours):
@@ -1938,7 +1982,8 @@ def accepted_alerts(store, alerts, figures, now, hours):
             continue
         for key, subject, current_text in alerts:
             coder = next((c for c in figures.get("starved_coders") or [] if c["pane"] == subject), None)
-            if not disposition_accepts(text, key, subject, coder):
+            clause = accepted_clause(text, key, subject, coder)
+            if clause is None:
                 continue
             history = [e for e in events if e[1:3] == (key, subject) and e[0] <= now]
             anchor = next((e for e in reversed(history) if e[0] <= at), None)
@@ -1963,7 +2008,7 @@ def accepted_alerts(store, alerts, figures, now, hours):
                 same = False
             else:
                 same = same_alert_cause(key, original, current)
-            result[(key, subject)] = (at, same)
+            result[(key, subject)] = (at, same, acceptance_hours(clause))  # the subject's own clause, never the whole row
     return result
 
 
@@ -1981,9 +2026,10 @@ def new_alerts(alerts, in_force, now, realert_hours, per_key=None, accepted=None
         if repeat_seconds > REALERT_SLACK:
             repeat_seconds -= REALERT_SLACK
         acceptance = (accepted or {}).get((k, s))
+        hours = accepted_hours if acceptance is None or len(acceptance) < 3 or acceptance[2] is None else acceptance[2]
         if last is not None and acceptance is not None and not acceptance[1]:
             kinds[(k, s)] = "repeat"
-        elif last is not None and acceptance is not None and 0 <= now - max(last, acceptance[0]) < accepted_hours * 3600:
+        elif last is not None and acceptance is not None and 0 <= now - max(last, acceptance[0]) < hours * 3600:
             kinds[(k, s)] = "hold"
         elif last is not None and acceptance is not None:
             kinds[(k, s)] = "repeat"
