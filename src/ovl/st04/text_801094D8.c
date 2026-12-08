@@ -261,13 +261,13 @@ void Stg_award_a_turn(StgRec *obj) {
     case 2:
         if ((s8)obj->f0F != obj->f0B) {
             STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
-            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            obj->f1C = 0;
+            obj->f20 = 0x1000;
+            obj->f24 = 0;
+            obj->f28 = 0x1000;
+            obj->f2C = 0;
+            obj->f30 = 0;
+            obj->f34 = 0;
             idx = obj->f0B & 7;
             rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
             RotMatrixZ(St04_award_a_roll_angles[idx] >> 2, rot);
