@@ -15,6 +15,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
+#include "ovl/st1b_route.h"
 #include "stgreq_ids.h"
 
 /* Moves the actor during animation 7, then turns and starts
@@ -140,7 +141,7 @@ void Stg_route_actor_init(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->accel_x = 2;
     func_8002F9C4((u8 *)obj, NULL);
-    *(u8 *)((u8 *)obj + 0xEC) = 1; /* PS1-layout */
+    ((St1bRoute *)((u8 *)obj + 0xCC))->point = 1; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0xEA) = 0x140; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */);
     scale[0] = 0x200;
@@ -153,7 +154,7 @@ void Stg_route_actor_init(StgRec *obj) {
     obj->f08 = 1;
     obj->f09 = 0;
     obj->fB4 = 0x808080;
-    *(u8 *)((u8 *)obj + 0xEE) = 0xF; /* PS1-layout */
+    ((St1bRoute *)((u8 *)obj + 0xCC))->link_bits = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xEF) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)obj + 0xF1) = 0; /* PS1-layout */
@@ -244,17 +245,6 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
         }
     }
 }
-
-/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
-typedef struct {
-    u8 pad0[0x18];
-    s16 heading; /* 0x18 (StgRec +0xE4) */
-    s16 f1A;     /* 0x1A */
-    s16 f1C;     /* 0x1C */
-    u8 pad1E[0x2];
-    u8 point;    /* 0x20, index into St1b_route_points (8 B each) */
-} St1bRoute;
-PS1_LAYOUT(St1bRoute, 0x22);
 
 /* f56 = Bearing_between_svec(rec+0x14, St1b_route_points + route->point * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(St1b_route_points + i * 8 - 8, St1b_route_points + i * 8), with i = route->point (St1bRoute at +0xCC).
  * Slot 0 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */

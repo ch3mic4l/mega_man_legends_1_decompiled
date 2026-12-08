@@ -48,6 +48,13 @@ the tip names another job or revision, the pending retest is dropped uncounted (
 only when the tip already names it and its job tested the tip's revision, else dropped (m7-orchharden1).
 
 tools/orch_wake.py does not wake for a NO VERDICT tip test while a retest is still due here (`retest_due`) and an automerge runs.
+
+Push (m7-sluser1; CLAUDE.md golden rule 2: the orchestrator pushes the integration branch after each merged gate, done by its service):
+with `automerge: {push: true}` in `config/orch.yaml` (default false; the orchestrator flips it in the untracked overlay
+`config/local/orch.local.yaml`, read again before each push), a merge that ends `merged` or `already in` is followed by
+`git push --porcelain REMOTE refs/heads/BRANCH:refs/heads/BRANCH` (REMOTE `automerge.remote`, default origin): never forced, the hooks
+run (pre-push hygiene: the checks of the orchestrator's own push), and only when the branch still names the merged commit. The event
+line ends `; pushed REMOTE/BRANCH`, `; push FAILED (exit N): LAST LINE` or `; push skipped: WHY`; with the flag off nothing is added.
 """
 from branches import integration_branch
 import argparse
@@ -218,6 +225,26 @@ class Shell:
     def head(self):
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=self.root, capture_output=True, text=True).stdout.strip()
 
+    def push_config(self):
+        """(push?, remote) from config/orch.yaml and its overlay; ValueError when unreadable. A missing file is push off."""
+        return push_config(self.root)
+
+    def branch_sha(self, branch):
+        r = subprocess.run(["git", "rev-parse", "--verify", "-q", f"refs/heads/{branch}"], cwd=self.root, capture_output=True, text=True,
+                           timeout=60)
+        return r.stdout.strip() if r.returncode == 0 else None
+
+    def push(self, remote, branch):
+        """A plain push (never forced; the hooks run) -> (exit code, output)."""
+        try:
+            r = subprocess.run(["git", "push", "--porcelain", remote, f"refs/heads/{branch}:refs/heads/{branch}"], cwd=self.root,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=1800)
+        except subprocess.TimeoutExpired:
+            return 124, "git push timed out after 1800 s"
+        except OSError as e:
+            return 127, str(e)
+        return r.returncode, r.stdout
+
     def merge_open(self):
         return (self.root / ".git/MERGE_HEAD").exists() or (self.root / ".team/orch/merge-conflict").exists()
 
@@ -235,6 +262,49 @@ class Shell:
         if h.returncode or st.returncode:
             return None
         return hashlib.sha256((h.stdout + "\0" + st.stdout).encode()).hexdigest()
+
+
+ORCH_CONFIG = "config/orch.yaml"
+
+
+def push_config(root=ROOT):
+    """(push?, remote) of `automerge` in config/orch.yaml with its overlay; a missing file is (False, "origin"); ValueError when the
+    file or overlay cannot be read, the file or its `automerge` section is not a mapping (an overlay's `automerge: true`, a string or a
+    list replaces the tracked mapping; m7-sluser1fix1), or `push` is not a boolean. An absent or empty section is the defaults."""
+    p = Path(root) / ORCH_CONFIG
+    if not p.exists():
+        return False, "origin"
+    import cfgoverlay                                        # PyYAML: only when there is a config to read
+    try:
+        cfg = cfgoverlay.load(p).get("automerge")           # load() refuses a file or overlay that is not a mapping
+    except cfgoverlay.OverlayError as e:
+        raise ValueError(str(e))
+    cfg = {} if cfg is None else cfg
+    if not isinstance(cfg, dict):
+        raise ValueError(f"{p}: automerge must be a mapping (with its overlay), not {type(cfg).__name__} {str(cfg)[:40]!r}")
+    push, remote = cfg.get("push", False), cfg.get("remote", "origin")
+    if not isinstance(push, bool) or not isinstance(remote, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", remote):
+        raise ValueError(f"{p}: automerge.push must be true/false and automerge.remote a remote name")
+    return push, remote
+
+
+def push_after_merge(sh, sha):
+    """The push suffix of a merged event ('' with the flag off)."""
+    try:
+        push, remote = sh.push_config()
+    except ValueError as e:
+        return f"; push skipped: {str(e)[:200]}"
+    if not push:
+        return ""
+    branch = integration_branch()
+    at = sh.branch_sha(branch)
+    if not at or not sha or not at.lower().startswith(sha.lower()):
+        return f"; push skipped: {branch} is at {(at or '?')[:10]}, not the merged {sha}"
+    rc, out = sh.push(remote, branch)
+    if rc == 0:
+        return f"; pushed {remote}/{branch}"
+    last = [x for x in out.splitlines() if x.strip()]
+    return f"; push FAILED (exit {rc}): {last[-1][:200] if last else 'no output'}"
 
 
 def attach(sh, tip, p):
@@ -455,8 +525,9 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     contained = re.search(r"^tip ([0-9a-f]{40}) already in " + re.escape(integration_branch()) + r" at [0-9a-f]+: no checks$", output, re.M)
     if contained and contained.group(1).startswith(rev.lower()):
         outcome = "marked merged, no checks" if ok else f"no checks; but `servbot tip merged {t['id']}` failed: {err[:160]}"
-        return f"AUTOMERGE tip {t['id']} already in {integration_branch()} at {sha}: {outcome}", tail
-    return f"AUTOMERGE merged {lane} {rev} (tip {t['id']}) as {sha}" + ("" if ok else f"; but `servbot tip merged {t['id']}` failed: {err[:160]}"), tail
+        return f"AUTOMERGE tip {t['id']} already in {integration_branch()} at {sha}: {outcome}" + push_after_merge(sh, sha), tail
+    return (f"AUTOMERGE merged {lane} {rev} (tip {t['id']}) as {sha}" + ("" if ok else f"; but `servbot tip merged {t['id']}` failed: {err[:160]}")
+            + push_after_merge(sh, sha)), tail
 
 
 def main(argv=None):
