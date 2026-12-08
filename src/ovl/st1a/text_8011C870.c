@@ -910,10 +910,10 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                     secondary_effect->kind = 1;
                     secondary_effect->f2 = 0x33;
                     secondary_effect->f3 = 0xFC;
-                    *(s16 *)((u8 *)secondary_effect + 0x14) = 0xFF; /* PS1-layout */
-                    *(s16 *)((u8 *)secondary_effect + 0x16) = 0x10; /* PS1-layout */
-                    *(s16 *)((u8 *)secondary_effect + 0x18) = 0x10; /* PS1-layout */
-                    *(s16 *)((u8 *)secondary_effect + 0x1A) = 0x500; /* PS1-layout */
+                    ((StgRec *)secondary_effect)->pos.x = 0xFF;
+                    ((StgRec *)secondary_effect)->pos.y = 0x10;
+                    ((StgRec *)secondary_effect)->pos.z = 0x10;
+                    ((StgRec *)secondary_effect)->pos.w = 0x500;
                     secondary_effect->f0B = 0x1E;
                     secondary_effect->f0A = 0;
                 }
@@ -942,7 +942,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                     secondary_effect->kind = 1;
                     secondary_effect->f2 = 0x32;
                     secondary_effect->f3 = 0;
-                    *(StgPos *)((u8 *)secondary_effect + 0x14) = PS1_P(StgFx, attack->fD0)->f38; /* PS1-layout */
+                    ((StgRec *)secondary_effect)->pos = PS1_P(StgFx, attack->fD0)->f38;
                 }
             }
         }
@@ -956,10 +956,10 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
                 secondary_effect->kind = 1;
                 secondary_effect->f2 = 0x33;
                 secondary_effect->f3 = 0xFC;
-                *(s16 *)((u8 *)secondary_effect + 0x16) = 0x10; /* PS1-layout */
-                *(s16 *)((u8 *)secondary_effect + 0x18) = 0x10; /* PS1-layout */
-                *(s16 *)((u8 *)secondary_effect + 0x1A) = 0x3E8; /* PS1-layout */
-                *(s16 *)((u8 *)secondary_effect + 0x14) = 0; /* PS1-layout */
+                ((StgRec *)secondary_effect)->pos.y = 0x10;
+                ((StgRec *)secondary_effect)->pos.z = 0x10;
+                ((StgRec *)secondary_effect)->pos.w = 0x3E8;
+                ((StgRec *)secondary_effect)->pos.x = 0;
                 secondary_effect->f0B = 0x1E;
                 secondary_effect->f0A = 0;
             }
