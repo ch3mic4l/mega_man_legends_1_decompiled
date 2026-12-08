@@ -307,7 +307,7 @@ def num(s):
 
 class Access:
     __slots__ = ("key", "path", "tname", "member", "off", "width", "signed", "aggregate", "size", "cast", "macro", "view", "line", "why",
-                 "raw", "owner", "store", "base", "offs")
+                 "raw", "owner", "store", "base", "offs", "rmw", "register")
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -317,9 +317,20 @@ class Access:
 class Func:
     """One function's text with its declarations, for resolving accesses."""
 
-    def __init__(self, name, text, first_line, db):
+    def __init__(self, name, text, first_line, db, globals_text=""):
         self.name, self.text, self.first, self.db = name, text, first_line, db
-        self.types, inits = extentlint.decl_info(text)
+        self.types = global_types(globals_text)
+        local_types, inits = extentlint.decl_info(text)
+        self.types.update(local_types)
+        # Only a direct ABI parameter has a register identity we can establish
+        # without data-flow analysis. Unknown/local/global bases fail closed in M33.
+        signature = text[:text.find("{")]
+        params = signature[signature.find("(") + 1:signature.rfind(")")].split(",")
+        self.registers = {}
+        for i, param in enumerate(params[:4]):
+            m = re.search(r"\b(\w+)\s*(?:\[[^]]*\])?\s*$", param)
+            if m:
+                self.registers[m.group(1)] = 4 + i
         self.views, self.scalar_views = {}, {}
         for v, init in inits.items():
             m = VIEW_INIT.match(re.sub(r"\s+", " ", init.strip()))
@@ -378,7 +389,7 @@ class Func:
             close = extentlint.match_close(line, m.end() - 1)
             if close < 0:
                 close = len(line)
-            macro_spans.append((m.end(), close))
+            macro_spans.append((m.end(), close, "_SET_" in m.group(0)))
         for m in TYPED.finditer(line):
             ctype, cvar, var, chain = m.group(1), m.group(2), m.group(3), m.group(4)
             start = m.start()
@@ -387,13 +398,11 @@ class Func:
                 continue                                         # an address, not an access
             if var and (var in extentlint.KEYWORDS or var in SCALAR):
                 continue
-            if var and var not in self.types:
-                continue                                         # a global or a macro: not a record access of this function
             tname = ctype or self.types.get(var)
             base = cvar or var
             cm = re.search(r"\(\s*(\w+)\s*\)\s*$", before)
             cast = cm.group(1) if cm and cm.group(1) in SCALAR else None
-            in_macro = any(a <= start < b for a, b in macro_spans)
+            in_macro = any(a <= start < b for a, b, _ in macro_spans)
             if not ctype and tname in SCALAR:
                 continue
             r = self.chain(tname, chain, True)
@@ -410,11 +419,16 @@ class Func:
                 agg, (w, sg) = False, SCALAR[ty]
             view = self.views.get(base) if not ctype else None
             after, pre = line[m.end():], before
+            rmw = bool(re.match(r"\s*(?:\+\+|--|(?:<<|>>|[+*/%&|^\-])=)", after)
+                       or re.search(r"(?:\+\+|--)\s*$", pre))
             store = re.match(r"\s*=(?!=)", after) is not None and not re.search(r"(\+\+|--)\s*$", pre)
+            if in_macro:
+                store = any(a <= start < b and is_set for a, b, is_set in macro_spans)
             vbase = base if view is None else f"{self.raw_base(base)}"
             voff = off if view is None else view + off
             out.append(Access(key=f"{vbase}:{voff:#x}:{w}:{sg}:{cast}:{'s' if store else 'l'}", store=store, base=base, path=path, tname=tname, member=member, off=off, width=w, signed=sg,
-                              aggregate=agg, size=size, cast=cast, macro=in_macro, view=view, line=line_no, raw=False, owner=owner))
+                              aggregate=agg, size=size, cast=cast, macro=in_macro, view=view, line=line_no, raw=False, owner=owner,
+                              rmw=rmw, register=self.registers.get(base)))
         if with_raw:
             for pat in RAW:
                 for m in pat.finditer(line):
@@ -422,14 +436,16 @@ class Func:
                         w, sg = SCALAR[m.group(1)]
                         store = re.match(r"\s*=(?!=)", line[m.end():]) is not None
                         out.append(Access(key=f"raw:{m.group(1)}:{m.group(2)}+{num(m.group(3)):#x}", path=m.group(0), off=num(m.group(3)),
-                                          width=w, signed=sg, line=line_no, raw=True, aggregate=False, store=store))
+                                          width=w, signed=sg, line=line_no, raw=True, aggregate=False, store=store,
+                                          base=m.group(2), owner=self.types.get(m.group(2)), register=self.registers.get(m.group(2))))
             for v, (ty, base_off) in self.scalar_views.items():
                 for m in re.finditer(r"(?<![\w.>])" + re.escape(v) + r"\s*\[\s*(" + NUM + r")\s*\]", line):
                     w, sg = SCALAR[ty]
                     k = num(m.group(1)) * w
                     store = re.match(r"\s*=(?!=)", line[m.end():]) is not None
                     out.append(Access(key=f"raw:{ty}:{v}[{k:#x}]", path=m.group(0), off=base_off + k, offs=(k, base_off + k), width=w, signed=sg,
-                                      line=line_no, raw=True, aggregate=False, store=store))
+                                      line=line_no, raw=True, aggregate=False, store=store, base=self.raw_base(v),
+                                      owner=self.types.get(self.raw_base(v)), register=self.registers.get(self.raw_base(v))))
             for m in RAW_INDEX.finditer(line):
                 if m.group(3) in self.scalar_views:
                     continue
@@ -451,12 +467,50 @@ def functions(text, db):
     import tablecheck
     lines = text.split("\n")
     out = {}
-    for name, i, k in tablecheck._function_spans(lines):
-        out.setdefault(name, Func(name, "\n".join(lines[i:k + 1]) + "\n", i + 1, db))
+    spans = list(tablecheck._function_spans(lines))
+    global_lines = list(lines)
+    for _, i, k in spans:
+        global_lines[i:k + 1] = [""] * (k + 1 - i)
+    globals_text = "\n".join(global_lines)
+    for name, i, k in spans:
+        out.setdefault(name, Func(name, "\n".join(lines[i:k + 1]) + "\n", i + 1, db, globals_text))
     return out
 
 
 # --- the checks -----------------------------------------------------------------------------------------------------
+def global_types(text):
+    """Read top-level declarations, excluding record members and function bodies."""
+    text = re.sub(r"^\s*#.*$", "", strip(ps1_branch(text)), flags=re.M)
+    depth, chunk, types = 0, "", {}
+    for char in text:
+        if char == "{":
+            depth += 1
+            chunk = ""
+        elif char == "}":
+            depth -= 1
+            chunk = ""
+        elif depth == 0:
+            if char == ";":
+                declaration = extentlint.read_decl(chunk.strip())
+                if declaration:
+                    ty, variables = declaration
+                    types.update((name, ty) for name, stars, _, _ in variables if stars)
+                chunk = ""
+            else:
+                chunk += char
+    return types
+
+
+def functions_with_headers(text, db, headers):
+    """Resolve file-scope and shared-header declarations before local shadowing."""
+    fs = functions(text, db)
+    declarations = "\n".join(headers.values())
+    header_types = global_types(declarations)
+    for f in fs.values():
+        f.types = {**header_types, **f.types}
+    return fs
+
+
 def candidates(a):
     if a.offs:
         return set(a.offs)
@@ -500,6 +554,11 @@ def check_access(a, ops, others):
         same = [o for o in at if o.width == w]
     if not same:
         return (",".join(sorted({o.name for o in at})), "width", f"declared {SIGNED_NAME.get((w, sg), w)}, no {w}-byte access at the offset")
+    required = (True, False) if a.rmw else (not a.store,)
+    for load in required:
+        if not any(o.load == load for o in same):
+            return (",".join(sorted({o.name for o in same})), "unproven",
+                    "no matching " + ("load" if load else "store") + " for the source access")
     for o in same:
         if a.store or not o.load or o.signed is None or sg is None:
             continue
@@ -529,6 +588,8 @@ def range_findings(git, base, tip, objects, out):
         headers[rev] = {p: git.show(rev, p) or "" for p in hs if p.endswith(".h")}
     cfiles = [p for p in changed if p.startswith("src/") and p.endswith(".c") and not p.startswith("src/pc/")]
     hdrs = [p for p in changed if p.startswith("include/") and p.endswith(".h")]
+    if hdrs:
+        cfiles = [p for p in git.ls(tip, "src") if p.endswith(".c") and not p.startswith("src/pc/")]
     findings = []
 
     def emit(path, line, field, off, opcode, rule, detail):
@@ -566,13 +627,12 @@ def range_findings(git, base, tip, objects, out):
         if tip_text is None:
             continue
         tdb, bdb = db_for(tip, path, tip_text), db_for(base, path, base_text)
-        tf, bf = functions(tip_text, tdb), functions(base_text, bdb)
+        tf = functions_with_headers(tip_text, tdb, headers[tip])
+        bf = functions_with_headers(base_text, bdb, headers[base])
         tip_funcs[path] = tf
         fobj = objects.funcs(path)
         for name, f in tf.items():
             b = bf.get(name)
-            if b is not None and strip(b.text) == strip(f.text):
-                continue
             rem, add = removed_added(strip(b.text) if b else "", strip(f.text))
             base_keys = {}
             if b:
@@ -580,13 +640,20 @@ def range_findings(git, base, tip, objects, out):
                     base_keys[x.key] = base_keys.get(x.key, 0) + 1
             base_raw = [x for i, ln in enumerate(b.lines) if i in rem for x in b.accesses(i, ln) if x.raw] if b else []
             tip_all = f.all_accesses()
+            base_all = b.all_accesses() if b else []
+            def prior_access(x):
+                return next((y for y in base_all if not y.raw and not y.why and not x.why
+                             and y.base == x.base and y.path == x.path), None)
+            def retyped(x):
+                y = prior_access(x)
+                return y is not None and (y.off, y.width, y.signed, y.size) != (x.off, x.width, x.signed, x.size)
             seen = {}
             new = []
             for x in tip_all:
                 seen[x.key] = seen.get(x.key, 0) + 1
-                if x.raw or (x.line - f.first) not in add:
+                if x.raw:
                     continue
-                if seen[x.key] <= base_keys.get(x.key, 0):
+                if not retyped(x) and ((x.line - f.first) not in add or seen[x.key] <= base_keys.get(x.key, 0)):
                     continue
                 new.append(x)
             if not new:
@@ -609,6 +676,10 @@ def range_findings(git, base, tip, objects, out):
                     continue
                 if x.aggregate or x.signed is None:
                     continue
+                prior = prior_access(x)
+                if retyped(x) and prior.width == x.width and prior.signed != x.signed and (x.width == 4 or x.store):
+                    emit(path, x.line, x.path, x.off, "lw" if x.width == 4 else "-", "cast-sign",
+                         f"declared {SIGNED_NAME[(x.width, x.signed)]}, BASE field was {SIGNED_NAME.get((prior.width, prior.signed))}")
                 paired = [y for y in base_raw if y.off in candidates(x) and y.width == x.width and y.signed is not None and not y.why]
                 if paired and not any(y.signed == x.signed for y in paired) and x.width < 4 and not x.store:
                     continue                                       # a halfword/byte load: the opcode decided the signedness above
@@ -674,19 +745,19 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
             continue
         db = typedb(list(tip_headers.values()), text)
         fobj = objects.funcs(p)
-        for name, f in functions(text, db).items():
+        for name, f in functions_with_headers(text, db, tip_headers).items():
             named = re.search(r"\b" + re.escape(mname) + r"\b", f.text) is not None
             if named and addr.search(strip(f.text)) and tname in f.text:
                 addressed.add(name)
             hits = [x for x in f.all_accesses() if not x.why and not x.store and (
                 (named and not x.raw and x.owner == tname and x.member == mname)
-                or (x.raw and not aggregate and moff in candidates(x) and x.width == msz and x.signed == sg))]
+                or (x.raw and x.owner == tname and not aggregate and moff in candidates(x) and x.width == msz and x.signed == sg))]
             if not hits or fobj is None or name not in fobj:
                 continue
             for x in hits:
                 offs = candidates(x)
                 for o in fobj[name]:
-                    if not o.load:
+                    if not o.load or x.register is None or o.base != x.register:
                         continue
                     if aggregate:
                         ok = any(c <= o.off < c + msz for c in offs)

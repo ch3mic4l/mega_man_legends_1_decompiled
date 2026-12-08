@@ -246,3 +246,82 @@ def test_a_comment_line_inside_a_region_does_not_end_it():
            "typedef struct {\n    REG\n} T3;\nPS1_LAYOUT(T3, 8);\n")
     rec = subreclint.typedb([hdr], "").t["T3"]
     assert not rec.get("bad") and rec["members"]["c"][2] == 4
+
+
+def test_m33_unrelated_raw_packet_readers_do_not_count(tmp_path):
+    text = ('typedef struct {\n    s16 value;\n} NewRec;\n'
+            'void store(NewRec *r) {\n    r->value = 0;\n}\n'
+            'void a(u8 *packet) {\n    g(*(s16 *)((u8 *)packet + 0));\n}\n'
+            'void b(u8 *packet) {\n    g(*(s16 *)((u8 *)packet + 0));\n}\n')
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/b.c": text})
+    out = findings(repo, base, tip, {"store": [("sh", 0)], "a": [("lh", 0)], "b": [("lh", 0)]})
+    assert any('NewRec.value +0x0 lh M33: 0 reading' in x for x in out), out
+
+
+def test_m33_raw_record_readers_require_record_and_register(tmp_path):
+    text = ('typedef struct {\n    s16 value;\n} NewRec;\n'
+            'void a(NewRec *r) {\n    g(*(s16 *)((u8 *)r + 0));\n}\n'
+            'void b(NewRec *r) {\n    g(*(s16 *)((u8 *)r + 0));\n}\n')
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/b.c": text})
+    assert findings(repo, base, tip, {"a": [("lh", 0)], "b": [("lh", 0)]}) == []
+    out = findings(repo, base, tip, {"a": [("lh", 0, 5)], "b": [("lh", 0, 5)]})
+    assert any('M33: 0 reading' in x for x in out), out
+
+
+def test_access_requires_source_direction(tmp_path):
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
+    out = findings(repo, base, tip, {"rd1": [("sh", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+    assert any('unproven: no matching load' in x for x in out), out
+    tip = commit(repo, {"src/ovl/zz/a.c": TIP_C.replace('g(r->cnt);', 'r->cnt = 0;')}, 'store')
+    out = findings(repo, base, tip, {"rd1": [("lh", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+    assert any('unproven: no matching store' in x for x in out), out
+
+
+def test_read_modify_write_needs_both_directions(tmp_path):
+    for expression in ('r->cnt += 1;', 'r->cnt++;', '++r->cnt;'):
+        repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C.replace('g(r->cnt);', expression)})
+        for ops, missing in (([("lh", 2)], 'store'), ([("sh", 2)], 'load')):
+            out = findings(repo, base, tip, {"rd1": ops, "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+            assert any('unproven: no matching ' + missing in x for x in out), out
+        import shutil
+        shutil.rmtree(repo)
+
+
+def test_retyped_local_and_header_fields_check_unchanged_readers(tmp_path):
+    import shutil
+    for header in (False, True):
+        repo = tmp_path / 'r'
+        repo.mkdir()
+        git(repo, 'init', '-q', '-b', 'master')
+        git(repo, 'config', 'user.email', 't@example.invalid')
+        git(repo, 'config', 'user.name', 't')
+        decl = 'typedef struct {\n    s32 value;\n} WordRec;\n'
+        users = 'void a(WordRec *r) {\n    g(r->value);\n}\nvoid b(WordRec *r) {\n    g(r->value);\n}\n'
+        path = 'include/word.h' if header else 'src/ovl/zz/b.c'
+        files = {path: decl if header else decl + users}
+        if header:
+            files['src/ovl/zz/b.c'] = '#include "word.h"\n' + users
+        base = commit(repo, files, 'base')
+        tip = commit(repo, {path: files[path].replace('s32 value', 'u32 value')}, 'type only')
+        out = findings(repo, base, tip, {'a': [('lw', 0)], 'b': [('lw', 0)]})
+        assert sum('cast-sign:' in x for x in out) == 2, out
+        out = findings(repo, base, tip, {'a': [('lh', 0)], 'b': [('lh', 0)]})
+        assert sum(' width:' in x for x in out) == 2, out
+        shutil.rmtree(repo)
+
+
+def test_global_record_pointer_resolved_or_unproven(tmp_path):
+    import shutil
+    for declaration in ('Rec *global_rec;', 'extern Rec *global_rec;', 'Mystery *global_rec;', ''):
+        for header in (False, True):
+            tip_c = '#include "rec.h"\n' + ('' if header else declaration + '\n') + 'void rd1(void) {\n    g(global_rec->cnt);\n}\n'
+            files = {'src/ovl/zz/a.c': tip_c}
+            if header:
+                files['include/rec.h'] = HDR + declaration + '\n'
+            repo, base, tip = repo_with(tmp_path, files)
+            out = findings(repo, base, tip, {'rd1': [('lhu', 2)]})
+            if declaration.startswith(('Rec ', 'extern Rec ')):
+                assert any('Rec.cnt +0x2 lhu sign:' in x for x in out), out
+            else:
+                assert any('unproven:' in x and 'global_rec' in x for x in out), out
+            shutil.rmtree(repo)
