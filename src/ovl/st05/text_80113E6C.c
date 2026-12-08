@@ -1450,7 +1450,7 @@ extern const St05Hit4 St05_eligible_exits_zero; /* four zero bytes of .rodata, a
  * Clears the temporary blocked-direction mask and returns 4 if no link qualifies. */
 s32 St05_select_actor_exit_direction(StgRec *obj) {
     St05Hit4 eligible_exits = St05_eligible_exits_zero;
-    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout: sub-record at +0x308 */
+    St05WalkSub *sub = (St05WalkSub *)((u8 *)obj + 0x308); /* PS1-layout: sub-record at +0x308 */
     s16 eligible_count; /* eligible_count, direction and exit_index stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
     s16 direction; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
     s16 exit_index;
@@ -1458,7 +1458,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
 
     if (obj->f03 == 1) {
         u32 player_direction = (u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
-        exit_id = (PS1_P(s8, obj->f340) + player_direction)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
+        exit_id = PS1_P(St05WalkRow, obj->f340)->links[player_direction];
         if (exit_id != -1 && *(s8 *)((u8 *)obj + 0x351) != exit_id && !(*(u16 *)((u8 *)obj + 0x358) & (0x8000 >> player_direction))) { /* PS1-layout */
             eligible_exits.b[player_direction] = 1;
             eligible_count = 1;
@@ -1468,10 +1468,10 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
     eligible_count = 0;
     direction = 0;
     do { /* a do-while with direction++ at the end: the for form puts the skip branch on a different target */
-        exit_id = (PS1_P(s8, *(u32 *)(sub + 0x38)) + direction)[0xC]; /* PS1-layout */
+        exit_id = PS1_P(St05WalkRow, sub->current)->links[direction];
         if (exit_id != -1) {
-            if ((s8)sub[0x49] != exit_id) { /* PS1-layout */
-                if (!(*(u16 *)(sub + 0x50) & (0x8000 >> direction))) { /* PS1-layout */
+            if (*(s8 *)((u8 *)sub + 0x49) != exit_id) { /* PS1-layout: lb, existing previous_id is u8 */
+                if (!(sub->blocked & (0x8000 >> direction))) {
                     eligible_exits.b[direction] = 1;
                     eligible_count++;
                 }
@@ -1487,11 +1487,11 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
         }
     }
 clear_flags:
-    *(u16 *)(sub + 0x50) = 0; /* PS1-layout */
+    sub->blocked = 0;
     if (eligible_count == 0) {
         return 4;
     }
-    exit_index = (s32)(*(u16 *)(sub + 2) & 3) % eligible_count; /* PS1-layout */
+    exit_index = (s32)(sub->random & 3) % eligible_count;
     eligible_count = 0;
     for (direction = 0; direction < 4; direction++) {
         eligible_count += eligible_exits.b[direction];
