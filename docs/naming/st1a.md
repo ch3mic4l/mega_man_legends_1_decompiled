@@ -1273,6 +1273,29 @@ reader `Stg_actor_turn_until_anim_end`: [M33] fails); +0x158/+0x15A (stores only
 tail `pad18` (one function) and the owner extents to callees (+3 to `func_8002F9C4`, +0x4F8 to `func_800341BC`, the VECTOR at +0x1C); the
 `D_8009884C` table byte +8 (one reader); the `D_800B51C4` line (m7-de2acc1); the type-definition comments.
 
+## m7-subrec46 r1: st1a `text_80117BCC.c` sub-record sites typed (2026-12-08)
+
+One new field; the rest reuse existing types. [M33]: a new field cites at least two different reader functions with the same offset,
+width and opcode (objects re-dumped in MJS at `1461086ab8`, job 261208-062843-9f9ff4).
+
+| Type / field | Readers | Source |
+|---|---|---|
+| `StgFoeFlags.f7A` (file-local, new; s16, +0x7A = record +0x4BA; `PS1_LAYOUT` 0x1C -> 0x7C) | `MainGate_step_kind_13_sub_2_actor` (`lh 1210(s0)`, `sh`), and through the sibling views `StgFoeInit`/`StgHopSub`/`StgTail440C.f7A`: hop, spinning-ring, spin-and-fade, sequential-ring and hit-damage handlers (`lh 122(sN)` each) | an arming counter: sub_2_actor arms it to 2 when the flags allow; the name stays positional |
+| `StgRec.f09` (shared, u8) | `MainGate_step_kind_13_scene_01_anim_11`, `_scene_10_anim_15` (`lbu 9(s0)`, `sb`) | the step byte, as elsewhere in the file |
+| `StgRec.f10F`/`.f113`/`.f123`/`.f127` (shared, s8) | `Stg_foe_init_combat_actor` (`sb 271/275/291/295(s1)`, value -1) | existing fields, store only |
+| `StgHalSub.f04` (file-local, existing, s16) | `St1a_bob_one_cycle_then_set_flag_58` state 0 (`sh zero,1092(s0)`) | as the rest of the function |
+| `StgRec.f180[5]`, `.f180[10]` (shared SVECTOR array) | `Stg_foe_step_sequential_rings` (`addiu a0,s0,424` / `464` to `func_80031BEC`) | plain typed address, no offset math |
+
+NEEDED (typed form changes the bytes, tag kept): `MainGate_step_kind_13_scene_01_anim_11` with the `u8 *record_bytes` local kept and
+`h->f09` (one more saved register, 192 -> 204 bytes; dropping the local and passing `h` matches, which is the committed form);
+`St1a_bob_one_cycle_then_set_flag_58` `actor->f50 = -0x60` (StgHalSub `u16 f50`: `li 0xffa0` instead of `li -0x60`), line kept raw.
+
+Sites still tagged, and why: the `f180[i].pad` tint loops (+0x186 + 8 * i; the loops run past `f180[10]`, C7); +0x4B8 (one reader,
+`Stg_foe_step_combat_actor` `lhu`); +0x448/+0x492/+0x493 in the bob function (0 or 1 reader); +0x458 read before `hit` is formed
+(`St1a_foe_apply_hit_damage`); the `D_8009884C` descriptor bytes +8/+9/+0xA/+0xB (a cross-overlay record read in at least six units:
+left for a shared-header task); the callee owner extents (+0x28 to `Chase_init`, +0x240, +0x10/+0x18, +0x14 and +0x38 to
+`Camera_set_shake_from_distance`); the typed view casts and type-definition comments; the FUNCTIONAL `Stg_draw_radial_bands`.
+
 ## m7-subrec47: text_8011C870.c, first sub-record pass (2026-12-07)
 
 Reuses existing shared types only; no new fields, names, layouts or reader-count claims.

@@ -1,0 +1,7 @@
+# The orchestrator's services (m7-sluser1). Per-day choices go in the untracked overlay below, never in this file.
+overlay: local/orch.local.yaml
+automerge:
+  # tools/orch_automerge.py pushes the integration branch to `remote` after each merge it makes (CLAUDE.md golden rule 2; a plain
+  # push, never forced, hooks run). Off by default: the orchestrator turns it on with `automerge: {push: true}` in the overlay.
+  push: false
+  remote: origin

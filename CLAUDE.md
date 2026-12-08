@@ -10,7 +10,8 @@ and every swarm worker reads it on each turn): details live in the docs it names
    license; use it for facts only). See `docs/legal.md`. The hooks enforce this; never use `--no-verify`.
 2. **Pushing.** `origin` is GitHub. Since the 1.0 cutover (2026-12-06, `docs/cutover.md`) the integration branch is `mml1-1.0`
    (tracks `origin/mml1-1.0`); `master` holds only the docs (README, LICENSE). The orchestrator pushes `mml1-1.0` itself,
-   without asking, after each merged gate (reviewed, `make check` green; user 2026-10-02, 2026-12-05). Coders,
+   without asking, after each merged gate (reviewed, `make check` green; user 2026-10-02, 2026-12-05); with `config/local/orch.local.yaml`
+   `automerge: {push: true}` the automerge service pushes the gates it merges, the orchestrator pushes hand merges (user 2026-12-08). Coders,
    reviewers and swarm workers never push. Nobody force-pushes.
 3. From M3 on, **`make check` must be green before every commit** (byte-identical rebuild); a commit of documents only (none a path `covered()` in `tools/reportaudit.py` accepts; RETRO-Q1, user 2026-12-04) is exempt, the next code commit and the tip are not.
 4. **Stop and ask the user** at decision gates (`docs/PLAN.md`, "Decision gates") and before any `sudo`
