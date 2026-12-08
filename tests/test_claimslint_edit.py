@@ -75,3 +75,29 @@ def test_cli_edits_without_staging_or_releasing_other_lane(tmp_path):
     assert run('--release', 'mml-m7-absent-r1').returncode == 2
     assert run('--add', 'x', '--task', 'mml-m7-demo-r1', '--staged').returncode == 2
     assert file.read_bytes() == before
+
+
+@pytest.mark.parametrize('row_scope, new', [
+    ('`src/ovl/st02/text.c`', '`text.c`'),
+    ('text.c', 'xt.c'),
+    ('foo.c (Func_a only)', 'foo.c'),
+    ('`a.py`; foo.c (Func_a only)', 'foo.c'),
+])
+def test_add_extends_unless_an_item_matches_exactly(row_scope, new):
+    """slcmd1 review P3 3: a substring of an item (or of the task key) is a new scope item."""
+    row = f'| lane3 | m7-demo r1: {row_scope} | live |\n'
+    extended = claims.edit_claim(HEAD + row + TAIL, 'mml-m7-demo-r1', 'lane3', new)
+    assert f'm7-demo r1: {row_scope}; {new} | live' in extended
+    assert claims.edit_claim(extended, 'mml-m7-demo-r1', 'lane3', new) == extended
+
+
+def test_add_key_substring_is_new_scope():
+    row = '| lane3 | m7-demo r1: `a.py` | live |\n'
+    assert 'm7-demo r1: `a.py`; demo |' in claims.edit_claim(HEAD + row + TAIL, 'mml-m7-demo-r1', 'lane3', 'demo')
+
+
+@pytest.mark.parametrize('state', ['released after the F228 correction', 'done', 'released 2026-12-07: 4 commits'])
+def test_release_keeps_a_closed_row_unchanged(state):
+    """slcmd1 review P3 4: releasing a row that is already not live is a no-op (annotation kept)."""
+    before = HEAD + OTHER + f'| lane3 | m7-demo r1: a | {state} |\n' + TAIL
+    assert claims.edit_claim(before, 'mml-m7-demo-r1', 'lane3', release=True) == before

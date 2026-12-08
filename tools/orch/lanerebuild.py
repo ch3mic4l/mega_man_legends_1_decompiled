@@ -26,6 +26,16 @@ def mk(tree, parents, msg, m):
     for p in parents: a += ["-p", p]
     return g(*a, env=env, inp=msg)
 
+def need(ok, why):
+    """Validation that `python -O` cannot strip (slcmd1 review P3 5): exit 1 with WHY, before any ref is written."""
+    if not ok:
+        raise SystemExit(f"lanerebuild: {why}")
+
+def main_checkout():
+    """The main checkout (the parent of git's common dir), so the map lands in ~/MML1/.team/orch even when
+    --repo names a lane worktree (slcmd1 review P3 5)."""
+    return Path(g("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tip")
@@ -34,7 +44,7 @@ def main():
     parser.add_argument("task", help="task slug for the commit and map")
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--write", metavar="REF", help="write only a refs/rebuild/... ref; never moves a branch")
-    parser.add_argument("--map-file", type=Path, help="map destination (with --write; default REPO/.team/orch/rebuild-map-TASK.txt)")
+    parser.add_argument("--map-file", type=Path, help="map destination (with --write; default MAIN/.team/orch/rebuild-map-TASK.txt, MAIN = the main checkout of REPO)")
     args = parser.parse_args()
     if not args.task or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" for c in args.task):
         parser.error("TASK must be a single task slug")
@@ -48,11 +58,11 @@ def main():
     task = args.task
     g("merge-base", "--is-ancestor", start, end)
     sm = meta(start)
-    assert len(sm["parents"]) == 1, "START must have one parent"
+    need(len(sm["parents"]) == 1, "START must have one parent")
     base = sm["parents"][0]
     run = g("rev-list", "--reverse", f"{base}..{end}").split()
-    assert run[0] == start, "START..END is not a single line from START"
-    assert not g("rev-list", "--merges", f"{base}..{end}"), "merge inside the red run"
+    need(run and run[0] == start, "START..END is not a single line from START")
+    need(not g("rev-list", "--merges", f"{base}..{end}"), "merge inside the red run")
     g("merge-base", "--is-ancestor", end, tip)
     subj = [g("show", "-s", "--format=%h %s", c) for c in run]
     em = meta(end)
@@ -68,17 +78,17 @@ def main():
     for c in later:
         m = meta(c)
         bad = [p for p in m["parents"] if p in runset and p != end]
-        assert not bad, f"{c} has a parent inside the red run: {bad}"
+        need(not bad, f"{c} has a parent inside the red run: {bad}")
         if c not in path:
             continue
         mp[c] = mk(m["tree"], [mp.get(p, p) for p in m["parents"]], g("show", "-s", "--format=%B", c) + "\n", m)
     new = mp.get(tip, tip)
-    assert meta(new)["tree"] == meta(tip)["tree"], "TREE DIFFERS"
+    need(meta(new)["tree"] == meta(tip)["tree"], "TREE DIFFERS")  # the key safety check: never skipped
     print(f"squash {sq} ({len(run)} commits); rewritten {len(mp) - 1} later commits; old tip {tip[:10]} -> new tip {new}")
     print("tree identical: yes;", g("rev-list", "--count", new), "commits reachable (old", g("rev-list", "--count", tip) + ")")
     if out:
         g("update-ref", out, new)
-        map_file = args.map_file or Path(f".team/orch/rebuild-map-{task}.txt")
+        map_file = args.map_file or main_checkout() / f".team/orch/rebuild-map-{task}.txt"
         map_file.parent.mkdir(parents=True, exist_ok=True)
         with map_file.open("w") as f:
             f.write(f"# {task} rebuild (SR7-Q1 (b)): old -> new; squash of {start}..{end} = {sq}\n")

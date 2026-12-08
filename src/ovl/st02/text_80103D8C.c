@@ -361,7 +361,7 @@ void Stg_particle_fade_step(StgRec *rec) {
         rec->f08++;
     }
     intensity = rec->f0D;
-    *(s32 *)((u8 *)rec + 0x18) = intensity + ((u32)intensity << 8) + ((u32)intensity << 16) + 0x2E000000; /* PS1-layout */
+    ((StgFx *)rec)->f18 = intensity + ((u32)intensity << 8) + ((u32)intensity << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
     *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout: child size halfword */ /* NEEDED: cast (s8) removed; 5 differing lines, size 140 -> 132 B (formlint). */
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout: child y halfword */
@@ -399,27 +399,27 @@ void Stg_particle_emitter_step(StgRec *emitter) {
     if (++emitter->f0B == 8) {
         child = func_80031618();
         if (child != NULL) {
-            child[0] = 1; /* PS1-layout: effect record field */
-            child[3] = 1; /* PS1-layout: effect record field */
-            child[6] = emitter->f06; /* PS1-layout: effect record field */
-            child[0xC] = 0; /* PS1-layout: effect record field */
-            child[0xD] = (rand() & 7) * 2 + 0x40; /* PS1-layout: effect record field */
+            ((StgFx *)child)->kind = 1;
+            ((StgFx *)child)->f3 = 1;
+            ((StgFx *)child)->f06 = emitter->f06;
+            ((StgFx *)child)->f0C = 0;
+            ((StgFx *)child)->f0D = (rand() & 7) * 2 + 0x40;
             *(u16 *)(child + 0x1C) = *(u16 *)((u8 *)emitter + 0x1C) + (rand() & 0xF); /* PS1-layout: effect record field */
             *(u16 *)(child + 0x1E) = *(u16 *)((u8 *)emitter + 0x1E); /* PS1-layout: effect record field */
             spread_z = rand() & 0xF;
             *(u16 *)(child + 0x20) = *(u16 *)((u8 *)emitter + 0x20) + spread_z; /* PS1-layout: effect record field */
-            *(u32 *)(child + 0x14) = 0x3D48004E; /* PS1-layout: effect record field */
-            child[0x22] = (rand() & 3) * 0x20 + 0x20; /* PS1-layout: effect record field */
-            child[0x23] = 0; /* PS1-layout: effect record field */
+            ((StgFx *)child)->f14 = 0x3D48004E;
+            ((StgFx *)child)->f22 = (rand() & 3) * 0x20 + 0x20;
+            ((StgFx *)child)->f23 = 0;
             /* (s8) kept: without it 2 differing lines (328 -> 320 B) (formlint) */
             *(u16 *)(child + 0x24) = (s8)emitter->f0E; /* PS1-layout: effect record field */ /* NEEDED: cast (s8) removed; 2 differing lines, size 328 -> 320 B (formlint). */
-            child[0xF] = emitter->f0F; /* PS1-layout: effect record field */
-            *(u32 *)(child + 0x28) = emitter->f28; /* PS1-layout: effect record field */
-            *(u32 *)(child + 0x2C) = PS1_A(emitter); /* PS1-layout: effect record field */
-            for (step = 0; step < *(u16 *)((u8 *)emitter + 0x26); step++) { /* PS1-layout: effect record field */
+            ((StgFx *)child)->f0F = emitter->f0F;
+            ((StgFx *)child)->f28 = emitter->f28;
+            ((StgFx *)child)->f2C = PS1_A(emitter);
+            for (step = 0; step < ((StgFx *)emitter)->f26; step++) {
                 St02_dispatch_particle((StgRec *)child);
             }
-            *(u16 *)((u8 *)emitter + 0x26) = 0; /* PS1-layout: effect record field */
+            ((StgFx *)emitter)->f26 = 0;
             emitter->f0B = rand() & 3;
         }
     }
@@ -447,22 +447,22 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s
     s32 tick;
 
     if (emitter != NULL) {
-        emitter[0] = 1; /* PS1-layout: effect record field */
-        emitter[2] = 0; /* PS1-layout: effect record field */
-        emitter[3] = 0; /* PS1-layout: effect record field */
-        emitter[0xC] = 0; /* PS1-layout: effect record field */
-        emitter[0xE] = initial_size; /* PS1-layout: effect record field */
-        emitter[0xF] = size_step; /* PS1-layout: effect record field */
-        *(u16 *)(emitter + 0x1C) = pos[0]; /* PS1-layout */
-        *(u16 *)(emitter + 0x1E) = pos[1]; /* PS1-layout: effect record field */
-        *(u16 *)(emitter + 0x20) = pos[2]; /* PS1-layout: effect record field */
-        *(u16 *)(emitter + 0x26) = warmup_ticks; /* PS1-layout: effect record field */
+        ((StgFx *)emitter)->kind = 1;
+        ((StgFx *)emitter)->f2 = 0;
+        ((StgFx *)emitter)->f3 = 0;
+        ((StgFx *)emitter)->f0C = 0;
+        ((StgFx *)emitter)->f0E = initial_size;
+        ((StgFx *)emitter)->f0F = size_step;
+        ((StgFx *)emitter)->f1C = pos[0];
+        ((StgFx *)emitter)->f1E = pos[1];
+        ((StgFx *)emitter)->f20 = pos[2];
+        ((StgFx *)emitter)->f26 = warmup_ticks;
         if (draw_flag != 0) {
-            emitter[6] |= 0x20; /* PS1-layout: effect record field */
+            ((StgFx *)emitter)->f06 |= 0x20;
         } else {
-            emitter[6] &= 0xDF; /* PS1-layout: effect record field */
+            ((StgFx *)emitter)->f06 &= 0xDF;
         }
-        *(u32 *)(emitter + 0x28) = vertical_step; /* PS1-layout: effect record field */
+        ((StgFx *)emitter)->f28 = vertical_step;
         for (tick = 0; tick < warmup_ticks; tick++) {
             Stg_particle_emitter_step((StgRec *)emitter);
         }
@@ -677,7 +677,7 @@ void StgFx_init_particle_emitter(StgFx *fx) {
         fx->f14 = 0x3C880026;
     }
     fx->f18 = 0x2E808080;
-    *(u32 *)&fx->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
+    ((StgMove *)fx)->fix2.y = 0xA0000;
     fx->f26 = 0;
     fx->f34 = 0;
     STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xffff);
@@ -719,8 +719,8 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + (u16)world_offset.vz;
     if ((s32)fx->f34 <= 0x8FFFFF) {
         fx->f34 = fx->f34 + 0x170A3;
-        STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, *(s32 *)((u8 *)fx + 0x38) + 0x8000); /* PS1-layout: the word read of f38.x/y */
-        STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, *(s32 *)((u8 *)fx + 0x3C) - 0x147A); /* PS1-layout: the word read of f38.z/w */
+        STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgMove *)fx)->fix2.y + 0x8000);
+        STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgMove *)fx)->fix2.z - 0x147A);
     }
     fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */ /* NEEDED: reread fx->f26 x3 cached in a new local of the field's own type; 12 differing lines, size 532 -> 524 B (formlint). */
     fx->f24 = (s32)fx->f34 >> 16;
@@ -743,11 +743,11 @@ void StgFx_step_particle_emitter(StgFx *fx) {
             child->f18 = 0x2E202020;
             child->f23 = 0xA0;
             child->f28 = (s32)PS1_A(fx);
-            *(u16 *)((u8 *)child + 0x2C) = child_angle; /* PS1-layout */
-            *(u16 *)((u8 *)child + 0x2E) = child_radius; /* PS1-layout */
-            *(u16 *)((u8 *)child + 0x30) = yaw; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x34) = *(s32 *)((u8 *)fx + 0x38); /* PS1-layout */
-            STG_SET_HALF_PAIR_WORD(child->f38.x, child->f38.y, *(s32 *)((u8 *)fx + 0x3C)); /* PS1-layout: the word read of f38.z/w */
+            ((StgMove *)child)->pos2.x = child_angle;
+            ((StgMove *)child)->pos2.y = child_radius;
+            ((StgMove *)child)->pos2.z = yaw;
+            ((StgMove *)child)->fix2.x = ((StgMove *)fx)->fix2.y;
+            STG_SET_HALF_PAIR_WORD(child->f38.x, child->f38.y, ((StgMove *)fx)->fix2.z);
         }
         fx->f0E = 0;
     }
@@ -1004,9 +1004,9 @@ StgFx *StgFx_spawn_attached(s32 parent_address, s16 offset_x, s16 offset_y, s16 
         fx->f3 = subtype;
         fx->f0D = 0;
         fx->f28 = parent_address;
-        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
+        ((StgMove *)fx)->pos2.x = offset_x;
+        ((StgMove *)fx)->pos2.y = offset_y;
+        ((StgMove *)fx)->pos2.z = offset_z;
         return fx;
     }
     return NULL;

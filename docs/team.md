@@ -2,6 +2,9 @@
 
 ## Current setup (moved from CLAUDE.md, 2026-10-10; it overrides older text below where they differ)
 
+Orchestrator recipes and numbered lessons (hand merge, fix rounds, queue lessons), read on demand: [orch-recipes](orch-recipes.md);
+handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest: `tools/orch/status.py`.
+
 **The team as of 2026-11-27 (m7-teamdocs1; this block overrides the per-pane text below where they differ).**
 - **One shared queue (user 2026-11-26 20:40, `.team/orch/speedup-2026-11-26.md` item 11).** A task names the **coder type** it needs (Opus,
   Codex Sol, Neon: `servbot add --model`), not a lane, and any free coder of that type takes the next one by priority. A "lane" only names a
@@ -145,6 +148,10 @@ every diff for a review by the other provider before merging — see `docs/team.
 names and titles but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.
 
+**The user's time (m7-sluser1; session-log review 2026-12-07 item 8).** Every reply to the user ends with the open questions, each with
+its default (`QID: question? Default: <rec> at HH:MM unless it is a decision gate`), or `No open questions.` A user answer is saved at
+once with `tools/orch/answer.py QID "WORDS"` (LIVE LIST, dated decisions log, and the stamp that holds the session cycle for 5 min).
+
 **Session cycle (`tools/session_cycle.py`, replaces the automater; user 2026-10-17).** At the end of a task or batch the
 orchestrator writes `HANDOFF.md` itself (archiving the previous one), then, as its last tool call, runs
 `.venv/bin/python tools/session_cycle.py --pane "$HERDR_PANE_ID"` and ends its turn. The script returns at once; a detached copy
@@ -157,7 +164,8 @@ orchestrator writes `HANDOFF.md` itself (archiving the previous one), then, as i
 4. sends `/pickup then start the next steps from HANDOFF.md` (`--prompt` to override), checks the agent starts working, and if not clears
    the input line (`ctrl+u`) and sends it once more.
 It logs every step to `${XDG_CACHE_HOME:-$HOME/.cache}/mml-cycle.log`. Guards (exit 2, nothing sent): the pane must host a `claude` agent
-whose cwd is this checkout, not a worker (name or title), `HANDOFF.md` must be younger than 60 minutes, no other cycle running (lock),
+whose cwd is this checkout, not a worker (name or title), `HANDOFF.md` must be younger than 60 minutes, no user answer saved in the last 5 minutes
+(`tools/orch/answer.py`'s stamp, checked again before the `/clear`; `--ignore-answer`), no other cycle running (lock),
 `MML_ROLE` unset (set at all, even empty, refuses), and a calling pane that is a worker is refused. **Strict records (m7-cycle r5):** every herdr record the
 cycle acts on goes through one parser (`parse_agent`; `parse_pane` for a calling pane without an agent). It accepts a record only with a nonempty
 `pane_id` (the pinned one, once resolved: `--pane` may name the agent, but it is resolved once, confirmed by a second lookup by id, and every later record

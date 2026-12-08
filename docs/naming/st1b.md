@@ -510,3 +510,22 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1b 0x80113EB4` | `Flutter_slot6_pair_12_script_cursor` (was `D_80113EB4`) | data | Family copy (st18 `St18_vertex6_script_12`): cursor into four-byte script entries that the step function advances; Stg_trigger_slot6_vertex_scripts loads it from `Flutter_slot6_pair_12_scripts`; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1b/text_801079C0.c:941`); identifier-only. |
 | `st1b 0x80113EA4` | `Flutter_slot5_pair_10_cue_cursor` (was `D_80113EA4`) | data | Family copy (st1e `Ending_slot5_pair_10_cue_cursor`, st18 `St18_vertex5_schedule_10`; st1b's own `Flutter_slot5_pair_12_cue_cursor` is its twin): address of the next six-byte scene cue, moved on by 6 when the cue fires; reader `Stg_trigger_slot5_vertex_scripts` (`src/ovl/st1b/text_801079C0.c:579`); identifier-only. |
 | `st1b 0x8010EB08` | `St1b_route_actor_message_ids` (was `D_8010EB08`) | data | behaviour: `Stg_route_actor_step` (`src/ovl/st1b/text_80109988.c:192`) passes entry [f26 of the +0xCC sub-record] as the id of `func_80053A08(0, id)` (the message call `St0b_stage_exit_message_ids` feeds, m7-namepass28) when the player's f71 is negative; prefix as st1b's `St1b_route_actor_mode_handlers`; identifier-only. |
+
+## m7-subrec46 r1: st1b `text_8010A528.c` sub-record sites typed (2026-12-08)
+
+`St1bRoute` (the route block at record + 0xCC) moves unchanged from `text_80109988.c` into the new overlay header
+`include/ovl/st1b_route.h`, included by both st1b route files (the same move as m7-subrec41's `St12Route`; the two route types are
+identical in layout and names: a carry for a later unification, not done here). One new field; the rest reuse existing types.
+Opcodes from the MJS object dump at `1461086ab8` (job 261208-062843-9f9ff4).
+
+| Type / field | Readers | Source |
+|---|---|---|
+| `St1bRoute.link_bits` (new, u8, 0x22 = StgRec +0xEE; `PS1_LAYOUT` 0x22 -> 0x24) | `Stg_route_point_event` (`lbu 34(s1)` x4, bit tests 1/2/4/8), `Stg_route_actor_check_links` (`lbu 238(a0)` x4, read-modify-write `&= ~bit`); writer `Stg_route_actor_init` (`sb 238(a0)`, 0xF) | bit i: linked object i (the addresses at 0x00..0x0C of the block) is alive; check_links clears it when the object's byte 2 is no longer 0x33 |
+| `St1bRoute.point` (existing, u8, 0x20) | now also `Stg_route_point_event` (`lbu 236(s0)`, `lbu 32(s1)`), `Stg_route_curve_to_point` (`lbu 32(s1)` x2), writer `Stg_route_actor_init` (`sb 236(s0)`) | as `Stg_route_turn_advance` |
+| `StgRec.fCC`/`.fD0`/`.fD4` (shared, s32 words) | `Stg_route_actor_check_links` (`lw 204/208/212(a0)`, the linked records' addresses; `lw` has no sign) | existing fields at the same offset and width |
+
+Kept tagged (no field with two reader functions, [M33]): +0xDC/+0xE0 (s32, only `Stg_route_walk_to_point` reads), +0xEA (s16, only
+walk reads), +0xED (s8, only `Stg_route_point_event` reads), +0xEF (u8, only point_event reads), +0xD8 (StgRec has `u8 fD8` there);
+the +0xAC position stores (no reader); the codegen-commented `Stg_facing_check` halfword; the callee owner extents (+0x8C/+0x54/+0x18
+matrices and vectors, +0x1C words, +3, `&f38`); the tile-cube vertex walk and the five-tile strip bytes (skipped: G14/G15/G16); the
+`D_800B51C4` lines; the typed view casts and type-definition comments.
