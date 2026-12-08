@@ -1075,6 +1075,14 @@ def test_fmloc_sym_rename_negatives_stay_findings(tmp_path, case, new_body):
     assert r.returncode == 1 and "body differs" in r.stdout, case + "\n" + r.stdout + r.stderr
 
 
+def test_fmloc_assembler_include_is_no_c_scope(tmp_path):
+    # m7-fmloc1: include/gte_macros.inc's `.macro mvmva sf, mx, v, cv, lm` lexes like a file-scope `v`; only C headers are scope
+    (tmp_path / "include").mkdir(parents=True)
+    (tmp_path / "include/macros.inc").write_text(".macro mvmva sf, mx, sel, cv, lm\n.endm\n")
+    r = _loc_repo(tmp_path, re.sub(r"\bsel\b", "level_byte", FUNC_L))
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
 def test_fmloc_local_rename_outside_a_sym_commit_is_a_change(tmp_path):
     r = _loc_repo(tmp_path, re.sub(r"\bsel\b", "level_byte", FUNC_L), subject="[st05] tidy")
     assert r.returncode == 1 and "body differs" in r.stdout, r.stdout

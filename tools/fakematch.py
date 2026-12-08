@@ -1187,6 +1187,8 @@ def declared_at(rev, path, text, name):
         if q == path:
             continue
         if q.startswith("include/"):
+            if not q.endswith(".h"):
+                continue    # m7-fmloc1: an assembler include (include/gte_macros.inc's `.macro mvmva sf, mx, v, ...`) is no C scope
             # m7-fmscope1fix #3: main and LOGO see an include/ovl/ header only when they include it, as an overlay does
             if scope and q.startswith("include/ovl/") and not _scope_includes(rev, scope, q):
                 continue
