@@ -3,5 +3,7 @@
 python3 "$(git rev-parse --show-toplevel)/tools/claimslint.py" --staged || exit 1
 # On a lane branch, refuse a staged path the lane's live claim rows do not cover (retro 2026-12-03 #3).
 python3 "$(git rev-parse --show-toplevel)/tools/claimslint.py" --staged-coverage || exit 1
+# On a lane branch, refuse a code commit while the previous code commit has no MJS make check submitted ([C1]; retro 2026-12-07 #2).
+python3 "$(git rev-parse --show-toplevel)/tools/commitorder.py" --staged || exit 1
 # Refuse to commit anything that looks like game data (see docs/legal.md).
 exec python3 "$(git rev-parse --show-toplevel)/tools/check_hygiene.py" --staged
