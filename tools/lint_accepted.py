@@ -409,11 +409,12 @@ def _git(root, *args, codec="latin-1"):
 
 class Baseline:
     """The baseline files `config/lint_baseline/<tool>.<scope>.yaml` (relative to `root`), read on first use. `skipped` counts the
-    findings `match` took."""
+    findings `match` took; `taken` holds their entry ids (for `stale`)."""
 
     def __init__(self, root=".", directory=BASELINE_DIR):
         self.root, self.dir, self._entries, self.skipped = root, directory, None, 0
         self._show, self._rev, self._walks, self._steps = {}, {}, {}, {}
+        self.taken, self._swaps = set(), set()
 
     def entries(self):
         if self._entries is None:
@@ -515,7 +516,9 @@ class Baseline:
         """The rename map of one step of `walk` when fakematch proves it rename-only, else None. The proof is fakematch's own,
         `body_change`, whole (the 11-19 rulings; m7-lintbase1fix #1): the shared-header member rename proof (PS1 and PC preprocessed
         units), or a `[sym]` commit's default-name renames with their scoped symbol rows, a map that touches a member, tag or typedef
-        name refused (`sym_shared_names`), and no refused own, callee or global rename. A PC macro swap is no rename; a give-back to a
+        name refused (`sym_shared_names`), and no refused own, callee or global rename; or fakematch's macro expansion swap (an
+        expression replaced by a macro call with identical PS1 and PC preprocessed tokens; DE2ACC-Q1 (a)), an empty map. A PC macro
+        swap is no rename; a give-back to a
         default spelling other than the function's own is not accepted here (it is a rename only as the second half of a pair the
         history walk would have to see: promotion_finding); `proof` accepts it only as the exact undo of the newest kept proved
         rename (GB-Q1, user 2026-11-30), else it counts again. Returns {old: new}; a pad collapse's key is `x[0]`."""
@@ -534,6 +537,13 @@ class Baseline:
             if (rewrite[2].startswith(f"shared-header rename at {c[:12]}:") and list(rewrite[0]) == old_def
                     and list(rewrite[1]) == new_def and old == name):
                 m = {(a + "[0]" if collapse else a): b for _, _, a, b, _, collapse in fakematch.body_rename_edits(old_def, new_def)}
+            elif (rewrite[2].startswith(f"macro expansion swap at {c[:12]}:") and list(rewrite[0]) == old_def
+                    and list(rewrite[1]) == new_def and old == name):
+                # DE2ACC-Q1 (a), user 2026-12-07 (m7-macroproof1): fakematch's macro expansion swap proof (identical PS1 and PC
+                # preprocessed tokens) renames nothing, so the baselined findings keep their text: an empty map. The step is
+                # remembered: an entry carried across it whose finding the swap removed is reported stale (`stale`; m7-macroproof1fix1)
+                m = {}
+                self._swaps.add(key)
         elif renames and not any(fakematch.DEFAULT_NAME_RE.match(b) and (a, b) != own for a, b in renames.items()):
             mapped = [(k, renames.get(t, t) if k == "id" else t) for k, t in old_def]
             if mapped == new_def and (old == name or renames.get(old) == name):
@@ -542,8 +552,13 @@ class Baseline:
         return m
 
     def proof(self, e, path, func, head_text, head_rev):
-        """([M of each step, oldest first], first line at HEAD, {the steps' commits}) when `func`'s definition in `head_text` is the
-        entry's BASE body reached through steps each proved rename-only (`step_map`), else None. With no `head_rev` (a working tree)
+        """([M of each step, oldest first], first line at HEAD, {the steps' commits}): `_proof` without its swap flag."""
+        got = self._proof(e, path, func, head_text, head_rev)
+        return got and got[:3]
+
+    def _proof(self, e, path, func, head_text, head_rev):
+        """([M of each step, oldest first], first line at HEAD, {the steps' commits}, whether a kept step is a proved macro expansion
+        swap) when `func`'s definition in `head_text` is the entry's BASE body reached through steps each proved rename-only (`step_map`), else None. With no `head_rev` (a working tree)
         the definition must be the checkout HEAD's, followed from there; during a staged merge (`git merge --no-commit`, MERGE_HEAD
         set) a definition that is not HEAD's must be MERGE_HEAD's exactly, followed from MERGE_HEAD (`working_rev`)."""
         import fakematch
@@ -577,7 +592,8 @@ class Baseline:
                 kept.pop()
                 continue
             kept.append((step, m))
-        return [m for _, m in kept], new[1], {s[0] for s in steps}
+        swapped = any((path, s[0], s[1], s[3], s[4]) in self._swaps for s, _ in kept)
+        return [m for _, m in kept], new[1], {s[0] for s in steps}, swapped
 
     def match(self, tool, rule, path, func, text, head_text, head_rev, commits=None):
         """The id of the baseline entry that takes this finding (`text` as the tool prints it, with its absolute line numbers), or
@@ -601,8 +617,53 @@ class Baseline:
                 if not was <= walk or not walk - was <= proved:
                     continue
             self.skipped += 1
+            self.taken.add(e["id"])
             return e["id"]
         return None
+
+    def stale(self, tool, path, head_text, head_rev, findings):
+        """[(entry, function at HEAD)] of `tool`'s entries for `path` that no `match` of this run took although `proof` carries them to
+        `head_rev` (under the function's current name, `current_names`: the baseline name, or its proved new name) across a proved macro expansion swap, and whose finding the function no longer
+        has: the swap removed it (DE2ACC-Q1 (a); m7-macroproof1fix1, macroproof1 review P2 #1). `findings(func)` is every (rule, text)
+        the tool gives `func` (the current name) at `head_rev` with no range filtering (a range drops inherited hits before `match` sees them: such an
+        entry is still live, never stale). The same shared proof as `match`; a lint prints each as `BASELINE STALE (<id>): ...` and
+        does not count it (the entry skips nothing; `--baseline REV --write` drops it)."""
+        path, out = os.path.normpath(path), []
+        for e in self.entries():
+            if e["tool"] != tool or os.path.normpath(e["file"]) != path or e["id"] in self.taken:
+                continue
+            for func in self.current_names(e, path, head_text, head_rev):
+                got = self._proof(e, path, func, head_text, head_rev)
+                if got is None:
+                    continue
+                if got[3]:
+                    maps, start, _, _ = got
+                    want = e["text"]
+                    for m in maps:
+                        want = renamed_text(want, m)
+                    if not any(rule == e["rule"] and norm_text(text, start) == want for rule, text in findings(func)):
+                        out.append((e, func))
+                break
+        return out
+
+    def current_names(self, e, path, head_text, head_rev):
+        """The names at HEAD (`head_text` at `head_rev`) that `stale` hands the shared proof for entry `e`, in order: the baseline
+        name when `head_text` still defines it, else every function `head_text` defines whose history walk (`walk`, the one `_proof`
+        follows) reaches `e`'s base under the baseline name: the function's current name after a proved rename (m7-macroproof1fix2,
+        macroproof1fix1 review P2 #1). Only a filter: `_proof` alone decides whether the entry is carried."""
+        import fakematch
+        if definition(head_text, e["function"]) is not None:
+            return [e["function"]]
+        codec, out = CODEC.get(e["tool"], "utf-8"), []
+        for func in sorted(fakematch.definitions(head_text or "")):
+            new = definition(head_text, func)
+            if new is None:
+                continue
+            head = self.resolve(head_rev) if head_rev else self.working_rev(path, func, new[0], codec)
+            walk = head and self.walk(path, func, head, e["base"])
+            if walk and walk[0] == e["function"]:
+                out.append(func)
+        return out
 
 
 SKIPPED_NOTE_FORMAT = ", {count} baseline finding(s) skipped"
@@ -619,6 +680,12 @@ def undoes(later, earlier):
 
 def skipped_note(n):
     return SKIPPED_NOTE_FORMAT.format(count=n)
+
+
+def stale_line(e):
+    """The line a lint prints for an entry `Baseline.stale` found (not a finding: it is not counted)."""
+    return (f"BASELINE STALE ({e['id']}): {e['file']}: {e['function']}: [{e['rule']}] {e['text']} (a proved macro expansion swap "
+            f"removed this finding: the entry is stale; `tools/lint_accepted.py --baseline REV --tool {e['tool']} --write` drops it)")
 
 
 # --- the generator (`--baseline REV`) ----------------------------------------------------------------------------------------------
@@ -857,9 +924,72 @@ def main(argv):
         return 0
     if argv[:1] == ["--baseline"] and len(argv) >= 2:
         return baseline_main(argv[1:])
+    if argv[:1] == ["--stale"] and len(argv) in (2, 3):
+        return stale_main(*argv[1:])
     print("usage: lint_accepted.py --body-hash FILE FUNC | --history-key FILE FUNC [REV] | --marker-body-key FILE FUNC [REV] | --check\n"
-          "       lint_accepted.py --baseline REV [--tool TOOL]... [--split-casts] [-j N] [--write | --check]", file=sys.stderr)
+          "       lint_accepted.py --baseline REV [--tool TOOL]... [--split-casts] [-j N] [--write | --check]\n"
+          "       lint_accepted.py --stale BASE [HEAD]", file=sys.stderr)
     return 2
+
+
+STALE_TOOLS = ("devicelint", "extentlint")
+
+
+def stale_findings(root, rev, tmp, tool, path, text):
+    """The `findings(func)` callback of `Baseline.stale` for `tool` on `path` (`text`, its content at `rev`): every (rule, text) the
+    tool gives the function at `rev`, as the baseline generator runs it (no range filter: `gen_devicelint`, `gen_extentlint`)."""
+    if tool == "devicelint":
+        import devicelint
+        inc = os.path.join(tmp, "include")
+        return lambda func: [(f"{rid} {devicelint.RULE[rid][1]}", msg) for _, fn, rid, msg in
+                             devicelint.lint_source(None, text, inc, only={func}) if fn == func]
+    import extentlint
+    overlay = not (path.startswith("src/") and not path.startswith("src/ovl/"))
+
+    def hits(func):
+        extentlint.ROOT_OVERRIDE = tmp
+        try:
+            return [("LINT", h) for h in extentlint.lint("", text, overlay=overlay, path=path) if extentlint.hit_function(text, h) == func]
+        finally:
+            extentlint.ROOT_OVERRIDE = None
+    return hits
+
+
+def stale_main(base, head="HEAD", root="."):
+    """`--stale BASE [HEAD]` (m7-macroproof1fix1, macroproof1 review P2 #1): the baseline entries of devicelint and extentlint for
+    the C files BASE..HEAD adds or changes under src/ that the shared proof (`Baseline.proof`, the same as a range check's) carries to
+    HEAD across a proved macro expansion swap (DE2ACC-Q1 (a)) although the swap removed their finding: one `BASELINE STALE (<id>):`
+    line each (`stale_line`), exit 1 when there is one (drop them with `--baseline REV --write`), 0 when none, 2 on an error. Entries
+    carried by renames only, or by no step, are not judged here (`--baseline REV --check` compares the whole census)."""
+    import shutil
+    import sys
+    import tempfile
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    base_sha, head_sha = (_git(root, "rev-parse", "--verify", "--quiet", f"{r}^{{commit}}") for r in (base, head))
+    if not base_sha or not head_sha:
+        print(f"lint_accepted --stale: no commit {base if not base_sha else head}", file=sys.stderr)
+        return 2
+    head_sha = head_sha.strip()
+    names = (_git(root, "diff", "--no-renames", "--name-only", "--diff-filter=AM", base_sha.strip(), head_sha, "--", "src") or "").split()
+    baseline, n, tmp = Baseline(root), 0, tempfile.mkdtemp(prefix="lint-stale-")
+    try:
+        _include(root, head_sha, tmp)
+        for p in sorted(x for x in names if x.endswith(".c")):
+            for tool in STALE_TOOLS:
+                text = _git(root, "show", f"{head_sha}:{p}", codec=CODEC.get(tool, "utf-8"))
+                if text is None:
+                    continue
+                for e, _ in baseline.stale(tool, p, text, head_sha, stale_findings(root, head_sha, tmp, tool, p, text)):
+                    print(stale_line(e))
+                    n += 1
+    except LoadError as e:
+        print(f"lint_accepted --stale: {e}", file=sys.stderr)
+        return 2
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f"lint_accepted --stale: {n} stale baseline entr{'y' if n == 1 else 'ies'} ({base}..{head}; {', '.join(STALE_TOOLS)})",
+          file=sys.stderr)
+    return 1 if n else 0
 
 
 def baseline_main(argv):

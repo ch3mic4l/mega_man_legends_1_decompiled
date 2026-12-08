@@ -518,9 +518,9 @@ void Stg_step_paired_actor_state_a(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
     u32 updated_flags;
-    StgTabRec *state_block;
+    St05Ctrl *state_block;
 
-    state_block = (StgTabRec *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
+    state_block = (St05Ctrl *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
     if (func_8003648C((u8 *)rec + 0x32C, (u8 *)rec) != 0) { /* PS1-layout: sub-record at +0x308, arg +0x32C */
         /* NEEDED (formlint): f308 read in each arm; cached, 17 differing lines, size 252 -> 244 B. */
         updated_flags = rec->f308 | 0x10;
@@ -528,22 +528,22 @@ void Stg_step_paired_actor_state_a(StgRec *rec) {
         updated_flags = rec->f308 & 0xFFEF;
     }
     rec->f308 = updated_flags;
-    if (*(u16 *)state_block & 2) { /* PS1-layout */
+    if (state_block->flags & 2) {
         St05_paired_actor_take_hit(rec);
     }
     PS1_FN(StgFn, St05_paired_actor_mode_handlers[rec->f09])(rec);
-    if (*(u16 *)state_block & 1) { /* PS1-layout */
+    if (state_block->flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        *(u16 *)state_block = *(u16 *)state_block & 0xFFFE; /* PS1-layout */
+        state_block->flags = state_block->flags & 0xFFFE;
     }
-    block_timer = state_block->f0A;
+    block_timer = state_block->timer;
     if (block_timer != 0) {
-        state_block->f0A = block_timer - 1;
+        state_block->timer = block_timer - 1;
     }
-    record_timer = *(s16 *)((u8 *)state_block + 0x52); /* PS1-layout */
+    record_timer = state_block->timer2;
     if (record_timer != 0) {
-        *(s16 *)((u8 *)state_block + 0x52) = record_timer - 1; /* PS1-layout */
+        state_block->timer2 = record_timer - 1;
     }
 }
 
@@ -553,9 +553,9 @@ void Stg_step_paired_actor_state_b(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
     u32 updated_flags;
-    StgTabRec *state_block;
+    St05Ctrl *state_block;
 
-    state_block = (StgTabRec *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
+    state_block = (St05Ctrl *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
     if (func_8003648C((u8 *)rec + 0x32C, (u8 *)rec) != 0) { /* PS1-layout: sub-record at +0x308, arg +0x32C */
         /* NEEDED (formlint): f308 read in each arm; cached, 17 differing lines, size 252 -> 244 B. */
         updated_flags = rec->f308 | 0x10;
@@ -563,22 +563,22 @@ void Stg_step_paired_actor_state_b(StgRec *rec) {
         updated_flags = rec->f308 & 0xFFEF;
     }
     rec->f308 = updated_flags;
-    if (*(u16 *)state_block & 2) { /* PS1-layout */
+    if (state_block->flags & 2) {
         St05_paired_actor_take_counted_hit(rec);
     }
     PS1_FN(StgFn, St05_paired_actor_mode_handlers[rec->f09])(rec);
-    if (*(u16 *)state_block & 1) { /* PS1-layout */
+    if (state_block->flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        *(u16 *)state_block = *(u16 *)state_block & 0xFFFE; /* PS1-layout */
+        state_block->flags = state_block->flags & 0xFFFE;
     }
-    block_timer = state_block->f0A;
+    block_timer = state_block->timer;
     if (block_timer != 0) {
-        state_block->f0A = block_timer - 1;
+        state_block->timer = block_timer - 1;
     }
-    record_timer = *(s16 *)((u8 *)state_block + 0x52); /* PS1-layout */
+    record_timer = state_block->timer2;
     if (record_timer != 0) {
-        *(s16 *)((u8 *)state_block + 0x52) = record_timer - 1; /* PS1-layout */
+        state_block->timer2 = record_timer - 1;
     }
 }
 
@@ -1450,7 +1450,7 @@ extern const St05Hit4 St05_eligible_exits_zero; /* four zero bytes of .rodata, a
  * Clears the temporary blocked-direction mask and returns 4 if no link qualifies. */
 s32 St05_select_actor_exit_direction(StgRec *obj) {
     St05Hit4 eligible_exits = St05_eligible_exits_zero;
-    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout: sub-record at +0x308 */
+    St05WalkSub *sub = (St05WalkSub *)((u8 *)obj + 0x308); /* PS1-layout: sub-record at +0x308 */
     s16 eligible_count; /* eligible_count, direction and exit_index stay s16: widening any of them to s32 changes the code (25, 39 and 10 listing lines) */
     s16 direction; /* asm: `sll v1,a1,16; sra a0,v1,16` narrows the counter (a1/a0) that an addiu steps */
     s16 exit_index;
@@ -1458,7 +1458,7 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
 
     if (obj->f03 == 1) {
         u32 player_direction = (u32)((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) + 0x200) & 0xFFF) >> 0xA;
-        exit_id = (PS1_P(s8, obj->f340) + player_direction)[0xC]; /* PS1-layout: byte +0xC of the descriptor */
+        exit_id = PS1_P(St05WalkRow, obj->f340)->links[player_direction];
         if (exit_id != -1 && *(s8 *)((u8 *)obj + 0x351) != exit_id && !(*(u16 *)((u8 *)obj + 0x358) & (0x8000 >> player_direction))) { /* PS1-layout */
             eligible_exits.b[player_direction] = 1;
             eligible_count = 1;
@@ -1468,10 +1468,10 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
     eligible_count = 0;
     direction = 0;
     do { /* a do-while with direction++ at the end: the for form puts the skip branch on a different target */
-        exit_id = (PS1_P(s8, *(u32 *)(sub + 0x38)) + direction)[0xC]; /* PS1-layout */
+        exit_id = PS1_P(St05WalkRow, sub->current)->links[direction];
         if (exit_id != -1) {
-            if ((s8)sub[0x49] != exit_id) { /* PS1-layout */
-                if (!(*(u16 *)(sub + 0x50) & (0x8000 >> direction))) { /* PS1-layout */
+            if (*(s8 *)((u8 *)sub + 0x49) != exit_id) { /* PS1-layout: lb, existing previous_id is u8 */
+                if (!(sub->blocked & (0x8000 >> direction))) {
                     eligible_exits.b[direction] = 1;
                     eligible_count++;
                 }
@@ -1487,11 +1487,11 @@ s32 St05_select_actor_exit_direction(StgRec *obj) {
         }
     }
 clear_flags:
-    *(u16 *)(sub + 0x50) = 0; /* PS1-layout */
+    sub->blocked = 0;
     if (eligible_count == 0) {
         return 4;
     }
-    exit_index = (s32)(*(u16 *)(sub + 2) & 3) % eligible_count; /* PS1-layout */
+    exit_index = (s32)(sub->random & 3) % eligible_count;
     eligible_count = 0;
     for (direction = 0; direction < 4; direction++) {
         eligible_count += eligible_exits.b[direction];
@@ -1653,7 +1653,7 @@ void St05_swap_route_descriptors(StgRec *r) {
     *((u8 *)r + 0x351) = *PS1_P(u16, r->f340); /* PS1-layout */
     r->sub.flags = PS1_P(u16, r->f344)[2]; /* PS1-layout: descriptor halfword 2 */
     old_descriptor = r->f340;
-    *(u16 *)((u8 *)r + 0x34A) = 0; /* PS1-layout */
+    STG_SET_BYTE_PAIR(r->sub.f2, r->sub.cnt, 0, 0);
     next_countdown = PS1_P(u16, r->f344)[3]; /* PS1-layout: descriptor halfword 3 */
     r->f340 = cur;
     r->f344 = old_descriptor;
@@ -1888,19 +1888,19 @@ void St05_update_support_choice_actor(StgRec *rec) {
     u8 animation;
 
     rec->prev_anim_id = rec->anim_id;
-    *(StgPos *)((u8 *)rec + 0x2C) = rec->pos; /* PS1-layout */
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f34 = rec->f1C;
     STG_SET_HALF_PAIR_WORD(rec->f38.x, rec->f38.y, rec->f20);
     STG_SET_HALF_PAIR_WORD(rec->f38.z, rec->f38.w, rec->f24);
     rec->f40 = rec->f28;
-    *(StgPos *)((u8 *)rec + 0x5C) = *(StgPos *)((u8 *)rec + 0x54); /* PS1-layout */
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     rec->f15E = 0x4210;
     STG_SET_BYTE_PAIR_HALF(rec->sub.f2, rec->sub.cnt, rand());
     PS1_FN(StgFn, St05_support_choice_actor_mode_handlers[rec->f09])(rec);
-    if (*(u16 *)((u8 *)rec + 0x348) & 1) { /* PS1-layout: the flags halfword of the +0x348 group */
+    if (rec->sub.flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        *(u16 *)((u8 *)rec + 0x348) = *(u16 *)((u8 *)rec + 0x348) & 0xFFFE; /* PS1-layout: the flags halfword of the +0x348 group */
+        rec->sub.flags = rec->sub.flags & 0xFFFE;
     }
     animation = rec->anim_id;
     if (rec->prev_anim_id != animation) {
@@ -1970,7 +1970,7 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
     case 0:
         obj->state = st + 1;
         obj->anim_id = 0;
-        obj->f64 = *(u16 *)((u8 *)obj + 0xC); /* PS1-layout: the halfword over f0C/f0D */
+        obj->f64 = STG_GET_BYTE_PAIR_HALF(obj->f0C, obj->f0D);
         /* fallthrough */
     case 1:
         base = obj->f56 + *(s16 *)(sub + 0xA);
