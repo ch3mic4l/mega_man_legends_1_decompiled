@@ -1021,6 +1021,8 @@ def _loc_repo(tmp_path, new_body, subject="[sym] names", marker=MARK, context=Tr
     # the PS1 and PC preprocessed definitions (without it the unit does not preprocess and the rename is refused: fail closed)
     if context:
         _overlay_cpp_config(tmp_path)
+        (tmp_path / "include").mkdir(exist_ok=True)     # cpp_tree archives include/: it must hold a tracked file
+        (tmp_path / "include/loc.h").write_text("/* the fmloc tests' include directory */\n")
     _promote(tmp_path, head + WRAP.format(body=base, name="func_A"), head + MARK + base)
     (tmp_path / "src/ovl/st05/text.c").write_text(head + marker + new_body)
     _commit(tmp_path, subject)
