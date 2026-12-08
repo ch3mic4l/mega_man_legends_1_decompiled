@@ -51,6 +51,28 @@ What is left in the best form: the duration lands in `v1`, not `a0` (the target 
 taken into the branch's delay slot and the backstep's registers differ; the prologue's two stores swap. **Committed as FUNCTIONAL,
 39 -> 21 lines, both twins** (`d131bcba7b`); functests unchanged. Not MATCHING: 356 B.
 
-Permuter: F137's first search ran (prep `261208-105052-805380` at `5f245e705b`: start score 4182, the old permsweep4 start-file
-failure is gone since `StgSeqEnt` sits above both guards; search `261208-110618-db8a21`). F136 search seeded from the committed
-best form: see below.
+Linked comparison at `d131bcba7b` (MJS `261208-112243-4dbc92`, `tools/diff.py FUNC --unit st02/text --nonmatching`): F136 36
+lines (853), F137 30 lines (813), against 46 for both at BASE (the brief's figure; the permuter preparation at `5f245e705b` gives F137
+46 linked too). The by-name figures above are 21 for both. Functests `st02_Stg_step_sequences_ab` (5027 checks) and `_cd` (4664
+checks) PASS at `d131bcba7b` (MJS `261208-112952-f3453e`); `make check` green there (`261208-112200-95260c`).
+
+## Permuter (L4)
+
+| Function | Start | Preparation | Search (28 min, 8 cores) | Best | Taken |
+|---|---|---|---|---:|---|
+| F137 | committed BASE form (`5f245e705b`), start score 4182 | `261208-105052-805380` | `261208-110618-db8a21` | 1950 | no: far above the new form's 762 |
+| F136 | the committed best form (`bbd0463c73` = `d131bcba7b`'s code), start score 762 | `261208-113035-c72d50` | `261208-113419-6b5fa2` | 130 | no: devices (below) |
+
+F137's preparation now succeeds: `StgSeqEnt` sits above both guards, so the permsweep4 start-file failure
+(`hard-m7-permsweep4.md:131`) is gone. F136's 130 is built on a plain (not volatile) pointer to the volatile cursor for the backstep
+(the refused direction of fablepass10fix1), a parked constant (`count = 1; count = *counter + count`) and a one-use `&rec->f88`
+pointer ([P13], [M1]); not taken. Its plain pieces were measured on both twins (trial 6, MJS `261208-120337-d7446e` at
+`bbd0463c73`): `count` as `u32` or `s32` 21 (758, no change); the comparison reversed (`entry->ticks == (s16)count`) 23 (778) with
+any count type. The second-best output (240) uses the cursor's own `+=` for the second backstep with a temp for the duration: no plain
+piece left that the trials above did not cover.
+
+## Result
+
+- F134: stays FUNCTIONAL, unchanged (10 lines; every lever 10 or worse).
+- F136, F137: FUNCTIONAL, 46 -> 36 and 46 -> 30 linked lines (39 -> 21 by name), committed `d131bcba7b`; 356 B, not MATCHING.
+- Left: the note's F136 lever 1 (cursor declared plain, volatile views in the setters) needs a user ruling (not in scope here).
