@@ -724,3 +724,12 @@ New file-local types in `src/ovl/st0e/text_8010148C.c`; no existing name changed
 | `st0e src/ovl/st0e/text_8010148C.c` (type) | `St0ePromptRec` (`sprite`, a `StgPosUV` at 0x90) | type | layout: the existing `StgPosUV` (stgpos.h): `x`, `y`, `z` stored from `pos` by `St0e_init_cardon_interaction_prompt` and `Stg_step_cardon_interaction_prompt`; `u` = 0xA0 and `v` = 0xC0 by the init. |
 
 **Correction (m7-subrec19fix1 r1, 2026-12-07):** `St0eLeaperRec` is dropped (review of m7-subrec19 r1, P2 [M33]). None of its fields has two different functions reading it at the same offset, width and signedness. The overlay's only readers are `phase` 0xCC lbu (`Stg_leaper_frame_update`), `turn_side` 0xCD lb and `walk_left` 0xCE lhu (`Stg_leaper_walk_step`), `wait_left` 0xD0 lhu (`Stg_leaper_wait_step`, through StgSubCC f04), `approach_left` 0xD2 lhu and `rock_step` 0x10A lhu (`Stg_leaper_approach_step`), `turn_target` 0xD6 lh (`Stg_leaper_turn_back_step`, through StgSubCC f0A) and `leap_state` 0x108 lhu (`Stg_leaper_queue_hit_test`, the halfword it passes on; the row above wrongly called the field write-only). Every other access is a store; `Stg_start_hit_knockback` only clears 0x108, and the four INCLUDE_ASM functions of `text_80109094.c` do not load these offsets. All 25 sites are back in their BASE raw `/* PS1-layout */` form. The row above is history only. `text_8010148C.c` now has 191 `PS1-layout` lines: 270 at subrec19's BASE `bdd04ffb0b`, 167 at its tip `696f3cf3de`.
+
+## m7-subrec52 r1: shared watch area
+
+`Stg_watch_spawn_list` in `src/ovl/st0e/text_80109094.c` reuses the existing
+`StgWatchArea` at record +0x14. Its `current` word at area +4 (record +0x18)
+is read with `lw` by both `Stg_watch_update` and `Stg_watch_spawn_list`.
+The spawn handler stores `key` and `f09` with `sb` at area +8/+9 (record
++0x1C/+0x1D). No new type or field is introduced. The initialization site's
+codegen warning and raw signed byte stores remain unchanged.

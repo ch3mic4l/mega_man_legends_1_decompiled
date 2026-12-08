@@ -7029,14 +7029,14 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
     if (obj->vel_x < 0x20 || func_8004B414((u8 *)obj) != 0) {
         fragment = (StgRec *)Scene_spawn_preserving_slot(St05_downtown_burst_spawn_records);
         fragment->pos = obj->pos;
-        *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
-        *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
+        ((StgMove *)fragment)->fix = ((StgMove *)obj)->fix;
+        ((StgMove *)fragment)->rot = ((StgMove *)obj)->rot;
         fragment->f56 = fragment->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->vel_y = -0xC0;
         fragment = (StgRec *)Scene_spawn_preserving_slot(St05_downtown_burst_spawn_records);
         fragment->pos = obj->pos;
-        *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
-        *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
+        ((StgMove *)fragment)->fix = ((StgMove *)obj)->fix;
+        ((StgMove *)fragment)->rot = ((StgMove *)obj)->rot;
         fragment->f56 = fragment->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
         fragment->vel_y = -0xC0;
         marker = (StgRec *)Scene_spawn_preserving_slot(St05_downtown_burst_spawn_records + 0x14);
@@ -7044,8 +7044,8 @@ void Stg_step_downtown_object_burst(StgRec *obj) {
         marker->f0F = (u8)obj->f56 >> 6;
         fragment = (StgRec *)Scene_spawn_preserving_slot(St05_downtown_burst_spawn_records + 0x28);
         fragment->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
-        *(StgPos32 *)&fragment->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
-        *(StgPos *)((u8 *)fragment + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */
+        ((StgMove *)fragment)->fix = PS1_P(StgMove, obj->fB8)->fix;
+        ((StgMove *)fragment)->rot = PS1_P(StgMove, obj->fB8)->rot;
         func_8002FEA4((u8 *)fragment, 0, 0, -0xC80);
         effect = (StgRec *)func_80031618();
         if (effect != NULL) {
@@ -7297,6 +7297,22 @@ void Stg_near_obj_register(StgRec *obj);
 extern s8 D_800B56B7[], D_800B56B8[];
 extern u8 St05_aimed_shot_collision_bounds[];
 
+/* Unsigned high halves of the shot's fixed-point position. Each field is read
+ * with lhu by Stg_shot_init (cb28/cb2c/cb30) and Stg_update_aimed_shot
+ * (cd00/cd08/cd0c), offsets in the st05 object. Low halves remain padding. */
+typedef struct {
+    u8 pad00[0x1E];
+    u16 x_hi;       /* 0x1E */
+    u8 pad20[2];
+    u16 y_hi;       /* 0x22 */
+    u8 pad24[2];
+    u16 z_hi;       /* 0x26 */
+} St05ShotPosHi;
+PS1_LAYOUT(St05ShotPosHi, 0x28);
+STATIC_ASSERT(STG_OFF(St05ShotPosHi, x_hi) == 0x1E, st05shotposhi_x);
+STATIC_ASSERT(STG_OFF(St05ShotPosHi, y_hi) == 0x22, st05shotposhi_y);
+STATIC_ASSERT(STG_OFF(St05ShotPosHi, z_hi) == 0x26, st05shotposhi_z);
+
 /* Initializes a shot from its heading or the player aim, with random spread.
  * Builds its matrix and velocity, saves its starting position, advances the shot
  * state, spawns its effect, registers it nearby, and plays sound 0x120. */
@@ -7344,7 +7360,7 @@ void Stg_shot_init(StgRec *shot) {
             break;
         }
     }
-    matrix = (MATRIX *)((u8 *)shot + 0x8C); /* PS1-layout */
+    matrix = &((St05ModelRec *)shot)->mtx;
     RotMatrixYXZ(&rotation, matrix);
     /* Independent vector fields may be initialized in any order (11-01 ruling). */
     vector.vy = 0x1000;
@@ -7378,9 +7394,9 @@ void Stg_shot_init(StgRec *shot) {
         shot->f20 = (u32)shot->f20 + shot->vel_y * 0x1C0;
         shot->f24 = (u32)shot->f24 + shot->vel_z * 0x1C0;
     }
-    position_x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    position_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
-    position_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
+    position_x = ((St05ShotPosHi *)shot)->x_hi;
+    position_y = ((St05ShotPosHi *)shot)->y_hi;
+    position_z = ((St05ShotPosHi *)shot)->z_hi;
     shot->pos.x = position_x;
     *(u16 *)((u8 *)shot + 0xAC) = position_x; /* PS1-layout: fAC/fAD as one halfword */
     shot->pos.y = position_y;
@@ -7388,7 +7404,7 @@ void Stg_shot_init(StgRec *shot) {
     shot->pos.z = position_z;
     shot->fB0 = position_z;
     *(St05P16 *)((u8 *)shot + 0x34) = *(St05P16 *)((u8 *)shot + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
-    *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)shot)->pos2 = shot->pos;
     shot->fB4 = 0x02808080;
     shot->f02 = 0x82;
     func_8002F9C4((u8 *)shot, NULL);
@@ -7423,14 +7439,14 @@ void Stg_update_aimed_shot(StgRec *r) {
     *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
     *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
     r->f40 = r->f28;
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)r)->pos2 = r->pos;
     if (r->f0B-- != 0) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+        x = ((St05ShotPosHi *)r)->x_hi;
+        y = ((St05ShotPosHi *)r)->y_hi;
+        z = ((St05ShotPosHi *)r)->z_hi;
         r->pos.x = x;
         *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
         r->pos.y = y;
@@ -7696,6 +7712,26 @@ extern u8 St05_tile_vertex_1_v_offsets[13];
 extern u8 St05_tile_vertex_2_v_offsets[13];
 extern u8 St05_tile_vertex_3_v_offsets[13];
 
+/* Twelve-byte entries read by Stg_tile_cube_flatten (d508/d518/d534/d550)
+ * and Stg_tile_cube_restore (d6a0/d6b0/d6cc/d6e8), all lbu with sb writes
+ * in the BASE st05 object. The other byte lanes remain padding. */
+typedef struct {
+    u8 pad00;
+    u8 byte01;
+    u8 pad02;
+    u8 byte03;
+    u8 pad04;
+    u8 byte05;
+    u8 pad06;
+    u8 byte07;
+    u8 pad08[4];
+} St05TileByteRow;
+PS1_LAYOUT(St05TileByteRow, 0xC);
+STATIC_ASSERT(STG_OFF(St05TileByteRow, byte01) == 1, st05tilebyterow_01);
+STATIC_ASSERT(STG_OFF(St05TileByteRow, byte03) == 3, st05tilebyterow_03);
+STATIC_ASSERT(STG_OFF(St05TileByteRow, byte05) == 5, st05tilebyterow_05);
+STATIC_ASSERT(STG_OFF(St05TileByteRow, byte07) == 7, st05tilebyterow_07);
+
 /* Counts the byte at +0xB down to 0 (then the byte at +8 is advanced): the matrix at +0x18 is scaled on one axis by the count and turned about Y by the byte at +0xC, and the four
  * 12-byte table entries behind +0x44 have the colour bytes of the table at St05_tile_vertex_0_v_offsets added.
  * Slot 2 of the tile cube's handler table St05_tile_cube_handlers: flattens the cube over 24 frames (Y scale f0B/24) while shifting its colours. */
@@ -7716,12 +7752,12 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         *(s16 *)&obj->f20 = (s32)((u32)obj->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)obj->f0C << 10), (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         for (i = 0, k = 0; i < 4; i++, k += 4) {
-            u8 *e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
+            St05TileByteRow *e = PS1_P(St05TileByteRow, ((St05Cube *)obj)->f44) + i;
 
-            e[1] += St05_tile_vertex_0_v_offsets[k]; /* PS1-layout */
-            e[3] += St05_tile_vertex_1_v_offsets[k]; /* PS1-layout */
-            e[5] += St05_tile_vertex_2_v_offsets[k]; /* PS1-layout */
-            e[7] += St05_tile_vertex_3_v_offsets[k]; /* PS1-layout */
+            e->byte01 += St05_tile_vertex_0_v_offsets[k];
+            e->byte03 += St05_tile_vertex_1_v_offsets[k];
+            e->byte05 += St05_tile_vertex_2_v_offsets[k];
+            e->byte07 += St05_tile_vertex_3_v_offsets[k];
         }
         return;
     }
@@ -7759,12 +7795,12 @@ void Stg_tile_cube_restore(StgRec *obj) {
         *(s16 *)&obj->f20 = (s32)((u32)obj->f0B << 0xC) / 24;
         RotMatrixY((s32)((u32)(s32)obj->f0C << 10), (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
         for (i = 0, k = 0; i < 4; i++, k += 4) {
-            u8 *e = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + i * 0xC; /* PS1-layout: +0x44 holds the address of the model's table entry */
+            St05TileByteRow *e = PS1_P(St05TileByteRow, ((St05Cube *)obj)->f44) + i;
 
-            e[1] -= St05_tile_vertex_0_v_offsets[k]; /* PS1-layout */
-            e[3] -= St05_tile_vertex_1_v_offsets[k]; /* PS1-layout */
-            e[5] -= St05_tile_vertex_2_v_offsets[k]; /* PS1-layout */
-            e[7] -= St05_tile_vertex_3_v_offsets[k]; /* PS1-layout */
+            e->byte01 -= St05_tile_vertex_0_v_offsets[k];
+            e->byte03 -= St05_tile_vertex_1_v_offsets[k];
+            e->byte05 -= St05_tile_vertex_2_v_offsets[k];
+            e->byte07 -= St05_tile_vertex_3_v_offsets[k];
         }
         return;
     }

@@ -18,6 +18,7 @@ and every swarm worker reads it on each turn): details live in the docs it names
 5. The user's disc image `disks/us/MEGAMAN_LEGENDS.chd` is read-only. Never modify or delete it.
 
 ## Commands
+Quick forms and report locations: [command card](docs/command-card.md).
 Full reference (every command, option, output, exit code, safety rule): **`docs/commands.md`**. Read a command's row there before
 you run it for the first time or change it. Most used:
 - `make` (build into `build/us/`), `make check` (byte-identical rebuild + disc verify + -G tripwire + shift census; when it must be green: golden rule 3),
