@@ -50,6 +50,15 @@ typedef struct {
     u8 pad8[4];
 } St06TileVertexRow;
 PS1_LAYOUT(St06TileVertexRow, 0xC);
+/* Eight-byte cell-table rows: Stg_route_check_entry and Stg_route_update_speed
+ * read +0/+1/+2 with lbu. The remaining bytes are not typed here. */
+typedef struct {
+    u8 f00;
+    u8 f01;
+    u8 f02;
+    u8 pad03[5];
+} St06TrackCellRow;
+PS1_LAYOUT(St06TrackCellRow, 8);
 extern u32 St06_flyer_mode_handlers[];
 
 /* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler St06_flyer_mode_handlers[f09](r). When t f00 has mask 1: a switch on f09 (case 4: Pool_defer_class40_free(r), Hud_row_remove_object(r), a record from Pool_take_class20_actor() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = Bearing_between_svec(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise Actor_anim_unpack_pose(r) and Actor_pose_build_yaw(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, Shadow_queue_at_ground(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
@@ -1807,7 +1816,7 @@ void Stg_route_group_check_stops(StgRec *r) {
 
 /* a = byte 2 of the 8-byte entry at fCC + fDA * 8, f = fDB, m = a & 0xE0. Returns when f has mask 0x20. When f has mask 0x10: fDC = 0; returns when f44 is nonzero; when a has mask 0x80, fDB |= 0x60 and the halfword at fE8 = 0xF (m 0x80), 0x1E (m 0xA0) or 0xF0, else fDB |= 0x20; f4C = 0. Otherwise, when f lacks mask 2: fDC = 0x140 if f has mask 1, else byte 2 of the entry at fD0 + f0D * 8, shifted left 4. */
 void Stg_route_member_check_stop(StgRec *r) {
-    u32 a = PS1_P(u8, r->fCC + r->fDA * 8)[2]; /* PS1-layout */
+    u32 a = PS1_P(St06TrackCellRow, r->fCC + r->fDA * 8)->f02;
     u32 f = r->fDB;
     u32 m = a & 0xE0;
 
