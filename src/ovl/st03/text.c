@@ -1489,18 +1489,18 @@ void Stg_step_citizens_card_scene(StgRec *record) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 camera_target[4]; /* Camera_move_start copies four words */
     SVECTOR actor_pos;
-    u8 *first_actor; /* the first actor St03_spawned_slot_actors (states 0 and 15); a separate local from actor, a shared one takes other registers (25 lines differ) */
-    u8 *actor;
+    StgRec *first_actor; /* the first actor St03_spawned_slot_actors (states 0 and 15); a separate local from actor, a shared one takes other registers (25 lines differ) */
+    StgRec *actor;
     s16 *sound_cue;
     s32 turn_delta;
 
     switch (controller->f06) {
     case 0:
-        first_actor = PS1_P(u8, St03_spawned_slot_actors[0]);
-        actor_pos = *(SVECTOR *)(first_actor + 0x14); /* PS1-layout */
-        camera_target[0] = *(s16 *)(first_actor + 0x14); /* PS1-layout */
-        camera_target[1] = *(s16 *)(first_actor + 0x16) - 0x80; /* PS1-layout */
-        camera_target[2] = *(s16 *)(first_actor + 0x18); /* PS1-layout */
+        first_actor = PS1_P(StgRec, St03_spawned_slot_actors[0]);
+        actor_pos = *(SVECTOR *)&first_actor->pos;
+        camera_target[0] = first_actor->pos.x;
+        camera_target[1] = first_actor->pos.y - 0x80;
+        camera_target[2] = first_actor->pos.z;
         PS1_RESIDUE(camera_target[3]); /* the fourth word is stack residue on the PS1; Camera_move_start copies it, so it is zero on the host */
         Camera_move_start(camera_target, 0x140, Bearing_between_svec(&actor_pos, (SVECTOR *)&player->pos), D_800A396C - 0x30);
         player->fBD |= 0x40;
@@ -1543,9 +1543,9 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         controller->f06++;
         break;
     case 3:
-        actor = PS1_P(u8, St03_spawned_slot_1_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         Sound_queue_command(0x150, 0, 0);
         controller->f0C = 0x5A;
         controller->f06++;
@@ -1562,9 +1562,9 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (--controller->f0C >= 0) {
             break;
         }
-        actor = PS1_P(u8, St03_spawned_slot_2_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_2_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         func_8001DA8C(0x609);
         controller->f0C = 0x14;
         controller->f06++;
@@ -1594,15 +1594,15 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         controller->f06++;
         break;
     case 8:
-        actor = PS1_P(u8, St03_spawned_slot_1_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_2_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_3_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor = PS1_P(StgRec, St03_spawned_slot_2_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         controller->f0C = 0x14;
         controller->f06++;
         break;
@@ -1672,8 +1672,8 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         controller->f06++;
         break;
     case 15:
-        first_actor = PS1_P(u8, St03_spawned_slot_actors[0]);
-        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)(first_actor + 0x14), player->savedRot.y, 0x50); /* PS1-layout */
+        first_actor = PS1_P(StgRec, St03_spawned_slot_actors[0]);
+        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)&first_actor->pos, player->savedRot.y, 0x50);
         St03_citizens_card_turn_delta = turn_delta;
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         Player_move_saved_position(player, 0x200, 0, 0);
