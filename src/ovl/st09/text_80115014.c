@@ -712,7 +712,7 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
 void Stg_leaper_queue_hit_test(StgRec *r) {
     r->fF8 = 0;
     ((StgTurnMotionRec *)r)->motion.hit_position = ((StgMove *)r)->pos;
-    ((StgTurnMotionRec *)r)->motion.hit_position.y -= 0x28;
+    *(u16 *)((u8 *)r + 0xF2) -= 0x28; /* PS1-layout */
     /* PS1-layout: +0xF0, +0xF8 */
     func_800341BC((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, ((StgTurnMotionRec *)r)->motion.proximity_flags | 0x04080000, 0x800000, 0); /* PS1-layout */
 }
