@@ -3,9 +3,10 @@
 **Status (2026-12-01, m7-dualentry2 r1):** DE-Q1 answered (a): rule [M42] (`docs/lane-rules-promotion.md`) and its tooling are in
 the tree: `include/entryalias.h` (`PS1_ENTRY_ALIAS`), `tools/dualentry.py` with the allowlist `config/dualentry.us.yaml` (run by
 `make check`), and `tools/progress.py`, `tools/pc/functest_names.py`, `tools/diff.py`, `tools/formlint.py` and
-`tools/pc/closure.py` read the macro. Rows: **DE1 pending, DE2 pending, DE3 pending** (no `PS1_ENTRY_ALIAS` line in `src/` yet).
-DE2's promotion was built and measured byte-identical in m7-dualentry2 r1 but not committed: the promoted st13 body carries two
-new devicelint D17 findings (the `(SVECTOR *)D_800B51C4` cast its four sibling copies have baselined); see that task's report.
+`tools/pc/closure.py` read the macro. Rows: **DE1 pending, DE2 live, DE3 pending**.
+DE2 landed in m7-de2acc1 r1 (2026-12-07; user ruling DE2-Q1 (b)): st13 `Stg_chase_player_timed` is FAKEMATCH with st14's body and
+`PS1_ENTRY_ALIAS(func_8010D9F8, Stg_chase_player_timed, 208, 60, STOP)`; the player position goes through `PLAYER_POS_SVECTOR()`
+(`include/playerpos.h`), so the body holds no hand cast of `D_800B51C4` (`docs/hard/hard-m7-de2acc1.md`).
 
 A **dual entry** is code reached at a second address inside, or at the edge of, another function's extent: a `jal`, a
 `j`/branch from outside, or a stored code pointer to an address that is not that function's C entry. User ruling
