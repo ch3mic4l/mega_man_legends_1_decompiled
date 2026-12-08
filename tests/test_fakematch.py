@@ -1321,12 +1321,14 @@ def test_incompatible_call_is_one_call_of_map_trigger_lookup():
 
 
 def test_mapcoll_split_macros_are_scoped():
-    # MC-Q1/MC-Q2 (user 2026-12-04): PS1_COPY_OVERLAP in the five map probes, PS1_CALL_STALE_ARG in Map_trigger_lookup alone
+    # MC-Q1/MC-Q2 (user 2026-12-04): PS1_COPY_OVERLAP in the five map probes, PS1_CALL_STALE_ARG in Map_trigger_lookup alone;
+    # F069-Q1 (a) (user 2026-12-07): PS1_COPY_OVERLAP also in Map_ground_height (a sixth probe), not in other functions of the file
     path = "src/main/game_800485E4.c"
     cp = "s32 {name}(u8 *pos) {{\n    PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);\n    return 0;\n}}\n"
-    for name in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling", "Map_wall_probe", "Map_probe_trigger_part"):
+    for name in ("func_80049C54", "func_80048EA4", "Map_probe_ceiling", "Map_wall_probe", "Map_probe_trigger_part",
+                 "Map_ground_height"):
         assert fakematch.scoped_split_problems(texts={path: cp.format(name=name)}) == [], name
-    hits = fakematch.scoped_split_problems(texts={path: cp.format(name="Map_ground_height"),
+    hits = fakematch.scoped_split_problems(texts={path: cp.format(name="Map_collide_move"),
                                                   "src/main/game_80010000.c": cp.format(name="func_80048EA4")})
     assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
     # F066-Q1 (a) (user 2026-12-05): Effect_scale_start's two child-position copies, in its own file only
