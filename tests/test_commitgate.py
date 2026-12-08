@@ -378,8 +378,12 @@ def test_errexit_and_safe_options_stay_green(tree, script):
     "make check || { cat log; exit 1; echo x; }",
     "make check || { echo red; exit 1; }",
     "true $(exit 0); make check; echo finished",
-    "ninja || true; make check; echo finished",
     "unknowntool; make check; echo finished",
+    "cd sub || true; make check",                           # a `cd` whose failure is neutralised changes where make runs
+    "ninja && make check || true",                          # `|| true` on the check's own list hides its failure
+    "make check || true; echo finished",
+    "ninja || true || true; make check",
+    "ninja || exit 0; make check",
 ])
 def test_allowlist_fails_closed(tree, capsys, script):
     base = git(tree, "rev-parse", "HEAD")
@@ -495,3 +499,248 @@ def test_sweep_kept_forms_stay_green(tree, script):
     assert cg.propagates({"cmd": cmd}), cmd
     assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 0, cmd
     assert cg.propagates({"cmd": f"/opt/mml/entry.sh {a} {script}"}) == (";" not in script), script
+
+
+# m7-h6gate1: same-second ties, the self-attributing CHECK line, record-named jobs, exact-SHA retries
+
+
+@pytest.mark.parametrize("script", [
+    "ninja || true; make check; echo finished",             # under errexit the check alone still ends the script
+    "set -o pipefail; ninja -C . >/dev/null 2>&1 || true; make check 2>&1 | tail -25",   # subrec35fix1's 5aea4862a8 job
+    "ninja >/dev/null || true; make check",
+])
+def test_neutralised_warmup_stays_green(tree, script):
+    """`|| true` after a list with no check and no `cd` only neutralises that list: the check's status still reaches the job's."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    cmd = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(script)}"
+    assert cg.propagates({"cmd": cmd}), cmd
+    assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)]) == 0
+
+
+def tie_jobs(a, b, offset):
+    """a's check submitted OFFSET seconds after b's commit (b is committed at minute 5), b's own check later."""
+    j1 = job("j1", a, 0)
+    j1["submitted"] = j1["started"] = T0 + 300 + offset
+    return [j1, job("j2", b, 6)]
+
+
+def test_same_second_is_a_tie_note(tree, capsys):
+    """A submission in the same whole second as the descendant's (whole-second) commit time is a tie: a note, no FAIL,
+    no pass."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    b = commit(tree, "src/b.c", "int B;\n", 5)
+    assert run_gate(tree, base, b, tie_jobs(a, b, 0.4)) == 0
+    out = capsys.readouterr().out
+    assert f"commitgate: note tie: {a[:10]}" in out and b[:10] in out and "FAIL" not in out
+    assert "1 pass, 0 fail (0 late, 0 missing, 0 untimed), 1 tie, 0 retry" in out
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--jobs", str(snapshot(tree, tie_jobs(a, b, 0.0))),
+                    "--time", "started"]) == 0
+    assert "1 tie" in capsys.readouterr().out
+
+
+def test_one_second_late_stays_late(tree, capsys):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    b = commit(tree, "src/b.c", "int B;\n", 5)
+    assert run_gate(tree, base, b, tie_jobs(a, b, 1.0)) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL late: {a[:10]}" in out and "0 tie" in out
+
+
+def test_one_second_early_passes(tree, capsys):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    b = commit(tree, "src/b.c", "int B;\n", 5)
+    assert run_gate(tree, base, b, tie_jobs(a, b, -0.1)) == 0
+    assert "2 pass, 0 fail (0 late, 0 missing, 0 untimed), 0 tie" in capsys.readouterr().out
+
+
+def test_batched_job_with_check_line_attributes_entry_sha(tree, capsys):
+    """A batched job (no pipefail, a red probe next to `make check | tail`) keeps make check's own last line
+    `CHECK HEAD <sha> exit 0`: the job's exit status proves nothing, the explicit line attributes green to its entry SHA."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    b = commit(tree, "src/b.c", "int B;\n", 5)
+    cmd = f"/opt/mml/entry.sh {a} bash -c 'tools/probe.py --fail; make check | tail -3'"
+    assert not cg.propagates({"cmd": cmd})
+    jobs = [job("j1", a, 2, exit=1, cmd=cmd), job("j2", b, 6)]
+    logs = {"j1": f"probe: FAIL\nmake check: all 251 files byte-identical (EXEs, payloads, archives)\n"
+                  f"dualentry: 3 site(s)\nCHECK HEAD {a} exit 0\nmjs-entry: exit=1 wall=60s rev={a}\n"}
+    assert run_gate(tree, base, b, jobs, logs=logs) == 0
+    assert "2 pass, 0 fail" in capsys.readouterr().out
+    # the same job without the line (a job from before m7-h6gate1): unattributed, a's green is missing
+    assert run_gate(tree, base, b, jobs, logs={"j1": "make check: all 251 files byte-identical\n"}) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL missing: {a[:10]}" in out and "unattributed" in out
+
+
+def test_check_line_for_unnamed_sha_ignored(tree, capsys):
+    """A `CHECK` line for a SHA the job neither names nor sits at gives nothing (existing rule)."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    b = commit(tree, "src/b.c", "int B;\n", 5)
+    cmd = f"/opt/mml/entry.sh {b} bash -c 'make check | tail -3'"
+    jobs = [job("j2", b, 6, cmd=cmd)]
+    assert run_gate(tree, base, b, jobs, logs={"j2": f"CHECK HEAD {a} exit 0\nCHECK HEAD {b} exit 0\n"}) == 1
+    assert f"FAIL missing: {a[:10]}" in capsys.readouterr().out
+
+
+def recipe_tail():
+    """The `check` recipe's CHECK-line tail from the Makefile, as one bash script (make's `$$` -> `$`)."""
+    text = (ROOT / "Makefile").read_text()
+    body = text[text.index("\ncheck: disc\n"):]
+    body = body[:body.index("\n\n")]
+    lines = [x.strip().rstrip("\\").strip() for x in body.splitlines()]
+    k = next(i for i, x in enumerate(lines) if x.startswith("if ! head="))
+    return " ".join(lines[k:]).replace("$$", "$")
+
+
+@pytest.mark.parametrize("rc", [0, 1])
+def test_makefile_check_line(tmp_path, rc):
+    """The recipe prints `CHECK HEAD <sha> exit <rc>` last on a clean tracked tree (in the form LOG_RE reads), a reason line
+    on a dirty tree or without git, and leaves with the check's own status every time."""
+    script = f"rc={rc}; " + recipe_tail()
+    nogit = tmp_path / "nogit"
+    nogit.mkdir()
+    env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(tmp_path)}
+    r = subprocess.run(["bash", "-c", script], cwd=nogit, capture_output=True, text=True, env=env)
+    assert r.returncode == rc and r.stdout.strip().splitlines()[-1] == "make check: no CHECK line (no git HEAD)"
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    (repo / "f").write_text("x\n")
+    git(repo, "add", "f")
+    git(repo, "commit", "-qm", "f", when=T0)
+    head = git(repo, "rev-parse", "HEAD")
+    (repo / "untracked").write_text("u\n")                   # untracked files do not count
+    r = subprocess.run(["bash", "-c", script], cwd=repo, capture_output=True, text=True, env=env)
+    last = r.stdout.strip().splitlines()[-1]
+    assert r.returncode == rc and last == f"CHECK HEAD {head} exit {rc}"
+    assert cg.LOG_RE.findall(last) == [(head, str(rc))]
+    (repo / "f").write_text("changed\n")
+    r = subprocess.run(["bash", "-c", script], cwd=repo, capture_output=True, text=True, env=env)
+    assert r.returncode == rc and r.stdout.strip().splitlines()[-1] == "make check: no CHECK line (tracked tree dirty)"
+
+
+def fake_client(d, jobs, logs):
+    (d / "jobs.json").write_text(json.dumps(jobs))
+    (d / "logs").mkdir()
+    for jid, text in logs.items():
+        (d / "logs" / jid).write_text(text)
+    client = d / "mjs"
+    client.write_text(f"#!/bin/sh\n[ \"$1\" = ls ] && cat {d / 'jobs.json'}\n"
+                      f"[ \"$1\" = logs ] && cat {d / 'logs'}/\"$2\" 2>/dev/null\nexit 0\n")
+    client.chmod(0o755)
+    return client
+
+
+def test_collect_keeps_record_named_job(tree, tmp_path_factory, monkeypatch, capsys):
+    """--collect-only keeps the job a retained record names even when its command does not mention make check; the
+    evaluation times the record from it. A record naming a job the client does not list stays untimed."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    b = commit(tree, "src/b.c", "int B;\n", 5)
+    c = commit(tree, "src/c.c", "int C;\n", 9)
+    rec = ("# checksummary: record v1\n# check: make check\n# label: \n# command: tools/mjs/run.py {rev} -- tools/x.sh\n"
+           "# rev: {rev}\n# dirty: 0\n# exit: 0\n# mjs job: {jid}\n# mjs state: done\n# ---\n"
+           "make check: all 3 files byte-identical\n")
+    (tree / ".team").mkdir(exist_ok=True)
+    (tree / ".team" / "m7-x-r1-make-check-a.txt").write_text(rec.format(rev=a, jid="ja"))
+    (tree / ".team" / "m7-x-r1-make-check-b.txt").write_text(rec.format(rev=b, jid="jgone"))
+    other = job("ja", a, 2, cmd=f"/opt/mml/entry.sh {a} bash -ec tools/x.sh")
+    client = fake_client(tmp_path_factory.mktemp("client"), [other, job("jc", c, 10)], {"ja": "x\n", "jc": "y\n"})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    assert cg.main(["--range", f"{base}..{c}", "--tree", str(tree), "--task", "mml-m7-x-r1", "--collect-only"]) == 0
+    capsys.readouterr()
+    snap = tree / ".team" / "commitgate-m7-x-r1.txt"
+    assert {j["id"] for j in json.loads(snap.read_text())["jobs"]} == {"ja", "jc"}
+    assert cg.main(["--range", f"{base}..{c}", "--tree", str(tree), "--jobs", str(snap)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL untimed: {b[:10]}" in out and a[:10] not in out.split("commitgate: 3 code")[0]
+    assert "2 pass, 1 fail (0 late, 0 missing, 1 untimed)" in out
+
+
+CONFIGURE_LOG = ("verify: disc matches SLUS-00603\nmjs-entry: rev={rev} cpus=8\n.venv/bin/python configure.py --version us\n"
+                 "configure: splat failed for config/splat.us.ovl.shl_0a.yaml:\n  warnings.warn(\n\n"
+                 "make: *** [Makefile:128: configure] Error 1\nmjs-entry: exit=2 wall=11s rev={rev}\n")
+
+
+def retry_case(tree, first_minute=2, log=CONFIGURE_LOG, state="failed"):
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    b = commit(tree, "src/b.c", "int B;\n", 5)
+    cmd = f"/opt/mml/entry.sh {a} bash -ec 'set -o pipefail; make check 2>&1 | tail -25'"
+    jobs = [job("j1", a, first_minute, exit=2, state=state, cmd=cmd), job("j2", a, 7, cmd=cmd), job("j3", b, 8)]
+    return base, a, b, jobs, {"j1": log.format(rev=a)}
+
+
+def test_retry_after_configure_crash_is_a_note(tree, capsys):
+    """subrec46's 271a448960: the in-time job died in configure (make's configure error is its last step line, no check or
+    build output); the same SHA passed after the descendant. A `retry` note, no FAIL, no pass."""
+    base, a, b, jobs, logs = retry_case(tree)
+    assert cg.abort_proof(jobs[0], logs["j1"]) == "configure"
+    assert run_gate(tree, base, b, jobs, logs=logs) == 0
+    out = capsys.readouterr().out
+    assert f"commitgate: note retry: {a[:10]}" in out and "proof: configure" in out and "FAIL" not in out
+    assert "1 pass, 0 fail (0 late, 0 missing, 0 untimed), 0 tie, 1 retry" in out
+
+
+def test_retry_tie_counts_in_time(tree, capsys):
+    """The earlier job's submission in the descendant's commit second counts as in time (ties per the tie rule)."""
+    base, a, b, jobs, logs = retry_case(tree)
+    jobs[0]["submitted"] = T0 + 300 + 0.7
+    assert run_gate(tree, base, b, jobs, logs=logs) == 0
+    assert "1 retry" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("log", [
+    # the earlier job ran make check and went red: not a retry
+    "make check: all 251 files byte-identical (EXEs, payloads, archives)\nabsrefs: FAIL\nmake: *** [Makefile:156: check] "
+    "Error 1\nmjs-entry: exit=2\n",
+    # the build failed (a compile error is a real red at that SHA)
+    "[12/400] cc1 src/a.c\nsrc/a.c:1: error\nmake: *** [Makefile:90: build] Error 1\nmjs-entry: exit=2\n",
+    # configure's error is not the last step line
+    "make: *** [Makefile:128: configure] Error 1\nsomething else ran\nmjs-entry: exit=2\n",
+    # configure failed but a check line is in the log anyway
+    "CHECK HEAD 0000000000000000000000000000000000000000 exit 1\nmake: *** [Makefile:128: configure] Error 1\n",
+    # no step line at all: nothing proves where it stopped
+    "mjs-entry: exit=2 wall=1s\n",
+])
+def test_retry_needs_an_accepted_proof(tree, capsys, log):
+    base, a, b, jobs, logs = retry_case(tree, log=log)
+    assert run_gate(tree, base, b, jobs, logs=logs) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL late: {a[:10]}" in out and "0 retry" in out
+
+
+def test_retry_earlier_job_late_stays_late(tree, capsys):
+    """The aborted job was itself submitted after the descendant's commit: still late."""
+    base, a, b, jobs, logs = retry_case(tree, first_minute=6)
+    assert run_gate(tree, base, b, jobs, logs=logs) == 1
+    assert f"FAIL late: {a[:10]}" in capsys.readouterr().out
+
+
+def test_retry_cancelled_or_moving_job_no_proof(tree):
+    """Only a failed (or done, non-zero) job at one revision that names make check can carry a proof."""
+    _base, a, _b, jobs, logs = retry_case(tree)
+    assert cg.abort_proof({**jobs[0], "state": "cancelled"}, logs["j1"]) is None
+    assert cg.abort_proof({**jobs[0], "exit": 0}, logs["j1"]) is None
+    moving = {**jobs[0], "cmd": f"/opt/mml/entry.sh {a} bash -ec 'git checkout x; make check'"}
+    assert cg.abort_proof(moving, logs["j1"]) is None
+    assert cg.abort_proof({**jobs[0], "cmd": f"/opt/mml/entry.sh {a} bash -ec 'make pc-check'"}, logs["j1"]) is None
+
+
+def test_collect_keeps_failed_jobs_for_proofs(tree, tmp_path_factory, monkeypatch, capsys):
+    """--collect-only keeps failed make-check jobs at range revisions (with their logs) so the evaluation can read a proof."""
+    base, a, b, jobs, logs = retry_case(tree)
+    client = fake_client(tmp_path_factory.mktemp("client"), jobs, {**logs, "j2": "", "j3": ""})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--task", "mml-m7-x-r1", "--collect-only"]) == 0
+    capsys.readouterr()
+    snap = tree / ".team" / "commitgate-m7-x-r1.txt"
+    saved = json.loads(snap.read_text())
+    assert {j["id"] for j in saved["jobs"]} == {"j1", "j2", "j3"} and "configure] Error 1" in saved["logs"]["j1"]
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--jobs", str(snap)]) == 0
+    assert "1 retry" in capsys.readouterr().out
