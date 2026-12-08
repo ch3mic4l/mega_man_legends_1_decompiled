@@ -107,6 +107,7 @@ def test_fixround_writes_brief_with_stub_queue_only(name, tmp_path):
     assert 'Repair the named finding.' in brief
     assert 'git merge --no-edit mml1-1.0' in brief
     assert 'never demote' in brief
+    assert 'make mergetests-range BASE=<BASE>' in brief  # [C7] in both scripts (slcmd1 review P3 6)
     calls = (repo / 'queue-calls').read_text().splitlines()
     assert len(calls) == 2 and all(line.startswith('add mml-m7-demo-r1') for line in calls)
     before = (team / 'm7-demo-r1-task.md').read_bytes()
