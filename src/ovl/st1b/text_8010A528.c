@@ -15,6 +15,7 @@
 #include "psyq/libgpu.h"
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
+#include "ovl/st1b_route.h"
 #include "sndseq.h"
 #include "stage_id.h"
 
