@@ -265,16 +265,20 @@ def load_asm_differ(root):
     return mod
 
 
-def trim_dump(dump, start, size):
+def trim_dump(dump, start, size, from_label=False):
     """The lines of an asm-differ object dump (which runs from the function's label to the end of the
     section) that belong to the function at [start, start+size): everything before the first line at or past
-    the end. Instruction, relocation and label lines all begin with their offset in hex."""
+    the end. Instruction, relocation and label lines all begin with their offset in hex. `from_label`: the dump
+    starts at an earlier label (a [M42] FORWARD target has none of its own on the expected side), so the lines
+    before `start` are dropped too."""
     end = start + size
     out = []
     for line in dump.split("\n"):
         m = OFFSET_RE.match(line)
         if m and int(m.group(1), 16) >= end:
             break
+        if from_label and m and int(m.group(1), 16) < start:
+            continue
         out.append(line)
     return "\n".join(out)
 
@@ -443,11 +447,20 @@ def diff_function(root, func, base, target, context=3, width=None, color=False, 
         tables["expected"] = alias_extents(tables["built"], function_table(target))
         if func not in tables["expected"]:
             raise DiffError(f"the expected object has no function {func}")
+        raw = function_table(target)
+        from_label = func not in raw                             # a FORWARD target: no label of its own on the expected side
+        if from_label:                                           # dump from the split symbol that holds its first word
+            t_start = tables["expected"][func][0]
+            holder = [n for n, (s, z) in sorted(raw.items(), key=lambda kv: kv[1]) if s <= t_start < s + z]
+            if not holder:
+                raise DiffError(f"the expected object has no function holding {func}'s start (0x{t_start:X})")
+            basecmd = (basecmd[0], basecmd[1], holder[-1])
         for cmd, path, side in ((basecmd, target, "expected"), (mycmd, base, "built")):
             start, size = tables[side][func]
             sizes.append(size)
             ranges[side] = (start, size)
-            dumps.append(reloc_resolve.rewrite_dump(trim_dump(m.run_objdump(cmd, config, project), start, size),
+            dumps.append(reloc_resolve.rewrite_dump(trim_dump(m.run_objdump(cmd, config, project), start, size,
+                                                              from_label and side == "expected"),
                                                     side, resolver))
         table_lines = reloc_resolve.jump_table_diffs(resolver, ranges)
         display = m.Display(dumps[0], dumps[1], config)
