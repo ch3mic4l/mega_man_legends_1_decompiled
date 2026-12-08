@@ -1588,11 +1588,11 @@ void Stg_sprite_drop_step(StgRec *record) {
     } else {
         idx = (0xF0 - cnt) % 6;
         if (!(flags & 8)) {
-            *((u8 *)record + 0x96) = D_80133060[idx * 2]; /* PS1-layout */
-            *((u8 *)record + 0x97) = D_80133061[idx * 2]; /* PS1-layout */
+            ((StgEffectMotionRec *)record)->shape_u = D_80133060[idx * 2];
+            ((StgEffectMotionRec *)record)->shape_v = D_80133061[idx * 2];
         } else {
-            *((u8 *)record + 0x96) = D_8013306C[idx * 2]; /* PS1-layout */
-            *((u8 *)record + 0x97) = D_8013306D[idx * 2]; /* PS1-layout */
+            ((StgEffectMotionRec *)record)->shape_u = D_8013306C[idx * 2];
+            ((StgEffectMotionRec *)record)->shape_v = D_8013306D[idx * 2];
         }
         record->f8C = 0x2C808080;
         Shadow_queue_at_ground(&record->pos, 0x30, 0x200, 0);
