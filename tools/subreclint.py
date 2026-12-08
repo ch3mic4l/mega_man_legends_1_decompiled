@@ -426,7 +426,7 @@ class Func:
                 store = any(a <= start < b and is_set for a, b, is_set in macro_spans)
             vbase = base if view is None else f"{self.raw_base(base)}"
             voff = off if view is None else view + off
-            out.append(Access(key=f"{vbase}:{voff:#x}:{w}:{sg}:{cast}:{'s' if store else 'l'}", store=store, base=base, path=path, tname=tname, member=member, off=off, width=w, signed=sg,
+            out.append(Access(key=f"{vbase}:{voff:#x}:{w}:{sg}:{cast}:{'rw' if rmw else 's' if store else 'l'}", store=store, base=base, path=path, tname=tname, member=member, off=off, width=w, signed=sg,
                               aggregate=agg, size=size, cast=cast, macro=in_macro, view=view, line=line_no, raw=False, owner=owner,
                               rmw=rmw, register=self.registers.get(base)))
         if with_raw:

@@ -325,3 +325,10 @@ def test_global_record_pointer_resolved_or_unproven(tmp_path):
             else:
                 assert any('unproven:' in x and 'global_rec' in x for x in out), out
             shutil.rmtree(repo)
+
+
+def test_existing_read_changed_to_increment_requires_store(tmp_path):
+    repo, _, base = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
+    tip = commit(repo, {"src/ovl/zz/a.c": TIP_C.replace('g(r->cnt);', 'r->cnt++;')}, 'increment')
+    out = findings(repo, base, tip, {"rd1": [("lh", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+    assert any('unproven: no matching store' in x for x in out), out
