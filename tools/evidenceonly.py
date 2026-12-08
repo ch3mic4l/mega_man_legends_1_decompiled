@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Evidence-only dispositions of a review (SESSLOG-Q2, user 2026-12-07 22:0x; docs/lane-rules.md [C34]).
+
+A finding is evidence-only when every `file:line` it cites is a task report (`.team/...`, `*-report.md`) or
+`docs/claims.md`, it is not class `code` and not P1. Such a finding never makes CHANGES; the check it asks for
+must still be green. This tool lists the findings, submits the checks they name to MJS (idempotent: one --key
+per check and revision) and records the results above the report's STATUS line. A red result opens a normal
+fix round (exit 3); the orchestrator never reruns a check by hand.
+
+  evidenceonly.py REVIEW                          list findings: EVIDENCE-ONLY or CHANGE, and the checks named
+  evidenceonly.py REVIEW --source-files           print the non-document files the findings cite (fixround.sh)
+  evidenceonly.py REVIEW --submit REV [--base B] [--record REPORT] [--dry-run]
+                                                  submit (or find) the MJS checks and record them in REPORT
+
+Exit: 0 listed / every check green; 1 a finding needs a change (with --submit); 2 usage or parse error;
+3 a check is red (open a fix round); 4 a check still pending (rerun the same command later);
+5 a submission failed or MJS gave no state (an MJS GAP: report it, never run the check in the pane).
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FINDING_RE = re.compile(r'^\s*(?:#+\s*)?(\d+)\.\s+\**\s*\[(P[0-9])\]\**\s*class=(\w+)\**\s*(.*)$')
+END_RE = re.compile(r'^\s*(?:VERDICT:|REVIEW:\s*DONE)')
+# A cited location: a path with a line number (`path:12`, `path:12-14`), in backticks or bare.
+LOC_RE = re.compile(r'(?<![\w/.~-])((?:~|/)?[\w.~-]*(?:/[\w.~-]+)*\.[A-Za-z0-9]+|Makefile):(\d+)')
+SHA_RE = re.compile(r'(?<![0-9a-f])([0-9a-f]{10,40})(?![0-9a-f])')
+JOB_RE = re.compile(r'\b(\d{6}-\d{6}-[0-9a-f]{6})\b')
+BEGIN, END = '<!-- evidenceonly:begin -->', '<!-- evidenceonly:end -->'
+
+# Checks a finding may ask for: (name, keyword pattern, command template, -c, -m, -t, per-SHA).
+CHECKS = [
+    ('make check', r'\bH[68]\b|\bSR7|make check|per-commit|late submission|submitted after',
+     'make check', 8, '12G', '1h', True),
+    ('mergetests-range', r'mergetests|\bH7\b', 'make mergetests-range BASE={base}', 8, '12G', '2h', False),
+    ('branchclash', r'branchclash', '.venv/bin/python tools/branchclash.py', 2, '4G', '30m', False),
+    ('claimslint', r'claimslint|\bX1\b', '.venv/bin/python tools/claimslint.py', 1, '2G', '20m', False),
+    ('make pc-check', r'pc-check', 'make pc-check', 8, '12G', '1h', False),
+    ('make hygiene', r'hygiene', 'make hygiene', 2, '4G', '30m', False),
+    ('make pc-san-test', r'pc-san-test', 'make pc-san-test', 8, '12G', '4h', False),
+]
+
+
+def is_evidence_path(path):
+    path = path.replace('\\', '/')
+    return '.team/' in path or path.endswith('-report.md') or path.endswith('docs/claims.md') or path == 'claims.md'
+
+
+def parse(text):
+    findings, cur = [], None
+    for line in text.splitlines():
+        m = FINDING_RE.match(line)
+        if m:
+            cur = {'n': int(m.group(1)), 'sev': m.group(2), 'cls': m.group(3).lower(),
+                   'title': m.group(4).split('**')[0].strip(' *—-'), 'text': line}
+            findings.append(cur)
+        elif END_RE.match(line):
+            cur = None
+        elif cur is not None:
+            cur['text'] += '\n' + line
+    for f in findings:
+        f['locs'] = sorted({m.group(1) for m in LOC_RE.finditer(f['text'])})
+        f['evidence'] = (f['sev'] != 'P1' and f['cls'] != 'code' and bool(f['locs'])
+                         and all(is_evidence_path(p) for p in f['locs']))
+        # Only the heading names the check: bodies cite many checks in passing. None named = recorded only.
+        f['checks'] = [c for c in CHECKS if re.search(c[1], f['title'], re.I)]
+    return findings
+
+
+def resolve(rev):
+    try:
+        return subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--verify', '-q', rev + '^{commit}'],
+                                       text=True, stderr=subprocess.DEVNULL).strip()
+    except subprocess.CalledProcessError:
+        return None
+
+
+def plan(finding, rev, base):
+    """The (check name, sha, command, cpus, mem, time) jobs one evidence-only finding needs."""
+    jobs = []
+    for name, _, cmd, cpus, mem, tlim, per_sha in finding['checks']:
+        if '{base}' in cmd and not base:
+            jobs.append((name, None, 'needs --base', cpus, mem, tlim))
+            continue
+        shas = []
+        if per_sha:
+            shas = [s for s in (resolve(m) for m in SHA_RE.findall(finding['text'])) if s]
+        for sha in dict.fromkeys(shas or [rev]):
+            jobs.append((name, sha, cmd.format(base=base), cpus, mem, tlim))
+    return jobs
+
+
+def mjs_state(job_id):
+    try:
+        out = subprocess.check_output(['mjs', 'status', job_id, '--json'], text=True, stderr=subprocess.DEVNULL)
+        data = json.loads(out)
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return 'unknown'
+    if data.get('active'):
+        return 'pending'
+    return 'green' if data.get('state') == 'done' and data.get('exit') == 0 else 'red'
+
+
+def submit(job, stem, dry_run):
+    name, sha, cmd, cpus, mem, tlim = job
+    slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+    key = f'mml-evonly-{stem}-{slug}-{sha[:10]}'
+    argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), sha, '-d', '--home-only', '-c', str(cpus), '-m', mem,
+            '-t', tlim, '-n', f'mml-evonly-{stem}-{slug}', '--key', key, '--', 'bash', '-ec', 'set -o pipefail; ' + cmd]
+    if dry_run:
+        return 'dry-run', ' '.join(argv[1:])
+    result = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
+    ids = JOB_RE.findall(result.stdout + result.stderr)
+    if result.returncode != 0 or not ids:
+        return 'submit failed', (result.stderr or result.stdout).strip().splitlines()[-1:] or ['no output']
+    return ids[-1], key
+
+
+def record(report, lines):
+    text = Path(report).read_text()
+    block = '\n'.join([BEGIN, *lines, END])
+    if BEGIN in text and END in text:
+        head, rest = text.split(BEGIN, 1)
+        text = head + block + rest.split(END, 1)[1]
+    else:
+        rows = text.rstrip('\n').split('\n')
+        at = next((i for i in range(len(rows) - 1, -1, -1) if rows[i].startswith('STATUS:')), len(rows))
+        rows[at:at] = [block, '']
+        text = '\n'.join(rows) + '\n'
+    Path(report).write_text(text)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('review')
+    ap.add_argument('--source-files', action='store_true', help='print non-document files the findings cite')
+    ap.add_argument('--submit', metavar='REV', help='submit the evidence-only checks at REV (the tip)')
+    ap.add_argument('--base', help='BASE for range checks (mergetests-range)')
+    ap.add_argument('--record', metavar='REPORT', help='write the dispositions above REPORT\'s STATUS line')
+    ap.add_argument('--dry-run', action='store_true', help='print the submissions, submit nothing')
+    args = ap.parse_args(argv)
+    try:
+        findings = parse(Path(args.review).read_text())
+    except OSError as error:
+        print(f'evidenceonly: {error}', file=sys.stderr)
+        return 2
+    if args.source_files:
+        for path in sorted({p for f in findings for p in f['locs'] if not p.endswith('.md')}):
+            print(path)
+        return 0
+    if not args.submit:
+        for f in findings:
+            kind = 'EVIDENCE-ONLY' if f['evidence'] else 'CHANGE'
+            checks = ', '.join(c[0] for c in f['checks']) or 'none named'
+            print(f"{f['n']}. [{f['sev']}] class={f['cls']} {kind}: {f['title'][:90]} (checks: {checks})")
+        print(f"evidenceonly: {sum(f['evidence'] for f in findings)} evidence-only, "
+              f"{sum(not f['evidence'] for f in findings)} need a change")
+        return 0
+    rev = resolve(args.submit)
+    if not rev:
+        print(f'evidenceonly: unknown revision {args.submit}', file=sys.stderr)
+        return 2
+    stem = re.sub(r'[^a-z0-9]+', '-', Path(args.review).name.lower().removesuffix('.md').removeprefix('m7-'))[:40]
+    lines = [f'## Evidence-only dispositions (tools/evidenceonly.py, SESSLOG-Q2)',
+             f'Review `{args.review}`, tip `{rev}`. A finding below asks for no tracked change but the report or '
+             '`docs/claims.md`: it does not make CHANGES; its check must be green.']
+    states, done = [], {}
+    for f in findings:
+        if not f['evidence']:
+            lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: needs a change (not evidence-only)")
+            states.append('change')
+            continue
+        jobs = plan(f, rev, args.base)
+        if not jobs:
+            lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: recorded, no check named")
+        for job in jobs:
+            if job[1] is None:
+                lines.append(f"- finding {f['n']}: `{job[0]}` {job[2]}: not submitted")
+                states.append('pending')
+                continue
+            if job[:3] not in done:  # one job per check and revision, however many findings name it
+                done[job[:3]] = submit(job, stem, args.dry_run)
+            job_id, detail = done[job[:3]]
+            state = 'pending' if args.dry_run else (mjs_state(job_id) if JOB_RE.fullmatch(job_id) else 'submit-failed')
+            states.append(state)
+            lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: `{job[2]}` at `{job[1][:10]}`: "
+                         f"MJS ID {job_id} ({state})" + (f'; {detail}' if args.dry_run else ''))
+    print('\n'.join(lines))
+    if args.record and not args.dry_run:
+        record(args.record, lines)
+    if 'red' in states:
+        return 3
+    if 'submit-failed' in states or 'unknown' in states:
+        return 5
+    if 'pending' in states:
+        return 4
+    return 1 if 'change' in states else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
