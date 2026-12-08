@@ -51,17 +51,12 @@ typedef struct {
     u32 unused9C[9];
 } Tcb;
 PS1_LAYOUT(Tcb, 0xC0);
-#ifndef STG_OFF
-#if defined(VERSION_PC) && !defined(PS1_NO_GENERIC)   /* as include/support.h: no pointer-to-integer cast on LLP64 */
-#define STG_OFF(T, f) ((long)__builtin_offsetof(T, f))
-#else
-#define STG_OFF(T, f) ((long)&((T *)0)->f)
+#if defined(VERSION_PC) && !defined(PS1_NO_GENERIC) /* the PC compile checks the offsets (offsetof via psyq/libgte.h's <stddef.h>); pc_check's parse pass has none */
+STATIC_ASSERT(offsetof(Tcb, reg[28]) == 0x78, tcb_gp_at_0x78);
+STATIC_ASSERT(offsetof(Tcb, epc) == 0x88, tcb_epc_at_0x88);
+STATIC_ASSERT(offsetof(Tcb, sr) == 0x94, tcb_sr_at_0x94);
+STATIC_ASSERT(offsetof(Tcb, cause) == 0x98, tcb_cause_at_0x98);
 #endif
-#endif
-STATIC_ASSERT(STG_OFF(Tcb, reg[28]) == 0x78, tcb_off_gp);
-STATIC_ASSERT(STG_OFF(Tcb, epc) == 0x88, tcb_off_epc);
-STATIC_ASSERT(STG_OFF(Tcb, sr) == 0x94, tcb_off_sr);
-STATIC_ASSERT(STG_OFF(Tcb, cause) == 0x98, tcb_off_cause);
 
 /* One pad's state (PS1-layout; the two instances at 0x800C0C00 and 0x800C0D68 are 0x168 apart, taken as the size). The
  * raw read is at +0..+7; Pad_update derives the rest each frame. */
