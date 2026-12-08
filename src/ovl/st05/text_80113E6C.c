@@ -518,9 +518,9 @@ void Stg_step_paired_actor_state_a(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
     u32 updated_flags;
-    StgTabRec *state_block;
+    St05Ctrl *state_block;
 
-    state_block = (StgTabRec *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
+    state_block = (St05Ctrl *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
     if (func_8003648C((u8 *)rec + 0x32C, (u8 *)rec) != 0) { /* PS1-layout: sub-record at +0x308, arg +0x32C */
         /* NEEDED (formlint): f308 read in each arm; cached, 17 differing lines, size 252 -> 244 B. */
         updated_flags = rec->f308 | 0x10;
@@ -528,22 +528,22 @@ void Stg_step_paired_actor_state_a(StgRec *rec) {
         updated_flags = rec->f308 & 0xFFEF;
     }
     rec->f308 = updated_flags;
-    if (*(u16 *)state_block & 2) { /* PS1-layout */
+    if (state_block->flags & 2) {
         St05_paired_actor_take_hit(rec);
     }
     PS1_FN(StgFn, St05_paired_actor_mode_handlers[rec->f09])(rec);
-    if (*(u16 *)state_block & 1) { /* PS1-layout */
+    if (state_block->flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        *(u16 *)state_block = *(u16 *)state_block & 0xFFFE; /* PS1-layout */
+        state_block->flags = state_block->flags & 0xFFFE;
     }
-    block_timer = state_block->f0A;
+    block_timer = state_block->timer;
     if (block_timer != 0) {
-        state_block->f0A = block_timer - 1;
+        state_block->timer = block_timer - 1;
     }
-    record_timer = *(s16 *)((u8 *)state_block + 0x52); /* PS1-layout */
+    record_timer = state_block->timer2;
     if (record_timer != 0) {
-        *(s16 *)((u8 *)state_block + 0x52) = record_timer - 1; /* PS1-layout */
+        state_block->timer2 = record_timer - 1;
     }
 }
 
@@ -553,9 +553,9 @@ void Stg_step_paired_actor_state_b(StgRec *rec) {
     s16 block_timer;
     s16 record_timer; /* NEEDED (formlint): as s32, 11 differing lines, size 252 -> 248 B */
     u32 updated_flags;
-    StgTabRec *state_block;
+    St05Ctrl *state_block;
 
-    state_block = (StgTabRec *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
+    state_block = (St05Ctrl *)((u8 *)rec + 0x308); /* PS1-layout: sub-record at +0x308, arg +0x32C */
     if (func_8003648C((u8 *)rec + 0x32C, (u8 *)rec) != 0) { /* PS1-layout: sub-record at +0x308, arg +0x32C */
         /* NEEDED (formlint): f308 read in each arm; cached, 17 differing lines, size 252 -> 244 B. */
         updated_flags = rec->f308 | 0x10;
@@ -563,22 +563,22 @@ void Stg_step_paired_actor_state_b(StgRec *rec) {
         updated_flags = rec->f308 & 0xFFEF;
     }
     rec->f308 = updated_flags;
-    if (*(u16 *)state_block & 2) { /* PS1-layout */
+    if (state_block->flags & 2) {
         St05_paired_actor_take_counted_hit(rec);
     }
     PS1_FN(StgFn, St05_paired_actor_mode_handlers[rec->f09])(rec);
-    if (*(u16 *)state_block & 1) { /* PS1-layout */
+    if (state_block->flags & 1) {
         rec->f09 = 0;
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-        *(u16 *)state_block = *(u16 *)state_block & 0xFFFE; /* PS1-layout */
+        state_block->flags = state_block->flags & 0xFFFE;
     }
-    block_timer = state_block->f0A;
+    block_timer = state_block->timer;
     if (block_timer != 0) {
-        state_block->f0A = block_timer - 1;
+        state_block->timer = block_timer - 1;
     }
-    record_timer = *(s16 *)((u8 *)state_block + 0x52); /* PS1-layout */
+    record_timer = state_block->timer2;
     if (record_timer != 0) {
-        *(s16 *)((u8 *)state_block + 0x52) = record_timer - 1; /* PS1-layout */
+        state_block->timer2 = record_timer - 1;
     }
 }
 
