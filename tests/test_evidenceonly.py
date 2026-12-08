@@ -1,7 +1,10 @@
 """tools/evidenceonly.py: evidence-only dispositions (SESSLOG-Q2). Synthetic reviews; no MJS submission."""
 import importlib.util
+import json
 import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('evidenceonly', ROOT / 'tools/evidenceonly.py')
@@ -97,3 +100,57 @@ def test_all_green_evidence_only_exits_zero_and_bad_rev(tmp_path, monkeypatch):
     monkeypatch.setattr(ev, 'SUBMIT', lambda argv, **k: subprocess.CompletedProcess(argv, 1, '', 'refused\n'))
     assert ev.main([str(review), '--submit', 'HEAD']) == 5  # submission failure is an MJS gap, not a red check
     assert ev.main([str(review), '--submit', 'no-such-rev-xyz']) == 2
+
+
+# Real-shaped `mjs status ID --json` records (fields as MJS prints them; cmd/argv/cwd left out).
+def _status(state, active=False, exit=None, reason=None, started=1796151508.0, cancel=False):
+    return {'id': '261208-000000-abcdef', 'group': None, 'name': 'mml-evonly-x', 'cancel_requested': cancel,
+            'state': state, 'active': active, 'node': 'chris-ubuntu', 'ran_on': None, 'key': 'mml-evonly-x',
+            'exit': exit, 'reason': reason, 'cpus': 8, 'mem': '12G', 'mem_mb': 12288, 'timeout': 3600.0,
+            'time_s': 3600.0, 'priority': 0, 'submitted': 1796151505.0, 'started': started,
+            'ended': None if active else 1796151657.0}
+
+
+STATUS_CASES = {
+    'green': (_status('done', exit=0), 'green', 0),
+    'queued': (_status('queued', active=True, started=None), 'pending', 4),
+    'running': (_status('running', active=True), 'pending', 4),
+    'command failure': (_status('failed', exit=1, reason='exit code 1'), 'red', 3),
+    'lost': (_status('lost', reason='host farm unreachable for 994s'), 'gap', 6),
+    'cancelled': (_status('cancelled', reason='cancelled', started=None), 'gap', 6),
+    'cancelled while running': (_status('cancelled', reason='cancelled', cancel=True), 'gap', 6),
+    'start failure': (_status('failed', started=None, reason="start failed: Unable to find image "
+                                                           "'localhost/mml-job:1da2f8b3db81a77b' locally"), 'gap', 6),
+    'input missing': (_status('failed', started=None, reason='input missing: /home/u/.cache/x'), 'gap', 6),
+    'timeout': (_status('failed', exit=124, reason='timeout'), 'gap', 6),
+    'out of memory': (_status('failed', exit=137, reason='out of memory (limit 64M)'), 'gap', 6),
+    'no state': (None, 'unknown', 5),
+}
+
+
+
+@pytest.mark.parametrize('case', sorted(STATUS_CASES))
+def test_mjs_state_from_status_json(case, tmp_path, monkeypatch):
+    """Only a command that ran and exited non-zero is red; lost/cancelled/start failures are an MJS GAP (exit 6)."""
+    data, state, code = STATUS_CASES[case]
+    real = subprocess.check_output
+
+    def fake_check_output(argv, **kwargs):  # only the `mjs status` call is fed; git runs for real
+        if argv[0] != 'mjs':
+            return real(argv, **kwargs)
+        assert argv[1:] == ['status', '261208-000000-abcdef', '--json']
+        if data is None:
+            raise subprocess.CalledProcessError(1, argv)
+        return json.dumps(data) + '\n'
+
+    monkeypatch.setattr(subprocess, 'check_output', fake_check_output)
+    assert ev.mjs_state('261208-000000-abcdef') == state
+    review = tmp_path / 'r.md'
+    review.write_text('1. **[P2] class=rule Check submitted after the next commit.** `.team/x-report.md:3`.\n'
+                      '\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
+    monkeypatch.setattr(ev, 'SUBMIT', lambda argv, **k: subprocess.CompletedProcess(argv, 0, '261208-000000-abcdef\n', ''))
+    report = tmp_path / 'report.md'
+    report.write_text('# report\nSTATUS: DONE\n')
+    assert ev.main([str(review), '--submit', 'HEAD', '--record', str(report)]) == code
+    if state == 'gap':
+        assert 'MJS GAP' in report.read_text() and '(red)' not in report.read_text()

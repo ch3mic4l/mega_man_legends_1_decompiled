@@ -13,8 +13,9 @@ fix round (exit 3); the orchestrator never reruns a check by hand.
                                                   submit (or find) the MJS checks and record them in REPORT
 
 Exit: 0 listed / every check green; 1 a finding needs a change (with --submit); 2 usage or parse error;
-3 a check is red (open a fix round); 4 a check still pending (rerun the same command later);
-5 a submission failed or MJS gave no state (an MJS GAP: report it, never run the check in the pane).
+3 a check is red: its command ran and exited non-zero (open a fix round); 4 a check still pending (rerun the same
+command later); 5 a submission failed or MJS gave no state; 6 a job ended without a check result (lost, cancelled,
+start failure, timeout, out of memory). 5 and 6 are an MJS GAP: report the MJS ID, never run the check in the pane.
 """
 import argparse
 import json
@@ -95,15 +96,42 @@ def plan(finding, rev, base):
     return jobs
 
 
-def mjs_state(job_id):
+def mjs_status(job_id):
+    """`mjs status ID --json` as a dict, or None when MJS cannot be read."""
     try:
-        out = subprocess.check_output(['mjs', 'status', job_id, '--json'], text=True, stderr=subprocess.DEVNULL)
-        data = json.loads(out)
+        data = json.loads(subprocess.check_output(['mjs', 'status', job_id, '--json'], text=True,
+                                                  stderr=subprocess.DEVNULL))
     except (OSError, subprocess.CalledProcessError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+EXIT_REASON_RE = re.compile(r'exit code (-?\d+)')
+
+
+def classify(data):
+    """A job's status JSON -> green, pending, red (the command ran and exited non-zero), gap or unknown.
+
+    Only a `failed` job that started and whose reason is `exit code N` (N != 0) is red: its check ran and failed.
+    `lost`, `cancelled`, a start failure (`start failed: ...`, `input missing: ...`, never started), a timeout or an
+    out-of-memory kill end without a check result: an MJS GAP, never a fix round (review m7-slrules1 r1, finding 3).
+    """
+    if not isinstance(data, dict) or not data.get('state'):
         return 'unknown'
-    if data.get('active'):
+    state, code, reason = data['state'], data.get('exit'), str(data.get('reason') or '')
+    if data.get('active') or state in ('queued', 'starting', 'running'):
         return 'pending'
-    return 'green' if data.get('state') == 'done' and data.get('exit') == 0 else 'red'
+    if state == 'done' and code == 0:
+        return 'green'
+    m = EXIT_REASON_RE.fullmatch(reason.strip())
+    if (state == 'failed' and data.get('started') is not None and isinstance(code, int) and not isinstance(code, bool)
+            and code != 0 and m and int(m.group(1)) == code and not data.get('cancel_requested')):
+        return 'red'
+    return 'gap'
+
+
+def mjs_state(job_id):
+    return classify(mjs_status(job_id))
 
 
 def submit(job, stem, dry_run):
@@ -188,13 +216,17 @@ def main(argv=None):
             job_id, detail = done[job[:3]]
             state = 'pending' if args.dry_run else (mjs_state(job_id) if JOB_RE.fullmatch(job_id) else 'submit-failed')
             states.append(state)
+            shown = {'gap': 'MJS GAP: ended without a check result, see `mjs status` (lost, cancelled, start failure, '
+                            'timeout or OOM); not a red check', 'unknown': 'MJS GAP: no state'}.get(state, state)
             lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: `{job[2]}` at `{job[1][:10]}`: "
-                         f"MJS ID {job_id} ({state})" + (f'; {detail}' if args.dry_run else ''))
+                         f"MJS ID {job_id} ({shown})" + (f'; {detail}' if args.dry_run else ''))
     print('\n'.join(lines))
     if args.record and not args.dry_run:
         record(args.record, lines)
     if 'red' in states:
         return 3
+    if 'gap' in states:
+        return 6
     if 'submit-failed' in states or 'unknown' in states:
         return 5
     if 'pending' in states:
