@@ -8316,10 +8316,16 @@ void Moji_draw_card_mode_background(MojiSlot *slot) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 51 differing lines, 552 / 556 B; initial allocation registers and gradient loop base/constant scheduling differ.
- * Equivalence test: src/pc/functest/Moji_build_window_prims.c. */
-extern u8 Moji_window_colours[]; /* 6 bytes per entry: two RGB triples */
-extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
+/* FUNCTIONAL: 29 differing lines (score 385, `tools/diff.py --nonmatching`), 548 / 556 B (m7-fbmain2, docs/hard/hard-m7-fbmain2.md; the body before it: 50
+ * lines, score 2965). The difference left is the gradient columns' addresses: from the one base Moji_window_gradients cc1 derives columns 0, 1 and 2 from
+ * column 3 (base + 3, then -3, -2, -1), where the target forms columns 1 and 2 from their own symbols (D_80097F79, D_80097F7A) and only column 0 from
+ * column 3. Equivalence test: src/pc/functest/Moji_build_window_prims.c. */
+typedef struct { u8 rgb0[3], rgb1[3]; } MojiWindowColour; /* a colour entry: the RGB of the first flat quad, then of the second */
+PS1_LAYOUT(MojiWindowColour, 6);
+extern MojiWindowColour Moji_window_colours[];
+typedef struct { u8 a, b, c, d; } MojiGradient; /* one gradient quad's intensities, one per vertex */
+PS1_LAYOUT(MojiGradient, 4);
+extern MojiGradient Moji_window_gradients[]; /* four records, right after the two colour entries */
 
 /* A byte of the primitive whose address is the slot word w, at the offset off (POLY_F4/POLY_G4: +3 the length, +4..6 the colour, +7 the code, +0xC, +0x14,
  * +0x1C the next vertices' colours). The asm stores these as bytes through a pointer it loads from the slot each time, and the pointer need not be aligned
@@ -8328,14 +8334,10 @@ extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 
 #define MOJI_PB(w, off) (PS1_P(u8, (w))[(off)])
 
 /* Builds the primitives of a window background in the primitive buffer (scratchpad +0x70 is its write pointer): two 0x18-byte flat quads (+0x98, +0x9C;
- * code 0x28 with the semi-transparent bit, the colour entry `colour` of the table at Moji_window_colours) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
- * 0x38, the intensities 4 per quad from the table at D_80097F78). */
+ * code 0x28 with the semi-transparent bit, the colour entry `colour` of Moji_window_colours) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
+ * 0x38, the intensities of the records of Moji_window_gradients). */
 void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
     u32 p;
-    typedef struct { u8 a, b, c, d; } Gradient;
-    PS1_LAYOUT(Gradient, 4);
-    Gradient *gradient = (Gradient *)(Moji_window_colours + 12); /* four gradient records follow the two RGB pairs */
-
     s32 i;
 
     p = *MOJI_PRIM_PTR;
@@ -8346,33 +8348,34 @@ void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
     MOJI_PB(slot->prim[0], 3) = 5;
     MOJI_PB(slot->prim[0], 7) = 0x28;
     MOJI_PB(slot->prim[0], 7) |= 2;
-    MOJI_PB(slot->prim[0], 4) = Moji_window_colours[colour * 6];
-    MOJI_PB(slot->prim[0], 5) = Moji_window_colours[colour * 6 + 1];
-    MOJI_PB(slot->prim[0], 6) = Moji_window_colours[colour * 6 + 2];
+    MOJI_PB(slot->prim[0], 4) = Moji_window_colours[colour].rgb0[0];
+    MOJI_PB(slot->prim[0], 5) = Moji_window_colours[colour].rgb0[1];
+    MOJI_PB(slot->prim[0], 6) = Moji_window_colours[colour].rgb0[2];
     MOJI_PB(slot->prim[1], 3) = 5;
     MOJI_PB(slot->prim[1], 7) = 0x28;
     MOJI_PB(slot->prim[1], 7) |= 2;
-    MOJI_PB(slot->prim[1], 4) = Moji_window_colours[colour * 6 + 3];
-    MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour * 6 + 4];
-    MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour * 6 + 5];
+    MOJI_PB(slot->prim[1], 4) = Moji_window_colours[colour].rgb1[0];
+    MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour].rgb1[1];
+    MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour].rgb1[2];
     for (i = 0; i < 4; i++) {
-        p = *MOJI_PRIM_PTR;
-        *MOJI_PRIM_PTR = p + 0x24;
-        slot->prim[2 + i] = p;
-        MOJI_PB(p, 3) = 8; /* the allocated pointer, kept for this store */
+        u32 g = *MOJI_PRIM_PTR; /* this quad's allocation */
+
+        *MOJI_PRIM_PTR = g + 0x24;
+        slot->prim[2 + i] = g;
+        MOJI_PB(g, 3) = 8; /* the allocated pointer, kept for this store */
         MOJI_PB(slot->prim[2 + i], 7) = 0x38;
-        MOJI_PB(slot->prim[2 + i], 4) = gradient[i].a;
-        MOJI_PB(slot->prim[2 + i], 5) = gradient[i].a;
-        MOJI_PB(slot->prim[2 + i], 6) = gradient[i].a;
-        MOJI_PB(slot->prim[2 + i], 0xC) = gradient[i].b;
-        MOJI_PB(slot->prim[2 + i], 0xD) = gradient[i].b;
-        MOJI_PB(slot->prim[2 + i], 0xE) = gradient[i].b;
-        MOJI_PB(slot->prim[2 + i], 0x14) = gradient[i].c;
-        MOJI_PB(slot->prim[2 + i], 0x15) = gradient[i].c;
-        MOJI_PB(slot->prim[2 + i], 0x16) = gradient[i].c;
-        MOJI_PB(slot->prim[2 + i], 0x1C) = gradient[i].d;
-        MOJI_PB(slot->prim[2 + i], 0x1D) = gradient[i].d;
-        MOJI_PB(slot->prim[2 + i], 0x1E) = gradient[i].d;
+        MOJI_PB(slot->prim[2 + i], 4) = Moji_window_gradients[i].a;
+        MOJI_PB(slot->prim[2 + i], 5) = Moji_window_gradients[i].a;
+        MOJI_PB(slot->prim[2 + i], 6) = Moji_window_gradients[i].a;
+        MOJI_PB(slot->prim[2 + i], 0xC) = Moji_window_gradients[i].b;
+        MOJI_PB(slot->prim[2 + i], 0xD) = Moji_window_gradients[i].b;
+        MOJI_PB(slot->prim[2 + i], 0xE) = Moji_window_gradients[i].b;
+        MOJI_PB(slot->prim[2 + i], 0x14) = Moji_window_gradients[i].c;
+        MOJI_PB(slot->prim[2 + i], 0x15) = Moji_window_gradients[i].c;
+        MOJI_PB(slot->prim[2 + i], 0x16) = Moji_window_gradients[i].c;
+        MOJI_PB(slot->prim[2 + i], 0x1C) = Moji_window_gradients[i].d;
+        MOJI_PB(slot->prim[2 + i], 0x1D) = Moji_window_gradients[i].d;
+        MOJI_PB(slot->prim[2 + i], 0x1E) = Moji_window_gradients[i].d;
     }
 }
 #else
