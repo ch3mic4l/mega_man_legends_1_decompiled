@@ -2,6 +2,10 @@
 """Keep the docs/claims.md table in one piece (lane | scope | state).
 
 Usage:
+  claimslint.py --add SCOPE --task ID [--lane LANE] [FILE]
+                           add/extend a live task row, default lane is the current branch; no staging or archive
+  claimslint.py --release ID [--lane LANE] [FILE]
+                           release exactly that task's row in this lane; keep it for the orchestrator's sweep
   claimslint.py            check docs/claims.md in the working tree
   claimslint.py --staged   pre-commit: check the staged docs/claims.md (nothing to do if it is not staged)
   claimslint.py --staged-coverage
@@ -602,8 +606,67 @@ def range_findings(base, tip, tid, cwd=None, skip=None, exempt=False):
     return findings, counts
 
 
+def edit_claim(text, task, lane, scope=None, release=False):
+    """Add/extend one lane's live row, or release its exact task; preserve other rows.
+
+    This does not archive or stage: released rows stay until the normal sweep.
+    Validation happens before the caller writes anything.
+    """
+    key = task_key(task)
+    if not key:
+        raise ValueError("task must name an attempt, e.g. mml-m7-demo-r1")
+    if not lane or lane == "HEAD":
+        raise ValueError("use --lane on a detached HEAD")
+    if check(text):
+        raise ValueError("claims table is malformed; repair it before editing")
+    if not release and (not scope or not scope.strip()):
+        raise ValueError("--add needs a nonempty scope")
+    for value in (lane, scope or ""):
+        if "\n" in value or "\r" in value or len(split_cells(f"| {value} | x | y |") or []) != 3:
+            raise ValueError("lane/scope must fit one Markdown cell (escape pipes)")
+    lines = text.splitlines(keepends=True)
+    found = []
+    for n, row in table_rows(text):
+        cells = split_cells(row)
+        if cells[0] == lane and own_task(cells) == key:
+            found.append((n - 1, cells))
+    if len(found) > 1:
+        raise ValueError("multiple rows for this lane/task; repair before editing")
+    if found:
+        i, cells = found[0]
+        if release:
+            cells[2] = "released"
+        elif not is_live(cells[2]):
+            raise ValueError("task row is already closed; use a new attempt")
+        elif scope.strip() not in cells[1]:
+            cells[1] += "; " + scope.strip()
+        else:
+            return text
+        # Keep a row's optional marker and its newline.
+        marker = MARKER.search(lines[i].rstrip("\n"))
+        suffix = marker.group(0).rstrip() if marker else ""
+        lines[i] = "| " + " | ".join(cells) + " |" + suffix + "\n"
+    elif release:
+        raise ValueError("no row for this lane/task; nothing released")
+    else:
+        i = text.splitlines().index(HEADER) + 2
+        while i < len(lines) and split_cells(lines[i]) is not None:
+            i += 1
+        if i and not lines[i - 1].endswith("\n"):
+            lines[i - 1] += "\n"
+        lines.insert(i, f"| {lane} | {key}: {scope.strip()} | live |\n")
+    result = "".join(lines)
+    if check(result):
+        raise ValueError("edit would leave a malformed table")
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    edits = ap.add_mutually_exclusive_group()
+    edits.add_argument("--add", metavar="SCOPE", help="add/extend this task's live row; needs --task; edits FILE, no staging or archive")
+    edits.add_argument("--release", metavar="ID", help="release exactly this lane/task's row; no archive or staging")
+    ap.add_argument("--lane", help="with --add/--release: lane (default current git branch)")
     ap.add_argument("--staged", action="store_true")
     ap.add_argument("--staged-coverage", action="store_true", help="pre-commit: the staged paths must be in a live row of this "
                     "branch's lane (no check on the integration branch, a detached HEAD, a merge or a branch that is no lane)")
@@ -617,11 +680,40 @@ def main():
                     "when FILE is docs/claims.md or --staged, else none)")
     ap.add_argument("--range", metavar="BASE..TIP", help="claim coverage: every path each own commit of the range changes must "
                     "be in the task's LIVE row as it stood at that commit's parent (needs --task)")
-    ap.add_argument("--task", metavar="ID", help="with --range: the task (mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN')")
+    ap.add_argument("--task", metavar="ID", help="with --add/--range: the task (mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN')")
     ap.add_argument("--brief", metavar="BRIEF", help="with --range: the task's brief; its explicit \"no claim rows\" waives the "
                     "edits of commits whose parent holds no row of the task (m7-postsweep1)")
     ap.add_argument("file", nargs="?", default=CLAIMS)
     args = ap.parse_args()
+    if args.add is not None or args.release is not None:
+        if (args.staged or args.staged_coverage or args.ours or args.stale or args.tasks or args.archive
+                or args.servbot or args.range or args.brief or (args.release and args.task)):
+            ap.error("--add/--release cannot be combined with check/archive/range modes")
+        if args.add is not None and not args.task:
+            ap.error("--add needs --task ID")
+        lane = args.lane
+        if lane is None:
+            lane = subprocess.run(["git", "branch", "--show-current"], check=True,
+                                  capture_output=True, text=True).stdout.strip()
+        try:
+            with open(args.file, encoding="utf-8") as f:
+                old = f.read()
+            new = edit_claim(old, args.release or args.task, lane, args.add, args.release is not None)
+            apath = args.archive_file or (ARCHIVE if args.file == CLAIMS else None)
+            archive = read_or_empty(apath) if apath else None
+            if archive is not None and (check(archive) or archived_copies(new, archive)):
+                raise ValueError("archive conflict: run the separate --archive sweep first")
+            if new != old:
+                with open(args.file, "w", encoding="utf-8") as f:
+                    f.write(new)
+        except (OSError, ValueError) as e:
+            print(f"claimslint: edit: {e}", file=sys.stderr)
+            return 2
+        print(f"claimslint: {'released' if args.release else 'live'}: {args.release or args.task} ({lane}); "
+              f"{args.file}; {'updated' if new != old else 'unchanged'}; not staged")
+        return 0
+    if args.lane:
+        ap.error("--lane requires --add or --release")
     if args.staged_coverage:
         lane, paths = staged_uncovered()
         for path in paths:
