@@ -2180,7 +2180,10 @@ typedef struct {
     s8 age[2];      /* 0x72 (0x4B2), one per entry */
 } StgRingTail;
 PS1_LAYOUT(StgRingTail, 0x74);
-/* One 0x10C-byte entry of that table as far as the band drawer reads it: its position, at the record head's own offset. */
+/* One 0x10C-byte entry of that table as far as the band drawer reads it: its position, at the record head's own offset.
+ * The entries are class-0x60 pool records: Stg_foe_init_combat_actor stores the kind-0x34 part it takes third at 0x4A0. The
+ * part's own steps read the same position as StgRec.pos (Stg_step_owner_driven_part and Stg_step_part_drop_and_rise,
+ * text_8011C870.c). */
 typedef struct {
     u8 pad00[0x14];
     StgPos pos;     /* 0x14 */
