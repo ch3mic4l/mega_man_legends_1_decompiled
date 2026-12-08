@@ -1,0 +1,115 @@
+"""Reusable orchestration helpers: synthetic files/repos, no live queue calls."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(os.environ.get('SLCMD_ROOT', Path(__file__).resolve().parents[1]))
+TOOLS = ROOT / 'tools/orch'
+
+
+def run(name, *args, **kwargs):
+    command = ['bash'] if name.endswith('.sh') else [sys.executable]
+    return subprocess.run(command + [str(TOOLS / name), *map(str, args)], capture_output=True, text=True, **kwargs)
+
+
+@pytest.mark.parametrize('name', ['mkbrief.py', 'lanerebuild.py', 'fixround.sh', 'fixround-sol.sh'])
+def test_help_without_side_effects(name, tmp_path):
+    result = run(name, '--help', cwd=tmp_path, env={**os.environ, 'MML_REPO': str(tmp_path / 'absent')})
+    assert result.returncode == 0, result.stderr
+    assert 'usage:' in result.stdout.lower()
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_mkbrief_writes_pair_and_protects_existing(tmp_path):
+    team = tmp_path / 'team'
+    obligations = tmp_path / 'obligations.md'
+    obligations.write_text('Required evidence table.')
+    spec = tmp_path / 'spec.py'
+    spec.write_text("brief('demo', None, 'Test title', 'Do work.', 'pytest', 'Inspect work.', False)\n")
+    result = run('mkbrief.py', spec, '--team-dir', team, '--obligations', obligations)
+    assert result.returncode == 0, result.stderr
+    task = team / 'm7-demo-r1-task.md'
+    review = team / 'm7-demo-r1-review-task.md'
+    text = task.read_text()
+    assert 'Do work.' in text and 'Required evidence table.' in text
+    assert 'Codex GPT-6.1 Sol medium' in text
+    assert str(team / 'm7-demo-r1-report.md') in text
+    assert str(task) in review.read_text()
+    assert 'Claude Opus' in review.read_text()
+    before = {p.name: p.read_bytes() for p in team.iterdir()}
+    assert run('mkbrief.py', spec, '--team-dir', team, '--obligations', obligations).returncode != 0
+    assert before == {p.name: p.read_bytes() for p in team.iterdir()}
+    spec.write_text("brief('../escape', None, 'x', 'x', 'x', 'x', False)\n")
+    assert run('mkbrief.py', spec, '--team-dir', team, '--obligations', obligations).returncode != 0
+    assert not (tmp_path / 'm7-escape-r1-task.md').exists()
+
+
+def git(repo, *args):
+    return subprocess.check_output(['git', '-C', str(repo), *args], text=True).strip()
+
+
+def test_lanerebuild_preserves_tip_tree_metadata_and_worktree(tmp_path):
+    repo = tmp_path / 'repo'
+    repo.mkdir()
+    git(repo, 'init', '-q', '-b', 'lane')
+    git(repo, 'config', 'user.name', 'Synthetic Tester')
+    git(repo, 'config', 'user.email', 'tester@example.invalid')
+    commits = []
+    for n in range(4):
+        (repo / 'file').write_text(str(n))
+        git(repo, 'add', 'file')
+        git(repo, 'commit', '-qm', f'change {n}')
+        commits.append(git(repo, 'rev-parse', 'HEAD'))
+    base, start, end, tip = commits
+    result = run('lanerebuild.py', tip, start, end, 'demo', '--repo', repo,
+                 '--write', 'refs/rebuild/demo')
+    assert result.returncode == 0, result.stderr
+    new = git(repo, 'rev-parse', 'refs/rebuild/demo')
+    assert git(repo, 'rev-parse', f'{new}^' + '^') == base
+    assert git(repo, 'rev-parse', f'{new}^{{tree}}') == git(repo, 'rev-parse', f'{tip}^{{tree}}')
+    assert git(repo, 'show', '-s', '--format=%B%x00%an%x00%ae%x00%aI%x00%cn%x00%ce%x00%cI', new) == git(repo, 'show', '-s', '--format=%B%x00%an%x00%ae%x00%aI%x00%cn%x00%ce%x00%cI', tip)
+    assert git(repo, 'rev-parse', 'HEAD') == tip
+    assert git(repo, 'status', '--porcelain', '--untracked-files=no') == ''
+    mapping = (repo / '.team/orch/rebuild-map-demo.txt').read_text()
+    assert f'{tip} {new}' in mapping
+    # Repeating the plan is deterministic and writes no branch/ref.
+    again = run('lanerebuild.py', tip, start, end, 'demo', '--repo', repo)
+    assert again.returncode == 0 and new in again.stdout
+    bad = run('lanerebuild.py', tip, end, start, 'demo', '--repo', repo, '--write', 'refs/rebuild/bad')
+    assert bad.returncode != 0
+    assert 'refs/rebuild/bad' not in git(repo, 'for-each-ref', '--format=%(refname)')
+    assert run('lanerebuild.py', tip, start, end, 'demo', '--repo', repo, '--write', 'refs/heads/lane').returncode != 0
+    assert git(repo, 'rev-parse', 'HEAD') == tip
+
+
+@pytest.mark.parametrize('name', ['fixround.sh', 'fixround-sol.sh'])
+def test_fixround_writes_brief_with_stub_queue_only(name, tmp_path):
+    repo = tmp_path / 'repo'
+    team = repo / '.team'
+    (team / 'orch').mkdir(parents=True)
+    (team / 'orch/stale-claim-rule.md').write_text('header\n' * 4 + 'Rule text.\n')
+    (team / 'orch/mkreview.sh').write_text('printf "Review template\\n" > ".team/m7-$1-r1-review-task.md"\n')
+    work = tmp_path / 'work.md'
+    work.write_text('Repair the named finding.\n')
+    bin_dir = tmp_path / 'bin'
+    bin_dir.mkdir()
+    queue = bin_dir / 'servbot'
+    queue.write_text('#!/bin/bash\n[[ $1 == show ]] && exit 1\nprintf "%s\\n" "$*" >> "$MML_REPO/queue-calls"\necho recorded\n')
+    queue.chmod(0o755)
+    env = {**os.environ, 'MML_REPO': str(repo), 'PATH': str(bin_dir) + os.pathsep + os.environ['PATH'], 'NOFARM': '1'}
+    args = ('demo', 'lane3', str(repo), 'mml-coder3', 'lane3', '.team/review.md', '100', work)
+    result = run(name, *args, cwd=tmp_path, env=env)
+    assert result.returncode == 0, result.stderr
+    brief = (team / 'm7-demo-r1-task.md').read_text()
+    assert 'Repair the named finding.' in brief
+    assert 'git merge --no-edit mml1-1.0' in brief
+    assert 'never demote' in brief
+    calls = (repo / 'queue-calls').read_text().splitlines()
+    assert len(calls) == 2 and all(line.startswith('add mml-m7-demo-r1') for line in calls)
+    before = (team / 'm7-demo-r1-task.md').read_bytes()
+    assert run(name, *args, cwd=tmp_path, env=env).returncode != 0
+    assert (team / 'm7-demo-r1-task.md').read_bytes() == before
+    assert (repo / 'queue-calls').read_text().splitlines() == calls
