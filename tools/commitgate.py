@@ -35,8 +35,9 @@ Evidence (each run: revision, exit status, start time, source), read from a snap
   evidence); never inside a pipe (without
   `pipefail`), a conditional, a loop, a group, after `!` or in the background, and never a mere mention (echo, grep, comment,
   an argument of another tool). A job that names a range revision and mentions `make check` but proves nothing for it is an
-  `unattributed` note, never a pass. A job in state `failed` is the scheduler's failure verdict and proves nothing
-  (tools/checksummary.py).
+  `unattributed` note, never a pass. A job in state `failed` is the scheduler's failure verdict: its exit status proves
+  nothing (tools/checksummary.py), but its explicit `CHECK` lines count (m7-h6gate1: a batched job whose other step fails
+  ends `failed`, while make check's own line still states its result at that SHA).
 - tools/checksummary.py records of the task (`.team/<stem>-*` in the tree with `--task ID`, and the copies a snapshot
   embeds) whose check is `make check`, exit 0 and clean tree; their start time comes from the MJS job they name, else they
   are untimed.
@@ -481,27 +482,24 @@ def job_runs(jobs, revs, logs=None):
     line decides (a red one wins); else the job's exit status counts only at its own revision when propagates() holds."""
     logs = logs or (lambda jid: checksummary.mjs_out("logs", jid))
     runs, notes = [], []
-    for job in candidates(jobs, revs, ("failed",)):
+    for job in candidates(jobs, revs, ("done", "failed")):
         at, proof = entry_rev(job), abort_proof(job, logs(job.get("id")))
         if at in revs and proof:
             runs.append({"rev": at, "exit": job.get("exit"), "aborted": proof, "submitted": job.get("submitted"),
                          "started": job.get("started"), "job": job.get("id"), "source": "mjs", "via": "abort proof"})
-    for job in candidates(jobs, revs):
+    for job in candidates(jobs, revs, ("done", "failed")):
         cmd = job_cmd(job)
         named = {r for tok in HEX_RE.findall(cmd) for r in revs if r.startswith(tok)}
         base = {"submitted": job.get("submitted"), "started": job.get("started"), "job": job.get("id"), "source": "mjs"}
         at = entry_rev(job)
         lines = {}
-        proof = abort_proof(job, logs(job.get("id"))) if at in revs else None
-        if proof:
-            runs.append({**base, "rev": at, "exit": job["exit"], "aborted": proof, "via": "abort proof"})
         for sha, code in LOG_RE.findall(logs(job.get("id")) or ""):
             if sha in revs and (sha in named or sha == at):
                 lines.setdefault(sha, []).append(int(code))
         for sha, codes in lines.items():
             runs.append({**base, "rev": sha, "exit": next((c for c in codes if c != 0), 0), "via": "log line"})
-        if (at in revs and at not in lines and not MOVES_RE.search(cmd) and isinstance(job.get("exit"), int)
-                and propagates(job)):
+        if (job.get("state") == "done" and at in revs and at not in lines and not MOVES_RE.search(cmd)
+                and isinstance(job.get("exit"), int) and propagates(job)):
             runs.append({**base, "rev": at, "exit": job["exit"], "via": "exit status"})
             lines[at] = [job["exit"]]
         missing = sorted(named - set(lines))

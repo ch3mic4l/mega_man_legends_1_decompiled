@@ -565,11 +565,17 @@ def test_batched_job_with_check_line_attributes_entry_sha(tree, capsys):
     b = commit(tree, "src/b.c", "int B;\n", 5)
     cmd = f"/opt/mml/entry.sh {a} bash -c 'tools/probe.py --fail; make check | tail -3'"
     assert not cg.propagates({"cmd": cmd})
-    jobs = [job("j1", a, 2, exit=1, cmd=cmd), job("j2", b, 6)]
+    jobs = [job("j1", a, 2, exit=1, state="failed", cmd=cmd), job("j2", b, 6)]   # MJS marks the batch `failed`
     logs = {"j1": f"probe: FAIL\nmake check: all 251 files byte-identical (EXEs, payloads, archives)\n"
                   f"dualentry: 3 site(s)\nCHECK HEAD {a} exit 0\nmjs-entry: exit=1 wall=60s rev={a}\n"}
     assert run_gate(tree, base, b, jobs, logs=logs) == 0
     assert "2 pass, 0 fail" in capsys.readouterr().out
+    # a red CHECK line in a failed job stays red; a failed job's own exit status never counts
+    assert run_gate(tree, base, b, jobs, logs={"j1": f"CHECK HEAD {a} exit 1\n"}) == 1
+    assert f"FAIL missing: {a[:10]}" in capsys.readouterr().out
+    plain = f"/opt/mml/entry.sh {a} bash -ec 'make check'"
+    assert run_gate(tree, base, b, [job("j1", a, 2, exit=0, state="failed", cmd=plain), job("j2", b, 6)]) == 1
+    capsys.readouterr()
     # the same job without the line (a job from before m7-h6gate1): unattributed, a's green is missing
     assert run_gate(tree, base, b, jobs, logs={"j1": "make check: all 251 files byte-identical\n"}) == 1
     out = capsys.readouterr().out
