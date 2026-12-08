@@ -360,7 +360,7 @@ void Stg_talk_npc_step(StgRec *obj) {
 void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     s32 direction_flags;
     s32 signed_velocity;
-    u16 velocity;
+    u32 velocity;
     u8 *sub_bytes;
 
     velocity = (u16)obj->f362;
