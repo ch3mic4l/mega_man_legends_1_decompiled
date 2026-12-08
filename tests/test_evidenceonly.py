@@ -216,3 +216,60 @@ Evidence and scope:
 ''' + FOOTER)
     found = ev.parse(text)
     assert [f['n'] for f in found] == [1, 2] and ev.validate(text, found) == []
+
+
+def _fed(monkeypatch, status):
+    """Feed `mjs status` one JSON record (git runs for real); return the list of submitted argvs."""
+    real, calls = subprocess.check_output, []
+
+    def fake_check_output(argv, **kwargs):
+        return real(argv, **kwargs) if argv[0] != 'mjs' else json.dumps(status) + '\n'
+
+    monkeypatch.setattr(subprocess, 'check_output', fake_check_output)
+    monkeypatch.setattr(ev, 'SUBMIT', lambda argv, **k: calls.append(argv) or
+                        subprocess.CompletedProcess(argv, 0, '261208-000000-abcdef\n', ''))
+    return calls
+
+
+RESOLVE = {  # heading + body -> (exit with a pending job / without any job, the command submitted or None)
+    'command only in body': ('1. **[P2] class=rule Missing required validation.** `.team/x-report.md:3`: the body\n'
+                             '   requires `make check` at TIP before STATUS.', 4, 'make check'),
+    'unsupported in heading': ('1. **[P2] class=rule `make pc-test` was not run at the tip.** `.team/x-report.md:3`.',
+                               7, None),
+    'unsupported in body': ('1. **[P2] class=rule Missing evidence.** `.team/x-report.md:3`: needs `make pc-test`\n'
+                            '   at TIP.', 7, None),
+    'lint not run by this tool': ('1. **[P2] class=lint Devicelint range not run.** `.team/x-report.md:3`.', 7, None),
+    'no check named': ('1. **[P2] class=rule Wrong wording.** `.team/x-report.md:3`: say it plainly.', 7, None),
+    'unknown revision': ('1. **[P2] class=rule make check submitted late.** `.team/x-report.md:3` at `deadbeef0123`.',
+                         7, None),
+}
+
+
+@pytest.mark.parametrize('case', sorted(RESOLVE))
+def test_unresolved_check_never_exits_zero(case, tmp_path, monkeypatch, capsys):
+    """A finding's required check must be resolved and green: body commands count, unsupported ones block (exit 7)."""
+    text, code, command = RESOLVE[case]
+    review = tmp_path / 'r.md'
+    review.write_text(text + '\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
+    calls = _fed(monkeypatch, STATUS_CASES['queued'][0])
+    assert ev.main([str(review), '--submit', 'HEAD']) == code
+    assert [c[-1].split('; ', 1)[1] for c in calls] == ([command] if command else [])
+    if command:  # green evidence, and only green evidence, gives 0
+        _fed(monkeypatch, STATUS_CASES['green'][0])
+        assert ev.main([str(review), '--submit', 'HEAD']) == 0
+    else:
+        assert 'UNRESOLVED' in capsys.readouterr().out
+
+
+def test_p3_without_check_is_carried(tmp_path, monkeypatch):
+    review = tmp_path / 'r.md'
+    review.write_text('1. **[P3] class=docs Wording.** `.team/x-report.md:3`.\n\nVERDICT: APPROVE\nREVIEW: DONE\n')
+    assert _fed(monkeypatch, STATUS_CASES['green'][0]) == []
+    assert ev.main([str(review), '--submit', 'HEAD']) == 0
+
+
+def test_listing_names_unsupported_checks(tmp_path, capsys):
+    review = tmp_path / 'r.md'
+    review.write_text(RESOLVE['unsupported in heading'][0] + '\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
+    assert ev.main([str(review)]) == 0
+    assert 'make pc-test (unsupported)' in capsys.readouterr().out

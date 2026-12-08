@@ -18,7 +18,11 @@ finding, CHANGES REQUESTED with no finding): a parse failure never exits 0, so -
 source file" for it and the fixround helpers keep the full brief;
 3 a check is red: its command ran and exited non-zero (open a fix round); 4 a check still pending (rerun the same
 command later); 5 a submission failed or MJS gave no state; 6 a job ended without a check result (lost, cancelled,
-start failure, timeout, out of memory). 5 and 6 are an MJS GAP: report the MJS ID, never run the check in the pane.
+start failure, timeout, out of memory). 5 and 6 are an MJS GAP: report the MJS ID, never run the check in the pane;
+7 an evidence-only finding's check is unresolved (it names a command this tool does not run, such as `make pc-test`,
+none at all (P1/P2), or a revision that does not resolve): nothing is proven green, handle it by hand.
+The check comes from the finding's heading; a heading that names none hands over to the body.
+Precedence when several apply: 3, 7, 6, 5, 4, 1.
 """
 import argparse
 import json
@@ -38,6 +42,12 @@ SHAPE_RE = re.compile(r'^\s*(?:#+\s*)?(?:(?:[-*+]|\d+[.)])\s+)?[*_]*\s*\[?P[0-9]
 LOC_RE = re.compile(r'(?<![\w/.~-])((?:~|/)?[\w.~-]*(?:/[\w.~-]+)*\.[A-Za-z0-9]+|Makefile):(\d+)')
 SHA_RE = re.compile(r'(?<![0-9a-f])([0-9a-f]{10,40})(?![0-9a-f])')
 JOB_RE = re.compile(r'\b(\d{6}-\d{6}-[0-9a-f]{6})\b')
+# A command or check a finding may name. Anything here that no CHECKS row matches is unsupported (fail closed).
+CMD_RE = re.compile(r'\bmake\s+(?:check|hygiene|verify|progress|extract|redux|pc|[a-z][\w]*-[\w-]+)\b'
+                    r'|\btools/[\w/.-]+\.py\b'
+                    r'|\b(?:pc-test(?:-quick|-mjs)?|pc-san-test|pc-check|formlint|devicelint|extentlint|functests?'
+                    r'|mergetests(?:-range)?|namepreflight|protectlint|commitgate|tablecheck|routelint|xdeclcheck'
+                    r'|claimslint|branchclash|fakematch|nullslot|dataclash|reportlint)\b', re.I)
 BEGIN, END = '<!-- evidenceonly:begin -->', '<!-- evidenceonly:end -->'
 SUBMIT = subprocess.run  # the tools/mjs/run.py call; tests replace it
 
@@ -75,9 +85,25 @@ def parse(text):
         f['locs'] = sorted({m.group(1) for m in LOC_RE.finditer(f['text'])})
         f['evidence'] = (f['sev'] != 'P1' and f['cls'] != 'code' and bool(f['locs'])
                          and all(is_evidence_path(p) for p in f['locs']))
-        # Only the heading names the check: bodies cite many checks in passing. None named = recorded only.
-        f['checks'] = [c for c in CHECKS if re.search(c[1], f['title'], re.I)]
+        # The heading names the check; a heading that names none hands over to the body (review slrules1 r1 #1).
+        # A command this tool cannot run (`make pc-test`, a lint) is `unsupported`: the finding stays unresolved.
+        f['checks'], f['unsupported'] = checks_named(f['title'])
+        if not f['checks'] and not f['unsupported']:
+            f['checks'], f['unsupported'] = checks_named(f['text'])
     return findings
+
+
+def checks_named(text):
+    """(supported CHECKS rows, unsupported command names) that TEXT asks for."""
+    checks = [c for c in CHECKS if re.search(c[1], text, re.I)]
+    unsupported = []
+    for m in CMD_RE.finditer(text):
+        token = re.sub(r'\s+', ' ', m.group(0))
+        if re.search(r'reportlint', token, re.I):  # the lint that reports; its [H]/[X] codes name the check
+            continue
+        if not any(re.search(c[1], token, re.I) for c in CHECKS) and token not in unsupported:
+            unsupported.append(token)
+    return checks, unsupported
 
 
 def validate(text, findings):
@@ -117,7 +143,10 @@ def resolve(rev):
 
 
 def plan(finding, rev, base):
-    """The (check name, sha, command, cpus, mem, time) jobs one evidence-only finding needs."""
+    """The (check name, sha, command, cpus, mem, time) jobs one evidence-only finding needs.
+
+    sha None = not submittable: command 'needs --base', or 'unknown revision X' (a SHA the finding names that
+    does not resolve: the check cannot be placed, so the finding stays unresolved)."""
     jobs = []
     for name, _, cmd, cpus, mem, tlim, per_sha in finding['checks']:
         if '{base}' in cmd and not base:
@@ -125,7 +154,12 @@ def plan(finding, rev, base):
             continue
         shas = []
         if per_sha:
-            shas = [s for s in (resolve(m) for m in SHA_RE.findall(finding['text'])) if s]
+            named = list(dict.fromkeys(SHA_RE.findall(finding['text'])))
+            shas = [resolve(s) for s in named]
+            bad = [s for s, r in zip(named, shas) if not r]
+            if bad:
+                jobs.append((name, None, f'unknown revision {bad[0]}', cpus, mem, tlim))
+                continue
         for sha in dict.fromkeys(shas or [rev]):
             jobs.append((name, sha, cmd.format(base=base), cpus, mem, tlim))
     return jobs
@@ -226,7 +260,8 @@ def main(argv=None):
     if not args.submit:
         for f in findings:
             kind = 'EVIDENCE-ONLY' if f['evidence'] else 'CHANGE'
-            checks = ', '.join(c[0] for c in f['checks']) or 'none named'
+            checks = ', '.join([c[0] for c in f['checks']] + [f'{u} (unsupported)' for u in f['unsupported']]) \
+                or 'none named'
             print(f"{f['n']}. [{f['sev']}] class={f['cls']} {kind}: {f['title'][:90]} (checks: {checks})")
         print(f"evidenceonly: {sum(f['evidence'] for f in findings)} evidence-only, "
               f"{sum(not f['evidence'] for f in findings)} need a change")
@@ -245,13 +280,24 @@ def main(argv=None):
             lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: needs a change (not evidence-only)")
             states.append('change')
             continue
+        if f['unsupported']:
+            lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: names "
+                         + ', '.join(f'`{u}`' for u in f['unsupported'])
+                         + ': not a check this tool runs: UNRESOLVED, handle by hand (nothing proven green)')
+            states.append('unresolved')
+            continue
         jobs = plan(f, rev, args.base)
-        if not jobs:
-            lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: recorded, no check named")
+        if not jobs and f['sev'] == 'P3':
+            lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: recorded (P3, carried), no check named")
+        elif not jobs:
+            lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: no check named in heading or body: "
+                         'UNRESOLVED, handle by hand (nothing proven green)')
+            states.append('unresolved')
         for job in jobs:
             if job[1] is None:
-                lines.append(f"- finding {f['n']}: `{job[0]}` {job[2]}: not submitted")
-                states.append('pending')
+                lines.append(f"- finding {f['n']}: `{job[0]}` {job[2]}: not submitted"
+                             + ('' if job[2] == 'needs --base' else ' (UNRESOLVED, handle by hand)'))
+                states.append('pending' if job[2] == 'needs --base' else 'unresolved')
                 continue
             if job[:3] not in done:  # one job per check and revision, however many findings name it
                 done[job[:3]] = submit(job, stem, args.dry_run)
@@ -267,6 +313,8 @@ def main(argv=None):
         record(args.record, lines)
     if 'red' in states:
         return 3
+    if 'unresolved' in states:
+        return 7
     if 'gap' in states:
         return 6
     if 'submit-failed' in states or 'unknown' in states:
