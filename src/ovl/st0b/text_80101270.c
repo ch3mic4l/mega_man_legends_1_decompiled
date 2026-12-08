@@ -729,7 +729,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
     case 1:
         func_8002EE90(0x56, 0x80);
         obj = Scene_spawn_record(St0b_boat_shop_scene_spawn_record);
-        obj[6] &= 0xDF; /* PS1-layout */
+        ((StgRec *)obj)->f06 &= 0xDF;
         Cd_enqueue_4_id(0x20010008);
         r->f05++;
         break;
@@ -2336,7 +2336,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
 void St0b_free_multi_part_actor_and_child(StgRec *rec) {
     /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
     Pool_defer_class40_free((u8 *)rec);
-    func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x450)));
+    func_80031824(PS1_P(u8, ((StgSub380 *)((u8 *)rec + 0x380))->fD0));
 }
 
 /* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
@@ -2482,7 +2482,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
         rec->anim_id = 3;
         rec->vel_x = 0x80;
         rec->accel_x = 0x20;
-        *(s32 *)((u8 *)rec + 0x3E4) = 0; /* PS1-layout */
+        sub->f64 = 0;
         sub->f00 |= 0x200;
         /* fallthrough */
     case 1:
