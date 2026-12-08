@@ -622,25 +622,47 @@ class Baseline:
         return None
 
     def stale(self, tool, path, head_text, head_rev, findings):
-        """[(entry, function)] of `tool`'s entries for `path` that no `match` of this run took although `proof` carries them to
-        `head_rev` (under their baseline function name) across a proved macro expansion swap, and whose finding the function no longer
+        """[(entry, function at HEAD)] of `tool`'s entries for `path` that no `match` of this run took although `proof` carries them to
+        `head_rev` (under the function's current name, `current_names`: the baseline name, or its proved new name) across a proved macro expansion swap, and whose finding the function no longer
         has: the swap removed it (DE2ACC-Q1 (a); m7-macroproof1fix1, macroproof1 review P2 #1). `findings(func)` is every (rule, text)
-        the tool gives `func` at `head_rev` with no range filtering (a range drops inherited hits before `match` sees them: such an
+        the tool gives `func` (the current name) at `head_rev` with no range filtering (a range drops inherited hits before `match` sees them: such an
         entry is still live, never stale). The same shared proof as `match`; a lint prints each as `BASELINE STALE (<id>): ...` and
         does not count it (the entry skips nothing; `--baseline REV --write` drops it)."""
         path, out = os.path.normpath(path), []
         for e in self.entries():
             if e["tool"] != tool or os.path.normpath(e["file"]) != path or e["id"] in self.taken:
                 continue
-            got = self._proof(e, path, e["function"], head_text, head_rev)
-            if got is None or not got[3]:
+            for func in self.current_names(e, path, head_text, head_rev):
+                got = self._proof(e, path, func, head_text, head_rev)
+                if got is None:
+                    continue
+                if got[3]:
+                    maps, start, _, _ = got
+                    want = e["text"]
+                    for m in maps:
+                        want = renamed_text(want, m)
+                    if not any(rule == e["rule"] and norm_text(text, start) == want for rule, text in findings(func)):
+                        out.append((e, func))
+                break
+        return out
+
+    def current_names(self, e, path, head_text, head_rev):
+        """The names at HEAD (`head_text` at `head_rev`) that `stale` hands the shared proof for entry `e`, in order: the baseline
+        name when `head_text` still defines it, else every function `head_text` defines whose history walk (`walk`, the one `_proof`
+        follows) reaches `e`'s base under the baseline name: the function's current name after a proved rename (m7-macroproof1fix2,
+        macroproof1fix1 review P2 #1). Only a filter: `_proof` alone decides whether the entry is carried."""
+        import fakematch
+        if definition(head_text, e["function"]) is not None:
+            return [e["function"]]
+        codec, out = CODEC.get(e["tool"], "utf-8"), []
+        for func in sorted(fakematch.definitions(head_text or "")):
+            new = definition(head_text, func)
+            if new is None:
                 continue
-            maps, start, _, _ = got
-            want = e["text"]
-            for m in maps:
-                want = renamed_text(want, m)
-            if not any(rule == e["rule"] and norm_text(text, start) == want for rule, text in findings(e["function"])):
-                out.append((e, e["function"]))
+            head = self.resolve(head_rev) if head_rev else self.working_rev(path, func, new[0], codec)
+            walk = head and self.walk(path, func, head, e["base"])
+            if walk and walk[0] == e["function"]:
+                out.append(func)
         return out
 
 
