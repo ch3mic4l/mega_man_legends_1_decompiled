@@ -477,7 +477,7 @@ void St03_step_idle(StgRec *rec) {
  * state 0 clears +0xAC, sets the turn limit +0x64 = 0x20 and steps to state 1; states 0 and 1 copy the position of the near-object +0x0C names (func_80036294) to +0x354 and turn
  * +0x56 toward it by func_80031BEC's angle; any other state does nothing. Entered at 0x8010D404 (St03_fast_walk_substate_handlers[2]) and, through the `nop` before it, as
  * Stg_face_near_obj_step (0x8010D400, Stg_roamer_frame's call). */
-void St03_face_body(StgRec *rec) {
+void St03_step_face_near_object(StgRec *rec) {
     s32 st;
     u8 *sub;
     s32 turn;
@@ -499,8 +499,8 @@ void St03_face_body(StgRec *rec) {
     }
 }
 
-/* [M42] form (ii), shared prefix: Stg_face_near_obj_step is St03_step_idle + 28 (its `nop`), 192 bytes running on into St03_face_body; on PC a call to it is a call to the body. */
-PS1_ENTRY_ALIAS(Stg_face_near_obj_step, St03_step_idle, 28, 192, FORWARD(St03_face_body));
+/* [M42] form (ii), shared prefix: Stg_face_near_obj_step is St03_step_idle + 28 (its `nop`), 192 bytes running on into St03_step_face_near_object; on PC a call to it is a call to the body. */
+PS1_ENTRY_ALIAS(Stg_face_near_obj_step, St03_step_idle, 28, 192, FORWARD(St03_step_face_near_object));
 
 /* Turns the actor toward the player, then waits for the scene cue
  * to start animation 8. Returns to the wait when that animation ends. */
