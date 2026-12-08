@@ -5,19 +5,29 @@ Tool task (Claude Opus 5.5, lane3, 2026-12-08). Closes the toolchain gap of `doc
 The rule and the patch: `docs/compiler.md`, "maspsx hi/lo load patch"; `tools/maspsx-patches/0003-hilo-load-nop.patch`;
 test `tests/test_maspsx_hilo_load.py`. F246 itself is not promoted here (a separate task).
 
-## Checked in the real code (the design note's three points)
+## Design, and the design note's three points
 
-- (a) After the new branch's `continue`, the loop's next `get_next_instruction(skip=skip)` is the `mult`/`div` (labels were taken by the
-  inner loop), which hits `elif inst == next_next_instruction` and is appended (or left for expansion, `div_needs_expanding`); then
-  `self.skip_instructions = skip` makes `process_lines` skip the load, the labels and the `mult`, so neither the load branch of
-  `process_line` nor the `mult` runs twice. Test cases 1, 3 and 5 hold this.
-- (b) `strip_comments` ends in `.strip()`: no trailing tab reaches the load regex.
-- (c) `.set noreorder` is tested with `inst.endswith("noreorder")`, so `.set reorder` falls to the generic arm as before; the new branch
-  keeps the old path whenever `no_reorder` was set (test case 4, last row).
+**First design (the note's sketch, measured and dropped).** `_handle_mflo_mfhi` took the load itself (`load; labels; nop`, then the
+`mult`, all skipped by `process_lines`). The whole-tree proof (MJS `261208-092500-3f1a31`, at `6b8cec62a1`) came back `HL: RESULT FAIL`:
+`make check` green and every test green, but 27 files (plain and `-DNON_MATCHING` alike) had their `.loc`/`LMnnn:` debug lines (and so
+the load and its `nop`) in a different order, because lines `process_lines` skips without counting them as instructions come out after
+the handler's block. maspsx already does that for a store in the same place; the code bytes do not change, but the brief allows only the two
+F246 `nop`s, so that design was not kept.
+
+**Kept design.** `_handle_mflo_mfhi` keeps its old path for every load (`skip = 0; break`, the load is processed in place by
+`process_line`) and only marks a qualifying load (`self.hilo_load`). The load's own nop step, `_handle_nop_before_next_instruction` (which
+all four load branches call), adds `nop` after it, after any label, exactly where it already puts the load-delay `nop` when the `mult`
+reads the loaded register, and only when that step put no `nop` there itself. So the output differs from the old one only by that `nop`
+line. The mark is read and cleared at the next call, and must equal the line being processed.
+
+The note's points: (a) with the kept design nothing is consumed in `_handle_mflo_mfhi`; the labels the nop goes after are skipped through
+`self.skip_instructions`, as in the existing load-delay branch (test cases 1, 3 and 5); (b) `strip_comments` ends in `.strip()`: no
+trailing tab reaches the load regex; (c) `.set noreorder` is tested with `inst.endswith("noreorder")`, so `.set reorder` falls to the generic
+arm as before; a load after `.set noreorder` is not marked (test case 4, last row).
 
 The one-instruction test is `is_single_insn_load` (`op $r,N($base)`, -32768 <= N <= 32767, no `;`), not `uses_at` (which counts a bare
-`lw $2,sym` as not expanding, so a `$gp`/`lui` load would have taken the new path: the hole the note found in toolgap1's diff).
-The label order is `load; label(s); nop`, so a branch to the label keeps its target.
+`lw $2,sym` as not expanding, so a `$gp`/`lui` load would have qualified: the hole the note found in toolgap1's diff).
+The patch touches no context of 0001 or 0002 and applies to the bare pin too, as `tools/maspsx-patch.sh apply` checks every patch first.
 
 ## Whole-tree proof (script)
 
@@ -186,7 +196,8 @@ void Shl_append_beam_segments(StgRec *rec) {
 <!-- n1-end -->
 
 The substitution (python, from the repo root): the text between `void Shl_append_beam_segments(StgRec *rec) {` and the `}` line before the
-next `#else` in `src/ovl/shl_0d/text.c` is replaced by the fenced block above; `git checkout src/ovl/shl_0d/text.c` restores it.
+next `#else` in `src/ovl/shl_0d/text.c` is replaced by the fenced block above; the job then runs `nice ninja build/us/ovl/shl_0d.elf` (so `tools/diff.py` uses this tree's addresses) before the diff;
+`git checkout src/ovl/shl_0d/text.c` restores it.
 
 ```python
 # n1-script-begin
