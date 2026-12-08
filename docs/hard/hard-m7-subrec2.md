@@ -46,3 +46,11 @@ the reason: the five `Stg_hopper_wait_hit` copies of st05, st06, st0a, st10, st1
 edit re-activates the inherited finding) and the `Stg_roamer_frame` store (st03, extentlint baseline). Left for a follow-up: the
 `StgHdlRec` words at +0x30 / +0x24 (their st02 readers carry matching-form comments: the raw word read keeps its load after the global
 stores), StgRec 0x520 (st05, one file of one kind), and the HELD rows once m7-de2swap1 and m7-subrec46 release their files.
+
+Fix round m7-subrechdr1fix1 (lane3, 2026-12-08, BASE `c8f337aa58`; review P2 #1): the worklist now reconciles every subrec report,
+fix rounds included, re-measured at the fix-round BASE with MJS objdump jobs `261208-132450-2fd2d5`, `261208-132822-997184` and
+`261208-133253-0b1b5e`. It has 45 rows (9 CANDIDATE: 3 landed, 6 open; 23 NO PAIR; 6 WORD VIEW; 6 STILL OPEN; 1 GONE; 0 HELD, the
+holds having ended). Changed figures: r1's row 7 said st13 reads StgRec 0x514 as s16; the objdump shows `sh` stores, so 0x514 is a
+CANDIDATE; the r1 HELD rows 6 (StgGrp328 +0x50/+0x54: CANDIDATE), 11 (stores only: NO PAIR) and 14 (WORD VIEW) are reclassified;
+new: StgFx +0x44 (two `lw` readers in st17: CANDIDATE). No code changed in the fix round. The follow-up ranking (StgGrp328
++0x50/+0x54 first, then StgRec 0x514 and StgFx +0x44) is at the end of `docs/hard/subrec-shared-carries.md`.
