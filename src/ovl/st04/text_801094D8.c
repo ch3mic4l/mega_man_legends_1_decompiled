@@ -220,9 +220,6 @@ void St04_step_countdown_flag(StgRec *arg0);
 void St04_step_anim_chain_10_11_17(StgRec *arg0);
 extern u32 St04_waypoint_actor_handlers[];
 void Stg_waypoint_actor_run(ObjHdr *obj);
-typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 St04_route_phase_mode_handlers[];
 void Stg_run_route_phase(StgRec *arg0);
 void St04_defer_record_10C_free_7F60(StgRec *arg0);
@@ -466,18 +463,14 @@ extern u32 St04_award_b_handlers[];
 /* func_80051B68(rec, 7, 0, 0); calls St04_award_b_handlers[f08]; copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80); clears the word at +0x48. */
 void Stg_award_b_update(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    union {
-        StgPos p;
-        Bytes8 b;
-    } tmp;
+    StgPos tmp;
 
     func_80051B68((u8 *)obj, 7, 0, 0);
     PS1_FN(StgFn, St04_award_b_handlers[obj->f08])(obj);
-    tmp.b = *(Bytes8 *)((u8 *)obj + 0x38); /* PS1-layout: the position at 0x38 and the 2 bytes after it */
-    tmp.p.y -= 0x2D;
+    tmp = obj->f38;
+    tmp.y -= 0x2D;
     /* PS1-layout: record views use the explicit byte offsets below. */
-    func_800341BC((u8 *)&tmp, 0x32, 0, 0x8000, *(u8 *)((u8 *)obj + 1), (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
-    /* PS1-layout: record views use the explicit byte offsets below. */
+    func_800341BC((u8 *)&tmp, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0x48, 0x04000000, 0, 0x80);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }
 
