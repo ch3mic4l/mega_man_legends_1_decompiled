@@ -2610,8 +2610,8 @@ s32 Stg_route_check_entry(u8 *record_bytes) {
     }
     cell_table = sub->tbl;
     entry_index = sub->idx;
-    if (cell_x == PS1_P(u8, cell_table)[entry_index * 8] && cell_z == PS1_P(u8, cell_table)[entry_index * 8 + 1]) {
-        turn_bit = (PS1_P(u8, cell_table)[entry_index * 8 + 2] & 0x10) >> 4;
+    if (cell_x == PS1_P(St06TrackCellRow, cell_table)[entry_index].f00 && cell_z == PS1_P(St06TrackCellRow, cell_table)[entry_index].f01) {
+        turn_bit = (PS1_P(St06TrackCellRow, cell_table)[entry_index].f02 & 0x10) >> 4;
         cell_offset_sum = (obj->pos.x & 0x1FF) + (obj->pos.z & 0x1FF);
         sub->blend = cell_offset_sum;
         /* Caching the stored direction changes 25 lines, 456 -> 444 B. */
