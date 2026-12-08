@@ -342,12 +342,11 @@ u8 *Pool_take_classE0_object(void);
  * For each entry whose Sce_flag_test(flag) == 0, switch on its cls: 0x20 takes a slot from Pool_take_class20_actor, 0x40 from Pool_take_class40_actor, 0x60 from func_80031518, 0xE0 from Pool_take_classE0_object; when the slot is not NULL it is filled from the entry (the SPAWN_ macros, plus the halfwords at +0x1C, +0x1E, +0x20 for 0xE0).
  * Afterwards the next free pair of St14_watch_spawn_pairs (past the pairs written) = -1, 0xFF, the bytes at +0x1C and +0x1D = the header halfword fields h2 and h0, f08 = 1. */
 void Stg_watch_spawn_list(StgRec *rec) {
-    /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout */
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, ((StgWatchArea *)((u8 *)rec + 0x14))->current); /* PS1-layout */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = St14_watch_spawn_pairs;
-    u8 *w = (u8 *)rec + 0x14;
+    StgWatchArea *w = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout */
 
     if (e->id != -1) {
         do {
@@ -425,9 +424,9 @@ void Stg_watch_spawn_list(StgRec *rec) {
     *(s8 *)pair = -1;
     pair[1] = 0xFF;
     PS1_ORDER();
-    w[8] = hdr->h2;
+    w->key = hdr->h2;
     PS1_ORDER();
-    w[9] = hdr->h0;
+    w->f09 = hdr->h0;
     rec->f08 = 1;
 }
 
