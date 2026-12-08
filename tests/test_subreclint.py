@@ -239,3 +239,10 @@ def test_a_scalar_pointer_view_is_a_kept_raw_reader():
     f = subreclint.Func("f", "void f(u8 *rec) {\n    u16 *p = (u16 *)((u8 *)rec + 0xBC);\n    g(p[2]);\n}", 1, db)
     raw = [x for x in f.all_accesses() if x.raw and not x.why]
     assert [(sorted(subreclint.candidates(x)), x.width, x.signed, x.store) for x in raw] == [([4, 0xC0], 2, False, False)]
+
+
+def test_a_comment_line_inside_a_region_does_not_end_it():
+    hdr = ("#define REG \\\n    u8 a; \\\n    /* a note that runs \\\n     * over two lines */ \\\n    s16 b; /* 0x2 */ \\\n    u32 c;\n"
+           "typedef struct {\n    REG\n} T3;\nPS1_LAYOUT(T3, 8);\n")
+    rec = subreclint.typedb([hdr], "").t["T3"]
+    assert not rec.get("bad") and rec["members"]["c"][2] == 4

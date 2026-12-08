@@ -184,7 +184,10 @@ def expand_fields(text):
     """Comments gone, the PS1 branch kept, and every field-list macro use replaced by its body (`fieldmacros`' rule, plus a region made only of
     other regions, `#define STG_REC_HEAD_TAIL STG_REC_010 ...`, which `fieldmacros.expand` leaves alone), array dimensions that are a constant
     expression (`[0x40 - 0x2C]`) evaluated."""
-    s = ps1_branch(strip(text))
+    # comments blanked, but a `\` that ends a line inside a comment stays: a multi-line macro body continues through its comment lines
+    s = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"\\\n|[^\n]", lambda c: c.group(0) if c.group(0) == "\\\n" else " ", m.group(0)),
+               text, flags=re.S)
+    s = ps1_branch(s)
     defs = {m.group(1): m.group(2).replace("\\\n", "\n") for m in fieldmacros.DEF.finditer(s)}
     fields = {k for k, b in defs.items() if ";" in b}
     grew = True
@@ -659,17 +662,16 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
     addr = re.compile(r"&\s*\(?\s*(?:\(\s*\w+\s*\*\s*\)\s*)?\w+\s*\)?\s*(?:(?:->|\.)\s*\w+\s*)*(?:->|\.)\s*" + re.escape(mname) + r"\b(?!\s*[\[.])")
     for p in files:
         text = git.show(tip, p)
-        if text is None or not re.search(r"\b" + re.escape(mname) + r"\b", text) or (p != path and tname not in text):
+        if text is None or (p != path and (tname not in text or not re.search(r"\b" + re.escape(mname) + r"\b", text))):
             continue
         db = typedb(list(tip_headers.values()), text)
         fobj = objects.funcs(p)
         for name, f in functions(text, db).items():
-            if not re.search(r"\b" + re.escape(mname) + r"\b", f.text):
-                continue
-            if addr.search(strip(f.text)) and tname in f.text:
+            named = re.search(r"\b" + re.escape(mname) + r"\b", f.text) is not None
+            if named and addr.search(strip(f.text)) and tname in f.text:
                 addressed.add(name)
             hits = [x for x in f.all_accesses() if not x.why and not x.store and (
-                (not x.raw and x.owner == tname and x.member == mname)
+                (named and not x.raw and x.owner == tname and x.member == mname)
                 or (x.raw and not aggregate and moff in candidates(x) and x.width == msz and x.signed == sg))]
             if not hits or fobj is None or name not in fobj:
                 continue
