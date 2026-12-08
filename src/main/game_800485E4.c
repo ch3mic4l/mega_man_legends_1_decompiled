@@ -8315,11 +8315,14 @@ void Moji_draw_card_mode_background(MojiSlot *slot) {
     slot->endIdx = 7;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 51 differing lines, 552 / 556 B; initial allocation registers and gradient loop base/constant scheduling differ.
- * Equivalence test: src/pc/functest/Moji_build_window_prims.c. */
-extern u8 Moji_window_colours[]; /* 6 bytes per entry: two RGB triples */
-extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
+typedef struct { u8 rgb0[3], rgb1[3]; } MojiWindowColour; /* a colour entry: the RGB of the first flat quad, then of the second */
+PS1_LAYOUT(MojiWindowColour, 6);
+extern MojiWindowColour Moji_window_colours[];
+typedef struct { u8 a, b, c, d; } MojiGradient; /* one gradient quad's intensities, one per vertex */
+PS1_LAYOUT(MojiGradient, 4);
+extern MojiGradient Moji_window_gradients[]; /* four records, right after the two colour entries */
+extern u8 D_80097F79[][4]; /* the gradients' column 1 (b) as rows of 4: starts 1 byte into Moji_window_gradients */
+extern u8 D_80097F7A[][4]; /* the gradients' column 2 (c) as rows of 4: starts 2 bytes into Moji_window_gradients */
 
 /* A byte of the primitive whose address is the slot word w, at the offset off (POLY_F4/POLY_G4: +3 the length, +4..6 the colour, +7 the code, +0xC, +0x14,
  * +0x1C the next vertices' colours). The asm stores these as bytes through a pointer it loads from the slot each time, and the pointer need not be aligned
@@ -8328,14 +8331,11 @@ extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 
 #define MOJI_PB(w, off) (PS1_P(u8, (w))[(off)])
 
 /* Builds the primitives of a window background in the primitive buffer (scratchpad +0x70 is its write pointer): two 0x18-byte flat quads (+0x98, +0x9C;
- * code 0x28 with the semi-transparent bit, the colour entry `colour` of the table at Moji_window_colours) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
- * 0x38, the intensities 4 per quad from the table at D_80097F78). */
+ * code 0x28 with the semi-transparent bit, the colour entry `colour` of Moji_window_colours) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
+ * 0x38, the intensities of the records of Moji_window_gradients). */
+/* FAKEMATCH(column-view, edited body): gradient columns 1 and 2 are read through D_80097F79 and D_80097F7A declared u8 [][4], row views that start inside the 0x80097F78 table at the original's own relocation targets (overlapping view, refused [M1]; F091-Q1 (b), user 2026-12-08); columns 0 and 3 through Moji_window_gradients; functest Moji_build_window_prims kept. */
 void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
     u32 p;
-    typedef struct { u8 a, b, c, d; } Gradient;
-    PS1_LAYOUT(Gradient, 4);
-    Gradient *gradient = (Gradient *)(Moji_window_colours + 12); /* four gradient records follow the two RGB pairs */
-
     s32 i;
 
     p = *MOJI_PRIM_PTR;
@@ -8346,38 +8346,36 @@ void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
     MOJI_PB(slot->prim[0], 3) = 5;
     MOJI_PB(slot->prim[0], 7) = 0x28;
     MOJI_PB(slot->prim[0], 7) |= 2;
-    MOJI_PB(slot->prim[0], 4) = Moji_window_colours[colour * 6];
-    MOJI_PB(slot->prim[0], 5) = Moji_window_colours[colour * 6 + 1];
-    MOJI_PB(slot->prim[0], 6) = Moji_window_colours[colour * 6 + 2];
+    MOJI_PB(slot->prim[0], 4) = Moji_window_colours[colour].rgb0[0];
+    MOJI_PB(slot->prim[0], 5) = Moji_window_colours[colour].rgb0[1];
+    MOJI_PB(slot->prim[0], 6) = Moji_window_colours[colour].rgb0[2];
     MOJI_PB(slot->prim[1], 3) = 5;
     MOJI_PB(slot->prim[1], 7) = 0x28;
     MOJI_PB(slot->prim[1], 7) |= 2;
-    MOJI_PB(slot->prim[1], 4) = Moji_window_colours[colour * 6 + 3];
-    MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour * 6 + 4];
-    MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour * 6 + 5];
+    MOJI_PB(slot->prim[1], 4) = Moji_window_colours[colour].rgb1[0];
+    MOJI_PB(slot->prim[1], 5) = Moji_window_colours[colour].rgb1[1];
+    MOJI_PB(slot->prim[1], 6) = Moji_window_colours[colour].rgb1[2];
     for (i = 0; i < 4; i++) {
-        p = *MOJI_PRIM_PTR;
-        *MOJI_PRIM_PTR = p + 0x24;
-        slot->prim[2 + i] = p;
-        MOJI_PB(p, 3) = 8; /* the allocated pointer, kept for this store */
+        u32 g = *MOJI_PRIM_PTR; /* this quad's allocation */
+
+        *MOJI_PRIM_PTR = g + 0x24;
+        slot->prim[2 + i] = g;
+        MOJI_PB(g, 3) = 8; /* the allocated pointer, kept for this store */
         MOJI_PB(slot->prim[2 + i], 7) = 0x38;
-        MOJI_PB(slot->prim[2 + i], 4) = gradient[i].a;
-        MOJI_PB(slot->prim[2 + i], 5) = gradient[i].a;
-        MOJI_PB(slot->prim[2 + i], 6) = gradient[i].a;
-        MOJI_PB(slot->prim[2 + i], 0xC) = gradient[i].b;
-        MOJI_PB(slot->prim[2 + i], 0xD) = gradient[i].b;
-        MOJI_PB(slot->prim[2 + i], 0xE) = gradient[i].b;
-        MOJI_PB(slot->prim[2 + i], 0x14) = gradient[i].c;
-        MOJI_PB(slot->prim[2 + i], 0x15) = gradient[i].c;
-        MOJI_PB(slot->prim[2 + i], 0x16) = gradient[i].c;
-        MOJI_PB(slot->prim[2 + i], 0x1C) = gradient[i].d;
-        MOJI_PB(slot->prim[2 + i], 0x1D) = gradient[i].d;
-        MOJI_PB(slot->prim[2 + i], 0x1E) = gradient[i].d;
+        MOJI_PB(slot->prim[2 + i], 4) = Moji_window_gradients[i].a;
+        MOJI_PB(slot->prim[2 + i], 5) = Moji_window_gradients[i].a;
+        MOJI_PB(slot->prim[2 + i], 6) = Moji_window_gradients[i].a;
+        MOJI_PB(slot->prim[2 + i], 0xC) = D_80097F79[i][0];
+        MOJI_PB(slot->prim[2 + i], 0xD) = D_80097F79[i][0];
+        MOJI_PB(slot->prim[2 + i], 0xE) = D_80097F79[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x14) = D_80097F7A[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x15) = D_80097F7A[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x16) = D_80097F7A[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x1C) = Moji_window_gradients[i].d;
+        MOJI_PB(slot->prim[2 + i], 0x1D) = Moji_window_gradients[i].d;
+        MOJI_PB(slot->prim[2 + i], 0x1E) = Moji_window_gradients[i].d;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_build_window_prims);
-#endif
 
 extern u32 Moji_decimal_places[]; /* the six decimal places, 100000 down to 1 */
 extern u8 Moji_blank_digit_glyphs[];  /* the blank glyph of a leading zero, by mode */
@@ -8894,7 +8892,7 @@ void Hud_draw_life_gauge(u8 *obj) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 64 differing lines (address-resolved, docs/hard/hard-m7-frc3.md) at 504 vs 520 bytes with the original 0x38 frame (m7-frc3: a 25 minute farm permuter run from 1480 reached 790 only with a narrow `short` copy of x, a refused form; docs/hard/hard-m7-frc3.md); the asm keeps a second copy of x in s3 for every call but the last and the player block's address in s0 across the first call, which no form tried reproduced. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 39 differing lines (score 895, `tools/diff.py --nonmatching` at f4b59413dd) at 516 vs 520 bytes with the original 0x38 frame (m7-fbmain2, docs/hard/hard-m7-fbmain2.md; the body before it: 62 lines, score 1338). Everything outside the table lookup matches; the target loads the table address into $a2 and 0x7FFF into $a3 right after the first call, ahead of the slot read, where this C folds the address into the load (`%lo(D_80089EAC)($at)`) and loads 0x7FFF at the compare. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 Weapon_gauge_shifts[]; /* 12-byte records, the shift at +0 */
 extern u8 Hud_weapon_gauge_base_sprite[], Hud_weapon_gauge_top_sprite[], Hud_weapon_gauge_fill_sprites[], Hud_weapon_gauge_capacity_sprite[], Hud_weapon_gauge_unlimited_sprite[]; /* sprite records (PS1-layout, 0x14 bytes each) */
@@ -8907,7 +8905,7 @@ extern u16 D_8008D640[], D_8008D668[];
 void Hud_draw_weapon_gauge(u8 *rec) {
     s32 unused[2]; /* Original sibling: Start_weapon_charge_draw (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
                     * this function's slot; the twin Hud_draw_life_gauge leaves it unused too. */
-    s32 x, y, h, v, x2;
+    s32 x, y, h, v;
     s32 i, r, t, sh;
     u8 *p;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -8915,19 +8913,18 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     extern u32 Hud_drawn_gauges;
 
     Hud_drawn_gauges |= 2;
-    x = 0x118;
     if (rec[0xE] != 0) { /* PS1-layout */
         x = *(s16 *)(rec + 0x14); /* PS1-layout */
         y = *(s16 *)(rec + 0x16); /* PS1-layout */
     } else {
+        x = 0x118; /* the defaults in the else arm, as in the twin Hud_draw_life_gauge */
         y = 0xBE;
     }
     h = 0;
     if (rec[0xD] != 0) { /* PS1-layout */
         h = *(s16 *)(rec + 0x1A); /* PS1-layout */
     }
-    x2 = x;
-    Hud_draw_sprite(Hud_weapon_gauge_base_sprite, x2, y, 0);
+    Hud_draw_sprite(Hud_weapon_gauge_base_sprite, (s16)x, y, 0);
     i = pl->f170;
     p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
     v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
@@ -8935,15 +8932,15 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     t = *(s16 *)(p + 0x4FA) - 1;
     r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
     if (v == 0x7FFF) {
-        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, x2, (s16)(y + h), 0);
+        Hud_draw_sprite(Hud_weapon_gauge_unlimited_sprite, (s16)x, (s16)(y + h), 0);
     } else {
         v = (s32)((u32)v << 16) >> sh;
         if (r != 0) {
             top = (y + h) - r;
-            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites, x2, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
-            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites + 0x14, x2, (s16)top, 0);
+            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites, (s16)x, (s16)(top + 1), (u16)(D_8008D640[0] | ((u32)(r - 1) << 8)));
+            Hud_draw_sprite(Hud_weapon_gauge_fill_sprites + 0x14, (s16)x, (s16)top, 0);
         }
-        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, x2, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
+        Hud_draw_sprite(Hud_weapon_gauge_capacity_sprite, (s16)x, (s16)((y + h) - v), (u16)(D_8008D668[0] | ((u32)v << 8)));
     }
     Hud_draw_sprite(Hud_weapon_gauge_top_sprite, x, (s16)((y + h) - v), 0);
 }

@@ -1778,8 +1778,10 @@ def test_pre_review_counts_only_findings_the_report_does_not_account_for(tree, c
     assert rp.main([str(p), "--brief", brief, "--pre-review"]) == 1
     out = capsys.readouterr().out.splitlines()
     assert out[1].startswith("reportlint: [D1] ") and out[-1].startswith("reportlint: pre-review: 1 not accounted for (0 accounted); fix each")
-    # the advisory line, the finding, the summary; and (m7-retrotool4 r1) the unchecked PASS claims' note and its count line
-    assert len(out) == 5 and out[2].startswith("reportlint: unchecked [U1] ") and "claim note(s) unchecked" in out[3]
+    # the advisory line, the finding, its how-to-clear line (m7-slpre1fix1), the summary; and (m7-retrotool4 r1) the unchecked
+    # PASS claims' note and its count line
+    assert out[2] == f"reportlint: how to clear [D1]: {rp.HOW_TO_CLEAR['D1']}"
+    assert len(out) == 6 and out[3].startswith("reportlint: unchecked [U1] ") and "claim note(s) unchecked" in out[4]
     base = "- make check: OK\n- make pc-check: OK\n- git diff --check: clean\n- routelint.py --range: 0 findings\n- branchclash.py: no conflict\n" \
            "- pytest trio: 12 passed\n- release check 3/3 at the tip: build/pc/release-check/run-abc/results.json\n"
     p = report(tree, head, summary=undone, checks=base + "- reportlint: 0 findings (run last)\n")
@@ -3071,7 +3073,7 @@ def test_retrotool8_multi_output_exit_against_checksummary_records_on_the_comman
     a = _cs_run(tree, "make pc-check", "pc-check: FAIL")
     b = _cs_run(tree, "devicelint", "devicelint --range: 0 finding(s)")
     code, out = _rl_cli(tree, cite(a, b))
-    k3 = [l for l in out.splitlines() if "[K3]" in l]
+    k3 = [l for l in out.splitlines() if l.startswith("reportlint: [K3]")]  # not its how-to-clear line (m7-slpre1fix1)
     assert code == 1 and len(k3) == 1 and a.strip("`") in k3[0] and "result line" in k3[0], out
     a = _cs_run(tree, "make pc-check", "pc-check: 226 files compile clean")
     code, out = _rl_cli(tree, cite(a, b))

@@ -423,6 +423,13 @@ def test_trim_dump_stops_at_the_end_of_the_function():
     assert "R_MIPS_26" in diff.trim_dump(dump, 0, 8)
 
 
+def test_trim_dump_from_an_earlier_label_drops_the_lines_before_the_start():
+    dump = "00000000 <f>:\n   0:\t00000000 \tnop\n   4:\t03e00008 \tjr\tra\n   8:\t00000000 \tnop\n"
+    got = diff.trim_dump(dump, 4, 8, from_label=True)
+    assert "<f>" not in got and "   0:" not in got and "jr" in got and "   8:" in got
+    assert "   0:" in diff.trim_dump(dump, 4, 8)                  # without it: the old behaviour, from the label on
+
+
 # --- the real objects (skipped without `make` and `make expected`) ------------------------------------------
 
 def real_units():
@@ -502,3 +509,33 @@ def test_a_host_with_its_alias_is_compared_over_both_extents(tmp_path):
     for name in ("host", "tail"):
         score, n, listing, size = diff.diff_function(ROOT, name, built, expected)
         assert (score, n, size) == (0, 0, None), listing
+
+
+def test_a_forward_target_without_its_own_expected_label_is_compared_from_its_start(tmp_path):
+    """Form (ii) end to end: the expected object has idle cut before its delay-slot nop and the entry `face` from that nop; the
+    built one has idle with the nop, the body `body` after it and `face` as an alias at idle + 4. The body has no expected label
+    (the split never named D404): it is compared from the word after the nop, a MATCH, and so are idle and face."""
+    idle = "jr $31\nnop\n"
+    rest = "addiu $2,$2,1\njr $31\nnop\n"
+    expected, built = tmp_path / "expected.o", tmp_path / "built.o"
+    assemble(expected, ".globl idle\n.type idle,@function\nidle:\njr $31\n.size idle,.-idle\n"
+                       + func("face", "nop\n" + rest))
+    assemble(built, func("idle", idle) + func("body", rest)
+                    + ".globl face\n.type face,@function\n.set face, idle + 4\n.size face, 16\n")
+    assert diff.function_table(expected) == {"idle": (0, 4), "face": (4, 16)}
+    assert diff.function_table(built) == {"idle": (0, 8), "body": (8, 12), "face": (4, 16)}
+    for name in ("idle", "body", "face"):
+        score, n, listing, size = diff.diff_function(ROOT, name, built, expected)
+        assert (score, n, size) == (0, 0, None), listing
+
+
+def test_has_function_finds_a_forward_target_through_the_built_objects_alias(tmp_path):
+    """`diff.py BODY` resolves the unit of a FORWARD target although the expected object has no symbol of that name."""
+    rest = "addiu $2,$2,1\njr $31\nnop\n"
+    assemble(tmp_path / "e.o", ".globl idle\n.type idle,@function\nidle:\njr $31\n.size idle,.-idle\n" + func("face", "nop\n" + rest))
+    assemble(tmp_path / "b.o", func("idle", "jr $31\nnop\n") + func("body", rest) + func("other", "jr $31\nnop\n")
+             + ".globl face\n.type face,@function\n.set face, idle + 4\n.size face, 16\n")
+    unit = {"name": "u", "target": "e.o", "base": "b.o"}
+    assert diff.has_function(tmp_path, unit, "face") and diff.has_function(tmp_path, unit, "body")
+    assert not diff.has_function(tmp_path, unit, "other")            # in the built object only, no alias gives it a place
+    assert not diff.has_function(tmp_path, {"name": "u", "target": "e.o", "base": "missing.o"}, "body")

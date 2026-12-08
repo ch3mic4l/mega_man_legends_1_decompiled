@@ -225,6 +225,10 @@ Shifts, asm and compiler settings:
   `param-copy` (user 2026-12-03 OF5-Q1 (b)): full-width local copies of parameters, declared first, each taking its parameter's value
   unchanged at the parameter's own width and used only in place of the parameter, whose sole codegen effect is the prologue's
   parameter save order; narrow or changed-value copies stay refused under [M14].
+  `column-view` (user 2026-12-08 F091-Q1 (b)): row views (`u8 [][4]` externs) that start inside one table at the original's own
+  relocation targets, read for that table's columns: main `Moji_build_window_prims` alone (gradient columns 1 and 2 through
+  `D_80097F79` / `D_80097F7A` inside `Moji_window_gradients`; `tools/fakematch.py` `SCOPED`), functest kept; it accepts no devicelint
+  rule. Everywhere else [M1]'s overlapping view stays a device.
 - [P4] `ps1-split`: the access-width UB forms (`cast-read`, `wide-store`, `f15C-union`, `incompatible-view`, `matrix-padding`,
   `partial-field-store`) and `unset-local` go FAKEMATCH only through a **named split macro** registered in a `ps1-split macros: NAME,
   ...` comment in the record's header or `include/ps1ops.h`, defined twice: PS1 arm (also PERMUTER, M2CTX) the exact access (or the
@@ -318,6 +322,11 @@ Shifts, asm and compiler settings:
   identifier pairs, every use a member declarator, a `.x`/`->x` access or an offset assert's member and label, under both preprocessors;
   one map per struct or union when the access's record can be told; header-only commits before the rename are steps of their own when
   the renamed records stay the same but for split declaration lists); a refused rename goes in its own commits.
+  A later `[sym]` commit may also rename a FAKEMATCH body's own non-default locals and parameters (FMLOC-Q1 (a), user 2026-12-07): consistent
+  and one-to-one over the whole function, declared at the same token positions before and after, the new name no keyword, base type,
+  default name or file-scope symbol/macro/type of the unit's scope; globals, fields, types and callees keep ruling 18 and [P7];
+  `tools/fakematch.py --check` proves it (the PS1 and PC preprocessed definitions follow the map at every token, macro-expanded
+  references included; a unit that does not preprocess refuses it, m7-fmloc1fix1) and `make check` is green at that commit.
 - [P8] `make progress` counts the tier apart and credits it in the %.
 - [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
   lanes stay padding.

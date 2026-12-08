@@ -3,10 +3,15 @@
 **Status (2026-12-01, m7-dualentry2 r1):** DE-Q1 answered (a): rule [M42] (`docs/lane-rules-promotion.md`) and its tooling are in
 the tree: `include/entryalias.h` (`PS1_ENTRY_ALIAS`), `tools/dualentry.py` with the allowlist `config/dualentry.us.yaml` (run by
 `make check`), and `tools/progress.py`, `tools/pc/functest_names.py`, `tools/diff.py`, `tools/formlint.py` and
-`tools/pc/closure.py` read the macro. Rows: **DE1 pending, DE2 live, DE3 pending**.
+`tools/pc/closure.py` read the macro. Rows: **DE1 live, DE2 live, DE3 live** (all three since m7-dualland1 r1, 2026-12-08).
 DE2 landed in m7-de2acc1 r1 (2026-12-07; user ruling DE2-Q1 (b)): st13 `Stg_chase_player_timed` is FAKEMATCH with st14's body and
 `PS1_ENTRY_ALIAS(func_8010D9F8, Stg_chase_player_timed, 208, 60, STOP)`; the player position goes through `PLAYER_POS_SVECTOR()`
 (`include/playerpos.h`), so the body holds no hand cast of `D_800B51C4` (`docs/hard/hard-m7-de2acc1.md`).
+DE1 and DE3 landed in m7-dualland1 r1 (2026-12-08; `docs/hard/hard-m7-dualland1.md`): st03 `St03_step_idle` plain C (32 B, the shared `nop`),
+the D404 body `St03_step_face_near_object` plain C in its sibling's spelling, and
+`PS1_ENTRY_ALIAS(Stg_face_near_obj_step, St03_step_idle, 28, 192, FORWARD(St03_step_face_near_object))`; st14 `St14_spawn_crossing_fx` plain C
+over the whole 172 B (the `$s2` copy is a `u8` local with an initializer; the sound choice spelt `!(kind & 1) ? 0x192 : 0x195`) and
+`PS1_ENTRY_ALIAS(St14_stop_at_crossing_fx_tail, St14_spawn_crossing_fx, 116, 56, STOP)`. The entries count with their owner (DE3) or target (DE1).
 
 A **dual entry** is code reached at a second address inside, or at the edge of, another function's extent: a `jal`, a
 `j`/branch from outside, or a stored code pointer to an address that is not that function's C entry. User ruling

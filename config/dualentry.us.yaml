@@ -16,8 +16,7 @@ sites:
     offset: 28
     size: 192
     pc: FORWARD
-    target: St03_face_body
-    note: the target's name is the DE1 promotion's choice (the survey's scratch name); set it here when that task names the body
+    target: St03_step_face_near_object
   - id: DE2
     unit: st13
     file: src/ovl/st13/text_80104F90.c
