@@ -3477,7 +3477,7 @@ void Stg_step_owner_driven_part(StgRec *part) {
         *(StgPos32 *)((u8 *)part + 0x8C) = *(StgPos32 *)owner_row; /* PS1-layout */
         *(StgPos32 *)((u8 *)part + 0x9C) = *(StgPos32 *)(owner_row + 0x10); /* PS1-layout */
     }
-    *(StgPos *)((u8 *)part + 0xAC) = part->pos; /* PS1-layout */
+    ((St1aHomingRec *)part)->origin = part->pos;
     part->fB2 = (s8)(u8)part->f0D; /* the original reads the byte unsigned (lbu) and sign-extends it again */
     if (part_state->flags & 1) {
         part->f09 = 0;
