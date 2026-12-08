@@ -2957,7 +2957,7 @@ void St1a_step_carried_shot(StgRec *record) {
         record->fB2 += 0x10;
     }
     record->f0B++;
-    m->pos = *(StgPos *)(PS1_P(u8, record->fD4) + 0x1F8); /* PS1-layout */
+    m->pos = PS1_P(St1aCarrier, record->fD4)->attachment;
     *(s16 *)((u8 *)record + 0xAC) = m->pos.x; /* PS1-layout */
     record->fAE = m->pos.y;
     record->fB0 = m->pos.z;
@@ -2974,7 +2974,7 @@ void St1a_step_carried_shot(StgRec *record) {
         dir.vy = target->y - m->pos.y;
         dir.vz = target->z - m->pos.z;
         VectorNormalS(&dir, (SVECTOR *)((u8 *)record + 0x44)); /* PS1-layout */
-        *(StgPos *)((u8 *)record + 0xCC) = *(StgPos *)((u8 *)record + 0x44); /* PS1-layout */
+        ((St1aCarriedShot *)record)->saved_direction = ((St1aCarriedShot *)record)->direction;
         unit = *(SVECTOR *)((u8 *)record + 0xCC); /* PS1-layout */
         record->f6E = D_80133128;
         speed = (s16)D_80133128; /* kept as written: cast `(s16)` removed changes 19 lines (608 -> 604 B) */
