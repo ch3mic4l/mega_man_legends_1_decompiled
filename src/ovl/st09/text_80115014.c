@@ -537,12 +537,12 @@ void Stg_leaper_init(StgRec *r) {
     Chase_init((u8 *)r + 0xD8, 9, -0x60);
     r->f78 = (s32)PS1_A(&St09_leaper_ground_probe_vector);
     r->f74 = 0;
-    *(u8 *)((u8 *)r + 0xCC) = 0; /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.phase = 0;
     r->fE8 = 0;
-    *(u32 *)((u8 *)r + 0xEC) = 0; /* PS1-layout */
+    r->fEC = 0;
     r->fF8 = 0;
-    *(u32 *)((u8 *)r + 0xFC) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x108) = 0; /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.fFC = 0;
+    ((StgTurnMotionRec *)r)->motion.proximity_flags = 0;
     r->f08 = 1;
     r->f09 = 0;
     r->state = 0;
@@ -571,17 +571,17 @@ void Stg_leaper_frame_update(StgRec *obj) {
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     ((StgRec *)obj)->fB4 = 0x808080;
-    *(u8 *)((u8 *)obj + 0x75) = ((StgRec *)obj)->f74; /* PS1-layout: the byte after f74 */
+    ((StgRec *)obj)->f75 = ((StgRec *)obj)->f74;
     Stg_start_hit_knockback((StgRec *)obj);
     ((StgRec *)obj)->fE8 = func_8003648C((u8 *)obj + 0xD8, (u8 *)obj); /* PS1-layout */
     PS1_FN(StgFn, St09_leaper_mode_handlers[((StgRec *)obj)->f09])((StgRec *)obj);
     if (((StgRec *)obj)->f08 != 2) {
         *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&m->pos; /* PS1-layout: the 8 bytes at 0xAC */
         mat = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: the matrix from 0x8C */
-        phase = *(u8 *)((u8 *)obj + 0xCC); /* PS1-layout */
-        *(u8 *)((u8 *)obj + 0xCC) = phase + 1; /* PS1-layout */
+        phase = ((StgTurnMotionRec *)obj)->motion.phase;
+        ((StgTurnMotionRec *)obj)->motion.phase = phase + 1;
         ((StgRec *)obj)->fAE += St09_leaper_bob_steps[phase];
-        *(u8 *)((u8 *)obj + 0xCC) &= 0x1F; /* PS1-layout */
+        ((StgTurnMotionRec *)obj)->motion.phase &= 0x1F;
         RotMatrixYXZ((SVECTOR *)&m->rot, mat);
         scale[0] = 0x200;
         scale[1] = 0x200;
@@ -608,13 +608,13 @@ void Stg_leaper_pick_action(StgRec *r) {
     u32 pick_b;
 
     if ((rand() & 0xF) < 0xE) {
-        *(u8 *)((u8 *)r + 0xCD) = rand() & 1; /* PS1-layout: the byte at 0xCD inside fCC */
+        ((StgTurnMotionRec *)r)->motion.turn_direction = rand() & 1;
         r->vel_x = 0x64;
         r->vel_y = 0;
         r->accel_y = 0;
         pick_a = St09_leaper_action_durations[rand() & 7];
         r->f09 = 0;
-        *(u16 *)((u8 *)r + 0xCE) = pick_a; /* PS1-layout: the halfword at 0xCE inside fCC */
+        ((StgTurnMotionRec *)r)->motion.wander_timer = pick_a;
     } else {
         pick_b = St09_leaper_action_durations[rand() & 7];
         r->f09 = 2;
@@ -628,11 +628,11 @@ void Stg_leaper_pick_action(StgRec *r) {
  * +0x10A = 0x20, the approach count +0xD2 = 0x5A, f46 = f4E = 0, mode 4, state 0. Called from the walk step and the
  * mode-2 wait. Copies: st09, st0e, st13 (family 604). */
 void Stg_leaper_start_approach(StgRec *r) {
-    if (*(u32 *)((u8 *)r + 0xE8) != 0) { /* PS1-layout */
+    if (r->fE8 != 0) {
         r->rot_x = 0x40;
         r->vel_x = 0xC8;
-        *(s16 *)((u8 *)r + 0x10A) = 0x20; /* PS1-layout */
-        *(s16 *)((u8 *)r + 0xD2) = 0x5A; /* PS1-layout */
+        ((StgTurnMotionRec *)r)->motion.turn_step = 0x20;
+        ((StgTurnMotionRec *)r)->motion.approach_timer = 0x5A;
         r->vel_y = 0;
         r->accel_y = 0;
         r->f09 = 4;
@@ -710,10 +710,10 @@ void Stg_leaper_check_wall_and_ground(StgRec *rec) {
  * the halfword at +0x108 | 0x04080000, 0x800000, 0). */
 void Stg_leaper_queue_hit_test(StgRec *r) {
     r->fF8 = 0;
-    *(StgPos *)((u8 *)r + 0xF0) = ((StgMove *)r)->pos; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0xF2) -= 0x28; /* PS1-layout */
-    /* PS1-layout: +0xF0, +0xF8, +0x108 */
-    func_800341BC((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, *(u16 *)((u8 *)r + 0x108) | 0x04080000, 0x800000, 0); /* PS1-layout */
+    ((StgTurnMotionRec *)r)->motion.hit_position = ((StgMove *)r)->pos;
+    ((StgTurnMotionRec *)r)->motion.hit_position.y -= 0x28;
+    /* PS1-layout: +0xF0, +0xF8 */
+    func_800341BC((u8 *)r + 0xF0, 0x28, 0, 0x8000, r->f01, (u8 *)r + 0xF8, ((StgTurnMotionRec *)r)->motion.proximity_flags | 0x04080000, 0x800000, 0); /* PS1-layout */
 }
 
 void Stg_leaper_tilt_forward(StgRec *arg0);
