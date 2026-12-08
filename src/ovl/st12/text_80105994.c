@@ -893,7 +893,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
         if (wrapped_turn >= 0x800) {
             ((St12Route *)((u8 *)obj + 0xCC))->f1A /* PS1-layout */ = 0x1000 - wrapped_turn;
         }
-        ((St12Route *)((u8 *)obj + 0xCC))->f1C /* PS1-layout */ = (s16) (u16) ((St12Route *)((u8 *)obj + 0xCC))->f1A / 2;
+        ((St12Route *)((u8 *)obj + 0xCC))->f1C /* PS1-layout */ = (s16) (u16) ((St12Route *)((u8 *)obj + 0xCC))->f1A /* PS1-layout */ / 2;
     }
 }
 
