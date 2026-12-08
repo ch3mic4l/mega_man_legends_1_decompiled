@@ -367,6 +367,20 @@ void St09_step_mode_handler(ObjHdr *h) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void St09_update_pacing_object(StgRec *arg0);
+/* This object kind's record as St09_update_pacing_object sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
+ * words at 0xBC are its own fields: the init (St09_init_pacing_object) clears 0xCC as a halfword and 0xBC as a word, Stg_step_pacing_object tests masks of the 0xBC word. */
+typedef struct {
+    u8 pad00[0x8C];  /* the common StgRec fields */
+    MATRIX mat;      /* 0x8C, the model's rotation, scaled by 0x200 on each axis */
+    Bytes8 pos_draw; /* 0xAC, the 8 bytes of pos, copied after the handler */
+    u8 padB4[0x8];   /* 0xB4 (StgRec fB4, the colour word) */
+    u32 near[2];     /* 0xBC, the 8-byte near-object block func_800341BC gets as `f` (it masks [1]); [0] holds flag bits */
+    u8 padC4[0x8];
+    s16 fCC;         /* 0xCC */
+    s16 noise;       /* 0xCE, a rand() value every frame */
+} St09Tail8C;
+PS1_LAYOUT(St09Tail8C, 0xD0);
+
 /* Sets up the pacing object's timers, speed and starting yaw from
  * its map fields. Builds the scaled matrix and runs the first update. */
 void St09_init_pacing_object(StgRec *obj) {
@@ -376,18 +390,18 @@ void St09_init_pacing_object(StgRec *obj) {
 
     flag = 0;
     obj->f00 |= 6;
-    *(Bytes8 *)((u8 *)obj + 0xAC) = *(Bytes8 *)&obj->pos; /* PS1-layout: the 8 bytes at 0xAC */
+    ((St09Tail8C *)obj)->pos_draw = *(Bytes8 *)&obj->pos;
     obj->rot_x = 0;
     obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     func_8002F9C4((u8 *)obj, &flag);
-    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: the matrix from 0x8C */
+    matrix = &((St09Tail8C *)obj)->mat;
     obj->f6E = 0x400;
     obj->fB4 = 0x808080;
     obj->f08 = 1;
-    *(s16 *)((u8 *)obj + 0xCC) = 0; /* PS1-layout: halfword at 0xCC */
+    ((St09Tail8C *)obj)->fCC = 0;
     STG_SET_BYTE_PAIR_HALF(obj->fD8, obj->fD9, 0);
     obj->f78 = 0;
     obj->f09 = 0;
@@ -412,19 +426,6 @@ extern u32 St09_pacing_object_mode_handlers[];
 extern s32 St09_pacing_object_scale[3]; /* the scale vector: x here, y = St09_pacing_object_scale_vy, z = St09_pacing_object_scale_vz (each also stored through its own symbol) */
 extern s32 St09_pacing_object_scale_vy;
 extern s32 St09_pacing_object_scale_vz;
-/* This object kind's record as St09_update_pacing_object sees it (PS1-layout); the bytes before 0x8C are the common StgRec fields. For this kind the halfwords at 0xCC and 0xCE and the
- * words at 0xBC are its own fields: the init above clears 0xCC as a halfword and 0xBC as a word, Stg_step_pacing_object tests masks of the 0xBC word. */
-typedef struct {
-    u8 pad00[0x8C];  /* the common StgRec fields */
-    MATRIX mat;      /* 0x8C, the model's rotation, scaled by 0x200 on each axis */
-    Bytes8 pos_draw; /* 0xAC, the 8 bytes of pos, copied after the handler */
-    u8 padB4[0x8];   /* 0xB4 (StgRec fB4, the colour word) */
-    u32 near[2];     /* 0xBC, the 8-byte near-object block func_800341BC gets as `f` (it masks [1]); [0] holds flag bits */
-    u8 padC4[0x8];
-    s16 fCC;         /* 0xCC */
-    s16 noise;       /* 0xCE, a rand() value every frame */
-} St09Tail8C;
-PS1_LAYOUT(St09Tail8C, 0xD0);
 
 /* Per-frame step of one st09 object kind: saves pos/fix/rot to their copies, sets the colour and a rand() noise halfword, plays
  * sound 0xA3 on flag bits 0x39000000, runs the handler St09_pacing_object_mode_handlers[f09], then copies pos for drawing, builds the scaled matrix
@@ -484,7 +485,7 @@ void Stg_step_pacing_object(StgRec *obj) {
         obj->state = 1;
         /* fallthrough */
     case 1:
-        if (*(u32 *)((u8 *)obj + 0xBC) & 0x04000000) { /* PS1-layout */
+        if (((St09Tail8C *)obj)->near[0] & 0x04000000) {
             motion->f0A = -motion->f0A;
             motion->f06 = (obj->f0D - motion->f06 < 0) ? (motion->f06 - obj->f0D) : (obj->f0D - motion->f06);
         }
