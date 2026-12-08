@@ -119,4 +119,9 @@ Landed (`332f563db7`): FUNCTIONAL B0u, 41 lines, score 905, 516 B in its batch (
 
 ## Permuter
 
-From the landed bodies at `f4b59413dd` (MJS, 30 min each): see the report for the job IDs and best scores.
+From the landed bodies at `f4b59413dd`, `tools/permute.sh FUNC --unit main/game_800485E4 --time 30m --cores 8` (MJS, portable search):
+- F094: preparation 261208-061645-a98035, search 261208-063326-f6376b; permuter base 782, best 387 with `extern volatile` on
+  `D_80089EAC` plus a one-use local `u32 *new_var = D_80089EAC` set before the `rec[0xD]` test (refused: `volatile` for the scheduler
+  and an address held across a call, [P13]); 713 with the same local alone (refused, the same reason; frameslot1's function-top
+  `tbls` form). The other hits (717-757) rewrite the lookup in ways no better. Nothing committable.
+- F091: preparation 261208-061648-26bc88, search 261208-063335-3f6cef; permuter base 386, no output better than the start.
