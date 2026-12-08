@@ -8897,7 +8897,7 @@ void Hud_draw_life_gauge(u8 *obj) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 41 differing lines (score 905, `tools/diff.py --nonmatching`) at 516 vs 520 bytes with the original 0x38 frame (m7-fbmain2, docs/hard/hard-m7-fbmain2.md; the body before it: 62 lines, score 1338). Everything outside the table lookup matches; the target loads the table address into $a2 and 0x7FFF into $a3 right after the first call, ahead of the slot read, where this C folds the address into the load (`%lo(D_80089EAC)($at)`) and loads 0x7FFF at the compare. */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 39 differing lines (score 895, `tools/diff.py --nonmatching` at f4b59413dd) at 516 vs 520 bytes with the original 0x38 frame (m7-fbmain2, docs/hard/hard-m7-fbmain2.md; the body before it: 62 lines, score 1338). Everything outside the table lookup matches; the target loads the table address into $a2 and 0x7FFF into $a3 right after the first call, ahead of the slot read, where this C folds the address into the load (`%lo(D_80089EAC)($at)`) and loads 0x7FFF at the compare. */
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 Weapon_gauge_shifts[]; /* 12-byte records, the shift at +0 */
 extern u8 Hud_weapon_gauge_base_sprite[], Hud_weapon_gauge_top_sprite[], Hud_weapon_gauge_fill_sprites[], Hud_weapon_gauge_capacity_sprite[], Hud_weapon_gauge_unlimited_sprite[]; /* sprite records (PS1-layout, 0x14 bytes each) */
