@@ -879,43 +879,44 @@ s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *dst, u32 table, s32 i);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
-/* Palette-animation step, per call: advances its phase and count, refreshes the three
- * image sources from St00_palette_anim_baseline, and updates every entry of the four lists in St00_palette_anim_image_lists through
- * Table_copy_row8 / Table_set_row8, compensating when the phase wraps. */
+/* Palette-animation step (a St00_palette_anim_handlers entry, run by St00_dispatch_palette_animation after St00_init_palette_anim): advances the slot's phase and
+ * count, rewrites image 0 of the three loaded image sets as the St00_palette_anim_baseline words plus the phase's palette index in both
+ * halfwords, and moves every entry of the four lists in St00_palette_anim_image_lists one step through Table_copy_row8 /
+ * Table_set_row8, taking 0x40 back when the phase wraps. */
 void St00_palette_anim_step(StgRec *rec) {
-    StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
+    StgPalAnim *anim = (StgPalAnim *)rec; /* PS1-layout */
     s32 list[4];
     union {
         s32 w[2]; /* Table_set_row8 reads it as words */
         u8 b[8];
     } ent;
     s32 wrapped = 0;
-    u32 add;
-    u32 k;
+    u32 bias;
+    u32 set;
     u32 i; /* first the palette index, then the counter of both inner loops: the original keeps all three in one register (s0); a separate local for the index is 21 differing lines (score 135) */
-    u32 n;
+    u32 list_no;
 
-    a->phase += 0x1000;
-    if (a->phase > 0x3FFFF) {
-        a->phase -= 0x40000;
+    anim->phase += 0x1000;
+    if (anim->phase > 0x3FFFF) {
+        anim->phase -= 0x40000;
         wrapped = 1;
     }
-    i = (a->phase >> 12) & 0x3F;
-    a->count++;
-    if (a->count * 128 >= 0x800) {
-        a->count = 0;
+    i = (anim->phase >> 12) & 0x3F;
+    anim->count++;
+    if (anim->count * 128 >= 0x800) {
+        anim->count = 0;
     }
-    add = i | (i << 16);
-    for (k = 0; k < 3; k++) {
-        u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
+    bias = i | (i << 16);
+    for (set = 0; set < 3; set++) {
+        u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->sets[set])->sub18)->src & PSX_TAG_ADDR_MASK);
         for (i = 0; i < 8; i += 2) {
-            dst[i] = St00_palette_anim_baseline[k][0][i] + add;
-            dst[i + 1] = St00_palette_anim_baseline[k][0][i + 1] + add;
+            dst[i] = St00_palette_anim_baseline[set][0][i] + bias;
+            dst[i + 1] = St00_palette_anim_baseline[set][0][i + 1] + bias;
         }
     }
-    for (n = 0; n < 4; n++) {
-        Stage_node_pair_read(list, func_8003AC24(St00_palette_anim_image_lists[n].key), St00_palette_anim_image_lists[n].sub, St00_palette_anim_image_lists[n].pair);
-        for (i = 0; i < St00_palette_anim_image_lists[n].count; i++) {
+    for (list_no = 0; list_no < 4; list_no++) {
+        Stage_node_pair_read(list, func_8003AC24(St00_palette_anim_image_lists[list_no].key), St00_palette_anim_image_lists[list_no].sub, St00_palette_anim_image_lists[list_no].pair);
+        for (i = 0; i < St00_palette_anim_image_lists[list_no].count; i++) {
             Table_copy_row8(ent.b, (u32)list[2], i);
             ent.b[0]++;
             ent.b[2]++;
