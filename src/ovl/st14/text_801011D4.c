@@ -69,11 +69,11 @@ void Stg_watch_update(StgRec *arg0);
  * sound/event request through Sce_flag_clear (a number per stage: 0x630, 0x610, 0x620, 0x609, 0x605, 0x604), then goes to state 1 and runs Stg_watch_update. */
 void Stg_watch_init(StgRec *rec) {
     u32 first;
+    StgWatchArea *watch = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout */
 
-    /* PS1-layout: the words +0x14 and +0x18 and the bytes 0x1C and 0x1D of the record */
     rec->f00 = 1;
-    *(s8 *)((u8 *)rec + 0x1D) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)rec + 0x1C) = -1; /* PS1-layout */
+    watch->f09 = -1;
+    watch->key = -1;
     /* the table word is read before the +0x18 store, as the original does (a temporary kept for the match) */
     first = PS1_P(u32, St14_watch_lists_by_stage[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0, 0);
@@ -342,12 +342,11 @@ u8 *Pool_take_classE0_object(void);
  * For each entry whose Sce_flag_test(flag) == 0, switch on its cls: 0x20 takes a slot from Pool_take_class20_actor, 0x40 from Pool_take_class40_actor, 0x60 from func_80031518, 0xE0 from Pool_take_classE0_object; when the slot is not NULL it is filled from the entry (the SPAWN_ macros, plus the halfwords at +0x1C, +0x1E, +0x20 for 0xE0).
  * Afterwards the next free pair of St14_watch_spawn_pairs (past the pairs written) = -1, 0xFF, the bytes at +0x1C and +0x1D = the header halfword fields h2 and h0, f08 = 1. */
 void Stg_watch_spawn_list(StgRec *rec) {
-    /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18)); /* PS1-layout */
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, ((StgWatchArea *)((u8 *)rec + 0x14))->current); /* PS1-layout */
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = St14_watch_spawn_pairs;
-    u8 *w = (u8 *)rec + 0x14;
+    StgWatchArea *w = (StgWatchArea *)((u8 *)rec + 0x14); /* PS1-layout */
 
     if (e->id != -1) {
         do {
@@ -425,9 +424,9 @@ void Stg_watch_spawn_list(StgRec *rec) {
     *(s8 *)pair = -1;
     pair[1] = 0xFF;
     PS1_ORDER();
-    w[8] = hdr->h2;
+    w->key = hdr->h2;
     PS1_ORDER();
-    w[9] = hdr->h0;
+    w->f09 = hdr->h0;
     rec->f08 = 1;
 }
 
@@ -2236,6 +2235,17 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
+/* PS1-layout: fade_grow and fade_spread both read f18 with lw and f24
+ * with lhu. StgFx's signed f24 describes other effect states. */
+typedef struct {
+    u8 pad00[0x18];
+    s32 f18;
+    u8 pad1C[8];
+    u16 f24;
+    u8 pad26[2];
+} St14SpriteFadeRec;
+PS1_LAYOUT(St14SpriteFadeRec, 0x28);
+
 /* f0B--; when it reaches 0: func_80031988(rec), return. Otherwise the word at +0x18 -= 0x202020 and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) St14_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
@@ -2244,8 +2254,8 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
+    ((St14SpriteFadeRec *)rec)->f18 += 0xFFDFDFE0;
+    ((St14SpriteFadeRec *)rec)->f24 += 8;
 }
 
 /* State f09. 0: f09 = 1 and by the signed byte f0C, 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808 (then falls into the step). 1: if f24 >= 0x20, f09 = 2 and f24 = 0; else f24 += 6 and f18 += f26. 2 and above: nothing.
@@ -2307,8 +2317,8 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout */
+    ((St14SpriteFadeRec *)rec)->f18 += 0xFFF5F5F6;
+    ((St14SpriteFadeRec *)rec)->f24 += rec->f0C;
     rec->f09--;
 }
 
@@ -2326,32 +2336,36 @@ extern u16 St14_growing_effect_axis_scale_rates[];
 extern u16 St14_growing_effect_axis_scale_accelerations[];
 extern u16 St14_growing_effect_initial_shades[];
 
+/* The six halfwords at +0x2C that St14_init_growing_fading_effect seeds from its tables (PS1-layout; meanings not known beyond their use below). */
+typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
+PS1_LAYOUT(St14Motion, 0x0C);
+
 /* Init: f00 |= 2. Halfwords at +0x2C..+0x36: [2] = 0, [0] = St14_growing_effect_odd_scale_rates[f03 * 4] if f0C has mask 1 else St14_growing_effect_even_scale_rates[f03 * 4], [1] = St14_growing_effect_scale_accelerations[f03 * 4], [3] = St14_growing_effect_axis_scale_rates[f03 * 4], [4] = St14_growing_effect_axis_scale_accelerations[f03 * 4], [5] = 0. func_8002F9C4(rec, &f03).
  * Matrix at +0x18: RotMatrixYXZ with rotation (0, ((f0C << 10) & 0x800) - 0x400, 0), then ScaleMatrix by the halfword [2] on all three axes. f40 = 0x02808080, state = 0x80, f09 = 0, f08++, f0B = St14_growing_effect_initial_shades[f03]. */
 void St14_init_growing_fading_effect(StgRec *r) {
-    s16 *p = (s16 *)((u8 *)r + 0x2C) /* PS1-layout */;
+    St14Motion *p = (St14Motion *)((u8 *)r + 0x2C) /* PS1-layout */;
     SVECTOR rot;
     VECTOR scale;
     MATRIX *m;
 
     r->f00 |= 2;
-    p[2] = 0;
+    p->v2 = 0;
     if (r->f0C & 1) {
-        p[0] = St14_growing_effect_odd_scale_rates[r->f03 * 4];
+        p->v0 = St14_growing_effect_odd_scale_rates[r->f03 * 4];
     } else {
-        p[0] = St14_growing_effect_even_scale_rates[r->f03 * 4];
+        p->v0 = St14_growing_effect_even_scale_rates[r->f03 * 4];
     }
-    p[1] = St14_growing_effect_scale_accelerations[r->f03 * 4];
-    p[3] = St14_growing_effect_axis_scale_rates[r->f03 * 4];
-    p[4] = St14_growing_effect_axis_scale_accelerations[r->f03 * 4];
-    p[5] = 0;
+    p->v1 = St14_growing_effect_scale_accelerations[r->f03 * 4];
+    p->v3 = St14_growing_effect_axis_scale_rates[r->f03 * 4];
+    p->v4 = St14_growing_effect_axis_scale_accelerations[r->f03 * 4];
+    p->v5 = 0;
     func_8002F9C4((u8 *)r, &r->f03);
     m = (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */;
     rot.vx = 0;
     rot.vy = (((u32)(s32)r->f0C << 10) & 0x800) - 0x400;
     rot.vz = 0;
     RotMatrixYXZ(&rot, m);
-    scale.vx = scale.vy = scale.vz = p[2];
+    scale.vx = scale.vy = scale.vz = p->v2;
     ScaleMatrix(m, &scale);
     r->f40 = 0x02808080;
     r->state = 0x80;
@@ -2359,10 +2373,6 @@ void St14_init_growing_fading_effect(StgRec *r) {
     r->f08 = r->f08 + 1;
     r->f0B = St14_growing_effect_initial_shades[r->f03];
 }
-
-/* The six halfwords at +0x2C that St14_init_growing_fading_effect seeds from its tables (PS1-layout; meanings not known beyond their use below). */
-typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
-PS1_LAYOUT(St14Motion, 0x0C);
 
 /* Per-frame step of the effect St14_init_growing_fading_effect sets up: steps the motion halfwords at +0x2C and the colour word f40 (f03 != 0: shade from f0B,
  * counting down; else shade from state, falling by 0x10, after a grow phase whose end spawns one kind-5 effect via func_80031618).
