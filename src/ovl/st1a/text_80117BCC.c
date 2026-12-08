@@ -22,23 +22,22 @@
  * func_80032488(rec) and f09++. Case 3: St1a_start_script_track_1_b(owner, 9), St1a_start_script_track_0_b(owner, 5), f09++,
  * then falls into case 4, which calls func_80032488(rec). Cases 2 and 5 do nothing. */
 void MainGate_step_kind_13_scene_01_anim_11(StgRec *h, StgRec *owner) {
-    u8 *record_bytes = (u8 *)h;
-    switch (record_bytes[9]) { /* PS1-layout: record_bytes is a u8 * view of the record */
+    switch (h->f09) {
     case 0:
-        func_800322A8(record_bytes, 0x11, 0);
+        func_800322A8((u8 *)h, 0x11, 0);
         goto next;
     case 1:
-        func_80032488(record_bytes);
+        func_80032488(h);
     next:
-        record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
+        h->f09++;
         break;
     case 3:
         St1a_start_script_track_1_b(owner, 9);
         St1a_start_script_track_0_b(owner, 5);
-        record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
+        h->f09++;
         /* fallthrough */
     case 4:
-        func_80032488(record_bytes);
+        func_80032488(h);
         break;
     case 2:
     case 5:
@@ -167,13 +166,13 @@ void St1a_step_actor_animation_801C(StgRec *record, StgRec *unused) {
  * 0x28 and 0x91 call St1a_start_script_track_1_b(owner, 3). */
 void MainGate_step_kind_13_scene_10_anim_15(StgRec *h, StgRec *owner) {
     u8 *record_bytes = (u8 *)h;
-    s32 s = record_bytes[9]; /* PS1-layout: record_bytes is a u8 * view of the record */
+    s32 s = h->f09;
 
     if (s != 1) {
         if (s < 2) {
             if (s == 0) {
                 func_800322A8(record_bytes, 0x15, 0);
-                record_bytes[9]++; /* PS1-layout: record_bytes is a u8 * view of the record */
+                h->f09++;
             }
         }
     } else {
