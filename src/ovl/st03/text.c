@@ -456,14 +456,14 @@ u8 *Pool_take_class20_actor(void);
  * St03_spawn_actor_list_15_4F7C_2). When f04 is 0: takes a class-0x20 actor slot (Pool_take_class20_actor) and,
  * when it got one, marks it in use (byte 0 = 1) as kind 9 (byte 2) with byte 4 = 2. Then f04 = 0xFF. */
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h) {
-    u8 *obj;
+    StgRec *obj;
 
     if (((StgRec *)h)->f04 == 0) {
-        obj = Pool_take_class20_actor();
+        obj = (StgRec *)Pool_take_class20_actor();
         if (obj != NULL) {
-            obj[0] = 1; /* PS1-layout */
-            obj[2] = 9; /* PS1-layout */
-            obj[4] = 2; /* PS1-layout */
+            obj->f00 = 1;
+            obj->f02 = 9;
+            obj->f04 = 2;
         }
         ((StgRec *)h)->f04 = 0xFF;
     }
@@ -988,7 +988,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (D_800C1B11 != 2) {
             break;
         }
-        ((u8 *)controller)[7] = 1; /* PS1-layout: TitleCtl byte 7 */
+        ((TitleScn *)controller)->f07 = 1; /* the frame counter at 7, unnamed in TitleCtl */
         controller->f06++;
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
@@ -2032,7 +2032,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
         player->fBD = (player->fBD | 0x20) & 0xBF;
         ((TitleCtl *)rec)->sub = 0;
         ((TitleCtl *)rec)->f06 = 0;
-        *((u8 *)rec + 7) = 0; /* PS1-layout */
+        ((TitleScn *)rec)->f07 = 0; /* the frame counter at 7, unnamed in TitleCtl */
         ((TitleCtl *)rec)->state++;
     }
 }
@@ -2233,7 +2233,7 @@ void Stg_setup_forest_north_scene(StgRec *rec) {
         ((PL_WORK *)D_800B51B0)->savedRot.y = ((PL_WORK *)D_800B51B0)->rot.y;
         ctl->sub = 0;
         ctl->f06 = 0;
-        *((u8 *)ctl + 7) = 0; /* PS1-layout: the frame counter at 7 (TitleScn f07), unnamed in TitleCtl */
+        ((TitleScn *)ctl)->f07 = 0; /* the frame counter at 7, unnamed in TitleCtl */
         ctl->state++;
     }
 }
