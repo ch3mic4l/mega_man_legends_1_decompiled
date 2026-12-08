@@ -677,7 +677,7 @@ void StgFx_init_particle_emitter(StgFx *fx) {
         fx->f14 = 0x3C880026;
     }
     fx->f18 = 0x2E808080;
-    *(u32 *)&fx->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
+    ((StgMove *)fx)->fix2.y = 0xA0000;
     fx->f26 = 0;
     fx->f34 = 0;
     STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xffff);
@@ -1004,9 +1004,9 @@ StgFx *StgFx_spawn_attached(s32 parent_address, s16 offset_x, s16 offset_y, s16 
         fx->f3 = subtype;
         fx->f0D = 0;
         fx->f28 = parent_address;
-        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
+        ((StgMove *)fx)->pos2.x = offset_x;
+        ((StgMove *)fx)->pos2.y = offset_y;
+        ((StgMove *)fx)->pos2.z = offset_z;
         return fx;
     }
     return NULL;
