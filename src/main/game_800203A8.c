@@ -2232,8 +2232,8 @@ typedef void ModelFn(u8 *data, s32 depth);
 
 #ifdef NON_MATCHING
 /* The original has two byte-for-byte copies of the model walk, this one and Map_walk_models_mode23.
- * FUNCTIONAL: 12 differing lines, score 430, 416 / 416 B (22 lines before m7-fablepass8fix1). Left: the order of the prologue's constant
- * loads (see Map_walk_models_mode23, the same body).
+ * FUNCTIONAL: 9 differing lines, score 115, 416 / 416 B (12 lines, score 570 as m7-fbmain1 measured it, before the callback table's own
+ * local; 22 lines before m7-fablepass8fix1). Left: 0x7FFFFFFF is loaded after the mask (see Map_walk_models_mode23, the same body).
  * Equivalence fixture: src/pc/functest/Map_walk_models_mode01.c. */
 void Map_walk_models_mode01(void *block, s32 mode) {
     typedef struct {u32 v1, model;} Tail;
@@ -2245,12 +2245,15 @@ void Map_walk_models_mode01(void *block, s32 mode) {
     /* The 24 address bits of a packed word, in a register for the whole walk as in the original. Not const: a const local is compiled as
      * the literal, and every measured form with the literal is 18 lines off or more. */
     u32 address_mask = PSX_TAG_ADDR_MASK;
+    /* The callback table, set once here as the original holds its address in its own register (lui/addiu v0 at 0x80024BD8) ahead of the
+     * record pointer, up to the mode's row below (no call between; [M14]). */
+    u32 *handlers = Model_draw_mode_handlers;
     Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
     u32 *fns;
     Record *end;
 
     bits[0] &= 0x7FFFFFFF;
-    fns = &Model_draw_mode_handlers[mode * 4];
+    fns = &handlers[mode * 4];
     end = rec + 2048;
     do {
         s32 word = bits[0];
@@ -3128,12 +3131,14 @@ u32 Model_split_quad_copy(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * 12 differing lines, score 430, 416 B as the original (22 lines, 823 before m7-fablepass8fix1: the 24-bit mask in a local set ahead of the
+ * 9 differing lines, score 115, 416 B as the original (12 lines, score 570 as m7-fbmain1 measured it, before the callback table's own
+ * local; 22 lines, 823 before m7-fablepass8fix1: the 24-bit mask in a local set ahead of the
  * record pointer, the chosen word's address and the word itself in one variable, the bitmap's first word cleared between the record pointer
  * and the callback row; 95 lines, 5,751, 464 B before m7-lane6big14: the scratchpad through one pointer at 0x100, the vector loaded by
  * gte_ldv0 and stored by gte_swc2_mac, the depth scaled in place in the stack word the call reads back, the mode's callbacks through a
- * pointer). Left: the order of the prologue's constant loads only (the original loads 0x7FFFFFFF ahead of the mask, and the callback
- * table's address ahead of the record pointer); the registers and everything after the prologue are the original's. */
+ * pointer). Left: the order of two constant loads in the prologue only (the original loads 0x7FFFFFFF ahead of the mask; with the
+ * 0x7FFFFFFF read split from its store the order matches and the mask and the group end swap s5/s6 instead: docs/hard/hard-m7-fbmain1.md);
+ * the registers and everything after the prologue are the original's. */
 /* The callback table: four code addresses per mode (the second pair is not reached by this function), chosen by bit 31 of the packed word. */
 
 /* Walks the 64 groups of 32 twelve-byte records at the pointer in scratchpad word 0x4C; block is the 64-word occupancy bitmap, one bit per record
@@ -3151,12 +3156,15 @@ void Map_walk_models_mode23(void *block, s32 mode) {
     /* The 24 address bits of a packed word, in a register for the whole walk as in the original. Not const: a const local is compiled as
      * the literal, and every measured form with the literal is 18 lines off or more. */
     u32 address_mask = PSX_TAG_ADDR_MASK;
+    /* The callback table, set once here as the original holds its address in its own register (lui/addiu v0 at 0x800267D8) ahead of the
+     * record pointer, up to the mode's row below (no call between; [M14]). */
+    u32 *handlers = Model_draw_mode_handlers;
     Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
     u32 *fns;
     Record *end;
 
     bits[0] &= 0x7FFFFFFF;
-    fns = &Model_draw_mode_handlers[mode * 4];
+    fns = &handlers[mode * 4];
     end = rec + 2048;
     do {
         s32 word = bits[0];
