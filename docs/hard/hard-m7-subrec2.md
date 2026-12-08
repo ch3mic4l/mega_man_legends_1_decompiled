@@ -54,3 +54,10 @@ holds having ended). Changed figures: r1's row 7 said st13 reads StgRec 0x514 as
 CANDIDATE; the r1 HELD rows 6 (StgGrp328 +0x50/+0x54: CANDIDATE), 11 (stores only: NO PAIR) and 14 (WORD VIEW) are reclassified;
 new: StgFx +0x44 (two `lw` readers in st17: CANDIDATE). No code changed in the fix round. The follow-up ranking (StgGrp328
 +0x50/+0x54 first, then StgRec 0x514 and StgFx +0x44) is at the end of `docs/hard/subrec-shared-carries.md`.
+
+Fix round m7-subrechdr1fix2 (lane3, 2026-12-08, BASE `128a418b80`; review of fix1 P2): four subrec28 carries fix1 missed are now
+rows 46-49 (StgRec 0x90/0x92/0x94 and the 0x1E/0x22/0x26 high halfwords, counted over the overlays: four and 37 `lhu` reader
+functions; the u16 at 0x98; the word stores at 0xFC), all NO PAIR. Row 42 names its 215 descriptor-byte reader functions by table
+and byte offset (all `lbu`), and rows 15, 18, 30, 31, 33, 34, 40, 41, 43 and 44 gained missing readers, files or opcodes (MJS
+`261208-153655-0990f0`, `261208-154020-dac5ae`, `261208-154309-307167`, `261208-154732-216e1d`). It has 49 rows (9 CANDIDATE;
+27 NO PAIR; 6 WORD VIEW; 6 STILL OPEN; 1 GONE; 0 HELD); the follow-up ranking is unchanged. No code changed.
