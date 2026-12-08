@@ -456,14 +456,14 @@ u8 *Pool_take_class20_actor(void);
  * St03_spawn_actor_list_15_4F7C_2). When f04 is 0: takes a class-0x20 actor slot (Pool_take_class20_actor) and,
  * when it got one, marks it in use (byte 0 = 1) as kind 9 (byte 2) with byte 4 = 2. Then f04 = 0xFF. */
 void St03_spawn_kind_09_actor_4F7C_0(TitleCtl *h) {
-    u8 *obj;
+    StgRec *obj;
 
     if (((StgRec *)h)->f04 == 0) {
-        obj = Pool_take_class20_actor();
+        obj = (StgRec *)Pool_take_class20_actor();
         if (obj != NULL) {
-            obj[0] = 1; /* PS1-layout */
-            obj[2] = 9; /* PS1-layout */
-            obj[4] = 2; /* PS1-layout */
+            obj->f00 = 1;
+            obj->f02 = 9;
+            obj->f04 = 2;
         }
         ((StgRec *)h)->f04 = 0xFF;
     }
@@ -988,7 +988,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (D_800C1B11 != 2) {
             break;
         }
-        ((u8 *)controller)[7] = 1; /* PS1-layout: TitleCtl byte 7 */
+        ((TitleScn *)controller)->f07 = 1; /* the frame counter at 7, unnamed in TitleCtl */
         controller->f06++;
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
@@ -1163,9 +1163,9 @@ void Stg_step_police_car_scene(StgRec *record) {
         player->savedFix.z = 0x13C90000;
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
         player->savedRot.y = 0x8C0;
-        PS1_P(u8, St03_spawned_slot_3_actor[0])[9] = 1;
+        PS1_P(StgRec, St03_spawned_slot_3_actor[0])->f09 = 1;
         *(s16 *)(PS1_P(u8, St03_spawned_slot_3_actor[0]) + 0xA) = 0; /* PS1-layout: the state byte and f0B cleared together */
-        *(s16 *)(PS1_P(u8, St03_spawned_slot_3_actor[0]) + 0x56) = 0x600; /* PS1-layout */
+        PS1_P(StgRec, St03_spawned_slot_3_actor[0])->f56 = 0x600;
         controller->f07 = 0xA;
         controller->f06++;
         break;
@@ -1246,15 +1246,15 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 camera_target[4]; /* Camera_move_start copies four words */
     SVECTOR actor_pos;
-    u8 *actor;
+    StgRec *actor;
 
     switch (controller->f06) {
     case 0:
-        actor = PS1_P(u8, St03_spawned_slot_1_actor[0]);
-        actor_pos = *(SVECTOR *)(actor + 0x14); /* PS1-layout */
-        camera_target[0] = *(s16 *)(actor + 0x14); /* PS1-layout */
-        camera_target[1] = *(s16 *)(actor + 0x16) - 0x50; /* PS1-layout */
-        camera_target[2] = *(s16 *)(actor + 0x18); /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
+        actor_pos = *(SVECTOR *)&actor->pos;
+        camera_target[0] = actor->pos.x;
+        camera_target[1] = actor->pos.y - 0x50;
+        camera_target[2] = actor->pos.z;
         PS1_RESIDUE(camera_target[3]); /* the fourth word is stack residue on the PS1; Camera_move_start copies it, so it is zero on the host */
         Camera_move_start(camera_target, 0x12C, Bearing_between_svec(&actor_pos, (SVECTOR *)&player->pos) + 0x20, D_800A396C + 0x61);
         player->fBD |= 0x40;
@@ -1298,15 +1298,15 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Stg_spawn_list_by_index(1);
         Sce_flag_clear(0x606);
         Sce_flag_clear(0x607);
-        actor = PS1_P(u8, St03_spawned_slot_3_actor[0]);
-        actor[4] = 1; /* PS1-layout */
-        actor[8] = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_4_actor[0]);
-        actor[4] = 1; /* PS1-layout */
-        actor[8] = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_1_actor[0]);
-        actor[4] = 1; /* PS1-layout */
-        actor[8] = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
+        actor->f04 = 1;
+        actor->f08 = 0;
+        actor = PS1_P(StgRec, St03_spawned_slot_4_actor[0]);
+        actor->f04 = 1;
+        actor->f08 = 0;
+        actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
+        actor->f04 = 1;
+        actor->f08 = 0;
         break;
     case 3:
         if (D_80098A58 & 0x08000000) {
@@ -1315,13 +1315,13 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         controller->f06++;
         player->f00 |= 2;
         func_8001F158();
-        actor = PS1_P(u8, St03_spawned_slot_3_actor[0]);
-        actor[9] = 1; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_1_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor[0xC] = PS1_P(u8, St03_spawned_slot_3_actor[0])[1]; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
+        actor->f09 = 1;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor->f0C = PS1_P(StgRec, St03_spawned_slot_3_actor[0])->f01;
         break;
     case 4:
         if (Sce_flag_test(0x606) == 0) {
@@ -1330,12 +1330,12 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Sce_flag_clear(0x606);
         controller->f06++;
         func_80053A08(0, 0x2F);
-        actor = PS1_P(u8, St03_spawned_slot_3_actor[0]);
-        actor[9] = 3; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_1_actor[0]);
-        actor[9] = 0; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
+        actor->f09 = 3;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
+        actor->f09 = 0;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         break;
     case 5:
         if (D_80098A58 & 0x08000000) {
@@ -1343,12 +1343,12 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         }
         controller->f06++;
         func_80053A08(0, 0x31);
-        actor = PS1_P(u8, St03_spawned_slot_3_actor[0]);
-        actor[9] = 0; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_4_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
+        actor->f09 = 0;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor = PS1_P(StgRec, St03_spawned_slot_4_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         break;
     case 6:
         if (D_80098A58 & 0x08000000) {
@@ -1356,38 +1356,38 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         }
         controller->f06++;
         func_80053A08(0, 0x33);
-        actor = PS1_P(u8, St03_spawned_slot_3_actor[0]);
-        actor[9] = 3; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_4_actor[0]);
-        actor[9] = 0; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
+        actor->f09 = 3;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor = PS1_P(StgRec, St03_spawned_slot_4_actor[0]);
+        actor->f09 = 0;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         break;
     case 7:
         if (D_80098A58 & 0x08000000) {
             break;
         }
         controller->f06++;
-        actor = PS1_P(u8, St03_spawned_slot_3_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor[0xC] = PS1_P(u8, St03_spawned_slot_4_actor[0])[1]; /* PS1-layout */
-        actor[0xD] = PS1_P(u8, St03_spawned_slot_5_actor[0])[1]; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor->f0C = PS1_P(StgRec, St03_spawned_slot_4_actor[0])->f01;
+        actor->f0D = PS1_P(StgRec, St03_spawned_slot_5_actor[0])->f01;
         controller->f0C = 200;
         break;
     case 8:
         if (--controller->f0C == 0x8C) {
-            actor = PS1_P(u8, St03_spawned_slot_1_actor[0]);
-            actor[9] = 1; /* PS1-layout */
-            *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-            actor[0xC] = PS1_P(u8, St03_spawned_slot_5_actor[0])[1]; /* PS1-layout */
+            actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
+            actor->f09 = 1;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+            actor->f0C = PS1_P(StgRec, St03_spawned_slot_5_actor[0])->f01;
         }
         if (controller->f0C == 0x50) {
             controller->f06++;
-            actor = PS1_P(u8, St03_spawned_slot_4_actor[0]);
-            actor[9] = 1; /* PS1-layout */
-            *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-            actor[0xC] = PS1_P(u8, St03_spawned_slot_5_actor[0])[1]; /* PS1-layout */
+            actor = PS1_P(StgRec, St03_spawned_slot_4_actor[0]);
+            actor->f09 = 1;
+            STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+            actor->f0C = PS1_P(StgRec, St03_spawned_slot_5_actor[0])->f01;
         }
         break;
     case 9:
@@ -1406,7 +1406,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Stg_run_queued_obj_slot(1);
         controller->f0C = 0xB4;
         Sound_queue_command(0x10F, 0, 0);
-        *(s16 *)(PS1_P(u8, St03_spawned_slot_5_actor[0]) + 0x56) = 0x800; /* PS1-layout */
+        PS1_P(StgRec, St03_spawned_slot_5_actor[0])->f56 = 0x800;
         PS1_P(u8, St03_spawned_slot_5_actor[0])[0xF] |= 0x40;
         PS1_P(u8, St03_spawned_slot_5_actor[0])[9] = 1;
         PS1_P(u8, St03_spawned_slot_5_actor[0])[0xA] = 0;
@@ -1489,18 +1489,18 @@ void Stg_step_citizens_card_scene(StgRec *record) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 camera_target[4]; /* Camera_move_start copies four words */
     SVECTOR actor_pos;
-    u8 *first_actor; /* the first actor St03_spawned_slot_actors (states 0 and 15); a separate local from actor, a shared one takes other registers (25 lines differ) */
-    u8 *actor;
+    StgRec *first_actor; /* the first actor St03_spawned_slot_actors (states 0 and 15); a separate local from actor, a shared one takes other registers (25 lines differ) */
+    StgRec *actor;
     s16 *sound_cue;
     s32 turn_delta;
 
     switch (controller->f06) {
     case 0:
-        first_actor = PS1_P(u8, St03_spawned_slot_actors[0]);
-        actor_pos = *(SVECTOR *)(first_actor + 0x14); /* PS1-layout */
-        camera_target[0] = *(s16 *)(first_actor + 0x14); /* PS1-layout */
-        camera_target[1] = *(s16 *)(first_actor + 0x16) - 0x80; /* PS1-layout */
-        camera_target[2] = *(s16 *)(first_actor + 0x18); /* PS1-layout */
+        first_actor = PS1_P(StgRec, St03_spawned_slot_actors[0]);
+        actor_pos = *(SVECTOR *)&first_actor->pos;
+        camera_target[0] = first_actor->pos.x;
+        camera_target[1] = first_actor->pos.y - 0x80;
+        camera_target[2] = first_actor->pos.z;
         PS1_RESIDUE(camera_target[3]); /* the fourth word is stack residue on the PS1; Camera_move_start copies it, so it is zero on the host */
         Camera_move_start(camera_target, 0x140, Bearing_between_svec(&actor_pos, (SVECTOR *)&player->pos), D_800A396C - 0x30);
         player->fBD |= 0x40;
@@ -1543,9 +1543,9 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         controller->f06++;
         break;
     case 3:
-        actor = PS1_P(u8, St03_spawned_slot_1_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         Sound_queue_command(0x150, 0, 0);
         controller->f0C = 0x5A;
         controller->f06++;
@@ -1562,9 +1562,9 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         if (--controller->f0C >= 0) {
             break;
         }
-        actor = PS1_P(u8, St03_spawned_slot_2_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_2_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         func_8001DA8C(0x609);
         controller->f0C = 0x14;
         controller->f06++;
@@ -1594,15 +1594,15 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         controller->f06++;
         break;
     case 8:
-        actor = PS1_P(u8, St03_spawned_slot_1_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_2_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor = PS1_P(u8, St03_spawned_slot_3_actor[0]);
-        actor[9] = 2; /* PS1-layout */
-        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(StgRec, St03_spawned_slot_1_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor = PS1_P(StgRec, St03_spawned_slot_2_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+        actor = PS1_P(StgRec, St03_spawned_slot_3_actor[0]);
+        actor->f09 = 2;
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
         controller->f0C = 0x14;
         controller->f06++;
         break;
@@ -1672,8 +1672,8 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         controller->f06++;
         break;
     case 15:
-        first_actor = PS1_P(u8, St03_spawned_slot_actors[0]);
-        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)(first_actor + 0x14), player->savedRot.y, 0x50); /* PS1-layout */
+        first_actor = PS1_P(StgRec, St03_spawned_slot_actors[0]);
+        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)&first_actor->pos, player->savedRot.y, 0x50);
         St03_citizens_card_turn_delta = turn_delta;
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         Player_move_saved_position(player, 0x200, 0, 0);
@@ -1848,7 +1848,7 @@ void Stg_step_officer_scene(StgRec *record) {
         }
         break;
     case 6:
-        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)((u8 *)actor + 0x14), player->savedRot.y, 0x20); /* PS1-layout */
+        turn_delta = func_80031BEC((SVECTOR *)&player->savedPos, (SVECTOR *)&actor->pos, player->savedRot.y, 0x20);
         player->savedRot.y = (player->savedRot.y + turn_delta) & 0xFFF;
         if (((u32)turn_delta << 16) == 0) {
             player->f448 = 0x31;
@@ -1957,17 +1957,17 @@ void Stg_run_queued_obj_handlers(void) {
     if (St03_spawned_slot_mask != 0) {
         do {
             if (St03_spawned_slot_mask & ((1u << 31) >> i)) {
-                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-                u8 *p = PS1_P(u8, St03_spawned_slot_actors[i]);
+                /* a stage object record: f01 (class), f02 (kind), f04 (sub), f08 (state) */
+                StgRec *p = PS1_P(StgRec, St03_spawned_slot_actors[i]);
 
-                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
+                switch (Pool_class_of_id(p->f01)) {
                 case 0x20:
-                    p[8] = 2;
-                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p);
+                    p->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p->f02])[p->f04])((ObjHdr *)p);
                     break;
                 case 0x60:
-                    p[8] = 2;
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p);
+                    p->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p->f02])((ObjHdr *)p);
                     break;
                 }
                 St03_spawned_slot_mask &= ~((1u << 31) >> i);
@@ -1982,17 +1982,17 @@ void Stg_run_queued_obj_handlers(void) {
 /* Required for matching: the narrow s8 parameter (changing n to s32 changes 13 listing lines and shrinks the function from 256 to 248 bytes). */
 void Stg_run_queued_obj_slot(s8 n) {
     if (St03_spawned_slot_mask & ((1u << 31) >> n)) {
-        u8 *p = PS1_P(u8, St03_spawned_slot_actors[n]);
+        StgRec *p = PS1_P(StgRec, St03_spawned_slot_actors[n]);
 
-        /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-        switch (Pool_class_of_id(p[1])) {
+        /* a stage object record: f01 (class), f02 (kind), f04 (sub), f08 (state) */
+        switch (Pool_class_of_id(p->f01)) {
         case 0x20:
-            p[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+            p->f08 = 2;
+            PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p->f02])[p->f04])((ObjHdr *)p);
             break;
         case 0x60:
-            p[8] = 2; /* PS1-layout */
-            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+            p->f08 = 2;
+            PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p->f02])((ObjHdr *)p);
             break;
         }
         St03_spawned_slot_mask &= ~((1u << 31) >> n);
@@ -2032,7 +2032,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
         player->fBD = (player->fBD | 0x20) & 0xBF;
         ((TitleCtl *)rec)->sub = 0;
         ((TitleCtl *)rec)->f06 = 0;
-        *((u8 *)rec + 7) = 0; /* PS1-layout */
+        ((TitleScn *)rec)->f07 = 0; /* the frame counter at 7, unnamed in TitleCtl */
         ((TitleCtl *)rec)->state++;
     }
 }
@@ -2233,7 +2233,7 @@ void Stg_setup_forest_north_scene(StgRec *rec) {
         ((PL_WORK *)D_800B51B0)->savedRot.y = ((PL_WORK *)D_800B51B0)->rot.y;
         ctl->sub = 0;
         ctl->f06 = 0;
-        *((u8 *)ctl + 7) = 0; /* PS1-layout: the frame counter at 7 (TitleScn f07), unnamed in TitleCtl */
+        ((TitleScn *)ctl)->f07 = 0; /* the frame counter at 7, unnamed in TitleCtl */
         ctl->state++;
     }
 }
