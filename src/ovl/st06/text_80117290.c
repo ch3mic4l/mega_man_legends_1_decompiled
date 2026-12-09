@@ -1571,6 +1571,20 @@ typedef struct {
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 
+/* The route block StgSubCC (stgrec.h) at its record offset 0xCC (offsets from the record start; StgRec keeps words and bytes
+ * there): Stg_route_way_clear, Stg_cell_select_next and Stg_route_actor_step address it as cc. */
+typedef struct {
+    u8 pad0[0xCC];
+    StgSubCC cc; /* 0xCC */
+} St06SubCCRec;
+PS1_LAYOUT(St06SubCCRec, 0xF4);
+/* The same bytes as the group pass sees them (StgSubCCTimer above): Stg_route_group_keep_distance addresses it as timer. */
+typedef struct {
+    u8 pad0[0xCC];
+    StgSubCCTimer timer; /* 0xCC */
+} St06SubCCTimerRec;
+PS1_LAYOUT(St06SubCCTimerRec, 0xEA);
+
 /* Per-frame spacing pass over the route actors of a group (the record's f03 picks the group): each actor's flags 0x06 (fDB) are
  * cleared and Stg_route_check_separation runs it against every other one. A waiting actor (sub flag 0x20) moves on (flag 0x01,
  * unless 0x40; 0x30 cleared) when its counter fE8 reaches 16: +1 per update in which Stg_route_way_clear holds against all the others,
@@ -1586,7 +1600,7 @@ void Stg_route_group_keep_distance(StgRec *rec) {
     for (i = 0; i < St06_route_group_counts[rec->f03].count; i++) {
         actor = (StgRec *)(D_8009CF88 + St06_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
         actor->fDB &= 0xF9;
-        sub = (StgSubCCTimer *)((u8 *)actor + 0xCC); /* PS1-layout */
+        sub = &((St06SubCCTimerRec *)actor)->timer;
         for (j = 0; j < St06_route_group_counts[rec->f03].count; j++) {
             if (i != j) {
                 Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + St06_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
@@ -1714,7 +1728,7 @@ s16 Stg_route_cell_clear(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
  * actor's current route entry, marks (up to eight tests); returns 0 when one is taken, else 1. */
 s16 Stg_route_way_clear(StgRec *actor, StgRec *other) {
     StgBox box;
-    StgSubCC *sub = (StgSubCC *)((u8 *)actor + 0xCC); /* PS1-layout */
+    StgSubCC *sub = &((St06SubCCRec *)actor)->cc;
     s16 heading; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
     u32 entry_flags;
     s32 ok;
@@ -2845,14 +2859,6 @@ void Stg_track_actor_tilt_to_ground(StgRec *rec, s32 sample_span) {
 }
 
 extern s16 St06_track_cell_sequence_lengths[][4];
-
-/* The route block StgSubCC (stgrec.h) at its record offset 0xCC (offsets from the record start; StgRec keeps words and bytes
- * there): Stg_cell_select_next and Stg_route_actor_step address it as cc. */
-typedef struct {
-    u8 pad0[0xCC];
-    StgSubCC cc; /* 0xCC */
-} St06SubCCRec;
-PS1_LAYOUT(St06SubCCRec, 0xF4);
 
 /* Selects the next cell when a track starts or crosses a cell boundary.
  * Type 6 steps the sequence at fD4; other types try random cell transitions.
