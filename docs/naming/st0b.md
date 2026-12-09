@@ -914,3 +914,24 @@ No new types, fields or names. Ten accesses in nine MATCHING functions reuse exi
 Whole positions retain eight-byte unaligned copies, fixed positions sixteen-byte word copies.
 Owner extents handed to `Position_add_rotated_offset` stay raw and tagged.
 The earlier f0C unsigned-read/signed-field conflict and f08-half refusal stay raw as required by the brief.
+
+### m7-subrec59 r1
+
+`src/ovl/st0b/text_8010A110.c`, third pass (the earlier ones were m7-subrec2 and m7-subrec18 with m7-subrec18fix1): the `PS1-layout` sites that still had a fitting form go through types and pair macros that already exist (same offset, width and signedness as the raw cast); no new type, no new field, no rename.
+
+| Function | Sites now typed | Type or macro used |
+|---|---|---|
+| `Stg_slot_emitter_spread_step`, `Stg_slot_emitter_single_step` | the emitter position halfwords at +0x1C, +0x1E and +0x20 (`u16` stores and `u16` read-modify-writes) | `SpiralRec.x`, `y`, `z` (file-local, `u16`; the view `Stg_draw_slot_pair_spiral` reads the same emitter record's position through; the three emitter variants share `Stg_slot_emitter_init` and the slot table at +0x28) |
+| `Stg_sprite_drop_init`, `Stg_sprite_drop_step` | the word clear at +0xBC (three sites) | `STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0)` over the shared `StgRec` halfwords, the form of st05, st11 and st13 |
+| `St0b_init_homing_trail` | the word clear at +0xC8; the `u16` store of 0x64 at +0x98 | `STG_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0)` (st11's `Stg_shot_init` form); `St0bSpriteRec.sprite_size` (file-local, `u16`; the record's `sprite_x/y/z/u/v` at +0x90 are the trail head this function fills) |
+| `St0b_step_timed_matrix_spin`, `St0b_step_spinning_matrix_effect` | the `s16` stores at +0x20 (five sites), the `s32` store at +0x18 (one site) | the shared `StgFx.f20` (`s16`) and `StgFx.f18` (`s32`), as `St0b_step_fading_matrix_effect` of the same handler table already writes them |
+| `Stg_slot_emitter_single_step` | the `s16` test of its owner record's halfword at +0x44 (`lh`) | the shared `StgRec.vel_x` (`s16`) on the record `func_80036294` returns; the FAKEMATCH twin `Stg_slot_emitter_spiral_step` keeps its raw read |
+
+Kept tagged (survey of the 322 lines at BASE):
+- No new file-local type: no raw group has a field that two different functions load at one offset, width and signedness through the parameter register ([M33], `tools/subreclint.py`). The largest write-only group is the `StgPos` copy at +0xAC (six frame-update functions store it, only `Stg_follow_slot0_jitter_step` loads its x); the scale matrix at +0x18 of the matrix effect is only stored and handed to `RotMatrixY`.
+- The upper halves of the 16.16 position (+0x1E, +0x22, +0x26; `u16` reads in `Stg_homing_shot_step`, `Stg_homing_orb_init`, `Stg_throwable_break` and `St0b_step_homing_trail`): a halfword view over the `s32` members of `StgMove.fix` would be an overlapping view of a typed field, so the four functions keep the raw reads. A named read macro for the high half of a 16.16 word would settle 12 lines; carried.
+- Signedness or width differs from the existing field (the m7-subrec18fix1 rule): the `u16` accesses at group +0x16 (`StgSub308.f16` is a `u8`), +0x18 (`f18` is `s16`), +0x20 (`f20` is `s16`), +0x2C (`f2C` is a `u32`); the `s16` stores at group +0x14 and +0x24 (`f14`, `f24` are `u16`); the `u8` reads at +0xC and +0xD of the spark owner (`StgRec.f0C`, `f0D` are `s8`); the `u32` accesses at +0x18 (`StgFx.f18` is `s32`); the `u16` and word stores over the matrix effect's +0x18, +0x20 and +0x28.
+- `St0b_step_lake_actor_dispatch`'s `u16` read at group +0x1A fits `StgChase.f1A` and `St0b_init_actor_chase_group`'s `s16` store at group +0x1E fits `StgDash.f1E`, but both types are defined below these functions; moving two type definitions up for one line each was not done.
+- `Stg_colour_pulse_step`'s three `s32` updates of the word at +0x18 fit `StgFx.f18`, but nothing in the file shows that its record is the 0x48-byte effect record; kept on `rec->pos.z`.
+- Owner extents handed to callees (`(u8 *)rec + 0xBC`, `+0x9C`, `+0xC4`, `+0x14`, the `MATRIX` at +0x8C, the rotation at +0x54, the sub-record at +0xCC, `group + 0x3C` / `+0x40` for the chase calls), whole-record copies (`StgBlk52`, `StgQuad`, `Bytes8`, `StgPos`), base casts to an existing typed view, table rows, comments and typedef lines.
+- Bodies not opened: the 7 FAKEMATCH and 2 FUNCTIONAL bodies, `Stg_homing_shot_init` (its frame-pad comment, as the brief says), the functions with inherited lint findings (`Stg_aim_frame_update`, `Stg_particle_emitter_step`, `Stg_actor_queue_near_pair`, `Stg_spark_groups_step_six` and the others the lint baseline lists), and every line under a codegen comment (`Stg_follow_slot0_init`'s fA4..fA7 word clear among them).
