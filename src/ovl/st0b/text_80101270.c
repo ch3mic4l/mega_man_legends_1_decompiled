@@ -2792,6 +2792,7 @@ void St0b_step_child_spawn_bursts(StgRec *rec) {
     case 1:
         if (sub->timerC == 0) {
             g[1] += 1; /* PS1-layout */
+            /* NEEDED: caching sub->sequence in a local gives 18 differing lines, size 304 -> 288 B */
             g[3] = PS1_P(u8, sub->sequence)[0] + 1; /* PS1-layout */
             *(u16 *)(g + 4) = PS1_P(u8, sub->sequence)[1]; /* PS1-layout */
             *(u16 *)(g + 6) = PS1_P(u8, sub->sequence)[1]; /* PS1-layout */
