@@ -504,8 +504,8 @@ void Stg_enemy_shot_init(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     mode = rec->f03;
-    *((u8 *)rec + 0x96) = 0xE0; /* PS1-layout */
-    *((u8 *)rec + 0x97) = 0x20; /* PS1-layout */
+    ((StgTail90 *)rec)->f96 = 0xE0;
+    ((StgTail90 *)rec)->f97 = 0x20;
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f0D = 0x14;
     *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
