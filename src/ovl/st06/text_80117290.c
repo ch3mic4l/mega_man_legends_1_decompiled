@@ -3353,8 +3353,8 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     VECTOR scale;
     MATRIX *mtx;
 
-    /* NEEDED: The StgPos copy at +0xAC waits on per-kind typing. Named field stores change 12 lines (256 B either way). */
-    *(Bytes8 *)(raw + 0xAC) = *(Bytes8 *)(raw + 0x14); /* PS1-layout: pos copy at +0xAC..+0xB3 */
+    /* NEEDED: one 8-byte copy of pos into fAC (as in Stg_run_route_phase); named field stores change 12 lines (256 B either way). */
+    *(Bytes8 *)&((St06ModelRec *)rec)->fAC = *(Bytes8 *)&((StgMove *)rec)->pos;
     STG_SET_HALF_PAIR(rec->rot_x, rec->f56, 0, 0);
     STG_SET_HALF_PAIR(rec->rot_z, rec->f5A, 0, 0);
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
@@ -3367,11 +3367,10 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     rec->f00 |= 4;
     rec->f56 = ((u8)rec->f0C << 9) & 0xE00;
     func_8002F9C4(raw, NULL);
-    /* NEEDED: The matrix at +0x8C and rotation at +0x54 wait on lane4 typefields2's layout work. */
-    mtx = (MATRIX *)(raw + 0x8C); /* PS1-layout: the address of the matrix at +0x8C, addressed from the stage record */
+    mtx = &((St06ModelRec *)rec)->mtx;
     rec->fBC = 0;
     rec->fC0 = 0;
-    RotMatrixYXZ((SVECTOR *)(raw + 0x54), mtx); /* PS1-layout: an SVECTOR at +0x54 and a MATRIX at +0x8C passed to RotMatrixYXZ */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, mtx);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -3826,7 +3825,7 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
     actor->f98 = 0;
     actor->f9C = 0x1000;
     actor->fA0 = 0;
-    *(s32 *)((u8 *)actor + 0xA4) = 0; /* PS1-layout */
+    ((St06ModelRec *)actor)->mtx.t[1] = 0; /* fA4..fA7: the matrix's middle translation word */
     actor->fA8 = 0;
     ScaleMatrix(matrix, &scale);
     RotMatrixY(actor->f56, matrix);
@@ -3858,8 +3857,9 @@ void Stg_follow_slot0_init(StgRec *r) {
     r->f98 = 0;
     r->f9C = 0x1000;
     r->fA0 = 0;
-    /* fA4..fA7 cleared together by one word store: four byte clears change the schedule and grow the function by 12 bytes */
-    *(u32 *)((u8 *)r + 0xA4) = 0; /* PS1-layout; the four bytes fA4..fA7 cleared by one word store */
+    /* fA4..fA7 cleared together by one word store (the matrix's middle translation word): four byte clears change the schedule and grow
+     * the function by 12 bytes */
+    ((St06ModelRec *)r)->mtx.t[1] = 0;
     r->fA8 = 0;
     r->f08 += 1;
     ScaleMatrix(&((St06ModelRec *)r)->mtx, St06_slot0_follower_scale);
