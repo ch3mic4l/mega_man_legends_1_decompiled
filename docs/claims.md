@@ -260,6 +260,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec84 r1: src/ovl/st05/text_80111F80.c (MATCHING bodies only); docs/naming/st05.md (m7-subrec84 section at end) | live |
 | decomp | m7-subrec100 r1: m7-subrec100 r1 (mml-m7-subrec100-r1): src/ovl/st09/text.c (MATCHING bodies only); docs/naming/st09.md (one appended section) | released |
 | decomp | m7-subrec104 r1: src/ovl/st0c/text_80105868.c (MATCHING bodies only); docs/naming/st0c.md (append m7-subrec104 r1 section) | live |
+| decomp | m7-subrec105 r1: m7-subrec105 r1 (mml-m7-subrec105-r1): src/ovl/st08/text_80102498.c (MATCHING bodies only), docs/naming/st08.md (new section at end only); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
