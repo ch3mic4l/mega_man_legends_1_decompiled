@@ -2372,20 +2372,35 @@ void Stg_effect_init_lifetime(StgRec *r) {
     r->f08++;
 }
 
+/* The rising sprite effect's mover halfwords (the st0b twin is St0bRiseFx): position x/y/z at 0x1C..0x20 and velocity x/y/z plus
+ * the vertical acceleration at 0x28..0x2E, all unsigned halfwords (lhu in both readers, Stg_effect_rise_to_apex and
+ * Stg_effect_fade_step; the apex test reads vel_y back as signed by an explicit cast). */
+typedef struct {
+    u8 pad00[0x1C];
+    u16 x;       /* 0x1C */
+    u16 y;       /* 0x1E */
+    u16 z;       /* 0x20 */
+    u8 pad22[0x6];
+    u16 vel_x;   /* 0x28 */
+    u16 vel_y;   /* 0x2A */
+    u16 vel_z;   /* 0x2C */
+    u16 accel_y; /* 0x2E */
+} St0eRiseFx;
+PS1_LAYOUT(St0eRiseFx, 0x30);
+
 /* State 1 of the effect record's state table St0e_rising_sprite_effect_states (the st0b copy's twin): moves the effect by its velocity
  * each tick (x +0x1C += +0x28; the vertical velocity +0x2A += the acceleration +0x2E, then y +0x1E += it; z +0x20
  * += +0x2C, all halfwords). Once the vertical velocity is no longer negative (it has stopped rising, negative Y is
  * up) f08++ moves on to the fade step. */
 void Stg_effect_rise_to_apex(StgRec *r) {
-    u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
     u32 sum_2a;
 
-    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28); /* PS1-layout: record +0x1C: the halfword at the start of f1C; record +0x28: the halfword at the start of f28 */
-    sum_2a = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E); /* PS1-layout: record +0x2A: a halfword inside f28; record +0x2E: a halfword inside f2C */
-    *(u16 *)(b + 0x2A) = sum_2a; /* PS1-layout: record +0x2A: a halfword inside f28 */
-    *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + sum_2a; /* PS1-layout: record +0x1E: a halfword inside f1C */
-    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C); /* PS1-layout: record +0x20: the halfword at the start of f20; record +0x2C: the halfword at the start of f2C */
-    if ((s16)*(u16 *)(b + 0x2A) >= 0) { /* PS1-layout: record +0x2A: a halfword inside f28 */
+    ((St0eRiseFx *)r)->x = ((St0eRiseFx *)r)->x + ((St0eRiseFx *)r)->vel_x;
+    sum_2a = ((St0eRiseFx *)r)->vel_y + ((St0eRiseFx *)r)->accel_y;
+    ((St0eRiseFx *)r)->vel_y = sum_2a;
+    ((St0eRiseFx *)r)->y = ((St0eRiseFx *)r)->y + sum_2a;
+    ((St0eRiseFx *)r)->z = ((St0eRiseFx *)r)->z + ((St0eRiseFx *)r)->vel_z;
+    if ((s16)((St0eRiseFx *)r)->vel_y >= 0) {
         r->f08 = r->f08 + 1;
     }
 }
@@ -2414,11 +2429,11 @@ void Stg_effect_fade_step(StgRec *h) {
      * `(((level << 11) | 0x2E000000) | (level << 19)) | grey` (the other operand orders are worse) swaps the two shifts: 2 differing lines, the same size. */
     *(u32 *)(((u8 *)h) + 0x18) = 0x2E000000; /* PS1-layout */
     *(u32 *)(((u8 *)h) + 0x18) = (level << 19) | ((level << 11) | *(u32 *)(((u8 *)h) + 0x18)) | grey; /* PS1-layout */
-    /* PS1-layout: the position and velocity halfwords */
-    *(u16 *)(((u8 *)h) + 0x1C) = *(u16 *)(((u8 *)h) + 0x1C) + *(u16 *)(((u8 *)h) + 0x28);
-    *(u16 *)(((u8 *)h) + 0x2A) = *(u16 *)(((u8 *)h) + 0x2A) + *(u16 *)(((u8 *)h) + 0x2E);
-    *(u16 *)(((u8 *)h) + 0x1E) = *(u16 *)(((u8 *)h) + 0x1E) + *(u16 *)(((u8 *)h) + 0x2A);
-    *(u16 *)(((u8 *)h) + 0x20) = *(u16 *)(((u8 *)h) + 0x20) + *(u16 *)(((u8 *)h) + 0x2C);
+    /* the position and velocity halfwords */
+    ((St0eRiseFx *)h)->x = ((St0eRiseFx *)h)->x + ((St0eRiseFx *)h)->vel_x;
+    ((St0eRiseFx *)h)->vel_y = ((St0eRiseFx *)h)->vel_y + ((St0eRiseFx *)h)->accel_y;
+    ((St0eRiseFx *)h)->y = ((St0eRiseFx *)h)->y + ((St0eRiseFx *)h)->vel_y;
+    ((St0eRiseFx *)h)->z = ((St0eRiseFx *)h)->z + ((St0eRiseFx *)h)->vel_z;
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
