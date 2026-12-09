@@ -1519,11 +1519,11 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
         effect->f38.y -= 0x28;
     }
     matrix = (MATRIX *)((u8 *)effect + 0x18); /* PS1-layout: the matrix at 0x18 */
-    *(s32 *)matrix = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)matrix + 0x8) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)matrix + 0x10) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)matrix + 0x4) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)matrix + 0xC) = 0; /* PS1-layout */
+    ((StgFxA118 *)effect)->f18 = 0x1000;
+    ((StgFxA118 *)effect)->f20 = 0x1000;
+    ((StgFxA118 *)effect)->f28 = 0x1000;
+    ((StgFxA118 *)effect)->f1C = 0;
+    ((StgFxA118 *)effect)->f24 = 0;
     matrix->t[0] = 0;
     matrix->t[1] = 0;
     matrix->t[2] = 0;
