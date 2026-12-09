@@ -1369,3 +1369,32 @@ mixed `lhu`/signed counter at `+0xC0` in `Stg_step_part_drop_and_rise`; and view
 |---|---|---|---|
 | `st1a 0x8011BDD8` | `Stg_draw_radial_bands` | func (MATCHING) | m7-fbst1a1fix1 r1: name kept; index contract added to its comment: `index` is 0 or 1 at all eight call sites (`Stg_foe_step_spinning_rings` 0, 1, 0, 1; `Stg_foe_step_sequential_rings` 0, 0, 1, 1; constants in the linked code, MJS 261208-151705-b5b015), so `age[slot]` stays inside the two age bytes. (`src/ovl/st1a/text_80117BCC.c`) |
 | `st1a` type | `StgRingSlot` (`pos` 0x14, 0x10C bytes) | type (file-local) | m7-fbst1a1fix1 r1: name kept; behaviour: the entries are class-0x60 pool records (0x10C bytes a slot); `Stg_foe_init_combat_actor` stores the kind-0x34 part it takes third at 0x4A0. That part's own steps read the same position as `StgRec.pos`: `Stg_step_owner_driven_part` and `Stg_step_part_drop_and_rise` (`src/ovl/st1a/text_8011C870.c`), reached through `St1a_pool_60_handlers[0x34]` = `Stg_child_actor_run`. |
+
+### m7-subrec73 r1
+
+Third-pass survey of `text_8011C870.c`, in file order through EOF. No new names,
+types or fields: no additional group was established that satisfies this brief's
+two-reader, width, signedness and extent requirements. The remaining 177 tagged
+lines are retained; this is a bounded survey, not a claim that all possible forms
+have been exhausted. Opcode evidence: MJS `261208-223710-8d7993` at `cfc1a65e9a`.
+
+- The burst cursor at actor +0x50E and charge counter at +0x508 mix signed tests
+  with unsigned increments; repeated reads within one function do not establish
+  two readers. The unsigned stores at +0x4DE/+0x4D8/+0x4DC do not authorize
+  signed shared fields.
+- Hit slots at +0x448 and pain flags at +0x51C are read by
+  `Stg_boss_apply_hit_damage`; passing slot addresses to `func_800341BC` in
+  `MainGate_queue_kind_16_joint_near_objects` is not a second reader.
+  Similarly, +0xCC segment words have only the direct reader
+  `MainGate_any_cc_slot_tag_length_set`; initializers and callee arguments do
+  not supply another reader.
+- High halves at +0x1E/+0x22/+0x26, unsigned owner coordinates at +0x188 and
+  +0x182, and the signed/unsigned part counter at +0xC0 retain their raw views.
+  Matrix/SVECTOR aggregate views and the 15-position walk retain their original
+  owner extent; no byte pointer is derived from a smaller member.
+- Shared carries remain the `D_8009884C` descriptor and `PL_WORK` +0x3A8;
+  the shared carry study's signedness and kind-view questions remain deferred.
+  No additional use of the prior pass's unproven macro-composed types was added.
+- Existing view anchors, comment/type tags, codegen-warning sites, callee owner
+  extents, the six FAKEMATCH markers, four NON_MATCHING blocks, four INCLUDE_ASM
+  lines, ten D_800B51C4 lines and the three astramax2 bodies remain unchanged.

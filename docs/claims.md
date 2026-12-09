@@ -208,7 +208,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec69 r1: m7-subrec69 r1 (mml-m7-subrec69-r1): `src/ovl/st08/text_801077AC.c` (MATCHING bodies only), `docs/naming/st08.md` (new section only); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec72 r1: m7-subrec72 r1 (mml-m7-subrec72-r1): src/ovl/st10/text_8010558C.c (MATCHING bodies only); docs/naming/st10.md (append only); docs/claims.md (own row); file-local types only; local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec59 r1 (mml-m7-subrec59-r1, 2026-12-08, BASE `aba53fc718`), st0b sub-record typing, third pass: `docs/claims.md` (own row), `src/ovl/st0b/text_8010A110.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types), `docs/naming/st0b.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
-| farmhits | m7-subrec73 r1: m7-subrec73 r1 (mml-m7-subrec73-r1, BASE 226995346d): src/ovl/st1a/text_8011C870.c (MATCHING bodies only); docs/naming/st1a.md (append own section); local test: lane tip (orchestrator) | live |
+| farmhits | m7-subrec73 r1: m7-subrec73 r1 (mml-m7-subrec73-r1, BASE 226995346d): src/ovl/st1a/text_8011C870.c (MATCHING bodies only); docs/naming/st1a.md (append own section); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
