@@ -1435,7 +1435,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St05_intro_camera_commands);
-            *(u32 *)((u8 *)scene + 0xA4) = PS1_A(St05_intro_scene_cues); /* PS1-layout: fA4..fA7 as one word */
+            ((TitleCtl *)scene)->cb = PS1_A(St05_intro_scene_cues);
             player->kind = 3;
             player->f09 = 1;
             player->savedPos.x = -0x200;
@@ -1467,7 +1467,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         break;
     case 4:
         if (scene->f08 != 0xFF) {
-            PS1_FN(StgFn, *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)scene + 0xA4)) + 4))(scene); /* PS1-layout */
+            PS1_FN(StgFn, PS1_P(StgCueEnt, ((TitleCtl *)scene)->cb)->handler)(scene);
             if (scene->f06 == 1) {
                 scene->f06 = 2;
                 scene->f05 = 0;
