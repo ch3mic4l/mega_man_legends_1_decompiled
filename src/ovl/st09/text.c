@@ -664,7 +664,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
             func_80031824((u8 *)r);
             func_80031988(PS1_P(u8, g->f44));
             func_80031988(PS1_P(u8, g->f48));
-            PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
+            PS1_P(StgRec, g->f40)->f0F |= 2;
             Stage_pickup_drop_row(r, (StgPos *)r->f180, 0);
             func_8001A050(0xA1, (StgPos *)r->f180);
         }
@@ -717,7 +717,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
             func_80031988(PS1_P(u8, g->f44));
             func_80031988(PS1_P(u8, g->f48));
             pos = (StgPos *)r->f180;
-            PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
+            PS1_P(StgRec, g->f40)->f0F |= 2;
             Stage_pickup_drop_row(r, pos, 1);
             func_8001A050(0xA1, pos);
         }
@@ -731,7 +731,7 @@ void Stg_obj_links_release(StgRec *h) {
 
     func_80031824(base);
     func_80031988(PS1_P(u8, *(u32 *)(base + 0x36C) /* PS1-layout */));
-    func_80031988(PS1_P(u8, *(u32 *)(base + 0x370) /* PS1-layout */));
+    func_80031988(PS1_P(u8, h->f370));
 }
 
 /* Entry 0 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 0 for 0x1E frames, then the done flag (group mask 1).
