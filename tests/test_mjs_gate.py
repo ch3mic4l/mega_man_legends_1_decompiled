@@ -56,7 +56,7 @@ def test_claimslint_range_names_the_task():
         f".venv/bin/python tools/claimslint.py --range {B}..{R} --task mml-m7-x-r1")
 
 
-@pytest.mark.parametrize("kind,size", [("commit", ("4", "8G", "1h")), ("tip", ("4", "12G", "2h")),
+@pytest.mark.parametrize("kind,size", [("commit", ("4", "8G", "15m")), ("tip", ("4", "12G", "40m")),
                                        ("final", ("8", "16G", "4h"))])
 def test_sizes_and_key(kind, size):
     argv = gate.run_argv(kind, "m7-x-r1", R, "true")
@@ -100,6 +100,8 @@ def test_dry_run_submits_nothing(capsys, monkeypatch):
     def no_submit(*a, **k):
         raise AssertionError("dry run must not submit or publish")
     monkeypatch.setattr(gate, "publish_tips", no_submit)
+    import codesnap
+    monkeypatch.setattr(codesnap, "resolve", lambda *_a, **_k: None)   # no snapshot: the one home job
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     real_run = subprocess.run
 
