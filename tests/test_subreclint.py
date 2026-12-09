@@ -223,9 +223,11 @@ def _store_repo(tmp_path):
     return repo, base, commit(repo, {"src/ovl/zz/e.c": STORE_TIP}, "tip")
 
 
-def test_a_store_over_a_view_of_the_other_signedness_is_waived_by_a_proving_load(tmp_path):
+def test_a_store_over_a_view_of_the_other_signedness_is_cast_sign_even_with_a_proving_load(tmp_path):
+    # retrotool28 (strict): the load in ld proves the FIELD is u16, not that st may turn its s16 store into a u16 one
     repo, base, tip = _store_repo(tmp_path)
-    assert findings(repo, base, tip, {"st": [("sh", 4)], "ld": [("lhu", 4)]}) == []
+    out = findings(repo, base, tip, {"st": [("sh", 4)], "ld": [("lhu", 4)]})
+    assert len(out) == 1 and " sh cast-sign: declared u16, replaced *(s16 *)((u8 *)r + 0x4) (BASE s16): keep the access raw" in out[0], out
 
 
 def test_a_store_over_a_view_of_the_other_signedness_without_a_proving_load_is_cast_sign(tmp_path):
@@ -397,3 +399,76 @@ def test_set_macro_nested_get_value_and_unknown_set_macro(tmp_path):
     repo, base, tip = _pair_repo(tmp_path, 'STG_SET_NEW_THING(r->a, r->cnt);')
     out = findings(repo, base, tip, {'f': [('lh', 4), ('sh', 0)]})
     assert sum('unproven: argument roles of the SET macro STG_SET_NEW_THING unknown' in x for x in out) == 2, out
+
+
+# --- retrotool28: scalar view locals (subrec79 #1 shape) and the strict sign rule ---------------------------------------------------
+W_HDR = ("typedef struct {\n    s32 current;\n    s8 key;\n    s8 f09;\n    u8 pad0A[2];\n} WArea;\nPS1_LAYOUT(WArea, 8);\n"
+         "typedef struct {\n    s32 current;\n    u8 key;\n    u8 f09;\n    u8 pad0A[2];\n} UArea;\nPS1_LAYOUT(UArea, 8);\n"
+         "typedef struct {\n    s32 f0;\n    u8 body[8];\n} WRec;\nPS1_LAYOUT(WRec, 0xC);\n")
+W_BASE = ('#include "w.h"\n'
+          "void sp(WRec *r, s32 a, s32 b) {\n    u8 *w = (u8 *)r + 0x4;\n\n    w[4] = a; /* PS1-layout */\n    w[5] = b; /* PS1-layout */\n}\n")
+
+
+def _w_repo(tmp_path, base_c, tip_c):
+    repo = tmp_path / "w"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, {"include/w.h": W_HDR, "src/ovl/zz/w.c": base_c}, "base")
+    return repo, base, commit(repo, {"src/ovl/zz/w.c": tip_c}, "tip")
+
+
+def _w_tip(area):
+    return ('#include "w.h"\n'
+            f"void sp(WRec *r, s32 a, s32 b) {{\n    {area} *w = ({area} *)((u8 *)r + 0x4); /* PS1-layout */\n\n"
+            "    w->key = a;\n    w->f09 = b;\n}\n")
+
+
+def test_subrec79_shape_u8_local_index_stores_to_s8_fields_are_cast_sign(tmp_path):
+    repo, base, tip = _w_repo(tmp_path, W_BASE, _w_tip("WArea"))
+    # a load of key elsewhere would not waive it either: the rule is strict for stores
+    out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
+    assert len(out) == 2, out
+    assert any("w->key +0x8 sb cast-sign: declared s8, replaced w[4] (BASE u8): keep the access raw" in x for x in out), out
+    assert any("w->f09 +0x9 sb cast-sign: declared s8, replaced w[5] (BASE u8)" in x for x in out), out
+
+
+def test_same_sign_replacement_of_a_u8_local_index_view_passes(tmp_path):
+    repo, base, tip = _w_repo(tmp_path, W_BASE, _w_tip("UArea"))
+    assert findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]}) == []
+
+
+def test_u16_local_plain_cast_index_load_to_s16_field_is_cast_sign(tmp_path):
+    base_c = '#include "rec.h"\nvoid ld2(Rec *r) {\n    u16 *p = (u16 *)r;\n\n    g(p[1]); /* PS1-layout */\n}\n'
+    tip_c = '#include "rec.h"\nvoid ld2(Rec *r) {\n    g(r->cnt);\n}\n'
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": BASE_C + base_c.replace('#include "rec.h"\n', "")})
+    tip2 = commit(repo, {"src/ovl/zz/a.c": BASE_C + tip_c.replace('#include "rec.h"\n', "")}, "tip2")
+    out = findings(repo, tip, tip2, {"ld2": [("lh", 2)]})
+    assert len(out) == 1 and "r->cnt +0x2 - cast-sign: declared s16, replaced p[1] (BASE u16)" in out[0], out
+
+
+def test_a_walking_scalar_pointer_is_no_view(tmp_path):
+    # negative control of the new view forms: `w++` makes w[K] no fixed offset, so nothing pairs with the field
+    base_c = W_BASE.replace("u8 *w = (u8 *)r + 0x4;\n", "u8 *w = (u8 *)r + 0x4;\n\n    w++;\n")
+    repo, base, tip = _w_repo(tmp_path, base_c, _w_tip("WArea"))
+    assert findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]}) == []
+
+
+CHAR_BASE = ('#include "rec.h"\n'
+             "void st(u8 *r) {\n    *(char *)((u8 *)r + 0x1) = 1; /* PS1-layout */\n}\n"
+             "void ld(Rec *r) {\n    g(r->f1);\n}\n")
+CHAR_TIP = CHAR_BASE.replace("void st(u8 *r) {\n    *(char *)((u8 *)r + 0x1) = 1; /* PS1-layout */", "void st(Rec *r) {\n    r->f1 = 1;")
+
+
+def test_a_store_over_an_undecidable_char_view_keeps_the_proving_load_waiver(tmp_path):
+    repo = tmp_path / "c"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, {"include/rec.h": HDR, "src/ovl/zz/c.c": CHAR_BASE}, "base")
+    tip = commit(repo, {"src/ovl/zz/c.c": CHAR_TIP}, "tip")
+    assert findings(repo, base, tip, {"st": [("sb", 1)], "ld": [("lbu", 1)]}) == []
+    out = findings(repo, base, tip, {"st": [("sb", 1)], "ld": [("lb", 1)]})
+    assert len(out) == 1 and "r->f1 +0x1 sb cast-sign: declared u8, replaced *(char *)((u8 *)r + 0x1) (signedness undecidable)" in out[0], out
