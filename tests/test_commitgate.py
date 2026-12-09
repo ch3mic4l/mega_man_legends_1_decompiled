@@ -804,7 +804,8 @@ def test_retry_shell_expansions_stay_late(tree, capsys, script):
 
 
 def test_make_check_text_needs_make_as_command_word(tree):
-    """(c) MAKE_CHECK_RE: `make` must be a command word; `tee make check` names files (review m7-h6gate1fix1 r1 #1)."""
+    """(c) MAKE_CHECK_CMD_RE (abort_proof's prefilter): `make` must be a command word; `tee make check` names files (review
+    m7-h6gate1fix1 r1 #1). candidates() keeps the wide MAKE_CHECK_RE: a wrapped check's CHECK log lines still count."""
     sha = "a" * 40
     no = [f"/opt/mml/entry.sh {sha} bash -ec 'set -o pipefail; ninja 2>&1 | tee make check'",
           f"/opt/mml/entry.sh {sha} bash -ec 'echo make check'", f"/opt/mml/entry.sh {sha} tools/x.sh make check"]
@@ -812,9 +813,11 @@ def test_make_check_text_needs_make_as_command_word(tree):
            f"/opt/mml/entry.sh {sha} bash -ec 'set -o pipefail; make check 2>&1 | tail -25'",
            f"/opt/mml/entry.sh {sha} bash -c \"make -j8 check\"", f"/opt/mml/entry.sh {sha} bash -ec 'ninja && make check'",
            "make check", f"/opt/mml/entry.sh {sha} bash -ec 'for r in x; do make check; done'"]
-    assert [c for c in no if cg.MAKE_CHECK_RE.search(c)] == []
-    assert [c for c in yes if not cg.MAKE_CHECK_RE.search(c)] == []
-    assert cg.candidates([{"state": "done", "cmd": no[0]}], [sha]) == []
+    assert [c for c in no if cg.MAKE_CHECK_CMD_RE.search(c)] == []
+    assert [c for c in yes if not cg.MAKE_CHECK_CMD_RE.search(c)] == []
+    wrapped = f"/opt/mml/entry.sh {sha} bash -c 'run() {{ \"$@\"; }}; run make check'"
+    assert not cg.MAKE_CHECK_CMD_RE.search(wrapped) and cg.candidates([{"state": "done", "cmd": wrapped}], [sha])
+    assert cg.abort_proof({"state": "failed", "exit": 2, "cmd": no[0]}, CONFIGURE_LOG.format(rev=sha)) is None
 
 
 def test_make_options_complete_list():

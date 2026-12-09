@@ -78,10 +78,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
 import reportaudit  # noqa: E402
 
+# A command that mentions `make check` anywhere: candidates() keeps it for its `CHECK SHA exit N` log lines, so wrapped
+# checks count (`run make check`, `checksummary.py run ... -- make check`; real jobs, 2026-12-08)
+MAKE_CHECK_RE = re.compile(r"\bmake\s+(?:-[-\w=]+\s+)*check\b(?![-\w])")
 # `make [-opts] check` with `make` as a COMMAND WORD (review m7-h6gate1fix1 r1 #1): at the start, after an operator, an
 # opening quote/group/newline, `entry.sh SHA`, a shell keyword or `nice [-n N]`; never operands of another command (`| tee
-# make check` names two files). A text prefilter only: abort_shape() and propagates() read the command's own words.
-MAKE_CHECK_RE = re.compile(r"(?:^|[;&|({'\"\n]|\bentry\.sh\s+[0-9a-f]+\s|\b(?:then|do|else|time)\s|\bnice\s+(?:-n\s*[+-]?\d+\s+"
+# make check` names two files). abort_proof()'s text prefilter; abort_shape() then reads the command's own words.
+MAKE_CHECK_CMD_RE = re.compile(r"(?:^|[;&|({'\"\n]|\bentry\.sh\s+[0-9a-f]+\s|\b(?:then|do|else|time)\s|\bnice\s+(?:-n\s*[+-]?\d+\s+"
                            r"|-n?\d+\s+)?)\s*make\s+(?:-[-\w=]+\s+)*check\b(?![-\w])")
 MOVES_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:checkout|switch|reset|worktree)\b")
 LOG_RE = re.compile(r"^(?:CHECK|make check)(?:\s+HEAD)?\s+([0-9a-f]{40}):?\s+exit\s*[:=]?\s*(-?\d+)\b", re.M)
@@ -550,7 +553,7 @@ def abort_proof(job, log):
     if job.get("state") not in ("failed", "done") or not isinstance(job.get("exit"), int) or job["exit"] == 0:
         return None
     cmd = job_cmd(job)
-    if entry_rev(job) is None or MOVES_RE.search(cmd) or not MAKE_CHECK_RE.search(cmd) or not abort_shape(job):
+    if entry_rev(job) is None or MOVES_RE.search(cmd) or not MAKE_CHECK_CMD_RE.search(cmd) or not abort_shape(job):
         return None
     log = log or ""
     if CHECK_OUTPUT_RE.search(log) or LOG_RE.search(log):
