@@ -6272,7 +6272,7 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */
     t = (StgMove *)func_80036294(rec->f0C);
-    if (*(s16 *)((u8 *)t + 0x44) == 0) { /* PS1-layout */
+    if (((StgRec *)t)->vel_x == 0) {
         rec->f08++;
         return;
     }
