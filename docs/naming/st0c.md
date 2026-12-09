@@ -448,3 +448,10 @@ functions with the same offset, width and load opcode). No renames of existing n
 | `St0cRouteView` (whole-record view: 0xCC head bytes, then `route`) | the three route handlers above | |
 | `St0cShotFixHi` (whole-record view, 0x28 bytes) | `Stg_shot_init`, `Stg_update_aimed_shot` | the high halfwords of the 16.16 position words f1C/f20/f24 (StgMove fix) |
 | `.fix_x_hi`, `.fix_y_hi`, `.fix_z_hi` (u16, 0x1E/0x22/0x26) | `Stg_shot_init` (lhu), `Stg_update_aimed_shot` (lhu) | copied into pos and pos.x to 0xAC |
+
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgTail348 member) | `StgTail348.hit_flags` | field | The word at +0x14 of the 0x348 tail (StgRec f35C and f35E as one word), padding in `StgTail348` until now. 18 functions in 11 overlay files read it with `lw` (MJS objdump 261208-102559-932319); they test bits 25 and 29 or the low 24 bits, which an st05 comment names the damage taken; the handlers pass its address to func_800341BC as the hit result. Name from that use (m7-subrechdr1, shared-header pass). |
+| `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |

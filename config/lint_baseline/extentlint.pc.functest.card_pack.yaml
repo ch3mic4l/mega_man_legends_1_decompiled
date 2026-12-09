@@ -1,8 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
+# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc functest card_pack. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.functest.card_pack-m_header-1"
   kind: "baseline"
@@ -12,7 +13,7 @@
   function: "m_header"
   text: "line +1: `buf[0] = 0x53;` offsets a byte view of a record (`buf[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a6c367f62d456e54511225627398ae6caa61c712c3b03732a95e101cb965f933"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.card_pack-m_header-2"
   kind: "baseline"
@@ -22,7 +23,7 @@
   function: "m_header"
   text: "line +2: `buf[1] = 0x43;` offsets a byte view of a record (`buf[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a6c367f62d456e54511225627398ae6caa61c712c3b03732a95e101cb965f933"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.card_pack-m_header-3"
   kind: "baseline"
@@ -32,7 +33,7 @@
   function: "m_header"
   text: "line +3: `buf[2] = 0x11;` offsets a byte view of a record (`buf[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a6c367f62d456e54511225627398ae6caa61c712c3b03732a95e101cb965f933"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.card_pack-m_header-4"
   kind: "baseline"
@@ -42,7 +43,7 @@
   function: "m_header"
   text: "line +4: `buf[3] = 1;` offsets a byte view of a record (`buf[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a6c367f62d456e54511225627398ae6caa61c712c3b03732a95e101cb965f933"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.card_pack-m_header-5"
   kind: "baseline"
@@ -52,7 +53,7 @@
   function: "m_header"
   text: "line +5: `memcpy(buf + 4, title, 0x40);` offsets a byte view of a record (`buf + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a6c367f62d456e54511225627398ae6caa61c712c3b03732a95e101cb965f933"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.card_pack-m_header-6"
   kind: "baseline"
@@ -62,7 +63,7 @@
   function: "m_header"
   text: "line +6: `memset(buf + 0x44, 0, 28);` offsets a byte view of a record (`buf + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a6c367f62d456e54511225627398ae6caa61c712c3b03732a95e101cb965f933"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.card_pack-m_header-7"
   kind: "baseline"
@@ -72,7 +73,7 @@
   function: "m_header"
   text: "line +7: `memcpy(buf + 0x60, at(PALETTE), 0x20);` offsets a byte view of a record (`buf + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a6c367f62d456e54511225627398ae6caa61c712c3b03732a95e101cb965f933"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.card_pack-m_header-8"
   kind: "baseline"
@@ -82,5 +83,5 @@
   function: "m_header"
   text: "line +8: `memcpy(buf + 0x80, at(ICON), 0x80);` offsets a byte view of a record (`buf + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a6c367f62d456e54511225627398ae6caa61c712c3b03732a95e101cb965f933"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

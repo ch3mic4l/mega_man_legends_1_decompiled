@@ -1070,7 +1070,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
         obj->anim_id = 0;
         /* fallthrough */
     case 1:
-        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+        if ((sub->flags & 0x10) || (sub->hit_flags & 0x00FFFFFF) != 0) {
             sub->flags |= 1;
         }
         break;
@@ -2168,7 +2168,7 @@ void Stg_wander_walk(StgRec *rec) {
         rec->f64 = 0x1000 - rec->f56;
         rec->f350 = rec->f350 + 0xA;
     }
-    lo2 = *(s16 *)((u8 *)t + 0x10); /* PS1-layout: halfword at 0x358 */
+    lo2 = t->centre_z;
     half2 = t->f16;
     cur2 = rec->pos.z;
     if ((lo2 + half2) < cur2) {

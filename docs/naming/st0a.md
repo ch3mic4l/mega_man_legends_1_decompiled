@@ -597,6 +597,13 @@ the `lhu` reads of the group's +4/+6 (bomb throw) and +0xA (`lh`, `St0a_servbot_
 group's +0xC; the `StgPos` read at the tail's +0xC and the halfword at its +0x10; the base casts of the 0x328/0x348/0x35C views;
 the FAKEMATCH `Stg_near_mode2_pick`; the type comments.
 
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgTail348 member) | `StgTail348.hit_flags` | field | The word at +0x14 of the 0x348 tail (StgRec f35C and f35E as one word), padding in `StgTail348` until now. 18 functions in 11 overlay files read it with `lw` (MJS objdump 261208-102559-932319); they test bits 25 and 29 or the low 24 bits, which an st05 comment names the damage taken; the handlers pass its address to func_800341BC as the hit result. Name from that use (m7-subrechdr1, shared-header pass). |
+| `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
+
 ## m7-subrec53 r1: sub-record types for PS1-layout sites, second pass (2026-12-08)
 
 Second sub-record typing pass of `src/ovl/st0a/text_80108794.c` (the first was m7-subrec16). No renames of functions or globals.

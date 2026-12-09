@@ -1910,7 +1910,7 @@ void Stg_roamer_leap_attack(StgRec *obj) {
         /* fallthrough */
     case 2:
         sub->f4 = sub->f4 - 1;
-        if (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x02000000) {
+        if (sub->hit_flags & 0x02000000) {
             obj->vel_x = 0;
         }
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
