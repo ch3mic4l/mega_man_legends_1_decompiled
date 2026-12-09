@@ -759,3 +759,59 @@ def test_rekey_is_for_extentlint_alone(repo):
     repo, base = repo
     r = py(repo, "lint_accepted.py", "--baseline", base, "--tool", "devicelint", "--rekey", "--write", ok=(2,))
     assert "--rekey requires --tool extentlint alone" in r.stderr
+
+
+# --- m7-exrekey1fix1 (m7-exrekey1-r1-review.md #1): `--rekey-from CENSUS_REV` proves the rows from a committed census ----------
+def rekey_from(repo, census, rev, *mode, ok=(0, 1)):
+    return py(repo, "lint_accepted.py", "--baseline", rev, "--tool", "extentlint", "--rekey-from", census, *mode, ok=ok)
+
+
+def reviewer_example(repo):
+    """The review's shape: the original census (ORIG, committed), a re-key at an integration parent P that renamed the function
+    (committed), then a merge-like commit M whose tree differs from P's (a new function: a new finding). Returns (orig, p, m)."""
+    repo, _ = repo
+    base = commit(repo, {UNIT: BYTE_VIEW}, "a byte view without its tag")
+    write_baseline(repo, base, "extentlint")
+    orig = commit(repo, {}, "the original census")
+    p = commit(repo, NAMED, "[sym] st05: name it (the integration parent)")
+    assert rekey(repo, p, "--write").returncode == 0
+    commit(repo, {}, "census re-keyed at the integration parent")
+    m = commit(repo, {UNIT: NAMED[UNIT] + NEW_FUNC}, "the Step 0 merge: its tree differs from the parent's")
+    return repo, orig, p, m
+
+
+def test_rekey_from_proves_the_rows_from_the_original_census_at_the_merge(repo):
+    repo, orig, p, m = reviewer_example(repo)
+    assert {e["base"] for e in extent_rows(repo)} == {p}
+    r = rekey_from(repo, orig, m, "--write")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"proof input = the census at {orig}" in r.stderr, r.stderr
+    # the original rows (func_80101000 at its first base) prove the rename; the merge's new finding stays out
+    assert "same 0, rename 2, moved 0, left out 1, vanished 0" in r.stderr, r.stderr
+    assert "rekey: left out: src/ovl/st05/text.c func_80101100" in r.stdout, r.stdout
+    assert r.stdout.count("(was bl-extentlint-ovl.st05-func_80101000-") == 2, r.stdout
+    rows = extent_rows(repo)
+    assert len(rows) == 2 and {e["base"] for e in rows} == {m} and {e["function"] for e in rows} == {"Stg_test_hold"}, rows
+    text = (repo / "config/lint_baseline/extentlint.ovl.st05.yaml").read_text()
+    assert f"--baseline {m} --tool extentlint --rekey-from {orig} --write" in text, text
+    assert rekey_from(repo, orig, m, "--check").returncode == 0      # reproducible from the committed original
+    # refused: a rev that is no commit, a rev with no extentlint census, another tool
+    bad = rekey_from(repo, "no-such-rev", m, "--write", ok=(2,))
+    assert "--rekey-from no-such-rev: not a commit" in bad.stderr, bad.stderr
+    root = run(repo, "git", "rev-list", "--max-parents=0", "HEAD").stdout.strip()
+    bad = rekey_from(repo, root, m, "--write", ok=(2,))
+    assert f"--rekey-from {root}: no extentlint census under config/lint_baseline there" in bad.stderr, bad.stderr
+    bad = py(repo, "lint_accepted.py", "--baseline", m, "--tool", "devicelint", "--rekey-from", orig, ok=(2,))
+    assert "--rekey/--rekey-from requires --tool extentlint alone" in bad.stderr, bad.stderr
+
+
+def test_rekey_from_the_working_census_keeps_its_reading(repo):
+    """The neighbouring form m7-exrekey1 shipped: plain --rekey reads the working tree's census (here the one re-keyed at P),
+    so the same rows come out as `same`, and the header names --rekey."""
+    repo, orig, p, m = reviewer_example(repo)
+    r = rekey(repo, m, "--write")
+    assert r.returncode == 0 and "same 2, rename 0, moved 0, left out 1, vanished 0" in r.stderr, r.stdout + r.stderr
+    assert "proof input" not in r.stderr and r.stdout.count("(was bl-extentlint-ovl.st05-Stg_test_hold-") == 2, r.stdout
+    text = (repo / "config/lint_baseline/extentlint.ovl.st05.yaml").read_text()
+    assert f"--baseline {m} --tool extentlint --rekey --write" in text, text
+    assert {e["base"] for e in extent_rows(repo)} == {m}
