@@ -2686,7 +2686,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 2;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)actor + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
+            ((StgRec *)actor)->f0F &= 0xFD;
             Sce_flag_clear(0x60C);
             effect->f2++;
         }
@@ -2696,7 +2696,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 2;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             *(u16 *)((u8 *)actor + 0xC) = 0x800; /* PS1-layout: halfword view of f0C */
-            *((u8 *)actor + 0xF) |= 2; /* PS1-layout: top byte of f0C */
+            ((StgRec *)actor)->f0F |= 2;
             Sce_flag_clear(0x60C);
             func_80053A08(0, 0xC);
             effect->f2++;
@@ -2715,7 +2715,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 2;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)actor + 0xF) |= 2; /* PS1-layout: top byte of f0C */
+            ((StgRec *)actor)->f0F |= 2;
             Sce_flag_clear(0x60C);
             func_80053A08(0, 0xE);
             effect->f2++;
@@ -2726,7 +2726,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 2;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)actor + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
+            ((StgRec *)actor)->f0F &= 0xFD;
             func_8001DA8C(0x61D);
             effect->f2++;
         }
