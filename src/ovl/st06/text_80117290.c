@@ -2145,10 +2145,10 @@ void Stg_homing_shot_init(StgRec *r) {
     /* unused frame slot shared with the sibling functions st0b:Stg_homing_shot_init, st10:Stg_homing_shot_init, st17:Stg_homing_shot_init (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
-    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     r->fC0 = 0;
     r->fC4 = 0;
-    *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(r->fC8, r->fCA, r->fCB, 0, 0, 0);
     r->f00 |= 6;
     r->f78 = PS1_A(St06_homing_shot_collision_bounds) + r->f03 * 0x2C;
     sv.vx = 0;
