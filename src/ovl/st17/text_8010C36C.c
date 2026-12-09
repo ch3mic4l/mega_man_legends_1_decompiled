@@ -178,7 +178,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
     }
     src = St17_stage_actor_local_points;
     for (i = 0; i < 7; i++) {
-        RotMatrixYXZ((SVECTOR *)((u8 *)record + 0x54) /* PS1-layout */, &rot_matrix);
+        RotMatrixYXZ((SVECTOR *)&((StgMove *)record)->rot, &rot_matrix);
         ApplyMatrixSV(&rot_matrix, src, &rotated);
         St17_stage_actor_world_points[i].x = record->pos.x + rotated.vx;
         St17_stage_actor_world_points[i].y = record->pos.y + rotated.vy;
@@ -250,35 +250,6 @@ PS1_LAYOUT(StgBrightness12, 0x1E0);
 void St17_set_point_brightness(StgRec *, u8 *, s32, s32);
 extern u32 St17_point_actor_states[];
 
-/* The head of the record behind the sub_words argument, as these handlers use it (PS1-layout, partial): flags at 0x14, the random halfword refreshed every frame at 0x16, the step counter at 0x18. */
-typedef struct {
-    u8 pad00[0x14];
-    u16 flags;      /* 0x14 */
-    s16 f16;        /* 0x16 */
-    s16 step;       /* 0x18 */
-} StgSubWords;
-PS1_LAYOUT(StgSubWords, 0x1A);
-
-/* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, stores rand() in the halfword at
- * sub_words + 0x16, calls St17_set_point_brightness(obj, sub_words, 0xC, 0x4210) and St17_point_actor_states[f08](obj, sub_words). Then
- * calls func_800322A8(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
- * finally increments the halfword at sub_words + 0x142. */
-void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
-    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
-    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
-    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    obj->prev_anim_id = *(u8 *)&obj->anim_id;
-    ((StgSubWords *)sub_words)->f16 = rand();
-    St17_set_point_brightness(obj, (u8 *)sub_words, 0xC, 0x4210);
-    PS1_FN(StgFn2, St17_point_actor_states[obj->f08])(obj, (s32 *)sub_words);
-    if (*(u8 *)&obj->anim_id != obj->prev_anim_id) {
-        func_800322A8((u8 *)obj, *(u8 *)&obj->anim_id, 0);
-    } else {
-        func_80032488(obj);
-    }
-    *(u16 *)((u8 *)sub_words + 0x142) = *(u16 *)((u8 *)sub_words + 0x142) + 1; /* PS1-layout */
-}
-
 /* Work shared by the point-motion states and their attachments. */
 typedef struct {
     u8 pad0[4];
@@ -311,6 +282,36 @@ STATIC_ASSERT(STG_OFF(StgPoints, pts) == 0x20, st17_point_positions_offset);
 STATIC_ASSERT(STG_OFF(StgPoints, point_life) == 0xA0, st17_point_life_offset);
 STATIC_ASSERT(STG_OFF(StgPoints, initial_point_life) == 0xB8, st17_initial_point_life_offset);
 STATIC_ASSERT(STG_OFF(StgPoints, links) == 0xD0, st17_point_links_offset);
+
+/* The head of the record behind the sub_words argument, as these handlers use it (PS1-layout, partial): flags at 0x14, the random halfword refreshed every frame at 0x16, the step counter at 0x18. */
+typedef struct {
+    u8 pad00[0x14];
+    u16 flags;      /* 0x14 */
+    s16 f16;        /* 0x16 */
+    s16 step;       /* 0x18 */
+} StgSubWords;
+PS1_LAYOUT(StgSubWords, 0x1A);
+
+/* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, stores rand() in the halfword at
+ * sub_words + 0x16, calls St17_set_point_brightness(obj, sub_words, 0xC, 0x4210) and St17_point_actor_states[f08](obj, sub_words). Then
+ * calls func_800322A8(obj, fAC, 0) when fAC differs from fAD, else func_80032488(obj), and
+ * finally increments the halfword at sub_words + 0x142. */
+void St17_step_point_actor_state_and_clip(StgRec *obj, s32 *sub_words) {
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    obj->prev_anim_id = *(u8 *)&obj->anim_id;
+    ((StgSubWords *)sub_words)->f16 = rand();
+    St17_set_point_brightness(obj, (u8 *)sub_words, 0xC, 0x4210);
+    PS1_FN(StgFn2, St17_point_actor_states[obj->f08])(obj, (s32 *)sub_words);
+    if (*(u8 *)&obj->anim_id != obj->prev_anim_id) {
+        func_800322A8((u8 *)obj, *(u8 *)&obj->anim_id, 0);
+    } else {
+        func_80032488(obj);
+    }
+    ((StgPoints *)sub_words)->f142 = ((StgPoints *)sub_words)->f142 + 1;
+}
+
 /* StgPoints and what follows it in the same object (PS1-layout): a word at 0x144 and a 0x10-byte sub-buffer at 0x148. */
 typedef struct {
     StgPoints pts;
@@ -1629,7 +1630,7 @@ void St17_set_point_brightness(StgRec *obj, u8 *sub_bytes, s32 kind_value, s32 b
                 if (i > 0) {
                     /* the original forms this address as (sub_bytes + 0x9E) - (-(i * 2)): the plain sum puts the operands of the addu the other way round */
                     if (*(s16 *)((sub_bytes + 0x9E) - (-(i * 2))) <= 0) { /* PS1-layout */
-                        b = sub_bytes[0x1F]; /* PS1-layout */
+                        b = ((StgPoints *)sub_bytes)->f1F;
                         if (b < 0x10U) {
                             ((StgBrightness12 *)obj)->vectors[i].pad = b + 0x4210;
                         } else {
