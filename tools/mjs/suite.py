@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Run a committed, clean HEAD's suite through the keyed MJS tip adapter."""
+"""Run a committed, clean HEAD's suite through the keyed MJS tip adapter.
+
+`make pc-test-mjs` / `pc-test-quick-mjs` / `pc-san-test-mjs` call `tip_test.launch(HEAD, ['check', 'pc-check', TARGET])`:
+with a code-only snapshot for HEAD that is the split route (m7-gatecode1fix1: a home half for the disc-reading checks, a
+code-only half for pc-check, the PC build and its runtime programs, the function batches run here on the submitting host,
+one plan verdict; tools/mjs/tip_test.py), else the one home job as before."""
 import argparse
 import json
 import re
