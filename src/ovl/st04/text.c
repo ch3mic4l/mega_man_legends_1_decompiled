@@ -1232,7 +1232,7 @@ void Stg_near_actor_step(StgRec *actor) {
         PS1_FN(StgFn, St04_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
-            *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
+            actor->pos.y = ground_y;
             actor->f20 = (u32)ground_y << 0x10;
         }
         anim = actor->anim_id;
