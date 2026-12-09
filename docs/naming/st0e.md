@@ -733,3 +733,13 @@ is stored with `sw` by `Stg_watch_update` and read with `lw` by `Stg_watch_spawn
 The spawn handler stores `key` and `f09` with `sb` at area +8/+9 (record
 +0x1C/+0x1D). No new type or field is introduced. The initialization site's
 codegen warning and raw signed byte stores remain unchanged.
+
+## m7-subrec61 r1: sub-record views in text_80109094.c, second pass (2026-12-08)
+
+New file-local types in `src/ovl/st0e/text_80109094.c`; no existing name changed. One other site group reuses the shared
+`StgChildLinkRec.child` (u32 at 0x48): stored with `sw` by `Stg_spin_object_init`, read with `lw` by `Stg_spin_object_release`.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e src/ovl/st0e/text_80109094.c` (type) | `St0eRiseFx` (`x`, `y`, `z`, `vel_x`, `vel_y`, `vel_z`, `accel_y`) | type | behaviour: the rising sprite effect's mover halfwords, the twin of st0b's `St0bRiseFx`. Every field is u16 at 0x1C, 0x1E, 0x20, 0x28, 0x2A, 0x2C and 0x2E. Each one is read with `lhu` by both `Stg_effect_rise_to_apex` and `Stg_effect_fade_step`; both store `x`, `y`, `z` and `vel_y` with `sh`. The rise step's apex test reads `vel_y` back as signed through an explicit `(s16)` cast (`lh`). |
+| `st0e src/ovl/st0e/text_80109094.c` (type) | `St0eTileDoorRec` (`tile`) | type | behaviour: the tile door's map cell word, s32 at 0x44, the `Map_cell_tile` value of its cell. `Stg_obj_squash_x_hide` and `Stg_tile_trigger_restore_node` both read it with `lw` and use it to index STAGE_IDX. `Stg_obj_regrow_start_on_flags` compares it on a frozen line (m7-de2acc1), so that line stays raw. StgRec's view has the halfword `vel_x` at the same offset. |
