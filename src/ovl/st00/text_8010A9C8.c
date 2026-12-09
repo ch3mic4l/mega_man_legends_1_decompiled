@@ -1070,20 +1070,12 @@ s32 Stg_actor4e0_pick_wander(StgRec *obj) {
     return 1;
 }
 
-/* The sub-record at 0x4E0 as this handler uses it (PS1-layout: flags at 0, a counter at 0x0A). */
-typedef struct {
-    u16 flags;      /* 0x00 */
-    u8 pad02[8];
-    s16 f0A;        /* 0x0A */
-} StgSub4E0;
-PS1_LAYOUT(StgSub4E0, 0x0C);
-
 /* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
  * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
  * is released and drops a pickup row (Pool_defer_class40_free, Stage_pickup_drop_row); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
  * Also in st13. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
-    StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(rec);
     u32 hitword = LIFT_SUB(rec)->f14;
     s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */
     StgFx *fx;
