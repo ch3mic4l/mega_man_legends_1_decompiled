@@ -1355,7 +1355,8 @@ typedef struct {
     u32 f34;       /* 0x34 */
     StgPos f38;    /* 0x38 */
     u32 f40;       /* 0x40 */
-    u8 pad44[0x4];
+    u32 anchor;    /* 0x44, address (PS1_P) of the StgPos an attached effect follows: st17 St17_emit_sparks_below and
+                    * St17_emit_sparks_negative_z read it (lw), Stg_update_attachment_spawns stores it (m7-subrechdr2) */
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
 
