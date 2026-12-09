@@ -325,8 +325,8 @@ void Stg_sprite_drop_init(StgRec *rec) {
     /* `rec->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = rec->f0F;
     if (!(flags & 1)) {
-        *((u8 *)rec + 0x96) = 0x40; /* PS1-layout */
-        *((u8 *)rec + 0x97) = 0x80; /* PS1-layout */
+        ((StgTail90 *)rec)->f96 = 0x40;
+        ((StgTail90 *)rec)->f97 = 0x80;
         if (!(rec->f0F & 0x10)) {
             rec->f8C = 0x2C808080;
         } else {
@@ -335,11 +335,11 @@ void Stg_sprite_drop_init(StgRec *rec) {
         rec->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)rec + 0x96) = St1d_sprite_drop_flag8_clear_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = St1d_sprite_drop_flag8_clear_frame_bytes_97[0]; /* PS1-layout */
+            ((StgTail90 *)rec)->f96 = St1d_sprite_drop_flag8_clear_frame_bytes_96[0];
+            ((StgTail90 *)rec)->f97 = St1d_sprite_drop_flag8_clear_frame_bytes_97[0];
         } else {
-            *((u8 *)rec + 0x96) = St1d_sprite_drop_flag8_set_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = St1d_sprite_drop_flag8_set_frame_bytes_97[0]; /* PS1-layout */
+            ((StgTail90 *)rec)->f96 = St1d_sprite_drop_flag8_set_frame_bytes_96[0];
+            ((StgTail90 *)rec)->f97 = St1d_sprite_drop_flag8_set_frame_bytes_97[0];
         }
         rec->f8C = 0x2C808080;
         rec->f88 = 0x3D48000E;
