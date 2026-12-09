@@ -3,6 +3,7 @@
 `pending-merges.txt`.
 
   .venv/bin/python tools/orch_automerge.py [--queue mml] [--poll 120] [--merge 'bash tools/orch/mergetip.sh'] [--once] [--dry-run]
+  .venv/bin/python tools/orch_automerge.py --rerun TIP
 
 Start it with `run_in_background`, as automerge.sh was. Every --poll seconds it asks `servbot tip ls --status ready` (a tip is ready when
 its test job passed and the latest review of each of its tasks approves; nobody keeps a list). For the oldest ready tip it runs the merge
@@ -24,6 +25,17 @@ line before any integration fast-forward (`CHECK FAILED (demotions no brief name
 mergetip.sh's `MERGE REFUSED (git: ...)` line (m7-mergefail1: git refused the merge itself, e.g. a dirty tracked file on master the tip
 changes; nothing touched, no check run) holds the tip the same way, with the line as its reason, until its revision changes or master's
 tree does (HEAD and `git status --porcelain`, `tree` in the hold): one wake for the refusal, a retry once the tree is cleaned.
+
+Rerun (m7-splatrc1): clearing a CHECK FAILED hold by hand reruns nothing when the merge sha is unchanged: the same key hands back MJS's
+cached failed job, so the tip is held again. `orch_automerge.py --rerun TIP` (the orchestrator, with or without the service running)
+records rerun N for the held tip's revision in `.team/orch/reruns.json` (only --rerun writes it); the service's next poll drops the hold
+and merges the tip with `env MML_ORCH_MJS_RERUN=N` before the merge command, so `tools/orch/mjs_job.py` submits under the new key
+`...-rerunN` (a later poll at that revision uses the same N and reattaches to that job). A new hold remembers N; a second `--rerun`
+gives N+1. Exit 2 when TIP is not held after a CHECK FAILED. Never a second copy of a live job (m7-splatrc1fix1): the hold keeps the MJS
+job and key its CHECK FAILED line names (`MJS ID key KEY`), and `--rerun` raises N only when `mjs status ID --json` confirms that job
+ended (done, failed, cancelled or lost, not active); a queued or running job, or one MJS cannot confirm (no job in the line, no
+answer, a pruned job, another key), keeps N: the hold is still dropped, and the next poll's merge reattaches to that job under its key
+(a waiter timeout ends in such a hold). Run `--rerun` again once it ended for a fresh key.
 
 The line goes to stdout and, with the merge command's last lines, to `.team/orch/am-MMDD-HHMM.log`. It does nothing while
 `.git/MERGE_HEAD` exists (a merge is open) or while a gate runs (`tools/orch/gate.sh` holds `.team/orch/gate.lock`; m7-gatelock1,
@@ -82,10 +94,19 @@ NO_VERDICT_RE = re.compile(r"(?:^|: )NO VERDICT\b")
 HELD_FILE = ".team/orch/checkfailed.json"                  # {tip id: {"rev": the revision whose merge said CHECK FAILED, "said": bool,
 #                                                              "lane", "why": that CHECK FAILED line, "since": epoch (m7-demtrip1; read by
 #                                                              tools/flowreport.py; older entries lack the three);
-#                                                              a MERGE REFUSED hold also has "tree": master's tree_state() then}}
+#                                                              a MERGE REFUSED hold also has "tree": master's tree_state() then;
+#                                                              a CHECK FAILED hold the line's MJS "job" and "key" when it names them,
+#                                                              and "rerun"/"asks" from reruns.json at its merge (m7-splatrc1fix1)}}
 CHECK_FAILED_RE = re.compile(r"^CHECK FAILED\b", re.M)     # mergetip.sh's line for a failed check on the merged tree (m7-orchtool2)
 REFUSED_RE = re.compile(r"^MERGE REFUSED\b", re.M)         # its line for a merge git refused, nothing touched (m7-mergefail1): held like
 #                                                              CHECK FAILED, the hold also ending when master's tree changes ("tree")
+RERUNS_FILE = ".team/orch/reruns.json"                     # {tip id: {"rev": the held revision, "count": N, "asks": A, "at": epoch}}:
+#                                                              reruns `--rerun` asked for (m7-splatrc1); only --rerun writes it, under
+#                                                              reruns.lock. N names the key (...-rerunN), A counts the requests (each
+#                                                              drops one hold); N grows only once MJS confirms the held job ended
+#                                                              (m7-splatrc1fix1); an entry without "asks" has A = N
+HELD_JOB_RE = re.compile(r"; MJS (\d{6}-\d{6}-[0-9a-f]{6})(?: key (\S+))?; see ")   # mergetip.sh's job in a CHECK FAILED line (+ its key)
+MJS_ENDED = ("done", "failed", "cancelled", "lost")          # MJS's ended states (`mjs wait`: done, or failed/cancelled/lost)
 BUSY_RE = re.compile(r"^mergetip\.sh: (another mergetip\.sh is running|a merge is open)", re.M)   # its other exit 3 (m7-mergeguard1)
 
 
@@ -124,6 +145,88 @@ def save_held(d, root=ROOT):
     tmp = p.with_name(p.name + f".{os.getpid()}")
     tmp.write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")
     tmp.replace(p)
+
+
+def load_reruns(root=ROOT):
+    try:
+        d = json.loads((Path(root) / RERUNS_FILE).read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def rerun_count(reruns, tip):
+    """The rerun N `--rerun` asked for at the tip's current revision, else 0."""
+    r = reruns.get(tip.get("id"))
+    return r["count"] if isinstance(r, dict) and r.get("rev") == tip.get("rev") and isinstance(r.get("count"), int) else 0
+
+
+def rerun_asks(reruns, tip):
+    """How many `--rerun` requests the tip's current revision had (each drops one hold), else 0. An entry from before m7-splatrc1fix1
+    has no "asks": its count is it."""
+    r = reruns.get(tip.get("id"))
+    if not isinstance(r, dict) or r.get("rev") != tip.get("rev"):
+        return 0
+    a = r.get("asks", r.get("count"))
+    return a if isinstance(a, int) else 0
+
+
+def held_asks(h):
+    """The `--rerun` requests a hold has already seen (its "asks"; an older hold's "rerun" count)."""
+    a = h.get("asks", h.get("rerun"))
+    return a if isinstance(a, int) else 0
+
+
+def mjs_job_state(job, key=None):
+    """("ended" | "active" | "unknown", what MJS said) for the MJS job a CHECK FAILED hold names (m7-splatrc1fix1). "ended" only when
+    `mjs status JOB --json` answers for that very job (and its key, when the hold knows it), not active, in an ended state; anything
+    else (no job, a failed or unreadable answer, a pruned job, another key) is "unknown", which `--rerun` treats as still active."""
+    if not job:
+        return "unknown", "the hold names no MJS job"
+    try:
+        p = subprocess.run(["mjs", "status", job, "--json"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        record = json.loads(p.stdout) if p.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        return "unknown", f"mjs status {job}: {e}"[:200]
+    if not isinstance(record, dict) or record.get("id") != job or (key and record.get("key") != key):
+        return "unknown", f"mjs status {job} gave no record of that job" + (f" under key {key}" if key else "")
+    state = record.get("state")
+    if not record.get("active") and state in MJS_ENDED:
+        return "ended", f"MJS {job} {state}"
+    return ("active" if record.get("active") or state in ("queued", "starting", "running") else "unknown"), f"MJS {job} {state}"
+
+
+def request_rerun(tip, root=ROOT, say=print, job_state=mjs_job_state):
+    """`--rerun TIP`: record the next rerun of a tip held after a CHECK FAILED merge (0), or say why not (2). The hold itself is left to the
+    service (it alone writes checkfailed.json), which drops it on its next poll. A fresh key (rerun N+1) only when MJS confirms the
+    hold's job ended (m7-splatrc1fix1): a queued, running or unknown job keeps the key it ran under, so that poll reattaches to it and
+    never starts a second copy (fail closed)."""
+    h = load_held(root).get(tip)
+    if not isinstance(h, dict) or "tree" in h or not h.get("rev"):
+        say(f"orch_automerge: tip {tip} is not held after a CHECK FAILED merge"
+            + (" (a MERGE REFUSED hold ends when master's tree changes)" if isinstance(h, dict) and "tree" in h else "") + "; nothing to rerun")
+        return 2
+    p = Path(root) / RERUNS_FILE
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p.with_name("reruns.lock"), "a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        reruns = load_reruns(root)
+        prev = reruns.get(tip) if isinstance(reruns.get(tip), dict) and reruns[tip].get("rev") == h["rev"] else {}
+        state, what = job_state(h["job"], h.get("key")) if h.get("job") else ("unknown", "the hold names no MJS job")
+        n = max(int(prev.get("count") or 0), int(h.get("rerun") or 0)) + (state == "ended")
+        asks = max(rerun_asks({tip: prev}, {"id": tip, "rev": h["rev"]}), held_asks(h)) + 1
+        reruns[tip] = {"rev": h["rev"], "count": n, "asks": asks, "at": time.time()}
+        tmp = p.with_name(p.name + f".{os.getpid()}")
+        tmp.write_text(json.dumps(reruns, indent=1, sort_keys=True) + "\n")
+        tmp.replace(p)
+    head = f"orch_automerge: tip {tip} ({h.get('lane') or '?'} {h['rev'][:9]})"
+    if state == "ended":
+        say(f"{head} rerun {n} requested ({what}): the next poll merges it again with MML_ORCH_MJS_RERUN={n} (MJS key ...-rerun{n})")
+    else:
+        say(f"{head} rerun requested, but its job is {state} ({what}): no new key; the next poll merges it again under the same key "
+            + (f"(MML_ORCH_MJS_RERUN={n}, ...-rerun{n})" if n else "(no MML_ORCH_MJS_RERUN)")
+            + " and reattaches to that job; --rerun again once it ended for a fresh key")
+    return 0
 
 
 def load_untitled(root=ROOT):
@@ -210,6 +313,9 @@ class Shell:
 
     def load_held(self):
         return load_held(self.root)
+
+    def load_reruns(self):
+        return load_reruns(self.root)
 
     def save_held(self, d):
         save_held(d, self.root)
@@ -431,6 +537,7 @@ def held_back(sh, tips, note=None, dry_run=False):
     persists nothing (m7-harden2, m7-orchtool2 review P2 #3): it holds no lock, so a save could overwrite a hold the running service
     recorded after the dry run read the map."""
     held = sh.load_held()
+    reruns = sh.load_reruns() if held else {}
     changed = False
     out = []
     tree = None
@@ -440,6 +547,14 @@ def held_back(sh, tips, note=None, dry_run=False):
             tree = sh.tree_state()                           # read once per poll, only when a MERGE REFUSED hold is there
         if h is None:
             out.append(t)
+        elif "tree" not in h and h.get("rev") == t.get("rev") and rerun_asks(reruns, t) > held_asks(h):
+            held.pop(t["id"])                                # `--rerun` asked for another check of this revision (m7-splatrc1): under
+            changed = True                                   # a fresh key, or the same one when its job had not ended (m7-splatrc1fix1)
+            out.append(t)
+            if note:
+                n = rerun_count(reruns, t)
+                note(f"orch_automerge: tip {t['id']} ({t.get('lane')} {(t.get('rev') or '?')[:9]}): rerun "
+                     + (f"{n} requested; hold dropped" if n > int(h.get("rerun") or 0) else "requested; hold dropped (same key: reattach)"))
         elif h.get("rev") != t.get("rev") or ("tree" in h and (h["tree"] is None or tree is None or h["tree"] != tree)):
             held.pop(t["id"])                                # a new revision, or master's tree changed after a refusal: merged again
             changed = True
@@ -496,7 +611,9 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
         if not dry_run:
             sh.save_untitled(untitled)
         return f"AUTOMERGE tip {t['id']} ({lane} {rev[:9]}) is ready but has no title: servbot tip edit {t['id']} --title TEXT", []
-    argv = shlex.split(merge_cmd) + [lane, rev, title]
+    reruns = sh.load_reruns()
+    rerun, asks = rerun_count(reruns, t), rerun_asks(reruns, t)
+    argv = ([] if not rerun else ["env", f"MML_ORCH_MJS_RERUN={rerun}"]) + shlex.split(merge_cmd) + [lane, rev, title]
     if dry_run:
         return f"AUTOMERGE dry run: would merge {lane} {rev} (tip {t['id']}) with: {shlex.join(argv)[:300]}", []
     rc, output = sh.merge(argv)
@@ -516,6 +633,15 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
             held = sh.load_held()                            # (a refusal: until it moves or master's tree changes; m7-mergefail1)
             line = output[why.start():].split("\n", 1)[0].strip()
             held[t["id"]] = {"rev": rev, "said": False, "lane": lane, "why": line[:400], "since": time.time()}
+            if rerun:
+                held[t["id"]]["rerun"] = rerun               # the rerun that failed: only a later --rerun drops this hold
+            if asks:
+                held[t["id"]]["asks"] = asks                 # the requests seen so far (m7-splatrc1fix1)
+            job = ([None] + list(HELD_JOB_RE.finditer(line)))[-1]
+            if job:                                          # the MJS job (and key) behind it: --rerun asks MJS whether it ended
+                held[t["id"]]["job"] = job.group(1)
+                if job.group(2):
+                    held[t["id"]]["key"] = job.group(2)
             if why.re is REFUSED_RE:
                 held[t["id"]]["tree"] = sh.tree_state()
             sh.save_held(held)
@@ -537,7 +663,11 @@ def main(argv=None):
     ap.add_argument("--merge", default="bash tools/orch/mergetip.sh", help="the merge command; LANE REV TITLE are added")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--rerun", metavar="TIP", help="drop TIP's CHECK FAILED hold at the next poll and check its merge under a new MJS key "
+                    "(m7-splatrc1); runs beside the service, merges nothing itself")
     a = ap.parse_args(argv)
+    if a.rerun:
+        return request_rerun(a.rerun)
     orch = ROOT / ".team/orch"
     orch.mkdir(parents=True, exist_ok=True)
     if not a.dry_run:

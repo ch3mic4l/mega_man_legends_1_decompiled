@@ -1,6 +1,7 @@
 """configure.py: linker-script parsing, pipeline command construction, and config consistency."""
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -1306,7 +1307,7 @@ def test_ensure_splat_forces_only_the_unit_with_a_missing_target_and_says_why(tm
     def fake_run(y):
         ran.append(y)
         (tmp_path / "asm/us/main/nonmatchings/a/func_B.s").write_text("")
-        return y, True, ""
+        return y, 0, ""
 
     real = configure.missing_include_asm
     monkeypatch.setattr(configure, "missing_include_asm", lambda d: real(d, tmp_path / "src", tmp_path))
@@ -1331,9 +1332,50 @@ def test_ensure_splat_says_so_when_the_split_does_not_write_the_target(tmp_path,
     monkeypatch.setattr(configure, "splat_is_stale", lambda y, force=False: False)
     monkeypatch.setattr(configure, "splat_inputs", lambda y: ([], y, {}))
     monkeypatch.setattr(configure, "splat_outputs", lambda y, opts: (dirs[y], None, []))
-    monkeypatch.setattr(configure, "run_splat", lambda y: (y, True, ""))
+    monkeypatch.setattr(configure, "run_splat", lambda y: (y, 0, ""))
     configure.ensure_splat(["main.yaml", "st01.yaml"])
     assert "main.yaml: the split did not write 1 INCLUDE_ASM target(s)" in capsys.readouterr().err
+
+
+def splat_failure_setup(monkeypatch, codes):
+    """ensure_splat over one stale yaml whose splat child (a stubbed subprocess.run) ends with each of `codes` in turn."""
+    calls = []
+    monkeypatch.setattr(configure, "splat_is_stale", lambda y, force=False: True)
+    monkeypatch.setattr(configure, "splat_inputs", lambda y: ([], y, {}))
+    monkeypatch.setattr(configure, "splat_outputs", lambda y, opts: (Path("asm/none"), None, []))
+    monkeypatch.setattr(configure, "splat_paths", lambda y: (Path("asm/none/.splat-stamp"), None, [], {}))
+    monkeypatch.setattr(configure, "missing_include_asm", lambda d: {})
+
+    def fake_run(argv, **kw):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, codes[len(calls) - 1], "Linker script\n", "")
+    monkeypatch.setattr(configure.subprocess, "run", fake_run)
+    return calls
+
+
+def test_ensure_splat_names_a_normal_exit_code_and_does_not_retry_it(monkeypatch, capsys):
+    calls = splat_failure_setup(monkeypatch, [1])
+    with pytest.raises(SystemExit):
+        configure.ensure_splat(["st1a.yaml"])
+    err = capsys.readouterr().err
+    assert len(calls) == 1 and "configure: splat failed for st1a.yaml (exit 1):\nLinker script" in err and "once more" not in err
+
+
+def test_ensure_splat_runs_a_signal_killed_split_once_more_alone(monkeypatch, capsys):
+    calls = splat_failure_setup(monkeypatch, [-9, 0])
+    configure.ensure_splat(["st1a.yaml"])
+    err = capsys.readouterr().err
+    assert len(calls) == 2
+    assert "configure: splat for st1a.yaml was killed by signal 9 SIGKILL; out of memory?: running it once more, alone" in err
+    assert "failed" not in err
+
+
+def test_ensure_splat_fails_a_split_killed_twice_and_says_how(monkeypatch, capsys):
+    calls = splat_failure_setup(monkeypatch, [-9, -15])
+    with pytest.raises(SystemExit):
+        configure.ensure_splat(["st1a.yaml"])
+    err = capsys.readouterr().err
+    assert len(calls) == 2 and "configure: splat failed for st1a.yaml (killed by signal 15 SIGTERM):" in err
 
 
 def test_the_overlays_symbol_export_reads_the_link_aliases(monkeypatch, tmp_path):
