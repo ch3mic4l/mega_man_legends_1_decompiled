@@ -8817,14 +8817,14 @@ void Stg_award_a_part_pose(StgRec *obj) {
 
     k = obj->f0B & 7; /* read before the matrix stores, for the match */
     m = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+    ((St05Orb *)obj)->m[0] = 0x1000;
+    ((St05Orb *)obj)->m[1] = 0;
+    ((St05Orb *)obj)->m[2] = 0x1000;
+    ((St05Orb *)obj)->m[3] = 0;
+    ((St05Orb *)obj)->m[4] = 0x1000;
+    ((St05Orb *)obj)->m[5] = 0;
+    ((St05Orb *)obj)->m[6] = 0;
+    ((St05Orb *)obj)->m[7] = 0;
     /* NEEDED (formlint): cast `(s16)` removed (expression): 2 differing lines, size 140 -> 136 B. */
     RotMatrixZ((s16)St05_award_a_roll_angles[k] >> 2, m);
     RotMatrixY((s32)((u32)obj->f0B << 6), m);
