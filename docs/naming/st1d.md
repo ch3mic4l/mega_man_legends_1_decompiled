@@ -637,3 +637,22 @@ cast for codegen, which devicelint D22 refuses on a typed pointer).
 Kept raw (m7-subrec31fix1 r1, review P2): the countdown at group `+4` in `Stg_timed_turn_to_target`. Its decrement load is `lhu` (then `sll 16` for the
 sign test), and `Stg1dGrp328C.f04` is `s16`, so the two accesses stay the tagged casts they were (NEEDED: an `lhu` read is not typed through a
 signed field, even when the bytes are identical). The function keeps one `u8 *group` and reaches its typed fields through `(Stg1dGrp328C *)group` (a second, typed pointer local changed the code: red at `c7d195beb3`).
+
+### m7-subrec74 r1
+
+First sub-record typing pass over `src/ovl/st1d/text_8010F180.c`. No renames or shared-header changes.
+
+| Type / field | File | Readers | Source |
+|---|---|---|---|
+| `St1dColor64` (new file-local 3-byte unsigned view at record +0x64) | `src/ovl/st1d/text_8010F180.c` | `Stg_actor_knockback_step_alt`, `Stg_actor_reaction_step_alt` | Both functions load each channel with `lbu`, mask it to five bits and pack `f15E`. |
+| `.f0` (u8, record +0x64) | | both readers above | `lbu` in each colour-packing expression; signed branch tests and their reused loads remain raw. |
+| `.f1` (u8, record +0x65) | | both readers above | `lbu` in each colour-packing expression. |
+| `.f2` (u8, record +0x66) | | both readers above | `lbu` in each colour-packing expression; signed tests remain raw. |
+| `StgHitC4.f4.w`, `.f4.b.flags` (existing u32/u8) | `include/ovl/stgrec.h` | existing shared fields; reused by `Stg_actor_knockback_step_alt` | `lw` mask at +0xC8, `lbu` flags at +0xCA, matching `sb` flag stores; preserve the owner-derived +0xC4 pointer and its signed whole-word result store. |
+| `StgTail348B.f3C`, `.f3D` (existing u8) | `include/ovl/stgrec.h` | existing shared fields; reused by `Stg_actor_knockback_step_alt` | `sb` at record +0x384/+0x385. |
+| `StgRec.state`, `.vel_x`, `.f382`, `.f384`, `.f387` (existing u8/s16 fields) | `include/ovl/stgrec.h` | existing shared fields | Matching `sb`/`sh` stores in the small reaction hold, animation-start and turn-completion handlers. |
+| `StgTail90.f96`, `.f97` (existing u8) | `include/ovl/st1d_decls.h` | existing shared fields | Sprite/shot texture-byte stores use the integrated unsigned view; no new fields. |
+
+Kept raw: signed colour tests and mixed signed-load updates; unsigned +0xAC animation-byte stores (the shared `anim_id` is signed);
+the two FAKEMATCH bodies; codegen-warning sites; owner extents passed to callees; the frozen `D_800B51C4` line; and shared carry-list
+sites for unsigned packet halfwords and shot fixed-point high halves. The new colour view is always based on the owner record.
