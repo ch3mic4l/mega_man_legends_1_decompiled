@@ -273,7 +273,8 @@ def test_the_real_baseline_loads():
             continue
         promotion = entry["id"].startswith(("bl-devicelint-promotion-", "bl-devicelint-split-alias-"))
         split_cast = entry["tool"] == "fakematch" and entry["rule"] == "ps1-split"
-        census = (promotion, split_cast)
+        # m7-exrekey1 (EX-Q1 (a)): the extentlint census was re-keyed apart (`--rekey`), to one base of its own.
+        census = (promotion, split_cast, entry["tool"] == "extentlint")
         assert entry["base"] == bases.setdefault(census, entry["base"]), entry["id"]
     for base in {entry["base"] for entry in entries}:
         assert_baseline_base_reachable(ROOT, base)
@@ -694,3 +695,123 @@ def test_a_working_tree_outside_a_merge_still_needs_heads_definition(repo, monke
     (repo / UNIT).write_text(NAMED_CALLEE)
     (repo / SYMS).write_text(CALLEE_SYMS)
     assert tree_check(repo, monkeypatch) == (1, 0)
+
+
+# --- m7-exrekey1 (EX-Q1 (a)): `--baseline REV --rekey` re-keys the extentlint census without adding a finding ---------------------
+
+BYTE_VIEW = (SRC.replace("    a->f56 = g[0];", "    a->f56 = *((u8 *)a + 0xEC);").replace("(StgRec *a) {", "(StgRec *arg0) {")
+             .replace("a->", "arg0->").replace("(a)", "(arg0)").replace("(u8 *)a ", "(u8 *)arg0 "))
+NAMED = {UNIT: BYTE_VIEW.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
+         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
+NEW_FUNC = "\nvoid func_80101100(u8 *rec) {\n    rec[0x10] = 1;\n}\n"
+
+
+def rekey(repo, rev, *mode):
+    return py(repo, "lint_accepted.py", "--baseline", rev, "--tool", "extentlint", "--rekey", *mode)
+
+
+def extent_rows(repo):
+    return [e for e in lint_accepted.Baseline(root=str(repo)).entries() if e["tool"] == "extentlint"]
+
+
+def test_rekey_carries_a_proved_rename_to_the_new_base(repo):
+    repo, base = repo
+    base = commit(repo, {UNIT: BYTE_VIEW}, "a byte view without its tag")
+    write_baseline(repo, base, "extentlint")
+    head = commit(repo, NAMED, "[sym] st05: name it")
+    r = rekey(repo, head, "--write")
+    assert r.returncode == 0 and "rename 2, moved 0, left out 0, vanished 0" in r.stderr, r.stdout + r.stderr
+    rows = extent_rows(repo)
+    assert len(rows) == 2 and {e["base"] for e in rows} == {head} and {e["function"] for e in rows} == {"Stg_test_hold"}, rows
+    text = (repo / "config/lint_baseline/extentlint.ovl.st05.yaml").read_text()
+    assert f"--baseline {head} --tool extentlint --rekey --write" in text, text
+    r = rekey(repo, head, "--check")         # idempotent: at its own base the census carries itself, every row the same
+    assert r.returncode == 0 and "same 2, rename 0" in r.stderr and "OK" in r.stderr, r.stdout + r.stderr
+
+
+def test_rekey_leaves_out_a_new_finding_and_an_edited_body(repo):
+    """Failing control: the plain generator at the same commit takes all three findings; --rekey takes none of them (the body
+    edit is no proved rename, the new function had no row), lists each as left out and the two old rows as vanished."""
+    repo, base = repo
+    base = commit(repo, {UNIT: BYTE_VIEW}, "a byte view without its tag")
+    write_baseline(repo, base, "extentlint")
+    head = commit(repo, {UNIT: BYTE_VIEW.replace("== 2", "== 5") + NEW_FUNC}, "edit + a new function")
+    plain = py(repo, "lint_accepted.py", "--baseline", head, "--tool", "extentlint", ok=(0,))
+    assert "extentlint 3" in plain.stderr, plain.stdout + plain.stderr
+    r = rekey(repo, head, "--write")
+    assert r.returncode == 0 and "same 0, rename 0, moved 0, left out 3, vanished 2" in r.stderr, r.stdout + r.stderr
+    assert "rekey: left out: src/ovl/st05/text.c func_80101100" in r.stdout and r.stdout.count("rekey: vanished: ") == 2, r.stdout
+    assert extent_rows(repo) == []
+
+
+def test_rekey_keeps_a_function_moved_unchanged_to_another_file(repo):
+    repo, base = repo
+    base = commit(repo, {UNIT: BYTE_VIEW}, "a byte view without its tag")
+    write_baseline(repo, base, "extentlint")
+    (repo / UNIT).unlink()
+    head = commit(repo, {"src/ovl/st05/text_80101000.c": BYTE_VIEW}, "move the function to its own file")
+    r = rekey(repo, head, "--write")
+    assert r.returncode == 0 and "rename 0, moved 2, left out 0, vanished 0" in r.stderr, r.stdout + r.stderr
+    assert {e["file"] for e in extent_rows(repo)} == {"src/ovl/st05/text_80101000.c"}
+
+
+def test_rekey_is_for_extentlint_alone(repo):
+    repo, base = repo
+    r = py(repo, "lint_accepted.py", "--baseline", base, "--tool", "devicelint", "--rekey", "--write", ok=(2,))
+    assert "--rekey requires --tool extentlint alone" in r.stderr
+
+
+# --- m7-exrekey1fix1 (m7-exrekey1-r1-review.md #1): `--rekey-from CENSUS_REV` proves the rows from a committed census ----------
+def rekey_from(repo, census, rev, *mode, ok=(0, 1)):
+    return py(repo, "lint_accepted.py", "--baseline", rev, "--tool", "extentlint", "--rekey-from", census, *mode, ok=ok)
+
+
+def reviewer_example(repo):
+    """The review's shape: the original census (ORIG, committed), a re-key at an integration parent P that renamed the function
+    (committed), then a merge-like commit M whose tree differs from P's (a new function: a new finding). Returns (orig, p, m)."""
+    repo, _ = repo
+    base = commit(repo, {UNIT: BYTE_VIEW}, "a byte view without its tag")
+    write_baseline(repo, base, "extentlint")
+    orig = commit(repo, {}, "the original census")
+    p = commit(repo, NAMED, "[sym] st05: name it (the integration parent)")
+    assert rekey(repo, p, "--write").returncode == 0
+    commit(repo, {}, "census re-keyed at the integration parent")
+    m = commit(repo, {UNIT: NAMED[UNIT] + NEW_FUNC}, "the Step 0 merge: its tree differs from the parent's")
+    return repo, orig, p, m
+
+
+def test_rekey_from_proves_the_rows_from_the_original_census_at_the_merge(repo):
+    repo, orig, p, m = reviewer_example(repo)
+    assert {e["base"] for e in extent_rows(repo)} == {p}
+    r = rekey_from(repo, orig, m, "--write")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"proof input = the census at {orig}" in r.stderr, r.stderr
+    # the original rows (func_80101000 at its first base) prove the rename; the merge's new finding stays out
+    assert "same 0, rename 2, moved 0, left out 1, vanished 0" in r.stderr, r.stderr
+    assert "rekey: left out: src/ovl/st05/text.c func_80101100" in r.stdout, r.stdout
+    assert r.stdout.count("(was bl-extentlint-ovl.st05-func_80101000-") == 2, r.stdout
+    rows = extent_rows(repo)
+    assert len(rows) == 2 and {e["base"] for e in rows} == {m} and {e["function"] for e in rows} == {"Stg_test_hold"}, rows
+    text = (repo / "config/lint_baseline/extentlint.ovl.st05.yaml").read_text()
+    assert f"--baseline {m} --tool extentlint --rekey-from {orig} --write" in text, text
+    assert rekey_from(repo, orig, m, "--check").returncode == 0      # reproducible from the committed original
+    # refused: a rev that is no commit, a rev with no extentlint census, another tool
+    bad = rekey_from(repo, "no-such-rev", m, "--write", ok=(2,))
+    assert "--rekey-from no-such-rev: not a commit" in bad.stderr, bad.stderr
+    root = run(repo, "git", "rev-list", "--max-parents=0", "HEAD").stdout.strip()
+    bad = rekey_from(repo, root, m, "--write", ok=(2,))
+    assert f"--rekey-from {root}: no extentlint census under config/lint_baseline there" in bad.stderr, bad.stderr
+    bad = py(repo, "lint_accepted.py", "--baseline", m, "--tool", "devicelint", "--rekey-from", orig, ok=(2,))
+    assert "--rekey requires --tool extentlint alone (--rekey-from too)" in bad.stderr, bad.stderr
+
+
+def test_rekey_from_the_working_census_keeps_its_reading(repo):
+    """The neighbouring form m7-exrekey1 shipped: plain --rekey reads the working tree's census (here the one re-keyed at P),
+    so the same rows come out as `same`, and the header names --rekey."""
+    repo, orig, p, m = reviewer_example(repo)
+    r = rekey(repo, m, "--write")
+    assert r.returncode == 0 and "same 2, rename 0, moved 0, left out 1, vanished 0" in r.stderr, r.stdout + r.stderr
+    assert "proof input" not in r.stderr and r.stdout.count("(was bl-extentlint-ovl.st05-Stg_test_hold-") == 2, r.stdout
+    text = (repo / "config/lint_baseline/extentlint.ovl.st05.yaml").read_text()
+    assert f"--baseline {m} --tool extentlint --rekey --write" in text, text
+    assert {e["base"] for e in extent_rows(repo)} == {m}

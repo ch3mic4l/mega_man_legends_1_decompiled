@@ -691,3 +691,8 @@ blue pointer retains its original raw form because it also feeds an `lb`.
 No new type, field, or symbol name is introduced.
 The channel views are initialized inside the state-2 blocks, where they are
 first used; the fadeout blue decrement uses the matching full-width `u32` local.
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgGrp328 member) | `StgGrp328.target` | field | The word at +0x58 of the 0x328 group (StgRec f380/f382 as one word), padding in `StgGrp328` until now. `Stg_obj_links_charge_forward` and `Stg_timed_turn_to_target` (st09, st1d) read it with `lw` (MJS objdump 261208-104037-a78a83) as the address of the object they aim at (PS1_P); each first stores the player work address there (`sw` at record 0x380) (m7-subrechdr1). |

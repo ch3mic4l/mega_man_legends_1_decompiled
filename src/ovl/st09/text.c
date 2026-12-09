@@ -920,7 +920,7 @@ void Stg_obj_links_charge_forward(StgRec *obj) {
             obj->f09 = 0xB;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
         } else if ((u32)obj->f80 > 0x480000U) {
-            target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
+            target = PS1_P(StgRec, ((StgGrp328 *)group)->target);
             if (Bearing_in_windows_vec((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
                 obj->f09 = 0xD;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
@@ -969,7 +969,7 @@ void Stg_timed_turn_to_target(StgRec *actor) {
             *(u16 *)group |= 1;
         }
         step = actor->f66;
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)(group + 0x58)) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, ((StgGrp328 *)group)->target) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout: the position at +0x14 of the target */
         break;
     }
 }

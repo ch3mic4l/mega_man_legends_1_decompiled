@@ -119,7 +119,8 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         in the task's own docs/claims.md row as it stood at that commit's parent, in a live state (`tools/claimslint.py
                         --range BASE..TIP --task ID`: exact path, `dir/` prefix, glob or `a` to `b` span; docs/claims.md itself always
                         allowed; master merges skipped). An edit after the release commit, a path never claimed and a path claimed only
-                        later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info).
+                        later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info);
+                        a bare name after the tag (`[docs] x: ...`) is task m7-x when docs/claims.md at its parent has a row of m7-x.
                         A brief that says "no claim rows" (an instruction: `NO master merge, no claim rows`, `No claim row (...)`; not
                         quoted) waives the own edits of commits with no row of the task at their parent (info; m7-postsweep1).
   [X2] carried failures (m7-retrotool16 r1; fixed fields since m7-retrotool19, retro 2026-12-03 #2) A pytest or mergetests run
@@ -231,6 +232,8 @@ BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
 TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
 SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
+# `[docs] subrechdr1fix2: ...`: the project's usual bare-name subject (no `m7-`); a task only when docs/claims.md names it (m7-exrekey1fix1)
+BARE_SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)+([A-Za-z][A-Za-z0-9-]*?)(?:[ -](r\d+))?:")
 ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
 NP_HEAD_RE = re.compile(r"^\W*## namepreflight (\S+)\.\.(\S+)")
 NP_TABLE_HEAD = ("file", "rename", "claim row", "lane/task", "disposition")
@@ -2599,19 +2602,35 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
 
 def commit_task(tree, sha, subject, own_task):
     """The task (`m7-NAME rN`) a commit SUBJECT names: the one it starts with after its `[tag]` (`[main] m7-x: ...`, `m7-x r2: ...`),
-    else an attempt named anywhere in it (OWN_TASK when that is one of them), else OWN_TASK. A name without an attempt is OWN_TASK's
+    else an attempt named anywhere in it (OWN_TASK when that is one of them), else a bare name after the `[tag]` (`[docs] x: ...`
+    is m7-x) when docs/claims.md at the commit's parent has a row of m7-x (m7-exrekey1fix1), else OWN_TASK. A name without an attempt is OWN_TASK's
     attempt when it is OWN_TASK's name, else the latest attempt with a row in docs/claims.md at the commit's parent."""
     m = SUBJECT_TASK_RE.match(subject)
+    tasks = None
     if not m:
         named = [f"{x.group(1)} {x.group(2)}" for x in TASK_ATTEMPT_RE.finditer(subject)]
-        return own_task if own_task in named or not named else named[0]
-    name, attempt = m.groups()
+        if named:
+            return own_task if own_task in named else named[0]
+        # m7-exrekey1fix1 (exrekey1 review P2 #2, #3): `[docs] subrechdr1fix2: ...` names task m7-subrechdr1fix2 when
+        # docs/claims.md at the commit's parent holds a row of it (any attempt); a bare word no row names (`[docs] progress:`)
+        # stays the reporting task's.
+        b = BARE_SUBJECT_TASK_RE.match(subject)
+        if not b:
+            return own_task
+        rows = claimslint.table_rows(git(tree, "show", f"{sha}^:{claimslint.CLAIMS}") or "")
+        tasks = [claimslint.own_task(c) for _, x in rows if (c := claimslint.split_cells(x)) and len(c) == 3]
+        name, attempt = "m7-" + b.group(1), b.group(2)
+        if name != own_task.split(" ")[0] and not any(t and t.split(" r")[0] == name for t in tasks):
+            return own_task
+    else:
+        name, attempt = m.groups()
     if attempt:
         return f"{name} {attempt}"
     if name == own_task.split(" ")[0]:
         return own_task
-    rows = claimslint.table_rows(git(tree, "show", f"{sha}^:{claimslint.CLAIMS}") or "")
-    tasks = [claimslint.own_task(c) for _, x in rows if (c := claimslint.split_cells(x)) and len(c) == 3]
+    if tasks is None:
+        rows = claimslint.table_rows(git(tree, "show", f"{sha}^:{claimslint.CLAIMS}") or "")
+        tasks = [claimslint.own_task(c) for _, x in rows if (c := claimslint.split_cells(x)) and len(c) == 3]
     return f"{name} r{max((int(t.split(' r')[1]) for t in tasks if t and t.split(' r')[0] == name), default=1)}"
 
 

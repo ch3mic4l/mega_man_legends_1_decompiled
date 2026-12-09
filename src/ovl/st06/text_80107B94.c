@@ -606,7 +606,7 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the StgSub and the tail from the record base */
     switch (rec->state) {
     case 4:
-        if (!(*(u32 *)((u8 *)sub + 0x14) & 0x20000000)) { /* PS1-layout */
+        if (!(sub->hit_flags & 0x20000000)) {
             if (sub->f4 == St06_hopper_puff_frames[rec->f0B]) {
                 i = 0; /* set before the test: the original zeroes the counter in the branch's delay slot */
                 if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout: halfword at +0x34 of the tail (record 0x37C) */ /* PS1-layout */
@@ -814,7 +814,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
             }
             if (sub->flags & 8) {
                 sub->fA += amount;
-                if ((*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x20000000) ||
+                if ((sub->hit_flags & 0x20000000) ||
                     (s16)sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19]) {
                     func_8001A050(0xA2, &rec->pos);
                     turn = func_80031F84(&rec->pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
@@ -1565,7 +1565,7 @@ void Stg_wander_walk(StgRec *r) {
         r->f64 = 0x1000 - r->f56;
         r->f350 = r->f350 + 0xA;
     }
-    lo2 = *(s16 *)((u8 *)t + 0x10); /* PS1-layout: halfword at 0x358 */
+    lo2 = t->centre_z;
     half2 = t->f16;
     cur2 = r->pos.z;
     if ((lo2 + half2) < cur2) {

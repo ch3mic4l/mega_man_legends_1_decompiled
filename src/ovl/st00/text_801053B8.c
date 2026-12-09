@@ -493,7 +493,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
             s->f4 = 0xA;
             s->f8 = 0;
         }
-        if (*(u32 *)((u8 *)s + 0x14) & 0x02000000) { /* PS1-layout */
+        if (s->hit_flags & 0x02000000) {
             rec->f09 = 4;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             rec->f56 = (rec->f56 + 0x800) & 0xFFF;

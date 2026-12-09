@@ -542,6 +542,17 @@ void Stg_watch_spawn_list(StgRec *r) {
 
 extern u32 St09_tile_trigger_handlers[];
 
+/* The tile-node view of a floor-trigger / door record (file-local, m7-subrec78): the map tile under the object and the tile's own stage-entry
+ * node, both set by Stg_tile_trigger_init; the restore states put that node back on the tile. The words are signed as the restore states'
+ * raw views read them; +0x30 (the node set while the trigger is open) has no second reader through a parameter register and stays padding. */
+typedef struct {
+    u8 pad00[0x2C];
+    s32 node;     /* 0x2C: the tile's own stage-entry node (STAGE_IDX[cell].node at set-up) */
+    u8 pad30[0x14];
+    s32 cell;     /* 0x44: the map tile index under the object (Map_cell_tile of f38) */
+} St09TileNodeRec;
+PS1_LAYOUT(St09TileNodeRec, 0x48);
+
 /* Per-frame update of the floor trigger (kind table st09 St09_pool_E0_handlers; its state table St09_tile_trigger_handlers holds Stg_tile_trigger_wait): runs
  * the state, clears f00 mask 0x02 for kind 0xA (handing the word +0x30 to the stage entry table as the node of entry +0x44) and,
  * with scene flag 0x606, for kind 0x17. Unless scene flag 0x7B0 is set it tints the trigger 0x2404040 when the player's screen
@@ -766,7 +777,7 @@ void Stg_tile_trigger_start_close(StgRec *r) {
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
-            *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+            r->pos.z = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
@@ -786,7 +797,7 @@ void Stg_tile_trigger_start_close(StgRec *r) {
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
-        *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+        r->pos.z = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
@@ -821,10 +832,7 @@ void Stg_tile_trigger_close(StgRec *door) {
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
 void Stg_tile_trigger_restore_node(StgRec *door) {
-    /* PS1-layout: the words at 0x2C and 0x44 of the record */
-    s32 *record_words = (s32 *)door;
-
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St09TileNodeRec *)door)->cell].node = ((St09TileNodeRec *)door)->node;
     door->f08 = 0;
 }
 
@@ -1160,7 +1168,7 @@ void Stg_obj_regrow_start_on_flags_E5CC(StgRec *r) {
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
-            *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+            r->pos.z = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
@@ -1180,7 +1188,7 @@ void Stg_obj_regrow_start_on_flags_E5CC(StgRec *r) {
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
-        *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+        r->pos.z = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
@@ -1200,20 +1208,17 @@ void Stg_obj_regrow_x_E5CC(StgRec *r) {
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
+    r->f20 = 0x1000;
+    r->f28 = 0x1000;
     *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)r + 0x18) = (u32)(0x10 - r->f0B) << 8; /* PS1-layout */
+    r->f24 = 0;
+    r->pos.z = (u32)(0x10 - r->f0B) << 8;
     RotMatrixY((u32)(s32)r->f0C << 0xA, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
 }
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
 void Stg_tile_trigger_restore_node_2(StgRec *door) {
-    /* PS1-layout: the words at 0x2C and 0x44 of the record */
-    s32 *record_words = (s32 *)door;
-
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St09TileNodeRec *)door)->cell].node = ((St09TileNodeRec *)door)->node;
     door->f08 = 0;
 }
 
@@ -1450,7 +1455,7 @@ void Stg_obj_regrow_start_on_flags_E914(StgRec *r) {
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
-            *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+            r->pos.z = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
@@ -1470,7 +1475,7 @@ void Stg_obj_regrow_start_on_flags_E914(StgRec *r) {
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
-        *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+        r->pos.z = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
@@ -1490,20 +1495,17 @@ void Stg_obj_regrow_x_E914(StgRec *r) {
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)r + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x28) = 0x1000; /* PS1-layout */
+    r->f20 = 0x1000;
+    r->f28 = 0x1000;
     *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)r + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)r + 0x18) = (u32)(0x10 - r->f0B) << 8; /* PS1-layout */
+    r->f24 = 0;
+    r->pos.z = (u32)(0x10 - r->f0B) << 8;
     RotMatrixY((u32)(s32)r->f0C << 0xA, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
 }
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
 void Stg_tile_trigger_restore_node_3(StgRec *door) {
-    /* PS1-layout: the words at 0x2C and 0x44 of the record */
-    s32 *record_words = (s32 *)door;
-
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St09TileNodeRec *)door)->cell].node = ((St09TileNodeRec *)door)->node;
     door->f08 = 0;
 }
 
@@ -1551,7 +1553,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x2F;
                                     obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    func_8002F9C4((u8 *)obj, &obj->f03);
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;

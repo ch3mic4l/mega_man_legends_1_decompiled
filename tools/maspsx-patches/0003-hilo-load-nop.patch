@@ -1,0 +1,108 @@
+# MML1 patch for tools/maspsx, applied by tools/maspsx-patch.sh (from `make setup`).
+#
+# What: the hi/lo hazard nop when the one instruction between `mflo`/`mfhi` and a `mult`/`div` is a
+# one-instruction load (`l{b,bu,h,hu,w,wl,wr} $r,N($base)`, -32768 <= N <= 32767, not a macro):
+#     mflo $4; lw $2,28($17); nop; mult $6,$3
+# ASPSX keeps mult/div two instructions after mflo/mfhi; maspsx gave up on every load there ("allow for
+# $at handling later") and the later load code adds a nop only when the mult/div reads the loaded
+# register. The nop goes after any label between the load and the mult/div. Unchanged: symbol and
+# %lo loads, out-of-range offsets, `.set noreorder`, the expanded-div case whose load reads the
+# quotient's register, and aspsx below 2.30 (no hi/lo rule). See docs/compiler.md, "maspsx hi/lo load patch".
+#
+# Generated against the pinned mkst/maspsx commit 7686f84 (tools/maspsx) with 0001 and 0002 applied, via
+#   diff -u (maspsx/__init__.py with 0001+0002) (the same with this change)
+# then `sed 's/^ $//'` on the result. It also applies to the bare pin (offsets only).
+diff --git a/maspsx/__init__.py b/maspsx/__init__.py
+--- a/maspsx/__init__.py
++++ b/maspsx/__init__.py
+@@ -165,6 +165,22 @@
+     return False
+
+
++def is_single_insn_load(line: str) -> bool:
++    """`op $r,NUMBER($base)` with a 16-bit signed offset: one machine instruction
++    (no $at expansion, no $gp rewrite, not a macro)."""
++    line = strip_comments(line)
++    if ";" in line:
++        return False
++    match = re.match(
++        r"^(l[a-z]+)\s+\$[a-z0-9]+,\s*(-?(?:0x[0-9A-Fa-f]+|\d+))\(\$[a-z0-9]+\)$", line
++    )
++    return (
++        bool(match)
++        and match.group(1) in load_mnemonics
++        and -32768 <= int(match.group(2), 0) <= 32767
++    )
++
++
+ def uses_at(line: str) -> bool:
+     line = strip_comments(line)
+
+@@ -633,6 +649,7 @@
+         self.is_reorder = True
+         self.skip_instructions = 0
+         self.file_num = 1
++        self.hilo_load = None  # line index of the load between mflo/mfhi and mult/div
+
+         self.bss_entries = {}
+         self.sbss_entries = {}
+@@ -761,6 +778,13 @@
+     ) -> List[str]:
+         res: List[str] = []
+
++        # the load between mflo/mfhi and mult/div (marked by _handle_mflo_mfhi by its
++        # line index): only that line's own call consumes the mark, so the div/divu
++        # handlers' call for the div line itself leaves it in place
++        hilo_load = self.hilo_load is not None and self.hilo_load == self.line_index
++        if hilo_load:
++            self.hilo_load = None
++
+         if line_loads_from_reg(next_instruction, r_dest, loads_to_reg=self.nop_lw_lw):
+             nop_required = False
+
+@@ -795,6 +819,22 @@
+                 f"#nop # DEBUG: '{next_instruction}' does not load from {r_dest}"
+             )
+
++        if hilo_load and not any(x.startswith("nop") for x in res):
++            # a one-instruction load does not cover the hi/lo hazard: ASPSX still puts
++            # the mult/div two instructions after mflo/mfhi. Placed like the load-delay
++            # nop above (after any label), so the output differs only by this line.
++            skip = 0
++            while True:
++                maybe_label = self.get_next_instruction(
++                    skip=skip, ignore_nop=True, ignore_set=True
++                )
++                if not is_label(maybe_label):
++                    break
++                res.append(maybe_label)
++                skip += 1
++                self.skip_instructions = skip
++            res.append("nop  # DEBUG: mflo/mfhi with mult/div/rem and 1 load")
++
+         return res
+
+     def _handle_mflo_mfhi(self, r_source=None) -> List[str]:
+@@ -858,6 +898,22 @@
+                 if inst == next_instruction:
+                     op, *_ = inst.strip().split()
+                     if op in load_mnemonics:
++                        if (
++                            not no_reorder
++                            and is_single_insn_load(inst)
++                            and not (
++                                r_source
++                                and line_loads_from_reg(
++                                    inst, r_source, loads_to_reg=self.nop_lw_lw
++                                )
++                            )
++                        ):
++                            # the load's own nop handling adds the hi/lo nop
++                            i, n = self.line_index + 1, skip - 1
++                            while not (is_instruction(self.lines[i]) and n == 0):
++                                n -= is_instruction(self.lines[i])
++                                i += 1
++                            self.hilo_load = i
+                         # allow for $at handling later in the script
+                         skip = 0
+                         break

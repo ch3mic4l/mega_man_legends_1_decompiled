@@ -395,7 +395,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
 
     switch (obj->state) {
     case 4:
-        if (!(*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000)) {
+        if (!(tail->hit_flags & 0x20000000)) {
             if (tail->f4 == St05_leap_puff_frames[obj->f0B]) {
                 if (*(s16 *)((u8 *)tail + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
@@ -649,7 +649,7 @@ s32 Stg_actor_shadow_take_hit_b(StgRec *obj) {
             if (sub->flags & 8) {
                 damage_total = sub->fA + damage;
                 sub->fA = damage_total;
-                if ((*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x20000000) || !(damage_total < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
+                if ((sub->hit_flags & 0x20000000) || !(damage_total < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
                     func_8001A050(0xA2, &((StgMove *)obj)->pos);
                     turn_result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
                     obj->f56 = turn_result + 0x800;
@@ -1429,7 +1429,7 @@ void Stg_wander_walk(StgRec *obj) {
         obj->f64 = 0x1000 - obj->f56;
         obj->f350 = obj->f350 + 0xA;
     }
-    lo2 = *(s16 *)((u8 *)t + 0x10); /* PS1-layout: halfword at 0x358 */
+    lo2 = t->centre_z;
     half2 = t->f16;
     cur2 = obj->pos.z;
     if ((lo2 + half2) < cur2) {
