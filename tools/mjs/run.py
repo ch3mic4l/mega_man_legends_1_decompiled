@@ -269,10 +269,12 @@ def main(argv):
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
     entry = ['/opt/mml/entry.sh', sha, *command]
     if code_only:
-        folder = codesnap.snapshot(sha)
-        if not folder.exists():
-            raise ValueError(f'code-only snapshot missing for {sha}; produce it in a --home-only job first')
-        _, digest = codesnap.metadata(folder, sha)
+        found = codesnap.resolve(sha, ROOT)
+        if found is None:
+            raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
+                             '--home-only job first')
+        folder, digest, kind_of = found
+        print(f'mjs-submit: code-only {kind_of} snapshot {folder}', file=sys.stderr)
         entry = code_entry.bootstrap(sha, folder, digest, command)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.

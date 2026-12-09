@@ -20,7 +20,17 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
           ([C7]); -c 4 -m 12G -t 2h.
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h).
 `--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites). `--dry-run` prints the
-run.py command line and the job script and submits nothing (no publication either).
+run.py command line and the job script and submits nothing (no publication either). `--priority N` passes MJS's priority.
+
+Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (its own, or the split snapshot of its split
+digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-only`: no disc data, so MJS may place it on the
+farm) builds the code graph and runs the checks that read only code: `make pc-check`, `make hygiene`, `git diff --check`,
+claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half (`--home-only`) keeps
+everything that reads disc data or is not classified: `make check` whole (byte-identical rebuild incl. the archives, disc verify,
+-G tripwire, absrefs census), the other pytest files, `make mergetests-range`, every `--also` command, `make pc-test` and
+`make pc-san-test`. Without a snapshot, or with `--route home`, one home job runs everything (a `gate: route:` line says why).
+A commit gate is `make check` alone, which needs the disc: it always runs home. The gate's verdict is PASS only when both halves
+pass: `gate.py --verdict ID [ID]` prints the combined line from the jobs' logs.
 
 Prints the MJS job id (`gate: job ID`), the waiter line and the `tools/checksummary.py record` lines to paste once the job is
 finished. Exit 0 on a submit, 2 on a usage error or a failed submit.
@@ -128,11 +138,116 @@ def plan_digest(body):
     return hashlib.sha256(body.encode()).hexdigest()[:12]
 
 
-def run_argv(kind, task, sha, body):
-    c, m, t = SIZES[kind]
-    name = f"mml-{task}-gate-{kind}"
-    return [PY, "tools/mjs/run.py", sha, "--home-only", "-d", "-c", c, "-m", m, "-t", t, "-n", name,
+# the code half's checks (each reads only tracked files, the venv, bin/ and the code graph a snapshot installs); anything else,
+# `--also` commands included, is home: an unclassified check never leaves home
+CODE_CHECKS = ("make pc-check", "make hygiene", "git diff --check", "claimslint", "branchclash")
+CODE_BUILD = ("code build", 'ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 20')
+CODE_SIZE = ("4", "8G", "1h")
+GATE_PYTEST = ROOT / "config" / "gate_pytest.tsv"
+
+
+def farm_tests(path=GATE_PYTEST):
+    """The pytest files config/gate_pytest.tsv classes `farm` (they pass in a game-free copy with no skips)."""
+    out = set()
+    for line in path.read_text().splitlines():
+        cells = line.split("\t")
+        if len(cells) >= 2 and cells[1] == "farm" and cells[0].startswith("tests/"):
+            out.add(cells[0])
+    return out
+
+
+def split_routes(checks, farm=frozenset()):
+    """(home checks, code checks): `make check` and every unclassified check stay home; a pytest check is split by file into the
+    `farm` files (code) and the rest (home). The code half starts with the code build."""
+    home, code = [], []
+    for name, cmd in checks:
+        if name in CODE_CHECKS:
+            code.append((name, cmd))
+        elif name == "pytest":
+            files = cmd.split(" -n 4 ", 1)[1].split(" 2>&1", 1)[0].split()
+            here = [f for f in files if f not in farm]
+            away = [f for f in files if f in farm]
+            if away:
+                code.append(("pytest (code)", pytest_cmd(away)))
+            if here:
+                home.append(("pytest", pytest_cmd(here)))
+        else:
+            home.append((name, cmd))
+    return home, ([CODE_BUILD, *code] if code else [])
+
+
+def pytest_cmd(tests):
+    return f"make expected >/dev/null && {PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"
+
+
+def run_argv(kind, task, sha, body, half=None, priority=None):
+    """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code": one half of a routed gate."""
+    c, m, t = CODE_SIZE if half == "code" else SIZES[kind]
+    name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
+    route = "--code-only" if half == "code" else "--home-only"
+    extra = ["--priority", str(priority)] if priority is not None else []
+    return [PY, "tools/mjs/run.py", sha, route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
+
+
+def plan(kind, checks, sha, route="auto", resolve=None, farm=None):
+    """[(half, checks)] to submit and one `gate: route:` line. RESOLVE(sha) -> snapshot or None (codesnap.resolve)."""
+    if kind == "commit":
+        return [(None, checks)], "gate: route: home (a commit gate is make check, which reads the disc)"
+    if route == "home":
+        return [(None, checks)], "gate: route: home (--route home)"
+    home, code = split_routes(checks, farm_tests() if farm is None else farm)
+    if not code:
+        return [(None, checks)], "gate: route: home (no code-only check in this gate)"
+    import codesnap
+    try:
+        found = (resolve or (lambda r: codesnap.resolve(r, ROOT)))(sha)
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        return [(None, checks)], f"gate: route: home (code-only snapshot unusable: {e})"
+    if found is None:
+        return [(None, checks)], ("gate: route: home (no code-only snapshot for this revision or its split digest; produce one: "
+                                  "docs/mjs.md, \"Gate routing\")")
+    if codesnap.needs_home(script(code)):
+        return [(None, checks)], "gate: route: home (a code check names LOGO, whose data holds pictures)"
+    return [("home", home), ("code", code)], f"gate: route: split (code half on the {found[2]} snapshot {found[0]})"
+
+
+def job_verdicts(log):
+    """{check: PASS|FAIL} and the (passed, total) summary from one gate job's log, None when it has no summary."""
+    checks = {m[1]: m[2] for m in re.finditer(r"^gate: (.+): (PASS|FAIL)(?: \(exit \d+\))?$", log, re.M)}
+    summary = re.findall(r"^gate: (\d+)/(\d+) passed$", log, re.M)
+    return checks, (tuple(map(int, summary[-1])) if summary else None)
+
+
+def combine(results):
+    """RESULTS: [(job, state, exit, log)]. The combined verdict: PASS only when every job is done with exit 0, printed a
+    summary and every check passed. Returns (exit code, lines)."""
+    lines, ok, passed, total = [], True, 0, 0
+    for job, state, rc, log in results:
+        checks, summary = job_verdicts(log or "")
+        good = state == "done" and rc == 0 and summary is not None and summary[0] == summary[1] \
+            and all(v == "PASS" for v in checks.values())
+        ok &= good
+        if summary:
+            passed, total = passed + summary[0], total + summary[1]
+        lines.append(f"gate: job {job}: {state} exit {rc}; " + (f"{summary[0]}/{summary[1]} passed" if summary
+                                                                else "no summary line (no verdict)"))
+    lines.append(f"gate: combined: {passed}/{total} passed: {'PASS' if ok else 'FAIL'} ({len(results)} job(s))")
+    return (0 if ok else 1), lines
+
+
+def verdict(jobs):
+    """`--verdict`: read each job's MJS record and log, print the combined verdict; exit 0 only when it is PASS."""
+    import json
+    results = []
+    for job in jobs:
+        st = subprocess.run(["mjs", "status", job, "--json"], capture_output=True, text=True, timeout=60)
+        lg = subprocess.run(["mjs", "logs", job], capture_output=True, text=True, timeout=120)
+        rec = json.loads(st.stdout) if st.returncode == 0 else {}
+        results.append((job, rec.get("state", "unknown"), rec.get("exit"), lg.stdout if lg.returncode == 0 else ""))
+    rc, lines = combine(results)
+    print("\n".join(lines))
+    return rc
 
 
 def publish_tips(tips):
@@ -152,13 +267,21 @@ def publish_tips(tips):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--task", required=True, help="the queue task id (mml-m7-NAME-rN)")
-    ap.add_argument("--kind", required=True, choices=sorted(SIZES))
+    ap.add_argument("--verdict", nargs="+", metavar="JOB", help="print the combined verdict of these gate jobs and exit")
+    ap.add_argument("--task", help="the queue task id (mml-m7-NAME-rN)")
+    ap.add_argument("--kind", choices=sorted(SIZES))
+    ap.add_argument("--route", choices=("auto", "home"), default="auto",
+                    help="auto (default): code-only checks of a tip/final gate on the code-only route when a snapshot exists")
+    ap.add_argument("--priority", type=int, help="MJS --priority for the job(s)")
     ap.add_argument("--base", help="the task's BASE (required for tip and final)")
     ap.add_argument("--rev", default="HEAD", help="the committed revision to check (default HEAD)")
     ap.add_argument("--also", action="append", default=[], metavar="CMD", help="a brief's own extra check (repeatable)")
     ap.add_argument("--dry-run", action="store_true", help="print the command and the job script; submit nothing")
     a = ap.parse_args(argv)
+    if a.verdict:
+        return verdict(a.verdict)
+    if not a.task or not a.kind:
+        ap.error("--task and --kind are required (or --verdict JOB...)")
     task = slug(a.task)
     if a.kind != "commit" and not a.base:
         ap.error(f"--kind {a.kind} needs --base")
@@ -177,30 +300,39 @@ def main(argv=None):
         if not a.dry_run:
             tips = publish_tips(tips)
     checks = steps(a.kind, a.task, base, sha, files, tips, a.also, gone)
-    argv_run = run_argv(a.kind, task, sha, script(checks))
+    halves, why = plan(a.kind, checks, sha, a.route)
+    print(why)
+    argvs = [(half, part, run_argv(a.kind, task, sha, script(part), half, a.priority)) for half, part in halves]
     if a.dry_run:
         print("gate: dry run, nothing submitted")
-        print(shlex.join(argv_run[:-1]) + " \\\n  " + shlex.quote(argv_run[-1]))
-        for name, _cmd in checks:
-            print(f"gate: check {name}")
+        for half, part, argv_run in argvs:
+            print(shlex.join(argv_run[:-1]) + " \\\n  " + shlex.quote(argv_run[-1]))
+            for name, _cmd in part:
+                print(f"gate: check {name}" + (f" [{half}]" if half else ""))
         return 0
-    r = subprocess.run(argv_run, cwd=ROOT, stdin=subprocess.DEVNULL, text=True, stdout=subprocess.PIPE)
-    sys.stdout.write(r.stdout or "")
-    job = (r.stdout or "").strip().splitlines()[-1:] if r.returncode == 0 else []
-    if r.returncode != 0 or not job or not re.fullmatch(r"[A-Za-z0-9][\w.-]*", job[0]):
-        print(f"gate: submit failed (run.py exit {r.returncode}); nothing to wait on", file=sys.stderr)
-        return 2
-    job = job[0]
-    print(f"gate: job {job} ({a.kind}, {sha[:10]}, {len(checks)} checks)")
+    jobs = []
+    for half, part, argv_run in argvs:
+        r = subprocess.run(argv_run, cwd=ROOT, stdin=subprocess.DEVNULL, text=True, stdout=subprocess.PIPE)
+        sys.stdout.write(r.stdout or "")
+        job = (r.stdout or "").strip().splitlines()[-1:] if r.returncode == 0 else []
+        if r.returncode != 0 or not job or not re.fullmatch(r"[A-Za-z0-9][\w.-]*", job[0]):
+            print(f"gate: submit failed (run.py exit {r.returncode}); nothing to wait on"
+                  + (f"; already submitted: {' '.join(j for j, _h, _p in jobs)}" if jobs else ""), file=sys.stderr)
+            return 2
+        jobs.append((job[0], half, part))
+        print(f"gate: job {job[0]} ({a.kind}{', ' + half + ' half' if half else ''}, {sha[:10]}, {len(part)} checks)")
+    ids = " ".join(j for j, _h, _p in jobs)
     if a.kind == "commit":
         print("gate: keep working; collect it before the tip gate (tools/commitgate.py --collect-only)")
     else:
-        print(f"gate: wait: servbot job launch --kind local --task {a.task} -- python3 {WAKE} {job}")
-    for name, _cmd in checks:
-        print(f"gate: record: {PY} tools/checksummary.py record --task {a.task} --check {shlex.quote(name)} "
-              f"--mjs-job {job} --rev {sha}")
+        print(f"gate: wait: servbot job launch --kind local --task {a.task} -- python3 {WAKE} {ids}")
+    if len(jobs) > 1:
+        print(f"gate: verdict: {PY} tools/mjs/gate.py --verdict {ids}  (PASS only when both halves pass)")
+    for job, _half, part in jobs:
+        for name, _cmd in part:
+            print(f"gate: record: {PY} tools/checksummary.py record --task {a.task} --check {shlex.quote(name)} "
+                  f"--mjs-job {job} --rev {sha}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
