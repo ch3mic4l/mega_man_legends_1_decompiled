@@ -898,6 +898,33 @@ def test_parse_review_is_none_for_empty_truncated_or_unknown_reviews(text):
     assert rq.parse_review(text) is None
 
 
+# m7-slretro1fix2 (review slretro1fix1 r1 #1): a combined heading + list prefix and a status word later in a heading title are
+# unknown formats (unparsed), never a clean zero; the supported numbered form and a status right after the severity stay as they were.
+FULL_END = "\n\nVERDICT: APPROVE\nREVIEW: DONE\n"
+NUMBERED_HEADING = "## Findings\n\n### 1. **[P2] class=code** Buffer overrun at tools/x.py:12.\n\nDetail." + FULL_END
+FIXED_TITLE = "## Findings\n\n### [P2] class=code Fixed-size buffer overruns at tools/x.py:12.\n\nDetail." + FULL_END
+
+
+@pytest.mark.parametrize("text, expected", [
+    (NUMBERED_HEADING, None),                                                                          # reviewer's example (a)
+    (FIXED_TITLE, None),                                                                               # reviewer's example (b)
+    ("## Findings\n\n1. **[P2] class=code** Buffer overrun at tools/x.py:12.\n\nDetail." + FULL_END,
+     [("P2", "code", False)]),                                                                         # control: numbered form
+    ("## Findings\n\n### [P2] fixed: the overrun at tools/x.py:12 is gone." + FULL_END, []),         # control: heading status
+    ("## Findings\n\n### 1. **P2 resolved.** The earlier overrun." + FULL_END, []),                  # control: numbered heading status
+    ("## Findings\n\n- **[P2] closed:** the earlier finding." + FULL_END, []),                       # control: flow report status
+])
+def test_parse_review_heading_forms_and_status_right_after_the_severity(text, expected):
+    assert rq.parse_review(text) == expected
+
+
+def test_review_findings_counts_heading_forms_as_unparsed(tmp_path):
+    a, b = tmp_path / "a-review.md", tmp_path / "b-review.md"
+    a.write_text(NUMBERED_HEADING)
+    b.write_text(FIXED_TITLE)
+    assert rq.review_findings(a) is None and rq.review_findings(b) is None
+
+
 def test_review_findings_returns_the_counts_or_none(tmp_path):
     ok, cut = tmp_path / "ok-review.md", tmp_path / "cut-review.md"
     ok.write_text("## Findings\n" + BULLET + APPROVE_END)

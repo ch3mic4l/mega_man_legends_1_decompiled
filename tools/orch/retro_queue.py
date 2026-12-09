@@ -255,12 +255,15 @@ def fix_round_code(report, repo):
     return None
 
 
-# A line that starts like a finding that the flow report's FINDING_RE does not take: P0..P3 after a heading or list mark, or a bare
-# line that starts `**P2`/`**[P2]` or `[P2] class=`: a review in a format neither parser knows. A wrapped line that only begins with a
-# rule tag (`   [P1] asks for ...`, `P3 \`code\`), so ...`) is not, nor a status line (`P2 fixed`, `P2 #1 is resolved`).
-SHAPE_RE = re.compile(r"^\s*(?:(?:#+\s*|(?:[-*+]|\d+[.)])\s+)[*_]*\s*\[?P[0-3]\]?[*_]*(?:[\s:.,—-]|class=|$)"
-                      r"|[*_]+\s*\[?P[0-3]\]?|\[P[0-3]\][*_]*\s*class=)")
-SHAPE_STATUS_RE = re.compile(r"^.{0,40}\b(?:fixed|resolved|closed|addressed)\b", re.I)
+# A line that starts like a finding that the flow report's FINDING_RE does not take: P0..P3 after a heading or list mark, or both
+# (`### 1. **[P2] ...`, m7-slretro1fix2), or a bare line that starts `**P2`/`**[P2]` or `[P2] class=`: a review in a format neither
+# parser knows. A wrapped line that only begins with a rule tag (`   [P1] asks for ...`, `P3 \`code\`), so ...`) is not, nor a status
+# line whose status word IMMEDIATELY follows the severity tag (`### P2 fixed: ...`, `**[P2] resolved.**`: the flow report's STATUS_RE
+# rule); a status word later in the title (`### [P2] class=code Fixed-size buffer ...`) is a finding's title, not a status.
+SHAPE_RE = re.compile(r"^\s*(?:(?:#+\s*(?:(?:[-*+]|\d+[.)])\s+)?|(?:[-*+]|\d+[.)])\s+)[*_]*\s*\[?P[0-3]\]?[*_]*"
+                      r"(?:[\s:.,—-]|class=|$)|[*_]+\s*\[?P[0-3]\]?|\[P[0-3]\][*_]*\s*class=)")
+SHAPE_STATUS_RE = re.compile(r"^\s*(?:#+\s*)?(?:(?:[-*+]|\d+[.)])\s+)?[*_]*\s*\[?\s*P[0-3](?:-\d+)?\b[\s,:*_\]]{0,6}"
+                             r"(?:fixed|resolved|closed|addressed)(?![\w-])", re.I)
 FOOTER_RE = re.compile(r"^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$")
 HEADING_RE = re.compile(r"^\s*#")
 
@@ -272,7 +275,7 @@ def parse_review(text):
     `untagged`), so the retro and the flow report agree. Evidence-only is `tools/evidenceonly.py`'s rule on the item's cited locations
     (not P1, a known class other than code, every `path:line` an evidence path); an untagged finding is never evidence-only.
     None when the text is empty, does not end in its `VERDICT: ...` line (then `REVIEW: DONE`, if any: truncated or unfinished), holds a finding-shaped line
-    neither parser takes (`### [P2] ...`, a bare `[P3] ...`), or says CHANGES REQUESTED with no finding: never a clean zero."""
+    neither parser takes (`### [P2] ...`, `### 1. **[P2] ...`, a bare `[P3] ...`), or says CHANGES REQUESTED with no finding: never a clean zero."""
     rows = [ln.strip() for ln in text.splitlines() if ln.strip()]
     if rows and rows[-1] == "REVIEW: DONE":
         rows.pop()
