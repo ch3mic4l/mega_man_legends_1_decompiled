@@ -2936,7 +2936,6 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
     s32 amt;
     s16 left; /* formlint: local `left`: s16 -> s32 would give 39 differing lines, 744 -> 732 B */
     s32 a;
-    u8 *q;
     u32 fl;
     u16 c; /* formlint: local `c` as u32 would give 1 differing line, as s32 2 differing lines */
     s32 k;
@@ -2953,20 +2952,20 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                     if (left <= 0) {
                         p->f10 = 0;
                         amt = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]; /* PS1-layout: byte 9 of the descriptor */
-                        *(u16 *)base &= ~(2 << i);
+                        ((StgSub380 *)base)->f00 &= ~(2 << i);
                         PS1_FN(StgFn, St0b_part_destroyed_handlers[i])(rec);
-                        *(u16 *)(base + 0xDE) /* PS1-layout: the record view */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
+                        ((StgSub380 *)base)->fDE = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
                     }
-                    if (*(u16 *)base & 0x800) {
-                        c = *(u16 *)(base + 0xDE) + 1; /* PS1-layout */
-                        *(u16 *)(base + 0xDE) = c; /* PS1-layout */
+                    if (((StgSub380 *)base)->f00 & 0x800) {
+                        c = ((StgSub380 *)base)->fDE + 1;
+                        ((StgSub380 *)base)->fDE = c;
                         if (c >= PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC] /* PS1-layout: byte 0xC of the descriptor */) {
-                            *(u16 *)(base + 0xDE) = 0; /* PS1-layout */
-                            func_800318D8(PS1_P(u8, *(u32 *)(base + 0x60))); /* PS1-layout */
-                            *(u16 *)base &= 0xF7FF;
+                            ((StgSub380 *)base)->fDE = 0;
+                            func_800318D8(PS1_P(u8, ((StgSub380 *)base)->f60));
+                            ((StgSub380 *)base)->f00 &= 0xF7FF;
                         }
                     }
-                    if (*(u16 *)base & 0x80) {
+                    if (((StgSub380 *)base)->f00 & 0x80) {
                         a = *(u16 *)(base + 0xA) + amt; /* PS1-layout */
                         *(u16 *)(base + 0xA) = a; /* PS1-layout */
                         if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */)) {
@@ -2979,21 +2978,19 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         func_8001A050(0xA0, &rec->pos);
                     }
                     if (i != 0) {
-                        fl = *(u16 *)base;
+                        fl = ((StgSub380 *)base)->f00;
                         if (!(fl & 0x3C)) {
-                            *(u16 *)base = fl | 0x1000;
+                            ((StgSub380 *)base)->f00 = fl | 0x1000;
                         }
-                        q = (u8 *)rec + St0b_part_damage_flash_points[i] * 8; /* PS1-layout */
-                        *(s16 *)(q + 0x186) = 0x7FFF; /* PS1-layout */
+                        rec->f180[St0b_part_damage_flash_points[i]].pad = 0x7FFF;
                         if (i < 3) {
                             k = St0b_part_damage_flash_points[i] - 1; /* a local keeps the -1 ahead of the *8, as the original computes it */
-                            q = (u8 *)rec + k * 8; /* PS1-layout */
-                            *(s16 *)(q + 0x186) = 0x7FFF; /* PS1-layout */
+                            rec->f180[k].pad = 0x7FFF;
                         }
                     } else {
-                        ((StgRec *)PS1_P(u8, *(u32 *)(base + 0xD0)))->f15E = 0x7FFF; /* PS1-layout */
+                        ((StgRec *)PS1_P(u8, ((StgSub380 *)base)->fD0))->f15E = 0x7FFF;
                         rec->f15E = 0x7FFF;
-                        rec->f6E = *(u16 *)(base + 0xA0); /* PS1-layout */
+                        rec->f6E = ((StgSub380 *)base)->fA0;
                     }
                 } else {
                     func_8001A050(0xA3, &rec->pos);
