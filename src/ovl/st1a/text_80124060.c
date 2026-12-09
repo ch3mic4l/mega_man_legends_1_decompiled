@@ -812,7 +812,7 @@ void Stg_object_matrix_step(ObjHdr *header) {
     switch (record->f08) {
     case 0:
         record->f00 |= 6;
-        func_8002F9C4((u8 *)record, (u8 *)record + 3 /* PS1-layout */);
+        func_8002F9C4((u8 *)record, &record->f03);
         record->f40 = 0x808080;
         record->f08++;
         /* fallthrough */
@@ -1148,7 +1148,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x2F;
                                     obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    func_8002F9C4((u8 *)obj, &obj->f03);
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
@@ -1913,7 +1913,7 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     record->f02 = 0x16;
     record->f03 = 0;
     record->f00 |= 6;
-    func_8002F9C4((u8 *)record, (u8 *)record + 3); /* PS1-layout: the address of f03 passed as a byte pointer */
+    func_8002F9C4((u8 *)record, &record->f03);
     record->f02 = 0x37;
     record->f03 = 2;
     record->f40 = 0x2808080;
