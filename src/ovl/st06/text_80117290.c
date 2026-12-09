@@ -1240,6 +1240,13 @@ void Stg_linked_slot_create(StgRec *, s32, s32);
 
 s32 Stg_select_city_hall_linked_slots(StgRec *r);
 
+/* The record seen through its group at 0x328 (StgSub328, include/ovl/st06_decls.h; offsets from the record start). */
+typedef struct {
+    u8 pad0[0x328];
+    StgSub328 grp; /* 0x328 */
+} St06Sub328Rec;
+PS1_LAYOUT(St06Sub328Rec, 0x366);
+
 /* Runs City Hall's seven linked slots after the St06_city_hall_linked_slots_handlers setup state. Selects slots,
  * starts free slots or transfers their links on record flags, and clears or frees spent slots.
  * Once the used-slot mask at St06_linked_slot_mask empties, advances the dispatcher to its next state. */
@@ -1248,8 +1255,8 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     s16 i; /* the asm sign-extends it (sll/sra 16) before the shift of the slot mask and after each increment, before the `< 7` test */
     s16 j; /* same: sll/sra 16 before the srav of the mask, and after the increment, before the `< 7` test */
     u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in Stg_select_city_hall_linked_slots */
-    u8 *link; /* PS1-layout: the group at 0x328 of the record, or of the record it links to */
-    u8 *link_group;
+    StgSub328 *link; /* the group at 0x328 of the record, or of the record it links to */
+    StgSub328 *link_group;
     StgRec *slot;
     StgRec *linked;
     StgRec *back;
@@ -1259,19 +1266,19 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     for (i = 0; i < 7; i++) {
         if ((St06_linked_slot_mask >> i) & 1) {
             slot = PS1_P(StgRec, St06_city_hall_linked_slot_actors[i]);
-            link = (u8 *)slot + 0x328; /* PS1-layout */
+            link = &((St06Sub328Rec *)slot)->grp;
             if (slot->f02 == 0x23) {
                 link_group = link;
                 if (((s8)rec->f0F >> i) & 1 && (s16)busy == 0) {
-                    *(u16 *)(link + 4) = (*(u16 *)(link + 4) & 0xFF7F) | 0x100; /* PS1-layout */
+                    link->f04 = (link->f04 & 0xFF7F) | 0x100;
                 } else {
-                    *(u16 *)(link + 4) = (*(u16 *)(link + 4) | 0x80) & 0xFEFF; /* PS1-layout */
+                    link->f04 = (link->f04 | 0x80) & 0xFEFF;
                 }
                 if (slot->f0C & 2) {
                     slot->f0C = slot->f0C & 0xFD;
                     hold = 0;
-                    if ((u32)(link_group[0x43] - 2) < 4) { /* PS1-layout */
-                        if (*(u16 *)(link_group + 6) & 3) { /* PS1-layout */
+                    if ((u32)(((u8 *)link_group)[0x43] - 2) < 4) { /* PS1-layout */
+                        if (link_group->f06 & 3) {
                             hold = Sce_flag_test(0x625) == 0;
                         }
                     }
@@ -1289,7 +1296,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
                         linked->f09 = 1;
                         back = PS1_P(StgRec, *(u32 *)((u8 *)slot + 0x328)); /* PS1-layout */
                         STG_SET_HALF_PAIR(slot->f328, slot->f32A, 0, 0);
-                        link = (u8 *)back + 0x328; /* PS1-layout */
+                        link = &((St06Sub328Rec *)back)->grp;
                         *(u32 *)link = 0;
                     }
                 }
