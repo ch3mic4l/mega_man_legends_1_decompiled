@@ -465,7 +465,7 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 sel) {
     u32 v;
     u8 *blk;
 
-    v = (u16)r->f362;
+    v = (u16)r->f362; /* NEEDED: removing the unsigned narrowing changes 1 line (formlint, MJS 261209-045026-0c57cd). */
     blk = (u8 *)r + 0x348; /* PS1-layout */
     if (sel == 0) {
         v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
@@ -475,7 +475,7 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 sel) {
             v = 0x10;
         }
         if (t & 2) {
-            sv = (s16)v; /* NEEDED: removing the signed narrowing changes 3 lines, 136 -> 132 B (formlint, MJS 261209-025830-a1c0a0). */
+            sv = (s16)v; /* NEEDED: removing the signed narrowing changes 4 lines, 136 -> 132 B (formlint, MJS 261209-045026-0c57cd). */
             v = -sv;
         }
     }
