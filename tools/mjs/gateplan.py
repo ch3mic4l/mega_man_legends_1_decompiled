@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PLANS = ROOT / ".team" / "gate-plans"
 VERSION = 1
-HALVES = ("single", "home", "code", "functest")
+HALVES = ("single", "home", "code", "functest", "functest-san")
 RUNNING = ("queued", "starting", "running")
 FUNCTEST_PASS = r"pc-functest MJS(?: QUICK)?: PASS \((\d+) checks, (\d+) function\(s\)(?:; .*)?; rev ([0-9a-f]{40})\)"
 
