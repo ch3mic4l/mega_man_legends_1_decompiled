@@ -247,6 +247,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec83 r1: src/ovl/st17/text_80101130.c (MATCHING bodies only); docs/naming/st17.md (append m7-subrec83 survey) | live |
 | farmhits | m7-subrec84 r1: src/ovl/st05/text_80111F80.c (MATCHING bodies only); docs/naming/st05.md (m7-subrec84 section at end) | live |
 | lane3 | m7-gatecode1 r1: tools/mjs/gate.py, tools/mjs/tip_test.py, tools/mjs/suite.py, tools/mjs/codesnap.py, tools/mjs/code_entry.py, tools/mjs/run.py, tests/test_mjs_gate.py, tests/test_codesnap.py, tests/test_mjs_wire.py, tests/test_mjs_homeonly.py, tests/test_gatecode.py, docs/mjs.md, docs/commands/mjs.md, docs/commands.md | released |
+| lane3 | m7-retrotool28 r1: tools/subreclint.py, tests/test_subreclint.py (+ fixtures under tests/), docs/commands/lints.md (subreclint row), docs/claims.md; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
