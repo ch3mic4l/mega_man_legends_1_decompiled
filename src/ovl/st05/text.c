@@ -2992,10 +2992,10 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         break;
     }
     if (controller->f06 != 0 && controller->f06 < 10) {
-        u32 *callback_record = PS1_P(u32, controller->cb);
+        StgCueEnt *callback_record = PS1_P(StgCueEnt, controller->cb);
 
-        if (*(u8 *)callback_record != 0xFF) { /* PS1-layout: the record's first byte */
-            PS1_FN(TitleFn, callback_record[1])(controller);
+        if (callback_record->flag != 0xFF) {
+            PS1_FN(TitleFn, callback_record->handler)(controller);
         }
     }
     if (controller->f06 >= 3) {
