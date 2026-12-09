@@ -2569,7 +2569,7 @@ typedef struct {
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
 /* The track actor's record seen through its cell block (offsets from the record start; StgRec keeps words and bytes
- * there): Stg_track_actor_turn_corner and Stg_route_check_entry address it as cell (FAKEMATCH Stg_track_place_record keeps its cast). */
+ * there): Stg_track_actor_turn_corner and Stg_route_check_entry address it as cell (Stg_track_place_record, a marked body, keeps its cast). */
 typedef struct {
     u8 pad0[0xCC];
     StgSubCCCell cell; /* 0xCC */
