@@ -389,8 +389,8 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val) {
     }
     table = rec + 0x88; /* PS1-layout */
     rec[0] = 1; /* PS1-layout */
-    rec[2] = 0x12; /* PS1-layout */
-    rec[4] = 0; /* PS1-layout */
+    ((ObjHdr *)rec)->kind = 0x12;
+    ((ObjHdr *)rec)->sub = 0;
     rec[3] = kind; /* PS1-layout */
     *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
     switch (kind) {
