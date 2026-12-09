@@ -1256,7 +1256,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     s16 j; /* same: sll/sra 16 before the srav of the mask, and after the increment, before the `< 7` test */
     u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in Stg_select_city_hall_linked_slots */
     StgSub328 *link; /* the group at 0x328 of the record, or of the record it links to */
-    u8 *link_group; /* the same group as raw bytes: the byte at +0x43 lies past StgSub328 */
+    u8 *link_group; /* PS1-layout: the same group as raw bytes of the owner record: the byte at +0x43 (owner 0x36B) lies past StgSub328 */
     StgRec *slot;
     StgRec *linked;
     StgRec *back;
@@ -1268,7 +1268,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
             slot = PS1_P(StgRec, St06_city_hall_linked_slot_actors[i]);
             link = &((St06Sub328Rec *)slot)->grp;
             if (slot->f02 == 0x23) {
-                link_group = (u8 *)link;
+                link_group = (u8 *)slot + 0x328; /* PS1-layout */
                 if (((s8)rec->f0F >> i) & 1 && (s16)busy == 0) {
                     link->f04 = (link->f04 & 0xFF7F) | 0x100;
                 } else {
