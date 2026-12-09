@@ -2118,9 +2118,9 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 r;
 
-    if (rec[0xA] == 0) { /* PS1-layout */
+    if (((StgRec *)rec)->state == 0) {
         s[2] = (s16)s[1] % 40 + 0x5A;
-        rec[0xA]++; /* PS1-layout */
+        ((StgRec *)rec)->state++;
     }
     if (s[0] & 8) {
         r = func_8003648C((u8 *)s + 0x28, rec); /* PS1-layout */
@@ -2159,9 +2159,9 @@ void Stg_obj_phase1_step(u8 *rec, u16 *s) {
  * The first call sets the countdown to (seed & 0x1F) + 0x40. With flag bit 3 the object ends the phase (flags: bits 5 and 6 cleared, bit 0 set) when it faces the player or the
  * countdown is 0; without it, when the countdown is 0 it sets +6 = 0x20 and the flags bits 5 and 6 cleared, bits 0, 3 and 4 set. The countdown goes down once a call. */
 void Stg_obj_phase2_step(u8 *rec, u16 *s) {
-    if (rec[0xA] == 0) { /* PS1-layout */
+    if (((StgRec *)rec)->state == 0) {
         s[2] = (s[1] & 0x1F) + 0x40;
-        rec[0xA]++; /* PS1-layout */
+        ((StgRec *)rec)->state++;
     }
     func_8002FEA4(rec, 0xC0, 0, 0);
     if (s[0] & 8) {
