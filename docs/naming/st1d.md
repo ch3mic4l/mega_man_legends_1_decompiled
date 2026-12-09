@@ -643,3 +643,26 @@ signed field, even when the bytes are identical). The function keeps one `u8 *gr
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgGrp328 member) | `StgGrp328.target` | field | The word at +0x58 of the 0x328 group (StgRec f380/f382 as one word), padding in `StgGrp328` until now. `Stg_obj_links_charge_forward` and `Stg_timed_turn_to_target` (st09, st1d) read it with `lw` (MJS objdump 261208-104037-a78a83) as the address of the object they aim at (PS1_P); each first stores the player work address there (`sw` at record 0x380) (m7-subrechdr1). |
+
+### m7-subrec107 r1
+
+Second pass over `src/ovl/st1d/text.c`: one raw unsigned link-ID read in
+`St1d_path_wait_link_fa7_then_advance` now uses the existing
+`StgRec.st1dFx.f5A` (`St1dFx3E0`, u8 at record +0x43A). Baseline MJS
+261209-112727-34a2d3 shows `lbu a0,1082(s1)` at 0x80101F1C.
+Existing readers include `Stg_path_spawn_linked_actor` and
+`St1d_path_wait_link_fa7_then_anim_3`; no new type, field or name is introduced.
+
+Kept groups in file order: descriptor bytes (`D_8009884C`, shared cross-overlay
+record); frozen effect-word accesses in `St1d_step_damage_dispatch`; the signed
+halfwords of shared byte-table rows in `Stg_path_step_by_position`; +0x1E0/2/4
+loads in `Stg_path_spawn_linked_actor` (one reader function); the frozen
+`Stg_path_step_clear_link` body; existing layout comments and the FUNCTIONAL
+burst/fade body; the unsigned table-row reads and +0x420/+0x424 accesses in
+`Stg_path_load_row_and_target`, `St1d_path_step_arc` and
+`Stg_path_load_row_position` (shared declaration/member carries, with reread
+warnings unchanged); existing link views in `Stg_obj_links_update` and
+`Stg_obj_init_links`; child halfword stores (no pair of readers); owner extents
+passed to `func_800341BC` and `Chase_init`. No shared header or other st1d file
+changes. The survey reaches the end of the file; all remaining groups are kept
+under the brief's exclusions or reader rule.
