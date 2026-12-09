@@ -297,6 +297,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-gateclaims1 r1: tools/claimslint.py, tools/mjs/gate.py, tools/reportlint.py, tests/test_claimslint*.py, tests/test_gate*.py, docs/commands/functions.md (claimslint row) | released: done; local test: lane tip (orchestrator) |
 | lane6 | m7-retrotool28fix1 r1: m7-retrotool28fix1 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row), docs/claims.md; local test: lane tip (orchestrator) | released |
 | lane6 | m7-gateclaims1fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_claimslint.py`, `docs/commands/functions.md` (claimslint row), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec96 r1: `docs/claims.md` (own row), `src/ovl/st13/text_80111B50.c` (MATCHING bodies only), `docs/naming/st13.md` (one new section at its end); BASE `d3786a535d` | live |
 
 ## Coordination point: `game_80037534.c`
 
