@@ -2272,7 +2272,7 @@ extern s16 D_800BBCF8[];
  * f44. After the switch, on every call, it calls func_8002FEA4(rec, f44, 0, 0) and
  * func_80030150(fix, pos). */
 void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
-    u8 *scene = D_800C4C48; /* PS1-layout: scene[0x10] is the scene counter word, read as an s32 */
+    SceneRec *scene = (SceneRec *)D_800C4C48; /* the scene counter word f10 is read as an s32 */
     u32 base_y;
 
     switch (r->f09) {
@@ -2292,9 +2292,9 @@ void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
         if (r->vel_x < 0x190) {
             r->vel_x += 8;
         }
-        if ((u32)(*(s32 *)&scene[0x10] - 0x14) < 0x64) {
+        if ((u32)(scene->f10 - 0x14) < 0x64) {
             r->f56 += 8;
-        } else if (*(s32 *)&scene[0x10] == 0x78) {
+        } else if (scene->f10 == 0x78) {
             r->f09++;
         }
         break;
