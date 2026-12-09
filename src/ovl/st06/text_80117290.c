@@ -2846,12 +2846,20 @@ void Stg_track_actor_tilt_to_ground(StgRec *rec, s32 sample_span) {
 
 extern s16 St06_track_cell_sequence_lengths[][4];
 
+/* The route block StgSubCC (stgrec.h) at its record offset 0xCC (PS1-layout: offsets from the record start; StgRec keeps words and bytes
+ * there): Stg_cell_select_next and Stg_route_actor_step address it as cc. */
+typedef struct {
+    u8 pad0[0xCC];
+    StgSubCC cc; /* 0xCC */
+} St06SubCCRec;
+PS1_LAYOUT(St06SubCCRec, 0xF4);
+
 /* Selects the next cell when a track starts or crosses a cell boundary.
  * Type 6 steps the sequence at fD4; other types try random cell transitions.
  * St06_track_cell_sequence_lengths supplies the sequence length in each 8-byte row; the other
  * columns and shared record fields are not decoded here. */
 void Stg_cell_select_next(StgRec *rec) {
-    StgSubCC *track = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
+    StgSubCC *track = &((St06SubCCRec *)rec)->cc;
     s32 entry_index = rec->f0D;
     u8 *entry = PS1_P(u8, entry_index * 8 + (u32)rec->fD0);
     /* NEEDED: sll/sra 16 sign-extends the loop index in the asm; s32 differs in 37 lines (420 -> 392 B). */
@@ -3973,14 +3981,14 @@ void Stg_route_actor_init(StgRec *r) {
    cleared; unless D_80098A58 has mask 0x08000000: fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table St06_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
-    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
+    StgSubCC *sub = &((St06SubCCRec *)r)->cc;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 cnt; /* matching form: a byte local for f26 (u32 or s32: 4 differing lines, 456 -> 452 B) */
 
     if (r->f0C == 0) {
         Stg_route_actor_check_links(r);
         PS1_FN(StgFn, St06_route_actor_mode_handlers[r->f09])(r);
-        if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)r->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }
