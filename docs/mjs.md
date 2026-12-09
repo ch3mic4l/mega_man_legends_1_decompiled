@@ -189,6 +189,29 @@ logs and prints `gate: combined: N/M passed: PASS|FAIL` (exit 0 only on PASS; a 
 names the job that ran that check. Without a snapshot, or when the check list names LOGO, the gate is one home job as before,
 with a `gate: route: home (...)` line saying why.
 
+**What each check reads (measured 2026-12-09, m7-gatecode1).** Code-only probe MJS 261209-094201-466a6d at 34f10413f6 on the
+split snapshot (installed at a revision other than its producer; bootstrap 80 s, all checks 203 s, 4 cpus):
+
+| gate check (source) | code-only? | evidence |
+|---|---|---|
+| `make check`: `sha1sum -c config/check.us.sha1`, ROCK_NEO.EXE + 44 overlay BINs (`Makefile` `check:`) | yes | PASS, 45 lines |
+| `make check`: the same, LOGO's SLUS_006.03 + 205 rebuilt archives | no | not in the code-only graph (`configure.py`: `archives = []` and LOGO dropped when `--code-only`); the archives pack disc data |
+| `make check`: `tools/disc/verify.py --bin build/us/MML.bin` | no | FAIL: `build/us/MML.bin not found` (the image needs `disks/`) |
+| `make check`: `ninja gprobe` + `tools/gprobe.py` (-G tripwire) | yes | PASS (868 functions) |
+| `make check`: `tools/absrefs.py --check` (shift census) | yes | PASS (3,813 sites) |
+| `make check`: `functest_names.py`, `dataclash.py`, `dualentry.py` | yes | PASS each |
+| `make pc-check` (`Makefile` `pc-check:`) | yes | PASS |
+| `make hygiene` (`Makefile` `hygiene:`) | no | FAIL: `tools/pc/untested_functional.py` reads `build/us/logo.ld` (LOGO) |
+| `git diff --check`, claimslint `--range`, branchclash | yes | git and tracked files only (`gate.py` `steps`) |
+| pytest files `config/gate_pytest.tsv` classes `farm` / others | yes / no | the table's own audit (game-free copy, no skips) |
+| `make mergetests-range` | no | runs any selected test, `local` ones included |
+| `make pc-test`, `pc-test-quick`, `pc-san-test` (`Makefile` `pc-test:`; `tip_test.py`, `suite.py`) | no (as a whole) | `PC_RUNTIME_TESTS` and `pc_cardtest` are unmeasured on the code-only route; only their function batches have portable/image backends (`functest_farm.py`), which a job may not submit itself |
+
+So `make check` cannot run whole without disc data: its archive compare and disc verify need the home build. A commit gate
+stays one home job (its home half would be the whole of today's job), and tip/final keep `make check` whole in the home half.
+Measured cost at one revision: home `make check` 155 s run time (MJS 261209-094132-e8ff3f, chris-ubuntu); the code-only route
+is no cheaper per job (80 s bootstrap); its gain is placement off the two home hosts.
+
 **Split snapshots.** A revision snapshot costs a full home build per revision. Its split part (the text assembly under
 `asm/us/`, the full-disassembly `expected/split/` and splat's link metadata `build/us/*.ld` and `*_auto.txt`) changes only
 when splat's inputs change, so it is published once per **split digest**: the SHA-256 of the `git ls-tree` entries at REV of
