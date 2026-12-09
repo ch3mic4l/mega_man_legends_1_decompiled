@@ -1923,7 +1923,7 @@ void Stg_step_looping_scene_actor(StgRec *actor) {
                 ((StgMove *)actor)->rot.y -= 0x100 + ((actor->f03 ^ 1) * 0x30);
             }
         }
-        if (((StgSubHit *)tail)->hits & 0x08000000) {
+        if (*(u32 *)(tail + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
             if (actor->f03 == 0) {
                 u8 *scene_counter = D_800C4C48 + 0xA; /* PS1-layout */
                 *scene_counter += D_800C4C48[0xB] + 1; /* PS1-layout */
@@ -1944,7 +1944,7 @@ void Stg_step_looping_scene_actor(StgRec *actor) {
     contact_pos = ((StgMove *)actor)->pos;
     contact_pos.y -= 0x28;
     func_800341BC((u8 *)&contact_pos, 0x4B, 0, 0x8000, actor->f01, tail + 8, 0x04800000, 0, 0x80); /* PS1-layout: tail + 8 is the flag word at 0x350 */
-    ((StgSubHit *)tail)->hits = 0;
+    *(u32 *)(tail + 8) = 0; /* PS1-layout */
     func_80032488(actor);
     func_8002C8CC((u8 *)actor, 0x50, 0x200, 0);
 }
@@ -2287,7 +2287,7 @@ void Stg_step_inward_slide(StgRec *obj) {
             }
             ((StgMove *)obj)->rot.y = yaw;
         }
-        if (((StgSubHit *)flag_rec)->hits & 0x08000000) {
+        if (*(u32 *)(flag_rec + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
             u8 *p = D_800C4C52;
             yaw = *p + 2;
             *p = D_800C4C53 + yaw;
@@ -2300,7 +2300,7 @@ void Stg_step_inward_slide(StgRec *obj) {
     hit_pos = ((StgMove *)obj)->pos;
     hit_pos.y -= 0x14;
     func_800341BC((u8 *)&hit_pos, 0x4B, 0, 0x8000, obj->f01, flag_rec + 8, 0x04800000, 0, 0x80); /* PS1-layout: flag_rec + 8 is the flag word at 0x350 */
-    ((StgSubHit *)flag_rec)->hits = 0;
+    *(u32 *)(flag_rec + 8) = 0; /* PS1-layout */
     func_80032488(obj);
     func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
 }
@@ -2598,10 +2598,10 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 flags) {
     s32 bits;
     s32 prev;
     u16 yaw_rate;
-    StgSubTail *sub;
+    u8 *sub;
 
     yaw_rate = (u16)rec->f362;
-    sub = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
+    sub = (u8 *)rec + 0x348; /* PS1-layout */
     if (flags == 0) {
         yaw_rate = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -2614,9 +2614,9 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 flags) {
             yaw_rate = -prev;
         }
     }
-    sub->f18 = 0;
-    sub->f1A = yaw_rate;
-    *(s16 *)((u8 *)sub + 0x1C) = 0; /* PS1-layout: StgSubTail.pad1C has no signed field. */
+    *(s16 *)(sub + 0x18) = 0; /* PS1-layout */
+    *(s16 *)(sub + 0x1A) = yaw_rate; /* PS1-layout */
+    *(s16 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
 
 /* dist = Actor_position_distance(player, rec). When dist < 0x258 and dist < 0x190: f08 = 4. When dist <
