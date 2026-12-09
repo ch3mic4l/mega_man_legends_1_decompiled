@@ -294,7 +294,10 @@ extern u32 Scene_slot_actors[];
  * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_St03_step_area_2_scene_select.c.
  * m7-fablepass10: the original passes a zero to Stg_run_queued_obj_handlers, which takes no argument, and keeps
  * state 4's slot word and the spawned record in one register; the forms that reach it need that refused argument
- * (docs/hard/hard-m7-fablepass10.md), so this body stays. */
+ * (docs/hard/hard-m7-fablepass10.md), so this body stays.
+ * m7-fbxarg1 (FBURN-Q1 (a), 2026-12-08): ruling admitted, not closed: the zero argument is admitted (PS1_CALL_EXTRA_ARG), but
+ * the admitted symbol-view Scene_work.f24 keeps slot 0's address in a register across Scene_start_transition (50 lines with
+ * the macro); only the refused scalar extern gives the original's lui/lw reloads (docs/hard/hard-m7-fbxarg1.md). */
 void Stg_run_queued_obj_slot(s8);
 void func_8001DA8C(u32 arg0);
 extern u8 St03_area_2_spawn_record[];

@@ -24,11 +24,19 @@ is `git merge --no-ff mml1-1.0` by name (its own `branches.yaml` still says `mas
   A commit that changes only documents may skip its own `make check`; the next code commit and the tip must be green (RETRO-Q1, user
   2026-12-04). A path `covered()` in `tools/reportaudit.py` accepts is an input, never a document: `src/`, `include/`,
   `config/`, `tools/maspsx/`, `tools/maspsx-patches/`, `tools/asm/`, `tools/disc/` and the paths in its `BUILD_INPUTS` (`Makefile`, `configure.py`, ...).
-  Submit each code commit's MJS `make check` before your next code commit; a red result is fixed before anything else. A disclosed
+  Submit each code commit's MJS `make check` (`tools/mjs/gate.py --task ID --kind commit`) before your next code commit and keep
+  working: never park or wait on it; collect them with `commitgate.py --collect-only` before the tip gate. A red result is fixed before anything else. A disclosed
   run of red commits is squashed with its repair into one commit by the orchestrator in a local rebuild of the lane before its tip
   merges (SR7-Q1 (b), user 2026-12-06); coders never rewrite history. `tools/commitgate.py` checks it (reportlint [H6]); the pre-commit hook `tools/commitorder.py`
   refuses a code commit until the previous code commit's `make check` was submitted with `tools/mjs/run.py REV -d` from this worktree.
   Its override `MML_COMMITORDER_SKIP=<reason>` is the orchestrator's alone: coders never set it (and never `--no-verify`).
+- [C1a] **Every job through MJS** (user 2026-12-02 16:5x), with a named exception list of two entries that run in the pane
+  (SESSLOG-Q1, user 2026-12-07 22:0x; CLAIMEDIT-Q1, 12-08 00:0x): **1.** the report lint `tools/reportlint.py`; **2.** the claim-row
+  edit `tools/claimslint.py --add` / `--release` (it only edits `docs/claims.md`; in a job the edit would land in the job's clone).
+  Every other job, every other claimslint mode (the plain check, `--range`, `--stale`, `--archive`) included, stays an MJS job.
+  Size jobs honestly: a check or gate `-c 4`, a lint `-c 1`/`-c 2`, `-c 8` only for the long suites (queue wait median 0.7 min at
+  `-c 4`, 7.3 min at `-c 8`; session review 2026-12-07). The standard gates: `tools/mjs/gate.py --task ID --base BASE --kind
+  commit|tip|final` (`docs/mjs.md`, "Gate jobs"); a hand-built `tools/mjs/run.py` line only for what it does not cover.
 - [C2] Start with `git merge --no-ff "$(python3 tools/branches.py integration)"`, then run `git submodule update --init --recursive --checkout` before building
   (`make check` green). That merge is your BASE unless the brief says otherwise. Do a review's
   addendum fixes first. Never reset, amend or rebase commits that are parked, in review or merged. A branch with the old single
@@ -69,14 +77,14 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
 - A renaming task runs `make check`, including the overlay data-name guard (`tools/dataclash.py`).
 
 **Before the report.**
-- [C6] Run `git diff --check BASE HEAD`, `make check`, `make pc-check`, `make hygiene` and the brief's `Checks:`; each result goes in
-  the report. A range with code commits also collects its gate evidence on the host: `tools/commitgate.py --range BASE..TIP --task ID
+- [C6] Run `git diff --check BASE HEAD`, `make check`, `make pc-check`, `make hygiene` and the brief's `Checks:` (one job: `tools/mjs/gate.py
+  --task ID --base BASE --kind tip [--also CMD]`); each result goes in the report. A range with code commits also collects its gate evidence on the host: `tools/commitgate.py --range BASE..TIP --task ID
   --collect-only` (MJS client calls only: it writes the job records, logs and records to `.team/commitgate-<stem>.txt` and prints no
   verdict); the evaluation is a job: reportlint [H6] does it in its MJS job, or `commitgate.py --range BASE..TIP --jobs FILE` in an MJS
   job with that file as input; that job's summary line goes in the report. A promotion task runs that sheet's longer list [P19] instead.
 - [C7] A range touching `config/` or `tests/`: `make mergetests-range BASE=<BASE>` before STATUS; its last line in the report.
   reportlint checks it at the tip ([H7]), and a code range's tip `make check` ([H8]; no ack); a make-check gap note or a
-  `make check | tail` without pipefail set before it ([H9]) and a check run in the pane without an `MJS GAP:` line ([H10]) fail too (m7-retrotool22).
+  `make check | tail` without pipefail set before it ([H9]) and a check run in the pane without an `MJS GAP:` line ([H10]; not the two [C1a] exceptions) fail too (m7-retrotool22).
 - [C8] List-scoped retries: the brief's `## Retry pool` (one `- unit:function` per row, `Allowed exclusions:`, `Retry evidence:
   required`) gets a `Retry dispositions` table with result, evidence, counts and expected bytes per disposition, pending and excluded too.
 - [C9] A merge task or any stated state comparison: `.venv/bin/python tools/mergepreflight.py REPORT --brief BRIEF` (0 findings or each
@@ -88,8 +96,8 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
   COMMAND` and paste `tools/checksummary.py summary --task ID --brief BRIEF` as printed. Never retype results; a failed run is stated as
   failed; a PASS needs the tip's passing run; a required farm check needs a farm run of the final tip; `unchecked` lines are not passes.
 - [C12] Last, ONE foreground command (never end the turn between the `STATUS:` line and `servbot done`; m7-slpre1):
-  `.venv/bin/python tools/mjs/reportlint_job.py REPORT --brief BRIEF --pre-review --wait && servbot done ID --report REPORT`
-  (reportlint as an MJS job, the Servbot pre-review's own mode; docs/mjs.md, "Report lint in MJS"). Commit before any release check you cite. Its line
+  `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF --pre-review && servbot done ID --report REPORT`
+  (in the pane: [C1a] exception 1, the Servbot pre-review's own mode, about 5 s). Commit before any release check you cite. Its line
   `- reportlint: 0 findings (run last)` goes in the checks above `Tested:`; settle each finding (its `how to clear` line says how) or
   acknowledge it (`- reportlint ack [RULE] ...`), rerun. An item
   still open after the full time box: `STATUS: DONE` with the item named as not done (best result, lever); `STATUS: BLOCKED` only when
@@ -179,11 +187,12 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
 - For a finding that needs evidence, run that one test (`build/pc/pc_functest --only NAME`) and nothing more.
 - In the review tree you may run `make expected` and `make pc` for one probe. No source mutants: say what one would show.
 - Lints: `.venv/bin/python tools/extentlint.py --range BASE HEAD`, `tools/xdeclcheck.py --base BASE --head HEAD`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py --range BASE HEAD`. A new `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding; xdeclcheck lines labeled `inherited` retain their BASE declaration shapes through namepreflight's rename mapping and do not fail ([C31]/[P20]).
-- Route and report lints (2026-11-15): `.venv/bin/python tools/routelint.py --range BASE HEAD` and `tools/mjs/reportlint_job.py REPORT --brief BRIEF
-  --tree TREE --wait` (the coder's tree). Each line they print is a finding as it stands; do not spend reading on what they check (forge disclosure in press
+- Route and report lints (2026-11-15): `.venv/bin/python tools/routelint.py --range BASE HEAD` (MJS) and `.venv/bin/python tools/reportlint.py
+  REPORT --brief BRIEF --tree TREE` (the coder's tree; in the pane, [C1a]); when your prompt names a report-lint job the dispatcher
+  submitted, read that job's result (`mjs logs ID | tail -60`) instead. Each line they print is a finding as it stands; do not spend reading on what they check (forge disclosure in press
   headers, a route's end check, presses past the frames, the tested revision, release evidence's recorded revision, checks without a
   result line). A `[D1]` line is a prompt: judge it against the brief.
-- **Fix-round report lint.** Run `tools/mjs/reportlint_job.py REPORT --brief BRIEF --wait` only on the fix round's report, with the fix round's brief.
+- **Fix-round report lint.** Run `tools/reportlint.py REPORT --brief BRIEF` (pane, [C1a]) only on the fix round's report, with the fix round's brief.
   The earlier report's review range, `Tested:` SHA and summary describe its own tip and are outside the fix-round findings.
   If a factual error in the earlier report still matters, record the correction in the fix report.
 - MATCHING forms are judged by the rulings in `/home/chris/MML1/docs/lane-rules-promotion.md` (renames: `docs/lane-rules-naming.md`;

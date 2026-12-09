@@ -5,6 +5,13 @@ image and offline inputs. Phase 4 wires Servbot tip tests, suite targets,
 function-test batches and permuter sweeps to the scheduler. Host addresses belong in local MJS/SSH
 configuration, never this repository.
 
+**What runs where** (user 2026-12-02 16:5x, every job through MJS): every build, test, lint, check or script that computes
+something is an MJS job, with a named exception list of two entries that run in the pane (SESSLOG-Q1, user 2026-12-07 22:0x;
+CLAIMEDIT-Q1, 12-08 00:0x): **1.** the report lint `tools/reportlint.py`; **2.** the claim-row edit `tools/claimslint.py --add` /
+`--release` (it only edits `docs/claims.md`). Every other claimslint mode stays a job. git, file edits and the servbot, herdr and mjs
+clients are no jobs. Sizes (`docs/lane-rules.md` [C1a]): a check or gate `-c 4`, a lint `-c 1`/`-c 2`, `-c 8` only for the long
+suites; the standard gates go through `tools/mjs/gate.py` ("Gate jobs" below).
+
 ## Image
 
 `tools/mjs/Containerfile` uses Ubuntu 24.04, the runner apt package set, pinned
@@ -137,9 +144,29 @@ which the test does not rely on): a flake under load, nothing changed.
 ## Submit
 
 ```sh
-.venv/bin/python tools/mjs/run.py REV --home-only -d -c 8 -m 12G -t 1h --key mml-check-REV -- make check
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 4 -m 8G -t 1h --key mml-check-REV -- make check
 .venv/bin/python tools/mjs/run.py REV --home-only -d -c 8 -m 12G -t 4h --key mml-quick-REV -- bash -ec 'make check; make pc-test-quick'
 ```
+
+For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these lines.
+
+## Gate jobs
+
+`.venv/bin/python tools/mjs/gate.py --task ID --kind commit|tip|final [--base BASE] [--rev REV] [--also CMD]... [--dry-run]`
+(m7-slmjs1; session review 2026-12-07 item 1d: 1,845 hand-built `run.py` lines, 109 jobs dead within 60 s) submits the committed
+REV (default HEAD) through `run.py REV --home-only -d` with the key `mml-<task>-gate-<kind>-<sha12>-<plan12>` (`<plan12>`: a digest of the job script, so a changed BASE,
+`--also` or other-tip list at one revision is a new job, not an MJS `KeyConflict`; deleted test files never reach pytest) and one script that runs every
+check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)` per check and `gate: N/M passed` last:
+
+| kind | checks | size |
+|---|---|---|
+| `commit` | `make check` (configure, ninja, byte-compare). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 1h` |
+| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py` (after `make expected`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 2h` |
+| `final` | `tip`, then `make pc-test` and `make pc-san-test` | `-c 8 -m 16G -t 4h` |
+
+It prints `gate: job ID`, the waiter line (tip, final) and one `tools/checksummary.py record ... --mjs-job ID` line per check to
+run once the job is finished. A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
+`--dry-run` prints the command and the check list and submits and publishes nothing.
 
 The PC build needs the matching build's main ELF, so build/check PS1 first in
 the same job, as above. MJS chooses the host. For asynchronous
@@ -178,7 +205,7 @@ with the MML image, without `--portable` or `--home-only`.
 Produce a snapshot once at REV in an ordinary **home-only** job:
 
 ```sh
-.venv/bin/python tools/mjs/run.py REV --home-only -d -c 8 -m 12G -t 30m \
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 4 -m 12G -t 30m \
   --key mml-codesnap-REV -- .venv/bin/python tools/mjs/codesnap.py produce --rev REV
 ```
 
@@ -780,6 +807,10 @@ Synthetic controls and the historical backlogplan4 acceptance contract are in
 `tests/test_fnlcensus_job.py`.
 
 ## Report lint in MJS
+
+Since SESSLOG-Q1 (user 2026-12-07 22:0x) the report lint runs in the pane (`tools/reportlint.py REPORT --brief BRIEF
+[--pre-review]`, about 5 s; "What runs where" above); this MJS route stays for the dispatcher's review-lint job (Servbot
+`review_lint`) and for anyone who wants the staged, clone-side run.
 
 `tools/mjs/reportlint_job.py REPORT --brief BRIEF [--tree T] [--pre-review] [--rev SHA] [--head SHA] [--linter REV] [--wait] [--dry-run]`
 (m7-reportmjs1) runs `tools/reportlint.py` as an MJS job. reportlint reads files outside git (the report, the brief, `.team/`

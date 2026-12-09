@@ -20,7 +20,10 @@ void Hud_rows_clear(void);
 
 /* Advances the stage intro state, coordinating player setup, effects, CD requests and the next stage.
  * The active state is f04; gates and callees decide when it advances. */
-/* FUNCTIONAL: assembly-derived test in src/pc/functest/st06_St06_step_intro.c. */
+/* FUNCTIONAL: assembly-derived test in src/pc/functest/st06_St06_step_intro.c.
+ * 18 differing lines (m7-fbf09a1; 47 before): only state 6 differs. The original keeps &f09 in a saved register there and reaches
+ * f00 and f76 as -9 and +0x6D from it. FBURN-Q1 (a) (user 2026-12-08) admitted PL_BASE_FROM_F09 here; ruling admitted, not closed:
+ * cc1 folds `pointer - 9` back to the record's constant address (25 lines), docs/hard/hard-m7-fbf09a1.md. */
 #ifdef NON_MATCHING
 void St06_step_intro(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -31,8 +34,8 @@ void St06_step_intro(StgRec *rec) {
         break;
     case 1:
         if (func_80042238((u8 *)player)) {
-            player->kind = 3;
-            player->f09 = 0;
+            ((PL_WORK *)D_800B51B0)->kind = 3;
+            ((PL_WORK *)D_800B51B0)->f09 = 0;
             player->f448 = 0;
             Scene_spawn_record(St06_intro_spawn_records);
             Scene_spawn_record(PS1_P(u8, PS1_A(St06_intro_spawn_records) + 0x28));
@@ -52,7 +55,7 @@ void St06_step_intro(StgRec *rec) {
         *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ += 1;
         if (*(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ == 0x20) {
             rec->f04++;
-            player->f00 ^= 2;
+            ((PL_WORK *)D_800B51B0)->f00 ^= 2;
             Scene_spawn_record(D_8012391C);
         }
         break;
@@ -79,7 +82,7 @@ void St06_step_intro(StgRec *rec) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             Cd_enqueue_2(0, 1, 0);
-            player->f09++;
+            ((PL_WORK *)D_800B51B0)->f09++;
             Camera_reset_to_player();
             func_8002EE90(0x56, 0x80);
             D_800C356C = -1;
