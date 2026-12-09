@@ -3556,7 +3556,7 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
                     ((StgWoodsBossBlk *)blk)->f0 = (((StgWoodsBossBlk *)blk)->f0 | 0x8000) & 0xEFFF;
                     rec->f64 = rec->f64 >> 1;
                     do {
-                        ((StgWoodsBossBlk *)blk)->fE8[i] = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)((u8 *)rec + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
+                        *(u32 *)(blk + 0xE8 + i * 4) = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)((u8 *)rec + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
                         i++;
                     } while (i < 2);
                     rec->f09 = 0xA;
