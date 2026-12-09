@@ -2388,7 +2388,7 @@ void Stg_actor_face_player_fade_alt(StgRec *obj) {
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. */
 void Stg_actor_face_player_fadeout_alt(StgRec *r) {
-    u8 *c0;
+    St1dChan64 *c0;
     u8 *c1;
     u8 *c2;
     u8 v;
@@ -2400,17 +2400,17 @@ void Stg_actor_face_player_fadeout_alt(StgRec *r) {
         r->state = 0;
     }
     if (r->f03 == 2) {
-        c0 = (u8 *)&r->f64;
-        c1 = c0 + 1; /* PS1-layout: c1 points at the second byte of f64 */
-        c2 = (u8 *)&r->f66;
-        a = *c0 & 0x1F;
+        c0 = (St1dChan64 *)((u8 *)r + 0x64); /* PS1-layout: three colour channel bytes */
+        c1 = &c0->f1;
+        c2 = &c0->f2;
+        a = c0->f0 & 0x1F;
         b = *c1 & 0x1F;
         c = *c2 & 0x1F;
         r->f15E = a | ((u32)b << 5) | ((u32)c << 10);
-        *c0 -= 4;
+        c0->f0 -= 4;
         *c1 -= 4;
-        if ((s8)*c0 < 0) {
-            *c0 = 0;
+        if ((s8)c0->f0 < 0) {
+            c0->f0 = 0;
             *c1 = 0;
             r->f15E |= 0x8000;
         }
