@@ -11,6 +11,17 @@
 #include "actorhelpers.h"
 #include "stgmove.h"
 #include "ovl/st1d_decls.h"
+
+/* Unsigned colour bytes read by Stg_actor_knockback_step_alt and
+ * Stg_actor_reaction_step_alt: lbu at record +0x64, +0x65 and +0x66.
+ * The signed branch reads of those bytes keep their raw owner-based view. */
+typedef struct {
+    u8 f0; /* record +0x64 */
+    u8 f1; /* record +0x65 */
+    u8 f2; /* record +0x66 */
+} St1dColor64;
+PS1_LAYOUT(St1dColor64, 3);
+
 /* Per frame. While f03 == 2 it fades the colour in f15E (5-bit channel bytes at +0x64..+0x66). Switch on
  * state: 0/1 move with Position_add_rotated_offset, 2 and 3/4 wait for the animation end (fA7 == -1) and reset the
  * state, 4 also turns f56. Then func_80048E6C == pos.y with mask 0x300000 of +0xC8 == 0x100000 plays
@@ -28,9 +39,9 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     ctl = (u8 *)rec + 0xC4; /* PS1-layout */
     if (rec->f03 == 2) {
         chan = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
-        red = chan[0] & 0x1F; /* PS1-layout */
-        green = chan[1] & 0x1F; /* PS1-layout */
-        blue = chan[2] & 0x1F; /* PS1-layout */
+        red = ((St1dColor64 *)chan)->f0 & 0x1F;
+        green = ((St1dColor64 *)chan)->f1 & 0x1F;
+        blue = ((St1dColor64 *)chan)->f2 & 0x1F;
         rec->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
         chan[2]++; /* PS1-layout */
         color = rec->f15E | ~0x7FFF;
@@ -63,7 +74,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if (rec->f03 == 2 && (ctl[6] & 0x10)) { /* PS1-layout */
+            if (rec->f03 == 2 && (((StgHitC4 *)ctl)->f4.b.flags & 0x10)) {
                 rec->f09 = 8;
                 rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
@@ -74,9 +85,9 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             }
             rec->vel_x = 0x80;
             rec->f0F = 0;
-            ext[0x3D] = 0x78; /* PS1-layout */
-            ext[0x3C] = 0; /* PS1-layout */
-            ctl[6] = 0; /* PS1-layout */
+            ((StgTail348B *)ext)->f3D = 0x78;
+            ((StgTail348B *)ext)->f3C = 0;
+            ((StgHitC4 *)ctl)->f4.b.flags = 0;
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
@@ -88,7 +99,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     func_80032488((u8 *)rec);
     *(s32 *)ctl = func_8004B414((u8 *)rec); /* PS1-layout: fC4 through the ctl pointer, as the original does */
     ground_y = func_80048E6C((u8 *)rec);
-    if ((*(u32 *)(ctl + 4) & 0x300000) == 0x100000 && ground_y == rec->pos.y) { /* PS1-layout */
+    if ((((StgHitC4 *)ctl)->f4.w & 0x300000) == 0x100000 && ground_y == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
             rec->anim_id = 9;
@@ -98,7 +109,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             func_800322A8((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        ctl[6] |= 0x20; /* PS1-layout */
+        ((StgHitC4 *)ctl)->f4.b.flags |= 0x20;
     }
 }
 
