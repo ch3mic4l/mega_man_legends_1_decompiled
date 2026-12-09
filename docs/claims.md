@@ -236,6 +236,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec68 r1: `docs/claims.md` (own row), `src/ovl/st1a/text_8010C530.c` (MATCHING bodies only), `docs/naming/st1a.md` (one new section at its end); BASE `9602324ac2` | released 2026-12-08: one site typed with an existing field (Stg_actor_dash_until_blocked rec->pos), PS1-layout 84 -> 83; the shot f64 store typed then raw again (subreclint cast-sign); the rest kept with sibling evidence; local test: lane tip (orchestrator) |
 | lane4 | m7-subrec58 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8011A194.c` (MATCHING bodies only), `docs/naming/st05.md` (one new section at its end for new types/fields) | released |
 | lane4 | m7-subrec55fix1 r1: `docs/claims.md` (own row), `src/ovl/st0b/text_80101270.c` (`St0b_spawn_offset_child`), `docs/naming/st0b.md` (m7-subrec55 section) | released |
+| lane3 | m7-subrec78 r1: m7-subrec78 r1 (st09 sub-record typing, first pass): `src/ovl/st09/text_801178B4.c` (MATCHING bodies only), `docs/naming/st09.md` (one new section at its end) | live |
 
 ## Coordination point: `game_80037534.c`
 
