@@ -656,3 +656,15 @@ First sub-record typing pass over `src/ovl/st1d/text_8010F180.c`. No renames or 
 Kept raw: signed colour tests and mixed signed-load updates; unsigned +0xAC animation-byte stores (the shared `anim_id` is signed);
 the two FAKEMATCH bodies; codegen-warning sites; owner extents passed to callees; the frozen `D_800B51C4` line; and shared carry-list
 sites for unsigned packet halfwords and shot fixed-point high halves. The new colour view is always based on the owner record.
+
+## m7-subrec76 r1: existing actor group flag halfword
+
+`Stg_actor_charge_at_player` and `Stg_actor_back_off_and_fire` reuse the existing
+`StgGrp328.f00` (`u16`, actor +0x328) for their flag tests and masked updates.
+Both functions read it with `lhu` and update it with `sh`; charge reads at
+0x801060A8/0x801060C0/0x801062AC, back-off at 0x80106490 (BASE linked st1d ELF,
+MJS 261209-005007-dae8ba). Four raw accesses become member accesses; no new type,
+field, or symbol name. The owner-derived group pointer and all other accesses
+stay as before. The signed countdown accesses, codegen-warning sites, frozen
+player-position lines, owner extents, FAKEMATCH bodies and shared-header carries
+remain outside this change.
