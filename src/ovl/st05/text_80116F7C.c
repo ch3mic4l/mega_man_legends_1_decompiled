@@ -2082,7 +2082,7 @@ s32 Bearing_between_vec(VECTOR *a, VECTOR *b);
  * Bearing_between_vec twice on either execution path (three static call sites; caching one bearing result changes 34 listing lines and shrinks the function from 172 to 108 bytes). The twin st0b:Stg_actor_faces_player has the same bytes. */
 s32 Stg_actor_faces_player(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    VECTOR *pos = (VECTOR *)((u8 *)rec + 0x1C); /* PS1-layout */
+    VECTOR *pos = (VECTOR *)&((StgMove *)rec)->fix; /* the 16.16 position, as the player's fix beside it */
 
     if ((rec->f56 - Bearing_between_vec(pos, (VECTOR *)&pl->fix) < 0
              ? Bearing_between_vec(pos, (VECTOR *)&pl->fix) - rec->f56
