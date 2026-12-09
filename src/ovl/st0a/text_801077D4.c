@@ -462,7 +462,7 @@ void Stg_talk_npc_step(StgRec *r) {
 void Stg_npc_set_turn_rate(StgRec *r, s32 sel) {
     s32 t;
     s32 sv;
-    u16 v;
+    u32 v;
     u8 *blk;
 
     v = (u16)r->f362;
@@ -475,7 +475,7 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 sel) {
             v = 0x10;
         }
         if (t & 2) {
-            sv = (s16)v;
+            sv = (s16)v; /* NEEDED: removing the signed narrowing changes 3 lines, 136 -> 132 B (formlint, MJS 261209-025830-a1c0a0). */
             v = -sv;
         }
     }
