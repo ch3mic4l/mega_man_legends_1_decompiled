@@ -430,8 +430,8 @@ def test_subrec79_shape_u8_local_index_stores_to_s8_fields_are_cast_sign(tmp_pat
     # a load of key elsewhere would not waive it either: the rule is strict for stores
     out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
     assert len(out) == 2, out
-    assert any("w->key +0x8 sb cast-sign: declared s8, replaced w[4] (BASE u8): keep the access raw" in x for x in out), out
-    assert any("w->f09 +0x9 sb cast-sign: declared s8, replaced w[5] (BASE u8)" in x for x in out), out
+    assert any("WArea.key +0x4 sb cast-sign: declared s8, replaced w[4] (BASE u8): keep the access raw" in x for x in out), out
+    assert any("WArea.f09 +0x5 sb cast-sign: declared s8, replaced w[5] (BASE u8)" in x for x in out), out
 
 
 def test_same_sign_replacement_of_a_u8_local_index_view_passes(tmp_path):
@@ -445,7 +445,7 @@ def test_u16_local_plain_cast_index_load_to_s16_field_is_cast_sign(tmp_path):
     repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": BASE_C + base_c.replace('#include "rec.h"\n', "")})
     tip2 = commit(repo, {"src/ovl/zz/a.c": BASE_C + tip_c.replace('#include "rec.h"\n', "")}, "tip2")
     out = findings(repo, tip, tip2, {"ld2": [("lh", 2)]})
-    assert len(out) == 1 and "r->cnt +0x2 - cast-sign: declared s16, replaced p[1] (BASE u16)" in out[0], out
+    assert len(out) == 1 and "Rec.cnt +0x2 - cast-sign: declared s16, replaced p[1] (BASE u16)" in out[0], out
 
 
 def test_a_walking_scalar_pointer_is_no_view(tmp_path):
@@ -471,4 +471,4 @@ def test_a_store_over_an_undecidable_char_view_keeps_the_proving_load_waiver(tmp
     tip = commit(repo, {"src/ovl/zz/c.c": CHAR_TIP}, "tip")
     assert findings(repo, base, tip, {"st": [("sb", 1)], "ld": [("lbu", 1)]}) == []
     out = findings(repo, base, tip, {"st": [("sb", 1)], "ld": [("lb", 1)]})
-    assert len(out) == 1 and "r->f1 +0x1 sb cast-sign: declared u8, replaced *(char *)((u8 *)r + 0x1) (signedness undecidable)" in out[0], out
+    assert len(out) == 1 and "Rec.f1 +0x1 sb cast-sign: declared u8, replaced *(char *)((u8 *)r + 0x1) (signedness undecidable)" in out[0], out
