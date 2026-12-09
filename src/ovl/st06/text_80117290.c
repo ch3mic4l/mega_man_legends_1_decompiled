@@ -809,11 +809,11 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
             piece->f03 = 3;
             piece->f02 = 0;
             piece->fB8 = PS1_A(D_800B5558);
-            *(u16 *)((u8 *)piece + 0x14) = owner->f180[St06_flyer_piece_joints[n]].vx; /* PS1-layout */
-            *(u16 *)((u8 *)piece + 0x16) = owner->f180[St06_flyer_piece_joints[n]].vy; /* PS1-layout */
-            *(u16 *)((u8 *)piece + 0x18) = owner->f180[St06_flyer_piece_joints[n]].vz; /* PS1-layout */
-            *(s32 *)&fxrot->ang = 0; /* PS1-layout */
-            *((s32 *)&fxrot->ang + 1) = 0; /* PS1-layout */
+            piece->pos.x = owner->f180[St06_flyer_piece_joints[n]].vx;
+            piece->pos.y = owner->f180[St06_flyer_piece_joints[n]].vy;
+            piece->pos.z = owner->f180[St06_flyer_piece_joints[n]].vz;
+            STG_SET_HALF_PAIR(fxrot->ang.vx, fxrot->ang.vy, 0, 0);
+            STG_SET_HALF_PAIR(fxrot->ang.vz, fxrot->ang.pad, 0, 0);
             fxrot->ang.vx = (owner->rot_x + St06_flyer_piece_rot_x[n]) & 0xFFF;
             if (n < 3) {
                 fxrot->ang.vy = (owner->f56 + 0x400) & 0xFFF; /* f56 is read again in the other arm, not cached: a local gives 8 differing lines (376 -> 360 B) */
@@ -2527,7 +2527,7 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
-/* The track actor's record seen through its cell block (PS1-layout: offsets from the record start; StgRec keeps words and bytes
+/* The track actor's record seen through its cell block (offsets from the record start; StgRec keeps words and bytes
  * there): Stg_track_actor_turn_corner and Stg_route_check_entry address it as cell (FAKEMATCH Stg_track_place_record keeps its cast). */
 typedef struct {
     u8 pad0[0xCC];
@@ -2846,7 +2846,7 @@ void Stg_track_actor_tilt_to_ground(StgRec *rec, s32 sample_span) {
 
 extern s16 St06_track_cell_sequence_lengths[][4];
 
-/* The route block StgSubCC (stgrec.h) at its record offset 0xCC (PS1-layout: offsets from the record start; StgRec keeps words and bytes
+/* The route block StgSubCC (stgrec.h) at its record offset 0xCC (offsets from the record start; StgRec keeps words and bytes
  * there): Stg_cell_select_next and Stg_route_actor_step address it as cc. */
 typedef struct {
     u8 pad0[0xCC];
@@ -3434,7 +3434,7 @@ typedef struct {
     s16 f08;        /* 0x08 (fC4), the box number */
 } St04Blk;
 PS1_LAYOUT(St04Blk, 0xA);
-/* The waypoint walker's record seen through that block (PS1-layout: offsets from the record start; StgRec keeps words there). */
+/* The waypoint walker's record seen through that block (offsets from the record start; StgRec keeps words there). */
 typedef struct {
     u8 pad0[0xBC];
     St04Blk blk; /* 0xBC */
