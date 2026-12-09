@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc functest func_8003AC24. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.functest.func_8003AC24-asm_model-1"
   kind: "baseline"
@@ -13,5 +13,5 @@
   function: "asm_model"
   text: "line +4: `m[0x80] ^= 1; /* a stray store in the margin before the table */` offsets a byte view of a record (`m[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "5702c355e0cf9a3b6811fa276d60034825944b00266406d1b536ff00bcb260b2"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

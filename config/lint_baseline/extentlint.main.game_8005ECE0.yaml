@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # main game_8005ECE0. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-main.game_8005ECE0-Player_order_swap-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "Player_order_swap"
   text: "line +5: `elem_i[0x454] = elem_j[0x454];` offsets a byte view of a record (`elem_i[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "f463f1e4e9d946f72a284eb45a765047be891c98e9b3966edf99bc3713fb3f70"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-main.game_8005ECE0-Player_order_swap-2"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "Player_order_swap"
   text: "line +6: `elem_j[0x454] = saved;` offsets a byte view of a record (`elem_j[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "f463f1e4e9d946f72a284eb45a765047be891c98e9b3966edf99bc3713fb3f70"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-main.game_8005ECE0-Start_buster_screen_step-1"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "Start_buster_screen_step"
   text: "line +16: `state[1]++;` offsets a byte view of a record (`state[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "d97ccbd4caea9cf2947d411bf7de9ab27b34e0d1cfd9b29b4f450f1385e19625"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-main.game_8005ECE0-Start_buster_screen_step-2"
   kind: "baseline"
@@ -43,7 +43,7 @@
   function: "Start_buster_screen_step"
   text: "line +22: `state[1]++;` offsets a byte view of a record (`state[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "d97ccbd4caea9cf2947d411bf7de9ab27b34e0d1cfd9b29b4f450f1385e19625"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-main.game_8005ECE0-Start_buster_screen_step-3"
   kind: "baseline"
@@ -53,7 +53,7 @@
   function: "Start_buster_screen_step"
   text: "line +3: `switch ((s8)state[1]) {` offsets a byte view of a record (`state[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "d97ccbd4caea9cf2947d411bf7de9ab27b34e0d1cfd9b29b4f450f1385e19625"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-main.game_8005ECE0-Start_buster_screen_step-4"
   kind: "baseline"
@@ -63,7 +63,7 @@
   function: "Start_buster_screen_step"
   text: "line +8: `state[1]++;` offsets a byte view of a record (`state[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "d97ccbd4caea9cf2947d411bf7de9ab27b34e0d1cfd9b29b4f450f1385e19625"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-main.game_8005ECE0-Start_confirm_return_to_title-1"
   kind: "baseline"
@@ -73,7 +73,7 @@
   function: "Start_confirm_return_to_title"
   text: "line +15: `state[1]++;` offsets a byte view of a record (`state[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a606aeb367052d4ad10f3504f0af2fec7597190970285e223e00a70510397822"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-main.game_8005ECE0-Start_confirm_return_to_title-2"
   kind: "baseline"
@@ -83,7 +83,7 @@
   function: "Start_confirm_return_to_title"
   text: "line +5: `switch ((s8)state[1]) {` offsets a byte view of a record (`state[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a606aeb367052d4ad10f3504f0af2fec7597190970285e223e00a70510397822"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-main.game_8005ECE0-Start_confirm_return_to_title-3"
   kind: "baseline"
@@ -93,7 +93,7 @@
   function: "Start_confirm_return_to_title"
   text: "line +8: `state[1]++;` offsets a byte view of a record (`state[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a606aeb367052d4ad10f3504f0af2fec7597190970285e223e00a70510397822"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-main.game_8005ECE0-Start_reset_player_if_changed-1"
   kind: "baseline"
@@ -103,5 +103,5 @@
   function: "Start_reset_player_if_changed"
   text: "line +7: `if (snap[0xB] != ((PL_WORK *)player)->f170) {` offsets a byte view of a record (`snap[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "df297f7d9b72d0bd99367cac4fdfee49cefa73c58f2eed4934f918ac6e2107cc"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

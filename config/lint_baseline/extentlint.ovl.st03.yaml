@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st03. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-ovl.st03-Stg_area_handler_run-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "Stg_area_handler_run"
   text: "Stg_area_handler_run: `extern TitleCtl D_800989F8;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800989F8[];`, or the record type's array) and pass the array"
   body_sha256: "c0f50c676c187290d5cd34482bc68faa19977a2a12b55f0cde53177e8aad8af9"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st03-St03_init_skip_52A_scene_scripts_and_actors-1"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "St03_init_skip_52A_scene_scripts_and_actors"
   text: "line +7: `rec[6] = rec[6] & 0xDF;` offsets a byte view of a record (`rec[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "196c2a1954eae93a746030d84478f7494dcb1c1da80427e6b2b98f0a02dac999"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st03-Stg_roamer_frame-1"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "Stg_roamer_frame"
   text: "line +27: `tp = (StgPos *)((u8 *)sub + 0xC);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "dbbaa72a0038012f6be73afd94a2173e325a75adfa33ca9337af135cf52e7cf9"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st03-Stg_tile_cube_init-1"
   kind: "baseline"
@@ -43,5 +43,5 @@
   function: "Stg_tile_cube_init"
   text: "line +4: `func_8002F9C4((u8 *)o, (u8 *)o + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "4c7a9a4792727e4648f88217dd690e2b4482aa7723fe2987cd24dd742c44692b"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

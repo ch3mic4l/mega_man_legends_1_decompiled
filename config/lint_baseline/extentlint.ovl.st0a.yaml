@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st0a. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-ovl.st0a-Stg_rowtab_create-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "Stg_rowtab_create"
   text: "line +19: `rec[2] = 0x12;` offsets a byte view of a record (`rec[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "12af09040d2ff4cc3f4b424b00aeb9477153b7b05d575b022661d6e79f7a1455"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st0a-Stg_rowtab_create-2"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "Stg_rowtab_create"
   text: "line +20: `rec[3] = 2;` offsets a byte view of a record (`rec[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "12af09040d2ff4cc3f4b424b00aeb9477153b7b05d575b022661d6e79f7a1455"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st0a-Stg_rowtab_create-3"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "Stg_rowtab_create"
   text: "line +22: `rec[4] = 0;` offsets a byte view of a record (`rec[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "12af09040d2ff4cc3f4b424b00aeb9477153b7b05d575b022661d6e79f7a1455"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st0a-Stg_rowtab_create-4"
   kind: "baseline"
@@ -43,7 +43,7 @@
   function: "Stg_rowtab_create"
   text: "line +26: `rec[6] |= 0x20;` offsets a byte view of a record (`rec[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "12af09040d2ff4cc3f4b424b00aeb9477153b7b05d575b022661d6e79f7a1455"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st0a-Stg_rowtab_create-5"
   kind: "baseline"
@@ -53,7 +53,7 @@
   function: "Stg_rowtab_create"
   text: "line +45: `entry[4] = 0;` offsets a byte view of a record (`entry[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "12af09040d2ff4cc3f4b424b00aeb9477153b7b05d575b022661d6e79f7a1455"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st0a-Stg_rowtab_create-6"
   kind: "baseline"
@@ -63,7 +63,7 @@
   function: "Stg_rowtab_create"
   text: "line +46: `entry[5] = 0;` offsets a byte view of a record (`entry[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "12af09040d2ff4cc3f4b424b00aeb9477153b7b05d575b022661d6e79f7a1455"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st0a-Stg_rowtab_create-7"
   kind: "baseline"
@@ -73,5 +73,5 @@
   function: "Stg_rowtab_create"
   text: "line +47: `*(s16 *)(entry + 6) = 0;` offsets a byte view of a record (`entry + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "12af09040d2ff4cc3f4b424b00aeb9477153b7b05d575b022661d6e79f7a1455"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

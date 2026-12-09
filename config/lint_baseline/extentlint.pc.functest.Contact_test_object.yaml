@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc functest Contact_test_object. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.functest.Contact_test_object-scratch_ok-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "scratch_ok"
   text: "line +5: `memcpy(t + 0x124, init + 0x124, 12);` offsets a byte view of a record (`init + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "95a57df4edbe95964616d35c8822a291395196d34af0aac27d0cde7fa21231e7"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.Contact_test_object-scratch_ok-2"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "scratch_ok"
   text: "line +6: `t[0xF6] = init[0xF6];` offsets a byte view of a record (`init[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "95a57df4edbe95964616d35c8822a291395196d34af0aac27d0cde7fa21231e7"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.Contact_test_object-scratch_ok-3"
   kind: "baseline"
@@ -33,5 +33,5 @@
   function: "scratch_ok"
   text: "line +7: `t[0xF7] = init[0xF7];` offsets a byte view of a record (`init[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "95a57df4edbe95964616d35c8822a291395196d34af0aac27d0cde7fa21231e7"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

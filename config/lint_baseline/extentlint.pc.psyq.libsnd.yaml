@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc psyq libsnd. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.psyq.libsnd-SsVabOpenHeadSticky-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "SsVabOpenHeadSticky"
   text: "line +16: `ps = le16(head + 0x12);` offsets a byte view of a record (`head + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "4cdd38c60905e86198d5c2d082317aa78ac2f26bfc389f67f7bd798f0e0ba50d"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.psyq.libsnd-SsVabOpenHeadSticky-2"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "SsVabOpenHeadSticky"
   text: "line +17: `vs = le16(head + 0x16);` offsets a byte view of a record (`head + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "4cdd38c60905e86198d5c2d082317aa78ac2f26bfc389f67f7bd798f0e0ba50d"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.psyq.libsnd-le16-1"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "le16"
   text: "line +1: `return (u32)p[0] | (u32)p[1] << 8;` offsets a byte view of a record (`p[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "9a1838809e8754852ee94797f1d4afe1cb4867f59187d0d6db6655e14531ddcf"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.psyq.libsnd-le32-1"
   kind: "baseline"
@@ -43,5 +43,5 @@
   function: "le32"
   text: "line +1: `return le16(p) | le16(p + 2) << 16;` offsets a byte view of a record (`p + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "eafde9fd4308d31e1426eae3b730dd186e148363f2653207c91751b982ebb41d"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

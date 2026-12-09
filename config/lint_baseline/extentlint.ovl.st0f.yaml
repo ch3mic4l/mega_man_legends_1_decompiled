@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st0f. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-ovl.st0f-St0f_flag_1FF_set_with_flags_27_207_spawn-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "St0f_flag_1FF_set_with_flags_27_207_spawn"
   text: "St0f_flag_1FF_set_with_flags_27_207_spawn: `extern s32 D_800989FC;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800989FC[];`, or the record type's array) and pass the array"
   body_sha256: "07e25b1773e19288a7db3d90e40563a603fd66bcaf3972ed22fd3d258b37f17a"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st0f-St0f_init_turn_sequence_actor-1"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "St0f_init_turn_sequence_actor"
   text: "St0f_init_turn_sequence_actor: `extern s32 D_801060F8;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_801060F8[];`, or the record type's array) and pass the array"
   body_sha256: "59b88a457069efefba3a52f6c6420e90ce48824478242fb9b1c7d84a94569d77"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st0f-St0f_install_scratchpad_tables-1"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "St0f_install_scratchpad_tables"
   text: "St0f_install_scratchpad_tables: `extern s32 D_80104A24;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_80104A24[];`, or the record type's array) and pass the array"
   body_sha256: "61514d853cfa8f635dc0f1f18219ff8c98df45ffd1903a47561843ca8255de8b"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st0f-St0f_init_talk_npc-1"
   kind: "baseline"
@@ -43,5 +43,5 @@
   function: "St0f_init_talk_npc"
   text: "St0f_init_talk_npc: `extern s32 D_80106138;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_80106138[];`, or the record type's array) and pass the array"
   body_sha256: "549c738caeac7aa0b4190e0b80801414eeb46e4af08f4303c31dc97f9720df11"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

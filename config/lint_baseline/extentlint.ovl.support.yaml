@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl support. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-ovl.support-Support_roll_enhance_weapon_cursor-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "Support_roll_enhance_weapon_cursor"
   text: "line +13: `if ((s32)*(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) >= 13) {` builds a record view at a byte offset without the `/* PS1-layout */` tag: add it (and say what the view spans)"
   body_sha256: "50e3f96faf5bb4bd305282152999e6be2669e60eb4f92141d74b0a7b64d09973"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.support-Support_roll_enhance_weapon_cursor-2"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "Support_roll_enhance_weapon_cursor"
   text: "line +14: `*(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) = 0;` builds a record view at a byte offset without the `/* PS1-layout */` tag: add it (and say what the view spans)"
   body_sha256: "50e3f96faf5bb4bd305282152999e6be2669e60eb4f92141d74b0a7b64d09973"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.support-Support_roll_enhance_weapon_cursor-3"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "Support_roll_enhance_weapon_cursor"
   text: "line +16: `if ((s32)*(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) < 0) {` builds a record view at a byte offset without the `/* PS1-layout */` tag: add it (and say what the view spans)"
   body_sha256: "50e3f96faf5bb4bd305282152999e6be2669e60eb4f92141d74b0a7b64d09973"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.support-Support_roll_enhance_weapon_cursor-4"
   kind: "baseline"
@@ -43,5 +43,5 @@
   function: "Support_roll_enhance_weapon_cursor"
   text: "line +17: `*(u32 *)((u8 *)Support_view_or_scroll_frames + 0x56) = 12;` builds a record view at a byte offset without the `/* PS1-layout */` tag: add it (and say what the view spans)"
   body_sha256: "50e3f96faf5bb4bd305282152999e6be2669e60eb4f92141d74b0a7b64d09973"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

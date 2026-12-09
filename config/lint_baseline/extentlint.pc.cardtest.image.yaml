@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc cardtest image. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.cardtest.image-card_image-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "card_image"
   text: "line +35: `printf(\"card-image %s\\n\", argv[0]);` offsets a byte view of a record (`argv[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "e5989bbec0b0cddc4f9fe01ff84a3c917d16751b901bb0bbd33de64f913d36af"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cardtest.image-card_image-2"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "card_image"
   text: "line +4: `if (argc < 3 || (strcmp(argv[0], \"read\") != 0 && strcmp(argv[0], \"write\") != 0)) {` offsets a byte view of a record (`argv[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "e5989bbec0b0cddc4f9fe01ff84a3c917d16751b901bb0bbd33de64f913d36af"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cardtest.image-card_image-3"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "card_image"
   text: "line +51: `rc = writing ? do_write(argv + 3, argc - 3) : do_read(argv + 3, argc - 3);` offsets a byte view of a record (`argv + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "e5989bbec0b0cddc4f9fe01ff84a3c917d16751b901bb0bbd33de64f913d36af"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cardtest.image-card_image-4"
   kind: "baseline"
@@ -43,7 +43,7 @@
   function: "card_image"
   text: "line +59: `rc = save_images(argv[1], argv[2], dest);` offsets a byte view of a record (`argv[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "e5989bbec0b0cddc4f9fe01ff84a3c917d16751b901bb0bbd33de64f913d36af"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cardtest.image-card_image-5"
   kind: "baseline"
@@ -53,7 +53,7 @@
   function: "card_image"
   text: "line +7: `writing = argv[0][0] == 'w';` offsets a byte view of a record (`argv[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "e5989bbec0b0cddc4f9fe01ff84a3c917d16751b901bb0bbd33de64f913d36af"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cardtest.image-card_image-6"
   kind: "baseline"
@@ -63,7 +63,7 @@
   function: "card_image"
   text: "line +9: `rc = preflight_outputs(argv[1], argv[2], dest);` offsets a byte view of a record (`argv[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "e5989bbec0b0cddc4f9fe01ff84a3c917d16751b901bb0bbd33de64f913d36af"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cardtest.image-parse_spec-1"
   kind: "baseline"
@@ -73,7 +73,7 @@
   function: "parse_spec"
   text: "line +10: `*name = end + 1;` offsets a byte view of a record (`end + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "4e4ed1ae8164e227ca93bde0ddd4af9070bca13d1ac32d3b0155b6a008a76464"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cardtest.image-parse_spec-2"
   kind: "baseline"
@@ -83,5 +83,5 @@
   function: "parse_spec"
   text: "line +21: `p = end + 1;` offsets a byte view of a record (`end + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "4e4ed1ae8164e227ca93bde0ddd4af9070bca13d1ac32d3b0155b6a008a76464"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

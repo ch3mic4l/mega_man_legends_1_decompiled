@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc functest func_8002C8CC. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.functest.func_8002C8CC-functest_func_8002C8CC-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "functest_func_8002C8CC"
   text: "line +14: `put16(a + 0x14, 0x1111);` offsets a byte view of a record (`a + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "3c4fabb6886cfb054140967e77f344dfb0ea9aa99ef5294942361389ebd86a30"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.func_8002C8CC-functest_func_8002C8CC-2"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "functest_func_8002C8CC"
   text: "line +15: `put16(a + 0x16, 0xFFFB);` offsets a byte view of a record (`a + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "3c4fabb6886cfb054140967e77f344dfb0ea9aa99ef5294942361389ebd86a30"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.func_8002C8CC-functest_func_8002C8CC-3"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "functest_func_8002C8CC"
   text: "line +16: `put16(a + 0x18, 0x3333);` offsets a byte view of a record (`a + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "3c4fabb6886cfb054140967e77f344dfb0ea9aa99ef5294942361389ebd86a30"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.func_8002C8CC-functest_func_8002C8CC-4"
   kind: "baseline"
@@ -43,7 +43,7 @@
   function: "functest_func_8002C8CC"
   text: "line +17: `put16(a + 0x56, 0xABCD);` offsets a byte view of a record (`a + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "3c4fabb6886cfb054140967e77f344dfb0ea9aa99ef5294942361389ebd86a30"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.func_8002C8CC-functest_func_8002C8CC-5"
   kind: "baseline"
@@ -53,7 +53,7 @@
   function: "functest_func_8002C8CC"
   text: "line +18: `a[0x76] = 1;` offsets a byte view of a record (`a[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "3c4fabb6886cfb054140967e77f344dfb0ea9aa99ef5294942361389ebd86a30"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.func_8002C8CC-functest_func_8002C8CC-6"
   kind: "baseline"
@@ -63,7 +63,7 @@
   function: "functest_func_8002C8CC"
   text: "line +37: `put16(p + 0x14, 0x2222);` offsets a byte view of a record (`p + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "3c4fabb6886cfb054140967e77f344dfb0ea9aa99ef5294942361389ebd86a30"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.func_8002C8CC-functest_func_8002C8CC-7"
   kind: "baseline"
@@ -73,7 +73,7 @@
   function: "functest_func_8002C8CC"
   text: "line +38: `put16(p + 0x16, 0x0007);` offsets a byte view of a record (`p + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "3c4fabb6886cfb054140967e77f344dfb0ea9aa99ef5294942361389ebd86a30"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.func_8002C8CC-functest_func_8002C8CC-8"
   kind: "baseline"
@@ -83,7 +83,7 @@
   function: "functest_func_8002C8CC"
   text: "line +39: `put16(p + 0x18, 0x4444);` offsets a byte view of a record (`p + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "3c4fabb6886cfb054140967e77f344dfb0ea9aa99ef5294942361389ebd86a30"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.func_8002C8CC-functest_func_8002C8CC-9"
   kind: "baseline"
@@ -93,5 +93,5 @@
   function: "functest_func_8002C8CC"
   text: "line +40: `p[0x76] = 1;` offsets a byte view of a record (`p[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "3c4fabb6886cfb054140967e77f344dfb0ea9aa99ef5294942361389ebd86a30"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

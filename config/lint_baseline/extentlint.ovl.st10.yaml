@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st10. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-ovl.st10-St10_flag_1FF_set_with_flag_21B_spawn-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "St10_flag_1FF_set_with_flag_21B_spawn"
   text: "St10_flag_1FF_set_with_flag_21B_spawn: `extern s32 D_800989FC;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800989FC[];`, or the record type's array) and pass the array"
   body_sha256: "2dba65e737c8639a662e25aa61b6f51b1e70893bdc34745aa2e17de4a2d55b7c"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st10-Stg_event_object_init-1"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "Stg_event_object_init"
   text: "line +34: `func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "4761d7e9a98bcec2dcfa168970ff09f04f12433a6fef586f0ebec91a3315f580"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st10-Stg_event_object_init-2"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "Stg_event_object_init"
   text: "line +6: `func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "4761d7e9a98bcec2dcfa168970ff09f04f12433a6fef586f0ebec91a3315f580"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st10-Stg_tile_cube_init-1"
   kind: "baseline"
@@ -43,7 +43,7 @@
   function: "Stg_tile_cube_init"
   text: "line +4: `func_8002F9C4((u8 *)o, (u8 *)o + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "18f0b5cbe293704f0c7e8d114498c9d733ebcc70b751cc12f8ecf7c078becd5d"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st10-Stg_award_a_init-1"
   kind: "baseline"
@@ -53,5 +53,5 @@
   function: "Stg_award_a_init"
   text: "line +11: `func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "c2eff33b8781d2d8d3410d2291b55a04f40c15e9eb1439fb40b021e6372d868e"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

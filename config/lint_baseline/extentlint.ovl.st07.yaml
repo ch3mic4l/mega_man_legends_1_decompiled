@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st07. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-ovl.st07-Stg_area_row_handler_run-1"
   kind: "baseline"
@@ -13,7 +13,7 @@
   function: "Stg_area_row_handler_run"
   text: "Stg_area_row_handler_run: `extern TitleCtl D_800989F8;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800989F8[];`, or the record type's array) and pass the array"
   body_sha256: "3d8fd5218249da66692e93ab63e0870ba27d7c9799af7ebaa53864e1347db4ae"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st07-Title_step_actor_modes_3_4-1"
   kind: "baseline"
@@ -23,7 +23,7 @@
   function: "Title_step_actor_modes_3_4"
   text: "line +10: `obj[0xA] = 0;` offsets a byte view of a record (`obj[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "945f29c224927bfef688c8c572b43eac02af96ff77f6d6271974c9463029294d"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st07-Title_step_actor_modes_3_4-2"
   kind: "baseline"
@@ -33,7 +33,7 @@
   function: "Title_step_actor_modes_3_4"
   text: "line +14: `obj[9] = 4;` offsets a byte view of a record (`obj[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "945f29c224927bfef688c8c572b43eac02af96ff77f6d6271974c9463029294d"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st07-Title_step_actor_modes_3_4-3"
   kind: "baseline"
@@ -43,7 +43,7 @@
   function: "Title_step_actor_modes_3_4"
   text: "line +15: `obj[0xA] = 0;` offsets a byte view of a record (`obj[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "945f29c224927bfef688c8c572b43eac02af96ff77f6d6271974c9463029294d"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st07-Title_step_actor_modes_3_4-4"
   kind: "baseline"
@@ -53,7 +53,7 @@
   function: "Title_step_actor_modes_3_4"
   text: "line +5: `obj[0xC] = 0;` offsets a byte view of a record (`obj[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "945f29c224927bfef688c8c572b43eac02af96ff77f6d6271974c9463029294d"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st07-Title_step_actor_modes_3_4-5"
   kind: "baseline"
@@ -63,5 +63,5 @@
   function: "Title_step_actor_modes_3_4"
   text: "line +9: `obj[9] = 3;` offsets a byte view of a record (`obj[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "945f29c224927bfef688c8c572b43eac02af96ff77f6d6271974c9463029294d"
-  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
