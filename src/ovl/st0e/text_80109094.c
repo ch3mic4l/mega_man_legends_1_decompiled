@@ -385,7 +385,7 @@ void St0e_dispatch_spinning_object(ObjHdr *hdr) {
 /* f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
  * func_80031618(); each non-NULL object address goes to St0e_spinning_object_effect_slots[i] and its bytes 0, 2, 3 and 0xC are set to 1,
  * 0x18, 0 and f01. Then o = Pool_take_classE0_object(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
- * o[8]++, f0D++ and the record's word at +0x48 = its address. f08++ runs in every case. */
+ * o[8]++, f0D++ and the record's child word (StgChildLinkRec.child, +0x48) = its address. f08++ runs in every case. */
 void Stg_spin_object_init(StgRec *rec) {
     u32 i;
     u8 *o;
@@ -428,7 +428,7 @@ void Stg_spin_object_init(StgRec *rec) {
         OW(o2, 0x4C) = 0;
         o2[8]++;
         rec->f0D++;
-        OW((u8 *)rec, 0x48) = PS1_A(o2); /* PS1-layout */
+        ((StgChildLinkRec *)rec)->child = PS1_A(o2);
     }
     rec->f08++;
 }
@@ -461,7 +461,7 @@ void Stg_spin_object_release(StgRec *rec) {
 
     Pool_defer_classE0_free((u8 *)rec);
     if (rec->f0D != 0) {
-        Pool_defer_classE0_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x48))); /* PS1-layout */
+        Pool_defer_classE0_free(PS1_P(u8, ((StgChildLinkRec *)rec)->child));
     }
     i = 0;
     do {
