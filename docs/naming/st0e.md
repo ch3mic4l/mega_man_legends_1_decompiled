@@ -733,3 +733,17 @@ is stored with `sw` by `Stg_watch_update` and read with `lw` by `Stg_watch_spawn
 The spawn handler stores `key` and `f09` with `sb` at area +8/+9 (record
 +0x1C/+0x1D). No new type or field is introduced. The initialization site's
 codegen warning and raw signed byte stores remain unchanged.
+
+## m7-subrec85 r1: second-pass existing views (2026-12-09)
+
+No new field, type or name. `Stg_actor_face_player_fadeout` takes its second
+colour-byte pointer directly from `St0eColourRec.colour.g` at record +0x65,
+rather than stepping outside the `f64` halfword's first-byte view. Its unsigned
+byte reads are `lbu` (0x80104248 and 0x8010427C); its stores are `sb`
+(0x8010428C and 0x80104298). The signed red test retains its original byte view.
+`Stg_actor_hop_step` uses the existing `St0eRecC4` for the word store (`s32 fC4`,
+`sw 0(s1)` at 0x80104404) and flag read (`u8 fCA`, `lbu 6(s1)` at
+0x80104408). Both fields already exist; no new two-reader claim is made.
+The focused linked-ELF survey is MJS 261209-050625-ed2091 at 8d2f37dae1.
+Signed colour loads, the codegen-sensitive tint ramp, owner extents, descriptor
+bytes and the rejected single-reader leaper fields stay raw.

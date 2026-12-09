@@ -1117,8 +1117,8 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     } else {
         sub->f4E = (sub->f4E + (obj->vel_x >> 2)) & 0xFFF;
     }
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = *(u16 *)((u8 *)sub + 0x4E);
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)((u8 *)sub + 0x4E) * 2;
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = *(u16 *)((u8 *)sub + 0x4E); /* PS1-layout: NEEDED; typed f4E makes ST05 four bytes short (subrec84). */
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)((u8 *)sub + 0x4E) * 2; /* PS1-layout: same codegen constraint. */
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x80, 0x200, 1);
