@@ -13,7 +13,7 @@ and every swarm worker reads it on each turn): details live in the docs it names
    without asking, after each merged gate (reviewed, `make check` green; user 2026-10-02, 2026-12-05); with `config/local/orch.local.yaml`
    `automerge: {push: true}` the automerge service pushes the gates it merges, the orchestrator pushes hand merges (user 2026-12-08). Coders,
    reviewers and swarm workers never push. Nobody force-pushes.
-3. From M3 on, **`make check` must be green before every commit** (byte-identical rebuild); a commit of documents only (none a path `covered()` in `tools/reportaudit.py` accepts; RETRO-Q1, user 2026-12-04) is exempt, the next code commit and the tip are not. Per commit that is the code-only commit gate (`tools/mjs/gate.py --kind commit`: make check's code parts), or the full `make check` for a commit touching a packer input; the full `make check` runs at every tip and final gate (GATECODE-Q1 (b), user 2026-12-09).
+3. From M3 on, **`make check` must be green at each commit's revision before it merges** (byte-identical rebuild); a commit of documents only (none a path `covered()` in `tools/reportaudit.py` accepts; RETRO-Q1, user 2026-12-04) is exempt, the next code commit and the tip are not. Per commit that is the code-only commit gate (`tools/mjs/gate.py --kind commit`: make check's code parts), or the full `make check` for a commit touching a packer input; the full `make check` runs at every tip and final gate (GATECODE-Q1 (b), user 2026-12-09).
 4. **Stop and ask the user** at decision gates (`docs/PLAN.md`, "Decision gates") and before any `sudo`
    or other system change. The user runs `sudo` commands themselves.
 5. The user's disc image `disks/us/MEGAMAN_LEGENDS.chd` is read-only. Never modify or delete it.
