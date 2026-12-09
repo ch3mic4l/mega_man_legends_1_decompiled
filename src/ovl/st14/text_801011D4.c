@@ -2601,7 +2601,7 @@ extern u32 St14_actor_frame_handlers[];
  * The hit word +0x33C is cleared every frame. */
 void Stg_actor_frame_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h; /* PS1-layout */
-    StgGrp328 *grp;
+    u8 *grp;
 
     rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2610,7 +2610,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     rec->f15E = 0x4210;
     rec->f32A = rand();
     PS1_FN(StgU8Fn, St14_actor_frame_handlers[rec->f08])((u8 *)rec);
-    grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    grp = (u8 *)rec + 0x328; /* PS1-layout: the sub-record at +0x328, kept as bytes for the unsigned +8 read below (StgGrp328's f08 is s16); its other fields go through a StgGrp328 view */
     if (rec->prev_anim_id != *(u8 *)&rec->anim_id) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->anim_id, 0);
     } else {
@@ -2619,11 +2619,11 @@ void Stg_actor_frame_update(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    if ((rec->f00 & 1) && (grp->f00 & 4)) {
-        *(SVECTOR *)((u8 *)grp + 0xC) = rec->f180[0]; /* PS1-layout: an 8-byte copy into the group's bytes at +0xC (no typed member) */
-        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)grp + 0x14 /* PS1-layout */, (u16)grp->f08 | 0x4880000, 0x800000, 0);
+    if ((rec->f00 & 1) && (((StgGrp328 *)grp)->f00 & 4)) {
+        *(SVECTOR *)(grp + 0xC) = rec->f180[0]; /* PS1-layout: an 8-byte copy into the group's bytes at +0xC (no typed member) */
+        func_800341BC(grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, grp + 0x14 /* PS1-layout */, *(u16 *)(grp + 8) /* PS1-layout: an unsigned read (lhu); the group's f08 is s16 */ | 0x4880000, 0x800000, 0);
     }
-    grp->f14 = 0;
+    ((StgGrp328 *)grp)->f14 = 0;
 }
 
 void Chase_init(u8 *, u8, u32);
@@ -2708,19 +2708,19 @@ extern u32 St14_actor_mode_handlers[];
  * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
 void Stg_actor_mode_update(u8 *h) {
     StgRec *rec = (StgRec *)h; /* PS1-layout */
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout: the sub-record at +0x328, kept as bytes for the mixed-sign +0xA and +0x38 accesses below; its other fields go through a StgGrp328 view */
     StgFx *fx;
 
     if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec) != 0) {
         rec->f328 |= 0x10;
     } else {
-        grp->f00 &= 0xFFEF;
+        ((StgGrp328 *)grp)->f00 &= 0xFFEF;
     }
-    if (grp->f00 & 2) {
+    if (((StgGrp328 *)grp)->f00 & 2) {
         Stg_actor_take_hit(rec);
     }
     PS1_FN(StgFn, St14_actor_mode_handlers[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 24 lines */
-    if (grp->f00 & 1) {
+    if (((StgGrp328 *)grp)->f00 & 1) {
         switch (rec->f09) {
         case 1:
             rec->f09 = rec->f0E;
@@ -2728,14 +2728,14 @@ void Stg_actor_mode_update(u8 *h) {
         case 6:
             if (rec->f6E < 0x33) {
                 rec->f09 = 5;
-            } else if (grp->f00 & 0x10) {
+            } else if (((StgGrp328 *)grp)->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
             }
             break;
         default:
-            if (grp->f00 & 0x10) {
+            if (((StgGrp328 *)grp)->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
@@ -2744,30 +2744,30 @@ void Stg_actor_mode_update(u8 *h) {
         }
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
-        grp->f00 &= 0xFFFE;
+        ((StgGrp328 *)grp)->f00 &= 0xFFFE;
     }
-    if (grp->f34 != 0) {
-        grp->f34 -= 1;
+    if (((StgGrp328 *)grp)->f34 != 0) {
+        ((StgGrp328 *)grp)->f34 -= 1;
     }
-    if (grp->f36 != 0) {
-        grp->f36 -= 1;
+    if (((StgGrp328 *)grp)->f36 != 0) {
+        ((StgGrp328 *)grp)->f36 -= 1;
     }
-    if ((s16)grp->f0A != 0) {
-        grp->f0A -= 1;
+    if (*(s16 *)(grp + 0xA) != 0) { /* PS1-layout: signed accesses (lh); the group's f0A is u16 */
+        *(s16 *)(grp + 0xA) -= 1; /* PS1-layout */
     }
-    if (grp->f00 & 0x40) {
-        grp->f38 -= 1;
-        if ((s16)grp->f38 < 0) {
+    if (((StgGrp328 *)grp)->f00 & 0x40) {
+        ((StgGrp328 *)grp)->f38 -= 1;
+        if (*(s16 *)(grp + 0x38) < 0) { /* PS1-layout: a signed read (lh); the group's f38 is u16 */
             fx = (StgFx *)func_80031618();
-            grp->f40 = PS1_A(fx);
+            ((StgGrp328 *)grp)->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, grp->f40)->f2 = 0x80; /* NEEDED: grp->f40 is reread at each of the three uses (cached in a local: 8 differing lines, 612 -> 604 B) */
-                PS1_P(StgFx, grp->f40)->f3 = 0x41;
-                PS1_P(StgFx, grp->f40)->f38 = rec->pos;
+                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->f2 = 0x80; /* NEEDED: the group's f40 is reread at each of the three uses (cached in a local: 8 differing lines, 612 -> 604 B) */
+                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->f3 = 0x41;
+                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->f38 = rec->pos;
             }
             func_80031824((u8 *)rec);
-            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180 /* PS1-layout */, grp->f06);
+            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180 /* PS1-layout */, ((StgGrp328 *)grp)->f06);
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180) /* PS1-layout */);
         }
     }
