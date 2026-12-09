@@ -108,3 +108,23 @@ def test_template_triggers_both_rules(case, monkeypatch):
     brief = BRIEF.rstrip() + ' `tools/protectlint.py --range BASE..TIP`\n'
     assert rp.protected_lines(tree, base, tip, 1, brief)[0][0][0] == 'X3'
     assert check(case, '## Checks\nnone\n', brief)[0][0] == 'X4'
+
+
+def test_mjs_record_command_range_and_log_wrapper(case):
+    body = evidence(case)
+    path = case[0] / '.team/m7-x-r1-subreclint.txt'
+    raw = path.read_text().replace(f'# range: {case[1]}..{case[2]}', '# range: ')
+    path.write_text(raw.replace('# ---\n', '# ---\nmjs-entry: starting\n') + 'mjs-entry: exit=0\n')
+    assert check(case, body) == []
+    path.write_text(raw.replace(f'--range {case[1]}..{case[2]}', '--range unknown..unknown'))
+    assert check(case, body)
+
+
+def test_lint_integration(case, monkeypatch):
+    tree, base, tip = case
+    brief = BRIEF.rstrip() + ' `tools/protectlint.py --range BASE..TIP`\n'
+    monkeypatch.setattr(rp.protectlint, 'range_findings', lambda *a, **k: (['x'], [], {'protected': 1, 'files': 1}))
+    monkeypatch.setattr(rp.protectlint, 'fmt', lambda r: 'src/a.c:1 protected')
+    text = f'# m7-x r1\nReview range: `{base}..{tip}`\n## Checks\nnone\nTested: {tip}\nSTATUS: DONE\n'
+    rules = {r for r, _, _ in rp.lint_text(text, brief, tree)}
+    assert {'X3', 'X4'} <= rules

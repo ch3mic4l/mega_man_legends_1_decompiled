@@ -2711,10 +2711,15 @@ def subrec_evidence(tree, base, tip, lines, brief, runs):
     ranges = [tuple(x.split("..")) for x in H7_RANGE_RE.findall(quoted) if ".." in x]
     if not any(same_rev(tree, a, base) and same_rev(tree, b, tip) for a, b in ranges):
         return fail(number, "Checks must name the review range BASE..tip")
+    def run_range(o):
+        if o.get("range"):
+            return o["range"]
+        spans = [tuple(x.split("..")) for x in H7_RANGE_RE.findall(o.get("command") or "") if ".." in x]
+        return spans[0] if len(set(spans)) == 1 else (None, None)
+
     candidates = [o for o in runs.of("subreclint") if o.get("mjs_job") and o.get("rev")
                   and same_rev(tree, o["rev"], tip) and _finished(o) and o.get("dirty") == "0"
-                  and o.get("range") and same_rev(tree, o["range"][0], base)
-                  and same_rev(tree, o["range"][1], tip)
+                  and same_rev(tree, run_range(o)[0], base) and same_rev(tree, run_range(o)[1], tip)
                   and re.search(r"(?<![\w-])" + re.escape(o["mjs_job"]) + r"(?![\w-])", quoted)]
     for o in candidates:
         try:
