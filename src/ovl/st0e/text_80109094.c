@@ -2383,7 +2383,7 @@ void Stg_effect_init_lifetime(StgRec *r) {
 
 /* The rising sprite effect's mover halfwords (the st0b twin is St0bRiseFx): position x/y/z at 0x1C..0x20 and velocity x/y/z plus
  * the vertical acceleration at 0x28..0x2E, all unsigned halfwords (lhu in both readers, Stg_effect_rise_to_apex and
- * Stg_effect_fade_step; the apex test reads vel_y back as signed by an explicit cast). */
+ * Stg_effect_fade_step; the signed apex test stays raw as required by subrec52). */
 typedef struct {
     u8 pad00[0x1C];
     u16 x;       /* 0x1C */
@@ -2402,6 +2402,7 @@ PS1_LAYOUT(St0eRiseFx, 0x30);
  * += +0x2C, all halfwords). Once the vertical velocity is no longer negative (it has stopped rising, negative Y is
  * up) f08++ moves on to the fade step. */
 void Stg_effect_rise_to_apex(StgRec *r) {
+    u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
     u32 sum_2a;
 
     ((St0eRiseFx *)r)->x = ((St0eRiseFx *)r)->x + ((St0eRiseFx *)r)->vel_x;
@@ -2409,7 +2410,7 @@ void Stg_effect_rise_to_apex(StgRec *r) {
     ((St0eRiseFx *)r)->vel_y = sum_2a;
     ((St0eRiseFx *)r)->y = ((St0eRiseFx *)r)->y + sum_2a;
     ((St0eRiseFx *)r)->z = ((St0eRiseFx *)r)->z + ((St0eRiseFx *)r)->vel_z;
-    if ((s16)((St0eRiseFx *)r)->vel_y >= 0) {
+    if ((s16)*(u16 *)(b + 0x2A) >= 0) { /* PS1-layout: record +0x2A: a halfword inside f28 */
         r->f08 = r->f08 + 1;
     }
 }
