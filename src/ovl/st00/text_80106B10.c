@@ -1505,7 +1505,7 @@ void Stg_timed_spin(StgRec *rec) {
  * (func_80048E6C); a step of more than 0x20 up or down puts back the previous position. Sets group flags 5 at the end.
  * Also in st09. */
 void Stg_timed_ground_walk(StgRec *rec) {
-    u16 *fl = (u16 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    St00TurnState *turnState = (St00TurnState *)rec->f4E0;
     s32 v;
     s32 d;
 
@@ -1514,33 +1514,33 @@ void Stg_timed_ground_walk(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 4;
         rec->vel_x = 0;
-        fl[2] = 0x1C;
-        fl[4] = 0;
-        fl[0] &= 0xFFFB;
+        turnState->countdown = 0x1C;
+        turnState->f08 = 0;
+        turnState->flags &= 0xFFFB;
         /* fallthrough */
     case 1:
-        fl[2]--;
-        if ((s16)fl[2] <= 0) {
-            fl[0] |= 5;
+        turnState->countdown--;
+        if ((s16)turnState->countdown <= 0) {
+            turnState->flags |= 5;
         }
         func_8002FEA4((u8 *)rec, (s32)((u32)(s32)rec->vel_x << 3), 0, 0);
         func_8004B414((u8 *)rec);
         v = func_80048E6C((u8 *)rec);
-        ((StgMove *)rec)->pos.y = v; /* PS1-layout */
-        ((StgMove *)rec)->fix.y = (s32)((u32)v << 0x10); /* PS1-layout */
-        d = ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y; /* PS1-layout */
+        ((StgMove *)rec)->pos.y = v;
+        ((StgMove *)rec)->fix.y = (s32)((u32)v << 0x10);
+        d = ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 return;
             }
             /* the copy is written in both arms (a shared tail or a goto does not match) */
-            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2; /* PS1-layout */
-            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2; /* PS1-layout */
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             return;
         }
-        if (((StgMove *)rec)->pos2.y - ((StgMove *)rec)->pos.y >= 0x21) { /* PS1-layout */
-            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2; /* PS1-layout */
-            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2; /* PS1-layout */
+        if (((StgMove *)rec)->pos2.y - ((StgMove *)rec)->pos.y >= 0x21) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
         return;
     }
