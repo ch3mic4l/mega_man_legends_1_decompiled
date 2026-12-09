@@ -731,7 +731,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *obj) {
 void Stg_actor4e0_hit_stagger(StgRec *rec) {
     StgLiftSub *sub;
 
-    sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    sub = LIFT_SUB(rec);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -773,7 +773,7 @@ void Stg_actor4e0_hit_knock_up(StgRec *rec) {
     s32 hit;
     u16 ground;
 
-    sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    sub = LIFT_SUB(rec);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -1070,20 +1070,12 @@ s32 Stg_actor4e0_pick_wander(StgRec *obj) {
     return 1;
 }
 
-/* The sub-record at 0x4E0 as this handler uses it (PS1-layout: flags at 0, a counter at 0x0A). */
-typedef struct {
-    u16 flags;      /* 0x00 */
-    u8 pad02[8];
-    s16 f0A;        /* 0x0A */
-} StgSub4E0;
-PS1_LAYOUT(StgSub4E0, 0x0C);
-
 /* Hit test on the hit word at +0x4F4 (low 24 bits the damage, mask 0x38000000 a real hit): takes it from f6E; once f6E
  * is gone the hits add up in f0A, and at the kind's threshold the actor staggers (f09 6 or 7) or, in the air, bursts,
  * is released and drops a pickup row (Pool_defer_class40_free, Stage_pickup_drop_row); sounds 0xA0..0xA3, flash f15E 0x7FFF. Returns 1.
  * Also in st13. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
-    StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    StgLiftSub *sub = LIFT_SUB(rec);
     u32 hitword = LIFT_SUB(rec)->f14;
     s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */
     StgFx *fx;
@@ -1235,7 +1227,7 @@ void Stg_step_sequence_triggers_ab(StgRec *a) {
         St00_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
         Stg_start_sequence_b(a, t->f4);
         St00_sequence_b_trigger_cursor += 6;
     }
@@ -1820,7 +1812,7 @@ void Stg_step_sequence_triggers_sprite(StgRec *a) {
         St00_sprite_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sprite_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
         Stg_start_sprite_sequence_b(a, t->f4);
         St00_sprite_sequence_b_trigger_cursor += 6;
     }
@@ -2233,7 +2225,7 @@ void Stg_step_sequence_triggers_sprite_alt(StgRec *a) {
         D_801224A0 += 6;
     }
     t = PS1_P(StgTrig, D_801224A4);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
         Stg_start_sprite_alt_sequence_b(a, t->f4);
         D_801224A4 += 6;
     }
