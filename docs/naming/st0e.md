@@ -741,9 +741,11 @@ colour-byte pointer directly from `St0eColourRec.colour.g` at record +0x65,
 rather than stepping outside the `f64` halfword's first-byte view. Its unsigned
 byte reads are `lbu` (0x80104248 and 0x8010427C); its stores are `sb`
 (0x8010428C and 0x80104298). The signed red test retains its original byte view.
-`Stg_actor_hop_step` uses the existing `St0eRecC4` for the word store (`s32 fC4`,
-`sw 0(s1)` at 0x80104404) and flag read (`u8 fCA`, `lbu 6(s1)` at
-0x80104408). Both fields already exist; no new two-reader claim is made.
+The attempted `Stg_actor_hop_step` reuse of `St0eRecC4` was restored to its
+original raw form on resume: subreclint could not resolve the macro-defined
+layout for the word store and flag read (MJS 261209-054128-31c7e0, two
+unproven accesses). Its raw word store and flag read remain carried; no new
+field or two-reader claim is made.
 The focused linked-ELF survey is MJS 261209-050625-ed2091 at 8d2f37dae1.
 Signed colour loads, the codegen-sensitive tint ramp, owner extents, descriptor
 bytes and the rejected single-reader leaper fields stay raw.
