@@ -1011,12 +1011,12 @@ void Stg_burst_object_init(StgRec *r) {
     *(u16 *)(b + 0x30) = 0;
     *(u16 *)(b + 0x32) = 0;
     *(u16 *)(b + 0x34) = 0;
-    *b |= 6;
+    r->f00 |= 6;
     RotMatrixYXZ((SVECTOR *)(b + 0x30) /* PS1-layout */, (MATRIX *)(b + 0x18) /* PS1-layout */);
     func_8002F9C4(b, b + 3 /* PS1-layout: record flags byte +3 */);
-    *(u8 *)(b + 8) = 1;
-    *(u8 *)(b + 9) = 0;
-    *(u32 *)(b + 0x40) = 0x2C808080;
+    r->f08 = 1;
+    r->f09 = 0;
+    r->f40 = 0x2C808080;
     Stg_dispatch_held_burst_phase(r);
 }
 
