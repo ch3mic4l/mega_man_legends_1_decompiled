@@ -4620,7 +4620,7 @@ void St0b_init_homing_trail(StgRec *rec) {
     rec->f00 |= 2;
     rec->f1C = (u32)(s32)rec->pos.x << 0x10; /* matching form: pos.x read twice (a cached local: 32 differing lines, 520 -> 516 B) */
     rec->fC4 = 0;
-    *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0);
     trail_head->y = rec->pos.y; /* matching form: pos.y read twice (a cached local: 15 differing lines, 520 -> 516 B) */
     trail_head->z = rec->pos.z; /* matching form: pos.z read twice (a cached local: 20 differing lines, 520 -> 516 B) */
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
@@ -4636,7 +4636,7 @@ void St0b_init_homing_trail(StgRec *rec) {
     ((St0bHomingTrailRec *)rec)->trail[4] = ((St0bHomingTrailRec *)rec)->trail[3];
     trail_head->u = St0b_homing_trail_uvs[0].u;
     trail_head->v = St0b_homing_trail_uvs[0].v;
-    *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
+    ((St0bSpriteRec *)rec)->sprite_size = 0x64;
     rec->vel_x = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->vel_y = 0;
     rec->vel_z = (u32)(-rcos(rec->f56) * 5) >> 1;
