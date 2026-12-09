@@ -2527,13 +2527,21 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
+/* The track actor's record seen through its cell block (PS1-layout: offsets from the record start; StgRec keeps words and bytes
+ * there): Stg_track_actor_turn_corner and Stg_route_check_entry address it as cell (FAKEMATCH Stg_track_place_record keeps its cast). */
+typedef struct {
+    u8 pad0[0xCC];
+    StgSubCCCell cell; /* 0xCC */
+} St06TrackCellRec;
+PS1_LAYOUT(St06TrackCellRec, 0xE8);
+
 /* Track actor step 2: advances the blend fDE by (f44 * 3) >> 5 and places the record on the track (Stg_track_place_record); once it
  * passes 0x400 the actor turns a quarter (left or right by cell flag 0x10), is put on the next cell's edge, takes the next cell
  * (Stg_cell_select_next) and goes back to step 1. */
 void Stg_track_actor_turn_corner(StgRec *rec, u32 dispatch_arg) {
     s8 side; /* asm sign-extends with sll/sra 24; widening gives 23 differing lines, 496 / 508 B */
     u32 direction;
-    StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
+    StgSubCCCell *cell = &((St06TrackCellRec *)rec)->cell;
 
     Stg_route_update_speed((u8 *)rec);
     rec->fE0 = 0x7FFF;
@@ -2582,7 +2590,7 @@ void Stg_track_actor_turn_corner(StgRec *rec, u32 dispatch_arg) {
  * the next cell, Stg_cell_select_next advances the entry and this step returns 0. */
 s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
-    StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
+    StgSubCCCell *sub = &((St06TrackCellRec *)record_bytes)->cell;
     u8 direction; /* A word changes 24 lines, 456 -> 452 B. */
     u8 turn_bit; /* A word changes 22 lines, 456 -> 452 B. */
     s16 cell_z; /* s32 changes 20 lines at 456 B. */
