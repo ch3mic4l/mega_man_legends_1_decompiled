@@ -271,13 +271,27 @@ extern u32 St0a_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
 void Stg_spark_entry_step_and_draw(void *, s32, s32);
 
+/* The sparks effect's group table (PS1-layout): six group levels from byte 4 (lbu in Stg_spark_groups_step_six, Stg_spark_groups_step and
+ * Stg_spark_groups_step_six_always), a counter word at 0x0C (lw in Stg_spark_groups_step_six_always, which adds 1 to it each call, and in
+ * Stg_spark_step_slow_rise) and six groups of eight StgSpark entries from 0x14 (0x80 bytes a group). The bytes before 4 and the word at 0x10
+ * each have one reader in this file and stay unnamed. */
+typedef struct {
+    u8 pad0[0x4];
+    u8 level[6];        /* 0x04: group i's level (its entry count is level >> 3; it rises to 0x40, drops to 7 when off) */
+    u8 padA[0x2];
+    s32 fC;             /* 0x0C: a call counter */
+    u8 pad10[0x4];
+    StgSpark grp[6][8]; /* 0x14 */
+} StgSparkTab;
+PS1_LAYOUT(StgSparkTab, 0x314);
+
 /* Per-frame update of a table of six spark groups. Group i (i < 3: kind 1, else kind 2; byte 0 of the table is rewritten with the kind each time) is
  * switched on by mask 0x01, 0x02 or 0x04 of the record byte at 0x0C (i = 0..2) or 0x0D (i = 3..5). A group that is on calls Stg_spark_entry_step_and_draw(tab, i, j) for
  * j below its count / 8 and then raises the count byte (table byte 4 + i) by 1, up to 0x40. A group that is off and has a count of 8 or more resets the
  * count to 7 and zeroes bytes 4..7 of each of its 8 entries (16-byte entries at 0x14 + i * 0x80). */
 void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
     u8 *record_bytes = (u8 *)rec; /* the table calls this as (StgRec *, s32 *); the bytes are read through byte views */
-    u8 *table_bytes = (u8 *)tab;
+    StgSparkTab *t = (StgSparkTab *)tab;
     u8 on = 0;
     u8 i; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
@@ -285,7 +299,7 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
     StgSpark *e;
 
     for (i = 0; i < 6; i++) {
-        table_bytes[0] = (i < 3) ? 1 : 2; /* PS1-layout */
+        ((u8 *)t)[0] = (i < 3) ? 1 : 2; /* PS1-layout: the kind byte (one reader, Stg_spark_entry_step_and_draw) */
         switch (i) {
         case 0:
             on = record_bytes[0xC] & 1; /* PS1-layout */
@@ -307,18 +321,18 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) {
             break;
         }
         if (on) {
-            n = (table_bytes + i)[4] >> 3; /* PS1-layout */
+            n = t->level[i] >> 3;
             for (j = 0; j < n; j++) {
-                Stg_spark_entry_step_and_draw(table_bytes, i, j);
+                Stg_spark_entry_step_and_draw(t, i, j);
             }
-            if ((table_bytes + i)[4] < 0x40) { /* PS1-layout */
-                (table_bytes + i)[4]++;
+            if (t->level[i] < 0x40) {
+                t->level[i]++;
             }
         } else {
-            if ((table_bytes + i)[4] >= 8) { /* PS1-layout */
-                (table_bytes + i)[4] = 7;
+            if (t->level[i] >= 8) {
+                t->level[i] = 7;
                 for (j = 0; j < 8; j++) {
-                    e = (StgSpark *)(table_bytes + 0x14 + i * 0x80 + j * 0x10); /* PS1-layout: entry j of group i, 16-byte entries from 0x14 */
+                    e = &t->grp[i][j];
                     e->phase = 0;
                     e->step = 0;
                     e->life = 0;
@@ -338,7 +352,7 @@ void Stg_spark_groups_step(StgRec *r, s32 *tbl) { /* the table's type; the bytes
     u8 n;
     StgSpark *e;
 
-    for (i = 0; i < ((u8 *)tbl)[3]; i++) { /* PS1-layout */
+    for (i = 0; i < ((u8 *)tbl)[3]; i++) { /* PS1-layout: the group count byte (one reader) */
         switch (i) {
         case 0:
             on = ((u8 *)r)[0xC] & 1; /* PS1-layout */
@@ -360,18 +374,18 @@ void Stg_spark_groups_step(StgRec *r, s32 *tbl) { /* the table's type; the bytes
             break;
         }
         if (on) {
-            n = ((u8 *)tbl + i)[4] >> 3; /* PS1-layout */
+            n = ((StgSparkTab *)tbl)->level[i] >> 3;
             for (j = 0; j < n; j++) {
                 Stg_spark_entry_step_and_draw(tbl, i, j);
             }
-            if (((u8 *)tbl + i)[4] < 0x40) { /* PS1-layout */
-                ((u8 *)tbl + i)[4]++;
+            if (((StgSparkTab *)tbl)->level[i] < 0x40) {
+                ((StgSparkTab *)tbl)->level[i]++;
             }
         } else {
-            if (((u8 *)tbl + i)[4] >= 8) { /* PS1-layout */
-                ((u8 *)tbl + i)[4] = 7;
+            if (((StgSparkTab *)tbl)->level[i] >= 8) {
+                ((StgSparkTab *)tbl)->level[i] = 7;
                 for (j = 0; j < 8; j++) {
-                    e = (StgSpark *)((u8 *)tbl + 0x14 + i * 0x80 + j * 0x10); /* PS1-layout: entry j of group i, 16-byte entries from 0x14 */
+                    e = &((StgSparkTab *)tbl)->grp[i][j];
                     e->phase = 0;
                     e->step = 0;
                     e->life = 0;
@@ -389,15 +403,15 @@ void Stg_spark_groups_step_six_always(StgRec *r, s32 *tbl) { /* the table's type
     u8 n;
 
     for (i = 0; i < 6; i++) {
-        n = ((u8 *)tbl + i)[4] >> 3; /* PS1-layout */
+        n = ((StgSparkTab *)tbl)->level[i] >> 3;
         for (j = 0; j < n; j++) {
             Stg_spark_entry_step_and_draw(tbl, i, j);
         }
-        if (((u8 *)tbl + i)[4] < 0x40) { /* PS1-layout */
-            ((u8 *)tbl + i)[4]++;
+        if (((StgSparkTab *)tbl)->level[i] < 0x40) {
+            ((StgSparkTab *)tbl)->level[i]++;
         }
     }
-    tbl[3]++;
+    ((StgSparkTab *)tbl)->fC++;
 }
 
 extern u32 St0a_spark_motion_handlers[];
@@ -412,7 +426,7 @@ typedef void StgSlotArgFn(StgSpark *, s32);
 void Stg_spark_entry_step_and_draw(void *table_state, s32 group_index, s32 slot_index) {
     u8 *r = (u8 *)table_state;
     s32 bit = group_index & 0xFF; /* mask kept: without it the andi is dropped (1 differing line) */
-    StgSpark *slot = (StgSpark *)(r + (((u32)bit << 7) + 0x14) + ((slot_index & 0xFF) << 4)); /* PS1-layout */
+    StgSpark *slot = &((StgSparkTab *)r)->grp[bit][slot_index & 0xFF];
 
     /* PS1-layout: record bytes 0, 1, 0xB and the word at 0x10 */
     PS1_FN(StgSlotFn, St0a_spark_motion_handlers[(s8)r[0]])((StgRec *)r, slot);
@@ -562,7 +576,7 @@ void Stg_spark_step_slow_rise(StgRec *rec, StgSpark *spark) {
         spark->life = spark->life - 1; /* written out: `life--` keeps the value in a register instead of reloading it for the test */
         spark->fC = spark->fC - 1;
         if (spark->life == 0) {
-            if (*(s32 *)((u8 *)rec + 0xC) /* PS1-layout */ >= 0x12D) {
+            if (((StgSparkTab *)rec)->fC >= 0x12D) { /* rec is the group table (St0a_spark_motion_handlers are called with it) */
                 spark->phase = 2;
             } else {
                 spark->phase = 0;
@@ -844,7 +858,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type St0a_turning_actor_handlers i
             rec->f15E = 0x7FFF;
         }
     }
-    if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
+    if (Scene_work.f00 == 0) {
         PS1_FN(StgFn, St0a_turning_actor_mode_handlers[rec->f09])(rec);
     }
     Actor_anim_step_pose(rec);
@@ -2002,6 +2016,44 @@ void Stg_step_woods_turning_actor(ObjHdr *header) {
     func_80032488(actor);
 }
 
+/* The woods boss's block from 0x440 (PS1-layout; it lies over StgRec's tail from 0x440, StgRec's own f440 and pad442):
+ * one layout for every function of this file that reads the block (Stg_woods_boss_step, St0a_woods_boss_release, the mode
+ * handlers). Each 8-byte slot after a position (f14, g50, g60, the rows of f90) is the hit word area func_800341BC fills;
+ * St0a_woods_boss_obj_call clears its first word each frame. */
+typedef struct {
+    u16 f0;         /* 0x440, flag word */
+    u16 f2;         /* 0x442, a random value (St0a_woods_boss_pick_next_attack reads its low 4 bits) */
+    u16 f4;         /* 0x444, the mode handlers' counter */
+    s16 f6;         /* 0x446, a second counter (Stg_woods_boss_step_defeat) */
+    u8 pad8[0x2];
+    s16 fA;         /* 0x44A */
+    StgPos pos;     /* 0x44C, the saved copy of the position */
+    u32 f14;        /* 0x454, its hit word (func_800341BC) */
+    u8 pad18[0x28];
+    s16 f40;        /* 0x480, a countdown (lh in every reader) */
+    u16 f42;        /* 0x482, an angle */
+    u16 f44;        /* 0x484, an angle */
+    s16 f46;        /* 0x486 */
+    StgPos g48;     /* 0x488, a point given to func_800341BC */
+    u32 g50[2];     /* 0x490, its hit word area (func_800341BC's sixth argument) */
+    StgPos g58;     /* 0x498, a point given to func_800341BC */
+    u32 g60[2];     /* 0x4A0, its hit word area (func_800341BC's sixth argument) */
+    StgPos pos68;   /* 0x4A8, a working copy of the position (its w halfword also holds a turn rate) */
+    StgPos32 fix70; /* 0x4B0, its fixed-point form */
+    u32 f80;        /* 0x4C0, the address of a bound object (a record of the func_800318D8 pool) */
+    u32 f84;        /* 0x4C4, the address of a second bound object */
+    u8 pad88[0x8];
+    u8 f90[0x58];   /* 0x4D0, six 16-byte rows given to func_800341BC (the last one ends at fE8) */
+    u32 fE8[2];     /* 0x528, two child records (told to end with byte +0xA = 2) */
+    s16 fF0;        /* 0x530 */
+    u16 fF2;        /* 0x532, the HP-gauge flags */
+    s16 fF4;        /* 0x534 */
+    s16 fF6;        /* 0x536, the blink counter */
+    s16 fF8;        /* 0x538 */
+    u8 padFA[0x2];
+} StgWoodsBossBlk;
+PS1_LAYOUT(StgWoodsBossBlk, 0xFC);
+
 extern u32 St0a_woods_boss_handlers[];
 
 /* Per-frame entry of a record: calls the handler St0a_woods_boss_handlers[f08], then clears the words at 0x454, 0x490 and 0x4A0 and the six words at 0x4D0, 0x4E0, ...
@@ -2031,7 +2083,7 @@ extern u32 D_8009884C;
  * most of the +0x440 block and takes shades from the descriptor D_8009884C[f02] (bytes 0xE and 8, << 5). Then f08 = 1, f09 = 0,
  * animation 0 starts (func_800322A8) and Stg_woods_boss_step runs. */
 void St0a_woods_boss_init(StgRec *rec) {
-    u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
+    StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout: the woods boss block */
     u8 *slot;
     s32 i;
     s32 shade;
@@ -2056,43 +2108,43 @@ void St0a_woods_boss_init(StgRec *rec) {
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
-    *(u16 *)blk = 0x180C; /* PS1-layout: f440, written through blk like the rest of the block (rec->f440 changes the base register) */
-    *(u16 *)(blk + 0xF2) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x4) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x8) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x14) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x50) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x54) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x60) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x64) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x80) = 0; /* PS1-layout */
-    *(u32 *)(blk + 0x84) = 0; /* PS1-layout */
-    *(u16 *)(blk + 0x40) = 0; /* PS1-layout */
-    *(u16 *)(blk + 0xF6) = 0; /* PS1-layout */
-    for (i = 1, slot = blk + 4; i >= 0; i--, slot -= 4) { /* PS1-layout */
-        *(u32 *)(slot + 0xE8) = 0; /* PS1-layout */
+    blk->f0 = 0x180C; /* through blk like the rest of the block (rec->f440 changes the base register) */
+    blk->fF2 = 0;
+    STG_SET_HALF_PAIR(blk->f4, blk->f6, 0, 0); /* one sw clears both */
+    *(u32 *)((u8 *)blk + 0x8) = 0; /* PS1-layout: pad8 and fA (pad8 has no reader) */
+    blk->f14 = 0;
+    *(u32 *)((u8 *)blk + 0x18) = 0; /* PS1-layout: pad18 (no reader) */
+    *(u32 *)((u8 *)blk + 0x50) = 0; /* PS1-layout: g50, no reader in this file */
+    *(u32 *)((u8 *)blk + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)blk + 0x60) = 0; /* PS1-layout: g60, no reader in this file */
+    *(u32 *)((u8 *)blk + 0x64) = 0; /* PS1-layout */
+    blk->f80 = 0;
+    blk->f84 = 0;
+    blk->f40 = 0;
+    blk->fF6 = 0;
+    for (i = 1; i >= 0; i--) {
+        blk->fE8[i] = 0;
     }
     for (i = 0; i < 6; i++) {
-        slot = blk + i * 0x10;
+        slot = (u8 *)blk + i * 0x10; /* PS1-layout: the rows of f90 */
         *(u32 *)(slot + 0x90) = 0; /* PS1-layout */
         *(u32 *)(slot + 0x94) = 0; /* PS1-layout */
     }
-    Chase_init(blk + 0x24, 0, -0x320); /* PS1-layout */
-    *(u16 *)(blk + 0x42) = 0xC00; /* PS1-layout */
-    *(u16 *)(blk + 0x44) = (rec->f56 + 0xC00) & 0xFFF; /* PS1-layout */
+    Chase_init((u8 *)blk + 0x24, 0, -0x320); /* PS1-layout: an owner extent (pad18) */
+    blk->f42 = 0xC00;
+    blk->f44 = (rec->f56 + 0xC00) & 0xFFF;
     /* matching form: the descriptor D_8009884C[f02] is read again for each byte (a cached f02: 12 differing lines, 468 -> 452 B) */
     shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xE] << 5; /* PS1-layout: entry of the table, byte +0xE */
-    *(u16 *)(blk + 0xF0) = 0; /* PS1-layout */
-    *(u16 *)(blk + 0xF4) = shade; /* PS1-layout */
-    *(u16 *)(blk + 0x46) = shade; /* PS1-layout */
+    blk->fF0 = 0;
+    blk->fF4 = shade;
+    blk->f46 = shade;
     base_shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] << 5; /* PS1-layout: entry of the table, byte +8 */
     rec->f6E = base_shade;
     rec->f78 = 0;
     rec->f10 = 0;
     rec->fB0 = base_shade;
     rec->fB2 = base_shade;
-    *(u16 *)(blk + 0xF8) = rec->f6E; /* PS1-layout */
+    blk->fF8 = rec->f6E;
     rec->f08 = 1;
     rec->f09 = 0;
     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* one sh clears both */
@@ -2121,40 +2173,6 @@ s32 St0a_woods_boss_damage_take(StgRec *arg0);
 extern u32 St0a_woods_boss_mode_handlers[];
 extern SVECTOR St0a_woods_boss_near_point_offsets[];
 
-/* The record's block from 0x440 (PS1-layout; most of it sits in StgRec's padding): the flag word, the saved copy of the position, the fixed-point
- * position made from it, the bound objects' addresses and the HP-gauge flags. */
-typedef struct {
-    u16 f0;         /* 0x440 */
-    u16 f2;         /* 0x442 */
-    u8 pad4[0x6];
-    s16 fA;         /* 0x44A */
-    StgPos pos;     /* 0x44C */
-    u32 f14;        /* 0x454 */
-    u8 pad18[0x28];
-    s16 f40;        /* 0x480 */
-    u16 f42;        /* 0x482 */
-    u8 pad44[0x2];
-    s16 f46;        /* 0x486 */
-    StgPos g48;     /* 0x488 */
-    StgPos g50;     /* 0x490 */
-    StgPos g58;     /* 0x498 */
-    StgPos g60;     /* 0x4A0 */
-    u8 pad68[0x8];
-    StgPos32 fix;   /* 0x4B0 */
-    u32 f80;        /* 0x4C0 */
-    u32 f84;        /* 0x4C4 */
-    u8 pad88[0x8];
-    u8 f90[0x58];   /* 0x4D0 */
-    u32 fE8[2];     /* 0x528 */
-    s16 fF0;        /* 0x530 */
-    u16 fF2;        /* 0x532 */
-    s16 fF4;        /* 0x534 */
-    u8 padF6[0x2];
-    s16 fF8;        /* 0x538 */
-    u8 padFA[0x2];
-} StgRecC0A0;
-PS1_LAYOUT(StgRecC0A0, 0xFC);
-
 /* Per-frame entry of the largest record of this unit (the group at 0x440 is read as v). In order: fAD = fAC; pos, fix and rot go to pos2, fix2 and rot2;
  * the 15 halfwords at 0x186 + 8 * k are set to 0x4210; v->f2 = rand(); Hud_life_gauge_blink_once(). With mask 0x400 of v->f0 the byte 0xB of the entry D_8009884C[f02]
  * is taken off f6E (the mask is cleared) when f6E stays above 0, else it goes into v->f14 together with the mask 0x10000000; mask 0x4000 does the same
@@ -2169,7 +2187,7 @@ PS1_LAYOUT(StgRecC0A0, 0xFC);
  * (filled when it gets one), and the point goes to the record v->fE8[i]), 0x20 and 0x40; and, with or without f00 mask 1, when D_80098A58 is not negative, six checks of fB0 / f46 against fF8 / fF4 (a half, a quarter, any change) that set masks
  * of v->fF2 and call func_80053A08(4, n) once each. */
 void Stg_woods_boss_step(StgRec *record) {
-    StgRecC0A0 *boss = (StgRecC0A0 *)((u8 *)record + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *boss = (StgWoodsBossBlk *)((u8 *)record + 0x440); /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u32 slot_addr;
     s32 slot;
@@ -2316,19 +2334,19 @@ void Stg_woods_boss_step(StgRec *record) {
             if (record->f00 & 1) {
                 if (boss->f0 & 2) {
                     boss->pos = record->pos;
-                    boss->fix.x = (u32)boss->pos.x << 0x10;
-                    boss->fix.y = (u32)boss->pos.y << 0x10;
-                    boss->fix.z = (u32)boss->pos.z << 0x10;
-                    Position_add_rotated_offset((s16 *)&boss->pos, (s32 *)&boss->fix, record->f56, 0xD00, -0x3200, 0);
+                    boss->fix70.x = (u32)boss->pos.x << 0x10;
+                    boss->fix70.y = (u32)boss->pos.y << 0x10;
+                    boss->fix70.z = (u32)boss->pos.z << 0x10;
+                    Position_add_rotated_offset((s16 *)&boss->pos, (s32 *)&boss->fix70, record->f56, 0xD00, -0x3200, 0);
                     func_800341BC((u8 *)&boss->pos, 0x20, 0, 0x8000, record->f01, (u8 *)boss + 0x14 /* PS1-layout */, 0x04080000, 0, 0x80);
                 }
                 if (boss->f0 & 0x800) {
                     for (slot = 0; slot < 6; slot++) {
                         boss->pos = record->pos;
-                        boss->fix.x = (u32)boss->pos.x << 0x10;
-                        boss->fix.y = (u32)boss->pos.y << 0x10;
-                        boss->fix.z = (u32)boss->pos.z << 0x10;
-                        Position_add_rotated_offset((s16 *)&boss->pos, (s32 *)&boss->fix, (record->f56 + boss->f42) & 0xFFF, St0a_woods_boss_near_point_offsets[slot].vx * 0x10, St0a_woods_boss_near_point_offsets[slot].vy * 0x10, St0a_woods_boss_near_point_offsets[slot].vz * 0x10);
+                        boss->fix70.x = (u32)boss->pos.x << 0x10;
+                        boss->fix70.y = (u32)boss->pos.y << 0x10;
+                        boss->fix70.z = (u32)boss->pos.z << 0x10;
+                        Position_add_rotated_offset((s16 *)&boss->pos, (s32 *)&boss->fix70, (record->f56 + boss->f42) & 0xFFF, St0a_woods_boss_near_point_offsets[slot].vx * 0x10, St0a_woods_boss_near_point_offsets[slot].vy * 0x10, St0a_woods_boss_near_point_offsets[slot].vz * 0x10);
                         func_800341BC((u8 *)&boss->pos, 0x40, 0, 0x8000, record->f01, PS1_P(u8, slot * 0x10 + PS1_A(boss) + 0x90) /* PS1-layout: the slot i of 16 bytes from 0x4D0 */, PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xD] /* PS1-layout: descriptor byte +0xD */ | 0x04080000, 0, 0x80);
                         if (!(boss->f0 & 0x1000) && slot < 2) {
                             if (boss->f0 & 0x8000) {
@@ -2401,55 +2419,29 @@ void Stg_woods_boss_step(StgRec *record) {
     }
 }
 
-/* The record's links block from +0x440 (PS1-layout; StgRec ends at 0x398): two parts at +0x4C0, two child records at +0x528. */
-typedef struct {
-    u8 pad00[0x80];
-    u32 part[2];  /* 0x4C0: records of the func_800318D8 pool */
-    u8 pad88[0x60];
-    u32 child[2]; /* 0x528: records told to end (byte +0xA = 2) */
-} StgLinks440;
-PS1_LAYOUT(StgLinks440, 0xF0);
-
 /* Mode 2 of St0a_woods_boss_handlers, the Woods boss's modes (St0a_woods_boss_init is mode 0): releases the boss and what it owns.
  * Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
  * func_800318D8 pool, then gives the record itself back (Pool_defer_class40_free). Any link may be 0. */
 void St0a_woods_boss_release(StgRec *rec) {
-    StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *links = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        if (links->child[i] != 0) {
-            *PS1_P(u8, links->child[i] + 0xA) = 2;
+        if (links->fE8[i] != 0) {
+            *PS1_P(u8, links->fE8[i] + 0xA) = 2;
         }
     }
-    if (links->part[0] != 0) {
-        func_800318D8(PS1_P(u8, links->part[0]));
+    if (links->f80 != 0) {
+        func_800318D8(PS1_P(u8, links->f80));
     }
-    if (links->part[1] != 0) {
-        func_800318D8(PS1_P(u8, links->part[1]));
+    if (links->f84 != 0) {
+        func_800318D8(PS1_P(u8, links->f84));
     }
     Pool_defer_class40_free((u8 *)rec);
 }
 
 /* Slot 3 of the woods boss table St0a_woods_boss_handlers returns without updating the record. */
 void St0a_idle_woods_boss_3(StgRec *r) {}
-
-/* The record's second block from 0x440 (PS1-layout; StgRec ends at 0x398): flag word, counter, three halfwords and a bound object's address. */
-typedef struct {
-    u16 f0;         /* 0x440 */
-    u8 pad2[2];
-    u16 f4;         /* 0x444 */
-    u8 pad6[0x3A];
-    u16 f40;        /* 0x480 */
-    u16 f42;        /* 0x482 */
-    u16 f44;        /* 0x484 */
-    u8 pad46[0x22];
-    StgPos s68;     /* 0x4A8, a scratch position (its w halfword also holds a turn rate) */
-    StgPos32 s70;   /* 0x4B0, its fixed-point form */
-    u32 f80;        /* 0x4C0, the address of a bound object */
-    u32 f84;        /* 0x4C4, the address of a second bound object */
-} StgRecB440;
-PS1_LAYOUT(StgRecB440, 0x88);
 
 s8 St0a_woods_boss_pick_next_attack(StgRec *, u8 *);
 
@@ -2460,7 +2452,7 @@ s8 St0a_woods_boss_pick_next_attack(StgRec *, u8 *);
  * 0x200, turn under 0x80, f80 at most 0x1FFFFF or 0x11FFFFF) or 1 (turn under 0x600). With f0D set: sub f44 = (f56 +
  * f42) & 0xFFF and sub f0 mask 0x01 set. */
 void Stg_woods_boss_choose_attack(StgRec *rec) {
-    StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *r = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 turn; /* the s16 result of func_80031BEC, kept narrow before the absolute-value tests: an s32 local changes the code and the size */
     u32 cnt;
@@ -2522,7 +2514,7 @@ s32 St0a_woods_boss_spawn_child_at_point(StgRec *arg0, s32 arg1);
  * sets fAC = 4 and jumps to state 4; with an object whose byte 0x0C is not 0 it sets fAC = 4, f4 = 0xE and goes to state 3. State 3: counts f4 down and at 0
  * takes 0x80 off byte 0x0C of the object at f80, clears f80 and goes to state 4. State 4: when fA7 is negative, f40 = 0x78 and mask 1 of f0 is set. */
 void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
-    StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *r = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *obj;
     u32 cnt;
@@ -2582,23 +2574,9 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
     }
 }
 
-/* The record's block from 0x440 as Stg_woods_boss_step_circle uses it (PS1-layout): the flag word, the counter, the working copy of the position (0x4A8) and of the
- * fixed-point position (0x4B0), and the flag halfword at 0x532. */
-typedef struct {
-    u16 f0;         /* 0x440 */
-    u8 pad2[2];
-    u16 f4;         /* 0x444 */
-    u8 pad6[0x3A];
-    s16 f40;        /* 0x480 */
-    u16 f42;        /* 0x482 */
-    u16 f44;        /* 0x484 */
-    u8 pad46[0x22];
-    StgPos pos68;   /* 0x4A8 */
-    StgPos32 fix70; /* 0x4B0 */
-    u8 pad80[0x72];
-    u16 fF2;        /* 0x532 */
-} StgRecC440;
-PS1_LAYOUT(StgRecC440, 0xF4);
+
+/* The name the FUNCTIONAL body of Stg_woods_boss_step_circle uses for StgWoodsBossBlk (that body is kept as it is). */
+typedef StgWoodsBossBlk StgRecC440;
 
 extern StgPos St0a_woods_boss_orbit_center[1];
 extern StgPos32 St0a_woods_boss_orbit_center_fix[1];
@@ -2609,7 +2587,7 @@ extern StgPos32 St0a_woods_boss_orbit_center_fix[1];
  * and sound 0xFC again; 0x10 -> 0xA in state 3; state 4 only moves on). States 2, 3 and 4 also add 0x1E, -0x35 and 0x2B to f56 each frame (f42 gets the opposite),
  * and state 3 takes 2 more off f56 when its count ends. State 5: when fA7 is negative, f40 = 0x5A and f0 = (f0 & 0xFF9F) | 1. */
 void Stg_woods_boss_step_orbit(StgRec *rec) {
-    StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *r = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 ang;
     s32 cnt;
 
@@ -2692,7 +2670,7 @@ void St0a_shift_woods_model_parts(StgRec *arg0, s32 arg1);
  * with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down while mask 2 of f0F is set (then state 5, f4 = 0xB, sound 0xF8). State 5, below 0: state 6, mask 2 of
  * f0F and of f0 cleared, f4 = 0xF; in every pass it calls St0a_shift_woods_model_parts(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
 void Stg_woods_boss_step_single_attack(StgRec *rec) {
-    StgRecB440 *r = (StgRecB440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *r = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
     s32 turn;
@@ -2703,7 +2681,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
         rec->anim_id = 0;
         rec->state++;
         r->f4 = 0xF;
-        r->s68.w = (u32)ABS(func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x200)) >> 4; /* the halfword at 0x4AE; ABS calls func_80031BEC twice, as the original does */
+        r->pos68.w = (u32)ABS(func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x200)) >> 4; /* the halfword at 0x4AE; ABS calls func_80031BEC twice, as the original does */
         r->f0 |= 0x2000;
         break;
     case 1:
@@ -2715,7 +2693,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
             r->f0 |= 2;
         }
         if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(rec))) {
-            turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, r->s68.w);
+            turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, r->pos68.w);
             rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
             r->f42 = (r->f42 - turn) & 0xFFF;
             return;
@@ -2798,7 +2776,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
  * instead of once with Pool_take_class20_actor (each one it gets: f00 = 1, f02 = 3, pos = this pos moved by Position_add_rotated_offset(.., f56, 0xD00, -0x3200, 0), f56 = this f56 + (rand() & 0x3FF) + 0x800 - 0x200), then
  * goes to state 4 with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down with no test of mask 2 of f0F, and state 5 does not clear f0F. */
 void Stg_woods_boss_step_spread_attack(StgRec *record) {
-    StgRecB440 *boss = (StgRecB440 *)((u8 *)record + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *boss = (StgWoodsBossBlk *)((u8 *)record + 0x440); /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgRec *shot;
     s32 yaw_step;
@@ -2810,7 +2788,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
         record->anim_id = 0;
         record->state++;
         boss->f4 = 0xF;
-        boss->s68.w = (u32)ABS(func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, 0x200)) >> 4;
+        boss->pos68.w = (u32)ABS(func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, 0x200)) >> 4;
         boss->f0 |= 0x2000;
         break;
     case 1:
@@ -2822,7 +2800,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
             boss->f0 |= 2;
         }
         if ((player->f76 == 0) || (player->fC0 != (s32)PS1_A(record))) {
-            yaw_step = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, boss->s68.w);
+            yaw_step = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, boss->pos68.w);
             record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
             boss->f42 = (boss->f42 - yaw_step) & 0xFFF;
             return;
@@ -2849,15 +2827,15 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
             do {
                 shot = (StgRec *)func_80031518();
                 if (shot != NULL) {
-                    boss->s68 = record->pos;
-                    boss->s70.x = (u32)(s32)record->pos.x << 16;
-                    boss->s70.y = (u32)(s32)record->pos.y << 16;
-                    boss->s70.z = (u32)(s32)record->pos.z << 16;
-                    /* NEEDED: reading r->s68 twice (the call and the copy to obj->pos); a local copy gives 40 differing lines (1000 -> 1032 B) */
-                    Position_add_rotated_offset((s16 *)&boss->s68, (s32 *)&boss->s70, record->f56, 0xD00, -0x3200, 0);
+                    boss->pos68 = record->pos;
+                    boss->fix70.x = (u32)(s32)record->pos.x << 16;
+                    boss->fix70.y = (u32)(s32)record->pos.y << 16;
+                    boss->fix70.z = (u32)(s32)record->pos.z << 16;
+                    /* NEEDED: reading r->pos68 twice (the call and the copy to obj->pos); a local copy gives 40 differing lines (1000 -> 1032 B) */
+                    Position_add_rotated_offset((s16 *)&boss->pos68, (s32 *)&boss->fix70, record->f56, 0xD00, -0x3200, 0);
                     shot->f00 = 1;
                     shot->f02 = 3;
-                    shot->pos = boss->s68;
+                    shot->pos = boss->pos68;
                     /* NEEDED: without the (u16) cast 16 differing lines (1000 -> 996 B) */
                     shot->f56 = (u16)(record->f56 + ((rand() & 0x3FF) + 0x800)) - 0x200;
                 }
@@ -3127,23 +3105,6 @@ void Hud_row_remove_object(void *);
 extern s16 St0a_woods_boss_defeat_effect_forward_offsets[];
 extern s16 St0a_woods_boss_defeat_effect_up_offsets[];
 
-/* The record's block from 0x440 as Stg_woods_boss_step_defeat uses it (PS1-layout): the flag word, the counters at +4 and +6, the working copy of the position (0x4A8)
- * and of the fixed-point position (0x4B0), the flag halfword at 0x532 and the blink counter at 0x536. */
-typedef struct {
-    u16 f0;         /* 0x440 */
-    u8 pad2[2];
-    u16 f4;         /* 0x444 */
-    s16 f6;         /* 0x446 */
-    u8 pad8[0x60];
-    StgPos pos68;   /* 0x4A8 */
-    StgPos32 fix70; /* 0x4B0 */
-    u8 pad80[0x72];
-    u16 fF2;        /* 0x532 */
-    u8 padF4[2];
-    s16 fF6;        /* 0x536 */
-} StgRecD440;
-PS1_LAYOUT(StgRecD440, 0xF8);
-
 /* State handler (the group at 0x440 is read as r). State 0: fAC = 0xC, r->f4 = 5, r->f6 = 0, f0B = 0, func_80053A08(0, 8), mask 0x7E of fF2 set. State 1, every 3rd frame
  * (r->f4 counts down below 0 and is set to 2): the point pos68 / fix70 (pos and fix moved by Position_add_rotated_offset(.., f56, 0xD00, -(f6 << 9), 0) and then by (f6 << 9,
  * St0a_woods_boss_defeat_effect_forward_offsets[f0B * 4], St0a_woods_boss_defeat_effect_up_offsets[f0B * 4], 0)) is given to an effect record asked from func_80031618 (when it gets one: kind 5, f2 0x80, f3 0x41, f0C 1, f0D 0, f38 = pos68); in any case f6 counts to 8, then f0B
@@ -3151,7 +3112,7 @@ PS1_LAYOUT(StgRecD440, 0xF8);
  * when fA7 is negative, fAC = 9 and state 3. State 3: while mask 0x08000000 of D_80098A58 is clear: f09 = 9, func_8001DA8C(0x604), Contact_clear_carry_links(rec), r->f0 = 0x200,
  * Hud_row_remove_object(rec); else when fA7 is negative, fAC = 8 and back to state 2. Every frame: f15E = 0x7FFF when r->fF6 >= 8 else 0x4210; fF6 = (fF6 + 1) & 0xF. */
 void Stg_woods_boss_step_defeat(StgRec *record) {
-    StgRecD440 *boss = (StgRecD440 *)((u8 *)record + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *boss = (StgWoodsBossBlk *)((u8 *)record + 0x440); /* PS1-layout */
     StgFx *effect;
     s32 effect_row;
 
@@ -3238,7 +3199,7 @@ void St0a_woods_boss_set_anim_A(StgRec *r) {
  * for f80 alone, state += 2. State 4: for f84 alone, state += 1. State 5: when fA7 is negative, fAC = 0xF and for each of f80 and f84 that is set 0x80 is taken off byte 0x0C
  * of its object and the field is cleared. State 6: when fA7 is negative, r->f40 = 0x78 and mask 1 of r->f0 is set. */
 void Stg_woods_boss_step_wait_for_parts(StgRec *record) {
-    StgRecB440 *boss = (StgRecB440 *)((u8 *)record + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *boss = (StgWoodsBossBlk *)((u8 *)record + 0x440); /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     u8 *part;
     s32 flags;
@@ -3456,8 +3417,8 @@ s32 Player_disable_hits_if_alive(void);
  * 0x44A and, when the mask 0x20000000 is set or the sum (as a signed halfword) reaches byte 9 of that entry, it is reset to 0 and sound 0xA2 plays; without the mask 8, sound 0xA0. The 15
  * halfwords at 0x186 + 8 * k are set to 0x7FFF and the halfword at 0x538 = f6E. Without the mask 0x18000000, sound 0xA3. Returns 1. */
 s32 St0a_woods_boss_damage_take(StgRec *r) {
-    u8 *blk = (u8 *)r + 0x440; /* PS1-layout */
-    u32 flags = *(u32 *)(blk + 0x14); /* PS1-layout */
+    StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)r + 0x440); /* PS1-layout: the woods boss block */
+    u32 flags = blk->f14;
     u32 dmg = flags & ((1u << 24) - 1);
     s32 i;
     u32 brightp; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
@@ -3480,12 +3441,12 @@ s32 St0a_woods_boss_damage_take(StgRec *r) {
                         r->f6E = 1;
                     }
                 }
-                if (*(u16 *)blk & 8) { /* PS1-layout */
-                    u32 t = *(u16 *)(blk + 0xA) + dmg; /* PS1-layout */
-                    *(u16 *)(blk + 0xA) = t; /* PS1-layout */
-                    if ((*(u32 *)(blk + 0x14) & 0x20000000) || ((s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9])) { /* PS1-layout */
+                if (blk->f0 & 8) {
+                    u32 t = (u16)blk->fA + dmg; /* read unsigned (lhu) here; Stg_woods_boss_step reads fA signed (lh) */
+                    blk->fA = t;
+                    if ((blk->f14 & 0x20000000) || ((s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9])) { /* PS1-layout */
                         func_8001A050(0xA2, &r->pos);
-                        *(u16 *)(blk + 0xA) = 0; /* PS1-layout */
+                        blk->fA = 0;
                     }
                 } else {
                     func_8001A050(0xA0, &r->pos);
@@ -3499,7 +3460,7 @@ s32 St0a_woods_boss_damage_take(StgRec *r) {
                         *PS1_P(s16, brightp + 0x186) = bright; /* PS1-layout */
                     }
                 }
-                *(u16 *)(blk + 0xF8) = r->f6E; /* PS1-layout */
+                blk->fF8 = r->f6E;
             } else {
                 func_8001A050(0xA3, &r->pos);
             }

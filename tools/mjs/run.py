@@ -32,21 +32,48 @@ def image_tag():
     return 'localhost/mml-job:' + digest.hexdigest()[:16]
 
 
+def published(source, target, sha, ref):
+    """True when the mirror TARGET already holds every object of SHA: then the tip layout rule is checked (main repository) and
+    this submission's private REF points at SHA, without a push. False (nothing changed) when anything is missing. Needs no
+    submit lock: rev-list only reads, and update-ref writes only this submission's own new ref."""
+    if not target.exists():
+        return False
+    # rev-list checks the commit, its trees, blobs and parents up to any shallow boundary.
+    if subprocess.run(['git', '--git-dir', str(target), 'rev-list', '--objects', '--quiet', sha, '--'],
+                      stderr=subprocess.DEVNULL).returncode != 0:
+        return False
+    if source == ROOT:
+        # Even an already-checked historical object can have a forbidden *tip* layout.
+        # An empty commit range asks the existing guard to check precisely this tree.
+        subprocess.run([sys.executable, ROOT / 'tools/check_hygiene.py', '--pre-push'], cwd=source,
+                       input=f'{sha} {sha} {ref} {sha}\n', text=True, check=True)
+    subprocess.run(['git', '--git-dir', str(target), 'update-ref', ref, sha, ''], check=True)
+    return True
+
+
+def publish_all(items, ref):
+    """Publish each (source, target, sha) of ITEMS (the pinned submodules first, the main repository last) under REF. Each is
+    first tested OUTSIDE the submit lock (`published`); the lock is taken only when one needs a real push, and `publish` tests
+    again inside it, so two racing submitters push once and neither skips a needed push. Returns the number pushed or repaired
+    under the lock. Before m7-slmjs2 the lock covered every test too: 260 submits waited on it, 8.8 h in all (slmjs1)."""
+    missing = [item for item in items if not published(*item, ref)]
+    if missing:
+        with submit_lock(SHARE):
+            for item in missing:
+                publish(*item, ref)
+    return len(missing)
+
+
 def publish(source, target, sha, ref):
+    """Make TARGET hold SHA under REF: nothing to push when `published` finds it (also the re-test under the lock), else a push
+    of REF (and a refetch when the mirror's copy is damaged). The caller holds the submit lock (`publish_all`)."""
     target.parent.mkdir(parents=True, exist_ok=True)
     mirror = ['git', '--git-dir', str(target)]
     check_objects = [*mirror, 'rev-list', '--objects', '--quiet', sha, '--']
+    if published(source, target, sha, ref):
+        return
     incomplete = False
     if target.exists():
-        # rev-list checks the commit, its trees, blobs and parents up to any shallow boundary.
-        if subprocess.run(check_objects, stderr=subprocess.DEVNULL).returncode == 0:
-            if source == ROOT:
-                # Even an already-checked historical object can have a forbidden *tip* layout.
-                # An empty commit range asks the existing guard to check precisely this tree.
-                subprocess.run([sys.executable, ROOT / 'tools/check_hygiene.py', '--pre-push'], cwd=source,
-                               input=f'{sha} {sha} {ref} {sha}\n', text=True, check=True)
-            subprocess.run([*mirror, 'update-ref', ref, sha, ''], check=True)
-            return
         incomplete = subprocess.run(
             [*mirror, 'cat-file', '-e', sha + '^{commit}'], stderr=subprocess.DEVNULL
         ).returncode == 0
@@ -254,10 +281,7 @@ def main(argv):
         if blob != (ROOT / name).read_bytes():
             raise ValueError(f'{name} differs at REV; use the helper/image with matching dependency pins')
     pins = list(submodules(ROOT, sha, Path()))
-    with submit_lock(SHARE):
-        for source, target, pin in pins:
-            publish(source, target, pin, ref)
-        publish(ROOT, SHARE / 'mml.git', sha, ref)
+    publish_all([*pins, (ROOT, SHARE / 'mml.git', sha)], ref)
     # The reviewer verdict files config/lint_accepted.yaml names (local .team/ files), content-addressed and
     # write-once (verdicts.py); the job checks each by hash. A failed publication leaves the rule failing in the job.
     env = []

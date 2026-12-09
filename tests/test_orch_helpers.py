@@ -116,6 +116,64 @@ def test_fixround_writes_brief_with_stub_queue_only(name, tmp_path):
     assert (repo / 'queue-calls').read_text().splitlines() == calls
 
 
+@pytest.mark.parametrize('name', ['fixround.sh', 'fixround-sol.sh'])
+@pytest.mark.parametrize('source', [False, True])
+def test_fixround_evidence_only_brief(name, source, tmp_path):
+    """No finding cites a source file -> the short evidence-only brief (sesslog 12-07 item 2), never 'restore to BASE'."""
+    repo = tmp_path / 'repo'
+    team = repo / '.team'
+    (team / 'orch').mkdir(parents=True)
+    (team / 'orch/stale-claim-rule.md').write_text('header\n' * 4 + 'Rule text.\n')
+    (team / 'orch/mkreview.sh').write_text('printf "Review template\\n" > ".team/m7-$1-r1-review-task.md"\n')
+    review = team / 'review.md'
+    cite = '`src/game/a.c:12`' if source else '`.team/m7-x-r1-report.md:4`'
+    review.write_text(f'1. **[P2] class=rule Check submitted late.** {cite}.\n'
+                      '2. **[P2] class=docs Wrong field name.** `docs/naming/st02.md:40`.\nVERDICT: CHANGES REQUESTED\n'
+                      'REVIEW: DONE\n')
+    work = tmp_path / 'work.md'
+    work.write_text('Answer finding 2.\n')
+    bin_dir = tmp_path / 'bin'
+    bin_dir.mkdir()
+    queue = bin_dir / 'servbot'
+    queue.write_text('#!/bin/bash\n[[ $1 == show ]] && exit 1\necho recorded\n')
+    queue.chmod(0o755)
+    env = {**os.environ, 'MML_REPO': str(repo), 'PATH': str(bin_dir) + os.pathsep + os.environ['PATH']}
+    result = run(name, 'demo', 'lane3', str(repo), 'mml-coder3', 'lane3', '.team/review.md', '100', work,
+                 cwd=tmp_path, env=env)
+    assert result.returncode == 0, result.stderr
+    brief = (team / 'm7-demo-r1-task.md').read_text()
+    assert 'Answer finding 2.' in brief
+    assert ('evidence-only round' in brief) is not source
+    assert ('restore the reviewed change to BASE' in brief) is source
+    assert ('Rule text.' in brief) is source
+    assert ('evidence-only fix round' in (team / 'm7-demo-r1-review-task.md').read_text()) is not source
+
+
+@pytest.mark.parametrize('name', ['fixround.sh', 'fixround-sol.sh'])
+def test_fixround_truncated_review_gets_full_brief(name, tmp_path):
+    """A review evidenceonly.py cannot parse (no footer: truncated) never gets the evidence-only brief."""
+    repo = tmp_path / 'repo'
+    team = repo / '.team'
+    (team / 'orch').mkdir(parents=True)
+    (team / 'orch/stale-claim-rule.md').write_text('header\n' * 4 + 'Rule text.\n')
+    (team / 'orch/mkreview.sh').write_text('printf "Review template\\n" > ".team/m7-$1-r1-review-task.md"\n')
+    (team / 'review.md').write_text('1. **[P2] class=rule Check submitted late.** `.team/m7-x-r1-report.md:4`.\n'
+                                    '2. **[P2] class=code The parser')
+    work = tmp_path / 'work.md'
+    work.write_text('Fix it.\n')
+    bin_dir = tmp_path / 'bin'
+    bin_dir.mkdir()
+    queue = bin_dir / 'servbot'
+    queue.write_text('#!/bin/bash\n[[ $1 == show ]] && exit 1\necho recorded\n')
+    queue.chmod(0o755)
+    env = {**os.environ, 'MML_REPO': str(repo), 'PATH': str(bin_dir) + os.pathsep + os.environ['PATH']}
+    result = run(name, 'demo', 'lane3', str(repo), 'mml-coder3', 'lane3', '.team/review.md', '100', work,
+                 cwd=tmp_path, env=env)
+    assert result.returncode == 0, result.stderr
+    brief = (team / 'm7-demo-r1-task.md').read_text()
+    assert 'evidence-only round' not in brief and 'restore the reviewed change to BASE' in brief
+
+
 def _line_repo(tmp_path, n=4):
     repo = tmp_path / 'repo'
     repo.mkdir()
