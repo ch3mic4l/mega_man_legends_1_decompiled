@@ -170,6 +170,16 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
     }
 }
 
+/* The kind-0x37 record's two words past the common fields (PS1-layout, the 0x50-byte class E0 slot; over StgRec's f44/f46 and f48/pad4A):
+ * the address of its partner record (the spawners link the pair both ways) and the turn angle. */
+typedef struct {
+    u8 pad0[0x44];
+    u32 link;      /* 0x44, address of the partner record */
+    u32 angle;     /* 0x48, 0..0xFFF */
+    u8 pad4C[4];
+} St1aKind37Rec;
+PS1_LAYOUT(St1aKind37Rec, 0x50);
+
 /* Copies f08 and f0E from the record whose address is the word at +0x44; then when f0E == 0, f00
  * &= 0xFD, otherwise f00 |= 2. */
 void MainGate_step_kind_37_variant_1_follow_link(StgFx *h) {
@@ -177,8 +187,8 @@ void MainGate_step_kind_37_variant_1_follow_link(StgFx *h) {
     u32 f0E_val;
     u32 f00_val;
 
-    rec->f08 = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44))->f08; /* PS1-layout: a word over f44 and f46 */
-    f0E_val = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44))->f0E; /* PS1-layout: a word over f44 and f46 */
+    rec->f08 = PS1_P(StgRec, ((St1aKind37Rec *)rec)->link)->f08;
+    f0E_val = PS1_P(StgRec, ((St1aKind37Rec *)rec)->link)->f0E;
     rec->f0E = f0E_val;
     if (f0E_val == 0) {
         f00_val = rec->f00 & 0xFD; /* kept as written (formlint: reread `rec->f00` x2 cached in a new local of the field's own type gives 8 differing lines, size 68 -> 56 B) */
@@ -191,14 +201,14 @@ void MainGate_step_kind_37_variant_1_follow_link(StgFx *h) {
 /* The word at +0x48 = (the word at +0x48 + 8) & 0xFFF. */
 void MainGate_step_kind_37_variant_2_advance_angle(StgFx *h) {
     StgRec *record = (StgRec *)h;
-    *(u32 *)((u8 *)record + 0x48) = (*(u32 *)((u8 *)record + 0x48) + 8) & 0xFFF; /* PS1-layout: a word over f48 and pad4A */
+    ((St1aKind37Rec *)record)->angle = (((St1aKind37Rec *)record)->angle + 8) & 0xFFF;
 }
 
 /* The word at +0x48 = the word at +0x48 of the record whose address is the word at +0x44. */
 void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h) {
     StgRec *record = (StgRec *)h;
-    StgRec *p = PS1_P(StgRec, *(u32 *)((u8 *)record + 0x44)); /* PS1-layout: a word over f44 and f46 */
-    *(u32 *)((u8 *)record + 0x48) = *(u32 *)((u8 *)p + 0x48); /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
+    St1aKind37Rec *p = PS1_P(St1aKind37Rec, ((St1aKind37Rec *)record)->link);
+    ((St1aKind37Rec *)record)->angle = p->angle;
 }
 
 /* The kind 37 variant table selects this empty callback.
@@ -278,9 +288,9 @@ void MainGate_spawn_kind_37_variant_1_partner(StgRec *rec) {
         new_rec->f38.x = (u16)rec->f38.x + 0x400;
         new_rec->f38.y = rec->f38.y;
         z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
-        *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
+        ((St1aKind37Rec *)new_rec)->link = PS1_A(rec);
         new_rec->f38.z = z;
-        *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
+        ((St1aKind37Rec *)rec)->link = PS1_A(new_rec);
     }
 }
 
@@ -299,9 +309,9 @@ void MainGate_spawn_kind_37_variant_3_partner(StgRec *rec) {
         new_rec->f38.x = rec->f38.x;
         new_rec->f38.y = rec->f38.y;
         z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
-        *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
+        ((St1aKind37Rec *)new_rec)->link = PS1_A(rec);
         new_rec->f38.z = z;
-        *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
+        ((St1aKind37Rec *)rec)->link = PS1_A(new_rec);
     }
 }
 
