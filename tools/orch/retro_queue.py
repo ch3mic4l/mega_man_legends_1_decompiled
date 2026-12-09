@@ -35,6 +35,7 @@ sys.path.insert(0, str(TOOLS))
 import cfgoverlay  # noqa: E402
 import flowstore  # noqa: E402
 from flowreport import CollectError, agent_states, herdr_agents, label_config  # noqa: E402
+import flowreport  # noqa: E402
 from flowstore import StoreError  # noqa: E402
 import evidenceonly  # noqa: E402
 
@@ -254,14 +255,74 @@ def fix_round_code(report, repo):
     return None
 
 
+# A line that starts like a finding that the flow report's FINDING_RE does not take: P0..P3 after a heading or list mark, or a bare
+# line that starts `**P2`/`**[P2]` or `[P2] class=`: a review in a format neither parser knows. A wrapped line that only begins with a
+# rule tag (`   [P1] asks for ...`, `P3 \`code\`), so ...`) is not, nor a status line (`P2 fixed`, `P2 #1 is resolved`).
+SHAPE_RE = re.compile(r"^\s*(?:(?:#+\s*|(?:[-*+]|\d+[.)])\s+)[*_]*\s*\[?P[0-3]\]?[*_]*(?:[\s:.,—-]|class=|$)"
+                      r"|[*_]+\s*\[?P[0-3]\]?|\[P[0-3]\][*_]*\s*class=)")
+SHAPE_STATUS_RE = re.compile(r"^.{0,40}\b(?:fixed|resolved|closed|addressed)\b", re.I)
+FOOTER_RE = re.compile(r"^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$")
+HEADING_RE = re.compile(r"^\s*#")
+
+
+def parse_review(text):
+    """[(severity, class, evidence-only)] of one review's TEXT, or None (unparsed: docs/lane-rules.md [C33]).
+
+    Findings are the items `tools/flowreport.py` counts (`parse_findings`: numbered or bulleted, bracketed or not, `class=` tagged or
+    `untagged`), so the retro and the flow report agree. Evidence-only is `tools/evidenceonly.py`'s rule on the item's cited locations
+    (not P1, a known class other than code, every `path:line` an evidence path); an untagged finding is never evidence-only.
+    None when the text is empty, does not end in its `VERDICT: ...` line (then `REVIEW: DONE`, if any: truncated or unfinished), holds a finding-shaped line
+    neither parser takes (`### [P2] ...`, a bare `[P3] ...`), or says CHANGES REQUESTED with no finding: never a clean zero."""
+    rows = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if rows and rows[-1] == "REVIEW: DONE":
+        rows.pop()
+    if not rows or not FOOTER_RE.match(rows[-1]):
+        return None
+    lines = text.splitlines()
+    for ln in lines:
+        if SHAPE_RE.match(ln) and not flowreport.FINDING_RE.match(ln) and not SHAPE_STATUS_RE.match(ln):
+            return None
+    out = []
+    i = 0
+    while i < len(lines):
+        m = flowreport.FINDING_RE.match(lines[i])
+        if not m or flowreport.STATUS_RE.match(lines[i]):
+            i += 1
+            continue
+        head = [lines[i]]                     # the flow report's item: to the next item or blank line (its class)
+        j = i + 1
+        while j < len(lines) and lines[j].strip() and not flowreport.ITEM_RE.match(lines[j]):
+            head.append(lines[j])
+            j += 1
+        body = list(head)                     # evidenceonly's extent: on over blank lines to the next item, heading or footer
+        k = j
+        while k < len(lines) and not (flowreport.ITEM_RE.match(lines[k]) or HEADING_RE.match(lines[k])
+                                      or evidenceonly.END_RE.match(lines[k])):
+            body.append(lines[k])
+            k += 1
+        c = flowreport.CLASS_RE.search(" ".join(head))
+        cls = c.group(1).lower() if c and c.group(1).lower() in flowreport.CLASSES else "untagged"
+        sev = "P" + m.group(1)
+        locs = {lm.group(1) for lm in evidenceonly.LOC_RE.finditer("\n".join(body))}
+        ev = (sev != "P1" and cls in evidenceonly.CLASSES and cls != "code" and bool(locs)
+              and all(evidenceonly.is_evidence_path(p) for p in locs))
+        out.append((sev, cls, ev))
+        i = j
+    if FOOTER_RE.match(rows[-1]).group(1) == "CHANGES REQUESTED" and not out:
+        return None
+    return out
+
+
 def review_findings(report):
-    """(findings, evidence-only findings) of the review file REPORT through tools/evidenceonly.py's parser, or None (unreadable)."""
+    """(findings, evidence-only findings) of the review file REPORT (`parse_review`), or None (unreadable or unparsed)."""
     try:
         text = Path(report).read_text(errors="replace")
     except (OSError, ValueError):
         return None
-    found = evidenceonly.parse(text)
-    return len(found), sum(1 for f in found if f["evidence"])
+    found = parse_review(text)
+    if found is None:
+        return None
+    return len(found), sum(1 for f in found if f[2])
 
 
 def family(task_id):

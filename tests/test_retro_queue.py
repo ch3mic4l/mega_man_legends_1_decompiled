@@ -859,3 +859,67 @@ def test_the_template_shows_the_figures_and_the_stale_rule():
     assert "{{figures_7d}}" in text and "`REWORK OR DROP`" in text and "never keep or too early" in text
     assert "Prefer prevention at the moment of the act" in text and "## Figures" in text
     assert "figures_7d" in sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p", model=BASE_MODEL))
+
+
+# m7-slretro1fix1 (review slretro1 r1 #1): the figures count the findings the flow report counts (bullets, untagged) and an empty,
+# truncated or unknown-format review is `unparsed`, never a clean zero.
+APPROVE_END = "\nVERDICT: APPROVE\nREVIEW: DONE\n"
+BULLET = "- **[P3] class=lint** Missing check at .team/m7-example-r1-report.md:7; run make check."
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("## Findings\n" + BULLET + APPROVE_END, [("P3", "lint", True)]),                                   # the reviewer's example
+    ("## Findings\n1. **[P3] class=lint** Missing check at .team/m7-example-r1-report.md:7." + APPROVE_END,
+     [("P3", "lint", True)]),                                                                          # numbered, tagged (BASE form)
+    ("1. **[P2]** The loop reads past the end at `tools/x.py:12`." + APPROVE_END, [("P2", "untagged", False)]),  # untagged
+    ("1. **[P2] class=code** The loop reads past the end at `tools/x.py:12`." + APPROVE_END, [("P2", "code", False)]),
+    ("1. **[P2] class=code** Off by one at `tools/x.py:12`.\n\n   The fix: see `tools/y.py:3`.\n" + BULLET + "\n"
+     "2. **[P3]** Wording at `docs/a.md:4`.\n- E1's retained log is fine.\n- **P2 fixed:** the earlier finding.\n"
+     "   [P1] asks for a tag; this is rule text, no finding." + APPROVE_END,
+     [("P2", "code", False), ("P3", "lint", True), ("P3", "untagged", False)]),                         # mixed formats
+    ("## Findings\nNone." + APPROVE_END, []),                                                          # clean control
+    ("No findings.\nVERDICT: APPROVE\n", []),                                                          # older footer, no REVIEW: DONE
+])
+def test_parse_review_counts_the_flow_report_forms_with_evidence_only(text, expected):
+    assert rq.parse_review(text) == expected
+
+
+@pytest.mark.parametrize("text", [
+    "",                                                                                                # empty
+    "\n  \n",                                                                                          # blank
+    "## Findings\n" + BULLET + "\n2. **[P2] class=code** The loop re",                                 # truncated, no footer
+    "## Findings\n" + BULLET + "\nVERDICT: APPRO",                                                     # truncated in the footer
+    "### [P2] class=rule — Required reporting is absent\nDetail." + APPROVE_END,                       # unknown format (heading)
+    "[P3] class=docs `.team/m7-x-r1-report.md:6`: correct the summary." + APPROVE_END,                 # unknown format (bare)
+    "**P3-1, `tools/fetch.py:100`.** The skip condition." + APPROVE_END,                               # unknown format (bold)
+    "Looks fine overall.\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n",                                 # CHANGES with no finding
+])
+def test_parse_review_is_none_for_empty_truncated_or_unknown_reviews(text):
+    assert rq.parse_review(text) is None
+
+
+def test_review_findings_returns_the_counts_or_none(tmp_path):
+    ok, cut = tmp_path / "ok-review.md", tmp_path / "cut-review.md"
+    ok.write_text("## Findings\n" + BULLET + APPROVE_END)
+    cut.write_text("## Findings\n" + BULLET + "\n")
+    assert rq.review_findings(ok) == (1, 1)
+    assert rq.review_findings(cut) is None
+    assert rq.review_findings(tmp_path / "missing.md") is None
+
+
+def test_the_figures_count_bullet_and_untagged_findings_and_unparsed_reviews(fake, tmp_path):
+    team = tmp_path / ".team"
+    team.mkdir()
+    (team / "bullet-review.md").write_text("## Findings\n" + BULLET + APPROVE_END)
+    (team / "untagged-review.md").write_text("1. **[P2]** The loop reads past the end at `tools/x.py:12`." + APPROVE_END)
+    (team / "numbered-review.md").write_text("1. **[P3] class=docs** the report says x at `.team/m7-n-r1-report.md:4`."
+                                            + APPROVE_END)
+    (team / "zero-review.md").write_text("No findings." + APPROVE_END)
+    (team / "cut-review.md").write_text("## Findings\n" + BULLET + "\n")
+    (team / "empty-review.md").write_text("")
+    tasks = [rev(f"mml-m7-{n}-r1-review", NOW - (i + 1) * H, "VERDICT: APPROVE", report=str(team / f"{n}-review.md"))
+             for i, n in enumerate(["bullet", "untagged", "numbered", "zero", "cut", "empty"])]
+    f = fake(tasks)
+    assert go() == 0
+    #                         fix, no-code, APPROVE, in APPROVE, evidence-only, retro-tool reviews, retro-tool CHANGES, unparsed
+    assert figure_rows(f.of("add")[0])[0][1:] == ["0", "0", "4", "3", "2", "0", "0", "2"]
