@@ -311,11 +311,17 @@ typedef struct {
     u8 pad8A[2];
 } St06SpawnTail;
 PS1_LAYOUT(St06SpawnTail, 0x8C);
+/* The object seen through that tail (offsets from the record start). */
+typedef struct {
+    u8 pad0[0x440];
+    St06SpawnTail tail; /* 0x440 */
+} St06SpawnTailRec;
+PS1_LAYOUT(St06SpawnTailRec, 0x4CC);
 /* Turns this stage object toward the player and launches a child at a position
  * stored in the parent. Advances the animation when the child's f0C is nonzero, then
  * arms the tail timer and flag. The object's identity is not established. */
 void St06_step_flyer_launch_child(StgRec *obj) {
-    St06SpawnTail *tail = (St06SpawnTail *)((u8 *)obj + 0x440); /* PS1-layout */
+    St06SpawnTail *tail = &((St06SpawnTailRec *)obj)->tail;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* NEEDED (formlint): s32 turn gives 8 differing lines, 508 vs 516 B; asm narrows with sll/sra 16. */
     s16 turn;
@@ -756,6 +762,12 @@ typedef struct {
     SVECTOR ang;   /* 0x38 (0x478 in the record) */
     VECTOR scale;  /* 0x40 */
 } Stg440;
+/* The owner seen through that block (offsets from the record start). */
+typedef struct {
+    u8 pad0[0x440];
+    Stg440 fx; /* 0x440 */
+} St06Stg440Rec;
+PS1_LAYOUT(St06Stg440Rec, 0x490);
 
 /* The model block of st06's model-drawn records (PS1-layout: offsets from the record start; StgRec keeps words and bytes there). mtx: the
  * rotation-scale matrix (St06_spawn_flyer_pieces, Stg_homing_shot_init, Stg_homing_shot_face_velocity and the track, waypoint, bobbing,
@@ -807,7 +819,7 @@ PS1_LAYOUT(St06ShotRec, 0xF4);
  * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position). Its only caller is
  * St06_step_flyer_release_pieces (state 2, after the animation cue): the pieces the flyer releases; what they look like was not seen. */
 s32 St06_spawn_flyer_pieces(StgRec *owner) {
-    Stg440 *fxrot = (Stg440 *)((u8 *)owner + 0x440); /* PS1-layout */
+    Stg440 *fxrot = &((St06Stg440Rec *)owner)->fx;
     StgRec *piece;
     s32 n;
     for (n = 0; n < 6; n++) {
@@ -841,19 +853,19 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
 
 /* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
 s32 St06_apply_hit_damage_mode_4(StgRec *r) {
-    u8 *s2;
+    StgTail440 *s2;
     u32 hit;
     u32 step;
     u32 t;
 
-    s2 = (u8 *)r + 0x440; /* PS1-layout */
-    hit = *(u32 *)(s2 + 0x18); /* PS1-layout */
+    s2 = &((St06Tail440Rec *)r)->tail;
+    hit = *(u32 *)((u8 *)s2 + 0x18); /* PS1-layout */
     step = hit & ((1u << 24) - 1);
     r->f440 = r->f440 & 0xF6FF;
     if (step != 0) {
         if (hit & 0x38000000) {
-            *(u16 *)(s2 + 0xC) = 0; /* PS1-layout */
-            if (*(u16 *)(s2 + 0xE) == 0) { /* PS1-layout */
+            s2->f0C = 0;
+            if (s2->f0E == 0) {
                 r->f440 = r->f440 & 0xFBFF;
             }
             r->f440 = r->f440 | 0x900;
@@ -872,12 +884,12 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
                     r->f6E = 1;
                 }
             }
-            if (*(u16 *)s2 & 8) { /* PS1-layout: read through the sub-record pointer as the original does */
-                t = *(u16 *)(s2 + 0xA) + step; /* PS1-layout */
-                *(u16 *)(s2 + 0xA) = t; /* PS1-layout */
-                if ((*(u32 *)(s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]) { /* PS1-layout */
+            if (s2->f00 & 8) { /* read through the sub-record pointer as the original does */
+                t = *(u16 *)((u8 *)s2 + 0xA) + step; /* PS1-layout */
+                *(u16 *)((u8 *)s2 + 0xA) = t; /* PS1-layout */
+                if ((*(u32 *)((u8 *)s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]) { /* PS1-layout */
                     func_8001A050(0xA2, &((StgMove *)r)->pos);
-                    *(u16 *)(s2 + 0xA) = 0; /* PS1-layout */
+                    *(u16 *)((u8 *)s2 + 0xA) = 0; /* PS1-layout */
                 }
             } else {
                 func_8001A050(0xA0, &((StgMove *)r)->pos);
