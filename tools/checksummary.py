@@ -23,6 +23,12 @@ disagrees with `--rev`, and a revision that is not HEAD or an ancestor of HEAD. 
 code, 0 included (MJS marks a job failed when it cannot collect its results; m7-checksumjob1fix1). A record whose `mjs state` is
 not finished or is `failed`, or whose revision the tip does not contain, is no pass (`failed closed`) for `summary` and
 tools/reportlint.py alike.
+A multi-check gate log (tools/mjs/gate.py's job script: `gate: >>> CHECK` opens each check's section, `gate: CHECK: PASS|FAIL
+(exit N)` ends it, `gate: N/M passed` ends the log; m7-slmjs2) gives `record` only the section of `--check` (the marker's name as
+gate.py prints it, or the same canonical name): its lines are the record's body and its own PASS/FAIL line its exit code (the
+job's state still applies: a `failed` job fails closed). A gate log without that check's section, with two sections of the same
+name, or a section with no PASS/FAIL line is refused (exit 2, nothing written), never another check's line; a log without markers
+is recorded whole, as before.
 
 m7-retrotool4 (retro 2026-11-25 #3): check names are canonical (CHECK_ALIASES: `pc-san-test-farm`, `farm-test`, `make pc-test-farm`
 ... are all `farm`; the quick farm run is `make pc-test-quick-farm`; `pc-check` is `make pc-check`), the same when recording, when
@@ -637,6 +643,37 @@ def job_revisions(job, log):
     return list(dict.fromkeys(out))
 
 
+GATE_MARK_RE = re.compile(r"^gate: >>> (.+?)\s*$")
+GATE_TOTAL_RE = re.compile(r"^gate: \d+/\d+ passed\b")
+
+
+def gate_section(log, check):
+    """(lines, exit, name) of CHECK's section of a multi-check gate log (`gate: >>> NAME` ... `gate: NAME: PASS|FAIL (exit N)`);
+    None when the log has no `gate: >>> ` marker (record it whole); a str saying why when it has markers but no single section of
+    CHECK with a result line. A section runs to the next marker or the `gate: N/M passed` line."""
+    lines = log.splitlines()
+    marks = [(i, m.group(1)) for i, x in enumerate(lines) for m in [GATE_MARK_RE.match(x)] if m]
+    if not marks:
+        return None
+    names = [n for _i, n in marks]
+    exact = [k for k, n in enumerate(names) if n == check]
+    hits = exact or [k for k, n in enumerate(names) if check_name(n) == check_name(check)]
+    if not hits:
+        return f"the gate log has no `gate: >>> {check}` section (its sections: {', '.join(names)})"
+    if len(hits) > 1:
+        return f"the gate log has {len(hits)} sections named {check!r}: give the marker's exact name (its sections: {', '.join(names)})"
+    k = hits[0]
+    start, name = marks[k]
+    end = marks[k + 1][0] if k + 1 < len(marks) else next((j for j in range(start + 1, len(lines)) if GATE_TOTAL_RE.match(lines[j])),
+                                                         len(lines))
+    body = lines[start:end]
+    result = [m for x in body for m in [re.match(rf"^gate: {re.escape(name)}: (PASS|FAIL)(?: \(exit (\d+)\))?\s*$", x)] if m]
+    if not result:
+        return f"the gate log's `{name}` section has no `gate: {name}: PASS|FAIL` line (the job ended inside it?)"
+    word, code = result[-1].group(1), result[-1].group(2)
+    return body, (0 if word == "PASS" else int(code) if code else 1), name
+
+
 def cmd_record(a):
     """Retain MJS job A.mjs_job's result as check A.check (the record `run` writes; see the module docstring)."""
     tree = Path(a.tree).resolve()
@@ -669,7 +706,13 @@ def cmd_record(a):
     if not head or not is_ancestor(tree, rev, head):
         return refuse(f"MJS job {jid} ran at {rev[:10]}, which is not HEAD {(head or '?')[:10]} or an ancestor of it")
     check = check_name(a.check)
-    tail = log.splitlines()[-a.tail:] if a.tail > 0 else log.splitlines()
+    section = gate_section(log, a.check)
+    if isinstance(section, str):
+        return refuse(f"MJS job {jid}: {section}")
+    lines, gate_name = log.splitlines(), ""
+    if section is not None:
+        lines, status, gate_name = section
+    tail = lines[-a.tail:] if a.tail > 0 else lines
     secs = (job["ended"] - job["started"]) if isinstance(job.get("ended"), (int, float)) and \
         isinstance(job.get("started"), (int, float)) else None
     cmd = job.get("cmd") or (shlex.join(map(str, job["argv"])) if isinstance(job.get("argv"), list) else "")
@@ -682,7 +725,10 @@ def cmd_record(a):
                   f"# lane refs: {lane_refs_now(tree)}", "# dirty: 0", f"# exit: {status}",
                   f"# seconds: {'' if secs is None else f'{secs:.1f}'}", f"# mjs job: {jid}", f"# mjs state: {state}",
                   f"# mjs key: {one(job.get('key') or '')}", f"# mjs rev from: {rev_from}",
-                  f"# mjs log lines: {len(tail)} of {len(log.splitlines())}", HEADER_END]
+                  f"# mjs log lines: {len(tail)} of {len(log.splitlines())}"]
+    if gate_name:
+        head_lines.append(f"# gate section: {gate_name}")
+    head_lines.append(HEADER_END)
     tmp = out.with_suffix(".tmp")
     tmp.write_text("\n".join(head_lines) + "\n" + "\n".join(tail) + ("\n" if tail else ""))
     os.replace(tmp, out)
