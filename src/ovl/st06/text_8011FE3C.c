@@ -418,8 +418,8 @@ void St06_init_child_scale_matrix(StgRec *r) {
     r->f98 = 0;
     *(s16 *)&r->f9C = 0x400; /* PS1-layout: a halfword over the low half of f9C */
     r->f08 = r->f08 + 1;
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), &rot); /* PS1-layout: an SVECTOR at +0x54 */
-    MulMatrix2(&rot, (MATRIX *)((u8 *)r + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+    RotMatrixYXZ(&((St06PoseRec *)r)->rot, &rot);
+    MulMatrix2(&rot, &((St06PoseRec *)r)->mtx);
 }
 
 /* st06 table handler for a child object. Reads its owner (fB8) and the owner's saved record: f14 holds the
@@ -442,8 +442,8 @@ void Stg_child_refresh_or_release(StgRec *child) {
             child->f94 = 0x200;
             child->f98 = 0;
             child->f9C = 0x200;
-            RotMatrixYXZ((SVECTOR *)((u8 *)child + 0x54), &rot); /* PS1-layout: an SVECTOR at +0x54 */
-            MulMatrix2(&rot, (MATRIX *)((u8 *)child + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+            RotMatrixYXZ(&((St06PoseRec *)child)->rot, &rot);
+            MulMatrix2(&rot, &((St06PoseRec *)child)->mtx);
         }
     }
     if (!(owner_state->f10 & PS1_SLLV(1u, child->f03))) {
@@ -462,8 +462,8 @@ void Stg_fx_matrix_build(StgFx *fx_rec, s16 scale_val) {
     MATRIX *mtx;
 
     *(Bytes8 *)((u8 *)fx_rec + 0xAC) = *(Bytes8 *)((u8 *)fx_rec + 0x14); /* PS1-layout */
-    mtx = (MATRIX *)((u8 *)fx_rec + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)fx_rec + 0x54), mtx); /* PS1-layout: an SVECTOR at +0x54 and a MATRIX at +0x8C passed to RotMatrixYXZ */
+    mtx = &((St06PoseRec *)fx_rec)->mtx;
+    RotMatrixYXZ(&((St06PoseRec *)fx_rec)->rot, mtx);
     scale.vx = scale_val;
     scale.vy = scale_val;
     scale.vz = scale_val;
