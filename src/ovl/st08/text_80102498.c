@@ -2598,10 +2598,10 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 flags) {
     s32 bits;
     s32 prev;
     u16 yaw_rate;
-    u8 *sub;
+    StgSubTail *sub;
 
     yaw_rate = (u16)rec->f362;
-    sub = (u8 *)rec + 0x348; /* PS1-layout */
+    sub = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     if (flags == 0) {
         yaw_rate = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -2614,9 +2614,9 @@ void Stg_npc_set_turn_rate(StgRec *rec, s32 flags) {
             yaw_rate = -prev;
         }
     }
-    *(s16 *)(sub + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(sub + 0x1A) = yaw_rate; /* PS1-layout */
-    *(s16 *)(sub + 0x1C) = 0; /* PS1-layout */
+    sub->f18 = 0;
+    sub->f1A = yaw_rate;
+    *(s16 *)((u8 *)sub + 0x1C) = 0; /* PS1-layout: StgSubTail.pad1C has no signed field. */
 }
 
 /* dist = Actor_position_distance(player, rec). When dist < 0x258 and dist < 0x190: f08 = 4. When dist <
