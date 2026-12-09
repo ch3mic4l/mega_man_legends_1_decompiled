@@ -1400,7 +1400,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
 
     switch (r->state) {
     case 4:
-        if (!(*(u32 *)((u8 *)sub + 0x14) & 0x20000000)) { /* PS1-layout */
+        if (!(sub->hit_flags & 0x20000000)) {
             if (sub->f4 == St0a_hopper_puff_frames[r->f0B]) {
                 if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout */
                     for (i = 0; i < 4; i++) {
@@ -1571,7 +1571,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
             }
             if (sub->flags & 8) {
                 sub->fA += amount;
-                if ((*(u32 *)((u8 *)sub + 0x14) & 0x20000000) || /* PS1-layout: word at 0x35C */
+                if ((sub->hit_flags & 0x20000000) ||
                     sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19]) {
                     pos = &rec->pos;
                     func_8001A050(0xA2, pos);

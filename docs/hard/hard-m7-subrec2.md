@@ -35,3 +35,29 @@ have used: `St0b_step_lake_actor_dispatch` `*(u32 *)` +0x34 (`StgSub308.f34` is 
 `*(s16 *)` +0x14 (`f14` is `u16`) and `*(s32 *)` +0x2C (`f2C` is `u32`); `Stg_homing_orb_grow` the three `StgPos` (`s16`) stores at
 +0x90..+0x95 (`St0bSpriteRec.sprite_x/y/z` are `u16`); `Stg_fx_spawn_arc_burst` `*(s16 *)` +0x28 and +0x2C (`St0bRiseFx.vel_x/vel_z`
 are `u16`). Lever: none needed for matching; a typed form would need a field of the original signedness at that offset.
+
+## m7-subrechdr1
+
+First shared-header pass of the subrec family (lane3, r1, 2026-12-08, BASE `8bd14c177f`). The worklist and its method are in
+`docs/hard/subrec-shared-carries.md` (34 carried groups: 6 CANDIDATE, 1 GONE, 5 HELD, 15 NO PAIR, 5 STILL OPEN, 2 WORD VIEW).
+Landed: `StgTail348.hit_flags` (+0x14, 13 sites), `StgSubTail.centre_z` (+0x10, 18 sites), `StgGrp328.target` (+0x58, 3 sites);
+`git grep -c 'PS1-layout' src/ovl` 8553 -> 8520. No typed form changed the bytes, so no site of this pass is NEEDED. Kept raw, with
+the reason: the five `Stg_hopper_wait_hit` copies of st05, st06, st0a, st10, st11 (a formlint baseline keyed on the body's hash: an
+edit re-activates the inherited finding) and the `Stg_roamer_frame` store (st03, extentlint baseline). Left for a follow-up: the
+`StgHdlRec` words at +0x30 / +0x24 (their st02 readers carry matching-form comments: the raw word read keeps its load after the global
+stores), StgRec 0x520 (st05, one file of one kind), and the HELD rows once m7-de2swap1 and m7-subrec46 release their files.
+
+Fix round m7-subrechdr1fix1 (lane3, 2026-12-08, BASE `c8f337aa58`; review P2 #1): the worklist now reconciles every subrec report,
+fix rounds included, re-measured at the fix-round BASE with MJS objdump jobs `261208-132450-2fd2d5`, `261208-132822-997184` and
+`261208-133253-0b1b5e`. It has 45 rows (9 CANDIDATE: 3 landed, 6 open; 23 NO PAIR; 6 WORD VIEW; 6 STILL OPEN; 1 GONE; 0 HELD, the
+holds having ended). Changed figures: r1's row 7 said st13 reads StgRec 0x514 as s16; the objdump shows `sh` stores, so 0x514 is a
+CANDIDATE; the r1 HELD rows 6 (StgGrp328 +0x50/+0x54: CANDIDATE), 11 (stores only: NO PAIR) and 14 (WORD VIEW) are reclassified;
+new: StgFx +0x44 (two `lw` readers in st17: CANDIDATE). No code changed in the fix round. The follow-up ranking (StgGrp328
++0x50/+0x54 first, then StgRec 0x514 and StgFx +0x44) is at the end of `docs/hard/subrec-shared-carries.md`.
+
+Fix round m7-subrechdr1fix2 (lane3, 2026-12-08, BASE `128a418b80`; review of fix1 P2): four subrec28 carries fix1 missed are now
+rows 46-49 (StgRec 0x90/0x92/0x94 and the 0x1E/0x22/0x26 high halfwords, counted over the overlays: four and 37 `lhu` reader
+functions; the u16 at 0x98; the word stores at 0xFC), all NO PAIR. Row 42 names its 215 descriptor-byte reader functions by table
+and byte offset (all `lbu`), and rows 15, 18, 30, 31, 33, 34, 40, 41, 43 and 44 gained missing readers, files or opcodes (MJS
+`261208-153655-0990f0`, `261208-154020-dac5ae`, `261208-154309-307167`, `261208-154732-216e1d`). It has 49 rows (9 CANDIDATE;
+27 NO PAIR; 6 WORD VIEW; 6 STILL OPEN; 1 GONE; 0 HELD); the follow-up ranking is unchanged. No code changed.

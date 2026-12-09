@@ -405,3 +405,9 @@ New file-local types only; no existing name changed.
 | `st0d src/ovl/st0d/text_80104C9C.c` (type) | `St0dModelRec` (`mtx`, `fAC`) | type | behaviour: the model matrix at 0x8C and the drawn position copy at 0xAC (`Stg_bob_frame_update_no_hit`, `Stg_circle_around_start_point`). |
 | `st0d src/ovl/st0d/text_80104C9C.c` (type) | `St0dEmitterRec` (`x`, `y`, `z`, `slots`) | type | behaviour: the slot emitter's draw centre halfwords at 0x1C..0x20 and its 2-byte slot entries from 0x28 (`Stg_slot_emitter_spread_step`, `Stg_slot_emitter_single_step`). |
 | `st0d src/ovl/st0d/text_80104C9C.c` (existing type) | `St05Orb` | type | no change: the award records' sibling handlers (`Stg_award_a_update`, `_turn`, `_part_spawn`, `_part_pose`, `_part_move`, `_ready`, `Stg_award_b_update`, `_init`, `_ready`) now reach `m[]`, `f3E`, `f44`, `f48`, `f4C` through the view `Stg_award_a_init` already used. |
+
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |

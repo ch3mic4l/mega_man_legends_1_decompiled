@@ -1,8 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
+# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc padinput padinput. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.padinput.padinput-live_names-1"
   kind: "baseline"
@@ -12,7 +13,7 @@
   function: "live_names"
   text: "line +5: `out[0] = '-';` offsets a byte view of a record (`out[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a44cae0d3e14e788eef3bd7a3d49178f42ac92e8db2726a19a61de791ecdc391"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.padinput.padinput-live_names-2"
   kind: "baseline"
@@ -22,7 +23,7 @@
   function: "live_names"
   text: "line +6: `out[1] = 0;` offsets a byte view of a record (`out[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a44cae0d3e14e788eef3bd7a3d49178f42ac92e8db2726a19a61de791ecdc391"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.padinput.padinput-main-1"
   kind: "baseline"
@@ -32,5 +33,5 @@
   function: "main"
   text: "line +4: `if (strcmp(argv[1], \"--interactive\") == 0) {` offsets a byte view of a record (`argv[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "4866b8145247d70f003c018190b2b294377b8c1446e8eb94e13a8c7e5a9ffb22"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
