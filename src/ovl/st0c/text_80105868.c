@@ -528,7 +528,7 @@ s32 func_8003648C(void *, u8 *);
 extern u8 D_800C4C48[]; /* main's scene record */
 extern u32 St0c_turning_actor_mode_handlers[];
 
-/* The sub-record at 0x2E8 of the record (PS1-layout, 0x54 bytes): the position copied for the near-object entry, the countdown and the state flags. */
+/* The sub-record at 0x2E8 of the record (PS1-layout, 0x4D bytes seen, padded to 0x50): the position copied for the near-object entry, the countdown and the state flags. */
 typedef struct {
     u16 f0;         /* 0x2E8 */
     s16 f2;         /* 0x2EA */
@@ -545,11 +545,8 @@ typedef struct {
     u8 f4A;         /* 0x332 */
     u8 f4B;         /* 0x333 */
     u8 f4C;         /* 0x334 */
-    u8 pad4D[6];
-    u8 cooldown;    /* 0x33B; lbu in Stg_turning_actor_fire_burst and Stg_turning_actor_check_attack */
 } StgSub2E8;
-PS1_LAYOUT(StgSub2E8, 0x54);
-STATIC_ASSERT(STG_OFF(StgSub2E8, cooldown) == 0x53, stgsub2e8_cooldown);
+PS1_LAYOUT(StgSub2E8, 0x50);
 STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
 STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
 STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
@@ -971,7 +968,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
     }
     rec->f09 = 1;
     *(u8 *)&rec->f336 = 0;
-    sub->cooldown = 0;
+    *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
 }
 
 /* Per frame: stores a zero byte at f330. Switch on state. 0 and 1: while the counter s->f4B (s =
@@ -998,7 +995,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         } else {
             rec->f09 = 1;
             *(u8 *)&rec->f336 = 0;
-            s->cooldown = 0;
+            *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
             s->f4A = s->f4A & 0xFB;
         }
         break;
@@ -1010,7 +1007,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         } else {
             rec->f09 = 1;
             *(u8 *)&rec->f336 = 0;
-            s->cooldown = 0;
+            *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
             s->f4A = s->f4A & 0xFB;
         }
         break;
@@ -1021,7 +1018,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
         } else if (rec->fA7 == -1) {
             rec->f09 = 1;
             *(u8 *)&rec->f336 = 0;
-            s->cooldown = 0;
+            *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
             rec->anim_id = 0;
             s->f4A = s->f4A & 0xFB;
             Actor_anim_select_no_yaw_pose((u8 *)rec, 0, 0);
