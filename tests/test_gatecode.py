@@ -22,7 +22,7 @@ SNAP = (Path("/mjs/runs/mml-codesnap/split-" + "c" * 64), "d" * 64, "split")
 TIPS = [("mml1-1.0", "1" * 40), ("lane6", "6" * 40)]
 FARM = {"tests/test_farm_a.py"}
 # every check that reads disc data, or that nobody classified: never on the code-only route
-HOME_ONLY = {"make check", "make mergetests-range", "make pc-test", "make pc-san-test", "pytest", "tools/routelint.py"}
+HOME_ONLY = {"make check", "make hygiene", "make mergetests-range", "make pc-test", "make pc-san-test", "pytest", "tools/routelint.py"}
 
 
 def checks(kind, files=("tests/test_farm_a.py", "tests/test_local_b.py", "config/x.yaml"), also=("tools/routelint.py",)):
@@ -45,9 +45,8 @@ def test_tip_and_final_split_by_route(kind):
     assert [h for h, _c in got] == ["home", "code"] and why.startswith("gate: route: split")
     home, code = (dict(c) for _h, c in got)
     assert list(code)[:1] == ["code build"]
-    assert set(code) == {"code build", "make pc-check", "make hygiene", "git diff --check", "claimslint", "branchclash",
-                         "pytest (code)"}
-    assert "make check" in home and "make mergetests-range" in home and "tools/routelint.py" in home
+    assert set(code) == {"code build", "make pc-check", "git diff --check", "claimslint", "branchclash", "pytest (code)"}
+    assert "make check" in home and "make hygiene" in home and "make mergetests-range" in home and "tools/routelint.py" in home
     if kind == "final":
         assert list(home)[-2:] == ["make pc-test", "make pc-san-test"]
 
