@@ -479,8 +479,8 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 sel) {
             v = -sv;
         }
     }
-    *(s16 *)(blk + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(blk + 0x1A) = v; /* PS1-layout */
+    ((StgSubTail *)blk)->f18 = 0;
+    ((StgSubTail *)blk)->f1A = v;
     *(s16 *)(blk + 0x1C) = 0; /* PS1-layout */
 }
 
@@ -512,23 +512,21 @@ void Stg_npc_pick_mode_by_distance(StgRec *r) {
 
 /* Sets the byte at +0x107 to 0 when enable is nonzero, else to -1. */
 void Stg_set_slot2_flag(u8 *rec, u8 enable) {
-    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (enable) {
-        *(s8 *)(rec + 0x107) = 0; /* PS1-layout: flag byte +0x107 */
+        ((StgRec *)rec)->f107 = 0;
     } else {
-        *(s8 *)(rec + 0x107) = -1; /* PS1-layout: flag byte +0x107 */
+        ((StgRec *)rec)->f107 = -1;
     }
 }
 
 /* Sets the bytes at +0xFF and +0x103 to 0 when enable is nonzero, else to -1. */
 void Stg_set_slot01_flags(u8 *rec, u8 enable) {
-    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (enable) {
-        *(s8 *)(rec + 0xFF) = 0; /* PS1-layout */
-        *(s8 *)(rec + 0x103) = 0; /* PS1-layout */
+        ((StgRec *)rec)->fFF = 0;
+        ((StgRec *)rec)->f103 = 0;
     } else {
-        *(s8 *)(rec + 0xFF) = -1; /* PS1-layout */
-        *(s8 *)(rec + 0x103) = -1; /* PS1-layout */
+        ((StgRec *)rec)->fFF = -1;
+        ((StgRec *)rec)->f103 = -1;
     }
 }
 
