@@ -40,6 +40,10 @@ Evidence (each run: revision, exit status, start time, source), read from a snap
   `unattributed` note, never a pass. A job in state `failed` is the scheduler's failure verdict: its exit status proves
   nothing (tools/checksummary.py), but its explicit `CHECK` lines count (m7-h6gate1: a batched job whose other step fails
   ends `failed`, while make check's own line still states its result at that SHA).
+- Code-only commit gates (GATECODE-Q1 (b), user 2026-12-09; m7-gatecode1fix1): a job whose argv is exactly
+  `tools/mjs/gate.py`'s code-only commit gate at one SHA (code_commit_gate()) counts at that SHA by its own summary line
+  (`gate: N/N passed`, done, exit 0: green; `gate: n/N passed` with n < N: red), unless the commit touches a packer input
+  (gate.py packer_commit()): such a commit needs the full home `make check`, and the code gate is a note, never a pass.
 - tools/checksummary.py records of the task (`.team/<stem>-*` in the tree with `--task ID`, and the copies a snapshot
   embeds) whose check is `make check`, exit 0 and clean tree; their start time comes from the MJS job they name, else they
   are untimed.
@@ -448,14 +452,48 @@ def job_cmd(job):
 
 def candidates(jobs, revs, states=("done",)):
     """The jobs that may hold evidence for REVS: in STATES (`done`; collection adds `failed` for abort_proof()), mentioning
-    `make check`, naming a revision of REVS."""
+    `make check`, naming a revision of REVS, or a code-only commit gate at a revision of REVS (code_gate_rev)."""
     out = []
     for job in jobs:
         cmd = job_cmd(job)
-        if job.get("state") in states and MAKE_CHECK_RE.search(cmd) and any(
-                r.startswith(tok) for tok in HEX_RE.findall(cmd) for r in revs):
+        if job.get("state") in states and (code_gate_rev(job) in revs or MAKE_CHECK_RE.search(cmd) and any(
+                r.startswith(tok) for tok in HEX_RE.findall(cmd) for r in revs)):
             out.append(job)
     return out
+
+
+def _gate():
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "mjs"))
+    import gate  # noqa: PLC0415
+    return gate
+
+
+def code_gate_rev(job):
+    """The SHA of a code-only commit gate job (tools/mjs/gate.py code_commit_gate(): exactly its argv), else None."""
+    argv = job.get("argv")
+    return _gate().code_commit_gate(argv) if isinstance(argv, list) and len(argv) == 9 else None
+
+
+def packer_commit(sha):
+    """The packer inputs the commit at SHA touches (gate.py packer_commit()): such a commit needs the full home make check."""
+    return _gate().packer_commit(sha)
+
+
+GATE_SUM_RE = re.compile(r"^gate: (\d+)/(\d+) passed$", re.M)
+
+
+def code_gate_run(job, log):
+    """The run a code-only commit gate job proves, or None: done, exit 0 and `gate: N/N passed` is green; a `gate: n/N
+    passed` line with n < N is red (done or failed); anything else proves nothing."""
+    sums = GATE_SUM_RE.findall(log or "")
+    if not sums:
+        return None
+    n, m = map(int, sums[-1])
+    if job.get("state") == "done" and job.get("exit") == 0 and n == m and m > 0:
+        return 0
+    if n < m:
+        return 1
+    return None
 
 
 # Accepted proofs that a job at one revision ended before its `make check` recipe started (m7-h6gate1, cause 4). The only
@@ -577,6 +615,16 @@ def job_runs(jobs, revs, logs=None):
                          "started": job.get("started"), "job": job.get("id"), "source": "mjs", "via": "abort proof"})
     for job in candidates(jobs, revs, ("done", "failed")):
         cmd = job_cmd(job)
+        at = code_gate_rev(job)
+        if at in revs:                                  # a code-only commit gate (GATECODE-Q1 (b)): its own summary decides
+            code = code_gate_run(job, logs(job.get("id")))
+            if code is None:
+                notes.append(f"MJS job {job.get('id')} is a code-only commit gate at {at[:10]} without a finished summary: "
+                             "unattributed, no pass")
+            else:
+                runs.append({"rev": at, "exit": code, "submitted": job.get("submitted"), "started": job.get("started"),
+                             "job": job.get("id"), "source": "mjs", "via": "code gate"})
+            continue
         named = {r for tok in HEX_RE.findall(cmd) for r in revs if r.startswith(tok)}
         base = {"submitted": job.get("submitted"), "started": job.get("started"), "job": job.get("id"), "source": "mjs"}
         at = entry_rev(job)
@@ -622,6 +670,21 @@ def record_runs(tree, task, revs, jobs_by_id, texts=None):
 
 
 NOTE_KINDS = ("tie", "retry")
+
+
+def drop_packer_code_gates(runs, packer):
+    """(runs, notes): a code-only commit gate proves nothing for a commit that touches a packer input (PACKER(sha) -> paths):
+    that commit needs the full home make check (GATECODE-Q1 (b))."""
+    kept, notes, memo = [], [], {}
+    for r in runs:
+        if r.get("via") == "code gate":
+            hit = memo.setdefault(r["rev"], packer(r["rev"]))
+            if hit:
+                notes.append(f"MJS job {r.get('job')} is a code-only commit gate at {r['rev'][:10]}, which touches a packer "
+                             f"input ({', '.join(hit[:3])}): it needs the full make check; no pass")
+                continue
+        kept.append(r)
+    return kept, notes
 
 
 def evaluate(commits, runs, which="submitted"):
@@ -713,8 +776,10 @@ def collect(tree, base, tip, task, jobs, logs=None):
             "logs": {str(j.get("id")): logs(j.get("id")) or "" for j in cand}, "records": texts}
 
 
-def load_snapshot(path, revs, tree=".", task=None):
-    """(runs, notes) evaluated from a --collect-only snapshot at REVS. An older snapshot of pre-evaluated runs is refused."""
+def load_snapshot(path, revs, tree=".", task=None, packer=None):
+    """(runs, notes) evaluated from a --collect-only snapshot at REVS. An older snapshot of pre-evaluated runs is refused.
+    PACKER(sha) -> the packer inputs the commit touches (default packer_commit; drop_packer_code_gates)."""
+    packer = packer or packer_commit
     data = json.loads(Path(path).read_text())
     if not isinstance(data, dict) or data.get("version") != SNAPSHOT_VERSION or not isinstance(data.get("jobs"), list):
         raise ValueError("not a raw evidence snapshot (version 2); collect it again with `tools/commitgate.py --range "
@@ -722,8 +787,9 @@ def load_snapshot(path, revs, tree=".", task=None):
     jobs = [j for j in data["jobs"] if isinstance(j, dict)]
     logs = data.get("logs") or {}
     runs, notes = job_runs(jobs, revs, lambda jid: logs.get(str(jid), ""))
+    runs, dropped = drop_packer_code_gates(runs, packer)
     runs += record_runs(tree, task, revs, {j.get("id"): j for j in jobs}, data.get("records") or {})
-    return runs, notes
+    return runs, notes + dropped
 
 
 def main(argv=None):

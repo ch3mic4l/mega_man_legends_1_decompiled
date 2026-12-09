@@ -51,7 +51,9 @@ def main(argv):
     if len(argv) < 4 or not re.fullmatch('[0-9a-f]{40}', argv[0]):
         raise ValueError('code-entry: SHA SNAPSHOT DIGEST CMD required')
     rev, folder, digest, *command = argv
-    if folder != '/mjs/runs/mml-codesnap/' + rev or not re.fullmatch('[0-9a-f]{64}', digest):
+    # the revision's own snapshot, or a split snapshot (m7-gatecode1) whose digest install() recomputes from this checkout
+    split = re.fullmatch('/mjs/runs/mml-codesnap/split-[0-9a-f]{64}', folder) is not None
+    if (folder != '/mjs/runs/mml-codesnap/' + rev and not split) or not re.fullmatch('[0-9a-f]{64}', digest):
         raise ValueError('code-entry: invalid pinned snapshot')
     if os.geteuid() == 0:
         scratch = Path(os.environ.get('MJS_SCRATCH', ''))
@@ -88,10 +90,10 @@ def main(argv):
         exclude.write('\n/.venv\n/bin\n')
     sys.path.insert(0, str(root / 'tools/mjs'))
     import codesnap
-    codesnap.install(folder, root, rev, digest)
+    codesnap.install(folder, root, rev, digest, split=split)
     run(['bash', 'tools/maspsx-patch.sh', 'apply'], root)
     run(['.venv/bin/python', 'configure.py', '--code-only'], root)
-    print(f'code-entry: rev={rev} cpus={cpus} node={os.environ.get("MJS_NODE")} '
+    print(f'code-entry: rev={rev} snapshot={"split" if split else "revision"} cpus={cpus} node={os.environ.get("MJS_NODE")} '
           f'disks={(root / "disks").exists()} extract={(root / "extract").exists()} '
           f'bootstrap={time.monotonic()-start:.1f}s', flush=True)
     start = time.monotonic()

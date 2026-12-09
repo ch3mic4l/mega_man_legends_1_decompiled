@@ -244,6 +244,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec71 r1: `docs/claims.md` (own row), `src/ovl/st00/text_8010A9C8.c` (MATCHING bodies only), `docs/naming/st00.md` (one new section at its end); BASE `1adab85a46` | released 2026-12-08: PS1-layout 76 -> 72 (LIFT_SUB for three 0x4E0 views, the duplicate StgSub4E0 dropped; SceneRec f1C in the three trigger steps); the rest kept with the first pass's reasons; local test: lane tip (orchestrator) |
 | farmhits | m7-subrec83 r1: src/ovl/st17/text_80101130.c (MATCHING bodies only); docs/naming/st17.md (append m7-subrec83 survey) | live |
 | farmhits | m7-subrec84 r1: src/ovl/st05/text_80111F80.c (MATCHING bodies only); docs/naming/st05.md (m7-subrec84 section at end) | live |
+| lane3 | m7-gatecode1 r1: tools/mjs/gate.py, tools/mjs/tip_test.py, tools/mjs/suite.py, tools/mjs/codesnap.py, tools/mjs/code_entry.py, tools/mjs/run.py, tests/test_mjs_gate.py, tests/test_codesnap.py, tests/test_mjs_wire.py, tests/test_mjs_homeonly.py, tests/test_gatecode.py, docs/mjs.md, docs/commands/mjs.md, docs/commands.md | released |
+| lane3 | m7-retrotool28 r1: tools/subreclint.py, tests/test_subreclint.py (+ fixtures under tests/), docs/commands/lints.md (subreclint row), docs/claims.md; local test: lane tip (orchestrator) | live |
+| lane3 | m7-gatecode1fix1 r1: m7-gatecode1fix1 r1: tools/mjs/gate.py, tools/mjs/tip_test.py, tools/mjs/suite.py, tools/mjs/codesnap.py, tools/mjs/run.py, tools/commitgate.py, tools/commitorder.py, tests/test_gatecode.py, tests/test_mjs_gate.py, tests/test_mjs_wire.py, tests/test_mjs_submit.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/mjs.md, docs/command-card.md, docs/lane-rules.md, CLAUDE.md, docs/claims.md; local test: lane tip (orchestrator); tools/mjs/gateplan.py, tools/mjs/sanparts.py, tests/test_tipsplit.py; docs/commands/reports.md | released |
+| lane3 | m7-gatecode1fix2 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py, tests/test_gatecode.py, docs/mjs.md, docs/commands.md, docs/commands/mjs.md | released |
 
 ## Coordination point: `game_80037534.c`
 
