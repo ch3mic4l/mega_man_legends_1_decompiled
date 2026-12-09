@@ -2936,6 +2936,7 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
     s32 amt;
     s16 left; /* formlint: local `left`: s16 -> s32 would give 39 differing lines, 744 -> 732 B */
     s32 a;
+    u8 *q;
     u32 fl;
     u16 c; /* formlint: local `c` as u32 would give 1 differing line, as s32 2 differing lines */
     s32 k;
@@ -2985,7 +2986,8 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         rec->f180[St0b_part_damage_flash_points[i]].pad = 0x7FFF;
                         if (i < 3) {
                             k = St0b_part_damage_flash_points[i] - 1; /* a local keeps the -1 ahead of the *8, as the original computes it */
-                            rec->f180[k].pad = 0x7FFF;
+                            q = (u8 *)rec + k * 8; /* PS1-layout */
+                            *(s16 *)(q + 0x186) = 0x7FFF; /* PS1-layout */
                         }
                     } else {
                         ((StgRec *)PS1_P(u8, ((StgSub380 *)base)->fD0))->f15E = 0x7FFF;
