@@ -832,9 +832,7 @@ void Stg_tile_trigger_close(StgRec *door) {
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
 void Stg_tile_trigger_restore_node(StgRec *door) {
-    St09TileNodeRec *tile = (St09TileNodeRec *)door;
-
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[tile->cell].node = tile->node;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St09TileNodeRec *)door)->cell].node = ((St09TileNodeRec *)door)->node;
     door->f08 = 0;
 }
 
@@ -1220,9 +1218,7 @@ void Stg_obj_regrow_x_E5CC(StgRec *r) {
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
 void Stg_tile_trigger_restore_node_2(StgRec *door) {
-    St09TileNodeRec *tile = (St09TileNodeRec *)door;
-
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[tile->cell].node = tile->node;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St09TileNodeRec *)door)->cell].node = ((St09TileNodeRec *)door)->node;
     door->f08 = 0;
 }
 
@@ -1509,9 +1505,7 @@ void Stg_obj_regrow_x_E914(StgRec *r) {
 
 /* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
 void Stg_tile_trigger_restore_node_3(StgRec *door) {
-    St09TileNodeRec *tile = (St09TileNodeRec *)door;
-
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[tile->cell].node = tile->node;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St09TileNodeRec *)door)->cell].node = ((St09TileNodeRec *)door)->node;
     door->f08 = 0;
 }
 
