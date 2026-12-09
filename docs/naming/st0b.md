@@ -914,3 +914,16 @@ No new types, fields or names. Ten accesses in nine MATCHING functions reuse exi
 Whole positions retain eight-byte unaligned copies, fixed positions sixteen-byte word copies.
 Owner extents handed to `Position_add_rotated_offset` stay raw and tagged.
 The earlier f0C unsigned-read/signed-field conflict and f08-half refusal stay raw as required by the brief.
+
+## m7-subrec55 r1: existing views in `text_80101270.c`, second pass (2026-12-08)
+
+No new types, fields or names; no shared header changed. Existing file-local and shared views (`StgSub380`, `StgMultipartTail`,
+`StgMultipartActor`, `StgRec`, `PL_WORK`) are reused across ten MATCHING functions (`PS1-layout` 230 -> 193, -37):
+
+- `St0b_init_lake_child_spawn`: `StgSub380` `seq.f00` (`u8`, +0x43C `lbu`/`sb`), `seq.wait` (`u16`, +0x442 `sh`), `fD0` (`u32`, +0x450 `lw`) and `fDE` (`u16`, +0x45E `sh`).
+- `St0b_step_bobbing_lake_actor`: `StgMultipartTail` `flags` (`u16`), `companion` (`u32`, +0xD0), `random` (`u16`, +0x02), `brightness` (`u16`, +0xDA `lhu`), `handlerB4` (`u8`, +0xB4 `lbu`), `timerC` (`u16`, +0x0C `lhu`/`sh`), `timerA` (`s16`, +0x0A `lh`/`sh`), and `StgSub380.fCC` (`s32`, +0xCC `lw`/`sw`).
+- `St0b_init_child_spawn_bursts` and `St0b_step_child_spawn_bursts`: `StgMultipartTail` `handlerB4` (`u8`, +0x434 `lbu`/`sb`), `timerC` (`u16`, +0x0C `lhu`) and `sequence` (`u32`, +0xE0 `lw`); +0x435..+0x43A stay raw (single-reader fields under [M33]).
+- `St0b_apply_multi_part_damage`: `StgSub380` `f00` (`u16`), `fDE` (`u16`, `lhu`/`sh`), `f60` (`u32`, `lw`), `fD0` (`u32`, `lw`), `fA0` (`u16`, `lhu`), and `rec->f180[St0b_part_damage_flash_points[i]].pad` (`s16`, `sh`); `base + 0xA` (unsigned `lhu` inside `f08` / signed `timerA`) and non-constant indexed `rec + k * 8 + 0x186` stay raw.
+- `St0b_spawn_burst_at_linked_record`: `StgMultipartActor.tail.companion` (`u32`, +0x450 `lw`).
+- `St0b_spawn_offset_child`: `PL_WORK.f3A8` (`&((PL_WORK *)D_800B51B0)->f3A8`) and `StgSub380.fx_fix` (`s32` scale vector at +0x50..+0x5C passed as `(VECTOR *)&((StgSub380 *)transform)->fx_fix`); +0x48..+0x4C rotation setup stays raw (word clears and `*(u16 *)(transform + 0x4A)`).
+- `Stg_near_mode1_wait`, `Stg_near_mode2_wait` and `Stg_wander_wait`: `StgRec.state` (`u8`, +0x0A `sb`); the +0x350 countdown stays raw (`lhu` in the object against `s16 StgRec.f350`).
