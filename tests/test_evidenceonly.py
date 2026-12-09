@@ -355,7 +355,7 @@ def test_command_tokens_read_complete(target, tmp_path, monkeypatch, capsys):
 
 @pytest.mark.parametrize('text, check', [
     ('the body requires make check.', 'make check'), ('run make check, then report', 'make check'),
-    ('(make check) at TIP', 'make check'), ('`make check`. Then', 'make check'), ('make check...', 'make check'),
+    ('(make check) at TIP', 'make check'), ('`make check`. Then', 'make check'), ('make check."', 'make check'),
     ('ran tools/claimslint.py.', 'claimslint'), ('ran claimslint.py, green', 'claimslint'),
     ('`tools/claimslint.py`).', 'claimslint'), ('make pc-check. Done', 'make pc-check'),
     ('pc-san-test.', 'make pc-san-test'), ('make hygiene; then', 'make hygiene'),
@@ -369,3 +369,84 @@ def test_prose_punctuation_after_supported_name(text, check, tmp_path, monkeypat
                       'VERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
     calls = _fed(monkeypatch, STATUS_CASES['green'][0])
     assert ev.main([str(review), '--submit', 'HEAD']) == 0 and len(calls) == 1
+
+
+# Review slrules1fix3 r1 #1, closed by rule: every character TOKEN_TAIL_RE accepts at a token end, for a make target,
+# a tools/*.py script and a bare *.py name, inside and outside backticks. `/`, `-` and a word char are part of the
+# token (unsupported, exit 7, nothing submitted); only ONE `.` before a sentence end is dropped (supported).
+TOKEN_END = {  # end char -> (supported?, token suffix as read)
+    '.': (True, ''), '/': (False, '/'), '-': (False, '-'), 'x': (False, 'x'), '_': (False, '_'), '9': (False, '9'),
+}
+TOKEN_STEMS = [('make check', 'make check', 'make check'), ('tools/claimslint.py', 'tools/claimslint.py', 'claimslint'),
+               ('claimslint.py', 'tools/claimslint.py', 'claimslint')]
+
+
+def _review(tmp_path, body):
+    review = tmp_path / 'r.md'
+    review.write_text(f'1. **[P2] class=rule Missing evidence.** `.team/x-report.md:3`: explicitly requires {body}\n\n'
+                      'VERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
+    return review
+
+
+@pytest.mark.parametrize('quoted', [True, False], ids=['backticks', 'bare'])
+@pytest.mark.parametrize('stem, token, check', TOKEN_STEMS, ids=[s[0] for s in TOKEN_STEMS])
+@pytest.mark.parametrize('char', sorted(TOKEN_END))
+def test_token_end_characters(char, stem, token, check, quoted, tmp_path, monkeypatch, capsys):
+    """Verdict, token, exit code and output for each token-end character (rule of review slrules1fix3 r1 #1)."""
+    supported, suffix = TOKEN_END[char]
+    word = stem + char
+    body = f'`{word}` at TIP' if quoted else f'{word} at TIP'
+    checks, unsupported = ev.checks_named(body)
+    calls = _fed(monkeypatch, STATUS_CASES['green'][0])
+    code = ev.main([str(_review(tmp_path, body)), '--submit', 'HEAD'])
+    out = capsys.readouterr().out
+    if supported:
+        assert [c[0] for c in checks] == [check] and unsupported == []
+        assert code == 0 and len(calls) == 1 and 'UNRESOLVED' not in out
+    else:
+        assert checks == [] and unsupported == [token + suffix]
+        assert code == 7 and calls == []
+        assert f'`{token + suffix}`: not a check this tool runs: UNRESOLVED' in out
+
+
+@pytest.mark.parametrize('body, token', [
+    ('`make check/` at TIP', 'make check/'), ('`tools/claimslint.py-` at TIP', 'tools/claimslint.py-'),
+    ('`claimslint/` at TIP', 'claimslint/'),
+], ids=['make check/', 'tools/claimslint.py-', 'claimslint/'])
+def test_review_slrules1fix3_repros(body, token, tmp_path, monkeypatch, capsys):
+    """The reviewer's three repros (MJS 261208-164851-ebd66a): read whole, exit 7, NO substituted submission."""
+    assert ev.checks_named(body) == ([], [token])
+    calls = _fed(monkeypatch, STATUS_CASES['green'][0])
+    assert ev.main([str(_review(tmp_path, body)), '--submit', 'HEAD']) == 7 and calls == []
+    assert f'`{token}`: not a check this tool runs: UNRESOLVED' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('body, check, command', [
+    ('`make check` at TIP', 'make check', 'make check'),
+    ('`tools/claimslint.py` at TIP', 'claimslint', '.venv/bin/python tools/claimslint.py'),
+    ('`claimslint` at TIP', 'claimslint', '.venv/bin/python tools/claimslint.py'),
+    ('make check. Then report', 'make check', 'make check'),
+    ('`make check.`', 'make check', 'make check'),
+], ids=['make check', 'tools/claimslint.py', 'claimslint', 'make check. sentence', 'make check. in backticks'])
+def test_neighbouring_supported_forms(body, check, command, tmp_path, monkeypatch, capsys):
+    """The neighbouring forms the tool already supported still resolve: one job with the row's command, exit 0."""
+    checks, unsupported = ev.checks_named(body)
+    assert [c[0] for c in checks] == [check] and unsupported == []
+    calls = _fed(monkeypatch, STATUS_CASES['green'][0])
+    assert ev.main([str(_review(tmp_path, body)), '--submit', 'HEAD']) == 0
+    assert [c[-1].split('; ', 1)[1] for c in calls] == [command]
+    assert 'UNRESOLVED' not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('body, token', [
+    ('make check.. at TIP', 'make check..'), ('make check./ at TIP', 'make check./'),
+    ('make check., then', 'make check.'), ('make check.; then', 'make check.'), ('make check.: x', 'make check.'),
+    ('make check... at TIP', 'make check...'), ('`make check-`.', 'make check-'), ('pc-check-, then', 'pc-check-'),
+    ('make pc-check/ at TIP', 'make pc-check/'), ('make hygiene- now', 'make hygiene-'),
+])
+def test_only_one_sentence_dot_dropped(body, token, tmp_path, monkeypatch, capsys):
+    """A dot is dropped only alone and before end, blank or a closing quote/bracket; anything else stays whole."""
+    assert ev.checks_named(body) == ([], [token])
+    calls = _fed(monkeypatch, STATUS_CASES['green'][0])
+    assert ev.main([str(_review(tmp_path, body)), '--submit', 'HEAD']) == 7 and calls == []
+    assert 'UNRESOLVED' in capsys.readouterr().out

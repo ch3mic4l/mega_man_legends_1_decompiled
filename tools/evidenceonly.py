@@ -50,16 +50,19 @@ JOB_RE = re.compile(r'\b(\d{6}-\d{6}-[0-9a-f]{6})\b')
 # compared EXACTLY with the CHECKS rows' command names, so `make check-extra`, `make checks` or `pc-checker` is an
 # unsupported command, never `make check` or `make pc-check` (review slrules1fix1 r1 #2). Fail closed.
 MAKE_WORDS = r'(?:check|hygiene|verify|progress|extract|redux|pc|mergetests|test|lint|san|dist|win|release|all|clean)'
-CMD_RE = re.compile(r'\bmake\s+(?:[a-z]\w*-[\w-]*\w|' + MAKE_WORDS + r'\w*)(?![\w-])'
-                    r'|\btools/[\w/.-]+\.py\b'
+CMD_RE = re.compile(r'\bmake\s+(?:[a-z]\w*-[\w-]*\w|' + MAKE_WORDS + r'\w*)(?!\w)'
+                    r'|\btools/[\w/.-]+\.py'
                     r'|(?<![\w/.-])(?:pc-[\w-]*\w|(?:formlint|devicelint|extentlint|functest|mergetests|namepreflight'
                     r'|protectlint|commitgate|tablecheck|routelint|xdeclcheck|claimslint|branchclash|fakematch|nullslot'
-                    r'|dataclash|reportlint|hygiene)[\w-]*)(?![\w-])', re.I)
+                    r'|dataclash|reportlint|hygiene)[\w-]*)(?!\w)', re.I)
 # After a CMD_RE match the token runs on through every character a command or target name may hold (review
-# slrules1fix2 r1 #1: the make branch stopped before `.extra`, the script branch's `\b` before `-extra`); only the
-# punctuation that ends it (`.`, `-`, `/`: a sentence-ending dot, `make check.`) is prose and dropped.
+# slrules1fix2 r1 #1: the make branch stopped before `.extra`, the script branch's `\b` before `-extra`). Rule, not
+# case (review slrules1fix3 r1 #1): `/` and `-` are never prose punctuation, so `make check/`, `make check-` or
+# `claimslint/` is read whole (unsupported). Only ONE trailing `.` may be dropped as a sentence end, and only when
+# SENTENCE_NEXT follows it (end of text, whitespace or a closing quote or bracket); `make check..`, `make check./`
+# or `make check.,` stays whole and unsupported. `,` `;` `:` `)` already end the token. When in doubt: unsupported.
 TOKEN_TAIL_RE = re.compile(r'[\w./-]*')
-PROSE_END = './-'
+SENTENCE_NEXT = re.compile(r'\s|[`)"\']|$')
 BEGIN, END = '<!-- evidenceonly:begin -->', '<!-- evidenceonly:end -->'
 SUBMIT = subprocess.run  # the tools/mjs/run.py call; tests replace it
 
@@ -134,9 +137,9 @@ def checks_named(text):
 def command_tokens(text):
     """[(start, end, token)] of every COMPLETE command token in TEXT, lowercased with blanks folded.
 
-    A CMD_RE match is extended through the rest of its token (TOKEN_TAIL_RE), then trailing prose punctuation is
-    dropped, so `make check.extra` and `tools/claimslint.py-extra` are read whole (unsupported) while `make check.`,
-    `make check,` or `make check)` stay `make check`. A bare `claimslint.py` names the same script as
+    A CMD_RE match is extended through the rest of its token (TOKEN_TAIL_RE), then at most one sentence-ending `.`
+    is dropped, so `make check.extra`, `make check/`, `make check-` and `tools/claimslint.py-` are read whole
+    (unsupported) while `make check.`, `make check,` or `make check)` stay `make check`. A bare `claimslint.py` names the same script as
     `tools/claimslint.py`."""
     tokens, pos = [], 0
     while True:
@@ -144,8 +147,9 @@ def command_tokens(text):
         if not m:
             return tokens
         end = TOKEN_TAIL_RE.match(text, m.end()).end()
-        while end > m.end() and text[end - 1] in PROSE_END:
-            end -= 1
+        if (end > m.end() and text[end - 1] == '.' and text[end - 2] != '.'
+                and SENTENCE_NEXT.match(text, end)):
+            end -= 1  # one sentence-ending dot; `..` keeps both (whole token, unsupported)
         token = re.sub(r'\s+', ' ', text[m.start():end]).lower()
         if re.fullmatch(r'[\w-]+\.py', token):
             token = 'tools/' + token
