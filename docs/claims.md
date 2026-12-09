@@ -246,6 +246,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec82 r1: m7-subrec82 r1 (mml-m7-subrec82-r1, 2026-12-09, BASE `4277ffe2f8`): `docs/claims.md` (own row), `src/ovl/st0b/text_80116A88.c` (MATCHING bodies only), `docs/naming/st0b.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec89 r1: m7-subrec89 r1 (mml-m7-subrec89-r1, 2026-12-09, BASE `bf16bba82f`): `docs/claims.md` (own row), `src/ovl/st02/text.c` (carried m7-fbvol1 review P3 docs: wrapper comments on Stg_step_sequences_ab/_cd only), `src/ovl/st03/text_8010EC54.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | lane3 | m7-slretro1fix2 r1: tools/orch/retro_queue.py, tests/test_retro_queue.py, docs/claims.md; local test: lane tip (orchestrator) | released |
+| lane4 | m7-subrec79fix1 r1: m7-subrec79fix1 r1 (mml-m7-subrec79fix1-r1, 2026-12-09, BASE `7fcb1460f1`): `docs/claims.md` (own row), `src/ovl/st1a/text_80124060.c` (Stg_watch_spawn_list only), `docs/naming/st1a.md` (m7-subrec79 section counts); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
