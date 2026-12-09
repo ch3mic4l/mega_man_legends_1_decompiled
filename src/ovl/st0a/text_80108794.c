@@ -2060,15 +2060,16 @@ extern u32 St0a_woods_boss_handlers[];
  * 0x520 (16 bytes apart). */
 void St0a_woods_boss_obj_call(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
+    StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
     u8 *p;
 
     PS1_FN(StgFn, St0a_woods_boss_handlers[rec->f08])(rec);
     i = 5;
-    p = (u8 *)rec + 0x490; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x454) = 0; /* PS1-layout */
+    p = (u8 *)rec + 0x490; /* PS1-layout: g50, then stepped down over the rows of f90 */
+    blk->f14 = 0;
     *(u32 *)p = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x4A0) = 0; /* PS1-layout */
+    blk->g60[0] = 0;
     do {
         *(u32 *)(p + 0x90) = 0; /* PS1-layout */
         i -= 1;
@@ -2114,10 +2115,10 @@ void St0a_woods_boss_init(StgRec *rec) {
     *(u32 *)((u8 *)blk + 0x8) = 0; /* PS1-layout: pad8 and fA (pad8 has no reader) */
     blk->f14 = 0;
     *(u32 *)((u8 *)blk + 0x18) = 0; /* PS1-layout: pad18 (no reader) */
-    *(u32 *)((u8 *)blk + 0x50) = 0; /* PS1-layout: g50, no reader in this file */
-    *(u32 *)((u8 *)blk + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)blk + 0x60) = 0; /* PS1-layout: g60, no reader in this file */
-    *(u32 *)((u8 *)blk + 0x64) = 0; /* PS1-layout */
+    blk->g50[0] = 0; /* the hit word areas (func_800341BC fills them) */
+    blk->g50[1] = 0;
+    blk->g60[0] = 0;
+    blk->g60[1] = 0;
     blk->f80 = 0;
     blk->f84 = 0;
     blk->f40 = 0;
