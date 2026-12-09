@@ -3806,7 +3806,7 @@ void StgFx_init_particle_emitter(StgFx *fx) {
         fx->f14 = 0x3C880026;
     }
     fx->f18 = 0x2E808080;
-    *(u32 *)&fx->f38 = 0xA0000; /* PS1-layout: the word at 0x38 of the StgPos */
+    ((StgMove *)fx)->fix2.y = 0xA0000;
     fx->f26 = 0;
     fx->f34 = 0;
     STG_SET_HALF_PAIR(fx->f38.z, fx->f38.w, 0, 0xFFFF);
@@ -3852,8 +3852,8 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + (u16)out.vz;
     if ((s32)fx->f34 <= 0x8FFFFF) {
         fx->f34 = fx->f34 + 0x170A3;
-        STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, *(s32 *)((u8 *)fx + 0x38) + 0x8000); /* PS1-layout: the word read over f38.x/y */
-        STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, *(s32 *)((u8 *)fx + 0x3C) - 0x147A); /* PS1-layout: the word read over f38.z/w */
+        STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgMove *)fx)->fix2.y + 0x8000);
+        STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgMove *)fx)->fix2.z - 0x147A);
     }
     fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
     fx->f24 = (s32)fx->f34 >> 16;
@@ -3876,11 +3876,11 @@ void StgFx_step_particle_emitter(StgFx *fx) {
             child->f18 = 0x2E202020;
             child->f23 = 0xA0;
             child->f28 = (s32)PS1_A(fx);
-            *(u16 *)((u8 *)child + 0x2C) = off_x; /* PS1-layout */
-            *(u16 *)((u8 *)child + 0x2E) = off_y; /* PS1-layout */
-            *(u16 *)((u8 *)child + 0x30) = yaw; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x34) = *(s32 *)((u8 *)fx + 0x38); /* PS1-layout */
-            STG_SET_HALF_PAIR_WORD(child->f38.x, child->f38.y, *(s32 *)((u8 *)fx + 0x3C)); /* PS1-layout: the word read over f38.z/w */
+            ((StgMove *)child)->pos2.x = off_x;
+            ((StgMove *)child)->pos2.y = off_y;
+            ((StgMove *)child)->pos2.z = yaw;
+            ((StgMove *)child)->fix2.x = ((StgMove *)fx)->fix2.y;
+            STG_SET_HALF_PAIR_WORD(child->f38.x, child->f38.y, ((StgMove *)fx)->fix2.z);
         }
         fx->f0E = 0;
     }
@@ -4131,9 +4131,9 @@ StgFx *StgFx_spawn_attached(u32 parent_address, s16 offset_x, s16 offset_y, s16 
         fx->f3 = subtype;
         fx->f0D = 0;
         fx->f28 = parent_address;
-        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
+        ((StgMove *)fx)->pos2.x = offset_x;
+        ((StgMove *)fx)->pos2.y = offset_y;
+        ((StgMove *)fx)->pos2.z = offset_z;
         return fx;
     }
     return NULL;
