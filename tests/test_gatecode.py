@@ -512,7 +512,8 @@ HEAD = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=Tru
 NOT_LOGO_MODULES = {"progress": "non-matching tree only (the progress report's configure)",
                     "codesnap": "code-only snapshot configure only (--code-only)"}
 NOT_LOGO_PATHS = {"tools/progress.py": "named in a docstring (cpp flags it shares)",
-                  "tools/permute.py": "named in a docstring (permuter's compile.sh)"}
+                  "tools/permute.py": "named in a docstring (permuter's compile.sh)",
+                  "tools/gprobe.py": "named in comments: the -G tripwire, a check of the code half (COMMIT_CODE gprobe); builds nothing"}
 
 
 def real_plan(paths, found=SNAP):
