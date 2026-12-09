@@ -55,6 +55,35 @@ def test_the_config_loads_and_names_only_workers(sb, tmp_path):
         assert f"## {sec}" in Path(cfg["docs"]).read_text() or f"### {sec}" in Path(cfg["docs"]).read_text(), sec
 
 
+REVIEW_LINT = {"command": ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}",
+                           "--tree", "{worktree}"], "timeout": 600, "job": r"reportlint-job: MJS job (\S+)"}
+
+
+def test_the_tracked_review_lint_names_this_trees_tool_and_finds_its_job_line():
+    """m7-slmjs2 part 1a: the tracked `review_lint` block (the slmjs1 report's entry 3) runs master's tools/mjs/reportlint_job.py, which exists
+    here, and its `job` regex finds the job id on the line that tool prints after a submit. No Servbot needed."""
+    import re
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    assert raw["review_lint"] == REVIEW_LINT
+    tool = ROOT / Path(REVIEW_LINT["command"][1]).relative_to("/home/chris/MML1")
+    assert tool.is_file(), tool
+    printed = re.search(r'print\(f"(reportlint-job: MJS job \{job_id\}[^"]*)"', tool.read_text())
+    assert printed, "reportlint_job.py no longer prints `reportlint-job: MJS job {job_id} ...`"
+    line = re.sub(r"\{[^{}]*\}", "x", printed.group(1).replace("{job_id}", "261208-190000-abc123"))
+    found = [m.group(1) for m in re.finditer(REVIEW_LINT["job"], "noise\n" + line + "\n", re.M)]
+    assert found == ["261208-190000-abc123"], (line, found)
+
+
+def test_servbot_parses_the_tracked_review_lint(sb, tmp_path):
+    """The tracked config loads with the block and Servbot's own parser (servbot/core.py parse_review_lint, Servbot 3cccf08) keeps it as given."""
+    core, _ = sb
+    assert hasattr(core, "parse_review_lint"), f"Servbot at {SERVBOT_SRC} has no review_lint: merge its branch m7-slmjs1 (b386a8d) first"
+    cfg = committed_config(core, tmp_path)
+    assert cfg["review_lint"] == {**REVIEW_LINT, "timeout": 600.0}
+    assert core.parse_review_lint("mml", REVIEW_LINT) == cfg["review_lint"]
+
+
 def test_the_templates_render(sb):
     core, _ = sb
     tdir = ROOT / "config" / "servbot-templates"
