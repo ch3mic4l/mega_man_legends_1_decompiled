@@ -399,7 +399,7 @@ u8 *Pool_take_classE0_object(void);
 void Stg_watch_spawn_list(StgRec *rec) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)rec + 0x18 /* PS1-layout */));
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, ((StgWatchArea *)((u8 *)rec + 0x14) /* PS1-layout */)->current);
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = St13_watch_spawn_pairs;
     u8 *w = (u8 *)rec + 0x14;
