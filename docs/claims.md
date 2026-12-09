@@ -252,6 +252,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec84 r1: src/ovl/st05/text_80111F80.c (MATCHING bodies only); docs/naming/st05.md (m7-subrec84 section at end) | live |
 | swfix | m7-subrec88 r1: st09 sub-record typing, third pass (BASE `8133c6fc35`): `docs/claims.md` (own row), `src/ovl/st09/text_8010A13C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types), `docs/naming/st09.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec98 r1: st1a sub-record typing, first pass (BASE `69dca2310d`): `docs/claims.md` (own row), `src/ovl/st1a/text_80127AE4.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types), `docs/naming/st1a.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | live |
+| swfix | m7-subrec109 r1: st0d sub-record typing, first pass (BASE `8f151d540d`): `docs/claims.md` (own row), `src/ovl/st0d/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types), `docs/naming/st0d.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
