@@ -23,14 +23,34 @@ void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 extern u8 St06_route_segment_origins[];
 
+/* Route-event state block at +0xCC (0x24 bytes; offsets from +0xCC in comments).
+ * Only fields with two distinct reading functions in this file are typed ([M33]):
+ *   point (+0x20 / StgRec +0xEC, u8): lbu in Stg_route_point_event and Stg_route_curve_to_point;
+ *   link_mask (+0x22 / StgRec +0xEE, u8): lbu in Stg_route_point_event and Stg_route_actor_check_links.
+ * Remaining lanes (+0x10/+0x14/+0x1E write-only here; +0x21/+0x23 read only in Stg_route_point_event) stay padding and raw. */
+typedef struct {
+    u8 pad00[0x20];
+    u8 point;       /* 0x20 (StgRec +0xEC) */
+    u8 pad21;
+    u8 link_mask;   /* 0x22 (StgRec +0xEE) */
+    u8 pad23;
+} St06RouteEventCC;
+PS1_LAYOUT(St06RouteEventCC, 0x24);
+
+typedef struct {
+    u8 pad0[0xCC];
+    St06RouteEventCC route; /* 0xCC..0xEF */
+} St06RouteEventRec;
+PS1_LAYOUT(St06RouteEventRec, 0xF0);
+
 /* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then Cd_enqueue_7_id(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise func_8001A050(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, func_8001A050(0x17C, pos) when f44 is 0, +0xEF = 0, Stg_route_aim_point(r), state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from func_800302E4 on two rows of St06_route_segment_origins; step 1 f09 = 4, func_8001A050(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, Stg_route_aim_point(r).
  * Slot 3 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *r) {
-    u8 *sub;
+    St06RouteEventCC *route;
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
-    sub = (u8 *)r + 0xCC /* PS1-layout */;
-    switch (*((u8 *)r + 0xEC) /* PS1-layout: the byte at the start of fEC */) {
+    route = &((St06RouteEventRec *)r)->route;
+    switch (((St06RouteEventRec *)r)->route.point) {
     case 2:
         st = r->state;
         if (st == 0) {
@@ -40,7 +60,7 @@ void Stg_route_point_event(StgRec *r) {
                 r->state = r->state + 1;
             }
         } else if (st == 1) {
-            if (!(sub[0x22] & 1) && !(D_80098A58 & 0x08000000)) /* PS1-layout */ {
+            if (!(route->link_mask & 1) && !(D_80098A58 & 0x08000000)) {
                 r->state = st + 1;
                 Cd_enqueue_7_id(0x140006);
             }
@@ -59,21 +79,21 @@ void Stg_route_point_event(StgRec *r) {
         break;
     case 5:
         /* cases 5 and 7 share their body (the original jumps from case 5 into it); the gotos keep that layout, an inline copy per case does not match */
-        if (!(sub[0x22] & 2)) /* PS1-layout */ {
+        if (!(route->link_mask & 2)) {
             goto advance_state;
         }
         goto latch_wait;
     case 7:
-        if (sub[0x22] & 4) /* PS1-layout */ {
+        if (route->link_mask & 4) {
             goto latch_wait;
         }
 advance_state:
         r->state = r->state + 1;
         goto settle;
 latch_wait:
-        if (sub[0x23] == 0) /* PS1-layout */ {
+        if (((u8 *)route)[0x23] == 0) /* PS1-layout */ {
             func_8001A050(0x17D, &r->pos);
-            sub[0x23] = 1; /* PS1-layout */
+            ((u8 *)route)[0x23] = 1; /* PS1-layout */
         }
         r->vel_x = 0;
 settle:
@@ -82,19 +102,19 @@ settle:
             if (r->vel_x == 0) {
                 func_8001A050(0x17C, &r->pos);
             }
-            sub[0x23] = 0; /* PS1-layout */
+            ((u8 *)route)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(r);
             r->state = 0;
         }
         break;
     case 10:
         /* the body of case 7 again, but ending in a call: kept as its own copy (the tail differs) */
-        if (!(sub[0x22] & 8)) /* PS1-layout */ {
+        if (!(route->link_mask & 8)) {
             r->state = r->state + 1;
         } else {
-            if (sub[0x23] == 0) /* PS1-layout */ {
+            if (((u8 *)route)[0x23] == 0) /* PS1-layout */ {
                 func_8001A050(0x17D, &r->pos);
-                sub[0x23] = 1; /* PS1-layout */
+                ((u8 *)route)[0x23] = 1; /* PS1-layout */
             }
             r->vel_x = 0;
         }
@@ -103,7 +123,7 @@ settle:
             if (r->vel_x == 0) {
                 func_8001A050(0x17C, &r->pos);
             }
-            sub[0x23] = 0; /* PS1-layout */
+            ((u8 *)route)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(r);
             r->state = 0; /* stored before the call: it fills the call's delay slot, the argument setup stays ahead of it */
             Cd_enqueue_7_id(0x140009);
@@ -111,17 +131,17 @@ settle:
         break;
     case 12:
         if (r->state == 0) {
-            if (sub[0x23] == 0) /* PS1-layout */ {
+            if (((u8 *)route)[0x23] == 0) /* PS1-layout */ {
                 func_8001A050(0x17D, &r->pos);
-                sub[0x23] = 1; /* PS1-layout */
+                ((u8 *)route)[0x23] = 1; /* PS1-layout */
             }
             if (!(D_80098A58 & 0x08000000)) {
                 r->state = r->state + 1;
                 func_80053A08(0, 0x18);
                 {
-                    s32 v = func_800302E4(St06_route_segment_origins + sub[0x20] /* PS1-layout */ * 8, St06_route_segment_origins + sub[0x20] /* PS1-layout */ * 8 + 0x10);
-                    *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
-                    *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
+                    s32 v = func_800302E4(St06_route_segment_origins + route->point * 8, St06_route_segment_origins + route->point * 8 + 0x10);
+                    *(s32 *)((u8 *)route + 0x10) /* PS1-layout */ = v;
+                    *(s32 *)((u8 *)route + 0x14) /* PS1-layout */ = v;
                 }
                 r->vel_x = 0;
             }
@@ -132,8 +152,8 @@ settle:
                 r->state = r->state + 1;
             }
         } else {
-            if (*(s8 *)(sub + 0x21) /* PS1-layout */ != 0) {
-                *(s8 *)(sub + 0x21) /* PS1-layout */ = *(s8 *)(sub + 0x21) /* PS1-layout */ - 1;
+            if (*(s8 *)((u8 *)route + 0x21) /* PS1-layout */ != 0) {
+                *(s8 *)((u8 *)route + 0x21) /* PS1-layout */ = *(s8 *)((u8 *)route + 0x21) /* PS1-layout */ - 1;
             } else {
                 r->f09 = 1;
                 r->accel_x = 0xF;
