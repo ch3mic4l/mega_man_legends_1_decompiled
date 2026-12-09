@@ -1043,30 +1043,30 @@ void Stg_actor_mode_update(StgRec *rec) {
     StgFx *fx;
 
     if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C, (u8 *)rec) != 0) { /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x328) |= 0x10; /* PS1-layout */
+        ((StgGrp328 *)((u8 *)rec + 0x328))->f00 |= 0x10; /* PS1-layout */
     } else {
-        *(u16 *)s &= 0xFFEF;
+        ((StgGrp328 *)s)->f00 &= 0xFFEF;
     }
-    if (*(u16 *)s & 2) {
+    if (((StgGrp328 *)s)->f00 & 2) {
         Stg_actor_take_hit(rec);
     }
     PS1_FN(StgFn, St00_actor_mode_handlers[rec->f09])(rec); /* f09 reread below, not cached: the handler may change it; a local is 22 differing lines (formlint) */
-    if (*(u16 *)s & 1) {
+    if (((StgGrp328 *)s)->f00 & 1) {
         switch (rec->f09) {
         case 1:
             rec->f09 = rec->f0E;
             break;
         case 6:
-            if (*(s16 *)((u8 *)rec + 0x6E) < 0x33) { /* PS1-layout */
+            if (rec->f6E < 0x33) {
                 rec->f09 = 5;
-            } else if (*(u16 *)s & 0x10) {
+            } else if (((StgGrp328 *)s)->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
             }
             break;
         default:
-            if (*(u16 *)s & 0x10) {
+            if (((StgGrp328 *)s)->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
@@ -1075,31 +1075,31 @@ void Stg_actor_mode_update(StgRec *rec) {
         }
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
-        *(u16 *)s &= 0xFFFE;
+        ((StgGrp328 *)s)->f00 &= 0xFFFE;
     }
-    if (*(s16 *)(s + 0x34) != 0) {
-        *(s16 *)(s + 0x34) -= 1;
+    if (((StgGrp328 *)s)->f34 != 0) {
+        ((StgGrp328 *)s)->f34 -= 1;
     }
-    if (*(s16 *)(s + 0x36) != 0) {
-        *(s16 *)(s + 0x36) -= 1;
+    if (((StgGrp328 *)s)->f36 != 0) {
+        ((StgGrp328 *)s)->f36 -= 1;
     }
     if (*(s16 *)(s + 0xA) != 0) {
         *(s16 *)(s + 0xA) -= 1;
     }
-    if (*(u16 *)s & 0x40) {
-        *(u16 *)(s + 0x38) -= 1;
+    if (((StgGrp328 *)s)->f00 & 0x40) {
+        ((StgGrp328 *)s)->f38 -= 1;
         if (*(s16 *)(s + 0x38) < 0) {
             fx = (StgFx *)func_80031618();
-            *(u32 *)(s + 0x40) = PS1_A(fx);
+            ((StgGrp328 *)s)->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f2 = 0x80;
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f3 = 0x41;
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = rec->pos; /* PS1-layout */
+                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f2 = 0x80;
+                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f3 = 0x41;
+                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f38 = rec->pos;
             }
             func_80031824((u8 *)rec);
             /* PS1-layout: rec + 0x180, s16 at s + 0x6 */
-            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6));
+            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180, ((StgGrp328 *)s)->f06);
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
         }
     }
