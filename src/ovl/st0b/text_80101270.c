@@ -3120,7 +3120,7 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
         child->f00 = 1;
         child->f03 = 4;
         child->f02 = 0;
-        child->fB8 = PS1_A((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8); /* PS1-layout */
+        child->fB8 = PS1_A(&((PL_WORK *)D_800B51B0)->f3A8);
         motion->pos = *(StgPos *)&rec->f180[2];
         motion->fix.x = (u32)motion->pos.x << 16;
         motion->fix.y = (u32)motion->pos.y << 16;
