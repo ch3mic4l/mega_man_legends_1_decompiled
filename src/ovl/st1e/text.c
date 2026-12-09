@@ -736,7 +736,7 @@ extern u8 Ending_scene_script[];
 void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_controller passes its controller. */
     u8 *spawn_row;
     s32 i;
-    u8 *fx;
+    StgRec *fx;
 
     Camera_init_scene_motion(0, 0, 0);
     i = 0;
@@ -747,12 +747,12 @@ void Stg_start_scene_script(TitleCtl *ctl) { /* ctl is unused; Stg_step_scene_co
         i += 1;
         spawn_row += 0x14;
     } while (i < 0xC);
-    fx = Pool_take_classC0_object();
+    fx = (StgRec *)Pool_take_classC0_object();
     if (fx != NULL) {
-        fx[0] = 1; /* PS1-layout */
-        fx[2] = 6; /* PS1-layout */
-        fx[0xF] = 0; /* PS1-layout */
-        fx[6] |= 0x20; /* PS1-layout */
+        fx->f00 = 1;
+        fx->f02 = 6;
+        fx->f0F = 0;
+        fx->f06 |= 0x20;
     }
 }
 
