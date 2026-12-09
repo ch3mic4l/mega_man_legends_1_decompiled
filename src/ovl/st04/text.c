@@ -923,7 +923,7 @@ extern u8 St04_script_table_camera_commands[];
 /* Scene-script step: on the first call (byte 6 is 0) starts the script (St04_script_table_camera_commands is its stop word, St04_script_table_scene_cues the handler table at 0xA4),
  * then calls the current table entry's handler (word 1) unless the entry's first byte is the 0xFF terminator. */
 void St04_step_scene_script_table(StgRec *obj) {
-    u8 *entry;
+    StgCueEnt *entry;
 
     if (obj->f06 == 0) {
         Scene_reset_script_counters();
@@ -932,10 +932,9 @@ void St04_step_scene_script_table(StgRec *obj) {
         ((StgHdlRec *)obj)->fA4 = PS1_A(St04_script_table_scene_cues);
         obj->f06 += 1;
     }
-    entry = PS1_P(u8, ((StgHdlRec *)obj)->fA4);
-    /* PS1-layout: a table entry is 8 bytes, its kind byte at 0 (0xFF ends the table) and the handler address at 4 */
-    if (entry[0] != 0xFF) {
-        PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)obj); /* PS1-layout */
+    entry = PS1_P(StgCueEnt, ((StgHdlRec *)obj)->fA4);
+    if (entry->flag != 0xFF) {
+        PS1_FN(StgHdlFn, entry->handler)((StgHdlRec *)obj);
     }
 }
 
