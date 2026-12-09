@@ -2719,7 +2719,8 @@ def subrec_evidence(tree, base, tip, lines, brief, runs):
 
     candidates = [o for o in runs.of("subreclint") if o.get("mjs_job") and o.get("rev")
                   and same_rev(tree, o["rev"], tip) and _finished(o) and o.get("dirty") == "0"
-                  and same_rev(tree, run_range(o)[0], base) and same_rev(tree, run_range(o)[1], tip)
+                  and all(span := run_range(o))
+                  and same_rev(tree, span[0], base) and same_rev(tree, span[1], tip)
                   and re.search(r"(?<![\w-])" + re.escape(o["mjs_job"]) + r"(?![\w-])", quoted)]
     for o in candidates:
         try:
