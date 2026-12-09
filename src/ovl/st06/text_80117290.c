@@ -3595,7 +3595,7 @@ void St06_step_bobbing_path_actor_and_register_near(ObjHdr *h) {
     r->fB4 = 0x808080;
     PS1_FN(StgFn2, St06_bobbing_path_actor_handlers[r->f08])(r, (s32 *)((u8 *)r + 0xCC) /* PS1-layout */);
     func_800341BC((u8 *)r + 0x14 /* PS1-layout */, 0x200, 0, 0x8000, r->f01, (u8 *)r + 0xDC /* PS1-layout */, 0x04880000, 0, 0x80);
-    *(u32 *)((u8 *)r + 0xDC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->fDC, r->fDE, 0, 0); /* one word clear over fDC and fDE */
 }
 
 extern u8 St06_bobbing_path_collision_bounds[];
@@ -3917,11 +3917,10 @@ void Stg_follow_slot0_step(StgRec *r) {
 /* src = the record in Scene_slot_actors[0]; pos copied from it, the 16 bytes at +0x1C from src's +0x1C, f0C ^= 1, +0xAC = pos; the halfword at +0xAC then gets +8 when f0C has mask 1 or else -8. */
 void Stg_follow_slot0_jitter_step(StgRec *r) {
     StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
-    u8 *s = (u8 *)src;
     u32 v;
 
     ((StgMove *)r)->pos = src->pos;
-    *(StgQuad *)((u8 *)r + 0x1C) = *(StgQuad *)((u8 *)s + 0x1C); /* PS1-layout */
+    ((StgMove *)r)->fix = src->fix;
     r->f0C = (u8)r->f0C ^ 1;
     ((St06ModelRec *)r)->fAC = ((StgMove *)r)->pos;
     /* matching form: `r->f0C` read twice (cached in a local: 13 differing lines, 176 -> 168 B) */
@@ -4107,8 +4106,8 @@ void Stg_route_aim_point(StgRec *r) {
     r->f09 = 1;
     byte_off = ((St06RouteRec *)r)->route.point * 8;
     retval = func_800302E4(St06_route_points + byte_off - 8, St06_route_points + byte_off);
-    *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = retval;
-    *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = retval;
+    STG_SET_HALF_PAIR_WORD(r->fDC, r->fDE, retval); /* the distance word over fDC and fDE, as Stg_route_walk_to_point stores it */
+    STG_SET_HALF_PAIR_WORD(r->fE0, r->fE2, retval);
 }
 
 /* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), Stg_route_actor_hit_on_contact(r); +0xE0 = old +0xDC,
