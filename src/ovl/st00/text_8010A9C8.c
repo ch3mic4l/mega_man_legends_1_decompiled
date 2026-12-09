@@ -1235,7 +1235,7 @@ void Stg_step_sequence_triggers_ab(StgRec *a) {
         St00_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
         Stg_start_sequence_b(a, t->f4);
         St00_sequence_b_trigger_cursor += 6;
     }
@@ -1820,7 +1820,7 @@ void Stg_step_sequence_triggers_sprite(StgRec *a) {
         St00_sprite_sequence_a_trigger_cursor += 6;
     }
     t = PS1_P(StgTrig, St00_sprite_sequence_b_trigger_cursor);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
         Stg_start_sprite_sequence_b(a, t->f4);
         St00_sprite_sequence_b_trigger_cursor += 6;
     }
@@ -2233,7 +2233,7 @@ void Stg_step_sequence_triggers_sprite_alt(StgRec *a) {
         D_801224A0 += 6;
     }
     t = PS1_P(StgTrig, D_801224A4);
-    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == *(s32 *)(w + 0x1C)) { /* PS1-layout: D_800C4C48's fields */
+    if (*(u8 *)t != 0xFF && t->f0 == *(u16 *)(w + 8) && t->f2 == ((SceneRec *)w)->f1C) { /* PS1-layout: the halfword D_800C4C48 + 8 (f08 and f09 as one) */
         Stg_start_sprite_alt_sequence_b(a, t->f4);
         D_801224A4 += 6;
     }
