@@ -668,3 +668,12 @@ field, or symbol name. The owner-derived group pointer and all other accesses
 stay as before. The signed countdown accesses, codegen-warning sites, frozen
 player-position lines, owner extents, FAKEMATCH bodies and shared-header carries
 remain outside this change.
+
+### m7-subrec74 r1: resumed lint correction
+
+The proposed `St1dColor64` view and its six unsigned reads were removed after
+MJS 261209-004051-9ec742 reported `subreclint: 9 finding(s)` (width/unproven
+accesses and zero proven readers). The earlier rows describe that measured
+attempt, not an accepted type. Both colour-packing expressions now retain their
+original raw, tagged byte accesses. The existing shared-field substitutions
+listed above remain; this pass introduces no new record fields.
