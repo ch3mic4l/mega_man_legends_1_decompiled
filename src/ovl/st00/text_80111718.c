@@ -784,13 +784,11 @@ void Stg_tile_trigger_update(ObjHdr *h) {
     s32 den;
     s32 turn;
     s32 ang;
-    /* PS1-layout: the words at 0x30 (the entry's new node) and 0x44 (the entry index) of the record */
-    u32 *w = (u32 *)obj;
 
     PS1_FN(StgFn, St00_tile_trigger_handlers[obj->f08])(obj);
     if (obj->f0D == 0xA) {
         obj->f00 &= 0xFD;
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[PS1_GET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y)].node = obj->f30;
     }
     if (Sce_flag_test(0x606) != 0 && obj->f0D == 0x17) {
         obj->f00 &= 0xFD;
@@ -1174,15 +1172,13 @@ void St00_init_object_unit_scale(StgRec *rec) {
 
 /* The word holding f44 and f46 = 0, state++. */
 void St00_init_spin_angle(StgRec *rec) {
-    /* PS1-layout: f44/f46 cleared as one word */
-    *(s32 *)&rec->vel_x = 0;
+    ((StgMove *)rec)->ang.x = 0; /* the 16.16 spin angle over f44/f46 (St00_step_spin_matrix_about_y turns by its upper half) */
     rec->state++;
 }
 
 /* The word holding f44 and f46 += 0x91A2B. */
 void St00_step_spin_angle(StgRec *rec) {
-    /* PS1-layout: f44/f46 as one word */
-    *(s32 *)&rec->vel_x += 0x91A2B;
+    ((StgMove *)rec)->ang.x += 0x91A2B;
 }
 
 /* Calls the handler St00_spin_matrix_state_handlers[state]; then the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f46, the matrix at word 6). */
@@ -1885,7 +1881,7 @@ void Stg_shootable_object_init(StgRec *obj) {
     u32 *words;
     s32 variant;
 
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+    PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     obj->f1C = 0;
     obj->f20 = 0x1000;
     obj->f24 = 0;
@@ -2064,7 +2060,7 @@ void St00_init_entry_op_lists(StgRec *rec) {
 
     rec->f08 = 1;
     rec->f09 = 0;
-    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     for (slot = 0; St00_entry_op_lists[slot] != -1; slot++) {
         if (St00_entry_op_lists[slot] != 0) {
             row = PS1_P(StgRow, St00_entry_op_lists[slot]);
@@ -3854,8 +3850,8 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     fx->f20 = ((s32)parent->f24 >> 16) + (u16)out.vz;
     if ((s32)fx->f34 <= 0x8FFFFF) {
         fx->f34 = fx->f34 + 0x170A3;
-        STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, *(s32 *)((u8 *)fx + 0x38) + 0x8000); /* PS1-layout: the word read over f38.x/y */
-        STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, *(s32 *)((u8 *)fx + 0x3C) - 0x147A); /* PS1-layout: the word read over f38.z/w */
+        STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgMove *)fx)->fix2.y + 0x8000);
+        STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgMove *)fx)->fix2.z - 0x147A);
     }
     fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
     fx->f24 = (s32)fx->f34 >> 16;
@@ -3881,8 +3877,8 @@ void StgFx_step_particle_emitter(StgFx *fx) {
             *(u16 *)((u8 *)child + 0x2C) = off_x; /* PS1-layout */
             *(u16 *)((u8 *)child + 0x2E) = off_y; /* PS1-layout */
             *(u16 *)((u8 *)child + 0x30) = yaw; /* PS1-layout */
-            *(s32 *)((u8 *)child + 0x34) = *(s32 *)((u8 *)fx + 0x38); /* PS1-layout */
-            STG_SET_HALF_PAIR_WORD(child->f38.x, child->f38.y, *(s32 *)((u8 *)fx + 0x3C)); /* PS1-layout: the word read over f38.z/w */
+            ((StgMove *)child)->fix2.x = ((StgMove *)fx)->fix2.y;
+            STG_SET_HALF_PAIR_WORD(child->f38.x, child->f38.y, ((StgMove *)fx)->fix2.z);
         }
         fx->f0E = 0;
     }
@@ -4133,9 +4129,9 @@ StgFx *StgFx_spawn_attached(u32 parent_address, s16 offset_x, s16 offset_y, s16 
         fx->f3 = subtype;
         fx->f0D = 0;
         fx->f28 = parent_address;
-        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
+        ((StgMove *)fx)->pos2.x = offset_x;
+        ((StgMove *)fx)->pos2.y = offset_y;
+        ((StgMove *)fx)->pos2.z = offset_z;
         return fx;
     }
     return NULL;

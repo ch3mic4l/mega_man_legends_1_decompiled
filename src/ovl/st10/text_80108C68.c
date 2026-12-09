@@ -633,7 +633,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
     u8 n;
 
     if (*(u32 *)((u8 *)r + 0x350) /* PS1-layout */ < 0x64) {
-        *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
+        ((StgProbeRec *)r)->probe = ((StgProbeRec *)r)->f180[0];
         D_800B5274 = *(StgPos *)D_800B51C4;
         hit_params[0] = 2;
         hit_params[1] = 9;

@@ -169,3 +169,19 @@ pre_review:
   command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/reportlint.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}", "--pre-review"]
   retries: 2
   timeout: 300
+# Review lint (m7-slmjs1 item 1a, Servbot b386a8d; turned on by m7-slmjs2): when a review is given out, the dispatcher submits the REVIEWED
+# task's report lint as an MJS job (master's tools/mjs/reportlint_job.py, which prints `reportlint-job: MJS job <ID> key=...`) and names the
+# job id in the review prompt, so the clone-side result is ready when the review starts. Tracked here, not in the overlay: the overlay's keys
+# stay {panes, prompt_extra, tips, pre_review} (tests/test_servbot_config.py).
+review_lint:
+  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}"]
+  timeout: 600
+  job: 'reportlint-job: MJS job (\S+)'
+# Job verdict (m7-slmjs2 part 1b, the slmjs1 report's entry 4a; Servbot branch m7-slmjs2 4556cd2, inert until Servbot has it: it keeps unknown
+# keys): a parked task's MJS waiter (`servbot job launch --kind local -- python3 .../mjswake.py ID`) prints `ID done ...`; the watcher reads that
+# job's log and the resume prompt's result line becomes its gate verdict (`gate: N/M passed`) instead of `exit 0`.
+job_verdict:
+  match: '^(\d{6}-\d{6}-[0-9a-f]{6}) (?:done|failed|cancelled|lost)\b'
+  command: ["/home/chris/.local/bin/mjs", "logs", "{id}"]
+  verdict: '^gate: \d+/\d+ passed.*$'
+  timeout: 60
