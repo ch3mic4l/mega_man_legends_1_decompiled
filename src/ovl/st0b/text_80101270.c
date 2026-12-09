@@ -3142,7 +3142,7 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
         ((StgSub380 *)transform)->fx_fix.y = 0x200;
         ((StgSub380 *)transform)->fx_fix.z = 0x200;
         ((StgSub380 *)transform)->fx_fix.w = 0;
-        ScaleMatrix((MATRIX *)matrix, (VECTOR *)&((StgSub380 *)transform)->fx_fix);
+        ScaleMatrix((MATRIX *)matrix, (VECTOR *)(transform + 0x50)); /* PS1-layout */
         func_8001A050(0x144, &rec->pos);
         return 1;
     }
