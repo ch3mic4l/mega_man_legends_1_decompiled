@@ -8873,17 +8873,17 @@ void Stg_award_a_part_move(StgRec *obj) {
             child->f09 = 0;
             *(s32 *)((u8 *)child + 0x48) = 0; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x4C) = 0; /* PS1-layout */
-            func_8002F9C4((u8 *)child, (u8 *)child + 3); /* PS1-layout */
+            func_8002F9C4((u8 *)child, &child->f03);
             /* matching: the matrix is initialised word by word in this order (typed matrix entries change 26 listing lines and the size) */
             cm = (MATRIX *)((u8 *)child + 0x18); /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x18) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x34) = 0; /* PS1-layout */
+            ((St05Orb *)child)->m[0] = 0x1000;
+            ((St05Orb *)child)->m[1] = 0;
+            ((St05Orb *)child)->m[2] = 0x1000;
+            ((St05Orb *)child)->m[3] = 0;
+            ((St05Orb *)child)->m[4] = 0x1000;
+            ((St05Orb *)child)->m[5] = 0;
+            ((St05Orb *)child)->m[6] = 0;
+            ((St05Orb *)child)->m[7] = 0;
             RotMatrixX(0, cm);
             RotMatrixY((s32)((u32)child->f0B << 6), cm);
             RotMatrixZ(0, cm);
@@ -8891,14 +8891,14 @@ void Stg_award_a_part_move(StgRec *obj) {
             return;
         }
         /* matching: word-wise matrix initialisation as above (typed entries change 26 listing lines and the size) */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+        ((St05Orb *)obj)->m[0] = 0x1000;
+        ((St05Orb *)obj)->m[1] = 0;
+        ((St05Orb *)obj)->m[2] = 0x1000;
+        ((St05Orb *)obj)->m[3] = 0;
+        ((St05Orb *)obj)->m[4] = 0x1000;
+        ((St05Orb *)obj)->m[5] = 0;
+        ((St05Orb *)obj)->m[6] = 0;
+        ((St05Orb *)obj)->m[7] = 0;
         am = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         RotMatrixZ((s16)St05_award_a_roll_angles[child->f0B & 7], am);
