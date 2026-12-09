@@ -1565,7 +1565,7 @@ void Stg_actor_hop_step(StgRec *rec) {
     blk->f0 = func_8004B414((u8 *)rec);
     val_y = func_80048E6C((u8 *)rec);
     if (!(blk->f4.b.flags & 0x40)) {
-        if ((val_y - *(s16 *)((u8 *)rec + 0x2E)) >= 0x10) { /* PS1-layout: halfword at 0x2E */
+        if ((val_y - ((StgMove *)rec)->pos2.y) >= 0x10) {
             if (rec->f09 != 5) {
                 rec->f09 = 5;
                 rec->state = 0;
