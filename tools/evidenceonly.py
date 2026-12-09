@@ -21,8 +21,10 @@ command later); 5 a submission failed or MJS gave no state; 6 a job ended withou
 start failure, timeout, out of memory). 5 and 6 are an MJS GAP: report the MJS ID, never run the check in the pane;
 7 an evidence-only finding's check is unresolved (it names a command this tool does not run, such as `make pc-test`,
 none at all (P1/P2), or a revision that does not resolve): nothing is proven green, handle it by hand.
-Every check the finding's heading or body requires counts; a command token is matched whole (`make check-extra` is
-not `make check`), and one unsupported command anywhere leaves the finding unresolved.
+Every check the finding's heading or body requires counts; a command token is read whole, punctuation that belongs
+to it included (`make check-extra`, `make check.extra` and `tools/claimslint.py-extra` are not `make check` or
+`tools/claimslint.py`; a sentence-ending `.` or `,` after a name is prose), and one unsupported command anywhere
+leaves the finding unresolved.
 Precedence when several apply: 3, 7, 6, 5, 4, 1.
 """
 import argparse
@@ -53,6 +55,11 @@ CMD_RE = re.compile(r'\bmake\s+(?:[a-z]\w*-[\w-]*\w|' + MAKE_WORDS + r'\w*)(?![\
                     r'|(?<![\w/.-])(?:pc-[\w-]*\w|(?:formlint|devicelint|extentlint|functest|mergetests|namepreflight'
                     r'|protectlint|commitgate|tablecheck|routelint|xdeclcheck|claimslint|branchclash|fakematch|nullslot'
                     r'|dataclash|reportlint|hygiene)[\w-]*)(?![\w-])', re.I)
+# After a CMD_RE match the token runs on through every character a command or target name may hold (review
+# slrules1fix2 r1 #1: the make branch stopped before `.extra`, the script branch's `\b` before `-extra`); only the
+# punctuation that ends it (`.`, `-`, `/`: a sentence-ending dot, `make check.`) is prose and dropped.
+TOKEN_TAIL_RE = re.compile(r'[\w./-]*')
+PROSE_END = './-'
 BEGIN, END = '<!-- evidenceonly:begin -->', '<!-- evidenceonly:end -->'
 SUBMIT = subprocess.run  # the tools/mjs/run.py call; tests replace it
 
@@ -107,8 +114,8 @@ def checks_named(text):
     Command tokens are matched whole against each row's exact names; the alias patterns (diagnostic codes) see the
     text with the command tokens blanked out."""
     found, unsupported = set(), []
-    for m in CMD_RE.finditer(text):
-        token = re.sub(r'\s+', ' ', m.group(0)).lower()
+    tokens = command_tokens(text)
+    for _, _, token in tokens:
         if re.fullmatch(r'(?:tools/)?reportlint(?:\.py)?', token):  # the lint that reports; its codes name the check
             continue
         rows = [c[0] for c in CHECKS if token in c[1]]
@@ -116,9 +123,34 @@ def checks_named(text):
             found.update(rows)
         elif token not in unsupported:
             unsupported.append(token)
-    prose = CMD_RE.sub(lambda m: ' ' * len(m.group(0)), text)
+    prose = list(text)
+    for start, end, _ in tokens:
+        prose[start:end] = ' ' * (end - start)
+    prose = ''.join(prose)
     found.update(c[0] for c in CHECKS if c[2] and re.search(c[2], prose, re.I))
     return [c for c in CHECKS if c[0] in found], unsupported
+
+
+def command_tokens(text):
+    """[(start, end, token)] of every COMPLETE command token in TEXT, lowercased with blanks folded.
+
+    A CMD_RE match is extended through the rest of its token (TOKEN_TAIL_RE), then trailing prose punctuation is
+    dropped, so `make check.extra` and `tools/claimslint.py-extra` are read whole (unsupported) while `make check.`,
+    `make check,` or `make check)` stay `make check`. A bare `claimslint.py` names the same script as
+    `tools/claimslint.py`."""
+    tokens, pos = [], 0
+    while True:
+        m = CMD_RE.search(text, pos)
+        if not m:
+            return tokens
+        end = TOKEN_TAIL_RE.match(text, m.end()).end()
+        while end > m.end() and text[end - 1] in PROSE_END:
+            end -= 1
+        token = re.sub(r'\s+', ' ', text[m.start():end]).lower()
+        if re.fullmatch(r'[\w-]+\.py', token):
+            token = 'tools/' + token
+        tokens.append((m.start(), end, token))
+        pos = max(end, m.end())
 
 
 def validate(text, findings):

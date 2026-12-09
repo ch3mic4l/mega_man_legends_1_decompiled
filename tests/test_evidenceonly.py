@@ -334,3 +334,38 @@ def test_prose_aliases_stay_separate():
     assert ev.checks_named('make sure it is done') == ([], [])
     checks, unsupported = ev.checks_named('`tools/claimslint.py`, `mergetests-range` and Make Check')
     assert [c[0] for c in checks] == ['make check', 'mergetests-range', 'claimslint'] and unsupported == []
+
+
+@pytest.mark.parametrize('target', ['make check.extra', 'tools/claimslint.py-extra', 'claimslint.extra',
+                                    'pc-check.extra', 'make hygiene.extra', 'make pc-san-test.x',
+                                    'tools/branchclash.py.bak', 'make check/extra', 'claimslint.py-extra'])
+def test_command_tokens_read_complete(target, tmp_path, monkeypatch, capsys):
+    """Review slrules1fix2 r1 #1: the token is read COMPLETE, punctuation that belongs to it included, before it is
+    compared: `make check.extra` is not `make check`, `tools/claimslint.py-extra` is not `tools/claimslint.py` (every
+    scanner branch: make target, script, bare lint name). Unresolved (exit 7), nothing substituted or submitted."""
+    checks, unsupported = ev.checks_named(f'requires `{target}` at TIP')
+    assert checks == [] and len(unsupported) == 1 and unsupported[0].endswith(target.split('/')[-1])
+    review = tmp_path / 'r.md'
+    review.write_text(f'1. **[P2] class=rule Missing evidence.** `.team/x-report.md:3`: explicitly requires `{target}`'
+                      ' at TIP.\n\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
+    calls = _fed(monkeypatch, STATUS_CASES['green'][0])
+    assert ev.main([str(review), '--submit', 'HEAD']) == 7 and calls == []
+    assert 'UNRESOLVED' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('text, check', [
+    ('the body requires make check.', 'make check'), ('run make check, then report', 'make check'),
+    ('(make check) at TIP', 'make check'), ('`make check`. Then', 'make check'), ('make check...', 'make check'),
+    ('ran tools/claimslint.py.', 'claimslint'), ('ran claimslint.py, green', 'claimslint'),
+    ('`tools/claimslint.py`).', 'claimslint'), ('make pc-check. Done', 'make pc-check'),
+    ('pc-san-test.', 'make pc-san-test'), ('make hygiene; then', 'make hygiene'),
+])
+def test_prose_punctuation_after_supported_name(text, check, tmp_path, monkeypatch):
+    """Punctuation that ends a sentence or clause after a supported name is prose: the check still resolves."""
+    checks, unsupported = ev.checks_named(text)
+    assert [c[0] for c in checks] == [check] and unsupported == []
+    review = tmp_path / 'r.md'
+    review.write_text(f'1. **[P2] class=rule Missing evidence.** `.team/x-report.md:3`: {text}\n\n'
+                      'VERDICT: CHANGES REQUESTED\nREVIEW: DONE\n')
+    calls = _fed(monkeypatch, STATUS_CASES['green'][0])
+    assert ev.main([str(review), '--submit', 'HEAD']) == 0 and len(calls) == 1
