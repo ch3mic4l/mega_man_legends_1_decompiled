@@ -677,3 +677,15 @@ accesses and zero proven readers). The earlier rows describe that measured
 attempt, not an accepted type. Both colour-packing expressions now retain their
 original raw, tagged byte accesses. The existing shared-field substitutions
 listed above remain; this pass introduces no new record fields.
+
+### m7-subrec86 r1: complete colour byte view
+
+`Stg_actor_face_player_fadeout_alt` and `Stg_actor_hop_step_alt` reuse the
+existing file-local `St1dChan64` at actor +0x64. Its three `u8` fields span
+the complete colour byte group; the green pointer now names `f1` rather than
+stepping beyond the scalar `f64` member. The fadeout blue pointer names `f2`.
+Unsigned channel reads use `lbu` and writes use `sb`; the existing reader
+functions are `Stg_actor_knockback_step` and `Stg_actor_update_fade_alt`.
+Signed red reloads remain raw owner-derived `s8` accesses (`lb`). The hop
+blue pointer retains its original raw form because it also feeds an `lb`.
+No new type, field, or symbol name is introduced.
