@@ -178,7 +178,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
     }
     src = St17_stage_actor_local_points;
     for (i = 0; i < 7; i++) {
-        RotMatrixYXZ((SVECTOR *)&((StgMove *)record)->rot, &rot_matrix);
+        RotMatrixYXZ((SVECTOR *)((u8 *)record + 0x54) /* PS1-layout */, &rot_matrix);
         ApplyMatrixSV(&rot_matrix, src, &rotated);
         St17_stage_actor_world_points[i].x = record->pos.x + rotated.vx;
         St17_stage_actor_world_points[i].y = record->pos.y + rotated.vy;
