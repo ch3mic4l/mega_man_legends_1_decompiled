@@ -1047,6 +1047,19 @@ extern s32 St05_paprika_push_x;
 extern s32 St05_paprika_push_z;
 u32 Stg_distance_3s16(StgPos *arg0, StgPos *arg1);
 
+/* The yaw and its per-frame step as the halfwords the original loads with lhu (PS1-layout view of the record, offsets in the comments): the yaw f56
+ * (StgRec keeps it signed) and the step at +0xB4 (the low half of StgRec fB4). St05_step_paprika_player_spacing and
+ * St05_step_actor_turn_and_advance_z load both with lhu and add them; St05_step_paprika_turning_trail loads the step with lhu too. */
+typedef struct {
+    u8 pad00[0x56];
+    u16 yaw;        /* 0x56 */
+    u8 pad58[0xB4 - 0x58];
+    u16 yaw_step;   /* 0xB4 */
+} St05YawStep;
+PS1_LAYOUT(St05YawStep, 0xB6);
+STATIC_ASSERT(STG_OFF(St05YawStep, yaw) == 0x56, st05yawstep_yaw);
+STATIC_ASSERT(STG_OFF(St05YawStep, yaw_step) == 0xB4, st05yawstep_yaw_step);
+
 /* Camera cut for Paprika: holds the camera on the midpoint of her first point (f180[0]) and the player, 0x60 higher (negative Y is up),
  * at the player's bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets
  * sub = 1 and the push step St05_paprika_push_z = -(rcos(b) * 0xA8) >> 10, St05_paprika_push_x = -(rsin(b) * 0xA8) >> 10, with b her bearing to the
@@ -1070,7 +1083,7 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
     away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
     Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
-    *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
+    ((St05YawStep *)obj)->yaw_step = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80);
     func_800322A8((u8 *)obj, 0x14, 0);
     if (Stg_distance_3s16(&pl->pos, (StgPos *)pos) < 0x80) {
         *(u32 *)&obj->sub = 1; /* PS1-layout */
@@ -1105,7 +1118,7 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         } else if (((obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
             goto track;
         }
-        obj->f56 = *(u16 *)&obj->f56 + *(u16 *)&obj->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
+        obj->f56 = ((St05YawStep *)obj)->yaw + ((St05YawStep *)obj)->yaw_step; /* the original loads both with lhu */
     } else {
 track:
         obj->f56 = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
@@ -1268,7 +1281,7 @@ void St05_step_actor_turn_and_advance_z(StgRec *rec) {
         break;
     case 1:
         func_80032488(rec);
-        yaw_sum = *(u16 *)&rec->f56 + *(u16 *)&rec->fB4; /* PS1-layout */
+        yaw_sum = ((St05YawStep *)rec)->yaw + ((St05YawStep *)rec)->yaw_step;
         *(s16 *)&rec->f56 = yaw_sum;
         if ((s32)((u32)yaw_sum << 16) <= 0) {
             *(s16 *)&rec->f56 = 0;
@@ -1387,10 +1400,10 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
     StgFx *effect;
 
     if ((s8)rec->f0F == 0x46) {
-        *(u16 *)&rec->fB4 = 0x40;
+        ((St05YawStep *)rec)->yaw_step = 0x40;
     }
     if (rec->f56 >= 0x401) {
-        *(u16 *)&rec->fB4 = 0;
+        ((St05YawStep *)rec)->yaw_step = 0;
     }
     frame = rec->f0F;
     if (frame == 0) {
@@ -1399,10 +1412,10 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
         rec->f24 = 0x11A00000;
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         rec->f56 = 0;
-        *(u16 *)&rec->fB4 = 0;
+        ((St05YawStep *)rec)->yaw_step = 0;
         rec->f0F = rec->f0F + 1;
     } else if (frame >= 0xA) {
-        rec->f56 = rec->f56 + *(u16 *)&rec->fB4;
+        rec->f56 = rec->f56 + ((St05YawStep *)rec)->yaw_step;
         func_8002FEA4((u8 *)rec, 0x500, 0, 0);
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
@@ -1417,104 +1430,6 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
     func_80032488(rec);
     rec->f0F = rec->f0F + 1;
 }
-
-void func_80032488(void *rec);
-
-/* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
-void St05_play_paprika_animation_11(StgRec *obj) {
-    if (obj->f09 == 0) {
-        func_800322A8((u8 *)obj, 0x11, 0);
-        obj->f09 = obj->f09 + 1;
-        return;
-    }
-    func_80032488(obj);
-}
-
-/* The distance between two s16 position triples (main's Math_distance_3s16 is the same code).
- * Returns SquareRoot0(dx * dx + dy * dy + dz * dz) for the difference of the two positions. */
-u32 Stg_distance_3s16(StgPos *pos, StgPos *other_pos) {
-    s32 dx;
-    s32 dy;
-    s32 dz;
-
-    dx = pos->x - other_pos->x;
-    dy = pos->y - other_pos->y;
-    dz = pos->z - other_pos->z;
-    return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
-}
-
-extern u32 St05_phase_object_handlers[];
-
-
-
-s32 func_80048E6C(u8 *);
-
-typedef void St05ObjFn(u8 *, u8 *);
-
-/* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
- * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
- * the kind handler St05_phase_object_handlers[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
- * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (Actor_anim_select_no_yaw_pose or Actor_anim_step_pose), puts the
- * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs Actor_pose_build_yaw. It stores the collision flags
- * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
- * starts the effect func_800341BC on +0x180. Matching: the restart branch reads +0xAD and +0xAC again (it is also reached through the 0x200 test,
- * where +0xAC was not read; +0xAC kept in a local there: 2 differing lines), and of the last call's arguments only the ninth is computed into a
- * local first (the ninth written in the call too: 14 lines; the seventh in a local too: 14 lines). Equivalence test (kept):
- * src/pc/functest/st05_St05_step_phase_object_frame.c. */
-void St05_step_phase_object_frame(ObjHdr *obj) {
-    u8 *rec = (u8 *)obj;
-    u8 *sub = rec + 0x328; /* PS1-layout */
-    s32 hit;
-    s32 anim;
-    s16 val; /* s16: the height compare sign-extends the call's result through it (s32: 14 differing lines, 532 vs 536 B) */
-    u16 *scratch;
-
-    rec[0xAD] = rec[0xAC];
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    *(u16 *)(rec + 0x15E) = 0x4210;
-    *(u16 *)(rec + 0x32A) = rand();
-    PS1_FN(St05ObjFn, St05_phase_object_handlers[rec[8]])(rec, sub); /* PS1-layout */
-    if ((*(u16 *)sub & 0x200) || rec[0xAC] == 1) { /* PS1-layout */
-        if (rec[0xAD] != rec[0xAC]) {           /* PS1-layout */
-            func_800322A8(rec, rec[0xAC], 0);   /* PS1-layout */
-        } else {
-            func_80032488(rec);
-        }
-    } else {
-        scratch = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
-        anim = rec[0xAC]; /* PS1-layout */
-        if (rec[0xAD] != anim) { /* PS1-layout */
-            Actor_anim_select_no_yaw_pose(rec, anim, 0);
-        } else {
-            Actor_anim_step_pose(rec);
-        }
-        scratch[0] = *(u16 *)(rec + 0x54); /* PS1-layout */
-        val = 0;
-        if (*(s16 *)(rec + 0x54) == 0) {
-            val = *(u16 *)(rec + 0x58); /* PS1-layout */
-        }
-        scratch[2] = val;
-        Actor_pose_build_yaw(rec);
-    }
-    *(s32 *)(sub + 0x1C) = 0; /* PS1-layout */
-    hit = func_8004B414(rec);
-    *(s32 *)(sub + 0x18) = hit; /* PS1-layout */
-    if (!(hit & 0x1000)) {
-        val = func_80048E6C(rec); /* the call first, then the read of +0x16, as the asm */
-        if (*(s16 *)(rec + 0x16) == val) { /* PS1-layout */
-            *(s32 *)(sub + 0x1C) = 1; /* PS1-layout */
-        }
-    }
-    val = (*(u16 *)sub >> 2) & 0x80;
-    /* PS1-layout: the record's +0x180 and +1, the sub-block's +0x20 and +0x10 */
-    func_800341BC(rec + 0x180, 0xC0, 0, 0x8000, rec[1], sub + 0x20, *(u16 *)(sub + 0x10) | 0x05880000, 0x800000, val);
-    *(s32 *)(sub + 0x20) = 0;
-}
-
-extern u8 D_80131920[];
-void func_8002F9C4(u8 *, u8 *);
 
 /* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields St05_init_kind0_stage_object sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; St05_kind0_object_starts is a table of 8-byte start entries (x, y, z, f56). */
@@ -1578,6 +1493,105 @@ typedef struct {
 } St05Start;
 STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
+
+void func_80032488(void *rec);
+
+/* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
+void St05_play_paprika_animation_11(StgRec *obj) {
+    if (obj->f09 == 0) {
+        func_800322A8((u8 *)obj, 0x11, 0);
+        obj->f09 = obj->f09 + 1;
+        return;
+    }
+    func_80032488(obj);
+}
+
+/* The distance between two s16 position triples (main's Math_distance_3s16 is the same code).
+ * Returns SquareRoot0(dx * dx + dy * dy + dz * dz) for the difference of the two positions. */
+u32 Stg_distance_3s16(StgPos *pos, StgPos *other_pos) {
+    s32 dx;
+    s32 dy;
+    s32 dz;
+
+    dx = pos->x - other_pos->x;
+    dy = pos->y - other_pos->y;
+    dz = pos->z - other_pos->z;
+    return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
+}
+
+extern u32 St05_phase_object_handlers[];
+
+
+
+s32 func_80048E6C(u8 *);
+
+typedef void St05ObjFn(u8 *, u8 *);
+
+/* The per-step driver of a stage object (PS1-layout: the record's offsets in the code, its sub-block at +0x328). Saves the animation index +0xAC
+ * to +0xAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour +0x15E to 0x4210 and the random word +0x32A, and runs
+ * the kind handler St05_phase_object_handlers[+8] on the record and the sub-block. Then it steps the animation: with sub-block flag 0x200 or index 1 it
+ * restarts it (func_800322A8 when the index changed, else func_80032488); otherwise it continues it (Actor_anim_select_no_yaw_pose or Actor_anim_step_pose), puts the
+ * halfword +0x54 (or +0x58 when that is zero) into the scratchpad halfwords 0x128/0x12C and runs Actor_pose_build_yaw. It stores the collision flags
+ * func_8004B414 returns in the sub-block (+0x18), sets +0x1C when the height func_80048E6C finds equals +0x16 and none of 0x1000 is set, and
+ * starts the effect func_800341BC on +0x180. Matching: the restart branch reads +0xAD and +0xAC again (it is also reached through the 0x200 test,
+ * where +0xAC was not read; +0xAC kept in a local there: 2 differing lines), and of the last call's arguments only the ninth is computed into a
+ * local first (the ninth written in the call too: 14 lines; the seventh in a local too: 14 lines). Equivalence test (kept):
+ * src/pc/functest/st05_St05_step_phase_object_frame.c. */
+void St05_step_phase_object_frame(ObjHdr *obj) {
+    u8 *rec = (u8 *)obj;
+    u8 *sub = rec + 0x328; /* PS1-layout */
+    s32 hit;
+    s32 anim;
+    s16 val; /* s16: the height compare sign-extends the call's result through it (s32: 14 differing lines, 532 vs 536 B) */
+    u16 *scratch;
+
+    ((St05Obj *)rec)->fAD = ((St05Obj *)rec)->fAC;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    *(u16 *)(rec + 0x15E) = 0x4210;
+    *(u16 *)(rec + 0x32A) = rand();
+    PS1_FN(St05ObjFn, St05_phase_object_handlers[((St05Obj *)rec)->f08])(rec, sub);
+    if ((*(u16 *)sub & 0x200) || ((St05Obj *)rec)->fAC == 1) { /* PS1-layout: the sub-block's flags, lhu (St05Sub.f00 is signed) */
+        if (((St05Obj *)rec)->fAD != ((St05Obj *)rec)->fAC) {
+            func_800322A8(rec, ((St05Obj *)rec)->fAC, 0);
+        } else {
+            func_80032488(rec);
+        }
+    } else {
+        scratch = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        anim = ((St05Obj *)rec)->fAC;
+        if (((St05Obj *)rec)->fAD != anim) {
+            Actor_anim_select_no_yaw_pose(rec, anim, 0);
+        } else {
+            Actor_anim_step_pose(rec);
+        }
+        scratch[0] = *(u16 *)(rec + 0x54); /* PS1-layout */
+        val = 0;
+        if (*(s16 *)(rec + 0x54) == 0) {
+            val = *(u16 *)(rec + 0x58); /* PS1-layout */
+        }
+        scratch[2] = val;
+        Actor_pose_build_yaw(rec);
+    }
+    ((St05Sub *)sub)->f1C = 0;
+    hit = func_8004B414(rec);
+    ((St05Sub *)sub)->f18 = hit;
+    if (!(hit & 0x1000)) {
+        val = func_80048E6C(rec); /* the call first, then the read of +0x16, as the asm */
+        if (((St05Obj *)rec)->pos.y == val) {
+            ((St05Sub *)sub)->f1C = 1;
+        }
+    }
+    val = (*(u16 *)sub >> 2) & 0x80;
+    /* PS1-layout: the record's +0x180 and +1, the sub-block's +0x20 and +0x10 */
+    func_800341BC(rec + 0x180, 0xC0, 0, 0x8000, rec[1], sub + 0x20, *(u16 *)(sub + 0x10) | 0x05880000, 0x800000, val);
+    *(s32 *)(sub + 0x20) = 0;
+}
+
+extern u8 D_80131920[];
+void func_8002F9C4(u8 *, u8 *);
+
 extern St05Start St05_kind0_object_starts[];
 
 /* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (St05_phase_object_handlers[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
@@ -1681,62 +1695,62 @@ void St05_step_phase_object_modes(u8 *rec, u8 *state_data) {
         St05_turn_tilt_or_sway(rec, phase_flags);
         St05_ease_height_to_selected_level(rec, phase_flags);
     }
-    switch (rec[0xAC]) {
+    switch (((St05Obj *)rec)->fAC) {
     case 0:
         if (*phase_flags & 4) {
-            rec[0xAC] = 1;
+            ((St05Obj *)rec)->fAC = 1;
         }
         if (*phase_flags & 0x400) {
-            rec[0xAC] = 2;
+            ((St05Obj *)rec)->fAC = 2;
         }
         break;
     case 1:
         if ((s8)rec[0xA7] == -1) {
             if (*phase_flags & 4) {
-                rec[0xAC] = 1;
-                rec[0xAD] = 0xFF;
+                ((St05Obj *)rec)->fAC = 1;
+                ((St05Obj *)rec)->fAD = 0xFF;
             } else {
-                rec[0xAC] = 0;
+                ((St05Obj *)rec)->fAC = 0;
             }
         }
         if (*phase_flags & 0x400) {
-            rec[0xAC] = 2;
+            ((St05Obj *)rec)->fAC = 2;
         }
         break;
     case 2:
         if ((s8)rec[0xA7] == -1) {
-            rec[0xAC] = 3;
+            ((St05Obj *)rec)->fAC = 3;
         }
         break;
     }
-    PS1_FN(St05PhaseFn, St05_phase_object_mode_handlers[rec[9]])(rec, phase_flags); /* PS1-layout: phase byte at +9 */
+    PS1_FN(St05PhaseFn, St05_phase_object_mode_handlers[((St05Obj *)rec)->f09])(rec, phase_flags);
     flags_after_handler = *phase_flags;
     if (flags_after_handler & 1) {
-        switch (rec[9]) {
+        switch (((St05Obj *)rec)->f09) {
         case 0:
             if (flags_after_handler & 0x200) {
-                rec[9] = 3;
+                ((St05Obj *)rec)->f09 = 3;
             } else {
-                rec[9] = 1;
+                ((St05Obj *)rec)->f09 = 1;
             }
             break;
         case 1:
             if (flags_after_handler & 0x200) {
-                rec[9] = 3;
+                ((St05Obj *)rec)->f09 = 3;
             } else {
-                rec[9] = 2;
+                ((St05Obj *)rec)->f09 = 2;
             }
             break;
         case 2:
             if (flags_after_handler & 0x200) {
-                rec[9] = 3;
+                ((St05Obj *)rec)->f09 = 3;
             } else {
-                rec[9] = 1;
+                ((St05Obj *)rec)->f09 = 1;
             }
             break;
         case 3:
-            rec[8] = 2;
-            rec[9] = 0;
+            ((St05Obj *)rec)->f08 = 2;
+            ((St05Obj *)rec)->f09 = 0;
             break;
         }
         *(u16 *)(rec + 0xA) = 0;
