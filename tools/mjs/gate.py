@@ -24,10 +24,10 @@ run.py command line and the job script and submits nothing (no publication eithe
 
 Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (its own, or the split snapshot of its split
 digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-only`: no disc data, so MJS may place it on the
-farm) builds the code graph and runs the checks that read only code: `make pc-check`, `make hygiene`, `git diff --check`,
+farm) builds the code graph and runs the checks that read only code: `make pc-check`, `git diff --check`,
 claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half (`--home-only`) keeps
-everything that reads disc data or is not classified: `make check` whole (byte-identical rebuild incl. the archives, disc verify,
--G tripwire, absrefs census), the other pytest files, `make mergetests-range`, every `--also` command, `make pc-test` and
+everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild incl. the archives,
+disc verify, -G tripwire, absrefs census), `make hygiene` (it reads LOGO's link script), the other pytest files, `make mergetests-range`, every `--also` command, `make pc-test` and
 `make pc-san-test`. Without a snapshot, or with `--route home`, one home job runs everything (a `gate: route:` line says why).
 A commit gate is `make check` alone, which needs the disc: it always runs home. The gate's verdict is PASS only when both halves
 pass: `gate.py --verdict ID [ID]` prints the combined line from the jobs' logs.
@@ -140,7 +140,9 @@ def plan_digest(body):
 
 # the code half's checks (each reads only tracked files, the venv, bin/ and the code graph a snapshot installs); anything else,
 # `--also` commands included, is home: an unclassified check never leaves home
-CODE_CHECKS = ("make pc-check", "make hygiene", "git diff --check", "claimslint", "branchclash")
+# (`make hygiene` stays home: tools/pc/untested_functional.py reads build/us/logo.ld, and LOGO is never in a code-only tree;
+# measured MJS 261209-094201-466a6d)
+CODE_CHECKS = ("make pc-check", "git diff --check", "claimslint", "branchclash")
 CODE_BUILD = ("code build", 'ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 20')
 CODE_SIZE = ("4", "8G", "1h")
 GATE_PYTEST = ROOT / "config" / "gate_pytest.tsv"

@@ -179,8 +179,8 @@ verify), so a **commit** gate always runs home, unchanged. A **tip** or **final*
 
 | half | route | checks |
 |---|---|---|
-| home | `--home-only`, the kind's size | `make check` (whole), the pytest files `config/gate_pytest.tsv` does not class `farm`, `make mergetests-range`, every `--also` command, and for `final` `make pc-test` and `make pc-san-test` |
-| code | `--code-only`, `-c 4 -m 8G -t 1h`; MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `make hygiene`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
+| home | `--home-only`, the kind's size | `make check` (whole), `make hygiene` (its `untested_functional.py` reads LOGO's `build/us/logo.ld`), the pytest files `config/gate_pytest.tsv` does not class `farm`, `make mergetests-range`, every `--also` command, and for `final` `make pc-test` and `make pc-san-test` |
+| code | `--code-only`, `-c 4 -m 8G -t 1h`; MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
 
 A check that is not on the code list (an `--also` command included) stays home: nothing unclassified leaves home. The gate is
 PASS only when both halves pass: `.venv/bin/python tools/mjs/gate.py --verdict HOME_ID CODE_ID` reads both jobs' records and
