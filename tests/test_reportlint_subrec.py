@@ -128,3 +128,72 @@ def test_lint_integration(case, monkeypatch):
     text = f'# m7-x r1\nReview range: `{base}..{tip}`\n## Checks\nnone\nTested: {tip}\nSTATUS: DONE\n'
     rules = {r for r, _, _ in rp.lint_text(text, brief, tree)}
     assert {'X3', 'X4'} <= rules
+
+
+@pytest.mark.parametrize('field,offset,opcode,rule', [
+    ('r->tbl[i + 1]', '+0x10', '-', 'unproven'),
+    ('p -> x', '+0x4', '-', 'unproven'),
+    ('T.x', '+0x4', 'lh', 'M33'),
+    ('T.x', '+0x4', '-', 'unproven'),
+    ('T.x', '+0x4', 'lh', 'width'),
+    ('T.x', '+0x4', 'lh', 'sign'),
+    ('T.x', '+0x4', 'lh', 'cast-sign'),
+    ('T.x', '+?', 'lh', 'width'),
+    ('T.x', '+0x4', 'lh,lhu', 'sign'),
+])
+def test_diagnostic_forms(case, field, offset, opcode, rule):
+    diagnostic = f'src/a.c:12 {field} {offset} {opcode} {rule}: synthetic detail'
+    match = rp.SUBREC_FINDING_RE.fullmatch(diagnostic)
+    assert match is not None
+    assert match['site'] == 'src/a.c:12'
+    body = evidence(case, count=1, output=diagnostic + '\nsubreclint: 1 finding(s)')
+    assert check(case, body + '\n## Dispositions\nsrc/a.c:12: kept raw: synthetic control\n') == []
+    assert check(case, body) == [
+        ('X4', 5, 'subreclint not proven at the tip: no disposition for src/a.c:12')]
+
+
+@pytest.mark.parametrize('field', ['r->tbl[i + 1]', 'T.x'])
+def test_unknown_rule_word(case, field):
+    diagnostic = f'src/a.c:12 {field} +0x4 lh unknown-rule: synthetic detail'
+    assert rp.SUBREC_FINDING_RE.fullmatch(diagnostic) is None
+    body = evidence(case, count=1, output=diagnostic + '\nsubreclint: 1 finding(s)')
+    body += '\n## Dispositions\nsrc/a.c:12: kept raw: synthetic control\n'
+    assert check(case, body) == [('X4', 5, 'subreclint not proven at the tip: '
+                                'no matching finished MJS record, quoted diagnostics and exact summary for BASE..tip')]
+
+
+@pytest.mark.parametrize('count,exit_code', [(1, 0), (1, 1), (0, 0), (0, 1), (1, 2), (0, 2)])
+def test_batch_exit_count(case, count, exit_code):
+    body = evidence(case, count=count)
+    path = case[0] / '.team/m7-x-r1-subreclint.txt'
+    path.write_text(path.read_text().replace(f'# exit: {int(count > 0)}', f'# exit: {exit_code}'))
+    body += '\n## Dispositions\nsrc/a.c:1: kept raw: synthetic control\n'
+    expected = [] if exit_code in (0, 1) else [
+        ('X4', 4 + count, 'subreclint not proven at the tip: '
+         'no matching finished MJS record, quoted diagnostics and exact summary for BASE..tip')]
+    assert check(case, body) == expected
+
+
+@pytest.mark.parametrize('review_range', ['missing', 'unknown..unknown'])
+def test_unresolvable_review_range(case, review_range, monkeypatch):
+    tree, base, tip = case
+    body = evidence(case)
+    range_line = '' if review_range == 'missing' else f'Review range: `{review_range}`\n'
+    text = f'# m7-x r1\n{range_line}{body}\nTested: {tip}\nSTATUS: DONE\n'
+    # This rule follows X4: prove that range failure does not abort later rules.
+    later = ('D1', 1, 'synthetic later rule')
+    monkeypatch.setattr(rp, 'carried_failures', lambda *a: ([later], []))
+    expected = ('X4', 1, 'subreclint not proven at the tip: review range BASE..tip not resolvable')
+    findings = rp.lint_text(text, BRIEF, tree)
+    assert expected in findings
+    assert later in findings
+    assert rp.subrec_evidence(tree, None, tip, text.splitlines(), BRIEF, None) == [expected]
+    assert rp.subrec_evidence(None, base, tip, text.splitlines(), BRIEF, None) == [expected]
+
+
+@pytest.mark.parametrize('heading', ['## Checks', '## Checks (MJS)'])
+def test_exact_checks_heading(case, heading):
+    body = evidence(case).replace('## Checks', heading)
+    expected = [] if heading == '## Checks' else [
+        ('X4', 1, 'subreclint not proven at the tip: quote exactly one `subreclint: N finding(s)` summary in Checks')]
+    assert check(case, body) == expected

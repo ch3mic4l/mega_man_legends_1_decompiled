@@ -2678,7 +2678,7 @@ def protected_lines(tree, rbase, rtip, line, brief, infos=None):
 
 
 SUBREC_SUMMARY_RE = re.compile(r"subreclint: (0|[1-9][0-9]*) finding\(s\)")
-SUBREC_FINDING_RE = re.compile(r"(?P<site>[^\s:]+:[1-9][0-9]*) \S+ \+(?:0x[0-9a-fA-F]+|\?) \S+ (?:M33|unproven|width|sign|cast-sign): .+")
+SUBREC_FINDING_RE = re.compile(r"(?P<site>[^\s:]+:[1-9][0-9]*) .+? \+(?:0x[0-9a-fA-F]+|\?) \S+ (?:M33|unproven|width|sign|cast-sign): .+")
 
 
 def subrec_evidence(tree, base, tip, lines, brief, runs):
@@ -2691,6 +2691,8 @@ def subrec_evidence(tree, base, tip, lines, brief, runs):
     if not brief or not any(Path(w[0]).name == "subreclint.py" for _c, w in brief_checks(brief)):
         return []
     fail = lambda n, why: [("X4", n, "subreclint not proven at the tip: " + why)]
+    if not (tree and base and tip):
+        return fail(1, "review range BASE..tip not resolvable")
     checks, active, level = [], False, 0
     for n, text in enumerate(lines, 1):
         heading = re.match(r"^(#{1,6})\s+(.+?)\s*$", text)
@@ -2734,7 +2736,9 @@ def subrec_evidence(tree, base, tip, lines, brief, runs):
             continue
         end = summaries_at[0]
         diagnostics = raw[max(0, end - count):end]
-        if (o["exit"] != int(count > 0) or len(diagnostics) != count
+        # The retained exit belongs to the whole job: a batch may handle lint's 1.
+        # The exact summary and diagnostic count below prove the lint result.
+        if (o["exit"] not in (0, 1) or len(diagnostics) != count
                 or not all(SUBREC_FINDING_RE.fullmatch(x) for x in diagnostics)
                 or sum(bool(SUBREC_FINDING_RE.fullmatch(x)) for x in raw) != count):
             continue
@@ -4456,7 +4460,8 @@ HOW_TO_CLEAR = {
     "X2": "fix the tip-only test failures in the range (a new commit), and state each run as a `tools/checksummary.py "
           "summary` line or `pytest FILES at BASE|tip: N failed, M passed`",
     "X4": "quote the exact subreclint summary, diagnostics, BASE..tip range and MJS ID in Checks; retain its tip MJS "
-          "record with checksummary.py record; give each site a separate `file:line: kept raw: reason` or "
+          "record with checksummary.py record (job exit 0 or 1, exact log count required); use the heading `Checks` exactly; "
+          "give each site a separate `file:line: kept raw: reason` or "
           "`file:line: fixed in SHA: reason` disposition",
     "X3": "restore the protected line as it was at BASE (with its comment), or ask for a `Protect-allow:` line in the brief",
 }
