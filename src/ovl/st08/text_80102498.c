@@ -2287,7 +2287,7 @@ void Stg_step_inward_slide(StgRec *obj) {
             }
             ((StgMove *)obj)->rot.y = yaw;
         }
-        if (*(u32 *)(flag_rec + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
+        if (((StgSubHit *)flag_rec)->hits & 0x08000000) {
             u8 *p = D_800C4C52;
             yaw = *p + 2;
             *p = D_800C4C53 + yaw;
@@ -2300,7 +2300,7 @@ void Stg_step_inward_slide(StgRec *obj) {
     hit_pos = ((StgMove *)obj)->pos;
     hit_pos.y -= 0x14;
     func_800341BC((u8 *)&hit_pos, 0x4B, 0, 0x8000, obj->f01, flag_rec + 8, 0x04800000, 0, 0x80); /* PS1-layout: flag_rec + 8 is the flag word at 0x350 */
-    *(u32 *)(flag_rec + 8) = 0; /* PS1-layout */
+    ((StgSubHit *)flag_rec)->hits = 0;
     func_80032488(obj);
     func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
 }
