@@ -2756,13 +2756,12 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
     switch (step) {
     case 0:
         if (Sce_flag_test(0x60D) != 0) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 2;
+            ((StgRec *)linked_record)->f09 = 2;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xC) = 0x20;
-            *(linked_record + 0xF) = *(linked_record + 0xF) | 2; /* PS1-layout */
+            ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F | 2;
             Sce_flag_clear(0x60D);
             Sce_flag_clear(0x619);
             ctl->f02 += 1;
@@ -2775,8 +2774,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         /* fallthrough */
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 0;
+            ((StgRec *)linked_record)->f09 = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             func_8001DA8C(0x60A);
@@ -2786,13 +2784,12 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 3:
         if (Sce_flag_test(0x60D) != 0) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 2;
+            ((StgRec *)linked_record)->f09 = 2;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xC) = 0x800;
-            *(linked_record + 0xF) = *(linked_record + 0xF) | 2; /* PS1-layout */
+            ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F | 2;
             Sce_flag_clear(0x60D);
             func_80053A08(0, 0xA);
             ctl->f02 += 1;
@@ -2801,8 +2798,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 0;
+            ((StgRec *)linked_record)->f09 = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             func_8001DA8C(0x60A);
@@ -2812,13 +2808,12 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 5:
         if (Sce_flag_test(0x60D) != 0) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 2;
+            ((StgRec *)linked_record)->f09 = 2;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xC) = 0x20;
-            *(linked_record + 0xF) = *(linked_record + 0xF) & 0xFD; /* PS1-layout */
+            ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F & 0xFD;
             Sce_flag_clear(0x60C);
             ctl->f02 += 1;
             return;
@@ -2826,13 +2821,12 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000) && (Sce_flag_test(0x61D) != 0)) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 2;
+            ((StgRec *)linked_record)->f09 = 2;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xC) = 0x20;
-            *(linked_record + 0xF) = *(linked_record + 0xF) | 2; /* PS1-layout */
+            ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F | 2;
             Sce_flag_clear(0x61D);
             func_80053A08(0, 0xF);
             ctl->f02 += 1;
@@ -2841,8 +2835,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 0;
+            ((StgRec *)linked_record)->f09 = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             func_8001DA8C(0x60F);
