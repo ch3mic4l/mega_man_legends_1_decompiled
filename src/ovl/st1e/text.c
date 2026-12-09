@@ -1230,17 +1230,6 @@ void Stg_apply_slot5_vertex_pair_12(StgRec *r) {
     Model_rows_copy_with_delta(r->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, Ending_slot5_pair_12_script_cursor), 0x2A, 0x33, 6));
 }
 
-/* One 4-byte entry of the vertex scripts the four Ending_slot{5,6}_pair_{10,12}_script_cursor words point into: `id` is
- * the vertex-pair step that Stg_apply_slot5_vertex_pair_10/_12 and Stg_apply_slot6_vertex_pair_10/_12 hand to Math_pack_divmod_scaled
- * (lbu), `ticks` the duration that Stg_step_slot5_vertex_scripts and Stg_step_slot6_vertex_scripts read (lh): 0 holds, negative
- * jumps by that many entries, positive advances once the elapsed-ticks counter reaches it. */
-typedef struct {
-    u8 id;     /* 0x0 */
-    u8 pad1;
-    s16 ticks; /* 0x2 */
-} EndingVertexScriptEnt;
-PS1_LAYOUT(EndingVertexScriptEnt, 4);
-
 /* Step two four-byte script streams: zero duration holds, negative duration jumps,
  * and positive duration advances after its counter expires. Each advance reapplies the pair.
  * Unscheduled cursors are zero; PS1_P_LOW preserves the original low-RAM halfword read
@@ -1250,7 +1239,7 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(EndingVertexScriptEnt, Ending_slot5_pair_10_script_cursor)->ticks;
+    duration = PS1_P_LOW(s16, Ending_slot5_pair_10_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &Ending_slot5_pair_10_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot5_pair_10_script_cursor += ...` is cached) */
@@ -1262,13 +1251,13 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(EndingVertexScriptEnt, Ending_slot5_pair_10_script_cursor)->ticks) {
+            if (count == PS1_P_LOW(s16, Ending_slot5_pair_10_script_cursor)[1]) { /* PS1-layout: duration halfword */
                 Ending_slot5_pair_10_script_cursor += 4;
                 Stg_apply_slot5_vertex_pair_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(EndingVertexScriptEnt, Ending_slot5_pair_12_script_cursor)->ticks;
+    duration = PS1_P_LOW(s16, Ending_slot5_pair_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &Ending_slot5_pair_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot5_pair_12_script_cursor += ...` is cached) */
@@ -1280,7 +1269,7 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(EndingVertexScriptEnt, Ending_slot5_pair_12_script_cursor)->ticks) {
+            if (count == PS1_P_LOW(s16, Ending_slot5_pair_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
                 Ending_slot5_pair_12_script_cursor += 4;
                 Stg_apply_slot5_vertex_pair_12(record);
             }
@@ -1529,7 +1518,7 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(EndingVertexScriptEnt, Ending_slot6_pair_10_script_cursor)->ticks;
+    duration = PS1_P_LOW(s16, Ending_slot6_pair_10_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &Ending_slot6_pair_10_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot6_pair_10_script_cursor += ...` is cached) */
@@ -1541,13 +1530,13 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(EndingVertexScriptEnt, Ending_slot6_pair_10_script_cursor)->ticks) {
+            if (count == PS1_P_LOW(s16, Ending_slot6_pair_10_script_cursor)[1]) { /* PS1-layout: duration halfword */
                 Ending_slot6_pair_10_script_cursor += 4;
                 Stg_apply_slot6_vertex_pair_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(EndingVertexScriptEnt, Ending_slot6_pair_12_script_cursor)->ticks;
+    duration = PS1_P_LOW(s16, Ending_slot6_pair_12_script_cursor)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &Ending_slot6_pair_12_script_cursor; /* read-modify-write through the global's address, as the original does (plain `Ending_slot6_pair_12_script_cursor += ...` is cached) */
@@ -1559,7 +1548,7 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(EndingVertexScriptEnt, Ending_slot6_pair_12_script_cursor)->ticks) {
+            if (count == PS1_P_LOW(s16, Ending_slot6_pair_12_script_cursor)[1]) { /* PS1-layout: duration halfword */
                 Ending_slot6_pair_12_script_cursor += 4;
                 Stg_apply_slot6_vertex_pair_12(record);
             }
