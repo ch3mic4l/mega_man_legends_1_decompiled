@@ -63,6 +63,26 @@ def test_one_changed_body_byte_counts_again(tmp_path):
     assert rc == 1 and "ACCEPTED" not in out and ": f: [D7 early-address]" in out, out + err
 
 
+# m7-gatexp1: the devicelint hash is the definition's token list (comments removed): a comment-only edit (a naming pass) keeps the
+# entry; one code token still counts again (t868: a comment-only edit re-opened d22-st0d-near-mode2-walk under the raw-byte hash)
+COMMENTED = D7_SRC.replace("{\n    u8 *g", "{\n    /* the record's +0x348 byte: the chase timer */\n    u8 *g").replace(
+    "        return;\n", "        return;   // caught\n")
+
+
+def test_a_comment_only_edit_stays_accepted(tmp_path):
+    assert COMMENTED != D7_SRC
+    write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
+    rc, out, err = tree(tmp_path, COMMENTED)
+    assert rc == 0 and out.startswith("ACCEPTED (t-d7): src/ovl/st05/text.c:3: f: [D7 early-address]"), out + err
+    assert lint_accepted.body_sha256(COMMENTED, "f") == lint_accepted.body_sha256(D7_SRC, "f")
+
+
+def test_one_code_token_after_a_comment_edit_counts_again(tmp_path):
+    write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
+    rc, out, err = tree(tmp_path, COMMENTED.replace("a->f03 == 2", "a->f03 == 3"))     # same text, one token changed
+    assert rc == 1 and "ACCEPTED" not in out and ": f: [D7 early-address]" in out, out + err
+
+
 def test_a_finding_not_in_the_list_counts(tmp_path):
     write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
     rc, out, err = tree(tmp_path, D7_SRC + TWIN)       # h: the same text and the same shape, but no entry of its own

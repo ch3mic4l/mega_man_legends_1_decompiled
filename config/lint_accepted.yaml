@@ -1,8 +1,8 @@
 # The accepted-findings list (tools/lint_accepted.py; m7-linttool1fix2, orchestrator 2026-11-22 11:50): no general lint relaxation;
-# each entry accepts one exact finding a reviewer cleared, while the exact compared body still holds: devicelint the definition's raw
-# bytes, fakematch history the definition's token list (body_sha256) and the walk's causal commits (commits: the promotion and every later
+# each entry accepts one exact finding a reviewer cleared, while the exact compared body still holds: devicelint the definition's token
+# list, comments removed (m7-gatexp1), fakematch history the definition's token list (body_sha256) and the walk's causal commits (commits: the promotion and every later
 # commit that changed the definition; m7-linttool1fix3 #1). A changed body token or byte, a changed finding text or a different causal
-# commit set makes the finding count again, even with the same printed excerpt. Values are double-quoted JSON strings;
+# commit set makes the finding count again (a comment-only edit does not), even with the same printed excerpt. Values are double-quoted JSON strings;
 # `.venv/bin/python tools/lint_accepted.py --body-hash FILE FUNC` (devicelint) and `--history-key FILE FUNC REV` (fakematch) print the keys.
 # A `rule: "fakematch marker-body"` entry instead accepts one immutable marker/body event: exact file, function, finding text and
 # full 40-digit `commit` (not body_sha256/commits), plus id, tool, review and ruling. A different key counts again; body-history
