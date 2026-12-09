@@ -9202,7 +9202,7 @@ void Stg_group_release_members(StgRec *obj) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 32 differing lines, size 176 -> 156 B. */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
-    for (i = 0; i < St05_route_group_counts[((u8 *)obj)[3] /* PS1-layout: record header byte 3 */].count; i++) {
+    for (i = 0; i < St05_route_group_counts[obj->f03].count; i++) {
         func_800318D8(PS1_P(u8, St05_route_group_actors[i]));
     }
     Pool_defer_classE0_free((u8 *)obj);
@@ -9221,7 +9221,7 @@ void Stg_route_group_unpack_slots(u8 *record_bytes) {
     u32 word;
 
     word = 0;
-    for (i = 0; i < St05_route_group_counts[record_bytes[3] /* PS1-layout: record header byte 3 */].count; i++) {
+    for (i = 0; i < St05_route_group_counts[((StgRec *)record_bytes)->f03].count; i++) {
         if ((i & 3) == 0) {
             word = ((u32 *)(record_bytes + 0x14))[i >> 2]; /* PS1-layout */
             St05_route_group_pool_indices[i] = word;
@@ -9564,7 +9564,7 @@ void St05_init_scaled_model_on_ground(StgRec *obj) {
 
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, NULL);
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+    ((St05Orb *)obj)->m[0] = 0x1000;
     obj->f20 = 0x1000;
     obj->f28 = 0x1000;
     obj->f1C = 0;
@@ -9581,8 +9581,8 @@ void St05_init_scaled_model_on_ground(StgRec *obj) {
     obj->f40 = 0x808080;
     obj->f38.y = h - 0xA;
     obj->f10 = PS1_A(St05_scaled_model_on_ground_reach_box);
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: f48 and f4A together */
-    *(u32 *)((u8 *)obj + 0x4C) = 0; /* PS1-layout: f4C and f4E together */
+    ((St05Orb *)obj)->f48 = 0;
+    ((St05Orb *)obj)->f4C = 0;
     obj->f09 = 0;
     obj->f08++;
 }
