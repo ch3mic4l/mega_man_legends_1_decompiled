@@ -1375,3 +1375,19 @@ mixed `lhu`/signed counter at `+0xC0` in `Stg_step_part_drop_and_rise`; and view
 |---|---|---|---|
 | `st1a 0x8011BDD8` | `Stg_draw_radial_bands` | func (MATCHING) | m7-fbst1a1fix1 r1: name kept; index contract added to its comment: `index` is 0 or 1 at all eight call sites (`Stg_foe_step_spinning_rings` 0, 1, 0, 1; `Stg_foe_step_sequential_rings` 0, 0, 1, 1; constants in the linked code, MJS 261208-151705-b5b015), so `age[slot]` stays inside the two age bytes. (`src/ovl/st1a/text_80117BCC.c`) |
 | `st1a` type | `StgRingSlot` (`pos` 0x14, 0x10C bytes) | type (file-local) | m7-fbst1a1fix1 r1: name kept; behaviour: the entries are class-0x60 pool records (0x10C bytes a slot); `Stg_foe_init_combat_actor` stores the kind-0x34 part it takes third at 0x4A0. That part's own steps read the same position as `StgRec.pos`: `Stg_step_owner_driven_part` and `Stg_step_part_drop_and_rise` (`src/ovl/st1a/text_8011C870.c`), reached through `St1a_pool_60_handlers[0x34]` = `Stg_child_actor_run`. |
+
+### m7-subrec68 r1
+
+Second sub-record typing pass over `src/ovl/st1a/text_8010C530.c` (first pass m7-subrec20 r1). No new type, field or name; one site now uses a
+field that already exists, in the form its sibling copies use on mml1-1.0 (`PS1-layout` 84 -> 83):
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a` site | `Stg_actor_dash_until_blocked`: `(s16 *)&rec->pos` | existing field (`StgRec.pos`, `StgPos` at +0x14) | m7-subrec68 r1: was `(s16 *)((u8 *)rec + 0x14)`; Camera_set_shake_from_distance reads the x/y/z halfwords of that position, inside `StgPos`. As st09 `text_8010A13C.c` and st14 `text_80108290.c` (same function) and st1a `text_8011C870.c`. (`src/ovl/st1a/text_8010C530.c`) |
+
+Kept raw: `Stg_ground_obj_mode2_fire_shot`'s `*(u16 *)(spawned + 0x64)` (typed as `StgRec.f64` in 5291c0a780, back to raw in d987ce5ed7: the original view is `u16`, the field `s16`, subreclint `cast-sign`, though st09 types it). With sibling evidence (no new evidence over m7-subrec20 r1): the 0x308 group of `Stg_interactive_object_run` (word over f30C/f30E at +4,
+`lh` of the u16 f31E at +0x16, the word store over f320.vx/vy, extents at +8 and +0x18; st00, st09, st0e, st13, st14, st1d keep the same lines raw); the
+word reads at 0x358/0x35C/0x368/0x378 (st09, st13, st14 keep them raw); the `VECTOR` view at +0x1C (st09); the extents at +0x398, +0x370, +0x380,
++0x328, +0x360, +0x388, +0x4E0 and the tracks/text-cursor tails at +0x348 passed to callees; the `StgScale`-area halfword at 0x15A; the s16 at 0x384
+(one reader); `*((s8 *)rec + 0x73)` (`lb` of the u8 f73); the typed tail views (casts keep their tag by convention); the layout comment blocks;
+the FUNCTIONAL/FAKEMATCH bodies and `D_80098844` descriptor bytes.

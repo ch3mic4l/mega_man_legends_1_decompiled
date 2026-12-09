@@ -2272,7 +2272,7 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     sub = (u8 *)rec + 0x380; /* PS1-layout */
-    if (*(u16 *)sub & 0x4000) {
+    if (((StgMultipartTail *)sub)->flags & 0x4000) {
         u32 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
         for (i = 8; i >= 0; i--) {
             rec->f180[i].pad = bright;
@@ -2280,20 +2280,20 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
     } else {
         rec->f15E = 0x4210;
     }
-    PS1_P(StgRec, *(u32 *)(sub + 0xD0))->f15E = 0x4210; /* PS1-layout */
-    *(u16 *)(sub + 2) = rand(); /* PS1-layout */
+    PS1_P(StgRec, ((StgMultipartTail *)sub)->companion)->f15E = 0x4210;
+    ((StgMultipartTail *)sub)->random = rand();
     Hud_life_gauge_blink_once();
-    tick = *(s32 *)(sub + 0xCC); /* PS1-layout */
-    *(s32 *)(sub + 0xCC) = tick + 1; /* PS1-layout */
+    tick = ((StgSub380 *)sub)->fCC;
+    ((StgSub380 *)sub)->fCC = tick + 1;
     offs = D_800BBCF8[tick]; /* matching form: an unsigned halfword local, so the table entry is loaded with lhu before the shifts */
-    ((StgMove *)rec)->pos.y = *(u16 *)(sub + 0xDA) + ((s32)((u32)offs << 16) >> 24); /* PS1-layout */
+    ((StgMove *)rec)->pos.y = ((StgMultipartTail *)sub)->brightness + ((s32)((u32)offs << 16) >> 24);
     ((StgMove *)rec)->fix.y = (u32)((StgMove *)rec)->pos.y << 16;
-    *(s32 *)(sub + 0xCC) &= 0x3F; /* PS1-layout */
+    ((StgSub380 *)sub)->fCC &= 0x3F;
     PS1_FN(StgFn, St0b_multipart_actor_states[rec->f09])(rec);
-    if (*(u16 *)sub & 0x400) {
-        PS1_FN(StgFn, St0b_child_spawn_burst_handlers[sub[0xB4]])(rec); /* PS1-layout */
+    if (((StgMultipartTail *)sub)->flags & 0x400) {
+        PS1_FN(StgFn, St0b_child_spawn_burst_handlers[((StgMultipartTail *)sub)->handlerB4])(rec);
     }
-    if (*(u16 *)sub & 1) {
+    if (((StgMultipartTail *)sub)->flags & 1) {
         /* the pairs of state and f0B are cleared as one halfword in each arm, as in the original: individual byte stores change the code and the size */
         switch (rec->f09) {
         case 1:
@@ -2309,15 +2309,15 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
-        *(u16 *)sub &= 0xFFFE;
+        ((StgMultipartTail *)sub)->flags &= 0xFFFE;
     }
-    if (*(u16 *)(sub + 0xC) != 0) { /* PS1-layout */
-        *(u16 *)(sub + 0xC) -= 1; /* PS1-layout */
+    if (((StgMultipartTail *)sub)->timerC != 0) {
+        ((StgMultipartTail *)sub)->timerC -= 1;
     }
-    if (*(s16 *)(sub + 0xA) != 0) { /* PS1-layout */
-        *(s16 *)(sub + 0xA) -= 1; /* PS1-layout */
+    if (((StgMultipartTail *)sub)->timerA != 0) {
+        ((StgMultipartTail *)sub)->timerA -= 1;
     }
-    if (*(u16 *)sub & 0x200) {
+    if (((StgMultipartTail *)sub)->flags & 0x200) {
         if (rec->prev_anim_id != *(u8 *)&rec->anim_id) {
             Actor_anim_select_no_yaw_pose((u8 *)rec, *(u8 *)&rec->anim_id, 0);
         } else {
@@ -2761,11 +2761,11 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */
 void St0b_init_child_spawn_bursts(StgRec *r) {
-    u8 *b = (u8 *)r; /* PS1-layout: 0x434..0x43A have no named StgRec fields */
+    u8 *b = (u8 *)r; /* PS1-layout: 0x438..0x43A have no two-reader field */
 
     *(u16 *)(b + 0x438) = 0; /* PS1-layout */
     *(u16 *)(b + 0x43A) = 0; /* PS1-layout */
-    b[0x434] = b[0x434] + 1; /* PS1-layout */
+    ((StgMultipartActor *)r)->tail.handlerB4 = ((StgMultipartActor *)r)->tail.handlerB4 + 1;
 }
 
 s32 St0b_spawn_offset_child(StgRec *, s32);
@@ -2778,7 +2778,7 @@ s32 St0b_spawn_offset_child(StgRec *, s32);
  * halfword at +0x38C to 0x78, else it calls St0b_spawn_offset_child(rec, that byte & 1); the halfword at
  * +0x438 is then set from +0x43A. */
 void St0b_step_child_spawn_bursts(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
+    StgMultipartTail *sub = &((StgMultipartActor *)rec)->tail;
     u8 *g = (u8 *)rec + 0x434; /* PS1-layout */
     u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout; NEEDED u8: u32 gives 14 differing lines (304 -> 280 B), s32 11 (304 -> 300 B) */
     u8 n; /* NEEDED u8: u32 or s32 gives 10 differing lines (304 -> 296 B) */
@@ -2790,11 +2790,12 @@ void St0b_step_child_spawn_bursts(StgRec *rec) {
         *(u8 *)((u8 *)rec + 0x436) = 0; /* PS1-layout */
         /* fallthrough */
     case 1:
-        if (*(u16 *)(sub + 0xC) == 0) { /* PS1-layout */
+        if (sub->timerC == 0) {
             g[1] += 1; /* PS1-layout */
-            g[3] = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[0] + 1; /* PS1-layout */
-            *(u16 *)(g + 4 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1]; /* PS1-layout */
-            *(u16 *)(g + 6 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1]; /* PS1-layout */
+            /* NEEDED: caching sub->sequence in a local gives 18 differing lines, size 304 -> 288 B */
+            g[3] = PS1_P(u8, sub->sequence)[0] + 1; /* PS1-layout */
+            *(u16 *)(g + 4) = PS1_P(u8, sub->sequence)[1]; /* PS1-layout */
+            *(u16 *)(g + 6) = PS1_P(u8, sub->sequence)[1]; /* PS1-layout */
         }
         break;
     case 2:
@@ -2820,18 +2821,18 @@ void St0b_step_child_spawn_bursts(StgRec *rec) {
  * increments f0D, clears mask 0x4000 of f380, sets mask 2 of the byte whose address is the word at
  * +0x450 and clears the halfword at +0x45E. */
 void St0b_init_lake_child_spawn(StgRec *r) {
-    u8 *b = (u8 *)r; /* PS1-layout: the 0x43C..0x45E bytes have no named StgRec fields */
+    StgSub380 *sub = (StgSub380 *)((u8 *)r + 0x380); /* PS1-layout */
     u8 *flags;
 
     r->f15E = 0x4210;
-    b[0x43C] = b[0x43C] + 1; /* PS1-layout */
+    sub->seq.f00 = sub->seq.f00 + 1;
     r->f440 = 0;
-    *(u16 *)(b + 0x442) = 0; /* PS1-layout */
+    sub->seq.wait = 0;
     r->f0D = r->f0D + 1;
-    flags = PS1_P(u8, *(u32 *)(b + 0x450)); /* PS1-layout */
+    flags = PS1_P(u8, sub->fD0);
     r->f380 = r->f380 & 0xBFFF;
     *flags |= 2;
-    *(u16 *)(b + 0x45E) = 0; /* PS1-layout */
+    sub->fDE = 0;
 }
 
 extern s16 St0b_lake_child_forward_offset;
@@ -2953,20 +2954,20 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                     if (left <= 0) {
                         p->f10 = 0;
                         amt = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]; /* PS1-layout: byte 9 of the descriptor */
-                        *(u16 *)base &= ~(2 << i);
+                        ((StgSub380 *)base)->f00 &= ~(2 << i);
                         PS1_FN(StgFn, St0b_part_destroyed_handlers[i])(rec);
-                        *(u16 *)(base + 0xDE) /* PS1-layout: the record view */ = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
+                        ((StgSub380 *)base)->fDE = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
                     }
-                    if (*(u16 *)base & 0x800) {
-                        c = *(u16 *)(base + 0xDE) + 1; /* PS1-layout */
-                        *(u16 *)(base + 0xDE) = c; /* PS1-layout */
+                    if (((StgSub380 *)base)->f00 & 0x800) {
+                        c = ((StgSub380 *)base)->fDE + 1;
+                        ((StgSub380 *)base)->fDE = c;
                         if (c >= PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC] /* PS1-layout: byte 0xC of the descriptor */) {
-                            *(u16 *)(base + 0xDE) = 0; /* PS1-layout */
-                            func_800318D8(PS1_P(u8, *(u32 *)(base + 0x60))); /* PS1-layout */
-                            *(u16 *)base &= 0xF7FF;
+                            ((StgSub380 *)base)->fDE = 0;
+                            func_800318D8(PS1_P(u8, ((StgSub380 *)base)->f60));
+                            ((StgSub380 *)base)->f00 &= 0xF7FF;
                         }
                     }
-                    if (*(u16 *)base & 0x80) {
+                    if (((StgSub380 *)base)->f00 & 0x80) {
                         a = *(u16 *)(base + 0xA) + amt; /* PS1-layout */
                         *(u16 *)(base + 0xA) = a; /* PS1-layout */
                         if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */)) {
@@ -2979,21 +2980,20 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         func_8001A050(0xA0, &rec->pos);
                     }
                     if (i != 0) {
-                        fl = *(u16 *)base;
+                        fl = ((StgSub380 *)base)->f00;
                         if (!(fl & 0x3C)) {
-                            *(u16 *)base = fl | 0x1000;
+                            ((StgSub380 *)base)->f00 = fl | 0x1000;
                         }
-                        q = (u8 *)rec + St0b_part_damage_flash_points[i] * 8; /* PS1-layout */
-                        *(s16 *)(q + 0x186) = 0x7FFF; /* PS1-layout */
+                        rec->f180[St0b_part_damage_flash_points[i]].pad = 0x7FFF;
                         if (i < 3) {
                             k = St0b_part_damage_flash_points[i] - 1; /* a local keeps the -1 ahead of the *8, as the original computes it */
                             q = (u8 *)rec + k * 8; /* PS1-layout */
                             *(s16 *)(q + 0x186) = 0x7FFF; /* PS1-layout */
                         }
                     } else {
-                        ((StgRec *)PS1_P(u8, *(u32 *)(base + 0xD0)))->f15E = 0x7FFF; /* PS1-layout */
+                        ((StgRec *)PS1_P(u8, ((StgSub380 *)base)->fD0))->f15E = 0x7FFF;
                         rec->f15E = 0x7FFF;
-                        rec->f6E = *(u16 *)(base + 0xA0); /* PS1-layout */
+                        rec->f6E = ((StgSub380 *)base)->fA0;
                     }
                 } else {
                     func_8001A050(0xA3, &rec->pos);
@@ -3096,10 +3096,9 @@ void St0b_spawn_burst_at_linked_record(StgRec *rec) {
         fx->f3 = 0x42;
         fx->f0C = 1;
         fx->f0D = 2;
-        /* PS1-layout: the word at +0x450 of the record is the address of another record (PS1_P) */
-        fx->f38 = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x450))->pos;
+        fx->f38 = PS1_P(StgRec, ((StgMultipartActor *)rec)->tail.companion)->pos;
     }
-    PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x450))->f00 &= 0xFD; /* PS1-layout */
+    PS1_P(StgRec, ((StgMultipartActor *)rec)->tail.companion)->f00 &= 0xFD;
 }
 
 extern s16 St0b_offset_child_forward_offset;
@@ -3122,7 +3121,7 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
         child->f00 = 1;
         child->f03 = 4;
         child->f02 = 0;
-        child->fB8 = PS1_A((u8 *)(PL_WORK *)D_800B51B0 + 0x3A8); /* PS1-layout */
+        child->fB8 = PS1_A(&((PL_WORK *)D_800B51B0)->f3A8);
         motion->pos = *(StgPos *)&rec->f180[2];
         motion->fix.x = (u32)motion->pos.x << 16;
         motion->fix.y = (u32)motion->pos.y << 16;
@@ -3139,10 +3138,10 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
         *(u16 *)(transform + 0x4A) = rec->f56; /* PS1-layout */
         *(s16 *)(transform + 0x4C) = 0; /* PS1-layout */
         RotMatrixYXZ((SVECTOR *)(transform + 0x48), (MATRIX *)matrix); /* PS1-layout */
-        *(s32 *)(transform + 0x50) = 0x200; /* PS1-layout */
-        *(s32 *)(transform + 0x54) = 0x200; /* PS1-layout */
-        *(s32 *)(transform + 0x58) = 0x200; /* PS1-layout */
-        *(s32 *)(transform + 0x5C) = 0; /* PS1-layout */
+        ((StgSub380 *)transform)->fx_fix.x = 0x200;
+        ((StgSub380 *)transform)->fx_fix.y = 0x200;
+        ((StgSub380 *)transform)->fx_fix.z = 0x200;
+        ((StgSub380 *)transform)->fx_fix.w = 0;
         ScaleMatrix((MATRIX *)matrix, (VECTOR *)(transform + 0x50)); /* PS1-layout */
         func_8001A050(0x144, &rec->pos);
         return 1;
@@ -3624,9 +3623,9 @@ void Stg_near_mode1_walk(StgRec *rec) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode1_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: halfword countdown at +0x350 (object loads with lhu against s16 StgRec.f350) */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -3923,9 +3922,9 @@ void Stg_turn_step(StgRec *obj) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode2_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: halfword countdown at +0x350 (object loads with lhu against s16 StgRec.f350) */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -4144,9 +4143,9 @@ void Stg_wander_walk(StgRec *rec) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_wander_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: halfword countdown at +0x350 (object loads with lhu against s16 StgRec.f350) */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
