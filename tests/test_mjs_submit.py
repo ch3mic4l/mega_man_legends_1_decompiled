@@ -335,6 +335,78 @@ def test_mirrored_ancestor_still_has_to_pass_the_tip_layout_rule(mirror):
     assert mjs_run.git('for-each-ref', '--format=%(refname)', cwd=target) == 'refs/mjs/accepted'
 
 
+# --- m7-slmjs2 part 2: the mirror test runs outside the submit lock; the lock is only for a real push ---------------------------------
+@contextmanager
+def recorded_lock(log):
+    log.append('lock')
+    yield
+    log.append('unlock')
+
+
+def test_an_already_mirrored_commit_takes_no_lock(mirror, monkeypatch):
+    source, target = mirror
+    sha = commit(source, 'first')
+    mjs_run.publish(source, target, sha, 'refs/mjs/first')
+    monkeypatch.setattr(mjs_run, 'submit_lock', lambda share: pytest.fail('took the submit lock for a commit the mirror has'))
+    assert mjs_run.publish_all([(source, target, sha)], 'refs/mjs/again') == 0
+    assert mjs_run.git('rev-parse', 'refs/mjs/again', cwd=target) == sha
+    assert (source / '.git/pushes').read_text().splitlines() == ['push']
+
+
+def test_a_missing_commit_is_pushed_under_the_lock(mirror, monkeypatch):
+    source, target = mirror
+    old = commit(source, 'old')
+    mjs_run.publish(source, target, old, 'refs/mjs/old')
+    sha = commit(source, 'new')
+    log = []
+    monkeypatch.setattr(mjs_run, 'submit_lock', lambda share: recorded_lock(log))
+    real = mjs_run.publish
+    monkeypatch.setattr(mjs_run, 'publish', lambda *a: (log.append('push ' + a[2][:7]), real(*a))[1])
+    # the mirrored item stays outside the lock; only the missing one is published inside it
+    assert mjs_run.publish_all([(source, target, old), (source, target, sha)], 'refs/mjs/new') == 1
+    assert log == ['lock', 'push ' + sha[:7], 'unlock']
+    assert mjs_run.git('rev-parse', 'refs/mjs/new', cwd=target) == sha
+    assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push']
+
+
+def test_two_racing_submitters_push_once_and_both_get_their_ref(mirror, monkeypatch):
+    """Both test the mirror outside the lock before either pushes (a barrier holds them there); the first under the lock pushes,
+    the second's re-test inside the lock finds the objects and only writes its ref."""
+    import threading
+    source, target = mirror
+    commit(source, 'base')
+    mjs_run.publish(source, target, mjs_run.git('rev-parse', 'HEAD', cwd=source), 'refs/mjs/base')
+    sha = commit(source, 'raced')
+    monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
+    barrier, local, real = threading.Barrier(2, timeout=30), threading.local(), mjs_run.published
+
+    def published(*a):
+        result = real(*a)
+        if not getattr(local, 'seen', False):
+            local.seen = True
+            barrier.wait()
+        return result
+
+    monkeypatch.setattr(mjs_run, 'published', published)
+    pushed, errors = [], []
+
+    def submitter(ref):
+        try:
+            pushed.append(mjs_run.publish_all([(source, target, sha)], ref))
+        except BaseException as error:  # noqa: BLE001 - reported below
+            errors.append(error)
+
+    threads = [threading.Thread(target=submitter, args=(f'refs/mjs/racer{i}',)) for i in (1, 2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(60)
+    assert not errors and pushed == [1, 1]          # both found it missing outside the lock
+    assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push']   # base + one push of the raced commit
+    for i in (1, 2):
+        assert mjs_run.git('rev-parse', f'refs/mjs/racer{i}', cwd=target) == sha
+
+
 def test_submit_pins_submodule_and_releases_lock_before_mjs(mirror, monkeypatch):
     source, target = mirror
     (source / 'requirements.txt').write_text('')

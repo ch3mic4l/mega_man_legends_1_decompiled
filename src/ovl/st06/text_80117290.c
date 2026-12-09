@@ -51,7 +51,7 @@ typedef struct {
 } St06TileVertexRow;
 PS1_LAYOUT(St06TileVertexRow, 0xC);
 /* Eight-byte cell-table rows: Stg_route_check_entry and Stg_route_update_speed
- * read +0/+1/+2 with lbu. The remaining bytes are not typed here. */
+ * read +0/+1/+2 with lbu (Stg_track_actor_turn_corner +2 too). The remaining bytes are not typed here. */
 typedef struct {
     u8 f00;
     u8 f01;
@@ -59,6 +59,14 @@ typedef struct {
     u8 pad03[5];
 } St06TrackCellRow;
 PS1_LAYOUT(St06TrackCellRow, 8);
+/* Eight-byte rows of the track entry table at fD0 (indexed by f0D; not the cell table at fCC): f02, the entry's speed (<< 4 gives fDC),
+ * read with lbu by Stg_route_member_check_stop and Stg_track_actor_init (ST06_ENT). The other bytes are not typed here. */
+typedef struct {
+    u8 pad00[2];
+    u8 f02;
+    u8 pad03[5];
+} St06TrackEntryRow;
+PS1_LAYOUT(St06TrackEntryRow, 8);
 extern u32 St06_flyer_mode_handlers[];
 
 /* Per-frame update of the record at h (t = the tail record at +0x440, fields named by offset from it). fAD = fAC; pos, fix and rot are copied to pos2, fix2 and rot2; f15E = 0x4210; t+2 = rand(); Hud_life_gauge_blink_once(); when t f00 has mask 4, St06_apply_hit_damage_mode_4(r). When t f00 has no 0x400, St06_check_outside_area(r) is nonzero and Stage_choice_get(the word at +0x4CC) > 0: t f0E = 0xB4 and t f00 |= 0x400. Calls the handler St06_flyer_mode_handlers[f09](r). When t f00 has mask 1: a switch on f09 (case 4: Pool_defer_class40_free(r), Hud_row_remove_object(r), a record from Pool_take_class20_actor() gets f00 = 1, f02 = 0x2F, f03 = 0, f0C = -1, f1C/f24 from r, f20 = r f20 - 0x00800000, fix from pos via func_80030150 and f56 = Bearing_between_svec(pos, the SVECTOR at t+0x38 set to (-0xB39, -1, -0x198A)); case 0 sets f09 to 0, cases 6 and 1 set f09 to f0D; the others f09 = 6), then the state halfword (state, f0B) = 0 and t f00 &= 0xFFFE. Then the counters t f0C, the halfword at t+0xA, t f0E and the halfword at t+0x82 each count down toward 0. When t f00 has mask 0x20: func_800322A8(r, fAC, 0) if fAD differs from fAC, else func_80032488(r); otherwise Actor_anim_unpack_pose(r) and Actor_pose_build_yaw(r). f44/f46/f48 = (pos - pos2) * 0x10 per axis. When f00 has mask 2, Shadow_queue_at_ground(pos, 0x80, 0x200, f56). When f00 has mask 1: func_800341BC calls for t f00 masks 2, 0x40 and 0x80 (sources at t+0x10, t+0x68 and t+0x58, radii 0xA0, 0x60, 0x60). t f78 = func_8004B414(r). */
@@ -126,7 +134,7 @@ void Stg_update_flyer(u8 *record) {
             actor->f09 = 6;
             break;
         }
-        ((StgStateHw *)actor)->state_f0B = 0; /* PS1-layout: state and f0B */
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0); /* one halfword store over state and f0B */
         tail->f00 = tail->f00 & 0xFFFE;
     }
     if (tail->f0C != 0) {
@@ -303,11 +311,17 @@ typedef struct {
     u8 pad8A[2];
 } St06SpawnTail;
 PS1_LAYOUT(St06SpawnTail, 0x8C);
+/* The object seen through that tail (offsets from the record start). */
+typedef struct {
+    u8 pad0[0x440];
+    St06SpawnTail tail; /* 0x440 */
+} St06SpawnTailRec;
+PS1_LAYOUT(St06SpawnTailRec, 0x4CC);
 /* Turns this stage object toward the player and launches a child at a position
  * stored in the parent. Advances the animation when the child's f0C is nonzero, then
  * arms the tail timer and flag. The object's identity is not established. */
 void St06_step_flyer_launch_child(StgRec *obj) {
-    St06SpawnTail *tail = (St06SpawnTail *)((u8 *)obj + 0x440); /* PS1-layout */
+    St06SpawnTail *tail = &((St06SpawnTailRec *)obj)->tail;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     /* NEEDED (formlint): s32 turn gives 8 differing lines, 508 vs 516 B; asm narrows with sll/sra 16. */
     s16 turn;
@@ -748,6 +762,12 @@ typedef struct {
     SVECTOR ang;   /* 0x38 (0x478 in the record) */
     VECTOR scale;  /* 0x40 */
 } Stg440;
+/* The owner seen through that block (offsets from the record start). */
+typedef struct {
+    u8 pad0[0x440];
+    Stg440 fx; /* 0x440 */
+} St06Stg440Rec;
+PS1_LAYOUT(St06Stg440Rec, 0x490);
 
 /* The model block of st06's model-drawn records (PS1-layout: offsets from the record start; StgRec keeps words and bytes there). mtx: the
  * rotation-scale matrix (St06_spawn_flyer_pieces, Stg_homing_shot_init, Stg_homing_shot_face_velocity and the track, waypoint, bobbing,
@@ -799,7 +819,7 @@ PS1_LAYOUT(St06ShotRec, 0xF4);
  * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position). Its only caller is
  * St06_step_flyer_release_pieces (state 2, after the animation cue): the pieces the flyer releases; what they look like was not seen. */
 s32 St06_spawn_flyer_pieces(StgRec *owner) {
-    Stg440 *fxrot = (Stg440 *)((u8 *)owner + 0x440); /* PS1-layout */
+    Stg440 *fxrot = &((St06Stg440Rec *)owner)->fx;
     StgRec *piece;
     s32 n;
     for (n = 0; n < 6; n++) {
@@ -809,11 +829,11 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
             piece->f03 = 3;
             piece->f02 = 0;
             piece->fB8 = PS1_A(D_800B5558);
-            *(u16 *)((u8 *)piece + 0x14) = owner->f180[St06_flyer_piece_joints[n]].vx; /* PS1-layout */
-            *(u16 *)((u8 *)piece + 0x16) = owner->f180[St06_flyer_piece_joints[n]].vy; /* PS1-layout */
-            *(u16 *)((u8 *)piece + 0x18) = owner->f180[St06_flyer_piece_joints[n]].vz; /* PS1-layout */
-            *(s32 *)&fxrot->ang = 0; /* PS1-layout */
-            *((s32 *)&fxrot->ang + 1) = 0; /* PS1-layout */
+            piece->pos.x = owner->f180[St06_flyer_piece_joints[n]].vx;
+            piece->pos.y = owner->f180[St06_flyer_piece_joints[n]].vy;
+            piece->pos.z = owner->f180[St06_flyer_piece_joints[n]].vz;
+            STG_SET_HALF_PAIR(fxrot->ang.vx, fxrot->ang.vy, 0, 0);
+            STG_SET_HALF_PAIR(fxrot->ang.vz, fxrot->ang.pad, 0, 0);
             fxrot->ang.vx = (owner->rot_x + St06_flyer_piece_rot_x[n]) & 0xFFF;
             if (n < 3) {
                 fxrot->ang.vy = (owner->f56 + 0x400) & 0xFFF; /* f56 is read again in the other arm, not cached: a local gives 8 differing lines (376 -> 360 B) */
@@ -1220,6 +1240,13 @@ void Stg_linked_slot_create(StgRec *, s32, s32);
 
 s32 Stg_select_city_hall_linked_slots(StgRec *r);
 
+/* The record seen through its group at 0x328 (StgSub328, include/ovl/st06_decls.h; offsets from the record start). */
+typedef struct {
+    u8 pad0[0x328];
+    StgSub328 grp; /* 0x328 */
+} St06Sub328Rec;
+PS1_LAYOUT(St06Sub328Rec, 0x366);
+
 /* Runs City Hall's seven linked slots after the St06_city_hall_linked_slots_handlers setup state. Selects slots,
  * starts free slots or transfers their links on record flags, and clears or frees spent slots.
  * Once the used-slot mask at St06_linked_slot_mask empties, advances the dispatcher to its next state. */
@@ -1228,8 +1255,8 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     s16 i; /* the asm sign-extends it (sll/sra 16) before the shift of the slot mask and after each increment, before the `< 7` test */
     s16 j; /* same: sll/sra 16 before the srav of the mask, and after the increment, before the `< 7` test */
     u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in Stg_select_city_hall_linked_slots */
-    u8 *link; /* PS1-layout: the group at 0x328 of the record, or of the record it links to */
-    u8 *link_group;
+    StgSub328 *link; /* the group at 0x328 of the record, or of the record it links to */
+    u8 *link_group; /* PS1-layout: the same group as raw bytes of the owner record: the byte at +0x43 (owner 0x36B) lies past StgSub328 */
     StgRec *slot;
     StgRec *linked;
     StgRec *back;
@@ -1239,13 +1266,13 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     for (i = 0; i < 7; i++) {
         if ((St06_linked_slot_mask >> i) & 1) {
             slot = PS1_P(StgRec, St06_city_hall_linked_slot_actors[i]);
-            link = (u8 *)slot + 0x328; /* PS1-layout */
+            link = &((St06Sub328Rec *)slot)->grp;
             if (slot->f02 == 0x23) {
-                link_group = link;
+                link_group = (u8 *)slot + 0x328; /* PS1-layout */
                 if (((s8)rec->f0F >> i) & 1 && (s16)busy == 0) {
-                    *(u16 *)(link + 4) = (*(u16 *)(link + 4) & 0xFF7F) | 0x100; /* PS1-layout */
+                    link->f04 = (link->f04 & 0xFF7F) | 0x100;
                 } else {
-                    *(u16 *)(link + 4) = (*(u16 *)(link + 4) | 0x80) & 0xFEFF; /* PS1-layout */
+                    link->f04 = (link->f04 | 0x80) & 0xFEFF;
                 }
                 if (slot->f0C & 2) {
                     slot->f0C = slot->f0C & 0xFD;
@@ -1269,7 +1296,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
                         linked->f09 = 1;
                         back = PS1_P(StgRec, *(u32 *)((u8 *)slot + 0x328)); /* PS1-layout */
                         STG_SET_HALF_PAIR(slot->f328, slot->f32A, 0, 0);
-                        link = (u8 *)back + 0x328; /* PS1-layout */
+                        link = &((St06Sub328Rec *)back)->grp;
                         *(u32 *)link = 0;
                     }
                 }
@@ -1415,7 +1442,7 @@ s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
         for (i = 3; i < 7; i++) {
             if ((St06_linked_slot_mask >> i) & 1) {
                 slot = PS1_P(StgRec, St06_city_hall_linked_slot_actors[i]);
-                if (*(u16 *)((u8 *)slot + 8) /* PS1-layout */ != 4) {
+                if (STG_GET_BYTE_PAIR_HALF(slot->f08, slot->f09) != 4) { /* one lhu over f08 and f09 */
                     total++;
                 }
             }
@@ -1571,6 +1598,20 @@ typedef struct {
 } StgSubCCTimer;
 PS1_LAYOUT(StgSubCCTimer, 0x1E);
 
+/* The route block StgSubCC (stgrec.h) at its record offset 0xCC (offsets from the record start; StgRec keeps words and bytes
+ * there): Stg_route_way_clear, Stg_cell_select_next and Stg_route_actor_step address it as cc. */
+typedef struct {
+    u8 pad0[0xCC];
+    StgSubCC cc; /* 0xCC */
+} St06SubCCRec;
+PS1_LAYOUT(St06SubCCRec, 0xF4);
+/* The same bytes as the group pass sees them (StgSubCCTimer above): Stg_route_group_keep_distance addresses it as timer. */
+typedef struct {
+    u8 pad0[0xCC];
+    StgSubCCTimer timer; /* 0xCC */
+} St06SubCCTimerRec;
+PS1_LAYOUT(St06SubCCTimerRec, 0xEA);
+
 /* Per-frame spacing pass over the route actors of a group (the record's f03 picks the group): each actor's flags 0x06 (fDB) are
  * cleared and Stg_route_check_separation runs it against every other one. A waiting actor (sub flag 0x20) moves on (flag 0x01,
  * unless 0x40; 0x30 cleared) when its counter fE8 reaches 16: +1 per update in which Stg_route_way_clear holds against all the others,
@@ -1586,7 +1627,7 @@ void Stg_route_group_keep_distance(StgRec *rec) {
     for (i = 0; i < St06_route_group_counts[rec->f03].count; i++) {
         actor = (StgRec *)(D_8009CF88 + St06_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
         actor->fDB &= 0xF9;
-        sub = (StgSubCCTimer *)((u8 *)actor + 0xCC); /* PS1-layout */
+        sub = &((St06SubCCTimerRec *)actor)->timer;
         for (j = 0; j < St06_route_group_counts[rec->f03].count; j++) {
             if (i != j) {
                 Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + St06_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
@@ -1714,7 +1755,7 @@ s16 Stg_route_cell_clear(StgBox *arg0, s16 arg1, s16 arg2, s16 arg3);
  * actor's current route entry, marks (up to eight tests); returns 0 when one is taken, else 1. */
 s16 Stg_route_way_clear(StgRec *actor, StgRec *other) {
     StgBox box;
-    StgSubCC *sub = (StgSubCC *)((u8 *)actor + 0xCC); /* PS1-layout */
+    StgSubCC *sub = &((St06SubCCRec *)actor)->cc;
     s16 heading; /* s16 needed: s32 is 17 differing lines, 568 -> 564 B */
     u32 entry_flags;
     s32 ok;
@@ -1847,7 +1888,7 @@ void Stg_route_member_check_stop(StgRec *r) {
         if (f & 1) {
             v = 0x140;
         } else {
-            v = PS1_P(u8, r->fD0 + r->f0D * 8)[2] << 4; /* PS1-layout */
+            v = PS1_P(St06TrackEntryRow, r->fD0)[r->f0D].f02 << 4;
         }
         r->fDC = v;
     }
@@ -1930,7 +1971,7 @@ void St06_dispatch_raid_progress_cues(ObjHdr *h) {
 
 /* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at St06_raid_progress_fx[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, St06_raid_tile_last_hp[i] = Stage_idx_record_hp(Map_cell_tile(the position at St06_raid_tile_points + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
 void St06_init_city_hall_map_slots(StgRec *r) {
-    u8 *rec;
+    StgRec *rec;
     StgFx *fx;
     s32 i;
     s32 *dist;
@@ -1938,23 +1979,23 @@ void St06_init_city_hall_map_slots(StgRec *r) {
     u32 next;
 
     if (Sce_flag_test(0x640) == 0) {
-        rec = Pool_take_classE0_object();
+        rec = (StgRec *)Pool_take_classE0_object();
         if (rec != NULL) {
-            /* PS1-layout: rec[0], rec[2..4] and the word at 0xC of the pool record */
-            rec[0] = 1;
-            rec[2] = 0x13;
-            rec[4] = 0; /* matching form: byte 4 is cleared before byte 3 (forward order changes two lines) */
-            rec[3] = 0;
-            *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+            /* the pool record's f00, f02, f04, f03, then f0C..f0F cleared by one word store */
+            rec->f00 = 1;
+            rec->f02 = 0x13;
+            rec->f04 = 0; /* matching form: byte 4 is cleared before byte 3 (forward order changes two lines) */
+            rec->f03 = 0;
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             r->f1C = PS1_A(rec);
         }
-        rec = func_80031518();
+        rec = (StgRec *)func_80031518();
         if (rec != NULL) {
-            /* PS1-layout: rec[0], rec[2], rec[3] and the word at 0xC of the pool record */
-            rec[0] = 1;
-            rec[2] = 0xF;
-            rec[3] = 0;
-            *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+            /* likewise f00, f02, f03 and the word store over f0C..f0F */
+            rec->f00 = 1;
+            rec->f02 = 0xF;
+            rec->f03 = 0;
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         }
         i = 0;
         do {
@@ -2527,20 +2568,28 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
+/* The track actor's record seen through its cell block (offsets from the record start; StgRec keeps words and bytes
+ * there): Stg_track_actor_turn_corner and Stg_route_check_entry address it as cell (Stg_track_place_record, a marked body, keeps its cast). */
+typedef struct {
+    u8 pad0[0xCC];
+    StgSubCCCell cell; /* 0xCC */
+} St06TrackCellRec;
+PS1_LAYOUT(St06TrackCellRec, 0xE8);
+
 /* Track actor step 2: advances the blend fDE by (f44 * 3) >> 5 and places the record on the track (Stg_track_place_record); once it
  * passes 0x400 the actor turns a quarter (left or right by cell flag 0x10), is put on the next cell's edge, takes the next cell
  * (Stg_cell_select_next) and goes back to step 1. */
 void Stg_track_actor_turn_corner(StgRec *rec, u32 dispatch_arg) {
     s8 side; /* asm sign-extends with sll/sra 24; widening gives 23 differing lines, 496 / 508 B */
     u32 direction;
-    StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
+    StgSubCCCell *cell = &((St06TrackCellRec *)rec)->cell;
 
     Stg_route_update_speed((u8 *)rec);
     rec->fE0 = 0x7FFF;
     rec->fDE = rec->fDE + ((rec->vel_x * 3) >> 5);
     if (rec->fDE > 0x400) {
         rec->fDE = rec->fDE - 0x400;
-        if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
+        if (PS1_P(St06TrackCellRow, rec->fCC)[rec->fDA].f02 & 0x10) {
             side = -1;
             /* NEEDED: caching the three dir reads gives 22 differing lines, 488 / 508 B. */
             rec->f56 = ((cell->dir << 10) + 0xC00) & 0xFFF;
@@ -2582,7 +2631,7 @@ void Stg_track_actor_turn_corner(StgRec *rec, u32 dispatch_arg) {
  * the next cell, Stg_cell_select_next advances the entry and this step returns 0. */
 s32 Stg_route_check_entry(u8 *record_bytes) {
     StgRec *obj = (StgRec *)record_bytes;
-    StgSubCCCell *sub = (StgSubCCCell *)(record_bytes + 0xCC); /* PS1-layout */
+    StgSubCCCell *sub = &((St06TrackCellRec *)record_bytes)->cell;
     u8 direction; /* A word changes 24 lines, 456 -> 452 B. */
     u8 turn_bit; /* A word changes 22 lines, 456 -> 452 B. */
     s16 cell_z; /* s32 changes 20 lines at 456 B. */
@@ -2724,9 +2773,9 @@ void Stg_route_update_speed(u8 *record_bytes) {
     s32 braking_distance;
     u32 row_mode;
 
-    distance_sum = abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8] - 0x40) * 512) - obj->pos.x);
-    distance_sum += abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8 + 1] - 0x40) * 512) - obj->pos.z);
-    row_mode = PS1_P(u8, obj->fCC)[obj->fDA * 8 + 2];
+    distance_sum = abs(((PS1_P(St06TrackCellRow, obj->fCC)[obj->fDA].f00 - 0x40) * 512) - obj->pos.x);
+    distance_sum += abs(((PS1_P(St06TrackCellRow, obj->fCC)[obj->fDA].f01 - 0x40) * 512) - obj->pos.z);
+    row_mode = PS1_P(St06TrackCellRow, obj->fCC)[obj->fDA].f02;
     route = &((St06RouteRec *)obj)->route; /* early addiu t1, a2, 0xcc; leaf function, no call (D7 R1) */
     obj->fE0 = distance_sum + 0x1FF;
     if (flags & 4) {
@@ -2843,7 +2892,7 @@ extern s16 St06_track_cell_sequence_lengths[][4];
  * St06_track_cell_sequence_lengths supplies the sequence length in each 8-byte row; the other
  * columns and shared record fields are not decoded here. */
 void Stg_cell_select_next(StgRec *rec) {
-    StgSubCC *track = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
+    StgSubCC *track = &((St06SubCCRec *)rec)->cc;
     s32 entry_index = rec->f0D;
     u8 *entry = PS1_P(u8, entry_index * 8 + (u32)rec->fD0);
     /* NEEDED: sll/sra 16 sign-extends the loop index in the asm; s32 differs in 37 lines (420 -> 392 B). */
@@ -3337,8 +3386,8 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     VECTOR scale;
     MATRIX *mtx;
 
-    /* NEEDED: The StgPos copy at +0xAC waits on per-kind typing. Named field stores change 12 lines (256 B either way). */
-    *(Bytes8 *)(raw + 0xAC) = *(Bytes8 *)(raw + 0x14); /* PS1-layout: pos copy at +0xAC..+0xB3 */
+    /* NEEDED: one 8-byte copy of pos into fAC (as in Stg_run_route_phase); named field stores change 12 lines (256 B either way). */
+    *(Bytes8 *)&((St06ModelRec *)rec)->fAC = *(Bytes8 *)&((StgMove *)rec)->pos;
     STG_SET_HALF_PAIR(rec->rot_x, rec->f56, 0, 0);
     STG_SET_HALF_PAIR(rec->rot_z, rec->f5A, 0, 0);
     STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
@@ -3351,11 +3400,10 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     rec->f00 |= 4;
     rec->f56 = ((u8)rec->f0C << 9) & 0xE00;
     func_8002F9C4(raw, NULL);
-    /* NEEDED: The matrix at +0x8C and rotation at +0x54 wait on lane4 typefields2's layout work. */
-    mtx = (MATRIX *)(raw + 0x8C); /* PS1-layout: the address of the matrix at +0x8C, addressed from the stage record */
+    mtx = &((St06ModelRec *)rec)->mtx;
     rec->fBC = 0;
     rec->fC0 = 0;
-    RotMatrixYXZ((SVECTOR *)(raw + 0x54), mtx); /* PS1-layout: an SVECTOR at +0x54 and a MATRIX at +0x8C passed to RotMatrixYXZ */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, mtx);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
@@ -3378,7 +3426,7 @@ void Stg_run_route_phase(StgRec *r) {
     *(Bytes8 *)&((St06ModelRec *)r)->fAC = *(Bytes8 *)&((StgMove *)r)->pos;
     if (*(u16 *)&r->fBC & 1) {
         r->f09 = 0;
-        ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* a halfword over state and f0B */
         *(u16 *)&r->fBC &= 0xFFFE;
     }
 }
@@ -3419,6 +3467,12 @@ typedef struct {
     s16 f08;        /* 0x08 (fC4), the box number */
 } St04Blk;
 PS1_LAYOUT(St04Blk, 0xA);
+/* The waypoint walker's record seen through that block (offsets from the record start; StgRec keeps words there). */
+typedef struct {
+    u8 pad0[0xBC];
+    St04Blk blk; /* 0xBC */
+} St06WaypointRec;
+PS1_LAYOUT(St06WaypointRec, 0xC6);
 /* A box of the waypoint tables: centre x, z and the two extents. */
 typedef struct {
     s16 x, z;
@@ -3440,7 +3494,7 @@ extern St04Spark St06_route_effect_offsets[4][4];
  * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
  * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st03, st04. */
 void Stg_follow_waypoint_route(StgRec *r) {
-    St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
+    St04Blk *blk = &((St06WaypointRec *)r)->blk;
     St04Box *box;
     s32 turn;
     u16 var; /* narrow: widening it to s32/u32 changes 11 lines */
@@ -3515,21 +3569,21 @@ void Stg_follow_waypoint_route(StgRec *r) {
     i = 0;
     if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
         do {
-            u8 *p = func_80031618();
+            StgFx *p = (StgFx *)func_80031618();
             if (p == NULL) {
                 break;
             }
-            p[0] = 1; /* PS1-layout: the pool record's type byte, parameter and flag */
-            p[2] = 0x83; /* PS1-layout */
-            p[3] = 1; /* PS1-layout */
+            p->kind = 1;
+            p->f2 = 0x83;
+            p->f3 = 1;
             St06_route_effect_pos[0] = r->pos;
             St06_route_effect_fix[0] = ((StgMove *)r)->fix;
             var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
             Position_add_rotated_offset((s16 *)&St06_route_effect_pos[0], (s32 *)St06_route_effect_fix, r->f56, St06_route_effect_offsets[var][i].a, St06_route_effect_offsets[var][i].b, St06_route_effect_offsets[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
-            *(u16 *)(p + 0x1C) = St06_route_effect_pos[0].x; /* PS1-layout: the position written back */
-            *(u16 *)(p + 0x1E) = St06_route_effect_pos[0].y; /* PS1-layout */
+            p->f1C = St06_route_effect_pos[0].x; /* the position written back */
+            p->f1E = St06_route_effect_pos[0].y;
             i++; /* between the second and third store, as in the original */
-            *(u16 *)(p + 0x20) = St06_route_effect_pos[0].z; /* PS1-layout */
+            p->f20 = St06_route_effect_pos[0].z;
         } while (i < 4);
     }
 }
@@ -3541,7 +3595,7 @@ void St06_step_bobbing_path_actor_and_register_near(ObjHdr *h) {
     r->fB4 = 0x808080;
     PS1_FN(StgFn2, St06_bobbing_path_actor_handlers[r->f08])(r, (s32 *)((u8 *)r + 0xCC) /* PS1-layout */);
     func_800341BC((u8 *)r + 0x14 /* PS1-layout */, 0x200, 0, 0x8000, r->f01, (u8 *)r + 0xDC /* PS1-layout */, 0x04880000, 0, 0x80);
-    *(u32 *)((u8 *)r + 0xDC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(r->fDC, r->fDE, 0, 0); /* one word clear over fDC and fDE */
 }
 
 extern u8 St06_bobbing_path_collision_bounds[];
@@ -3810,7 +3864,7 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
     actor->f98 = 0;
     actor->f9C = 0x1000;
     actor->fA0 = 0;
-    *(s32 *)((u8 *)actor + 0xA4) = 0; /* PS1-layout */
+    ((St06ModelRec *)actor)->mtx.t[1] = 0; /* fA4..fA7: the matrix's middle translation word */
     actor->fA8 = 0;
     ScaleMatrix(matrix, &scale);
     RotMatrixY(actor->f56, matrix);
@@ -3842,8 +3896,9 @@ void Stg_follow_slot0_init(StgRec *r) {
     r->f98 = 0;
     r->f9C = 0x1000;
     r->fA0 = 0;
-    /* fA4..fA7 cleared together by one word store: four byte clears change the schedule and grow the function by 12 bytes */
-    *(u32 *)((u8 *)r + 0xA4) = 0; /* PS1-layout; the four bytes fA4..fA7 cleared by one word store */
+    /* fA4..fA7 cleared together by one word store (the matrix's middle translation word): four byte clears change the schedule and grow
+     * the function by 12 bytes */
+    ((St06ModelRec *)r)->mtx.t[1] = 0;
     r->fA8 = 0;
     r->f08 += 1;
     ScaleMatrix(&((St06ModelRec *)r)->mtx, St06_slot0_follower_scale);
@@ -3862,11 +3917,10 @@ void Stg_follow_slot0_step(StgRec *r) {
 /* src = the record in Scene_slot_actors[0]; pos copied from it, the 16 bytes at +0x1C from src's +0x1C, f0C ^= 1, +0xAC = pos; the halfword at +0xAC then gets +8 when f0C has mask 1 or else -8. */
 void Stg_follow_slot0_jitter_step(StgRec *r) {
     StgMove *src = PS1_P(StgMove, Scene_slot_actors[0]);
-    u8 *s = (u8 *)src;
     u32 v;
 
     ((StgMove *)r)->pos = src->pos;
-    *(StgQuad *)((u8 *)r + 0x1C) = *(StgQuad *)((u8 *)s + 0x1C); /* PS1-layout */
+    ((StgMove *)r)->fix = src->fix;
     r->f0C = (u8)r->f0C ^ 1;
     ((St06ModelRec *)r)->fAC = ((StgMove *)r)->pos;
     /* matching form: `r->f0C` read twice (cached in a local: 13 differing lines, 176 -> 168 B) */
@@ -3953,9 +4007,9 @@ void Stg_route_actor_init(StgRec *r) {
     r->fB4 = 0x808080;
     *(u8 *)((u8 *)r + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xEF) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0xF0) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0xF1) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0xF2) = 0; /* PS1-layout */
+    *(u8 *)&r->fF0 = 0; /* the message-once byte Stg_route_actor_step tests and sets */
+    ((St06SubCCRec *)r)->cc.f25 = 0;
+    ((St06SubCCRec *)r)->cc.f26 = 0;
     Stg_route_actor_step(r);
 }
 
@@ -3965,14 +4019,14 @@ void Stg_route_actor_init(StgRec *r) {
    cleared; unless D_80098A58 has mask 0x08000000: fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table St06_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
-    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
+    StgSubCC *sub = &((St06SubCCRec *)r)->cc;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 cnt; /* matching form: a byte local for f26 (u32 or s32: 4 differing lines, 456 -> 452 B) */
 
     if (r->f0C == 0) {
         Stg_route_actor_check_links(r);
         PS1_FN(StgFn, St06_route_actor_mode_handlers[r->f09])(r);
-        if ((u8)r->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)r->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }
@@ -4052,8 +4106,8 @@ void Stg_route_aim_point(StgRec *r) {
     r->f09 = 1;
     byte_off = ((St06RouteRec *)r)->route.point * 8;
     retval = func_800302E4(St06_route_points + byte_off - 8, St06_route_points + byte_off);
-    *(s32 *)((u8 *)r + 0xDC) /* PS1-layout */ = retval;
-    *(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ = retval;
+    STG_SET_HALF_PAIR_WORD(r->fDC, r->fDE, retval); /* the distance word over fDC and fDE, as Stg_route_walk_to_point stores it */
+    STG_SET_HALF_PAIR_WORD(r->fE0, r->fE2, retval);
 }
 
 /* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), Stg_route_actor_hit_on_contact(r); +0xE0 = old +0xDC,
