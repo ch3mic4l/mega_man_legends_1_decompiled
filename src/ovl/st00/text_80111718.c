@@ -784,13 +784,11 @@ void Stg_tile_trigger_update(ObjHdr *h) {
     s32 den;
     s32 turn;
     s32 ang;
-    /* PS1-layout: the words at 0x30 (the entry's new node) and 0x44 (the entry index) of the record */
-    u32 *w = (u32 *)obj;
 
     PS1_FN(StgFn, St00_tile_trigger_handlers[obj->f08])(obj);
     if (obj->f0D == 0xA) {
         obj->f00 &= 0xFD;
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[PS1_GET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y)].node = obj->f30;
     }
     if (Sce_flag_test(0x606) != 0 && obj->f0D == 0x17) {
         obj->f00 &= 0xFD;
@@ -1051,10 +1049,7 @@ void Stg_tile_trigger_close(StgRec *door) {
 /* The door's state 5: puts the IDX entry of the tile in word +0x44 back to the node kept in word +0x2C by the init (Stg_tile_trigger_init) and returns the door to its
  * state 0. */
 void Stg_tile_trigger_restore_node(StgRec *door) {
-    /* PS1-layout: the words at 0x2C and 0x44 of the record */
-    s32 *record_words = (s32 *)door;
-
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[(s32)PS1_GET_HALF_PAIR_WORD(door->vel_x, door->vel_y)].node = door->f2C;
     door->f08 = 0;
 }
 
@@ -2734,14 +2729,11 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
  * point +0x38 (func_8001A050), and the word +0x30 into the IDX node word of the record numbered by the word +0x44 (St00_step_shrink_y_scale_then_free does the same
  * with +0x2C). */
 void St00_wait_flag_607_swap_idx_node(StgRec *obj) {
-    /* PS1-layout: the words at 0x30 and 0x44 of the record */
-    s32 *words;
     if (Sce_flag_test(0x607U) != 0) {
         obj->f0B = 8;
         obj->f08++;
         func_8001A050(0x119, &obj->f38);
-        words = (s32 *)obj;
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[words[17]].node = words[12];
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[(s32)PS1_GET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y)].node = obj->f30;
     }
 }
 
@@ -2774,8 +2766,6 @@ void St00_wait_flag_61F_set_flag_60A(StgRec *rec) {
 /* The countdown step that follows St00_wait_flag_61F_set_flag_60A (which loads +0x0B with 0x40): decrements the byte +0x0B; at 0 it calls Sound_key_off_voice(0xF) and Pool_defer_classE0_free on the record (the call the dying
  * state also makes at its end). When the count reaches 0x10 it copies the word +0x2C into the IDX node word of the record numbered by the word +0x44 (St00_wait_flag_607_swap_idx_node stores its word +0x30 the same way). On every frame that does not end the step it sets the halfword +0x20 to the count << 6. The actor identity is unverified. */
 void St00_step_shrink_y_scale_then_free(StgRec *obj) {
-    /* PS1-layout: the words at 0x2C and 0x44 of the record */
-    s32 *record_words;
     /* f0B is read again after the decrement, not cached: a local set right after it, or two locals in the else, give 8 differing lines (148 -> 140 B) */
     obj->f0B--;
     if (obj->f0B == 0) {
@@ -2783,8 +2773,7 @@ void St00_step_shrink_y_scale_then_free(StgRec *obj) {
         Pool_defer_classE0_free((u8 *)obj);
     } else {
         if (obj->f0B == 0x10) {
-            record_words = (s32 *)obj;
-            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[(s32)PS1_GET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y)].node = obj->f2C;
         }
         *(s16 *)&obj->f20 = obj->f0B << 6;
     }
