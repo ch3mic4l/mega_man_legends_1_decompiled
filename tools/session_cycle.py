@@ -357,7 +357,7 @@ _PCT = r"(?:100|[1-9]?[0-9])"
 _MODEL_HINT = r"(?: · /model [A-Za-z0-9._\[\]-]+)"
 _CONTEXT_NOTICE = (rf"(?:(?:{_PCT}% until auto-compact|{_PCT}% context used|auto-compact next){_MODEL_HINT}?"
                    rf"|Context low \({_PCT}% remaining\)(?: · Run /compact to compact & continue|{_MODEL_HINT})?)")
-_FOOTER_ITEM = rf"(?:⏵⏵ auto mode on|\(shift\+tab to cycle\)|Ctrl\+Y to paste deleted text|/rc|[0-9]+ shells?|↓ to manage|{_CONTEXT_NOTICE}|{_UPDATE_NOTICE})"
+_FOOTER_ITEM = rf"(?:Weekly {_PCT}%|⏵⏵ auto mode on|\(shift\+tab to cycle\)|Ctrl\+Y to paste deleted text|/rc|[0-9]+ shells?|↓ to manage|{_CONTEXT_NOTICE}|{_UPDATE_NOTICE})"
 FOOTER_LINE = re.compile(rf"{_FOOTER_ITEM}(?:(?:\s*·\s*|\s+){_FOOTER_ITEM})*")
 # The subagent panel Claude Code draws below the footer once a background subagent ran, seen on a real screen (2026-10-21 17:11, it
 # stalled a cycle for 15 min): a `● main` line (the session itself; `◯` when another row is selected) and one row per subagent,
