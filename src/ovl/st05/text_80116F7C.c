@@ -1047,6 +1047,19 @@ extern s32 St05_paprika_push_x;
 extern s32 St05_paprika_push_z;
 u32 Stg_distance_3s16(StgPos *arg0, StgPos *arg1);
 
+/* The yaw and its per-frame step as the halfwords the original loads with lhu (PS1-layout view of the record, offsets in the comments): the yaw f56
+ * (StgRec keeps it signed) and the step at +0xB4 (the low half of StgRec fB4). St05_step_paprika_player_spacing and
+ * St05_step_actor_turn_and_advance_z load both with lhu and add them; St05_step_paprika_turning_trail loads the step with lhu too. */
+typedef struct {
+    u8 pad00[0x56];
+    u16 yaw;        /* 0x56 */
+    u8 pad58[0xB4 - 0x58];
+    u16 yaw_step;   /* 0xB4 */
+} St05YawStep;
+PS1_LAYOUT(St05YawStep, 0xB6);
+STATIC_ASSERT(STG_OFF(St05YawStep, yaw) == 0x56, st05yawstep_yaw);
+STATIC_ASSERT(STG_OFF(St05YawStep, yaw_step) == 0xB4, st05yawstep_yaw_step);
+
 /* Camera cut for Paprika: holds the camera on the midpoint of her first point (f180[0]) and the player, 0x60 higher (negative Y is up),
  * at the player's bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets
  * sub = 1 and the push step St05_paprika_push_z = -(rcos(b) * 0xA8) >> 10, St05_paprika_push_x = -(rsin(b) * 0xA8) >> 10, with b her bearing to the
@@ -1070,7 +1083,7 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
     away_ang = Bearing_between_svec(pos, (SVECTOR *)&pl->pos);
     bearing -= 0x500;
     Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
-    *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
+    ((St05YawStep *)obj)->yaw_step = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80);
     func_800322A8((u8 *)obj, 0x14, 0);
     if (Stg_distance_3s16(&pl->pos, (StgPos *)pos) < 0x80) {
         *(u32 *)&obj->sub = 1; /* PS1-layout */
@@ -1105,7 +1118,7 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         } else if (((obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos)) & 0xFFF) < 0x83) {
             goto track;
         }
-        obj->f56 = *(u16 *)&obj->f56 + *(u16 *)&obj->fB4; /* PS1-layout: halfword views, the original loads both with lhu */
+        obj->f56 = ((St05YawStep *)obj)->yaw + ((St05YawStep *)obj)->yaw_step; /* the original loads both with lhu */
     } else {
 track:
         obj->f56 = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos);
@@ -1263,12 +1276,12 @@ void St05_step_actor_turn_and_advance_z(StgRec *rec) {
     switch (phase) {
     case 0:
         func_800322A8((u8 *)rec, 0x14, 0);
-        *(s16 *)&rec->fB4 = -0x80; /* PS1-layout */
+        ((St05YawStep *)rec)->yaw_step = -0x80;
         rec->f09 = rec->f09 + 1;
         break;
     case 1:
         func_80032488(rec);
-        yaw_sum = *(u16 *)&rec->f56 + *(u16 *)&rec->fB4; /* PS1-layout */
+        yaw_sum = ((St05YawStep *)rec)->yaw + ((St05YawStep *)rec)->yaw_step;
         *(s16 *)&rec->f56 = yaw_sum;
         if ((s32)((u32)yaw_sum << 16) <= 0) {
             *(s16 *)&rec->f56 = 0;
@@ -1387,10 +1400,10 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
     StgFx *effect;
 
     if ((s8)rec->f0F == 0x46) {
-        *(u16 *)&rec->fB4 = 0x40;
+        ((St05YawStep *)rec)->yaw_step = 0x40;
     }
     if (rec->f56 >= 0x401) {
-        *(u16 *)&rec->fB4 = 0;
+        ((St05YawStep *)rec)->yaw_step = 0;
     }
     frame = rec->f0F;
     if (frame == 0) {
@@ -1399,10 +1412,10 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
         rec->f24 = 0x11A00000;
         func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         rec->f56 = 0;
-        *(u16 *)&rec->fB4 = 0;
+        ((St05YawStep *)rec)->yaw_step = 0;
         rec->f0F = rec->f0F + 1;
     } else if (frame >= 0xA) {
-        rec->f56 = rec->f56 + *(u16 *)&rec->fB4;
+        rec->f56 = rec->f56 + ((St05YawStep *)rec)->yaw_step;
         func_8002FEA4((u8 *)rec, 0x500, 0, 0);
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
