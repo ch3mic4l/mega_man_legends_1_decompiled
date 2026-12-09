@@ -267,3 +267,15 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x80109904` | `Ending_slot6_pair_10_elapsed_ticks` (was `D_80109904`) | data | Family copy (st18 `St18_vertex6_script_10_ticks`; st1b `Flutter_slot6_pair_10_elapsed_ticks`, this task): the slot-6 first cursor's tick counter; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1528`); identifier-only. |
 | `st1e 0x80109908` | `Ending_slot6_pair_12_script_cursor` (was `D_80109908`) | data | Family copy (st18 `St18_vertex6_script_12`; st1b `Flutter_slot6_pair_12_script_cursor`, this task): the slot-6 second cursor; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1538`); identifier-only. |
 | `st1e 0x8010990C` | `Ending_slot6_pair_12_elapsed_ticks` (was `D_8010990C`) | data | Family copy (st1b `Flutter_slot6_pair_12_elapsed_ticks`, st18 `St18_vertex6_script_12_ticks`): the slot-6 second cursor's tick counter; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1546`); identifier-only. |
+
+## m7-subrec113 r1: sub-record typing in `text.c` (first pass)
+
+One new file-local type; the other converted sites use fields of shared types (`TitleCtl` f38/f3C/f44/f48/f4C/f50 for the
+ending cues' scene-controller address words, `StgRec` f00/f02/f06/f0F for the kind-6 effect `Stg_start_scene_script` takes from
+`Pool_take_classC0_object`). PS1-layout tags 39 -> 16 (two of the 23 were comment-only tags on already typed `f1C` stores).
+Opcodes from the built st1e `text.c` object (MJS 261209-122309-70452b, at `97ef0b4547`).
+
+| Type / field | Offset | Readers (evidence) |
+|---|---|---|
+| `EndingVertexScriptEnt.id` (`u8`) | +0x0 of the 4-byte vertex-script entry the four `Ending_slot{5,6}_pair_{10,12}_script_cursor` words point at | `Stg_apply_slot5_vertex_pair_10` (`lbu a0,0(v0)`), `Stg_apply_slot6_vertex_pair_12` (`lbu a0,0(v0)`); also the `_12`/`_10` twins. Declared for the layout; their untagged `*PS1_P(u8, cursor)` reads are unchanged. |
+| `EndingVertexScriptEnt.ticks` (`s16`) | +0x2 | `Stg_step_slot5_vertex_scripts` (`lh a1,2(a0)`, `lh v0,2(a0)`, per cursor), `Stg_step_slot6_vertex_scripts` (the same). Same shape as st02's file-local `StgSeqEnt`. Byte 1 stays padding. |
