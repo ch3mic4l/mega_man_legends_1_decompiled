@@ -1377,19 +1377,10 @@ void Stg_init_tile_pair_flag_56(StgFx *fx) {
     MainGate_spawn_companion_kind_36((StgRec *)fx);
 }
 
-/* Kind-0x36 companion link at +0x44 (overlaps StgRec.vel_x/vel_y): PS1 address of the paired StgRec.
- * Readers ([M33]): MainGate_init_kind_36_variant_5 (lw +0x44), MainGate_step_kind_36_variant_5_follow_link (lw +0x44). */
-typedef struct {
-    u8 pad00[0x44];
-    u32 companion; /* 0x44 */
-} St1aCompanionRec;
-PS1_LAYOUT(St1aCompanionRec, 0x48);
-STATIC_ASSERT(STG_OFF(St1aCompanionRec, companion) == 0x44, st1a_companion_off);
-
 /* When f03 of the record whose address is the word at +0x44 is 4: f02 = 0x2F. Then, always:
  * MainGate_init_kind_36_common(rec), f02 = 0x36, f0C = 1, f0D = 1, f0F = 0. */
 void MainGate_init_kind_36_variant_5(StgFx *fx) {
-    if (PS1_P(StgRec, ((St1aCompanionRec *)fx)->companion)->f03 == 4) {
+    if (PS1_P(StgRec, *(u32 *)((u8 *)((StgRec *)fx) + 0x44))->f03 == 4) { /* PS1-layout: the stored address is a word over f44 and f46 */
         ((StgRec *)fx)->f02 = 0x2F;
     }
     MainGate_init_kind_36_common((StgRec *)fx);
@@ -1690,7 +1681,7 @@ void MainGate_step_kind_36_variant_5_follow_link(StgFx *h) {
     u32 f00_val;
     StgRec *src;
 
-    src = PS1_P(StgRec, ((St1aCompanionRec *)rec)->companion);
+    src = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44)); /* PS1-layout: a word over f44 and f46 */
     rec->f08 = src->f08;
     rec->f0E = src->f0E;
     rec->f40 = src->f40;
@@ -1767,7 +1758,7 @@ void MainGate_init_kind_36_common(StgRec *record) {
 
 u8 *Pool_take_classE0_object(void);
 /* A companion object of kind 0x36 (state 5) whose position is the record's f38 with x moved by 0x300 (0x200 when the record's byte +3 is 4)
- * and y and z copied; the two point at each other through St1aCompanionRec.companion (+0x44). */
+ * and y and z copied; the two point at each other through the word at +0x44 (PS1-layout). */
 void MainGate_spawn_companion_kind_36(StgRec *record) {
     StgRec *obj = (StgRec *)Pool_take_classE0_object();
 
@@ -1783,8 +1774,8 @@ void MainGate_spawn_companion_kind_36(StgRec *record) {
         }
         obj->f38.y = record->f38.y;
         obj->f38.z = record->f38.z;
-        ((St1aCompanionRec *)obj)->companion = PS1_A(record);
-        ((St1aCompanionRec *)record)->companion = PS1_A(obj);
+        *(u32 *)((u8 *)obj + 0x44) = PS1_A(record); /* PS1-layout */
+        *(u32 *)((u8 *)record + 0x44) = PS1_A(obj); /* PS1-layout */
     }
 }
 
