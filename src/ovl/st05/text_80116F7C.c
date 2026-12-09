@@ -1536,8 +1536,8 @@ void St05_step_phase_object_frame(ObjHdr *obj) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    *(u16 *)(rec + 0x15E) = 0x4210;
-    *(u16 *)(rec + 0x32A) = rand();
+    ((StgRec *)rec)->f15E = 0x4210;
+    ((StgRec *)rec)->f32A = rand();
     PS1_FN(St05ObjFn, St05_phase_object_handlers[((St05Obj *)rec)->f08])(rec, sub);
     if ((*(u16 *)sub & 0x200) || ((St05Obj *)rec)->fAC == 1) { /* PS1-layout: the sub-block's flags, lhu (St05Sub.f00 is signed) */
         if (((St05Obj *)rec)->fAD != ((St05Obj *)rec)->fAC) {
@@ -1555,7 +1555,7 @@ void St05_step_phase_object_frame(ObjHdr *obj) {
         }
         scratch[0] = *(u16 *)(rec + 0x54); /* PS1-layout */
         val = 0;
-        if (*(s16 *)(rec + 0x54) == 0) {
+        if (((St05Obj *)rec)->f54 == 0) {
             val = *(u16 *)(rec + 0x58); /* PS1-layout */
         }
         scratch[2] = val;
