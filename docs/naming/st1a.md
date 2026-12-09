@@ -1391,3 +1391,32 @@ word reads at 0x358/0x35C/0x368/0x378 (st09, st13, st14 keep them raw); the `VEC
 +0x328, +0x360, +0x388, +0x4E0 and the tracks/text-cursor tails at +0x348 passed to callees; the `StgScale`-area halfword at 0x15A; the s16 at 0x384
 (one reader); `*((s8 *)rec + 0x73)` (`lb` of the u8 f73); the typed tail views (casts keep their tag by convention); the layout comment blocks;
 the FUNCTIONAL/FAKEMATCH bodies and `D_80098844` descriptor bytes.
+
+### m7-subrec73 r1
+
+Third-pass survey of `text_8011C870.c`, in file order through EOF. No new names,
+types or fields: no additional group was established that satisfies this brief's
+two-reader, width, signedness and extent requirements. The remaining 177 tagged
+lines are retained; this is a bounded survey, not a claim that all possible forms
+have been exhausted. Opcode evidence: MJS `261208-223710-8d7993` at `cfc1a65e9a`.
+
+- The burst cursor at actor +0x50E and charge counter at +0x508 mix signed tests
+  with unsigned increments; repeated reads within one function do not establish
+  two readers. The unsigned stores at +0x4DE/+0x4D8/+0x4DC do not authorize
+  signed shared fields.
+- Hit slots at +0x448 and pain flags at +0x51C are read by
+  `Stg_boss_apply_hit_damage`; passing slot addresses to `func_800341BC` in
+  `MainGate_queue_kind_16_joint_near_objects` is not a second reader.
+  Similarly, +0xCC segment words have only the direct reader
+  `MainGate_any_cc_slot_tag_length_set`; initializers and callee arguments do
+  not supply another reader.
+- High halves at +0x1E/+0x22/+0x26, unsigned owner coordinates at +0x188 and
+  +0x182, and the signed/unsigned part counter at +0xC0 retain their raw views.
+  Matrix/SVECTOR aggregate views and the 15-position walk retain their original
+  owner extent; no byte pointer is derived from a smaller member.
+- Shared carries remain the `D_8009884C` descriptor and `PL_WORK` +0x3A8;
+  the shared carry study's signedness and kind-view questions remain deferred.
+  No additional use of the prior pass's unproven macro-composed types was added.
+- Existing view anchors, comment/type tags, codegen-warning sites, callee owner
+  extents, the six FAKEMATCH markers, four NON_MATCHING blocks, four INCLUDE_ASM
+  lines, ten D_800B51C4 lines and the three astramax2 bodies remain unchanged.

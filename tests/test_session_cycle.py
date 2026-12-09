@@ -1688,6 +1688,27 @@ def box(input_line, footer="  \x1b[0m\x1b[38;2;255;193;7m⏵⏵ auto mode on\x1b
     return f"{above}\n{R}\n{input_line}\n{R}\n{footer}"
 
 
+def test_weekly_meter_with_rc_and_shell_notice_is_accepted():
+    # The four-line footer excerpt from the brief, with its input box's top rule.
+    screen = box("❯", above="", footer=(
+        "  Weekly 23%                                                /rc\n"
+        "  ⏵⏵ auto mode on · 2 shells · ↓ to manage"
+    ))
+    assert sc.screen_prompt(screen) == (True, "")
+
+
+@pytest.mark.parametrize("meter", ["Weekly 0%", "Weekly 100%"])
+def test_weekly_meter_boundaries_are_accepted(meter):
+    assert sc.screen_prompt(box("❯", footer=meter)) == (True, "")
+
+
+@pytest.mark.parametrize("meter", [
+    "Weekly 101%", "Weekly abc%", "Weekly 23%   something else",
+])
+def test_weekly_meter_invalid_or_unknown_items_are_refused(meter):
+    assert sc.screen_prompt(box("❯", footer=meter))[0] is False
+
+
 @pytest.mark.parametrize("screen,ok", [
     (box("❯\xa0"), True),
     (box("❯"), True),
