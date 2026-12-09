@@ -160,12 +160,14 @@ check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)
 
 | kind | checks | size |
 |---|---|---|
-| `commit` | `make check` (configure, ninja, byte-compare). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 1h` |
-| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py` (after `make expected`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 2h` |
+| `commit` | `make check` (configure, ninja, byte-compare): the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
+| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py` (after `make expected`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 40m` (code half `-t 20m`) |
 | `final` | `tip`, then `make pc-test` and `make pc-san-test` | `-c 8 -m 16G -t 4h` |
 
-It prints `gate: job ID`, the waiter line (tip, final) and one `tools/checksummary.py record ... --mjs-job ID` line per check to
-run once the job is finished. A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
+It writes the gate's plan first (`gate: plan PATH`, below), prints `gate: job ID` per half, the waiter line (tip, final), the
+verdict line `gate.py --verdict PATH` and one `tools/checksummary.py record ... --mjs-job ID` line per check to run once the job
+is finished. `-t` is honest per kind (jobs are killed at `-t`; MJS starts a `-c <= 4` job with `-t` of 15 minutes or less ahead
+of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
 `--dry-run` prints the command and the check list and submits and publishes nothing.
 
 `--priority N` passes MJS's priority to the job(s); `--route home` keeps a tip or final gate in one home job. A tip or final
@@ -182,12 +184,37 @@ verify), so a **commit** gate always runs home, unchanged. A **tip** or **final*
 | home | `--home-only`, the kind's size | `make check` (whole), `make hygiene` (its `untested_functional.py` reads LOGO's `build/us/logo.ld`), the pytest files `config/gate_pytest.tsv` does not class `farm`, `make mergetests-range`, every `--also` command, and for `final` `make pc-test` and `make pc-san-test` |
 | code | `--code-only`, `-c 4 -m 8G -t 1h`; MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
 
-A check that is not on the code list (an `--also` command included) stays home: nothing unclassified leaves home. The gate is
-PASS only when both halves pass: `.venv/bin/python tools/mjs/gate.py --verdict HOME_ID CODE_ID` reads both jobs' records and
-logs and prints `gate: combined: N/M passed: PASS|FAIL` (exit 0 only on PASS; a half that is not done with exit 0 and a
-`gate: N/M passed` line with every check passing is a FAIL). The waiter line names both IDs; each `checksummary record` line
-names the job that ran that check. Without a snapshot, or when the check list names LOGO, the gate is one home job as before,
-with a `gate: route: home (...)` line saying why.
+A check that is not on the code list (an `--also` command included) stays home: nothing unclassified leaves home. Without a
+snapshot, or when the check list names LOGO, the gate is one home job as before, with a `gate: route: home (...)` line saying why.
+
+**Commit gates (GATECODE-Q1 (b), user 2026-12-09; m7-gatecode1fix1).** A commit gate is one code-only job of `make check`'s
+code parts: `code build` (ninja), `code payloads` (the 45 entries of `config/check.us.sha1` for `ROCK_NEO.EXE` and the 44
+overlay BINs, `sha1sum -c`, at least 45 lines), `gprobe` (the -G tripwire), `absrefs` (the shift census), `functest_names`,
+`dataclash` and `dualentry`; the brief's `--also` commands go in a home half. The rest of `make check` (LOGO's SLUS_006.03,
+the 205 rebuilt archives, the disc verify) can change only when a **packer input** changes, so a commit that touches one runs
+the full home `make check` as before, and so does a revision without a matching snapshot. The packer inputs are ONE list,
+`gate.py` `PACKER_INPUTS`: `tools/build_arc.py`, `tools/mmlarc.py`, `tools/disc/`, `tools/extract_ovl.py`,
+`config/overlays.us.yaml`, `config/disc.us.yaml`, `config/check.us.sha1`, `src/logo/`, `config/splat.us.logo.yaml`,
+`config/symbols.us.logo*`, `config/units.us.yaml`, `config/compilers.yaml`, `tools/maspsx/`, `tools/maspsx-patches/`,
+`configure.py` and `Makefile` (the archive and disc edges' implicit inputs in `configure.py`, LOGO's sources and build
+settings, the recipe), plus the headers LOGO's sources include at that revision, transitively (`gate.py` `logo_headers()`).
+The commit's paths are its diff against its first parent. The full `make check` stays required in the home half of every
+tip and final gate, so a residual difference is caught at the tip at the latest. `tools/commitorder.py` (the pre-commit
+hook) and `tools/commitgate.py` (reportlint [H6]) accept a code-only commit gate at a SHA only when its job argv is exactly
+`gate.py`'s (`code_commit_gate()`) and the commit touches no packer input; commitgate counts it by its `gate: N/N passed`
+line.
+
+**Plans and the combined verdict (m7-gatecode1fix1; review of m7-gatecode1 r1, finding 1).** Before it submits anything,
+`gate.py` writes the gate's plan to `.team/gate-plans/<task>-<kind>-<sha12>-<plan>.json` (`tools/mjs/gateplan.py`): task,
+kind, revision, plan id (12 hex digits over task, kind, revision and each half's script) and each half (`single` for a
+one-job home gate, else `home` and `code`) with its MJS key and check list; it fills in each job ID as its submit returns and
+marks the plan `complete` after the last. Every job prints `gate: plan PLAN task TASK kind KIND rev SHA half HALF` first.
+`.venv/bin/python tools/mjs/gate.py --verdict PLAN_FILE` reads each half's MJS record and log and prints one line per half and
+`gate: combined: PASS|FAIL|NO VERDICT (plan ..., N half(s); M checks)`: PASS (exit 0) only when the plan is complete, its
+halves are distinct, no job ID is named twice, and every half's job has the half's key, is `done` with exit 0, prints the
+half's exact plan line and exactly its checks, each PASS, and `gate: N/N passed`; a failed half is FAIL (exit 1); an
+incomplete plan (a submit that did not return), a missing or repeated job, a job of another revision or plan, or a half
+still running is NO VERDICT (exit 2). A free list of job IDs is refused. The waiter line names every job of the plan.
 
 **What each check reads (measured 2026-12-09, m7-gatecode1).** Code-only probe MJS 261209-094201-466a6d at 34f10413f6 on the
 split snapshot (installed at a revision other than its producer; bootstrap 80 s, all checks 203 s, 4 cpus):
@@ -207,8 +234,9 @@ split snapshot (installed at a revision other than its producer; bootstrap 80 s,
 | `make mergetests-range` | no | runs any selected test, `local` ones included |
 | `make pc-test`, `pc-test-quick`, `pc-san-test` (`Makefile` `pc-test:`; `tip_test.py`, `suite.py`) | no (as a whole) | `PC_RUNTIME_TESTS` and `pc_cardtest` are unmeasured on the code-only route; only their function batches have portable/image backends (`functest_farm.py`), which a job may not submit itself |
 
-So `make check` cannot run whole without disc data: its archive compare and disc verify need the home build. A commit gate
-stays one home job (its home half would be the whole of today's job), and tip/final keep `make check` whole in the home half.
+So `make check` cannot run whole without disc data: its archive compare and disc verify need the home build. Since
+GATECODE-Q1 (b) (user 2026-12-09) a commit gate runs its code parts on the code-only route unless the commit touches a packer
+input (above), and tip/final keep `make check` whole in the home half.
 Measured cost at one revision: home `make check` 155 s run time (MJS 261209-094132-e8ff3f, chris-ubuntu); the code-only route
 is no cheaper per job (80 s bootstrap); its gain is placement off the two home hosts.
 

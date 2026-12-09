@@ -24,7 +24,8 @@ is `git merge --no-ff mml1-1.0` by name (its own `branches.yaml` still says `mas
   A commit that changes only documents may skip its own `make check`; the next code commit and the tip must be green (RETRO-Q1, user
   2026-12-04). A path `covered()` in `tools/reportaudit.py` accepts is an input, never a document: `src/`, `include/`,
   `config/`, `tools/maspsx/`, `tools/maspsx-patches/`, `tools/asm/`, `tools/disc/` and the paths in its `BUILD_INPUTS` (`Makefile`, `configure.py`, ...).
-  Submit each code commit's MJS `make check` (`tools/mjs/gate.py --task ID --kind commit`) before your next code commit and keep
+  Submit each code commit's MJS `make check` (`tools/mjs/gate.py --task ID --kind commit`: the code-only commit gate, or the full home
+  `make check` for a packer-input commit; GATECODE-Q1 (b), user 2026-12-09; the full `make check` runs at the tip gate) before your next code commit and keep
   working: never park or wait on it; collect them with `commitgate.py --collect-only` before the tip gate. A red result is fixed before anything else. A disclosed
   run of red commits is squashed with its repair into one commit by the orchestrator in a local rebuild of the lane before its tip
   merges (SR7-Q1 (b), user 2026-12-06); coders never rewrite history. A check submitted late (after the next code commit) that is green
