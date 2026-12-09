@@ -129,6 +129,8 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         `pytest tests/test_a.py at BASE: 1 failed, 20 passed` (`at tip` or the sha likewise, before the colon or
                         after the counts). A sha must be the review range's BASE or tip. Any other line stating a test failure or a
                         BASE count, and a run at any other revision, is an `unparsed: <line>` note.
+  [X4] subrec evidence  When brief Checks name subreclint.py, quote its exact summary, diagnostics, range and tip MJS ID in Checks;
+                        retain the job record and dispose every finding by file:line (see HOW_TO_CLEAR).
   [X3] protected lines  (m7-retrotool23 r1, retro 2026-12-06 #3) With --brief whose `Checks:`/`Also:` lines name `tools/protectlint.py`:
                         every protected `src/**` line the review range's own commits change is a finding (codegen-warned lines
                         and frozen symbols, `config/protectlint.txt`); the brief's `Protect-allow: NAME[, NAME...]` lines unfreeze
@@ -2675,6 +2677,85 @@ def protected_lines(tree, rbase, rtip, line, brief, infos=None):
     return out, []
 
 
+SUBREC_SUMMARY_RE = re.compile(r"subreclint: (0|[1-9][0-9]*) finding\(s\)")
+SUBREC_FINDING_RE = re.compile(r"(?P<site>[^\s:]+:[1-9][0-9]*) \S+ \+(?:0x[0-9a-fA-F]+|\?) \S+ (?:M33|unproven|width|sign|cast-sign): .+")
+
+
+def subrec_evidence(tree, base, tip, lines, brief, runs):
+    """[X4] Quoted subreclint result, corroborated by the existing retained MJS record parser.
+
+    Exactly one summary in Checks, a range and its job ID there, and every diagnostic
+    quoted there. Positive counts require a separate explicit disposition per site.
+    No build or scheduler query: Runs/checksummary already parse job identity and revision.
+    """
+    if not brief or not any(Path(w[0]).name == "subreclint.py" for _c, w in brief_checks(brief)):
+        return []
+    fail = lambda n, why: [("X4", n, "subreclint not proven at the tip: " + why)]
+    checks, active, level = [], False, 0
+    for n, text in enumerate(lines, 1):
+        heading = re.match(r"^(#{1,6})\s+(.+?)\s*$", text)
+        if heading:
+            if active and len(heading[1]) <= level:
+                active = False
+            if heading[2].lower() == "checks":
+                active, level = True, len(heading[1])
+        elif active:
+            checks.append((n, text.strip().strip("- >`")))
+    summaries = [(n, int(m[1])) for n, x in checks if (m := SUBREC_SUMMARY_RE.fullmatch(x))]
+    if len(summaries) != 1:
+        return fail(1, "quote exactly one `subreclint: N finding(s)` summary in Checks")
+    number, count = summaries[0]
+    if any("subreclint:" in x and not SUBREC_SUMMARY_RE.fullmatch(x) for _, x in checks):
+        return fail(number, "tool-error or unparsed subreclint result in Checks")
+    quoted = "\n".join(x for _, x in checks)
+    ranges = [tuple(x.split("..")) for x in H7_RANGE_RE.findall(quoted) if ".." in x]
+    if not any(same_rev(tree, a, base) and same_rev(tree, b, tip) for a, b in ranges):
+        return fail(number, "Checks must name the review range BASE..tip")
+    candidates = [o for o in runs.of("subreclint") if o.get("mjs_job") and o.get("rev")
+                  and same_rev(tree, o["rev"], tip) and _finished(o) and o.get("dirty") == "0"
+                  and o.get("range") and same_rev(tree, o["range"][0], base)
+                  and same_rev(tree, o["range"][1], tip)
+                  and re.search(r"(?<![\w-])" + re.escape(o["mjs_job"]) + r"(?![\w-])", quoted)]
+    for o in candidates:
+        try:
+            _, body = checksummary.read_header(Path(o["path"]).read_text(errors="replace"))
+        except OSError:
+            continue
+        raw = [x for x in body.splitlines() if x.strip()]
+        summary = f"subreclint: {count} finding(s)"
+        summaries_at = [i for i, x in enumerate(raw) if x.startswith("subreclint:")]
+        if len(summaries_at) != 1 or raw[summaries_at[0]] != summary:
+            continue
+        end = summaries_at[0]
+        diagnostics = raw[max(0, end - count):end]
+        if (o["exit"] != int(count > 0) or len(diagnostics) != count
+                or not all(SUBREC_FINDING_RE.fullmatch(x) for x in diagnostics)
+                or sum(bool(SUBREC_FINDING_RE.fullmatch(x)) for x in raw) != count):
+            continue
+        if any(x not in [q for _, q in checks] for x in diagnostics):
+            continue
+        sites = {SUBREC_FINDING_RE.fullmatch(x)["site"] for x in diagnostics}
+        missing = []
+        for site in sorted(sites):
+            disposed = False
+            for text in lines:
+                m = re.fullmatch(r"[\s*-]*" + re.escape(site)
+                                 + r": (?:kept raw: (?P<reason>\S.*)|fixed in (?P<rev>[0-9a-f]{7,40}): (?P<fix>\S.*))", text)
+                if not m:
+                    continue
+                if m["reason"]:
+                    disposed = True
+                elif checksummary.resolve(tree, m["rev"]) and checksummary.is_ancestor(tree, m["rev"], tip) \
+                        and checksummary.is_ancestor(tree, base, m["rev"]) and not same_rev(tree, m["rev"], base):
+                    disposed = True
+            if not disposed:
+                missing.append(site)
+        if missing:
+            return fail(number, "no disposition for " + ", ".join(missing))
+        return []
+    return fail(number, "no matching finished MJS record, quoted diagnostics and exact summary for BASE..tip")
+
+
 X2_COUNTS = (r"\d+ (?:failed|passed|skipped|errors?|deselected|xfailed|xpassed|warnings?)"
              r"(?:, \d+ (?:failed|passed|skipped|errors?|deselected|xfailed|xpassed|warnings?))*(?: in [\d.]+s(?: \([\d:]+\))?)?")
 X2_AT = r"at (?:the )?(BASE|tip|HEAD|[0-9a-f]{7,40})"
@@ -4077,6 +4158,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         found, unchecked = protected_lines(tree, rbase, rtip, g_line, brief, infos)
         out += found
         notes += unchecked
+    out += subrec_evidence(tree, rbase, rtip or eval_head, lines, brief, runs)
     found, unchecked = carried_failures(lines, rbase, rtip or eval_head)
     out += found
     notes += unchecked
@@ -4367,6 +4449,9 @@ HOW_TO_CLEAR = {
     "W2": "count only permuter jobs that searched: a queue-only job is no search and no row minutes",
     "X2": "fix the tip-only test failures in the range (a new commit), and state each run as a `tools/checksummary.py "
           "summary` line or `pytest FILES at BASE|tip: N failed, M passed`",
+    "X4": "quote the exact subreclint summary, diagnostics, BASE..tip range and MJS ID in Checks; retain its tip MJS "
+          "record with checksummary.py record; give each site a separate `file:line: kept raw: reason` or "
+          "`file:line: fixed in SHA: reason` disposition",
     "X3": "restore the protected line as it was at BASE (with its comment), or ask for a `Protect-allow:` line in the brief",
 }
 

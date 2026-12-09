@@ -65,7 +65,7 @@ needs, whole, once, before the first edit; their rules bind whether or not you r
 <branch>` for game code (`src/`, `include/`, not the functest registry), `git revert` that function's commits, skip it and name file and
 branch in the report. "Not counted" conflicts are fine. Put the last `branchclash:` line in the report.
 
-**Protected lines** [C4a]: a brief whose `Checks:` name `tools/protectlint.py` (typing sweeps) forbids changing a line that at BASE carries a codegen warning or a frozen symbol unless a `Protect-allow:` line of the brief unfreezes it; reportlint [X3] checks it (`docs/commands.md`, protectlint row).
+**Protected lines** [C4a]: a brief whose `Checks:` name `tools/protectlint.py` (typing sweeps) forbids changing a line that at BASE carries a codegen warning or a frozen symbol unless a `Protect-allow:` line of the brief unfreezes it; reportlint [X3] checks it; [X4] requires quoted subreclint summary, diagnostics, range and retained tip MJS evidence when the brief names subreclint.py (`docs/commands.md`, protectlint row).
 
 **Claims and naming preflight** [N1, N2]: renames follow the naming sheet (ruling 23: no **live** claim of another lane on the file
 or section). Add your own claim row before the first edit and release it in the last commit; reportlint [X1] (`tools/claimslint.py
