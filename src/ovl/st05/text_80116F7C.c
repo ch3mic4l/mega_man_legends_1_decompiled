@@ -1276,7 +1276,7 @@ void St05_step_actor_turn_and_advance_z(StgRec *rec) {
     switch (phase) {
     case 0:
         func_800322A8((u8 *)rec, 0x14, 0);
-        ((St05YawStep *)rec)->yaw_step = -0x80;
+        *(s16 *)&rec->fB4 = -0x80; /* PS1-layout */
         rec->f09 = rec->f09 + 1;
         break;
     case 1:
