@@ -853,19 +853,19 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
 
 /* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
 s32 St06_apply_hit_damage_mode_4(StgRec *r) {
-    StgTail440 *s2;
+    u8 *s2;
     u32 hit;
     u32 step;
     u32 t;
 
-    s2 = &((St06Tail440Rec *)r)->tail;
-    hit = *(u32 *)((u8 *)s2 + 0x18); /* PS1-layout */
+    s2 = (u8 *)r + 0x440; /* PS1-layout */
+    hit = *(u32 *)(s2 + 0x18); /* PS1-layout */
     step = hit & ((1u << 24) - 1);
     r->f440 = r->f440 & 0xF6FF;
     if (step != 0) {
         if (hit & 0x38000000) {
-            s2->f0C = 0;
-            if (s2->f0E == 0) {
+            *(u16 *)(s2 + 0xC) = 0; /* PS1-layout */
+            if (*(u16 *)(s2 + 0xE) == 0) { /* PS1-layout */
                 r->f440 = r->f440 & 0xFBFF;
             }
             r->f440 = r->f440 | 0x900;
@@ -879,17 +879,17 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
                     /* formlint: reread `r->f02` x2 cached in a new local of the field's own type would give 19 differing lines, 440 -> 444 B */
                     step = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
                     r->f09 = 4;
-                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* the original stores one halfword over state and f0B */
+                    ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: halfword store over 0xA, the original stores a halfword */
                 } else {
                     r->f6E = 1;
                 }
             }
-            if (s2->f00 & 8) { /* read through the sub-record pointer as the original does */
-                t = *(u16 *)((u8 *)s2 + 0xA) + step; /* PS1-layout */
-                *(u16 *)((u8 *)s2 + 0xA) = t; /* PS1-layout */
-                if ((*(u32 *)((u8 *)s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]) { /* PS1-layout */
+            if (*(u16 *)s2 & 8) { /* PS1-layout: read through the sub-record pointer as the original does */
+                t = *(u16 *)(s2 + 0xA) + step; /* PS1-layout */
+                *(u16 *)(s2 + 0xA) = t; /* PS1-layout */
+                if ((*(u32 *)(s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]) { /* PS1-layout */
                     func_8001A050(0xA2, &((StgMove *)r)->pos);
-                    *(u16 *)((u8 *)s2 + 0xA) = 0; /* PS1-layout */
+                    *(u16 *)(s2 + 0xA) = 0; /* PS1-layout */
                 }
             } else {
                 func_8001A050(0xA0, &((StgMove *)r)->pos);
@@ -1256,7 +1256,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     s16 j; /* same: sll/sra 16 before the srav of the mask, and after the increment, before the `< 7` test */
     u16 hold; /* a halfword flag: the s32 makes cc1 compute the result in v0 and not in a2 (the move the original has), like `any` in Stg_select_city_hall_linked_slots */
     StgSub328 *link; /* the group at 0x328 of the record, or of the record it links to */
-    StgSub328 *link_group;
+    u8 *link_group; /* the same group as raw bytes: the byte at +0x43 lies past StgSub328 */
     StgRec *slot;
     StgRec *linked;
     StgRec *back;
@@ -1268,7 +1268,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
             slot = PS1_P(StgRec, St06_city_hall_linked_slot_actors[i]);
             link = &((St06Sub328Rec *)slot)->grp;
             if (slot->f02 == 0x23) {
-                link_group = link;
+                link_group = (u8 *)link;
                 if (((s8)rec->f0F >> i) & 1 && (s16)busy == 0) {
                     link->f04 = (link->f04 & 0xFF7F) | 0x100;
                 } else {
@@ -1277,8 +1277,8 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
                 if (slot->f0C & 2) {
                     slot->f0C = slot->f0C & 0xFD;
                     hold = 0;
-                    if ((u32)(((u8 *)link_group)[0x43] - 2) < 4) { /* PS1-layout */
-                        if (link_group->f06 & 3) {
+                    if ((u32)(link_group[0x43] - 2) < 4) { /* PS1-layout */
+                        if (*(u16 *)(link_group + 6) & 3) { /* PS1-layout */
                             hold = Sce_flag_test(0x625) == 0;
                         }
                     }
@@ -2164,10 +2164,10 @@ void Stg_homing_shot_init(StgRec *r) {
     /* unused frame slot shared with the sibling functions st0b:Stg_homing_shot_init, st10:Stg_homing_shot_init, st17:Stg_homing_shot_init (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
 
-    STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
+    *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
     r->fC0 = 0;
     r->fC4 = 0;
-    STG_SET_HALF_BYTE_BYTE(r->fC8, r->fCA, r->fCB, 0, 0, 0);
+    *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
     r->f00 |= 6;
     r->f78 = PS1_A(St06_homing_shot_collision_bounds) + r->f03 * 0x2C;
     sv.vx = 0;
