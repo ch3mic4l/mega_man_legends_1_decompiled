@@ -589,3 +589,16 @@ def test_installed_case_never_reads_a_foreign_overlay(sb, tmp_path, monkeypatch)
     monkeypatch.setattr(subprocess, "check_output", lambda *a, **kw: str(foreign / ".git"))
     with pytest.raises(pytest.skip.Exception):
         test_the_overlay_holds_only_per_day_pane_choices_and_loads(sb, tmp_path, "installed")
+
+
+def test_the_dispatch_text_forbids_the_dialog_tools_and_names_the_one_question_channel():
+    """m7-slcodex1 (sesslog 2026-12-07 item 7): 24 `request_user_input_async` questions, 3 answered. The tracked dispatch text forbids both Codex
+    dialog tools and names the one channel, a `QUESTION:` line in the report or review, which [C22] names too."""
+    import yaml
+    extra = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())["prompt_extra"]
+    for tool in ("request_user_input_async", "send_message_to_user_async"):
+        assert f"never `{tool}`" in extra or f"`{tool}`" in extra.split("never", 1)[-1]
+    assert "`QUESTION:` line" in extra and "[C22]" in extra
+    rules = (ROOT / "docs/lane-rules.md").read_text()
+    c22 = rules[rules.index("[C22]"):rules.index("- [C30]")]
+    assert "one question channel" in c22 and "request_user_input_async" in c22

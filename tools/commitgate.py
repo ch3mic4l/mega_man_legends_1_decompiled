@@ -13,11 +13,19 @@ so a commit of documents only is exempt (RETRO-Q1). For each code commit:
 - it needs a green `make check` at its own SHA (no such run: `missing`, as [H1]);
 - unless it is the range's last code commit, the earliest green run's start time must be at or before the committer time of
   its first descendant code commit in the range (`late` otherwise; a run that started in time but ended later is fine: the rule
-  is "started before building on it"); a green run with no recorded start time is `untimed`.
+  is "started before building on it"); a green run with no recorded start time is `untimed`. Times compare at git's
+  resolution (m7-h6gate1): a run whose time falls in the SAME whole second as the descendant's committer time is a `tie`, a
+  `commitgate: note tie:` line naming both SHAs and times, never a FAIL and never a pass; a later second is `late`;
+- a late green run is a `retry` note instead (never a FAIL, never a pass) only when an earlier job at the same SHA was
+  submitted in time (a tie counts) and an accepted proof (abort_proof(): today only `configure`, make's configure error as
+  the log's last step line with no check-recipe or build line) shows it ended before its check started; the log is read
+  only for a command that is a single `make check` attempt in the entry checkout with its whole output in the log
+  (abort_shape(); review m7-h6gate1 r1 #1), any other shape stays `late`.
 
 Evidence (each run: revision, exit status, start time, source), read from a snapshot (`--jobs FILE`) only:
 - MJS jobs. A job counts when its state is `done` and it gives an attributable per-check result for a revision it names:
-  (1) a log line in the lanes' form `CHECK [HEAD] SHA exit N` (or `make check SHA: exit N`); such lines always win over the
+  (1) a log line in the lanes' form `CHECK [HEAD] SHA exit N` (or `make check SHA: exit N`; `make check` itself prints
+  `CHECK HEAD <sha> exit <rc>` as its last line on a clean tracked tree since m7-h6gate1); such lines always win over the
   job's exit status, and a failing line for a revision makes that job red for it; else (2) the job's own exit status, only
   for a job at one revision (`/opt/mml/entry.sh SHA ...`, no `git checkout`/`switch`/`reset`/`worktree`) whose command
   demonstrably propagates the check's status (`propagates()`): `make check` run as the whole command, or as a top-level step
@@ -29,8 +37,9 @@ Evidence (each run: revision, exit status, start time, source), read from a snap
   evidence); never inside a pipe (without
   `pipefail`), a conditional, a loop, a group, after `!` or in the background, and never a mere mention (echo, grep, comment,
   an argument of another tool). A job that names a range revision and mentions `make check` but proves nothing for it is an
-  `unattributed` note, never a pass. A job in state `failed` is the scheduler's failure verdict and proves nothing
-  (tools/checksummary.py).
+  `unattributed` note, never a pass. A job in state `failed` is the scheduler's failure verdict: its exit status proves
+  nothing (tools/checksummary.py), but its explicit `CHECK` lines count (m7-h6gate1: a batched job whose other step fails
+  ends `failed`, while make check's own line still states its result at that SHA).
 - tools/checksummary.py records of the task (`.team/<stem>-*` in the tree with `--task ID`, and the copies a snapshot
   embeds) whose check is `make check`, exit 0 and clean tree; their start time comes from the MJS job they name, else they
   are untimed.
@@ -45,14 +54,15 @@ Collection and evaluation are separate (user 2026-12-02: every computation is an
 - `--collect-only [FILE]` (alias `--save [FILE]`; default `.team/commitgate-<stem>.txt` with --task) runs on the submitting
   host as an MJS client call: it takes the range's revision IDs from git (no commit classification: `covered()` runs only in
   the evaluation) and writes the raw records of the `done` jobs that mention `make check` and name a revision of
-  the range (`mjs ls -a --json`; `$CHECKSUMMARY_MJS` names another client, for tests), their logs (`mjs logs ID`) and the
+  the range (`mjs ls -a --json`; `$CHECKSUMMARY_MJS` names another client, for tests), the `failed` ones too (abort
+  proofs only), the job each retained record names (whatever its command), their logs (`mjs logs ID`) and the
   task's checksummary records, as JSON, and evaluates nothing (no verdict, no FAIL line; exit 0 written, 2 no client).
 - `--jobs FILE` evaluates that snapshot: run it as an MJS job (or let reportlint [H6] do it in its MJS job). Without
   `--jobs` and without `--collect-only` the tool refuses (exit 2): no verdict is ever computed from a live client.
 
-Output: one `commitgate: FAIL ...` line per failing commit, `commitgate: note ...` lines for unattributed jobs, then
-`commitgate: N code commit(s) in BASE..TIP (D documents-only exempt): P pass, F fail (L late, M missing, U untimed); evidence:
-J MJS job(s), R record(s)`. Exit 0 when nothing fails, 1 when something does, 2 usage or git errors.
+Output: one `commitgate: FAIL ...` line per failing commit, `commitgate: note tie|retry: ...` lines, `commitgate: note: ...`
+lines for unattributed jobs, then `commitgate: N code commit(s) in BASE..TIP (D documents-only exempt): P pass, F fail (L
+late, M missing, U untimed), T tie, R retry; evidence: J MJS job(s), R record(s)`. Exit 0 when nothing fails, 1 when something does, 2 usage or git errors.
 Tests: tests/test_commitgate.py. reportlint [H6] runs the same evaluation (tools/reportaudit.py commit_gate).
 """
 import argparse
@@ -68,7 +78,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
 import reportaudit  # noqa: E402
 
+# A command that mentions `make check` anywhere: candidates() keeps it for its `CHECK SHA exit N` log lines, so wrapped
+# checks count (`run make check`, `checksummary.py run ... -- make check`; real jobs, 2026-12-08)
 MAKE_CHECK_RE = re.compile(r"\bmake\s+(?:-[-\w=]+\s+)*check\b(?![-\w])")
+# `make [-opts] check` with `make` as a COMMAND WORD (review m7-h6gate1fix1 r1 #1): at the start, after an operator, an
+# opening quote/group/newline, `entry.sh SHA`, a shell keyword or `nice [-n N]`; never operands of another command (`| tee
+# make check` names two files). abort_proof()'s text prefilter; abort_shape() then reads the command's own words.
+MAKE_CHECK_CMD_RE = re.compile(r"(?:^|[;&|({'\"\n]|\bentry\.sh\s+[0-9a-f]+\s|\b(?:then|do|else|time)\s|\bnice\s+(?:-n\s*[+-]?\d+\s+"
+                           r"|-n?\d+\s+)?)\s*make\s+(?:-[-\w=]+\s+)*check\b(?![-\w])")
 MOVES_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:checkout|switch|reset|worktree)\b")
 LOG_RE = re.compile(r"^(?:CHECK|make check)(?:\s+HEAD)?\s+([0-9a-f]{40}):?\s+exit\s*[:=]?\s*(-?\d+)\b", re.M)
 HEX_RE = re.compile(r"(?<![0-9a-f])[0-9a-f]{7,40}(?![0-9a-f])")
@@ -191,7 +208,9 @@ def is_make_check(words):
 
 # make options that still run every recipe and still end make non-zero when one fails (review commitgate1fix1 r1 #1): a
 # whitelist, so a dry-run/question/touch/ignore-errors option (-n --dry-run --just-print --recon -q --question -t --touch
-# -i --ignore-errors, alone, abbreviated or inside combined short flags like -sn) fails closed
+# -i --ignore-errors, alone, abbreviated or inside combined short flags like -sn) fails closed. A COMPLETE list
+# (review m7-h6gate1fix1 r1 #1): no option takes a free suffix, so `-O$IFS-C$IFS../x` (bash splits it into `-O -C ../x`)
+# or `--output-sync=...` fails closed; no real make-check job uses -O/--output-sync (MJS job list, 2026-12-08: only -jN)
 SAFE_SHORT = set("skwBS")
 SAFE_LONG = {"--silent", "--quiet", "--keep-going", "--no-keep-going", "--stop", "--print-directory",
              "--no-print-directory", "--always-make", "--jobs"}
@@ -203,15 +222,11 @@ def safe_make_option(w):
         name, _eq, val = w.partition("=")
         if name == "--jobs":
             return not _eq or val.isdigit()
-        if name.startswith("--output-sync"):
-            return True
         return not _eq and name in SAFE_LONG
     body = w[1:]
     for n, ch in enumerate(body):
         if ch == "j":
             return body[n + 1:].isdigit() or body[n + 1:] == ""
-        if ch == "O":
-            return True
         if ch not in SAFE_SHORT:
             return False
     return True
@@ -229,6 +244,7 @@ def safe_make_option(w):
 #   simple   := [nice [-n N]] CMD words [> >> < >& &> word]...   CMD from ALLOWED_CMDS or a tools/*.py|*.sh script; no word
 #               starts with `#` (a comment in bash), no heredoc anywhere
 #   handler  := exit N  |  { cat|tail words ; exit N ; }  (N plain decimal 1..255)  |  false (under errexit only)
+#               |  true (only after a list with no check and no `cd`: it neutralises that list, m7-h6gate1)
 # The check is the first simple command is_make_check() accepts; its status reaches the job's when its list ends in a
 # handler, or is the script's last list, or (under errexit) is the check alone (its pipe sinks aside).
 ALLOWED_CMDS = {"make", "ninja", "cd", "echo", "cat", "tail", "head", "tee", "true", "mkdir",
@@ -359,7 +375,11 @@ def script_propagates(toks, flags):
     for n, (items, ops) in enumerate(lists):
         handler = items[-1] if ops and ops[-1] == "||" else None
         body, bops = (items[:-1], ops[:-1]) if handler is not None else (items, ops)
-        if (handler is not None and not handler_ok(handler, flags["errexit"])) or "||" in bops:
+        # `|| true` after a list that holds no check (and no `cd`) only neutralises that list's status, e.g. a warm-up
+        # `ninja >/dev/null 2>&1 || true`: it cannot end the script or skip the check (m7-h6gate1, subrec35fix1 5aea4862a8)
+        neutral = (handler == ["true"] and not any(is_make_check(it) for it in body)
+                   and all(simple_cmd(it) not in (None, "cd") for it in body))
+        if (handler is not None and not neutral and not handler_ok(handler, flags["errexit"])) or "||" in bops:
             return False
         for k, it in enumerate(body):
             name = simple_cmd(it)
@@ -426,15 +446,122 @@ def job_cmd(job):
     return str(job.get("cmd") or " ".join(map(str, job.get("argv") or [])))
 
 
-def candidates(jobs, revs):
-    """The jobs that may hold evidence for REVS: `done`, mentioning `make check`, naming a revision of REVS."""
+def candidates(jobs, revs, states=("done",)):
+    """The jobs that may hold evidence for REVS: in STATES (`done`; collection adds `failed` for abort_proof()), mentioning
+    `make check`, naming a revision of REVS."""
     out = []
     for job in jobs:
         cmd = job_cmd(job)
-        if job.get("state") == "done" and MAKE_CHECK_RE.search(cmd) and any(
+        if job.get("state") in states and MAKE_CHECK_RE.search(cmd) and any(
                 r.startswith(tok) for tok in HEX_RE.findall(cmd) for r in revs):
             out.append(job)
     return out
+
+
+# Accepted proofs that a job at one revision ended before its `make check` recipe started (m7-h6gate1, cause 4). The only
+# one so far: `configure` -- make's own error line for the configure target is the log's last step line (only `mjs-entry:`
+# lines and blank lines after it), and no line of the check recipe (its `make check:` lines, a `CHECK` line, a
+# `byte-identical` line) or of the build (a ninja `[N/M]` line) is anywhere in the log. `check` depends on `disc`, which
+# depends on configure, so make cannot have reached the check once configure failed.
+CONFIGURE_ERR_RE = re.compile(r"^make(?:\[\d+\])?: \*\*\* \[Makefile:\d+: configure\] Error \d+$")
+CHECK_OUTPUT_RE = re.compile(r"^(?:make check:|CHECK\s)|byte-identical|^\[\d+/\d+\]", re.M)
+
+
+# The command shapes whose log can prove where their check stopped (review m7-h6gate1 r1 #1): the log is read only when the
+# command after `entry.sh SHA` is a single `make check` attempt in the entry checkout whose whole output reaches the log, so
+# its last step line is that attempt's own. An ALLOWLIST, anything else fails closed (the finding stays `late`):
+#   argv   := [nice [-n N]] make [-opts] check [JOBS=N]               (no redirection: argv words are not the shell's)
+#   bash   := bash|sh -[euxc]... [-o pipefail|errexit|nounset] -c SCRIPT
+#   SCRIPT := [set -e|-u|-x|-o pipefail|errexit|nounset ;]... CHECK [2>&1] (| tail [-n N|-N] | tee FILE... | cat)...
+# so no second step at all: no earlier check (or one with its output redirected away), no later step that could print a
+# configure error of its own (`make check >log 2>&1; make configure`), no `cd`, no script file or other opaque command, no
+# `head` (it drops the end of the log), no redirection other than stderr into the pipe, and in SCRIPT no shell expansion
+# at all (SHELL_EXPANSION_RE) and only the listed make options (safe_make_option), so the words make gets are the ones read.
+# shell expansions of any kind (review m7-h6gate1fix1 r1 #1): parameter/arithmetic/command expansion and ANSI-C quotes
+# (`$`), backticks, globs (`* ? [`), brace expansion (`{ }`), tilde (`~`). shlex drops quotes, so a quoted one fails closed
+# too; argv-form words reach make as they are and are not checked for these.
+SHELL_EXPANSION_RE = re.compile(r"[$`*?\[\]{}~]")
+ABORT_SINK_ARGS = {"tail": re.compile(r"-n?[0-9]+"), "tee": re.compile(r"[\w./-]+"), "cat": re.compile(r"(?!)")}
+
+
+def abort_check(words, merge_ok):
+    """WORDS is `make check` (is_make_check) with no redirection but, when MERGE_OK, one trailing `2>&1`."""
+    if not is_make_check(words):
+        return False
+    if merge_ok and words[-3:] == ["2", ">&", "1"]:
+        words = words[:-3]
+    return not any(w in REDIRS for w in words)
+
+
+def abort_sink(words):
+    """WORDS is a pipe sink that passes the end of its input on whole: `tail [-n] N`, `tee FILE...`, plain `cat`."""
+    name = words[0] if words else None
+    if name not in ABORT_SINK_ARGS or any(w in REDIRS or w in SEPS for w in words):
+        return False
+    args = words[1:]
+    if name == "tail" and len(args) == 2 and args[0] == "-n":
+        return args[1].isdigit()
+    return len(args) <= (0 if name == "cat" else 1 if name == "tail" else 8) and all(
+        ABORT_SINK_ARGS[name].fullmatch(a) and not (name == "tee" and a.startswith("-")) for a in args)
+
+
+def abort_shape(job):
+    """True when JOB's command is one of the allowlisted single-check shapes above."""
+    argv = job.get("argv") if isinstance(job.get("argv"), list) else None
+    if argv is None or len(argv) == 1:
+        try:
+            argv = shlex.split(str(job.get("cmd") or (argv or [""])[0]))
+        except ValueError:
+            return False
+    argv = [str(a) for a in argv]
+    if len(argv) < 3 or Path(argv[0]).name != "entry.sh" or entry_rev(job) is None:
+        return False
+    rest = argv[2:]
+    if Path(rest[0]).name not in ("bash", "sh"):
+        return abort_check(rest, merge_ok=False)
+    flags, i, script = {"errexit": False, "pipefail": False}, 1, None
+    while i < len(rest):
+        w = rest[i]
+        if w == "-o" and i + 1 < len(rest) and rest[i + 1] in ("errexit", "pipefail", "nounset"):
+            i += 2
+            continue
+        if not re.fullmatch(r"-[euxc]+", w):
+            return False
+        if "c" in w:
+            if i + 2 != len(rest):
+                return False
+            script = rest[i + 1]
+            break
+        i += 1
+    toks = shell_tokens(script) if script is not None else None
+    lists = split_script(toks) if toks is not None else None
+    if not lists:
+        return False
+    while lists and not lists[0][1] and set_enable(lists[0][0][0], flags):
+        lists = lists[1:]
+    if len(lists) != 1:
+        return False
+    items, ops = lists[0]
+    if any(o != "|" for o in ops) or any(w.startswith("#") or BAD_WORD_RE.search(w) or SHELL_EXPANSION_RE.search(w)
+                                         for it in items for w in it):
+        return False
+    return abort_check(items[0], merge_ok=True) and all(abort_sink(it) for it in items[1:])
+
+
+def abort_proof(job, log):
+    """The name of the accepted proof that JOB (failed, at one revision, a make-check job) never started its check, or None."""
+    if job.get("state") not in ("failed", "done") or not isinstance(job.get("exit"), int) or job["exit"] == 0:
+        return None
+    cmd = job_cmd(job)
+    if entry_rev(job) is None or MOVES_RE.search(cmd) or not MAKE_CHECK_CMD_RE.search(cmd) or not abort_shape(job):
+        return None
+    log = log or ""
+    if CHECK_OUTPUT_RE.search(log) or LOG_RE.search(log):
+        return None
+    steps = [x.rstrip() for x in log.splitlines() if x.strip() and not x.startswith("mjs-entry:")]
+    if steps and CONFIGURE_ERR_RE.match(steps[-1]):
+        return "configure"
+    return None
 
 
 def job_runs(jobs, revs, logs=None):
@@ -443,7 +570,12 @@ def job_runs(jobs, revs, logs=None):
     line decides (a red one wins); else the job's exit status counts only at its own revision when propagates() holds."""
     logs = logs or (lambda jid: checksummary.mjs_out("logs", jid))
     runs, notes = [], []
-    for job in candidates(jobs, revs):
+    for job in candidates(jobs, revs, ("done", "failed")):
+        at, proof = entry_rev(job), abort_proof(job, logs(job.get("id")))
+        if at in revs and proof:
+            runs.append({"rev": at, "exit": job.get("exit"), "aborted": proof, "submitted": job.get("submitted"),
+                         "started": job.get("started"), "job": job.get("id"), "source": "mjs", "via": "abort proof"})
+    for job in candidates(jobs, revs, ("done", "failed")):
         cmd = job_cmd(job)
         named = {r for tok in HEX_RE.findall(cmd) for r in revs if r.startswith(tok)}
         base = {"submitted": job.get("submitted"), "started": job.get("started"), "job": job.get("id"), "source": "mjs"}
@@ -454,8 +586,8 @@ def job_runs(jobs, revs, logs=None):
                 lines.setdefault(sha, []).append(int(code))
         for sha, codes in lines.items():
             runs.append({**base, "rev": sha, "exit": next((c for c in codes if c != 0), 0), "via": "log line"})
-        if (at in revs and at not in lines and not MOVES_RE.search(cmd) and isinstance(job.get("exit"), int)
-                and propagates(job)):
+        if (job.get("state") == "done" and at in revs and at not in lines and not MOVES_RE.search(cmd)
+                and isinstance(job.get("exit"), int) and propagates(job)):
             runs.append({**base, "rev": at, "exit": job["exit"], "via": "exit status"})
             lines[at] = [job["exit"]]
         missing = sorted(named - set(lines))
@@ -489,12 +621,20 @@ def record_runs(tree, task, revs, jobs_by_id, texts=None):
     return runs
 
 
+NOTE_KINDS = ("tie", "retry")
+
+
 def evaluate(commits, runs, which="submitted"):
-    """[(kind, sha, message)] for each failing code commit of COMMITS (code_commits()), from RUNS; kind late|missing|untimed."""
+    """[(kind, sha, message)] for each code commit of COMMITS (code_commits()) that does not pass, from RUNS. Failures:
+    late|missing|untimed; notes (never a FAIL, never a pass; NOTE_KINDS): `tie`, the earliest green run's time falls in the
+    same whole second as the descendant's committer time (git's whole seconds cannot order them); `retry`, a late green run
+    whose own SHA had an earlier job submitted in time (or in a tie) that abort_proof() shows ended before its check started."""
     code = [(sha, ct) for sha, ct, is_code in commits if is_code]
-    green = {}
+    green, aborted = {}, {}
     for r in runs:
-        if r.get("exit") == 0:
+        if r.get("aborted"):
+            aborted.setdefault(r["rev"], []).append(r)
+        elif r.get("exit") == 0:
             green.setdefault(r["rev"], []).append(r)
     out = []
     for i, (sha, _ct) in enumerate(code):
@@ -511,9 +651,25 @@ def evaluate(commits, runs, which="submitted"):
                         f"so it cannot show it started before {nxt[:10]} was committed {stamp(nct)}"))
             continue
         t, r = min(timed, key=lambda x: x[0])
-        if t > nct:
-            out.append(("late", sha, f"{sha[:10]}'s earliest green `make check` was {which} {stamp(t)} ({describe(r)}), after "
-                        f"its first code descendant {nxt[:10]} was committed {stamp(nct)}"))
+        sec = int(t // 1)                       # git's resolution: whole seconds
+        if sec < nct:
+            continue
+        if sec == nct:
+            out.append(("tie", sha, f"{sha[:10]}'s earliest green `make check` was {which} {stamp(t, True)} ({describe(r)}), "
+                        f"in the same whole second as its first code descendant {nxt[:10]}'s commit {stamp(nct)}: git's "
+                        "whole-second committer time cannot order them (no pass, no FAIL)"))
+            continue
+        early = sorted(((job_time(a, which), a) for a in aborted.get(sha, []) if job_time(a, which) is not None
+                        and int(job_time(a, which) // 1) <= nct and job_time(a, which) < t), key=lambda x: x[0])
+        if early:
+            ta, a = early[0]
+            out.append(("retry", sha, f"{sha[:10]}'s green `make check` was {which} {stamp(t, True)} ({describe(r)}), after its "
+                        f"first code descendant {nxt[:10]} was committed {stamp(nct)}; an earlier job at the same SHA was "
+                        f"{which} {stamp(ta, True)} ({describe(a)}) and ended before its check started (proof: "
+                        f"{a['aborted']}): a retry at the exact SHA (no pass, no FAIL)"))
+            continue
+        out.append(("late", sha, f"{sha[:10]}'s earliest green `make check` was {which} {stamp(t, True)} ({describe(r)}), after "
+                    f"its first code descendant {nxt[:10]} was committed {stamp(nct)}"))
     return out
 
 
@@ -523,8 +679,10 @@ def describe(r):
     return "; ".join(x for x in parts + times if x) or "unrecorded"
 
 
-def stamp(t):
-    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))
+def stamp(t, frac=False):
+    """T as local time; FRAC adds tenths of a second (MJS times are fractional, git's whole seconds)."""
+    out = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t))
+    return out + f".{int((t % 1) * 10)}" if frac else out
 
 
 def default_snapshot(tree, task):
@@ -538,11 +696,19 @@ def collect(tree, base, tip, task, jobs, logs=None):
     """The raw evidence snapshot (host side, MJS client calls only): candidate job records, their logs, the task's records."""
     revs = range_revs(tree, base, tip)
     logs = logs or (lambda jid: checksummary.mjs_out("logs", jid))
-    cand = candidates(jobs, revs)
+    cand = candidates(jobs, revs, ("done", "failed"))
     texts = {}
     if task:
         for p in checksummary.retained_files(tree, task):
             texts[checksummary.rel(tree, p)] = Path(p).read_text(errors="replace")
+    # the job each retained record names (`# mjs job:`), whatever its command: the evaluation times the record from it
+    # (m7-h6gate1, cause 3); a record naming a job the client does not list stays untimed
+    by_id, have = {str(j.get("id")): j for j in jobs}, {str(j.get("id")) for j in cand}
+    for name, text in texts.items():
+        jid = checksummary.parse_output(name, text, tree, None).get("mjs_job")
+        if jid and str(jid) in by_id and str(jid) not in have:
+            cand.append(by_id[str(jid)])
+            have.add(str(jid))
     return {"version": SNAPSHOT_VERSION, "range": f"{base}..{tip}", "collected": time.time(), "jobs": cand,
             "logs": {str(j.get("id")): logs(j.get("id")) or "" for j in cand}, "records": texts}
 
@@ -615,18 +781,23 @@ def main(argv=None):
     except (ValueError, OSError) as error:
         print(f"commitgate: snapshot {a.jobs}: {error}", file=sys.stderr)
         return 2
-    fails = evaluate(commits, runs, a.time)
+    found = evaluate(commits, runs, a.time)
+    fails = [f for f in found if f[0] not in NOTE_KINDS]
     for kind, _sha, msg in fails:
         print(f"commitgate: FAIL {kind}: {msg}")
+    for kind, _sha, msg in found:
+        if kind in NOTE_KINDS:
+            print(f"commitgate: note {kind}: {msg}")
     for n in notes:
         print(f"commitgate: note: {n}")
     ncode = sum(1 for c in commits if c[2])
-    count = lambda k: sum(1 for f in fails if f[0] == k)
-    njobs = len({r["job"] for r in runs if r.get("source") == "mjs" and r.get("job")})
+    count = lambda k: sum(1 for f in found if f[0] == k)
+    njobs = len({r["job"] for r in runs if r.get("source") == "mjs" and r.get("job") and not r.get("aborted")})
     nrec = sum(1 for r in runs if r.get("source") != "mjs")
     print(f"commitgate: {ncode} code commit(s) in {base[:10]}..{tip[:10]} ({len(commits) - ncode} documents-only exempt): "
-          f"{ncode - len(fails)} pass, {len(fails)} fail ({count('late')} late, {count('missing')} missing, "
-          f"{count('untimed')} untimed); evidence: {njobs} MJS job(s), {nrec} record(s); start = {a.time}")
+          f"{ncode - len(found)} pass, {len(fails)} fail ({count('late')} late, {count('missing')} missing, "
+          f"{count('untimed')} untimed), {count('tie')} tie, {count('retry')} retry; evidence: {njobs} MJS job(s), "
+          f"{nrec} record(s); start = {a.time}")
     return 1 if fails else 0
 
 
