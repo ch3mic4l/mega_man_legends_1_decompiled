@@ -1695,62 +1695,62 @@ void St05_step_phase_object_modes(u8 *rec, u8 *state_data) {
         St05_turn_tilt_or_sway(rec, phase_flags);
         St05_ease_height_to_selected_level(rec, phase_flags);
     }
-    switch (rec[0xAC]) {
+    switch (((St05Obj *)rec)->fAC) {
     case 0:
         if (*phase_flags & 4) {
-            rec[0xAC] = 1;
+            ((St05Obj *)rec)->fAC = 1;
         }
         if (*phase_flags & 0x400) {
-            rec[0xAC] = 2;
+            ((St05Obj *)rec)->fAC = 2;
         }
         break;
     case 1:
         if ((s8)rec[0xA7] == -1) {
             if (*phase_flags & 4) {
-                rec[0xAC] = 1;
-                rec[0xAD] = 0xFF;
+                ((St05Obj *)rec)->fAC = 1;
+                ((St05Obj *)rec)->fAD = 0xFF;
             } else {
-                rec[0xAC] = 0;
+                ((St05Obj *)rec)->fAC = 0;
             }
         }
         if (*phase_flags & 0x400) {
-            rec[0xAC] = 2;
+            ((St05Obj *)rec)->fAC = 2;
         }
         break;
     case 2:
         if ((s8)rec[0xA7] == -1) {
-            rec[0xAC] = 3;
+            ((St05Obj *)rec)->fAC = 3;
         }
         break;
     }
-    PS1_FN(St05PhaseFn, St05_phase_object_mode_handlers[rec[9]])(rec, phase_flags); /* PS1-layout: phase byte at +9 */
+    PS1_FN(St05PhaseFn, St05_phase_object_mode_handlers[((St05Obj *)rec)->f09])(rec, phase_flags);
     flags_after_handler = *phase_flags;
     if (flags_after_handler & 1) {
-        switch (rec[9]) {
+        switch (((St05Obj *)rec)->f09) {
         case 0:
             if (flags_after_handler & 0x200) {
-                rec[9] = 3;
+                ((St05Obj *)rec)->f09 = 3;
             } else {
-                rec[9] = 1;
+                ((St05Obj *)rec)->f09 = 1;
             }
             break;
         case 1:
             if (flags_after_handler & 0x200) {
-                rec[9] = 3;
+                ((St05Obj *)rec)->f09 = 3;
             } else {
-                rec[9] = 2;
+                ((St05Obj *)rec)->f09 = 2;
             }
             break;
         case 2:
             if (flags_after_handler & 0x200) {
-                rec[9] = 3;
+                ((St05Obj *)rec)->f09 = 3;
             } else {
-                rec[9] = 1;
+                ((St05Obj *)rec)->f09 = 1;
             }
             break;
         case 3:
-            rec[8] = 2;
-            rec[9] = 0;
+            ((St05Obj *)rec)->f08 = 2;
+            ((St05Obj *)rec)->f09 = 0;
             break;
         }
         *(u16 *)(rec + 0xA) = 0;
