@@ -78,7 +78,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import checksummary  # noqa: E402
 import reportaudit  # noqa: E402
 
-MAKE_CHECK_RE = re.compile(r"\bmake\s+(?:-[-\w=]+\s+)*check\b(?![-\w])")
+# `make [-opts] check` with `make` as a COMMAND WORD (review m7-h6gate1fix1 r1 #1): at the start, after an operator, an
+# opening quote/group/newline, `entry.sh SHA`, a shell keyword or `nice [-n N]`; never operands of another command (`| tee
+# make check` names two files). A text prefilter only: abort_shape() and propagates() read the command's own words.
+MAKE_CHECK_RE = re.compile(r"(?:^|[;&|({'\"\n]|\bentry\.sh\s+[0-9a-f]+\s|\b(?:then|do|else|time)\s|\bnice\s+(?:-n\s*[+-]?\d+\s+"
+                           r"|-n?\d+\s+)?)\s*make\s+(?:-[-\w=]+\s+)*check\b(?![-\w])")
 MOVES_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:checkout|switch|reset|worktree)\b")
 LOG_RE = re.compile(r"^(?:CHECK|make check)(?:\s+HEAD)?\s+([0-9a-f]{40}):?\s+exit\s*[:=]?\s*(-?\d+)\b", re.M)
 HEX_RE = re.compile(r"(?<![0-9a-f])[0-9a-f]{7,40}(?![0-9a-f])")
@@ -201,7 +205,9 @@ def is_make_check(words):
 
 # make options that still run every recipe and still end make non-zero when one fails (review commitgate1fix1 r1 #1): a
 # whitelist, so a dry-run/question/touch/ignore-errors option (-n --dry-run --just-print --recon -q --question -t --touch
-# -i --ignore-errors, alone, abbreviated or inside combined short flags like -sn) fails closed
+# -i --ignore-errors, alone, abbreviated or inside combined short flags like -sn) fails closed. A COMPLETE list
+# (review m7-h6gate1fix1 r1 #1): no option takes a free suffix, so `-O$IFS-C$IFS../x` (bash splits it into `-O -C ../x`)
+# or `--output-sync=...` fails closed; no real make-check job uses -O/--output-sync (MJS job list, 2026-12-08: only -jN)
 SAFE_SHORT = set("skwBS")
 SAFE_LONG = {"--silent", "--quiet", "--keep-going", "--no-keep-going", "--stop", "--print-directory",
              "--no-print-directory", "--always-make", "--jobs"}
@@ -213,15 +219,11 @@ def safe_make_option(w):
         name, _eq, val = w.partition("=")
         if name == "--jobs":
             return not _eq or val.isdigit()
-        if name.startswith("--output-sync"):
-            return True
         return not _eq and name in SAFE_LONG
     body = w[1:]
     for n, ch in enumerate(body):
         if ch == "j":
             return body[n + 1:].isdigit() or body[n + 1:] == ""
-        if ch == "O":
-            return True
         if ch not in SAFE_SHORT:
             return False
     return True
@@ -470,7 +472,12 @@ CHECK_OUTPUT_RE = re.compile(r"^(?:make check:|CHECK\s)|byte-identical|^\[\d+/\d
 #   SCRIPT := [set -e|-u|-x|-o pipefail|errexit|nounset ;]... CHECK [2>&1] (| tail [-n N|-N] | tee FILE... | cat)...
 # so no second step at all: no earlier check (or one with its output redirected away), no later step that could print a
 # configure error of its own (`make check >log 2>&1; make configure`), no `cd`, no script file or other opaque command, no
-# `head` (it drops the end of the log) and no redirection other than stderr into the pipe.
+# `head` (it drops the end of the log), no redirection other than stderr into the pipe, and in SCRIPT no shell expansion
+# at all (SHELL_EXPANSION_RE) and only the listed make options (safe_make_option), so the words make gets are the ones read.
+# shell expansions of any kind (review m7-h6gate1fix1 r1 #1): parameter/arithmetic/command expansion and ANSI-C quotes
+# (`$`), backticks, globs (`* ? [`), brace expansion (`{ }`), tilde (`~`). shlex drops quotes, so a quoted one fails closed
+# too; argv-form words reach make as they are and are not checked for these.
+SHELL_EXPANSION_RE = re.compile(r"[$`*?\[\]{}~]")
 ABORT_SINK_ARGS = {"tail": re.compile(r"-n?[0-9]+"), "tee": re.compile(r"[\w./-]+"), "cat": re.compile(r"(?!)")}
 
 
@@ -532,7 +539,8 @@ def abort_shape(job):
     if len(lists) != 1:
         return False
     items, ops = lists[0]
-    if any(o != "|" for o in ops) or any(w.startswith("#") or BAD_WORD_RE.search(w) for it in items for w in it):
+    if any(o != "|" for o in ops) or any(w.startswith("#") or BAD_WORD_RE.search(w) or SHELL_EXPANSION_RE.search(w)
+                                         for it in items for w in it):
         return False
     return abort_check(items[0], merge_ok=True) and all(abort_sink(it) for it in items[1:])
 

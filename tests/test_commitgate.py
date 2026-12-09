@@ -777,6 +777,53 @@ def test_retry_script_file_command_stays_late(tree, capsys):
     assert f"FAIL late: {a[:10]}" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("script", [
+    # (a) review m7-h6gate1fix1 r1 #1, the reviewer's control (MJS 261208-155541-f978e2): bash splits the -O word into
+    # `-O -C ../unchecked`, so the check runs in another directory; `tee make check` only names two files
+    "set -o pipefail; make --no-print-directory -O$IFS-C$IFS../unchecked check 2>&1 | tee make check",
+    # (b) glob and brace expansion (and tilde) in a make option word
+    "set -o pipefail; make -O{line,-C../unchecked} check 2>&1 | tee make check",
+    "set -o pipefail; make -O* check 2>&1 | tee make check",
+    "set -o pipefail; make -O[l]ine check 2>&1 | tee make check",
+    "set -o pipefail; make --output-sync=~ check 2>&1 | tee make check",
+    # (c) no real make check of the entry checkout: a long option suffix turned into a dry run, the only `make check`
+    # text being tee's file operands
+    "set -o pipefail; make --output-sync=line$IFS--dry-run check 2>&1 | tee make check",
+    "set -o pipefail; make -Oline check 2>&1 | tee make check",
+])
+def test_retry_shell_expansions_stay_late(tree, capsys, script):
+    """A configure error ends the log, the job was in time and the SHA passed later, but the single-check script holds a
+    shell expansion or a make option outside the complete list: what make ran is not what the words say, so no proof and
+    the finding stays late (review m7-h6gate1fix1 r1 #1)."""
+    base, a, b, jobs, logs = retry_case(tree)
+    jobs[0]["cmd"] = f"/opt/mml/entry.sh {a} bash -ec {shlex.quote(script)}"      # the aborted in-time job; j2 stays green
+    assert cg.abort_proof(jobs[0], logs["j1"]) is None
+    assert run_gate(tree, base, b, jobs, logs=logs) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL late: {a[:10]}" in out and "0 retry" in out
+
+
+def test_make_check_text_needs_make_as_command_word(tree):
+    """(c) MAKE_CHECK_RE: `make` must be a command word; `tee make check` names files (review m7-h6gate1fix1 r1 #1)."""
+    sha = "a" * 40
+    no = [f"/opt/mml/entry.sh {sha} bash -ec 'set -o pipefail; ninja 2>&1 | tee make check'",
+          f"/opt/mml/entry.sh {sha} bash -ec 'echo make check'", f"/opt/mml/entry.sh {sha} tools/x.sh make check"]
+    yes = [f"/opt/mml/entry.sh {sha} make check", f"/opt/mml/entry.sh {sha} nice -n 10 make -k check JOBS=8",
+           f"/opt/mml/entry.sh {sha} bash -ec 'set -o pipefail; make check 2>&1 | tail -25'",
+           f"/opt/mml/entry.sh {sha} bash -c \"make -j8 check\"", f"/opt/mml/entry.sh {sha} bash -ec 'ninja && make check'",
+           "make check", f"/opt/mml/entry.sh {sha} bash -ec 'for r in x; do make check; done'"]
+    assert [c for c in no if cg.MAKE_CHECK_RE.search(c)] == []
+    assert [c for c in yes if not cg.MAKE_CHECK_RE.search(c)] == []
+    assert cg.candidates([{"state": "done", "cmd": no[0]}], [sha]) == []
+
+
+def test_make_options_complete_list():
+    """Only listed make options keep a check real; -O/--output-sync (no real job uses them) and any suffix fail closed."""
+    assert all(cg.safe_make_option(w) for w in ["-j8", "-j", "-sj16", "-k", "--jobs=4", "--no-print-directory"])
+    assert not any(cg.safe_make_option(w) for w in ["-O", "-Oline", "-O$IFS-C", "--output-sync", "--output-sync=line",
+                                                    "-j$N", "-k$IFS-n", "--jobs=$N", "-n", "-sn"])
+
+
 @pytest.mark.parametrize("rest", [
     "bash -ec 'set -o pipefail; make check 2>&1 | tail -25'",     # (b) the real 271a448960 shape (MJS 261208-065642-0f9697)
     "make check",
