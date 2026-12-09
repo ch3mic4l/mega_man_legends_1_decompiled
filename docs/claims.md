@@ -203,7 +203,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec57 r1 (mml-m7-subrec57-r1, 2026-12-08, BASE `30c57b3aa7`), st00 sub-record typing, second pass: `docs/claims.md` (own row), `src/ovl/st00/text_80106B10.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types), `docs/naming/st00.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released 2026-12-08: PS1-layout lines text_80106B10.c 105 -> 94 through existing types only (`Stg4E0Grp`, `St00TurnState`, `StgTabRec`, the untagged `StgMove` form), 5 MATCHING functions, no new type, field or rename; byte-identical by make check at each code commit; local test: lane tip (orchestrator) |
 | decomp | m7-retrotool27 r1: tools/reportlint.py; tests/test_reportlint_subrec.py; docs/commands/reports.md; docs/lane-rules.md | released |
 | decomp | m7-subrec61fix1 r1: m7-subrec61fix1 r1 (mml-m7-subrec61fix1-r1), BASE 17023efcfa61aaf2216ef07f2f5bbc08d7e5236f: src/ovl/st0e/text_80109094.c (Stg_effect_rise_to_apex signed apex read and view comment); docs/naming/st0e.md (subrec61 correction); docs/claims.md (own rows and authorized subrec61 count correction); local test: lane tip (orchestrator) | released |
-| decomp | m7-subrec64 r1: m7-subrec64 r1 (mml-m7-subrec64-r1, BASE b1511a5b6f): `docs/claims.md` (own row), `src/ovl/st00/text_80102C9C.c` (MATCHING bodies only), `docs/naming/st00.md` (append new types/fields) | released |
+| decomp | m7-subrec64 r1: m7-subrec64 r1 (mml-m7-subrec64-r1, BASE b1511a5b6f): `docs/claims.md` (own row), `src/ovl/st00/text_80102C9C.c` (MATCHING bodies only), `docs/naming/st00.md` (append new types/fields) | LIVE |
 
 ## Coordination point: `game_80037534.c`
 
