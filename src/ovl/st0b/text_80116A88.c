@@ -1109,8 +1109,8 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
             e = &St0b_encounter_kind_2C_setups[index];
             rec->f04 = 0;
             rec->f03 = e->f0;
-            rec->f0C = e->f4;
-            rec->f0D = e->f5;
+            ((u8 *)rec)[0xC] = e->f4; /* PS1-layout */
+            ((u8 *)rec)[0xD] = e->f5; /* PS1-layout */
             rec->f0E = e->f6;
             rec->f0F = e->f7;
         } else {
@@ -1118,8 +1118,8 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
             rec->f02 = 0x32;
             rec->f03 = 0;
             rec->f04 = 2;
-            rec->f0C = St0b_encounter_kind_32_bytes_0C[index * 4];
-            rec->f0D = St0b_encounter_kind_32_bytes_0D[index * 4];
+            ((u8 *)rec)[0xC] = St0b_encounter_kind_32_bytes_0C[index * 4]; /* PS1-layout */
+            ((u8 *)rec)[0xD] = St0b_encounter_kind_32_bytes_0D[index * 4]; /* PS1-layout */
             rec->f0E = St0b_encounter_kind_32_bytes_0E[index * 4];
         }
         *(u32 *)((u8 *)rec + 0x308) = PS1_A(owner); /* PS1-layout */

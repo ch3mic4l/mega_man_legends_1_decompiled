@@ -957,16 +957,17 @@ No new types, fields or names; no shared header changed. Existing file-local and
 
 ## m7-subrec82 r1: existing views in `text_80116A88.c`, first pass (2026-12-09)
 
-First sub-record typing pass over `src/ovl/st0b/text_80116A88.c` (`PS1-layout` 49 -> 26, -23 across 6 MATCHING functions; objdump evidence MJS `261209-054538-98340f` at BASE `4277ffe2f8`). No new types, fields or names; no shared header changed. Existing shared types (`StgRec`, `PL_WORK`) are reused:
+First sub-record typing pass over `src/ovl/st0b/text_80116A88.c` (`PS1-layout` 49 -> 30, -19 across 6 MATCHING functions after fix round m7-subrec82fix1 r1, which restored 4 of the first pass's 23; objdump evidence MJS `261209-054538-98340f` at BASE `4277ffe2f8`). No new types, fields or names; no shared header changed. Existing shared types (`StgRec`, `PL_WORK`) are reused:
 
 - `Stg_lake_step_spawn_waves`: `ending_object` typed as `StgRec *`, reusing `f02` (`u8`, +0x02 `lbu`) and `f0F` (`u8`, +0x0F `sb`); `*(s8 *)active_object` and `*(s8 *)ending_object` stay raw (`lb` vs `u8 StgRec.f00`).
-- `Stg_spawn_lake_encounter_actor`: `rec` typed as `StgRec *`, reusing `f00` (`u8`, `sb`), `f02` (`u8`, `sb`), `f03` (`u8`, `sb`), `f04` (`u8`, `sb`), `f0C` (`s8`, `sb`; loaded as `lb` elsewhere in the file), `f0D` (`s8`, `sb`; loaded as `lb` elsewhere in the file), `f0E` (`u8`, `sb`) and `f0F` (`u8`, `sb`); `spawn_entry` (`lhu`, single reader function) and `*(u32 *)((u8 *)rec + 0x308) = PS1_A(owner)` (`sw` over `u16 f308`/`f30A`) stay raw.
+- `Stg_spawn_lake_encounter_actor`: `rec` typed as `StgRec *`, reusing `f00` (`u8`, `sb`), `f02` (`u8`, `sb`), `f03` (`u8`, `sb`), `f04` (`u8`, `sb`), `f0E` (`u8`, `sb`) and `f0F` (`u8`, `sb`); `spawn_entry` (`lhu`, single reader function) and `*(u32 *)((u8 *)rec + 0x308) = PS1_A(owner)` (`sw` over `u16 f308`/`f30A`) stay raw.
 - `Stg_cue_player_idle`, `Stg_cue_player_walk_neg_z_30_ticks`, `Stg_cue_player_walk_pos_z` and `Stg_cue_player_clear_script_bytes`: `((PL_WORK *)rec)` reusing `f448` (`u8`, +0x448 `sb`), `savedFix.z` (`s32`, +0x430 `lw`/`sw`), `f168` (`u8`, +0x168 `sb`) and `f169` (`u8`, +0x169 `sb`).
 
-Kept raw (26 remaining `PS1-layout` lines):
+Kept raw (30 remaining `PS1-layout` lines):
 - The 2 FAKEMATCH bodies untouched (`Stg_lake_trigger_row_reached` F1 and `Stg_turn_z_variant_update` frame-pad, 9 `PS1-layout` lines); 0 `NON_MATCHING`, 0 `INCLUDE_ASM`, 2 `D_800B51C4` lines (comment + inside FAKEMATCH `Stg_lake_trigger_row_reached`), 0 `D_8009884C` lines.
 - `Stg_lake_step_spawn_waves`: `*(s8 *)active_object` and `*(s8 *)ending_object` (`lb` vs `u8 StgRec.f00`, 2 lines).
 - `Stg_lake_finish_spawn_waves`, `Stg_lake_wait_encounter_cue` and `St0b_spawn_kind_12_actor`: `*(u16 *)(... + 0x44/0x46/0x48) = 0` (`PL_WORK` has `StgPos32 ang` at +0x44 and `StgRec.vel_x/y/z` are `s16` with no `s16` reader in the file -> `cast-sign`, 9 lines).
 - `Stg_lake_wait_encounter_cue` and `Stg_health_bar_lock_if_alive`: `*(s16 *)D_800C1C84 = 0` and `*(u16 *)D_800C1C84 = 0xFFFF` (`D_800C1C84` is `extern u32[]` across `main`/`st0b`, 2 lines).
+- `Stg_spawn_lake_encounter_actor`: the four byte stores `((u8 *)rec)[0xC]` / `((u8 *)rec)[0xD]` (from `u8 StgSpawnEnt.f4/f5` and the `u8` arrays `St0b_encounter_kind_32_bytes_0C/0D`) stay raw: `StgRec.f0C`/`f0D` are `s8`, and a store whose destination field differs in signedness from the `u8` source stays raw even when the bytes match; signed `lb` readers elsewhere do not authorize it (m7-subrec82 r1 review #1, restored by m7-subrec82fix1 r1, 4 lines).
 - `Stg_spawn_lake_encounter_actor`: `spawn_entry` comment (`lhu`, 1 reader) and `*(u32 *)((u8 *)rec + 0x308)` (`sw` over `u16 f308`/`f30A`, 2 lines).
 - `D_80098934` display-buffer comment (1 line) and `Stg_stage_start_setup_cue_script` `p += 0x14` owner-extent stride passed to `Scene_spawn_record` (1 line).
