@@ -307,7 +307,7 @@ void Title_open_message_05_and_release_actor(TitleCtl *hdr) {
 
     obj = (StgRec *)h;
     if (obj->f10 == 0) {
-        *(u8 *)((u8 *)PS1_P(u8, D_80137DA0) + 0x448) = 0x81; /* PS1-layout: byte at +0x448 of the stage record */
+        PS1_P(PL_WORK, D_80137DA0)->f448 = 0x81;
         func_80053A08(0, 5);
         linked_record = PS1_P(u8, obj->f24);
         if (*linked_record & 1) {
@@ -882,8 +882,8 @@ void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
    Title_cue_three_actors_reset_then_start). */
 void Title_cue_three_actors_state_2(TitleCtl *hdr) {
     u32 s1 = ((StgRec *)hdr)->f34;
-    u32 s2 = *(u32 *)&((StgRec *)hdr)->f38; /* PS1-layout */
-    u32 s0 = *(u32 *)&((StgRec *)hdr)->f38.z; /* PS1-layout */
+    u32 s2 = hdr->f38;
+    u32 s0 = hdr->f3C;
 
     if (((StgRec *)hdr)->f10 == 0) {
         St05_set_stage_5_entry_request(1);
@@ -911,10 +911,8 @@ void Title_cue_request_entry_3_actors_f08_2(TitleCtl *hdr) {
     StgRec *record_2C;
 
     record_34 = PS1_P(StgRec, ctl->f34);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    record_38 = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x38));
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    record_3C = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x3C));
+    record_38 = PS1_P(StgRec, hdr->f38);
+    record_3C = PS1_P(StgRec, hdr->f3C);
     record_2C = PS1_P(StgRec, ctl->f2C);
     if (ctl->f10 == 0) {
         St05_set_stage_5_entry_request(3);
