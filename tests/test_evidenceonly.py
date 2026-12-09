@@ -377,8 +377,10 @@ def test_prose_punctuation_after_supported_name(text, check, tmp_path, monkeypat
 TOKEN_END = {  # end char -> (supported?, token suffix as read)
     '.': (True, ''), '/': (False, '/'), '-': (False, '-'), 'x': (False, 'x'), '_': (False, '_'), '9': (False, '9'),
 }
+# (stem, unsupported token prefix as read, supported check): a bare `claimslint.py` + suffix keeps its bare form (only a
+# complete `name.py` is read as `tools/name.py`).
 TOKEN_STEMS = [('make check', 'make check', 'make check'), ('tools/claimslint.py', 'tools/claimslint.py', 'claimslint'),
-               ('claimslint.py', 'tools/claimslint.py', 'claimslint')]
+               ('claimslint.py', 'claimslint.py', 'claimslint')]
 
 
 def _review(tmp_path, body):
