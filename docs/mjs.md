@@ -176,13 +176,16 @@ gate whose revision has a code-only snapshot runs as two jobs ("Gate routing").
 ### Gate routing
 
 (m7-gatecode1, user 2026-12-02 16:5x and 2026-12-09 08:4x.) `make check` reads the disc (the archive byte-compare, the disc
-verify), so a **commit** gate always runs home, unchanged. A **tip** or **final** gate whose revision has a code-only snapshot
-(its own revision snapshot, else the split snapshot of its split digest) is two jobs, both printed with their IDs:
+verify), so it runs in a home job; a gate's checks that read only code may run on the code-only route. A **commit** gate
+whose revision has a code-only snapshot is one code-only job of `make check`'s code parts (plus a home half for the brief's
+`--also` commands), unless the commit touches a packer input ("Commit gates" below). A **tip** or **final** gate whose
+revision has a code-only snapshot (its own revision snapshot, else the split snapshot of its split digest) is two jobs, both
+printed with their IDs:
 
 | half | route | checks |
 |---|---|---|
 | home | `--home-only`, the kind's size | `make check` (whole), `make hygiene` (its `untested_functional.py` reads LOGO's `build/us/logo.ld`), the pytest files `config/gate_pytest.tsv` does not class `farm`, `make mergetests-range`, every `--also` command, and for `final` `make pc-test` and `make pc-san-test` |
-| code | `--code-only`, `-c 4 -m 8G -t 1h`; MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
+| code | `--code-only`, `gate.py` `CODE_SIZES`: `-c 4 -m 8G -t 20m` (a commit gate's code job `-t 15m`); MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
 
 A check that is not on the code list (an `--also` command included) stays home: nothing unclassified leaves home. Without a
 snapshot, or when the check list names LOGO, the gate is one home job as before, with a `gate: route: home (...)` line saying why.
@@ -197,7 +200,14 @@ the full home `make check` as before, and so does a revision without a matching 
 `config/overlays.us.yaml`, `config/disc.us.yaml`, `config/check.us.sha1`, `src/logo/`, `config/splat.us.logo.yaml`,
 `config/symbols.us.logo*`, `config/units.us.yaml`, `config/compilers.yaml`, `tools/maspsx/`, `tools/maspsx-patches/`,
 `configure.py` and `Makefile` (the archive and disc edges' implicit inputs in `configure.py`, LOGO's sources and build
-settings, the recipe), plus the headers LOGO's sources include at that revision, transitively (`gate.py` `logo_headers()`).
+settings, the recipe), plus LOGO's per-revision inputs (`gate.py` `logo_inputs()`, m7-gatecode1fix2): the headers and
+assembler includes LOGO's sources pull in, transitively (`logo_headers()`: `#include "x"` and `.include "x"`), every
+`include/*.inc` (`macro_includes()`: `configure.py` makes each a dependency of every assembled object, LOGO's too), and the
+tool scripts `configure.py`'s build graph uses, read from its own text, never a hand list (`configure_tools()`: each
+module-level `tools/...py` constant such as `PSXEXE`, which packages LOGO's SLUS_006.03, `MASPSX`, `MERGEDEPS`,
+`EXTERN_ABSOLUTE`, `SPLAT`; each module it imports at module level from `tools/`; and the `tools/` modules those import). A
+`configure.py` that does not parse sends every commit home. `tests/test_gatecode.py` fails when `configure.py` names a tool
+or `.inc` the classifier misses (its function-local, non-LOGO imports and mentions are listed there with their reasons).
 The commit's paths are its diff against its first parent. The full `make check` stays required in the home half of every
 tip and final gate, so a residual difference is caught at the tip at the latest. `tools/commitorder.py` (the pre-commit
 hook) and `tools/commitgate.py` (reportlint [H6]) accept a code-only commit gate at a SHA only when its job argv is exactly
