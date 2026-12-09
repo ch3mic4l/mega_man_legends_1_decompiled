@@ -5619,12 +5619,12 @@ void St0b_step_timed_matrix_spin(StgRec *rec) {
     case 0:
         *(s16 *)((u8 *)fx + 0x28) = 0x300; /* PS1-layout */
         *(s16 *)((u8 *)fx + 0x18) = 0x300; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x20) = scale * 0xC + rsin(ang) / 32; /* PS1-layout */
+        fx->f20 = scale * 0xC + rsin(ang) / 32;
         break;
     case 1:
         *(s16 *)((u8 *)fx + 0x28) = 0x200; /* PS1-layout */
         *(s16 *)((u8 *)fx + 0x18) = 0x200; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x20) = scale * 0x10 + rcos(ang) / 16; /* PS1-layout */
+        fx->f20 = scale * 0x10 + rcos(ang) / 16;
         break;
     case 2:
         *(s16 *)((u8 *)fx + 0x28) = 0x300; /* PS1-layout */
@@ -5650,7 +5650,7 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
     u32 st;
     u8 next; /* formlint: local `next` as u32 would give 27 differing lines, 280 -> 276 B, as s32 27 differing lines, 280 -> 276 B */
 
-    *(s32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    ((StgFx *)rec)->f18 = 0x1000;
     ((StgMove *)rec)->fix.y = 0x1000;
     ((StgMove *)rec)->fix.w = 0x1000;
     st = rec->state;
@@ -5664,12 +5664,12 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
     case 0:
         *(s16 *)((u8 *)rec + 0x28) = 0x300; /* PS1-layout; matching form: the +0x28 scale halfword is stored before +0x18 in every arm (reversed pairs change the codegen) */
         rec->pos.z = 0x300;
-        *(s16 *)((u8 *)rec + 0x20) = st * 0xC; /* PS1-layout */
+        ((StgFx *)rec)->f20 = st * 0xC;
         break;
     case 1:
         *(s16 *)((u8 *)rec + 0x28) = 0x200; /* PS1-layout */
         rec->pos.z = 0x200;
-        *(s16 *)((u8 *)rec + 0x20) = st * 0x10; /* PS1-layout */
+        ((StgFx *)rec)->f20 = st * 0x10;
         break;
     case 2:
         *(s16 *)((u8 *)rec + 0x28) = 0x300; /* PS1-layout */
@@ -5682,7 +5682,7 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
         }
         *(s16 *)((u8 *)rec + 0x28) = 0x300; /* PS1-layout */
         rec->pos.z = 0x300;
-        *(s16 *)((u8 *)rec + 0x20) = St0b_spinning_effect_y_scales[rec->f09] * 0x10; /* PS1-layout */
+        ((StgFx *)rec)->f20 = St0b_spinning_effect_y_scales[rec->f09] * 0x10;
         break;
     }
     RotMatrixY((u32)rec->f09 << 7, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
