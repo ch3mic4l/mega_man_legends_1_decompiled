@@ -1398,3 +1398,18 @@ have been exhausted. Opcode evidence: MJS `261208-223710-8d7993` at `cfc1a65e9a`
 - Existing view anchors, comment/type tags, codegen-warning sites, callee owner
   extents, the six FAKEMATCH markers, four NON_MATCHING blocks, four INCLUDE_ASM
   lines, ten D_800B51C4 lines and the three astramax2 bodies remain unchanged.
+### m7-subrec68 r1
+
+Second sub-record typing pass over `src/ovl/st1a/text_8010C530.c` (first pass m7-subrec20 r1). No new type, field or name; one site now uses a
+field that already exists, in the form its sibling copies use on mml1-1.0 (`PS1-layout` 84 -> 83):
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a` site | `Stg_actor_dash_until_blocked`: `(s16 *)&rec->pos` | existing field (`StgRec.pos`, `StgPos` at +0x14) | m7-subrec68 r1: was `(s16 *)((u8 *)rec + 0x14)`; Camera_set_shake_from_distance reads the x/y/z halfwords of that position, inside `StgPos`. As st09 `text_8010A13C.c` and st14 `text_80108290.c` (same function) and st1a `text_8011C870.c`. (`src/ovl/st1a/text_8010C530.c`) |
+
+Kept raw: `Stg_ground_obj_mode2_fire_shot`'s `*(u16 *)(spawned + 0x64)` (typed as `StgRec.f64` in 5291c0a780, back to raw in d987ce5ed7: the original view is `u16`, the field `s16`, subreclint `cast-sign`, though st09 types it). With sibling evidence (no new evidence over m7-subrec20 r1): the 0x308 group of `Stg_interactive_object_run` (word over f30C/f30E at +4,
+`lh` of the u16 f31E at +0x16, the word store over f320.vx/vy, extents at +8 and +0x18; st00, st09, st0e, st13, st14, st1d keep the same lines raw); the
+word reads at 0x358/0x35C/0x368/0x378 (st09, st13, st14 keep them raw); the `VECTOR` view at +0x1C (st09); the extents at +0x398, +0x370, +0x380,
++0x328, +0x360, +0x388, +0x4E0 and the tracks/text-cursor tails at +0x348 passed to callees; the `StgScale`-area halfword at 0x15A; the s16 at 0x384
+(one reader); `*((s8 *)rec + 0x73)` (`lb` of the u8 f73); the typed tail views (casts keep their tag by convention); the layout comment blocks;
+the FUNCTIONAL/FAKEMATCH bodies and `D_80098844` descriptor bytes.

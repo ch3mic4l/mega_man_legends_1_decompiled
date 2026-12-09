@@ -8110,7 +8110,7 @@ void Stg_message_event_step(StgRec *obj) {
     switch (obj->state) {
     case 0:
         pl->f09 = 0x10;
-        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         obj->state = obj->state + 1;
         break;
     case 1:
@@ -8126,7 +8126,7 @@ void Stg_message_event_step(StgRec *obj) {
         if (func_8003A13C() == 0) {
             pl->f184 = 0;
             pl->f09 = 0;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->f08 = 1;
             obj->f09 = 0;
             obj->state = 0;
@@ -8158,7 +8158,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
     switch (obj->state) {
     case 0:
         pl->f09 = 0x10;
-        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         obj->state++;
         break;
     case 1:
@@ -8187,7 +8187,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         break;
     case 4:
         pl->f09 = 0x11;
-        *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+        pl->f0A = 0;
         obj->state++;
         break;
     case 5:
@@ -8216,7 +8216,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
@@ -8234,7 +8234,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
@@ -8253,7 +8253,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
     case 21:
         if (func_8003A13C() == 0) {
             pl->f09 = 0;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             pl->f184 = 0;
             obj->f08 = 1;
             obj->f09 = 0;
@@ -8287,7 +8287,7 @@ void Stg_chance_event_step(StgRec *obj) {
         pl->fBD |= 0x40;
         if (Actor_has_weapon_action((s8 *)pl) == 0) {
             pl->f09 = 0x10;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
@@ -8325,7 +8325,7 @@ void Stg_chance_event_step(StgRec *obj) {
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             func_8005382C(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
@@ -8347,14 +8347,14 @@ void Stg_chance_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             func_8005382C(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
     case 16:
         if (!(D_80098A58 & 0x08000000) && (pl->fA7 < 0)) {
             pl->f09 = 0x10;
-            *(u8 *)((u8 *)pl + 0xA) = 0; /* PS1-layout */
+            pl->f0A = 0;
             obj->state++;
         }
         break;
@@ -8450,7 +8450,7 @@ void Stg_chance_event_step(StgRec *obj) {
         if (func_8003A13C() == 0) {
             if (!(obj->f0C & 8)) {
                 pl->f09 = 0x10;
-                *(u8 *)((u8 *)pl + 0xA) = 2; /* PS1-layout */
+                pl->f0A = 2;
                 pl->f184 = 0;
                 pl->fBD &= 0xBF;
             }
@@ -8739,14 +8739,14 @@ void Stg_award_a_turn(StgRec *rec) {
     case 2:
         /* NEEDED signed byte: removing the cast changes 1 line. */
         if ((s8)rec->f0F != rec->f0B) {
-            *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
+            ((St05Orb *)rec)->m[0] = 0x1000;
+            ((St05Orb *)rec)->m[1] = 0;
+            ((St05Orb *)rec)->m[2] = 0x1000;
+            ((St05Orb *)rec)->m[3] = 0;
+            ((St05Orb *)rec)->m[4] = 0x1000;
+            ((St05Orb *)rec)->m[5] = 0;
+            ((St05Orb *)rec)->m[6] = 0;
+            ((St05Orb *)rec)->m[7] = 0;
             table_index = rec->f0B & 7;
             matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
             /* NEEDED signed lh: removing the cast changes 8 lines, 420 -> 416 B. */
@@ -8768,7 +8768,7 @@ void Stg_award_a_turn(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             rec->f09 = 0;
             rec->state = 0;
-            *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+            ((St05Orb *)rec)->f48 = 0;
         }
         break;
     }
@@ -8817,14 +8817,14 @@ void Stg_award_a_part_pose(StgRec *obj) {
 
     k = obj->f0B & 7; /* read before the matrix stores, for the match */
     m = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+    ((St05Orb *)obj)->m[0] = 0x1000;
+    ((St05Orb *)obj)->m[1] = 0;
+    ((St05Orb *)obj)->m[2] = 0x1000;
+    ((St05Orb *)obj)->m[3] = 0;
+    ((St05Orb *)obj)->m[4] = 0x1000;
+    ((St05Orb *)obj)->m[5] = 0;
+    ((St05Orb *)obj)->m[6] = 0;
+    ((St05Orb *)obj)->m[7] = 0;
     /* NEEDED (formlint): cast `(s16)` removed (expression): 2 differing lines, size 140 -> 136 B. */
     RotMatrixZ((s16)St05_award_a_roll_angles[k] >> 2, m);
     RotMatrixY((s32)((u32)obj->f0B << 6), m);
@@ -8873,17 +8873,17 @@ void Stg_award_a_part_move(StgRec *obj) {
             child->f09 = 0;
             *(s32 *)((u8 *)child + 0x48) = 0; /* PS1-layout */
             *(s32 *)((u8 *)child + 0x4C) = 0; /* PS1-layout */
-            func_8002F9C4((u8 *)child, (u8 *)child + 3); /* PS1-layout */
+            func_8002F9C4((u8 *)child, &child->f03);
             /* matching: the matrix is initialised word by word in this order (typed matrix entries change 26 listing lines and the size) */
             cm = (MATRIX *)((u8 *)child + 0x18); /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x18) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)child + 0x34) = 0; /* PS1-layout */
+            ((St05Orb *)child)->m[0] = 0x1000;
+            ((St05Orb *)child)->m[1] = 0;
+            ((St05Orb *)child)->m[2] = 0x1000;
+            ((St05Orb *)child)->m[3] = 0;
+            ((St05Orb *)child)->m[4] = 0x1000;
+            ((St05Orb *)child)->m[5] = 0;
+            ((St05Orb *)child)->m[6] = 0;
+            ((St05Orb *)child)->m[7] = 0;
             RotMatrixX(0, cm);
             RotMatrixY((s32)((u32)child->f0B << 6), cm);
             RotMatrixZ(0, cm);
@@ -8891,14 +8891,14 @@ void Stg_award_a_part_move(StgRec *obj) {
             return;
         }
         /* matching: word-wise matrix initialisation as above (typed entries change 26 listing lines and the size) */
-        *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
-        *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+        ((St05Orb *)obj)->m[0] = 0x1000;
+        ((St05Orb *)obj)->m[1] = 0;
+        ((St05Orb *)obj)->m[2] = 0x1000;
+        ((St05Orb *)obj)->m[3] = 0;
+        ((St05Orb *)obj)->m[4] = 0x1000;
+        ((St05Orb *)obj)->m[5] = 0;
+        ((St05Orb *)obj)->m[6] = 0;
+        ((St05Orb *)obj)->m[7] = 0;
         am = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
         /* NEEDED (formlint): cast `(s16)` removed (expression): 1 differing line. */
         RotMatrixZ((s16)St05_award_a_roll_angles[child->f0B & 7], am);
@@ -8981,7 +8981,7 @@ void Stg_award_b_init(StgRec *obj) {
     obj->f00 |= 6;
     scene_flag = obj->f38.w;
     obj->f38.w = 0;
-    *(s32 *)(r + 0x44) = scene_flag; /* PS1-layout */
+    ((St05Orb *)obj)->f44 = scene_flag;
     func_8002F9C4(r, &obj->f03);
     /* the matrix is initialised word by word (including the alignment halfword and translation words); component stores grow the function 164 -> 184 bytes */
     *(s32 *)(r + 0x18) = 0x1000; /* PS1-layout */
@@ -9202,7 +9202,7 @@ void Stg_group_release_members(StgRec *obj) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 32 differing lines, size 176 -> 156 B. */
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
-    for (i = 0; i < St05_route_group_counts[((u8 *)obj)[3] /* PS1-layout: record header byte 3 */].count; i++) {
+    for (i = 0; i < St05_route_group_counts[obj->f03].count; i++) {
         func_800318D8(PS1_P(u8, St05_route_group_actors[i]));
     }
     Pool_defer_classE0_free((u8 *)obj);
@@ -9221,7 +9221,7 @@ void Stg_route_group_unpack_slots(u8 *record_bytes) {
     u32 word;
 
     word = 0;
-    for (i = 0; i < St05_route_group_counts[record_bytes[3] /* PS1-layout: record header byte 3 */].count; i++) {
+    for (i = 0; i < St05_route_group_counts[((StgRec *)record_bytes)->f03].count; i++) {
         if ((i & 3) == 0) {
             word = ((u32 *)(record_bytes + 0x14))[i >> 2]; /* PS1-layout */
             St05_route_group_pool_indices[i] = word;
@@ -9564,7 +9564,7 @@ void St05_init_scaled_model_on_ground(StgRec *obj) {
 
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, NULL);
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+    ((St05Orb *)obj)->m[0] = 0x1000;
     obj->f20 = 0x1000;
     obj->f28 = 0x1000;
     obj->f1C = 0;
@@ -9581,8 +9581,8 @@ void St05_init_scaled_model_on_ground(StgRec *obj) {
     obj->f40 = 0x808080;
     obj->f38.y = h - 0xA;
     obj->f10 = PS1_A(St05_scaled_model_on_ground_reach_box);
-    *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout: f48 and f4A together */
-    *(u32 *)((u8 *)obj + 0x4C) = 0; /* PS1-layout: f4C and f4E together */
+    ((St05Orb *)obj)->f48 = 0;
+    ((St05Orb *)obj)->f4C = 0;
     obj->f09 = 0;
     obj->f08++;
 }
