@@ -1,8 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc data chunk. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.data.chunk-le32-1"
   kind: "baseline"
@@ -12,7 +13,7 @@
   function: "le32"
   text: "line +1: `return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);` offsets a byte view of a record (`p[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "57cff17792ad2c4bb89867ba5b6bd2377bae7f1fc5a063738800df8be25d0984"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.data.chunk-pc_data_kind_of-1"
   kind: "baseline"
@@ -22,7 +23,7 @@
   function: "pc_data_kind_of"
   text: "line +14: `leaf = p + 1;` offsets a byte view of a record (`p + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "f1732dc6692e71b5671462db35a59de81bfba11c2afb6f4bf87e6708edc3fd32"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.data.chunk-pc_data_kind_of-2"
   kind: "baseline"
@@ -32,7 +33,7 @@
   function: "pc_data_kind_of"
   text: "line +23: `if (dot == NULL || dot == leaf || dot[1] == 0) {` offsets a byte view of a record (`dot[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "f1732dc6692e71b5671462db35a59de81bfba11c2afb6f4bf87e6708edc3fd32"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.data.chunk-pc_data_kind_of-3"
   kind: "baseline"
@@ -42,7 +43,7 @@
   function: "pc_data_kind_of"
   text: "line +27: `n = strlen(dot + 1);` offsets a byte view of a record (`dot + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "f1732dc6692e71b5671462db35a59de81bfba11c2afb6f4bf87e6708edc3fd32"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.data.chunk-pc_data_load_bytes-1"
   kind: "baseline"
@@ -52,7 +53,7 @@
   function: "pc_data_load_bytes"
   text: "line +19: `csize = le32(h + 4);` offsets a byte view of a record (`h + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "c5bd2e9559060eaa4bba943b3dee2e8c7b3465e70742dc287e1b9481121776ee"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.data.chunk-pc_data_load_bytes-2"
   kind: "baseline"
@@ -62,7 +63,7 @@
   function: "pc_data_load_bytes"
   text: "line +20: `sectors = le32(h + 8);` offsets a byte view of a record (`h + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "c5bd2e9559060eaa4bba943b3dee2e8c7b3465e70742dc287e1b9481121776ee"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.data.chunk-pc_data_load_bytes-3"
   kind: "baseline"
@@ -72,5 +73,5 @@
   function: "pc_data_load_bytes"
   text: "line +21: `param = le32(h + 12);` offsets a byte view of a record (`h + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "c5bd2e9559060eaa4bba943b3dee2e8c7b3465e70742dc287e1b9481121776ee"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"

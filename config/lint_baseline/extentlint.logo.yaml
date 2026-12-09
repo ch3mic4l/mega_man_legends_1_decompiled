@@ -1,8 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # logo. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-logo-Logo_main-1"
   kind: "baseline"
@@ -12,25 +13,5 @@
   function: "Logo_main"
   text: "line +11: `PutDrawEnv((u8 *)Logo_cur_buf + 0x14);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "1e0c46cd57ebb10310f9de647fac4ba629a4b7b81b89bbe5247d09694cc04d69"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
-  ruling: "user 2026-11-26 Baseline them"
-- id: "bl-extentlint-logo-Logo_system_init-1"
-  kind: "baseline"
-  tool: "extentlint"
-  rule: "LINT"
-  file: "src/logo/main.c"
-  function: "Logo_system_init"
-  text: "Logo_system_init: `extern RECT D_80059B1C;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_80059B1C[];`, or the record type's array) and pass the array"
-  body_sha256: "14203a8a6a87d29595fa0927c5d1bd850e1f3cfdfc18c1c035d226321cc7fd71"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
-  ruling: "user 2026-11-26 Baseline them"
-- id: "bl-extentlint-logo-Logo_scene_launch-1"
-  kind: "baseline"
-  tool: "extentlint"
-  rule: "LINT"
-  file: "src/logo/main_80011A64.c"
-  function: "Logo_scene_launch"
-  text: "Logo_scene_launch: `extern LogoDrMode D_80059B4C;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_80059B4C[];`, or the record type's array) and pass the array"
-  body_sha256: "37f436e7bc72c1aecf38731a87230bf5d51112dd4c63b5ac658e4e93aa1a2002"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"

@@ -1,8 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc cd cd_exe. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.cd.cd_exe-le32-1"
   kind: "baseline"
@@ -12,7 +13,7 @@
   function: "le32"
   text: "line +1: `return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);` offsets a byte view of a record (`p[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "57cff17792ad2c4bb89867ba5b6bd2377bae7f1fc5a063738800df8be25d0984"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cd.cd_exe-pc_exe_parse-1"
   kind: "baseline"
@@ -22,7 +23,7 @@
   function: "pc_exe_parse"
   text: "line +10: `h->bss_size = le32(file + 0x2C);` offsets a byte view of a record (`file + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "669d2d4378f2bdd0d9ae57717e3f4a35de0ede95dbbe64b1d89eca49e46db031"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cd.cd_exe-pc_exe_parse-2"
   kind: "baseline"
@@ -32,7 +33,7 @@
   function: "pc_exe_parse"
   text: "line +11: `h->sp = le32(file + 0x30);` offsets a byte view of a record (`file + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "669d2d4378f2bdd0d9ae57717e3f4a35de0ede95dbbe64b1d89eca49e46db031"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cd.cd_exe-pc_exe_parse-3"
   kind: "baseline"
@@ -42,7 +43,7 @@
   function: "pc_exe_parse"
   text: "line +5: `h->pc0 = le32(file + 0x10);` offsets a byte view of a record (`file + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "669d2d4378f2bdd0d9ae57717e3f4a35de0ede95dbbe64b1d89eca49e46db031"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cd.cd_exe-pc_exe_parse-4"
   kind: "baseline"
@@ -52,7 +53,7 @@
   function: "pc_exe_parse"
   text: "line +6: `h->gp0 = le32(file + 0x14);` offsets a byte view of a record (`file + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "669d2d4378f2bdd0d9ae57717e3f4a35de0ede95dbbe64b1d89eca49e46db031"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cd.cd_exe-pc_exe_parse-5"
   kind: "baseline"
@@ -62,7 +63,7 @@
   function: "pc_exe_parse"
   text: "line +7: `h->text_addr = le32(file + 0x18);` offsets a byte view of a record (`file + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "669d2d4378f2bdd0d9ae57717e3f4a35de0ede95dbbe64b1d89eca49e46db031"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cd.cd_exe-pc_exe_parse-6"
   kind: "baseline"
@@ -72,7 +73,7 @@
   function: "pc_exe_parse"
   text: "line +8: `h->text_size = le32(file + 0x1C);` offsets a byte view of a record (`file + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "669d2d4378f2bdd0d9ae57717e3f4a35de0ede95dbbe64b1d89eca49e46db031"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.cd.cd_exe-pc_exe_parse-7"
   kind: "baseline"
@@ -82,5 +83,5 @@
   function: "pc_exe_parse"
   text: "line +9: `h->bss_addr = le32(file + 0x28);` offsets a byte view of a record (`file + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "669d2d4378f2bdd0d9ae57717e3f4a35de0ede95dbbe64b1d89eca49e46db031"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"

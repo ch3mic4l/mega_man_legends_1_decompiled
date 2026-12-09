@@ -1,8 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc functest Mesh_draw_sequential_colours. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-pc.functest.Mesh_draw_sequential_colours-put_rec-1"
   kind: "baseline"
@@ -12,7 +13,7 @@
   function: "put_rec"
   text: "put_rec: `r->idx[1] << 8` shifts a u8 (promoted to signed int: a negative or too large value is undefined behavior): write `(u32)r->idx[1] << 8`"
   body_sha256: "5d5ab8aaf4597d9d0a2c58571f11ca71d5ea825e9743bd7c5f5c0aad2289b54b"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.functest.Mesh_draw_sequential_colours-put_rec-2"
   kind: "baseline"
@@ -22,5 +23,5 @@
   function: "put_rec"
   text: "put_rec: `r->idx[2] << 16` shifts a u8 (promoted to signed int: a negative or too large value is undefined behavior): write `(u32)r->idx[2] << 16`"
   body_sha256: "5d5ab8aaf4597d9d0a2c58571f11ca71d5ea825e9743bd7c5f5c0aad2289b54b"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"

@@ -1,8 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported on master at 13ba1061d170d7a4301079011e6fa69fc97b8bde that the census before it carried there
+# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # main game_8001DDE4. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 13ba1061d170d7a4301079011e6fa69fc97b8bde --tool extentlint --rekey --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-main.game_8001DDE4-Camera_build_eye-1"
   kind: "baseline"
@@ -11,6 +12,6 @@
   file: "src/main/game_8001DDE4.c"
   function: "Camera_build_eye"
   text: "line +21: `D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;` offsets a byte view of a record (`t + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
-  body_sha256: "78022c2d3c6e9e9b01530959a2e926bfa384fcf8dc43c4ae3970a078b99d4d2f"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  body_sha256: "7804975a1e260298efcdc980f0cd50d45e4ce774a999ab18898d4ad514681e18"
+  base: "13ba1061d170d7a4301079011e6fa69fc97b8bde"
   ruling: "user 2026-11-26 Baseline them"
