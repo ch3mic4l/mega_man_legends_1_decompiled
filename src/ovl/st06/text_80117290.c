@@ -51,7 +51,7 @@ typedef struct {
 } St06TileVertexRow;
 PS1_LAYOUT(St06TileVertexRow, 0xC);
 /* Eight-byte cell-table rows: Stg_route_check_entry and Stg_route_update_speed
- * read +0/+1/+2 with lbu. The remaining bytes are not typed here. */
+ * read +0/+1/+2 with lbu (Stg_track_actor_turn_corner +2 too). The remaining bytes are not typed here. */
 typedef struct {
     u8 f00;
     u8 f01;
@@ -2548,7 +2548,7 @@ void Stg_track_actor_turn_corner(StgRec *rec, u32 dispatch_arg) {
     rec->fDE = rec->fDE + ((rec->vel_x * 3) >> 5);
     if (rec->fDE > 0x400) {
         rec->fDE = rec->fDE - 0x400;
-        if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
+        if (PS1_P(St06TrackCellRow, rec->fCC)[rec->fDA].f02 & 0x10) {
             side = -1;
             /* NEEDED: caching the three dir reads gives 22 differing lines, 488 / 508 B. */
             rec->f56 = ((cell->dir << 10) + 0xC00) & 0xFFF;
@@ -2732,9 +2732,9 @@ void Stg_route_update_speed(u8 *record_bytes) {
     s32 braking_distance;
     u32 row_mode;
 
-    distance_sum = abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8] - 0x40) * 512) - obj->pos.x);
-    distance_sum += abs(((PS1_P(u8, obj->fCC)[obj->fDA * 8 + 1] - 0x40) * 512) - obj->pos.z);
-    row_mode = PS1_P(u8, obj->fCC)[obj->fDA * 8 + 2];
+    distance_sum = abs(((PS1_P(St06TrackCellRow, obj->fCC)[obj->fDA].f00 - 0x40) * 512) - obj->pos.x);
+    distance_sum += abs(((PS1_P(St06TrackCellRow, obj->fCC)[obj->fDA].f01 - 0x40) * 512) - obj->pos.z);
+    row_mode = PS1_P(St06TrackCellRow, obj->fCC)[obj->fDA].f02;
     route = &((St06RouteRec *)obj)->route; /* early addiu t1, a2, 0xcc; leaf function, no call (D7 R1) */
     obj->fE0 = distance_sum + 0x1FF;
     if (flags & 4) {
