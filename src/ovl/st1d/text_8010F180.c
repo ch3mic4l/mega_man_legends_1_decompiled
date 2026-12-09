@@ -143,6 +143,7 @@ extern u32 St1d_actor_reaction_alt_handlers[];
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
 void Stg_actor_reaction_step_alt(StgRec *obj) {
     u8 *rec;
+    St1dColor64 *channels;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
     s32 red;
     s32 green;
@@ -150,11 +151,12 @@ void Stg_actor_reaction_step_alt(StgRec *obj) {
 
     PS1_FN(StgFn, St1d_actor_reaction_alt_handlers[obj->state])(obj);
     rec = (u8 *)obj; /* PS1-layout: bytes at +0x64..0x66 */
+    channels = (St1dColor64 *)((u8 *)obj + 0x64); /* PS1-layout */
     hold = *(s8 *)&obj->f387;
     if (hold == 0) {
-        red = rec[0x64] & 0x1F; /* PS1-layout */
-        green = rec[0x65] & 0x1F; /* PS1-layout */
-        blue = rec[0x66] & 0x1F; /* PS1-layout */
+        red = channels->f0 & 0x1F;
+        green = channels->f1 & 0x1F;
+        blue = channels->f2 & 0x1F;
         obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
         rec[0x64] = rec[0x64] - 4; /* PS1-layout */
         rec[0x65] = rec[0x65] - 4; /* PS1-layout */
