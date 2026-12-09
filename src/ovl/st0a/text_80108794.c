@@ -1417,7 +1417,7 @@ void Stg_shooter_run(StgRec *r) {
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = *(StgPos *)((u8 *)r + 0x320); /* PS1-layout */
+    ((StgMove *)r)->rot2 = *(StgPos *)&r->f320; /* PS1-layout: an SVECTOR read as a StgPos */
     r->f15E = 0x4210;
     PS1_FN(StgFn, St0a_shooter_handlers[r->f08])(r);
     Memory_copy_words((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
@@ -3317,16 +3317,16 @@ s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
  * parameter is unused. */
 s8 St0a_woods_boss_pick_next_attack(StgRec *r, u8 *unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 *blk = (u16 *)((u8 *)r + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)r + 0x440); /* PS1-layout */
 
     if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(r))) {
         /* pl->fC0 read again, as the original does: one local of the field's own type gives 10 differing lines, 108 -> 100 B (formlint) */
-        if ((*(u16 *)(PS1_P(u8, pl->fC0) + 0x442) & 0xF) < 6U) { /* PS1-layout */
+        if ((PS1_P(StgWoodsBossBlk, pl->fC0 + 0x440)->f2 & 0xF) < 6U) { /* PS1-layout: the held record's woods boss block */
             return 4;
         }
         return 3;
     }
-    if ((blk[1] & 0xF) < 9U) {
+    if ((blk->f2 & 0xF) < 9U) {
         return 4;
     }
     return 3;
