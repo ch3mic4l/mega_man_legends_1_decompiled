@@ -618,17 +618,17 @@ void St0d_cue_place_pair_and_set_entry(StgRec *rec) {
         t->pos.x = 0xAE;
         t->pos.y = -0x18A;
         t->pos.z = -0x105;
-        ((StgPos32 *)((u8 *)t + 0x1C))->x = 0xAE0000; /* PS1-layout: the 16.16 position at +0x1C */
-        ((StgPos32 *)((u8 *)t + 0x1C))->y = 0xFE760000;
-        ((StgPos32 *)((u8 *)t + 0x1C))->z = 0xFEFB0000;
+        ((StgMove *)t)->fix.x = 0xAE0000;
+        ((StgMove *)t)->fix.y = 0xFE760000;
+        ((StgMove *)t)->fix.z = 0xFEFB0000;
         t->f56 = 0x400;
         t = PS1_P(StgRec, rec->f28);
         t->pos.x = 0x56;
         t->pos.y = -0x1DD;
         t->pos.z = -0x14B;
-        ((StgPos32 *)((u8 *)t + 0x1C))->x = 0x560000;
-        ((StgPos32 *)((u8 *)t + 0x1C))->y = 0xFE230000;
-        ((StgPos32 *)((u8 *)t + 0x1C))->z = 0xFEB50000;
+        ((StgMove *)t)->fix.x = 0x560000;
+        ((StgMove *)t)->fix.y = 0xFE230000;
+        ((StgMove *)t)->fix.z = 0xFEB50000;
         t->f56 = 0x400;
         St0d_set_boat_shop_entry_request(0, 2);
     }
@@ -656,9 +656,9 @@ void St0d_cue_place_boat_shop_actor(StgRec *rec) {
         t->pos.x = 0x84;
         t->pos.y = -0x1DD;
         t->pos.z = -0x104;
-        ((StgPos32 *)((u8 *)t + 0x1C))->x = 0x840000; /* PS1-layout: the 16.16 position at +0x1C */
-        ((StgPos32 *)((u8 *)t + 0x1C))->y = 0xFE230000;
-        ((StgPos32 *)((u8 *)t + 0x1C))->z = 0xFEFC0000;
+        ((StgMove *)t)->fix.x = 0x840000;
+        ((StgMove *)t)->fix.y = 0xFE230000;
+        ((StgMove *)t)->fix.z = 0xFEFC0000;
         t->f56 = 0x5C7;
         Scene_spawn_record(&PS1_RAM_REF(u8, D_8010C874));
     }
