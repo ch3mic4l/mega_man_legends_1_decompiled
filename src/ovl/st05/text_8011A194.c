@@ -8739,14 +8739,14 @@ void Stg_award_a_turn(StgRec *rec) {
     case 2:
         /* NEEDED signed byte: removing the cast changes 1 line. */
         if ((s8)rec->f0F != rec->f0B) {
-            *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
+            ((St05Orb *)rec)->m[0] = 0x1000;
+            ((St05Orb *)rec)->m[1] = 0;
+            ((St05Orb *)rec)->m[2] = 0x1000;
+            ((St05Orb *)rec)->m[3] = 0;
+            ((St05Orb *)rec)->m[4] = 0x1000;
+            ((St05Orb *)rec)->m[5] = 0;
+            ((St05Orb *)rec)->m[6] = 0;
+            ((St05Orb *)rec)->m[7] = 0;
             table_index = rec->f0B & 7;
             matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
             /* NEEDED signed lh: removing the cast changes 8 lines, 420 -> 416 B. */
@@ -8768,7 +8768,7 @@ void Stg_award_a_turn(StgRec *rec) {
         if (!(D_80098A58 & 0x08000000)) {
             rec->f09 = 0;
             rec->state = 0;
-            *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+            ((St05Orb *)rec)->f48 = 0;
         }
         break;
     }
