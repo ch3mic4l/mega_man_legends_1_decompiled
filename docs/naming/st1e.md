@@ -270,12 +270,12 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 ## m7-subrec113 r1: sub-record typing in `text.c` (first pass)
 
-One new file-local type; the other converted sites use fields of shared types (`TitleCtl` f38/f3C/f44/f48/f4C/f50 for the
-ending cues' scene-controller address words, `StgRec` f00/f02/f06/f0F for the kind-6 effect `Stg_start_scene_script` takes from
-`Pool_take_classC0_object`). PS1-layout tags 39 -> 16 (two of the 23 were comment-only tags on already typed `f1C` stores).
+No new type; the converted sites use fields of shared types (`TitleCtl` f38/f3C/f44/f48/f4C/f50 for the ending cues'
+scene-controller address words, `StgRec` f00/f02/f06/f0F for the kind-6 effect `Stg_start_scene_script` takes from
+`Pool_take_classC0_object`). PS1-layout tags 39 -> 24 (two of the 15 removed were comment-only tags on already typed `f1C` stores).
 Opcodes from the built st1e `text.c` object (MJS 261209-122309-70452b, at `97ef0b4547`).
 
-| Type / field | Offset | Readers (evidence) |
-|---|---|---|
-| `EndingVertexScriptEnt.id` (`u8`) | +0x0 of the 4-byte vertex-script entry the four `Ending_slot{5,6}_pair_{10,12}_script_cursor` words point at | `Stg_apply_slot5_vertex_pair_10` (`lbu a0,0(v0)`), `Stg_apply_slot6_vertex_pair_12` (`lbu a0,0(v0)`); also the `_12`/`_10` twins. Declared for the layout; their untagged `*PS1_P(u8, cursor)` reads are unchanged. |
-| `EndingVertexScriptEnt.ticks` (`s16`) | +0x2 | `Stg_step_slot5_vertex_scripts` (`lh a1,2(a0)`, `lh v0,2(a0)`, per cursor), `Stg_step_slot6_vertex_scripts` (the same). Same shape as st02's file-local `StgSeqEnt`. Byte 1 stays padding. |
+Kept raw: the vertex-script entry duration in `Stg_step_slot5_vertex_scripts` / `Stg_step_slot6_vertex_scripts`
+(`PS1_P_LOW(s16, cursor)[1]`, `lh` at +2, 8 tags). A file-local 4-byte entry type was tried (`342599ad72`) and reverted
+(`81506acebe`): its accesses go through `PS1_P_LOW` on a global cursor word, which `tools/subreclint.py` cannot map to a load,
+so neither field had two provable readers ([M33]; MJS 261209-124111-9880be, 2 findings).
