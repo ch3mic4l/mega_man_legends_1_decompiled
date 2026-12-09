@@ -1160,7 +1160,9 @@ STATIC_ASSERT(STG_OFF(StgSubCC, f16) == 0x16, stgsubcc_off_f16);
 typedef struct {
     u8 pad0[0x8];
     u8 f08;         /* 0x08 */
-    u8 pad9[0x9B];
+    u8 pad9[39];
+    u32 link30;     /* 0x30, address (PS1_P) of a linked actor record: st02's scene handlers and st12 Stg_step_request_2_linked_group read it (lw; m7-subrechdr2) */
+    u8 pad34[112];
     u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
 } StgHdlRec;
 STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
