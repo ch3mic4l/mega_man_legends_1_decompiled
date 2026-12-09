@@ -252,7 +252,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec71 r1: `docs/claims.md` (own row), `src/ovl/st00/text_8010A9C8.c` (MATCHING bodies only), `docs/naming/st00.md` (one new section at its end); BASE `1adab85a46` | released 2026-12-08: PS1-layout 76 -> 72 (LIFT_SUB for three 0x4E0 views, the duplicate StgSub4E0 dropped; SceneRec f1C in the three trigger steps); the rest kept with the first pass's reasons; local test: lane tip (orchestrator) |
 | farmhits | m7-subrec83 r1: src/ovl/st17/text_80101130.c (MATCHING bodies only); docs/naming/st17.md (append m7-subrec83 survey) | live |
 | farmhits | m7-subrec84 r1: src/ovl/st05/text_80111F80.c (MATCHING bodies only); docs/naming/st05.md (m7-subrec84 section at end) | live |
-| farmhits | m7-subrec99 r1: m7-subrec99 r1 (mml-m7-subrec99-r1): `src/ovl/st0a/text_8010F1F0.c` (MATCHING bodies only, file-local types), `docs/naming/st0a.md` (one new section at end); local test: lane tip (orchestrator) | live |
+| farmhits | m7-subrec99 r1: m7-subrec99 r1 (mml-m7-subrec99-r1): `src/ovl/st0a/text_8010F1F0.c` (MATCHING bodies only, file-local types), `docs/naming/st0a.md` (one new section at end); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
