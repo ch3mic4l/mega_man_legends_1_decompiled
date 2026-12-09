@@ -436,3 +436,64 @@ def test_code_entry_accepts_only_the_two_snapshot_folders(monkeypatch):
                    "/mjs/runs/mml-codesnap/" + B):
         with pytest.raises(ValueError, match="invalid pinned snapshot"):
             code_entry.main([R, folder, "d" * 64, "ninja"])
+
+
+# --- code-only commit gates as commit-check evidence (GATECODE-Q1 (b); commitorder, commitgate) ---
+
+sys.path.insert(0, str(ROOT / "tools"))
+import commitgate  # noqa: E402
+import commitorder  # noqa: E402
+
+
+def code_gate_argv(sha=R, body=None):
+    head = gateplan.header("e" * 12, "m7-x-r1", "commit", sha, "code")
+    body = body if body is not None else gate.script([gate.CODE_BUILD, *gate.COMMIT_CODE], head)
+    return code_entry.bootstrap(sha, "/mjs/runs/mml-codesnap/split-" + "c" * 64, "d" * 64, ["bash", "-c", body])
+
+
+def test_code_commit_gate_argv_is_recognised_exactly():
+    assert gate.code_commit_gate(code_gate_argv()) == R
+    argv = code_gate_argv()
+    assert gate.code_commit_gate(argv[:-1] + [argv[-1] + "\nexit 0"]) is None                 # anything appended
+    assert gate.code_commit_gate(argv[:-1] + [argv[-1].replace("dualentry", "true", 1)]) is None
+    assert gate.code_commit_gate(code_gate_argv(sha=R, body=gate.script([gate.CODE_BUILD], gateplan.header(
+        "e" * 12, "t", "commit", R, "code")))) is None                                           # fewer checks
+    other = code_gate_argv(sha="c" * 40)
+    assert gate.code_commit_gate(other[:3] + [R] + other[4:]) is None                           # plan line of another SHA
+    tip = gate.script([gate.CODE_BUILD, *gate.COMMIT_CODE], gateplan.header("e" * 12, "t", "tip", R, "code"))
+    assert gate.code_commit_gate(code_gate_argv(body=tip)) is None                              # not a commit gate
+
+
+def gate_job(state, rc, jid="J9"):
+    return {"id": jid, "state": state, "exit": rc, "argv": code_gate_argv(), "cmd": " ".join(code_gate_argv()),
+            "submitted": 1.0, "started": 2.0}
+
+
+@pytest.mark.parametrize("state,rc,summary,want", [("done", 0, "gate: 7/7 passed", 0), ("failed", 1, "gate: 6/7 passed", 1),
+                                                   ("done", 0, "", None), ("failed", 1, "", None)])
+def test_commitgate_counts_a_code_commit_gate_by_its_summary(state, rc, summary, want):
+    job = gate_job(state, rc)
+    assert commitgate.candidates([job], {R}, ("done", "failed")) == [job]
+    runs, notes = commitgate.job_runs([job], {R}, lambda _j: summary + "\n")
+    if want is None:
+        assert runs == [] and "without a finished summary" in notes[0]
+    else:
+        assert [(r["rev"], r["exit"], r["via"]) for r in runs] == [(R, want, "code gate")] and notes == []
+
+
+def test_commitgate_drops_a_code_gate_at_a_packer_commit():
+    run = {"rev": R, "exit": 0, "via": "code gate", "job": "J9"}
+    kept, notes = commitgate.drop_packer_code_gates([run, {"rev": R, "exit": 0, "via": "log line"}],
+                                                    lambda sha: ["tools/build_arc.py"])
+    assert kept == [{"rev": R, "exit": 0, "via": "log line"}] and "needs the full make check" in notes[0]
+    assert commitgate.drop_packer_code_gates([run], lambda sha: [])[0] == [run]
+
+
+@pytest.mark.parametrize("packer,want", [([], True), (["config/disc.us.yaml"], False)])
+def test_commitorder_accepts_a_code_gate_only_off_packer_commits(monkeypatch, packer, want):
+    monkeypatch.setattr(commitgate, "packer_commit", lambda sha: packer)
+    record = {"kind": "submit", "rev": R, "argv": code_gate_argv()}
+    assert commitorder.proves_check(record, R) is want
+    assert commitorder.proves_check(dict(record, rev="c" * 40), "c" * 40) is False
+    # the neighbouring form it already supported still counts
+    assert commitorder.proves_check({"kind": "submit", "rev": R, "argv": ["/opt/mml/entry.sh", R, "make", "check"]}, R)

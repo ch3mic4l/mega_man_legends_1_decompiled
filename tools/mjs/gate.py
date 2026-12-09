@@ -264,14 +264,48 @@ def commit_paths(sha):
     return [p for p in out.splitlines() if p]
 
 
+def packer_commit(sha):
+    """The packer inputs the commit at SHA touches ([] for an ordinary commit): the one test plan(), commitorder and
+    commitgate share."""
+    return sorted(p for p in commit_paths(sha) if packer_input(p, logo_headers(sha)))
+
+
+HEADER_RE = re.compile(r"gate: plan ([0-9a-f]{12}) task ([A-Za-z0-9][A-Za-z0-9._-]*) kind commit rev ([0-9a-f]{40}) half code")
+
+
+def code_commit_gate(argv):
+    """SHA when ARGV is exactly the job command of a code-only commit gate at SHA (code_entry.bootstrap(SHA, FOLDER, DIGEST,
+    ["bash", "-c", BODY]) with BODY this module's commit code-half script for SHA: every check runs, and the job exits
+    non-zero when one fails), else None. The allowlist commitorder and commitgate use (GATECODE-Q1 (b))."""
+    import code_entry
+    if not isinstance(argv, list) or len(argv) != 9 or not all(isinstance(a, str) for a in argv):
+        return None
+    sha, body = argv[3], argv[8]
+    if not re.fullmatch(r"[0-9a-f]{40}", sha) or argv[6:8] != ["bash", "-c"]:
+        return None
+    if code_entry.bootstrap(sha, argv[4], argv[5], ["bash", "-c", body]) != argv:
+        return None
+    try:
+        first = shlex.split(body.split("\n", 1)[0])
+    except ValueError:
+        return None
+    m = HEADER_RE.fullmatch(first[1]) if len(first) == 2 and first[0] == "echo" else None
+    if not m or m[3] != sha or body != script([CODE_BUILD, *COMMIT_CODE], first[1]):
+        return None
+    return sha
+
+
 def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, headers=None):
     """[(half, checks)] to submit and one `gate: route:` line. RESOLVE(sha) -> snapshot or None (codesnap.resolve); PATHS: a
     commit gate's changed paths (default: the commit's own); HEADERS: LOGO's headers at SHA (default logo_headers)."""
     if route == "home":
         return [(None, checks)], "gate: route: home (--route home)"
     if kind == "commit":
-        paths = commit_paths(sha) if paths is None else paths
-        hit = sorted(p for p in paths if packer_input(p, logo_headers(sha) if headers is None else headers))
+        if paths is None and headers is None:
+            hit = packer_commit(sha)
+        else:
+            paths = commit_paths(sha) if paths is None else paths
+            hit = sorted(p for p in paths if packer_input(p, logo_headers(sha) if headers is None else headers))
         if hit:
             return [(None, checks)], (f"gate: route: home (the commit touches a packer input, full make check: "
                                       f"{', '.join(hit[:5])}{' ...' if len(hit) > 5 else ''})")
