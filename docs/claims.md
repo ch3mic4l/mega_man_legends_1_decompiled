@@ -230,7 +230,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec79 r1: m7-subrec79 r1 (mml-m7-subrec79-r1, 2026-12-09, BASE `3fa0a4edc5`): `docs/claims.md` (own row), `src/ovl/st1a/text_80124060.c` (MATCHING bodies only), `docs/naming/st1a.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec65fix1 r1: m7-subrec65fix1 r1 (mml-m7-subrec65fix1-r1, 2026-12-09, BASE `9bbd7268f3`): `docs/claims.md` (own row), `src/ovl/st14/text_8010CB98.c` (restore BASE signed store at +8 in St14_step_interpolated_leap_and_turn); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec81 r1: m7-subrec81 r1 (mml-m7-subrec81-r1, 2026-12-09, BASE `e340a059a5`): `docs/claims.md` (own row), `src/ovl/st06/text_8011FE3C.c` (MATCHING bodies only, file-local types), `docs/naming/st06.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
-| lane4 | m7-subrec82 r1: m7-subrec82 r1 (mml-m7-subrec82-r1, 2026-12-09, BASE `4277ffe2f8`): `docs/claims.md` (own row), `src/ovl/st0b/text_80116A88.c` (MATCHING bodies only), `docs/naming/st0b.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | live |
+| lane4 | m7-subrec82 r1: m7-subrec82 r1 (mml-m7-subrec82-r1, 2026-12-09, BASE `4277ffe2f8`): `docs/claims.md` (own row), `src/ovl/st0b/text_80116A88.c` (MATCHING bodies only), `docs/naming/st0b.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
