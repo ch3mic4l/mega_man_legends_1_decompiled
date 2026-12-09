@@ -3137,11 +3137,11 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
         *(u16 *)(transform + 0x4A) = rec->f56; /* PS1-layout */
         *(s16 *)(transform + 0x4C) = 0; /* PS1-layout */
         RotMatrixYXZ((SVECTOR *)(transform + 0x48), (MATRIX *)matrix); /* PS1-layout */
-        *(s32 *)(transform + 0x50) = 0x200; /* PS1-layout */
-        *(s32 *)(transform + 0x54) = 0x200; /* PS1-layout */
-        *(s32 *)(transform + 0x58) = 0x200; /* PS1-layout */
-        *(s32 *)(transform + 0x5C) = 0; /* PS1-layout */
-        ScaleMatrix((MATRIX *)matrix, (VECTOR *)(transform + 0x50)); /* PS1-layout */
+        ((StgSub380 *)transform)->fx_fix.x = 0x200;
+        ((StgSub380 *)transform)->fx_fix.y = 0x200;
+        ((StgSub380 *)transform)->fx_fix.z = 0x200;
+        ((StgSub380 *)transform)->fx_fix.w = 0;
+        ScaleMatrix((MATRIX *)matrix, (VECTOR *)&((StgSub380 *)transform)->fx_fix);
         func_8001A050(0x144, &rec->pos);
         return 1;
     }
