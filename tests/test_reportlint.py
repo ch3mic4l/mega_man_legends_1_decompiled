@@ -4237,7 +4237,9 @@ def test_x1_a_bare_name_subject_with_a_claim_row_is_that_tasks_commit(ntree):
     assert rp.commit_task(ntree, sha, "[docs] subrechdr1fix2: row 42 readers", "m7-x r1") == "m7-subrechdr1fix2 r1"
     found, infos = x1c(ntree, base, sha)
     assert found == [], found
-    assert any(x.startswith("[X1-info] 3 commit(s) judged against their own task's claim rows") and "(m7-subrechdr1fix2 r1)" in x
+    # the claim-row commit itself has no row at its parent (the reporting task's: it touches only docs/claims.md); the two edits are
+    # m7-subrechdr1fix2's
+    assert any(x.startswith("[X1-info] 2 commit(s) judged against their own task's claim rows") and "(m7-subrechdr1fix2 r1)" in x
                for x in infos), infos
     # judged against ITS rows: a path its row does not hold still fires, as that task's finding
     sha = x1_commit(ntree, "[docs] subrechdr1fix2: one more file", "docs/hard/other.md")

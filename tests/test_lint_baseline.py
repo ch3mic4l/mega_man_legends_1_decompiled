@@ -802,7 +802,7 @@ def test_rekey_from_proves_the_rows_from_the_original_census_at_the_merge(repo):
     bad = rekey_from(repo, root, m, "--write", ok=(2,))
     assert f"--rekey-from {root}: no extentlint census under config/lint_baseline there" in bad.stderr, bad.stderr
     bad = py(repo, "lint_accepted.py", "--baseline", m, "--tool", "devicelint", "--rekey-from", orig, ok=(2,))
-    assert "--rekey/--rekey-from requires --tool extentlint alone" in bad.stderr, bad.stderr
+    assert "--rekey requires --tool extentlint alone (--rekey-from too)" in bad.stderr, bad.stderr
 
 
 def test_rekey_from_the_working_census_keeps_its_reading(repo):

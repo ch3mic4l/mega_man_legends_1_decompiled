@@ -1111,7 +1111,7 @@ def baseline_main(argv):
         print("lint_accepted --baseline: --split-casts requires --tool fakematch alone", file=sys.stderr)
         return 2
     if rekey is not None and tools != ["extentlint"]:
-        print("lint_accepted --baseline: --rekey/--rekey-from requires --tool extentlint alone", file=sys.stderr)
+        print("lint_accepted --baseline: --rekey requires --tool extentlint alone (--rekey-from too)", file=sys.stderr)
         return 2
     try:
         if rekey is not None:
