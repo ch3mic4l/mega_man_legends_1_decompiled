@@ -44,6 +44,7 @@ Prints the MJS job id (`gate: job ID`), the waiter line and the `tools/checksumm
 finished. Exit 0 on a submit, 2 on a usage error or a failed submit (the plan then stays incomplete).
 """
 import argparse
+import ast
 import hashlib
 import re
 import shlex
@@ -221,7 +222,10 @@ COMMIT_CODE = [("code payloads", PAYLOADS),
                ("dualentry", f"{PY} tools/dualentry.py --version us --quiet")]
 # The packer inputs (the one list; GATECODE-Q1 (b)): what builds the archives, LOGO or the disc image, what `make check` compares them
 # with, and the build recipe itself. An entry ending in `/` is a folder; any other entry matches the path and every path it prefixes.
-# LOGO's headers are added per revision (logo_headers): a header LOGO's sources include can change LOGO's bytes.
+# LOGO's headers and build tools are added per revision (logo_inputs): a header or an assembler include LOGO's sources pull in
+# (logo_headers), every assembler include configure.py makes a dependency of each assembled object (macro_includes: `include/*.inc`),
+# and every tool script configure.py's build graph names or imports, with the project modules those import (configure_tools: e.g.
+# tools/psxexe.py, which packages LOGO's SLUS_006.03) can change LOGO's bytes, which the code-only route never compares.
 PACKER_INPUTS = ("tools/build_arc.py", "tools/mmlarc.py", "tools/disc/", "tools/extract_ovl.py", "config/overlays.us.yaml",
                  "config/disc.us.yaml", "config/check.us.sha1", "src/logo/", "config/splat.us.logo.yaml",
                  "config/symbols.us.logo", "config/units.us.yaml", "config/compilers.yaml", "tools/maspsx/",
@@ -236,17 +240,18 @@ def packer_input(path, extra=()):
 
 
 def logo_headers(rev, show=None, listing=None):
-    """The headers LOGO's sources include at REV, transitively (`#include "x"` against include/ and the file's own folder).
-    SHOW(path) -> text or None and LISTING (LOGO's source paths) default to git at REV."""
+    """The headers and assembler includes LOGO's sources pull in at REV, transitively (`#include "x"` and `.include "x"` against
+    include/ and the file's own folder: `.include "macro.inc"` and its nested `gte_macros.inc`). SHOW(path) -> text or None
+    and LISTING (LOGO's source paths) default to git at REV."""
     show = show or (lambda path: git("show", f"{rev}:{path}", check=False))
     if listing is None:
         listing = (git("ls-tree", "-r", "--name-only", rev, "src/logo/", check=False) or "").splitlines()
-    todo = [p for p in listing if p.endswith((".c", ".h", ".s"))]
+    todo = [p for p in listing if p.endswith((".c", ".h", ".s", ".inc"))]
     seen, out = set(todo), set()
     while todo:
         path = todo.pop()
         text = show(path) or ""
-        for inc in re.findall(r'^\s*#\s*include\s+"([^"]+)"', text, re.M):
+        for inc in re.findall(r'^\s*(?:#\s*include|\.include)\s+"([^"]+)"', text, re.M):
             for cand in (f"include/{inc}", str(Path(path).parent / inc)):
                 if cand not in seen and show(cand) is not None:
                     seen.add(cand)
@@ -254,6 +259,74 @@ def logo_headers(rev, show=None, listing=None):
                     todo.append(cand)
                     break
     return sorted(out)
+
+
+TOOL_PATH_RE = re.compile(r"tools/[A-Za-z0-9_./-]+\.py")
+
+
+def configure_tools(rev, show=None):
+    """The tool scripts configure.py's build graph uses at REV, read from its own text (never a hand list): every module-level
+    constant naming a `tools/...py` script (the ninja rules' commands: PSXEXE, MASPSX, MERGEDEPS, EXTERN_ABSOLUTE, SPLAT, ...),
+    every module configure.py imports at module level from tools/ (build_arc, extract_ovl, ...; its function-local imports
+    serve other trees: tests/test_gatecode.py lists them), and, transitively, the tools/ modules those scripts import anywhere. A configure.py that does not parse yields None (the caller fails closed).
+    SHOW(path) -> text or None defaults to git at REV."""
+    show = show or (lambda path: git("show", f"{rev}:{path}", check=False))
+    text = show("configure.py")
+    if text is None:
+        return []
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    todo, named = [], set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            if TOOL_PATH_RE.fullmatch(node.value.value):
+                named.add(node.value.value)     # a rule's script counts even where git cannot show it (a submodule's file)
+        todo += [f"tools/{m}.py" for m in top_imports(node)]
+    todo += sorted(named)
+    seen, out = set(), set(named)
+    while todo:
+        path = todo.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        body = show(path)
+        if body is None:
+            continue
+        out.add(path)
+        try:
+            mods = [m for node in ast.walk(ast.parse(body)) for m in top_imports(node)]
+        except SyntaxError:
+            continue
+        here = str(Path(path).parent)
+        todo += [f"{d}/{m}.py" for m in mods for d in dict.fromkeys((here, "tools"))]
+    return sorted(out)
+
+
+def top_imports(node):
+    """The plain module names an `import x` / `from x import y` statement NODE names (a dotted name is a package's: skipped)."""
+    if isinstance(node, ast.Import):
+        return [a.name for a in node.names if "." not in a.name]
+    if isinstance(node, ast.ImportFrom) and node.module and not node.level and "." not in node.module:
+        return [node.module]
+    return []
+
+
+def macro_includes(rev, listing=None):
+    """include/*.inc at REV: configure.py's macro_includes(), the dependencies of every assembled object (LOGO's too)."""
+    if listing is None:
+        listing = (git("ls-tree", "--name-only", rev, "include/", check=False) or "").splitlines()
+    return sorted(p for p in listing if re.fullmatch(r"include/[^/]+\.inc", p))
+
+
+def logo_inputs(rev):
+    """Every per-revision LOGO input the fixed PACKER_INPUTS list does not name: logo_headers, macro_includes and configure_tools
+    at REV. A configure.py that does not parse makes every path an input (["" ]: fail closed to the home route)."""
+    tools = configure_tools(rev)
+    if tools is None:
+        return [""]
+    return sorted({*logo_headers(rev), *macro_includes(rev), *tools})
 
 
 def commit_paths(sha):
@@ -267,7 +340,8 @@ def commit_paths(sha):
 def packer_commit(sha):
     """The packer inputs the commit at SHA touches ([] for an ordinary commit): the one test plan(), commitorder and
     commitgate share."""
-    return sorted(p for p in commit_paths(sha) if packer_input(p, logo_headers(sha)))
+    extra = logo_inputs(sha)
+    return sorted(p for p in commit_paths(sha) if packer_input(p, extra))
 
 
 HEADER_RE = re.compile(r"gate: plan ([0-9a-f]{12}) task ([A-Za-z0-9][A-Za-z0-9._-]*) kind commit rev ([0-9a-f]{40}) half code")
@@ -297,7 +371,7 @@ def code_commit_gate(argv):
 
 def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, headers=None):
     """[(half, checks)] to submit and one `gate: route:` line. RESOLVE(sha) -> snapshot or None (codesnap.resolve); PATHS: a
-    commit gate's changed paths (default: the commit's own); HEADERS: LOGO's headers at SHA (default logo_headers)."""
+    commit gate's changed paths (default: the commit's own); HEADERS: LOGO's per-revision inputs at SHA (default logo_inputs)."""
     if route == "home":
         return [(None, checks)], "gate: route: home (--route home)"
     if kind == "commit":
@@ -305,7 +379,7 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
             hit = packer_commit(sha)
         else:
             paths = commit_paths(sha) if paths is None else paths
-            hit = sorted(p for p in paths if packer_input(p, logo_headers(sha) if headers is None else headers))
+            hit = sorted(p for p in paths if packer_input(p, logo_inputs(sha) if headers is None else headers))
         if hit:
             return [(None, checks)], (f"gate: route: home (the commit touches a packer input, full make check: "
                                       f"{', '.join(hit[:5])}{' ...' if len(hit) > 5 else ''})")
