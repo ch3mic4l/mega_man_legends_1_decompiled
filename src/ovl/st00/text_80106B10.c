@@ -986,8 +986,8 @@ void Stg_two_child_actor_step(StgRec *rec) {
  * (func_800318D8) to their pools. Also in st09. */
 void Stg_two_child_actor_release(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x514))); /* PS1-layout */
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x518))); /* PS1-layout */
+    func_800318D8(PS1_P(u8, ((Stg4E0Grp *)((u8 *)rec + 0x4E0))->link34)); /* PS1-layout: the group's first child link (0x514), as Stg_two_child_actor_init sets and reads it */
+    func_800318D8(PS1_P(u8, ((Stg4E0Grp *)((u8 *)rec + 0x4E0))->link38)); /* PS1-layout: the second child link (0x518) */
 }
 
 /* Entry 0 of the two-child actor's f09 table: idle with animation 0 until its contact flag (group mask 0x20) or a hit
@@ -1427,7 +1427,7 @@ extern u16 St00_turn_to_midpoint_near_box[4];
 /* Chooses a box midpoint using player position and actor facing.
  * Steps the actor's yaw and sets mask 0x01 of the linked flags on completion. */
 void Stg_turn_to_box_midpoint(StgRec *rec) {
-    u16 *fl = (u16 *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    St00TurnState *turnState = (St00TurnState *)rec->f4E0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* held in a register across the switch, as the original does */
     SVECTOR goal;
 
@@ -1454,22 +1454,22 @@ near_box:
             goal.vz = St00_turn_to_midpoint_near_box[1] + ((s16)St00_turn_to_midpoint_near_box[3] >> 1);
         }
         rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, &goal, rec->f56, 0x800) / 12;
-        fl[2] = 0xC;
-        fl[4] = 0;
+        turnState->countdown = 0xC;
+        turnState->f08 = 0;
         /* fallthrough */
     case 1:
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         if (rec->fA4 & 1) {
             func_8001A050(0xC8, &rec->pos);
         }
-        fl[2]--;
-        if ((s16)fl[2] <= 0) {
+        turnState->countdown--;
+        if ((s16)turnState->countdown <= 0) {
             if (rec->f56 > 0x800) {
                 rec->f56 = 0xC00;
             } else {
                 rec->f56 = 0x400;
             }
-            fl[0] |= 1;
+            turnState->flags |= 1;
         }
         return;
     }
@@ -1478,7 +1478,7 @@ near_box:
 /* Spins (f56 + 0x80 a frame) for 0x10 frames with animation 3 and sound 0xC8 on frames with fA4 mask 1; sets group
  * flag 1 at the end. Also in st09. */
 void Stg_timed_spin(StgRec *rec) {
-    StgTabLink *t = (StgTabLink *)((u8 *)rec + 0x4E0); /* PS1-layout: the sub-record and the words after it */
+    StgTabRec *t = (StgTabRec *)rec->f4E0; /* f00, f04 and f08 only: inside the record's own 0x14-byte f4E0 */
 
     switch (rec->state) {
     case 0:
