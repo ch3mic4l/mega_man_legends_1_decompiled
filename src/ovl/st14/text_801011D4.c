@@ -2601,7 +2601,7 @@ extern u32 St14_actor_frame_handlers[];
  * The hit word +0x33C is cleared every frame. */
 void Stg_actor_frame_update(ObjHdr *h) {
     StgRec *rec = (StgRec *)h; /* PS1-layout */
-    u8 *grp;
+    StgGrp328 *grp;
 
     rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2610,7 +2610,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     rec->f15E = 0x4210;
     rec->f32A = rand();
     PS1_FN(StgU8Fn, St14_actor_frame_handlers[rec->f08])((u8 *)rec);
-    grp = (u8 *)rec + 0x328; /* PS1-layout */
+    grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     if (rec->prev_anim_id != *(u8 *)&rec->anim_id) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->anim_id, 0);
     } else {
@@ -2619,11 +2619,11 @@ void Stg_actor_frame_update(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    if ((rec->f00 & 1) && (*(u16 *)grp & 4)) {
-        *(P8 *)(grp + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
-        func_800341BC(grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, grp + 0x14 /* PS1-layout */, *(u16 *)(grp + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
+    if ((rec->f00 & 1) && (grp->f00 & 4)) {
+        *(P8 *)((u8 *)grp + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout: an 8-byte copy into the group's bytes at +0xC (no typed member) */
+        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)grp + 0x14 /* PS1-layout */, *(u16 *)((u8 *)grp + 8) /* PS1-layout: an unsigned read; the group's f08 is s16 */ | 0x4880000, 0x800000, 0);
     }
-    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+    grp->f14 = 0;
 }
 
 void Chase_init(u8 *, u8, u32);
