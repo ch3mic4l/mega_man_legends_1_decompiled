@@ -12,16 +12,6 @@
 #include "stgmove.h"
 #include "ovl/st1d_decls.h"
 
-/* Unsigned colour bytes read by Stg_actor_knockback_step_alt and
- * Stg_actor_reaction_step_alt: lbu at record +0x64, +0x65 and +0x66.
- * The signed branch reads of those bytes keep their raw owner-based view. */
-typedef struct {
-    u8 f0; /* record +0x64 */
-    u8 f1; /* record +0x65 */
-    u8 f2; /* record +0x66 */
-} St1dColor64;
-PS1_LAYOUT(St1dColor64, 3);
-
 /* Per frame. While f03 == 2 it fades the colour in f15E (5-bit channel bytes at +0x64..+0x66). Switch on
  * state: 0/1 move with Position_add_rotated_offset, 2 and 3/4 wait for the animation end (fA7 == -1) and reset the
  * state, 4 also turns f56. Then func_80048E6C == pos.y with mask 0x300000 of +0xC8 == 0x100000 plays
@@ -39,9 +29,9 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     ctl = (u8 *)rec + 0xC4; /* PS1-layout */
     if (rec->f03 == 2) {
         chan = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
-        red = ((St1dColor64 *)chan)->f0 & 0x1F;
-        green = ((St1dColor64 *)chan)->f1 & 0x1F;
-        blue = ((St1dColor64 *)chan)->f2 & 0x1F;
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
         rec->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
         chan[2]++; /* PS1-layout */
         color = rec->f15E | ~0x7FFF;
@@ -143,7 +133,6 @@ extern u32 St1d_actor_reaction_alt_handlers[];
  * channels at +0x64..+0x66 into f15E. The object's kind is not shown by the code. */
 void Stg_actor_reaction_step_alt(StgRec *obj) {
     u8 *rec;
-    St1dColor64 *channels;
     s8 hold; /* an s8 local: as an s32, 10 differing lines, size 256 -> 252 B (formlint) */
     s32 red;
     s32 green;
@@ -151,12 +140,11 @@ void Stg_actor_reaction_step_alt(StgRec *obj) {
 
     PS1_FN(StgFn, St1d_actor_reaction_alt_handlers[obj->state])(obj);
     rec = (u8 *)obj; /* PS1-layout: bytes at +0x64..0x66 */
-    channels = (St1dColor64 *)((u8 *)obj + 0x64); /* PS1-layout */
     hold = *(s8 *)&obj->f387;
     if (hold == 0) {
-        red = channels->f0 & 0x1F;
-        green = channels->f1 & 0x1F;
-        blue = channels->f2 & 0x1F;
+        red = rec[0x64] & 0x1F; /* PS1-layout */
+        green = rec[0x65] & 0x1F; /* PS1-layout */
+        blue = rec[0x66] & 0x1F; /* PS1-layout */
         obj->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
         rec[0x64] = rec[0x64] - 4; /* PS1-layout */
         rec[0x65] = rec[0x65] - 4; /* PS1-layout */
