@@ -199,12 +199,12 @@ void Stg_route_curve_to_point(StgRec *r) {
             r->f56 = 0x800;
         }
     }
-    Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
+    Position_add_rotated_offset((s16 *)&r->pos, ((StgMotionArr *)r)->fix.values, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, St06_route_segment_targets + sub[0x20] * 8); /* PS1-layout: record +0xEC: the byte at the start of fEC */
+    v = func_800302E4((u8 *)&r->pos, St06_route_segment_targets + ((St06RouteEventCC *)sub)->point * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St06_route_segment_targets + sub[0x20] * 8 - 8); /* PS1-layout: record +0xEC: the byte at the start of fEC */
+        v = func_800302E4((u8 *)&r->pos, St06_route_segment_targets + ((St06RouteEventCC *)sub)->point * 8 - 8);
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
@@ -234,16 +234,16 @@ void Stg_route_actor_hit_on_contact(StgMove *mv) {
  * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
 void Stg_route_actor_check_links(StgRec *rec) {
     if (PS1_P(ObjHdr, (u32)rec->fCC)->kind != 0x33) {
-        *((u8 *)rec + 0xEE) &= 0xFE; /* PS1-layout */
+        ((St06RouteEventRec *)rec)->route.link_mask &= 0xFE;
     }
     if (PS1_P(ObjHdr, (u32)rec->fD0)->kind != 0x33) {
-        *((u8 *)rec + 0xEE) &= 0xFD; /* PS1-layout */
+        ((St06RouteEventRec *)rec)->route.link_mask &= 0xFD;
     }
     if (PS1_P(ObjHdr, (u32)rec->fD4)->kind != 0x33) {
-        *((u8 *)rec + 0xEE) &= 0xFB; /* PS1-layout */
+        ((St06RouteEventRec *)rec)->route.link_mask &= 0xFB;
     }
     if (PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0xD8))->kind != 0x33) { /* PS1-layout: the word at 0xD8 (fD8) as u32 */
-        *((u8 *)rec + 0xEE) &= 0xF7; /* PS1-layout */
+        ((St06RouteEventRec *)rec)->route.link_mask &= 0xF7;
     }
 }
 
