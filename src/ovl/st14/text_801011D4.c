@@ -2834,7 +2834,7 @@ block_16:
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */
 void Stg_actor_turn_to_player(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s16 step;
 
     switch (rec->state) {
@@ -2843,15 +2843,15 @@ void Stg_actor_turn_to_player(StgRec *rec) {
         rec->anim_id = 1;
         rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
                                                                                       : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
-        *(s16 *)(grp + 4) = 8; /* PS1-layout */
-        *(s16 *)(grp + 8) = 0; /* PS1-layout */
+        grp->f04 = 8;
+        grp->f08 = 0;
     case 1:
-        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
-            *(u16 *)grp |= 1;
+        *(u16 *)((u8 *)grp + 4) -= 1; /* PS1-layout: unsigned accesses; the group's f04 is s16 */
+        if ((s16)*(u16 *)((u8 *)grp + 4) < 0) { /* PS1-layout */
+            grp->f00 |= 1;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
-        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
+        grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         break;
     }
@@ -2861,7 +2861,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
  * 1: if fA6 == 1: func_8001A050(0xB0, &pos). f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); the word at +0x370 = func_8004B414(rec); pos.y = func_80048E6C(rec), fix.y = pos.y << 16.
  * Then: if |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2, f09 = 1, the halfword at +0xA = 0, f0E = 4 if the halfword at +0x328 has mask 0x10 else 2. Else if the word at +0x370 has a mask in 0xF00: f09 = 1, the halfword at +0xA = 0, f0E = 4 or 2 the same way (pos kept). Else if the halfword at +0x328 has mask 0x10: it |= 1. */
 void Stg_actor_wander_walk(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 height;
     s32 pos_y;
 
@@ -2869,14 +2869,14 @@ void Stg_actor_wander_walk(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+        rec->f330 = 0;
     case 1:
         if (rec->fA6 == 1) {
             func_8001A050(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
-        *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        group->f48 = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
@@ -2886,21 +2886,21 @@ void Stg_actor_wander_walk(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
+        } else if (group->f48 & 0xF00) { /* the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(u16 *)group & 0x10) {
-            *(u16 *)group |= 1;
+        } else if (group->f00 & 0x10) {
+            group->f00 |= 1;
         }
         break;
     }
