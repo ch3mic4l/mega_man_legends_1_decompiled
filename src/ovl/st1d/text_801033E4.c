@@ -355,7 +355,7 @@ void Stg_obj_links_charge_forward(StgRec *rec) {
             rec->f09 = 0xB;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         } else if ((u32)rec->f80 > 0x480000U) {
-            target = PS1_P(StgRec, *(u32 *)(group + 0x58)); /* PS1-layout */
+            target = PS1_P(StgRec, ((StgGrp328 *)group)->target);
             if (Bearing_in_windows_vec((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400) != 0) {
                 rec->f09 = 0xD;
                 STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);

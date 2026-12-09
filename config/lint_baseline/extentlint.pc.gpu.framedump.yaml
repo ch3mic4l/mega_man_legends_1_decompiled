@@ -1,19 +1,10 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
+# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # pc gpu framedump. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
-- id: "bl-extentlint-pc.gpu.framedump-check_one-1"
-  kind: "baseline"
-  tool: "extentlint"
-  rule: "LINT"
-  file: "src/pc/gpu/framedump.c"
-  function: "check_one"
-  text: "line +2: `const char *slash = strrchr(file, '/'), *base = slash != NULL ? slash + 1 : file;` offsets a byte view of a record (`slash + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
-  body_sha256: "4c9f2b6545d445a08176b0308062dffb9e73b9b3ccde15d44268bac470d6e630"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
-  ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.gpu.framedump-pc_frametarget_write-1"
   kind: "baseline"
   tool: "extentlint"
@@ -22,7 +13,7 @@
   function: "pc_frametarget_write"
   text: "line +10: `err[0] = 0;` offsets a byte view of a record (`err[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "a596b4205ce203ba36b28cf06f9f248eeb937fcea457dbdfe40c6ef197667c34"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-pc.gpu.framedump-pc_frametarget_write_with-1"
   kind: "baseline"
@@ -32,15 +23,5 @@
   function: "pc_frametarget_write_with"
   text: "line +2: `err[0] = 0;` offsets a byte view of a record (`err[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "bac804109f46995bfe6bbd23a6b680e3fdccb6d81f3c520674ef9764fbdfe0a7"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
-  ruling: "user 2026-11-26 Baseline them"
-- id: "bl-extentlint-pc.gpu.framedump-publish-1"
-  kind: "baseline"
-  tool: "extentlint"
-  rule: "LINT"
-  file: "src/pc/gpu/framedump.c"
-  function: "publish"
-  text: "line +27: `if (err != NULL && err_size != 0 && err[0] == 0) {` offsets a byte view of a record (`err[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
-  body_sha256: "a638d179c3ae1318a4c231965533be9fddccfa8a4b1b6bcd53c7b8a5fbd9dee7"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

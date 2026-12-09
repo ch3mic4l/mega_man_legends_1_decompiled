@@ -1322,6 +1322,12 @@ owner-joint read is unsigned while the shared position component is signed. Thes
 and tagged. The survey reached EOF; remaining raw groups are work for a later pass, not an
 exhaustion claim.
 
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
+
 ## m7-subrec54: text_8011C870.c, second sub-record pass (2026-12-08)
 
 Adds one file-local type (`St1aSpriteFxRec`) meeting [M33] and reuses existing file-local and shared

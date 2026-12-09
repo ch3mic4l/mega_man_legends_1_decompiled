@@ -73,7 +73,9 @@ typedef struct {
     s16 f46;
     s32 f48;
     s32 f4C;
-    u8 pad50[0xC];
+    u8 pad50[8];
+    u32 target;     /* 0x58 (StgRec f380/f382 as one word): address of the object the charge and the timed turn aim at (st09 and st1d set it to
+                     * the player work; read with PS1_P; m7-subrechdr1) */
     s32 f5C;        /* 0x5C, the hit mask func_8004B414 returns (st1d Stg_obj_links_hop_back and its mirror store it) */
 } StgGrp328;
 PS1_LAYOUT(StgGrp328, 0x60);
@@ -1019,7 +1021,8 @@ typedef struct {
     s16 f8;         /* 0x08 (StgRec f350) */
     u16 fA;         /* 0x0A (StgRec f352) */
     u32 fC;         /* 0x0C (StgRec f354, the word over its x and y) */
-    u8 pad10[0x4];
+    s16 centre_z;   /* 0x10 (StgRec f354.z): the z of the wander centre, f16 its half extent (Stg_wander_walk in 18 overlays, lh; m7-subrechdr1) */
+    u8 pad12[2];
     s16 f14;        /* 0x14 (StgRec f35C) */
     s16 f16;        /* 0x16 (StgRec f35E) */
     s16 f18;        /* 0x18 (StgRec f360) */
@@ -1082,7 +1085,11 @@ typedef struct {
     s16 f6;         /* 0x06 */
     s16 f8;         /* 0x08 (StgRec f350) */
     s16 fA;         /* 0x0A (StgRec f352), a countdown (lh) */
-    u8 padC[0x28];
+    u8 padC[8];
+    u32 hit_flags;  /* 0x14 (StgRec f35C and f35E as one word): the hit result word whose address the handlers pass to func_800341BC;
+                     * readers test its bits 25 and 29 or its low 24 bits (the damage taken); Stg_roamer_frame clears it
+                     * (m7-subrechdr1: 18 reader functions, all lw) */
+    u8 pad18[28];
     u32 f34;        /* 0x34 (StgRec f37C as one word), compared unsigned */
     union {
         u32 link;   /* 0x38, address of the linked object (a StgRec) */
