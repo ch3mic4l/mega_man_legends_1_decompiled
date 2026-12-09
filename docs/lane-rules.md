@@ -117,7 +117,7 @@ there for big runs; delete it at the end and say so in the report.
   `Explore` subagent only where its brief allows subagents); only the answer enters your context.
 - [C16] A lasting answer (format, address, table location) goes into the doc that owns it in the same task.
 - [C17] Read earlier reports only where the brief says, and only their summary and the named part.
-- [C18] Wait on a long job with `run_in_background`; never `until ! pgrep -f NAME`.
+- [C18] Wait on a long non-MJS command with `run_in_background`; never `until ! pgrep -f NAME`. An MJS job is never waited on in the pane: [C28].
 - [C19] Stop only your own processes: by a recorded pid, or a pattern with your worktree path after `pgrep -af` and a cwd check; never
   `pkill`/`killall` a bare tool name.
 - [C20] Heavy or long jobs run in MJS at a named committed revision in its own clone; follow the MJS skill and dispatch prompt.
@@ -148,17 +148,21 @@ is the one question channel, for every question: never a dialog tool (`request_u
 and `Tested: <full sha of HEAD> (make check, make pc-check; local test: lane tip, orchestrator)`; the claim row says `local test: lane tip
 (orchestrator)`; end with `STATUS: DONE`, run `servbot done ID --report PATH`, reply one line and stop.
 - [C24] A brief that says "this task runs its own final tests": report without `STATUS:`, submit them to MJS on the committed HEAD
-  (`make pc-test-mjs`, or `tools/mjs/run.py`; no local fallback), launch only the waiter (`servbot job launch --kind local --task ID --
-  python3 .../mjs/scripts/mjswake.py MJS_ID`), `servbot park ID --job jN`; on RESUMED add the summary and `STATUS: DONE`.
-  Codex lanes run the launch outside the sandbox.
+  (`make pc-test-mjs`, or `tools/mjs/run.py`; no local fallback), then park on them as [C28] says; on RESUMED add the summary and
+  `STATUS: DONE`.
 - [C25] A `Tested:` line citing a farm run quotes its whole `pc-functest FARM: ...` line.
 - [C26] `servbot job add --kind farm` takes the exact run folder the submit printed as its cwd.
 - [C27] A task RESUMED from a farm test it started before [C23] follows its brief's resume note.
-- [C28] Your own `make pc-san-test` runs in MJS on the committed HEAD (`make pc-san-test-mjs`, or `tools/mjs/run.py`; no local
-  fallback). In every pane, park on its waiter: `servbot job launch --kind local --task ID -- python3
-  /home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py MJS_ID`, then `servbot park ID --job jN` with the returned job id.
-  Servbot keeps the waiter's log at `<Servbot data dir>/jobs/jN/out.log` and its exit file at `<Servbot data dir>/jobs/jN/exit`
-  (normally `~/.local/share/servbot/jobs/jN/`); the result is `mjs logs MJS_ID`. Codex panes run the launch outside the sandbox.
+- [C28] **Park on every MJS job you wait on** (orchestrator 2026-12-09, m7-lanerules1: four in-pane waits in one day). Your own
+  `make pc-san-test` runs in MJS on the committed HEAD (`make pc-san-test-mjs`, or `tools/mjs/run.py`; no local fallback), and so does
+  every other job. In a Claude pane, EVERY MJS job whose result you wait for (tip gate, final gate, a commit gate you stop to collect,
+  trial, objdump, debug job, suite) parks the task on its waiter: `servbot job launch --kind local --task ID -- python3
+  /home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py MJS_ID`, then `servbot park ID --job jN` with the returned job
+  id, and end your turn. Submit the jobs you need together and batch them into as few parks as possible. Never a foreground
+  `mjswake`/`mjs wait`, a `run_in_background` wait shell, or a `sleep`/`mjs ls` loop on an MJS job. A commit gate you keep working
+  past ([C1]) is not a wait. Codex panes keep their present rule: their own `make pc-san-test` and a brief's final tests ([C24]) park as
+  above, the launch run outside the sandbox; any other MJS job they wait on in the foreground until the sandbox launch fix lands. Servbot keeps the waiter's log at `<Servbot data dir>/jobs/jN/out.log` and its exit file at
+  `<Servbot data dir>/jobs/jN/exit` (normally `~/.local/share/servbot/jobs/jN/`); the result is `mjs logs MJS_ID`.
 
 **The report** [C29]: a summary of at most 5 lines first (landed, not landed, questions), then commits, figures and check results;
 end with `STATUS: DONE` or `STATUS: BLOCKED` (reason on the line above); reply one line in the pane. More work found: say so in the report.
