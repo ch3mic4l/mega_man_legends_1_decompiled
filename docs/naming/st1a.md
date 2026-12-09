@@ -1355,3 +1355,17 @@ m7-astramax2's three bodies; codegen-warning sites; cross-overlay `D_8009884C` d
 owner extents passed to callees; single-reader sub-record fields (`+0x50E`, `+0x440+0xC8`,
 `+0x51C`, `+0x448` hit slots, `+0xCC` segment slots); high halves of fixed words (`+0x1E/+0x22/+0x26`);
 mixed `lhu`/signed counter at `+0xC0` in `Stg_step_part_drop_and_rise`; and view anchor casts/comments.
+### m7-fbst1a1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8011BDD8` | `Stg_draw_radial_bands` | func (MATCHING) | m7-fbst1a1 r1: name kept (m7-stgfn1 r1); behaviour: draws one sprite packet per band of `D_80132DFC` whose window holds the entry's age. Locals `work` (the 0x440 block), `age` (the entry's age, then the time since the band's start), `angle`, `height`, `radius`, `red`/`green`/`blue`, `position`, `offset`, `slot`. (`src/ovl/st1a/text_80117BCC.c`) |
+| `st1a` type | `StgRingTail` (`slots` 0x60, `age[2]` 0x72) | type (file-local) | behaviour: the 0x440 block as `Stg_draw_radial_bands` reads it: `slots` is the entry-table address `Stg_foe_take_kind_30_effect` reads as `StgRecSlots.f4A0`; `age[]` are the two bytes the ring states count as `StgTail440C.f72`/`f73` and test signed. |
+| `st1a` type | `StgRingSlot` (`pos` 0x14, 0x10C bytes) | type (file-local) | behaviour: one entry of that table as far as `Stg_draw_radial_bands` reads it: its `StgPos`, at the record head's own offset. |
+
+### m7-fbst1a1fix1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8011BDD8` | `Stg_draw_radial_bands` | func (MATCHING) | m7-fbst1a1fix1 r1: name kept; index contract added to its comment: `index` is 0 or 1 at all eight call sites (`Stg_foe_step_spinning_rings` 0, 1, 0, 1; `Stg_foe_step_sequential_rings` 0, 0, 1, 1; constants in the linked code, MJS 261208-151705-b5b015), so `age[slot]` stays inside the two age bytes. (`src/ovl/st1a/text_80117BCC.c`) |
+| `st1a` type | `StgRingSlot` (`pos` 0x14, 0x10C bytes) | type (file-local) | m7-fbst1a1fix1 r1: name kept; behaviour: the entries are class-0x60 pool records (0x10C bytes a slot); `Stg_foe_init_combat_actor` stores the kind-0x34 part it takes third at 0x4A0. That part's own steps read the same position as `StgRec.pos`: `Stg_step_owner_driven_part` and `Stg_step_part_drop_and_rise` (`src/ovl/st1a/text_8011C870.c`), reached through `St1a_pool_60_handlers[0x34]` = `Stg_child_actor_run`. |

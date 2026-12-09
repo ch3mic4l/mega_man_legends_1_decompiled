@@ -99,15 +99,27 @@ def asks_per_commit(lines, brief):
     return bool(PER_COMMIT_RE.search((brief or "") + "\n" + "\n".join(lines)))
 
 
-def per_commit(tree, base, tip, lines, brief, runs=()):
-    """[H1] Require each covered commit's own tree, not a later combined tree."""
+def per_commit(tree, base, tip, lines, brief, runs=(), stem=None):
+    """[H1] Require each covered commit's own tree, not a later combined tree. With STEM, a green run at the exact SHA in
+    the task's commitgate snapshot (`.team/commitgate-<stem>.txt`, the [H6] evidence: an attributable MJS job, e.g. a retry
+    after a job that died in configure) counts too (m7-h6gate1)."""
     if not asks_per_commit(lines, brief):
         return []
     checked = evidence_revisions(tree, lines, "make check")
     for run in runs:
         if (run.get("kind") == "make check" and run.get("exit") == 0
                 and str(run.get("dirty")) == "0" and run.get("rev")):
-            checked.add(run["rev"])
+            checked.add(checksummary.resolve(tree, run["rev"]) or run["rev"])
+    if stem:
+        import commitgate
+        snap = commitgate.default_snapshot(tree, stem)
+        if snap.is_file():
+            revs = {rev for rev, _ in commits(tree, base, tip)}
+            try:
+                checked |= {r["rev"] for r in commitgate.load_snapshot(snap, revs, tree)[0]
+                            if r.get("exit") == 0 and not r.get("aborted") and r.get("rev") in revs}
+            except (ValueError, OSError, AttributeError):
+                pass                            # [H6] reports an unreadable snapshot
     out = []
     for rev, _ in commits(tree, base, tip):
         paths = git(tree, "diff-tree", "--no-commit-id", "--name-only", "-r", rev).splitlines()
@@ -570,7 +582,7 @@ def commit_gate(tree, base, tip, lines, brief, runs=(), stem=None):
             "commit (tools/commitgate.py; a disclosed red or late run is squashed with its repair by the orchestrator)")
     out = []
     for kind, _sha, msg in commitgate.evaluate(commits, found):
-        if kind == "missing":
+        if kind == "missing" or kind in commitgate.NOTE_KINDS:      # ties and exact-SHA retries are notes (m7-h6gate1)
             continue
         fix = ("; collect the timed evidence with `tools/commitgate.py --range BASE..TIP --task ID --collect-only` on the "
                "host before reportlint"

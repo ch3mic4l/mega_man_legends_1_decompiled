@@ -36,15 +36,27 @@ typedef struct {
 } ThreadSlot;
 PS1_LAYOUT(ThreadSlot, 0x80);
 
-/* The part of a kernel thread control block the setup touches (psx-spx, "BIOS Threads"; 0xC0 bytes each). */
+/* A kernel thread control block (psx-spx, "BIOS Threads"; 0xC0 bytes each): the saved registers r0..r31 (gp is reg[28],
+ * at 0x78), then epc, hi, lo, sr and cause. Thread_init_slots reads the BIOS gp and sets each slot's sr. CrashTcb, below,
+ * is the same record for the crash screen, whose body tokens stay frozen (m7-tcbunify1). */
 typedef struct {
-    u8 pad0[0x78];
-    u32 gp;         /* 0x78 */
-    u8 pad7C[0x18];
+    u32 status;     /* 0x00 */
+    u32 mode;       /* 0x04 */
+    u32 reg[32];    /* 0x08, r0..r31 */
+    u32 epc;        /* 0x88 */
+    u32 hi;         /* 0x8C */
+    u32 lo;         /* 0x90 */
     u32 sr;         /* 0x94 */
-    u8 pad98[0xC0 - 0x98];
+    u32 cause;      /* 0x98 */
+    u32 unused9C[9];
 } Tcb;
 PS1_LAYOUT(Tcb, 0xC0);
+#if defined(VERSION_PC) && !defined(PS1_NO_GENERIC) /* the PC compile checks the offsets (offsetof via psyq/libgte.h's <stddef.h>); pc_check's parse pass has none */
+STATIC_ASSERT(offsetof(Tcb, reg[28]) == 0x78, tcb_gp_at_0x78);
+STATIC_ASSERT(offsetof(Tcb, epc) == 0x88, tcb_epc_at_0x88);
+STATIC_ASSERT(offsetof(Tcb, sr) == 0x94, tcb_sr_at_0x94);
+STATIC_ASSERT(offsetof(Tcb, cause) == 0x98, tcb_cause_at_0x98);
+#endif
 
 /* One pad's state (PS1-layout; the two instances at 0x800C0C00 and 0x800C0D68 are 0x168 apart, taken as the size). The
  * raw read is at +0..+7; Pad_update derives the rest each frame. */
@@ -358,8 +370,8 @@ typedef struct {
     u32 name[16];
 } CrashNames;
 PS1_LAYOUT(CrashNames, 0x40);
-/* A whole kernel thread control block (psx-spx, "BIOS Threads": 0xC0 bytes; the saved registers are r0..r31, then epc, hi, lo, sr and cause). Tcb,
- * above, names only the two fields the thread setup touches. */
+/* The same kernel thread control block as Tcb, above, as the crash screen's frozen body spells it: reg[32..36] are
+ * epc, hi, lo, sr and cause. Kept apart because tools/fakematch.py's body history admits only member renames ([P7]; m7-tcbunify1). */
 typedef struct {
     u32 status;
     u32 mode;
@@ -561,7 +573,7 @@ void Thread_init_slots(void) {
     /* The asm holds 0x100 (BIOS kernel variable table base) in $t2 ahead of the loop and loads 0x110 as kvars[4] (0x10($t2)). */
     u32 *kvars = PS1_KUSEG_P(u32, PS1_KVAR_TCB - 0x10);
     s32 i;
-    u32 gp = PS1_P(Tcb, *PS1_KUSEG_P(u32, PS1_KVAR_TCB))->gp;
+    u32 gp = PS1_P(Tcb, *PS1_KUSEG_P(u32, PS1_KVAR_TCB))->reg[28]; /* the BIOS thread's gp */
     u32 *routine_dst;
 
     for (i = 0; i < 4; i++) {

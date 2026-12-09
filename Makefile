@@ -164,6 +164,10 @@ check: disc
 	$(PYTHON) tools/pc/functest_names.py || rc=1; \
 	$(PYTHON) tools/dataclash.py --version $(VERSION) || rc=1; \
 	$(PYTHON) tools/dualentry.py --version $(VERSION) --quiet || rc=1; \
+	if ! head=$$(git rev-parse --verify -q HEAD 2>/dev/null); then echo "make check: no CHECK line (no git HEAD)"; \
+	elif ! st=$$(git status --porcelain --untracked-files=no 2>/dev/null); then echo "make check: no CHECK line (git status failed)"; \
+	elif [ -n "$$st" ]; then echo "make check: no CHECK line (tracked tree dirty)"; \
+	else echo "CHECK HEAD $$head exit $$rc"; fi; \
 	exit $$rc
 
 # SHIFT_CHECK_ARGS: extra options for `tools/shift.py check`, for tests only (e.g. --ack FILE, a copy of the acknowledged list)

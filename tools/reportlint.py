@@ -175,7 +175,8 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         not even before the claim release: STRICT, 2026-12-07; 12-06 #2);
                         [H9] a `Gap:` / `no per-commit job` note on a make-check row, or a `make check` piped without pipefail
                         set before it (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
-                        naming it (12-05 #3). Document-only ranges (RETRO-Q1) need neither H7 nor H8. [H8] and [H9] accept no ack.
+                        naming it (12-05 #3; not the pane exceptions reportlint, claimslint --add/--release: SESSLOG-Q1).
+                        Document-only ranges (RETRO-Q1) need neither H7 nor H8. [H8] and [H9] accept no ack.
   [Q1-Q4] review packet Check the packet files, task names and Tested commit before running report lint at that revision.
 
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
@@ -1655,6 +1656,20 @@ H10_CLIENT_RE = re.compile(r"\bMJS client\b|--collect-only\b", re.I)
 H10_TOOLS_RE = re.compile(r"(?<![\w/.-])(?:tools/)?(reportlint|namepreflight|branchclash|commitgate|mergepreflight)(?:\.py)?"
                           r"(?![\w-])")
 H10_GAP_RE = re.compile(r"\bMJS GAP\b", re.I)
+# SESSLOG-Q1 (user 2026-12-07 22:0x) + CLAIMEDIT-Q1 (12-08 00:0x): the named two-entry exception list to "every job through
+# MJS" (docs/lane-rules.md "Pane exceptions"): the report lint, and the claim-row edit `claimslint --add` / `--release`. Every
+# other claimslint mode (the plain check, `--range`, `--stale`, `--archive`, ...) and every other check stays an MJS job.
+H10_PANE_OK = {"reportlint"}
+H10_CLAIM_EDIT_RE = re.compile(r"(?<![\w-])--(?:add|release)\b")
+H10_CLAIM_OTHER_RE = re.compile(r"(?<![\w-])--(?:range|stale|archive|staged(?:-coverage)?|ours|servbot)\b")
+
+
+def _pane_exception(kind, row):
+    """[H10] SESSLOG-Q1 / CLAIMEDIT-Q1: True when a pane run of check KIND on ROW is one of the two named exceptions."""
+    k = kind.lower()
+    if k in H10_PANE_OK:
+        return True
+    return k == "claimslint" and bool(H10_CLAIM_EDIT_RE.search(row)) and not H10_CLAIM_OTHER_RE.search(row)
 # the suites a check row may name bare (m7-retrotool22 r1 review P2 #4): `pytest: 3 passed`, `make pc-test`, `pc-san-test`,
 # `pc-test-quick`, a functest batch, `release-check`, the lints u_mentions has no bare name for
 H10_SUITES_RE = re.compile(r"(?<![\w/.-])(?:make\s+)?(pytest|pc-(?:san-)?test(?:-quick)?|pc-functests?|functests?|release-check"
@@ -1673,7 +1688,8 @@ def _check_words(kind):
 def pane_runs(lines, in_fence):
     """[H10] (retro 2026-12-05 #3): a check row that says the check ran "in the pane", "locally" or "direct(ly)" (not negated)
     while no `MJS GAP` line of the report names that check: every check runs as an MJS job (user 2026-12-02 16:5x); one MJS
-    cannot run is reported on an `MJS GAP:` line, never run in the pane."""
+    cannot run is reported on an `MJS GAP:` line, never run in the pane. The two named pane exceptions (SESSLOG-Q1, CLAIMEDIT-Q1:
+    the report lint and `claimslint --add` / `--release`) are no finding."""
     rows = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
     gaps = " \n".join(x.lower() for x in rows if H10_GAP_RE.search(x))
     out = []
@@ -1690,10 +1706,13 @@ def pane_runs(lines, in_fence):
         suites = [k for k in suites if not (k == "pytest" and any(n.startswith("pytest ") for n in named))]
         kinds = list(dict.fromkeys(named + H10_TOOLS_RE.findall(x) + suites))
         # git itself (`git diff --check`) is no job (user 2026-12-02 16:5x): it runs in the pane
-        bare = [k for k in kinds if k and not k.startswith("git ") and not any(w in gaps for w in _check_words(k))]
+        # the SESSLOG-Q1 / CLAIMEDIT-Q1 pane exceptions (report lint, claim-row edit) need no `MJS GAP` line
+        bare = [k for k in kinds if k and not k.startswith("git ") and not _pane_exception(k, x)
+                and not any(w in gaps for w in _check_words(k))]
         if bare:
             out.append(("H10", i, f"the row says {', '.join(f'`{k}`' for k in bare[:3])} ran `{hit.group(0)}`, and no `MJS GAP` "
-                        "line names it: every check runs as an MJS job (user 2026-12-02 16:5x); run it in MJS and cite the job, "
+                        "line names it: every check but the two pane exceptions (reportlint; claimslint --add/--release) runs as an "
+                        "MJS job (user 2026-12-02 16:5x, SESSLOG-Q1); run it in MJS and cite the job, "
                         "or add `MJS GAP: <check>: <what MJS would need>`"))
     return out
 
@@ -4299,7 +4318,7 @@ HOW_TO_CLEAR = {
     "H9": "rerun the make check as `set -o pipefail; make check | tail ...` in MJS and replace the `Gap:` / no-per-commit-job "
           "note with that run's result",
     "H10": "run that check as an MJS job at the tip and cite its MJS ID, or add an `MJS GAP: <check> ...` line saying why it "
-           "could not run in MJS",
+           "could not run in MJS (only reportlint and claimslint --add/--release may run in the pane: SESSLOG-Q1)",
     "K1": "copy the lane refs from one retained run's record (`tools/checksummary.py summary` prints them), not a mix of runs",
     "K2": "state each BASE and tip count from its own run's output: paste `tools/checksummary.py summary`'s lines",
     "K3": "make the count or exit status on that line the one the named output records: paste `tools/checksummary.py "
