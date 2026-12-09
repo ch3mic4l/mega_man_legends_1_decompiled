@@ -742,10 +742,10 @@ def gen_devicelint(root, rev, tmp, accepted, skipped):
     return out
 
 
-def gen_extentlint(root, rev, tmp, accepted, skipped):
+def gen_extentlint(root, rev, tmp, accepted, skipped, rekey=None):
     import extentlint
     extentlint.ROOT_OVERRIDE = os.path.dirname(_include(root, rev, tmp))
-    out = []
+    out, hits = [], []
     try:
         for p in _files(root, rev, ("src",)):
             text = _git(root, "show", f"{rev}:{p}", codec="utf-8")
@@ -756,10 +756,84 @@ def gen_extentlint(root, rev, tmp, accepted, skipped):
                 if e is None:
                     skipped.append(f"extentlint {p}: {h[:100]} (a file-level hit: no function to key it on)")
                     continue
-                out.append(e)
+                hits.append((p, func, h, text, e))
     finally:
         extentlint.ROOT_OVERRIDE = None
+    if rekey is None:
+        return [e for *_, e in hits]
+    for p, func, h, text, e, how in rekey.carry("extentlint", "LINT", rev, hits):
+        if how is None:
+            skipped.append(f"extentlint {p}: {func}: {h[:100]} (--rekey: no row of the current census carries it to {rev[:10]})")
+            continue
+        out.append(e)
     return out
+
+
+class Rekey:
+    """`--baseline REV --rekey` (m7-exrekey1, EX-Q1 (a)): re-key a census to REV without adding a finding. A finding at REV keeps
+    its row only when a row of the current census (config/lint_baseline/) carries it there: `same` (the row's body hash, function
+    and text unchanged), `rename` (`Baseline.match` at REV: the shared rename proof), or `moved` (the history walk fails, e.g.
+    the function moved to another file, but an unused row of the same tool and rule names the same function with the same text
+    and the same body hash). Anything else (a new finding, or an old one on a body edited since) stays out and is listed."""
+
+    def __init__(self, root, census_rev=None):
+        """`census_rev` (`--rekey-from REV`; m7-exrekey1fix1, exrekey1 review P2 #1): the proof input is the census as committed at
+        REV (its `config/lint_baseline/<tool>.*.yaml`, split files apart), not the working tree's, so a census already re-keyed
+        once can be re-keyed again from the original rows. A REV that is no commit, or holds no extentlint census, is a LoadError."""
+        import tempfile
+        self.census_rev, self._tmp = None, None
+        if census_rev is None:
+            self.base = Baseline(root)
+        else:
+            sha = (_git(root, "rev-parse", "--verify", "--quiet", f"{census_rev}^{{commit}}") or "").strip()
+            if not sha:
+                raise LoadError(f"--rekey-from {census_rev}: not a commit")
+            names = [n for n in (_git(root, "ls-tree", "--name-only", f"{sha}:{BASELINE_DIR}") or "").split()
+                     if n.startswith("extentlint.") and n.endswith(".yaml") and not n.endswith(".split.yaml")]
+            if not names:
+                raise LoadError(f"--rekey-from {census_rev}: no extentlint census under {BASELINE_DIR} there")
+            self._tmp = tempfile.mkdtemp(prefix="rekey-census-")
+            for n in names:
+                with open(os.path.join(self._tmp, n), "w", encoding="utf-8") as fh:
+                    fh.write(_git(root, "show", f"{sha}:{BASELINE_DIR}/{n}", codec="utf-8"))
+            self.census_rev, self.base = sha, Baseline(root, directory=self._tmp)
+        self.counts, self.rows = {}, []
+
+    def close(self):
+        import shutil
+        if self._tmp:
+            shutil.rmtree(self._tmp, ignore_errors=True)
+            self._tmp = None
+
+    def carry(self, tool, rule, rev, hits):
+        """[(path, func, hit, text, new entry, how)] for `hits` [(path, func, hit as printed, text at rev, new entry)];
+        `how` is "same", "rename", "moved" or None. Two passes: every proof first, then the moved rows among the unused ones."""
+        olds = {e["id"]: e for e in self.base.entries() if e["tool"] == tool and e["rule"] == rule}
+        used, got = set(), []
+        for p, func, h, text, e in hits:
+            bid = self.base.match(tool, rule, p, func, h, text, rev)
+            how = None
+            if bid and bid not in used:
+                o = olds[bid]
+                same = (o["file"], o["function"], o["text"], o["body_sha256"]) == (p, func, e["text"], e["body_sha256"])
+                how = "same" if same else "rename"
+                used.add(bid)
+            got.append([p, func, h, text, e, how, bid if how else None])
+        for g in got:
+            if g[5] is not None:
+                continue
+            e = g[4]
+            o = next((o for i, o in sorted(olds.items()) if i not in used and o["function"] == e["function"]
+                      and o["text"] == e["text"] and o["body_sha256"] == e["body_sha256"]), None)
+            if o is not None:
+                g[5], g[6] = "moved", o["id"]
+                used.add(o["id"])
+        for g in got:
+            self.counts[g[5] or "left out"] = self.counts.get(g[5] or "left out", 0) + 1
+            self.rows.append((g[6], g[0], g[1], g[5]))
+        self.counts["vanished"] = len(set(olds) - used)
+        self.vanished = sorted(set(olds) - used)
+        return [tuple(g[:6]) for g in got]
 
 
 def gen_fakematch(root, rev, tmp, accepted, skipped, split_only=False):
@@ -838,8 +912,10 @@ def gen_formlint(root, rev, tmp, accepted, skipped, jobs=4):
 GENERATORS = {"devicelint": gen_devicelint, "extentlint": gen_extentlint, "fakematch": gen_fakematch, "formlint": gen_formlint}
 
 
-def baseline_files(entries):
-    """{file name: text} of the baseline files for `entries` (one tool): one file per scope, entries sorted, ids numbered."""
+def baseline_files(entries, rekey=False):
+    """{file name: text} of the baseline files for `entries` (one tool): one file per scope, entries sorted, ids numbered.
+    `rekey`: the header names the `--rekey` regeneration (a re-keyed census is not the plain generator's output); a census rev
+    (str) names `--rekey-from REV` instead (m7-exrekey1fix1)."""
     by = {}
     for e in entries:
         by.setdefault((scope_name(e["file"]), e["rule"] == "ps1-split"), []).append(e)
@@ -851,6 +927,10 @@ def baseline_files(entries):
         if split:
             header = header.replace("reported on master at", "reported at").replace("A range check", "A range or whole-tree check")
             header = header.replace("--tool fakematch --write", "--tool fakematch --split-casts --write")
+        if rekey:
+            how = f"--rekey-from {rekey}" if isinstance(rekey, str) else "--rekey"     # m7-exrekey1fix1: the census it was proved from
+            header = header.replace(f"--tool {tool} --write", f"--tool {tool} {how} --write")
+            header = header.replace("that no hand entry of config/lint_accepted.yaml takes", "that the census before it carried there\n# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes")
         lines.append(header)
         for e in es:
             key = f"bl-{tool}-{scope}{'-split' if split else ''}-{e['function']}"
@@ -862,8 +942,9 @@ def baseline_files(entries):
     return out
 
 
-def generate(root, rev, tools, jobs=4, split_only=False):
-    """({file name: text} for the tools, [findings left out with the reason], {tool: count})."""
+def generate(root, rev, tools, jobs=4, split_only=False, rekey=None):
+    """({file name: text} for the tools, [findings left out with the reason], {tool: count}). `rekey` (a `Rekey`, extentlint
+    only): keep only the findings the current census carries to `rev`."""
     import shutil
     import tempfile
     sha = (_git(root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}") or "").strip()
@@ -876,12 +957,14 @@ def generate(root, rev, tools, jobs=4, split_only=False):
             gen = GENERATORS[tool]
             if split_only:
                 entries = gen_fakematch(root, sha, tmp, accepted, skipped, split_only=True)
+            elif rekey is not None:
+                entries = gen_extentlint(root, sha, tmp, accepted, skipped, rekey=rekey)
             else:
                 entries = gen(root, sha, tmp, accepted, skipped, jobs) if tool == "formlint" else gen(root, sha, tmp, accepted, skipped)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         counts[tool] = len(entries)
-        files.update(baseline_files(entries))
+        files.update(baseline_files(entries, rekey=(rekey.census_rev or True) if rekey is not None else False))
     return files, skipped, counts
 
 
@@ -927,7 +1010,7 @@ def main(argv):
     if argv[:1] == ["--stale"] and len(argv) in (2, 3):
         return stale_main(*argv[1:])
     print("usage: lint_accepted.py --body-hash FILE FUNC | --history-key FILE FUNC [REV] | --marker-body-key FILE FUNC [REV] | --check\n"
-          "       lint_accepted.py --baseline REV [--tool TOOL]... [--split-casts] [-j N] [--write | --check]\n"
+          "       lint_accepted.py --baseline REV [--tool TOOL]... [--split-casts | --rekey | --rekey-from CENSUS_REV] [-j N] [--write | --check]\n"
           "       lint_accepted.py --stale BASE [HEAD]", file=sys.stderr)
     return 2
 
@@ -995,19 +1078,27 @@ def stale_main(base, head="HEAD", root="."):
 def baseline_main(argv):
     """`--baseline REV [--tool TOOL]... [--split-casts] [-j N] [--write | --check]`: the baseline of REV for the tools (default devicelint, extentlint,
     fakematch; formlint only when named: it compiles every MATCHING function in this checkout's build, which must be REV's).
+    `--rekey` with `--tool extentlint` keeps only the findings the current census carries to REV (`Rekey`; m7-exrekey1) and
+    lists each finding's class (same, rename, moved, left out) and each vanished row; `--rekey --check` at the census's own base
+    is the census unchanged. `--rekey-from CENSUS_REV` is `--rekey` whose proof input is the census committed at CENSUS_REV instead
+    of the working tree's (m7-exrekey1fix1: re-key again from the original rows).
     `--split-casts` with `--tool fakematch` generates only split-cast findings, in separate `.split.yaml` files; existing history
     baseline files are preserved. Plain regeneration preserves the separate split census in turn.
     Without `--write` or `--check`, print the counts. `--write`: rewrite the selected baseline files under config/lint_baseline/ (and remove their stale ones);
     `--check`: exit 1 when the files differ from what REV gives."""
     import sys
     rev, rest = argv[0], argv[1:]
-    tools, mode, jobs, split_only = [], None, 4, False
+    tools, mode, jobs, split_only, rekey = [], None, 4, False, None
     while rest:
         a = rest.pop(0)
         if a == "--tool" and rest and rest[0] in BASELINE_TOOLS:
             tools.append(rest.pop(0))
         elif a == "--split-casts":
             split_only = True
+        elif a == "--rekey":
+            rekey = rekey or "work"
+        elif a == "--rekey-from" and rest:
+            rekey = ("from", rest.pop(0))
         elif a == "-j" and rest and rest[0].isdigit():
             jobs = int(rest.pop(0))
         elif a in ("--write", "--check") and mode is None:
@@ -1019,13 +1110,30 @@ def baseline_main(argv):
     if split_only and tools != ["fakematch"]:
         print("lint_accepted --baseline: --split-casts requires --tool fakematch alone", file=sys.stderr)
         return 2
+    if rekey is not None and tools != ["extentlint"]:
+        print("lint_accepted --baseline: --rekey requires --tool extentlint alone (--rekey-from too)", file=sys.stderr)
+        return 2
     try:
-        files, left, counts = generate(".", rev, tools, jobs, split_only=split_only)
+        if rekey is not None:
+            rekey = Rekey(".", census_rev=rekey[1] if isinstance(rekey, tuple) else None)
+        files, left, counts = generate(".", rev, tools, jobs, split_only=split_only, rekey=rekey)
     except LoadError as e:
         print(f"lint_accepted --baseline: {e}", file=sys.stderr)
         return 2
+    finally:
+        if isinstance(rekey, Rekey):
+            rekey.close()
     for line in left:
         print(f"not baselined: {line}")
+    if rekey is not None:
+        for bid, path, func, how in rekey.rows:
+            print(f"rekey: {how or 'left out'}: {path} {func}" + (f" (was {bid})" if bid else ""))
+        for bid in rekey.vanished:
+            print(f"rekey: vanished: {bid}")
+        if rekey.census_rev:
+            print(f"lint_accepted --baseline --rekey-from: proof input = the census at {rekey.census_rev}", file=sys.stderr)
+        print("lint_accepted --baseline --rekey: " + ", ".join(f"{k} {rekey.counts.get(k, 0)}" for k in
+              ("same", "rename", "moved", "left out", "vanished")), file=sys.stderr)
     have = {fn for fn in (os.listdir(BASELINE_DIR) if os.path.isdir(BASELINE_DIR) else ())
             if fn.endswith(".yaml") and fn.split(".", 1)[0] in tools
             and (fn.endswith(".split.yaml") if split_only else not fn.endswith(".split.yaml"))}

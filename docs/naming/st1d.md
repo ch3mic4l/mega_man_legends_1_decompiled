@@ -637,3 +637,9 @@ cast for codegen, which devicelint D22 refuses on a typed pointer).
 Kept raw (m7-subrec31fix1 r1, review P2): the countdown at group `+4` in `Stg_timed_turn_to_target`. Its decrement load is `lhu` (then `sll 16` for the
 sign test), and `Stg1dGrp328C.f04` is `s16`, so the two accesses stay the tagged casts they were (NEEDED: an `lhu` read is not typed through a
 signed field, even when the bytes are identical). The function keeps one `u8 *group` and reaches its typed fields through `(Stg1dGrp328C *)group` (a second, typed pointer local changed the code: red at `c7d195beb3`).
+
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgGrp328 member) | `StgGrp328.target` | field | The word at +0x58 of the 0x328 group (StgRec f380/f382 as one word), padding in `StgGrp328` until now. `Stg_obj_links_charge_forward` and `Stg_timed_turn_to_target` (st09, st1d) read it with `lw` (MJS objdump 261208-104037-a78a83) as the address of the object they aim at (PS1_P); each first stores the player work address there (`sw` at record 0x380) (m7-subrechdr1). |

@@ -915,6 +915,12 @@ Whole positions retain eight-byte unaligned copies, fixed positions sixteen-byte
 Owner extents handed to `Position_add_rotated_offset` stay raw and tagged.
 The earlier f0C unsigned-read/signed-field conflict and f08-half refusal stay raw as required by the brief.
 
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
+
 ### m7-subrec59 r1
 
 `src/ovl/st0b/text_8010A110.c`, third pass (the earlier ones were m7-subrec2 and m7-subrec18 with m7-subrec18fix1): the `PS1-layout` sites that still had a fitting form go through types and pair macros that already exist (same offset, width and signedness as the raw cast); no new type, no new field, no rename.

@@ -1123,7 +1123,7 @@ void Stg_roamer_leap_attack(StgRec *rec) {
         /* fall through */
     case 2:
         sub->f4 = sub->f4 - 1;
-        if (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout: a word over f35C and f35E */ & 0x02000000) {
+        if (sub->hit_flags & 0x02000000) {
             rec->vel_x = 0;
         }
         rise = 8 - *(u16 *)&sub->f4;
@@ -2627,7 +2627,7 @@ void Stg_wander_walk(StgRec *rec) {
         rec->f64 = 0x1000 - rec->f56;
         rec->f350 = rec->f350 + 0xA;
     }
-    lo2 = *(s16 *)((u8 *)t + 0x10); /* PS1-layout: halfword at 0x358 */
+    lo2 = t->centre_z;
     half2 = t->f16;
     cur2 = rec->pos.z;
     if ((lo2 + half2) < cur2) {
