@@ -270,6 +270,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-lanerules1 r1: `docs/claims.md` (own row), `docs/lane-rules.md` (Coder rules [C24], [C28]), `docs/team.md` ("How a task flows" park paragraphs only); local test: lane tip (orchestrator); `docs/claims.md` (own row), `docs/lane-rules.md` (Coder rules [C18], [C24], [C28]), `docs/team.md` ("How a task flows" park paragraphs only); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | live |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | released |
+| lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | live |
 
 ## Coordination point: `game_80037534.c`
 
