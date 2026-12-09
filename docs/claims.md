@@ -253,6 +253,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec88 r1: st09 sub-record typing, third pass (BASE `8133c6fc35`): `docs/claims.md` (own row), `src/ovl/st09/text_8010A13C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types), `docs/naming/st09.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec98 r1: st1a sub-record typing, first pass (BASE `69dca2310d`): `docs/claims.md` (own row), `src/ovl/st1a/text_80127AE4.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types), `docs/naming/st1a.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | live |
 | swfix | m7-subrec109 r1: st0d sub-record typing, first pass (BASE `8f151d540d`): `docs/claims.md` (own row), `src/ovl/st0d/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types), `docs/naming/st0d.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released 2026-12-09: PS1-layout 44 -> 26 in `src/ovl/st0d/text.c` (scene reads through SceneRec, 16.16 position through StgMove.fix, rec->pos); local test: lane tip (orchestrator) |
+| swfix | m7-subrec111 r1: `src/ovl/st17/text_8011552C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared types), `docs/naming/st17.md` (one new section at its end); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
