@@ -23,6 +23,16 @@ a second sheet, `docs/lane-rules-functions.md`, read only by the tasks "Coder ru
 worktree and branch the brief names. Never touch `master`, never push. Commit as `CLAUDE.md` says ("Commits"), with `make check` green before
 every commit. Use only the `servbot` verbs on your own task that the prompt lists. Never add, cancel or reprioritise tasks.
 
+### C1a: Every job through MJS, two pane exceptions
+
+(new 2026-12-08, m7-slmjs1; session-log review 2026-12-07 item 1, `.team/orch/sesslog-2026-12-07.md`.) The user's 12-02 16:5x
+ruling put every job, however light, through MJS. The review measured the cost: the report lint took about 4 min as a job against
+5 s in a pane; reviews with an MJS job took a median 6.9 min against 1.9 without; Claude coders were blocked on jobs 524 of 674 h.
+SESSLOG-Q1 (user 12-07 22:0x) allowed the report lint in the pane as a named one-entry list ("never 'light jobs'"); CLAIMEDIT-Q1
+(12-08 00:0x) added the claim-row edit (`claimslint --add` / `--release`) as the second entry. The sizing line cites the same
+review: queue wait median 0.7 min at `-c 4` and 7.3 min at `-c 8`. [C1]'s "keep working, never park on the per-commit check"
+answers the review's 53 h of waits on per-commit `make check` jobs in 116 sessions.
+
 ### C2: Start
 
 (old: `docs/lane-rules.md` lines 14-16)
@@ -335,6 +345,9 @@ sheet's longer "Before the report" list instead (it contains these four).
   (a BLOCKED report fails the task and no review is dispatched). Settle each line it prints, or say in the report why it is wrong.
   Its own line goes in the checks before you run it, above `Tested:` and the STATUS line: `- reportlint: 0 findings (run last)`
   (replace it with the real findings if the run prints any, then run it once more).
+
+2026-12-08 (m7-slmjs1, SESSLOG-Q1): the last step's lint runs in the pane, `tools/reportlint.py REPORT --brief BRIEF
+--pre-review && servbot done ...`, instead of `tools/mjs/reportlint_job.py ... --pre-review --wait` (m7-slpre1's form).
 
 ### C13: Task scratch
 

@@ -1322,6 +1322,39 @@ owner-joint read is unsigned while the shared position component is signed. Thes
 and tagged. The survey reached EOF; remaining raw groups are work for a later pass, not an
 exhaustion claim.
 
+## m7-subrec54: text_8011C870.c, second sub-record pass (2026-12-08)
+
+Adds one file-local type (`St1aSpriteFxRec`) meeting [M33] and reuses existing file-local and shared
+types across 15 MATCHING functions (`PS1-layout` lines 245 -> 177, -68). All field types match the
+original object's load/store opcodes (`261208-142915-1cc417`, `261208-143519-036007`).
+
+### New file-local type
+
+| Type | Field | Offset | C type | Opcode | Reading functions ([M33]) |
+|---|---|---|---|---|---|
+| `St1aSpriteFxRec` (`PS1_LAYOUT`, `0x9C`) | `fx_x` | `+0x90` | `u16` | `lhu` | `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (3 readers) |
+| `St1aSpriteFxRec` | `fx_y` | `+0x92` | `u16` | `lhu` | `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (3 readers) |
+| `St1aSpriteFxRec` | `fx_z` | `+0x94` | `u16` | `lhu` | `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (3 readers) |
+| `St1aSpriteFxRec` | `fx_size` | `+0x98` | `u16` | `lhu` | `Stg_sprite_drop_init`, `Stg_sprite_drop_step`, `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (5 readers) |
+| `St1aSpriteFxRec` | `fx_phase` | `+0x9A` | `u16` | `lhu` | `Stg_sprite_drop_step`, `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (4 readers) |
+
+### Reused existing views
+
+| Existing view | Fields reused | Functions |
+|---|---|---|
+| `St1aCarrier` (moved up) | `point_a` (`+0x1D8`), `attachment` (`+0x1F8`) | `Stg_boss_step_charge_attack`, `Stg_boss_step_leap_attack`, `Stg_boss_step_aimed_shot_volley`, `Stg_boss_step_alternating_quakes`, `St1a_step_carried_shot` |
+| `StgJointRec` (moved up) | `mat[15]` (`+0x420`) | `Stg_boss_step_leap_attack` |
+| `StgEffectMotionRec` | `effect_x/y/z` (`+0x90..+0x94`, `s16`); `shape_u/v` (`+0x96..+0x97`, `u8`) | `Stg_spark_emitter_init`, `Stg_enemy_shot_init`, `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` |
+| `StgMove` | `pos2`, `fix2.y`, `fix2.z`, `rot2` | `Stg_hoverer_run` |
+| `StgRec` | `vel_x/vel_y/vel_z` (`+0x44..+0x48`, `s16`) | `MainGate_step_velocity_trail_until_probe` |
+| `St1aCarriedShot` | `direction` (`+0x44`), `saved_direction` (`+0xCC`) | `St1a_step_carried_shot` |
+| `St1aHomingRec` | `origin` (`+0xAC`) | `Stg_step_owner_driven_part` |
+
+Kept: all 6 FAKEMATCH, 4 NON_MATCHING, 4 INCLUDE_ASM bodies and all 10 `D_800B51C4` lines;
+m7-astramax2's three bodies; codegen-warning sites; cross-overlay `D_8009884C` descriptor;
+owner extents passed to callees; single-reader sub-record fields (`+0x50E`, `+0x440+0xC8`,
+`+0x51C`, `+0x448` hit slots, `+0xCC` segment slots); high halves of fixed words (`+0x1E/+0x22/+0x26`);
+mixed `lhu`/signed counter at `+0xC0` in `Stg_step_part_drop_and_rise`; and view anchor casts/comments.
 ### m7-fbst1a1 r1
 
 | Address | Name | Kind | Source |
