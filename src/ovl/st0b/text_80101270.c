@@ -2761,11 +2761,11 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */
 void St0b_init_child_spawn_bursts(StgRec *r) {
-    u8 *b = (u8 *)r; /* PS1-layout: 0x434..0x43A have no named StgRec fields */
+    u8 *b = (u8 *)r; /* PS1-layout: 0x438..0x43A have no two-reader field */
 
     *(u16 *)(b + 0x438) = 0; /* PS1-layout */
     *(u16 *)(b + 0x43A) = 0; /* PS1-layout */
-    b[0x434] = b[0x434] + 1; /* PS1-layout */
+    ((StgMultipartActor *)r)->tail.handlerB4 = ((StgMultipartActor *)r)->tail.handlerB4 + 1;
 }
 
 s32 St0b_spawn_offset_child(StgRec *, s32);
@@ -2778,7 +2778,7 @@ s32 St0b_spawn_offset_child(StgRec *, s32);
  * halfword at +0x38C to 0x78, else it calls St0b_spawn_offset_child(rec, that byte & 1); the halfword at
  * +0x438 is then set from +0x43A. */
 void St0b_step_child_spawn_bursts(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
+    StgMultipartTail *sub = &((StgMultipartActor *)rec)->tail;
     u8 *g = (u8 *)rec + 0x434; /* PS1-layout */
     u8 st = *(u8 *)((u8 *)rec + 0x435); /* PS1-layout; NEEDED u8: u32 gives 14 differing lines (304 -> 280 B), s32 11 (304 -> 300 B) */
     u8 n; /* NEEDED u8: u32 or s32 gives 10 differing lines (304 -> 296 B) */
@@ -2790,11 +2790,11 @@ void St0b_step_child_spawn_bursts(StgRec *rec) {
         *(u8 *)((u8 *)rec + 0x436) = 0; /* PS1-layout */
         /* fallthrough */
     case 1:
-        if (*(u16 *)(sub + 0xC) == 0) { /* PS1-layout */
+        if (sub->timerC == 0) {
             g[1] += 1; /* PS1-layout */
-            g[3] = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[0] + 1; /* PS1-layout */
-            *(u16 *)(g + 4 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1]; /* PS1-layout */
-            *(u16 *)(g + 6 /* PS1-layout */) = PS1_P(u8, *(u32 *)(sub + 0xE0 /* PS1-layout */))[1]; /* PS1-layout */
+            g[3] = PS1_P(u8, sub->sequence)[0] + 1; /* PS1-layout */
+            *(u16 *)(g + 4) = PS1_P(u8, sub->sequence)[1]; /* PS1-layout */
+            *(u16 *)(g + 6) = PS1_P(u8, sub->sequence)[1]; /* PS1-layout */
         }
         break;
     case 2:
