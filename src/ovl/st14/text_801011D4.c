@@ -2620,8 +2620,8 @@ void Stg_actor_frame_update(ObjHdr *h) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
     if ((rec->f00 & 1) && (grp->f00 & 4)) {
-        *(P8 *)((u8 *)grp + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout: an 8-byte copy into the group's bytes at +0xC (no typed member) */
-        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)grp + 0x14 /* PS1-layout */, *(u16 *)((u8 *)grp + 8) /* PS1-layout: an unsigned read; the group's f08 is s16 */ | 0x4880000, 0x800000, 0);
+        *(SVECTOR *)((u8 *)grp + 0xC) = rec->f180[0]; /* PS1-layout: an 8-byte copy into the group's bytes at +0xC (no typed member) */
+        func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)grp + 0x14 /* PS1-layout */, (u16)grp->f08 | 0x4880000, 0x800000, 0);
     }
     grp->f14 = 0;
 }
@@ -2752,17 +2752,17 @@ void Stg_actor_mode_update(u8 *h) {
     if (grp->f36 != 0) {
         grp->f36 -= 1;
     }
-    if (*(s16 *)((u8 *)grp + 0xA) != 0) { /* PS1-layout: signed accesses; the group's f0A is u16 */
-        *(s16 *)((u8 *)grp + 0xA) -= 1; /* PS1-layout */
+    if ((s16)grp->f0A != 0) {
+        grp->f0A -= 1;
     }
     if (grp->f00 & 0x40) {
         grp->f38 -= 1;
-        if (*(s16 *)((u8 *)grp + 0x38) < 0) { /* PS1-layout: a signed read; the group's f38 is u16 */
+        if ((s16)grp->f38 < 0) {
             fx = (StgFx *)func_80031618();
             grp->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, grp->f40)->f2 = 0x80;
+                PS1_P(StgFx, grp->f40)->f2 = 0x80; /* NEEDED: grp->f40 is reread at each of the three uses (cached in a local: 8 differing lines, 612 -> 604 B) */
                 PS1_P(StgFx, grp->f40)->f3 = 0x41;
                 PS1_P(StgFx, grp->f40)->f38 = rec->pos;
             }
@@ -2835,7 +2835,7 @@ block_16:
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */
 void Stg_actor_turn_to_player(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    s16 step;
+    s32 step;
 
     switch (rec->state) {
     case 0:
@@ -2886,7 +2886,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (group->f00 & 0x10) {
+            if (group->f00 & 0x10) { /* NEEDED: group->f00 is reread at each use (cached in a local: 23 differing lines, 444 -> 432 B) */
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
