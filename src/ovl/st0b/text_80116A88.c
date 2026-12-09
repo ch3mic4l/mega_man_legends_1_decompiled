@@ -1087,12 +1087,12 @@ extern u32 St0b_encounter_kind_2C_actors[];
  * Otherwise: St0b_encounter_kind_32_actors[index] = the address, byte 2 = 0x32, byte 3 = 0, byte 4 = 2, bytes 0xC to 0xE = St0b_encounter_kind_32_bytes_0C, St0b_encounter_kind_32_bytes_0D and St0b_encounter_kind_32_bytes_0E at index index * 4.
  * The word at 0x308 = owner's address. */
 void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spawn_entry) {
-    u8 *rec;
+    StgRec *rec;
     StgSpawnEnt *e;
 
-    rec = Pool_take_class20_actor();
+    rec = (StgRec *)Pool_take_class20_actor();
     if (rec != NULL) {
-        rec[0] = 1; /* PS1-layout: the new record's bytes 0, 2, 3, 4, 0xC.. and the word at 0x308 */
+        rec->f00 = 1;
         /* PS1-layout: spawn_entry is an 8-byte table entry, the halfwords at +0, +2, +4 and +6 go to pos.x, pos.y, pos.z and rot.y */
         ((StgMove *)rec)->pos.x = *(u16 *)(spawn_entry + 0);
         ((StgMove *)rec)->pos.y = *(u16 *)(spawn_entry + 2);
@@ -1105,24 +1105,24 @@ void Stg_spawn_lake_encounter_actor(StgRec *owner, s32 kind, s32 index, u8 *spaw
         ((StgMove *)rec)->rot.y = *(u16 *)(spawn_entry + 6);
         if (kind == 0x2C) {
             St0b_encounter_kind_2C_actors[index] = PS1_A(rec);
-            rec[2] = 0x2C; /* PS1-layout */
+            rec->f02 = 0x2C;
             e = &St0b_encounter_kind_2C_setups[index];
-            rec[4] = 0; /* PS1-layout */
-            rec[3] = e->f0; /* PS1-layout */
-            rec[0xC] = e->f4; /* PS1-layout */
-            rec[0xD] = e->f5; /* PS1-layout */
-            rec[0xE] = e->f6; /* PS1-layout */
-            rec[0xF] = e->f7; /* PS1-layout */
+            rec->f04 = 0;
+            rec->f03 = e->f0;
+            rec->f0C = e->f4;
+            rec->f0D = e->f5;
+            rec->f0E = e->f6;
+            rec->f0F = e->f7;
         } else {
             St0b_encounter_kind_32_actors[index] = PS1_A(rec);
-            rec[2] = 0x32; /* PS1-layout */
-            rec[3] = 0; /* PS1-layout */
-            rec[4] = 2; /* PS1-layout */
-            rec[0xC] = St0b_encounter_kind_32_bytes_0C[index * 4]; /* PS1-layout */
-            rec[0xD] = St0b_encounter_kind_32_bytes_0D[index * 4]; /* PS1-layout */
-            rec[0xE] = St0b_encounter_kind_32_bytes_0E[index * 4]; /* PS1-layout */
+            rec->f02 = 0x32;
+            rec->f03 = 0;
+            rec->f04 = 2;
+            rec->f0C = St0b_encounter_kind_32_bytes_0C[index * 4];
+            rec->f0D = St0b_encounter_kind_32_bytes_0D[index * 4];
+            rec->f0E = St0b_encounter_kind_32_bytes_0E[index * 4];
         }
-        *(u32 *)(rec + 0x308) = PS1_A(owner); /* PS1-layout */
+        *(u32 *)((u8 *)rec + 0x308) = PS1_A(owner); /* PS1-layout */
     }
 }
 
