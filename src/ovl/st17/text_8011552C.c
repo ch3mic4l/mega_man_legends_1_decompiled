@@ -241,7 +241,7 @@ void St17_step_air_battle_606(StgFx *header) {
         return;
     case 2:
         St17_step_air_battle_hp_messages(battle);
-        if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
+        if (PS1_P(StgRec, D_80122B50)->f0C == 1) {
             if (Stg_health_bar_lock_if_alive() != 0) {
                 battle->f09 += 1;
                 return;
@@ -320,7 +320,7 @@ void St17_step_air_battle_607(StgFx *header) {
         return;
     case 2:
         St17_step_air_battle_hp_messages(battle);
-        if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
+        if (PS1_P(StgRec, D_80122B50)->f0C == 1) {
             if (Stg_health_bar_lock_if_alive() != 0) {
                 player->fBD = player->fBD | 0x40;
                 battle->f09 += 1;
