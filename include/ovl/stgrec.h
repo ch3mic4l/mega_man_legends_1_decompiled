@@ -73,7 +73,9 @@ typedef struct {
     s16 f46;
     s32 f48;
     s32 f4C;
-    u8 pad50[8];
+    u32 child0;     /* the first two of the four child record slots (StgRec f378 and f37C): addresses (PS1_P) st09 and st1d
+                     * Stg_actor_with_children_defeat hands to func_80031988 (both lw; m7-subrechdr2) */
+    u32 child1;
     u32 target;     /* 0x58 (StgRec f380/f382 as one word): address of the object the charge and the timed turn aim at (st09 and st1d set it to
                      * the player work; read with PS1_P; m7-subrechdr1) */
     s32 f5C;        /* 0x5C, the hit mask func_8004B414 returns (st1d Stg_obj_links_hop_back and its mirror store it) */
