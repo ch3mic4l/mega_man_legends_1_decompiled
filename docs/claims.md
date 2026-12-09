@@ -222,6 +222,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec63 r1: m7-subrec63 r1 (mml-m7-subrec63-r1): src/ovl/st09/text_801059D4.c (MATCHING bodies only), docs/naming/st09.md (new section at end) | released |
 | farmhits | m7-subrec66 r1: m7-subrec66 r1 (mml-m7-subrec66-r1): src/ovl/st10/text_80108C68.c (MATCHING bodies only); docs/naming/st10.md (append only); docs/claims.md (own row); file-local types only; local test: lane tip (orchestrator) | live |
 | farmhits | m7-subrec60fix1 r1: src/ovl/st00/text_80111718.c (subrec60fix1 MATCHING repairs only); docs/naming/st00.md (subrec60 section) | released |
+| lane4 | m7-fbvol1 r1: `docs/claims.md` (own row), `src/ovl/st02/text.c` (St02_sequence_a..d_cursor declarations, Stg_start_sequence_a..d, Stg_step_sequences_ab/_cd), `src/ovl/st00/text_8010A9C8.c` (St00_sequence_a/b_cursor declarations, the two st00 sequence setters, Stg_step_sequences_ab), the St00_sequence_a/b_cursor extern lines of `src/ovl/st00/text.c`, `text_801010C4.c`, `text_80102C9C.c`, `text_801053B8.c`, `text_80118B1C.c` (declarations only), `src/pc/functest/st02_Stg_step_sequences_ab.c`, `st02_Stg_step_sequences_cd.c`, `st00_Stg_step_sequences_ab.c`, `tools/fakematch.py` + `tests/test_fakematch*.py` (scope rows), `config/lint_baseline/` (these functions only), `docs/naming/st02.md` + `docs/naming/st00.md` (one new section each), `docs/hard/hard-m7-fbvol1.md` (new); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
