@@ -370,9 +370,9 @@ void Stg_watch_spawn_list(StgRec *record) {
     *(s8 *)pair = -1;
     pair[1] = 0xFF;
     PS1_ORDER();
-    w->key = hdr->h2;
+    ((u8 *)w)[8] = hdr->h2; /* PS1-layout: record +0x1C: the byte at the start of f1C */
     PS1_ORDER();
-    w->f09 = hdr->h0;
+    ((u8 *)w)[9] = hdr->h0; /* PS1-layout: record +0x1D: a byte inside f1C */
     record->f08 = 1;
 }
 
