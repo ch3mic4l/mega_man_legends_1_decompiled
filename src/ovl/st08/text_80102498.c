@@ -1923,7 +1923,7 @@ void Stg_step_looping_scene_actor(StgRec *actor) {
                 ((StgMove *)actor)->rot.y -= 0x100 + ((actor->f03 ^ 1) * 0x30);
             }
         }
-        if (*(u32 *)(tail + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
+        if (((StgSubHit *)tail)->hits & 0x08000000) {
             if (actor->f03 == 0) {
                 u8 *scene_counter = D_800C4C48 + 0xA; /* PS1-layout */
                 *scene_counter += D_800C4C48[0xB] + 1; /* PS1-layout */
@@ -1944,7 +1944,7 @@ void Stg_step_looping_scene_actor(StgRec *actor) {
     contact_pos = ((StgMove *)actor)->pos;
     contact_pos.y -= 0x28;
     func_800341BC((u8 *)&contact_pos, 0x4B, 0, 0x8000, actor->f01, tail + 8, 0x04800000, 0, 0x80); /* PS1-layout: tail + 8 is the flag word at 0x350 */
-    *(u32 *)(tail + 8) = 0; /* PS1-layout */
+    ((StgSubHit *)tail)->hits = 0;
     func_80032488(actor);
     func_8002C8CC((u8 *)actor, 0x50, 0x200, 0);
 }
