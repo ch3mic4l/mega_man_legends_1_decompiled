@@ -637,3 +637,7 @@ same-width, same-sign reader functions in this file; tag bytes have only
 `Stg_spark_groups_step_by_health` as a reader. Codegen-warning sites in
 `Stg_rowtab_create` and `Stg_row_table_alloc`, and the +0x88 owner extent passed
 by `Stg_spark_class_run`, remain untouched. No shared-header edits.
+
+Resumed lint repair: `Stg_npc_set_turn_rate` uses the formlint-proven plain
+`u32` turn local; the signed narrowing before negation stays explicit and carries
+the measured codegen evidence. Stored field widths and signedness are unchanged.
