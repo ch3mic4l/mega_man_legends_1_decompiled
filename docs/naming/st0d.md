@@ -411,3 +411,12 @@ New file-local types only; no existing name changed.
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
+
+## m7-subrec101 r1: reuse the unsigned slot-entry view
+
+`Stg_slot_emitter_init` now uses the existing file-local `StgPair` cursor for both
+unsigned byte clears at entry offsets 0 and 1, advancing by one two-byte entry.
+The declaration moved before the initializer; no type, field or existing name was
+added or renamed. The owner-relative +0x28 base and its PS1-layout tag remain.
+The signed `Stg115570Slot.step` view is not used for these unsigned stores.
+The six FAKEMATCH bodies, codegen-warned lines and callee owner extents are kept.
