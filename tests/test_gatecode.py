@@ -29,14 +29,64 @@ def checks(kind, files=("tests/test_farm_a.py", "tests/test_local_b.py", "config
     return gate.steps(kind, "mml-m7-x-r1", B, R, list(files), TIPS, list(also))
 
 
-def halves(kind, found=SNAP, route="auto", **kw):
-    return gate.plan(kind, checks(kind, **kw), R, route, resolve=lambda _sha: found, farm=FARM)
+def halves(kind, found=SNAP, route="auto", paths=(), headers=(), **kw):
+    """PATHS/HEADERS: a commit gate's changed paths and LOGO's headers (default: an ordinary commit, no LOGO header)."""
+    return gate.plan(kind, checks(kind, **kw), R, route, resolve=lambda _sha: found, farm=FARM, paths=list(paths),
+                     headers=list(headers))
 
 
-def test_commit_gate_stays_home_even_with_a_snapshot():
-    got, why = halves("commit")
-    assert [h for h, _c in got] == [None] and "reads the disc" in why
-    assert [n for n, _c in got[0][1]] == ["make check", "tools/routelint.py"]  # the brief's --also stays in the one job
+def test_ordinary_commit_takes_the_code_only_route():
+    """GATECODE-Q1 (b): an src/ commit is one code-only job of make check's code parts; the brief's --also stays home."""
+    got, why = halves("commit", paths=["src/main/main_80011940.c"], headers=[])
+    assert [h for h, _c in got] == ["home", "code"] and why.startswith("gate: route: split (code half")
+    home, code = (dict(c) for _h, c in got)
+    assert list(code) == ["code build", "code payloads", "gprobe", "absrefs", "functest_names", "dataclash", "dualentry"]
+    assert list(home) == ["tools/routelint.py"] and "make check" not in home and "make check" not in code
+    plain, why = gate.plan("commit", checks("commit", also=()), R, "auto", resolve=lambda _s: SNAP, farm=FARM,
+                           paths=["src/main/a.c"], headers=[])
+    assert [h for h, _c in plain] == ["code"] and why.startswith("gate: route: code (")
+
+
+@pytest.mark.parametrize("path", ["tools/build_arc.py", "tools/mmlarc.py", "tools/disc/verify.py", "config/overlays.us.yaml",
+                                  "config/disc.us.yaml", "src/logo/main.c", "config/check.us.sha1", "config/symbols.us.logo.txt",
+                                  "tools/maspsx", "configure.py", "Makefile", "include/psyq/libcd.h"])
+def test_a_packer_input_commit_runs_the_full_home_make_check(path):
+    got, why = halves("commit", paths=["src/main/a.c", path], headers=["include/psyq/libcd.h"])
+    assert [h for h, _c in got] == [None] and "packer input" in why and path in why
+    assert [n for n, _c in got[0][1]] == ["make check", "tools/routelint.py"]
+
+
+def test_commit_without_snapshot_falls_back_to_the_full_home_make_check():
+    got, why = halves("commit", found=None, paths=["src/main/a.c"], headers=[])
+    assert [h for h, _c in got] == [None] and "no code-only snapshot" in why
+    assert [n for n, _c in got[0][1]] == ["make check", "tools/routelint.py"]
+
+
+def test_packer_list_is_one_place_and_matches_folders_and_prefixes():
+    assert gate.packer_input("tools/disc/cdsector.py") and gate.packer_input("tools/maspsx")
+    assert gate.packer_input("config/symbols.us.logo.psyq.txt") and gate.packer_input("include/x.h", ["include/x.h"])
+    assert not gate.packer_input("tools/discord.py") and not gate.packer_input("src/main/a.c")
+    assert not gate.packer_input("include/x.h") and not gate.packer_input("config/symbols.us.main.txt")
+
+
+def test_logo_headers_follow_includes_transitively():
+    files = {"src/logo/main.c": '#include "common.h"\n#include "psyq/libcd.h"\n', "include/common.h": '#include "types.h"\n',
+             "include/types.h": "", "include/psyq/libcd.h": "", "include/unused.h": ""}
+    got = gate.logo_headers("x", show=files.get, listing=["src/logo/main.c"])
+    assert got == ["include/common.h", "include/psyq/libcd.h", "include/types.h"]
+
+
+def test_commit_code_checks_compare_exactly_the_code_payloads(tmp_path):
+    """The `code payloads` check selects ROCK_NEO.EXE and the overlay BINs of check.us.sha1, never LOGO or an archive."""
+    (tmp_path / "config").mkdir()
+    lines = ["0" * 40 + "  build/us/SLUS_006.03", "0" * 40 + "  build/us/ROCK_NEO.EXE",
+             *("0" * 40 + f"  build/us/ovl/st{i:02}.bin" for i in range(44)), "0" * 40 + "  build/us/disc/CDDATA/DAT/A.BIN"]
+    (tmp_path / "config" / "check.us.sha1").write_text("\n".join(lines) + "\n")
+    r = subprocess.run(["bash", "-o", "pipefail", "-c", dict(gate.COMMIT_CODE)["code payloads"]], cwd=tmp_path,
+                       capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "TMPDIR": str(tmp_path)})
+    assert r.returncode != 0          # the files are missing: never a pass
+    sel = (tmp_path / "gate-code-payloads.sha1").read_text().splitlines()
+    assert len(sel) == 45 and not any("SLUS" in x or "DAT" in x for x in sel)
 
 
 @pytest.mark.parametrize("kind", ["tip", "final"])
@@ -106,22 +156,169 @@ def log(*lines):
     return "\n".join(lines) + "\n"
 
 
-def test_combined_verdict_passes_only_when_both_halves_pass():
-    ok_home = ("J1", "done", 0, log("gate: make check: PASS", "gate: 1/1 passed"))
-    ok_code = ("J2", "done", 0, log("gate: code build: PASS", "gate: make pc-check: PASS", "gate: 2/2 passed"))
-    rc, lines = gate.combine([ok_home, ok_code])
-    assert rc == 0 and lines[-1] == "gate: combined: 3/3 passed: PASS (2 job(s))"
-    bad_code = ("J2", "failed", 1, log("gate: code build: PASS", "gate: make pc-check: FAIL (exit 2)", "gate: 1/2 passed"))
-    assert gate.combine([ok_home, bad_code])[0] == 1
-    bad_home = ("J1", "failed", 1, log("gate: make check: FAIL (exit 1)", "gate: 0/1 passed"))
-    assert gate.combine([bad_home, ok_code])[0] == 1
+# --- plans and the combined verdict (finding 1 of the m7-gatecode1 r1 review) ---
+
+import gateplan  # noqa: E402
 
 
-@pytest.mark.parametrize("result", [("J", "running", None, ""), ("J", "done", 0, "gate: make check: PASS\n"),
-                                    ("J", "lost", None, log("gate: make check: PASS", "gate: 1/1 passed"))])
-def test_a_half_without_a_finished_summary_is_no_pass(result):
-    ok = ("J0", "done", 0, log("gate: a: PASS", "gate: 1/1 passed"))
-    assert gate.combine([ok, result])[0] == 1
+def two_half_plan(task="m7-x-r1", kind="tip", rev=R, jobs=("J1", "J2"), complete=True):
+    halves = [("home", [("make check", "true")]), ("code", [gate.CODE_BUILD, ("make pc-check", "true")])]
+    rec, argvs = gate.build_plan(task, kind, rev, halves, "gate: route: split", 90)
+    for h, j in zip(rec["halves"], jobs):
+        h["job"] = j
+    rec["complete"] = complete
+    return rec, argvs
+
+
+def good_log(rec, h):
+    head = gateplan.header(rec["plan"], rec["task"], rec["kind"], rec["rev"], h["half"])
+    n = len(h["checks"])
+    return log(head, *(f"gate: {c}: PASS" for c in h["checks"]), f"gate: {n}/{n} passed")
+
+
+def fake_mjs(rec, override=None):
+    """FETCH for REC: every half done, exit 0, its own key and a passing log; OVERRIDE {job: (record, log)}."""
+    table = {}
+    for h in rec["halves"]:
+        if h.get("job"):
+            table.setdefault(h["job"], ({"id": h["job"], "key": h["key"], "state": "done", "exit": 0}, good_log(rec, h)))
+    table.update(override or {})
+    return lambda job: table.get(job, (None, ""))
+
+
+def test_plan_passes_when_every_half_passed():
+    rec, argvs = two_half_plan()
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec))
+    assert rc == 0 and lines[-1] == f"gate: combined: PASS (plan {rec['plan']} tip {R[:10]}, 2 half(s); 3 checks)"
+    # each job script prints the plan line first, and each half's key is the one its run.py argv carries
+    for h, (_half, _part, argv) in zip(rec["halves"], argvs):
+        assert argv[-1].splitlines()[0] == "echo " + gate.shlex.quote(gateplan.header(rec["plan"], "m7-x-r1", "tip", R, h["half"]))
+        assert argv[argv.index("--key") + 1] == h["key"]
+
+
+def test_one_job_home_plan_is_its_own_explicit_plan():
+    rec, argvs = gate.build_plan("m7-x-r1", "commit", R, [(None, [("make check", "true")])], "gate: route: home (x)")
+    assert [h["half"] for h in rec["halves"]] == ["single"] and "--home-only" in argvs[0][2]
+    rec["halves"][0]["job"], rec["complete"] = "J1", True
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec))
+    assert rc == 0 and lines[-1].startswith("gate: combined: PASS (plan ") and "1 half(s); 1 checks" in lines[-1]
+
+
+def test_reviewer_example_code_half_alone_never_passes():
+    """The review's case: the home half failed (or never ran) while the code half passed."""
+    rec, _a = two_half_plan()
+    home = rec["halves"][0]
+    failed = log(gateplan.header(rec["plan"], "m7-x-r1", "tip", R, "home"), "gate: make check: FAIL (exit 2)", "gate: 0/1 passed")
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec, {"J1": ({"id": "J1", "key": home["key"], "state": "failed", "exit": 1}, failed)}))
+    assert rc == 1 and lines[-1].startswith("gate: combined: FAIL") and "FAIL: make check" in lines[0]
+    running = fake_mjs(rec, {"J1": ({"id": "J1", "key": home["key"], "state": "running", "exit": None}, "")})
+    rc, lines = gateplan.evaluate(rec, running)
+    assert rc == 2 and lines[-1].startswith("gate: combined: NO VERDICT") and "running (no verdict yet)" in lines[0]
+
+
+def test_omitted_half_is_no_verdict():
+    rec, _a = two_half_plan()
+    rec["halves"][0]["job"] = None                      # the home half never recorded
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec))
+    assert rc == 2 and "gate: plan problem: a half has no job ID" in lines and lines[-1].startswith("gate: combined: NO VERDICT")
+
+
+def test_duplicate_id_is_no_verdict():
+    rec, _a = two_half_plan(jobs=("J2", "J2"))
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec, {"J2": ({"id": "J2", "key": rec["halves"][1]["key"], "state": "done", "exit": 0},
+                                                             good_log(rec, rec["halves"][1]))}))
+    assert rc != 0 and "gate: plan problem: one job ID is named for two halves" in lines
+
+
+def test_half_of_another_revision_is_no_pass():
+    rec, _a = two_half_plan()
+    other, _b = two_half_plan(rev="c" * 40, jobs=("K1", "K2"))
+    home = rec["halves"][0]
+    # the job of the other revision's home half, named under this plan: its key and plan line are the other plan's
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec, {"J1": ({"id": "J1", "key": other["halves"][0]["key"], "state": "done", "exit": 0},
+                                                             good_log(other, other["halves"][0]))}))
+    assert rc == 2 and "is not the plan's" in lines[0]
+    # same key text forged: the plan line still names the other revision
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec, {"J1": ({"id": "J1", "key": home["key"], "state": "done", "exit": 0},
+                                                             good_log(other, other["halves"][0]))}))
+    assert rc == 2 and "plan line" in lines[0]
+
+
+def test_half_of_another_plan_is_no_pass():
+    rec, _a = two_half_plan()
+    other, _b = two_half_plan(task="m7-y-r1")          # same revision, another plan
+    assert other["plan"] != rec["plan"]
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec, {"J2": ({"id": "J2", "key": rec["halves"][1]["key"], "state": "done", "exit": 0},
+                                                             good_log(other, other["halves"][1]))}))
+    assert rc == 2 and "plan line" in lines[1] and lines[-1].startswith("gate: combined: NO VERDICT")
+
+
+def test_missing_half_after_partial_submission_is_no_verdict(tmp_path, monkeypatch, capsys):
+    """gate.py main: the second submit fails; the saved plan stays incomplete and its verdict is NO VERDICT."""
+    import codesnap
+    monkeypatch.setattr(codesnap, "resolve", lambda *_a, **_k: SNAP)
+    monkeypatch.setattr(gate, "publish_tips", lambda tips: [])
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    real_run, calls = subprocess.run, []
+
+    def fake(args, *a, **k):
+        if args[:2] == [gate.PY, "tools/mjs/run.py"]:
+            calls.append(args)
+            ok = len(calls) == 1
+            return subprocess.CompletedProcess(args, 0 if ok else 1, stdout="261209-000000-aaaaaa\n" if ok else "")
+        kw = dict(k)
+        if kw.get("cwd") == tmp_path:
+            kw["cwd"] = ROOT
+        return real_run(args, *a, **kw)
+    monkeypatch.setattr(gate.subprocess, "run", fake)
+    monkeypatch.setattr(gate, "git", lambda *args, check=True: real_run(["git", *args], cwd=ROOT, capture_output=True,
+                                                                        text=True).stdout.strip() or None)
+    rc = gate.main(["--task", "mml-m7-x-r1", "--kind", "tip", "--base", "HEAD~1", "--rev", head])
+    out = capsys.readouterr()
+    assert rc == 2 and len(calls) == 2 and "the plan stays incomplete" in out.err
+    path = next((tmp_path / ".team" / "gate-plans").glob("*.json"))
+    rec = gateplan.load(path)
+    assert rec["complete"] is False and [h["job"] for h in rec["halves"]] == ["261209-000000-aaaaaa", None]
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec))
+    assert rc == 2 and "gate: plan problem: the plan is incomplete (a submit did not return; partial submission)" in lines
+    assert gate.verdict(path, fake_mjs(rec)) == 2
+
+
+def test_verdict_refuses_a_free_job_list(capsys):
+    assert gate.verdict("261209-095053-ce6a36") == 2
+    assert "give the plan file" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("record,body,want", [
+    (None, "", 2),                                                       # unreadable record
+    ({"state": "lost", "exit": None}, None, 2),                          # lost after a full log: no verdict
+    ({"state": "done", "exit": 0}, "nosummary", 1),                      # no summary line
+    ({"state": "done", "exit": 0}, "extra", 1),                          # a check the plan does not name
+])
+def test_neighbour_forms_are_never_pass(record, body, want):
+    rec, _a = two_half_plan()
+    code = rec["halves"][1]
+    if record is not None:
+        record = dict(record, id="J2", key=code["key"])
+    text = good_log(rec, code)
+    if body == "nosummary":
+        text = "\n".join(x for x in text.splitlines() if "passed" not in x) + "\n"
+    elif body == "extra":
+        text = text.replace("gate: 2/2 passed", "gate: other: PASS\ngate: 3/3 passed")
+    rc, lines = gateplan.evaluate(rec, fake_mjs(rec, {"J2": (record, text)}))
+    assert rc == want and not lines[-1].startswith("gate: combined: PASS")
+
+
+def test_host_half_needs_a_strict_pass_line_for_the_plan_revision():
+    rec = gateplan.new("m7-x-r1", "tip-test", R, "x", [("functest", None, ["pc-functest"], True)], "p" * 12)
+    rec["complete"] = True
+    rec["halves"][0]["result"] = {"exit": 0, "line": f"pc-functest MJS: PASS (10 checks, 3 function(s); groups g1; rev {R})"}
+    assert gateplan.evaluate(rec, lambda j: (None, ""))[0] == 0
+    rec["halves"][0]["result"] = {"exit": 0, "line": f"pc-functest MJS: PASS (10 checks, 3 function(s); groups g1; rev {'c' * 40})"}
+    assert gateplan.evaluate(rec, lambda j: (None, ""))[0] == 2
+    rec["halves"][0]["result"] = {"exit": 1, "line": "pc-functest MJS: FAIL (group g; job j; rev x)"}
+    assert gateplan.evaluate(rec, lambda j: (None, ""))[0] == 1
 
 
 def test_gate_pytest_classes_are_read_from_the_table(tmp_path):
