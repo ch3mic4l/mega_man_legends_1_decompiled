@@ -3530,7 +3530,7 @@ extern StgSlotDef St0a_woods_boss_defeat_emitters[2];
  * A protected health count bottoms at one. At zero otherwise, queues two
  * records and selects the defeat state. Plays the sound for damage or a blocked hit. */
 s32 St0a_apply_woods_boss_damage(StgRec *rec) {
-    u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the 6 records of 0x10 bytes from 0x4D0, the counters at 0x486 and the slots at 0x528 */
+    u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the 6 records of 0x10 bytes from 0x4D0 and the counter at 0x486 (the flags and child slots through StgWoodsBossBlk) */
     s32 hit_flags = 0;
     s32 damage = 0;
     s32 i = 0;
@@ -3545,7 +3545,7 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
         if (hit_flags & 0x38000000) {
             *(s16 *)(blk + 0x46) = *(s16 *)(blk + 0x46) - damage; /* PS1-layout */
             if (*(s16 *)(blk + 0x46) <= 0) { /* PS1-layout */
-                if (*(u16 *)blk & 0x2000) { /* PS1-layout: the flag halfword at 0x440 */
+                if (((StgWoodsBossBlk *)blk)->f0 & 0x2000) {
                     *(s16 *)(blk + 0x46) = 1; /* PS1-layout */
                 } else {
 
@@ -3553,17 +3553,17 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
 
                     i = 0;
                     *(s16 *)(blk + 0x46) = 0; /* PS1-layout */
-                    *(u16 *)blk = (*(u16 *)blk | 0x8000) & 0xEFFF; /* PS1-layout */
+                    ((StgWoodsBossBlk *)blk)->f0 = (((StgWoodsBossBlk *)blk)->f0 | 0x8000) & 0xEFFF;
                     rec->f64 = rec->f64 >> 1;
                     do {
-                        *(u32 *)(blk + 0xE8 + i * 4) = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)((u8 *)rec + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
+                        ((StgWoodsBossBlk *)blk)->fE8[i] = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)((u8 *)rec + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
                         i++;
                     } while (i < 2);
                     rec->f09 = 0xA;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     func_80053A08(4, 7);
-                    *(u16 *)(blk + 0xF2) |= 0xE; /* PS1-layout */
-                    *(u16 *)blk |= 0x4000; /* PS1-layout */
+                    ((StgWoodsBossBlk *)blk)->fF2 |= 0xE;
+                    ((StgWoodsBossBlk *)blk)->f0 |= 0x4000;
                 }
             }
             func_8001A050(0xA2, &rec->pos);
