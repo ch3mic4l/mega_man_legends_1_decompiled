@@ -542,13 +542,13 @@ void Stg_watch_spawn_list(StgRec *r) {
 
 extern u32 St09_tile_trigger_handlers[];
 
-/* The tile-node view of a floor-trigger / door record (file-local, m7-subrec78): the map tile under the object and the two stage-entry nodes that
- * tile is switched between. Stg_tile_trigger_init fills all three; the open states hand alt_node to the tile, the restore states node. */
+/* The tile-node view of a floor-trigger / door record (file-local, m7-subrec78): the map tile under the object and the tile's own stage-entry
+ * node, both set by Stg_tile_trigger_init; the restore states put that node back on the tile. The words are signed as the restore states'
+ * raw views read them; +0x30 (the node set while the trigger is open) has no second reader through a parameter register and stays padding. */
 typedef struct {
     u8 pad00[0x2C];
-    u32 node;     /* 0x2C: the tile's own stage-entry node (STAGE_IDX[cell].node at set-up) */
-    u32 alt_node; /* 0x30: the node func_8003AC24 gives for it, the tile's node while the trigger is open */
-    u8 pad34[0x10];
+    s32 node;     /* 0x2C: the tile's own stage-entry node (STAGE_IDX[cell].node at set-up) */
+    u8 pad30[0x14];
     s32 cell;     /* 0x44: the map tile index under the object (Map_cell_tile of f38) */
 } St09TileNodeRec;
 PS1_LAYOUT(St09TileNodeRec, 0x48);
@@ -570,12 +570,13 @@ void Stg_tile_trigger_update(ObjHdr *h) {
     s32 den;
     s32 turn;
     s32 ang;
-    St09TileNodeRec *tile = (St09TileNodeRec *)obj;
+    /* PS1-layout: the words at 0x30 (the entry's new node) and 0x44 (the entry index) of the record */
+    u32 *w = (u32 *)obj;
 
     PS1_FN(StgFn, St09_tile_trigger_handlers[obj->f08])(obj);
     if (obj->f0D == 0xA) {
         obj->f00 &= 0xFD;
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[tile->cell].node = tile->alt_node;
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
     }
     if (Sce_flag_test(0x606) != 0 && obj->f0D == 0x17) {
         obj->f00 &= 0xFD;
@@ -659,19 +660,20 @@ s32 func_8003AC24(s32);
  * Y-turned matrix at +0x18 (f0C << 10), takes the map tile under it (Map_cell_tile, word +0x44), saves that tile's stage-entry
  * node (+0x2C) and the alternate node func_8003AC24 gives (+0x30), then goes to Stg_tile_trigger_wait. */
 void Stg_tile_trigger_init(StgRec *r) {
-    St09TileNodeRec *tile = (St09TileNodeRec *)r;
+    /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
+    s32 *w = (s32 *)r;
     r->f00 |= 6;
     func_8002F9C4((u8 *)r, &r->f03);
-    STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
-    r->f1C = 0;
-    r->f20 = 0x1000;
-    r->f24 = 0;
-    r->f28 = 0x1000;
-    RotMatrixY((s32)((u32)(s32)r->f0C << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-    tile->cell = Map_cell_tile((s16 *)&r->f38);
+    w[6] = 0x1000;
+    w[7] = 0;
+    w[8] = 0x1000;
+    w[9] = 0;
+    w[10] = 0x1000;
+    RotMatrixY((s32)((u32)(s32)r->f0C << 10), (MATRIX *)&w[6]);
+    w[17] = Map_cell_tile((s16 *)&r->f38);
     r->f08 += 1;
-    tile->node = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[tile->cell].node;
-    tile->alt_node = func_8003AC24(*PS1_KUSEG_P(s32, tile->node & PSX_TAG_ADDR_MASK) & ~0x1000);
+    w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
+    w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
 }
 
 extern u32 D_800BE6D8[];
@@ -1210,7 +1212,7 @@ void Stg_obj_regrow_x_E5CC(StgRec *r) {
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     r->f20 = 0x1000;
     r->f28 = 0x1000;
-    r->f1C = 0;
+    *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
     r->f24 = 0;
     r->pos.z = (u32)(0x10 - r->f0B) << 8;
     RotMatrixY((u32)(s32)r->f0C << 0xA, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
@@ -1499,7 +1501,7 @@ void Stg_obj_regrow_x_E914(StgRec *r) {
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     r->f20 = 0x1000;
     r->f28 = 0x1000;
-    r->f1C = 0;
+    *(u32 *)((u8 *)r + 0x1C) = 0; /* PS1-layout */
     r->f24 = 0;
     r->pos.z = (u32)(0x10 - r->f0B) << 8;
     RotMatrixY((u32)(s32)r->f0C << 0xA, (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
