@@ -411,15 +411,16 @@ void Ending_cue_12_spawn_effects(StgRec *ctl) {
 }
 
 /* At frame zero of ending cue 0x13, sets object flag 0x02 on six
- * linked records of the script controller. */
+ * linked records of the script controller. The address words at 0x38..0x4C
+ * are read through the TitleCtl view, as in Ending_cue_16_set_actor_modes. */
 void Ending_cue_13_set_actor_flags(StgRec *ctl) {
     if (ctl->f10 == 0) {
         *PS1_P(u8, ctl->f34) |= 2;
-        *PS1_P(u8, *(u32 *)&ctl->f38) |= 2; /* PS1-layout: actor address at +0x38 */
-        *PS1_P(u8, *(u32 *)((u8 *)ctl + 0x3C)) |= 2; /* PS1-layout: actor address at +0x3C */
+        *PS1_P(u8, ((TitleCtl *)ctl)->f38) |= 2;
+        *PS1_P(u8, ((TitleCtl *)ctl)->f3C) |= 2;
         *PS1_P(u8, ctl->f40) |= 2;
-        *PS1_P(u8, *(u32 *)((u8 *)ctl + 0x48)) |= 2; /* PS1-layout: actor address at +0x48 */
-        *PS1_P(u8, *(u32 *)((u8 *)ctl + 0x4C)) |= 2; /* PS1-layout: actor address at +0x4C */
+        *PS1_P(u8, ((TitleCtl *)ctl)->f48) |= 2;
+        *PS1_P(u8, ((TitleCtl *)ctl)->f4C) |= 2;
     }
 }
 
@@ -430,18 +431,18 @@ void Ending_cue_14_start_actor_pair(StgRec *ctl) {
 
     /* NEEDED: caching ctl->f10 changes 6 listing lines, unchanged 124 B (formlint). */
     if (ctl->f10 == 0) {
-        actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x50) /* PS1-layout */);
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f50);
         actor->f00 |= 2;
-        actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x44) /* PS1-layout */);
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f44);
         actor->f56 = 0x800;
         actor->f1C = 0xF4480000;
         actor->f00 |= 2;
     }
     if (ctl->f10 == 0xD2) {
-        actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x50) /* PS1-layout */);
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f50);
         actor->f09 = 1;
         actor->state = 0;
-        actor = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x44) /* PS1-layout */);
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f44);
         actor->f09 = 1;
         actor->state = 0;
     }
@@ -455,13 +456,13 @@ void Ending_cue_15_reposition_actors(StgRec *ctl) {
 
     /* NEEDED: caching ctl->f10 changes 6 listing lines, 124 -> 120 B (formlint). */
     if (ctl->f10 == 0) {
-        actor = PS1_P(StgRec, *(u32 *)&ctl->vel_x); /* PS1-layout: actor link at 0x44 */
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f44); /* the actor link at 0x44 */
         actor->f56 = 0x4B0;
-        actor->f1C = 0xF1DC0000; /* PS1-layout: fixed-point X at 0x1C */
+        actor->f1C = 0xF1DC0000; /* fixed-point X at 0x1C */
         /* NEEDED: caching ctl->f24 changes 11 listing lines, 124 -> 112 B (formlint). */
         actor24 = PS1_P(StgRec, ctl->f24);
         actor24->f09 = 2;
-        actor24->f1C = 0xFC180000; /* PS1-layout: fixed-point X at 0x1C */
+        actor24->f1C = 0xFC180000; /* fixed-point X at 0x1C */
         actor24->f20 = 0xE8900000;
         actor24->f24 = 0xD5080000;
         actor24->state = 0;
