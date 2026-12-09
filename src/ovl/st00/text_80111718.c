@@ -1174,15 +1174,13 @@ void St00_init_object_unit_scale(StgRec *rec) {
 
 /* The word holding f44 and f46 = 0, state++. */
 void St00_init_spin_angle(StgRec *rec) {
-    /* PS1-layout: f44/f46 cleared as one word */
-    *(s32 *)&rec->vel_x = 0;
+    ((StgMove *)rec)->ang.x = 0; /* the 16.16 spin angle over f44/f46 (St00_step_spin_matrix_about_y turns by its upper half) */
     rec->state++;
 }
 
 /* The word holding f44 and f46 += 0x91A2B. */
 void St00_step_spin_angle(StgRec *rec) {
-    /* PS1-layout: f44/f46 as one word */
-    *(s32 *)&rec->vel_x += 0x91A2B;
+    ((StgMove *)rec)->ang.x += 0x91A2B;
 }
 
 /* Calls the handler St00_spin_matrix_state_handlers[state]; then the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f46, the matrix at word 6). */
