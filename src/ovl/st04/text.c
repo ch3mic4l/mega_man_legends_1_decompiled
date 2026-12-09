@@ -1065,17 +1065,16 @@ void Stg_run_queued_obj_handlers(void) {
     if (St04_spawned_slot_mask != 0) {
         do {
             if (St04_spawned_slot_mask & ((1u << 31) >> i)) {
-                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-                u8 *p = PS1_P(u8, St04_spawned_slot_actors[i]);
+                StgRec *p = PS1_P(StgRec, St04_spawned_slot_actors[i]);
 
-                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
+                switch (Pool_class_of_id(p->f01)) {
                 case 0x20:
-                    p[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+                    p->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p->f02])[p->f04])((ObjHdr *)p);
                     break;
                 case 0x60:
-                    p[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+                    p->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p->f02])((ObjHdr *)p);
                     break;
                 }
                 St04_spawned_slot_mask &= ~((1u << 31) >> i);
@@ -1095,8 +1094,7 @@ void Stg_spawn_queue_run_slot(s8 slot) {
 
     if (St04_spawned_slot_mask & ((1U << 31) >> (s8) slot)) {
         obj = PS1_P(StgRec, St04_spawned_slot_actors[(s8) slot]);
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        kind_flags = Pool_class_of_id(*(u8 *)((u8 *)obj + 1));
+        kind_flags = Pool_class_of_id(obj->f01);
         if ((kind_flags == 0x20) || (kind_flags == 0x60)) {
             obj->f08 = 2;
             {
