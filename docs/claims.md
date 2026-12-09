@@ -205,6 +205,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec61fix1 r1: m7-subrec61fix1 r1 (mml-m7-subrec61fix1-r1), BASE 17023efcfa61aaf2216ef07f2f5bbc08d7e5236f: src/ovl/st0e/text_80109094.c (Stg_effect_rise_to_apex signed apex read and view comment); docs/naming/st0e.md (subrec61 correction); docs/claims.md (own rows and authorized subrec61 count correction); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec64 r1: m7-subrec64 r1 (mml-m7-subrec64-r1, BASE b1511a5b6f): `docs/claims.md` (own row), `src/ovl/st00/text_80102C9C.c` (MATCHING bodies only), `docs/naming/st00.md` (append new types/fields) | released |
 | decomp | m7-retrotool27fix1 r1: tools/reportlint.py, tests/test_reportlint_subrec.py, docs/commands/reports.md, docs/lane-rules.md | released |
+| decomp | m7-subrec70 r1: m7-subrec70 r1 (mml-m7-subrec70-r1, BASE ef368c6074cf16ec0934fa235e3281dff067f17c): `src/ovl/st13/text.c` (MATCHING bodies only), `docs/naming/st13.md` (append new section) | live |
 
 ## Coordination point: `game_80037534.c`
 
