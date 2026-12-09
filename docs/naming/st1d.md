@@ -689,3 +689,5 @@ functions are `Stg_actor_knockback_step` and `Stg_actor_update_fade_alt`.
 Signed red reloads remain raw owner-derived `s8` accesses (`lb`). The hop
 blue pointer retains its original raw form because it also feeds an `lb`.
 No new type, field, or symbol name is introduced.
+The channel views are initialized inside the state-2 blocks, where they are
+first used; the fadeout blue decrement uses the matching full-width `u32` local.
