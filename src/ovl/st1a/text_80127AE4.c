@@ -1927,7 +1927,7 @@ void Stg_anim_start(StgRec *record) {
     script = record->f1C;
     image_high = PS1_P(u8, script)[1];
     image_low = PS1_P(u8, script)[0];
-    *(u32 *)&record->pos.z = PS1_A(D_800AD168) + (((u32)image_low + ((u32)image_high << 8)) * 2); /* PS1-layout */
+    ((StgAnim *)record)->cur_image = PS1_A(D_800AD168) + (((u32)image_low + ((u32)image_high << 8)) * 2);
     if (Stg_anim_advance((StgAnim *)record) != 0) {
         func_800319F4((u8 *)record);
     }
