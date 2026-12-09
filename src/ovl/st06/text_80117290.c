@@ -134,7 +134,7 @@ void Stg_update_flyer(u8 *record) {
             actor->f09 = 6;
             break;
         }
-        ((StgStateHw *)actor)->state_f0B = 0; /* PS1-layout: state and f0B */
+        STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0); /* one halfword store over state and f0B */
         tail->f00 = tail->f00 & 0xFFFE;
     }
     if (tail->f0C != 0) {
@@ -879,7 +879,7 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
                     /* formlint: reread `r->f02` x2 cached in a new local of the field's own type would give 19 differing lines, 440 -> 444 B */
                     step = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
                     r->f09 = 4;
-                    ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: halfword store over 0xA, the original stores a halfword */
+                    STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* the original stores one halfword over state and f0B */
                 } else {
                     r->f6E = 1;
                 }
@@ -1442,7 +1442,7 @@ s32 Stg_select_city_hall_linked_slots(StgRec *controller) {
         for (i = 3; i < 7; i++) {
             if ((St06_linked_slot_mask >> i) & 1) {
                 slot = PS1_P(StgRec, St06_city_hall_linked_slot_actors[i]);
-                if (*(u16 *)((u8 *)slot + 8) /* PS1-layout */ != 4) {
+                if (STG_GET_BYTE_PAIR_HALF(slot->f08, slot->f09) != 4) { /* one lhu over f08 and f09 */
                     total++;
                 }
             }
@@ -3426,7 +3426,7 @@ void Stg_run_route_phase(StgRec *r) {
     *(Bytes8 *)&((St06ModelRec *)r)->fAC = *(Bytes8 *)&((StgMove *)r)->pos;
     if (*(u16 *)&r->fBC & 1) {
         r->f09 = 0;
-        ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
+        STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0); /* a halfword over state and f0B */
         *(u16 *)&r->fBC &= 0xFFFE;
     }
 }
