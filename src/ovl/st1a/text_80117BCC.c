@@ -2166,58 +2166,91 @@ s32 Stg_foe_take_kind_30_effect(StgRec *rec, s32 index) {
     return 0;
 }
 
-#ifdef NON_MATCHING
 /* PS1-layout: the 24 radial-emission bands, eight bytes each. */
 typedef struct { s16 start, radius, angle, height; } StgRingBand;
 PS1_LAYOUT(StgRingBand, 8);
 extern StgRingBand D_80132DFC[];
+/* The block from 0x440 as the band drawer reads it (PS1-layout: offsets from 0x440 in the comments): the address of the table of
+ * 0x10C-byte entries (0x4A0, StgRecSlots.f4A0) and the two signed band ages (0x4B2, 0x4B3: StgTail440C.f72 and f73, which
+ * Stg_foe_step_sequential_rings counts and reads signed). */
+typedef struct {
+    u8 pad00[0x60];
+    u32 slots;      /* 0x60 (0x4A0), address of the entry table */
+    u8 pad64[0xE];
+    s8 age[2];      /* 0x72 (0x4B2), one per entry */
+} StgRingTail;
+PS1_LAYOUT(StgRingTail, 0x74);
+/* One 0x10C-byte entry of that table as far as the band drawer reads it: its position, at the record head's own offset.
+ * The entries are class-0x60 pool records: Stg_foe_init_combat_actor stores the kind-0x34 part it takes third at 0x4A0. The
+ * part's own steps read the same position as StgRec.pos (Stg_step_owner_driven_part and Stg_step_part_drop_and_rise,
+ * text_8011C870.c). */
+typedef struct {
+    u8 pad00[0x14];
+    StgPos pos;     /* 0x14 */
+    u8 pad1C[0xF0];
+} StgRingSlot;
+PS1_LAYOUT(StgRingSlot, 0x10C);
 u32 *Effect_take_sprite_primitive(void);
-/* Draws the active radial bands for one byte-selected actor slot.
- * Reads the band table and age again after allocating each packet.
- * Computes wrapped trig offsets, captures source coordinates, then fills the packet.
- * The allocator is required to return the packet the original code dereferences. */
+/* Draws the ring of one entry (`index` 0 or 1) of the record's entry table: for each of the 24 bands whose 16-frame window
+ * holds the entry's age, takes a sprite packet (Effect_take_sprite_primitive, never checked for NULL) and places it around
+ * the entry's position at the band's angle, with radius and height shrinking and the grey level rising (to 128) over the
+ * window. Reads the age and the entry table again after each call.
+ * Index contract: `index` is 0 or 1, nothing else. The function has eight call sites, all in this file, each with a constant:
+ * Stg_foe_step_spinning_rings passes 0, 1, 0, 1 (`jal` at 0x8011A6B8, 0x8011A6C4, 0x8011A71C, 0x8011A744) and
+ * Stg_foe_step_sequential_rings passes 0, 0, 1, 1 (0x8011B69C, 0x8011B74C, 0x8011B874, 0x8011B928); no table holds its
+ * address. So `age[slot]` is always one of the two age bytes (0x4B2, 0x4B3; other fields follow from 0x4B4). */
 void Stg_draw_radial_bands(StgRec *record, s32 index) {
-    u32 slot = (u8)index;
-    /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte.
-     * Wide counter: 120 lines, 624/680 B; byte counter: 112 lines, 632/680 B. */
+    /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte (`andi 0xFF` before the compare and the table index). */
     u8 band;
+    StgRingTail *work = (StgRingTail *)((u8 *)record + 0x440); /* PS1-layout */
     u32 *packet;
-    s32 age, angle, offset;
-    s32 delta;
-    s16 radius, height;
+    /* The slot's age for the window test, then the time since the band's start ([M14]: the original keeps one halfword). */
+    s16 age;
+    s16 angle;
+    s16 height;
+    s16 radius;
+    /* Byte colours: the asm masks each with `andi 0xFF` when it builds the word (0x8011BF88, 0x8011BFD4, 0x8011BFE4).
+     * Word locals (formlint): red 19, green 13, blue 3 differing lines, 676 against 680 B. */
+    u8 red, green, blue;
     StgPos position;
-    u32 shade;
+    s32 offset;
+    /* 0 or 1 (the index contract above); the asm masks the argument (`andi 0xFF`, 0x8011BDEC). Without the cast: 1 differing line. */
+    u32 slot = (u8)index;
 
     for (band = 0; band < 24; band++) {
-        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
+        age = work->age[slot];
         if (D_80132DFC[band].start < age && age < D_80132DFC[band].start + 16) {
             packet = Effect_take_sprite_primitive();
-            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
-            delta = age - (u16)D_80132DFC[band].start;
-            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
-            height = (s16)(D_80132DFC[band].height - delta * (D_80132DFC[band].height / 16));
-            radius = (s16)(D_80132DFC[band].radius - delta * (D_80132DFC[band].radius / 16));
-            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
+            age = work->age[slot] - D_80132DFC[band].start;
+            angle = (D_80132DFC[band].angle + age * 24) & 0xFFF;
+            height = D_80132DFC[band].height - age * (D_80132DFC[band].height / 16);
+            radius = D_80132DFC[band].radius - age * (D_80132DFC[band].radius / 16);
+            if (age < 16) {
+                red = (age + 1) * 8;
+                green = red;
+                blue = red;
+            } else {
+                red = 128;
+                green = 128;
+                blue = 128;
+            }
             offset = (s32)((u32)rsin(angle) * (u32)radius) >> 12;
-            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
+            position.x = PS1_P(StgRingSlot, work->slots)[slot].pos.x + offset;
             offset = (s32)((u32)rcos(angle) * (u32)radius) >> 12;
-            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
-            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
-            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
+            position.z = PS1_P(StgRingSlot, work->slots)[slot].pos.z + offset;
+            position.y = PS1_P(StgRingSlot, work->slots)[slot].pos.y + height;
+            packet[1] = 0x2E000000 | ((u32)blue << 16) | ((u32)green << 8) | red;
             packet[2] = ((u32)(s32)position.y << 16) + (u32)(s32)position.x;
-            packet[7] = 0x3F40;
-            packet[9] = 0x3F5F;
+            packet[4] = (s32)position.z;
             packet[3] = 0x3D482040;
             packet[5] = 0x002E205F;
-            packet[6] = (s16)delta + 8;
+            packet[7] = 0x3F40;
+            packet[9] = 0x3F5F;
+            packet[6] = age + 8;
             packet[8] = 0;
-            packet[4] = (s32)position.z;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", Stg_draw_radial_bands);
-#endif
 
 extern u8 St1a_next_state_weights_a[];
 extern u8 St1a_next_state_weights_b_alt[];

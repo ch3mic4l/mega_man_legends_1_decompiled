@@ -105,6 +105,38 @@ def test_audit_commit_gate_untimed_report_evidence(tree):
     assert found[0][2].startswith(first[:10]) and not any(f[2].startswith(second[:10]) for f in found)
 
 
+def test_audit_commit_gate_tie_and_retry_are_notes(tree):
+    """m7-h6gate1: a submission in the descendant's commit second (a tie) and a late green retry after an in-time job that
+    died in configure are commitgate notes, not [H6] findings; [H1] with the task's stem counts the snapshot's green run."""
+    base = git(tree, "rev-parse", "HEAD")
+    first = gate_commit(tree, "src/a.c", 10)
+    tip = gate_commit(tree, "src/b.c", 20)
+    path = tree / ".team" / "commitgate-m7-x-r1.txt"
+    path.parent.mkdir(exist_ok=True)
+    t20 = 1767225600 + 60 * 20
+
+    def snap(jobs, logs=None):
+        path.write_text(json.dumps({"version": 2, "logs": logs or {}, "records": {}, "jobs": jobs}))
+
+    def j(jid, rev, when, **kw):
+        return {"id": jid, "state": "done", "exit": 0, "cmd": f"/opt/mml/entry.sh {rev} bash -ec 'make check'",
+                "submitted": when, **kw}
+    snap([j("j1", first, t20 + 0.5), j("j2", tip, t20 + 60)])
+    assert not ra.commit_gate(tree, base, tip, [], "Checks: `make check` per commit", stem="m7-x-r1")
+    snap([j("j1", first, t20 + 1.0), j("j2", tip, t20 + 60)])
+    assert ra.commit_gate(tree, base, tip, [], "Checks: `make check` per commit", stem="m7-x-r1")
+    snap([j("j0", first, t20 - 5, state="failed", exit=2), j("j1", first, t20 + 30), j("j2", tip, t20 + 60)],
+         {"j0": "configure: splat failed\nmake: *** [Makefile:128: configure] Error 1\nmjs-entry: exit=2\n"})
+    assert not ra.commit_gate(tree, base, tip, [], "Checks: `make check` per commit", stem="m7-x-r1")
+    # [H1]: the report text mixes the retry with the failed job's wording, so only the snapshot shows the exact-SHA green
+    lines = [f"make check at {first}: PASS exit=0 (first job failed in configure)", f"make check at {tip}: exit 0"]
+    assert ra.per_commit(tree, base, tip, lines, "make check per commit")
+    assert not ra.per_commit(tree, base, tip, lines, "make check per commit", stem="m7-x-r1")
+    snap([j("j0", first, t20 - 5, state="failed", exit=2), j("j2", tip, t20 + 60)],
+         {"j0": "make: *** [Makefile:128: configure] Error 1\n"})
+    assert ra.per_commit(tree, base, tip, lines, "make check per commit", stem="m7-x-r1")   # an aborted job is no green
+
+
 def test_audit_commit_gate_old_snapshot_refused(tree):
     """[H6] refuses a pre-evaluated `runs` snapshot (the old --save format, whole-job attribution): collect it again."""
     base = git(tree, "rev-parse", "HEAD")
