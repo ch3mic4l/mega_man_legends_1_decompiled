@@ -31,15 +31,15 @@ figures), **261208-120455-e6f9c5** (all figures below).
 | base (committed) | 37 | 1132 | 728 |
 | A (L2+L3, `u8 *`) | 51 | 1092 | 732 |
 | B (L2+L3, `u32`) | 51 | 1092 | 732 |
-| C (A + L1) | 50 | 892 | 732 |
-| D (B + L1) | 50 | 892 | 732 |
-| E (base + L1) | 34 | 922 | 728 |
-| C linked | 52 | 902 | 732 |
-| D linked | 52 | 902 | 732 |
+| C (A + L1) (past the step-1 stop: same MJS batch; orchestrator accepted 2026-12-08 as measurement only; not a candidate form) | 50 | 892 | 732 |
+| D (B + L1) (past the step-1 stop: same MJS batch; orchestrator accepted 2026-12-08 as measurement only; not a candidate form) | 50 | 892 | 732 |
+| E (base + L1) (past the step-1 stop: same MJS batch; orchestrator accepted 2026-12-08 as measurement only; not a candidate form) | 34 | 922 | 728 |
+| C linked (past the step-1 stop: same MJS batch; orchestrator accepted 2026-12-08 as measurement only; not a candidate form) | 52 | 902 | 732 |
+| D linked (past the step-1 stop: same MJS batch; orchestrator accepted 2026-12-08 as measurement only; not a candidate form) | 52 | 902 | 732 |
 
 ## Finding: L2 does not reproduce asm fact 2
 
-The L1 macro works as the note predicted: E30 becomes `move a0,zero` in every form that has it (score -200).
+The L1 macro works as the note predicted (measured in the rows past the stop): E30 becomes `move a0,zero` in every form that has it (score -200).
 
 The member view does not give the original's code. The original reads slot 0 with `lui s0,%hi; lw s0,%lo(s0)` and writes it
 back after the call with `lui at; sw s0,%lo(at)`, which is scalar addressing. With the `Scene_work.f24` member, cc1 builds the
@@ -50,7 +50,11 @@ fablepass10's 1-line diagnostic (`docs/hard/hard-m7-fablepass10.md`, F139 row) d
 is [P5]'s `scalar-extern` (refused). FBURN-Q1 (a) admits neither that nor anything else that yields scalar addressing for a
 word inside an aggregate.
 
-As the brief's step 1 requires ("if it is anything else, the macro is not enough: stop, log, report"), work stopped there.
+The brief's step 1 says "if it is anything else, the macro is not enough: stop, log, report". A and B already showed
+more than E30, so the work should have stopped after them. It did not: the same MJS batch (261208-120455-e6f9c5; the harness
+ran every form unconditionally) went on to build C, D and E and the C/D linked comparisons. Those five rows are past the stop
+(a deviation, disclosed in the r1 report; the orchestrator accepted them on 2026-12-08 as measurements only, not as candidate
+forms). Nothing from C, D or E landed.
 No macro, no `tools/fakematch.py` rows and no functest spy were committed: with no byte-identical form, there is nothing for
 them to hold. E (34 lines) is better than the committed 37, but it is not landed. Its only change is the macro, and the ruling
 admits the macro for a FAKEMATCH promotion, not for a FUNCTIONAL body.
