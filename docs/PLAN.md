@@ -316,7 +316,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/em", func_80104C20);
 
 **`CLAUDE.md`** (under about 300 lines, linking to `docs/`) covers:
 - **Golden rules:**
-  - `make check` must be green before every commit (documents-only commits exempt: `CLAUDE.md`, golden rule 3);
+  - `make check` must be green at each commit's revision before it merges (documents-only commits exempt: `CLAUDE.md`, golden rule 3);
   - never stage game bytes or asm;
   - never push;
   - no leaked material;
