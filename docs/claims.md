@@ -217,7 +217,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec63 r1: m7-subrec63 r1 (mml-m7-subrec63-r1): src/ovl/st09/text_801059D4.c (MATCHING bodies only), docs/naming/st09.md (new section at end) | released |
 | farmhits | m7-subrec66 r1: m7-subrec66 r1 (mml-m7-subrec66-r1): src/ovl/st10/text_80108C68.c (MATCHING bodies only); docs/naming/st10.md (append only); docs/claims.md (own row); file-local types only; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec60fix1 r1: src/ovl/st00/text_80111718.c (subrec60fix1 MATCHING repairs only); docs/naming/st00.md (subrec60 section) | released |
-| lane6 | m7-subrec71 r1: `docs/claims.md` (own row), `src/ovl/st00/text_8010A9C8.c` (MATCHING bodies only), `docs/naming/st00.md` (one new section at its end); BASE `1adab85a46` | live |
+| lane6 | m7-subrec71 r1: `docs/claims.md` (own row), `src/ovl/st00/text_8010A9C8.c` (MATCHING bodies only), `docs/naming/st00.md` (one new section at its end); BASE `1adab85a46` | released 2026-12-08: PS1-layout 76 -> 72 (LIFT_SUB for three 0x4E0 views, the duplicate StgSub4E0 dropped; SceneRec f1C in the three trigger steps); the rest kept with the first pass's reasons; local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
