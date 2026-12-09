@@ -1226,7 +1226,7 @@ void Stg_chase_player_timed(StgRec *rec) {
 
     if (rec->f03 == 2 && (PS1_GET_BYTE_QUAD_WORD(rec->f08, rec->f09, rec->state, rec->f0B) & 0xFFFF00) == 0x60000) {
         if (rec->fCB < 0xB4U) {
-            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF;
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, PLAYER_POS_SVECTOR(), rec->f56, rec->f382)) & 0xFFF;
             func_8002FEA4((u8 *)rec, (s32)rec->vel_x, 0, 0);
             rec->fCB++;
             return;
@@ -1237,7 +1237,7 @@ void Stg_chase_player_timed(StgRec *rec) {
         rec->fCA &= 0x7F;
         return;
     }
-    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, tail->u38.h.f382)) & 0xFFF;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, PLAYER_POS_SVECTOR(), rec->f56, tail->u38.h.f382)) & 0xFFF;
     func_8002FEA4((u8 *)rec, (s32)rec->vel_x, 0, 0);
 }
 
