@@ -619,3 +619,21 @@ Kept tagged (172 lines at the tip, 209 at BASE). Keeps already listed by m7-subr
 - `St0a_shift_woods_model_parts`: the model pointers at 0x474..0x47C, read only by that function.
 - The byte at 0x33B in `Stg_turning_actor_recoil` and `Stg_timed_retreat_step`: it is read only through `StgTalkSub.f53` and `StgBurstTail.cooldown`.
 - `Stg_shooter_step`: its word over f330/f332 needs the byte view (devicelint D22).
+
+## m7-subrec77 r1: existing sub-record fields, first pass (2026-12-09)
+
+First pass of `src/ovl/st0a/text_801077D4.c`, surveyed through
+`Stg_spark_groups_step_by_health`. No new types or fields, renames or tier changes.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a Stg_npc_set_turn_rate` (existing type) | `StgSubTail.f18`, `StgSubTail.f1A` | field | reuse the shared signed halfwords at owner +0x360/+0x362; `sh 0x18` and `sh 0x1A` from the +0x348 tail in MJS 261209-013834-da002b. The raw owner-derived byte pointer remains for the +0x1C store, beyond these members |
+| `st0a Stg_set_slot2_flag`, `Stg_set_slot01_flags` (existing type) | `StgRec.f107`, `StgRec.fFF`, `StgRec.f103` | field | reuse the shared s8 slot flags; `sb 0x107`, `sb 0xFF`, `sb 0x103` in MJS 261209-013834-da002b; preserve the public u8 pointer signatures |
+
+Kept tagged: the unsigned tail reads (different signedness from the shared s16 fields),
+the signed +0x1C store (padding in StgSubTail), the owner-derived +0x348 bases,
+and the separate spark table/header/entry arrays. Header and entry fields lack two
+same-width, same-sign reader functions in this file; tag bytes have only
+`Stg_spark_groups_step_by_health` as a reader. Codegen-warning sites in
+`Stg_rowtab_create` and `Stg_row_table_alloc`, and the +0x88 owner extent passed
+by `Stg_spark_class_run`, remain untouched. No shared-header edits.
