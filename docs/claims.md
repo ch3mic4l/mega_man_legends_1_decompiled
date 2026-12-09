@@ -226,6 +226,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec66 r1: m7-subrec66 r1 (mml-m7-subrec66-r1): src/ovl/st10/text_80108C68.c (MATCHING bodies only); docs/naming/st10.md (append only); docs/claims.md (own row); file-local types only; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec60fix1 r1: src/ovl/st00/text_80111718.c (subrec60fix1 MATCHING repairs only); docs/naming/st00.md (subrec60 section) | released |
 | farmhits | m7-cycleweekly1 r1: tools/session_cycle.py, tests/test_session_cycle.py | released |
+| farmhits | m7-subrec75 r1: m7-subrec75 r1: src/ovl/st14/text_80108290.c (MATCHING bodies only), docs/naming/st14.md (append section); docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
