@@ -1074,7 +1074,7 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
         advance_state = 1;
         if (rec->f06 & 0x80) {
-            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)((u8 *)rec + 0x14)); /* PS1-layout: position at +0x14 */
+            Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)&rec->pos); /* the position at +0x14 */
         }
     }
     anim_frame = rec->fA4;
@@ -1519,7 +1519,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
             /* Caching both f56 reads gives 41 differing lines (260 B either way). */
             Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
-            *(u16 *)(spawned + 0x64) = rec->f56; /* PS1-layout */
+            ((StgRec *)spawned)->f64 = rec->f56; /* the shot record's halfword at +0x64, as st09's copy */
         }
         rec->f350 = 0xF;
         rec->anim_id = 4;
