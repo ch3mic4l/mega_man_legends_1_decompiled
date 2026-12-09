@@ -1113,12 +1113,12 @@ void St05_step_object_toss_tumble_and_land(StgRec *obj) {
         obj->f38.y = height;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 11 differing lines, size 316 -> 308 B. */
         if (ground < (s16)height) {
-            RotMatrixX(0x400, (MATRIX *)((u8 *)obj + 0x18)); /* PS1-layout */
+            RotMatrixX(0x400, &((St05TurnedModelRec *)obj)->matrix);
             obj->f38.y = ground;
             obj->state = 0;
             obj->f08++;
         } else {
-            m = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
+            m = &((St05TurnedModelRec *)obj)->matrix;
             RotMatrixX(obj->state * 0x10, m);
             RotMatrixY(obj->state * 0x10, m);
             obj->state += 0xD;
