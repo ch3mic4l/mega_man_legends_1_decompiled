@@ -237,6 +237,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec83 r1: src/ovl/st17/text_80101130.c (MATCHING bodies only); docs/naming/st17.md (append m7-subrec83 survey) | released |
 | farmhits | m7-subrec84 r1: src/ovl/st05/text_80111F80.c (MATCHING bodies only); docs/naming/st05.md (m7-subrec84 section at end) | live |
 | farmhits | m7-subrec85 r1: m7-subrec85 r1 (mml-m7-subrec85-r1), BASE eb9f98e7e39fe0310fc97f71c54113b3deb27b35: src/ovl/st0e/text_8010148C.c (MATCHING bodies only), docs/naming/st0e.md (one section appended); local test: lane tip (orchestrator) | live |
+| farmhits | m7-subrec87 r1: m7-subrec87 r1: src/ovl/st0c/text_80109B1C.c (MATCHING bodies only); docs/naming/st0c.md (append section only); docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
