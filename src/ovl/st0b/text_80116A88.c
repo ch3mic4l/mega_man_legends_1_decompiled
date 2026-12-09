@@ -580,9 +580,9 @@ void Stg_lake_step_spawn_waves(StgRec *owner) {
         if (ready != 0) {
             Stg_spawn_lake_encounter_actor(owner, 0x2C, 0x19, (&PS1_RAM_REF(u8, St0b_encounter_kind_2C_spawn_poses[0])) + 0x19 * 8);
             for (slot = 4; slot < 8; slot++) {
-                u8 *ending_object = PS1_P(u8, St0b_encounter_kind_32_actors[slot]); /* A separate local preserves the loop registers. Reusing active_object swaps them. */
-                if ((*(s8 *)ending_object != 0) && (ending_object[2] == 0x32)) { /* PS1-layout: the stage object record */
-                    ending_object[0xF] = 1; /* PS1-layout */
+                StgRec *ending_object = PS1_P(StgRec, St0b_encounter_kind_32_actors[slot]); /* A separate local preserves the loop registers. Reusing active_object swaps them. */
+                if ((*(s8 *)ending_object != 0) && (ending_object->f02 == 0x32)) { /* PS1-layout: signed f00 load (lb) */
+                    ending_object->f0F = 1;
                 }
             }
             owner->f1C = 0;
