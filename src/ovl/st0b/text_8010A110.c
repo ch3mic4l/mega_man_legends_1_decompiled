@@ -4636,7 +4636,7 @@ void St0b_init_homing_trail(StgRec *rec) {
     ((St0bHomingTrailRec *)rec)->trail[4] = ((St0bHomingTrailRec *)rec)->trail[3];
     trail_head->u = St0b_homing_trail_uvs[0].u;
     trail_head->v = St0b_homing_trail_uvs[0].v;
-    ((St0bSpriteRec *)rec)->sprite_size = 0x64;
+    *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
     rec->vel_x = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->vel_y = 0;
     rec->vel_z = (u32)(-rcos(rec->f56) * 5) >> 1;
