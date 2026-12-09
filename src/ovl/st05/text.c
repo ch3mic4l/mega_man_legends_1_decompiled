@@ -1367,7 +1367,7 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
         if (func_80042238((u8 *)player) != 0) {
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St05_entry_camera_commands);
-            *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(St05_entry_scene_cues); /* PS1-layout: fA4..fA7 as one word */
+            ((TitleCtl *)ctl)->cb = PS1_A(St05_entry_scene_cues);
             STG_SET_BYTE_QUAD(ctl->f0C, ctl->f0D, ctl->f0E, ctl->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
             player->kind = 3;
             player->f09 = 1;
