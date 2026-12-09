@@ -272,6 +272,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | released |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | live |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | released |
+| lane6 | m7-retrotool28 r1: tools/subreclint.py, tests/test_subreclint*.py (+ fixtures under tests/), docs/commands/lints.md (subreclint row) | live |
 
 ## Coordination point: `game_80037534.c`
 
