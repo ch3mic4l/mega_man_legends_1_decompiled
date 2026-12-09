@@ -209,7 +209,7 @@ void Stg_actor_reaction_turn_hold_tint_alt(StgRec *h) {
     u8 *rec = (u8 *)h;
     Stg_actor_reaction_turn_quarter_alt(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
-    rec[0x387] = 1;
+    h->f387 = 1;
     rec[0x64] = 0x10;
     rec[0x65] = 0x10;
     rec[0x66] = 0x10;
@@ -219,13 +219,13 @@ void Stg_actor_reaction_turn_hold_tint_alt(StgRec *h) {
  * for mode 3. The next state uses the speed halfword at 0x44. */
 void Subcity_start_actor_anim_02(StgRec *actor) {
     u8 *actor_bytes = (u8 *)actor;
-    /* PS1-layout: bytes at +0x0A, +0xAC, +0x382, +0x387 and +0x64..0x66, a halfword at +0x44, of an unidentified record */
+    /* PS1-layout: unsigned bytes at +0xAC and +0x64..0x66 */
     actor_bytes[0xAC] = 2;
     func_800322A8(actor_bytes, 2, 0);
-    actor_bytes[0x0A] = 3;
-    *(s16 *)&actor_bytes[0x44] = 0x2D0;
-    *(s16 *)&actor_bytes[0x382] = 0x10;
-    actor_bytes[0x387] = 0xF;
+    actor->state = 3;
+    actor->vel_x = 0x2D0;
+    actor->f382 = 0x10;
+    actor->f387 = 0xF;
     actor_bytes[0x64] = 0x10;
     actor_bytes[0x65] = 0x10;
     actor_bytes[0x66] = 0x10;
@@ -268,7 +268,7 @@ void Subcity_step_actor_turn(StgRec *actor) {
         actor->f09 = 0;
         actor->state = 0;
         actor->f0F = 0;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0;
         actor->anim_id = 1;
         actor->fCA &= 0xFE;
         func_800322A8((u8 *)actor, 1, 0);
