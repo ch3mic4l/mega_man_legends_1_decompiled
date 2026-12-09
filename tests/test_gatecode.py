@@ -36,7 +36,7 @@ def halves(kind, found=SNAP, route="auto", **kw):
 def test_commit_gate_stays_home_even_with_a_snapshot():
     got, why = halves("commit")
     assert [h for h, _c in got] == [None] and "reads the disc" in why
-    assert [n for n, _c in got[0][1]] == ["make check"]
+    assert [n for n, _c in got[0][1]] == ["make check", "tools/routelint.py"]  # the brief's --also stays in the one job
 
 
 @pytest.mark.parametrize("kind", ["tip", "final"])
@@ -71,9 +71,8 @@ def test_every_check_runs_exactly_once_across_the_halves():
     for kind in ("tip", "final"):
         whole = [n for n, _c in checks(kind)]
         got, _why = halves(kind)
-        split = [n for _h, part in got for n, _c in part if n != "code build"]
-        assert sorted(n.replace("pytest (code)", "pytest") for n in split if n != "pytest") == \
-            sorted(n for n in whole if n != "pytest")
+        split = [n for _h, part in got for n, _c in part if n not in ("code build", "pytest", "pytest (code)")]
+        assert sorted(split) == sorted(n for n in whole if n != "pytest")
 
 
 @pytest.mark.parametrize("found,reason", [(None, "no code-only snapshot"), (ValueError("bad manifest"), "unusable")])
