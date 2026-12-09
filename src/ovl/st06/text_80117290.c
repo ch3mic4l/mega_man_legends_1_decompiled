@@ -1952,7 +1952,7 @@ void St06_dispatch_raid_progress_cues(ObjHdr *h) {
 
 /* When Sce_flag_test(0x640) is 0: a record from Pool_take_classE0_object() gets [0] = 1, [2] = 0x13, [3] = [4] = 0, the word at +0xC = 0, and f1C = its address; a record from func_80031518() gets [0] = 1, [2] = 0xF, [3] = 0, the word at +0xC = 0. For i = 0..5 a record from func_80031618() (when non-NULL) is stored at St06_raid_progress_fx[i] and gets kind = 1, f2 = 0xC, f3 = 0, f0C = f0D = 0, f0E = i, f0F = 0, f09 = 6 - i * 2, f0A = 0. For i = 0..6, St06_raid_tile_last_hp[i] = Stage_idx_record_hp(Map_cell_tile(the position at St06_raid_tile_points + i * 8 bytes)). Then f09 = 0, f08 += 1. When the flag is nonzero: f08 = 2. */
 void St06_init_city_hall_map_slots(StgRec *r) {
-    u8 *rec;
+    StgRec *rec;
     StgFx *fx;
     s32 i;
     s32 *dist;
@@ -1960,23 +1960,23 @@ void St06_init_city_hall_map_slots(StgRec *r) {
     u32 next;
 
     if (Sce_flag_test(0x640) == 0) {
-        rec = Pool_take_classE0_object();
+        rec = (StgRec *)Pool_take_classE0_object();
         if (rec != NULL) {
-            /* PS1-layout: rec[0], rec[2..4] and the word at 0xC of the pool record */
-            rec[0] = 1;
-            rec[2] = 0x13;
-            rec[4] = 0; /* matching form: byte 4 is cleared before byte 3 (forward order changes two lines) */
-            rec[3] = 0;
-            *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+            /* the pool record's f00, f02, f04, f03, then f0C..f0F cleared by one word store */
+            rec->f00 = 1;
+            rec->f02 = 0x13;
+            rec->f04 = 0; /* matching form: byte 4 is cleared before byte 3 (forward order changes two lines) */
+            rec->f03 = 0;
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             r->f1C = PS1_A(rec);
         }
-        rec = func_80031518();
+        rec = (StgRec *)func_80031518();
         if (rec != NULL) {
-            /* PS1-layout: rec[0], rec[2], rec[3] and the word at 0xC of the pool record */
-            rec[0] = 1;
-            rec[2] = 0xF;
-            rec[3] = 0;
-            *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
+            /* likewise f00, f02, f03 and the word store over f0C..f0F */
+            rec->f00 = 1;
+            rec->f02 = 0xF;
+            rec->f03 = 0;
+            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         }
         i = 0;
         do {
