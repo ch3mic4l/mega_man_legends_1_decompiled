@@ -1519,7 +1519,7 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
             m->fix.z = (s32)((u32)m->pos.z << 0x10);
             /* Caching both f56 reads gives 41 differing lines (260 B either way). */
             Position_add_rotated_offset((s16 *)&m->pos, (s32 *)&m->fix, rec->f56 & 0xFFF, 0x800, 0x140, 0);
-            ((StgRec *)spawned)->f64 = rec->f56; /* the shot record's halfword at +0x64, as st09's copy */
+            *(u16 *)(spawned + 0x64) = rec->f56; /* PS1-layout: a u16 store; StgRec f64 is s16 (subreclint cast-sign, m7-subrec68) */
         }
         rec->f350 = 0xF;
         rec->anim_id = 4;
