@@ -731,7 +731,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *obj) {
 void Stg_actor4e0_hit_stagger(StgRec *rec) {
     StgLiftSub *sub;
 
-    sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    sub = LIFT_SUB(rec);
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -773,7 +773,7 @@ void Stg_actor4e0_hit_knock_up(StgRec *rec) {
     s32 hit;
     u16 ground;
 
-    sub = (StgLiftSub *)((u8 *)rec + 0x4E0); /* PS1-layout */
+    sub = LIFT_SUB(rec);
     switch (rec->state) {
     case 0:
         rec->state = 1;
