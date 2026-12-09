@@ -223,7 +223,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec63 r1: m7-subrec63 r1 (mml-m7-subrec63-r1): src/ovl/st09/text_801059D4.c (MATCHING bodies only), docs/naming/st09.md (new section at end) | released |
 | farmhits | m7-subrec66 r1: m7-subrec66 r1 (mml-m7-subrec66-r1): src/ovl/st10/text_80108C68.c (MATCHING bodies only); docs/naming/st10.md (append only); docs/claims.md (own row); file-local types only; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec60fix1 r1: src/ovl/st00/text_80111718.c (subrec60fix1 MATCHING repairs only); docs/naming/st00.md (subrec60 section) | released |
-| decomp | m7-subrec74 r1: src/ovl/st1d/text_8010F180.c (MATCHING bodies only); docs/naming/st1d.md (append new subrec74 section only) | released; local test: lane tip (orchestrator) |
+| decomp | m7-subrec74 r1: src/ovl/st1d/text_8010F180.c (MATCHING bodies only); docs/naming/st1d.md (append new subrec74 section only) | LIVE; resumed lint repair |
 | decomp | m7-subrec76 r1: m7-subrec76 r1: src/ovl/st1d/text_80105FB0.c (MATCHING bodies only); docs/naming/st1d.md (append subrec76 section only) | released |
 | decomp | m7-subrec77 r1: src/ovl/st0a/text_801077D4.c (MATCHING bodies only); docs/naming/st0a.md (append subrec77 section) | released |
 
