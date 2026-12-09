@@ -36,8 +36,11 @@ import cfgoverlay  # noqa: E402
 import flowstore  # noqa: E402
 from flowreport import CollectError, agent_states, herdr_agents, label_config  # noqa: E402
 from flowstore import StoreError  # noqa: E402
+import evidenceonly  # noqa: E402
 
 APPLIED_DAYS = 14
+STALE_DAYS = 3  # an applied proposal whose figure has not moved this many days after its retro is flagged (sesslog 2026-12-07 item 9)
+STALE_FLAG = "REWORK OR DROP"
 RETRO_RE = re.compile(r"^retro-(\d{4}-\d{2}-\d{2})\.md$")
 CLASS_NAMES = ("docs", "lint", "rule", "code", "process")
 # The one machine-readable line above `STATUS: DONE` of a retro report: `CLASSES: docs=N lint=N rule=N code=N process=N` (the five, in this order).
@@ -198,8 +201,128 @@ def applied_block(store, d0):
     for day, proposal, text, metric, before, now in rows:
         figs = f"metric {metric}: before {flowstore.fmt_value(before) if before is not None else 'n/a'}, " \
                f"now {flowstore.fmt_value(now) if now is not None else 'n/a'}" if metric else "no metric"
-        lines.append(f"   - {day} #{proposal}: {one_line(text)} | {figs}")
+        flag = f" | {STALE_FLAG}" if stale(day, d0, metric, before, now) else ""
+        lines.append(f"   - {day} #{proposal}: {one_line(text)} | {figs}{flag}")
     return "\n".join(lines) or NOTHING_APPLIED
+
+
+def stale(day, d0, metric, before, now):
+    """True when the proposal of retro date DAY (YYYY-MM-DD) is STALE_DAYS or more days before the date object D0 and its figure has not
+    moved: no metric, a value missing on either side, or the same value before and now. The reader then reworks or drops it, never keeps it."""
+    try:
+        age = (d0 - _date.fromisoformat(day)).days
+    except ValueError:
+        return False
+    return age >= STALE_DAYS and (not metric or before is None or now is None or before == now)
+
+
+# ---- the daily figures the CHANGES list does not show (sesslog 2026-12-07 item 9; SESSLOG-Q2) -------------------------------------------
+FIX_RE = re.compile(r"fix\d*-r\d+$")            # a fix round's code task: `mml-m7-subrec11fix1-r1`, `mml-m7-segroute114fix-r1`
+RETRO_TOOL_RE = re.compile(r"(?:^|-)(?:retrotool|retrolint|retrodocs|commitgate|slretro)\d")  # tasks that build retro proposals
+RANGE_FIELD_RE = re.compile(r"^\W*review range\s*[*_]*\s*[:=]\s*(.*)$", re.I)  # the field tools/reportlint.py reads
+RANGE_RE = re.compile(r"\b([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b")
+FIGURE_COLS = ("fix rounds", "no-code fix rounds", "APPROVE reviews", "findings in APPROVE", "evidence-only findings",
+               "retro-tool reviews", "retro-tool CHANGES", "unparsed")
+
+
+def is_document(path):
+    """A path a no-code fix round may change: a Markdown file or anything under docs/ (claim rows, naming rows, logs)."""
+    return path.endswith(".md") or path.startswith("docs/")
+
+
+def fix_round_code(report, repo):
+    """True (the fix round's range changes a non-document), False (no code: no commit, or documents only) or None (unparsed: no report,
+    no `Review range:` field, or git cannot list it). `Review range: none ...` is an empty range."""
+    try:
+        text = Path(report).read_text(errors="replace")
+    except (OSError, ValueError):
+        return None
+    for line in text.splitlines():
+        m = RANGE_FIELD_RE.match(line)
+        if not m:
+            continue
+        r = RANGE_RE.search(m.group(1))
+        if r is None:
+            return False if m.group(1).strip(" `*_").lower().startswith("none") else None
+        try:
+            rc, out, _ = _run(["git", "-C", repo, "log", "--no-merges", "--format=", "--name-only", f"{r.group(1)}..{r.group(2)}"])
+        except RetroError:
+            return None
+        if rc != 0:
+            return None
+        return any(not is_document(p) for p in out.split())
+    return None
+
+
+def review_findings(report):
+    """(findings, evidence-only findings) of the review file REPORT through tools/evidenceonly.py's parser, or None (unreadable)."""
+    try:
+        text = Path(report).read_text(errors="replace")
+    except (OSError, ValueError):
+        return None
+    found = evidenceonly.parse(text)
+    return len(found), sum(1 for f in found if f["evidence"])
+
+
+def family(task_id):
+    """The task family: `mml-m7-retrotool16fix1-r2-review` -> `retrotool16`."""
+    s = re.sub(r"^m7-", "", re.sub(r"^mml-", "", task_id))
+    s = re.sub(r"-review$", "", s)
+    s = re.sub(r"-r\d+$", "", s)
+    return re.sub(r"fix\d*$", "", s)
+
+
+def day_figures(tasks, since, until, repo, retro_tasks):
+    """The FIGURE_COLS counts of the tasks finished in [since, until]."""
+    c = dict.fromkeys(FIGURE_COLS, 0)
+    for t in tasks:
+        fin, tid, report, note = t.get("finished"), t.get("id"), t.get("report"), t.get("note")
+        if not (t.get("state") == "done" and isinstance(fin, (int, float)) and since <= fin <= until and isinstance(tid, str)):
+            continue
+        has_report = isinstance(report, str) and bool(report)
+        if t.get("role") == "code" and FIX_RE.search(tid):
+            c["fix rounds"] += 1
+            code = fix_round_code(report, repo) if has_report else None
+            if code is None:
+                c["unparsed"] += 1
+            elif not code:
+                c["no-code fix rounds"] += 1
+        if t.get("role") != "review":
+            continue
+        verdict = (note if isinstance(note, str) else "").strip().upper()
+        approve, changes = verdict.startswith("VERDICT: APPROVE"), verdict.startswith("VERDICT: CHANGES")
+        if RETRO_TOOL_RE.search(tid) or family(tid) in retro_tasks:
+            c["retro-tool reviews"] += 1
+            c["retro-tool CHANGES"] += changes
+        got = review_findings(report) if has_report else None
+        if got is None:
+            c["unparsed"] += 1
+            continue
+        if approve:
+            c["APPROVE reviews"] += 1
+            c["findings in APPROVE"] += got[0]
+        c["evidence-only findings"] += got[1]
+    return c
+
+
+def figures_7d(tasks, now, window_hours, d0, repo, retro_tasks=frozenset()):
+    """A markdown table: one row per window of WINDOW_HOURS ending at NOW, NOW - window, ... (seven rows, the retro's own first, labelled
+    D0, D0 - 1 day, ...), computed from the Servbot tasks and their report files on every run (nothing stored). `unparsed` counts the fix
+    rounds and reviews whose report or range could not be read: they are in no other column (docs/lane-rules.md [C33])."""
+    rows = ["   | day | " + " | ".join(FIGURE_COLS) + " |", "   |---|" + "---|" * len(FIGURE_COLS)]
+    for k in range(7):
+        until = now - k * window_hours * 3600
+        c = day_figures(tasks, until - window_hours * 3600, until, repo, retro_tasks)
+        rows.append(f"   | {(d0 - timedelta(days=k)).isoformat()} | " + " | ".join(str(c[x]) for x in FIGURE_COLS) + " |")
+    return "\n".join(rows)
+
+
+def retro_task_families(store, d0):
+    """The families of the tasks the retro log's `applied` rows name (any date up to D0): their reviews count as retro-tool reviews too."""
+    if store is None or store.version < 2:
+        return frozenset()
+    return frozenset(family(t) for (t,) in store.con.execute(
+        "SELECT task FROM retro_log WHERE kind = 'applied' AND task != '' AND retro_date <= ?", (d0.isoformat(),)).fetchall())
 
 
 def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
@@ -244,9 +367,10 @@ def select_model(repo):
 
 
 def build_command(queue, date, report, flow_md, reviews, prev, classes="   (no earlier retro report is known)",
-                  applied=NOTHING_APPLIED, *, model):
+                  applied=NOTHING_APPLIED, figures="   (no figures)", *, model):
     lines = [f"   - `{r}` (review of {o})" for r, o in reviews] or ["   (none: no review asked for changes in the window)"]
-    sets = {"date": date, "flow_report": flow_md, "reviews": "\n".join(lines), "classes_7d": classes, "applied": applied}
+    sets = {"date": date, "flow_report": flow_md, "reviews": "\n".join(lines), "classes_7d": classes, "applied": applied,
+            "figures_7d": figures}
     if prev:
         sets["prev_retro"] = prev
     cmd = ["servbot", "add", "--queue", queue, "--model", model, "--role", "code", "--template", "retro"]
@@ -256,7 +380,7 @@ def build_command(queue, date, report, flow_md, reviews, prev, classes="   (no e
 
 
 def classes_and_applied(team, day, dry_run):
-    """(the `classes_7d` value, the `applied` value). Both modes build the table from the retro report files, so they render the same text
+    """(the `classes_7d` value, the `applied` value, the retro-tool task families of the retro log). Both modes build the table from the retro report files, so they render the same text
     for the same files. A dry run reads the database read-only and stores nothing. A real run also stores the CLASSES line of each of the six
     reports that has a valid one (insert or replace by date, one transaction, with the schema upgrade a version-1 file needs); a row stored
     for a day whose file is now missing or malformed stays in the table and is not rendered."""
@@ -264,7 +388,7 @@ def classes_and_applied(team, day, dry_run):
     if dry_run:
         store = flowstore.FlowStore.open_ro(db)
         try:
-            return classes_7d(team, day), applied_block(store, day)
+            return classes_7d(team, day), applied_block(store, day), retro_task_families(store, day)
         finally:
             if store:
                 store.close()
@@ -277,7 +401,7 @@ def classes_and_applied(team, day, dry_run):
                 counts = read_classes(path) if path.is_file() else None
                 if counts is not None:
                     store.store_classes(d, counts)
-        return classes_7d(team, day), applied_block(store, day)
+        return classes_7d(team, day), applied_block(store, day), retro_task_families(store, day)
     finally:
         store.close()
 
@@ -325,9 +449,10 @@ def _main(argv):
         run_flowreport(repo, a.queue, a.now, a.window_hours, a.dry_run, a.notify_agent)
         reviews = changes_reviews(tasks, now, a.window_hours)
         prev = previous_retro(team, date)
-        classes, applied = classes_and_applied(team, day, a.dry_run)
+        classes, applied, retro_tasks = classes_and_applied(team, day, a.dry_run)
+        figures = figures_7d(tasks, now, a.window_hours, day, repo, retro_tasks)
         cmd = build_command(a.queue, date, str(team / f"retro-{date}.md"), str(team / "orch" / "flow-report.md"),
-                            reviews, prev, classes, applied, model=model)
+                            reviews, prev, classes, applied, figures, model=model)
         if a.dry_run:
             print(f"retro_queue: dry run; {len(reviews)} changes-requested review(s) in the window, previous retro: {prev or 'none'}")
             print(shlex.join(cmd))
