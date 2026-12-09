@@ -249,6 +249,18 @@ void Stg_route_actor_check_links(StgRec *rec) {
 
 extern u32 St06_facing_actor_handlers[];
 
+/* Rotation SVECTOR (+0x54) and model MATRIX (+0x8C) of a stage/effect record (PS1-layout, 0xAC bytes).
+ * Passed by address to RotMatrixYXZ(SVECTOR *, MATRIX *), ScaleMatrix(MATRIX *, VECTOR *) and MulMatrix2(MATRIX *, MATRIX *)
+ * in Stg_facing_actor_run, St06_init_child_scale_matrix, Stg_child_refresh_or_release and Stg_fx_matrix_build.
+ * The drawn position copy at +0xAC is write-only in this file (0 readers) and stays raw. */
+typedef struct {
+    u8 pad0[0x54];
+    SVECTOR rot;    /* 0x54 */
+    u8 pad5C[0x30];
+    MATRIX mtx;     /* 0x8C */
+} St06PoseRec;
+PS1_LAYOUT(St06PoseRec, 0xAC);
+
 /* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler St06_facing_actor_handlers[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, func_8002C8CC(r, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table St06_route_and_facing_actor_subtypes (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgRec *r) {
@@ -259,7 +271,7 @@ void Stg_facing_actor_run(StgRec *r) {
     s32 fy;
     s32 fz;
 
-    *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     /* matching form: the four words of fix (and f28) are loaded into locals before any of the four stores, as the original does; a direct copy interleaves the loads and stores */
     fx = ((StgMove *)r)->fix.x;
     fy = ((StgMove *)r)->fix.y;
@@ -269,10 +281,10 @@ void Stg_facing_actor_run(StgRec *r) {
     ((StgMove *)r)->fix2.y = fy;
     ((StgMove *)r)->fix2.z = fz;
     r->f40 = saved_f28;
-    *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     PS1_FN(StgFn, St06_facing_actor_handlers[r->f08])(r);
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)r + 0x54), mtx); /* PS1-layout */
+    mtx = &((St06PoseRec *)r)->mtx;
+    RotMatrixYXZ(&((St06PoseRec *)r)->rot, mtx);
     scale.vx = 0x200;
     scale.vy = 0x200;
     scale.vz = 0x200;
