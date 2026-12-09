@@ -253,6 +253,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec93 r1: m7-subrec93 r1 (mml-m7-subrec93-r1): `docs/claims.md` (own row), `src/ovl/st06/text_80117290.c` (MATCHING bodies only), `docs/naming/st06.md` (append section); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec95 r1: src/ovl/st09/text_80111650.c (MATCHING bodies only); docs/naming/st09.md (append m7-subrec95 r1 section) | live |
 | lane3 | m7-slretro1fix2 r1: tools/orch/retro_queue.py, tests/test_retro_queue.py, docs/claims.md; local test: lane tip (orchestrator) | released |
+| decomp | m7-subrec97 r1: src/ovl/st17/text_80101E74.c (MATCHING bodies only); docs/naming/st17.md (append-only new type/field section) | live |
 
 ## Coordination point: `game_80037534.c`
 
