@@ -409,11 +409,11 @@ void Stg_actor4e0_look_around(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        shift = *(u16 *)((u8 *)rec + 0x4E2) & 1; /* PS1-layout */
+        shift = sub->f02 & 1;
         reload = (8 >> shift) + (2 >> shift);
-        *(u16 *)((u8 *)rec + 0x4E6) = reload; /* PS1-layout */
+        sub->f06 = reload;
         *(u16 *)((u8 *)rec + 0x4E4) = reload; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x51A) = ((*(u16 *)((u8 *)rec + 0x4E2) & 2) ? 0x200U : (u32)-0x200) << shift; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x51A) = ((sub->f02 & 2) ? 0x200U : (u32)-0x200) << shift; /* PS1-layout */
         sub->f08 = 0;
         /* fall through */
     case 1:
@@ -426,9 +426,9 @@ void Stg_actor4e0_look_around(StgRec *rec) {
         sub->f38 = (sub->f38 + sub->f3A) & 0xFFF;
         break;
     case 2:
-        (*(s16 *)((u8 *)rec + 0x4E4))--; /* PS1-layout */
-        if (*(s16 *)((u8 *)rec + 0x4E4) < 0) { /* PS1-layout */
-            if (rec->f0B >= 4 && ((rec->f03 & 0x80) || Sce_flag_test(*(u16 *)((u8 *)rec + 0x51C)) != 0)) { /* PS1-layout */
+        sub->timer--;
+        if (sub->timer < 0) {
+            if (rec->f0B >= 4 && ((rec->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0)) {
                 sub->flags |= 1;
             }
             rec->state = 1;
@@ -940,7 +940,7 @@ void Stg_actor4e0_hop_to_player(StgRec *rec) {
         sub->timer = 0x10;
         sub->f08 = 0;
         func_8001A050(0xD1, &rec->pos);
-        *(s16 *)((u8 *)rec + 0x51E) = func_80048E6C((u8 *)rec); /* PS1-layout */
+        sub->ground = func_80048E6C((u8 *)rec);
         /* fall through */
     case 1:
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
