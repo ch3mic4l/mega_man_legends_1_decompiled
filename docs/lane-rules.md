@@ -89,8 +89,11 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
 - [C11] Run each required check through `.venv/bin/python tools/checksummary.py run --task ID --check NAME [--label base|tip] --
   COMMAND` and paste `tools/checksummary.py summary --task ID --brief BRIEF` as printed. Never retype results; a failed run is stated as
   failed; a PASS needs the tip's passing run; a required farm check needs a farm run of the final tip; `unchecked` lines are not passes.
-- [C12] Last: `.venv/bin/python tools/mjs/reportlint_job.py REPORT --brief BRIEF --wait` (reportlint as an MJS job; docs/mjs.md, "Report lint in MJS"). Commit before any release check you cite. Its line
-  `- reportlint: 0 findings (run last)` goes in the checks above `Tested:`; settle each finding or say why it is wrong, rerun. An item
+- [C12] Last, ONE foreground command (never end the turn between the `STATUS:` line and `servbot done`; m7-slpre1):
+  `.venv/bin/python tools/mjs/reportlint_job.py REPORT --brief BRIEF --pre-review --wait && servbot done ID --report REPORT`
+  (reportlint as an MJS job, the Servbot pre-review's own mode; docs/mjs.md, "Report lint in MJS"). Commit before any release check you cite. Its line
+  `- reportlint: 0 findings (run last)` goes in the checks above `Tested:`; settle each finding (its `how to clear` line says how) or
+  acknowledge it (`- reportlint ack [RULE] ...`), rerun. An item
   still open after the full time box: `STATUS: DONE` with the item named as not done (best result, lever); `STATUS: BLOCKED` only when
   the task cannot go on at all.
 - Route and release-entry ranges also run [R1] (route sheet).

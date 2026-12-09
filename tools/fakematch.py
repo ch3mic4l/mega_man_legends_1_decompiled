@@ -34,6 +34,17 @@ checked against the promoted body in either path. A later `[sym]` commit's consi
 Ruling 18 (user 2026-11-21 02:20, #18; rulings 8/9 extended): such a rename may also re-rename an already-named global or function
 when config/symbols shows the same address under both names (the old name before the commit, the new name after it, the old row
 gone); PS1 bytes are unchanged and the function stays FAKEMATCH. A non-default name without that symbol proof stays a change.
+FMLOC-Q1 (a) (user 2026-12-07 23:2x): such a [sym] commit may also give the function's own NON-default locals and parameters new
+names (local_renamable): the old name a parameter or block-scope local the function declares, the new one declared at exactly the same
+token positions in the new body (in both revisions), consistent one-to-one over the whole function (two locals may swap names), the
+new name no C keyword or base type, no default name, no file-scope symbol, macro or type the unit's scope declares (declared_at,
+parent and commit) and no symbol row; a member, tag or typedef role inside the function's own preprocessed definition still refuses
+it (sym_shared_names), and so does a preprocessed definition (PS1 or PC view, old or new) that cannot be obtained or does not follow
+the map at every token, macro-expanded references included (m7-fmloc1fix1). A declaration the reader cannot attribute to the
+function (a function-pointer declarator, a block `extern`) keeps the old rules (fail closed); globals, callees, fields and types are
+never admitted by this path. The FAKEMATCH marker text is not compared: a marker that names the new local passes (edited in its own
+commit: a commit that edits marker and body together stays a marker-body finding), and a stale old name in it is left to review
+(not reported).
 Every name and address lookup is keyed by the unit's scope (m7-fmscope1: src/ovl/<overlay>/, src/main, src/logo; an overlay
 also sees main): its own symbol file and main's, declarations in its own sources and the headers it sees, file moves within the
 scope (an include/ovl/ header counts for main and LOGO too only when they include it); stage overlays share addresses, so another
@@ -902,6 +913,131 @@ def rename_map(old, new, renamable=None):
     return {a: b for a, b in fwd.items() if a != b}
 
 
+# FMLOC-Q1 (a), user 2026-12-07 23:2x: a [sym] naming pass may also give a FAKEMATCH body's own locals and parameters new names. The
+# declarations are read from the definition's tokens alone: the parameter list's plain declarators and the declarations at the start of
+# each block (C89), `[quals] type [*...] name [array] [= init], ...;` with a struct/union/enum type (its body skipped) or a type word. A
+# declarator the reader does not understand (a function pointer `(*f)(...)`, a K&R list) declares nothing here, so its name keeps the
+# default-name rule alone (fail closed). An `extern` declaration in a block names a global, never a local.
+DECL_QUALS = frozenset("auto register static const volatile".split())
+DECL_BASE = frozenset("void char short int long float double signed unsigned".split()) | (FIXED_IDS - frozenset(
+    """auto break case const continue default do else enum extern for goto if inline register return sizeof static struct switch
+    typedef union volatile while NULL""".split()))
+
+
+def _skip_balanced(defn, i, n):
+    """The index just after the bracket group opening at defn[i] (`(`, `[` or `{`), or n when it does not close."""
+    depth = 0
+    while i < n:
+        t = defn[i][1]
+        if t in "([{":
+            depth += 1
+        elif t in ")]}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return n
+
+
+def _local_declaration(defn, i, n):
+    """(end, [(name, index)]) of the block declaration starting at defn[i], or None when none starts there. Names of an `extern`
+    declaration are not returned (they name globals)."""
+    j, typed, extern = i, False, False
+    while j < n and defn[j][0] == "id" and (defn[j][1] in DECL_QUALS or defn[j][1] in DECL_BASE or defn[j][1] == "extern"):
+        extern = extern or defn[j][1] == "extern"
+        typed = typed or defn[j][1] in DECL_BASE
+        j += 1
+    if j < n and defn[j][1] in ("struct", "union", "enum"):
+        j += 1
+        if j < n and defn[j][0] == "id":
+            j += 1
+        if j < n and defn[j][1] == "{":
+            j = _skip_balanced(defn, j, n)
+        typed = True
+        while j < n and defn[j][1] in DECL_QUALS:
+            j += 1
+    elif not typed:
+        # one type name (a typedef): it must be followed by a declarator (`*` or a name), so `x = 1;`, `f(x);` and `*p = 1;` are no
+        # declarations
+        if not (j + 1 < n and defn[j][0] == "id" and defn[j][1] not in FIXED_IDS and defn[j + 1][1] in ("*",)
+                or j + 1 < n and defn[j][0] == "id" and defn[j][1] not in FIXED_IDS and defn[j + 1][0] == "id"
+                and defn[j + 1][1] not in FIXED_IDS):
+            return None
+        j += 1
+        while j < n and defn[j][1] in DECL_QUALS:
+            j += 1
+    names = []
+    while True:
+        while j < n and (defn[j][1] == "*" or defn[j][1] in ("const", "volatile")):
+            j += 1
+        if not (j < n and defn[j][0] == "id" and defn[j][1] not in FIXED_IDS):
+            return None         # a parenthesized declarator or something else: no declaration this reader attributes
+        names.append((defn[j][1], j))
+        j += 1
+        while j < n and defn[j][1] == "[":
+            j = _skip_balanced(defn, j, n)
+        if j < n and defn[j][1] == "=":
+            j += 1
+            while j < n and defn[j][1] not in (",", ";"):
+                j = _skip_balanced(defn, j, n) if defn[j][1] in "([{" else j + 1
+        if j < n and defn[j][1] == ",":
+            j += 1
+            continue
+        if j < n and defn[j][1] == ";":
+            return j + 1, ([] if extern else names)
+        return None
+
+
+def local_declarations(defn):
+    """{name: (token index, ...)} of the parameters and block-scope locals a function definition's tokens (definitions() rows,
+    [(kind, text)]) declare, read as described above; names this reader cannot attribute are absent."""
+    n = len(defn)
+    out = {}
+    p0 = next((k for k, t in enumerate(defn) if t[1] == "("), None)
+    if p0 is None:
+        return out
+    p1 = _skip_balanced(defn, p0, n) - 1
+    if p1 >= n or p1 + 1 >= n or defn[p1 + 1][1] != "{":
+        return out
+    start, depth = p0 + 1, 0
+    for k in range(p0 + 1, p1 + 1):
+        depth += {"(": 1, "[": 1, ")": -1, "]": -1}.get(defn[k][1], 0) if k < p1 else 0
+        if k == p1 or defn[k][1] == "," and depth == 0:
+            part = defn[start:k]
+            start = k + 1
+            if any(t[1] in ("(", ")") for t in part):
+                continue        # a function-pointer parameter: not attributed
+            cut = next((m for m, t in enumerate(part) if t[1] == "["), len(part))
+            if cut >= 2 and part[cut - 1][0] == "id" and part[cut - 1][1] not in FIXED_IDS:
+                out.setdefault(part[cut - 1][1], []).append(k - len(part) + cut - 1)
+    i = p1 + 1
+    while i < n:
+        if defn[i][1] == "{":
+            j = i + 1
+            while True:
+                got = _local_declaration(defn, j, n)
+                if not got:
+                    break
+                j, names = got
+                for name, at in names:
+                    out.setdefault(name, []).append(at)
+            i = j
+            continue
+        i += 1
+    return {k: tuple(v) for k, v in out.items()}
+
+
+def local_renamable(old_def, new_def):
+    """`renamable(old, new)` for rename_map (FMLOC-Q1 (a), user 2026-12-07): `old` is a parameter or local the old definition declares
+    and `new` the name the new definition declares at exactly the same token positions, `new` neither a C keyword or base type nor a
+    default name. Whether `new` shadows a file-scope symbol, macro or type of the unit's scope is sym_renames' check (declared_at)."""
+    before, after = local_declarations(old_def), local_declarations(new_def)
+
+    def renamable(old, new):
+        return old in before and before[old] == after.get(new) and new not in FIXED_IDS and not DEFAULT_NAME_RE.match(new)
+    return renamable
+
+
 def first_difference(old, new):
     """(index, old snippet, new snippet) of the first token where two token lists part."""
     i = 0
@@ -1058,6 +1194,8 @@ def declared_at(rev, path, text, name):
         if q == path:
             continue
         if q.startswith("include/"):
+            if not q.endswith(".h"):
+                continue    # m7-fmloc1: an assembler include (include/gte_macros.inc's `.macro mvmva sf, mx, v, ...`) is no C scope
             # m7-fmscope1fix #3: main and LOGO see an include/ovl/ header only when they include it, as an overlay does
             if scope and q.startswith("include/ovl/") and not _scope_includes(rev, scope, q):
                 continue
@@ -1642,8 +1780,9 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
     proved = symbol_rename(parent, commit, scope)
     before, after = symbol_addresses(parent, scope), symbol_addresses(commit, scope)
     # the own pair is checked below; a name given back to the default spelling of its own scoped row (m7-checkhard4 #2) too
+    local = local_renamable(old_def, new_def)
     m = rename_map(old_def, new_def, lambda a, b: (a, b) == own or proved(a, b)
-                   or bool(DEFAULT_NAME_RE.match(b)) and own_renamable(a, b, before, after, proved))
+                   or bool(DEFAULT_NAME_RE.match(b)) and own_renamable(a, b, before, after, proved) or local(a, b))
     if m is None:
         return {}
     own = own if (own and m.get(own[0]) == own[1]) else None
@@ -1665,6 +1804,8 @@ def sym_renames(subject, old_def, new_def, old_text, new_text, old_path, new_pat
             return {}           # the new name stood for a symbol already: a swap, not a rename
         if declared_at(parent, old_path, old_text, a) and declared_at(commit, new_path, new_text, a):
             return {}           # a global whose old name is still declared: the call moved, the symbol was not renamed
+        if not DEFAULT_NAME_RE.match(a) and local(a, b) and (declared_at(commit, new_path, new_text, b) or was or now):
+            return {}           # FMLOC-Q1 (a): a local's new name shadows a file-scope symbol, macro or type of the unit's scope
     return m
 
 
@@ -3576,29 +3717,72 @@ def _unit_rename_proof(m, old_def, new_def, old_toks, new_toks, old_macros, new_
     return None
 
 
-def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit):
+def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit, funcs=None):
     """The old names of a [sym] rename map {old: new} whose rename touches a member, tag or typedef name: the old name after `.`/`->` in
     OLD's body or in any such role anywhere in OLD's preprocessed unit, or (m7-checkhard2, renamefm1fix8 review P1) the new name after
     `.`/`->` in NEW's body or in any such role in NEW's preprocessed unit (a macro that turns the renamed local into a member access at the
     new revision); both under the PS1 and the PC build's preprocessor, even when the same spelling is also an ordinary identifier elsewhere
     (m7-renamefm1fix7 review P2). Such a rename gets no [sym] default-name exception: only the member-rename proof can accept it. A unit
-    that does not preprocess is judged by the bodies alone."""
+    that does not preprocess is judged by the bodies alone.
+
+    A non-default local or parameter name (FMLOC-Q1 (a), user 2026-12-07; local_renamable) is judged by the roles inside the function's
+    own preprocessed definition only (`funcs`: its (old, new) names; unit_function): another record's member of the same spelling
+    elsewhere in the unit is another namespace. A unit whose definition is not found once refuses it (fail closed). It is admitted
+    only when, under both preprocessors, the old and new preprocessed definitions obey the whole map at every token, references a
+    macro expansion brings in included (preprocessed_map_kept; m7-fmloc1fix1, review P2); a unit that does not preprocess, or whose
+    definition cannot be attributed, refuses it: the raw bodies alone never admit a local rename."""
     if not renames:
         return []
+    local = local_renamable(old_def, new_def)
+    own_scope = {a for a, b in renames.items() if not DEFAULT_NAME_RE.match(a) and local(a, b)} if funcs else set()
 
     def accessed(body):
         return {body[k + 1][1] for k in range(len(body) - 1) if body[k][1] in (".", "->") and body[k + 1][0] == "id"}
 
     found = {a for a in renames if a in accessed(old_def)} | {a for a, b in renames.items() if b in accessed(new_def)}
     for mode in PP_MODES:
-        for rev, upath, names in ((before, old_path, {a: a for a in renames}), (commit, path, renames)):
+        bodies = []
+        for rev, upath, names, fname in ((before, old_path, {a: a for a in renames}, funcs and funcs[0]),
+                                         (commit, path, renames, funcs and funcs[1])):
             try:
                 _, toks, _ = preprocessed_unit(rev, upath, mode)
             except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                found |= own_scope      # m7-fmloc1fix1 (review P2): no preprocessed definition, no local-rename admission
+                bodies.append(None)
                 continue
             roles = name_roles(toks)
-            found |= {a for a, x in names.items() if set(roles.get(x, {})) - {"ordinary"}}
+            found |= {a for a, x in names.items() if a not in own_scope and set(roles.get(x, {})) - {"ordinary"}}
+            if own_scope:
+                body = unit_function(toks, fname)
+                bodies.append(body)
+                if body is None:
+                    found |= own_scope
+                else:
+                    roles = name_roles(body)
+                    found |= {a for a, x in names.items() if a in own_scope and set(roles.get(x, {})) - {"ordinary"}}
+        if own_scope and not preprocessed_map_kept(renames, *bodies):
+            found |= own_scope
     return sorted(a for a in renames if a in found)
+
+
+def preprocessed_map_kept(renames, old_body, new_body):
+    """Whether a [sym] rename map {old: new} carries the old preprocessed definition token for token onto the new one (m7-fmloc1fix1,
+    review P2 of m7-fmloc1): same length, every non-identifier token equal, and at every position the new identifier is the map's
+    image of the old one and the old one the map's preimage of the new one. So a reference a macro expansion brings in (`#define
+    READ_N() n`) must follow the map as a written one does: after a swap of `n` and `k` the unchanged macro still reads `n`, which
+    the map sends to `k`, so the swap is refused. A missing definition (None) keeps nothing (fail closed)."""
+    if old_body is None or new_body is None or len(old_body) != len(new_body):
+        return False
+    back = {b: a for a, b in renames.items()}
+    for x, y in zip(old_body, new_body):
+        if x[0] != y[0]:
+            return False
+        if x[0] == "id":
+            if y[1] != renames.get(x[1], x[1]) or x[1] != back.get(y[1], y[1]):
+                return False
+        elif x[1] != y[1]:
+            return False
+    return True
 
 
 def body_change(subject, old_def, new_def, old_text, text, old_path, path, parent, commit, old, name, base):
@@ -3682,7 +3866,7 @@ def _body_change(subject, old_def, new_def, old_text, text, old_path, path, pare
     maps = [sym_renames(subject, old_def, new_def, old_text, text, old_path, path, q, commit,
                         (old, name) if old != name else None) for q in reals]
     renames = maps[0] if maps and all(m == maps[0] for m in maps) else {}
-    shared_names = sym_shared_names(renames, old_def, new_def, old_path, path, before, commit)
+    shared_names = sym_shared_names(renames, old_def, new_def, old_path, path, before, commit, (old, name))
     if shared_names:
         # m7-renamefm1fix6 review P3: a member, tag or typedef name is declared in a shared header, so its rename needs the
         # whole-unit proof above; the [sym] default-name exception never covers it.

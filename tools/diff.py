@@ -172,11 +172,24 @@ def find_units(root, func, units):
         if not target.is_file():
             continue
         seen += 1
-        if func in function_symbols(target):
+        if has_function(root, u, func):
             found.append(u)
     if not seen:
         raise DiffError("no expected objects: run `make expected`")
     return found
+
+
+def has_function(root, unit, func):
+    """True if the unit's expected object has `func`, or (a [M42] FORWARD target, which the split never named) the built object
+    has it and `alias_extents` gives it a place on the expected side."""
+    target = Path(root) / unit["target"]
+    if func in function_symbols(target):
+        return True
+    base = Path(root) / unit["base"] if unit.get("base") else None
+    if base is None or not base.is_file():
+        return False
+    built = function_table(base)
+    return func in built and func in alias_extents(built, function_table(target))
 
 
 def resolve(root, func, unit_name=None):
@@ -189,7 +202,7 @@ def resolve(root, func, unit_name=None):
         target = Path(root) / chosen[0]["target"]
         if not target.is_file():
             raise DiffError(f"{target} is missing: run `make expected`")
-        if func not in function_symbols(target):
+        if not has_function(root, chosen[0], func):
             raise DiffError(f"unit {unit_name} has no function {func}")
         return chosen[0]
     found = find_units(root, func, units)
@@ -265,16 +278,20 @@ def load_asm_differ(root):
     return mod
 
 
-def trim_dump(dump, start, size):
+def trim_dump(dump, start, size, from_label=False):
     """The lines of an asm-differ object dump (which runs from the function's label to the end of the
     section) that belong to the function at [start, start+size): everything before the first line at or past
-    the end. Instruction, relocation and label lines all begin with their offset in hex."""
+    the end. Instruction, relocation and label lines all begin with their offset in hex. `from_label`: the dump
+    starts at an earlier label (a [M42] FORWARD target has none of its own on the expected side), so the lines
+    before `start` are dropped too."""
     end = start + size
     out = []
     for line in dump.split("\n"):
         m = OFFSET_RE.match(line)
         if m and int(m.group(1), 16) >= end:
             break
+        if from_label and m and int(m.group(1), 16) < start:
+            continue
         out.append(line)
     return "\n".join(out)
 
@@ -443,11 +460,20 @@ def diff_function(root, func, base, target, context=3, width=None, color=False, 
         tables["expected"] = alias_extents(tables["built"], function_table(target))
         if func not in tables["expected"]:
             raise DiffError(f"the expected object has no function {func}")
+        raw = function_table(target)
+        from_label = func not in raw                             # a FORWARD target: no label of its own on the expected side
+        if from_label:                                           # dump from the split symbol that holds its first word
+            t_start = tables["expected"][func][0]
+            holder = [n for n, (s, z) in sorted(raw.items(), key=lambda kv: kv[1]) if s <= t_start < s + z]
+            if not holder:
+                raise DiffError(f"the expected object has no function holding {func}'s start (0x{t_start:X})")
+            basecmd = (basecmd[0], basecmd[1], holder[-1])
         for cmd, path, side in ((basecmd, target, "expected"), (mycmd, base, "built")):
             start, size = tables[side][func]
             sizes.append(size)
             ranges[side] = (start, size)
-            dumps.append(reloc_resolve.rewrite_dump(trim_dump(m.run_objdump(cmd, config, project), start, size),
+            dumps.append(reloc_resolve.rewrite_dump(trim_dump(m.run_objdump(cmd, config, project), start, size,
+                                                              from_label and side == "expected"),
                                                     side, resolver))
         table_lines = reloc_resolve.jump_table_diffs(resolver, ranges)
         display = m.Display(dumps[0], dumps[1], config)
