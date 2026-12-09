@@ -1256,7 +1256,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         return;
     case 1:
         func_8002FEA4((u8 *)rec, 0, -0x24, 0);
-        if (PS1_P(u8, scene)[9] == 1 && *(s32 *)(PS1_P(u8, scene) + 0x10) == 1) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 1 && PS1_P(SceneRec, scene)->f10 == 1) {
             rec->anim_id = 0x11;
             init->f02 = 0;
             rec->f09++;
@@ -1266,8 +1266,8 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         if (rec->fA4 < 0x37U) {
             func_8002FEA4((u8 *)rec, 8, -0x18, 0);
         }
-        if (PS1_P(u8, scene)[9] == 1) { /* PS1-layout: scene byte +9 */
-            s32 scene_tick = *(s32 *)(PS1_P(u8, scene) + 0x10); /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 1) {
+            s32 scene_tick = PS1_P(SceneRec, scene)->f10;
             if (scene_tick == 0x4B) {
                 Stg_start_first_script_cursor(rec, init, 8);
                 return;
@@ -1283,7 +1283,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         }
         break;
     case 3:
-        if (PS1_P(u8, scene)[9] == 3 && *(s32 *)(PS1_P(u8, scene) + 0x10) == 0x2D) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 3 && PS1_P(SceneRec, scene)->f10 == 0x2D) {
             Stg_start_first_script_cursor(rec, init, 2);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 2);
             rec->anim_id = 0x13;
@@ -1292,8 +1292,8 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         }
         break;
     case 4:
-        if (PS1_P(u8, scene)[9] == 3) { /* PS1-layout: scene byte +9 */
-            s32 scene_tick = *(s32 *)(PS1_P(u8, scene) + 0x10); /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 3) {
+            s32 scene_tick = PS1_P(SceneRec, scene)->f10;
             if (scene_tick == 0x55) {
                 Stg_start_second_script_cursor(rec, (StgInitB *)init, 6);
             } else if (scene_tick == 0xB4) {
@@ -1301,7 +1301,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
                 Stg_start_second_script_cursor(rec, (StgInitB *)init, 2);
             }
         }
-        if (PS1_P(u8, scene)[9] == 4 && *(s32 *)(PS1_P(u8, scene) + 0x10) == 1) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 4 && PS1_P(SceneRec, scene)->f10 == 1) {
             Stg_start_first_script_cursor(rec, init, 0xB);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 9);
             rec->anim_id = 0x14;
@@ -1320,18 +1320,18 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
     case 6:
         rec->prev_anim_id = 0xFF;
         init->f02 = 0x19;
-        if (PS1_P(u8, scene)[9] == 4 && *(s32 *)(PS1_P(u8, scene) + 0x10) == 0x28) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 4 && PS1_P(SceneRec, scene)->f10 == 0x28) {
             Stg_start_first_script_cursor(rec, init, 3);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 8);
             rec->f09++;
         }
         break;
     case 7:
-        if (PS1_P(u8, scene)[9] == 4 && *(s32 *)(PS1_P(u8, scene) + 0x10) == 0x46) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 4 && PS1_P(SceneRec, scene)->f10 == 0x46) {
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 3);
             return;
         }
-        if (PS1_P(u8, scene)[9] == 5 && *(s32 *)(PS1_P(u8, scene) + 0x10) == 1) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 5 && PS1_P(SceneRec, scene)->f10 == 1) {
             Stg_start_first_script_cursor(rec, init, 1);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 4);
             rec->anim_id = 0x15;
@@ -1340,18 +1340,18 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         }
         break;
     case 8:
-        if (PS1_P(u8, scene)[9] == 5 && *(s32 *)(PS1_P(u8, scene) + 0x10) == 0x14) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 5 && PS1_P(SceneRec, scene)->f10 == 0x14) {
             Stg_start_first_script_cursor(rec, init, 0xC);
             return;
         }
-        if (PS1_P(u8, scene)[9] == 6 && *(s32 *)(PS1_P(u8, scene) + 0x10) == 2) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 6 && PS1_P(SceneRec, scene)->f10 == 2) {
             rec->anim_id = 0;
             init->f02 = 0;
             rec->f09++;
         }
         break;
     case 9:
-        if (PS1_P(u8, scene)[9] == 6 && *(s32 *)(PS1_P(u8, scene) + 0x10) == 0xA) { /* PS1-layout */
+        if (PS1_P(SceneRec, scene)->f09 == 6 && PS1_P(SceneRec, scene)->f10 == 0xA) {
             rec->anim_id = 2;
             init->f02 = 0;
             rec->f09++;
@@ -1359,7 +1359,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         break;
     case 10:
         func_8002FEA4((u8 *)rec, 0x30, 0, 0);
-        if (PS1_P(u8, scene)[8] == 1) { /* PS1-layout: scene byte +8 */
+        if (PS1_P(SceneRec, scene)->f08 == 1) {
             Stg_start_first_script_cursor(rec, init, 0);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 0);
             rec->anim_id = 0x16;
