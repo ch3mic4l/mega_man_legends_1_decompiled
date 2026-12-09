@@ -1,8 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at ab4aa9f2a61752c5413df670814e6172367d6a20 that no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
+# reported on master at 783a1e772ab398098640ab49c7441e11c5ae311a that the census before it carried there
+# (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st04. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline ab4aa9f2a61752c5413df670814e6172367d6a20 --tool extentlint --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline 783a1e772ab398098640ab49c7441e11c5ae311a --tool extentlint --rekey-from b0eb41aef48b5030c282d440130bc7dfb38627d5 --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-ovl.st04-Stg_award_a_init-1"
   kind: "baseline"
@@ -11,8 +12,8 @@
   file: "src/ovl/st04/text_801061D8.c"
   function: "Stg_award_a_init"
   text: "line +11: `func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
-  body_sha256: "62c8c2573728f85553730a574fe1c4e4c26dd20582b07aadef2b3aff7b0dcf65"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  body_sha256: "7713d3c88a5eba6b823b83c9f6b35071b70701cef26886257fae4d2de00a782b"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"
 - id: "bl-extentlint-ovl.st04-Stg_tile_cube_init-1"
   kind: "baseline"
@@ -22,5 +23,5 @@
   function: "Stg_tile_cube_init"
   text: "line +4: `func_8002F9C4((u8 *)o, (u8 *)o + 3);` offsets a byte view of a record (`(u8 *)NAME + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "18f0b5cbe293704f0c7e8d114498c9d733ebcc70b751cc12f8ecf7c078becd5d"
-  base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
+  base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

@@ -55,6 +55,7 @@ class Fake:
     def __init__(self, tasks, repo, fr_rc=0, add_rc=0, ls_out=None, *, live=("coder",), herdr_result=None):
         self.tasks, self.repo, self.fr_rc, self.add_rc, self.ls_out = tasks, repo, fr_rc, add_rc, ls_out
         self.live, self.herdr_result = live, herdr_result
+        self.git_log = {}
         self.calls = []
 
     def __call__(self, cmd, cwd=None, *, timeout=None):
@@ -70,6 +71,11 @@ class Fake:
                 for i, name in enumerate(self.live, 1)
             ]
             return 0, json.dumps({"result": {"agents": agents}}), ""
+        if cmd[0] == "git" and "log" in cmd:
+            rng = cmd[-1]
+            if rng not in self.git_log:
+                return 128, "", "fatal: bad revision"
+            return 0, self.git_log[rng], ""
         if cmd[0] == "git":
             return 0, f"worktree {self.repo}\nHEAD abc\n", ""
         if cmd[0] == "servbot" and cmd[1] == "ls":
@@ -748,3 +754,199 @@ def test_the_applied_value_survives_servbot_set_with_a_newline(tmp_path):
 
 def test_applied_is_also_a_placeholder_the_command_always_fills():
     assert "applied" in sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p", model=BASE_MODEL))
+
+
+# ---- the figures the CHANGES list misses and the stale-proposal flag (m7-slretro1; sesslog 2026-12-07 item 9) ----------------------
+
+def code_task(id, finished, report):
+    return {"id": id, "role": "code", "state": "done", "finished": finished, "note": "STATUS: DONE", "of": None, "report": report}
+
+
+def figure_rows(cmd):
+    rows = [r for r in sets_of(cmd)["figures_7d"].splitlines() if re.match(r"\s*\| \d{4}-", r)]
+    return [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows]
+
+
+def test_the_figures_count_no_code_fix_rounds_approve_findings_evidence_only_and_retro_tool_reviews(fake, tmp_path):
+    team = tmp_path / ".team"
+    team.mkdir()
+    (team / "a-fix1-r1-report.md").write_text("Worktree: x\nReview range: `aaaaaaa..bbbbbbb`\n")       # documents only
+    (team / "b-fix1-r1-report.md").write_text("Review range: `ccccccc..ddddddd`\n")                    # a tool change
+    (team / "c-fix-r1-report.md").write_text("Review range: none (evidence only at abc)\n")            # empty range
+    (team / "d-fix1-r1-report.md").write_text("no range field here\n")                                 # unparsed
+    (team / "ok-review.md").write_text(
+        "## Findings\n1. **[P3] class=docs** the report says x at `.team/m7-ok-r1-report.md:4`.\n"
+        "2. **[P3] class=lint** formlint line at `src/main/a.c:10`.\nVERDICT: APPROVE\n")
+    (team / "retrotool9-review.md").write_text(
+        "1. **[P2] class=rule** the check record is late: `.team/m7-retrotool9-r1-report.md:7`.\nVERDICT: CHANGES REQUESTED\n")
+    tasks = [
+        code_task("mml-m7-afix1-r1", NOW - H, str(team / "a-fix1-r1-report.md")),
+        code_task("mml-m7-bfix1-r1", NOW - 2 * H, str(team / "b-fix1-r1-report.md")),
+        code_task("mml-m7-cfix-r1", NOW - 3 * H, str(team / "c-fix-r1-report.md")),
+        code_task("mml-m7-dfix1-r1", NOW - 4 * H, str(team / "d-fix1-r1-report.md")),
+        code_task("mml-m7-plain-r1", NOW - 5 * H, str(team / "a-fix1-r1-report.md")),               # not a fix round
+        rev("mml-m7-ok-r1-review", NOW - H, "VERDICT: APPROVE", report=str(team / "ok-review.md")),
+        rev("mml-m7-retrotool9-r1-review", NOW - 2 * H, report=str(team / "retrotool9-review.md")),
+        rev("mml-m7-gone-r1-review", NOW - 3 * H, "VERDICT: APPROVE", report=str(team / "missing.md")),
+        rev("mml-m7-old-r1-review", NOW - 30 * H, "VERDICT: APPROVE", report=str(team / "ok-review.md")),  # yesterday's row
+    ]
+    f = fake(tasks)
+    f.git_log = {"aaaaaaa..bbbbbbb": "docs/claims.md\ndocs/naming/st06.md\n\n", "ccccccc..ddddddd": "docs/claims.md\ntools/x.py\n"}
+    assert go() == 0
+    rows = figure_rows(f.of("add")[0])
+    assert [r[0] for r in rows] == ["2026-11-17", "2026-11-16", "2026-11-15", "2026-11-14", "2026-11-13", "2026-11-12", "2026-11-11"]
+    #            fix, no-code, APPROVE, in APPROVE, evidence-only, retro-tool reviews, retro-tool CHANGES, unparsed
+    assert rows[0][1:] == ["4", "2", "1", "2", "2", "1", "1", "2"]
+    assert rows[1][1:] == ["0", "0", "1", "2", "1", "0", "0", "0"]
+    assert all(r[1:] == ["0"] * 8 for r in rows[2:])
+
+
+def test_a_task_the_retro_log_names_counts_as_a_retro_tool(fake, tmp_path):
+    f = fake([rev("mml-m7-hookcheck1fix1-r2-review", NOW - H, "VERDICT: APPROVE", report="/nonexistent.md")])
+    make_db(orch_db(tmp_path).parent)
+    st = fs.FlowStore.open_rw(orch_db(tmp_path))
+    with st.transaction():
+        st.add_retro_row(NOW - 86400, "2026-11-16", "applied", 1, "A", "", "mml-m7-hookcheck1-r1", "auto-submit hook")
+    st.close()
+    assert go() == 0
+    assert figure_rows(f.of("add")[0])[0][1:] == ["0", "0", "0", "0", "0", "1", "0", "1"]
+
+
+def test_family_strips_queue_milestone_round_review_and_fix():
+    assert rq.family("mml-m7-retrotool16fix1-r2-review") == "retrotool16"
+    assert rq.family("mml-m7-segroute114fix-r1") == "segroute114"
+    assert rq.family("m7-hookcheck1-r1") == "hookcheck1"
+
+
+def put_applied(tmp_path, runs, rows):
+    make_db(orch_db(tmp_path).parent)
+    st = fs.FlowStore.open_rw(orch_db(tmp_path))
+    with st.transaction():
+        for i, (t, v) in enumerate(runs, 1):
+            st.con.execute("INSERT INTO runs (id, time, window_hours, figures) VALUES (?, ?, 24, '{}')", (i, t))
+            st.con.execute("INSERT INTO metrics (run_id, time, key, value) VALUES (?, ?, 'reviews.last10.rate', ?)", (i, t, v))
+        for r in rows:
+            st.add_retro_row(*r)
+    st.close()
+
+
+def test_an_applied_proposal_three_days_old_whose_figure_has_not_moved_is_flagged(fake, tmp_path):
+    f = fake()
+    put_applied(tmp_path, [(NOW - 5 * 86400, 0.5), (NOW - H, 0.5)], [
+        (NOW - 4 * 86400, "2026-11-14", "applied", 1, "A", "reviews.last10.rate", "", "same value, 3 days"),
+        (NOW - 4 * 86400, "2026-11-14", "applied", 2, "A", "", "", "no metric, 3 days"),
+        (NOW - 86400, "2026-11-15", "applied", 3, "A", "reviews.last10.rate", "", "same value, 2 days"),
+        (NOW - 86400, "2026-11-15", "applied", 4, "A", "", "", "no metric, 2 days"),
+    ])
+    assert go() == 0
+    lines = sets_of(f.of("add")[0])["applied"].splitlines()
+    assert [ln.endswith("| REWORK OR DROP") for ln in lines] == [True, True, False, False], lines
+
+
+def test_a_moved_figure_is_not_flagged_and_a_missing_value_is(fake, tmp_path):
+    f = fake()
+    put_applied(tmp_path, [(NOW - 5 * 86400, 0.5), (NOW - H, 0.25)], [
+        (NOW - 4 * 86400, "2026-11-10", "applied", 1, "A", "reviews.last10.rate", "", "moved"),
+        (NOW - 6 * 86400, "2026-11-10", "applied", 2, "A", "reviews.last10.rate", "", "no run before it"),
+    ])
+    assert go() == 0
+    lines = sets_of(f.of("add")[0])["applied"].splitlines()
+    assert lines[0].endswith("before 0.5, now 0.25") and lines[1].endswith("before n/a, now 0.25 | REWORK OR DROP"), lines
+
+
+def test_the_template_shows_the_figures_and_the_stale_rule():
+    text = " ".join((ROOT / "config" / "servbot-templates" / "retro.md").read_text().split())
+    assert "{{figures_7d}}" in text and "`REWORK OR DROP`" in text and "never keep or too early" in text
+    assert "Prefer prevention at the moment of the act" in text and "## Figures" in text
+    assert "figures_7d" in sets_of(rq.build_command("mml", "2026-11-17", "/r", "/a", [], "/p", model=BASE_MODEL))
+
+
+# m7-slretro1fix1 (review slretro1 r1 #1): the figures count the findings the flow report counts (bullets, untagged) and an empty,
+# truncated or unknown-format review is `unparsed`, never a clean zero.
+APPROVE_END = "\nVERDICT: APPROVE\nREVIEW: DONE\n"
+BULLET = "- **[P3] class=lint** Missing check at .team/m7-example-r1-report.md:7; run make check."
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("## Findings\n" + BULLET + APPROVE_END, [("P3", "lint", True)]),                                   # the reviewer's example
+    ("## Findings\n1. **[P3] class=lint** Missing check at .team/m7-example-r1-report.md:7." + APPROVE_END,
+     [("P3", "lint", True)]),                                                                          # numbered, tagged (BASE form)
+    ("1. **[P2]** The loop reads past the end at `tools/x.py:12`." + APPROVE_END, [("P2", "untagged", False)]),  # untagged
+    ("1. **[P2] class=code** The loop reads past the end at `tools/x.py:12`." + APPROVE_END, [("P2", "code", False)]),
+    ("1. **[P2] class=code** Off by one at `tools/x.py:12`.\n\n   The fix: see `tools/y.py:3`.\n" + BULLET + "\n"
+     "2. **[P3]** Wording at `docs/a.md:4`.\n- E1's retained log is fine.\n- **P2 fixed:** the earlier finding.\n"
+     "   [P1] asks for a tag; this is rule text, no finding." + APPROVE_END,
+     [("P2", "code", False), ("P3", "lint", True), ("P3", "untagged", False)]),                         # mixed formats
+    ("## Findings\nNone." + APPROVE_END, []),                                                          # clean control
+    ("No findings.\nVERDICT: APPROVE\n", []),                                                          # older footer, no REVIEW: DONE
+])
+def test_parse_review_counts_the_flow_report_forms_with_evidence_only(text, expected):
+    assert rq.parse_review(text) == expected
+
+
+@pytest.mark.parametrize("text", [
+    "",                                                                                                # empty
+    "\n  \n",                                                                                          # blank
+    "## Findings\n" + BULLET + "\n2. **[P2] class=code** The loop re",                                 # truncated, no footer
+    "## Findings\n" + BULLET + "\nVERDICT: APPRO",                                                     # truncated in the footer
+    "### [P2] class=rule — Required reporting is absent\nDetail." + APPROVE_END,                       # unknown format (heading)
+    "[P3] class=docs `.team/m7-x-r1-report.md:6`: correct the summary." + APPROVE_END,                 # unknown format (bare)
+    "**P3-1, `tools/fetch.py:100`.** The skip condition." + APPROVE_END,                               # unknown format (bold)
+    "Looks fine overall.\nVERDICT: CHANGES REQUESTED\nREVIEW: DONE\n",                                 # CHANGES with no finding
+])
+def test_parse_review_is_none_for_empty_truncated_or_unknown_reviews(text):
+    assert rq.parse_review(text) is None
+
+
+# m7-slretro1fix2 (review slretro1fix1 r1 #1): a combined heading + list prefix and a status word later in a heading title are
+# unknown formats (unparsed), never a clean zero; the supported numbered form and a status right after the severity stay as they were.
+FULL_END = "\n\nVERDICT: APPROVE\nREVIEW: DONE\n"
+NUMBERED_HEADING = "## Findings\n\n### 1. **[P2] class=code** Buffer overrun at tools/x.py:12.\n\nDetail." + FULL_END
+FIXED_TITLE = "## Findings\n\n### [P2] class=code Fixed-size buffer overruns at tools/x.py:12.\n\nDetail." + FULL_END
+
+
+@pytest.mark.parametrize("text, expected", [
+    (NUMBERED_HEADING, None),                                                                          # reviewer's example (a)
+    (FIXED_TITLE, None),                                                                               # reviewer's example (b)
+    ("## Findings\n\n1. **[P2] class=code** Buffer overrun at tools/x.py:12.\n\nDetail." + FULL_END,
+     [("P2", "code", False)]),                                                                         # control: numbered form
+    ("## Findings\n\n### [P2] fixed: the overrun at tools/x.py:12 is gone." + FULL_END, []),         # control: heading status
+    ("## Findings\n\n### 1. **P2 resolved.** The earlier overrun." + FULL_END, []),                  # control: numbered heading status
+    ("## Findings\n\n- **[P2] closed:** the earlier finding." + FULL_END, []),                       # control: flow report status
+])
+def test_parse_review_heading_forms_and_status_right_after_the_severity(text, expected):
+    assert rq.parse_review(text) == expected
+
+
+def test_review_findings_counts_heading_forms_as_unparsed(tmp_path):
+    a, b = tmp_path / "a-review.md", tmp_path / "b-review.md"
+    a.write_text(NUMBERED_HEADING)
+    b.write_text(FIXED_TITLE)
+    assert rq.review_findings(a) is None and rq.review_findings(b) is None
+
+
+def test_review_findings_returns_the_counts_or_none(tmp_path):
+    ok, cut = tmp_path / "ok-review.md", tmp_path / "cut-review.md"
+    ok.write_text("## Findings\n" + BULLET + APPROVE_END)
+    cut.write_text("## Findings\n" + BULLET + "\n")
+    assert rq.review_findings(ok) == (1, 1)
+    assert rq.review_findings(cut) is None
+    assert rq.review_findings(tmp_path / "missing.md") is None
+
+
+def test_the_figures_count_bullet_and_untagged_findings_and_unparsed_reviews(fake, tmp_path):
+    team = tmp_path / ".team"
+    team.mkdir()
+    (team / "bullet-review.md").write_text("## Findings\n" + BULLET + APPROVE_END)
+    (team / "untagged-review.md").write_text("1. **[P2]** The loop reads past the end at `tools/x.py:12`." + APPROVE_END)
+    (team / "numbered-review.md").write_text("1. **[P3] class=docs** the report says x at `.team/m7-n-r1-report.md:4`."
+                                            + APPROVE_END)
+    (team / "zero-review.md").write_text("No findings." + APPROVE_END)
+    (team / "cut-review.md").write_text("## Findings\n" + BULLET + "\n")
+    (team / "empty-review.md").write_text("")
+    tasks = [rev(f"mml-m7-{n}-r1-review", NOW - (i + 1) * H, "VERDICT: APPROVE", report=str(team / f"{n}-review.md"))
+             for i, n in enumerate(["bullet", "untagged", "numbered", "zero", "cut", "empty"])]
+    f = fake(tasks)
+    assert go() == 0
+    #                         fix, no-code, APPROVE, in APPROVE, evidence-only, retro-tool reviews, retro-tool CHANGES, unparsed
+    assert figure_rows(f.of("add")[0])[0][1:] == ["0", "0", "4", "3", "2", "0", "0", "2"]

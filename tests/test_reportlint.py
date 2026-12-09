@@ -4223,3 +4223,42 @@ def test_checksumjob1_u1_flags_unfinished_missing_or_foreign_job_records(tree, m
     found, _ = new_rules(tree, "- make check: PASS\n", brief)
     u1 = [x for r, x in found if r == "U1"]
     assert len(u1) == 1 and "does not contain" in u1[0] and {r for r, _ in found} <= {"U1", "K4"}, found
+
+
+# --- m7-exrekey1fix1 (m7-exrekey1-r1-review.md #2, #3): a bare-name subject `[docs] subrechdr1fix2: ...` names that task --------
+def test_x1_a_bare_name_subject_with_a_claim_row_is_that_tasks_commit(ntree):
+    # the reviewer's example: 88d7b4fa14 `[docs] subrechdr1fix2: subrec28 carries ...` inside m7-exrekey1's range
+    base = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] subrechdr1fix2: claim row",
+              row="| lane3 | m7-subrechdr1fix2 r1: `docs/hard/hard-m7-subrec2.md`, `docs/hard/subrec-shared-carries.md` | live |")
+    (ntree / "docs/hard").mkdir(parents=True, exist_ok=True)
+    x1_commit(ntree, "[docs] subrechdr1fix2: subrec28 carries as rows 46-49", "docs/hard/hard-m7-subrec2.md")
+    sha = x1_commit(ntree, "[docs] subrechdr1fix2: row 42 readers", "docs/hard/subrec-shared-carries.md")
+    assert rp.commit_task(ntree, sha, "[docs] subrechdr1fix2: row 42 readers", "m7-x r1") == "m7-subrechdr1fix2 r1"
+    found, infos = x1c(ntree, base, sha)
+    assert found == [], found
+    # the claim-row commit itself has no row at its parent (the reporting task's: it touches only docs/claims.md); the two edits are
+    # m7-subrechdr1fix2's
+    assert any(x.startswith("[X1-info] 2 commit(s) judged against their own task's claim rows") and "(m7-subrechdr1fix2 r1)" in x
+               for x in infos), infos
+    # judged against ITS rows: a path its row does not hold still fires, as that task's finding
+    sha = x1_commit(ntree, "[docs] subrechdr1fix2: one more file", "docs/hard/other.md")
+    found = x1c(ntree, base, sha)[0]
+    assert len(found) == 1 and found[0][2].endswith(
+        ": docs/hard/other.md: not in m7-subrechdr1fix2 r1's LIVE row at the parent (extend the claim in a commit before the edit); "
+        "claim the path in a commit before the edit and keep the row live until the last commit "
+        "(`tools/claimslint.py --range BASE..TIP --task ID`)"), found
+
+
+def test_x1_a_bare_word_no_row_names_and_the_m7_form_keep_their_reading(ntree):
+    base = git(ntree, "rev-parse", "HEAD")
+    x1_commit(ntree, "[docs] m7-other r2: claim", row="| decomp | m7-other r2: `src/main/other.c` | live |")
+    a = x1_commit(ntree, "[main] m7-other: the m7- form, supported before", "src/main/other.c")
+    b = x1_commit(ntree, "[docs] progress: a bare word that no claim row names", "src/main/more.c")
+    c = x1_commit(ntree, "[main] other r2: a bare name with its attempt", "src/main/other.c")
+    assert rp.commit_task(ntree, a, "[main] m7-other: the m7- form, supported before", "m7-x r1") == "m7-other r2"
+    assert rp.commit_task(ntree, b, "[docs] progress: a bare word that no claim row names", "m7-x r1") == "m7-x r1"
+    assert rp.commit_task(ntree, c, "[main] other r2: a bare name with its attempt", "m7-x r1") == "m7-other r2"
+    assert rp.commit_task(ntree, c, "[main] x: the reporting task's own bare name", "m7-x r1") == "m7-x r1"
+    found = [x[2] for x in x1c(ntree, base, c)[0]]
+    assert len(found) == 1 and "src/main/more.c: no row of m7-x r1 in docs/claims.md at the parent" in found[0], found

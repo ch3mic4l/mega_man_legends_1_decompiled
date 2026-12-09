@@ -205,3 +205,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st0f 0x8010483C` | `St0f_pool_40_kind_06_subhandlers` (was `D_8010483C`) | data | `Actor_step_pool_40` selects this 4-byte row in `St0f_pool_40_handler_rows` by kind 0x06, then indexes it by `actor->sub`. The only subtype slot is null. (`src/ovl/st0f/text.c:46`, `src/main/game_800155A4.c:1092`) |
 | `st0f 0x801060F4` | `St0f_player_turn_sequence_states` (was `D_801060F4`) | data | `Stg_state_dispatch_frame_update` selects a handler by `f08`. The single four-byte entry calls `Stg_step_player_turn_sequence`. (`src/ovl/st0f/text.c:2034–2038`) |
 | `st0f 0x8010612C` | `St0f_talk_npc_kind_handlers` (was `D_8010612C`) | data | `Stg_kind_dispatch_frame_update` selects one of three pointers by `f03`. The targets handle the NPC's request, turn toward the player and set flag 0x204, or display City Hall message 0x21. The linked table spans 12 bytes. (`src/ovl/st0f/text.c:2193–2197`) |
+
+## m7-subrechdr1 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |

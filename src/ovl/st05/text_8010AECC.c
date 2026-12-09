@@ -363,7 +363,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
 
     switch (obj->state) {
     case 4:
-        if (!(*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000)) {
+        if (!(t->hit_flags & 0x20000000)) {
             if (t->f4 == St05_hopper_puff_frames[obj->f0B]) {
                 if (*(s16 *)((u8 *)t + 0x34) /* PS1-layout */ < 3) {
                     i = 0;
@@ -552,7 +552,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
             if (sub->flags & 8) {
                 damage_total = sub->fA + damage;
                 sub->fA = damage_total;
-                if ((*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x20000000) || !(damage_total < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
+                if ((sub->hit_flags & 0x20000000) || !(damage_total < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
                     func_8001A050(0xA2, &((StgMove *)obj)->pos);
                     turn_result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
                     obj->f56 = turn_result + 0x800;
@@ -1073,7 +1073,7 @@ void Stg_hopper_wait_hit_b(StgRec *obj) {
         /* fallthrough */
     case 1:
         flags = tail->flags;
-        if ((flags & 0x10) || (*(u32 *)((u8 *)tail + 0x14) & 0x00FFFFFF)) { /* PS1-layout; the low 24 bits of the word at +0x35C are the damage taken, not an OT link */
+        if ((flags & 0x10) || (tail->hit_flags & 0x00FFFFFF)) { /* the low 24 bits of the word at +0x35C are the damage taken, not an OT link */
             tail->flags = flags | 1;
         }
         break;
