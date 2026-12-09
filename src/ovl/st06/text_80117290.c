@@ -4001,9 +4001,9 @@ void Stg_route_actor_init(StgRec *r) {
     r->fB4 = 0x808080;
     *(u8 *)((u8 *)r + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xEF) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0xF0) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0xF1) = 0; /* PS1-layout */
-    *(u8 *)((u8 *)r + 0xF2) = 0; /* PS1-layout */
+    *(u8 *)&r->fF0 = 0; /* the message-once byte Stg_route_actor_step tests and sets */
+    ((St06SubCCRec *)r)->cc.f25 = 0;
+    ((St06SubCCRec *)r)->cc.f26 = 0;
     Stg_route_actor_step(r);
 }
 
