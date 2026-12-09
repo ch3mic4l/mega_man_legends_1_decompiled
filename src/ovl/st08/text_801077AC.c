@@ -2006,7 +2006,6 @@ void Stg_route_actor_step(StgRec *);
  * Slot 0 of the route actor's four-entry f08 table St08_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *r) {
     s32 scale[3];
-    StgSubCC *cc;
 
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
     r->rot_x = 0;
@@ -2035,9 +2034,8 @@ void Stg_route_actor_init(StgRec *r) {
     *(u8 *)((u8 *)r + 0xEE) = 0xF; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xEF) = 0; /* PS1-layout */
     *(u8 *)((u8 *)r + 0xF0) = 0; /* PS1-layout */
-    cc = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
-    cc->f25 = 0;
-    cc->f26 = 0;
+    *(u8 *)((u8 *)r + 0xF1) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)r + 0xF2) = 0; /* PS1-layout */
     Stg_route_actor_step(r);
 }
 
