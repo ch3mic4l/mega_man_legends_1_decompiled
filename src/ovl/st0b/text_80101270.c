@@ -2820,18 +2820,18 @@ void St0b_step_child_spawn_bursts(StgRec *rec) {
  * increments f0D, clears mask 0x4000 of f380, sets mask 2 of the byte whose address is the word at
  * +0x450 and clears the halfword at +0x45E. */
 void St0b_init_lake_child_spawn(StgRec *r) {
-    u8 *b = (u8 *)r; /* PS1-layout: the 0x43C..0x45E bytes have no named StgRec fields */
+    StgSub380 *sub = (StgSub380 *)((u8 *)r + 0x380); /* PS1-layout */
     u8 *flags;
 
     r->f15E = 0x4210;
-    b[0x43C] = b[0x43C] + 1; /* PS1-layout */
+    sub->seq.f00 = sub->seq.f00 + 1;
     r->f440 = 0;
-    *(u16 *)(b + 0x442) = 0; /* PS1-layout */
+    sub->seq.wait = 0;
     r->f0D = r->f0D + 1;
-    flags = PS1_P(u8, *(u32 *)(b + 0x450)); /* PS1-layout */
+    flags = PS1_P(u8, sub->fD0);
     r->f380 = r->f380 & 0xBFFF;
     *flags |= 2;
-    *(u16 *)(b + 0x45E) = 0; /* PS1-layout */
+    sub->fDE = 0;
 }
 
 extern s16 St0b_lake_child_forward_offset;
