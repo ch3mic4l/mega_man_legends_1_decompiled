@@ -1996,7 +1996,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
-            *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+            r->pos.z = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
@@ -2016,7 +2016,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
-        *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+        r->pos.z = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
@@ -2036,11 +2036,11 @@ void Stg_obj_regrow_x(StgRec *rec) {
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x18) = (u32)(0x10 - rec->f0B) << 8; /* PS1-layout */
+    rec->f20 = 0x1000;
+    rec->f28 = 0x1000;
+    *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout: an unsigned word store; StgRec's f1C is s32 */
+    rec->f24 = 0;
+    rec->pos.z = (u32)(0x10 - rec->f0B) << 8;
     RotMatrixY((u32)(s32)rec->f0C << 0xA, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
 }
 
