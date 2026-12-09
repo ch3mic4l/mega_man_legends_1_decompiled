@@ -8981,7 +8981,7 @@ void Stg_award_b_init(StgRec *obj) {
     obj->f00 |= 6;
     scene_flag = obj->f38.w;
     obj->f38.w = 0;
-    *(s32 *)(r + 0x44) = scene_flag; /* PS1-layout */
+    ((St05Orb *)obj)->f44 = scene_flag;
     func_8002F9C4(r, &obj->f03);
     /* the matrix is initialised word by word (including the alignment halfword and translation words); component stores grow the function 164 -> 184 bytes */
     *(s32 *)(r + 0x18) = 0x1000; /* PS1-layout */
