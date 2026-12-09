@@ -1041,7 +1041,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
-            *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+            r->pos.z = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
@@ -1061,7 +1061,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
-        *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+        r->pos.z = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
@@ -1083,11 +1083,11 @@ void Stg_obj_regrow_x(StgRec *record) {
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)record + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)record + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)record + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)record + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)record + 0x18) = (u32)(0x10 - record->f0B) << 8; /* PS1-layout */
+    record->f20 = 0x1000;
+    record->f28 = 0x1000;
+    *(u32 *)((u8 *)record + 0x1C) = 0; /* PS1-layout: kept raw (StgRec.f1C is s32 vs original u32 cast) */
+    record->f24 = 0;
+    record->pos.z = (u32)(0x10 - record->f0B) << 8;
     RotMatrixY((u32)(s32)record->f0C << 0xA, (MATRIX *)((u8 *)record + 0x18) /* PS1-layout */);
 }
 
