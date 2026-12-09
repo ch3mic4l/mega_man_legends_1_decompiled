@@ -84,6 +84,36 @@ def test_servbot_parses_the_tracked_review_lint(sb, tmp_path):
     assert core.parse_review_lint("mml", REVIEW_LINT) == cfg["review_lint"]
 
 
+JOB_VERDICT = {"match": r"^(\d{6}-\d{6}-[0-9a-f]{6}) (?:done|failed|cancelled|lost)\b", "command": ["/home/chris/.local/bin/mjs", "logs", "{id}"],
+               "verdict": r"^gate: \d+/\d+ passed.*$", "timeout": 60}
+
+
+def test_the_tracked_job_verdict_reads_a_waiters_summary_and_a_gate_log():
+    """m7-slmjs2 part 1b: the tracked `job_verdict` block finds the MJS id on mjswake.py's summary lines (`ID STATE REASON`, after its own
+    timestamped log lines, which it must not match) and the `gate: N/M passed` line tools/mjs/gate.py's job script prints last."""
+    import re
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    assert raw["job_verdict"] == JOB_VERDICT
+    waiter = ("2026-12-08 05:21:40 watching 261208-052121-380440; will wake nobody\n"
+              "2026-12-08 05:25:40 jobs: failed; summary /home/u/.cache/mjswake/261208-052121-380440-20261208-052140.summary.txt\n"
+              "mjswake: 261208-052121-380440: failed\n261208-052121-380440 failed exit code 1\n261208-052300-0a1b2c done \n")
+    assert [m.group(1) for m in re.finditer(JOB_VERDICT["match"], waiter, re.M)] == ["261208-052121-380440", "261208-052300-0a1b2c"]
+    gate_src = (ROOT / "tools" / "mjs" / "gate.py").read_text()
+    assert 'echo "gate: $((n-fail))/$n passed"' in gate_src, "gate.py no longer prints `gate: N/M passed` last"
+    log = "gate: >>> make check\ngate: make check: PASS (exit 0)\ngate: 2/3 passed\n"
+    assert [m.group(0) for m in re.finditer(JOB_VERDICT["verdict"], log, re.M)] == ["gate: 2/3 passed"]
+
+
+def test_servbot_parses_the_tracked_job_verdict(sb, tmp_path):
+    """Servbot's own parser (servbot/core.py parse_job_verdict, Servbot branch m7-slmjs2) keeps the tracked block as given."""
+    core, _ = sb
+    if not hasattr(core, "parse_job_verdict"):
+        pytest.skip(f"Servbot at {SERVBOT_SRC} has no job_verdict yet (branch m7-slmjs2): the tracked block is inert until it does")
+    cfg = committed_config(core, tmp_path)
+    assert cfg["job_verdict"] == {**JOB_VERDICT, "timeout": 60.0}
+
+
 def test_the_templates_render(sb):
     core, _ = sb
     tdir = ROOT / "config" / "servbot-templates"
