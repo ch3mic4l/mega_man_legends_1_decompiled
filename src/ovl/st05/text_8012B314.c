@@ -983,39 +983,49 @@ void St05_set_trial_player_start_pose(StgRec *trial) {
  * f0C++ and 3 (more gates follow) or 2 (the last). St05_step_timed_trial switches on the result. */
 #ifdef NON_MATCHING
 u8 St05_test_gate_crossed(StgRec *r) {
+    /* The Ent6 entry as this function walks it: the original keeps a second cursor on the three members after x. */
+    typedef struct { s16 z; u8 sub, flat; } GateDetails;
+    typedef struct { s16 x; GateDetails details; } Gate;
+    PS1_LAYOUT(Gate, 6);
+    s32 i = 0;
+    Gate *e = PS1_P(Gate, St05_timed_trial_courses[(s8)r->f0F].list);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    Ent6 *e = PS1_P(Ent6, St05_timed_trial_courses[(s8)r->f0F].list);
     StgPos *pos = &r->pos;
-    s32 i;
     s16 xs;
-    s32 n, a, mid;
-    s16 b; /* the asm truncates b to 16 bits (sll/sra 16) before the product */
+    s32 n;
+    s16 a; /* the gate line minus the position before the move, as the original narrows it (sll/sra 16) */
+    s16 b; /* the same for the position after the move */
 
-    for (i = 0; ; i++, e++) {
+    for (; ; ++i, ++e) {
+        const GateDetails *details = &e->details;
         xs = e->x;
         if (xs == 0)
             return 0;
-        n = e->sub + 1;
-        if (e->flat == 0) {
-            mid = (pl->pos.z + pl->pos2.z) >> 1;
-            if (e->z + n * 64 < mid || mid < e->z - n * 64)
+        n = details->sub + 1;
+        if (details->flat == 0) {
+            s32 midpoint;
+            midpoint = (pl->pos.z + pl->pos2.z) >> 1;
+            if (details->z + n * 64 < midpoint || midpoint < details->z - n * 64)
                 continue;
             a = xs - (u16)pl->pos2.x;
             b = xs - (u16)pos->x;
         } else {
-            mid = (pl->pos.x + pl->pos2.x) >> 1;
-            if (xs + n * 64 < mid || mid < xs - n * 64)
+            s32 midpoint;
+            midpoint = (pl->pos.x + pl->pos2.x) >> 1;
+            if (xs + n * 64 < midpoint || midpoint < xs - n * 64)
                 continue;
-            a = (u16)e->z - (u16)pl->pos2.z;
-            b = (u16)e->z - (u16)pos->z;
+            a = (u16)details->z - (u16)pl->pos2.z;
+            b = (u16)details->z - (u16)pos->z;
         }
-        if ((s16)a * b < 0 || (s16)a == 0)
+        if ((s16)b * (s16)a < 0 || (s16)a == 0)
             break;
     }
     if (i != r->f0C)
         return 1;
     r->f0C = r->f0C + 1;
-    return e[1].x != 0 ? 3 : 2;
+    if (e[1].x == 0)
+        return 2;
+    return 3;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed);

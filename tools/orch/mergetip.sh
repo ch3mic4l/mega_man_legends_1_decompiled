@@ -81,7 +81,11 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 check_failed() {
-  echo "CHECK FAILED ($1) in $LANE (nothing merged; MJS $job; see $L)" | tee -a "$L"
+  # The job's key travels with the line (m7-splatrc1fix1): orch_automerge.py keeps both with the hold, and `--rerun` gives a fresh key
+  # only once MJS confirms that job ended. mjs_job.py logs `orch-mjs: KEY job ID` for each submit; the last one for this job counts.
+  local key=
+  [[ $job == unassigned || ! -f $L ]] || key=$(sed -n "s/^orch-mjs: \([^ ]*\) job $job\$/\1/p" "$L" | tail -n 1)
+  echo "CHECK FAILED ($1) in $LANE (nothing merged; MJS $job${key:+ key $key}; see $L)" | tee -a "$L"
   exit 1
 }
 refused_by_git() {

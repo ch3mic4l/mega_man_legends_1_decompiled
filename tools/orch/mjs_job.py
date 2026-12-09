@@ -52,11 +52,18 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                '--priority', '1', '-n', f'mml-{mode}-{name}']
     job = ''
     terminal = False
-    digest = hashlib.sha256(f'mml-{mode}-{name}-{rev[:12]}'.encode()).hexdigest()
+    # A rerun the orchestrator asked for (`orch_automerge.py --rerun TIP` sets MML_ORCH_MJS_RERUN=N on that tip's merges; m7-splatrc1)
+    # gets its own key: the same key would hand back the cached failed job of an unchanged merge sha. N stays set on every later
+    # attempt at that tip revision, so a poll after an interrupted wait reattaches to the rerun job instead of launching another.
+    rerun = os.environ.get('MML_ORCH_MJS_RERUN', '')
+    if rerun and not rerun.isdigit():
+        result.write_text(f'unassigned\nMJS: MML_ORCH_MJS_RERUN={rerun!r} is not a count\n')
+        return 1
+    original_key = f'mml-{mode}-{name}-{rev[:12]}' + (f'-rerun{int(rerun)}' if rerun and int(rerun) else '')
+    digest = hashlib.sha256(original_key.encode()).hexdigest()
     snapshot = root / '.team/orch/mjs-inputs' / (digest + '.json')
     receipt = root / '.team/orch/mjs-verdicts' / (digest + '.json')
     try:
-        original_key = f'mml-{mode}-{name}-{rev[:12]}'
         # A small successful-verdict receipt replaces the potentially large timing input.
         # Repeating a green gate must not resubmit with changed timings or a weaker force
         # flag after splat-inputs.sha was updated. Reconfirm its scheduler identity first.

@@ -1321,3 +1321,51 @@ The final part counter is signed while the existing subrecord field is unsigned,
 owner-joint read is unsigned while the shared position component is signed. These remain raw
 and tagged. The survey reached EOF; remaining raw groups are work for a later pass, not an
 exhaustion claim.
+
+## m7-subrec54: text_8011C870.c, second sub-record pass (2026-12-08)
+
+Adds one file-local type (`St1aSpriteFxRec`) meeting [M33] and reuses existing file-local and shared
+types across 15 MATCHING functions (`PS1-layout` lines 245 -> 177, -68). All field types match the
+original object's load/store opcodes (`261208-142915-1cc417`, `261208-143519-036007`).
+
+### New file-local type
+
+| Type | Field | Offset | C type | Opcode | Reading functions ([M33]) |
+|---|---|---|---|---|---|
+| `St1aSpriteFxRec` (`PS1_LAYOUT`, `0x9C`) | `fx_x` | `+0x90` | `u16` | `lhu` | `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (3 readers) |
+| `St1aSpriteFxRec` | `fx_y` | `+0x92` | `u16` | `lhu` | `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (3 readers) |
+| `St1aSpriteFxRec` | `fx_z` | `+0x94` | `u16` | `lhu` | `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (3 readers) |
+| `St1aSpriteFxRec` | `fx_size` | `+0x98` | `u16` | `lhu` | `Stg_sprite_drop_init`, `Stg_sprite_drop_step`, `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (5 readers) |
+| `St1aSpriteFxRec` | `fx_phase` | `+0x9A` | `u16` | `lhu` | `Stg_sprite_drop_step`, `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (4 readers) |
+
+### Reused existing views
+
+| Existing view | Fields reused | Functions |
+|---|---|---|
+| `St1aCarrier` (moved up) | `point_a` (`+0x1D8`), `attachment` (`+0x1F8`) | `Stg_boss_step_charge_attack`, `Stg_boss_step_leap_attack`, `Stg_boss_step_aimed_shot_volley`, `Stg_boss_step_alternating_quakes`, `St1a_step_carried_shot` |
+| `StgJointRec` (moved up) | `mat[15]` (`+0x420`) | `Stg_boss_step_leap_attack` |
+| `StgEffectMotionRec` | `effect_x/y/z` (`+0x90..+0x94`, `s16`); `shape_u/v` (`+0x96..+0x97`, `u8`) | `Stg_spark_emitter_init`, `Stg_enemy_shot_init`, `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` |
+| `StgMove` | `pos2`, `fix2.y`, `fix2.z`, `rot2` | `Stg_hoverer_run` |
+| `StgRec` | `vel_x/vel_y/vel_z` (`+0x44..+0x48`, `s16`) | `MainGate_step_velocity_trail_until_probe` |
+| `St1aCarriedShot` | `direction` (`+0x44`), `saved_direction` (`+0xCC`) | `St1a_step_carried_shot` |
+| `St1aHomingRec` | `origin` (`+0xAC`) | `Stg_step_owner_driven_part` |
+
+Kept: all 6 FAKEMATCH, 4 NON_MATCHING, 4 INCLUDE_ASM bodies and all 10 `D_800B51C4` lines;
+m7-astramax2's three bodies; codegen-warning sites; cross-overlay `D_8009884C` descriptor;
+owner extents passed to callees; single-reader sub-record fields (`+0x50E`, `+0x440+0xC8`,
+`+0x51C`, `+0x448` hit slots, `+0xCC` segment slots); high halves of fixed words (`+0x1E/+0x22/+0x26`);
+mixed `lhu`/signed counter at `+0xC0` in `Stg_step_part_drop_and_rise`; and view anchor casts/comments.
+### m7-fbst1a1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8011BDD8` | `Stg_draw_radial_bands` | func (MATCHING) | m7-fbst1a1 r1: name kept (m7-stgfn1 r1); behaviour: draws one sprite packet per band of `D_80132DFC` whose window holds the entry's age. Locals `work` (the 0x440 block), `age` (the entry's age, then the time since the band's start), `angle`, `height`, `radius`, `red`/`green`/`blue`, `position`, `offset`, `slot`. (`src/ovl/st1a/text_80117BCC.c`) |
+| `st1a` type | `StgRingTail` (`slots` 0x60, `age[2]` 0x72) | type (file-local) | behaviour: the 0x440 block as `Stg_draw_radial_bands` reads it: `slots` is the entry-table address `Stg_foe_take_kind_30_effect` reads as `StgRecSlots.f4A0`; `age[]` are the two bytes the ring states count as `StgTail440C.f72`/`f73` and test signed. |
+| `st1a` type | `StgRingSlot` (`pos` 0x14, 0x10C bytes) | type (file-local) | behaviour: one entry of that table as far as `Stg_draw_radial_bands` reads it: its `StgPos`, at the record head's own offset. |
+
+### m7-fbst1a1fix1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8011BDD8` | `Stg_draw_radial_bands` | func (MATCHING) | m7-fbst1a1fix1 r1: name kept; index contract added to its comment: `index` is 0 or 1 at all eight call sites (`Stg_foe_step_spinning_rings` 0, 1, 0, 1; `Stg_foe_step_sequential_rings` 0, 0, 1, 1; constants in the linked code, MJS 261208-151705-b5b015), so `age[slot]` stays inside the two age bytes. (`src/ovl/st1a/text_80117BCC.c`) |
+| `st1a` type | `StgRingSlot` (`pos` 0x14, 0x10C bytes) | type (file-local) | m7-fbst1a1fix1 r1: name kept; behaviour: the entries are class-0x60 pool records (0x10C bytes a slot); `Stg_foe_init_combat_actor` stores the kind-0x34 part it takes third at 0x4A0. That part's own steps read the same position as `StgRec.pos`: `Stg_step_owner_driven_part` and `Stg_step_part_drop_and_rise` (`src/ovl/st1a/text_8011C870.c`), reached through `St1a_pool_60_handlers[0x34]` = `Stg_child_actor_run`. |

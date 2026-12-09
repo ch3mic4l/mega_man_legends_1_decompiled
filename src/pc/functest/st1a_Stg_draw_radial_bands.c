@@ -83,11 +83,13 @@ static void model(void) {
     }
 }
 void functest_st1a_Stg_draw_radial_bands(void) {
-    u8 saved[SIZE],saved_table[192]; unsigned i,band; s32 age,start,index;
+    u8 saved[SIZE],saved_table[192]; unsigned i,band; s32 age,start;
     FtGenHook *old_general=ft_gen_hook,*old_trig=ft_hook_debris;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_table,ps1ram+TABLE,192);
-    for(seed=0;seed<8192;seed++) {
-        slot=seed&255; age=s8value(seed&255);
+    /* The index contract: every caller passes the constant 0 or 1 (the two ages at 0x4B2 and 0x4B3), so each seed runs with
+     * exactly those two values and no other. */
+    for(seed=0;seed<8192;seed++) for(slot=0;slot<2;slot++) {
+        age=s8value(seed&255);
         for(i=0;i<SIZE;i++) initial[i]=(u8)(seed*29u+i*67u);
         put(initial+REC+0x4a0,PS1_KSEG0_BASE+BASE+SOURCE,4); initial[REC+0x4b2+slot]=(u8)age;
         for(band=0;band<24;band++) {
@@ -96,12 +98,11 @@ void functest_st1a_Stg_draw_radial_bands(void) {
             put(initial_table+band*8,start,2); put(initial_table+band*8+2,seed*317u+band*127u,2);
             put(initial_table+band*8+4,seed*41u+band*113u,2); put(initial_table+band*8+6,seed*173u+band*131u,2);
         }
-        index=(seed&128)?(s32)slot-256:(s32)slot+0x123400;
         memcpy(expected,initial,SIZE); memcpy(expected_table,initial_table,192); memset(&wanted,0,sizeof wanted);
         image=expected; table=expected_table; logp=&wanted; emitted=0; model();
         memcpy(ps1ram+BASE,initial,SIZE); memcpy(ps1ram+TABLE,initial_table,192); memset(&actual,0,sizeof actual);
         image=ps1ram+BASE; table=ps1ram+TABLE; logp=&actual; emitted=0; ft_gen_hook=allocator; ft_hook_debris=trig;
-        st1a__Stg_draw_radial_bands((StgRec *)(ps1ram+BASE+REC),index); ft_gen_hook=old_general; ft_hook_debris=old_trig;
+        st1a__Stg_draw_radial_bands((StgRec *)(ps1ram+BASE+REC),(s32)slot); ft_gen_hook=old_general; ft_hook_debris=old_trig;
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(expected_table,ps1ram+TABLE,192)==0);
         FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }
