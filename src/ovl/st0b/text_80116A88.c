@@ -1480,7 +1480,7 @@ void Stg_request_entry_in_current_stage(s32 entry) {
 /* When f0D is 0: the byte at 0x448 = 0, f0D++. */
 void Stg_cue_player_idle(StgRec *rec) {
     if (rec->f0D == 0) {
-        *(u8 *)((u8 *)rec + 0x448) = 0; /* PS1-layout: byte at +0x448 of the stage record */
+        ((PL_WORK *)rec)->f448 = 0;
         rec->f0D = (u8)rec->f0D + 1;
     }
 }
@@ -1492,14 +1492,14 @@ void Stg_cue_player_walk_neg_z_30_ticks(StgRec *rec) {
     step = rec->f0D;
     switch (step) {
     case 0:
-        *(u8 *)((u8 *)rec + 0x448) = 0xD; /* PS1-layout */
+        ((PL_WORK *)rec)->f448 = 0xD;
         rec->f0E = 0;
         rec->f0D = rec->f0D + 1;
         return;
     case 1:
         /* matching form: `rec->f0E` read twice (cached in a local: 19 differing lines, 124 -> 128 B) */
         rec->f0E = rec->f0E + 1;
-        *(s32 *)((u8 *)rec + 0x430) = (s32) (*(s32 *)((u8 *)rec + 0x430) + 0xFFFB0000); /* PS1-layout */
+        ((PL_WORK *)rec)->savedFix.z = (s32)(((PL_WORK *)rec)->savedFix.z + 0xFFFB0000);
         if ((s8) rec->f0E == 0x1E) {
             rec->f0C = 0;
             rec->f0D = 0;
@@ -1515,11 +1515,11 @@ void Stg_cue_player_walk_pos_z(StgRec *rec) {
     step = rec->f0D;
     switch (step) {
     case 0:
-        *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0xC;
+        ((PL_WORK *)rec)->f448 = 0xC;
         rec->f0D = rec->f0D + 1;
         return;
     case 1:
-        *(s32 *)((u8 *)rec + 0x430) /* PS1-layout */ += 0x50000;
+        ((PL_WORK *)rec)->savedFix.z += 0x50000;
         return;
     }
 }
@@ -1527,9 +1527,9 @@ void Stg_cue_player_walk_pos_z(StgRec *rec) {
 /* When f0D is 0: the byte at 0x448 = 0x80, the bytes at 0x168 and 0x169 = 0, f0D++. */
 void Stg_cue_player_clear_script_bytes(StgRec *rec) {
     if (rec->f0D == 0) {
-        *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0x80;
-        *(u8 *)((u8 *)rec + 0x168) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)rec + 0x169) /* PS1-layout */ = 0;
+        ((PL_WORK *)rec)->f448 = 0x80;
+        ((PL_WORK *)rec)->f168 = 0;
+        ((PL_WORK *)rec)->f169 = 0;
         rec->f0D = (u8)rec->f0D + 1;
     }
 }
