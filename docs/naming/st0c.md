@@ -455,3 +455,9 @@ functions with the same offset, width and load opcode). No renames of existing n
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgTail348 member) | `StgTail348.hit_flags` | field | The word at +0x14 of the 0x348 tail (StgRec f35C and f35E as one word), padding in `StgTail348` until now. 18 functions in 11 overlay files read it with `lw` (MJS objdump 261208-102559-932319); they test bits 25 and 29 or the low 24 bits, which an st05 comment names the damage taken; the handlers pass its address to func_800341BC as the hit result. Name from that use (m7-subrechdr1, shared-header pass). |
 | `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
+
+## m7-subrechdr2 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgHdlRec member) | `StgHdlRec.countdown` | field | The word at +0x0C of the handler record (`StgRec` has only the byte `f0C` there), padding in `StgHdlRec` until now: the stage-start countdown `Stg_stage_start_step` sets to 0x17 and counts down to 0 (`sw 12`, `lw 12`, `sw 12`; st0b and st0c copies, and st02 `Stg_scene_step_start`; MJS `261209-093211-a02b19`). Typed in this unit's copy; st0b's is extentlint-baselined. |
