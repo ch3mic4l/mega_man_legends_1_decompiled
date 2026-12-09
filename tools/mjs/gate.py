@@ -17,10 +17,12 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
   tip     commit + `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`,
           `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
           mirror first and fetched in the job: a job clone holds only its own revision), the changed `tests/test_*.py` files
-          present at REV with pytest (after `make expected`; a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
+          present at REV with pytest (a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
           ([C7]); -c 4 -m 12G -t 40m.
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h).
-`--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites). `--dry-run` prints the
+`--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites).
+`make expected` (the original objects in expected/) runs once per job, as its own check right before the first check that reads
+expected/ (pytest, formlint, demotecheck, diff.py, ...: NEEDS_EXPECTED); a job with none of them does not build it (m7-gatexp1). `--dry-run` prints the
 run.py command line and the job script and submits nothing (no publication either). `--priority N` passes MJS's priority.
 
 Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (its own, or the split snapshot of its split
@@ -125,7 +127,7 @@ def steps(kind, task, base, rev, files, tips, also, gone=()):
                     f"--master {shas[0]} --branches {','.join(shas[1:]) or shas[0]}"))
     tests = sorted(p for p in files if re.fullmatch(r"tests/test_[^/]+\.py", p) and p not in set(gone))
     if tests:
-        out.append(("pytest", f"make expected >/dev/null && {PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"))
+        out.append(("pytest", pytest_cmd(tests)))
     if any(p.startswith(("config/", "tests/")) for p in files):
         out.append(("make mergetests-range", f"make mergetests-range BASE={base} 2>&1 | tail -n 30"))
     out += [(c, c) for c in also]
@@ -192,7 +194,28 @@ def split_routes(checks, farm=frozenset()):
 
 
 def pytest_cmd(tests):
-    return f"make expected >/dev/null && {PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"
+    return f"{PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"
+
+
+# m7-gatexp1: the checks that read expected/ (the original objects `make expected` builds; a missing one fails with "run `make
+# expected`"): pytest (its fixtures), and the tools that compare with or scan the expected objects, by name in the check's command
+# (an `--also` line too: formlint failed a tip gate 13/14, MJS 261208-194505-8f9ac8, while `make expected` ran inside the pytest
+# check only), and `make mergetests-range` (it runs its test selection with pytest); `make report`/`make progress` build it themselves
+NEEDS_EXPECTED = re.compile(r"(?:^|[\s/;&|(])(?:pytest|(?:formlint|demotecheck|diff|decompile|families|permute|permute_farm|rename"
+                            r"|reportfill|reportlint|progress|next|functriage|retrypool|lint_accepted)\.py)(?=[\s;&|)]|$)"
+                            r"|\bmake\s+mergetests-range\b")
+EXPECTED_STEP = ("make expected", "make expected 2>&1 | tail -n 5")
+
+
+def expected_first(checks):
+    """CHECKS with one `make expected` check inserted right before the first check NEEDS_EXPECTED names (once per job: each half
+    of a split gate is its own clone); unchanged when no check reads expected/ or one already builds it."""
+    if any(n == EXPECTED_STEP[0] for n, _c in checks):
+        return list(checks)
+    for i, (name, cmd) in enumerate(checks):
+        if NEEDS_EXPECTED.search(name) or NEEDS_EXPECTED.search(cmd):
+            return [*checks[:i], EXPECTED_STEP, *checks[i:]]
+    return list(checks)
 
 
 def run_argv(kind, task, sha, body, half=None, priority=None):
@@ -407,7 +430,7 @@ def build_plan(task, kind, sha, halves, why, priority=None):
     """(plan record, [(half, checks, run.py argv)]): every half's script carries the plan's header line; the plan names each
     half's key. A one-job home gate is the explicit half `single`."""
     import gateplan
-    named = [(half or "single", part) for half, part in halves]
+    named = [(half or "single", expected_first(part)) for half, part in halves]
     pid = gateplan.plan_id(task, kind, sha, [(h, script(part)) for h, part in named])
     out = []
     for h, part in named:

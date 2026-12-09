@@ -201,3 +201,54 @@ def test_deleted_and_changed_read_from_git(tmp_path, monkeypatch):
     cmd = dict(gate.steps("tip", "t", base, rev, files, [], [], gone))
     assert cmd["pytest"].split("pytest -q -n 4 ")[1].split(" 2>&1")[0] == "tests/test_kept.py"
     assert "make mergetests-range" in cmd
+
+
+# m7-gatexp1: `make expected` is its own check, once per job, right before the first check that reads expected/; a job with none
+# of them does not build it (a tip gate's `--also` formlint failed 13/14 while it ran inside the pytest check only, MJS
+# 261208-194505-8f9ac8)
+def built(kind, files=(), also=(), halves=None):
+    checks = gate.steps(kind, "mml-m7-x-r1", B if kind != "commit" else None, R, list(files), [], list(also))
+    _rec, out = gate.build_plan("m7-x-r1", kind, R, halves(checks) if halves else [(None, checks)], "gate: route: home (test)")
+    return [(h, names(part), argv[-1]) for h, part, argv in out]
+
+
+def test_formlint_without_pytest_builds_expected_first():
+    [(_h, got, body)] = built("tip", ["tools/x.py"], [".venv/bin/python tools/formlint.py --range " + B])
+    i = got.index("make expected")
+    assert got[i + 1] == ".venv/bin/python tools/formlint.py --range " + B and got.count("make expected") == 1
+    assert "pytest" not in got and "run 'make expected' 'make expected 2>&1 | tail -n 5'" in body
+
+
+def test_demotecheck_also_builds_expected_first():
+    [(_h, got, _b)] = built("commit", also=[f".venv/bin/python tools/demotecheck.py {R} --base {B}"])
+    assert got == ["make check", "make expected", f".venv/bin/python tools/demotecheck.py {R} --base {B}"]
+
+
+def test_no_reader_no_expected():
+    [(_h, got, body)] = built("tip", ["tools/x.py", "docs/a.md"], ["tools/routelint.py"])
+    assert "make expected" not in got and "make expected" not in body
+    [(_h, got, body)] = built("commit")
+    assert got == ["make check"] and "make expected" not in body
+
+
+def test_pytest_builds_expected_once_before_it_and_not_inside():
+    [(_h, got, body)] = built("tip", ["tests/test_x.py", "config/a.yaml"], [".venv/bin/python tools/formlint.py --range " + B])
+    assert got.count("make expected") == 1 and got[got.index("make expected") + 1] == "pytest"
+    assert "make expected >/dev/null" not in body
+
+
+def test_each_split_half_builds_its_own_expected():
+    farm = {"tests/test_farm_a.py"}
+    split = lambda checks: gate.split_routes(checks, farm)  # noqa: E731
+    halves = lambda checks: [("home", split(checks)[0]), ("code", split(checks)[1])]  # noqa: E731
+    got = dict((h, n) for h, n, _b in built("tip", ["tests/test_farm_a.py", "tests/test_local_b.py"], halves=halves))
+    assert got["home"].count("make expected") == 1 and got["home"][got["home"].index("make expected") + 1] == "pytest"
+    assert got["code"].count("make expected") == 1 and got["code"][got["code"].index("make expected") + 1] == "pytest (code)"
+
+
+@pytest.mark.parametrize("cmd,want", [("tools/diff.py func_1", True), ("make mergetests-range BASE=x", True),
+                                      ("git diff --check a b", False), ("make check", False), ("make hygiene", False),
+                                      (".venv/bin/python tools/claimslint.py --range a..b", False),
+                                      (".venv/bin/python tools/dataclash.py --version us", False)])
+def test_needs_expected_reads_the_command(cmd, want):
+    assert bool(gate.NEEDS_EXPECTED.search(cmd)) is want
