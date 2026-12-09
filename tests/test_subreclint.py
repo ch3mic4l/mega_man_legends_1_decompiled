@@ -223,9 +223,12 @@ def _store_repo(tmp_path):
     return repo, base, commit(repo, {"src/ovl/zz/e.c": STORE_TIP}, "tip")
 
 
-def test_a_store_over_a_view_of_the_other_signedness_is_waived_by_a_proving_load(tmp_path):
+def test_a_store_over_a_view_of_the_other_signedness_is_cast_sign_even_with_a_proving_load(tmp_path):
+    # m7-retrotool28 (retro 2026-12-09 #2): the load elsewhere proves the FIELD's type, not this site's access type; no waiver
     repo, base, tip = _store_repo(tmp_path)
-    assert findings(repo, base, tip, {"st": [("sh", 4)], "ld": [("lhu", 4)]}) == []
+    out = findings(repo, base, tip, {"st": [("sh", 4)], "ld": [("lhu", 4)]})
+    assert len(out) == 1 and " cast-sign: declared u16, replaced *(s16 *)((u8 *)r + 0x4) (BASE s16)" in out[0], out
+    assert "keep the access raw and tagged" in out[0] and "never a cast on the field" in out[0], out
 
 
 def test_a_store_over_a_view_of_the_other_signedness_without_a_proving_load_is_cast_sign(tmp_path):
@@ -397,3 +400,122 @@ def test_set_macro_nested_get_value_and_unknown_set_macro(tmp_path):
     repo, base, tip = _pair_repo(tmp_path, 'STG_SET_NEW_THING(r->a, r->cnt);')
     out = findings(repo, base, tip, {'f': [('lh', 4), ('sh', 0)]})
     assert sum('unproven: argument roles of the SET macro STG_SET_NEW_THING unknown' in x for x in out) == 2, out
+
+
+# --- m7-retrotool28: strict signedness for replaced raw views (retro 2026-12-09 #2, the subrec79 shape) ---------------------------
+AREA_HDR = HDR + ("typedef struct {\n    s32 pad0;\n    u32 current;\n    s8 key;\n    s8 f09;\n    u8 f0A;\n    u8 f0B;\n} Area;\n"
+                  "PS1_LAYOUT(Area, 0xC);\n")
+
+
+def _view_repo(tmp_path, base_c, tip_c):
+    repo = tmp_path / "r"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, {"include/rec.h": AREA_HDR, "src/ovl/zz/v.c": base_c}, "base")
+    return repo, base, commit(repo, {"src/ovl/zz/v.c": tip_c}, "tip")
+
+
+# BASE: unsigned byte stores through a `u8 *w` local cut from the record at +0x14; a typed load of Area.key elsewhere in the file.
+W79_BASE = ('#include "rec.h"\n'
+            "void sp(Rec *record, u8 h2, u8 h0) {\n    u8 *w = (u8 *)record + 0x14;\n    w[8] = h2;\n    w[9] = h0;\n}\n"
+            "void up(Rec *record) {\n    Area *a = (Area *)((u8 *)record + 0x14);\n    g(a->key);\n}\n")
+W79_VIEW = "    u8 *w = (u8 *)record + 0x14;\n    w[8] = h2;\n    w[9] = h0;"
+W79_TIP = W79_BASE.replace(W79_VIEW, "    Area *w = (Area *)((u8 *)record + 0x14);\n    w->key = h2;\n    w->f09 = h0;")
+W79_OPS = {"sp": [("sb", 0x1C), ("sb", 0x1D)], "up": [("lb", 0x1C)]}
+
+
+def test_subrec79_shape_u8_local_stores_to_s8_fields_is_cast_sign(tmp_path):
+    repo, base, tip = _view_repo(tmp_path, W79_BASE, W79_TIP)
+    out = findings(repo, base, tip, W79_OPS)
+    assert len(out) == 2, out
+    assert out[0].startswith("src/ovl/zz/v.c:4 Area.key +0x8 sb cast-sign: declared s8, replaced w[8] (BASE u8) by a store"), out
+    assert out[1].startswith("src/ovl/zz/v.c:5 Area.f09 +0x9 sb cast-sign: declared s8, replaced w[9] (BASE u8) by a store"), out
+
+
+def test_same_sign_replacement_of_an_indexed_view_passes(tmp_path):
+    base_c = W79_BASE.replace("w[8]", "w[10]").replace("w[9]", "w[11]")
+    tip_c = base_c.replace("    u8 *w = (u8 *)record + 0x14;\n    w[10] = h2;\n    w[11] = h0;",
+                           "    Area *w = (Area *)((u8 *)record + 0x14);\n    w->f0A = h2;\n    w->f0B = h0;")
+    repo, base, tip = _view_repo(tmp_path, base_c, tip_c)
+    assert findings(repo, base, tip, {"sp": [("sb", 0x1E), ("sb", 0x1F)], "up": [("lb", 0x1C)]}) == []
+
+
+def test_u16_local_view_load_replaced_by_s16_field_is_cast_sign(tmp_path):
+    base_c = '#include "rec.h"\nvoid rd(Rec *r) {\n    u16 *p = (u16 *)r;\n    g(p[1]);\n}\n'
+    tip_c = '#include "rec.h"\nvoid rd(Rec *r) {\n    g(r->cnt);\n}\n'
+    repo, base, tip = _view_repo(tmp_path, base_c, tip_c)
+    out = findings(repo, base, tip, {"rd": [("lh", 2)]})
+    assert len(out) == 1 and " cast-sign: declared s16, replaced p[1] (BASE u16) by a load" in out[0], out
+
+
+def test_u16_local_p2_load_replaced_by_s16_field_is_cast_sign(tmp_path):
+    # the brief's form: a `u16 *p` cut from the record, `p[2]` (+0x4) loaded, replaced by an s16 field at +0x4 (here `ucnt` retyped s16)
+    base_c = '#include "rec.h"\nvoid rd(Rec *r) {\n    u16 *p = (u16 *)((u8 *)r + 0x0);\n    g(p[2]);\n}\n'
+    tip_c = '#include "rec.h"\nvoid rd(Rec *r) {\n    g(r->ucnt);\n}\n'
+    repo, base, tip = _view_repo(tmp_path, base_c, tip_c)
+    assert findings(repo, base, tip, {"rd": [("lhu", 4)]}) == []          # same signedness: u16 view -> u16 ucnt passes
+    repo2 = tmp_path / "r2"
+    repo2.mkdir()
+    git(repo2, "init", "-q", "-b", "master")
+    git(repo2, "config", "user.email", "t@example.invalid")
+    git(repo2, "config", "user.name", "t")
+    b2 = commit(repo2, {"include/rec.h": AREA_HDR.replace("    u16 ucnt;\n", "    s16 ucnt;\n"), "src/ovl/zz/v.c": base_c}, "base")
+    t2 = commit(repo2, {"src/ovl/zz/v.c": tip_c}, "tip")
+    out = findings(repo2, b2, t2, {"rd": [("lh", 4)]})
+    assert len(out) == 1 and " cast-sign: declared s16, replaced p[2] (BASE u16) by a load" in out[0], out
+
+
+def test_u16_view_with_offset_and_index_maps_to_the_byte_offset(tmp_path):
+    # `(s16 *)r + 1` is +2 (pointer arithmetic counts elements), p[1] then +4: the u16 field ucnt, the other signedness
+    base_c = '#include "rec.h"\nvoid rd(Rec *r) {\n    s16 *p = (s16 *)r + 1;\n    g(p[1]);\n}\n'
+    tip_c = '#include "rec.h"\nvoid rd(Rec *r) {\n    g(r->ucnt);\n}\n'
+    repo, base, tip = _view_repo(tmp_path, base_c, tip_c)
+    out = findings(repo, base, tip, {"rd": [("lhu", 4)]})
+    assert len(out) == 1 and " cast-sign: declared u16, replaced p[1] (BASE s16)" in out[0], out
+
+
+def test_scalar_pointer_parameter_index_replaced_by_other_sign_word_is_cast_sign(tmp_path):
+    base_c = '#include "rec.h"\nvoid st(u32 *r) {\n    r[2] = 0;\n}\n'
+    tip_c = '#include "rec.h"\nvoid st(Rec *r) {\n    r->w8 = 0;\n}\n'
+    repo, base, tip = _view_repo(tmp_path, base_c, tip_c)
+    out = findings(repo, base, tip, {"st": [("sw", 8)]})
+    assert len(out) == 1 and " sw cast-sign: declared s32, replaced r[2] (BASE u32) by a store" in out[0], out
+
+
+def test_a_cast_on_the_new_load_is_no_fix(tmp_path):
+    base_c = '#include "rec.h"\nvoid rd(Rec *r) {\n    u8 *b = (u8 *)r;\n    g(b[8]);\n}\n'
+    tip_c = '#include "rec.h"\nvoid rd(Area *r) {\n    g((u8)r->key);\n}\n'
+    repo, base, tip = _view_repo(tmp_path, base_c, tip_c)
+    out = findings(repo, base, tip, {"rd": [("lbu", 8)]})
+    assert len(out) == 1 and " cast-sign: declared s8, replaced b[8] (BASE u8)" in out[0], out
+
+
+UNDEC_BASE = ('#include "rec.h"\n'
+              "void st(u8 *r) {\n    *(ptr *)((u8 *)r + 0x8) = 0; /* PS1-layout */\n}\n"
+              "void ld(Rec *r) {\n    g(r->w8);\n}\n")
+UNDEC_TIP = UNDEC_BASE.replace("void st(u8 *r) {\n    *(ptr *)((u8 *)r + 0x8) = 0; /* PS1-layout */", "void st(Rec *r) {\n    r->w8 = 0;")
+
+
+def test_an_undecidable_view_without_a_proving_load_is_cast_sign(tmp_path):
+    repo, base, tip = _view_repo(tmp_path, UNDEC_BASE, UNDEC_TIP)
+    out = findings(repo, base, tip, {"st": [("sw", 8)], "ld": [("lw", 8)]})   # `lw` shows no signedness: no proof
+    assert len(out) == 1 and "whose signedness is undecidable" in out[0], out
+
+
+def test_the_waiver_stays_for_a_replaced_view_of_undecidable_signedness(tmp_path):
+    base_c = ('#include "rec.h"\n'
+              "void st(u8 *r) {\n    *(Hptr *)((u8 *)r + 0x2) = 0; /* PS1-layout */\n}\n"
+              "void ld(Rec *r) {\n    g(r->cnt);\n}\n")
+    tip_c = base_c.replace("void st(u8 *r) {\n    *(Hptr *)((u8 *)r + 0x2) = 0; /* PS1-layout */", "void st(Rec *r) {\n    r->cnt = 0;")
+    saved = dict(subreclint.SCALAR)
+    subreclint.SCALAR["Hptr"] = (2, None)                    # a halfword view whose signedness the lint cannot decide
+    try:
+        repo, base, tip = _view_repo(tmp_path, base_c, tip_c)
+        assert findings(repo, base, tip, {"st": [("sh", 2)], "ld": [("lh", 2)]}) == []
+        out = findings(repo, base, tip, {"st": [("sh", 2)], "ld": [("lhu", 2)]})
+        assert any("whose signedness is undecidable" in o for o in out), out
+    finally:
+        subreclint.SCALAR.clear()
+        subreclint.SCALAR.update(saved)

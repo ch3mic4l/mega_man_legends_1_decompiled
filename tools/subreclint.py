@@ -9,9 +9,12 @@ typed fields, and their reviews kept sending them back for the same two rules. T
                  agree with the field's declared type: `lb` -> s8, `lbu` -> u8, `lh` -> s16, `lhu` -> u16, `lw`/`lwl`/`lwr`/`lwc2` -> 32-bit;
                  stores are width-only. An explicit cast of the same width on the access (`(u16)r->f56`) is the access's type.
   cast-sign      A typed access that replaced a raw view at the same offset and width in the same function (`*(s32 *)((u8 *)r + 0x48)` ->
-                 `r->f48`) keeps the view's signedness where the opcode cannot decide it: a word (`lw` cannot show it; subrec32 #1) or a
-                 pure store (`sh` cannot; subrec33 #1). A store is waived when a load of the same field elsewhere in the file shows the
-                 declared signedness (subrec33's `frames`). A halfword/byte load was already decided by `sign`.
+                 `r->f48`, `u8 *w = (u8 *)r + 0x14; w[8] = x` -> `w->key = x`) must keep the view's signedness, for loads AND stores
+                 (subrec32 #1, subrec33 #1; strict since m7-retrotool28, retro 2026-12-09 #2, subrec79 #1): a field of the other
+                 signedness is a finding with no waiver: a load of the field elsewhere proves the FIELD's type, not that this site may
+                 change its access type, and a cast on the new access is no fix (keep the access raw and tagged). Only a replaced view
+                 whose own signedness is undecidable (`ptr`) keeps the old waiver: its store or word load passes when a load of the same
+                 field elsewhere in the file shows the declared signedness.
   M33            Every NEW scalar or aggregate field (a member of a record type defined in a changed file that BASE's type of that name, or the
                  same-size type the range removed, lacks at that offset, width and signedness) needs LOADS in at least two DISTINCT functions
                  that name the field: a load at its offset with its width and signedness (any load inside an aggregate), or keep a raw view
@@ -27,7 +30,10 @@ typed fields, and their reviews kept sending them back for the same two rules. T
 
 Accepted forms (everything else is `unproven`; the self-test holds one negative control per form, `ACCEPTED` below):
   `v->a.b[K]` / `((T *)v)->a` with `v` a parameter or local of a record pointer type, K a literal; a view local initialised once from
-  `(T *)((u8 *)x + 0xN)` (its accesses may also sit at N + offset from `x`); an argument of a `PS1_/STG_ SET_/GET_` field-pair macro
+  `(T *)((u8 *)x + 0xN)` (its accesses may also sit at N + offset from `x`); raw views (the BASE side of `cast-sign`): `*(T *)((u8 *)x + N)`,
+  `*(T *)(x + N)`, `*(T *)&((u8 *)x)[N]`, and a scalar pointer `T *v` (T u8/s8/u16/s16/u32/s32, one star, not an array) indexed by a
+  literal, `v[K]` at base offset + K * sizeof(T), when `v` is a parameter (base offset 0) or initialised from `(T *)((u8 *)x + 0xN)`,
+  `(T *)x + N` (N elements) or `(T *)x` (m7-retrotool28); an argument of a `PS1_/STG_ SET_/GET_` field-pair macro
   (the pair's combined width is also accepted at the first field's offset, unsigned); an aggregate member (any load/store inside it).
   An op is "explained" for another access of the same function at the same offset and width (a kept raw view or another field), so a
   load another access needs is not charged to this one.
@@ -79,6 +85,13 @@ ACCEPTED = [  # (form, the self-test case that proves it passes, the negative co
     ("field-pair macro argument", "accept_macro", "neg_macro_width"),
     ("aggregate member", "accept_aggregate", "neg_aggregate_none"),
     ("new field with two distinct reading functions", "accept_m33", "neg_m33_store"),
+    # m7-retrotool28: raw-view spellings a replaced access is paired with (cast-sign, strict), and the one waiver left
+    ("raw view `T *w = (u8 *)r + 0xN` indexed by a literal, replaced by a field of the same signedness", "accept_index_view",
+     "neg_index_view_sign"),
+    ("raw view `T *p = (T *)r` (no offset) indexed by a literal, same signedness", "accept_index_cast", "neg_index_cast_sign"),
+    ("raw view through a `T *` parameter indexed by a literal, same signedness", "accept_index_param", "neg_index_param_sign"),
+    ("a store or word load over a view of undecidable signedness, waived by a proving load elsewhere", "accept_undecidable_proven",
+     "neg_undecidable_unproven"),
 ]
 
 
@@ -335,6 +348,7 @@ RAW = [  # (pattern, groups: type, var, offset) of the byte-offset views
     re.compile(r"\*\s*\(\s*(\w+)\s*\*\s*\)\s*&\s*\(\s*\(\s*[us]8\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\)\s*\[\s*(" + NUM + r")\s*\]"),
 ]
 RAW_INDEX = re.compile(r"(?<![\w.>\]])(?:\(\s*\(\s*([us]8)\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\)|([A-Za-z_]\w*))\s*\[\s*(" + NUM + r")\s*\]")
+SCALAR_VIEW_INIT = re.compile(r"^\(\s*(\w+)\s*\*\s*\)\s*\(?\s*([A-Za-z_]\w*)\s*\)?(?:\s*\+\s*(" + NUM + r"))?$")
 VIEW_INIT = re.compile(r"^\(\s*(\w+)\s*\*\s*\)\s*\(\s*\(\s*[us]8\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\+\s*(" + NUM + r")\s*\)$")
 
 
@@ -368,18 +382,39 @@ class Func:
             m = re.search(r"\b(\w+)\s*(?:\[[^]]*\])?\s*$", param)
             if m:
                 self.registers[m.group(1)] = 4 + i
-        self.views, self.scalar_views = {}, {}
+        self.views, self.scalar_views, self.view_bases = {}, {}, {}
         for v, init in inits.items():
             m = VIEW_INIT.match(re.sub(r"\s+", " ", init.strip()))
             if m and m.group(1) == self.types.get(v):
                 if m.group(1) in SCALAR and m.group(1) != "ptr":
                     self.scalar_views[v] = (m.group(1), num(m.group(3)))      # `u16 *p = (u16 *)((u8 *)rec + 0xBC);`: p[K] is a raw view
+                    self.view_bases[v] = m.group(2)
                 else:
                     self.views[v] = num(m.group(3))
+        # m7-retrotool28: the other scalar-pointer spellings of a raw view (retro 2026-12-09 #2, subrec79). A local or parameter declared
+        # `T *v` (T a non-pointer scalar, one star, not an array) is a raw view of T's width and signedness when it is a parameter
+        # (`void f(u8 *r)`: base r, offset 0) or initialised from a scalar cast of a record pointer with or without a constant offset
+        # (`u8 *w = (u8 *)rec + 0x14;`, `u16 *p = (u16 *)rec;`, `s16 *p = (s16 *)rec + 2;`): `v[K]` is at base offset + K * width.
+        for ty, ds in extentlint.decl_stmts(extentlint.normalize(text).n):
+            for name, stars, is_array, init in ds:
+                param = name in self.registers
+                if stars != 1 or is_array or ty not in SCALAR or ty == "ptr" or name in self.scalar_views or name in self.views:
+                    continue
+                if init is None:
+                    if param:
+                        self.scalar_views[name] = (ty, 0)
+                        self.view_bases[name] = name
+                    continue
+                m = SCALAR_VIEW_INIT.match(re.sub(r"\s+", " ", init.strip()))
+                if m and m.group(1) in SCALAR and m.group(1) != "ptr" and SCALAR[m.group(1)][0] == SCALAR[ty][0]:
+                    self.scalar_views[name] = (ty, num(m.group(3)) * SCALAR[ty][0] if m.group(3) else 0)
+                    self.view_bases[name] = m.group(2)
         self.lines = strip(text).split("\n")
 
     def raw_base(self, v):
         """The record a view local was cut from (`s = (T *)((u8 *)x + N)` -> x), else the variable itself."""
+        if v in self.view_bases:
+            return self.view_bases[v]
         init = extentlint.decl_info(self.text)[1].get(v, "")
         m = VIEW_INIT.match(re.sub(r"\s+", " ", init.strip()))
         return m.group(2) if m else v
@@ -620,6 +655,27 @@ def check_access(a, ops, others):
     return None
 
 
+def replaced_sign(x, base_raw, proven):
+    """`cast-sign` for a typed access `x` that replaced a raw view of BASE's removed lines at the same offset and width, else None.
+    Strict (m7-retrotool28, retro 2026-12-09 #2): when the replaced view has a signedness (its cast or its pointer's type) and the field's
+    declared signedness differs, the finding stands for a load AND a store, with no waiver: a load of the field elsewhere proves the
+    FIELD's type, not that this site may change its access type (subrec79 #1). A cast on the new access is no fix (`x.signed` is the
+    declared type). Only a replaced view whose own signedness is undecidable (`ptr`) keeps the old waiver: a store, or a word load,
+    passes when `proven()` (a load of the same field elsewhere in the file shows its declared signedness)."""
+    paired = [y for y in base_raw if y.off in candidates(x) and y.width == x.width and not y.why]
+    decided = [y for y in paired if y.signed is not None]
+    op = {True: "lw", False: "-"}[x.width == 4] if not x.store else {1: "sb", 2: "sh", 4: "sw"}.get(x.width, "-")
+    if decided and not any(y.signed == x.signed for y in decided):
+        y = decided[0]
+        return (op, "cast-sign", f"declared {SIGNED_NAME[(x.width, x.signed)]}, replaced {y.path} (BASE {SIGNED_NAME[(y.width, y.signed)]}) "
+                                 f"by a {'store' if x.store else 'load'} of the other signedness; keep the access raw and tagged "
+                                 f"(/* PS1-layout */), never a cast on the field")
+    if paired and not decided and (x.store or x.width == 4) and not proven():
+        return (op, "cast-sign", f"declared {SIGNED_NAME[(x.width, x.signed)]}, replaced {paired[0].path} whose signedness is undecidable, "
+                                 f"and no load of the field elsewhere in the file shows its declared signedness")
+    return None
+
+
 def removed_added(base_text, tip_text):
     a, b = base_text.split("\n"), tip_text.split("\n")
     rem, add = set(), set()
@@ -731,14 +787,9 @@ def range_findings(git, base, tip, objects, out):
                 if retyped(x) and prior.width == x.width and prior.signed != x.signed and (x.width == 4 or x.store):
                     emit(path, x.line, x.path, x.off, "lw" if x.width == 4 else "-", "cast-sign",
                          f"declared {SIGNED_NAME[(x.width, x.signed)]}, BASE field was {SIGNED_NAME.get((prior.width, prior.signed))}")
-                paired = [y for y in base_raw if y.off in candidates(x) and y.width == x.width and y.signed is not None and not y.why]
-                if paired and not any(y.signed == x.signed for y in paired) and x.width < 4 and not x.store:
-                    continue                                       # a halfword/byte load: the opcode decided the signedness above
-                if paired and not any(y.signed == x.signed for y in paired) and x.store and x.owner and proven_sign(path, x):
-                    continue                                       # a store; a load of the same field elsewhere proves its declared signedness
-                if paired and not any(y.signed == x.signed for y in paired):
-                    emit(path, x.line, x.path, x.off, "lw" if x.width == 4 else "-", "cast-sign",
-                         f"declared {SIGNED_NAME[(x.width, x.signed)]}, replaced {paired[0].path} (BASE {SIGNED_NAME[(paired[0].width, paired[0].signed)]})")
+                r = replaced_sign(x, base_raw, lambda: bool(x.owner) and proven_sign(path, x))
+                if r:
+                    emit(path, x.line, x.path, x.off, r[0], r[1], r[2])
 
     # 2. [M33]: new fields need two distinct reading functions
     for path in cfiles + hdrs:
@@ -869,13 +920,41 @@ def selftest():
         "neg_aggregate_none": ("void f(Rec *r) {\n    h(r->pos);\n}", [("lh", 0x30)], ["unproven"]),
         "neg_index_var": ("void f(Rec *r, int i) {\n    g(r->pos[i]);\n}", [("lh", 0x10)], ["unproven"]),
     }
-    base_raw = {"neg_cast_sign": [Access(off=0xC, width=4, signed=True, raw=True, path="*(s32 *)((u8 *)r + 0xC)")]}
+    # the replaced-view cases (m7-retrotool28): (BASE text, whether a load elsewhere proves the field's signedness)
+    sv = "void f(Rec *r) {\n    u8 *w = (u8 *)r + 0x4;\n    w[2] = 1;\n    w[3] = 2;\n}"
+    cases.update({
+        "accept_index_view": ("void f(Rec *r) {\n    r->b6 = 1;\n}", [("sb", 6)], []),
+        "neg_index_view_sign": ("void f(Rec *r) {\n    r->b7 = 2;\n}", [("sb", 7)], ["cast-sign"]),
+        "accept_index_cast": ("void f(Rec *r) {\n    g(r->ucnt);\n}", [("lhu", 4)], []),
+        "neg_index_cast_sign": ("void f(Rec *r) {\n    g(r->cnt);\n}", [("lh", 2)], ["cast-sign"]),
+        "accept_index_param": ("void f(Rec *r) {\n    r->wC = 0;\n}", [("sw", 0xC)], []),
+        "neg_index_param_sign": ("void f(Rec *r) {\n    r->w8 = 0;\n}", [("sw", 8)], ["cast-sign"]),
+        "neg_store_proven": ("void f(Rec *r) {\n    r->b7 = 2;\n}", [("sb", 7)], ["cast-sign"]),
+        "neg_load_cast": ("void f(Rec *r) {\n    g((u8)r->b7);\n}", [("lbu", 7)], ["cast-sign"]),
+        "accept_undecidable_proven": ("void f(Rec *r) {\n    r->w8 = 0;\n}", [("sw", 8)], []),
+        "neg_undecidable_unproven": ("void f(Rec *r) {\n    r->w8 = 0;\n}", [("sw", 8)], ["cast-sign"]),
+    })
+    base = {
+        "neg_cast_sign": ("void f(u8 *r) {\n    g(*(s32 *)((u8 *)r + 0xC));\n}", False),
+        "accept_index_view": (sv, False),                                              # u8 w[2] at +6 -> u8 b6
+        "neg_index_view_sign": (sv, False),                                            # u8 w[3] at +7 -> s8 b7 (subrec79)
+        "accept_index_cast": ("void f(Rec *r) {\n    u16 *p = (u16 *)r;\n    g(p[2]);\n}", False),
+        "neg_index_cast_sign": ("void f(Rec *r) {\n    u16 *p = (u16 *)r;\n    g(p[1]);\n}", False),   # u16 p[1] -> s16 cnt
+        "accept_index_param": ("void f(u32 *r) {\n    r[3] = 0;\n}", False),
+        "neg_index_param_sign": ("void f(u32 *r) {\n    r[2] = 0;\n}", False),        # u32 r[2] -> s32 w8
+        "neg_store_proven": (sv, True),                                                # a proving load no longer waives it
+        "neg_load_cast": (sv.replace("w[3] = 2;", "g(w[3]);"), False),                  # a cast on the field is no fix
+        "accept_undecidable_proven": ("void f(u8 *r) {\n    *(ptr *)((u8 *)r + 0x8) = 0;\n}", True),
+        "neg_undecidable_unproven": ("void f(u8 *r) {\n    *(ptr *)((u8 *)r + 0x8) = 0;\n}", False),
+    }
     bad = []
     for name, (text, ops, want) in cases.items():
         f = Func("f", text, 1, db)
         code = b"".join(_enc(n, 2, 4, o) for n, o in ops)
         objs = decode_ops(code, 0)
         acc = [x for x in f.all_accesses() if not x.raw]
+        btext, proof = base.get(name, ("", False))
+        base_raw = [x for x in Func("f", btext, 1, db).all_accesses() if x.raw] if btext else []
         got = []
         for x in acc:
             others = [y for y in acc if y is not x and y.key != x.key and y.off is not None and candidates(y) & candidates(x)]
@@ -883,9 +962,10 @@ def selftest():
             if r:
                 got.append(r[1])
                 continue
-            for y in base_raw.get(name, []):
-                if y.off in candidates(x) and y.width == x.width and x.signed is not None and y.signed != x.signed:
-                    got.append("cast-sign")
+            if x.signed is not None and not x.aggregate:
+                r = replaced_sign(x, base_raw, lambda: proof)
+                if r:
+                    got.append(r[1])
         if sorted(got) != sorted(want):
             bad.append(f"{name}: want {want}, got {got}")
     # [M33]: two functions with loads count, a store and a repeat in one function do not
