@@ -6173,13 +6173,13 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&owner->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&owner->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&owner->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    ((SpiralRec *)rec)->x = *(u16 *)&owner->pos.x;
+    ((SpiralRec *)rec)->y = *(u16 *)&owner->pos.y;
+    ((SpiralRec *)rec)->z = *(u16 *)&owner->pos.z;
+    ((SpiralRec *)rec)->x += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12;
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) -= 0x60; /* PS1-layout */
+    ((SpiralRec *)rec)->z += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12;
+    ((SpiralRec *)rec)->y -= 0x60;
     do {
         if (base[i].flags & 1) {
             Stg_draw_slot_pair_spread(rec, (u16)owner->rot.y & 0xFFF, base[i].step);
@@ -6280,13 +6280,13 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&t->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&t->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&t->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)t->rot.y & 0xFFF) * 0x140) >> 12; /* PS1-layout */
+    ((SpiralRec *)rec)->x = *(u16 *)&t->pos.x;
+    ((SpiralRec *)rec)->y = *(u16 *)&t->pos.y;
+    ((SpiralRec *)rec)->z = *(u16 *)&t->pos.z;
+    ((SpiralRec *)rec)->x += (rsin((u16)t->rot.y & 0xFFF) * 0x140) >> 12;
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)t->rot.y & 0xFFF) * 0x140) >> 12; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) -= 0x10; /* PS1-layout */
+    ((SpiralRec *)rec)->z += (rcos((u16)t->rot.y & 0xFFF) * 0x140) >> 12;
+    ((SpiralRec *)rec)->y -= 0x10;
     do {
         if (base[i].flags & 1) {
             Stg_draw_slot_single(rec, (u16)t->rot.y & 0xFFF, base[i].step);
