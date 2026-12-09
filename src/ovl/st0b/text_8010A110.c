@@ -2988,7 +2988,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     }
     rec->f10 = 0;
     rec->f78 = 0;
-    *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: fBC and fBE as one word */
+    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0); /* fBC and fBE as one word */
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, ((St0bSpriteRec *)rec)->sprite_size /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     /* the call result is reused as the new state (a separate local puts the 2 in another register: 3 lines differ) */
@@ -3055,13 +3055,13 @@ void Stg_sprite_drop_step(StgRec *rec) {
         func_800318D8((u8 *)rec);
     }
     if (*(u32 *)((u8 *)rec + 0xBC) & 0x02000000) { /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
         rec->f08 += 1;
         return;
     }
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, ((St0bSpriteRec *)rec)->sprite_size /* PS1-layout */, 0, 0xA000, rec->f01,
                   (u8 *)rec + 0xBC /* PS1-layout */, (s8)rec->f0E | 0x08000000, 0, 0x80);
-    *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
         rec->f08 += 1;
@@ -4620,7 +4620,7 @@ void St0b_init_homing_trail(StgRec *rec) {
     rec->f00 |= 2;
     rec->f1C = (u32)(s32)rec->pos.x << 0x10; /* matching form: pos.x read twice (a cached local: 32 differing lines, 520 -> 516 B) */
     rec->fC4 = 0;
-    *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    STG_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0);
     trail_head->y = rec->pos.y; /* matching form: pos.y read twice (a cached local: 15 differing lines, 520 -> 516 B) */
     trail_head->z = rec->pos.z; /* matching form: pos.z read twice (a cached local: 20 differing lines, 520 -> 516 B) */
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
@@ -5619,12 +5619,12 @@ void St0b_step_timed_matrix_spin(StgRec *rec) {
     case 0:
         *(s16 *)((u8 *)fx + 0x28) = 0x300; /* PS1-layout */
         *(s16 *)((u8 *)fx + 0x18) = 0x300; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x20) = scale * 0xC + rsin(ang) / 32; /* PS1-layout */
+        fx->f20 = scale * 0xC + rsin(ang) / 32;
         break;
     case 1:
         *(s16 *)((u8 *)fx + 0x28) = 0x200; /* PS1-layout */
         *(s16 *)((u8 *)fx + 0x18) = 0x200; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x20) = scale * 0x10 + rcos(ang) / 16; /* PS1-layout */
+        fx->f20 = scale * 0x10 + rcos(ang) / 16;
         break;
     case 2:
         *(s16 *)((u8 *)fx + 0x28) = 0x300; /* PS1-layout */
@@ -5650,7 +5650,7 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
     u32 st;
     u8 next; /* formlint: local `next` as u32 would give 27 differing lines, 280 -> 276 B, as s32 27 differing lines, 280 -> 276 B */
 
-    *(s32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
+    ((StgFx *)rec)->f18 = 0x1000;
     ((StgMove *)rec)->fix.y = 0x1000;
     ((StgMove *)rec)->fix.w = 0x1000;
     st = rec->state;
@@ -5664,12 +5664,12 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
     case 0:
         *(s16 *)((u8 *)rec + 0x28) = 0x300; /* PS1-layout; matching form: the +0x28 scale halfword is stored before +0x18 in every arm (reversed pairs change the codegen) */
         rec->pos.z = 0x300;
-        *(s16 *)((u8 *)rec + 0x20) = st * 0xC; /* PS1-layout */
+        ((StgFx *)rec)->f20 = st * 0xC;
         break;
     case 1:
         *(s16 *)((u8 *)rec + 0x28) = 0x200; /* PS1-layout */
         rec->pos.z = 0x200;
-        *(s16 *)((u8 *)rec + 0x20) = st * 0x10; /* PS1-layout */
+        ((StgFx *)rec)->f20 = st * 0x10;
         break;
     case 2:
         *(s16 *)((u8 *)rec + 0x28) = 0x300; /* PS1-layout */
@@ -5682,7 +5682,7 @@ void St0b_step_spinning_matrix_effect(StgRec *rec) {
         }
         *(s16 *)((u8 *)rec + 0x28) = 0x300; /* PS1-layout */
         rec->pos.z = 0x300;
-        *(s16 *)((u8 *)rec + 0x20) = St0b_spinning_effect_y_scales[rec->f09] * 0x10; /* PS1-layout */
+        ((StgFx *)rec)->f20 = St0b_spinning_effect_y_scales[rec->f09] * 0x10;
         break;
     }
     RotMatrixY((u32)rec->f09 << 7, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
@@ -6173,13 +6173,13 @@ void Stg_slot_emitter_spread_step(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&owner->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&owner->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&owner->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
+    ((SpiralRec *)rec)->x = *(u16 *)&owner->pos.x;
+    ((SpiralRec *)rec)->y = *(u16 *)&owner->pos.y;
+    ((SpiralRec *)rec)->z = *(u16 *)&owner->pos.z;
+    ((SpiralRec *)rec)->x += (rsin((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12;
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) -= 0x60; /* PS1-layout */
+    ((SpiralRec *)rec)->z += (rcos((u16)owner->rot.y & 0xFFF) * 0x1F4) >> 12;
+    ((SpiralRec *)rec)->y -= 0x60;
     do {
         if (base[i].flags & 1) {
             Stg_draw_slot_pair_spread(rec, (u16)owner->rot.y & 0xFFF, base[i].step);
@@ -6272,7 +6272,7 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
 
     base = (Stg115570Slot *)((u8 *)rec + 0x28); /* PS1-layout: four 2-byte entries from +0x28 */
     t = (StgMove *)func_80036294(rec->f0C);
-    if (*(s16 *)((u8 *)t + 0x44) == 0) { /* PS1-layout */
+    if (((StgRec *)t)->vel_x == 0) {
         rec->f08++;
         return;
     }
@@ -6280,13 +6280,13 @@ void Stg_slot_emitter_single_step(StgRec *rec) {
     if (f0F < 0x40) {
         rec->f0F = f0F + 1;
     }
-    *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)&t->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)&t->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = *(u16 *)&t->pos.z; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1C) += (rsin((u16)t->rot.y & 0xFFF) * 0x140) >> 12; /* PS1-layout */
+    ((SpiralRec *)rec)->x = *(u16 *)&t->pos.x;
+    ((SpiralRec *)rec)->y = *(u16 *)&t->pos.y;
+    ((SpiralRec *)rec)->z = *(u16 *)&t->pos.z;
+    ((SpiralRec *)rec)->x += (rsin((u16)t->rot.y & 0xFFF) * 0x140) >> 12;
     i = 0; /* between the two calls, as in the original; the loop count is set here */
-    *(u16 *)((u8 *)rec + 0x20) += (rcos((u16)t->rot.y & 0xFFF) * 0x140) >> 12; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) -= 0x10; /* PS1-layout */
+    ((SpiralRec *)rec)->z += (rcos((u16)t->rot.y & 0xFFF) * 0x140) >> 12;
+    ((SpiralRec *)rec)->y -= 0x10;
     do {
         if (base[i].flags & 1) {
             Stg_draw_slot_single(rec, (u16)t->rot.y & 0xFFF, base[i].step);
