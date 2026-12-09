@@ -497,3 +497,116 @@ def test_commitorder_accepts_a_code_gate_only_off_packer_commits(monkeypatch, pa
     assert commitorder.proves_check(dict(record, rev="c" * 40), "c" * 40) is False
     # the neighbouring form it already supported still counts
     assert commitorder.proves_check({"kind": "submit", "rev": R, "argv": ["/opt/mml/entry.sh", R, "make", "check"]}, R)
+
+
+# --- m7-gatecode1fix2: LOGO's packaging and assembly inputs (review m7-gatecode1fix1-r1 [P2]) ---
+
+import ast  # noqa: E402
+import re  # noqa: E402
+
+import configure  # noqa: E402
+
+HEAD = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+# configure.py's function-local imports and path mentions that are not LOGO's build graph (each with its reason). A new one
+# fails test_every_tool_configure_names_is_classified until it is classified or listed here.
+NOT_LOGO_MODULES = {"progress": "non-matching tree only (the progress report's configure)",
+                    "codesnap": "code-only snapshot configure only (--code-only)"}
+NOT_LOGO_PATHS = {"tools/progress.py": "named in a docstring (cpp flags it shares)",
+                  "tools/permute.py": "named in a docstring (permuter's compile.sh)"}
+
+
+def real_plan(paths, found=SNAP):
+    """gate.plan of a commit gate at this checkout's HEAD with the real per-revision LOGO inputs (headers=None)."""
+    return gate.plan("commit", checks("commit"), HEAD, "auto", resolve=lambda _sha: found, farm=FARM, paths=list(paths))
+
+
+@pytest.mark.parametrize("path", ["tools/psxexe.py", "include/macro.inc", "include/gte_macros.inc", "tools/mergedeps.py",
+                                  "tools/extern_absolute.py", "tools/split_asm.py", "tools/ovl_symbols.py",
+                                  "tools/maspsx/maspsx.py", "include/psyq/libcd.h"])
+def test_a_real_logo_input_commit_runs_the_full_home_make_check(path):
+    """The reviewer's paths (tools/psxexe.py, include/macro.inc and its nested gte_macros.inc) and their neighbours from the
+    same build graph: one home job with the full make check, the path named in the route line."""
+    got, why = real_plan(["src/main/a.c", path])
+    assert [h for h, _c in got] == [None]
+    assert why.startswith("gate: route: home (the commit touches a packer input, full make check: ") and path in why
+    assert [n for n, _c in got[0][1]] == ["make check", "tools/routelint.py"]
+
+
+@pytest.mark.parametrize("path", ["src/main/main_80011940.c", "tools/discord.py", "docs/mjs.md", "include/game/stage.h",
+                                  "tools/mjs/gate.py"])
+def test_an_ordinary_commit_at_the_real_revision_stays_on_the_code_route(path):
+    got, why = real_plan([path])
+    assert [h for h, _c in got] == ["home", "code"] and why.startswith("gate: route: split (code half on the split snapshot ")
+    assert "make check" not in dict(got[1][1]) and list(dict(got[1][1]))[:2] == ["code build", "code payloads"]
+
+
+def test_a_real_logo_input_commit_without_snapshot_still_goes_home():
+    got, why = real_plan(["tools/psxexe.py"], found=None)
+    assert [h for h, _c in got] == [None] and "packer input" in why      # the packer test comes first
+    got, why = real_plan(["src/main/a.c"], found=None)
+    assert [h for h, _c in got] == [None] and "no code-only snapshot" in why
+
+
+def test_logo_headers_follow_assembler_includes():
+    files = {"src/logo/start.s": '.include "macro.inc"\n', "include/macro.inc": '.include "gte_macros.inc"\n',
+             "include/gte_macros.inc": "", "src/logo/main.c": '#include "include_asm.h"\n', "include/include_asm.h": ""}
+    got = gate.logo_headers("x", show=files.get, listing=["src/logo/start.s", "src/logo/main.c"])
+    assert got == ["include/gte_macros.inc", "include/include_asm.h", "include/macro.inc"]
+
+
+def test_macro_includes_are_the_top_level_inc_files():
+    got = gate.macro_includes("x", listing=["include/macro.inc", "include/gte_macros.inc", "include/psyq/x.inc", "include/a.h"])
+    assert got == ["include/gte_macros.inc", "include/macro.inc"]
+
+
+def test_configure_tools_reads_the_graph_from_configure_py():
+    files = {"configure.py": 'import sys\nimport build_arc\nPSXEXE = "tools/psxexe.py"\nSUB = "tools/maspsx/maspsx.py"\n'
+                             'NOTE = "not a tool"\ndef f():\n    import progress\n',
+             "tools/build_arc.py": "import mmlarc\n", "tools/mmlarc.py": "def g():\n    import helper\n",
+             "tools/helper.py": "", "tools/psxexe.py": "from elftools.elf.elffile import ELFFile\n", "tools/progress.py": ""}
+    got = gate.configure_tools("x", show=files.get)
+    assert got == ["tools/build_arc.py", "tools/helper.py", "tools/maspsx/maspsx.py", "tools/mmlarc.py", "tools/psxexe.py"]
+    assert gate.configure_tools("x", show={"configure.py": "def (:\n"}.get) is None      # unparsable: the caller fails closed
+    assert gate.configure_tools("x", show={}.get) == []
+
+
+def test_an_unparsable_configure_sends_every_commit_home(monkeypatch):
+    monkeypatch.setattr(gate, "configure_tools", lambda rev, show=None: None)
+    extra = gate.logo_inputs(HEAD)
+    assert extra == [""] and gate.packer_input("docs/mjs.md", extra) and gate.packer_input("src/main/a.c", extra)
+
+
+def test_every_tool_configure_names_is_classified():
+    """Drift guard: every tools/ script or module configure.py names (constants, imports anywhere, path mentions) and every
+    include/*.inc its macro_includes() makes a dependency is a packer input at HEAD, or listed above with its reason."""
+    extra = gate.logo_inputs(HEAD)
+    text = (ROOT / "configure.py").read_text()
+    named = set(re.findall(r"tools/[A-Za-z0-9_./-]+\.py", text))
+    mods = {m for node in ast.walk(ast.parse(text)) for m in gate.top_imports(node) if (ROOT / "tools" / f"{m}.py").exists()}
+    assert mods >= {"build_arc", "expected", "extract_ovl", "shift"}
+    missing = sorted(p for p in named if p not in NOT_LOGO_PATHS and not gate.packer_input(p, extra))
+    missing += sorted(f"tools/{m}.py" for m in mods if m not in NOT_LOGO_MODULES and not gate.packer_input(f"tools/{m}.py", extra))
+    incs = configure.macro_includes()
+    missing += sorted(p for p in incs if not gate.packer_input(p, extra))
+    assert incs and missing == []
+    assert gate.packer_input("tools/psxexe.py", extra) and gate.packer_input("include/macro.inc", extra)
+
+
+@pytest.mark.parametrize("path,packer", [("tools/psxexe.py", True), ("include/macro.inc", True),
+                                         ("include/gte_macros.inc", True), ("src/main/a.c", False)])
+def test_commitorder_and_commitgate_use_the_real_classifier(monkeypatch, path, packer):
+    """commitorder refuses, and commitgate drops, a code-only commit gate at a commit touching a real LOGO input; an
+    ordinary commit's code gate still counts (the classifier is gate.py's, with only the changed paths faked)."""
+    monkeypatch.setattr(gate, "commit_paths", lambda sha: [path])
+    assert commitgate.packer_commit(HEAD) == ([path] if packer else [])
+    record = {"kind": "submit", "rev": HEAD, "argv": code_gate_argv(sha=HEAD)}
+    assert commitgate.code_gate_rev(record) == HEAD
+    assert commitorder.proves_check(record, HEAD) is (not packer)
+    run = {"rev": HEAD, "exit": 0, "via": "code gate", "job": "J9"}
+    kept, notes = commitgate.drop_packer_code_gates([run], commitgate.packer_commit)
+    if packer:
+        assert kept == [] and len(notes) == 1 and path in notes[0] and "needs the full make check" in notes[0]
+    else:
+        assert kept == [run] and notes == []
+    # the neighbouring form: a full home make check at the same SHA proves it either way
+    assert commitorder.proves_check({"kind": "submit", "rev": HEAD, "argv": ["/opt/mml/entry.sh", HEAD, "make", "check"]}, HEAD)
