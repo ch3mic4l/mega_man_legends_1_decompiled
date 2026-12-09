@@ -1374,7 +1374,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
  * ticks. Holds the middle pose until its animation cue and keeps the pose selected until the
  * later scene cues. */
 void St0d_step_boat_shop_actor_scene_cues(StgRec *rec, s32 scene, StgInitA *init) {
-    StgRec *scene_state = PS1_P(StgRec, scene); /* PS1-layout: the scene record */
+    SceneRec *scene_state = PS1_P(SceneRec, scene);
 
     switch (rec->f09) {
     case 0:
@@ -1605,7 +1605,7 @@ void St0d_init_boat_shop_script_actor(StgRec *rec, s32 *scene, StgInitA *init) {
 /* Applies the Boat Shop scene animation, model and movement cues.
  * Advances to the walk handler after the scene releases this phase. */
 void St0d_step_boat_shop_timed_actor_cues(StgRec *rec, s32 *scene, StgInitA *init) {
-    StgRec *scene_cue = (StgRec *)scene;
+    SceneRec *scene_cue = (SceneRec *)scene;
 
     switch (rec->f09) {
     case 0:
