@@ -63,7 +63,7 @@ def test_sizes_and_key(kind, size):
     assert argv[:5] == [".venv/bin/python", "tools/mjs/run.py", R, "--home-only", "-d"]
     i = argv.index("-c")
     assert tuple(argv[i + 1:i + 6:2]) == size
-    assert argv[argv.index("--key") + 1] == f"mml-m7-x-r1-gate-{kind}-{R[:12]}"
+    assert argv[argv.index("--key") + 1] == f"mml-m7-x-r1-gate-{kind}-{R[:12]}-{gate.plan_digest('true')}"
     assert argv[-3:] == ["bash", "-c", "true"]
 
 
@@ -110,7 +110,7 @@ def test_dry_run_submits_nothing(capsys, monkeypatch):
     monkeypatch.setattr(gate.subprocess, "run", guarded)
     assert gate.main(["--task", "mml-m7-x-r1", "--kind", "commit", "--dry-run"]) == 0
     out = capsys.readouterr().out
-    assert "gate: dry run, nothing submitted" in out and f"--key mml-m7-x-r1-gate-commit-{head[:12]}" in out
+    assert "gate: dry run, nothing submitted" in out and f"--key mml-m7-x-r1-gate-commit-{head[:12]}-" in out
     assert "gate: check make check" in out
 
 
@@ -135,3 +135,67 @@ def test_make_check_step_keeps_the_summary_line_and_makes_status(tmp_path, rc):
     lines = r.stdout.splitlines()
     assert lines[0].startswith("make check: all 12 files byte-identical") and lines.count(lines[0]) == 1
     assert lines[-1] == "absrefs: note: 99" and len(lines) == 31
+
+
+# m7-slmjs1fix1 (slmjs1 r1 review P2 #1): the key carries a digest of the effective script, so a changed plan at the same
+# revision is a new MJS job instead of a KeyConflict (MJS `_same` compares the command).
+def key_of(kind="tip", base=B, tips=(("mml1-1.0", "1" * 40), ("lane3", "3" * 40)), also=("tools/routelint.py",),
+           files=("tools/x.py",)):
+    body = gate.script(gate.steps(kind, "m7-x-r1", base, R, list(files), list(tips), list(also)))
+    argv = gate.run_argv(kind, "m7-x-r1", R, body)
+    return argv[argv.index("--key") + 1]
+
+
+def test_key_same_plan_same_key():
+    assert key_of() == key_of()
+    assert key_of().startswith(f"mml-m7-x-r1-gate-tip-{R[:12]}-")
+
+
+@pytest.mark.parametrize("change", [
+    {"also": ("tools/routelint.py", "tools/formlint.py --range BASE")},
+    {"also": ()},
+    {"base": "c" * 40},
+    {"tips": (("mml1-1.0", "1" * 40), ("lane3", "4" * 40))},
+    {"tips": (("mml1-1.0", "1" * 40), ("lane3", "3" * 40), ("lane6", "6" * 40))},
+])
+def test_key_changes_with_the_plan(change):
+    assert key_of(**change) != key_of()
+
+
+# m7-slmjs1fix1 (slmjs1 r1 review P2 #2): a test file the range deletes never reaches pytest; a deletion still triggers
+# mergetests.
+def test_deleted_test_left_out_survivor_kept():
+    files = ["tests/test_gone.py", "tests/test_kept.py"]
+    cmd = dict(gate.steps("tip", "t", B, R, files, [], [], gone=["tests/test_gone.py"]))
+    assert "tests/test_kept.py" in cmd["pytest"] and "tests/test_gone.py" not in cmd["pytest"]
+    assert "make mergetests-range" in cmd
+
+
+def test_deletion_only_range_no_pytest_but_mergetests():
+    got = names(gate.steps("tip", "t", B, R, ["tests/test_gone.py"], [], [], gone=["tests/test_gone.py"]))
+    assert "pytest" not in got and "make mergetests-range" in got
+
+
+def test_deleted_and_changed_read_from_git(tmp_path, monkeypatch):
+    def g(*args):
+        return subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    g("init", "-q")
+    g("config", "user.email", "t@example.invalid")
+    g("config", "user.name", "t")
+    (tmp_path / "tests").mkdir()
+    for n in ("test_gone.py", "test_kept.py"):
+        (tmp_path / "tests" / n).write_text("x = 1\n")
+    g("add", "-A")
+    g("commit", "-q", "-m", "base")
+    base = g("rev-parse", "HEAD")
+    (tmp_path / "tests" / "test_gone.py").unlink()
+    (tmp_path / "tests" / "test_kept.py").write_text("x = 2\n")
+    g("add", "-A")
+    g("commit", "-q", "-m", "rev")
+    rev = g("rev-parse", "HEAD")
+    monkeypatch.setattr(gate, "ROOT", tmp_path)
+    files, gone = gate.changed(base, rev), gate.deleted(base, rev)
+    assert sorted(files) == ["tests/test_gone.py", "tests/test_kept.py"] and gone == ["tests/test_gone.py"]
+    cmd = dict(gate.steps("tip", "t", base, rev, files, [], [], gone))
+    assert cmd["pytest"].split("pytest -q -n 4 ")[1].split(" 2>&1")[0] == "tests/test_kept.py"
+    assert "make mergetests-range" in cmd

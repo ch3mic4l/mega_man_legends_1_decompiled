@@ -5,7 +5,9 @@
 
 One command instead of a hand-built `tools/mjs/run.py` line (1,845 of those in a week, 109 jobs dead within 60 s from broken
 commands). It submits the committed REV (default HEAD) through `tools/mjs/run.py REV --home-only -d` with honest sizes, a
-`--key` that names task, kind and revision (the same gate of the same revision is the same job), and one bash script that runs
+`--key` that names task, kind, revision and a digest of the job script (the same plan at the same revision is the same job; a
+changed BASE, `--also` or other-tip list is a new key, since MJS refuses one key with another command: `KeyConflict`;
+m7-slmjs1fix1), and one bash script that runs
 each check in order, keeps going after a failure and prints one `gate: <check>: PASS|FAIL (exit N)` line per check and a last
 `gate: N/M passed` line; the job exits non-zero when any check failed.
 
@@ -14,7 +16,7 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
   tip     commit + `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`,
           `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
           mirror first and fetched in the job: a job clone holds only its own revision), the changed `tests/test_*.py` files
-          with pytest (after `make expected`) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
+          present at REV with pytest (after `make expected`; a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
           ([C7]); -c 4 -m 12G -t 2h.
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h).
 `--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites). `--dry-run` prints the
@@ -24,6 +26,7 @@ Prints the MJS job id (`gate: job ID`), the waiter line and the `tools/checksumm
 finished. Exit 0 on a submit, 2 on a usage error or a failed submit.
 """
 import argparse
+import hashlib
 import re
 import shlex
 import subprocess
@@ -61,7 +64,13 @@ def slug(task):
 
 
 def changed(base, rev):
+    """Every path the range touches, deletions included (the mergetests trigger)."""
     return [p for p in (git("diff", "--name-only", base, rev) or "").splitlines() if p]
+
+
+def deleted(base, rev):
+    """The paths the range deletes (not at REV: never handed to pytest; m7-slmjs1fix1)."""
+    return [p for p in (git("diff", "--name-only", "--diff-filter=D", base, rev) or "").splitlines() if p]
 
 
 def other_tips(current):
@@ -77,8 +86,9 @@ def other_tips(current):
     return out
 
 
-def steps(kind, task, base, rev, files, tips, also):
-    """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last."""
+def steps(kind, task, base, rev, files, tips, also, gone=()):
+    """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last. FILES: the range's changed
+    paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
     out = [("make check", MAKE_CHECK)]
     if kind == "commit":
         return out + [(c, c) for c in also]
@@ -91,7 +101,7 @@ def steps(kind, task, base, rev, files, tips, also):
         out.append(("branchclash",
                     f"git fetch -q --no-tags origin {' '.join(shas)} && {PY} tools/branchclash.py --base {base} "
                     f"--master {shas[0]} --branches {','.join(shas[1:]) or shas[0]}"))
-    tests = sorted(p for p in files if re.fullmatch(r"tests/test_[^/]+\.py", p))
+    tests = sorted(p for p in files if re.fullmatch(r"tests/test_[^/]+\.py", p) and p not in set(gone))
     if tests:
         out.append(("pytest", f"make expected >/dev/null && {PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"))
     if any(p.startswith(("config/", "tests/")) for p in files):
@@ -113,11 +123,16 @@ def script(checks):
     return "\n".join(lines)
 
 
+def plan_digest(body):
+    """12 hex digits of the job script: it holds BASE, the `--also` commands and the other tips' SHAs."""
+    return hashlib.sha256(body.encode()).hexdigest()[:12]
+
+
 def run_argv(kind, task, sha, body):
     c, m, t = SIZES[kind]
     name = f"mml-{task}-gate-{kind}"
     return [PY, "tools/mjs/run.py", sha, "--home-only", "-d", "-c", c, "-m", m, "-t", t, "-n", name,
-            "--key", f"{name}-{sha[:12]}", "--", "bash", "-c", body]
+            "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
 
 
 def publish_tips(tips):
@@ -155,12 +170,13 @@ def main(argv=None):
     if a.kind != "commit" and not a.dry_run and git("status", "--porcelain", "--untracked-files=no"):
         print("gate: note: uncommitted changes are not in the job (it checks the committed revision)", file=sys.stderr)
     files = changed(base, sha) if base else []
+    gone = deleted(base, sha) if base else []
     tips = []
     if a.kind != "commit":
         tips = other_tips(git("rev-parse", "--abbrev-ref", "HEAD", check=False) or "")
         if not a.dry_run:
             tips = publish_tips(tips)
-    checks = steps(a.kind, a.task, base, sha, files, tips, a.also)
+    checks = steps(a.kind, a.task, base, sha, files, tips, a.also, gone)
     argv_run = run_argv(a.kind, task, sha, script(checks))
     if a.dry_run:
         print("gate: dry run, nothing submitted")

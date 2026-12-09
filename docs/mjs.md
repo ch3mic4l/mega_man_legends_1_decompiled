@@ -154,7 +154,8 @@ For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these l
 
 `.venv/bin/python tools/mjs/gate.py --task ID --kind commit|tip|final [--base BASE] [--rev REV] [--also CMD]... [--dry-run]`
 (m7-slmjs1; session review 2026-12-07 item 1d: 1,845 hand-built `run.py` lines, 109 jobs dead within 60 s) submits the committed
-REV (default HEAD) through `run.py REV --home-only -d` with the key `mml-<task>-gate-<kind>-<sha12>` and one script that runs every
+REV (default HEAD) through `run.py REV --home-only -d` with the key `mml-<task>-gate-<kind>-<sha12>-<plan12>` (`<plan12>`: a digest of the job script, so a changed BASE,
+`--also` or other-tip list at one revision is a new job, not an MJS `KeyConflict`; deleted test files never reach pytest) and one script that runs every
 check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)` per check and `gate: N/M passed` last:
 
 | kind | checks | size |
