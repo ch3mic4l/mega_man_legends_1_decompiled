@@ -216,6 +216,24 @@ half's exact plan line and exactly its checks, each PASS, and `gate: N/N passed`
 incomplete plan (a submit that did not return), a missing or repeated job, a job of another revision or plan, or a half
 still running is NO VERDICT (exit 2). A free list of job IDs is refused. The waiter line names every job of the plan.
 
+**Tip tests on the code-only route (measured 2026-12-09, m7-gatecode1fix1).** Code-only probe MJS 261209-102502-17d548 at
+20e6bb38ae on chris-lap-win11 (`-c 4 -m 12G`; no `disks/`, no `extract/`), every part exit 0:
+
+| Part of pc-check / pc-test / pc-test-quick / pc-san-test | Code-only? | Run time |
+|---|---|---|
+| code build (ninja) | yes | 23 s |
+| `make pc` | yes | 315 s |
+| the 16 programs of `PC_RUNTIME_TESTS` (pc_selftest ... pc_launcher_demo, pc_xaplay `--dummy`) | yes, each | 0-8 s each |
+| `pc_cardtest` | yes | 1 s |
+| `pc_functest --list` (the batches themselves: host-run `functest_farm.py`, portable/image) | yes | 0 s |
+| `make pc-san` | yes | 525 s |
+| pc-san-test's controls, its 17 programs and the gte replay (`sanparts.py code`) | yes | 43 s |
+| pc-san-test's wrappers and game runs (`sanparts.py disc`) | no: read `extract/` and the CHD | home |
+| `make check` whole, `make hygiene` | no: archives, disc verify | home |
+
+So `tools/mjs/tip_test.py` keeps no runtime program home (`HOME_RUNTIME` is empty); its sizes: home half `-c 4 -m 8G -t 20m`
+(`-c 8 -m 16G -t 2h` with pc-san-test), code half `-c 4 -m 12G -t 45m` (`-c 8 -m 16G -t 90m` with pc-san-test).
+
 **What each check reads (measured 2026-12-09, m7-gatecode1).** Code-only probe MJS 261209-094201-466a6d at 34f10413f6 on the
 split snapshot (installed at a revision other than its producer; bootstrap 80 s, all checks 203 s, 4 cpus):
 
