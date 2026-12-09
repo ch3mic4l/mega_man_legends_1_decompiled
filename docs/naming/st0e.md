@@ -740,6 +740,7 @@ New file-local types in `src/ovl/st0e/text_80109094.c`; no existing name changed
 `StgChildLinkRec.child` (u32 at 0x48): stored with `sw` by `Stg_spin_object_init`, read with `lw` by `Stg_spin_object_release`.
 Six MATCHING functions changed. The signed +0x2A apex test stays raw with its original byte-base local and `PS1-layout` tags,
 as required by subrec52; only its unsigned arithmetic accesses use the typed view (m7-subrec61fix1).
+After that repair, the file has 116 `PS1-layout` lines (124 at subrec61 BASE, 114 before the repair).
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
