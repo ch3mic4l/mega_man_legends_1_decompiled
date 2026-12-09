@@ -3434,6 +3434,12 @@ typedef struct {
     s16 f08;        /* 0x08 (fC4), the box number */
 } St04Blk;
 PS1_LAYOUT(St04Blk, 0xA);
+/* The waypoint walker's record seen through that block (PS1-layout: offsets from the record start; StgRec keeps words there). */
+typedef struct {
+    u8 pad0[0xBC];
+    St04Blk blk; /* 0xBC */
+} St06WaypointRec;
+PS1_LAYOUT(St06WaypointRec, 0xC6);
 /* A box of the waypoint tables: centre x, z and the two extents. */
 typedef struct {
     s16 x, z;
@@ -3455,7 +3461,7 @@ extern St04Spark St06_route_effect_offsets[4][4];
  * (func_80031BEC), speeds up far from it and slows near it, steps to the next point inside its rectangle and sets the
  * done flag (mask 0x01 at +0xBC) and stops at the last one; every fourth frame up to 4 trail effects. Also in st03, st04. */
 void Stg_follow_waypoint_route(StgRec *r) {
-    St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
+    St04Blk *blk = &((St06WaypointRec *)r)->blk;
     St04Box *box;
     s32 turn;
     u16 var; /* narrow: widening it to s32/u32 changes 11 lines */
@@ -3530,21 +3536,21 @@ void Stg_follow_waypoint_route(StgRec *r) {
     i = 0;
     if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
         do {
-            u8 *p = func_80031618();
+            StgFx *p = (StgFx *)func_80031618();
             if (p == NULL) {
                 break;
             }
-            p[0] = 1; /* PS1-layout: the pool record's type byte, parameter and flag */
-            p[2] = 0x83; /* PS1-layout */
-            p[3] = 1; /* PS1-layout */
+            p->kind = 1;
+            p->f2 = 0x83;
+            p->f3 = 1;
             St06_route_effect_pos[0] = r->pos;
             St06_route_effect_fix[0] = ((StgMove *)r)->fix;
             var = blk->f02 & 3; /* the variant, read once (the stack argument stores keep the compiler from sharing a field read) */
             Position_add_rotated_offset((s16 *)&St06_route_effect_pos[0], (s32 *)St06_route_effect_fix, r->f56, St06_route_effect_offsets[var][i].a, St06_route_effect_offsets[var][i].b, St06_route_effect_offsets[var][i].c); /* PS1-layout: the whole StgPos (x, y, z), which func_80030150 writes by index */
-            *(u16 *)(p + 0x1C) = St06_route_effect_pos[0].x; /* PS1-layout: the position written back */
-            *(u16 *)(p + 0x1E) = St06_route_effect_pos[0].y; /* PS1-layout */
+            p->f1C = St06_route_effect_pos[0].x; /* the position written back */
+            p->f1E = St06_route_effect_pos[0].y;
             i++; /* between the second and third store, as in the original */
-            *(u16 *)(p + 0x20) = St06_route_effect_pos[0].z; /* PS1-layout */
+            p->f20 = St06_route_effect_pos[0].z;
         } while (i < 4);
     }
 }
