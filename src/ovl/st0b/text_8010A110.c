@@ -2988,7 +2988,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     }
     rec->f10 = 0;
     rec->f78 = 0;
-    *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: fBC and fBE as one word */
+    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0); /* fBC and fBE as one word */
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, ((St0bSpriteRec *)rec)->sprite_size /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     /* the call result is reused as the new state (a separate local puts the 2 in another register: 3 lines differ) */
@@ -3055,13 +3055,13 @@ void Stg_sprite_drop_step(StgRec *rec) {
         func_800318D8((u8 *)rec);
     }
     if (*(u32 *)((u8 *)rec + 0xBC) & 0x02000000) { /* PS1-layout */
-        *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+        STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
         rec->f08 += 1;
         return;
     }
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, ((St0bSpriteRec *)rec)->sprite_size /* PS1-layout */, 0, 0xA000, rec->f01,
                   (u8 *)rec + 0xBC /* PS1-layout */, (s8)rec->f0E | 0x08000000, 0, 0x80);
-    *(u32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout */
+    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     hit = Contact_probe_actor((u8 *)rec);
     if (hit != 0) {
         rec->f08 += 1;
