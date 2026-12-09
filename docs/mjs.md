@@ -810,7 +810,9 @@ Synthetic controls and the historical backlogplan4 acceptance contract are in
 
 Since SESSLOG-Q1 (user 2026-12-07 22:0x) the report lint runs in the pane (`tools/reportlint.py REPORT --brief BRIEF
 [--pre-review]`, about 5 s; "What runs where" above); this MJS route stays for the dispatcher's review-lint job (Servbot
-`review_lint`) and for anyone who wants the staged, clone-side run.
+`review_lint`, on in the tracked `config/servbot.yaml` since m7-slmjs2) and for anyone who wants the staged, clone-side run.
+A parked task's waiter (`servbot job launch --kind local -- python3 .../mjswake.py ID`) resumes it with the job's
+`gate: N/M passed` as its result line once Servbot has `job_verdict` (branch `m7-slmjs2`; `config/servbot.yaml`), not `exit 0`.
 
 `tools/mjs/reportlint_job.py REPORT --brief BRIEF [--tree T] [--pre-review] [--rev SHA] [--head SHA] [--linter REV] [--wait] [--dry-run]`
 (m7-reportmjs1) runs `tools/reportlint.py` as an MJS job. reportlint reads files outside git (the report, the brief, `.team/`

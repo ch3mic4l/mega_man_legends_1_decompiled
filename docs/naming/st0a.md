@@ -603,3 +603,26 @@ the FAKEMATCH `Stg_near_mode2_pick`; the type comments.
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgTail348 member) | `StgTail348.hit_flags` | field | The word at +0x14 of the 0x348 tail (StgRec f35C and f35E as one word), padding in `StgTail348` until now. 18 functions in 11 overlay files read it with `lw` (MJS objdump 261208-102559-932319); they test bits 25 and 29 or the low 24 bits, which an st05 comment names the damage taken; the handlers pass its address to func_800341BC as the hit result. Name from that use (m7-subrechdr1, shared-header pass). |
 | `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
+
+## m7-subrec53 r1: sub-record types for PS1-layout sites, second pass (2026-12-08)
+
+Second sub-record typing pass of `src/ovl/st0a/text_80108794.c` (the first was m7-subrec16). No renames of functions or globals.
+The woods boss's six views of its block from 0x440 become one file-local layout. Their member names change only where two views
+disagreed: B440 `s68`/`s70` and C0A0 `fix` become `pos68`/`fix70`, StgLinks440 `part[0]`/`part[1]`/`child[i]` become `f80`/`f84`/`fE8[i]`.
+B440 `f40` becomes `s16`: every reader loads it with `lh`.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a src/ovl/st0a/text_80108794.c` (file-local type) | `StgWoodsBossBlk` | type | behaviour: the woods boss record's block from 0x440 (0xFC bytes). It replaces `StgRecC0A0` (`Stg_woods_boss_step`), `StgLinks440` (`St0a_woods_boss_release`), `StgRecB440` (`Stg_woods_boss_choose_attack`, `Stg_woods_boss_step_spawn_attack`, `Stg_woods_boss_step_single_attack`, `Stg_woods_boss_step_spread_attack`, `Stg_woods_boss_step_wait_for_parts`), `StgRecC440` (`Stg_woods_boss_step_orbit`) and `StgRecD440` (`Stg_woods_boss_step_defeat`) at the same offsets. `St0a_woods_boss_init` and `St0a_woods_boss_damage_take` now use it as well. `g50`/`g60` are `u32[2]`: they are the 8-byte hit word areas `func_800341BC` fills (its sixth argument in `Stg_woods_boss_step`), not positions; the word clears in `St0a_woods_boss_obj_call` and `St0a_woods_boss_init` stay raw (no reader in this file) |
+| `st0a src/ovl/st0a/text_80108794.c` (file-local alias) | `StgRecC440` | type | `typedef StgWoodsBossBlk StgRecC440;`: the name the FUNCTIONAL body of `Stg_woods_boss_step_circle` uses (that body is unchanged) |
+| `st0a src/ovl/st0a/text_80108794.c` (file-local type) | `StgSparkTab` | type | behaviour: the sparks effect's group table. `level[6]` (u8, +0x04) is loaded with `lbu 4(tbl + i)` by `Stg_spark_groups_step_six`, `Stg_spark_groups_step` and `Stg_spark_groups_step_six_always`. `fC` (s32, +0x0C) is loaded with `lw 0xC` by `Stg_spark_groups_step_six_always` (which adds 1 to it) and `Stg_spark_step_slow_rise` (the motion handlers get the table as their record). `grp[6][8]` (the shared `StgSpark`, +0x14) holds the entries that `Stg_spark_entry_step_and_draw` hands to the motion handlers. Bytes 0..3, 0x0B and the word at 0x10 have one reader each and stay unnamed |
+| `main 0x800C4C48` (existing) | `Scene_work.f00` | field | no change: `Stg_turning_actor_update` reads the scene byte as `Scene_work.f00` (lbu) instead of `D_800C4C48[0]` |
+
+Kept tagged (172 lines at the tip, 209 at BASE). Keeps already listed by m7-subrec16 r1 are not repeated here.
+- `StgF440Blk`/`StgRecF440`: the parameter type of `St0a_woods_boss_update_turn_from_player` in three other st0a files.
+- `St0a_apply_woods_boss_damage`: it loads `f46` with `lhu` against the `s16` field, and its row reads need a byte view.
+- `St0a_woods_boss_damage_take`: the descriptor bytes, plus the `+0x14` hit area passed to `func_800341BC`.
+- `St0a_woods_boss_obj_call`, and in `St0a_woods_boss_init` the pad8/pad18 words, the g50/g60 clears and the f90 rows: hit words with no reader in this file.
+- `St0a_shift_woods_model_parts`: the model pointers at 0x474..0x47C, read only by that function.
+- The byte at 0x33B in `Stg_turning_actor_recoil` and `Stg_timed_retreat_step`: it is read only through `StgTalkSub.f53` and `StgBurstTail.cooldown`.
+- `Stg_shooter_step`: its word over f330/f332 needs the byte view (devicelint D22).
