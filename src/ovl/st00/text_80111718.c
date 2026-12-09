@@ -1878,7 +1878,7 @@ void Stg_shootable_object_init(StgRec *obj) {
     u32 *words;
     s32 variant;
 
-    *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+    PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     obj->f1C = 0;
     obj->f20 = 0x1000;
     obj->f24 = 0;
@@ -1887,7 +1887,7 @@ void Stg_shootable_object_init(StgRec *obj) {
     obj->f30 = 0;
     obj->f34 = 0;
     obj->f00 |= 6;
-    words = (u32 *)((u8 *)obj + 0x2C); /* PS1-layout */
+    words = &obj->f2C;
     func_8002F9C4((u8 *)obj, 0);
     variant = obj->f03 & 0xF0;
     obj->f40 = 0x808080;
@@ -2057,7 +2057,7 @@ void St00_init_entry_op_lists(StgRec *rec) {
 
     rec->f08 = 1;
     rec->f09 = 0;
-    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
     for (slot = 0; St00_entry_op_lists[slot] != -1; slot++) {
         if (St00_entry_op_lists[slot] != 0) {
             row = PS1_P(StgRow, St00_entry_op_lists[slot]);
