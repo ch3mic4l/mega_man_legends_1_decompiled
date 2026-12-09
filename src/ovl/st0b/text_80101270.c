@@ -2262,7 +2262,7 @@ void Stg_update_multi_part_actor(StgRec *obj) {
  * St0b_child_spawn_burst_handlers[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (Actor_anim_select_no_yaw_pose/Actor_anim_step_pose or
  * Actor_anim_unpack_pose). Ends with Actor_pose_build_yaw, func_80051B68 and Stg_emit_lake_actor_effect. */
 void St0b_step_bobbing_lake_actor(StgRec *rec) {
-    u8 *sub;
+    StgMultipartTail *sub;
     s32 tick;
     s32 i;
     u16 offs; /* matching form: u16 (a u32 or s32 local: 17 differing lines, 664 -> 660 B) */
@@ -2271,8 +2271,8 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    sub = (u8 *)rec + 0x380; /* PS1-layout */
-    if (*(u16 *)sub & 0x4000) {
+    sub = &((StgMultipartActor *)rec)->tail;
+    if (sub->flags & 0x4000) {
         u32 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
         for (i = 8; i >= 0; i--) {
             rec->f180[i].pad = bright;
@@ -2280,20 +2280,20 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
     } else {
         rec->f15E = 0x4210;
     }
-    PS1_P(StgRec, *(u32 *)(sub + 0xD0))->f15E = 0x4210; /* PS1-layout */
-    *(u16 *)(sub + 2) = rand(); /* PS1-layout */
+    PS1_P(StgRec, sub->companion)->f15E = 0x4210;
+    sub->random = rand();
     Hud_life_gauge_blink_once();
-    tick = *(s32 *)(sub + 0xCC); /* PS1-layout */
-    *(s32 *)(sub + 0xCC) = tick + 1; /* PS1-layout */
+    tick = sub->phase;
+    sub->phase = tick + 1;
     offs = D_800BBCF8[tick]; /* matching form: an unsigned halfword local, so the table entry is loaded with lhu before the shifts */
-    ((StgMove *)rec)->pos.y = *(u16 *)(sub + 0xDA) + ((s32)((u32)offs << 16) >> 24); /* PS1-layout */
+    ((StgMove *)rec)->pos.y = sub->brightness + ((s32)((u32)offs << 16) >> 24);
     ((StgMove *)rec)->fix.y = (u32)((StgMove *)rec)->pos.y << 16;
-    *(s32 *)(sub + 0xCC) &= 0x3F; /* PS1-layout */
+    sub->phase &= 0x3F;
     PS1_FN(StgFn, St0b_multipart_actor_states[rec->f09])(rec);
-    if (*(u16 *)sub & 0x400) {
-        PS1_FN(StgFn, St0b_child_spawn_burst_handlers[sub[0xB4]])(rec); /* PS1-layout */
+    if (sub->flags & 0x400) {
+        PS1_FN(StgFn, St0b_child_spawn_burst_handlers[sub->handlerB4])(rec);
     }
-    if (*(u16 *)sub & 1) {
+    if (sub->flags & 1) {
         /* the pairs of state and f0B are cleared as one halfword in each arm, as in the original: individual byte stores change the code and the size */
         switch (rec->f09) {
         case 1:
@@ -2309,15 +2309,15 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             break;
         }
-        *(u16 *)sub &= 0xFFFE;
+        sub->flags &= 0xFFFE;
     }
-    if (*(u16 *)(sub + 0xC) != 0) { /* PS1-layout */
-        *(u16 *)(sub + 0xC) -= 1; /* PS1-layout */
+    if (sub->timerC != 0) {
+        sub->timerC -= 1;
     }
-    if (*(s16 *)(sub + 0xA) != 0) { /* PS1-layout */
-        *(s16 *)(sub + 0xA) -= 1; /* PS1-layout */
+    if (sub->timerA != 0) {
+        sub->timerA -= 1;
     }
-    if (*(u16 *)sub & 0x200) {
+    if (sub->flags & 0x200) {
         if (rec->prev_anim_id != *(u8 *)&rec->anim_id) {
             Actor_anim_select_no_yaw_pose((u8 *)rec, *(u8 *)&rec->anim_id, 0);
         } else {
