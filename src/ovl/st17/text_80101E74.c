@@ -82,8 +82,8 @@ void Stg_spark_groups_step_six(StgRec *rec, s32 *tab) { /* the table's type; the
             (group_bytes + i)[4] = 7;
             for (j = 0; j < 8; j++) {
                 e = group_bytes + (((u32)i << 7) + 0x14) + ((u32)j << 4); /* PS1-layout */
-                e[4] = 0; /* PS1-layout */
-                e[5] = 0; /* PS1-layout */
+                ((StgSpark *)e)->phase = 0;
+                ((StgSpark *)e)->step = 0;
                 *(u16 *)(e + 6) = 0; /* PS1-layout */
             }
         }
@@ -134,8 +134,8 @@ void Stg_spark_groups_step(StgRec *obj, s32 *sub_words) { /* the table's type; t
             (((u8 *)sub_words) + i)[4] = 7;
             for (j = 0; j < 8; j++) {
                 e = ((u8 *)sub_words) + (((u32)i << 7) + 0x14) + ((u32)j << 4); /* PS1-layout */
-                e[4] = 0; /* PS1-layout */
-                e[5] = 0; /* PS1-layout */
+                ((StgSpark *)e)->phase = 0;
+                ((StgSpark *)e)->step = 0;
                 *(u16 *)(e + 6) = 0; /* PS1-layout */
             }
         }
