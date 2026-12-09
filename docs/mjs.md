@@ -161,8 +161,12 @@ check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)
 | kind | checks | size |
 |---|---|---|
 | `commit` | `make check` (configure, ninja, byte-compare): the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
-| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py` (after `make expected`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 40m` (code half `-t 20m`) |
+| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 40m` (code half `-t 20m`) |
 | `final` | `tip`, then `make pc-test` and `make pc-san-test` | `-c 8 -m 16G -t 4h` |
+
+`make expected` runs once per job, as its own check right before the first check that reads `expected/` (pytest, `make mergetests-range`,
+formlint, demotecheck, diff.py and the other tools `NEEDS_EXPECTED` in `tools/mjs/gate.py` names, an `--also` line too); a job with
+none of them does not build it (m7-gatexp1; before, only the pytest check built it and an `--also` formlint failed, MJS 261208-194505-8f9ac8).
 
 It writes the gate's plan first (`gate: plan PATH`, below), prints `gate: job ID` per half, the waiter line (tip, final), the
 verdict line `gate.py --verdict PATH` and one `tools/checksummary.py record ... --mjs-job ID` line per check to run once the job
