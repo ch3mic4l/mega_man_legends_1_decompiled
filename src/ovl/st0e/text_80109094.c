@@ -2163,11 +2163,20 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     }
 }
 
+/* The tile-door actor's map cell word at +0x44 (read with lw by Stg_obj_squash_x_hide and
+ * Stg_tile_trigger_restore_node, which index STAGE_IDX with it; Stg_obj_regrow_start_on_flags compares it on a frozen de2acc1 line, kept raw): the Map_cell_tile value
+ * of the cell the door stands on. StgRec's own view has the halfword vel_x there. */
+typedef struct {
+    u8 pad00[0x44];
+    s32 tile; /* 0x44 */
+} St0eTileDoorRec;
+PS1_LAYOUT(St0eTileDoorRec, 0x48);
+
 /* Sets the matrix at +0x18 to diagonal 0x1000 with the halfword at 0x18 = f0B << 8, RotMatrixY(f0C << 10, matrix
  * at +0x18); then f0B--; when f0B == 0: f08++, f00 &= 0xFD, Sound_queue_command(0x185, 0, 0), Sce_flag_clear(0x7B2),
  * STAGE_IDX[word at +0x44].node = the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
-    /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
+    /* PS1-layout: the matrix words at 0x18..0x28 and the word at 0x30 of the record */
     s32 *record_words = (s32 *)door;
 
     record_words[6] = 0x1000; /* matching: word-wise matrix initialization in this store order (typed matrix component stores, including the alignment halfword, change ten listing lines and add twenty bytes) */
@@ -2183,7 +2192,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
         door->f00 &= 0xFD;
         Sound_queue_command(0x185, 0, 0);
         Sce_flag_clear(0x7B2);
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St0eTileDoorRec *)door)->tile].node = record_words[12];
     }
 }
 
@@ -2258,10 +2267,10 @@ void Stg_obj_regrow_x(StgRec *rec) {
 
 /* STAGE_IDX[word at +0x44].node = the word at +0x2C; f08 = 0. */
 void Stg_tile_trigger_restore_node(StgRec *door) {
-    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    /* PS1-layout: the word at 0x2C of the record */
     s32 *record_words = (s32 *)door;
 
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St0eTileDoorRec *)door)->tile].node = record_words[11];
     door->f08 = 0;
 }
 
