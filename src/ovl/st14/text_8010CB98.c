@@ -445,7 +445,7 @@ void St14_step_interpolated_leap_and_turn(StgRec *rec) {
             }
         }
         ((StgGrp14 *)g)->fA = 0x1E;
-        ((StgGrp14 *)g)->f8 = 0x1E;
+        *(s16 *)(g + 8) = 0x1E; /* PS1-layout */
         rec->anim_id = 0x10;
         rec->f0B = 1;
         return;
