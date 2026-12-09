@@ -1420,3 +1420,23 @@ have been exhausted. Opcode evidence: MJS `261208-223710-8d7993` at `cfc1a65e9a`
 - Existing view anchors, comment/type tags, codegen-warning sites, callee owner
   extents, the six FAKEMATCH markers, four NON_MATCHING blocks, four INCLUDE_ASM
   lines, ten D_800B51C4 lines and the three astramax2 bodies remain unchanged.
+
+### m7-subrec98 r1
+
+First sub-record typing pass over `src/ovl/st1a/text_80127AE4.c` (`PS1-layout` 45 -> 29). One new file-local type with two fields; the other
+sites use types that already exist (shared `StgFx` and `StgAnim`, file-local `StgFxA118`). No function or global is renamed.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a` type | `St1aKind37Rec` | file-local record view (0x50 bytes, the class E0 slot) | m7-subrec98 r1: the kind-0x37 record's two words past the common fields, over `StgRec`'s f44/f46 and f48/pad4A. (`src/ovl/st1a/text_80127AE4.c`) |
+| `st1a` field | `St1aKind37Rec.link` | `u32` at +0x44 | m7-subrec98 r1: the address of the partner record; the two spawners (`MainGate_spawn_kind_37_variant_1_partner`, `MainGate_spawn_kind_37_variant_3_partner`) store it both ways. Readers (`lw`): `MainGate_step_kind_37_variant_1_follow_link`, `MainGate_step_kind_37_variant_3_copy_link_angle`. |
+| `st1a` field | `St1aKind37Rec.angle` | `u32` at +0x48 | m7-subrec98 r1: the turn angle, stepped by 8 and masked to 0..0xFFF. Readers (`lw`): `MainGate_step_kind_37_variant_2_advance_angle`, `MainGate_step_kind_37_variant_3_copy_link_angle` (through the partner). |
+| `st1a` site | `Stg_sprite_fx_fade_grow`, `Stg_sprite_fx_fade_spread`: `((StgFx *)record)->f18 +=` | existing field (`StgFx.f18`, the colour word at +0x18) | m7-subrec98 r1: was `*(s32 *)((u8 *)record + 0x18) +=` (`lw`/`sw`). |
+| `st1a` site | `Stg_step_scaled_fade_effect`: `((StgFxA118 *)effect)->f18`, `f1C`, `f20`, `f24`, `f28` | existing file-local fields (`StgFxA118`) | m7-subrec98 r1: the matrix's five identity words, were `*(s32 *)matrix` and `*(s32 *)((u8 *)matrix + N)` stores (`sw`). The `MATRIX *` base cast stays raw and tagged. |
+| `st1a` site | `Stg_anim_start`: `((StgAnim *)record)->cur_image` | existing field (`StgAnim.cur_image`, `u32` at +0x18) | m7-subrec98 r1: was `*(u32 *)&record->pos.z` (`sw`). |
+
+Kept raw and tagged (29 lines): the type and comment lines; the `MATRIX *` base casts at +0x18 and the owner extents handed to callees
+(`func_8002F9C4`, `func_800341BC`, `func_80049C54`, `func_8001A050`, `RotMatrixY`); the `Ent8`/`StgFxSparkTail` base casts at +0x28; the halfword at
++0x24 of the two fade handlers (`lhu` there, `lh` in `Stg_sprite_fx_fade_shrink`: mixed sign); `MainGate_set_effect_variant_matrix`'s first
+identity word (the comment on it warns about codegen); the words over `pos.x`/`pos.z` in `Stg_anim_palette_step` (FAKEMATCH body); and the scene
+halfword in `Stg_place_owner_orbit_sprite` (FUNCTIONAL body).
