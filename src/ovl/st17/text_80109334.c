@@ -909,17 +909,6 @@ void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, St17_orbit_approach_states[obj->state])(obj);
 }
 
-/* The sub-record at 0x4E0 as St17_step_orbit_to_sound_cue / St17_step_orbit_to_exit_pause walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
-typedef struct {
-    u8 pad0[0x2];
-    s16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 */
-    u8 pad6[0x14];
-    StgPos pos;     /* 0x1A */
-    s16 f22;        /* 0x22 */
-} StgCursor;
-PS1_LAYOUT(StgCursor, 0x24);
-
 /* Cursor work at 0x4E0, shared by the orbit and cursor effect handlers. */
 typedef struct {
     s16 angle;
@@ -967,19 +956,19 @@ void func_8002FEA4(u8 *, s32, s32, s32);
 /* Moves the actor during the approach countdown. At expiry, saves
  * the orbit center and heading and starts the first 0x40-tick orbit. */
 void St17_step_orbit_approach_and_set_center(StgRec *actor) {
-    StgCursor *cursor = (StgCursor *)((u8 *)actor + 0x4E0); /* PS1-layout */
+    StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     StgPos32 fixed_pos;
 
     func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (cursor->f02 == 0) {
         actor->anim_id = 1;
-        cursor->pos = actor->pos;
+        cursor->pos.point = actor->pos;
         cursor->f22 = (actor->f56 - 0x400) & 0xFFF;
-        fixed_pos.x = (u32)(s32)cursor->pos.x << 0x10;
-        fixed_pos.y = (u32)(s32)cursor->pos.y << 0x10;
-        fixed_pos.z = (u32)(s32)cursor->pos.z << 0x10;
+        fixed_pos.x = (u32)(s32)cursor->pos.point.x << 0x10;
+        fixed_pos.y = (u32)(s32)cursor->pos.point.y << 0x10;
+        fixed_pos.z = (u32)(s32)cursor->pos.point.z << 0x10;
         PS1_RESIDUE(fixed_pos.w);
-        Position_add_rotated_offset((s16 *)&cursor->pos, (s32 *)&fixed_pos, cursor->f22, 0x7000, 0, 0);
+        Position_add_rotated_offset(cursor->pos.values, (s32 *)&fixed_pos, cursor->f22, 0x7000, 0, 0);
         cursor->f02 = 0x40;
         cursor->f04 = 0;
         cursor->f22 = (cursor->f22 + 0x800) & 0xFFF;
@@ -991,7 +980,7 @@ void St17_step_orbit_approach_and_set_center(StgRec *actor) {
 
 /* Steps the orbit and changes animation while the timer runs. At zero, plays sound 0x1A4 and advances state. */
 void St17_step_orbit_to_sound_cue(StgRec *obj) {
-    StgCursor *c = (StgCursor *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    StgCursorFx *c = &((St17CursorRec *)obj)->cursor;
     StgPos record;
     StgPos32 fixed_pos;
 
@@ -1015,7 +1004,7 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
         obj->state = obj->state + 1;
         return;
     }
-    record = c->pos;
+    record = c->pos.point;
     fixed_pos.x = (u32)(s32)record.x << 0x10;
     fixed_pos.y = (u32)(s32)record.y << 0x10;
     fixed_pos.z = (u32)(s32)record.z << 0x10;
@@ -1058,7 +1047,7 @@ void St17_step_orbit_spread_and_set_center(StgRec *actor) {
 /* Moves and changes animation on the last orbit arc. The countdown
  * expiry resets animation, starts a 0x18-tick pause and advances the state. */
 void St17_step_orbit_to_exit_pause(StgRec *actor) {
-    StgCursor *cursor = (StgCursor *)((u8 *)actor + 0x4E0); /* PS1-layout */
+    StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     StgPos position;
     StgPos32 fixed_pos;
 
@@ -1080,7 +1069,7 @@ void St17_step_orbit_to_exit_pause(StgRec *actor) {
         actor->state = actor->state + 1;
         return;
     }
-    position = cursor->pos;
+    position = cursor->pos.point;
     fixed_pos.x = (u32)(s32)position.x << 0x10;
     fixed_pos.y = (u32)(s32)position.y << 0x10;
     fixed_pos.z = (u32)(s32)position.z << 0x10;
@@ -1102,12 +1091,12 @@ void St17_step_orbit_exit_pause(StgRec *actor) {
     s16 timer;
 
     func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
-    timer = ((StgCursor *)((u8 *)actor + 0x4E0))->f02; /* PS1-layout */
+    timer = ((St17CursorRec *)actor)->cursor.f02;
     if (timer == 0) {
         St17_restore_orbit_start_pose(actor);
         return;
     }
-    ((StgCursor *)((u8 *)actor + 0x4E0))->f02 = timer - 1; /* PS1-layout */
+    ((St17CursorRec *)actor)->cursor.f02 = timer - 1;
 }
 
 extern u32 St17_orbit_vertical_states[];
@@ -1410,9 +1399,9 @@ void St17_step_kind_01_spread_spawns(StgRec *actor) {
     s16 timer;
 
     if ((u32)actor->f80 <= 0xF42400U) {
-        timer = ((StgCursor *)((u8 *)actor + 0x4E0))->f04; /* PS1-layout */
+        timer = ((St17CursorRec *)actor)->cursor.f04;
         if (timer == 0) {
-            ((StgCursor *)((u8 *)actor + 0x4E0))->f04 = 2; /* PS1-layout */
+            ((St17CursorRec *)actor)->cursor.f04 = 2;
             /* store first, then a fresh unsigned read of the word: kept for the match (no fold with the compare above) */
             life = (u32)actor->f80;
             spread = life <= 0x53EC60U;
@@ -1427,7 +1416,7 @@ void St17_step_kind_01_spread_spawns(StgRec *actor) {
             Sound_queue_command(0x1A5, 0, 0);
             return;
         }
-        ((StgCursor *)((u8 *)actor + 0x4E0))->f04 = timer - 1; /* PS1-layout */
+        ((St17CursorRec *)actor)->cursor.f04 = timer - 1;
     }
 }
 
