@@ -5,6 +5,7 @@ snapshot); the job's argv names only those inputs by base name (no /mjs path, no
 portable job is still recognised as commit-check evidence, a split plan's verdict is unchanged, and a standard tool the job's
 host lacks fails as `MJS GAP: ... needs standard X` (exit 2), never a PASS. Invented trees; no MJS job, no git bundle."""
 import json
+import shutil
 import os
 from pathlib import Path
 import subprocess
@@ -155,3 +156,85 @@ def test_shell_entry_names_no_outside_path_and_gaps_on_missing_tools():
     entry = (ROOT / "tools/mjs/portable_code_entry.py").read_text()
     # repo-relative names such as tools/mjs/codesnap.py are files of the staged checkout, not host paths
     assert "/mjs/" not in entry.replace("tools/mjs/", "") and "make extract" not in entry
+
+
+# --- m7-gatefarm2fix1 finding 2: the bootstrap's standard-tool preflight, executed (not read) ---------------------------------
+ENTRY_SH = ROOT / "tools/mjs/portable_code_entry.sh"
+
+
+def preflight_tools():
+    import re
+    m = re.search(r"^for tool in ([a-z0-9 ]+); do$", ENTRY_SH.read_text(), re.M)
+    assert m, "entry.sh has no `for tool in ...; do` preflight line"
+    return m[1].split()
+
+
+def bootstrap_job(tmp_path, present):
+    """A job folder with a valid staged folder, tool closure and snapshot; entry.sh's PATH line points at a folder holding
+    links to exactly PRESENT. Returns (argv, job folder, staged name)."""
+    import hashlib
+    import io
+    import tarfile
+    job = tmp_path / "job"
+    job.mkdir()
+    fake_python = b'#!/bin/sh\necho "handover $*"\n'
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as t:
+        info = tarfile.TarInfo("py/bin/python3")
+        info.size, info.mode = len(fake_python), 0o755
+        t.addfile(info, io.BytesIO(fake_python))
+    tar = buf.getvalue()
+    tools_sha = hashlib.sha256(tar).hexdigest()
+    tools = job / ("code-tools-" + tools_sha)
+    tools.mkdir()
+    (tools / "tools.tar").write_bytes(tar)
+    small = {"manifest.json": ('{\n "tools": {\n  "sha256": "%s"\n }\n}\n' % tools_sha).encode(), "entry.py": b"# fake\n"}
+    sums = "".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n" for n, b in sorted(small.items())).encode()
+    digest = hashlib.sha256(sums).hexdigest()
+    staged = job / ("code-" + digest)
+    staged.mkdir()
+    for name, body in small.items():
+        (staged / name).write_bytes(body)
+    (staged / "SHA256SUMS").write_bytes(sums)
+    (job / SPLIT).mkdir()
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    for tool in present:
+        found = shutil.which(tool)
+        assert found, f"the test host lacks {tool}"
+        (bindir / tool).symlink_to(found)
+    text = ENTRY_SH.read_text()
+    assert "\nPATH=/usr/bin:/bin\n" in text
+    (staged / "entry.sh").write_text(text.replace("\nPATH=/usr/bin:/bin\n", f"\nPATH={bindir}\n"))
+    argv = ["/bin/sh", f"{staged.name}/entry.sh", staged.name, digest, tools.name, SPLIT, "make", "pc-check"]
+    return argv, job, staged.name
+
+
+def test_preflight_names_every_tool_the_bootstrap_runs():
+    # the reviewer's three (lines 27/30: cut, 34: rm, 35: mkdir) and the rest of the unconditional ones
+    assert {"sha256sum", "cut", "sed", "head", "realpath", "rm", "mkdir", "tar"} <= set(preflight_tools())
+
+
+def test_bootstrap_with_exactly_the_preflight_tools_reaches_the_handover(tmp_path):
+    argv, job, staged = bootstrap_job(tmp_path, preflight_tools())
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path)})
+    assert (r.returncode, r.stderr) == (0, "")
+    assert r.stdout == f"handover {staged}/entry.py {SPLIT} {job.resolve()}/code-work make pc-check\n"
+    assert (job / "code-work/tools/py/bin/python3").is_file()
+
+
+@pytest.mark.parametrize("missing", ["cut", "rm", "mkdir", "sha256sum", "tar", "realpath"])
+def test_bootstrap_without_a_standard_tool_is_an_mjs_gap(tmp_path, missing):
+    argv, job, _staged = bootstrap_job(tmp_path, [t for t in preflight_tools() if t != missing])
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path)})
+    # before the fix a missing `cut` gave "portable-code: SHA256SUMS differs from DIGEST" for a correct input
+    assert (r.returncode, r.stdout, r.stderr) == (2, "", f"MJS GAP: portable code half needs standard {missing}\n")
+    assert not (job / "code-work").exists()
+
+
+def test_bootstrap_rejects_a_wrong_digest_with_all_tools_present(tmp_path):
+    # the neighbouring form the script already supported: every tool there, a staged folder that does not match its DIGEST
+    argv, job, staged = bootstrap_job(tmp_path, preflight_tools())
+    (job / staged / "SHA256SUMS").write_bytes(b"0" * 64 + b"  entry.py\n")
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path)})
+    assert (r.returncode, r.stdout, r.stderr) == (2, "", "portable-code: SHA256SUMS differs from DIGEST\n")
