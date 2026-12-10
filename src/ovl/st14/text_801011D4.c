@@ -1996,7 +1996,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
-            *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+            r->pos.z = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
@@ -2016,7 +2016,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
-        *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+        r->pos.z = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
@@ -2036,11 +2036,11 @@ void Stg_obj_regrow_x(StgRec *rec) {
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x18) = (u32)(0x10 - rec->f0B) << 8; /* PS1-layout */
+    rec->f20 = 0x1000;
+    rec->f28 = 0x1000;
+    *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout: an unsigned word store; StgRec's f1C is s32 */
+    rec->f24 = 0;
+    rec->pos.z = (u32)(0x10 - rec->f0B) << 8;
     RotMatrixY((u32)(s32)rec->f0C << 0xA, (MATRIX *)((u8 *)rec + 0x18) /* PS1-layout */);
 }
 
@@ -2610,7 +2610,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
     rec->f15E = 0x4210;
     rec->f32A = rand();
     PS1_FN(StgU8Fn, St14_actor_frame_handlers[rec->f08])((u8 *)rec);
-    grp = (u8 *)rec + 0x328; /* PS1-layout */
+    grp = (u8 *)rec + 0x328; /* PS1-layout: the sub-record at +0x328, kept as bytes for the unsigned +8 read below (StgGrp328's f08 is s16); its other fields go through a StgGrp328 view */
     if (rec->prev_anim_id != *(u8 *)&rec->anim_id) {
         func_800322A8((u8 *)rec, *(u8 *)&rec->anim_id, 0);
     } else {
@@ -2619,11 +2619,11 @@ void Stg_actor_frame_update(ObjHdr *h) {
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
-    if ((rec->f00 & 1) && (*(u16 *)grp & 4)) {
-        *(P8 *)(grp + 0xC) = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
-        func_800341BC(grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, grp + 0x14 /* PS1-layout */, *(u16 *)(grp + 8) /* PS1-layout */ | 0x4880000, 0x800000, 0);
+    if ((rec->f00 & 1) && (((StgGrp328 *)grp)->f00 & 4)) {
+        *(SVECTOR *)(grp + 0xC) = rec->f180[0]; /* PS1-layout: an 8-byte copy into the group's bytes at +0xC (no typed member) */
+        func_800341BC(grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, grp + 0x14 /* PS1-layout */, *(u16 *)(grp + 8) /* PS1-layout: an unsigned read (lhu); the group's f08 is s16 */ | 0x4880000, 0x800000, 0);
     }
-    *(u32 *)(grp + 0x14) = 0; /* PS1-layout */
+    ((StgGrp328 *)grp)->f14 = 0;
 }
 
 void Chase_init(u8 *, u8, u32);
@@ -2708,34 +2708,34 @@ extern u32 St14_actor_mode_handlers[];
  * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
 void Stg_actor_mode_update(u8 *h) {
     StgRec *rec = (StgRec *)h; /* PS1-layout */
-    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout: the sub-record at +0x328, kept as bytes for the mixed-sign +0xA and +0x38 accesses below; its other fields go through a StgGrp328 view */
     StgFx *fx;
 
     if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C /* PS1-layout */, (u8 *)rec) != 0) {
-        *(u16 *)((u8 *)rec + 0x328) |= 0x10; /* PS1-layout */
+        rec->f328 |= 0x10;
     } else {
-        *(u16 *)grp &= 0xFFEF;
+        ((StgGrp328 *)grp)->f00 &= 0xFFEF;
     }
-    if (*(u16 *)grp & 2) {
+    if (((StgGrp328 *)grp)->f00 & 2) {
         Stg_actor_take_hit(rec);
     }
     PS1_FN(StgFn, St14_actor_mode_handlers[rec->f09])(rec); /* f09 is reread here, not cached in a local: a local changes 24 lines */
-    if (*(u16 *)grp & 1) {
+    if (((StgGrp328 *)grp)->f00 & 1) {
         switch (rec->f09) {
         case 1:
             rec->f09 = rec->f0E;
             break;
         case 6:
-            if (*(s16 *)((u8 *)rec + 0x6E) /* PS1-layout */ < 0x33) {
+            if (rec->f6E < 0x33) {
                 rec->f09 = 5;
-            } else if (*(u16 *)grp & 0x10) {
+            } else if (((StgGrp328 *)grp)->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
             }
             break;
         default:
-            if (*(u16 *)grp & 0x10) {
+            if (((StgGrp328 *)grp)->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
@@ -2744,30 +2744,30 @@ void Stg_actor_mode_update(u8 *h) {
         }
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
-        *(u16 *)grp &= 0xFFFE;
+        ((StgGrp328 *)grp)->f00 &= 0xFFFE;
     }
-    if (*(s16 *)(grp + 0x34) != 0) { /* PS1-layout */
-        *(s16 *)(grp + 0x34) -= 1; /* PS1-layout */
+    if (((StgGrp328 *)grp)->f34 != 0) {
+        ((StgGrp328 *)grp)->f34 -= 1;
     }
-    if (*(s16 *)(grp + 0x36) != 0) { /* PS1-layout */
-        *(s16 *)(grp + 0x36) -= 1; /* PS1-layout */
+    if (((StgGrp328 *)grp)->f36 != 0) {
+        ((StgGrp328 *)grp)->f36 -= 1;
     }
-    if (*(s16 *)(grp + 0xA) != 0) { /* PS1-layout */
+    if (*(s16 *)(grp + 0xA) != 0) { /* PS1-layout: signed accesses (lh); the group's f0A is u16 */
         *(s16 *)(grp + 0xA) -= 1; /* PS1-layout */
     }
-    if (*(u16 *)grp & 0x40) {
-        *(u16 *)(grp + 0x38) -= 1; /* PS1-layout */
-        if (*(s16 *)(grp + 0x38) < 0) { /* PS1-layout */
+    if (((StgGrp328 *)grp)->f00 & 0x40) {
+        ((StgGrp328 *)grp)->f38 -= 1;
+        if (*(s16 *)(grp + 0x38) < 0) { /* PS1-layout: a signed read (lh); the group's f38 is u16 */
             fx = (StgFx *)func_80031618();
-            *(u32 *)(grp + 0x40) = PS1_A(fx); /* PS1-layout */
+            ((StgGrp328 *)grp)->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, *(u32 *)(grp + 0x40))->f2 = 0x80; /* PS1-layout */
-                PS1_P(StgFx, *(u32 *)(grp + 0x40))->f3 = 0x41; /* PS1-layout */
-                PS1_P(StgFx, *(u32 *)(grp + 0x40))->f38 = rec->pos; /* PS1-layout */
+                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->f2 = 0x80; /* NEEDED: the group's f40 is reread at each of the three uses (cached in a local: 8 differing lines, 612 -> 604 B) */
+                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->f3 = 0x41;
+                PS1_P(StgFx, ((StgGrp328 *)grp)->f40)->f38 = rec->pos;
             }
             func_80031824((u8 *)rec);
-            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180 /* PS1-layout */, *(s16 *)(grp + 6)); /* PS1-layout */
+            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180 /* PS1-layout */, ((StgGrp328 *)grp)->f06);
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180) /* PS1-layout */);
         }
     }
@@ -2834,8 +2834,8 @@ block_16:
  * frame then turns f56 toward the player by at most f66 (the step kept at +0x36C) and counts down, setting group flag 1
  * ("mode done") once the counter is below 0. Wander walk and the approach send here after a wall or a height step. */
 void Stg_actor_turn_to_player(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
-    s16 step;
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 step;
 
     switch (rec->state) {
     case 0:
@@ -2843,15 +2843,15 @@ void Stg_actor_turn_to_player(StgRec *rec) {
         rec->anim_id = 1;
         rec->f66 = (u32)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0 ? -func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)
                                                                                       : func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800)) >> 3;
-        *(s16 *)(grp + 4) = 8; /* PS1-layout */
-        *(s16 *)(grp + 8) = 0; /* PS1-layout */
+        grp->f04 = 8;
+        grp->f08 = 0;
     case 1:
-        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
-        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
-            *(u16 *)grp |= 1;
+        *(u16 *)((u8 *)grp + 4) -= 1; /* PS1-layout: unsigned accesses; the group's f04 is s16 */
+        if ((s16)*(u16 *)((u8 *)grp + 4) < 0) { /* PS1-layout */
+            grp->f00 |= 1;
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
-        *(s16 *)(grp + 0x44) = step; /* PS1-layout */
+        grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         break;
     }
@@ -2861,7 +2861,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
  * 1: if fA6 == 1: func_8001A050(0xB0, &pos). f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); the word at +0x370 = func_8004B414(rec); pos.y = func_80048E6C(rec), fix.y = pos.y << 16.
  * Then: if |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2, f09 = 1, the halfword at +0xA = 0, f0E = 4 if the halfword at +0x328 has mask 0x10 else 2. Else if the word at +0x370 has a mask in 0xF00: f09 = 1, the halfword at +0xA = 0, f0E = 4 or 2 the same way (pos kept). Else if the halfword at +0x328 has mask 0x10: it |= 1. */
 void Stg_actor_wander_walk(StgRec *rec) {
-    u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 height;
     s32 pos_y;
 
@@ -2869,14 +2869,14 @@ void Stg_actor_wander_walk(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
+        rec->f330 = 0;
     case 1:
         if (rec->fA6 == 1) {
             func_8001A050(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
-        *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
+        group->f48 = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
         ((StgMove *)rec)->fix.y = (u32)height << 16;
@@ -2886,21 +2886,21 @@ void Stg_actor_wander_walk(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (group->f00 & 0x10) { /* NEEDED: group->f00 is reread at each use (cached in a local: 23 differing lines, 444 -> 432 B) */
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
+        } else if (group->f48 & 0xF00) { /* the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (group->f00 & 0x10) {
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(u16 *)group & 0x10) {
-            *(u16 *)group |= 1;
+        } else if (group->f00 & 0x10) {
+            group->f00 |= 1;
         }
         break;
     }
