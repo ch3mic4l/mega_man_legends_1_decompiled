@@ -174,6 +174,10 @@ formlint, demotecheck, diff.py and the other tools `NEEDS_EXPECTED` in `tools/mj
 none of them does not build it (m7-gatexp1; before, only the pytest check built it and an `--also` formlint failed, MJS 261208-194505-8f9ac8).
 An existing `make expected` (an `--also 'make expected'`, with make options or a `| tail` pipe) is folded in: all of them become one step, the
 first, kept where it is when it already precedes every reader, else moved to right before the first reader; with no reader it stays (one copy).
+Only a command that builds counts: its make options must be on the allow-list `BUILDING_SHORT`/`BUILDING_LONG` (`-k`, `-s`, `-j[N]`,
+`--jobs[=N]`, `--keep-going`, ...); any other option (`-n`/`--dry-run`/`--just-print`/`--recon`, `-q`/`--question`, `-t`/`--touch`, a short
+group such as `-kn`, or one the list does not know) fails closed: that line stays an ordinary check in its place and the real step is
+inserted before the first reader (m7-gatexp1fix2).
 A compound line (`make expected && X`) is an ordinary check. `lint_accepted.py` reads `expected/` only in its `--baseline REV ... --tool formlint`
 census (`--check`, `--body-hash`, `--history-key`, `--marker-body-key`, `--stale` and the other baseline tools do not; m7-gatexp1fix1).
 

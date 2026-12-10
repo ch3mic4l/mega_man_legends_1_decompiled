@@ -217,7 +217,13 @@ LINT_ACCEPTED_READER = re.compile(r"(?:^|[\s/;&|(])lint_accepted\.py\s+--baselin
 EXPECTED_STEP = ("make expected", "make expected 2>&1 | tail -n 5")
 # a check that is itself the expected build (the gate's own step, or an `--also 'make expected'`, with make options or a pipe)
 # (a pure build only: a compound `make expected && X` is an ordinary check, never moved or dropped)
-IS_EXPECTED_STEP = re.compile(r"^\s*make\s+(?:-\S+\s+)*expected\s*(?:2>&1\s*)?(?:\|[^;&|]*)?$")
+IS_EXPECTED_STEP = re.compile(r"^\s*make\s+((?:-\S+\s+)*)expected\s*(?:2>&1\s*)?(?:\|[^;&|]*)?$")
+# m7-gatexp1fix2 (gatexp1fix1 review P2): only make options that still BUILD the target count, by an allow-list (fail closed: any
+# other option, e.g. -n/--dry-run/--just-print/--recon, -q/--question, -t/--touch, or a short group holding one of them such as
+# -kn, leaves the command an ordinary check, and the real `make expected` is inserted before the first reader)
+BUILDING_SHORT = re.compile(r"^-(?:[ksBrRw]+|[ksBrRw]*j\d*|[ksBrRw]*l[\d.]*|[ksBrRw]*O(?:none|line|target|recurse)?)$")
+BUILDING_LONG = re.compile(r"^--(?:keep-going|silent|quiet|always-make|no-builtin-rules|no-builtin-variables|print-directory"
+                           r"|no-print-directory|jobs(?:=\d+)?|load-average(?:=[\d.]+)?|output-sync(?:=(?:none|line|target|recurse))?)$")
 
 
 def reads_expected(text):
@@ -226,7 +232,9 @@ def reads_expected(text):
 
 
 def is_expected_step(name, cmd):
-    return name == EXPECTED_STEP[0] or bool(IS_EXPECTED_STEP.match(cmd))
+    """True when CMD itself builds expected/ (NAME is not trusted: a dry-run under the name `make expected` builds nothing)."""
+    m = IS_EXPECTED_STEP.match(cmd)
+    return bool(m) and all(BUILDING_SHORT.match(o) or BUILDING_LONG.match(o) for o in m.group(1).split())
 
 
 def expected_first(checks):

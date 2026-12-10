@@ -294,6 +294,80 @@ def test_expected_first_normalises_existing_steps(checks, want):
     assert gate.expected_first(checks) == want
 
 
+# m7-gatexp1fix2 (gatexp1fix1 review P2): a make command that does not build (dry run, question, touch, or a short group holding
+# one of them) is an ordinary check in its place; the real step goes before the first reader. Exact returned plans.
+PTX = ("pytest", "pytest -q tests/test_x.py")
+GS = gate.EXPECTED_STEP
+
+
+def _c(cmd):
+    return (cmd, cmd)
+
+
+@pytest.mark.parametrize("checks,want", [
+    # the reviewer's probe input exactly
+    ([PTX, _c("make -n expected")], [GS, PTX, _c("make -n expected")]),
+    # the long spelling
+    ([PTX, _c("make --dry-run expected")], [GS, PTX, _c("make --dry-run expected")]),
+    # a combined short group holding n
+    ([PTX, _c("make -kn expected")], [GS, PTX, _c("make -kn expected")]),
+    # other non-building modes
+    ([PTX, _c("make -q expected")], [GS, PTX, _c("make -q expected")]),
+    ([PTX, _c("make --touch expected")], [GS, PTX, _c("make --touch expected")]),
+    # a non-building step BEFORE the reader stays in place, the real step still goes right before the reader
+    ([_c("make -n expected"), PTX], [_c("make -n expected"), GS, PTX]),
+    # neighbouring building forms the tool already supported still count (moved before the reader, nothing inserted)
+    ([PTX, _c("make -k expected")], [_c("make -k expected"), PTX]),
+    ([PTX, _c("make -j8 expected")], [_c("make -j8 expected"), PTX]),
+])
+def test_expected_first_non_building_make_is_ordinary(checks, want):
+    assert gate.expected_first(checks) == want
+
+
+def test_review_p2_fix2_reviewer_probe_through_the_gate():
+    # the reviewer's command line: a tip gate over a changed test file with --also 'make -n expected'
+    [(_h, got, body)] = built("tip", ["tests/test_x.py"], ["make -n expected"])
+    i = got.index("make expected")
+    assert got.count("make expected") == 1 and got[i + 1] == "pytest" and "make -n expected" in got
+    assert "run 'make expected' 'make expected 2>&1 | tail -n 5'" in body
+
+
+# contract matrix (retro 2026-12-09 #1): every expected-step shape and its disposition (True = the prerequisite build)
+@pytest.mark.parametrize("cmd,want", [
+    ("make expected", True),
+    ("make expected 2>&1 | tail -n 5", True),
+    ("make -j4 expected | tail -n 3", True),
+    ("make -k expected", True),
+    ("make -j8 expected", True),
+    ("make -kj8 expected", True),
+    ("make -s expected", True),
+    ("make --jobs=4 expected", True),
+    ("make --keep-going expected", True),
+    ("make -n expected", False),
+    ("make --dry-run expected", False),
+    ("make --just-print expected", False),
+    ("make --recon expected", False),
+    ("make -kn expected", False),
+    ("make -nk expected", False),
+    ("make -q expected", False),
+    ("make --question expected", False),
+    ("make -t expected", False),
+    ("make --touch expected", False),
+    ("make -i expected", False),          # unknown to the allow-list: fail closed
+    ("make --frobnicate expected", False),  # unknown long option: fail closed
+    ("make expected && x", False),        # compound: ordinary check
+    ("make expected -n", False),          # option after the target: not the pure form
+])
+def test_is_expected_step_allow_list(cmd, want):
+    assert gate.is_expected_step(cmd, cmd) is want
+
+
+def test_is_expected_step_ignores_name():
+    # a dry run named like the gate's own step is still not the build
+    assert gate.is_expected_step("make expected", "make -n expected") is False
+    assert gate.is_expected_step(*gate.EXPECTED_STEP) is True
+
+
 LA = ".venv/bin/python tools/lint_accepted.py"
 
 
