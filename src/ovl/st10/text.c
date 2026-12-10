@@ -761,7 +761,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
         obj->anim_id = 0;
         /* fallthrough */
     case 1:
-        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+        if ((sub->flags & 0x10) || (sub->hit_flags & 0x00FFFFFF) != 0) {
             sub->flags |= 1;
         }
         break;
@@ -857,7 +857,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         obj->f110 = 7;
         obj->state++;
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->f8 = 0;
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
