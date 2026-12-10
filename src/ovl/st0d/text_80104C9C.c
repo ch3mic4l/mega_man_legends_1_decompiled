@@ -3583,33 +3583,33 @@ void St0d_dispatch_spiral_emitter(StgRec *obj) {
     PS1_FN(StgFn, St0d_spiral_emitter_handlers[obj->f08])(obj);
 }
 
+/* A 2-byte slot entry at 0x28 of the record: the flag bits, then a step counter. */
+typedef struct {
+    u8 flags;
+    u8 step;
+} StgPair;
+PS1_LAYOUT(StgPair, 2);
+
 /* f08 = 1, f09 = 0, state = 0, f0B = 0, f0F = 0, then clears the sixteen 2-byte entries from
  * +0x28. */
 void Stg_slot_emitter_init(StgRec *rec) {
     u32 i;
-    u8 *p;
+    StgPair *p;
 
     i = 0;
-    p = (u8 *)rec + 0x28; /* PS1-layout: sixteen 2-byte entries from +0x28 */
+    p = (StgPair *)((u8 *)rec + 0x28); /* PS1-layout: sixteen 2-byte entries from +0x28 */
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;
     rec->f0F = 0;
     do {
-        p[0] = 0;
-        p[1] = 0;
-        p += 2;
+        p->flags = 0;
+        p->step = 0;
+        p++;
         i += 1;
     } while (i < 0x10U);
 }
-
-/* A 2-byte entry of the six at 0x28 of the record: the flag bits, then a step counter. */
-typedef struct {
-    u8 flags;
-    u8 step;
-} StgPair;
-PS1_LAYOUT(StgPair, 2);
 
 void Stg_draw_slot_pair_spiral(void *, s32, s8);
 extern s32 D_801124A8[];

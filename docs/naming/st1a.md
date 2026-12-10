@@ -1392,6 +1392,7 @@ word reads at 0x358/0x35C/0x368/0x378 (st09, st13, st14 keep them raw); the `VEC
 (one reader); `*((s8 *)rec + 0x73)` (`lb` of the u8 f73); the typed tail views (casts keep their tag by convention); the layout comment blocks;
 the FUNCTIONAL/FAKEMATCH bodies and `D_80098844` descriptor bytes.
 
+
 ### m7-subrec73 r1
 
 Third-pass survey of `text_8011C870.c`, in file order through EOF. No new names,
@@ -1432,3 +1433,14 @@ First sub-record typing pass over `src/ovl/st1a/text_80124060.c` (`PS1-layout` 5
 | `StgRec` (`include/ovl/stgrec.h`) | `pos.z` (`+0x18`, `s16`), `f20` (`+0x20`, `u32`), `f24` (`+0x24`, `u32`), `f28` (`+0x28`, `u32`) | `Stg_obj_regrow_start_on_flags`, `Stg_obj_regrow_x` |
 
 Kept raw: the 1 `FAKEMATCH(frame-pad)` body (`Stg_door_open_on_flag_7B1_at_tile`), the shared x6 `Stg_watch_update` body, the `D_800B51C4`-protected line in `Stg_obj_regrow_start_on_flags`, `Stg_watch_init` (family comment + `-1` `s8` store split), `Stg_watch_spawn_list` 8-byte `P8` copies, raw pool `o[1]` and the unsigned byte stores at record `+0x1C`/`+0x1D` (`u8` stores vs `s8 StgWatchArea.key`/`.f09`, signedness; m7-subrec79fix1), `MainGate_step_kind_26_quad_actor` owner extent at `+0x48` (`MainGateQuadTransform`), `Stg_obj_squash_x_hide` (codegen-warned word-wise matrix init) and `Stg_tile_trigger_restore_node` (`+0x44` has only 1 `$a0`-based reader), `Stg_obj_regrow_x` `+0x1C` (`u32` store vs `s32 StgRec.f1C`, `cast-sign`), `MainGate_init_kind_36_variant_3_and_companion` `+0x44` (shared-header carry in `subrec-shared-carries.md` row 45), the `+0x18`/`+0x1E8` `MATRIX` casts (no shared `MATRIX` at `+0x18`, 0 direct readers for aggregate address-taken), the `+0x44` companion link in `MainGate_init_kind_36_variant_5` / `MainGate_step_kind_36_variant_5_follow_link` / `MainGate_spawn_companion_kind_36` (attempted as file-local `St1aCompanionRec`, byte-identical, reverted because `subreclint` flags non-leaf `$s0` load in `MainGate_init_kind_36_variant_5` as `unproven`), and comment/typedef `PS1-layout` mentions.
+
+## m7-subrec90: text_80117BCC.c second-pass survey
+
+No new names or types. The remaining raw sites are retained: the +0x4B8 signed
+store differs from the combat reader's unsigned halfword; the bob +0x490 signed
+store is the previous NEEDED form; +0x448 and +0x492/+0x493 lack a compatible
+reader pair in a reusable view; +0x458 is the prior single-function hit-word
+carry. Descriptor bytes require cross-overlay work. The tint loops address
+16 vectors beyond the declared f180 extent and retain their owner pointers.
+Existing typed-view tags, owner extents and codegen-warning lines remain.
+The second-pass source survey reached the end of the file without a source edit.

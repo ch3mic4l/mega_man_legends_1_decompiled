@@ -649,3 +649,25 @@ signed field, even when the bytes are identical). The function keeps one `u8 *gr
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgGrp328 members) | `StgGrp328.child0`, `StgGrp328.child1` | field | The words at +0x50 and +0x54 of the 0x328 group (StgRec 0x378 / 0x37C), padding in `StgGrp328` until now: the first two of the four child record slots the actor with children takes at init (the file's comments: "four child records into the slots group + 0x50"). `Stg_actor_with_children_defeat` (st09 `text_801059D4.c`, st1d `text_80105FB0.c`) reads both (`lw 80`, `lw 84`, MJS `261209-093211-a02b19`) and hands each address to `func_80031988`. Its group local `g` is now a `StgGrp328 *`; its `f04` (`lhu 4`, written `(u16)g->f04`) and `f4C` (`lw 76`) accesses are typed at the same width. |
+### m7-subrec107 r1
+
+Second pass over `src/ovl/st1d/text.c`: one raw unsigned link-ID read in
+`St1d_path_wait_link_fa7_then_advance` now uses the existing
+`StgRec.st1dFx.f5A` (`St1dFx3E0`, u8 at record +0x43A). Baseline MJS
+261209-112727-34a2d3 shows `lbu a0,1082(s1)` at 0x80101F1C.
+Existing readers include `Stg_path_spawn_linked_actor` and
+`St1d_path_wait_link_fa7_then_anim_3`; no new type, field or name is introduced.
+
+Kept groups in file order: descriptor bytes (`D_8009884C`, shared cross-overlay
+record); frozen effect-word accesses in `St1d_step_damage_dispatch`; the signed
+halfwords of shared byte-table rows in `Stg_path_step_by_position`; +0x1E0/2/4
+loads in `Stg_path_spawn_linked_actor` (one reader function); the frozen
+`Stg_path_step_clear_link` body; existing layout comments and the FUNCTIONAL
+burst/fade body; the unsigned table-row reads and +0x420/+0x424 accesses in
+`Stg_path_load_row_and_target`, `St1d_path_step_arc` and
+`Stg_path_load_row_position` (shared declaration/member carries, with reread
+warnings unchanged); existing link views in `Stg_obj_links_update` and
+`Stg_obj_init_links`; child halfword stores (no pair of readers); owner extents
+passed to `func_800341BC` and `Chase_init`. No shared header or other st1d file
+changes. The survey reaches the end of the file; all remaining groups are kept
+under the brief's exclusions or reader rule.
