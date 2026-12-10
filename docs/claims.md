@@ -301,6 +301,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | released |
 | lane3 | m7-subrec134 r1: src/ovl/shl_0d/text.c (MATCHING bodies only), docs/naming/shl_0d.md (one new section at its end) | released |
 | lane3 | m7-subrec137 r1: src/ovl/st16/text_80100F68.c (MATCHING bodies only), docs/naming/st16.md (one new section at its end) | released |
+| lane3 | m7-subrec139 r1: `docs/claims.md` (own row), `src/ovl/st00/text_80118B1C.c` (MATCHING bodies only), `docs/naming/st00.md` (one new section at its end); BASE `f90a2a0f7c`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
