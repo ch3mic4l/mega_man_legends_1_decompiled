@@ -626,3 +626,23 @@ Kept tagged (172 lines at the tip, 209 at BASE). Keeps already listed by m7-subr
 - `St0a_shift_woods_model_parts`: the model pointers at 0x474..0x47C, read only by that function.
 - The byte at 0x33B in `Stg_turning_actor_recoil` and `Stg_timed_retreat_step`: it is read only through `StgTalkSub.f53` and `StgBurstTail.cooldown`.
 - `Stg_shooter_step`: its word over f330/f332 needs the byte view (devicelint D22).
+
+## m7-subrec99 r1: text_8010F1F0.c second-pass keeps (2026-12-09)
+
+Surveyed the remaining 45 `PS1-layout` lines in file order through `Stg_shot_fx_spawn`.
+No new type or field is justified under this pass's two-reader and shared-header rules;
+`St0aRecView` and `St0aModelRec` remain the existing file-local views. No names or bodies changed.
+
+- The +0xBC word in `Stg_sprite_drop_step` has one reader; the shared halfword at that offset has a different width.
+- The Woods +0xCC indexed words have one reader function (`St0a_woods_homing_object_obj_call`);
+  `Stg_init_woods_homing_object` initializes them. Its +0x88 model base is protected by its codegen comment.
+  The signed +0xC8 word clears here and in `Stg_shot_init` have no reader pair; `StgRec.fC8` is a halfword.
+- +0x9C/+0xBC/+0xC4 helper arguments and the +0x44 `Contact_reflect_speed` argument retain owner extents.
+  The 16-byte fix copy in `Stg_throwable_draw_still` exceeds `StgFix`'s 12 bytes; the three 52-byte
+  copies in `Stg_throwable_hit_bounce` are branches in one reader, not three readers.
+- `PL_WORK` +0x3A8 and signed bytes +0x507/+0x508 remain shared-header carries (shared-carries row 28).
+  `Stg_shot_fx_spawn`'s unsigned halfword stores +0x30/+0x32/+0x34 remain shared-carries row 16.
+- Keep the three FAKEMATCH bodies, `Stg_row_prims_emit`'s protected arithmetic, existing view/macro
+  base casts, and explanatory type/copy comments. No FUNCTIONAL or assembly body is present.
+
+The task report retains the survey and final-check evidence; shared headers remain outside this pass.

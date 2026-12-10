@@ -1598,7 +1598,7 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
     }
     if (r->f03 == 2) {
         c0 = (u8 *)&r->f64;
-        c1 = c0 + 1; /* PS1-layout: c1 points at the second byte of f64 */
+        c1 = &((St0eColourRec *)r)->colour.g;
         c2 = (u8 *)&r->f66;
         a = *c0 & 0x1F;
         b = *c1 & 0x1F;

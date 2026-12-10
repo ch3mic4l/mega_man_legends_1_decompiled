@@ -307,7 +307,7 @@ void Title_open_message_05_and_release_actor(TitleCtl *hdr) {
 
     obj = (StgRec *)h;
     if (obj->f10 == 0) {
-        *(u8 *)((u8 *)PS1_P(u8, D_80137DA0) + 0x448) = 0x81; /* PS1-layout: byte at +0x448 of the stage record */
+        PS1_P(PL_WORK, D_80137DA0)->f448 = 0x81;
         func_80053A08(0, 5);
         linked_record = PS1_P(u8, obj->f24);
         if (*linked_record & 1) {
@@ -882,8 +882,8 @@ void Title_cue_request_entry_3_actor_mode_0(TitleCtl *hdr) {
    Title_cue_three_actors_reset_then_start). */
 void Title_cue_three_actors_state_2(TitleCtl *hdr) {
     u32 s1 = ((StgRec *)hdr)->f34;
-    u32 s2 = *(u32 *)&((StgRec *)hdr)->f38; /* PS1-layout */
-    u32 s0 = *(u32 *)&((StgRec *)hdr)->f38.z; /* PS1-layout */
+    u32 s2 = hdr->f38;
+    u32 s0 = hdr->f3C;
 
     if (((StgRec *)hdr)->f10 == 0) {
         St05_set_stage_5_entry_request(1);
@@ -911,10 +911,8 @@ void Title_cue_request_entry_3_actors_f08_2(TitleCtl *hdr) {
     StgRec *record_2C;
 
     record_34 = PS1_P(StgRec, ctl->f34);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    record_38 = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x38));
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    record_3C = PS1_P(StgRec, *(u32 *)((u8 *)ctl + 0x3C));
+    record_38 = PS1_P(StgRec, hdr->f38);
+    record_3C = PS1_P(StgRec, hdr->f3C);
     record_2C = PS1_P(StgRec, ctl->f2C);
     if (ctl->f10 == 0) {
         St05_set_stage_5_entry_request(3);
@@ -1369,7 +1367,7 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
         if (func_80042238((u8 *)player) != 0) {
             Camera_init_scene_motion(0, 0, 0);
             D_800BC7F0 = PS1_A(St05_entry_camera_commands);
-            *(u32 *)((u8 *)ctl + 0xA4) = PS1_A(St05_entry_scene_cues); /* PS1-layout: fA4..fA7 as one word */
+            ((TitleCtl *)ctl)->cb = PS1_A(St05_entry_scene_cues);
             STG_SET_BYTE_QUAD(ctl->f0C, ctl->f0D, ctl->f0E, ctl->f0F, 0, 0, 0, 0); /* f0C..f0F cleared as one word */
             player->kind = 3;
             player->f09 = 1;
@@ -1437,7 +1435,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St05_intro_camera_commands);
-            *(u32 *)((u8 *)scene + 0xA4) = PS1_A(St05_intro_scene_cues); /* PS1-layout: fA4..fA7 as one word */
+            ((TitleCtl *)scene)->cb = PS1_A(St05_intro_scene_cues);
             player->kind = 3;
             player->f09 = 1;
             player->savedPos.x = -0x200;
@@ -1469,7 +1467,7 @@ void Stg_step_intro_scene_phase(StgRec *scene) {
         break;
     case 4:
         if (scene->f08 != 0xFF) {
-            PS1_FN(StgFn, *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)scene + 0xA4)) + 4))(scene); /* PS1-layout */
+            PS1_FN(StgFn, PS1_P(StgCueEnt, ((TitleCtl *)scene)->cb)->handler)(scene);
             if (scene->f06 == 1) {
                 scene->f06 = 2;
                 scene->f05 = 0;
@@ -2688,7 +2686,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 2;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)actor + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
+            ((StgRec *)actor)->f0F &= 0xFD;
             Sce_flag_clear(0x60C);
             effect->f2++;
         }
@@ -2698,7 +2696,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 2;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             *(u16 *)((u8 *)actor + 0xC) = 0x800; /* PS1-layout: halfword view of f0C */
-            *((u8 *)actor + 0xF) |= 2; /* PS1-layout: top byte of f0C */
+            ((StgRec *)actor)->f0F |= 2;
             Sce_flag_clear(0x60C);
             func_80053A08(0, 0xC);
             effect->f2++;
@@ -2717,7 +2715,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 2;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)actor + 0xF) |= 2; /* PS1-layout: top byte of f0C */
+            ((StgRec *)actor)->f0F |= 2;
             Sce_flag_clear(0x60C);
             func_80053A08(0, 0xE);
             effect->f2++;
@@ -2728,7 +2726,7 @@ void Stg_step_raid_dialogue_actor_2(StgHdlRec *h) {
             actor->f09 = 2;
             STG_SET_BYTE_PAIR(actor->f0A, actor->f0B, 0, 0);
             *(u16 *)((u8 *)actor + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
-            *((u8 *)actor + 0xF) &= 0xFD; /* PS1-layout: top byte of f0C */
+            ((StgRec *)actor)->f0F &= 0xFD;
             func_8001DA8C(0x61D);
             effect->f2++;
         }
@@ -2758,13 +2756,12 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
     switch (step) {
     case 0:
         if (Sce_flag_test(0x60D) != 0) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 2;
+            ((StgRec *)linked_record)->f09 = 2;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xC) = 0x20;
-            *(linked_record + 0xF) = *(linked_record + 0xF) | 2; /* PS1-layout */
+            ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F | 2;
             Sce_flag_clear(0x60D);
             Sce_flag_clear(0x619);
             ctl->f02 += 1;
@@ -2777,8 +2774,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         /* fallthrough */
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 0;
+            ((StgRec *)linked_record)->f09 = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             func_8001DA8C(0x60A);
@@ -2788,13 +2784,12 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 3:
         if (Sce_flag_test(0x60D) != 0) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 2;
+            ((StgRec *)linked_record)->f09 = 2;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xC) = 0x800;
-            *(linked_record + 0xF) = *(linked_record + 0xF) | 2; /* PS1-layout */
+            ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F | 2;
             Sce_flag_clear(0x60D);
             func_80053A08(0, 0xA);
             ctl->f02 += 1;
@@ -2803,8 +2798,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 0;
+            ((StgRec *)linked_record)->f09 = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             func_8001DA8C(0x60A);
@@ -2814,13 +2808,12 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 5:
         if (Sce_flag_test(0x60D) != 0) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 2;
+            ((StgRec *)linked_record)->f09 = 2;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xC) = 0x20;
-            *(linked_record + 0xF) = *(linked_record + 0xF) & 0xFD; /* PS1-layout */
+            ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F & 0xFD;
             Sce_flag_clear(0x60C);
             ctl->f02 += 1;
             return;
@@ -2828,13 +2821,12 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000) && (Sce_flag_test(0x61D) != 0)) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 2;
+            ((StgRec *)linked_record)->f09 = 2;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xC) = 0x20;
-            *(linked_record + 0xF) = *(linked_record + 0xF) | 2; /* PS1-layout */
+            ((StgRec *)linked_record)->f0F = ((StgRec *)linked_record)->f0F | 2;
             Sce_flag_clear(0x61D);
             func_80053A08(0, 0xF);
             ctl->f02 += 1;
@@ -2843,8 +2835,7 @@ void Stg_step_raid_dialogue_actor_3(StgHdlRec *handler) {
         break;
     case 7:
         if (!(D_80098A58 & 0x08000000)) {
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            *(linked_record + 9) = 0;
+            ((StgRec *)linked_record)->f09 = 0;
             /* PS1-layout: record views use the explicit byte offsets below. */
             *(u16 *)(linked_record + 0xA) = 0;
             func_8001DA8C(0x60F);
@@ -3001,10 +2992,10 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         break;
     }
     if (controller->f06 != 0 && controller->f06 < 10) {
-        u32 *callback_record = PS1_P(u32, controller->cb);
+        StgCueEnt *callback_record = PS1_P(StgCueEnt, controller->cb);
 
-        if (*(u8 *)callback_record != 0xFF) { /* PS1-layout: the record's first byte */
-            PS1_FN(TitleFn, callback_record[1])(controller);
+        if (callback_record->flag != 0xFF) {
+            PS1_FN(TitleFn, callback_record->handler)(controller);
         }
     }
     if (controller->f06 >= 3) {

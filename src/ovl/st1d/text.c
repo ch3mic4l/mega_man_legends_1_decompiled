@@ -908,7 +908,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
     StgRec *target;
     u32 id;
 
-    id = ((u8 *)rec)[0x43A]; /* PS1-layout: past the end of StgRec */
+    id = rec->st1dFx.f5A;
     if (id == 0xFF) {
         if (rec->fA6 & 4) {
             func_8001A050(0x1C4, &rec->pos);

@@ -1392,6 +1392,7 @@ word reads at 0x358/0x35C/0x368/0x378 (st09, st13, st14 keep them raw); the `VEC
 (one reader); `*((s8 *)rec + 0x73)` (`lb` of the u8 f73); the typed tail views (casts keep their tag by convention); the layout comment blocks;
 the FUNCTIONAL/FAKEMATCH bodies and `D_80098844` descriptor bytes.
 
+
 ### m7-subrec73 r1
 
 Third-pass survey of `text_8011C870.c`, in file order through EOF. No new names,
@@ -1432,3 +1433,33 @@ First sub-record typing pass over `src/ovl/st1a/text_80124060.c` (`PS1-layout` 5
 | `StgRec` (`include/ovl/stgrec.h`) | `pos.z` (`+0x18`, `s16`), `f20` (`+0x20`, `u32`), `f24` (`+0x24`, `u32`), `f28` (`+0x28`, `u32`) | `Stg_obj_regrow_start_on_flags`, `Stg_obj_regrow_x` |
 
 Kept raw: the 1 `FAKEMATCH(frame-pad)` body (`Stg_door_open_on_flag_7B1_at_tile`), the shared x6 `Stg_watch_update` body, the `D_800B51C4`-protected line in `Stg_obj_regrow_start_on_flags`, `Stg_watch_init` (family comment + `-1` `s8` store split), `Stg_watch_spawn_list` 8-byte `P8` copies, raw pool `o[1]` and the unsigned byte stores at record `+0x1C`/`+0x1D` (`u8` stores vs `s8 StgWatchArea.key`/`.f09`, signedness; m7-subrec79fix1), `MainGate_step_kind_26_quad_actor` owner extent at `+0x48` (`MainGateQuadTransform`), `Stg_obj_squash_x_hide` (codegen-warned word-wise matrix init) and `Stg_tile_trigger_restore_node` (`+0x44` has only 1 `$a0`-based reader), `Stg_obj_regrow_x` `+0x1C` (`u32` store vs `s32 StgRec.f1C`, `cast-sign`), `MainGate_init_kind_36_variant_3_and_companion` `+0x44` (shared-header carry in `subrec-shared-carries.md` row 45), the `+0x18`/`+0x1E8` `MATRIX` casts (no shared `MATRIX` at `+0x18`, 0 direct readers for aggregate address-taken), the `+0x44` companion link in `MainGate_init_kind_36_variant_5` / `MainGate_step_kind_36_variant_5_follow_link` / `MainGate_spawn_companion_kind_36` (attempted as file-local `St1aCompanionRec`, byte-identical, reverted because `subreclint` flags non-leaf `$s0` load in `MainGate_init_kind_36_variant_5` as `unproven`), and comment/typedef `PS1-layout` mentions.
+
+## m7-subrec90: text_80117BCC.c second-pass survey
+
+No new names or types. The remaining raw sites are retained: the +0x4B8 signed
+store differs from the combat reader's unsigned halfword; the bob +0x490 signed
+store is the previous NEEDED form; +0x448 and +0x492/+0x493 lack a compatible
+reader pair in a reusable view; +0x458 is the prior single-function hit-word
+carry. Descriptor bytes require cross-overlay work. The tint loops address
+16 vectors beyond the declared f180 extent and retain their owner pointers.
+Existing typed-view tags, owner extents and codegen-warning lines remain.
+The second-pass source survey reached the end of the file without a source edit.
+### m7-subrec98 r1
+
+First sub-record typing pass over `src/ovl/st1a/text_80127AE4.c` (`PS1-layout` 45 -> 29). One new file-local type with two fields; the other
+sites use types that already exist (shared `StgFx` and `StgAnim`, file-local `StgFxA118`). No function or global is renamed.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a` type | `St1aKind37Rec` | file-local record view (0x50 bytes, the class E0 slot) | m7-subrec98 r1: the kind-0x37 record's word past the common fields, over `StgRec`'s f44/f46. (`src/ovl/st1a/text_80127AE4.c`) |
+| `st1a` field | `St1aKind37Rec.link` | `u32` at +0x44 | m7-subrec98 r1: the address of the partner record; the two spawners (`MainGate_spawn_kind_37_variant_1_partner`, `MainGate_spawn_kind_37_variant_3_partner`) store it both ways. Readers (`lw`, both through the parameter): `MainGate_step_kind_37_variant_1_follow_link`, `MainGate_step_kind_37_variant_3_copy_link_angle`. |
+| `st1a` site | the kind-0x37 word at +0x48 (the turn angle, stepped by 8 and masked to 0..0xFFF) | kept raw and tagged, no member | m7-subrec98 r1: one provable reader only (`MainGate_step_kind_37_variant_2_advance_angle`; `MainGate_step_kind_37_variant_3_copy_link_angle` reads the partner's word through a loaded address, which subreclint cannot tie to the record), so [M33] is not met. |
+| `st1a` site | `Stg_sprite_fx_fade_grow`, `Stg_sprite_fx_fade_spread`: `((StgFx *)record)->f18 +=` | existing field (`StgFx.f18`, the colour word at +0x18) | m7-subrec98 r1: was `*(s32 *)((u8 *)record + 0x18) +=` (`lw`/`sw`). |
+| `st1a` site | `Stg_step_scaled_fade_effect`: `((StgFxA118 *)effect)->f18`, `f1C`, `f20`, `f24`, `f28` | existing file-local fields (`StgFxA118`) | m7-subrec98 r1: the matrix's five identity words, were `*(s32 *)matrix` and `*(s32 *)((u8 *)matrix + N)` stores (`sw`). The `MATRIX *` base cast stays raw and tagged. |
+| `st1a` site | `Stg_anim_start`: `((StgAnim *)record)->cur_image` | existing field (`StgAnim.cur_image`, `u32` at +0x18) | m7-subrec98 r1: was `*(u32 *)&record->pos.z` (`sw`). |
+
+Kept raw and tagged (29 lines): the type and comment lines; the `MATRIX *` base casts at +0x18 and the owner extents handed to callees
+(`func_8002F9C4`, `func_800341BC`, `func_80049C54`, `func_8001A050`, `RotMatrixY`); the `Ent8`/`StgFxSparkTail` base casts at +0x28; the halfword at
++0x24 of the two fade handlers (`lhu` there, `lh` in `Stg_sprite_fx_fade_shrink`: mixed sign); `MainGate_set_effect_variant_matrix`'s first
+identity word (the comment on it warns about codegen); the words over `pos.x`/`pos.z` in `Stg_anim_palette_step` (FAKEMATCH body); and the scene
+halfword in `Stg_place_owner_orbit_sprite` (FUNCTIONAL body).

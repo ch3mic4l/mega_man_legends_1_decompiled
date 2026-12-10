@@ -421,3 +421,11 @@ No new type, field or name; no existing name changed. `src/ovl/st0d/text.c` only
 | `st0d src/ovl/st0d/text.c` (existing type) | `SceneRec` (`f08`, `f09`, `f10`) | type | no change to `include/scene.h`: `St0d_step_boat_shop_actor_motion_cues` now reads the scene record's bytes +8 / +9 and its counter word +0x10 through it, as `Stg_step_scene_animation` in the same file already does; `St0d_step_boat_shop_actor_scene_cues` and `St0d_step_boat_shop_timed_actor_cues` hold the scene record as `SceneRec *` instead of `StgRec *` (the same `f09` / `f10` offsets, widths and signs); `Stg_bob_accelerate_step` reads the counter through the `(SceneRec *)D_800C4C48` view `include/scene.h` describes. The halfword reads at +4 and +8 stay raw and tagged (a `u16` over the `s32` state word and over the `f08` / `f09` byte pair). |
 | `st0d src/ovl/st0d/text.c` (existing type) | `StgMove` (`fix`) | type | no change to `include/ovl/stgrec.h`: `St0d_cue_place_pair_and_set_entry` and `St0d_cue_place_boat_shop_actor` store the placed actors' 16.16 position through `((StgMove *)t)->fix`, the view `Stg_bob_accelerate_step` and `Stg_hover_bob_frame_update` use in the same file. |
 | `st0d src/ovl/st0d/text.c` (existing member) | `StgRec.pos` | field | no change: `Stg_actor_queue_near_pair` copies the record's position as `rec->pos`. |
+## m7-subrec101 r1: reuse the unsigned slot-entry view
+
+`Stg_slot_emitter_init` now uses the existing file-local `StgPair` cursor for both
+unsigned byte clears at entry offsets 0 and 1, advancing by one two-byte entry.
+The declaration moved before the initializer; no type, field or existing name was
+added or renamed. The owner-relative +0x28 base and its PS1-layout tag remain.
+The signed `Stg115570Slot.step` view is not used for these unsigned stores.
+The six FAKEMATCH bodies, codegen-warned lines and callee owner extents are kept.
