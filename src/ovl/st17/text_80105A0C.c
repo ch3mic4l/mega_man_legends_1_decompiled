@@ -253,7 +253,7 @@ void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         i += 1;
     } while ((u32)(i & 0xFF) < 9);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
+    ((St17EffectRowCounters *)rec)->tick = ((St17EffectRowCounters *)rec)->tick + 1;
 }
 
 /* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
@@ -285,7 +285,7 @@ void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         i += 1;
     } while ((u32)(i & 0xFF) < 9);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
+    ((St17EffectRowCounters *)rec)->tick = ((St17EffectRowCounters *)rec)->tick + 1;
 }
 
 
@@ -318,7 +318,7 @@ void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         i += 1;
     } while ((u32)(i & 0xFF) < 7);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
+    ((St17EffectRowCounters *)rec)->tick = ((St17EffectRowCounters *)rec)->tick + 1;
 }
 
 extern u32 St17_glow_spark_motion_handlers[];
