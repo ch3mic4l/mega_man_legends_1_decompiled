@@ -274,7 +274,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subrec80 r1: src/ovl/st05/text_80116F7C.c (MATCHING bodies only, subrec typing; reopened for the b901f59eff repair and the tip extentlint/subreclint fixes), docs/naming/st05.md (its section); local test: lane tip (orchestrator) | released 2026-12-09: `src/ovl/st05/text_80116F7C.c` `PS1-layout` 50 -> 35 across 5 MATCHING functions; no new types (`StgRec`, `StgMove`, `St05Obj`, `St05Sub` reused; `St05YawStep` tried and dropped); `docs/naming/st05.md` section; local test: lane tip (orchestrator) |
 | lane3 | m7-commitred1 r1: tools/commitorder.py, tests/test_commitorder.py, docs/lane-rules.md ([C1] commitorder sentence), docs/commands/reports.md (commitorder row); local test: lane tip (orchestrator) | released |
 | lane3 | m7-gateroute1 r1: tools/mjs/gate.py, tests/test_gatecode.py, tests/test_gate*.py, docs/mjs.md "Gate routing" (one sentence); local test: lane tip (orchestrator); tools/mjs/tip_test.py, tests/test_tipsplit.py | released |
-| lane4 | m7-gatefarm2fix1 r1: m7-gatefarm2fix1-r1 (portable code half fix round: MJS preparation job, bootstrap preflight): tools/mjs/portable_code.py, tools/mjs/portable_code_entry.sh, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, docs/commands.md, docs/claims.md | live |
+| lane4 | m7-gatefarm2fix1 r1: m7-gatefarm2fix1-r1 (portable code half fix round: MJS preparation job, bootstrap preflight): tools/mjs/portable_code.py, tools/mjs/portable_code_entry.sh, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, docs/commands.md, docs/claims.md | released |
 
 ## Coordination point: `game_80037534.c`
 
