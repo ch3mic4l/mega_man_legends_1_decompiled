@@ -246,6 +246,83 @@ def test_each_split_half_builds_its_own_expected():
     assert got["code"].count("make expected") == 1 and got["code"][got["code"].index("make expected") + 1] == "pytest (code)"
 
 
+# m7-gatexp1fix1 (gatexp1 review P2 #1): an existing `make expected` (an `--also` line) is normalised to ONE step before the first
+# reader; P3 #2: lint_accepted.py reads expected/ only in its `--baseline ... --tool formlint` census
+FL = ".venv/bin/python tools/formlint.py --range " + B
+ME = ("make expected", "make expected")
+PT = ("pytest", "pytest -q x")
+
+
+def test_review_p2_changed_test_with_also_make_expected():
+    # the reviewer's first command line: a tip gate over a changed test file with --also 'make expected'
+    [(_h, got, body)] = built("tip", ["tests/test_x.py"], ["make expected"])
+    i = got.index("make expected")
+    assert got.count("make expected") == 1 and i < got.index("pytest") and i < got.index(f"make mergetests-range BASE={B}")
+    assert got[i + 1] == "pytest" and got[-1] == f"make mergetests-range BASE={B}"
+    assert "run 'make expected' 'make expected'" in body and "make expected 2>&1 | tail -n 5" not in body
+
+
+def test_review_p2_formlint_then_also_make_expected():
+    # the reviewer's second command line: --also formlint --also 'make expected'
+    [(_h, got, _b)] = built("tip", ["tests/test_x.py"], [FL, "make expected"])
+    i = got.index("make expected")
+    assert got.count("make expected") == 1 and got[i + 1] == "pytest" and got.index(FL) > i
+
+
+@pytest.mark.parametrize("checks,want", [
+    # an existing step after the reader: moved to right before it
+    ([("make check", "c"), PT, ME], [("make check", "c"), ME, PT]),
+    # an existing step already before the reader: kept where it is, not duplicated
+    ([ME, ("make check", "c"), PT], [ME, ("make check", "c"), PT]),
+    # two existing steps (one before, one after): one, the first, kept in place
+    ([("make check", "c"), ME, PT, ("make expected 2>&1 | tail -n 5", "make expected 2>&1 | tail -n 5")],
+     [("make check", "c"), ME, PT]),
+    # two existing steps, both after the reader: one, moved before it
+    ([PT, ME, ME], [ME, PT]),
+    # make options and a pipe still name the expected build
+    ([PT, ("make -j4 expected | tail -n 3", "make -j4 expected | tail -n 3")],
+     [("make -j4 expected | tail -n 3", "make -j4 expected | tail -n 3"), PT]),
+    # no existing step (the neighbouring form gatexp1 supported): the gate's own step right before the first reader
+    ([("make check", "c"), (FL, FL), PT], [("make check", "c"), gate.EXPECTED_STEP, (FL, FL), PT]),
+    # no reader: an existing step stays (deduplicated), none is added
+    ([("make check", "c"), ME, ME], [("make check", "c"), ME]),
+    ([("make check", "c")], [("make check", "c")]),
+    # a compound check is an ordinary check (never dropped as a duplicate); a reader after it still gets its own step
+    ([("make expected && x", "make expected && x"), PT], [("make expected && x", "make expected && x"), gate.EXPECTED_STEP, PT]),
+])
+def test_expected_first_normalises_existing_steps(checks, want):
+    assert gate.expected_first(checks) == want
+
+
+LA = ".venv/bin/python tools/lint_accepted.py"
+
+
+@pytest.mark.parametrize("also,want", [
+    # the reviewer's example and its list-only neighbour: no reader, no build
+    ([f"{LA} --check"], ["make check", f"{LA} --check"]),
+    ([f"{LA} --body-hash src/main/a.c func_1"], ["make check", f"{LA} --body-hash src/main/a.c func_1"]),
+    ([f"{LA} --stale {B}"], ["make check", f"{LA} --stale {B}"]),
+    ([f"{LA} --baseline {R} --check"], ["make check", f"{LA} --baseline {R} --check"]),
+    # the census mode that compiles in the checkout's build: the build right before it
+    ([f"{LA} --baseline {R} --tool formlint --check"], ["make check", "make expected", f"{LA} --baseline {R} --tool formlint --check"]),
+    ([f"{LA} --baseline {R} --tool devicelint --tool formlint -j 4"],
+     ["make check", "make expected", f"{LA} --baseline {R} --tool devicelint --tool formlint -j 4"]),
+])
+def test_lint_accepted_reader_by_mode(also, want):
+    [(_h, got, _b)] = built("commit", also=also)
+    assert got == want
+
+
+@pytest.mark.parametrize("cmd,want", [(f"{LA} --check", False), (f"{LA} --body-hash a.c f", False),
+                                      (f"{LA} --history-key a.c f", False), (f"{LA} --stale x y", False),
+                                      (f"{LA} --baseline x --tool extentlint --rekey", False),
+                                      (f"{LA} --baseline x --tool formlint", True),
+                                      (f"{LA} --baseline x --tool formlint && echo ok", True),
+                                      (FL, True), ("git diff --check a b", False)])
+def test_reads_expected_is_mode_aware(cmd, want):
+    assert gate.reads_expected(cmd) is want
+
+
 @pytest.mark.parametrize("cmd,want", [("tools/diff.py func_1", True), ("make mergetests-range BASE=x", True),
                                       ("git diff --check a b", False), ("make check", False), ("make hygiene", False),
                                       (".venv/bin/python tools/claimslint.py --range a..b", False),

@@ -206,20 +206,43 @@ def pytest_cmd(tests):
 # (an `--also` line too: formlint failed a tip gate 13/14, MJS 261208-194505-8f9ac8, while `make expected` ran inside the pytest
 # check only), and `make mergetests-range` (it runs its test selection with pytest); `make report`/`make progress` build it themselves
 NEEDS_EXPECTED = re.compile(r"(?:^|[\s/;&|(])(?:pytest|(?:formlint|demotecheck|diff|decompile|families|permute|permute_farm|rename"
-                            r"|reportfill|reportlint|progress|next|functriage|retrypool|lint_accepted)\.py)(?=[\s;&|)]|$)"
+                            r"|reportfill|reportlint|progress|next|functriage|retrypool)\.py)(?=[\s;&|)]|$)"
                             r"|\bmake\s+mergetests-range\b")
+# m7-gatexp1fix1 (gatexp1 review P3 #2): lint_accepted.py reads expected/ in one mode only: `--baseline REV ... --tool formlint`
+# (gen_formlint compiles every MATCHING function in the checkout's build, its expected/ objects included). `--check` validates the
+# two lists, `--body-hash`/`--history-key`/`--marker-body-key` read source text and history, `--stale` runs devicelint and
+# extentlint on git text, and `--baseline` without `--tool formlint` runs devicelint, extentlint and fakematch (whose linked-bytes
+# proof builds in its own private archive): none of them is a reader.
+LINT_ACCEPTED_READER = re.compile(r"(?:^|[\s/;&|(])lint_accepted\.py\s+--baseline\s[^;&|]*?--tool\s+formlint(?=[\s;&|)]|$)")
 EXPECTED_STEP = ("make expected", "make expected 2>&1 | tail -n 5")
+# a check that is itself the expected build (the gate's own step, or an `--also 'make expected'`, with make options or a pipe)
+# (a pure build only: a compound `make expected && X` is an ordinary check, never moved or dropped)
+IS_EXPECTED_STEP = re.compile(r"^\s*make\s+(?:-\S+\s+)*expected\s*(?:2>&1\s*)?(?:\|[^;&|]*)?$")
+
+
+def reads_expected(text):
+    """True when the check (its name or command) reads expected/: NEEDS_EXPECTED, or lint_accepted's formlint census."""
+    return bool(NEEDS_EXPECTED.search(text) or LINT_ACCEPTED_READER.search(text))
+
+
+def is_expected_step(name, cmd):
+    return name == EXPECTED_STEP[0] or bool(IS_EXPECTED_STEP.match(cmd))
 
 
 def expected_first(checks):
-    """CHECKS with one `make expected` check inserted right before the first check NEEDS_EXPECTED names (once per job: each half
-    of a split gate is its own clone); unchanged when no check reads expected/ or one already builds it."""
-    if any(n == EXPECTED_STEP[0] for n, _c in checks):
-        return list(checks)
-    for i, (name, cmd) in enumerate(checks):
-        if NEEDS_EXPECTED.search(name) or NEEDS_EXPECTED.search(cmd):
-            return [*checks[:i], EXPECTED_STEP, *checks[i:]]
-    return list(checks)
+    """CHECKS with exactly one `make expected` step before the first check that reads expected/ (once per job: each half of a
+    split gate is its own clone). Existing expected steps (an `--also 'make expected'`) become one (the first, kept as given): it
+    stays where it is when it already precedes every reader, else it moves to right before the first reader (m7-gatexp1fix1,
+    gatexp1 review P2 #1); with no existing one the gate's own step is inserted there. No reader: the checks unchanged but for
+    duplicate expected steps (the first is kept)."""
+    given = [i for i, c in enumerate(checks) if is_expected_step(*c)]
+    rest = [c for i, c in enumerate(checks) if i not in given]
+    reader = next((i for i, (name, cmd) in enumerate(rest) if reads_expected(name) or reads_expected(cmd)), None)
+    step = checks[given[0]] if given else EXPECTED_STEP
+    place = given[0] if given else None  # the first expected step's place among the other checks (none comes before it)
+    if reader is not None and (place is None or place > reader):
+        place = reader
+    return list(rest) if place is None else [*rest[:place], step, *rest[place:]]
 
 
 def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
