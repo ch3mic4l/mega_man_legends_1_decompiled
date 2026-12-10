@@ -378,6 +378,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec162 r1: src/ovl/st06/text_80106618.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec162 section) | released |
 | decomp | m7-subrec162fix1 r1: src/ovl/st06/text_80106618.c (Stg_city_hall_step_scene_player scene view only); docs/naming/st06.md (m7-subrec162 section only) | released |
 | farmhits | m7-subrec167 r1: src/ovl/shl_06/text.c (MATCHING bodies only); docs/naming/shl_06.md (m7-subrec167 r1 append) | released |
+| farmhits | m7-subrec146 r1: m7-subrec146 r1: src/ovl/st12/text_801046B8.c (MATCHING bodies only); docs/naming/st12.md (append m7-subrec146 section) | live |
+| farmhits | m7-subrec152 r1: src/ovl/st06/text_801142A8.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec152 section) | live |
 
 ## Coordination point: `game_80037534.c`
 
