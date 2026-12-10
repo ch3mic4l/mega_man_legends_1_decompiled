@@ -20,7 +20,8 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
           present at REV with pytest (after `make expected`; a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
           ([C7]); -c 4 -m 12G -t 40m.
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h).
-`--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites). `--dry-run` prints the
+`--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites). Its `--brief PATH`
+with a host path is staged into the job (stage_briefs; docs/mjs.md, "Gate jobs"). `--dry-run` prints the
 run.py command line and the job script and submits nothing (no publication either). `--priority N` passes MJS's priority.
 
 Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (its own, or the split snapshot of its split
@@ -108,12 +109,17 @@ def other_tips(current):
     return out
 
 
+def pair(also):
+    """An `--also` item: a command (its own check name) or a (check name, command) pair from stage_briefs()."""
+    return (also, also) if isinstance(also, str) else tuple(also)
+
+
 def steps(kind, task, base, rev, files, tips, also, gone=()):
     """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last. FILES: the range's changed
     paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
     out = [("make check", MAKE_CHECK)]
     if kind == "commit":
-        return out + [(c, c) for c in also]
+        return out + [pair(c) for c in also]
     out += [("make pc-check", "make pc-check 2>&1 | tail -n 30"),
             ("make hygiene", "make hygiene 2>&1 | tail -n 30"),
             ("git diff --check", f"git diff --check {base} {rev}"),
@@ -128,7 +134,7 @@ def steps(kind, task, base, rev, files, tips, also, gone=()):
         out.append(("pytest", f"make expected >/dev/null && {PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"))
     if any(p.startswith(("config/", "tests/")) for p in files):
         out.append(("make mergetests-range", f"make mergetests-range BASE={base} 2>&1 | tail -n 30"))
-    out += [(c, c) for c in also]
+    out += [pair(c) for c in also]
     if kind == "final":
         out += [("make pc-test", "make pc-test 2>&1 | tail -n 40"),
                 ("make pc-san-test", "make pc-san-test 2>&1 | tail -n 40")]
@@ -189,6 +195,62 @@ def split_routes(checks, farm=frozenset()):
         else:
             home.append((name, cmd))
     return home, ([CODE_BUILD, *code] if code else [])
+
+
+# m7-retrotool29 (retro 2026-12-09 #3): a job's clone cannot read a host brief (`--also "tools/protectlint.py ... --brief
+# /home/chris/MML1/.team/<task>-task.md"`: MJS GAP in subrec90 and subrec92). Every `--brief PATH` argument of an `--also` command
+# whose PATH is absolute (or `~/...`) is staged write-once and content-addressed in the verdict store the jobs read
+# (`<store>/briefs/<sha256>.md`, beside the reviewer verdict files and Servbot snapshots: docs/mjs.md), and the argument is
+# rewritten to that copy; the job re-hashes the copy before the check runs. A brief that cannot be staged (missing, unreadable, the
+# store not writable) makes THAT check fail in the job with a `gate: brief not staged:` line, never a silent skip. A relative path
+# (a file inside the clone) is left as it is.
+BRIEF_ARG_RE = re.compile(r"""--brief(=|[ \t]+)('[^']*'|"[^"$`\\]*"|[^\s;&|<>()'"`$]+)""")
+BRIEF_KIND = "briefs"
+
+
+def _unquote(token):
+    return token[1:-1] if token[:1] in ("'", '"') and token[-1:] == token[:1] and len(token) > 1 else token
+
+
+def stage_briefs(also, publish=True, store=None, read=None):
+    """([(check name, command)], [notes]): each `--also` command keeps its own text as its check name; its command has each host
+    `--brief PATH` rewritten to the staged copy. PUBLISH False (a dry run)
+    computes the staged path without writing it. STORE: the verdict store (default verdicts.STORE); READ(path) -> bytes (default:
+    the file's bytes; OSError when it cannot be read). A failure replaces that command with a failing one naming the reason."""
+    import verdicts
+    store = Path(store) if store is not None else verdicts.STORE
+    read = read or (lambda p: Path(p).read_bytes())
+    out, notes = [], []
+    for cmd in also:
+        guards, failed = [], None
+
+        def swap(m):
+            nonlocal failed
+            raw = _unquote(m[2])
+            path = str(Path(raw).expanduser()) if raw.startswith("~") else raw
+            if not path.startswith("/"):
+                return m[0]
+            try:
+                data = read(path)
+                digest = verdicts.sha256(data)
+                staged = store / BRIEF_KIND / (digest + ".md")
+                if publish:
+                    verdicts.write_once(staged, data)
+            except (OSError, verdicts.VerdictError) as e:
+                failed = failed or f"{path}: {e}"
+                return m[0]
+            guards.append(f"printf '%s  %s\\n' {digest} {shlex.quote(str(staged))} | sha256sum -c --quiet - >/dev/null 2>&1 "
+                          f"|| {{ echo {shlex.quote(f'gate: brief not staged: {path}: the staged copy {staged} is missing or changed in the job')}; exit 1; }}")
+            notes.append(f"gate: brief: {path} -> {staged} (sha256 {digest[:12]}{'' if publish else ', dry run: not written'})")
+            return f"--brief{m[1] if m[1] == '=' else ' '}{shlex.quote(str(staged))}"
+        new = BRIEF_ARG_RE.sub(swap, cmd)
+        if failed:
+            line = f"gate: brief not staged: {failed} (this check fails; give a readable brief path)"
+            notes.append(line)
+            out.append((cmd, f"echo {shlex.quote(line)}; exit 1"))
+        else:
+            out.append((cmd, "; ".join(guards + [new]) if guards else cmd))
+    return out, notes
 
 
 def pytest_cmd(tests):
@@ -560,7 +622,10 @@ def main(argv=None):
         tips = other_tips(git("rev-parse", "--abbrev-ref", "HEAD", check=False) or "")
         if not a.dry_run:
             tips = publish_tips(tips)
-    checks = steps(a.kind, a.task, base, sha, files, tips, a.also, gone)
+    also, notes = stage_briefs(a.also, publish=not a.dry_run)
+    for n in notes:
+        print(n)
+    checks = steps(a.kind, a.task, base, sha, files, tips, also, gone)
     halves, why = plan(a.kind, checks, sha, a.route)
     print(why)
     import gateplan
