@@ -14,17 +14,32 @@ typed fields, and their reviews kept sending them back for the same two rules. T
                  this site may change its access type; the fix is to keep the access raw and tagged, never a cast to the field's type on
                  the new access. Only a replaced view whose own signedness is undecidable (plain `char`) keeps the old store waiver: a
                  load of the same field elsewhere in the file that shows the declared signedness (subrec33's `frames`). A BASE field
-                 retyped to the other signedness is `cast-sign` for a word or a store (`retyped`).
+                 retyped to the other signedness is `cast-sign` for a word or a store (`retyped`). The access's type here is its
+                 EFFECTIVE type, as for `sign`: an explicit cast of the access's own width (`(u32)g->f4C` replacing `*(u32 *)(g + 0x4C)`,
+                 f4C s32) is the access's type; a cast to the field's own type changes nothing; a cast of another width is ignored
+                 (m7-subreclint3).
   M33            Every NEW scalar or aggregate field (a member of a record type defined in a changed file that BASE's type of that name, or the
                  same-size type the range removed, lacks at that offset, width and signedness) needs LOADS in at least two DISTINCT functions
                  that name the field: a load at its offset with its width and signedness (any load inside an aggregate), or keep a raw view
                  of it with an explicit cast of that width and signedness (`*(u16 *)((u8 *)r + 0xC0)`, `u16 *p = (u16 *)((u8 *)r + 0xBC); p[2]`).
                  Stores, init clears and repeated reads in one function do not count. Padding (`pad*`, `unk*`, `_*`) is not a field. An
                  aggregate with fewer than two readers whose address is taken (`&r->mat` to a call) is `unproven`, not M33. A reader counts
-                 only when its load's base is the access's ABI parameter register ($a0-$a3); a typed reader whose matching load uses another
-                 base (a local, a parameter moved to $s0) is an unproven reader: when proven + unproven readers reach two but proven ones
-                 alone do not, the field is `unproven`, not M33. Only a `*_SET_*` macro's destination arguments are stores (`SET_DESTS`);
-                 its value arguments are reads; a SET macro the table lacks is `unproven`.
+                 only when its load's base holds the record's ABI parameter ($a0-$a3) at the access's offset from it: the parameter
+                 register itself, or (m7-subreclint3) the parameter moved to a saved register in the entry block (`move $s0,$a0` before
+                 the first branch or in its delay slot, $a0 not written before it, no other write to $s0 before the load and only
+                 `lw $s0,N($sp)` restores after it; `Provenance`); a view local's reader (`G *g = (G *)((u8 *)r + 0x328); g->child0`)
+                 is tied to `r`'s register at 0x328 + the member's offset. A typed reader whose matching load has another base (a local,
+                 a saved register written twice) is an unproven reader: when proven + unproven readers reach two but proven ones alone
+                 do not, the field is `unproven`, not M33. Readers are counted by (source file, function) (m7-subreclint3): the st09
+                 and st1d copies of one function are two readers; output names a reader `dir/file.c:name` when its name is in two files.
+                 Besides typed reads, these count when their PS1 load matches: a kept raw view of the record (the record variable
+                 declared of the type) at the field's offset, width and signedness; a typed read through a cast of a variable of
+                 the record type (`((St17SparkEmitter *)emitter)->anchor`, `emitter` a `StgFx *`) at the same offset, width and
+                 signedness; and either of these, or a typed read, inside a held body: a `#ifdef NON_MATCHING` C body (FUNCTIONAL for the
+                 PC build) over its INCLUDE_ASM function is read by its C text and proven by the original's asm loads (a VERSION_PC-only
+                 body is not read). Files scanned for readers are those that mention the type, named field or not. Only a `*_SET_*`
+                 macro's destination arguments are stores (`SET_DESTS`); its value arguments are reads; a SET macro the table lacks is
+                 `unproven`.
   unproven       An access the lint cannot map to an opcode (no load or store at its offset in the function, a base whose type it cannot
                  read, a non-constant index, a pointer member followed by `->`) is a finding, never a pass (retro 2026-12-07 #3).
 
@@ -41,14 +56,17 @@ Reads TIP's and BASE's text from git (any checkout holding both commits; the wor
 `--build-dir` (default `build/us`: `main.elf`, `ovl/<unit>.elf`), which must be built from TIP: the lint refuses (exit 2) when the
 checkout's HEAD is not TIP. The BASE object is not read: `make check` proves both builds byte-identical to the original, so BASE's
 opcodes at a site are TIP's.
-Layouts: extentlint's TypeDB over the PS1 branch of the headers, with field-list regions expanded (also a region made only of other regions,
-and through comment lines inside a region) and constant-expression dimensions evaluated; a partial record (StgRec) is trusted when its
+Layouts: extentlint's TypeDB over the PS1 branch of the headers and of the checked .c file itself (a file-local record; the headers'
+field-list regions expand inside it too; m7-subreclint3), with field-list regions expanded (also a region made only of other regions,
+and through comment lines inside a region) and constant-expression dimensions evaluated; a type a header and the file both define with
+different layouts has none (`unproven: type T has two layouts`, never a guess); a partial record (StgRec) is trusted when its
 computed size is not larger than the asserted one and every `STATIC_ASSERT(STG_OFF(T, m) == N)` agrees. `--explain-type REV PATH TYPE`
 prints a type's layout or why it has none.
 Output: one line per finding `file:line field +0xOFF opcode rule: detail`, then `subreclint: N finding(s)`. Exit 0 clean, 1 findings,
 2 tool error (usage, git, a missing ELF or symbol). Stdlib only; reuses extentlint's TypeDB/decl reader and tablecheck's ELF reader.
 """
 import argparse
+import copy
 import difflib
 import os
 import re
@@ -92,6 +110,19 @@ ACCEPTED = [  # (form, the self-test case that proves it passes, the negative co
     ("a store over a plain-char view (undecidable): waived by a proving load", "accept_char_view_waived", "neg_char_view_unproven"),
     ("aggregate member", "accept_aggregate", "neg_aggregate_none"),
     ("new field with two distinct reading functions", "accept_m33", "neg_m33_store"),
+    # m7-subreclint3 (subrechdr2 P2): file-local layouts, effective cast types, saved-register provenance, readers by file + function
+    ("a record type defined in the changed .c itself, header regions expanded (`STG_REC_HEAD` in a file-local typedef)",
+     "accept_filelocal", "neg_filelocal_conflict"),
+    ("a same-width cast is the access's type for cast-sign too (`(u32)g->f4C` over `*(u32 *)(g + 0x4C)`, f4C s32)",
+     "accept_cast_effective", "neg_cast_effective_field_type"),
+    ("a reader through the record parameter moved to a saved register in the entry block (`move $s0,$a0`, no other write)",
+     "accept_m33_saved", "neg_m33_saved_rewritten"),
+    ("readers by source file + function: one function in two overlay files is two readers", "accept_m33_two_files",
+     "neg_m33_two_files_one_load"),
+    ("a reader through a view local of the record parameter (`G *g = (G *)((u8 *)r + 0x328); g->child0`, load at view + member)",
+     "accept_m33_view", "neg_m33_view_member_off"),
+    ("a reader through a cast of a record variable (`((Loc *)fx)->anchor`, `fx` of the record type, same offset/width/sign)",
+     "accept_m33_castview", "neg_m33_castview_other_type"),
 ]
 
 
@@ -100,17 +131,93 @@ class ToolError(Exception):
 
 
 class Op:
-    __slots__ = ("addr", "name", "width", "signed", "load", "base", "off")
+    __slots__ = ("addr", "name", "width", "signed", "load", "base", "off", "origin")
 
-    def __init__(self, addr, name, width, signed, load, base, off):
+    def __init__(self, addr, name, width, signed, load, base, off, origin=None):
         self.addr, self.name, self.width, self.signed, self.load, self.base, self.off = addr, name, width, signed, load, base, off
+        self.origin = origin
+
+
+SAVED = set(range(16, 24)) | {30}                        # $s0-$s7, $fp/$s8: kept across calls
+
+
+def gpr_written(w):
+    """The general register instruction `w` writes, else None ($zero writes are None)."""
+    opc, rs, rt, rd, fn = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31, w & 63
+    r = None
+    if opc == 0:
+        if fn not in (0x08, 0x0C, 0x0D, 0x11, 0x13, 0x18, 0x19, 0x1A, 0x1B):   # jr, syscall, break, mthi, mtlo, mult(u), div(u)
+            r = rd
+    elif opc == 1:
+        r = 31 if rt in (0x10, 0x11) else None             # bltzal, bgezal
+    elif opc == 3:
+        r = 31                                             # jal
+    elif 0x08 <= opc <= 0x0F or (opc in LOADS and opc != 0x32):
+        r = rt
+    elif 0x10 <= opc <= 0x13 and rs in (0, 2):
+        r = rt                                             # mfcN, cfcN
+    return r or None
+
+
+def is_branch(w):
+    """A branch or a register jump (control leaves the straight line); `jal`/`jalr` return and are not."""
+    opc, rs, fn = w >> 26, (w >> 21) & 31, w & 63
+    return opc in (1, 2, 4, 5, 6, 7) or (opc == 0 and fn == 0x08) or (0x10 <= opc <= 0x13 and rs == 8)
+
+
+def param_move(w, reg):
+    """K (4..7) when `w` is `move reg, $aK` (addu/add/or with $zero), else None."""
+    opc, rs, rt, rd, fn = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31, w & 63
+    if opc != 0 or fn not in (0x20, 0x21, 0x25) or rd != reg:
+        return None
+    src = rs if rt == 0 else rt if rs == 0 else None
+    return src if src is not None and 4 <= src <= 7 else None
+
+
+class Provenance:
+    """`origin(i, reg)`: the ABI parameter register ($a0-$a3) the base register `reg` of instruction `i` holds, else None (m7-subreclint3).
+    `reg` itself a parameter register: that register (as before). A saved register ($s0-$s7, $fp): proven only when the function's ONE
+    write to it before `i` is `move reg, $aK` in the entry block (before the first branch or in its delay slot, so it dominates every
+    path; $aK not written before it) and every write to it after `i` is a restore `lw reg, N($sp)` (no loop rewrites it). Anything else
+    (another write before `i`, a move past the first branch, a later non-restore write) is None: unproven, never a guess."""
+
+    def __init__(self, words):
+        self.words = words
+        self.first_branch = next((j for j, w in enumerate(words) if is_branch(w)), len(words))
+        self.writes = {}
+        for j, w in enumerate(words):
+            r = gpr_written(w)
+            if r is not None:
+                self.writes.setdefault(r, []).append(j)
+        self.cache = {}
+
+    def origin(self, i, reg):
+        if 4 <= reg <= 7:
+            return reg
+        if reg not in SAVED:
+            return None
+        ws = self.writes.get(reg, [])
+        before = [j for j in ws if j < i]
+        if len(before) != 1 or before[0] > self.first_branch + 1:
+            return None
+        m = before[0]
+        k = param_move(self.words[m], reg)
+        if k is None or any(j < m for j in self.writes.get(k, [])):
+            return None
+        for j in ws:
+            if j > i and not (self.words[j] >> 26 == 0x23 and (self.words[j] >> 21) & 31 == SP):
+                return None
+        return k
 
 
 def decode_ops(code, addr):
-    """The record loads and stores of a function's code (not $sp/$gp based); `lwl` normalised to the word's first byte."""
+    """The record loads and stores of a function's code (not $sp/$gp based); `lwl` normalised to the word's first byte; each op's
+    `origin` is the parameter register its base holds (`Provenance`), else None."""
     out = []
-    for i in range(0, len(code) - 3, 4):
-        w = struct.unpack_from("<I", code, i)[0]
+    words = [struct.unpack_from("<I", code, i)[0] for i in range(0, len(code) - 3, 4)]
+    prov = Provenance(words)
+    for n, w in enumerate(words):
+        i = 4 * n
         opc, rs = w >> 26, (w >> 21) & 31
         imm = w & 0xFFFF
         imm = imm - 0x10000 if imm & 0x8000 else imm
@@ -118,10 +225,10 @@ def decode_ops(code, addr):
             continue
         if opc in LOADS:
             nm, wd, sg = LOADS[opc]
-            out.append(Op(addr + i, nm, wd, sg, True, rs, imm - 3 if nm == "lwl" else imm))
+            out.append(Op(addr + i, nm, wd, sg, True, rs, imm - 3 if nm == "lwl" else imm, prov.origin(n, rs)))
         elif opc in STORES:
             nm, wd = STORES[opc]
-            out.append(Op(addr + i, nm, wd, None, False, rs, imm - 3 if nm == "swl" else imm))
+            out.append(Op(addr + i, nm, wd, None, False, rs, imm - 3 if nm == "swl" else imm, prov.origin(n, rs)))
     return out
 
 
@@ -205,15 +312,31 @@ def ps1_branch(text):
     return "\n".join(out)
 
 
-def expand_fields(text):
+def _blank_comments(text):
+    # comments blanked, but a `\` that ends a line inside a comment stays: a multi-line macro body continues through its comment lines
+    return re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"\\\n|[^\n]", lambda c: c.group(0) if c.group(0) == "\\\n" else " ", m.group(0)),
+                  text, flags=re.S)
+
+
+def field_defs(text):
+    """{name: body} of the multi-line `#define`s of a text's PS1 branch (the field-list region candidates `expand_fields` expands)."""
+    return {m.group(1): m.group(2).replace("\\\n", "\n") for m in fieldmacros.DEF.finditer(ps1_branch(_blank_comments(text)))}
+
+
+_EXPANDED = {}
+_HDB = {}                                                # header texts -> the header-only TypeDB, laid out once per run
+
+
+def expand_fields(text, extra_defs=None):
     """Comments gone, the PS1 branch kept, and every field-list macro use replaced by its body (`fieldmacros`' rule, plus a region made only of
     other regions, `#define STG_REC_HEAD_TAIL STG_REC_010 ...`, which `fieldmacros.expand` leaves alone), array dimensions that are a constant
-    expression (`[0x40 - 0x2C]`) evaluated."""
-    # comments blanked, but a `\` that ends a line inside a comment stays: a multi-line macro body continues through its comment lines
-    s = re.sub(r"/\*.*?\*/|//[^\n]*", lambda m: re.sub(r"\\\n|[^\n]", lambda c: c.group(0) if c.group(0) == "\\\n" else " ", m.group(0)),
-               text, flags=re.S)
-    s = ps1_branch(s)
-    defs = {m.group(1): m.group(2).replace("\\\n", "\n") for m in fieldmacros.DEF.finditer(s)}
+    expression (`[0x40 - 0x2C]`) evaluated. `extra_defs` (`field_defs` of the headers) are the regions a .c file uses but does not define
+    (m7-subreclint3: a file-local record `typedef struct { STG_REC_HEAD ... } St05Kind9Rec;`); the file's own `#define`s win."""
+    if extra_defs is None and text in _EXPANDED:
+        return _EXPANDED[text]
+    s = ps1_branch(_blank_comments(text))
+    defs = dict(extra_defs or {})
+    defs.update({m.group(1): m.group(2).replace("\\\n", "\n") for m in fieldmacros.DEF.finditer(s)})
     fields = {k for k, b in defs.items() if ";" in b}
     grew = True
     while grew:
@@ -239,7 +362,10 @@ def expand_fields(text):
             return "[%d]" % eval(re.sub(r"(?<![/])/(?!/)", "//", re.sub(r"[uUlL]+\b", "", e)), {"__builtins__": {}}, {})
         except Exception:
             return m.group(0)
-    return re.sub(r"\[([0-9a-fA-FxX\s+\-*/()uUlL]+)\]", dim, s)
+    out = re.sub(r"\[([0-9a-fA-FxX\s+\-*/()uUlL]+)\]", dim, s)
+    if extra_defs is None:
+        _EXPANDED[text] = out
+    return out
 
 
 OFF_ASSERT = re.compile(r"\bSTATIC_ASSERT\s*\(\s*(?:STG_OFF|offsetof|__builtin_offsetof)\s*\(\s*(\w+)\s*,\s*([\w.]+)\s*\)\s*==\s*("
@@ -250,18 +376,41 @@ def typedb(header_texts, file_text):
     """extentlint's TypeDB over the PS1 layout. A type whose computed size disagrees with its asserted size (`bad`) is trusted again when the
     computed size is not larger and every `STATIC_ASSERT(STG_OFF(T, m) == N)` of it agrees (a partial record such as StgRec lays out its known
     prefix); `checked` counts those offset asserts. The object check still has to find an opcode at every offset it uses."""
-    db = extentlint.TypeDB()
-    texts = [expand_fields(t) for t in header_texts] + [expand_fields(file_text)]
-    for _ in range(2):                                   # a second pass lays out the types that use a later header's type
-        for t in texts[:-1]:
-            db.add_text(t)
+    key = tuple(map(id, header_texts))
+    cached = _HDB.get(key)
+    if cached is None or len(cached[0]) != len(header_texts) or any(a is not b for a, b in zip(cached[0], header_texts)):
+        hdb = extentlint.TypeDB()
+        hdefs = {}
+        for t in header_texts:
+            hdefs.update(field_defs(t))
+        htexts = [expand_fields(t) for t in header_texts]
+        for _ in range(2):                               # a second pass lays out the types that use a later header's type
+            for t in htexts:
+                hdb.add_text(t)
+        header_layouts = {n: (r["size"], r.get("bad"), dict(r["members"])) for n, r in hdb.t.items()}
+        cached = _HDB[key] = (list(header_texts), hdb, hdefs, htexts, header_layouts)
+    _, hdb, hdefs, htexts, header_layouts = cached
+    db = copy.deepcopy(hdb)
+    texts = htexts + [expand_fields(file_text, hdefs)]
     db.add_text(texts[-1])
+    # a record defined in a header AND in the file with another layout: neither is trusted (m7-subreclint3: `unproven`, never a guess)
+    db.conflict = set()
+    for m in re.finditer(r"\btypedef\s+(?:struct|union)(?:\s+\w+)?\s*\{", texts[-1]):
+        close = extentlint._bclose(texts[-1], m.end() - 1)
+        nm = re.match(r"\s*(\w+)\s*;", texts[-1][close + 1:]) if close >= 0 else None
+        if not nm or nm.group(1) not in header_layouts:
+            continue
+        rec = db.t.get(nm.group(1))
+        if rec is None or (rec["size"], rec.get("bad"), rec["members"]) != header_layouts[nm.group(1)]:
+            db.conflict.add(nm.group(1))
+            if rec is not None:
+                rec["bad"] = True
     asserts = {}
     for t in texts:
         for m in OFF_ASSERT.finditer(t):
             asserts.setdefault(m.group(1), []).append((m.group(2), int(m.group(3), 0)))
     for name, rec in db.t.items():
-        if not rec.get("bad"):
+        if not rec.get("bad") or name in db.conflict:
             continue
         computed = next((c for n, c, a in reversed(db.mismatch) if n == name), None)
         if computed is None or computed > rec["size"]:
@@ -413,7 +562,7 @@ def num(s):
 
 class Access:
     __slots__ = ("key", "path", "tname", "member", "off", "width", "signed", "aggregate", "size", "cast", "macro", "view", "line", "why",
-                 "raw", "owner", "store", "base", "offs", "rmw", "register")
+                 "raw", "owner", "store", "base", "offs", "rmw", "register", "abs_off")
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -465,6 +614,8 @@ class Func:
             if k > 0 and op == "->":
                 return f"pointer member followed by -> ({path})"
             rec = self.db.t.get(ty)
+            if ty in getattr(self.db, "conflict", ()):
+                return f"type {ty} has two layouts (a header's and this file's differ)"
             if rec is None or rec.get("bad"):
                 return f"type {ty} has no layout"
             mem = rec["members"].get(name)
@@ -549,7 +700,7 @@ class Func:
             voff = off if view is None else view + off
             out.append(Access(key=f"{vbase}:{voff:#x}:{w}:{sg}:{cast}:{'rw' if rmw else 's' if store else 'l'}", store=store, base=base, path=path, tname=tname, member=member, off=off, width=w, signed=sg,
                               aggregate=agg, size=size, cast=cast, macro=in_macro, view=view, line=line_no, raw=False, owner=owner,
-                              rmw=rmw, register=self.registers.get(base)))
+                              rmw=rmw, register=self.registers.get(base if view is None else self.raw_base(base)), abs_off=voff))
         if with_raw:
             for pat in RAW:
                 for m in pat.finditer(line):
@@ -558,7 +709,8 @@ class Func:
                         store = re.match(r"\s*=(?!=)", line[m.end():]) is not None
                         out.append(Access(key=f"raw:{m.group(1)}:{m.group(2)}+{num(m.group(3)):#x}", path=m.group(0), off=num(m.group(3)),
                                           width=w, signed=sg, line=line_no, raw=True, aggregate=False, store=store,
-                                          base=m.group(2), owner=self.types.get(m.group(2)), register=self.registers.get(m.group(2))))
+                                          base=m.group(2), owner=self.types.get(m.group(2)), register=self.registers.get(m.group(2)),
+                                          abs_off=num(m.group(3))))
             for v, (ty, base_off) in self.scalar_views.items():
                 for m in re.finditer(r"(?<![\w.>])" + re.escape(v) + r"\s*\[\s*(" + NUM + r")\s*\]", line):
                     w, sg = SCALAR[ty][0], raw_sign(ty)
@@ -566,7 +718,8 @@ class Func:
                     store = re.match(r"\s*=(?!=)", line[m.end():]) is not None
                     out.append(Access(key=f"raw:{ty}:{v}[{k:#x}]", path=m.group(0), off=base_off + k, offs=(k, base_off + k), width=w, signed=sg,
                                       line=line_no, raw=True, aggregate=False, store=store, base=self.raw_base(v),
-                                      owner=self.types.get(self.raw_base(v)), register=self.registers.get(self.raw_base(v))))
+                                      owner=self.types.get(self.raw_base(v)), register=self.registers.get(self.raw_base(v)),
+                                      abs_off=base_off + k))
             for m in RAW_INDEX.finditer(line):
                 if m.group(3) in self.scalar_views:
                     continue
@@ -690,13 +843,23 @@ def check_access(a, ops, others):
     return None
 
 
+def effective_signed(x):
+    """The signedness the access is read with: an explicit cast of the access's own width (`(u16)r->f04` on an s16 field) is its type,
+    the same rule `sign` uses (check_access); a cast of another width leaves the declared type (m7-subreclint3)."""
+    if x.cast in SCALAR and SCALAR[x.cast][0] == x.width:
+        return SCALAR[x.cast][1]
+    return x.signed
+
+
 def replaced_view_sign(x, base_raw, proven):
     """(opcode, detail) of a `cast-sign` finding for the typed access `x` over the BASE raw views `base_raw` of its function, else None.
-    `proven()` says whether a load of x's field elsewhere in the file shows its declared signedness."""
+    `proven()` says whether a load of x's field elsewhere in the file shows its declared signedness. x's type is its effective type
+    (`effective_signed`): `(u32)g->f4C` replacing `*(u32 *)(g + 0x4C)` keeps the view's signedness although f4C is s32."""
     paired = [y for y in base_raw if y.off in candidates(x) and y.width == x.width and not y.why]
     decided = [y for y in paired if y.signed is not None]
-    name = SIGNED_NAME[(x.width, x.signed)]
-    if decided and not any(y.signed == x.signed for y in decided):
+    sg = effective_signed(x)
+    name = SIGNED_NAME[(x.width, sg)] + (f" (cast; field {SIGNED_NAME[(x.width, x.signed)]})" if sg != x.signed else "")
+    if decided and not any(y.signed == sg for y in decided):
         # strict (retrotool28, subrec79 #1): the replaced view states a signedness and the field declares the other one; for loads and
         # stores alike, no waiver (a load of the field elsewhere proves the FIELD's type, not that this site may change its access)
         op = "lw" if x.width == 4 else ("sb" if x.width == 1 else "sh") if x.store else "-"
@@ -818,7 +981,7 @@ def range_findings(git, base, tip, objects, out):
                 if x.aggregate or x.signed is None:
                     continue
                 prior = prior_access(x)
-                if retyped(x) and prior.width == x.width and prior.signed != x.signed and (x.width == 4 or x.store):
+                if retyped(x) and prior.width == x.width and prior.signed != effective_signed(x) and (x.width == 4 or x.store):
                     emit(path, x.line, x.path, x.off, "lw" if x.width == 4 else "-", "cast-sign",
                          f"declared {SIGNED_NAME[(x.width, x.signed)]}, BASE field was {SIGNED_NAME.get((prior.width, prior.signed))}")
                 r = replaced_view_sign(x, base_raw, lambda: x.owner and proven_sign(path, x))
@@ -857,44 +1020,81 @@ def range_findings(git, base, tip, objects, out):
                     continue                                       # the slot existed (a rename or an unchanged member): not new
                 readers, addressed, unproven = m33_readers(git, tip, tname, mname, moff, msz, sg, mcnt or mty not in SCALAR, path, objects,
                                                            headers[tip])
+                every = readers | addressed | unproven
                 if len(readers) < 2 and len(readers) + len(unproven) >= 2:
                     emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, "-", "unproven",
-                         f"{len(readers)} proven reading function(s) ({', '.join(sorted(readers)) or 'none'}); {len(unproven)} reader(s) whose "
-                         f"object loads cannot be tied to the record: {', '.join(sorted(unproven))}")
+                         f"{len(readers)} proven reading function(s) ({', '.join(reader_names(readers, every)) or 'none'}); {len(unproven)} reader(s) whose "
+                         f"object loads cannot be tied to the record: {', '.join(reader_names(unproven, every))}")
                 elif len(readers) < 2 and addressed:
                     emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, "-", "unproven",
-                         f"{len(readers)} reading function(s) ({', '.join(sorted(readers)) or 'none'}); its address is taken in "
-                         f"{', '.join(sorted(addressed))}: reads through the address are not visible")
+                         f"{len(readers)} reading function(s) ({', '.join(reader_names(readers, every)) or 'none'}); its address is taken in "
+                         f"{', '.join(reader_names(addressed, every))}: reads through the address are not visible")
                 elif len(readers) < 2:
                     op = {1: "lb/lbu", 2: "lh/lhu", 4: "lw"}.get(msz, "load")
                     if sg is not None and msz < 4:
                         op = LOADS[[k for k, v in LOADS.items() if v[1] == msz and v[2] == sg][0]][0]
                     emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, op, "M33",
-                         f"{len(readers)} reading function(s) ({', '.join(sorted(readers)) or 'none'}); two distinct readers needed")
+                         f"{len(readers)} reading function(s) ({', '.join(reader_names(readers, every)) or 'none'}); two distinct readers needed")
     out.extend(dict.fromkeys(findings))
 
 
+def reader_id(path, name):
+    """A reader's identity: its source file and function (m7-subreclint3): the st09 and st1d copies of one function are two readers,
+    one source file's function is one however many overlays its object lands in."""
+    return (path, name)
+
+
+def reader_names(ids, context=None):
+    """Sorted display names: the bare function name, `<dir>/<file>:name` when one name comes from two files of `context` (default `ids`)."""
+    count = {}
+    for _, n in set(context or ids):
+        count[n] = count.get(n, 0) + 1
+    return sorted(n if count[n] == 1 else "/".join(p.split("/")[-2:]) + ":" + n for p, n in ids)
+
+
+def m33_hit(x, f, tname, mname, moff, msz, sg, aggregate, named):
+    """How the access `x` of function `f` reads `tname.mname`: "typed" (a typed read of the member), "view" (a kept raw view of the
+    record at the field's offset, width and signedness, or a typed read through a cast of a record variable,
+    `((St17SparkEmitter *)emitter)->anchor` with `emitter` a `StgFx *`, at the same offset, width and signedness), else None."""
+    if x.why or x.store:
+        return None
+    if named and not x.raw and x.owner == tname and x.member == mname:
+        return "typed"
+    if aggregate:
+        return None
+    if x.raw and x.owner == tname and moff in candidates(x) and x.width == msz and x.signed == sg:
+        return "view"
+    if (not x.raw and x.view is None and x.owner != tname and f.types.get(x.base) == tname and x.abs_off == moff and x.width == msz
+            and not x.aggregate and effective_signed(x) == sg):
+        return "view"
+    return None
+
+
 def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects, tip_headers):
-    """(readers, addressed, unproven): the distinct functions that read `tname.mname` (a typed access that is not a pure store, or a kept raw
-    view with an explicit cast at the same offset, width and signedness) and whose object code holds that load through the access's ABI
-    parameter register; the functions that take its address; the functions with a typed read and a matching load whose base register
-    cannot be tied to the record (a local or a parameter moved to a saved register: not proven, not absent)."""
+    """(readers, addressed, unproven): the distinct readers (`reader_id`: source file + function) of `tname.mname` (`m33_hit`: a typed
+    read, a kept raw view or a cast view of the record at its offset, width and signedness) whose object code holds the matching load
+    at the access's offset from the record's ABI parameter register: the parameter itself, a view local's record parameter (offset =
+    the view's + the member's), or the parameter moved to a saved register in the entry block (`Provenance`); the readers that take its
+    address; the typed readers with a matching load whose base cannot be tied to the record (a local, a pointer loaded from memory, a
+    saved register written more than once: not proven, not absent). Held bodies count like any other: a `#ifdef NON_MATCHING` C body
+    (FUNCTIONAL for the PC build) over its INCLUDE_ASM function is read by its C text and proven by the original's asm loads; the
+    C text of a body only the PC build compiles (VERSION_PC) is not read. Files are those that mention `tname` (a kept raw reader
+    need not name the field)."""
     files = [path] if path.endswith(".c") else [p for p in git.ls(tip, "src") if p.endswith(".c") and not p.startswith("src/pc/")]
     readers, addressed, unproven = set(), set(), set()
     addr = re.compile(r"&\s*\(?\s*(?:\(\s*\w+\s*\*\s*\)\s*)?\w+\s*\)?\s*(?:(?:->|\.)\s*\w+\s*)*(?:->|\.)\s*" + re.escape(mname) + r"\b(?!\s*[\[.])")
     for p in files:
         text = git.show(tip, p)
-        if text is None or (p != path and (tname not in text or not re.search(r"\b" + re.escape(mname) + r"\b", text))):
+        if text is None or (p != path and not re.search(r"\b" + re.escape(tname) + r"\b", text)):
             continue
         db = typedb(list(tip_headers.values()), text)
         fobj = objects.funcs(p)
-        for name, f in functions_with_headers(text, db, tip_headers).items():
+        for name, f in functions_with_headers(ps1_branch(text), db, tip_headers).items():
+            rid = reader_id(p, name)
             named = re.search(r"\b" + re.escape(mname) + r"\b", f.text) is not None
             if named and addr.search(strip(f.text)) and tname in f.text:
-                addressed.add(name)
-            hits = [x for x in f.all_accesses() if not x.why and not x.store and (
-                (named and not x.raw and x.owner == tname and x.member == mname)
-                or (x.raw and x.owner == tname and not aggregate and moff in candidates(x) and x.width == msz and x.signed == sg))]
+                addressed.add(rid)
+            hits = [x for x in f.all_accesses() if m33_hit(x, f, tname, mname, moff, msz, sg, aggregate, named)]
             if not hits or fobj is None or name not in fobj:
                 continue
             for x in hits:
@@ -904,18 +1104,20 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
                         continue
                     if aggregate:
                         ok = any(c <= o.off < c + msz for c in offs)
+                        tied = x.abs_off is not None and x.abs_off <= o.off < x.abs_off + msz
                     else:
                         ok = o.off in offs and o.width == msz and (o.signed is None or sg is None or o.signed == sg)
+                        tied = o.off == x.abs_off
                     if not ok:
                         continue
-                    if x.register is not None and o.base == x.register:
-                        readers.add(name)
+                    if x.register is not None and o.origin == x.register and tied:
+                        readers.add(rid)
                         break
                     if not x.raw:
-                        # a typed reader whose matching load's base is not its ABI register (a local, a parameter moved to
-                        # $s0 in a non-leaf function): neither a proven reader nor proven absent
-                        unproven.add(name)
-                if name in readers:
+                        # a typed reader whose matching load's base cannot be tied to its record parameter: neither a proven reader
+                        # nor proven absent
+                        unproven.add(rid)
+                if rid in readers:
                     break
     return readers, addressed, unproven - readers
 
@@ -1015,14 +1217,102 @@ def selftest():
         bad.append("accept_m33: want 2 readers")
     if len(readers(["r2", "s1"])) != 1:
         bad.append("neg_m33_store: want 1 reader (store and repeat do not count)")
+    done = {"accept_m33", "neg_m33_store"}
+    bad += _selftest_subreclint3(db, done)
     names = {c for _, a, b in ACCEPTED for c in (a, b)}
-    missing = [n for n in names if n not in cases and n not in ("accept_m33", "neg_m33_store")]
+    missing = [n for n in names if n not in cases and n not in done]
     if missing:
         bad.append(f"ACCEPTED cases without a test: {missing}")
     for b in bad:
         print("selftest FAIL " + b)
-    print(f"subreclint selftest: {len(cases) + 2 - len(bad)} pass, {len(bad)} fail")
+    print(f"subreclint selftest: {len(cases) + len(done) - len(bad)} pass, {len(bad)} fail")
     return 1 if bad else 0
+
+
+def _word(op, rs=0, rt=0, rd=0, fn=0, imm=0):
+    return struct.pack("<I", (op << 26) | (rs << 21) | (rt << 16) | (rd << 11) | fn | (imm & 0xFFFF))
+
+
+MOVE_S0_A0 = _word(0, rs=4, rd=16, fn=0x21)                                  # addu $s0, $a0, $zero
+NOP = _word(0)
+JAL = _word(3)                                                               # jal (a call: $s0 survives it)
+BEQ = _word(4, rs=2, imm=2)                                                  # beq $v0, $zero, +2
+ADDIU_S0 = _word(9, rs=16, rt=16, imm=4)                                     # addiu $s0, $s0, 4
+RESTORE_S0 = _word(0x23, rs=SP, rt=16, imm=0x10)                             # lw $s0, 0x10($sp)
+
+
+class _SelfGit:
+    def __init__(self, files):
+        self.files = files
+
+    def show(self, rev, path):
+        return self.files.get(path)
+
+    def ls(self, rev, *paths):
+        return sorted(p for p in self.files if any(p.startswith(x) for x in paths))
+
+
+class _SelfObjects:
+    def __init__(self, table):
+        self.table = {p: {n: decode_ops(code, 0) for n, code in fs.items()} for p, fs in table.items()}
+
+    def funcs(self, path):
+        return self.table.get(path)
+
+
+def _selftest_subreclint3(db, done):
+    """The m7-subreclint3 accept paths and their near misses (synthetic text and opcodes only)."""
+    bad = []
+    hdr = ("#define REC_HEAD \\\n    u8 kind; \\\n    u8 f1; \\\n    s16 cnt;\n"
+           "typedef struct {\n    REC_HEAD\n    s32 w4;\n} HRec;\nPS1_LAYOUT(HRec, 8);\n"
+           )
+    local = "typedef struct {\n    REC_HEAD\n    u8 pad4[4];\n    u32 link;\n} Loc;\nPS1_LAYOUT(Loc, 0xC);\n"
+    ldb = typedb([hdr], local)
+    f = Func("f", "void f(Loc *r) {\n    g(r->link);\n}", 1, ldb)
+    acc = [x for x in f.all_accesses() if not x.raw]
+    if not (len(acc) == 1 and not acc[0].why and acc[0].off == 8):
+        bad.append(f"accept_filelocal: want Loc.link at 0x8, got {[(x.why, x.off) for x in acc]}")
+    cdb = typedb([hdr], "typedef struct {\n    u8 kind;\n    u8 pad1[7];\n} HRec;\nPS1_LAYOUT(HRec, 8);\n")
+    f = Func("f", "void f(HRec *r) {\n    g(r->w4);\n}", 1, cdb)
+    acc = [x for x in f.all_accesses() if not x.raw]
+    if not (len(acc) == 1 and acc[0].why and "two layouts" in acc[0].why):
+        bad.append(f"neg_filelocal_conflict: want unproven (two layouts), got {[x.why for x in acc]}")
+    # effective cast type: (u32) over an s32 field replacing a u32 view is no cast-sign; a cast to the field's type (s32) is
+    view = [Access(off=8, width=4, signed=False, raw=True, path="*(u32 *)((u8 *)r + 8)")]
+    for name, text, want in (("accept_cast_effective", "void f(Rec *r) {\n    g((u32)r->w8);\n}", False),
+                             ("neg_cast_effective_field_type", "void f(Rec *r) {\n    g((s32)r->w8);\n}", True)):
+        x = [a for a in Func("f", text, 1, db).all_accesses() if not a.raw][0]
+        if bool(replaced_view_sign(x, view, lambda: False)) != want:
+            bad.append(f"{name}: want cast-sign {want}")
+    # M33 readers: saved-register provenance, file + function identity, view locals, cast views
+    lh = lambda off, base=4: _enc("lh", 2, base, off)                         # noqa: E731
+    nr = "typedef struct { s16 cnt; s16 val; } NewRec;\n"
+    two = "void a(NewRec *r) {\n    h();\n    g(r->val);\n}\nvoid b(NewRec *r) {\n    h();\n    g(r->val);\n}\n"
+    m33 = [
+        ("accept_m33_saved", {"src/ovl/zz/n.c": nr + two},
+         {"src/ovl/zz/n.c": {"a": MOVE_S0_A0 + JAL + lh(2, 16) + RESTORE_S0, "b": MOVE_S0_A0 + BEQ + lh(2, 16)}}, 2),
+        ("neg_m33_saved_rewritten", {"src/ovl/zz/n.c": nr + two},
+         {"src/ovl/zz/n.c": {"a": MOVE_S0_A0 + ADDIU_S0 + lh(2, 16), "b": BEQ + NOP + MOVE_S0_A0 + lh(2, 16)}}, 0),
+        ("accept_m33_two_files", {"src/ovl/zz/n.c": nr + two.split("void b")[0], "src/ovl/yy/n.c": nr + two.split("void b")[0]},
+         {"src/ovl/zz/n.c": {"a": lh(2)}, "src/ovl/yy/n.c": {"a": lh(2)}}, 2),
+        ("neg_m33_two_files_one_load", {"src/ovl/zz/n.c": nr + two.split("void b")[0], "src/ovl/yy/n.c": nr + two.split("void b")[0]},
+         {"src/ovl/zz/n.c": {"a": lh(2)}, "src/ovl/yy/n.c": {"a": lh(0x10)}}, 1),
+    ]
+    vtext = ("void a(u8 *r) {\n    NewRec *v = (NewRec *)((u8 *)r + 0x20);\n    g(v->val);\n}\n"
+             "void b(u8 *r) {\n    NewRec *v = (NewRec *)((u8 *)r + 0x20);\n    g(v->val);\n}\n")
+    m33 += [("accept_m33_view", {"src/ovl/zz/n.c": nr + vtext}, {"src/ovl/zz/n.c": {"a": lh(0x22), "b": MOVE_S0_A0 + lh(0x22, 16)}}, 2),
+            ("neg_m33_view_member_off", {"src/ovl/zz/n.c": nr + vtext}, {"src/ovl/zz/n.c": {"a": lh(0x22), "b": lh(2)}}, 1)]
+    ctext = ("typedef struct { u8 pad0[2]; s16 val; } Cast;\n"
+             "void a(NewRec *fx) {\n    g(((Cast *)fx)->val);\n}\nvoid b(%s *fx) {\n    g(((Cast *)fx)->val);\n}\n")
+    m33 += [("accept_m33_castview", {"src/ovl/zz/n.c": nr + ctext % "NewRec"}, {"src/ovl/zz/n.c": {"a": lh(2), "b": lh(2)}}, 2),
+            ("neg_m33_castview_other_type", {"src/ovl/zz/n.c": nr + ctext % "u8"}, {"src/ovl/zz/n.c": {"a": lh(2), "b": lh(2)}}, 1)]
+    for name, files, table, want in m33:
+        r, _, _ = m33_readers(_SelfGit(files), "TIP", "NewRec", "val", 2, 2, True, False, "include/n.h", _SelfObjects(table), {})
+        if len(r) != want:
+            bad.append(f"{name}: want {want} proven reader(s), got {reader_names(r)}")
+    done.update(n for n, *_ in m33)
+    done.update(("accept_filelocal", "neg_filelocal_conflict", "accept_cast_effective", "neg_cast_effective_field_type"))
+    return bad
 
 
 def explain_type(git, rev, path, tname):
@@ -1031,6 +1321,9 @@ def explain_type(git, rev, path, tname):
     text = git.show(rev, path) or "" if path else ""
     db = typedb(headers, text)
     rec = db.t.get(tname)
+    if tname in db.conflict:
+        print(f"{tname}: two layouts: a header and {path} define it differently (unproven)")
+        return 1
     if rec is not None:
         print(f"{tname}: size {rec['size']:#x}" + (" BAD (computed size disagrees with its assert)" if rec.get("bad") else "")
               + f", {len(rec['members'])} member(s)" + (" partial" if tname in db.partial else ""))
