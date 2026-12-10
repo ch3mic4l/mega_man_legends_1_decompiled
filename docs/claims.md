@@ -263,7 +263,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subrec80 r1: src/ovl/st05/text_80116F7C.c (MATCHING bodies only, subrec typing; reopened for the b901f59eff repair and the tip extentlint/subreclint fixes), docs/naming/st05.md (its section); local test: lane tip (orchestrator) | released 2026-12-09: `src/ovl/st05/text_80116F7C.c` `PS1-layout` 50 -> 35 across 5 MATCHING functions; no new types (`StgRec`, `StgMove`, `St05Obj`, `St05Sub` reused; `St05YawStep` tried and dropped); `docs/naming/st05.md` section; local test: lane tip (orchestrator) |
 | lane3 | m7-commitred1 r1: tools/commitorder.py, tests/test_commitorder.py, docs/lane-rules.md ([C1] commitorder sentence), docs/commands/reports.md (commitorder row); local test: lane tip (orchestrator) | released |
 | lane3 | m7-gateroute1 r1: tools/mjs/gate.py, tests/test_gatecode.py, tests/test_gate*.py, docs/mjs.md "Gate routing" (one sentence); local test: lane tip (orchestrator); tools/mjs/tip_test.py, tests/test_tipsplit.py | released |
-| swfix | m7-subrec118 r1: `docs/claims.md` (own row), `src/ovl/st17/text_80105A0C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `2d7815adac`), `docs/naming/st17.md` (one new section at its end) | live |
+| swfix | m7-subrec118 r1: `docs/claims.md` (own row), `src/ovl/st17/text_80105A0C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `2d7815adac`), `docs/naming/st17.md` (one new section at its end) | released |
 
 ## Coordination point: `game_80037534.c`
 
