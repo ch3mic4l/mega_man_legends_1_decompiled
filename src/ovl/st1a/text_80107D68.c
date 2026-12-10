@@ -349,46 +349,46 @@ void Stg_actor_hops_back(StgRec *rec) {
         rec->state = 1;
         rec->anim_id = 7;
         rec->vel_x = -0x10;
-        *(s16 *)(grp + 4) = St1a_backward_hop_steps[0]; /* PS1-layout */
+        ((StgGrp328 *)grp)->f04 = St1a_backward_hop_steps[0];
         flags = *(u16 *)grp;
-        *(s16 *)(grp + 8) = 0; /* PS1-layout */
+        ((StgGrp328 *)grp)->f08 = 0;
         *(u16 *)grp = flags & 0xFFF7;
         if (rec->f6E <= 0) {
             *(u16 *)grp = flags & 0xFFF3;
         }
     case 1:
-        if (*(s16 *)(grp + 4) < 0) { /* PS1-layout */
+        if (((StgGrp328 *)grp)->f04 < 0) {
             rec->state = 2;
         }
     case 2:
         count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
-        *(s16 *)(grp + 4) = count; /* PS1-layout */
+        ((StgGrp328 *)grp)->f04 = count;
         step = St1a_back_hop_vertical_steps[rec->f0B] - count;
         rec->vel_y = step * 8;
         func_8002FEA4((u8 *)rec, rec->vel_x * 16, rec->vel_y * 16, 0);
         hit = func_8004B414((u8 *)rec);
-        *(s32 *)(grp + 0x48) = hit; /* PS1-layout */
+        ((StgGrp328 *)grp)->f48 = hit;
         if (hit == 0) {
             return;
         }
         if (hit & 0xF00) {
             rec->vel_x = 0;
         }
-        if (*(s32 *)(grp + 0x48) & 0x1000) { /* PS1-layout */
+        if (((StgGrp328 *)grp)->f48 & 0x1000) {
             func_8001A050(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
                 rec->state = 1;
                 rec->vel_x = -0x10;
                 rec->anim_id += 1;
-                *(s16 *)(grp + 4) = St1a_backward_hop_steps[rec->f0B]; /* PS1-layout */
+                ((StgGrp328 *)grp)->f04 = St1a_backward_hop_steps[rec->f0B];
                 *(u16 *)grp |= 8;
             } else if (rec->f6E <= 0) {
                 *(u16 *)grp |= 1;
             } else {
                 rec->state = 3;
                 rec->anim_id = 0x11;
-                *(s16 *)(grp + 4) = 0x12; /* PS1-layout */
+                ((StgGrp328 *)grp)->f04 = 0x12;
             }
         }
         break;
@@ -399,7 +399,7 @@ void Stg_actor_hops_back(StgRec *rec) {
             return;
         }
         *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80); /* PS1-layout */
-        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF; /* PS1-layout */
+        rec->f56 = (rec->f56 + ((StgGrp328 *)grp)->f44) & 0xFFF;
         break;
     }
 }
