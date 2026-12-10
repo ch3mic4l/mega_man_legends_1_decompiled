@@ -444,11 +444,11 @@ void Stg_area_handler_run(void) {
  * (0xB00, 0, 0x900) for the node keyed 0xE0100 (Stage_idx_swap_node) and marks the step 0xFF (done). */
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     s16 point[3];
-    u8 *spawned;
+    StgRec *spawned;
 
     if (area->f04 == 0) {
-        spawned = Scene_spawn_record(St0c_area0_spawn_record);
-        spawned[6] &= 0xDF; /* PS1-layout */
+        spawned = (StgRec *)Scene_spawn_record(St0c_area0_spawn_record);
+        spawned->f06 &= 0xDF;
         point[0] = 0xB00;
         point[1] = 0;
         point[2] = 0x900;
