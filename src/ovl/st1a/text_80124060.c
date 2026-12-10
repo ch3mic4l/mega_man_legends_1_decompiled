@@ -288,12 +288,11 @@ void Stg_watch_update(StgRec *rec) {
  * (u8)hdr->h2, the byte at +0x1D = (u8)hdr->h0, f08 = 1.
  * Slot 2 of the watch record's state table St1a_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
 void Stg_watch_spawn_list(StgRec *record) {
-    /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
-    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, *(u32 *)((u8 *)record + 0x18)); /* PS1-layout: a word inside pos */
+    StgWatchArea *w = (StgWatchArea *)((u8 *)record + 0x14); /* PS1-layout */
+    StgSpawnHdr *hdr = PS1_P(StgSpawnHdr, w->current);
     StgSpawnEnt *e = PS1_P(StgSpawnEnt, hdr->list);
     u8 *pair = St1a_watch_spawn_pairs;
-    u8 *w = (u8 *)record + 0x14;
 
     if (e->id != -1) {
         do {
@@ -371,9 +370,9 @@ void Stg_watch_spawn_list(StgRec *record) {
     *(s8 *)pair = -1;
     pair[1] = 0xFF;
     PS1_ORDER();
-    w[8] = hdr->h2; /* PS1-layout: record +0x1C: the byte at the start of f1C */
+    ((u8 *)w)[8] = hdr->h2; /* PS1-layout: record +0x1C: the byte at the start of f1C */
     PS1_ORDER();
-    w[9] = hdr->h0; /* PS1-layout: record +0x1D: a byte inside f1C */
+    ((u8 *)w)[9] = hdr->h0; /* PS1-layout: record +0x1D: a byte inside f1C */
     record->f08 = 1;
 }
 
@@ -813,7 +812,7 @@ void Stg_object_matrix_step(ObjHdr *header) {
     switch (record->f08) {
     case 0:
         record->f00 |= 6;
-        func_8002F9C4((u8 *)record, (u8 *)record + 3 /* PS1-layout */);
+        func_8002F9C4((u8 *)record, &record->f03);
         record->f40 = 0x808080;
         record->f08++;
         /* fallthrough */
@@ -1042,7 +1041,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
-            *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+            r->pos.z = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
@@ -1062,7 +1061,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
-        *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
+        r->pos.z = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
@@ -1084,11 +1083,11 @@ void Stg_obj_regrow_x(StgRec *record) {
     }
     /* word stores into the matrix at +0x18 (diagonal 0x1000), then the first halfword rewritten: kept as the original does */
     STG_SET_HALF_PAIR(record->pos.z, record->pos.w, 0x1000, 0);
-    *(u32 *)((u8 *)record + 0x20) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)record + 0x28) = 0x1000; /* PS1-layout */
-    *(u32 *)((u8 *)record + 0x1C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)record + 0x24) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)record + 0x18) = (u32)(0x10 - record->f0B) << 8; /* PS1-layout */
+    record->f20 = 0x1000;
+    record->f28 = 0x1000;
+    *(u32 *)((u8 *)record + 0x1C) = 0; /* PS1-layout: kept raw (StgRec.f1C is s32 vs original u32 cast) */
+    record->f24 = 0;
+    record->pos.z = (u32)(0x10 - record->f0B) << 8;
     RotMatrixY((u32)(s32)record->f0C << 0xA, (MATRIX *)((u8 *)record + 0x18) /* PS1-layout */);
 }
 
@@ -1149,7 +1148,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x2F;
                                     obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    func_8002F9C4((u8 *)obj, &obj->f03);
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
@@ -1914,7 +1913,7 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     record->f02 = 0x16;
     record->f03 = 0;
     record->f00 |= 6;
-    func_8002F9C4((u8 *)record, (u8 *)record + 3); /* PS1-layout: the address of f03 passed as a byte pointer */
+    func_8002F9C4((u8 *)record, &record->f03);
     record->f02 = 0x37;
     record->f03 = 2;
     record->f40 = 0x2808080;

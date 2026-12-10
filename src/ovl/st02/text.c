@@ -1687,7 +1687,9 @@ PS1_LAYOUT(StgSeqEnt, 4);
  * delay slot; this form has both, but the duration lands in v1, not a0, so the shift stays out of the delay slot (prologue order
  * too). A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
  * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
- * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
+ * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md).
+ * Ruling admitted, not closed (m7-fbvol1): FBURN-Q1 (a)'s plain-declaration/volatile-view flip was tried, remained nonmatching, and broke the
+ * setters' match (docs/hard/hard-m7-fbvol1.md). */
 void Stg_step_sequences_ab(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
@@ -2014,7 +2016,9 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
  * delay slot; this form has both, but the duration lands in v1, not a0, so the shift stays out of the delay slot (prologue order
  * too). A volatile view of the counter with a volatile view of the cursor is 4 lines off (the
  * shift stays behind the cursor load); 0 lines needs a plain, not volatile, view of the volatile cursor, which is undefined C and
- * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md). */
+ * refused (m7-fablepass10 review; promoted in m7-fablepass10, returned to this tier in m7-fablepass10fix1; docs/hard/hard-m7-fablepass10fix1.md).
+ * Ruling admitted, not closed (m7-fbvol1): FBURN-Q1 (a)'s plain-declaration/volatile-view flip was tried, remained nonmatching, and broke the
+ * setters' match (docs/hard/hard-m7-fbvol1.md). */
 void Stg_step_sequences_cd(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from entry */
