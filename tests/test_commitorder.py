@@ -46,8 +46,8 @@ def stage(tree, path, text="staged\n"):
     git(tree, "add", path)
 
 
-def record(tree, sha, argv, kind="submit"):
-    co.append_record({"kind": kind, "job": "job-1", "rev": sha, "submitted": 1.0, "argv": argv,
+def record(tree, sha, argv, kind="submit", job="job-1", submitted=1.0):
+    co.append_record({"kind": kind, "job": job, "rev": sha, "submitted": submitted, "argv": argv,
                       "cmd": shlex.join(argv)}, cwd=tree)
 
 
@@ -55,10 +55,49 @@ def entry(sha, *cmd):
     return ["/opt/mml/entry.sh", sha, *cmd]
 
 
+FAKE_MJS = """#!/usr/bin/env python3
+import json, os, sys
+d = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(d, "calls"), "a") as f:
+    f.write(" ".join(sys.argv[1:]) + "\\n")
+jobs = json.load(open(os.path.join(d, "jobs.json")))
+job = sys.argv[-1]
+if "__exit__" in jobs:
+    sys.exit(jobs["__exit__"])
+print(json.dumps(jobs.get(job)))
+"""
+
+
+class FakeMjs:
+    """A stand-in `mjs` (MML_COMMITORDER_MJS): `status --json JOB` prints jobs[JOB] (null when absent), logs each call."""
+    def __init__(self, folder):
+        self.folder = folder
+        folder.mkdir()
+        self.path = folder / "mjs"
+        self.path.write_text(FAKE_MJS)
+        self.path.chmod(0o755)
+        self.set({"job-1": {"state": "done", "exit": 0}})       # the recorded gate: green unless a test says
+
+    def set(self, jobs):
+        (self.folder / "jobs.json").write_text(json.dumps(jobs))
+
+    def calls(self):
+        f = self.folder / "calls"
+        return f.read_text().splitlines() if f.exists() else []
+
+
+@pytest.fixture(autouse=True)
+def mjs(tmp_path_factory, monkeypatch):
+    fake = FakeMjs(tmp_path_factory.mktemp("fakemjs") / "bin")
+    monkeypatch.setenv(co.MJS_ENV, str(fake.path))
+    return fake
+
+
 @pytest.fixture(autouse=True)
 def integration(monkeypatch):
     monkeypatch.setenv("MML_INTEGRATION_BRANCH", "integ")
     monkeypatch.delenv(co.SKIP_ENV, raising=False)
+    monkeypatch.delenv(co.REPAIR_ENV, raising=False)
 
 
 @pytest.fixture
@@ -98,6 +137,159 @@ def test_code_after_a_recorded_make_check_is_allowed(lane):
     record(lane, prev, entry(prev, "make", "check"))
     stage(lane, "src/b.c")
     assert gate(lane) == (0, None)
+
+
+# --- a finished red gate on the previous code commit (m7-commitred1) -----------------------------------------------------
+
+GREEN, RED = {"state": "done", "exit": 0}, {"state": "done", "exit": 2}
+
+
+def red_then_docs(lane, mjs, state=RED):
+    """A code commit whose recorded gate job-1 has STATE, a documents commit on it, and code staged: (prev, docs sha)."""
+    prev = commit(lane, "src/a.c")
+    record(lane, prev, entry(prev, "make", "check"))
+    mjs.set({"job-1": state})
+    docs = commit(lane, "docs/claims.md", "| lane9 | m7-synthetic r1: `src/` | released |\n")
+    stage(lane, "src/b.c")
+    return prev, docs
+
+
+@pytest.mark.parametrize("state", [RED, {"state": "failed", "exit": 1}, {"state": "failed", "exit": None}])
+def test_finished_red_previous_gate_is_refused(lane, mjs, state):
+    prev, _docs = red_then_docs(lane, mjs, state)
+    code, msg = gate(lane)
+    assert code == 1 and prev in msg and "job-1" in msg and "RED" in msg and co.REPAIR_ENV in msg
+    assert mjs.calls() == ["status --json job-1"]
+
+
+@pytest.mark.parametrize("state", [GREEN, {"state": "queued", "exit": None}, {"state": "starting", "exit": None},
+                                   {"state": "running", "exit": None}, {"state": "pending", "exit": None}])
+def test_green_or_unfinished_previous_gate_is_allowed(lane, mjs, state):
+    red_then_docs(lane, mjs, state)
+    assert gate(lane) == (0, None)
+    assert mjs.calls() == ["status --json job-1"]                  # MJS was asked
+
+
+@pytest.mark.parametrize("jobs, why", [
+    ({}, "no longer knows"),                                       # null: pruned or never known
+    ({"__exit__": 3}, "exited 3"),                                 # mjs fails
+    ({"job-1": {"state": "cancelled", "exit": None}}, "no verdict"),
+    ({"job-1": {"state": "lost", "exit": None}}, "no verdict"),
+    ({"job-1": "garbage"}, "no job state"),
+])
+def test_unknown_job_or_failing_mjs_is_allowed_with_a_warning(lane, mjs, jobs, why):
+    prev, _docs = red_then_docs(lane, mjs)
+    mjs.set(jobs)
+    code, msg = gate(lane)
+    assert code == 0 and msg.startswith("commitorder: warning:") and why in msg and prev in msg and "\n" not in msg
+
+
+def test_missing_mjs_is_allowed_with_a_warning(lane, mjs, monkeypatch):
+    red_then_docs(lane, mjs)
+    monkeypatch.setenv(co.MJS_ENV, str(lane / "no-such-mjs"))
+    code, msg = gate(lane)
+    assert code == 0 and "warning" in msg and "cannot be asked" in msg
+
+
+def test_latest_record_decides_a_resubmit(lane, mjs):
+    prev, _docs = red_then_docs(lane, mjs)
+    record(lane, prev, entry(prev, "make", "check"), job="job-2", submitted=2.0)
+    mjs.set({"job-1": RED, "job-2": GREEN})
+    assert gate(lane) == (0, None) and mjs.calls() == ["status --json job-2"]
+    record(lane, prev, entry(prev, "make", "check"), job="job-0", submitted=0.5)   # an older submit written later
+    assert gate(lane) == (0, None)
+    mjs.set({"job-1": GREEN, "job-2": RED})                        # red resubmit after a green one: red
+    assert gate(lane)[0] == 1
+
+
+def test_a_non_proving_later_record_does_not_decide(lane, mjs):
+    prev, _docs = red_then_docs(lane, mjs)
+    record(lane, prev, entry(prev, "make", "pc-check"), job="job-2", submitted=2.0)   # not a check: proves nothing
+    mjs.set({"job-1": RED, "job-2": GREEN})
+    assert gate(lane)[0] == 1
+
+
+def test_repair_directly_on_the_red_commit_is_allowed(lane, mjs):
+    prev = commit(lane, "src/a.c")
+    record(lane, prev, entry(prev, "make", "check"))
+    mjs.set({"job-1": RED})
+    stage(lane, "src/a.c", "fix\n")
+    code, msg = gate(lane)
+    assert code == 0 and "repair" in msg and prev in msg
+
+
+def test_declared_repair_after_a_documents_commit_is_allowed_and_logged(lane, mjs, monkeypatch):
+    prev, docs = red_then_docs(lane, mjs)
+    monkeypatch.setenv(co.REPAIR_ENV, prev[:10])                    # not the full SHA
+    assert gate(lane)[0] == 1
+    monkeypatch.setenv(co.REPAIR_ENV, docs)                         # not the red code commit
+    assert gate(lane)[0] == 1
+    monkeypatch.setenv(co.REPAIR_ENV, prev)
+    code, msg = gate(lane)
+    assert code == 0 and "repair" in msg
+    logged = [r for r in co.read_records(co.record_path(lane)) if r.get("kind") == "repair"]
+    assert logged and logged[-1]["rev"] == prev and logged[-1]["head"] == docs and logged[-1]["job"] == "job-1"
+
+
+def test_declared_repair_does_not_pass_a_missing_submit(lane, monkeypatch):
+    prev = commit(lane, "src/a.c")
+    commit(lane, "docs/notes.md")
+    monkeypatch.setenv(co.REPAIR_ENV, prev)
+    stage(lane, "src/b.c")
+    assert gate(lane)[0] == 1
+
+
+def test_declared_repair_that_cannot_be_logged_is_refused(lane, mjs, monkeypatch):
+    prev, _docs = red_then_docs(lane, mjs)
+    monkeypatch.setenv(co.REPAIR_ENV, prev)
+    monkeypatch.setattr(co, "append_record", lambda *a, **k: (_ for _ in ()).throw(OSError("read-only")))
+    code, msg = gate(lane)
+    assert code == 1 and "cannot be logged" in msg
+
+
+def test_red_gate_further_back_is_not_looked_at(lane, mjs):
+    red = commit(lane, "src/a.c")
+    record(lane, red, entry(red, "make", "check"))
+    fix = commit(lane, "src/a.c", "fix\n")                          # the repair, on the red commit
+    record(lane, fix, entry(fix, "make", "check"), job="job-2", submitted=2.0)
+    mjs.set({"job-1": RED, "job-2": GREEN})
+    commit(lane, "docs/notes.md")
+    stage(lane, "src/b.c")
+    assert gate(lane) == (0, None) and mjs.calls() == ["status --json job-2"]
+
+
+def test_documents_only_commit_after_a_red_gate_is_allowed(lane, mjs):
+    """Control (unchanged behaviour, passes at BASE too): documents never ask MJS."""
+    red_then_docs(lane, mjs)
+    git(lane, "reset", "-q")
+    stage(lane, "docs/more.md")
+    assert gate(lane) == (0, None) and mjs.calls() == []
+
+
+def test_override_still_allows_after_a_red_gate(lane, mjs, monkeypatch):
+    red_then_docs(lane, mjs)
+    monkeypatch.setenv(co.SKIP_ENV, "orchestrator repair")
+    code, msg = gate(lane)
+    assert code == 0 and "skip logged" in msg and mjs.calls() == []
+
+
+def test_hook_refuses_a_red_gate_through_git_commit(lane, mjs):
+    """End to end through git's pre-commit hook and the fake mjs: refused on red, allowed once a green resubmit is recorded."""
+    hooks = lane / ".hooks"
+    hooks.mkdir()
+    (hooks / "pre-commit").write_text(f"#!/bin/sh\nexec {shlex.quote(sys.executable)} "
+                                      f"{shlex.quote(str(ROOT / 'tools/commitorder.py'))} --staged\n")
+    (hooks / "pre-commit").chmod(0o755)
+    git(lane, "config", "core.hooksPath", str(hooks))
+    prev, docs = red_then_docs(lane, mjs)
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t"}
+    r = subprocess.run(["git", "commit", "-qm", "b"], cwd=lane, capture_output=True, text=True, env=env)
+    assert r.returncode != 0 and prev in r.stderr and "job-1" in r.stderr and git(lane, "rev-parse", "HEAD") == docs
+    record(lane, prev, entry(prev, "make", "check"), job="job-2", submitted=2.0)
+    mjs.set({"job-1": RED, "job-2": GREEN})
+    r = subprocess.run(["git", "commit", "-qm", "b"], cwd=lane, capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and git(lane, "rev-parse", "HEAD") != docs
 
 
 @pytest.mark.parametrize("script", [

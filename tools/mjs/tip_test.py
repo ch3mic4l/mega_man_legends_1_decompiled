@@ -112,9 +112,10 @@ def routed(targets):
     return home, ([gate.CODE_BUILD, *code] if code else []), host
 
 
-def route(rev, head, dirty, resolve=None):
+def route(rev, head, dirty, resolve=None, entry=None):
     """(snapshot, None) for the split route, or (None, `mjstest: route: home (...)` line). HEAD: the worktree's HEAD (None
-    when unreadable); DIRTY: uncommitted tracked or untracked files; RESOLVE(rev) -> snapshot or None (codesnap.resolve)."""
+    when unreadable); DIRTY: uncommitted tracked or untracked files; RESOLVE(rev) -> snapshot or None (codesnap.resolve);
+    ENTRY(rev) -> REV's tools/mjs/code_entry.py text or None (gate.entry_refusal: the code half runs REV's own entry)."""
     if head != rev or dirty:
         return None, 'mjstest: route: home (the revision is not the clean committed HEAD: host function batches need it)'
     import codesnap
@@ -124,6 +125,10 @@ def route(rev, head, dirty, resolve=None):
         return None, f'mjstest: route: home (code-only snapshot unusable: {e})'
     if found is None:
         return None, 'mjstest: route: home (no code-only snapshot for this revision or its split digest)'
+    import gate
+    refused = gate.entry_refusal(rev, found[2], entry)
+    if refused:
+        return None, f'mjstest: route: home ({refused})'
     return found, None
 
 
@@ -228,11 +233,11 @@ def worktree_state():
     return head, dirty
 
 
-def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None):
+def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=None):
     """STATE: (HEAD, dirty) of the worktree (default worktree_state()); the split route when route() allows it, else the
-    one home job (launch_single, unchanged)."""
+    one home job (launch_single, unchanged). RESOLVE, ENTRY: as route()."""
     head, dirty = state or worktree_state()
-    found, why = route(rev, head, dirty, resolve)
+    found, why = route(rev, head, dirty, resolve, entry)
     if found is None:
         print(why, flush=True)
         return launch_single(rev, targets, wait, attempt)
