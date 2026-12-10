@@ -2750,13 +2750,12 @@ void Stg_watch_turn_to_home_facing(StgRec *obj) {
     }
 }
 
-extern u8 D_800C4C48[]; /* main's scene record */
 /* Mode 1 of an object that watches the player (slot 1 of St10_watcher_mode_handlers): state 0 sets the turn step f64 to |angle to the player| / 8
  * and the sub-record timer +0x34C to 8 + (its halfword +0x34A & 0x3F); state 1 turns toward the player (func_80031BEC) on animation 0 until the
  * timer runs out, then state 2 keeps turning on animation 8 until it ends (fA7 < 0) and goes back with a new timer.
  * In states 1 and 2 a zero first byte of Scene_work sets sub-record flag 0x01. */
 void Stg_watch_player_fidget(StgRec *rec) {
-    StgSub *sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    StgSub *sub = &rec->sub;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     s32 d;
@@ -2773,7 +2772,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
             d = func_80031BEC(pos, (SVECTOR *)&player->pos, rec->f56, 0x800);
         }
         rec->f64 = (u32)d >> 3;
-        sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout: the halfword over f2 and cnt */
+        sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x3F) + 8; /* the halfword over f2 and cnt (lhu) */
         return;
     case 1:
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
@@ -2781,7 +2780,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
             rec->anim_id = 8;
             rec->state++;
         }
-        if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
+        if (Scene_work.f00 == 0) {
             sub->flags |= 1;
         }
         return;
@@ -2790,9 +2789,9 @@ void Stg_watch_player_fidget(StgRec *rec) {
         if (rec->fA7 < 0) {
             rec->anim_id = 0;
             rec->state--;
-            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout */
+            sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x3F) + 8;
         }
-        if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
+        if (Scene_work.f00 == 0) {
             sub->flags |= 1;
         }
         return;
