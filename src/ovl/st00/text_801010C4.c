@@ -1115,6 +1115,9 @@ void St00_defer_record_3C0_free_2864(StgRec *h) {
  * +0xAC = 0, the group's +0x4 = 0x1E and +0x8 = 0 and clears bit 7 of +0x3. Phase 1 counts the group's +0x4 down and sets group flag 1 when it goes below 0. Phase 2 sets group flag 0x20 and,
  * with bit 5 of +0x3 set, asks the scene flag numbered by +0x362 (Sce_flag_test), else tests the word +0x33C & 0xFFFFFF unless +0x80 is up to 0x31FFFF (then it counts as set); when set
  * the record goes to +0x9 = 3, +0xA = 0. */
+/* NEEDED: retain the raw owner/group access forms of these three handlers.
+ * The shared-field attempt at 5dbdcfa01f changed st00 bytes; these are the
+ * access forms from its green parent 2f0550c44e. */
 void Stg_actor_wait_or_wake(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 trigger;
@@ -1134,11 +1137,11 @@ void Stg_actor_wait_or_wake(StgRec *rec) {
         countdown = *(u16 *)(group + 4) - 1; /* PS1-layout */
         *(u16 *)(group + 4) = countdown; /* PS1-layout */
         if ((s16)countdown < 0) {
-            *(u16 *)group |= 1;
+            *(u16 *)group |= 1; /* PS1-layout */
         }
         break;
     case 2:
-        *(u16 *)group |= 0x20;
+        *(u16 *)group |= 0x20; /* PS1-layout */
         if (rec->f03 & 0x20) {
             trigger = Sce_flag_test(*(u16 *)((u8 *)rec + 0x362)); /* PS1-layout */
         } else {
@@ -1176,7 +1179,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
     case 1:
         *(u16 *)(grp + 4) -= 1; /* PS1-layout */
         if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
-            *(u16 *)grp |= 1;
+            *(u16 *)grp |= 1; /* PS1-layout */
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
         *(s16 *)(grp + 0x44) = step; /* PS1-layout */
@@ -1215,7 +1218,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (*(u16 *)group & 0x10) { /* PS1-layout */
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
@@ -1223,13 +1226,13 @@ void Stg_actor_wander_walk(StgRec *rec) {
         } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (*(u16 *)group & 0x10) { /* PS1-layout */
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(u16 *)group & 0x10) {
-            *(u16 *)group |= 1;
+        } else if (*(u16 *)group & 0x10) { /* PS1-layout */
+            *(u16 *)group |= 1; /* PS1-layout */
         }
         break;
     }
