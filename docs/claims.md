@@ -256,6 +256,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec67 r1: m7-subrec67 r1 (mml-m7-subrec67-r1, 2026-12-09, BASE `a5b9ce4a6e`), st17 sub-record typing, second pass: `docs/claims.md` (own row), `src/ovl/st17/text_8010C36C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types), `docs/naming/st17.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec62fix1 r1: `docs/claims.md` (own row), `src/ovl/st14/text_801011D4.c` (Stg_actor_frame_update and Stg_actor_mode_update: the mixed-sign group +8 / +0xA / +0x38 accesses back to raw, tagged forms; fix round of m7-subrec62 r1, BASE `9ad0f2c463`), `docs/naming/st14.md` (the m7-subrec62 section); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec67fix1 r1: src/ovl/st17/text_8010C36C.c | released |
+| lane3 | m7-commitred1 r1: tools/commitorder.py, tests/test_commitorder.py, docs/lane-rules.md ([C1] commitorder sentence), docs/commands/reports.md (commitorder row); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
