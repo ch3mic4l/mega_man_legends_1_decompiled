@@ -172,7 +172,7 @@ extern u8 St10_yass_later_visit_spawn_record[];
  * On later visits, spawns the alternate record and clears its flag bit 5. */
 void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     StgRec *controller = (StgRec *)entry;
-    u8 *actor_bytes;
+    StgRec *actor;
 
     if (controller->f04 == 0) {
         Scene_spawn_list(St10_yass_entry_spawn_list);
@@ -180,8 +180,8 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
             Scene_start_transition(0x63);
             func_8001DA8C(0x48U);
         } else {
-            actor_bytes = Scene_spawn_record(St10_yass_later_visit_spawn_record);
-            actor_bytes[6] = actor_bytes[6] & 0xDF; /* PS1-layout: the flag byte +6 */
+            actor = (StgRec *)Scene_spawn_record(St10_yass_later_visit_spawn_record);
+            actor->f06 = actor->f06 & 0xDF;
         }
         controller->f04 = controller->f04 + 1;
     }
@@ -532,16 +532,16 @@ extern u8 St10_yass_scene_cues[];
  * and St10_yass_scene_spawn_records + 0x14; player kind = 3, f09 = 0, D_800B51BC = 0. */
 void Stg_init_yass_scene_controller(void *obj) {
     u8 *base;
-    u8 *linked_record;
+    StgRec *linked_record;
 
     Camera_init_scene_motion(0, 0, 0);
     base = St10_yass_scene_spawn_records;
     D_800BC7F0 = PS1_A(St10_yass_scene_camera_commands);
-    *(u32 *)((u8 *)obj + 0xA4) = PS1_A(St10_yass_scene_cues); /* PS1-layout */
-    linked_record = Scene_spawn_record(base);
-    linked_record[6] &= 0xDF; /* PS1-layout: fields of the enclosing record */
-    linked_record = Scene_spawn_record(base + 0x14);
-    linked_record[6] &= 0xDF; /* PS1-layout: fields of the enclosing record */
+    PS1_SET_BYTE_QUAD_WORD(((StgRec *)obj)->fA4, ((StgRec *)obj)->fA5, ((StgRec *)obj)->fA6, ((StgRec *)obj)->fA7, PS1_A(St10_yass_scene_cues));
+    linked_record = (StgRec *)Scene_spawn_record(base);
+    linked_record->f06 &= 0xDF;
+    linked_record = (StgRec *)Scene_spawn_record(base + 0x14);
+    linked_record->f06 &= 0xDF;
     ((PL_WORK *)D_800B51B0)->kind = 3;
     ((PL_WORK *)D_800B51B0)->f09 = 0;
     D_800B51BC = 0;
