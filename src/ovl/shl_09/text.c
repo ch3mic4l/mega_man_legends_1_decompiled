@@ -416,7 +416,7 @@ void Shl09_register_forward_span(ShlSrc *src) {
      * copy the words 3+1 and reload the record address for the call below instead of deriving it from the field's */
     player_fix = *(StgPos32 *)&((PL_WORK *)D_800B51B0)->fix;
     player_fix.y += -0x500000;
-    radius = Shl09_forward_radii[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x53C)]; /* PS1-layout: the player's signed byte +0x53C */
+    radius = Shl09_forward_radii[((PL_WORK *)D_800B51B0)->f4F4.attachment_level]; /* the player's signed byte +0x53C (lb) */
     contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
     Shl09_calculate_forward_step(forward_step, 0x3C);
     x = player_fix.x;
@@ -442,7 +442,7 @@ void Shl09_register_forward_span(ShlSrc *src) {
 void Shl09_register_flying_collision(StgRec *rec) {
     s32 level = *((u8 *)(PL_WORK *)D_800B51B0 + 0x53C); /* PS1-layout; the table index: the signed byte read unsigned and sign-extended at the index (lbu, sll 24, sra 22) */
 
-    Nearobj_append_pair((u8 *)rec + 0x14 /* PS1-layout */, 8, (u8 *)rec + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, Shl09_flying_contact_values[(s8)level] | 0x08000000, 0, 0x80);
+    Nearobj_append_pair((u8 *)&rec->pos, 8, (u8 *)&((StgMove *)rec)->pos2, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, Shl09_flying_contact_values[(s8)level] | 0x08000000, 0, 0x80);
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }
