@@ -149,21 +149,13 @@ s32 func_8001A050(s32 id, StgPos *pos);
 void Stg_route_aim_point(StgRec *);
 extern u8 St12_route_segment_origins[];
 s32 func_800302E4(u8 *, u8 *);
-/* The walker record with its route block at +0xCC (PS1-layout, partial view; m7-subrec125, the form of st08's St08RouteRec). Readers of
- * route: Stg_route_point_event (point, link_bits), Stg_route_curve_to_point (point) and Stg_route_actor_check_links (link_bits). */
-typedef struct {
-    u8 pad00[0xCC];
-    St12Route route; /* 0xCC..0xEF */
-} St12RouteRec;
-PS1_LAYOUT(St12RouteRec, 0xF0);
-
 /* The same function as st03's Stg_route_point_event (identical asm: tools/families.py).
  * Slot 3 of the route actor's mode table St12_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
-    St12Route *sub = &((St12RouteRec *)obj)->route;
+    St12Route *sub = (St12Route *)((u8 *)obj + 0xCC); /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
-    switch (((St12RouteRec *)obj)->route.point) {
+    switch (((St12Route *)((u8 *)obj + 0xCC))->point /* PS1-layout */) {
     case 2:
         st = obj->state;
         if (st == 0) {
@@ -312,7 +304,7 @@ void Stg_route_curve_to_point(StgRec *r) {
     St12Route *sub;
     s32 v;
 
-    sub = &((St12RouteRec *)r)->route;
+    sub = (St12Route *)((u8 *)r + 0xCC) /* PS1-layout */;
     if (r->vel_x != 0x140) {
         r->vel_x = r->vel_x + (u16)r->accel_x;
     }
@@ -359,16 +351,16 @@ void Stg_route_actor_hit_on_contact(StgMove *obj) {
  * Called by Stg_route_actor_step on each frame where f0C == 0, before its f09 mode handler. */
 void Stg_route_actor_check_links(StgRec *obj) {
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xCC))[2] != 0x33) { /* PS1-layout */
-        ((St12RouteRec *)obj)->route.link_bits &= 0xFE;
+        ((St12Route *)((u8 *)obj + 0xCC))->link_bits &= 0xFE; /* PS1-layout */
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD0))[2] != 0x33) { /* PS1-layout */
-        ((St12RouteRec *)obj)->route.link_bits &= 0xFD;
+        ((St12Route *)((u8 *)obj + 0xCC))->link_bits &= 0xFD; /* PS1-layout */
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD4))[2] != 0x33) { /* PS1-layout */
-        ((St12RouteRec *)obj)->route.link_bits &= 0xFB;
+        ((St12Route *)((u8 *)obj + 0xCC))->link_bits &= 0xFB; /* PS1-layout */
     }
     if (PS1_P(u8, *(u32 *)((u8 *)obj + 0xD8))[2] != 0x33) { /* PS1-layout */
-        ((St12RouteRec *)obj)->route.link_bits &= 0xF7;
+        ((St12Route *)((u8 *)obj + 0xCC))->link_bits &= 0xF7; /* PS1-layout */
     }
 }
 
