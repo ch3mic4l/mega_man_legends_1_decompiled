@@ -340,6 +340,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec130 r1: `docs/claims.md` (own row), `src/ovl/st11/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `824762920d`), `docs/naming/st11.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec117 r1: src/ovl/st08/text_801105AC.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec117 r1 section) | released |
 | lane3 | m7-subrec120 r1: src/ovl/st1d/text_801108AC.c (MATCHING bodies only), docs/naming/st1d.md (one new section at its end) | live |
+| lane3 | m7-subrec120 r1: src/ovl/st1d/text_801108AC.c (MATCHING bodies only), docs/naming/st1d.md (one new section at its end) | released |
 
 ## Coordination point: `game_80037534.c`
 
