@@ -540,7 +540,7 @@ void Stg_init_yass_scene_controller(void *obj) {
     PS1_SET_BYTE_QUAD_WORD(((StgRec *)obj)->fA4, ((StgRec *)obj)->fA5, ((StgRec *)obj)->fA6, ((StgRec *)obj)->fA7, PS1_A(St10_yass_scene_cues));
     linked_record = (StgRec *)Scene_spawn_record(base);
     linked_record->f06 &= 0xDF;
-    linked_record = (StgRec *)Scene_spawn_record(base + 0x14);
+    linked_record = (StgRec *)Scene_spawn_record(base + 0x14); /* PS1-layout: the second 0x14-byte entry of the spawn-record table */
     linked_record->f06 &= 0xDF;
     ((PL_WORK *)D_800B51B0)->kind = 3;
     ((PL_WORK *)D_800B51B0)->f09 = 0;
