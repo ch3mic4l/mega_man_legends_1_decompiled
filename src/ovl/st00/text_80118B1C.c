@@ -823,34 +823,7 @@ typedef struct {
     u32 src; /* 0x08 */
 } StgAnimSrc;
 
-/* Loads the three palette animation image sets, deleting the slot if any are absent.
- * Copies the two baseline entries per set to St00_palette_anim_baseline for the animation step.
- * The image set and data addresses are KUSEG on PS1. PS1_KUSEG_P on PC also
- * covers the area 4 path of the first ruin (m7-pcplay3). */
-void St00_init_palette_anim(StgRec *rec) {
-    StgAnim *anim = (StgAnim *)rec; /* the slot viewed as an animation record */
-    u32 set = 0;
-    for (; set < 3; set++) {
-        s32 image_addr = func_8003AC24(D_8011CE7C[set]);
-        if (image_addr == 0) {
-            func_800319F4((u8 *)rec);
-            return;
-        }
-        *(u32 *)((u8 *)anim + 0x18 + set * 4) = (u32)image_addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
-    }
-    anim->mode++;
-    *(u32 *)((u8 *)anim + 0xC) = 0; /* PS1-layout */
-    anim->prev_image = 0;
-    *((u8 *)anim + 0xB) = 0; /* PS1-layout */
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[0][0], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[0][1], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[1][0], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[1][1], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[2][0], 1);
-    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[2][1], 1);
-}
-
-/* The animation slot as St00_palette_anim_step uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
+/* The animation slot as St00_init_palette_anim and St00_palette_anim_step use it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
 typedef struct {
     u8 pad0[0xB];
     u8 count; /* 0x0B */
@@ -864,6 +837,33 @@ STATIC_ASSERT(STG_OFF(StgPalAnim, count) == 0xB, offset_StgPalAnim_count);
 STATIC_ASSERT(STG_OFF(StgPalAnim, phase) == 0xC, offset_StgPalAnim_phase);
 STATIC_ASSERT(STG_OFF(StgPalAnim, sets) == 0x18, offset_StgPalAnim_sets);
 #endif
+
+/* Loads the three palette animation image sets, deleting the slot if any are absent.
+ * Copies the two baseline entries per set to St00_palette_anim_baseline for the animation step.
+ * The image set and data addresses are KUSEG on PS1. PS1_KUSEG_P on PC also
+ * covers the area 4 path of the first ruin (m7-pcplay3). */
+void St00_init_palette_anim(StgRec *rec) {
+    StgAnim *anim = (StgAnim *)rec; /* the slot viewed as an animation record */
+    u32 set = 0;
+    for (; set < 3; set++) {
+        s32 image_addr = func_8003AC24(D_8011CE7C[set]);
+        if (image_addr == 0) {
+            func_800319F4((u8 *)rec);
+            return;
+        }
+        ((StgPalAnim *)rec)->sets[set] = (u32)image_addr & PSX_TAG_ADDR_MASK;
+    }
+    anim->mode++;
+    ((StgPalAnim *)rec)->phase = 0;
+    anim->prev_image = 0;
+    ((StgPalAnim *)rec)->count = 0;
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[0][0], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[0][1], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub18)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[1][0], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->script)->sub1C)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[1][1], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub18)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[2][0], 1);
+    func_800176DC(PS1_KUSEG_P(void, PS1_P(StgAnimSrc, PS1_KUSEG_P(StgAnimSet, anim->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), St00_palette_anim_baseline[2][1], 1);
+}
 
 /* One image-list entry of St00_palette_anim_image_lists (0x10 bytes). */
 typedef struct {
