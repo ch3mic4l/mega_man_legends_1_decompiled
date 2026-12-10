@@ -4239,7 +4239,8 @@ def test_x1_a_bare_name_subject_with_a_claim_row_is_that_tasks_commit(ntree):
     assert found == [], found
     # the claim-row commit itself has no row at its parent (the reporting task's: it touches only docs/claims.md); the two edits are
     # m7-subrechdr1fix2's
-    assert any(x.startswith("[X1-info] 2 commit(s) judged against their own task's claim rows") and "(m7-subrechdr1fix2 r1)" in x
+    # m7-retrotool29: the claim-row commit, which changes only m7-subrechdr1fix2's row, is that task's too
+    assert any(x.startswith("[X1-info] 3 commit(s) judged against their own task's claim rows") and "(m7-subrechdr1fix2 r1)" in x
                for x in infos), infos
     # judged against ITS rows: a path its row does not hold still fires, as that task's finding
     sha = x1_commit(ntree, "[docs] subrechdr1fix2: one more file", "docs/hard/other.md")
@@ -4262,3 +4263,53 @@ def test_x1_a_bare_word_no_row_names_and_the_m7_form_keep_their_reading(ntree):
     assert rp.commit_task(ntree, c, "[main] x: the reporting task's own bare name", "m7-x r1") == "m7-x r1"
     found = [x[2] for x in x1c(ntree, base, c)[0]]
     assert len(found) == 1 and "src/main/more.c: no row of m7-x r1 in docs/claims.md at the parent" in found[0], found
+
+
+# --- m7-retrotool29 (retro 2026-12-09 #3): interleaved tasks on one lane; m7-subrec83-r1-review.md #2 (subrec75's 4a8725785c) -----
+def subrec83_shape(ntree):
+    """The reporting task m7-x r1 (subrec83's place) claims st17; m7-subrec75 r1 (reopened on the same lane) claims st14 and
+    commits its repair inside m7-x's range. Returns BASE."""
+    base = git(ntree, "rev-parse", "HEAD")
+    for d in ("src/ovl/st14", "src/ovl/st17", "docs/naming"):
+        (ntree / d).mkdir(parents=True, exist_ok=True)
+    x1_commit(ntree, "[docs] m7-x: claim row", row="| farmhits | m7-x r1: `src/ovl/st17/text.c`, `docs/naming/st17.md` | live |")
+    x1_commit(ntree, "[docs] claims: reopen", row="| farmhits | m7-subrec75 r1: `src/ovl/st14/text.c`, `docs/naming/st17.md` "
+                                                 "| live: resumed red-check repair |")
+    x1_commit(ntree, "[st17] m7-x: type two ObjHdr accesses", "src/ovl/st17/text.c")
+    return base
+
+
+def test_x1_interleaved_other_tasks_commit_is_attributed_not_a_finding(ntree):
+    base = subrec83_shape(ntree)
+    sha = x1_commit(ntree, "[st14] subrec75: restore byte-identical timer stores", "src/ovl/st14/text.c")
+    tip = x1_commit(ntree, "[st17] m7-x: one more", "src/ovl/st17/text.c")
+    found, infos = x1c(ntree, base, tip)
+    assert found == [], found
+    info = [x for x in infos if x.startswith("[X1-info]") and "claim rows" in x]
+    assert len(info) == 1 and f"{sha[:10]}: other task (m7-subrec75 r1)" in info[0], infos
+    # its claim-row commit names no task in its subject; it changes only m7-subrec75's row, so it is that task's as well
+    assert "claim-row commit" in info[0] and info[0].startswith("[X1-info] 2 commit(s)"), infos
+
+
+def test_x1_interleaved_commit_naming_two_tasks_stays_a_finding(ntree):
+    base = subrec83_shape(ntree)
+    x1_commit(ntree, "[st14] subrec75: restore timer stores (m7-subrec84 carry)", "src/ovl/st14/text.c")
+    found, _infos = x1c(ntree, base, git(ntree, "rev-parse", "HEAD"))
+    assert len(found) == 1 and "ambiguous attribution: its subject names m7-subrec75 r1 and also m7-subrec84" in found[0][2], found
+
+
+def test_x1_interleaved_commit_touching_the_own_claim_stays_a_finding(ntree):
+    base = subrec83_shape(ntree)
+    x1_commit(ntree, "[docs] subrec75: naming section", "docs/naming/st17.md")      # both rows claim it
+    found, _infos = x1c(ntree, base, git(ntree, "rev-parse", "HEAD"))
+    assert len(found) == 1 and ("ambiguous attribution: its subject names m7-subrec75 r1, but it touches docs/naming/st17.md, "
+                                "which m7-x r1's own LIVE row claims") in found[0][2], found
+
+
+def test_x1_interleaved_commit_naming_no_task_keeps_todays_reading(ntree):
+    # regression guard (passes before and after the change): a commit naming no task is the reporting task's
+    base = subrec83_shape(ntree)
+    x1_commit(ntree, "[st14] text: restore timer stores", "src/ovl/st14/text.c")
+    found, _infos = x1c(ntree, base, git(ntree, "rev-parse", "HEAD"))
+    assert len(found) == 1 and found[0][2].split("; claim the path")[0].endswith(
+        ": src/ovl/st14/text.c: not in m7-x r1's LIVE row at the parent (extend the claim in a commit before the edit)"), found

@@ -114,3 +114,27 @@ def test_cli_and_shared_helper_agree_on_unnamed_commit(tmp_path):
     assert rc == 1 and ["claimslint: range: " + x for x in found] == findings(out), out + err
     assert counts["commits"] == 2 and [(t, h) for _s, t, h in others] == [("m7-sub r1", "subject")]
     assert "by_rows" not in claimslint.attributed_findings.__code__.co_varnames and not hasattr(claimslint, "row_task")
+
+
+# m7-retrotool29 (retro 2026-12-09 #3): the subrec83 shape on the CLI, the tip gate's claimslint --range
+def test_cli_attributes_an_interleaved_tasks_commit(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/st14/text.c`", msg="[docs] claims: subrec75 reopened")           # names no task: a claim-row commit of m7-sub
+    sha = w.commit("[st14] m7-sub: restore byte-identical timer stores", {"src/st14/text.c": "x\n"})
+    rc, out, err = w.lint()
+    assert rc == 0 and findings(out) == [], out + err
+    assert f"{sha}" in out and ": other task (m7-sub r1)" in out and "claim-row commit" in out, out
+
+
+def test_cli_ambiguous_interleaved_commit_fails_closed(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/st14/text.c`, `tools/a.py`")
+    w.commit("[tools] m7-sub: a, which both rows claim", {"tools/a.py": "a9\n"})
+    w.commit("[st14] m7-sub r1: with m7-third", {"src/st14/text.c": "y\n"})
+    rc, out, err = w.lint()
+    f = findings(out)
+    assert rc == 1 and len(f) == 2, out + err
+    assert "touches tools/a.py, which m7-demo r1's own LIVE row claims" in f[0]
+    assert "its subject names m7-sub r1 and also m7-third" in f[1]
