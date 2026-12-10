@@ -73,13 +73,21 @@ typedef struct {
 } Stg09Grp48;
 PS1_LAYOUT(Stg09Grp48, 0x4C);
 
+/* The charge and firing modes share this group in the hopping actor. */
+typedef struct {
+    u8 pad000[0x328];
+    Stg09Grp48 group;
+} St09ChargeRec;
+PS1_LAYOUT(St09ChargeRec, 0x374);
+STATIC_ASSERT(STG_OFF(St09ChargeRec, group) == 0x328, st09charge_group_offset);
+
 void Stg_actor_spawn_shot(StgRec *arg0);
 
 /* Entry 3 of the +0x328 actor's f09 table (st09 St09_actor_mode_handlers; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
  * f0D), then charges, turning toward the player (func_80031BEC) and moving 0x300 per frame on the ground. A hit (+0x33C mask
  * 0x02000000) sends it to f09 6, a ledge to f09 8; when the charge runs out it recovers for 0xA frames and sets group flag 1. */
 void Stg_actor_charge_at_player(StgRec *r) {
-    Stg09Grp48 *g = (Stg09Grp48 *)((u8 *)r + 0x328); /* PS1-layout */
+    Stg09Grp48 *g = &((St09ChargeRec *)r)->group;
     PL_WORK *pl;
     s32 step;
     s32 y;
