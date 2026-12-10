@@ -241,7 +241,7 @@ void St17_step_air_battle_606(StgFx *header) {
         return;
     case 2:
         St17_step_air_battle_hp_messages(battle);
-        if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
+        if (PS1_P(StgRec, D_80122B50)->f0C == 1) {
             if (Stg_health_bar_lock_if_alive() != 0) {
                 battle->f09 += 1;
                 return;
@@ -320,7 +320,7 @@ void St17_step_air_battle_607(StgFx *header) {
         return;
     case 2:
         St17_step_air_battle_hp_messages(battle);
-        if (*(s8 *)(PS1_P(u8, D_80122B50) + 0xC /* PS1-layout */) == 1) {
+        if (PS1_P(StgRec, D_80122B50)->f0C == 1) {
             if (Stg_health_bar_lock_if_alive() != 0) {
                 player->fBD = player->fBD | 0x40;
                 battle->f09 += 1;
@@ -1866,24 +1866,24 @@ extern u8 Stage_request[];
  * of the f28 and f24 objects, and issues two Scene_spawn_record calls and a St17_set_stage17_entry_request_saved_pose_a(Stage_request, 1) request. Step 1
  * takes a pool slot and initialises its bytes +0, +2 and +0xF. */
 void St17_step_timeline_unlock_and_spawn_records(StgRec *stg) {
-    u8 *obj;
+    StgFxNode *obj;
     s32 lock_clear; /* ~2, held in its own register for the three flag clears (user 2026-11-03) */
 
     if (stg->f10 == 0) {
         lock_clear = ~2;
         ((PL_WORK *)D_800B51B0)->f448 = 0;
         ((PL_WORK *)D_800B51B0)->f00 &= lock_clear;
-        *PS1_P(u8, stg->f28) &= lock_clear; /* PS1-layout */
-        *PS1_P(u8, stg->f24) &= lock_clear; /* PS1-layout */
+        PS1_P(StgRec, stg->f28)->f00 &= lock_clear;
+        PS1_P(StgRec, stg->f24)->f00 &= lock_clear;
         Scene_spawn_record(St17_scene_03_unlock_spawn_records);
         Scene_spawn_record(St17_scene_03_unlock_spawn_records + 0x14);
         St17_set_stage17_entry_request_saved_pose_a(Stage_request, 1);
     } else if (stg->f10 == 1) {
-        obj = Pool_take_classC0_object();
+        obj = (StgFxNode *)Pool_take_classC0_object();
         if (obj != NULL) {
-            obj[0] = 1; /* PS1-layout */
-            obj[2] = 6; /* PS1-layout */
-            obj[0xF] = 0; /* PS1-layout */
+            obj->kind = 1;
+            obj->f2 = 6;
+            obj->f0F = 0;
         }
     }
 }
@@ -2359,7 +2359,8 @@ void St17_set_stage17_entry_request_saved_pose_b(u8 *arg0, s32 arg1);
  * St17_set_stage17_entry_request_saved_pose_b(Stage_request, 1). Otherwise, when f10 == 1: obj = Pool_take_classC0_object() and, if it is
  * nonnull, its byte 0 = 1, byte 2 = 6 and byte 0xF = 0. */
 void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
-    u8 *obj;
+    StgFxNode *obj;
+    StgRec *link;
     s32 mask;
     PL_WORK *pl;
 
@@ -2368,19 +2369,19 @@ void St17_cue_timeline_06_spawn_records_and_set_mode_1(StgRec *record) {
         pl = (PL_WORK *)D_800B51B0;
         pl->f448 = 0;
         pl->f00 &= mask;
-        obj = PS1_P(u8, record->f24);
-        obj[0] &= mask; /* PS1-layout */
-        obj = PS1_P(u8, record->f28);
-        obj[0] &= mask; /* PS1-layout */
+        link = PS1_P(StgRec, record->f24);
+        link->f00 &= mask;
+        link = PS1_P(StgRec, record->f28);
+        link->f00 &= mask;
         Scene_spawn_record(St17_scene_06_mode_1_spawn_records);
         Scene_spawn_record(St17_scene_06_mode_1_spawn_records + 0x14);
         St17_set_stage17_entry_request_saved_pose_b(Stage_request, 1);
     } else if (record->f10 == 1) {
-        obj = Pool_take_classC0_object();
+        obj = (StgFxNode *)Pool_take_classC0_object();
         if (obj != NULL) {
-            obj[0] = 1; /* PS1-layout */
-            obj[2] = 6; /* PS1-layout */
-            obj[0xF] = 0; /* PS1-layout */
+            obj->kind = 1;
+            obj->f2 = 6;
+            obj->f0F = 0;
         }
     }
 }

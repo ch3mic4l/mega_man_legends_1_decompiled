@@ -1011,12 +1011,12 @@ void Stg_burst_object_init(StgRec *r) {
     *(u16 *)(b + 0x30) = 0;
     *(u16 *)(b + 0x32) = 0;
     *(u16 *)(b + 0x34) = 0;
-    *b |= 6;
+    r->f00 |= 6;
     RotMatrixYXZ((SVECTOR *)(b + 0x30) /* PS1-layout */, (MATRIX *)(b + 0x18) /* PS1-layout */);
     func_8002F9C4(b, b + 3 /* PS1-layout: record flags byte +3 */);
-    *(u8 *)(b + 8) = 1;
-    *(u8 *)(b + 9) = 0;
-    *(u32 *)(b + 0x40) = 0x2C808080;
+    r->f08 = 1;
+    r->f09 = 0;
+    r->f40 = 0x2C808080;
     Stg_dispatch_held_burst_phase(r);
 }
 
@@ -1736,7 +1736,7 @@ extern u32 St13_lake_ruins_area_spawn_rows[5];
  * calls Stg_row_spawn_walk_all once (f09 = 1). If flag a is set, only Pool_defer_classE0_free(r). */
 void Stg_flag_tally_spawn_rows(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    u32 *fl;
+    StgSpawnFlags2C *fl;
     u32 a;
     u32 e0;
     u32 e1;
@@ -1746,7 +1746,7 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
 
     table = 0;
     n = 0;
-    fl = (u32 *)((u8 *)rec + 0x2C); /* PS1-layout: the three flag numbers +0x2C, +0x30, +0x34 */
+    fl = (StgSpawnFlags2C *)((u8 *)rec + 0x2C); /* PS1-layout: the three flag numbers +0x2C, +0x30, +0x34 */
     if (Game_stage[0] == STAGE_CARDON_RUINS) {
         a = 0x1E;
         e0 = 0x609;
@@ -1775,13 +1775,13 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
         }
     }
     if (Sce_flag_test(a) == 0) {
-        if (Sce_flag_test(fl[0]) != 0) {
+        if (Sce_flag_test(fl->flag_select_2) != 0) {
             n += 1;
         }
-        if (Sce_flag_test(fl[1]) != 0) {
+        if (Sce_flag_test(fl->flag_select_1) != 0) {
             n += 1;
         }
-        if (Sce_flag_test(fl[2]) != 0) {
+        if (Sce_flag_test(fl->flag_latch) != 0) {
             n += 1;
         }
         if (n == 1) {

@@ -667,3 +667,26 @@ Kept raw: the `u8 *w` byte stores `w[8]`/`w[9]` of `Stg_watch_spawn_list` (`StgW
 are `u32`); the `s32` word +0x44 of `Stg_tile_restore_tick` and `Subcity_restore_key_door_node` (`StgRec` has `s16 vel_x`/`vel_y` there; a
 file-local view would have one provable reader: `Stg_tile_restore_tick` holds the record in `$s0`); the `u16` adds at +0x24 of the two fade
 handlers (`StgFx.f24` is `s16`).
+
+### m7-subrec107 r1
+
+Second pass over `src/ovl/st1d/text.c`: one raw unsigned link-ID read in
+`St1d_path_wait_link_fa7_then_advance` now uses the existing
+`StgRec.st1dFx.f5A` (`St1dFx3E0`, u8 at record +0x43A). Baseline MJS
+261209-112727-34a2d3 shows `lbu a0,1082(s1)` at 0x80101F1C.
+Existing readers include `Stg_path_spawn_linked_actor` and
+`St1d_path_wait_link_fa7_then_anim_3`; no new type, field or name is introduced.
+
+Kept groups in file order: descriptor bytes (`D_8009884C`, shared cross-overlay
+record); frozen effect-word accesses in `St1d_step_damage_dispatch`; the signed
+halfwords of shared byte-table rows in `Stg_path_step_by_position`; +0x1E0/2/4
+loads in `Stg_path_spawn_linked_actor` (one reader function); the frozen
+`Stg_path_step_clear_link` body; existing layout comments and the FUNCTIONAL
+burst/fade body; the unsigned table-row reads and +0x420/+0x424 accesses in
+`Stg_path_load_row_and_target`, `St1d_path_step_arc` and
+`Stg_path_load_row_position` (shared declaration/member carries, with reread
+warnings unchanged); existing link views in `Stg_obj_links_update` and
+`Stg_obj_init_links`; child halfword stores (no pair of readers); owner extents
+passed to `func_800341BC` and `Chase_init`. No shared header or other st1d file
+changes. The survey reaches the end of the file; all remaining groups are kept
+under the brief's exclusions or reader rule.
