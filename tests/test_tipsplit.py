@@ -16,6 +16,7 @@ import tip_test as tip  # noqa: E402
 R = "a" * 40
 SNAP = (Path("/mjs/runs/mml-codesnap/split-" + "c" * 64), "d" * 64, "split")
 DISC = {"make check", "make hygiene", "pc-san part disc"}
+ENTRY_NOW = (ROOT / "tools" / "mjs" / "code_entry.py").read_text()
 
 
 def names(part):
@@ -27,12 +28,22 @@ def names(part):
                                                   (None, True, SNAP, "not the clean committed HEAD"),
                                                   (R, False, None, "no code-only snapshot")])
 def test_home_route_when_the_split_cannot_run(head, dirty, found, why):
-    got, line = tip.route(R, head, dirty, lambda _r: found)
+    got, line = tip.route(R, head, dirty, lambda _r: found, lambda _r: ENTRY_NOW)
     assert got is None and line.startswith("mjstest: route: home (") and why in line
 
 
 def test_split_route_on_a_clean_head_with_a_snapshot():
-    assert tip.route(R, R, False, lambda _r: SNAP) == (SNAP, None)
+    assert tip.route(R, R, False, lambda _r: SNAP, lambda _r: ENTRY_NOW) == (SNAP, None)
+
+
+@pytest.mark.parametrize("text,why", [("if folder != '/mjs/runs/mml-codesnap/' + rev:\n    raise ValueError('x')\n",
+                                       "'s code_entry.py predates split snapshots; merge mml1-1.0"),
+                                      (None, " has no readable tools/mjs/code_entry.py")])
+def test_home_route_when_the_revisions_code_entry_cannot_run_the_split_snapshot(text, why):
+    """m7-gateroute1: the code half runs REV's own code_entry.py; one from before m7-gatecode1 refuses a split folder."""
+    seen = []
+    got, line = tip.route(R, R, False, lambda _r: SNAP, lambda r: seen.append(r) or text)
+    assert got is None and line == "mjstest: route: home (" + R[:10] + why + ")" and seen == [R]
 
 
 def test_pc_test_routes_runtime_programs_to_the_code_half_and_batches_to_the_host():
@@ -120,7 +131,7 @@ def run_split(tmp_path, monkeypatch, *, home_ok=True, code_ok=True, functest=(0,
     code, line = functest
     line = line or f"pc-functest MJS: PASS (12 checks, 3 function(s); groups g1; rev {R})"
     if fail_half is None:
-        rc = tip.launch(R, list(targets), wait=1, state=(R, False), resolve=lambda _r: SNAP)
+        rc = tip.launch(R, list(targets), wait=1, state=(R, False), resolve=lambda _r: SNAP, entry=lambda _r: ENTRY_NOW)
     else:
         with pytest.raises(ValueError, match="plan stays incomplete"):
             tip.launch_split(R, list(targets), 1, 0, SNAP, functest=lambda t: (code, line))

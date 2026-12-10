@@ -189,6 +189,9 @@ printed with their IDs:
 
 A check that is not on the code list (an `--also` command included) stays home: nothing unclassified leaves home. Without a
 snapshot, or when the check list names LOGO, the gate is one home job as before, with a `gate: route: home (...)` line saying why.
+The code half runs the gated revision's own `tools/mjs/code_entry.py`, so `gate.py` and `tip_test.py` also route home when
+that file is missing or does not accept the chosen snapshot's folder form (a revision from before m7-gatecode1 knows no split
+snapshot: `gate: route: home (<rev>'s code_entry.py predates split snapshots; merge mml1-1.0)`; m7-gateroute1).
 
 **Commit gates (GATECODE-Q1 (b), user 2026-12-09; m7-gatecode1fix1).** A commit gate is one code-only job of `make check`'s
 code parts: `code build` (ninja), `code payloads` (the 45 entries of `config/check.us.sha1` for `ROCK_NEO.EXE` and the 44

@@ -15,6 +15,25 @@ integration branch's FIRST-PARENT history (one of its own tips); a topic merged 
 that SHA whose command is an allowlisted `make check` form; otherwise the commit is refused, naming the SHA and the
 command to submit.
 
+Red gate (m7-commitred1, retro 2026-12-09: three tasks committed code on top of a red gate before anyone read it): when
+records prove the previous code commit, the LATEST of them (by `submitted`, then file order: a resubmit decides) names
+the job, and the hook asks MJS for its state (`mjs status --json JOB`; `MML_COMMITORDER_MJS` names another mjs command,
+for tests). A FINISHED RED job (state `failed`, or `done` with a non-zero exit: the gate's verdict) refuses the commit,
+naming the SHA, the job and the way out, UNLESS that previous code commit is HEAD itself: the commit made directly on top
+of a red commit is its repair, and is allowed with a note. The rule looks only at the previous code commit; a red gate
+further back is not looked at (once a repair is on top, the repair's own gate decides the next commit). So a red commit
+blocks every later code commit that does not sit directly on it: a documents commit (a claim release, the end of a
+task) in between, and the next task's code is refused. When a documents commit already sits on the red commit, a fix can
+no longer land directly on it (coders never rewrite history), so the repair is DECLARED: `MML_COMMITORDER_REPAIR=<full
+SHA of the red commit>` on the fix commit allows it, logged as `{"kind": "repair", ...}` (a repair that cannot be logged,
+or a SHA that is not exactly the red previous code commit, is refused). Unlike MML_COMMITORDER_SKIP, a coder may set it,
+for that one fix; it passes only a red gate, never a missing submit. A gate still queued,
+starting or running, or green, allows the commit as before (a queued gate must not block the lane).
+The ONE path that is not fail closed: MJS that cannot be asked (no `mjs`, an error, a timeout, unparsable output) or a
+job it no longer knows (pruned, `null`), or one that ended without a verdict (cancelled, lost) allows the commit with a
+one-line warning on stderr. The submit itself is already proven by the record; a scheduler that is down must not brick
+every lane's commits.
+
 Not checked (exit 0): a detached HEAD, the integration branch, a branch no row of docs/claims.md or its archive names (as
 the claim-coverage hook, m7-retrotool20; the docs-only default branch is no lane, so it falls here: no branch literal,
 tests/test_branches.py), a merge in progress (MERGE_HEAD), a commit of documents only, and the
@@ -48,6 +67,9 @@ from branches import integration_branch  # noqa: E402
 
 RECORD_NAME = "mml-mjs-submissions.jsonl"
 SKIP_ENV = "MML_COMMITORDER_SKIP"
+REPAIR_ENV = "MML_COMMITORDER_REPAIR"                   # a fix of the red previous code commit, declared by its SHA
+MJS_ENV = "MML_COMMITORDER_MJS"                         # the mjs command (tests point it at a fake); default `mjs`
+MJS_TIMEOUT = 20                                        # seconds for one `mjs status --json`
 CLAIMS, ARCHIVE = "docs/claims.md", "docs/claims-archive.md"
 
 
@@ -102,6 +124,55 @@ def proves_check(record, sha):
         return not commitgate.packer_commit(sha)
     return (commitgate.entry_rev(job) == sha and not commitgate.MOVES_RE.search(" ".join(argv))
             and commitgate.propagates(job))
+
+
+def latest_proof(records, sha):
+    """The latest record proving SHA's check (largest `submitted`, then the later line), or None."""
+    proofs = [(i, r) for i, r in enumerate(records) if proves_check(r, sha)]
+    if not proofs:
+        return None
+    def when(item):
+        t = item[1].get("submitted")
+        return (t if isinstance(t, (int, float)) and not isinstance(t, bool) else float("-inf"), item[0])
+    return max(proofs, key=when)[1]
+
+
+def mjs_status(job):
+    """MJS's record of JOB (a dict) from `mjs status --json JOB`, or a string saying why there is none."""
+    cmd = os.environ.get(MJS_ENV, "").strip() or "mjs"
+    try:
+        r = subprocess.run([cmd, "status", "--json", str(job)], capture_output=True, text=True, timeout=MJS_TIMEOUT,
+                           stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as error:
+        return f"mjs cannot be asked ({error})"
+    if r.returncode:
+        return f"`mjs status` exited {r.returncode}"
+    try:
+        data = json.loads(r.stdout)
+    except ValueError:
+        return "`mjs status --json` printed no JSON"
+    if data is None:
+        return "MJS no longer knows the job"
+    if not isinstance(data, dict) or not isinstance(data.get("state"), str):
+        return "`mjs status --json` printed no job state"
+    return data
+
+
+def gate_state(job):
+    """("red" | "ok" | "unknown", detail) for the gate job JOB (module doc, "Red gate")."""
+    if not isinstance(job, str) or not job:
+        return "unknown", "the record names no job"
+    data = mjs_status(job)
+    if isinstance(data, str):
+        return "unknown", data
+    state, code = data["state"], data.get("exit")
+    if state == "failed" or (state == "done" and code not in (0, None)):
+        return "red", f"state {state}, exit {code}"
+    if state == "done" and code == 0:
+        return "ok", "green"
+    if state in ("pending", "queued", "starting", "running"):
+        return "ok", state
+    return "unknown", f"state {state} (no verdict)"
 
 
 def is_code(paths):
@@ -186,13 +257,43 @@ def staged(cwd=None):
     except (OSError, UnicodeError) as error:
         return 1, (f"commitorder: the submission record {path} cannot be read ({error}); commit refused (fail closed). "
                    f"Fix the file's permissions; the orchestrator alone may override with {SKIP_ENV}=<reason>")
-    if any(proves_check(r, prev) for r in records):
-        return 0, None
+    proof = latest_proof(records, prev)
+    if proof is not None:
+        return red_gate(prev, proof.get("job"), cwd)
     return 1, (f"commitorder: code commit refused: the previous code commit {prev} has no MJS `make check` submitted from "
                f"this worktree ([C1]: submit each code commit's MJS make check before the next code commit). Submit it, then "
                f"commit again:\n  .venv/bin/python tools/mjs/run.py {prev} -d -c 8 -m 12G -t 2h -n mml-check-{prev[:10]} "
                f"--key mml-check-{prev} -- make check\n(or `-- bash -ec 'make check; ...'` as tools/commitgate.py accepts; "
                f"record: {path}). Never --no-verify; only the orchestrator may set {SKIP_ENV}=<reason>.")
+
+
+def red_gate(prev, job, cwd=None):
+    """(code, message) once PREV's check is proven submitted as JOB: refuse a finished red gate unless PREV is HEAD."""
+    verdict, detail = gate_state(job)
+    if verdict == "unknown":
+        return 0, (f"commitorder: warning: the gate of {prev} (MJS {job}) has no verdict ({detail}); commit allowed "
+                   f"(the submit is recorded)")
+    if verdict == "ok":
+        return 0, None
+    head = git("rev-parse", "-q", "--verify", "HEAD", cwd=cwd)[1].strip()
+    if head == prev:
+        return 0, (f"commitorder: note: the gate of HEAD {prev} is RED (MJS {job}: {detail}); this commit lands on it "
+                   f"as its repair: submit its make check")
+    repair = os.environ.get(REPAIR_ENV, "").strip()
+    if repair:
+        if repair != prev:
+            return 1, (f"commitorder: {REPAIR_ENV}={repair} is not the red previous code commit {prev}; commit refused")
+        try:
+            path = append_record({"kind": "repair", "rev": prev, "job": job, "head": head, "time": time.time()}, cwd)
+        except OSError as error:
+            return 1, f"commitorder: {REPAIR_ENV} is set but the repair cannot be logged ({error}); commit refused"
+        return 0, f"commitorder: repair of the red {prev} (MJS {job}) declared and logged to {path}: submit its make check"
+    return 1, (f"commitorder: code commit refused: the previous code commit {prev} has a RED make check (MJS {job}: "
+               f"{detail}; `mjs logs {job} | tail -60`). [C1]: a red result is fixed before anything else. Fix it FIRST: "
+               f"commit the fix as its repair with\n  {REPAIR_ENV}={prev} git commit ...\n(only that fix; a commit made "
+               f"directly on the red commit needs no declaration). If the red result was the scheduler's fault, resubmit "
+               f"the check at {prev[:10]}: the latest record decides. Never --no-verify; only the orchestrator may set "
+               f"{SKIP_ENV}=<reason>.")
 
 
 def main(argv=None):
