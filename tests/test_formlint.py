@@ -545,9 +545,15 @@ def test_a_file_local_view_with_a_really_different_baseline_is_still_an_error(tm
     assert rc == 2 and "the baseline does not match" in out and "no linked ELF" in out   # no ELF here either: said, never a pass
 
 
-LITERAL_EXPECTED = TYPES + "extern u8 D_800B51B8[];\ns32 f(s32 i) {\n    *(s32 *)(D_800B51B8 + i) = 5;\n    return i;\n}\n"
-LITERAL_SOURCE = TYPES + ("typedef s32 *WordView;\n#define IDX_BASE 0x800B51B8\n"
-                          "s32 f(s32 i) {\n    *(WordView)(IDX_BASE + i) = 5;\n    return i;\n}\n")
+# The shape of the st00 sites: a record array indexed at a symbol (the original) or at its literal address through a file-local
+# record type (the C). The index must be pointer arithmetic on both sides: an integer sum (`*(T *)(0x800B51B8 + i)`) is
+# computed in a register first and is other code, which no linked ELF reconciles (the first form of this test, red in MJS
+# 261209-164720-507f66).
+LITERAL_REC = "typedef struct { s32 node; s32 pad; } LocalIdxRec;\n"
+LITERAL_EXPECTED = TYPES + LITERAL_REC + ("extern LocalIdxRec D_800B51B8[];\n"
+                                          "s32 f(s32 i) {\n    D_800B51B8[i].node = 5;\n    return i;\n}\n")
+LITERAL_SOURCE = TYPES + LITERAL_REC + ("#define IDX_BASE 0x800B51B8\n"
+                                        "s32 f(s32 i) {\n    ((LocalIdxRec *)IDX_BASE)[i].node = 5;\n    return i;\n}\n")
 
 
 def literal_root(tmp_path):
@@ -566,6 +572,7 @@ def test_no_linked_elf_gives_a_by_name_baseline_error_that_says_so(tmp_path, cap
     root, _ = literal_root(tmp_path)
     rc, out, _ = run(root, capsys, "f")
     assert rc == 2 and "the baseline does not match" in out                # still a finding: never a silent pass
+    assert "(2 differing lines)" in out                                    # the `lui` and the store, as in the st00 report
     assert "no linked ELF (`build/us/main.elf` is not built)" in out and "`ninja build/us/main.elf`" in out and "--elf" in out
     assert "out of date" not in out
 
