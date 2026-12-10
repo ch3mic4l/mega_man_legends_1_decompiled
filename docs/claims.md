@@ -275,7 +275,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-gateroute1 r1: tools/mjs/gate.py, tests/test_gatecode.py, tests/test_gate*.py, docs/mjs.md "Gate routing" (one sentence); local test: lane tip (orchestrator); tools/mjs/tip_test.py, tests/test_tipsplit.py | released |
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-lanerules1 r1: `docs/claims.md` (own row), `docs/lane-rules.md` (Coder rules [C24], [C28]), `docs/team.md` ("How a task flows" park paragraphs only); local test: lane tip (orchestrator); `docs/claims.md` (own row), `docs/lane-rules.md` (Coder rules [C18], [C24], [C28]), `docs/team.md` ("How a task flows" park paragraphs only); local test: lane tip (orchestrator) | released |
-| lane3 | m7-subrec120 r1: src/ovl/st1d/text_801108AC.c (MATCHING bodies only), docs/naming/st1d.md (one new section at its end) | live |
+| lane3 | m7-subrec120 r1: src/ovl/st1d/text_801108AC.c (MATCHING bodies only), docs/naming/st1d.md (one new section at its end) | released |
 
 ## Coordination point: `game_80037534.c`
 
