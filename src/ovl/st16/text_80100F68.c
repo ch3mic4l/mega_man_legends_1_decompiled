@@ -1024,8 +1024,7 @@ void StgFx_child_step_growing_fade(StgRec *r) {
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
  * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
 void Stg_advance_record_state(u8 *p) {
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    p[8]++;
+    ((StgRec *)p)->f08++; /* the caller passes its StgRec as bytes */
 }
 
 /* Rotates the vector pos2 about Y by the halfword rot.y of the record at f28 (RotMatrixY,
@@ -1159,9 +1158,9 @@ StgFx *StgFx_spawn_attached(s32 parent_addr, s16 offset_x, s16 offset_y, s16 off
         fx->f3 = variant;
         fx->f0D = 0;
         fx->f28 = parent_addr;
-        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
+        ((StgMove *)fx)->pos2.x = offset_x; /* the local offset, as the shared StgMove pos2 halfwords */
+        ((StgMove *)fx)->pos2.y = offset_y;
+        ((StgMove *)fx)->pos2.z = offset_z;
         return fx;
     }
     return NULL;
