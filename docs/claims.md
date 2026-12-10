@@ -262,7 +262,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec104 r1: src/ovl/st0c/text_80105868.c (MATCHING bodies only); docs/naming/st0c.md (append m7-subrec104 r1 section) | released |
 | decomp | m7-subrec105 r1: m7-subrec105 r1 (mml-m7-subrec105-r1): src/ovl/st08/text_80102498.c (MATCHING bodies only), docs/naming/st08.md (new section at end only); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec106 r1: src/ovl/st1b/text_8010A528.c (MATCHING bodies only); docs/naming/st1b.md (append m7-subrec106 r1 section) | released |
-| decomp | m7-subrec115 r1: src/ovl/st00/text_801010C4.c (MATCHING bodies only), docs/naming/st00.md (append m7-subrec115 section) | released |
+| decomp | m7-subrec115 r1: src/ovl/st00/text_801010C4.c (MATCHING bodies only), docs/naming/st00.md (append m7-subrec115 section) | live |
 
 ## Coordination point: `game_80037534.c`
 
