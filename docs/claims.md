@@ -264,7 +264,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subrec80 r1: src/ovl/st05/text_80116F7C.c (MATCHING bodies only, subrec typing; reopened for the b901f59eff repair and the tip extentlint/subreclint fixes), docs/naming/st05.md (its section); local test: lane tip (orchestrator) | released 2026-12-09: `src/ovl/st05/text_80116F7C.c` `PS1-layout` 50 -> 35 across 5 MATCHING functions; no new types (`StgRec`, `StgMove`, `St05Obj`, `St05Sub` reused; `St05YawStep` tried and dropped); `docs/naming/st05.md` section; local test: lane tip (orchestrator) |
 | lane3 | m7-commitred1 r1: tools/commitorder.py, tests/test_commitorder.py, docs/lane-rules.md ([C1] commitorder sentence), docs/commands/reports.md (commitorder row); local test: lane tip (orchestrator) | released |
 | lane3 | m7-gateroute1 r1: tools/mjs/gate.py, tests/test_gatecode.py, tests/test_gate*.py, docs/mjs.md "Gate routing" (one sentence); local test: lane tip (orchestrator); tools/mjs/tip_test.py, tests/test_tipsplit.py | released |
-| lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | live |
+| lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
