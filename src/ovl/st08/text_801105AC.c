@@ -993,21 +993,8 @@ extern u8 D_801183B9[];
 extern u8 D_801183F3[];
 extern u8 D_8011842D[];
 
-/* Unsigned initializer index bytes, read by Stg_five_tile_anim_init and
- * Stg_two_tile_anim_init (lbu at +0x15..+0x18 in both). The surrounding
- * bytes belong to different tile layouts and stay outside this view. */
-typedef struct {
-    u8 pad00[0x15];
-    u8 f15;
-    u8 f16;
-    u8 f17;
-    u8 f18;
-} St08TileInitBytes;
-PS1_LAYOUT(St08TileInitBytes, 0x19);
-
 /* Init: func_8003AC24(0x40100) is stored at +0x20; a 0 result frees the record with func_800319F4 and returns. Otherwise clears bytes +0x14..+0x18, sets +0x19 = D_80118345 and +0x1A..+0x1D from the tables D_8011837F, D_801183B9, D_801183F3, D_8011842D indexed by twice bytes +0x15..+0x18, and advances f08. */
 void Stg_five_tile_anim_init(StgRec *h) {
-    St08TileInitBytes *bytes = (St08TileInitBytes *)h;
     s32 node;
     u32 frame_ticks;
 
@@ -1017,17 +1004,17 @@ void Stg_five_tile_anim_init(StgRec *h) {
         func_800319F4((u8 *)h);
         return;
     }
-    bytes->f15 = 0;
-    bytes->f18 = 0;
-    bytes->f17 = 0;
-    bytes->f16 = 0;
+    ((u8 *)h)[0x15] = 0;
+    ((u8 *)h)[0x18] = 0;
+    ((u8 *)h)[0x17] = 0;
+    ((u8 *)h)[0x16] = 0;
     ((u8 *)h)[0x14] = 0;
     ((u8 *)h)[0x19] = D_80118345;
-    ((u8 *)h)[0x1A] = D_8011837F[bytes->f15 * 2];
-    ((u8 *)h)[0x1B] = D_801183B9[bytes->f16 * 2];
-    ((u8 *)h)[0x1C] = D_801183F3[bytes->f17 * 2];
-    frame_ticks = D_8011842D[bytes->f18 * 2];
-    ((u8 *)h)[0x8] = ((u8 *)h)[0x8] + 1;
+    ((u8 *)h)[0x1A] = D_8011837F[((u8 *)h)[0x15] * 2];
+    ((u8 *)h)[0x1B] = D_801183B9[((u8 *)h)[0x16] * 2];
+    ((u8 *)h)[0x1C] = D_801183F3[((u8 *)h)[0x17] * 2];
+    frame_ticks = D_8011842D[((u8 *)h)[0x18] * 2]; /* PS1-layout */
+    h->f08 = h->f08 + 1;
     ((u8 *)h)[0x1D] = frame_ticks; /* PS1-layout */
 }
 
@@ -1087,27 +1074,26 @@ extern u8 D_8011856D[];
 
 /* Same shape as Stg_five_tile_anim_init: func_8003AC24(0x30100) is stored at +0x1C (0 frees the record). Clears bytes +0x14..+0x18, sets +0x16 = D_80118485 and +0x17..+0x1A from the tables D_801184BF, D_801184F9, D_80118533, D_8011856D indexed by twice bytes +0x15..+0x18, and advances f08. */
 void Stg_two_tile_anim_init(StgRec *h) {
-    St08TileInitBytes *bytes = (St08TileInitBytes *)h;
     s32 node;
     u32 frame_ticks;
 
     node = func_8003AC24(0x30100);
-    *(s32 *)((u8 *)h + 0x1C) = node; /* PS1-layout: HED node word at +0x1C */
+    h->f1C = node;
     if (node == 0) {
         func_800319F4((u8 *)h);
         return;
     }
-    bytes->f15 = 0;
-    bytes->f18 = 0;
-    bytes->f17 = 0;
-    bytes->f16 = 0;
+    ((u8 *)h)[0x15] = 0;
+    ((u8 *)h)[0x18] = 0;
+    ((u8 *)h)[0x17] = 0;
+    ((u8 *)h)[0x16] = 0;
     ((u8 *)h)[0x14] = 0;
-    bytes->f16 = D_80118485;
-    bytes->f17 = D_801184BF[bytes->f15 * 2];
-    bytes->f18 = D_801184F9[bytes->f16 * 2];
-    ((u8 *)h)[0x19] = D_80118533[bytes->f17 * 2];
-    frame_ticks = D_8011856D[bytes->f18 * 2];
-    ((u8 *)h)[0x8] = ((u8 *)h)[0x8] + 1;
+    ((u8 *)h)[0x16] = D_80118485;
+    ((u8 *)h)[0x17] = D_801184BF[((u8 *)h)[0x15] * 2];
+    ((u8 *)h)[0x18] = D_801184F9[((u8 *)h)[0x16] * 2];
+    ((u8 *)h)[0x19] = D_80118533[((u8 *)h)[0x17] * 2];
+    frame_ticks = D_8011856D[((u8 *)h)[0x18] * 2]; /* PS1-layout */
+    h->f08 = h->f08 + 1;
     ((u8 *)h)[0x1A] = frame_ticks; /* PS1-layout */
 }
 
