@@ -638,6 +638,59 @@ Kept raw (m7-subrec31fix1 r1, review P2): the countdown at group `+4` in `Stg_ti
 sign test), and `Stg1dGrp328C.f04` is `s16`, so the two accesses stay the tagged casts they were (NEEDED: an `lhu` read is not typed through a
 signed field, even when the bytes are identical). The function keeps one `u8 *group` and reaches its typed fields through `(Stg1dGrp328C *)group` (a second, typed pointer local changed the code: red at `c7d195beb3`).
 
+### m7-subrec74 r1
+
+First sub-record typing pass over `src/ovl/st1d/text_8010F180.c`. No renames or shared-header changes.
+
+| Type / field | File | Readers | Source |
+|---|---|---|---|
+| `St1dColor64` (new file-local 3-byte unsigned view at record +0x64) | `src/ovl/st1d/text_8010F180.c` | `Stg_actor_knockback_step_alt`, `Stg_actor_reaction_step_alt` | Both functions load each channel with `lbu`, mask it to five bits and pack `f15E`. |
+| `.f0` (u8, record +0x64) | | both readers above | `lbu` in each colour-packing expression; signed branch tests and their reused loads remain raw. |
+| `.f1` (u8, record +0x65) | | both readers above | `lbu` in each colour-packing expression. |
+| `.f2` (u8, record +0x66) | | both readers above | `lbu` in each colour-packing expression; signed tests remain raw. |
+| `StgHitC4.f4.w`, `.f4.b.flags` (existing u32/u8) | `include/ovl/stgrec.h` | existing shared fields; reused by `Stg_actor_knockback_step_alt` | `lw` mask at +0xC8, `lbu` flags at +0xCA, matching `sb` flag stores; preserve the owner-derived +0xC4 pointer and its signed whole-word result store. |
+| `StgTail348B.f3C`, `.f3D` (existing u8) | `include/ovl/stgrec.h` | existing shared fields; reused by `Stg_actor_knockback_step_alt` | `sb` at record +0x384/+0x385. |
+| `StgRec.state`, `.vel_x`, `.f382`, `.f384`, `.f387` (existing u8/s16 fields) | `include/ovl/stgrec.h` | existing shared fields | Matching `sb`/`sh` stores in the small reaction hold, animation-start and turn-completion handlers. |
+| `StgTail90.f96`, `.f97` (existing u8) | `include/ovl/st1d_decls.h` | existing shared fields | Sprite/shot texture-byte stores use the integrated unsigned view; no new fields. |
+
+Kept raw: signed colour tests and mixed signed-load updates; unsigned +0xAC animation-byte stores (the shared `anim_id` is signed);
+the two FAKEMATCH bodies; codegen-warning sites; owner extents passed to callees; the frozen `D_800B51C4` line; and shared carry-list
+sites for unsigned packet halfwords and shot fixed-point high halves. The new colour view is always based on the owner record.
+
+## m7-subrec76 r1: existing actor group flag halfword
+
+`Stg_actor_charge_at_player` and `Stg_actor_back_off_and_fire` reuse the existing
+`StgGrp328.f00` (`u16`, actor +0x328) for their flag tests and masked updates.
+Both functions read it with `lhu` and update it with `sh`; charge reads at
+0x801060A8/0x801060C0/0x801062AC, back-off at 0x80106490 (BASE linked st1d ELF,
+MJS 261209-005007-dae8ba). Four raw accesses become member accesses; no new type,
+field, or symbol name. The owner-derived group pointer and all other accesses
+stay as before. The signed countdown accesses, codegen-warning sites, frozen
+player-position lines, owner extents, FAKEMATCH bodies and shared-header carries
+remain outside this change.
+
+### m7-subrec74 r1: resumed lint correction
+
+The proposed `St1dColor64` view and its six unsigned reads were removed after
+MJS 261209-004051-9ec742 reported `subreclint: 9 finding(s)` (width/unproven
+accesses and zero proven readers). The earlier rows describe that measured
+attempt, not an accepted type. Both colour-packing expressions now retain their
+original raw, tagged byte accesses. The existing shared-field substitutions
+listed above remain; this pass introduces no new record fields.
+
+### m7-subrec86 r1: complete colour byte view
+
+`Stg_actor_face_player_fadeout_alt` and `Stg_actor_hop_step_alt` reuse the
+existing file-local `St1dChan64` at actor +0x64. Its three `u8` fields span
+the complete colour byte group; the green pointer now names `f1` rather than
+stepping beyond the scalar `f64` member. The fadeout blue pointer names `f2`.
+Unsigned channel reads use `lbu` and writes use `sb`; the existing reader
+functions are `Stg_actor_knockback_step` and `Stg_actor_update_fade_alt`.
+Signed red reloads remain raw owner-derived `s8` accesses (`lb`). The hop
+blue pointer retains its original raw form because it also feeds an `lb`.
+No new type, field, or symbol name is introduced.
+The channel views are initialized inside the state-2 blocks, where they are
+first used; the fadeout blue decrement uses the matching full-width `u32` local.
 ## m7-subrechdr1 r1: shared-header members read in this unit
 
 | Address | Name | Kind | Source |

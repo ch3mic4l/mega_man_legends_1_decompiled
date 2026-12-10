@@ -2388,10 +2388,9 @@ void Stg_actor_face_player_fade_alt(StgRec *obj) {
  * the first goes negative); while f15E (as s16) has mask 0x8000 the third byte is decremented,
  * floored at 0. */
 void Stg_actor_face_player_fadeout_alt(StgRec *r) {
-    u8 *c0;
     u8 *c1;
     u8 *c2;
-    u8 v;
+    u32 v;
     s32 a, b, c;
 
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
@@ -2400,17 +2399,17 @@ void Stg_actor_face_player_fadeout_alt(StgRec *r) {
         r->state = 0;
     }
     if (r->f03 == 2) {
-        c0 = (u8 *)&r->f64;
-        c1 = c0 + 1; /* PS1-layout: c1 points at the second byte of f64 */
-        c2 = (u8 *)&r->f66;
-        a = *c0 & 0x1F;
+        St1dChan64 *c0 = (St1dChan64 *)((u8 *)r + 0x64); /* PS1-layout: three colour channel bytes */
+        c1 = &c0->f1;
+        c2 = &c0->f2;
+        a = c0->f0 & 0x1F;
         b = *c1 & 0x1F;
         c = *c2 & 0x1F;
         r->f15E = a | ((u32)b << 5) | ((u32)c << 10);
-        *c0 -= 4;
+        c0->f0 -= 4;
         *c1 -= 4;
-        if ((s8)*c0 < 0) {
-            *c0 = 0;
+        if (*(s8 *)((u8 *)r + 0x64) < 0) { /* PS1-layout: signed reload differs from the unsigned channel view */
+            c0->f0 = 0;
             *c1 = 0;
             r->f15E |= 0x8000;
         }
@@ -2433,7 +2432,6 @@ void Stg_actor_face_player_fadeout_alt(StgRec *r) {
  * yet in state 2 it moves to state 2 with animation 7 and clears f74. `hit` is the group at +0xC4. The object is not known, so the function keeps its address name. */
 void Stg_actor_hop_step_alt(StgRec *obj) {
     StgHitC4 *hit;
-    u8 *red;
     u8 *green;
     u8 *blue;
     s8 blue_level; /* s8: an s32 changes 28 lines (484 -> 472 B) */
@@ -2442,21 +2440,21 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
     hit = (StgHitC4 *)((u8 *)obj + 0xC4); /* PS1-layout */
     PS1_FN(StgFn, Subcity_alt_hop_states[obj->state])(obj);
     if (obj->f03 == 2) {
-        red = (u8 *)&obj->f64;
-        green = red + 1; /* PS1-layout */
+        St1dChan64 *red = (St1dChan64 *)((u8 *)obj + 0x64); /* PS1-layout: three colour channel bytes */
+        green = &red->f1;
         blue = (u8 *)&obj->f66;
         blue_level = *blue;
         if (blue_level == 0) {
             *(s16 *)&obj->f15E = -0x8000;
             *blue = 0;
             *green = 0;
-            *red = 0;
+            red->f0 = 0;
         } else {
-            obj->f15E = (*red & 0x1F) | ((*green & 0x1F) << 5) | ((blue_level & 0x1F) << 10);
-            *red -= 4;
+            obj->f15E = (red->f0 & 0x1F) | ((*green & 0x1F) << 5) | ((blue_level & 0x1F) << 10);
+            red->f0 -= 4;
             *green -= 4;
-            if ((s8)*red < 0) {
-                *red = 0;
+            if (*(s8 *)((u8 *)obj + 0x64) < 0) { /* PS1-layout: signed reload differs from the unsigned channel view */
+                red->f0 = 0;
                 *green = 0;
                 obj->f15E |= 0x8000;
             }

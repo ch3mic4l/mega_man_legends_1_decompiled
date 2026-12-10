@@ -664,7 +664,7 @@ void Stg_obj_links_step_head_track(StgRec *r) {
             func_80031824((u8 *)r);
             func_80031988(PS1_P(u8, g->f44));
             func_80031988(PS1_P(u8, g->f48));
-            PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
+            PS1_P(StgRec, g->f40)->f0F |= 2;
             Stage_pickup_drop_row(r, (StgPos *)r->f180, 0);
             func_8001A050(0xA1, (StgPos *)r->f180);
         }
@@ -717,7 +717,7 @@ void Stg_obj_links_step_spin(StgRec *r) {
             func_80031988(PS1_P(u8, g->f44));
             func_80031988(PS1_P(u8, g->f48));
             pos = (StgPos *)r->f180;
-            PS1_P(u8, g->f40)[0xF] |= 2; /* PS1-layout: byte +0x0F of the target record */
+            PS1_P(StgRec, g->f40)->f0F |= 2;
             Stage_pickup_drop_row(r, pos, 1);
             func_8001A050(0xA1, pos);
         }
@@ -731,13 +731,31 @@ void Stg_obj_links_release(StgRec *h) {
 
     func_80031824(base);
     func_80031988(PS1_P(u8, *(u32 *)(base + 0x36C) /* PS1-layout */));
-    func_80031988(PS1_P(u8, *(u32 *)(base + 0x370) /* PS1-layout */));
+    func_80031988(PS1_P(u8, h->f370));
 }
+
+typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
+PS1_LAYOUT(P8, 8);
+
+/* The group at 0x328 of the record as the actor slots of this file see it (PS1-layout, offsets from 0x328): flags, a countdown at +4, a halfword at +8,
+ * the 8 bytes at +0xC and the word at +0x14 (the object func_800341BC is started on). */
+typedef struct {
+    u16 flags;    /* 0x00 */
+    u8 pad02[2];
+    u16 timer;    /* 0x04 */
+    u8 pad06[2];
+    u16 f08;      /* 0x08 */
+    u8 pad0A[2];
+    P8 fC;        /* 0x0C */
+    u32 f14;      /* 0x14 */
+    u32 f18;      /* 0x18: the near-object flags word that func_800341BC reads and writes at its sixth argument + 4 */
+} Stg02Timer;
+PS1_LAYOUT(Stg02Timer, 0x1C);
 
 /* Entry 0 of the f09 table of the linked-object actor (init Stg_obj_init_links): animation 0 for 0x1E frames, then the done flag (group mask 1).
  * Also in st1d. */
 void Stg_obj_links_idle_wait(StgRec *r) {
-    u16 *g = (u16 *)((u8 *)r + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
+    Stg02Timer *g = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
 
     switch (r->state) {
     case 0:
@@ -747,9 +765,9 @@ void Stg_obj_links_idle_wait(StgRec *r) {
         r->f330 = 0;
         /* fallthrough */
     case 1:
-        g[2]--;
-        if ((s16)g[2] < 0) {
-            g[0] |= 1;
+        g->timer--;
+        if ((s16)g->timer < 0) {
+            g->flags |= 1;
         }
         return;
     }
@@ -1180,24 +1198,6 @@ void Stg_obj_links_hop_forward(StgRec *r) {
         break;
     }
 }
-
-typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
-PS1_LAYOUT(P8, 8);
-
-/* The group at 0x328 of the record as the actor slots of this file see it (PS1-layout, offsets from 0x328): flags, a countdown at +4, a halfword at +8,
- * the 8 bytes at +0xC and the word at +0x14 (the object func_800341BC is started on). */
-typedef struct {
-    u16 flags;    /* 0x00 */
-    u8 pad02[2];
-    u16 timer;    /* 0x04 */
-    u8 pad06[2];
-    u16 f08;      /* 0x08 */
-    u8 pad0A[2];
-    P8 fC;        /* 0x0C */
-    u32 f14;      /* 0x14 */
-    u32 f18;      /* 0x18: the near-object flags word that func_800341BC reads and writes at its sixth argument + 4 */
-} Stg02Timer;
-PS1_LAYOUT(Stg02Timer, 0x1C);
 
 /* State machine on state with a countdown at +0x32C (group at +0x328). 0: fAC = 0x1C, timer = 7, f08 of the group = 0. States 1, 2 and 3 each count the timer down and advance when it is below 0 (timers 7, 6, 0xA then 7). While counting in state 3 it follows the ground (func_8002FEA4(0xF0), func_8004B414, func_80048E6C into pos.y and f20) and, if pos.y differs from pos2.y by more than 0x20, sets f09 = 0xA, clears the halfword at +0xA and restores pos.y and f20 from pos2 and fix2. State 4 (also reached by falling through from 3 in the same call): counts the timer down and, when it is below 0, ORs 0x21 into the group flags. */
 void Stg_obj_links_timed_step_forward(StgRec *r) {

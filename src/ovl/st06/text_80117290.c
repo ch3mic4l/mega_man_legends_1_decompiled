@@ -2464,7 +2464,7 @@ void Stg_track_actor_init(StgRec *rec) {
     ((StgMove *)rec)->ang.y = 0;
     ((StgMove *)rec)->ang.z = 0;
     ((StgMove *)rec)->ang.w = 0;
-    rec->fDC = ST06_ENT(rec)[2] << 4;
+    rec->fDC = PS1_P(St06TrackEntryRow, rec->fD0)[rec->f0D].f02 << 4;
     rec->fDB = 0;
     rec->f78 = 0;
     ((StgMove *)rec)->pos.y = Map_ground_height(&((StgMove *)rec)->pos.x);
