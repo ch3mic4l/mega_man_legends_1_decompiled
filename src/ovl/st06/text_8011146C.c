@@ -613,13 +613,14 @@ void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
 
 /* Turn the actor toward the player as the scene advances.
  * Place the actor at the phase-3 mark, then start the dialogue cues after
- * it finishes turning. Reset the handler when the scene ends. */
+ * it finishes turning. Reset the handler when the scene ends (scene record f00 == 0); steps 3-5 wait on the scene
+ * record's byte f09 (1, 3, 5). */
 void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
-    u8 *scene = D_800C4C48;
+    SceneRec *scene = (SceneRec *)D_800C4C48;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    if (scene[0] == 0) {
+    if (scene->f00 == 0) {
         actor->f08 = 0xA;
     }
     switch (actor->f08) {
@@ -641,14 +642,14 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         }
         break;
     case 3:
-        if (scene[9] == 1) { /* PS1-layout: scene byte +9 */
+        if (scene->f09 == 1) {
             actor->f56 = ((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64)) & 0xFFF;
         } else {
             actor->f08 = actor->f08 + 1;
         }
         break;
     case 4:
-        if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
+        if (scene->f09 == 3) {
             actor->pos.x = 0xA0;
             actor->pos.z = -0x12C;
             actor->f56 = 0x700;
@@ -656,7 +657,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         }
         break;
     case 5:
-        if (scene[9] == 5) { /* PS1-layout: scene byte +9 */
+        if (scene->f09 == 5) {
             actor->f08 = actor->f08 + 1;
         }
         break;
