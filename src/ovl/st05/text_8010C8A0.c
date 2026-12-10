@@ -618,7 +618,7 @@ s32 Stg_actor_shadow_take_hit_b(StgRec *obj) {
     u32 damage_word;
     u32 damage;
 
-    damage_word = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout */
+    damage_word = sub->hit_flags;
     damage = damage_word & 0x00FFFFFF; /* the low 24 bits: the damage */
     if (damage != 0) {
         if (damage_word & 0x38000000) {
