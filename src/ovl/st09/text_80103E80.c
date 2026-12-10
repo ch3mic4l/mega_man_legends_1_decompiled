@@ -189,7 +189,7 @@ void Stg_actor_charge_at_player(StgRec *r) {
  * fires a shot (Stg_actor_spawn_shot, the class 0x60 pool) while recoiling, then steps forward (0xE0) and sets group flag 1 with the
  * halfword +0x35C from the kind's descriptor row (byte 0xC). */
 void Stg_actor_back_off_and_fire(StgRec *r) {
-    Stg09Grp48 *g = (Stg09Grp48 *)((u8 *)r + 0x328); /* PS1-layout */
+    Stg09Grp48 *g = &((St09ChargeRec *)r)->group;
     u8 b;
     s16 y;
     s16 y2;
