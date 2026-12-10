@@ -299,7 +299,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec110 r1: m7-subrec110 r1: src/ovl/st00/text_801053B8.c (MATCHING bodies only); docs/naming/st00.md (append m7-subrec110 section only) | released |
 | farmhits | m7-subrec112 r1: src/ovl/st05/text_8012AB24.c (MATCHING bodies only); docs/naming/st05.md (append m7-subrec112 r1 section) | released |
 | lane6 | m7-subrec125 r1: src/ovl/st12/text_801070D0.c (MATCHING bodies only), docs/naming/st12.md (one new section at the end), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec128 r1: m7-subrec128 r1 (mml-m7-subrec128-r1), BASE c5db229f725047ce5135f9baa3ba273a544061a7: `docs/claims.md` (own row), `src/ovl/st13/text_80104F90.c` (MATCHING bodies only), `docs/naming/st13.md` (append section); local test: lane tip (orchestrator) | live |
+| lane6 | m7-subrec128 r1: m7-subrec128 r1 (mml-m7-subrec128-r1), BASE c5db229f725047ce5135f9baa3ba273a544061a7: `docs/claims.md` (own row), `src/ovl/st13/text_80104F90.c` (MATCHING bodies only), `docs/naming/st13.md` (append section); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec129 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (MATCHING bodies only), `docs/naming/st19.md` (append section); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec131 r1: `docs/claims.md` (own row), `src/ovl/st06/text_80107B94.c` (MATCHING bodies only), `docs/naming/st06.md` (append section); local test: lane tip (orchestrator) | live |
 | lane6 | m7-subrec132 r1: `docs/claims.md` (own row), `src/ovl/st12/text.c` (MATCHING bodies only), `docs/naming/st12.md` (append section); local test: lane tip (orchestrator) | released |
