@@ -901,9 +901,9 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
         func_80030150(((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->fix.values, ((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->pos.values);
     }
     if ((actor->f00 & 1) && (work->flags & 8)) {
-        work->pos = *(St05P8 *)((u8 *)actor + 0x180); /* PS1-layout */
+        work->pos = *(St05P8 *)&actor->f180[0];
         work->pos.b += 0x38;
-        func_800341BC((u8 *)&work->pos, 0x100, 0, 0x8000, ((u8 *)actor)[1] /* PS1-layout: byte f01 */, (u8 *)work + 0x14 /* PS1-layout */, work->f8 | 0x4880000, 0x800000, 0);
+        func_800341BC((u8 *)&work->pos, 0x100, 0, 0x8000, actor->f01, (u8 *)work + 0x14 /* PS1-layout */, work->f8 | 0x4880000, 0x800000, 0);
     }
     work->f14 = 0;
 }
