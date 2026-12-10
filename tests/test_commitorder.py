@@ -162,6 +162,43 @@ def test_finished_red_previous_gate_is_refused(lane, mjs, state):
     assert mjs.calls() == ["status --json job-1"]
 
 
+def home_gate(sha, also=()):
+    """The argv of gate.py's one-job home commit gate at SHA (m7-homegate1), as run.py records it."""
+    sys.path.insert(0, str(ROOT / "tools" / "mjs"))
+    import gate as gatepy
+    checks = gatepy.steps("commit", "m7-x-r1", None, sha, [], [], list(also))
+    halves, why = gatepy.plan("commit", checks, sha, route="home")
+    (_h, _p, argv), = gatepy.build_plan("m7-x-r1", "commit", sha, halves, why)[1]
+    return entry(sha, *argv[argv.index("--") + 1:])
+
+
+def test_code_after_a_recorded_home_commit_gate_is_allowed(lane):
+    prev = commit(lane, "src/a.c")
+    record(lane, prev, home_gate(prev, also=["make pc-check"]))
+    stage(lane, "src/b.c")
+    assert gate(lane) == (0, None)
+
+
+def test_red_home_commit_gate_is_refused(lane, mjs):
+    """A home gate whose `--also` check failed (`gate: 1/2 passed`) exits non-zero: MJS's done/exit 1 is red."""
+    prev = commit(lane, "src/a.c")
+    record(lane, prev, home_gate(prev, also=["false"]))
+    mjs.set({"job-1": {"state": "done", "exit": 1}})
+    commit(lane, "docs/claims.md", "| lane9 | m7-synthetic r1: `src/` | released |\n")
+    stage(lane, "src/b.c")
+    code, msg = gate(lane)
+    assert code == 1 and prev in msg and "job-1" in msg and "RED" in msg
+
+
+def test_edited_home_commit_gate_proves_nothing(lane):
+    prev = commit(lane, "src/a.c")
+    argv = home_gate(prev)
+    record(lane, prev, argv[:-1] + [argv[-1].replace("make check >", "true >", 1)])
+    stage(lane, "src/b.c")
+    code, msg = gate(lane)
+    assert code == 1 and prev in msg
+
+
 @pytest.mark.parametrize("state", [GREEN, {"state": "queued", "exit": None}, {"state": "starting", "exit": None},
                                    {"state": "running", "exit": None}, {"state": "pending", "exit": None}])
 def test_green_or_unfinished_previous_gate_is_allowed(lane, mjs, state):

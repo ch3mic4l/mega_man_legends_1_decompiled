@@ -303,6 +303,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec129 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (MATCHING bodies only), `docs/naming/st19.md` (append section); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec131 r1: `docs/claims.md` (own row), `src/ovl/st06/text_80107B94.c` (MATCHING bodies only), `docs/naming/st06.md` (append section); local test: lane tip (orchestrator) | live |
 | lane6 | m7-subrec132 r1: `docs/claims.md` (own row), `src/ovl/st12/text.c` (MATCHING bodies only), `docs/naming/st12.md` (append section); local test: lane tip (orchestrator) | released |
+| lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | live |
+| lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
