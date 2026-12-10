@@ -565,7 +565,7 @@ def range_findings(base, tip, tid, cwd=None, skip=None, exempt=False):
     docs/claims.md as it stood at that commit's parent. docs/claims.md itself is always allowed (the claim, its extensions and the
     release). A row released at the parent is a finding of its own kind: an edit after the release commit. CWD: the repository
     (default the current directory). SKIP(sha, message) -> True leaves a commit out (counted in counts["skipped"]): reportlint's
-    [X1] passes one for commits of another task in a shared worktree (C20a); the command line skips nothing. EXEMPT (the brief says
+    [X1] and the command line pass one (attributed_findings) for commits whose subject names another task (C20a). EXEMPT (the brief says
     "no claim rows", `brief_exemption`): a path edit of a commit whose parent holds no row of the task at all is waived (counted in
     counts["waived"]); a task that claimed anyway is judged by its rows as usual."""
     key = task_key(tid)
@@ -604,6 +604,87 @@ def range_findings(base, tip, tid, cwd=None, skip=None, exempt=False):
                 why = f"not in {key}'s LIVE row at the parent (extend the claim in a commit before the edit)"
             findings.append(f"{subj[:70]}: {path}: {why}")
     return findings, counts
+
+
+# Commit attribution (m7-gateclaims1; moved from reportlint's [X1], m7-reportcarry1 / m7-exrekey1fix1): the task a commit names.
+TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
+SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
+# `[docs] subrechdr1fix2: ...`: the project's usual bare-name subject (no `m7-`); a task only when docs/claims.md names it (m7-exrekey1fix1)
+BARE_SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)+([A-Za-z][A-Za-z0-9-]*?)(?:[ -](r\d+))?:")
+
+
+def _show(cwd, rev_path):
+    """`git show REV:PATH` text, or "" (no such file or revision, no tree)."""
+    try:
+        r = subprocess.run(["git", "show", rev_path], cwd=cwd, capture_output=True)
+    except OSError:
+        return ""
+    return r.stdout.decode("utf-8", errors="replace") if r.returncode == 0 else ""
+
+
+def _row_tasks(cwd, sha):
+    """The own tasks of the rows of docs/claims.md at SHA's parent."""
+    rows = table_rows(_show(cwd, f"{sha}^:{CLAIMS}"))
+    return [own_task(c) for _, x in rows if (c := split_cells(x)) and len(c) == 3]
+
+
+def named_task(cwd, sha, subject, own):
+    """The task (`m7-NAME rN`) a commit SUBJECT names, or None when it names none: the one it starts with after its `[tag]`
+    (`[main] m7-x: ...`, `m7-x r2: ...`), else an attempt named anywhere in it (OWN when that is one of them), else a bare name after
+    the `[tag]` (`[docs] x: ...` is m7-x) when it is OWN's name or docs/claims.md at the commit's parent has a row of m7-x
+    (m7-exrekey1fix1). A name without an attempt is OWN's attempt when it is OWN's name, else the latest attempt with a row in
+    docs/claims.md at the commit's parent (r1 when none)."""
+    m = SUBJECT_TASK_RE.match(subject)
+    tasks = None
+    if not m:
+        named = [f"{x.group(1)} {x.group(2)}" for x in TASK_ATTEMPT_RE.finditer(subject)]
+        if named:
+            return own if own in named else named[0]
+        b = BARE_SUBJECT_TASK_RE.match(subject)
+        if not b:
+            return None
+        tasks = _row_tasks(cwd, sha)
+        name, attempt = "m7-" + b.group(1), b.group(2)
+        if name != own.split(" ")[0] and not any(t and t.split(" r")[0] == name for t in tasks):
+            return None
+    else:
+        name, attempt = m.groups()
+    if attempt:
+        return f"{name} {attempt}"
+    if name == own.split(" ")[0]:
+        return own
+    if tasks is None:
+        tasks = _row_tasks(cwd, sha)
+    return f"{name} r{max((int(t.split(' r')[1]) for t in tasks if t and t.split(' r')[0] == name), default=1)}"
+
+
+def commit_task(cwd, sha, subject, own):
+    """The task a commit SUBJECT names (named_task), else OWN: reportlint's [X1] attribution."""
+    return named_task(cwd, sha, subject, own) or own
+
+
+def attributed_findings(base, tip, tid, cwd=None, exempt=False):
+    """(findings, counts, others) of range_findings over BASE..TIP with each commit judged against the claim rows of the task it
+    belongs to: the task its subject names (named_task), else TID's (a commit naming no task is the gated task's, whatever other
+    rows cover its paths: claim coverage is not authorship; m7-gateclaims1fix1). Another task's commit is judged by range_findings
+    over SHA^..SHA against ITS rows (no EXEMPT). OTHERS: [(sha, task, "subject")] (the shape reportlint unpacks). reportlint's
+    [X1] and the CLI both run it."""
+    own = task_key(tid)
+    if own is None:
+        raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
+    others = []
+
+    def skip(sha, message):
+        task = named_task(cwd, sha, message.split("\n", 1)[0], own)
+        if task is None or task == own:
+            return False
+        others.append((sha, task, "subject"))
+        return True
+
+    found, counts = range_findings(base, tip, own, cwd=cwd, skip=skip, exempt=exempt)
+    for sha, task, _how in others:
+        found += range_findings(f"{sha}^", sha, task, cwd=cwd)[0]
+    return found, counts, others
 
 
 def scope_items(cell, key):
@@ -696,7 +777,8 @@ def main():
     ap.add_argument("--archive-file", metavar="PATH", help="the archive FILE is compared with (default: docs/claims-archive.md "
                     "when FILE is docs/claims.md or --staged, else none)")
     ap.add_argument("--range", metavar="BASE..TIP", help="claim coverage: every path each own commit of the range changes must "
-                    "be in the task's LIVE row as it stood at that commit's parent (needs --task)")
+                    "be in the LIVE row, as it stood at that commit's parent, of the task the commit belongs to: the one its subject names, "
+                    "else the one other live task of the same lane whose row covers all its paths, else --task (needs --task)")
     ap.add_argument("--task", metavar="ID", help="with --add/--range: the task (mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN')")
     ap.add_argument("--brief", metavar="BRIEF", help="with --range: the task's brief; its explicit \"no claim rows\" waives the "
                     "edits of commits whose parent holds no row of the task (m7-postsweep1)")
@@ -753,12 +835,17 @@ def main():
                 print(f"claimslint: --brief: {e}", file=sys.stderr)
                 return 2
         try:
-            findings, n = range_findings(base, tip or "HEAD", args.task, exempt=bool(exempt))
+            findings, n, others = attributed_findings(base, tip or "HEAD", args.task, exempt=bool(exempt))
         except (ValueError, subprocess.CalledProcessError) as e:
             print(f"claimslint: --range: {getattr(e, 'stderr', None) or e}".strip(), file=sys.stderr)
             return 2
         for f in findings:
             print(f"claimslint: range: {f}")
+        if others:
+            print(f"claimslint: --range: {len(others)} commit(s) of other tasks judged against their own claim rows "
+                  "(by subject): "
+                  + ", ".join(f"{sha[:10]} ({task})" for sha, task, _how in others[:20])
+                  + (f", ... {len(others) - 20} more" if len(others) > 20 else ""))
         if exempt:
             print(f"claimslint: --range: the brief exempts claim rows (\"{exempt[:100]}\"): {n['waived']} path edit(s) of "
                   "commits with no row of the task waived")

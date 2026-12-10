@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import subreclint  # noqa: E402
 
@@ -223,9 +225,11 @@ def _store_repo(tmp_path):
     return repo, base, commit(repo, {"src/ovl/zz/e.c": STORE_TIP}, "tip")
 
 
-def test_a_store_over_a_view_of_the_other_signedness_is_waived_by_a_proving_load(tmp_path):
+def test_a_store_over_a_view_of_the_other_signedness_is_cast_sign_even_with_a_proving_load(tmp_path):
+    # retrotool28 (strict): the load in ld proves the FIELD is u16, not that st may turn its s16 store into a u16 one
     repo, base, tip = _store_repo(tmp_path)
-    assert findings(repo, base, tip, {"st": [("sh", 4)], "ld": [("lhu", 4)]}) == []
+    out = findings(repo, base, tip, {"st": [("sh", 4)], "ld": [("lhu", 4)]})
+    assert len(out) == 1 and " sh cast-sign: declared u16, replaced *(s16 *)((u8 *)r + 0x4) (BASE s16): keep the access raw" in out[0], out
 
 
 def test_a_store_over_a_view_of_the_other_signedness_without_a_proving_load_is_cast_sign(tmp_path):
@@ -397,3 +401,175 @@ def test_set_macro_nested_get_value_and_unknown_set_macro(tmp_path):
     repo, base, tip = _pair_repo(tmp_path, 'STG_SET_NEW_THING(r->a, r->cnt);')
     out = findings(repo, base, tip, {'f': [('lh', 4), ('sh', 0)]})
     assert sum('unproven: argument roles of the SET macro STG_SET_NEW_THING unknown' in x for x in out) == 2, out
+
+
+# --- retrotool28: scalar view locals (subrec79 #1 shape) and the strict sign rule ---------------------------------------------------
+W_HDR = ("typedef struct {\n    s32 current;\n    s8 key;\n    s8 f09;\n    u8 pad0A[2];\n} WArea;\nPS1_LAYOUT(WArea, 8);\n"
+         "typedef struct {\n    s32 current;\n    u8 key;\n    u8 f09;\n    u8 pad0A[2];\n} UArea;\nPS1_LAYOUT(UArea, 8);\n"
+         "typedef struct {\n    s32 f0;\n    u8 body[8];\n} WRec;\nPS1_LAYOUT(WRec, 0xC);\n")
+W_BASE = ('#include "w.h"\n'
+          "void sp(WRec *r, s32 a, s32 b) {\n    u8 *w = (u8 *)r + 0x4;\n\n    w[4] = a; /* PS1-layout */\n    w[5] = b; /* PS1-layout */\n}\n")
+
+
+def _w_repo(tmp_path, base_c, tip_c):
+    repo = tmp_path / "w"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, {"include/w.h": W_HDR, "src/ovl/zz/w.c": base_c}, "base")
+    return repo, base, commit(repo, {"src/ovl/zz/w.c": tip_c}, "tip")
+
+
+def _w_tip(area):
+    return ('#include "w.h"\n'
+            f"void sp(WRec *r, s32 a, s32 b) {{\n    {area} *w = ({area} *)((u8 *)r + 0x4); /* PS1-layout */\n\n"
+            "    w->key = a;\n    w->f09 = b;\n}\n")
+
+
+def test_subrec79_shape_u8_local_index_stores_to_s8_fields_are_cast_sign(tmp_path):
+    repo, base, tip = _w_repo(tmp_path, W_BASE, _w_tip("WArea"))
+    # a load of key elsewhere would not waive it either: the rule is strict for stores
+    out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
+    assert len(out) == 2, out
+    assert any("WArea.key +0x4 sb cast-sign: declared s8, replaced w[4] (BASE u8): keep the access raw" in x for x in out), out
+    assert any("WArea.f09 +0x5 sb cast-sign: declared s8, replaced w[5] (BASE u8)" in x for x in out), out
+
+
+def test_same_sign_replacement_of_a_u8_local_index_view_passes(tmp_path):
+    repo, base, tip = _w_repo(tmp_path, W_BASE, _w_tip("UArea"))
+    assert findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]}) == []
+
+
+def test_u16_local_plain_cast_index_load_to_s16_field_is_cast_sign(tmp_path):
+    base_c = '#include "rec.h"\nvoid ld2(Rec *r) {\n    u16 *p = (u16 *)r;\n\n    g(p[1]); /* PS1-layout */\n}\n'
+    tip_c = '#include "rec.h"\nvoid ld2(Rec *r) {\n    g(r->cnt);\n}\n'
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": BASE_C + base_c.replace('#include "rec.h"\n', "")})
+    tip2 = commit(repo, {"src/ovl/zz/a.c": BASE_C + tip_c.replace('#include "rec.h"\n', "")}, "tip2")
+    out = findings(repo, tip, tip2, {"ld2": [("lh", 2)]})
+    assert len(out) == 1 and "Rec.cnt +0x2 - cast-sign: declared s16, replaced p[1] (BASE u16)" in out[0], out
+
+
+def test_a_walking_scalar_pointer_is_no_view(tmp_path):
+    # negative control of the new view forms: `w++` makes w[K] no fixed offset, so nothing pairs with the field
+    base_c = W_BASE.replace("u8 *w = (u8 *)r + 0x4;\n", "u8 *w = (u8 *)r + 0x4;\n\n    w++;\n")
+    repo, base, tip = _w_repo(tmp_path, base_c, _w_tip("WArea"))
+    assert findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]}) == []
+
+
+CHAR_BASE = ('#include "rec.h"\n'
+             "void st(u8 *r) {\n    *(char *)((u8 *)r + 0x1) = 1; /* PS1-layout */\n}\n"
+             "void ld(Rec *r) {\n    g(r->f1);\n}\n")
+CHAR_TIP = CHAR_BASE.replace("void st(u8 *r) {\n    *(char *)((u8 *)r + 0x1) = 1; /* PS1-layout */", "void st(Rec *r) {\n    r->f1 = 1;")
+
+
+def test_a_store_over_an_undecidable_char_view_keeps_the_proving_load_waiver(tmp_path):
+    repo = tmp_path / "c"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, {"include/rec.h": HDR, "src/ovl/zz/c.c": CHAR_BASE}, "base")
+    tip = commit(repo, {"src/ovl/zz/c.c": CHAR_TIP}, "tip")
+    assert findings(repo, base, tip, {"st": [("sb", 1)], "ld": [("lbu", 1)]}) == []
+    out = findings(repo, base, tip, {"st": [("sb", 1)], "ld": [("lb", 1)]})
+    assert len(out) == 1 and "Rec.f1 +0x1 sb cast-sign: declared u8, replaced *(char *)((u8 *)r + 0x1) (signedness undecidable)" in out[0], out
+
+
+# --- retrotool28fix1: a write THROUGH a view local is no write TO it (review m7-retrotool28 r1 #1) ----------------------------------
+W_KEY = "WArea.key +0x4 sb cast-sign: declared s8, replaced w[4] (BASE u8): keep the access raw"
+W_F09 = "WArea.f09 +0x5 sb cast-sign: declared s8, replaced w[5] (BASE u8)"
+
+
+def _w_with(stmt):
+    return W_BASE.replace("u8 *w = (u8 *)r + 0x4;\n", "u8 *w = (u8 *)r + 0x4;\n\n    " + stmt + "\n")
+
+
+def test_reviewer_probe_deref_store_before_the_index_stores_keeps_both_findings(tmp_path):
+    # the review's probe exactly: `*w = 0;` before W_BASE's two indexed stores; the BASE tool printed `[]` (MJS 261209-204537-6d3b8b)
+    base_c = _w_with("*w = 0;")
+    func = subreclint.Func("sp", base_c[base_c.index("void sp"):], 1, None)
+    assert "w" in func.scalar_views and func.scalar_views["w"] == ("u8", 4), func.scalar_views
+    repo, base, tip = _w_repo(tmp_path, base_c, _w_tip("WArea"))
+    out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
+    assert len(out) == 2, out
+    assert any(W_KEY in x for x in out) and any(W_F09 in x for x in out), out
+
+
+def test_index_zero_store_before_the_index_stores_keeps_both_findings(tmp_path):
+    # neighbouring form the tool already supported: `w[0] = 0;` is a write through w too, so both stores stay findings.
+    # WArea.key's candidate offsets are {+0x4 in the area, +0x8 from r} (candidates()), and w[0] sits at r+0x4, so the key finding
+    # names w[0] as the replaced view (the first decided paired view); the f09 one still names w[5]
+    repo, base, tip = _w_repo(tmp_path, _w_with("w[0] = 0;"), _w_tip("WArea"))
+    out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
+    assert out == [
+        "src/ovl/zz/w.c:5 WArea.key +0x4 sb cast-sign: declared s8, replaced w[0] (BASE u8): keep the access raw and /* PS1-layout */-tagged "
+        "(a cast to the field's type on the new access is no fix)",
+        "src/ovl/zz/w.c:6 WArea.f09 +0x5 sb cast-sign: declared s8, replaced w[5] (BASE u8): keep the access raw and /* PS1-layout */-tagged "
+        "(a cast to the field's type on the new access is no fix)",
+    ], out
+
+
+def test_index_store_off_the_candidate_offsets_keeps_both_findings_by_their_own_views(tmp_path):
+    # the same write-through form at an offset no field candidate holds (w[2] = r+0x6): the findings name w[4] and w[5]
+    repo, base, tip = _w_repo(tmp_path, _w_with("w[2] = 0;"), _w_tip("WArea"))
+    out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
+    assert len(out) == 2, out
+    assert any(W_KEY in x for x in out) and any(W_F09 in x for x in out), out
+    assert all(" sb cast-sign: " in x for x in out), out
+
+
+
+
+@pytest.mark.parametrize("stmt", ["w = p;", "w += 2;", "w++;"])
+def test_real_reassignments_still_make_no_view(tmp_path, stmt):
+    base_c = _w_with(stmt)
+    func = subreclint.Func("sp", base_c[base_c.index("void sp"):], 1, None)
+    assert "w" not in func.scalar_views, func.scalar_views
+    repo, base, tip = _w_repo(tmp_path, base_c, _w_tip("WArea"))
+    assert findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]}) == []
+
+
+# Contract matrix of reassigned(): (statement after `u8 *w = (u8 *)r + 0x4;`, written TO w?)
+REASSIGN_MATRIX = [
+    ("", False),                         # declaration only
+    ("*w = 0;", False),                  # the review's probe: store through
+    ("*w += 1;", False),                 # compound store through
+    ("**w = 0;", False),                 # double deref
+    ("x = 1, *w = 0;", False),           # comma expression, then a store through
+    ("return *w = 0;", False),           # keyword before the unary `*`
+    ("w[0] = 0;", False),                # index store
+    ("w[i] = 0;", False),
+    ("*(w + 1) = 0;", False),            # pointer-arithmetic store through
+    ("w->f = 0;", False),                # member store through
+    ("(*w)++;", False),                  # increment of the pointee
+    ("++*w;", False),
+    ("g(&w[2]);", False),                # address of an element
+    ("if (*w == 0) g(0);", False),       # comparison, no write
+    ("w = p;", True),                    # real reassignments
+    ("w += 2;", True),
+    ("w -= 1;", True),
+    ("w <<= 1;", True),
+    ("w++;", True),
+    ("++w;", True),
+    ("w--;", True),
+    ("--w;", True),
+    ("*w++ = 0;", True),                 # store through AND post-increment: w walks
+    ("g(&w);", True),                    # address taken
+    ("*w = 0; w = p;", True),            # a store through does not hide a later reassignment
+]
+
+
+@pytest.mark.parametrize("stmt,expected", REASSIGN_MATRIX)
+def test_reassigned_contract_matrix(stmt, expected):
+    body = "void sp(WRec *r, u8 *p, s32 x) {\n    u8 *w = (u8 *)r + 0x4;\n\n    " + stmt + "\n}\n"
+    assert subreclint.reassigned(body, "w") is expected
+
+
+@pytest.mark.parametrize("decl,expected", [
+    ("u8 *a, *w = (u8 *)r + 0x4;\n    w = p;", True),    # a later declarator's `*` is the declaration, so `w = p` is the 2nd write
+    ("u8 *a, *w = (u8 *)r + 0x4;\n    *w = 0;", False),
+    ("u8 **w = 0;\n    *w = p;", False),                 # `u8 **w`: declarator; `*w = p` writes through
+])
+def test_reassigned_declarator_forms(decl, expected):
+    assert subreclint.reassigned("void sp(WRec *r, u8 *p) {\n    " + decl + "\n}\n", "w") is expected
