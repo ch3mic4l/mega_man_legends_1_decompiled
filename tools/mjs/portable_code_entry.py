@@ -79,7 +79,7 @@ def main(argv):
         return gap(f"glibc >= {need[0]}.{need[1]} (has {have[0]}.{have[1]})")
     tools = work / "tools"
     for name in ("home", "tmp", "cache"):
-        (work / name).mkdir(exist_ok=True)
+        (work / name).mkdir(parents=True, exist_ok=True)
     cpus = max(1, min(16, int(os.environ.get("MJS_CPUS", "4"))))
     os.environ.update(PATH=f"{tools / 'bin'}:{tools / 'sys/usr/bin'}:/usr/bin:/bin", HOME=str(work / "home"),
                       TMPDIR=str(work / "tmp"), MML_TMPDIR=str(work / "tmp"), XDG_CACHE_HOME=str(work / "cache"),
