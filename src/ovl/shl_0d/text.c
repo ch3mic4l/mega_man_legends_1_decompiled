@@ -36,7 +36,7 @@ extern u8 Shl0d_beam_probe_vector[12];
  * Shl_update_beam_transform, Shl_probe_beam_path and Shl_test_beam_contact). 0xBE and 0xBF (signed length scale and step factor) have one
  * reader each (Shl_update_beam_transform) and stay raw. */
 typedef struct {
-    u8 fBC;       /* 0x00 (StgRec 0xBC) */
+    u8 padBC[1];  /* 0x00 (StgRec 0xBC; no reader here) */
     u8 count;     /* 0x01 (0xBD) */
     u8 padBE[2];  /* 0x02 (0xBE, 0xBF) */
 } Shl0dBeamLevel;
@@ -161,6 +161,7 @@ void Shl_update_beam_transform(StgRec *rec) {
     u32 pos_x;
     u32 pos_y;
     u32 pos_z;
+    Shl0dBeamLevel *beam = (Shl0dBeamLevel *)((u8 *)rec + 0xBC); /* PS1-layout */
 
     matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     angles.vx = Camera_get_shot_pitch();
@@ -199,7 +200,7 @@ void Shl_update_beam_transform(StgRec *rec) {
     rec->vel_z = (s32)(vector.vz * *(s8 *)((u8 *)rec + 0xBF)) >> 4; /* PS1-layout */
     vector.vy = width_scale;
     vector.vx = width_scale;
-    vector.vz = *(s8 *)((u8 *)rec + 0xBE) * ((Shl0dBeamLevel *)((u8 *)rec + 0xBC))->count; /* PS1-layout */
+    vector.vz = *(s8 *)((u8 *)rec + 0xBE) * beam->count; /* PS1-layout: the +0xBE byte */
     ScaleMatrix(matrix, &vector);
 }
 
@@ -335,8 +336,9 @@ s32 Shl_probe_beam_path(StgRec *rec) {
 s32 Shl_test_beam_contact(StgRec *rec) {
     u8 segment_count; /* NEEDED: widening to u32/s32 changes 3/4 lines, 92 -> 88 B. */
     u8 segment; /* asm: `andi v0,v1,0xff` narrows the counter (v1) that an addiu steps */ /* NEEDED: u32/s32 changes 13/14 lines, 92 -> 88 B. */
+    Shl0dBeamLevel *beam = (Shl0dBeamLevel *)((u8 *)rec + 0xBC); /* PS1-layout */
 
-    segment_count = ((Shl0dBeamLevel *)((u8 *)rec + 0xBC))->count >> 3; /* PS1-layout */
+    segment_count = beam->count >> 3;
     for (segment = 0; segment < segment_count; segment++) { /* narrow u8 count and index, as the original */
         if (*(u32 *)((u8 *)rec + 0xCC + segment * 8) & ~PSX_TAG_ADDR_MASK) { /* PS1-layout; the top byte of the word */
             return 1;
