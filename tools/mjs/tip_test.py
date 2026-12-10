@@ -2,21 +2,67 @@
 """Servbot command job: keyed MJS submission and scheduler-backed verdicts.
 
 The checker consults MJS even if the launch/wait process died. Relaunching the
-same revision, steps and attempt reattaches to the original job, including failed jobs.
+same revision, steps and attempt reattaches to the original jobs, including failed jobs.
+
+Routing (m7-gatecode1fix1; review of m7-gatecode1 r1, finding 2). When REV is the clean committed HEAD and a code-only
+snapshot matches it (tools/mjs/codesnap.py), the steps run as ONE gate plan (tools/mjs/gateplan.py) of up to four parts:
+
+  home      `--home-only`: `make check` (whole: archives, LOGO, disc verify), `make hygiene` (reads LOGO's link script),
+            the runtime programs measured as reading disc data (HOME_RUNTIME) and pc-san-test's disc part
+            (tools/mjs/sanparts.py disc: the disc-image check programs and the game on the disc and the CHD);
+  code      `--code-only` (MJS may place it off the home hosts): the code build, `make pc-check`, `make pc` and every runtime
+            program of `make pc-test` measured code-only, pc_cardtest, and pc-san-test's code part (sanparts.py code:
+            controls, programs, GTE replay);
+  functest  pc_functest's function batches through tools/pc/functest_farm.py run HERE, on the submitting host, as the
+            MJS client it is (its build job, then portable plain batches, or image batches with --san); no job submits
+            children. pc-test-quick passes --quick.
+
+The verdict is gateplan.evaluate over that plan: PASS only when every part passed at REV. Otherwise (REV is not the clean
+HEAD, or no snapshot) one home job runs every step as before, with the in-job function-test backend, and a `mjstest: route:`
+line says why. Exit 0 PASS, 1 FAIL, 2 no verdict (running, or no retained record).
 """
 import argparse
 import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 
-import submit as mjs_submit
-
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import submit as mjs_submit  # noqa: E402
+import gateplan  # noqa: E402
+
 JOB = r'\d{6}-\d{6}-[0-9a-f]{6}'
 ALLOWED = {'check', 'pc-check', 'pc-test', 'pc-test-quick', 'pc-san-test', 'hygiene'}
+PY = '.venv/bin/python'
+
+# The runtime programs of `make pc-test` (Makefile PC_RUNTIME_TESTS, one list), each with its command. HOME_RUNTIME: those
+# measured as reading disc data on the code-only route (code-only probe MJS 261209-102502-17d548; docs/mjs.md "Gate routing");
+# every other one runs in the code half.
+RUNTIME = [('pc_selftest', 'build/pc/pc_selftest'), ('pc_gputest', 'build/pc/pc_gputest'),
+           ('pc_gpusoft', 'build/pc/pc_gpusoft'), ('pc_gtetest', 'build/pc/pc_gtetest'), ('pc_cdtest', 'build/pc/pc_cdtest'),
+           ('pc_xatest', 'build/pc/pc_xatest'),
+           ('pc_xaplay --dummy', 'build/pc/pc_xaplay --dummy $(cat build/pc/xatest-work/play.args)'),
+           ('pc_padtest', 'build/pc/pc_padtest'), ('pc_padinput', 'build/pc/pc_padinput'),
+           ('pc_datatest', 'build/pc/pc_datatest'), ('pc_libgtetest', 'build/pc/pc_libgtetest'),
+           ('pc_threadtest', 'build/pc/pc_threadtest'),
+           ('pc_sndtest', f'{PY} tools/mml_temp.py run pc build/pc/pc_sndtest'), ('pc_sputest', 'build/pc/pc_sputest'),
+           ('pc_videotest', 'build/pc/pc_videotest'),
+           ('pc_launcher_demo', f'{PY} tools/mml_temp.py run --timeout 30 pc build/pc/pc_launcher_demo --test')]
+HOME_RUNTIME = frozenset()
+TAIL = ' 2>&1 | tail -n 30'
+MAKE_PC = ('make pc', 'nice make pc' + TAIL)
+MAKE_PC_SAN = ('make pc-san', 'nice make pc-san' + TAIL)
+# sizes per part (-c, -m, -t): jobs are killed at -t (measured: docs/mjs.md "Gate routing", tip-test table)
+HOME_SIZE, HOME_SAN_SIZE = ('4', '8G', '20m'), ('8', '16G', '2h')
+CODE_SIZE, CODE_SAN_SIZE = ('4', '12G', '45m'), ('8', '16G', '90m')
+# the host function batches: tools/pc/functest_farm.py as `make pc-test-farm` and san_test.py --functest-mjs call it
+FUNCTEST = {'pc-test': ['tools/pc/functest_farm.py'], 'pc-test-quick': ['tools/pc/functest_farm.py', '--quick'],
+            'pc-san-test': ['tools/pc/functest_farm.py', '--san', '--binary', 'build/pc-san/pc_functest', '-j', '16',
+                            '--timeout', '1800', '--deadline', '14400']}
 
 
 def steps(value):
@@ -28,6 +74,87 @@ def steps(value):
 
 def key(rev, targets, attempt=0):
     return 'mml-tip-' + rev + '-' + hashlib.sha256(','.join(targets).encode()).hexdigest()[:12] + '-a' + str(attempt)
+
+
+def routed(targets):
+    """(home checks, code checks, host parts [(half, target)]) of the split route; a check name occurs once."""
+    import gate
+    home, code, host = [], [], []
+
+    def add(part, item):
+        if item not in part:
+            part.append(item)
+    for t in targets:
+        if t == 'check':
+            add(home, ('make check', gate.MAKE_CHECK))
+        elif t == 'hygiene':
+            add(home, ('make hygiene', 'make hygiene' + TAIL))
+        elif t == 'pc-check':
+            add(code, ('make pc-check', 'make pc-check' + TAIL))
+        elif t in ('pc-test', 'pc-test-quick'):
+            add(code, MAKE_PC)
+            for name, cmd in RUNTIME:
+                if name in HOME_RUNTIME:
+                    add(home, MAKE_PC)
+                    add(home, (name, cmd))
+                else:
+                    add(code, (name, cmd))
+            add(code, ('pc_cardtest', 'build/pc/pc_cardtest'))
+            host.append(('functest', t))
+        elif t == 'pc-san-test':
+            add(code, MAKE_PC_SAN)
+            add(code, ('pc-san part code', f'{PY} tools/mjs/sanparts.py code'))
+            add(home, MAKE_PC_SAN)
+            add(home, ('pc-san part disc', f'{PY} tools/mjs/sanparts.py disc'))
+            host.append(('functest-san', t))
+    if [t for t in targets if t in ('pc-test', 'pc-test-quick')][1:]:
+        raise ValueError('pc-test and pc-test-quick together: choose one')
+    return home, ([gate.CODE_BUILD, *code] if code else []), host
+
+
+def route(rev, head, dirty, resolve=None, entry=None):
+    """(snapshot, None) for the split route, or (None, `mjstest: route: home (...)` line). HEAD: the worktree's HEAD (None
+    when unreadable); DIRTY: uncommitted tracked or untracked files; RESOLVE(rev) -> snapshot or None (codesnap.resolve);
+    ENTRY(rev) -> REV's tools/mjs/code_entry.py text or None (gate.entry_refusal: the code half runs REV's own entry)."""
+    if head != rev or dirty:
+        return None, 'mjstest: route: home (the revision is not the clean committed HEAD: host function batches need it)'
+    import codesnap
+    try:
+        found = (resolve or (lambda r: codesnap.resolve(r, ROOT)))(rev)
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        return None, f'mjstest: route: home (code-only snapshot unusable: {e})'
+    if found is None:
+        return None, 'mjstest: route: home (no code-only snapshot for this revision or its split digest)'
+    import gate
+    refused = gate.entry_refusal(rev, found[2], entry)
+    if refused:
+        return None, f'mjstest: route: home ({refused})'
+    return found, None
+
+
+def plan(rev, targets, attempt, found):
+    """(plan record, [(half, checks, run.py argv)], route line) of the split route on snapshot FOUND."""
+    import gate
+    home, code, host = routed(targets)
+    parts = ([('home', home, None)] if home else []) + ([('code', code, None)] if code else []) \
+        + [(h, [f'pc-functest ({t})'], t) for h, t in host]
+    why = f'mjstest: route: split (code half on the {found[2]} snapshot {found[0]})'
+    pid = gateplan.plan_id('tip-test', 'tip-test', rev, [(h, gate.script(c) if t is None else ' '.join(FUNCTEST[t]))
+                                                         for h, c, t in parts])
+    base, san = key(rev, targets, attempt), 'pc-san-test' in targets
+    out, halves = [], []
+    for h, checks, t in parts:
+        if t is not None:
+            halves.append((h, None, checks, True))
+            continue
+        body = gate.script(checks, gateplan.header(pid, 'tip-test', 'tip-test', rev, h))
+        c, m, tl = (HOME_SAN_SIZE if san else HOME_SIZE) if h == 'home' else (CODE_SAN_SIZE if san else CODE_SIZE)
+        k = f'{base}-{h}-{gate.plan_digest(body)}'
+        argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '--code-only' if h == 'code' else '--home-only', '-d',
+                '-c', c, '-m', m, '-t', tl, '-n', f'mml-tip-{h}', '--key', k, '--', 'bash', '-c', body]
+        out.append((h, checks, argv))
+        halves.append((h, k, [n for n, _c in checks], False))
+    return gateplan.new('tip-test', 'tip-test', rev, why, halves, pid), out, why
 
 
 def status(job):
@@ -54,9 +181,26 @@ def logs(job):
     return '\n'.join(p.stdout.splitlines()[-60:])
 
 
+WORDS = {0: 'PASS', 1: 'FAIL', 2: 'NO VERDICT'}
+
+
+def plan_verdict(rev, path, fetch=None):
+    rec = gateplan.load(path)
+    if rec.get('rev') != rev:
+        raise ValueError(f'plan {path} is for {rec.get("rev")}, not {rev}')
+    rc, lines = gateplan.evaluate(rec, fetch or gateplan.mjs_fetch)
+    print('\n'.join(lines), flush=True)
+    word = 'RUNNING' if rc == 2 and any('no verdict yet' in x for x in lines) else WORDS[rc]
+    print(f'mjstest {rev}: {word} (plan {rec["plan"]})', flush=True)
+    return rc
+
+
 def check(rev, targets, out_file, attempt=0):
     # Never trust the waiter's exit file: a dead waiter says nothing about MJS.
     out = Path(out_file).read_text()
+    plans = re.findall(r'^mjstest: ' + re.escape(rev) + r' plan (\S+)$', out, re.M)
+    if plans:
+        return plan_verdict(rev, plans[-1])
     ids = re.findall(r'^mjstest: ' + re.escape(rev) + r' job (' + JOB + r')$', out, re.M)
     if not ids:
         raise ValueError('no retained MJS ID; relaunch with the same revision/steps to reattach')
@@ -69,7 +213,76 @@ def check(rev, targets, out_file, attempt=0):
     return rc
 
 
-def launch(rev, targets, wait=15000, attempt=0):
+def host_functest(target, run=subprocess.run):
+    """Run the function batches of TARGET here (the submitting host): (exit, last `pc-functest` line)."""
+    p = run([sys.executable, *FUNCTEST[target]], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    text = p.stdout or ''
+    print(text[-6000:], end='', flush=True)
+    lines = [x for x in text.splitlines() if x.startswith(('pc-functest', 'functest_mjs: NO VERDICT'))]
+    return p.returncode, (lines[-1] if lines else 'no pc-functest line')
+
+
+def worktree_state():
+    """(HEAD or None, dirty) of this worktree; an unreadable tree is (None, True): the home route."""
+    try:
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True, stderr=subprocess.DEVNULL).strip()
+        dirty = bool(subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=normal'], cwd=ROOT,
+                                             text=True, stderr=subprocess.DEVNULL).strip())
+    except (OSError, subprocess.CalledProcessError):
+        return None, True
+    return head, dirty
+
+
+def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=None):
+    """STATE: (HEAD, dirty) of the worktree (default worktree_state()); the split route when route() allows it, else the
+    one home job (launch_single, unchanged). RESOLVE, ENTRY: as route()."""
+    head, dirty = state or worktree_state()
+    found, why = route(rev, head, dirty, resolve, entry)
+    if found is None:
+        print(why, flush=True)
+        return launch_single(rev, targets, wait, attempt)
+    return launch_split(rev, targets, wait, attempt, found)
+
+
+def launch_split(rev, targets, wait, attempt, found, functest=None):
+    """FUNCTEST(target) -> (exit, line): the host function batches (default host_functest)."""
+    rec, argvs, why = plan(rev, targets, attempt, found)
+    print(why, flush=True)
+    path = gateplan.save(rec, gateplan.path_for(rec, ROOT))
+    print(f'mjstest: {rev} plan {path}', flush=True)
+    jobs = []
+    for h, _checks, argv in argvs:
+        k = argv[argv.index('--key') + 1]
+        # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
+        p = mjs_submit.submit(argv, k, cwd=ROOT)
+        print(p.stdout, end='', flush=True)
+        ids = re.findall(r'^(' + JOB + r')$', p.stdout, re.M)
+        if p.returncode or len(ids) != 1:
+            raise ValueError(f'submission of the {h} part failed or no unique MJS ID; the plan stays incomplete (no '
+                             'verdict); relaunch safely with identical arguments')
+        next(x for x in rec['halves'] if x['half'] == h)['job'] = ids[0]
+        gateplan.save(rec, path)
+        jobs.append(ids[0])
+        print(f'mjstest: {rev} {h} job {ids[0]}', flush=True)
+    for half in rec['halves']:
+        if half.get('host'):
+            target = half['checks'][0].split('(', 1)[1].rstrip(')')
+            code, line = (functest or host_functest)(target)
+            half['result'] = {'exit': code, 'line': line}
+            gateplan.save(rec, path)
+    rec['complete'] = True
+    gateplan.save(rec, path)
+    for job in jobs:
+        try:
+            subprocess.run(['mjs', 'wait', job, '--timeout', str(wait)], timeout=wait + 30, check=False)
+        except subprocess.TimeoutExpired:
+            print('mjstest: wait deadline expired; checker/relaunch consults MJS', flush=True)
+    for job in jobs:
+        print(logs(job), flush=True)
+    return plan_verdict(rev, path)
+
+
+def launch_single(rev, targets, wait=15000, attempt=0):
     # The build/runtime job reads the disc. Make's function tests select the
     # explicit in-job backend; this job never submits scheduler children.
     command = '; '.join('nice make ' + t for t in targets)

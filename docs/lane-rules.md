@@ -24,13 +24,16 @@ is `git merge --no-ff mml1-1.0` by name (its own `branches.yaml` still says `mas
   A commit that changes only documents may skip its own `make check`; the next code commit and the tip must be green (RETRO-Q1, user
   2026-12-04). A path `covered()` in `tools/reportaudit.py` accepts is an input, never a document: `src/`, `include/`,
   `config/`, `tools/maspsx/`, `tools/maspsx-patches/`, `tools/asm/`, `tools/disc/` and the paths in its `BUILD_INPUTS` (`Makefile`, `configure.py`, ...).
-  Submit each code commit's MJS `make check` (`tools/mjs/gate.py --task ID --kind commit`) before your next code commit and keep
+  Submit each code commit's MJS `make check` (`tools/mjs/gate.py --task ID --kind commit`: the code-only commit gate, or the full home
+  `make check` for a packer-input commit; GATECODE-Q1 (b), user 2026-12-09; the full `make check` runs at the tip gate) before your next code commit and keep
   working: never park or wait on it; collect them with `commitgate.py --collect-only` before the tip gate. A red result is fixed before anything else. A disclosed
   run of red commits is squashed with its repair into one commit by the orchestrator in a local rebuild of the lane before its tip
   merges (SR7-Q1 (b), user 2026-12-06); coders never rewrite history. A check submitted late (after the next code commit) that is green
   at its own SHA is an acknowledged deviation: disclose it in the report; no squash, no fix round (orchestrator 2026-12-07 16:4x, subrec25fix1;
   SR7-Q1 squashes only runs red at their own SHA). `tools/commitgate.py` checks it (reportlint [H6]); the pre-commit hook `tools/commitorder.py`
   refuses a code commit until the previous code commit's `make check` was submitted with `tools/mjs/run.py REV -d` from this worktree.
+  A FINISHED RED gate on the previous code commit blocks the next code commit until a fix commit lands (directly on the red commit,
+  or declared with `MML_COMMITORDER_REPAIR=<red SHA>`; m7-commitred1).
   Its override `MML_COMMITORDER_SKIP=<reason>` is the orchestrator's alone: coders never set it (and never `--no-verify`).
 - [C1a] **Every job through MJS** (user 2026-12-02 16:5x), with a named exception list of two entries that run in the pane
   (SESSLOG-Q1, user 2026-12-07 22:0x; CLAIMEDIT-Q1, 12-08 00:0x): **1.** the report lint `tools/reportlint.py`; **2.** the claim-row

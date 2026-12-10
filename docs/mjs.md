@@ -154,19 +154,143 @@ For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these l
 
 `.venv/bin/python tools/mjs/gate.py --task ID --kind commit|tip|final [--base BASE] [--rev REV] [--also CMD]... [--dry-run]`
 (m7-slmjs1; session review 2026-12-07 item 1d: 1,845 hand-built `run.py` lines, 109 jobs dead within 60 s) submits the committed
-REV (default HEAD) through `run.py REV --home-only -d` with the key `mml-<task>-gate-<kind>-<sha12>-<plan12>` (`<plan12>`: a digest of the job script, so a changed BASE,
+REV (default HEAD) through `run.py REV --home-only -d` (a tip or final gate with a code-only snapshot: two jobs, "Gate routing") with the key `mml-<task>-gate-<kind>-<sha12>-<plan12>` (`<plan12>`: a digest of the job script, so a changed BASE,
 `--also` or other-tip list at one revision is a new job, not an MJS `KeyConflict`; deleted test files never reach pytest) and one script that runs every
 check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)` per check and `gate: N/M passed` last:
 
 | kind | checks | size |
 |---|---|---|
-| `commit` | `make check` (configure, ninja, byte-compare). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 1h` |
-| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py` (after `make expected`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 2h` |
+| `commit` | `make check` (configure, ninja, byte-compare): the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
+| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py` (after `make expected`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 40m` (code half `-t 20m`) |
 | `final` | `tip`, then `make pc-test` and `make pc-san-test` | `-c 8 -m 16G -t 4h` |
 
-It prints `gate: job ID`, the waiter line (tip, final) and one `tools/checksummary.py record ... --mjs-job ID` line per check to
-run once the job is finished. A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
+It writes the gate's plan first (`gate: plan PATH`, below), prints `gate: job ID` per half, the waiter line (tip, final), the
+verdict line `gate.py --verdict PATH` and one `tools/checksummary.py record ... --mjs-job ID` line per check to run once the job
+is finished. `-t` is honest per kind (jobs are killed at `-t`; MJS starts a `-c <= 4` job with `-t` of 15 minutes or less ahead
+of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
 `--dry-run` prints the command and the check list and submits and publishes nothing.
+
+`--priority N` passes MJS's priority to the job(s); `--route home` keeps a tip or final gate in one home job. A tip or final
+gate whose revision has a code-only snapshot runs as two jobs ("Gate routing").
+
+### Gate routing
+
+(m7-gatecode1, user 2026-12-02 16:5x and 2026-12-09 08:4x.) `make check` reads the disc (the archive byte-compare, the disc
+verify), so it runs in a home job; a gate's checks that read only code may run on the code-only route. A **commit** gate
+whose revision has a code-only snapshot is one code-only job of `make check`'s code parts (plus a home half for the brief's
+`--also` commands), unless the commit touches a packer input ("Commit gates" below). A **tip** or **final** gate whose
+revision has a code-only snapshot (its own revision snapshot, else the split snapshot of its split digest) is two jobs, both
+printed with their IDs:
+
+| half | route | checks |
+|---|---|---|
+| home | `--home-only`, the kind's size | `make check` (whole), `make hygiene` (its `untested_functional.py` reads LOGO's `build/us/logo.ld`), the pytest files `config/gate_pytest.tsv` does not class `farm`, `make mergetests-range`, every `--also` command, and for `final` `make pc-test` and `make pc-san-test` |
+| code | `--code-only`, `gate.py` `CODE_SIZES`: `-c 4 -m 8G -t 20m` (a commit gate's code job `-t 15m`); MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
+
+A check that is not on the code list (an `--also` command included) stays home: nothing unclassified leaves home. Without a
+snapshot, or when the check list names LOGO, the gate is one home job as before, with a `gate: route: home (...)` line saying why.
+The code half runs the gated revision's own `tools/mjs/code_entry.py`, so `gate.py` and `tip_test.py` also route home when
+that file is missing or does not accept the chosen snapshot's folder form (a revision from before m7-gatecode1 knows no split
+snapshot: `gate: route: home (<rev>'s code_entry.py predates split snapshots; merge mml1-1.0)`; m7-gateroute1).
+
+**Commit gates (GATECODE-Q1 (b), user 2026-12-09; m7-gatecode1fix1).** A commit gate is one code-only job of `make check`'s
+code parts: `code build` (ninja), `code payloads` (the 45 entries of `config/check.us.sha1` for `ROCK_NEO.EXE` and the 44
+overlay BINs, `sha1sum -c`, at least 45 lines), `gprobe` (the -G tripwire), `absrefs` (the shift census), `functest_names`,
+`dataclash` and `dualentry`; the brief's `--also` commands go in a home half. The rest of `make check` (LOGO's SLUS_006.03,
+the 205 rebuilt archives, the disc verify) can change only when a **packer input** changes, so a commit that touches one runs
+the full home `make check` as before, and so does a revision without a matching snapshot. The packer inputs are ONE list,
+`gate.py` `PACKER_INPUTS`: `tools/build_arc.py`, `tools/mmlarc.py`, `tools/disc/`, `tools/extract_ovl.py`,
+`config/overlays.us.yaml`, `config/disc.us.yaml`, `config/check.us.sha1`, `src/logo/`, `config/splat.us.logo.yaml`,
+`config/symbols.us.logo*`, `config/units.us.yaml`, `config/compilers.yaml`, `tools/maspsx/`, `tools/maspsx-patches/`,
+`configure.py` and `Makefile` (the archive and disc edges' implicit inputs in `configure.py`, LOGO's sources and build
+settings, the recipe), plus LOGO's per-revision inputs (`gate.py` `logo_inputs()`, m7-gatecode1fix2): the headers and
+assembler includes LOGO's sources pull in, transitively (`logo_headers()`: `#include "x"` and `.include "x"`), every
+`include/*.inc` (`macro_includes()`: `configure.py` makes each a dependency of every assembled object, LOGO's too), and the
+tool scripts `configure.py`'s build graph uses, read from its own text, never a hand list (`configure_tools()`: each
+module-level `tools/...py` constant such as `PSXEXE`, which packages LOGO's SLUS_006.03, `MASPSX`, `MERGEDEPS`,
+`EXTERN_ABSOLUTE`, `SPLAT`; each module it imports at module level from `tools/`; and the `tools/` modules those import). A
+`configure.py` that does not parse sends every commit home. `tests/test_gatecode.py` fails when `configure.py` names a tool
+or `.inc` the classifier misses (its function-local, non-LOGO imports and mentions are listed there with their reasons).
+The commit's paths are its diff against its first parent. The full `make check` stays required in the home half of every
+tip and final gate, so a residual difference is caught at the tip at the latest. `tools/commitorder.py` (the pre-commit
+hook) and `tools/commitgate.py` (reportlint [H6]) accept a code-only commit gate at a SHA only when its job argv is exactly
+`gate.py`'s (`code_commit_gate()`) and the commit touches no packer input; commitgate counts it by its `gate: N/N passed`
+line.
+
+**Plans and the combined verdict (m7-gatecode1fix1; review of m7-gatecode1 r1, finding 1).** Before it submits anything,
+`gate.py` writes the gate's plan to `.team/gate-plans/<task>-<kind>-<sha12>-<plan>.json` (`tools/mjs/gateplan.py`): task,
+kind, revision, plan id (12 hex digits over task, kind, revision and each half's script) and each half (`single` for a
+one-job home gate, else `home` and `code`) with its MJS key and check list; it fills in each job ID as its submit returns and
+marks the plan `complete` after the last. Every job prints `gate: plan PLAN task TASK kind KIND rev SHA half HALF` first.
+`.venv/bin/python tools/mjs/gate.py --verdict PLAN_FILE` reads each half's MJS record and log and prints one line per half and
+`gate: combined: PASS|FAIL|NO VERDICT (plan ..., N half(s); M checks)`: PASS (exit 0) only when the plan is complete, its
+halves are distinct, no job ID is named twice, and every half's job has the half's key, is `done` with exit 0, prints the
+half's exact plan line and exactly its checks, each PASS, and `gate: N/N passed`; a failed half is FAIL (exit 1); an
+incomplete plan (a submit that did not return), a missing or repeated job, a job of another revision or plan, or a half
+still running is NO VERDICT (exit 2). A free list of job IDs is refused. The waiter line names every job of the plan.
+
+**Tip tests on the code-only route (measured 2026-12-09, m7-gatecode1fix1).** Code-only probe MJS 261209-102502-17d548 at
+20e6bb38ae on chris-lap-win11 (`-c 4 -m 12G`; no `disks/`, no `extract/`), every part exit 0:
+
+| Part of pc-check / pc-test / pc-test-quick / pc-san-test | Code-only? | Run time |
+|---|---|---|
+| code build (ninja) | yes | 23 s |
+| `make pc` | yes | 315 s |
+| the 16 programs of `PC_RUNTIME_TESTS` (pc_selftest ... pc_launcher_demo, pc_xaplay `--dummy`) | yes, each | 0-8 s each |
+| `pc_cardtest` | yes | 1 s |
+| `pc_functest --list` (the batches themselves: host-run `functest_farm.py`, portable/image) | yes | 0 s |
+| `make pc-san` | yes | 525 s |
+| pc-san-test's controls, its 17 programs and the gte replay (`sanparts.py code`) | yes | 43 s |
+| pc-san-test's wrappers and game runs (`sanparts.py disc`) | no: read `extract/` and the CHD | home |
+| `make check` whole, `make hygiene` | no: archives, disc verify | home |
+
+So `tools/mjs/tip_test.py` keeps no runtime program home (`HOME_RUNTIME` is empty); its sizes: home half `-c 4 -m 8G -t 20m`
+(`-c 8 -m 16G -t 2h` with pc-san-test), code half `-c 4 -m 12G -t 45m` (`-c 8 -m 16G -t 90m` with pc-san-test).
+
+**What each check reads (measured 2026-12-09, m7-gatecode1).** Code-only probe MJS 261209-094201-466a6d at 34f10413f6 on the
+split snapshot (installed at a revision other than its producer; bootstrap 80 s, all checks 203 s, 4 cpus):
+
+| gate check (source) | code-only? | evidence |
+|---|---|---|
+| `make check`: `sha1sum -c config/check.us.sha1`, ROCK_NEO.EXE + 44 overlay BINs (`Makefile` `check:`) | yes | PASS, 45 lines |
+| `make check`: the same, LOGO's SLUS_006.03 + 205 rebuilt archives | no | not in the code-only graph (`configure.py`: `archives = []` and LOGO dropped when `--code-only`); the archives pack disc data |
+| `make check`: `tools/disc/verify.py --bin build/us/MML.bin` | no | FAIL: `build/us/MML.bin not found` (the image needs `disks/`) |
+| `make check`: `ninja gprobe` + `tools/gprobe.py` (-G tripwire) | yes | PASS (868 functions) |
+| `make check`: `tools/absrefs.py --check` (shift census) | yes | PASS (3,813 sites) |
+| `make check`: `functest_names.py`, `dataclash.py`, `dualentry.py` | yes | PASS each |
+| `make pc-check` (`Makefile` `pc-check:`) | yes | PASS |
+| `make hygiene` (`Makefile` `hygiene:`) | no | FAIL: `tools/pc/untested_functional.py` reads `build/us/logo.ld` (LOGO) |
+| `git diff --check`, claimslint `--range`, branchclash | yes | git and tracked files only (`gate.py` `steps`) |
+| pytest files `config/gate_pytest.tsv` classes `farm` / others | yes / no | the table's own audit (game-free copy, no skips) |
+| `make mergetests-range` | no | runs any selected test, `local` ones included |
+| `make pc-test`, `pc-test-quick`, `pc-san-test` (`Makefile` `pc-test:`; `tip_test.py`, `suite.py`) | no (as a whole) | `PC_RUNTIME_TESTS` and `pc_cardtest` are unmeasured on the code-only route; only their function batches have portable/image backends (`functest_farm.py`), which a job may not submit itself |
+
+So `make check` cannot run whole without disc data: its archive compare and disc verify need the home build. Since
+GATECODE-Q1 (b) (user 2026-12-09) a commit gate runs its code parts on the code-only route unless the commit touches a packer
+input (above), and tip/final keep `make check` whole in the home half.
+Measured cost at one revision: home `make check` 155 s run time (MJS 261209-094132-e8ff3f, chris-ubuntu); the code-only route
+is no cheaper per job (80 s bootstrap); its gain is placement off the two home hosts.
+
+**Split snapshots.** A revision snapshot costs a full home build per revision. Its split part (the text assembly under
+`asm/us/`, the full-disassembly `expected/split/` and splat's link metadata `build/us/*.ld` and `*_auto.txt`) changes only
+when splat's inputs change, so it is published once per **split digest**: the SHA-256 of the `git ls-tree` entries at REV of
+`config/splat.us.*`, `config/symbols.us.*`, `config/units.us.yaml`, `config/overlays.us.yaml`, `config/disc.us.yaml`,
+`tools/split_asm.py`, `tools/expected.py`, `tools/extract_ovl.py`, `tools/mmlarc.py`, `tools/disc/` and `requirements.txt`
+(`codesnap.SPLIT_INPUTS`; the payload bytes splat reads are fixed by the disc and checked by the extract recipe). It holds no
+compiled object, ELF, expected object or generated link script (`*.aliases.ld`, `*.symbols.ld`, `*.undefined.ld`): the job's
+`ninja` rebuilds those from REV's own source (a fresh checkout has no `.ninja_log`, so ninja rebuilds every output it has an edge
+for). The job recomputes the digest from its own checkout and refuses a snapshot whose name does not match it, then the usual
+manifest and hash checks run. `run.py --code-only` uses REV's own snapshot first, then the split snapshot. Produce one, once
+per digest, in a home job (about the cost of `make expected`):
+
+```sh
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 4 -m 12G -t 1h --key mml-codesnap-split-REV -- \
+  .venv/bin/python tools/mjs/codesnap.py produce-split --rev REV
+```
+
+It publishes `/mjs/runs/mml-codesnap/split-<digest>/` (atomic, never replaced); `codesnap.py verify-split --rev REV` checks
+the one REV resolves to. On the integration branch 3 of 1,372 commits from 2026-12-06 to 12-09 changed a split input, so one
+snapshot serves most gates; a changed digest falls back home until someone produces its snapshot.
 
 The PC build needs the matching build's main ELF, so build/check PS1 first in
 the same job, as above. MJS chooses the host. For asynchronous
@@ -266,9 +390,11 @@ candidate's symbols before publishing (a picture is one long unbroken symbol). T
 audit also inventories old snapshot directories without changing them; pre-fix
 snapshots must not be used for jobs that may leave home.
 
-**Embargo (orchestrator, 2026-12-04):** until m7-codeentry1fix2 is approved and merged,
-code-only snapshots of main and the overlays do not go to the farm: run those jobs
-with `--home-only`, not `--code-only`.
+The 2026-12-04 embargo (code-only snapshots of main and the overlays stay home until
+m7-codeentry1fix2 is approved and merged and the audit's candidates are decided) is lifted
+(m7-gatecode1, 2026-12-09): m7-codeentry1fix2 was approved (review verdict APPROVE) and merged
+into the integration branch at 873daa148d, and TILE-Q1 (b) (user, 2026-12-04) rules that map tile layouts
+are code data that may go to the farm. MJS places code-only jobs.
 
 Portable inventory: `pc-gte-unit` stages only its fifteen tracked source files;
 plain function batches stage one verified native `pc_functest` and an embedded
@@ -293,7 +419,8 @@ The code build/byte-compare portion of `make check` can use
 `ninja && sha1sum --check --ignore-missing config/check.us.sha1`: it compares the
 rebuilt code payloads present in this graph, **not** archive/disc files omitted
 from it. Full `make check` (especially disc verification) still requires the
-normal home route. A snapshot is pinned to REV; create one for each new revision.
+normal home route. A revision snapshot is pinned to REV; a split snapshot ("Gate routing")
+serves every revision with the same split inputs.
 
 Code-only submissions mention the exact snapshot/run subfolder, mirrors, bin
 and accepted verdict inputs. They never reference a whole runs folder, parent

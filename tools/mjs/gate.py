@@ -12,20 +12,39 @@ each check in order, keeps going after a failure and prints one `gate: <check>: 
 `gate: N/M passed` line; the job exits non-zero when any check failed.
 
 Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
-  commit  `make check` (configure, ninja, byte-compare; -c 4 -m 8G -t 1h). Submit it and keep working: do not park on it.
+  commit  `make check` (configure, ninja, byte-compare; -c 4 -m 8G -t 15m), on the code-only route when it can (below).
+          Submit it and keep working: do not park on it.
   tip     commit + `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`,
           `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
           mirror first and fetched in the job: a job clone holds only its own revision), the changed `tests/test_*.py` files
           present at REV with pytest (after `make expected`; a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
-          ([C7]); -c 4 -m 12G -t 2h.
+          ([C7]); -c 4 -m 12G -t 40m.
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h).
 `--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites). `--dry-run` prints the
-run.py command line and the job script and submits nothing (no publication either).
+run.py command line and the job script and submits nothing (no publication either). `--priority N` passes MJS's priority.
+
+Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (its own, or the split snapshot of its split
+digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-only`: no disc data, so MJS may place it on the
+farm) builds the code graph and runs the checks that read only code: `make pc-check`, `git diff --check`,
+claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half (`--home-only`) keeps
+everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild incl. the archives,
+disc verify, -G tripwire, absrefs census), `make hygiene` (it reads LOGO's link script), the other pytest files, `make mergetests-range`, every `--also` command, `make pc-test` and
+`make pc-san-test`. Without a snapshot, or with `--route home`, one home job runs everything (a `gate: route:` line says why).
+A COMMIT gate (GATECODE-Q1 (b), user 2026-12-09) is one code-only job of `make check`'s code parts (the 45 code payloads, gprobe,
+absrefs, functest_names, dataclash, dualentry; `--also` commands in a home half) unless the commit touches a packer input
+(`PACKER_INPUTS`, LOGO's headers) or no snapshot matches: then the full home `make check` as before.
+
+Plans (m7-gatecode1fix1): before submitting, the gate writes a plan (`.team/gate-plans/*.json`; tools/mjs/gateplan.py): task,
+kind, revision, plan id and each half's key, filled with each job ID as it is submitted, `complete` after the last. Every job
+prints the plan's `gate: plan ...` line first. `gate.py --verdict PLAN` is PASS only when every half of that plan finished with
+its own job, key, plan line and all its checks passed; a missing or repeated half, another revision or plan, or a partial
+submission is FAIL or no verdict.
 
 Prints the MJS job id (`gate: job ID`), the waiter line and the `tools/checksummary.py record` lines to paste once the job is
-finished. Exit 0 on a submit, 2 on a usage error or a failed submit.
+finished. Exit 0 on a submit, 2 on a usage error or a failed submit (the plan then stays incomplete).
 """
 import argparse
+import ast
 import hashlib
 import re
 import shlex
@@ -38,7 +57,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "mjs"))
 
-SIZES = {"commit": ("4", "8G", "1h"), "tip": ("4", "12G", "2h"), "final": ("8", "16G", "4h")}
+# honest -t per kind (jobs are killed at -t; MJS starts a -c <= 4 job with -t <= 15m ahead of same-priority jobs): a commit gate
+# ran 147-155 s (MJS 261209-094132-e8ff3f, 261209-095008-1fd4e4), a tip gate's home half 923-1,044 s (261209-095053-ce6a36,
+# 261209-095110-70d1df), its code half 346 s (261209-095055-299ef9); the final gate's suites take hours
+SIZES = {"commit": ("4", "8G", "15m"), "tip": ("4", "12G", "40m"), "final": ("8", "16G", "4h")}
 PY = ".venv/bin/python"
 WAKE = "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py"
 # the full output goes to a file; the summary line checksummary reads (`make check: all N files byte-identical`) is printed first, then the
@@ -113,9 +135,10 @@ def steps(kind, task, base, rev, files, tips, also, gone=()):
     return out
 
 
-def script(checks):
-    """One bash script: every check runs (pipefail), one verdict line each, a summary line, exit 1 if any failed."""
-    lines = ["fail=0; n=0",
+def script(checks, head=None):
+    """One bash script: every check runs (pipefail), one verdict line each, a summary line, exit 1 if any failed. HEAD: the
+    plan's `gate: plan ...` line (gateplan.header), printed first."""
+    lines = ([f"echo {shlex.quote(head)}"] if head else []) + ["fail=0; n=0",
              'run() { n=$((n+1)); echo "gate: >>> $1"; if bash -o pipefail -c "$2"; then echo "gate: $1: PASS"; '
              'else e=$?; echo "gate: $1: FAIL (exit $e)"; fail=$((fail+1)); fi; }']
     lines += [f"run {shlex.quote(name)} {shlex.quote(cmd)}" for name, cmd in checks]
@@ -128,11 +151,313 @@ def plan_digest(body):
     return hashlib.sha256(body.encode()).hexdigest()[:12]
 
 
-def run_argv(kind, task, sha, body):
-    c, m, t = SIZES[kind]
-    name = f"mml-{task}-gate-{kind}"
-    return [PY, "tools/mjs/run.py", sha, "--home-only", "-d", "-c", c, "-m", m, "-t", t, "-n", name,
+# the code half's checks (each reads only tracked files, the venv, bin/ and the code graph a snapshot installs); anything else,
+# `--also` commands included, is home: an unclassified check never leaves home
+# (`make hygiene` stays home: tools/pc/untested_functional.py reads build/us/logo.ld, and LOGO is never in a code-only tree;
+# measured MJS 261209-094201-466a6d)
+CODE_CHECKS = ("make pc-check", "git diff --check", "claimslint", "branchclash")
+CODE_BUILD = ("code build", 'ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 20')
+CODE_SIZES = {"commit": ("4", "8G", "15m"), "tip": ("4", "8G", "20m"), "final": ("4", "8G", "20m")}
+GATE_PYTEST = ROOT / "config" / "gate_pytest.tsv"
+
+
+def farm_tests(path=GATE_PYTEST):
+    """The pytest files config/gate_pytest.tsv classes `farm` (they pass in a game-free copy with no skips)."""
+    out = set()
+    for line in path.read_text().splitlines():
+        cells = line.split("\t")
+        if len(cells) >= 2 and cells[1] == "farm" and cells[0].startswith("tests/"):
+            out.add(cells[0])
+    return out
+
+
+def split_routes(checks, farm=frozenset()):
+    """(home checks, code checks): `make check` and every unclassified check stay home; a pytest check is split by file into the
+    `farm` files (code) and the rest (home). The code half starts with the code build."""
+    home, code = [], []
+    for name, cmd in checks:
+        if name in CODE_CHECKS:
+            code.append((name, cmd))
+        elif name == "pytest":
+            files = cmd.split(" -n 4 ", 1)[1].split(" 2>&1", 1)[0].split()
+            here = [f for f in files if f not in farm]
+            away = [f for f in files if f in farm]
+            if away:
+                code.append(("pytest (code)", pytest_cmd(away)))
+            if here:
+                home.append(("pytest", pytest_cmd(here)))
+        else:
+            home.append((name, cmd))
+    return home, ([CODE_BUILD, *code] if code else [])
+
+
+def pytest_cmd(tests):
+    return f"make expected >/dev/null && {PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"
+
+
+def run_argv(kind, task, sha, body, half=None, priority=None):
+    """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code": one half of a routed gate."""
+    c, m, t = CODE_SIZES[kind] if half == "code" else SIZES[kind]
+    name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
+    route = "--code-only" if half == "code" else "--home-only"
+    extra = ["--priority", str(priority)] if priority is not None else []
+    return [PY, "tools/mjs/run.py", sha, route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
+
+
+# GATECODE-Q1 (b), user 2026-12-09: a commit gate takes the code-only route. Its checks are the parts of `make check` that read only
+# code (measured MJS 261209-094201-466a6d): the 45 code payloads of config/check.us.sha1 (ROCK_NEO.EXE + 44 overlay BINs), the -G
+# tripwire (gprobe), the shift census (absrefs), functest_names, dataclash and dualentry. The rest of `make check` (LOGO's
+# SLUS_006.03, the 205 rebuilt archives, the disc verify) can change only when a PACKER INPUT changes, so a commit touching one runs
+# the full home `make check` as before; the full `make check` stays required in the home half of every tip and final gate.
+J = '"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))"'
+PAYLOADS = ('t="${TMPDIR:-/tmp}/gate-code-payloads.sha1"; grep -E " build/us/(ROCK_NEO\\.EXE|ovl/[^/ ]+\\.bin)$" '
+            'config/check.us.sha1 >"$t"; n=$(grep -c . "$t"); [ "$n" -ge 45 ] && sha1sum -c --quiet "$t" '
+            '&& echo "make check (code): all $n code payloads byte-identical (ROCK_NEO.EXE, overlays)"')
+COMMIT_CODE = [("code payloads", PAYLOADS),
+               ("gprobe", f"ninja -j{J} gprobe 2>&1 | tail -n 5 && {PY} tools/gprobe.py --version us --summary"),
+               ("absrefs", f"{PY} tools/absrefs.py --version us --check --summary 2>&1 | tail -n 5"),
+               ("functest_names", f"{PY} tools/pc/functest_names.py"),
+               ("dataclash", f"{PY} tools/dataclash.py --version us"),
+               ("dualentry", f"{PY} tools/dualentry.py --version us --quiet")]
+# The packer inputs (the one list; GATECODE-Q1 (b)): what builds the archives, LOGO or the disc image, what `make check` compares them
+# with, and the build recipe itself. An entry ending in `/` is a folder; any other entry matches the path and every path it prefixes.
+# LOGO's headers and build tools are added per revision (logo_inputs): a header or an assembler include LOGO's sources pull in
+# (logo_headers), every assembler include configure.py makes a dependency of each assembled object (macro_includes: `include/*.inc`),
+# and every tool script configure.py's build graph names or imports, with the project modules those import (configure_tools: e.g.
+# tools/psxexe.py, which packages LOGO's SLUS_006.03) can change LOGO's bytes, which the code-only route never compares.
+PACKER_INPUTS = ("tools/build_arc.py", "tools/mmlarc.py", "tools/disc/", "tools/extract_ovl.py", "config/overlays.us.yaml",
+                 "config/disc.us.yaml", "config/check.us.sha1", "src/logo/", "config/splat.us.logo.yaml",
+                 "config/symbols.us.logo", "config/units.us.yaml", "config/compilers.yaml", "tools/maspsx/",
+                 "tools/maspsx-patches/", "configure.py", "Makefile")
+
+
+def packer_input(path, extra=()):
+    for e in (*PACKER_INPUTS, *extra):
+        if path == e.rstrip("/") or path.startswith(e):
+            return True
+    return False
+
+
+def logo_headers(rev, show=None, listing=None):
+    """The headers and assembler includes LOGO's sources pull in at REV, transitively (`#include "x"` and `.include "x"` against
+    include/ and the file's own folder: `.include "macro.inc"` and its nested `gte_macros.inc`). SHOW(path) -> text or None
+    and LISTING (LOGO's source paths) default to git at REV."""
+    show = show or (lambda path: git("show", f"{rev}:{path}", check=False))
+    if listing is None:
+        listing = (git("ls-tree", "-r", "--name-only", rev, "src/logo/", check=False) or "").splitlines()
+    todo = [p for p in listing if p.endswith((".c", ".h", ".s", ".inc"))]
+    seen, out = set(todo), set()
+    while todo:
+        path = todo.pop()
+        text = show(path) or ""
+        for inc in re.findall(r'^\s*(?:#\s*include|\.include)\s+"([^"]+)"', text, re.M):
+            for cand in (f"include/{inc}", str(Path(path).parent / inc)):
+                if cand not in seen and show(cand) is not None:
+                    seen.add(cand)
+                    out.add(cand)
+                    todo.append(cand)
+                    break
+    return sorted(out)
+
+
+TOOL_PATH_RE = re.compile(r"tools/[A-Za-z0-9_./-]+\.py")
+
+
+def configure_tools(rev, show=None):
+    """The tool scripts configure.py's build graph uses at REV, read from its own text (never a hand list): every module-level
+    constant naming a `tools/...py` script (the ninja rules' commands: PSXEXE, MASPSX, MERGEDEPS, EXTERN_ABSOLUTE, SPLAT, ...),
+    every module configure.py imports at module level from tools/ (build_arc, extract_ovl, ...; its function-local imports
+    serve other trees: tests/test_gatecode.py lists them), and, transitively, the tools/ modules those scripts import anywhere. A configure.py that does not parse yields None (the caller fails closed).
+    SHOW(path) -> text or None defaults to git at REV."""
+    show = show or (lambda path: git("show", f"{rev}:{path}", check=False))
+    text = show("configure.py")
+    if text is None:
+        return []
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    todo, named = [], set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            if TOOL_PATH_RE.fullmatch(node.value.value):
+                named.add(node.value.value)     # a rule's script counts even where git cannot show it (a submodule's file)
+        todo += [f"tools/{m}.py" for m in top_imports(node)]
+    todo += sorted(named)
+    seen, out = set(), set(named)
+    while todo:
+        path = todo.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        body = show(path)
+        if body is None:
+            continue
+        out.add(path)
+        try:
+            mods = [m for node in ast.walk(ast.parse(body)) for m in top_imports(node)]
+        except SyntaxError:
+            continue
+        here = str(Path(path).parent)
+        todo += [f"{d}/{m}.py" for m in mods for d in dict.fromkeys((here, "tools"))]
+    return sorted(out)
+
+
+def top_imports(node):
+    """The plain module names an `import x` / `from x import y` statement NODE names (a dotted name is a package's: skipped)."""
+    if isinstance(node, ast.Import):
+        return [a.name for a in node.names if "." not in a.name]
+    if isinstance(node, ast.ImportFrom) and node.module and not node.level and "." not in node.module:
+        return [node.module]
+    return []
+
+
+def macro_includes(rev, listing=None):
+    """include/*.inc at REV: configure.py's macro_includes(), the dependencies of every assembled object (LOGO's too)."""
+    if listing is None:
+        listing = (git("ls-tree", "--name-only", rev, "include/", check=False) or "").splitlines()
+    return sorted(p for p in listing if re.fullmatch(r"include/[^/]+\.inc", p))
+
+
+def logo_inputs(rev):
+    """Every per-revision LOGO input the fixed PACKER_INPUTS list does not name: logo_headers, macro_includes and configure_tools
+    at REV. A configure.py that does not parse makes every path an input (["" ]: fail closed to the home route)."""
+    tools = configure_tools(rev)
+    if tools is None:
+        return [""]
+    return sorted({*logo_headers(rev), *macro_includes(rev), *tools})
+
+
+def commit_paths(sha):
+    """The paths the commit at SHA changes against its first parent (all of its tree for a root commit)."""
+    out = git("diff", "--name-only", f"{sha}^", sha, check=False)
+    if out is None:
+        out = git("ls-tree", "-r", "--name-only", sha, check=False) or ""
+    return [p for p in out.splitlines() if p]
+
+
+def packer_commit(sha):
+    """The packer inputs the commit at SHA touches ([] for an ordinary commit): the one test plan(), commitorder and
+    commitgate share."""
+    extra = logo_inputs(sha)
+    return sorted(p for p in commit_paths(sha) if packer_input(p, extra))
+
+
+HEADER_RE = re.compile(r"gate: plan ([0-9a-f]{12}) task ([A-Za-z0-9][A-Za-z0-9._-]*) kind commit rev ([0-9a-f]{40}) half code")
+
+
+def code_commit_gate(argv):
+    """SHA when ARGV is exactly the job command of a code-only commit gate at SHA (code_entry.bootstrap(SHA, FOLDER, DIGEST,
+    ["bash", "-c", BODY]) with BODY this module's commit code-half script for SHA: every check runs, and the job exits
+    non-zero when one fails), else None. The allowlist commitorder and commitgate use (GATECODE-Q1 (b))."""
+    import code_entry
+    if not isinstance(argv, list) or len(argv) != 9 or not all(isinstance(a, str) for a in argv):
+        return None
+    sha, body = argv[3], argv[8]
+    if not re.fullmatch(r"[0-9a-f]{40}", sha) or argv[6:8] != ["bash", "-c"]:
+        return None
+    if code_entry.bootstrap(sha, argv[4], argv[5], ["bash", "-c", body]) != argv:
+        return None
+    try:
+        first = shlex.split(body.split("\n", 1)[0])
+    except ValueError:
+        return None
+    m = HEADER_RE.fullmatch(first[1]) if len(first) == 2 and first[0] == "echo" else None
+    if not m or m[3] != sha or body != script([CODE_BUILD, *COMMIT_CODE], first[1]):
+        return None
+    return sha
+
+
+# m7-gateroute1: the code job runs the GATED revision's own tools/mjs/code_entry.py (code_entry.bootstrap: `git show
+# REV:tools/mjs/code_entry.py`), so the snapshot form must be one that file accepts. Read statically (never imported or run):
+# the exact folder test in its main(). A revision from before m7-gatecode1 (5b5ed505c6) knows only its own revision snapshot.
+ENTRY = "tools/mjs/code_entry.py"
+ENTRY_FORMS = {
+    "split": "re.fullmatch('/mjs/runs/mml-codesnap/split-[0-9a-f]{64}', folder)",
+    "revision": "'/mjs/runs/mml-codesnap/' + rev",
+}
+
+
+def entry_refusal(sha, form, entry=None):
+    """None when SHA's own code_entry.py accepts a snapshot of FORM ("split"/"revision"), else the reason. ENTRY(sha) -> the
+    file's text or None (default: git show). A missing or unreadable file refuses (fail closed)."""
+    text = (entry or (lambda r: git("show", f"{r}:{ENTRY}", check=False)))(sha)
+    if not text:
+        return f"{sha[:10]} has no readable {ENTRY}"
+    if ENTRY_FORMS[form] not in text:
+        if form == "split":
+            return f"{sha[:10]}'s code_entry.py predates split snapshots; merge mml1-1.0"
+        return f"{sha[:10]}'s code_entry.py does not accept its revision snapshot"
+    return None
+
+
+def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, headers=None, entry=None):
+    """[(half, checks)] to submit and one `gate: route:` line. RESOLVE(sha) -> snapshot or None (codesnap.resolve); PATHS: a
+    commit gate's changed paths (default: the commit's own); HEADERS: LOGO's per-revision inputs at SHA (default logo_inputs);
+    ENTRY(sha) -> SHA's tools/mjs/code_entry.py text or None (default git show; entry_refusal)."""
+    if route == "home":
+        return [(None, checks)], "gate: route: home (--route home)"
+    if kind == "commit":
+        if paths is None and headers is None:
+            hit = packer_commit(sha)
+        else:
+            paths = commit_paths(sha) if paths is None else paths
+            hit = sorted(p for p in paths if packer_input(p, logo_inputs(sha) if headers is None else headers))
+        if hit:
+            return [(None, checks)], (f"gate: route: home (the commit touches a packer input, full make check: "
+                                      f"{', '.join(hit[:5])}{' ...' if len(hit) > 5 else ''})")
+        home = [(n, c) for n, c in checks if n != "make check"]
+        code = [CODE_BUILD, *COMMIT_CODE]
+    else:
+        home, code = split_routes(checks, farm_tests() if farm is None else farm)
+        if not code:
+            return [(None, checks)], "gate: route: home (no code-only check in this gate)"
+    import codesnap
+    try:
+        found = (resolve or (lambda r: codesnap.resolve(r, ROOT)))(sha)
+    except (OSError, ValueError, subprocess.CalledProcessError) as e:
+        return [(None, checks)], f"gate: route: home (code-only snapshot unusable: {e})"
+    if found is None:
+        return [(None, checks)], ("gate: route: home (no code-only snapshot for this revision or its split digest; produce one: "
+                                  "docs/mjs.md, \"Gate routing\")")
+    # resolve() already prefers the revision's own snapshot, so a refused split form has no snapshot left to fall back to
+    refused = entry_refusal(sha, found[2], entry)
+    if refused:
+        return [(None, checks)], f"gate: route: home ({refused})"
+    if codesnap.needs_home(script(code)):
+        return [(None, checks)], "gate: route: home (a code check names LOGO, whose data holds pictures)"
+    halves = ([("home", home)] if home else []) + [("code", code)]
+    return halves, f"gate: route: {'split' if home else 'code'} (code half on the {found[2]} snapshot {found[0]})"
+
+
+def build_plan(task, kind, sha, halves, why, priority=None):
+    """(plan record, [(half, checks, run.py argv)]): every half's script carries the plan's header line; the plan names each
+    half's key. A one-job home gate is the explicit half `single`."""
+    import gateplan
+    named = [(half or "single", part) for half, part in halves]
+    pid = gateplan.plan_id(task, kind, sha, [(h, script(part)) for h, part in named])
+    out = []
+    for h, part in named:
+        body = script(part, gateplan.header(pid, task, kind, sha, h))
+        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority)
+        out.append((h, part, argv))
+    rec = gateplan.new(task, kind, sha, why, [(h, argv[argv.index("--key") + 1], [n for n, _c in part], False)
+                                              for h, part, argv in out], pid)
+    return rec, out
+
+
+def verdict(path, fetch=None):
+    """`--verdict PLAN`: the combined verdict over exactly the plan's halves (gateplan.evaluate); exit 0 PASS, 1 FAIL, 2 none."""
+    import gateplan
+    try:
+        rec = gateplan.load(path)
+    except (OSError, ValueError) as e:
+        print(f"gate: --verdict {path}: {e}; give the plan file gate.py printed (`gate: plan PATH`)", file=sys.stderr)
+        return 2
+    rc, lines = gateplan.evaluate(rec, fetch or gateplan.mjs_fetch)
+    print("\n".join(lines))
+    return rc
 
 
 def publish_tips(tips):
@@ -152,13 +477,22 @@ def publish_tips(tips):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--task", required=True, help="the queue task id (mml-m7-NAME-rN)")
-    ap.add_argument("--kind", required=True, choices=sorted(SIZES))
+    ap.add_argument("--verdict", metavar="PLAN", help="print the combined verdict of the plan file a submit printed (`gate: plan PATH`) "
+                    "and exit (0 PASS, 1 FAIL, 2 no verdict)")
+    ap.add_argument("--task", help="the queue task id (mml-m7-NAME-rN)")
+    ap.add_argument("--kind", choices=sorted(SIZES))
+    ap.add_argument("--route", choices=("auto", "home"), default="auto",
+                    help="auto (default): code-only checks of a tip/final gate on the code-only route when a snapshot exists")
+    ap.add_argument("--priority", type=int, help="MJS --priority for the job(s)")
     ap.add_argument("--base", help="the task's BASE (required for tip and final)")
     ap.add_argument("--rev", default="HEAD", help="the committed revision to check (default HEAD)")
     ap.add_argument("--also", action="append", default=[], metavar="CMD", help="a brief's own extra check (repeatable)")
     ap.add_argument("--dry-run", action="store_true", help="print the command and the job script; submit nothing")
     a = ap.parse_args(argv)
+    if a.verdict:
+        return verdict(a.verdict)
+    if not a.task or not a.kind:
+        ap.error("--task and --kind are required (or --verdict PLAN)")
     task = slug(a.task)
     if a.kind != "commit" and not a.base:
         ap.error(f"--kind {a.kind} needs --base")
@@ -177,28 +511,44 @@ def main(argv=None):
         if not a.dry_run:
             tips = publish_tips(tips)
     checks = steps(a.kind, a.task, base, sha, files, tips, a.also, gone)
-    argv_run = run_argv(a.kind, task, sha, script(checks))
+    halves, why = plan(a.kind, checks, sha, a.route)
+    print(why)
+    import gateplan
+    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority)
     if a.dry_run:
-        print("gate: dry run, nothing submitted")
-        print(shlex.join(argv_run[:-1]) + " \\\n  " + shlex.quote(argv_run[-1]))
-        for name, _cmd in checks:
-            print(f"gate: check {name}")
+        print(f"gate: dry run, nothing submitted (plan {rec['plan']})")
+        for half, part, argv_run in argvs:
+            print(shlex.join(argv_run[:-1]) + " \\\n  " + shlex.quote(argv_run[-1]))
+            for name, _cmd in part:
+                print(f"gate: check {name} [{half}]")
         return 0
-    r = subprocess.run(argv_run, cwd=ROOT, stdin=subprocess.DEVNULL, text=True, stdout=subprocess.PIPE)
-    sys.stdout.write(r.stdout or "")
-    job = (r.stdout or "").strip().splitlines()[-1:] if r.returncode == 0 else []
-    if r.returncode != 0 or not job or not re.fullmatch(r"[A-Za-z0-9][\w.-]*", job[0]):
-        print(f"gate: submit failed (run.py exit {r.returncode}); nothing to wait on", file=sys.stderr)
-        return 2
-    job = job[0]
-    print(f"gate: job {job} ({a.kind}, {sha[:10]}, {len(checks)} checks)")
+    # the plan is written before the first submit and after each one: a submit that fails leaves it incomplete (never a PASS)
+    path = gateplan.save(rec, gateplan.path_for(rec, ROOT))
+    print(f"gate: plan {path}")
+    for i, (half, part, argv_run) in enumerate(argvs):
+        r = subprocess.run(argv_run, cwd=ROOT, stdin=subprocess.DEVNULL, text=True, stdout=subprocess.PIPE)
+        sys.stdout.write(r.stdout or "")
+        job = (r.stdout or "").strip().splitlines()[-1:] if r.returncode == 0 else []
+        if r.returncode != 0 or not job or not re.fullmatch(r"[A-Za-z0-9][\w.-]*", job[0]):
+            done = [h["job"] for h in rec["halves"] if h.get("job")]
+            print(f"gate: submit failed (run.py exit {r.returncode}); the plan stays incomplete (no verdict)"
+                  + (f"; already submitted: {' '.join(done)}" if done else ""), file=sys.stderr)
+            return 2
+        rec["halves"][i]["job"] = job[0]
+        gateplan.save(rec, path)
+        print(f"gate: job {job[0]} ({a.kind}, {half} half, {sha[:10]}, {len(part)} checks)")
+    rec["complete"] = True
+    gateplan.save(rec, path)
+    ids = " ".join(h["job"] for h in rec["halves"])
     if a.kind == "commit":
         print("gate: keep working; collect it before the tip gate (tools/commitgate.py --collect-only)")
     else:
-        print(f"gate: wait: servbot job launch --kind local --task {a.task} -- python3 {WAKE} {job}")
-    for name, _cmd in checks:
-        print(f"gate: record: {PY} tools/checksummary.py record --task {a.task} --check {shlex.quote(name)} "
-              f"--mjs-job {job} --rev {sha}")
+        print(f"gate: wait: servbot job launch --kind local --task {a.task} -- python3 {WAKE} {ids}")
+    print(f"gate: verdict: {PY} tools/mjs/gate.py --verdict {path}  (PASS only when every half of the plan passed)")
+    for h, (_half, part, _argv) in zip(rec["halves"], argvs):
+        for name, _cmd in part:
+            print(f"gate: record: {PY} tools/checksummary.py record --task {a.task} --check {shlex.quote(name)} "
+                  f"--mjs-job {h['job']} --rev {sha}")
     return 0
 
 
