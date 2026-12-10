@@ -160,7 +160,10 @@ def plan_digest(body):
 # measured MJS 261209-094201-466a6d)
 CODE_CHECKS = ("make pc-check", "git diff --check", "claimslint", "branchclash")
 CODE_BUILD = ("code build", 'ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 20')
-CODE_SIZES = {"commit": ("4", "8G", "15m"), "tip": ("4", "8G", "20m"), "final": ("4", "8G", "20m")}
+# The portable code half first unpacks and hashes its ~623 MB of inputs (bootstrap 273 s on big-box, MJS 261209-193736-37578d) and
+# builds from scratch: a commit code half ran 22 min (261209-221531-50abd0), a tip code half hit -t 20m on chris-lap-win11 with no
+# output (261209-221437-88677c). So the time limits cover a slow host's bootstrap plus the full build (m7-gatefarm2 fix).
+CODE_SIZES = {"commit": ("4", "8G", "30m"), "tip": ("4", "8G", "45m"), "final": ("4", "8G", "45m")}
 GATE_PYTEST = ROOT / "config" / "gate_pytest.tsv"
 
 
