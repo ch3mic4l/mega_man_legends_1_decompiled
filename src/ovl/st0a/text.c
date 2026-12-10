@@ -1401,7 +1401,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
     case 4:
         if (!(sub->hit_flags & 0x20000000)) {
             if (sub->f4 == St0a_hopper_puff_frames[r->f0B]) {
-                if (r->f37C < 3) {
+                if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout */
                     for (i = 0; i < 4; i++) {
                         fx = (StgFx *)func_80031618();
                         if (fx == NULL) {
@@ -1412,8 +1412,8 @@ void Stg_hopper_bounce_drop(StgRec *r) {
                         fx->f3 = 0;
                         /* PS1-layout: u16 stores to StgFx's s16 f1C, f1E, f20 (sign differs: kept raw) */
                         *(u16 *)((u8 *)fx + 0x1C) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vx;
-                        *(u16 *)((u8 *)fx + 0x1E) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vy - i * 12;
-                        *(u16 *)((u8 *)fx + 0x20) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vz;
+                        *(u16 *)((u8 *)fx + 0x1E) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vy - i * 12; /* PS1-layout */
+                        *(u16 *)((u8 *)fx + 0x20) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vz; /* PS1-layout */
                     }
                     r->f0B = (r->f0B + 1) & 3;
                 }
@@ -1458,8 +1458,8 @@ void Stg_hopper_bounce_drop(StgRec *r) {
                 if (!(sub->flags & 0x40)) {
                     sub->flags |= 0x40;
                     if (sub->flags & 0x80) {
-                        if (r->f37C < 3) {
-                            r->f37C = r->f37C + 1;
+                        if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout */
+                            *(s16 *)((u8 *)sub + 0x34) = *(s16 *)((u8 *)sub + 0x34) + 1; /* PS1-layout */
                             Stage_pickup_drop_row(r, &r->pos, 1);
                         }
                     }
