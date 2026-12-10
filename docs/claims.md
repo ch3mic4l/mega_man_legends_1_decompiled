@@ -336,6 +336,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec123 r1: src/ovl/st17/text_80109334.c (MATCHING bodies only, sub-record typing first pass), docs/naming/st17.md (one new section at its end) | live |
 | lane4 | m7-subrec123 r1: src/ovl/st17/text_80109334.c (MATCHING bodies only, sub-record typing first pass), docs/naming/st17.md (one new section at its end) | released |
 | lane4 | m7-subrec144 r1: m7-subrec144-r1: src/ovl/st1a/text.c (MATCHING bodies only), docs/naming/st1a.md, docs/claims.md | live |
+| lane4 | m7-subrec144 r1: m7-subrec144-r1: src/ovl/st1a/text.c (MATCHING bodies only), docs/naming/st1a.md, docs/claims.md | released |
 
 ## Coordination point: `game_80037534.c`
 
