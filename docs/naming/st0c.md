@@ -461,3 +461,26 @@ functions with the same offset, width and load opcode). No renames of existing n
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgHdlRec member) | `StgHdlRec.countdown` | field | The word at +0x0C of the handler record (`StgRec` has only the byte `f0C` there), padding in `StgHdlRec` until now: the stage-start countdown `Stg_stage_start_step` sets to 0x17 and counts down to 0 (`sw 12`, `lw 12`, `sw 12`; st0b and st0c copies, and st02 `Stg_scene_step_start`; MJS `261209-093211-a02b19`). Typed in this unit's copy; st0b's is extentlint-baselined. |
+
+## m7-subrec127 r1: first sub-record typing pass in `text.c`
+
+No new types or fields; no renames. Existing shared types reused, each at the offset, width and signedness of the original access
+(the original casts already had the field's type, so each load/store opcode is unchanged; `make check` byte-identical per commit):
+
+| Function | Site | Type and field | Access |
+|---|---|---|---|
+| `Stg_cue_player_idle`, `Stg_cue_player_walk_neg_z_30_ticks`, `Stg_cue_player_walk_pos_z`, `Stg_cue_player_clear_script_bytes` | player work +0x448, +0x430, +0x168, +0x169 | `PL_WORK.f448` (`u8`), `PL_WORK.savedFix.z` (`s32`), `PL_WORK.f168`/`f169` (`u8`) through `((PL_WORK *)rec)`, as the st0b copies (`text_80116A88.c`) | `sb`; `lw`/`sw` |
+| `Stg_hopper_hop_back` | tail +0x08 | `StgTail348.f8` (`s16`; was `((StgSubTail *)sub)->f8`, the same `s16`) | `sh` |
+| `Stg_near_mode1_wait`, `Stg_near_mode2_wait`, `Stg_wander_wait` | record +0x350, +0x0A | `StgRec.f350` (`s16`), `StgRec.state` (`u8`) | `lh`/`sh`; `sb` |
+| `St0c_spawn_area_record_and_swap_tile_node` | spawned record +0x06 | `StgRec.f06` (`u8`; the spawned record cast once, as st1a and st04 cast `Scene_spawn_record`'s result) | `lbu`/`sb` |
+
+Kept raw and tagged (29 lines at the tip): the base casts of the 0x348 tail to its shared views (`StgTail348`, `StgSubTail`,
+`StgDamageTail`, `StgSubHit`, `StgSub348`, `StgEffectStepTail`, file-local `StgSubBox`: views wider than `StgRec.sub`, extent
+lesson); owner extents passed to callees (`Chase_init` +0x36C, `func_80031F84` tail +0x1C twice); the `D_80098844` descriptor byte
++0x19 (cross-overlay record); the word +0x35C/tail +0x14 of `Stg_actor_shadow_take_hit` (`StgRec` and `StgDamageTail` declare `s16`
+halves there; a word view would be a cast between tail views); the byte store at +0xEC of `Stg_finish_subgate_entry_scene` (`StgRec.fEC`
+is a `u32`: partial-field store); `Stg_step_subgate_entry_scene`'s `actor_slots` word array from +0xCC (runs over `fCC`..`fD8`, no array member); the 0x14-byte
+spawn-record stride of the stage-start loop (records passed to `Scene_spawn_record` as `u8 *`); `Stg_near_mode2_walk`'s tail +0x1A
+reread (codegen comment, protected) and its `StgPos` copy from tail +0xC (`StgSubTail.fC` is a `u32`; `rec->f354` is another base
+register); the `VECTOR` halfword reads of `Stg_player_in_front_box` (with its `D_800B51C4` line); the FAKEMATCH bodies (4, untouched)
+and the `StgSubBox` comment.

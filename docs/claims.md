@@ -296,7 +296,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec110 r1: m7-subrec110 r1: src/ovl/st00/text_801053B8.c (MATCHING bodies only); docs/naming/st00.md (append m7-subrec110 section only) | released |
 | farmhits | m7-subrec112 r1: src/ovl/st05/text_8012AB24.c (MATCHING bodies only); docs/naming/st05.md (append m7-subrec112 r1 section) | released |
 | lane3 | m7-subrec126 r1: m7-subrec126 r1: src/ovl/st10/text.c (MATCHING bodies only), docs/naming/st10.md (one new section at its end) | live |
-| lane3 | m7-subrec127 r1: src/ovl/st0c/text.c (MATCHING bodies only), docs/naming/st0c.md (one new section at its end) | live |
+| lane3 | m7-subrec127 r1: src/ovl/st0c/text.c (MATCHING bodies only), docs/naming/st0c.md (one new section at its end) | released |
 
 ## Coordination point: `game_80037534.c`
 
