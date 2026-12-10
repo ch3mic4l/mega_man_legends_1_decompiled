@@ -27,31 +27,67 @@ SPLIT = "split-" + "c" * 64
 FARM = {"tests/test_farm_a.py"}
 
 
-def submit(tmp_path, monkeypatch, command=("bash", "-c", "ninja"), refs=()):
-    """runner.main on the --code-portable route with staging faked: (mjs argv, staged, tools, snapshot)."""
+def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, digest="d" * 64):
+    """What a finished preparation job leaves under BASE (portable_code.prepare's outputs, invented bytes): (key, staged,
+    tools, record). The key uses the real image tag, as run.py does."""
+    key = portable_code.prep_key(sha, refs, command, snap, digest, runner.image_tag())
+    sums = b"0" * 64 + b"  manifest.json\n"
+    stage_digest = portable_code.sha256(sums)
+    staged = base / ("code-" + stage_digest)
+    tools = base / ("code-tools-" + "f" * 64)
+    staged.mkdir(parents=True)
+    tools.mkdir()
+    (staged / "SHA256SUMS").write_bytes(sums)
+    for name in ("manifest.json", "repo.bundle", "entry.sh", "entry.py"):
+        (staged / name).write_bytes(b"x")
+    (tools / "tools.tar").write_bytes(b"t" * 10)
+    rec = {"format": 1, "key": key, "rev": sha, "refs": portable_code.norm_refs(sha, refs), "command": list(command),
+           "snapshot": snap, "staged": staged.name, "digest": stage_digest, "tools": tools.name, "tools_sha256": "f" * 64,
+           "tools_size": 10, "staged_size": 5}
+    (base / "prep").mkdir(exist_ok=True)
+    (base / "prep" / (key + ".json")).write_text(json.dumps(rec))
+    return key, staged, tools, rec
+
+
+def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
+    """run.py's host side with MJS faked: `mjs run` returns one job per --key (as MJS does), `mjs wait` WAIT_RC. Staging,
+    the closure and check_layout fail the test if the host calls them. Returns (calls, snapshot folder)."""
     snap = tmp_path / "snapshots" / SPLIT
-    staged = tmp_path / "cache" / ("code-" + "e" * 64)
-    tools = tmp_path / "cache" / ("code-tools-" + "f" * 64)
-    for folder in (snap, staged, tools):
-        folder.mkdir(parents=True)
-        (folder / "x").write_bytes(b"x")
-    seen = {}
+    snap.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("MML_CODEPREP_DIR", str(tmp_path / "prep-base"))
     monkeypatch.setattr(runner, "git", lambda *a, **kw: a[-1].split("^")[0] if a[0] == "rev-parse" else "")
     monkeypatch.setattr(runner.codesnap, "resolve", lambda sha, root: (snap, "d" * 64, "split"))
-
-    def stage(sha, cmd, folder, digest, kind, refs_, root):
-        seen.update(sha=sha, refs=list(refs_), folder=folder)
-        return staged, "e" * 64, tools, "f" * 64
-    monkeypatch.setattr(runner.portable_code, "stage", stage)
-    monkeypatch.setattr(runner.portable, "submitted", lambda *a: None)
+    monkeypatch.setattr(runner.subprocess, "check_output", lambda *a, **kw: (ROOT / "requirements.txt").read_bytes())
+    monkeypatch.setattr(runner, "publish_all", lambda items, ref: 0)
+    monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
     monkeypatch.setattr(runner, "record_submission", lambda *a: None)
+    for name in ("stage", "tool_closure", "check_layout", "close_libraries", "write_tar"):
+        monkeypatch.setattr(portable_code, name, lambda *a, _n=name, **k: pytest.fail(f"host ran portable_code.{_n}"))
+    keys = {} if keys is None else keys
     calls = []
-    monkeypatch.setattr(runner.subprocess, "run", lambda args, **kw: calls.append(args)
-                        or subprocess.CompletedProcess(args, 0, stdout="261209-000000-abcdef\n"))
+
+    def run(args, **kw):
+        calls.append(list(args))
+        if args[:2] == ["mjs", "wait"]:
+            return subprocess.CompletedProcess(args, wait_rc)
+        if args[:2] == ["mjs", "run"] and "--portable" not in args:
+            key = args[args.index("--key") + 1]
+            keys.setdefault(key, f"261210-00000{len(keys)}-prep{len(keys):02d}")
+            return subprocess.CompletedProcess(args, 0, stdout=keys[key] + "\n")
+        return subprocess.CompletedProcess(args, 0, stdout="261209-000000-abcdef\n")
+    monkeypatch.setattr(runner.subprocess, "run", run)
+    return calls, snap
+
+
+def submit(tmp_path, monkeypatch, command=("bash", "-c", "ninja"), refs=()):
+    """runner.main on the --code-portable route, preparation job faked as finished: (mjs argv, staged, tools, snapshot, seen)."""
+    calls, snap = fake_host(tmp_path, monkeypatch)
+    key, staged, tools, _rec = prepared(tmp_path / "prep-base", R, refs, command)
     argv = [R, "--code-portable", *[a for r in refs for a in ("--code-ref", r)],
             "-d", "-c", "4", "-m", "8G", "-t", "1h", "-n", "mml-x-gate-tip-code", "--key", "k1", "--", *command]
     assert runner.main(argv) == 0
-    args, = calls
+    prep, wait, args = calls
+    seen = {"prep": prep, "wait": wait, "key": key}
     return args, staged, tools, snap, seen
 
 
@@ -76,11 +112,12 @@ def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
     for banned in ("--home-only", "--image", "-e", "--env", "--dir", "--host", "--when", "--post"):
         assert banned not in head
     # the job names only its own inputs, by base name: no /mjs path, no image entry, no absolute path at all
-    assert job[:6] == ["sh", staged.name + "/entry.sh", staged.name, "e" * 64, tools.name, snap.name]
+    assert job[:6] == ["sh", staged.name + "/entry.sh", staged.name, staged.name[5:], tools.name, snap.name]
     assert job[6:] == ["bash", "-c", "ninja"]
     assert not any("/mjs" in w or "/opt/mml" in w or w.startswith("/") or "disks" in w for w in job)
-    assert portable_code.parse_argv(job) == (staged.name, "e" * 64, tools.name, snap.name, ["bash", "-c", "ninja"])
-    assert seen["sha"] == R and seen["refs"] == ["1" * 40]
+    assert portable_code.parse_argv(job) == (staged.name, staged.name[5:], tools.name, snap.name, ["bash", "-c", "ninja"])
+    prep = seen["prep"]
+    assert prep[prep.index("--ref") + 1] == "1" * 40 and prep[prep.index("--rev") + 1] == R
 
 
 def test_commit_gate_code_half_is_portable_and_still_evidence(tmp_path, monkeypatch):
@@ -238,3 +275,133 @@ def test_bootstrap_rejects_a_wrong_digest_with_all_tools_present(tmp_path):
     (job / staged / "SHA256SUMS").write_bytes(b"0" * 64 + b"  entry.py\n")
     r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path)})
     assert (r.returncode, r.stdout, r.stderr) == (2, "", "portable-code: SHA256SUMS differs from DIGEST\n")
+
+
+# --- m7-gatefarm2fix1 finding 1: preparation (closure, bundle, layout rule) is ONE keyed MJS job, never host work ------------
+CODE_ARGV = [R, "--code-portable", "-d", "-c", "4", "-m", "8G", "-t", "1h", "-n", "mml-x-gate-commit-code", "--key", "k1",
+             "--", "bash", "-c", "ninja"]
+
+
+def test_submit_issues_the_preparation_job_before_the_code_job(tmp_path, monkeypatch):
+    args, staged, tools, snap, seen = submit(tmp_path, monkeypatch, refs=["1" * 40])
+    prep, wait = seen["prep"], seen["wait"]
+    # 1: the preparation job, on the code-only route (REV's checkout in the image, no disc), keyed, sized, never --portable
+    assert prep[:4] == ["mjs", "run", "--image", runner.image_tag()]
+    head, entry = prep[:prep.index("--")], prep[prep.index("--") + 1:]
+    assert head[4:] == ["-d", "-c", "2", "-m", "4G", "-t", "30m", "-n", "mml-codeprep-" + R[:12], "--key", seen["key"]]
+    assert "--portable" not in head and "--home-only" not in head and "--input" not in head
+    assert entry[:2] == ["python3", "-c"] and "tools/mjs/code_entry.py" in entry[2]
+    assert entry[3:6] == [R, str(snap), "d" * 64]
+    assert entry[6:] == portable_code.prep_command(seen["key"], R, ["1" * 40], snap, "d" * 64, "split", ["bash", "-c", "ninja"])
+    assert entry[6:12] == [".venv/bin/python", "tools/mjs/portable_code.py", "prepare", "--key", seen["key"], "--rev"]
+    # 2: one blocking wait on exactly that job; 3: the portable job with the prepared inputs
+    assert wait == ["mjs", "wait", "261210-000000-prep00", "--timeout", "3600"]
+    assert args[:3] == ["mjs", "run", "--portable"] and str(staged) in args and str(tools) in args
+
+
+def test_same_submission_reuses_the_finished_preparation_job_by_key(tmp_path, monkeypatch, capsys):
+    keys = {}
+    calls, _snap = fake_host(tmp_path, monkeypatch, keys=keys)
+    key, staged, _tools, _rec = prepared(tmp_path / "prep-base")
+    assert runner.main(CODE_ARGV) == 0 and runner.main(CODE_ARGV) == 0
+    preps = [c for c in calls if c[:2] == ["mjs", "run"] and "--portable" not in c]
+    codes = [c for c in calls if "--portable" in c]
+    assert [p[p.index("--key") + 1] for p in preps] == [key, key] and keys == {key: "261210-000000-prep00"}
+    assert [c for c in calls if c[:2] == ["mjs", "wait"]] == [["mjs", "wait", "261210-000000-prep00", "--timeout", "3600"]] * 2
+    assert len(codes) == 2 and codes[0] == codes[1] and str(staged) in codes[0]
+    # a different command (or revision, tips, snapshot, image) is another key: a new preparation, never a stale reuse
+    other = portable_code.prep_key(R, (), ["bash", "-c", "make"], SPLIT, "d" * 64, runner.image_tag())
+    assert other != key and portable_code.KEY.fullmatch(other) and portable_code.KEY.fullmatch(key)
+    assert portable_code.prep_key(R, ["1" * 40, R, "1" * 40], ["x"], SPLIT, "d" * 64, "i") == \
+        portable_code.prep_key(R, ["1" * 40], ["x"], SPLIT, "d" * 64, "i")     # REV and repeats are not tips
+
+
+@pytest.mark.parametrize("wait_rc,state", [(1, "failed"), (124, "is still active after the wait")])
+def test_failed_or_unfinished_preparation_is_an_mjs_gap_and_submits_nothing(tmp_path, monkeypatch, capsys, wait_rc, state):
+    calls, _snap = fake_host(tmp_path, monkeypatch, wait_rc=wait_rc)
+    key, *_ = prepared(tmp_path / "prep-base")
+    assert runner.main(CODE_ARGV) == 2
+    assert not any("--portable" in c for c in calls) and len(calls) == 2
+    err = capsys.readouterr().err.splitlines()
+    assert f"MJS GAP: portable code preparation job 261210-000000-prep00 (key {key}) {state} (mjs wait exit {wait_rc}); " \
+           "nothing submitted: read `mjs logs 261210-000000-prep00`; the same submission again reuses that job by its key" in err
+
+
+def break_record(base, key, staged, tools, how):
+    if how == "no record":
+        (base / "prep" / (key + ".json")).unlink()
+    elif how == "not json":
+        (base / "prep" / (key + ".json")).write_text("{")
+    elif how == "other revision":
+        rec = json.loads((base / "prep" / (key + ".json")).read_text())
+        rec["rev"] = B
+        (base / "prep" / (key + ".json")).write_text(json.dumps(rec))
+    elif how == "no tools.tar":
+        (tools / "tools.tar").unlink()
+    elif how == "staged changed":
+        (staged / "SHA256SUMS").write_bytes(b"1" * 64 + b"  manifest.json\n")
+    elif how == "no bundle":
+        (staged / "repo.bundle").unlink()
+
+
+GAPS = {"no record": "its record {base}/prep/{key}.json is missing (the preparation job wrote none); nothing submitted",
+        "not json": "its record {base}/prep/{key}.json is not JSON; nothing submitted",
+        "other revision": "its record is for another submission (revision, tips, command or snapshot); nothing submitted",
+        "no tools.tar": "tool closure {tools}/tools.tar is missing or not the size the job recorded; nothing submitted",
+        "staged changed": "staged folder {staged} is missing or does not match its DIGEST; nothing submitted",
+        "no bundle": "staged folder {staged} lacks repo.bundle or manifest.json; nothing submitted"}
+
+
+@pytest.mark.parametrize("how", sorted(GAPS))
+def test_missing_or_mismatched_prepared_artifacts_fail_closed(tmp_path, monkeypatch, capsys, how):
+    calls, _snap = fake_host(tmp_path, monkeypatch)
+    base = tmp_path / "prep-base"
+    key, staged, tools, _rec = prepared(base)
+    break_record(base, key, staged, tools, how)
+    assert runner.main(CODE_ARGV) == 2
+    assert not any("--portable" in c for c in calls)
+    line = f"MJS GAP: portable code preparation {key}: " + GAPS[how].format(base=base, key=key, staged=staged, tools=tools)
+    assert line + " (preparation job 261210-000000-prep00)" in capsys.readouterr().err.splitlines()
+
+
+def test_preparation_not_accepted_by_mjs_is_an_mjs_gap(tmp_path, monkeypatch, capsys):
+    calls, _snap = fake_host(tmp_path, monkeypatch)
+    monkeypatch.setattr(runner.subprocess, "run", lambda args, **kw: calls.append(args)
+                        or subprocess.CompletedProcess(args, 3, stdout=""))
+    assert runner.main(CODE_ARGV) == 2 and len(calls) == 1
+    assert "MJS GAP: portable code preparation not submitted (mjs run exit 3); nothing submitted" in \
+        capsys.readouterr().err.splitlines()
+
+
+def test_collect_returns_the_prepared_inputs(tmp_path):
+    key, staged, tools, rec = prepared(tmp_path, refs=["1" * 40])
+    got = portable_code.collect(key, R, ["1" * 40, R], ["bash", "-c", "ninja"], SPLIT, tmp_path)
+    assert got == (staged, staged.name[5:], tools, rec)
+
+
+def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, monkeypatch, capsys):
+    base = tmp_path / "base"
+    monkeypatch.setenv("MML_CODEPREP_DIR", str(base))
+    staged = base / ("code-" + "e" * 64)
+    tools = base / ("code-tools-" + "f" * 64)
+    staged.mkdir(parents=True)
+    tools.mkdir()
+    (staged / "repo.bundle").write_bytes(b"bb")
+    (tools / "tools.tar").write_bytes(b"ttt")
+    seen, fetched = [], []
+    monkeypatch.setattr(portable_code, "stage", lambda *a: seen.append(a) or (staged, "e" * 64, tools, "f" * 64))
+    monkeypatch.setattr(portable_code.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1))  # tip not local
+    monkeypatch.setattr(portable_code, "git", lambda *a, **k: fetched.append(a) or b"")
+    key = portable_code.prep_key(R, ["1" * 40], ["ninja"], SPLIT, "d" * 64, "img")
+    rc = portable_code.main(["prepare", "--key", key, "--rev", R, "--ref", "1" * 40, "--snapshot", "/x/" + SPLIT,
+                             "--snap-digest", "d" * 64, "--snap-kind", "split", "--", "ninja"])
+    assert rc == 0
+    assert fetched == [("fetch", "-q", "origin", "1" * 40)]
+    assert seen == [(R, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", ["1" * 40], portable_code.ROOT, base)]
+    rec = json.loads((base / "prep" / (key + ".json")).read_text())
+    assert rec == {"format": 1, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
+                   "staged": staged.name, "digest": "e" * 64, "tools": tools.name, "tools_sha256": "f" * 64,
+                   "tools_size": 3, "staged_size": 2}
+    assert capsys.readouterr().out == (f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} bytes=5\n")
+    with pytest.raises(ValueError, match="invalid preparation key"):
+        portable_code.prepare("k1", R, [], ["ninja"], SPLIT, "d" * 64, "split")

@@ -851,12 +851,24 @@ the generic and source-kind routes; the binary batch adapter fixes its one execu
 `--input`s and nothing else (`tools/mjs/portable_code.py`): `code-<DIGEST>/` (REV's `portable_code_entry.{sh,py}`, a
 manifest, a `git bundle` of REV and the `--code-ref` tips, one `git archive` tar per pinned submodule; DIGEST hashes its
 SHA256SUMS), the cached tool closure `code-tools-<SHA>/tools.tar` (Python 3.14 with the venv's packages, ninja, make, git,
-cpp-12 and its cc1, the mipsel binutils, their non-glibc libraries, the PS1 compilers `bin/gcc-*/` only; every ELF needs at
-most glibc 2.39) and the verified code-only snapshot folder. The job argv names only those base names. Disc-free: the bundle
+configure.CPP's cpp (the image's `mipsel-linux-gnu-cpp`) and its cc1, the mipsel binutils, their non-glibc libraries, the PS1
+compilers `bin/gcc-*/` only; every ELF needs at most glibc 2.39) and the verified code-only snapshot folder. **Preparation is an
+MJS job (m7-gatefarm2fix1):** run.py publishes REV and the tips to the job mirror and submits ONE `portable_code.py prepare`
+job on the code-only route (REV's checkout in the MML image, no disc; `-c 2 -m 4G -t 30m`), keyed
+`mml-codeprep-<rev12>-<hash of REV, tips, command, snapshot, image tag>`, so the same submission again is a key hit on the
+finished job. That job runs the publication guard's tip layout rule (`check_hygiene.py --pre-push`) for REV and the tips,
+builds or reuses the tool closure from the image's tools (scan, objdump/ldd, tar, hash), writes the bundle, archives and
+`code-<DIGEST>/` under `/mjs/runs/mml-codeprep/` and its record `prep/<key>.json`; it submits nothing. The host waits once
+(`mjs wait ID --timeout 3600`), reads only that record, the few-hundred-byte SHA256SUMS and file names and sizes
+(`portable_code.collect`), and submits the portable job with those three inputs. A failed or unfinished preparation job, a
+missing record or a missing or mismatched artifact prints `MJS GAP: portable code preparation ...` and exits 2 with nothing
+submitted (rerunning the same submission reuses the job by its key; a failed key needs a new revision). The host never stages,
+scans or checks. The job argv names only those base names. Disc-free: the bundle
 and archives are committed source (the repo never holds game data, golden rule 1), the closure holds tools only, and the
 snapshot is codesnap's verified allow-list (TIM/VAG/SEQ scan, no LOGO). The entry checks every hash, clones REV from the
 bundle, re-creates the submodules by tree id, installs the snapshot and runs CMD on the code-only graph; a standard tool the
-host lacks (`gcc`/`cc` for `make pc-check` and pytest, glibc older than the closure needs, the shell tools it names) ends
+host lacks (`gcc`/`cc` for `make pc-check` and pytest, glibc older than the closure needs, the shell tools its preflight names:
+every tool `portable_code_entry.sh` runs, `cut`, `rm` and `mkdir` included) ends
 `MJS GAP: portable code half needs standard X` (exit 2), never a PASS. `--code-only` (the image route) and `--route home`
 keep working unchanged.
 
