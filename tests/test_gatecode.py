@@ -142,7 +142,7 @@ def test_route_home_forces_one_job():
 
 def test_code_half_uses_the_code_only_route_and_priority():
     argv = gate.run_argv("tip", "m7-x-r1", R, "true", "code", 90)
-    assert "--code-only" in argv and "--home-only" not in argv
+    assert "--code-portable" in argv and "--code-only" not in argv and "--home-only" not in argv  # m7-gatefarm2
     assert argv[argv.index("--priority") + 1] == "90" and argv[argv.index("-c") + 1] == "4"
     assert argv[argv.index("-n") + 1] == "mml-m7-x-r1-gate-tip-code"
     home = gate.run_argv("tip", "m7-x-r1", R, "true", "home", None)

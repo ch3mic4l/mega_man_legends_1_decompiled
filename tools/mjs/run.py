@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Publish REV and pinned submodules offline, then submit to MJS (see docs/mjs.md)."""
+import contextlib
 import datetime
 import hashlib
 import json
@@ -353,8 +354,10 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} staged={staged} tools={tools.name} '
           f'inputs={size} bytes', flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
+    # the job ID stays the last stdout line (gate.py reads it there): the retained-input note goes to stderr
+    with contextlib.redirect_stdout(sys.stderr):
+        portable.submitted(staged, result.returncode, result.stdout or '')
     print(result.stdout or '', end='', flush=True)
-    portable.submitted(staged, result.returncode, result.stdout or '')
     if result.returncode == 0 and detached(opts):
         record_submission((result.stdout or '').strip().splitlines()[-1] if (result.stdout or '').strip() else '', sha, entry)
     return result.returncode
