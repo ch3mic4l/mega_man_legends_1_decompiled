@@ -348,7 +348,7 @@ void Stg_walker_wake_when_near(StgRec *rec) {
 
     d = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec);
     v = rec->f09;
-    *(u32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
+    ((StgSteerSub *)((u8 *)rec + 0x348))->dist = d; /* PS1-layout */
     switch (v) {
     case 0:
         if (d < 0x12C) {
@@ -659,7 +659,7 @@ void Stg_walker_turn_back_after_hits(StgRec *rec, s32 on) {
             rec->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             rec->f09 = 0x14;
-            *(s16 *)((u8 *)rec + 0x34A) = (rec->f56 + r) & 0xFFF; /* PS1-layout */
+            ((StgSteerSub *)((u8 *)rec + 0x348))->heading = (rec->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }
