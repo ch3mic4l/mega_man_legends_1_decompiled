@@ -552,9 +552,9 @@ void StgFx_dispatch_source_or_child(ObjHdr *obj) {
     u32 fn;
 
     if (*(s8 *)((u8 *)obj + 0xD) == 0) { /* PS1-layout */
-        fn = St12_colour_pulse_source_handlers[*(u8 *)((u8 *)obj + 0x3)]; /* PS1-layout */
+        fn = St12_colour_pulse_source_handlers[((StgFx *)obj)->f3];
     } else {
-        fn = St12_colour_pulse_fx_handlers[*(u8 *)((u8 *)obj + 0x8)]; /* PS1-layout */
+        fn = St12_colour_pulse_fx_handlers[((StgFx *)obj)->f08];
     }
     PS1_FN(Fn8, fn)((u8 *)obj);
 }
