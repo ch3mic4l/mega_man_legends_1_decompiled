@@ -497,11 +497,26 @@ def test_reviewer_probe_deref_store_before_the_index_stores_keeps_both_findings(
 
 
 def test_index_zero_store_before_the_index_stores_keeps_both_findings(tmp_path):
-    # neighbouring form the tool already supported: `w[0] = 0;` is a write through w too
+    # neighbouring form the tool already supported: `w[0] = 0;` is a write through w too, so both stores stay findings.
+    # WArea.key's candidate offsets are {+0x4 in the area, +0x8 from r} (candidates()), and w[0] sits at r+0x4, so the key finding
+    # names w[0] as the replaced view (the first decided paired view); the f09 one still names w[5]
     repo, base, tip = _w_repo(tmp_path, _w_with("w[0] = 0;"), _w_tip("WArea"))
+    out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
+    assert out == [
+        "src/ovl/zz/w.c:5 WArea.key +0x4 sb cast-sign: declared s8, replaced w[0] (BASE u8): keep the access raw and /* PS1-layout */-tagged "
+        "(a cast to the field's type on the new access is no fix)",
+        "src/ovl/zz/w.c:6 WArea.f09 +0x5 sb cast-sign: declared s8, replaced w[5] (BASE u8): keep the access raw and /* PS1-layout */-tagged "
+        "(a cast to the field's type on the new access is no fix)",
+    ], out
+
+
+def test_index_store_off_the_candidate_offsets_keeps_both_findings_by_their_own_views(tmp_path):
+    # the same write-through form at an offset no field candidate holds (w[2] = r+0x6): the findings name w[4] and w[5]
+    repo, base, tip = _w_repo(tmp_path, _w_with("w[2] = 0;"), _w_tip("WArea"))
     out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
     assert len(out) == 2, out
     assert any(W_KEY in x for x in out) and any(W_F09 in x for x in out), out
+    assert all(" sb cast-sign: " in x for x in out), out
 
 
 
