@@ -233,9 +233,7 @@ typedef struct {
     u8 pad06[2];
     u16 f08;        /* 0x08 */
     s16 f0A;        /* 0x0A */
-    u8 pad0C[8];
-    u32 f14;        /* 0x14, the hit word (low 24 bits the damage) */
-    u8 pad18[0x1C];
+    u8 pad0C[0x28];
     s16 f34;        /* 0x34 */
     s16 f36;        /* 0x36 */
     u8 pad38[4];
@@ -411,11 +409,11 @@ void Stg_actor4e0_look_around(StgRec *rec) {
     case 0:
         rec->state = 1;
         rec->anim_id = 1;
-        shift = sub->f02 & 1;
+        shift = *(u16 *)((u8 *)rec + 0x4E2) & 1; /* PS1-layout */
         reload = (8 >> shift) + (2 >> shift);
-        sub->f06 = reload;
+        *(u16 *)((u8 *)rec + 0x4E6) = reload; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x4E4) = reload; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0x51A) = ((sub->f02 & 2) ? 0x200U : (u32)-0x200) << shift; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0x51A) = ((*(u16 *)((u8 *)rec + 0x4E2) & 2) ? 0x200U : (u32)-0x200) << shift; /* PS1-layout */
         sub->f08 = 0;
         /* fall through */
     case 1:
@@ -428,8 +426,8 @@ void Stg_actor4e0_look_around(StgRec *rec) {
         sub->f38 = (sub->f38 + sub->f3A) & 0xFFF;
         break;
     case 2:
-        sub->timer--;
-        if (sub->timer < 0) {
+        (*(s16 *)((u8 *)rec + 0x4E4))--; /* PS1-layout */
+        if (*(s16 *)((u8 *)rec + 0x4E4) < 0) { /* PS1-layout */
             if (rec->f0B >= 4 && ((rec->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0)) {
                 sub->flags |= 1;
             }
@@ -942,7 +940,7 @@ void Stg_actor4e0_hop_to_player(StgRec *rec) {
         sub->timer = 0x10;
         sub->f08 = 0;
         func_8001A050(0xD1, &rec->pos);
-        sub->ground = func_80048E6C((u8 *)rec);
+        *(s16 *)((u8 *)rec + 0x51E) = func_80048E6C((u8 *)rec); /* PS1-layout */
         /* fall through */
     case 1:
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
@@ -1063,7 +1061,7 @@ s32 Stg_actor4e0_pick_wander(StgRec *rec) {
  * Also in st00. */
 s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)rec + 0x4E0); /* PS1-layout */
-    u32 hitword = sub->f14;
+    u32 hitword = *(u32 *)((u8 *)rec + 0x4F4); /* PS1-layout */
     s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */
     StgFx *fx;
     s32 id;
