@@ -1,0 +1,41 @@
+#!/bin/sh
+# The portable code half's bootstrap (m7-gatefarm2; tools/mjs/portable_code.py stages it as code-<DIGEST>/entry.sh).
+#   sh code-DIGEST/entry.sh code-DIGEST DIGEST code-tools-SHA SNAPSHOT CMD...
+# Runs in the job's own folder (MJS copied the three inputs there by base name) and names no other path: it checks the standard
+# tools it needs, verifies the staged folder against DIGEST and the tool closure against the manifest, unpacks the closure into
+# ./code-work and hands over to entry.py with the bundled Python. A missing standard tool is `MJS GAP: ... needs standard X`
+# (exit 2), never a PASS.
+set -eu
+PATH=/usr/bin:/bin
+export PATH
+LC_ALL=C
+export LC_ALL
+gap() { echo "MJS GAP: portable code half needs standard $1" >&2; exit 2; }
+for tool in sha256sum tar grep sed head tail nice realpath bash sha1sum find; do
+    command -v "$tool" >/dev/null 2>&1 || gap "$tool"
+done
+[ "$#" -ge 5 ] || { echo "portable-code: STAGED DIGEST TOOLS SNAPSHOT CMD... required" >&2; exit 2; }
+staged=$1 digest=$2 tools=$3 snap=$4
+case "$staged$tools$snap" in */*|*..*) echo "portable-code: own-folder names only" >&2; exit 2 ;; esac
+[ "$staged" = "code-$digest" ] || { echo "portable-code: staged folder does not match DIGEST" >&2; exit 2; }
+for d in "$staged" "$tools" "$snap"; do
+    [ -d "$d" ] && [ ! -L "$d" ] || { echo "portable-code: input $d missing (not copied into the job folder)" >&2; exit 2; }
+done
+[ "$(sha256sum "$staged/SHA256SUMS" | cut -d' ' -f1)" = "$digest" ] || { echo "portable-code: SHA256SUMS differs from DIGEST" >&2; exit 2; }
+(cd "$staged" && sha256sum --quiet -c SHA256SUMS) || { echo "portable-code: staged file hash mismatch" >&2; exit 2; }
+want=$(sed -n 's/^ *"sha256": "\([0-9a-f]\{64\}\)".*/\1/p' "$staged/manifest.json" | head -n 1)
+[ "$tools" = "code-tools-$want" ] && [ "$(sha256sum "$tools/tools.tar" | cut -d' ' -f1)" = "$want" ] \
+    || { echo "portable-code: tool closure hash mismatch" >&2; exit 2; }
+work=$(realpath .)/code-work
+# a rerun of the same job (MJS may run it twice) starts from a clean work folder; inputs are never touched
+rm -rf "$work"
+mkdir -p "$work/tools"
+tar -xf "$tools/tools.tar" -C "$work/tools"
+shift 4
+LD_LIBRARY_PATH="$work/tools/lib"
+PYTHONHOME="$work/tools/py"
+PYTHONNOUSERSITE=1
+export LD_LIBRARY_PATH PYTHONHOME PYTHONNOUSERSITE
+"$work/tools/py/bin/python3" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' \
+    || { echo "MJS GAP: portable code half: the bundled Python does not start on this host (glibc $(getconf GNU_LIBC_VERSION 2>/dev/null))" >&2; exit 2; }
+exec "$work/tools/py/bin/python3" "$staged/entry.py" "$staged" "$snap" "$work" "$@"
