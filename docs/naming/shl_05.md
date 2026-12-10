@@ -35,3 +35,17 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `shl_05 D_800D95B0` | `Shl05_collision_bounds` | data | `Shl05_initialize_shot` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
+
+### m7-subrec114 r1
+
+First sub-record pass on `src/ovl/shl_05/text.c` (PS1-layout tags 38 -> 33). No new type or field: the pass reuses the shared `StgMove`
+view and this file's own `StgDisp`.
+
+| Site | Typed form | Source |
+| --- | --- | --- |
+| `Shl05_update_flying_shot`, `Shl05_update_landed_shot`, `Shl05_refresh_shot_display`: the `StgMove *motion` base view | `(StgMove *)rec`, untagged | `StgMove` is the shared stage motion view (`include/ovl/stgrec.h`); the cast is a plain base view, as in the other typed overlays. |
+| `Shl05_release_shot`, `Shl05_refresh_shot_display`: `sh` of 0x20 at +0x98 | `((StgDisp *)rec)->f98` | `StgDisp.f98` (u16) is this file's field, already written by `Shl05_initialize_shot` (0x18); same offset, width and store opcode. |
+
+Kept raw and tagged: the +0x90..+0x97 display words (subrec shared-header carry row 46, NO PAIR), the hi halves at 0x1E/0x22/0x26 and the
+byte at 0x8C (one reader each), the `StgCopy34` block copies and the owner extents passed to callees, the comment lines, and the FUNCTIONAL
+`Shl05_initialize_shot` body.
