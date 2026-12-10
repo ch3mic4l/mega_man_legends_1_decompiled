@@ -998,6 +998,6 @@ void St05_init_near_object_with_companion(StgRec *obj) {
         PS1_P(StgRec, sub->companion)->f20 = ((u32)(s32)obj->f180[0].vy - 0x180u) << 16;
         PS1_P(StgRec, sub->companion)->f24 = (u32)obj->f180[0].vz << 16;
         func_80030150(((StgMotionArr *)PS1_P(StgRec, sub->companion))->fix.values, ((StgMotionArr *)PS1_P(StgRec, sub->companion))->pos.values);
-        *(St05P8 *)((u8 *)PS1_P(StgRec, sub->companion) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout */
+        ((StgMove *)PS1_P(StgRec, sub->companion))->rot = ((StgMove *)obj)->rot;
     }
 }
