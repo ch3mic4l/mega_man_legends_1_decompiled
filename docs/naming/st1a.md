@@ -1463,3 +1463,21 @@ Kept raw and tagged (29 lines): the type and comment lines; the `MATRIX *` base 
 +0x24 of the two fade handlers (`lhu` there, `lh` in `Stg_sprite_fx_fade_shrink`: mixed sign); `MainGate_set_effect_variant_matrix`'s first
 identity word (the comment on it warns about codegen); the words over `pos.x`/`pos.z` in `Stg_anim_palette_step` (FAKEMATCH body); and the scene
 halfword in `Stg_place_owner_orbit_sprite` (FUNCTIONAL body).
+
+### m7-subrec142 r1
+
+First sub-record pass over `text_80105278.c`: reuse existing views; no new types,
+fields or symbol names. Cues `MainGate_cue_12_clear_actor_flags_and_request_event`
+and `MainGate_cue_14_replace_scene_actor` use `MainGateCueCtl.links`, the thirteen
+`u32` record addresses at owner +0x24..+0x57. Both read indexed entries with `lw`;
+cue 12 also reads +0x50 with `lw`, cue 14 reads +0x4C/+0x50/+0x54 with `lw` and
+clears the array with `sw`. The signed byte counters and linked actors' `lbu`/`sb`
+flag accesses are unchanged.
+
+`Stg_actor_frame_update`, `Stg_actor_setup`, `Stg_actor_mode_update`,
+`Stg_actor_wait_or_wake` and `Stg_actor_turn_to_player` reach their existing
+`StgGrp328` through the shared `StgDamageRec.group` member at +0x328 (size 0x60).
+No field accesses or call extents inside the group change. The wander group's
+protected codegen-warning line, all raw callee extents, the replacement actor's
+mixed signed/unsigned word accesses, the FAKEMATCH body and `D_800B51C4` lines
+remain as before. No shared header is edited.
