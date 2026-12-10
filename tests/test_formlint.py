@@ -545,21 +545,43 @@ def test_a_file_local_view_with_a_really_different_baseline_is_still_an_error(tm
     assert rc == 2 and "the baseline does not match" in out and "no linked ELF" in out   # no ELF here either: said, never a pass
 
 
-# The shape of the st00 sites: a record array indexed at a symbol (the original) or at its literal address through a file-local
-# record type (the C). The index must be pointer arithmetic on both sides: an integer sum (`*(T *)(0x800B51B8 + i)`) is
-# computed in a register first and is other code, which no linked ELF reconciles (the first form of this test, red in MJS
-# 261209-164720-507f66).
+# The shape of the st00 sites: the C stores into a record array at its literal address through a file-local record type; the
+# original holds the same instructions, and the splitter's disassembly names the address by a symbol (`%hi(sym)` / `%lo(sym)`).
+# The expected object is therefore assembled here (synthetic text, no game bytes), not compiled from C: C that indexes the
+# symbol is other code (the assembler's `sw ..,sym(reg)` expansion adds `at,at,reg`, the literal's `at,reg,at`: the first two
+# forms of this fixture, red in MJS 261209-164720-507f66 and 261209-194556-56cb49), which no linked ELF reconciles.
 LITERAL_REC = "typedef struct { s32 node; s32 pad; } LocalIdxRec;\n"
-LITERAL_EXPECTED = TYPES + LITERAL_REC + ("extern LocalIdxRec D_800B51B8[];\n"
-                                          "s32 f(s32 i) {\n    D_800B51B8[i].node = 5;\n    return i;\n}\n")
 LITERAL_SOURCE = TYPES + LITERAL_REC + ("#define IDX_BASE 0x800B51B8\n"
                                         "s32 f(s32 i) {\n    ((LocalIdxRec *)IDX_BASE)[i].node = 5;\n    return i;\n}\n")
+LITERAL_EXPECTED_ASM = """.set noreorder
+.set noat
+.text
+.globl f
+.type f, @function
+.ent f
+f:
+    addu $2, $4, $0
+    sll $4, $2, 3
+    addiu $3, $0, 5
+    lui $1, %hi(D_800B51B8)
+    addu $1, $4, $1
+    sw $3, %lo(D_800B51B8)($1)
+    jr $31
+    nop
+.end f
+.size f, . - f
+"""
 
 
 def literal_root(tmp_path):
-    """The st00 case in small: the original stores through a symbol plus an index (`lui at,%hi(sym)` / `sw ..,%lo(sym)(at)`),
-    the C through a file-local view at the literal address. The bytes are the same once linked; by name they differ."""
-    root = make_root(tmp_path, LITERAL_SOURCE, expected_text=LITERAL_EXPECTED)
+    """The st00 case in small: the original's store is disassembled with a symbol (`lui at,%hi(sym)` / `sw ..,%lo(sym)(at)`),
+    the C stores through a file-local view at the literal address. The bytes are the same once linked; by name they differ."""
+    root = make_root(tmp_path, LITERAL_SOURCE)
+    comp = m2ctx.unit_compiler("main/syn", source="src/main/syn.c")
+    asm = tmp_path / "syn-expected.s"
+    asm.write_text(LITERAL_EXPECTED_ASM)
+    subprocess.run([*configure.cc_stages(comp, comp["g"])[3], "-o", str(root / "expected/us/main/syn.c.o"), str(asm)],
+                   check=True, cwd=root)
     empty = tmp_path / "empty.o"
     subprocess.run("echo | mipsel-linux-gnu-as -o " + str(empty) + " -", shell=True, check=True)
     elf = tmp_path / "current.elf"
