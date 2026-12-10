@@ -33,3 +33,20 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_0d D_800D9260` | `Shl0d_beam_length_scales` | data | Eight bytes. The initializer copies the selected byte to +0xBE. `Shl_update_beam_transform` multiplies this signed scale by the beam level at +0xBD for the Z component of the scale vector. |
 | `shl_0d D_800D9268` | `Shl0d_beam_contact_radii` | data | Eight 32-bit entries. Via record +0xC0, `Shl_append_beam_segments` passes the selected entry as both endpoint radii to `Nearobj_append_pair`. |
 | `shl_0d D_800D9288` | `Shl0d_beam_width_scales` | data | Eight 32-bit entries. Via record +0xC8, `Shl_update_beam_transform` uses the selected entry for both X and Y components of the scale vector. |
+
+## m7-subrec134 r1: shl_0d `text.c`, first pass (2026-12-10)
+
+New file-local type `Shl0dBeamLevel` (4 bytes, a view over StgRec 0xBC..0xBF,
+cast from `(u8 *)rec + 0xBC` and tagged at each cast). One field:
+
+| Field | Offset | Type | Readers (opcode) | Writers |
+| --- | --- | --- | --- | --- |
+| `count` | 0x01 (StgRec 0xBD) | u8 | `Shl_update_beam_transform`, `Shl_probe_beam_path`, `Shl_test_beam_contact` (each `lbu`); the FUNCTIONAL `Shl_append_beam_segments` asm also reads it with `lbu` | `Shl_initialize_segmented_beam` (`sb`, 8); the FAKEMATCH `Shl_update_segmented_beam` (kept raw) |
+
+`count` is the name the FUNCTIONAL body's PC-only view `Shl0dBeam` already
+uses for this byte: full beam segments in bits 3..7, the tail's steps in bits
+0..2. The bytes 0xBE and 0xBF (signed length scale and step factor) and the
+word 0xC8 have one reader function each (`Shl_update_beam_transform`), and the
+words from 0xCC one (`Shl_test_beam_contact`), so they stay raw and tagged
+([M33]). The matrix at 0x8C and the fix upper halves at 0x1E/0x22/0x26 are
+read by `Shl_update_beam_transform` alone and also stay raw.
