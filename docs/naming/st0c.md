@@ -468,3 +468,8 @@ Second pass in `src/ovl/st0c/text_80105868.c`; no existing names changed. The fi
 Offsets/opcodes above are from the BASE built object in MJS `261209-105308-31ea2c` at `cf3f4653e1321d3d7b577c92d5d4e3ac5c17837b`. Store-only sites do not count as readers. The +0x318 word triple, route bytes and shared-header carries remain raw with their existing tags.
 
 Resumed-check correction: MJS `261209-113116-a35580` reports `StgSub2E8.cooldown +0x53 lbu M33: 0 reading function(s) (none)`. The readers above use other file-local view types and do not qualify as readers of this new field in subreclint. Commit `145779f6aa` therefore removes the new field and restores the four tagged raw +0x33B stores and the original 0x50-byte view. The earlier extension and cooldown row document the attempted form only; the sole retained source change is approach's existing `StgSub2E8.f4B` access. No new type or field remains.
+## m7-subrechdr2 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgHdlRec member) | `StgHdlRec.countdown` | field | The word at +0x0C of the handler record (`StgRec` has only the byte `f0C` there), padding in `StgHdlRec` until now: the stage-start countdown `Stg_stage_start_step` sets to 0x17 and counts down to 0 (`sw 12`, `lw 12`, `sw 12`; st0b and st0c copies, and st02 `Stg_scene_step_start`; MJS `261209-093211-a02b19`). Typed in this unit's copy; st0b's is extentlint-baselined. |

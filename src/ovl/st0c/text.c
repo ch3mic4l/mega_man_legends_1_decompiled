@@ -863,13 +863,13 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
         return;
     case 1:
         if (Cd_is_reading() != 0) {
-            *(s32 *)((u8 *)hdl + 0xC) = 0x17; /* PS1-layout */
+            hdl->countdown = 0x17;
             ((StgRec *)hdl)->f04 += 1;
         }
         return;
     case 2:
-        *(s32 *)((u8 *)hdl + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)hdl + 0xC) == 0) { /* PS1-layout */
+        hdl->countdown -= 1;
+        if (hdl->countdown == 0) {
             ((StgRec *)hdl)->f04 += 1;
         }
         return;

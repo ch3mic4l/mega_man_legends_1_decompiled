@@ -696,3 +696,9 @@ first used; the fadeout blue decrement uses the matching full-width `u32` local.
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgGrp328 member) | `StgGrp328.target` | field | The word at +0x58 of the 0x328 group (StgRec f380/f382 as one word), padding in `StgGrp328` until now. `Stg_obj_links_charge_forward` and `Stg_timed_turn_to_target` (st09, st1d) read it with `lw` (MJS objdump 261208-104037-a78a83) as the address of the object they aim at (PS1_P); each first stores the player work address there (`sw` at record 0x380) (m7-subrechdr1). |
+
+## m7-subrechdr2 r1: shared-header members read in this unit
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `include/ovl/stgrec.h` (StgGrp328 members) | `StgGrp328.child0`, `StgGrp328.child1` | field | The words at +0x50 and +0x54 of the 0x328 group (StgRec 0x378 / 0x37C), padding in `StgGrp328` until now: the first two of the four child record slots the actor with children takes at init (the file's comments: "four child records into the slots group + 0x50"). `Stg_actor_with_children_defeat` (st09 `text_801059D4.c`, st1d `text_80105FB0.c`) reads both (`lw 80`, `lw 84`, MJS `261209-093211-a02b19`) and hands each address to `func_80031988`. Its group local `g` is now a `StgGrp328 *`; its `f04` (`lhu 4`, written `(u16)g->f04`) and `f4C` (`lw 76`) accesses are typed at the same width. |

@@ -2311,7 +2311,7 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
     if (play != 0) {
         func_8001A050(0x196, (StgPos *)&rec->pos);
     }
-    if (*(u32 *)(temp_s2 + 0x14) & 4) { /* PS1-layout */
+    if (((StgTail348 *)temp_s2)->hit_flags & 4) {
         advance = 1;
     }
     remaining = *(s16 *)(temp_s2 + 0x38) - 1; /* PS1-layout */

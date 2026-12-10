@@ -61,3 +61,20 @@ functions; the u16 at 0x98; the word stores at 0xFC), all NO PAIR. Row 42 names 
 and byte offset (all `lbu`), and rows 15, 18, 30, 31, 33, 34, 40, 41, 43 and 44 gained missing readers, files or opcodes (MJS
 `261208-153655-0990f0`, `261208-154020-dac5ae`, `261208-154309-307167`, `261208-154732-216e1d`). It has 49 rows (9 CANDIDATE;
 27 NO PAIR; 6 WORD VIEW; 6 STILL OPEN; 1 GONE; 0 HELD); the follow-up ranking is unchanged. No code changed.
+
+## m7-subrechdr2
+
+Second shared-header pass (lane4, r1, 2026-12-09, BASE `e22d1e818a`), the groups m7-subrechdr1 ranked, by its method. Opcodes of
+every access at BASE: MJS `261209-093211-a02b19`. Landed: `StgGrp328.child0` / `child1` (+0x50/+0x54, both
+`Stg_actor_with_children_defeat` copies; their group local becomes a `StgGrp328 *`), `StgFx.anchor` (+0x44, member only: both st17
+readers HELD by m7-subrec67fix1), `StgHdlRec.link30` (+0x30, the st12 reader; the five st02 readers keep their matching-form raw
+reads), `StgHdlRec.countdown` (+0x0C, st0c `Stg_stage_start_step`; st0b's is extentlint-baselined), and the row-1 straggler in st14
+`Stg_actor_dash_until_blocked`. `include/ovl/stgrec.h` stays at 1024 hex literals (pads split in decimal).
+
+Not landed, with the reason: StgRec 0x514 (row 7) and 0x520 (row 9) stay file-local. `StgRec` covers 0x502..0x567 with `pad502`, and
+st05 indexes it up to `pad502[0x29]`, the FAKEMATCH `St05_step_ground_wave` included: a member there re-indexes that body, which the
+brief keeps untouched. Row 9's three readers (all st05) read the word three ways (a pool-slot address, a packed row number, a threshold),
+so the kind-9 reader goes through the file's `St05Kind9Rec.linked_slot` instead; row 7's readers already have the file-local
+`Stg4E0Grp.link34` (st00 uses it; st09's read is HELD by m7-subrec88). StgHdlRec +0x24 (row 5): no typeable site, every raw reader
+carries a hoist note. `git grep -c 'PS1-layout' src/ovl` 8149 -> 8133. Rows and the ranking for m7-subrechdr3 are in
+`docs/hard/subrec-shared-carries.md`.
