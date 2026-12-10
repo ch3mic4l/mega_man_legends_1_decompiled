@@ -701,7 +701,9 @@ def attributed_findings(base, tip, tid, cwd=None, exempt=False):
 
     Another task's commit (m7-retrotool29): when it touches only that task's LIVE-claimed paths it is that task's, no finding.
     Fail closed, one finding with the reason: its subject names a second task (`m7-` names other than the one it is attributed
-    to, the gated task's included), or it touches a path the gated task's own LIVE row claims at its parent. Otherwise it is
+    to, the gated task's included), or it touches a path the gated task's own LIVE row claims at its parent. A subject attributed
+    to the gated task itself that names a second task fails closed the same way (m7-retrotool29fix1); one naming only the gated
+    task, or no task, is judged against the gated task's rows as before. Otherwise it is
     judged by range_findings over SHA^..SHA against ITS rows (no EXEMPT), as before. reportlint's [X1] and the CLI both run it."""
     own = task_key(tid)
     if own is None:
@@ -714,9 +716,13 @@ def attributed_findings(base, tip, tid, cwd=None, exempt=False):
         task, how = named_task(cwd, sha, subject, own), "subject"
         if task is None:
             task, how = claim_row_task(cwd, sha, own), "claim row"
-        if task is None or task == own:
+        if task is None:
             return False
+        # m7-retrotool29fix1: two distinct task names fail closed before the own-task return (a subject that selects OWN and
+        # names another task too is not plainly the gated task's); a subject naming only OWN keeps ordinary own coverage
         extra = sorted(mentioned(subject) - {task.split(" ")[0]})
+        if task == own and not extra:
+            return False
         if extra:
             ambiguous.append((sha, f"its subject names {task} and also {', '.join(extra)}"))
             return True

@@ -138,3 +138,63 @@ def test_cli_ambiguous_interleaved_commit_fails_closed(tmp_path):
     assert rc == 1 and len(f) == 2, out + err
     assert "touches tools/a.py, which m7-demo r1's own LIVE row claims" in f[0]
     assert "its subject names m7-sub r1 and also m7-third" in f[1]
+
+
+# m7-retrotool29fix1 (m7-retrotool29-r1-review.md #1): a subject attributed to the gated task that names a second task fails closed
+AMBIG = " (fail closed: not attributed; settle it by hand, e.g. a `reportlint ack [X1]` line naming the task that owns it)"
+
+
+def _attributed(out, sha):
+    """Whether the CLI's `commit(s) of other tasks` line lists SHA."""
+    return any(sha in x for x in out.splitlines() if "commit(s) of other tasks" in x)
+
+
+def _own_two_task(tmp_path, subject):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/st14/text.c`")
+    sha = w.commit(subject, {"tools/a.py": "a7\n"})
+    return w, sha, w.lint()
+
+
+def test_cli_own_prefix_subject_naming_a_second_task_fails_closed(tmp_path):
+    # the reviewer's example: m7-demo r1 claims tools/a.py; `[tools] m7-demo r1: repair with m7-sub r1` touches it
+    subject = "[tools] m7-demo r1: repair with m7-sub r1"
+    w, sha, (rc, out, err) = _own_two_task(tmp_path, subject)
+    assert rc == 1 and findings(out) == [
+        f"claimslint: range: {sha} {subject}: ambiguous attribution: its subject names m7-demo r1 and also m7-sub" + AMBIG], out + err
+    assert "other task (m7-sub r1)" in out and not _attributed(out, sha) and out.splitlines()[-1].endswith(
+        ", 1 finding(s)"), out
+
+
+def test_cli_own_attempt_mentioned_later_naming_a_second_task_fails_closed(tmp_path):
+    # named_task prefers the own attempt among several attempt mentions: still two tasks, still fail closed
+    subject = "[tools] m7-sub r1 fix, see m7-demo r1"
+    w, sha, (rc, out, err) = _own_two_task(tmp_path, subject)
+    assert rc == 1 and findings(out) == [
+        f"claimslint: range: {sha} {subject}: ambiguous attribution: its subject names m7-demo r1 and also m7-sub" + AMBIG], out + err
+    assert not _attributed(out, sha) and out.splitlines()[-1].endswith(", 1 finding(s)"), out
+
+
+def test_cli_subject_naming_only_the_gated_task_keeps_own_coverage(tmp_path):
+    # neighbouring forms that keep today's result: only the own task (prefix, hyphen attempt, bare name), or no task at all
+    for i, subject in enumerate(["[tools] m7-demo r1: repair a", "[tools] m7-demo-r1: repair a", "[tools] m7-demo: repair a",
+                                 "[tools] repair a, naming no task"]):
+        w, sha, (rc, out, err) = _own_two_task(tmp_path / str(i), subject)
+        assert rc == 0 and findings(out) == [] and not _attributed(out, sha) and "ambiguous" not in out, (subject, out + err)
+        assert out.splitlines()[-1].endswith(", 0 finding(s)"), out
+    # and an own-task subject on an unclaimed path is still the plain own-row finding, not an ambiguity
+    w = Range(tmp_path / "u")
+    w.claim("`tools/a.py`")
+    sha = w.commit("[tools] m7-demo r1: b, never claimed", {"tools/b.py": "b2\n"})
+    rc, out, err = w.lint()
+    assert rc == 1 and findings(out) == [f"claimslint: range: {sha} [tools] m7-demo r1: b, never claimed: tools/b.py: "
+                                         "not in m7-demo r1's LIVE row at the parent (extend the claim in a commit before the edit)"]
+
+
+def test_cli_and_shared_helper_agree_on_the_own_two_task_subject(tmp_path):
+    import claimslint
+    w, sha, (rc, out, err) = _own_two_task(tmp_path, "[tools] m7-demo r1: repair with m7-sub r1")
+    found, counts, others = claimslint.attributed_findings(w.base, "HEAD", "mml-m7-demo-r1", cwd=str(w.r))
+    assert ["claimslint: range: " + x for x in found] == findings(out) and len(found) == 1, out + err
+    assert [(t, h) for _s, t, h in others] == [("m7-sub r1", "subject")] and sha not in [s[:len(sha)] for s, _t, _h in others]
