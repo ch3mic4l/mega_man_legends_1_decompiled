@@ -1940,8 +1940,9 @@ void Stg_sequence_pair_step_player_b(void) {
         }
     }
     cursors->f0 = PS1_P(u8, cursors->script0)[(s8)*(u8 *)((u8 *)cursors + 2)]; /* PS1-layout: idx0 read as u8 */
-    cursors->f1 = cursors->f0;
+    cursors->f1 = cursors->f0; /* NEEDED (formlint): reread cursors->f0 x2 cached in a new local of the field's own type: 26 differing lines. */
     second_cursor = *(u8 *)((u8 *)cursors + 5); /* PS1-layout: idx1 read as u8 */
+    /* NEEDED (formlint): reread cursors->script1 x3 cached in a new local of the field's own type: 9 differing lines, size 232 -> 228 B. */
     if (PS1_P(s8, cursors->script1)[second_cursor + 1] != 0x7E) {
         if (PS1_P(s8, cursors->script1)[second_cursor + 1] == 0x7F) {
             *(u8 *)((u8 *)cursors + 5) = 0; /* PS1-layout: idx1 stored as u8 */
