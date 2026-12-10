@@ -1663,7 +1663,7 @@ void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
     switch (rec->f10) {
     case 0:
         D_800BBB38 = 0;
-        func_80031824(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x28))); /* PS1-layout */
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
         func_80031824(PS1_P(u8, rec->f34));
