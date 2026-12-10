@@ -228,10 +228,10 @@ TIME_RE = re.compile(r"\b([01]?\d|2[0-3]):([0-5]\d)\b")
 RANGE_IN_RE = re.compile(r"[0-9A-Za-z_./^~-]+\.\.[0-9A-Za-z_./^~-]+")
 BOX_RE = re.compile(r"\*\*Time box:\*\*\s*(\d+(?:\.\d+)?)\s*h", re.I)
 TASK_RE = re.compile(r"\bm7-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b")
-TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
-SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
-# `[docs] subrechdr1fix2: ...`: the project's usual bare-name subject (no `m7-`); a task only when docs/claims.md names it (m7-exrekey1fix1)
-BARE_SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)+([A-Za-z][A-Za-z0-9-]*?)(?:[ -](r\d+))?:")
+# The commit-attribution patterns live in claimslint (m7-gateclaims1: the tip gate's `claimslint --range` shares [X1]'s attribution)
+TASK_ATTEMPT_RE = claimslint.TASK_ATTEMPT_RE
+SUBJECT_TASK_RE = claimslint.SUBJECT_TASK_RE
+BARE_SUBJECT_TASK_RE = claimslint.BARE_SUBJECT_TASK_RE
 ATTEMPT_SUFFIX_RE = re.compile(r"-r\d+(?:fix\d*)?$")
 NP_HEAD_RE = re.compile(r"^\W*## namepreflight (\S+)\.\.(\S+)")
 NP_TABLE_HEAD = ("file", "rename", "claim row", "lane/task", "disposition")
@@ -2599,37 +2599,8 @@ def range_merges(tree, rbase, rtip, line, brief=None, infos=None):
 
 
 def commit_task(tree, sha, subject, own_task):
-    """The task (`m7-NAME rN`) a commit SUBJECT names: the one it starts with after its `[tag]` (`[main] m7-x: ...`, `m7-x r2: ...`),
-    else an attempt named anywhere in it (OWN_TASK when that is one of them), else a bare name after the `[tag]` (`[docs] x: ...`
-    is m7-x) when docs/claims.md at the commit's parent has a row of m7-x (m7-exrekey1fix1), else OWN_TASK. A name without an attempt is OWN_TASK's
-    attempt when it is OWN_TASK's name, else the latest attempt with a row in docs/claims.md at the commit's parent."""
-    m = SUBJECT_TASK_RE.match(subject)
-    tasks = None
-    if not m:
-        named = [f"{x.group(1)} {x.group(2)}" for x in TASK_ATTEMPT_RE.finditer(subject)]
-        if named:
-            return own_task if own_task in named else named[0]
-        # m7-exrekey1fix1 (exrekey1 review P2 #2, #3): `[docs] subrechdr1fix2: ...` names task m7-subrechdr1fix2 when
-        # docs/claims.md at the commit's parent holds a row of it (any attempt); a bare word no row names (`[docs] progress:`)
-        # stays the reporting task's.
-        b = BARE_SUBJECT_TASK_RE.match(subject)
-        if not b:
-            return own_task
-        rows = claimslint.table_rows(git(tree, "show", f"{sha}^:{claimslint.CLAIMS}") or "")
-        tasks = [claimslint.own_task(c) for _, x in rows if (c := claimslint.split_cells(x)) and len(c) == 3]
-        name, attempt = "m7-" + b.group(1), b.group(2)
-        if name != own_task.split(" ")[0] and not any(t and t.split(" r")[0] == name for t in tasks):
-            return own_task
-    else:
-        name, attempt = m.groups()
-    if attempt:
-        return f"{name} {attempt}"
-    if name == own_task.split(" ")[0]:
-        return own_task
-    if tasks is None:
-        rows = claimslint.table_rows(git(tree, "show", f"{sha}^:{claimslint.CLAIMS}") or "")
-        tasks = [claimslint.own_task(c) for _, x in rows if (c := claimslint.split_cells(x)) and len(c) == 3]
-    return f"{name} r{max((int(t.split(' r')[1]) for t in tasks if t and t.split(' r')[0] == name), default=1)}"
+    """The task (`m7-NAME rN`) a commit SUBJECT names, else OWN_TASK: `claimslint.commit_task` (moved there, m7-gateclaims1)."""
+    return claimslint.commit_task(tree, sha, subject, own_task)
 
 
 def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
@@ -2647,19 +2618,9 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
         if infos is not None:
             infos.append(f"[X1-info] no {claimslint.CLAIMS} at BASE or TIP: claim coverage not run")
         return [], []
-    others = []
-
-    def skip(sha, message):
-        task = commit_task(tree, sha, message.split("\n", 1)[0], own_task)
-        if task != own_task:
-            others.append((sha, task))
-        return task != own_task
-
     try:
         exempt = claimslint.brief_exemption(brief) if brief else None
-        found, counts = claimslint.range_findings(rbase, rtip, own_task, cwd=tree, skip=skip, exempt=bool(exempt))
-        for sha, task in others:
-            found += claimslint.range_findings(f"{sha}^", sha, task, cwd=tree)[0]
+        found, counts, others = claimslint.attributed_findings(rbase, rtip, own_task, cwd=tree, exempt=bool(exempt))
     except (ValueError, subprocess.CalledProcessError, OSError) as error:
         return [], [("X1", line, f"claim coverage unchecked ({str(error)[:120]}): not a pass")]
     if exempt and infos is not None:
@@ -2667,7 +2628,7 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
                      "with no row of the task waived")
     if others and infos is not None:
         infos.append(f"[X1-info] {len(others)} commit(s) judged against their own task's claim rows: "
-                     f"{', '.join(f'{sha[:10]} ({task})' for sha, task in others[:5])}")
+                     f"{', '.join(f'{sha[:10]} ({task})' for sha, task, _how in others[:5])}")
     out = [("X1", line, f"{x}; claim the path in a commit before the edit and keep the row live until the last commit "
                         "(`tools/claimslint.py --range BASE..TIP --task ID`)") for x in found[:40]]
     if len(found) > 40:
