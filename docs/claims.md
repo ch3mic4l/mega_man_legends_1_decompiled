@@ -347,6 +347,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subreclint3 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row): subreclint hardening (file-local layouts, effective cast types, saved-register provenance, M33 readers by file+function) | live |
 | lane3 | m7-subrec150 r1: `docs/claims.md` (own row), `src/ovl/st1c/text.c` (MATCHING bodies only), `docs/naming/st1c.md` (one new section at its end) | released 2026-12-10 (done; local test: lane tip (orchestrator)) |
 | lane3 | m7-subrec155 r1: m7-subrec155 r1: src/ovl/st06/text_8010FF90.c (MATCHING bodies), docs/naming/st06.md (one new section at its end) | released |
+| lane3 | m7-subrec158 r1: src/ovl/st05/text_8012B314.c (MATCHING bodies only), docs/naming/st05.md | released |
+| lane3 | m7-subrec155fix1 r1: src/ovl/st06/text_8010FF90.c (MATCHING bodies; m7-subrec155 r1 resumed: the subreclint f3D fix), docs/naming/st06.md (the m7-subrec155 section) | live |
 
 ## Coordination point: `game_80037534.c`
 
