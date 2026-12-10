@@ -189,7 +189,7 @@ printed with their IDs:
 | half | route | checks |
 |---|---|---|
 | home | `--home-only`, the kind's size | `make check` (whole), `make hygiene` (its `untested_functional.py` reads LOGO's `build/us/logo.ld`), the pytest files `config/gate_pytest.tsv` does not class `farm`, `make mergetests-range`, every `--also` command, and for `final` `make pc-test` and `make pc-san-test` |
-| code | `--code-only`, `gate.py` `CODE_SIZES`: `-c 4 -m 8G -t 20m` (a commit gate's code job `-t 15m`); MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
+| code | `--code-portable` (m7-gatefarm2: a real `--portable` job, below), `gate.py` `CODE_SIZES`: `-c 4 -m 8G -t 20m` (a commit gate's code job `-t 15m`); MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
 
 A check that is not on the code list (an `--also` command included) stays home: nothing unclassified leaves home. Without a
 snapshot, or when the check list names LOGO, the gate is one home job as before, with a `gate: route: home (...)` line saying why.
@@ -843,6 +843,20 @@ tip tests, permuter preparation and explicit non-portable searches, full PC buil
 `/mjs/data/mml/{bin,disks}`. Their portable options (including MJS option
 abbreviations) are refused before publication; raw `--input` is refused on
 the generic and source-kind routes; the binary batch adapter fixes its one executable input itself. New kinds require an input/tool audit and boundary tests.
+
+**Gate code halves (m7-gatefarm2).** `run.py REV --code-portable [--code-ref SHA]... -c -m -t --key -- CMD` (what
+`gate.py` submits for a code half, tip/final and the commit gate's code-only job) is a real `--portable` job with three
+`--input`s and nothing else (`tools/mjs/portable_code.py`): `code-<DIGEST>/` (REV's `portable_code_entry.{sh,py}`, a
+manifest, a `git bundle` of REV and the `--code-ref` tips, one `git archive` tar per pinned submodule; DIGEST hashes its
+SHA256SUMS), the cached tool closure `code-tools-<SHA>/tools.tar` (Python 3.14 with the venv's packages, ninja, make, git,
+cpp-12 and its cc1, the mipsel binutils, their non-glibc libraries, the PS1 compilers `bin/gcc-*/` only; every ELF needs at
+most glibc 2.39) and the verified code-only snapshot folder. The job argv names only those base names. Disc-free: the bundle
+and archives are committed source (the repo never holds game data, golden rule 1), the closure holds tools only, and the
+snapshot is codesnap's verified allow-list (TIM/VAG/SEQ scan, no LOGO). The entry checks every hash, clones REV from the
+bundle, re-creates the submodules by tree id, installs the snapshot and runs CMD on the code-only graph; a standard tool the
+host lacks (`gcc`/`cc` for `make pc-check` and pytest, glibc older than the closure needs, the shell tools it names) ends
+`MJS GAP: portable code half needs standard X` (exit 2), never a PASS. `--code-only` (the image route) and `--route home`
+keep working unchanged.
 
 The remaining direct adapters retain their historical filenames:
 
