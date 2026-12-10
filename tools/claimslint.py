@@ -565,7 +565,7 @@ def range_findings(base, tip, tid, cwd=None, skip=None, exempt=False):
     docs/claims.md as it stood at that commit's parent. docs/claims.md itself is always allowed (the claim, its extensions and the
     release). A row released at the parent is a finding of its own kind: an edit after the release commit. CWD: the repository
     (default the current directory). SKIP(sha, message) -> True leaves a commit out (counted in counts["skipped"]): reportlint's
-    [X1] passes one for commits of another task in a shared worktree (C20a); the command line skips nothing. EXEMPT (the brief says
+    [X1] and the command line pass one (attributed_findings) for commits whose subject names another task (C20a). EXEMPT (the brief says
     "no claim rows", `brief_exemption`): a path edit of a commit whose parent holds no row of the task at all is waived (counted in
     counts["waived"]); a task that claimed anyway is judged by its rows as usual."""
     key = task_key(tid)
@@ -663,57 +663,22 @@ def commit_task(cwd, sha, subject, own):
     return named_task(cwd, sha, subject, own) or own
 
 
-def row_task(cwd, sha, own, lanes):
-    """For a commit that names no task (m7-gateclaims1): the one other task whose LIVE row, in one of LANES (the lanes of OWN's own
-    rows), covers every path the commit changes at its parent, when OWN's live rows there do not; else None (judged as OWN's).
-    Code commits on a shared worktree (C20a) name their unit, not their task (`[st0d] text: ...`)."""
-    if not lanes:
-        return None
-    parent = git("rev-parse", f"{sha}^", cwd=cwd).strip()
-    paths = [x for x in git("diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-only", parent, sha,
-                            cwd=cwd).splitlines() if x and x != CLAIMS]
-    if not paths:
-        return None
-    text = _show(cwd, f"{parent}:{CLAIMS}")
-    pats, spans = live_patterns(own_rows(text, own))
-    if all(covers(pats, spans, p) for p in paths):
-        return None
-    found = set()
-    for _, line in table_rows(text):
-        cells = split_cells(line)
-        if not cells or len(cells) != 3 or not is_live(cells[2]):
-            continue
-        task = own_task(cells)
-        if task is None or task == own or not set(re.findall(r"[\w.-]+", cells[0])) & lanes:
-            continue
-        p, sp = live_patterns(own_rows(text, task))
-        if all(covers(p, sp, x) for x in paths):
-            found.add(task)
-    return found.pop() if len(found) == 1 else None
-
-
-def attributed_findings(base, tip, tid, cwd=None, exempt=False, by_rows=False):
+def attributed_findings(base, tip, tid, cwd=None, exempt=False):
     """(findings, counts, others) of range_findings over BASE..TIP with each commit judged against the claim rows of the task it
-    belongs to: the task its subject names (named_task), else, with BY_ROWS, the one other live task of OWN's lanes whose row covers
-    all its paths (row_task), else TID's. Another task's commit is judged by range_findings over SHA^..SHA against ITS rows (no
-    EXEMPT). OTHERS: [(sha, task, how)], HOW `subject` or `row`. reportlint's [X1] runs it without BY_ROWS; the CLI with it."""
+    belongs to: the task its subject names (named_task), else TID's (a commit naming no task is the gated task's, whatever other
+    rows cover its paths: claim coverage is not authorship; m7-gateclaims1fix1). Another task's commit is judged by range_findings
+    over SHA^..SHA against ITS rows (no EXEMPT). OTHERS: [(sha, task, "subject")] (the shape reportlint unpacks). reportlint's
+    [X1] and the CLI both run it."""
     own = task_key(tid)
     if own is None:
         raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
-    lanes = None
     others = []
 
     def skip(sha, message):
-        nonlocal lanes
-        task, how = named_task(cwd, sha, message.split("\n", 1)[0], own), "subject"
-        if task is None and by_rows:
-            if lanes is None:
-                text = _show(cwd, f"{tip}:{CLAIMS}") + "\n" + _show(cwd, f"{tip}:{ARCHIVE}")
-                lanes = {w for cells, _ in own_rows(text, own) for w in re.findall(r"[\w.-]+", cells[0])}
-            task, how = row_task(cwd, sha, own, lanes), "row"
+        task = named_task(cwd, sha, message.split("\n", 1)[0], own)
         if task is None or task == own:
             return False
-        others.append((sha, task, how))
+        others.append((sha, task, "subject"))
         return True
 
     found, counts = range_findings(base, tip, own, cwd=cwd, skip=skip, exempt=exempt)
@@ -870,7 +835,7 @@ def main():
                 print(f"claimslint: --brief: {e}", file=sys.stderr)
                 return 2
         try:
-            findings, n, others = attributed_findings(base, tip or "HEAD", args.task, exempt=bool(exempt), by_rows=True)
+            findings, n, others = attributed_findings(base, tip or "HEAD", args.task, exempt=bool(exempt))
         except (ValueError, subprocess.CalledProcessError) as e:
             print(f"claimslint: --range: {getattr(e, 'stderr', None) or e}".strip(), file=sys.stderr)
             return 2
@@ -878,8 +843,8 @@ def main():
             print(f"claimslint: range: {f}")
         if others:
             print(f"claimslint: --range: {len(others)} commit(s) of other tasks judged against their own claim rows "
-                  f"(by subject {sum(h == 'subject' for *_x, h in others)}, by live row {sum(h == 'row' for *_x, h in others)}): "
-                  + ", ".join(f"{sha[:10]} ({task}, {how})" for sha, task, how in others[:20])
+                  "(by subject): "
+                  + ", ".join(f"{sha[:10]} ({task})" for sha, task, _how in others[:20])
                   + (f", ... {len(others) - 20} more" if len(others) > 20 else ""))
         if exempt:
             print(f"claimslint: --range: the brief exempts claim rows (\"{exempt[:100]}\"): {n['waived']} path edit(s) of "

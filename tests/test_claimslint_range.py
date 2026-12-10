@@ -1,6 +1,6 @@
 """tools/claimslint.py --range on a shared worktree (m7-gateclaims1, lane-rules C20a): the tip gate's claim coverage judges each
-commit against the claim rows of the task it belongs to, as reportlint's [X1] does: the task its subject names, else the one other
-live task of the same lane whose row covers all its paths (code commits name their unit, not their task), else the gated task.
+commit against the claim rows of the task it belongs to, as reportlint's [X1] does: the task its subject names, else the gated task.
+m7-gateclaims1fix1: another live task's row covering an unnamed commit's paths never takes it (claim coverage is not authorship).
 Nothing here needs game data."""
 from test_claimslint import Range, findings
 
@@ -11,20 +11,49 @@ def other(w, scope, state="live", msg="[docs] claims: m7-sub r1 row"):
     return w.commit(msg, {"docs/claims.md": None})
 
 
-def test_other_tasks_commits_covered_by_their_own_row_are_clean(tmp_path):
-    # MJS 261209-163421-52face: subrec98/subrec109 commits in subrec111's range were judged against subrec111's rows
+def test_unnamed_commit_covered_only_by_another_same_lane_row_is_the_gated_tasks(tmp_path):
+    # m7-gateclaims1 r1 review P2: A (m7-demo) claims tools/a.py, B (m7-sub, same lane) claims src/st0d/text.c, A makes an unnamed
+    # edit to src/st0d/text.c: B's covering row must not clear it; it is A's unclaimed edit
     w = Range(tmp_path)
-    other(w, "`src/st0d/text.c`, `docs/naming/st0d.md`")
+    w.claim("`tools/a.py`")
+    bsha = other(w, "`src/st0d/text.c`")
+    sha = w.commit("[st0d] text: a code commit that names no task", {"src/st0d/text.c": "x\n"})
+    rc, out, err = w.lint()
+    assert rc == 1, out + err
+    assert findings(out) == [f"claimslint: range: {sha} [st0d] text: a code commit that names no task: src/st0d/text.c: "
+                             "not in m7-demo r1's LIVE row at the parent (extend the claim in a commit before the edit)"], out + err
+    # only B's own claim-row commit (its subject names m7-sub r1) goes to B
+    assert f"1 commit(s) of other tasks judged against their own claim rows (by subject): {bsha}" in out, out
+    assert out.splitlines()[-1].endswith("2 own commit(s), 0 merge(s) skipped, 2 path edit(s), 1 finding(s)"), out
+
+
+def test_unnamed_commit_inside_own_claim_is_clean(tmp_path):
+    # the neighbouring form: the unnamed edit is inside A's own claim (B's row covering the same file changes nothing)
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`, `src/st0d/text.c`")
+    bsha = other(w, "`src/st0d/text.c`")
     w.commit("[st0d] text: a code commit that names no task", {"src/st0d/text.c": "x\n"})
+    rc, out, err = w.lint()
+    assert rc == 0 and findings(out) == [], out + err
+    assert f"1 commit(s) of other tasks judged against their own claim rows (by subject): {bsha}" in out, out
+    assert out.splitlines()[-1].endswith("2 own commit(s), 0 merge(s) skipped, 2 path edit(s), 0 finding(s)"), out
+
+
+def test_commit_naming_task_b_is_attributed_to_b(tmp_path):
+    # a subject naming B is B's, judged against B's row, as before (MJS 261209-163421-52face: subrec98/subrec109 in subrec111's range)
+    w = Range(tmp_path)
     w.claim("`docs/claims.md` (own row), `tools/a.py`")
-    w.commit("[docs] naming/st0d: m7-sub r1 section", {"docs/naming/st0d.md": "n\n"})
+    other(w, "`src/st0d/text.c`, `docs/naming/st0d.md`")
+    sha = w.commit("[docs] naming/st0d: m7-sub r1 section", {"docs/naming/st0d.md": "n\n"})
     w.commit("[tools] a", {"tools/a.py": "a2\n"})
     other(w, "`src/st0d/text.c`, `docs/naming/st0d.md`", state="released: done", msg="[docs] claims: m7-sub r1 row released")
     w.claim("`docs/claims.md` (own row), `tools/a.py`", state="released: done")
     rc, out, err = w.lint()
     assert rc == 0 and findings(out) == [], out + err
-    assert "4 commit(s) of other tasks judged against their own claim rows (by subject 3, by live row 1)" in out, out
-    assert out.splitlines()[-1].endswith("3 own commit(s), 0 merge(s) skipped, 3 path edit(s), 0 finding(s)"), out
+    lines = out.splitlines()
+    assert lines[0].startswith("claimslint: --range: 3 commit(s) of other tasks judged against their own claim rows (by subject): ")
+    assert f"{sha}" in lines[0] and "(m7-sub r1)" in lines[0] and "row)" not in lines[0], out
+    assert lines[-1].endswith("3 own commit(s), 0 merge(s) skipped, 3 path edit(s), 0 finding(s)"), out
 
 
 def test_other_tasks_commit_not_covered_by_its_own_row_names_that_task(tmp_path):
@@ -71,3 +100,17 @@ def test_own_commits_judged_as_before(tmp_path):
     f = findings(out)
     assert rc == 1 and len(f) == 2, out + err
     assert "tools/b.py" in f[0] and "src/st0d/text.c" in f[1] and all("m7-demo r1" in x for x in f)
+
+
+def test_cli_and_shared_helper_agree_on_unnamed_commit(tmp_path):
+    # reportlint [X1] calls claimslint.attributed_findings; the CLI must give the same findings (no row-based path left)
+    import claimslint
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/st0d/text.c`")
+    w.commit("[st0d] text: a code commit that names no task", {"src/st0d/text.c": "x\n"})
+    rc, out, err = w.lint()
+    found, counts, others = claimslint.attributed_findings(w.base, "HEAD", "mml-m7-demo-r1", cwd=str(w.r))
+    assert rc == 1 and ["claimslint: range: " + x for x in found] == findings(out), out + err
+    assert counts["commits"] == 2 and [(t, h) for _s, t, h in others] == [("m7-sub r1", "subject")]
+    assert "by_rows" not in claimslint.attributed_findings.__code__.co_varnames and not hasattr(claimslint, "row_task")
