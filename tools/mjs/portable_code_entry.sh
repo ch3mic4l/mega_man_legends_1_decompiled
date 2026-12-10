@@ -11,7 +11,10 @@ export PATH
 LC_ALL=C
 export LC_ALL
 gap() { echo "MJS GAP: portable code half needs standard $1" >&2; exit 2; }
-for tool in sha256sum tar grep sed head tail nice realpath bash sha1sum find; do
+# every external tool this script runs unconditionally (sha256sum, cut, sed, head, realpath, rm, mkdir, tar), then the ones
+# entry.py and the gate's commands need (grep, tail, nice, bash, sha1sum, find); tests/test_gate_portable.py runs this script
+# with exactly this list on PATH (it must reach the handover) and with each one removed (it must stop here)
+for tool in sha256sum cut sed head realpath rm mkdir tar grep tail nice bash sha1sum find; do
     command -v "$tool" >/dev/null 2>&1 || gap "$tool"
 done
 [ "$#" -ge 5 ] || { echo "portable-code: STAGED DIGEST TOOLS SNAPSHOT CMD... required" >&2; exit 2; }
