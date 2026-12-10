@@ -670,6 +670,20 @@ typedef struct {
     u32 f44;
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
+/* One 12-byte entry of the table St05Cube f44 points at: four (u, v) byte pairs, then four bytes not read here. Stg_tile_cube_init
+ * fills the pairs by word stores (CUBE_W); Stg_tile_cube_flatten and Stg_tile_cube_restore step the four v bytes (lbu/sb, m7-subrec132). */
+typedef struct {
+    u8 u0;
+    u8 v0;      /* +1: read by Stg_tile_cube_flatten and Stg_tile_cube_restore (lbu) */
+    u8 u1;
+    u8 v1;      /* +3: as v0 */
+    u8 u2;
+    u8 v2;      /* +5: as v0 */
+    u8 u3;
+    u8 v3;      /* +7: as v0 */
+    u8 pad8[4];
+} St12CubeUv;
+PS1_LAYOUT(St12CubeUv, 0xC);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 void func_8002F9C4(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
@@ -757,7 +771,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     s32 i;
     s32 tbl_off;
     s32 prim_off;
-    u8 *prim;
+    St12CubeUv *prim;
     /* unused frame slot shared with the sibling functions Stg_tile_cube_restore (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
@@ -776,13 +790,13 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         tbl_off = 0;
         prim_off = 0;
         do {
-            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
-            prim[1] += St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
+            prim = (St12CubeUv *)(PS1_P(u8, ((St05Cube *)obj)->f44) + prim_off);
+            prim->v0 += St12_tile_vertex_0_v_offsets[tbl_off];
             i++;
-            prim[3] += St12_tile_vertex_1_v_offsets[tbl_off]; /* PS1-layout */
+            prim->v1 += St12_tile_vertex_1_v_offsets[tbl_off];
             prim_off += 0xC;
-            prim[5] += St12_tile_vertex_2_v_offsets[tbl_off]; /* PS1-layout */
-            prim[7] += St12_tile_vertex_3_v_offsets[tbl_off]; /* PS1-layout */
+            prim->v2 += St12_tile_vertex_2_v_offsets[tbl_off];
+            prim->v3 += St12_tile_vertex_3_v_offsets[tbl_off];
             tbl_off += 4;
         } while (i < 4);
         return;
@@ -809,7 +823,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
     s32 i;
     s32 tbl_off;
     s32 prim_off;
-    u8 *prim;
+    St12CubeUv *prim;
     /* unused frame slot shared with the sibling functions Stg_tile_cube_flatten (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
@@ -828,13 +842,13 @@ void Stg_tile_cube_restore(StgRec *obj) {
         tbl_off = 0;
         prim_off = 0;
         do {
-            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
-            prim[1] -= St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
+            prim = (St12CubeUv *)(PS1_P(u8, ((St05Cube *)obj)->f44) + prim_off);
+            prim->v0 -= St12_tile_vertex_0_v_offsets[tbl_off];
             i++;
-            prim[3] -= St12_tile_vertex_1_v_offsets[tbl_off]; /* PS1-layout */
+            prim->v1 -= St12_tile_vertex_1_v_offsets[tbl_off];
             prim_off += 0xC;
-            prim[5] -= St12_tile_vertex_2_v_offsets[tbl_off]; /* PS1-layout */
-            prim[7] -= St12_tile_vertex_3_v_offsets[tbl_off]; /* PS1-layout */
+            prim->v2 -= St12_tile_vertex_2_v_offsets[tbl_off];
+            prim->v3 -= St12_tile_vertex_3_v_offsets[tbl_off];
             tbl_off += 4;
         } while (i < 4);
         return;
