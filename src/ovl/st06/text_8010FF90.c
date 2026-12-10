@@ -130,23 +130,23 @@ void Stg_step_charge_attack(StgRec *actor) {
     }
 }
 
-/* fAC = 0. While f330 is non-zero: decrements it and f56 (+0x56) += the signed byte at +0x365 * 0x10 (no mask); once it is 0
+/* fAC = 0. While f330 is non-zero: decrements it and f56 (+0x56) += the signed direction byte f3D of the group at +0x328 (+0x365) * 0x10 (no mask); once it is 0
  * ORs 0x801 into f04 of the group at +0x328. */
 void St06_step_timed_turn_then_flag_linked(StgRec *r) {
     s32 done;
-    u8 *sub;
+    StgSub328 *sub;
 
     done = 0;
-    sub = (u8 *)r + 0x328; /* PS1-layout */
+    sub = (StgSub328 *)((u8 *)r + 0x328); /* PS1-layout */
     r->anim_id = 0;
     if (r->f330 != 0) {
         r->f330 = r->f330 - 1;
-        r->f56 = (u16)r->f56 + (*(s8 *)((u8 *)r + 0x365) * 0x10); /* PS1-layout */
+        r->f56 = (u16)r->f56 + (sub->f3D * 0x10);
     } else {
         done = 1;
     }
     if (done & 0xFF) { /* matching: the mask on the flag; testing done directly changes two lines and shrinks the function by 4 bytes */
-        *(u16 *)(sub + 4) |= 0x801; /* PS1-layout */
+        sub->f04 |= 0x801;
     }
 }
 
