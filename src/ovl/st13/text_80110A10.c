@@ -664,10 +664,6 @@ void Stg_walker_turn_back_after_hits(StgRec *rec, s32 on) {
     }
 }
 
-typedef struct {
-    u32 w[4];
-} StgWords4;
-PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
@@ -685,15 +681,15 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
      */
     u8 n;
 
-    if (*(u32 *)((u8 *)r + 0x350) /* PS1-layout */ < 0x64) {
-        *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
+    if (((StgSteerSub *)((u8 *)r + 0x348))->dist /* PS1-layout */ < 0x64) {
+        ((StgProbeRec *)r)->probe = r->f180[0];
         D_800B5274 = *(StgPos *)D_800B51C4;
         params[0] = 2;
         params[1] = 9;
         params[2] = 4;
         if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, params, out) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
                 func_800322A8((u8 *)r, 0, 0);
                 r->f0B = 0;
@@ -703,7 +699,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
                 if (n >= 0x3D) {
                     func_800322A8((u8 *)r, 1, 0);
                     r->f09 = 0x14;
-                    *(s16 *)((u8 *)r + 0x34A) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
+                    ((StgSteerSub *)((u8 *)r + 0x348))->heading = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
                 }
             }
             return 0;
