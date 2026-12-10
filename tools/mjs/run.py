@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Publish REV and pinned submodules offline, then submit to MJS (see docs/mjs.md)."""
-import contextlib
 import datetime
 import hashlib
 import json
@@ -330,37 +329,84 @@ def main(argv):
     return result.returncode
 
 
+# The preparation job's size (m7-gatefarm2fix1): a cold closure is a ~600 MB tar plus objdump/ldd over its ELF files, the bundle a
+# full-history `git bundle`; a warm one is a key hit. The host waits on it once (no loop, no resubmit on a timeout).
+PREP_SIZE = ('-c', '2', '-m', '4G', '-t', '30m')
+PREP_WAIT = 3600
+
+
 def code_portable_submit(rev, options, command, refs, dry_run):
-    """Stage and submit a code-only command as a --portable job (m7-gatefarm2): its inputs are the staged folder, the cached
-    tool closure and the verified snapshot; the job names only those (portable_code.job_argv)."""
+    """Submit a code-only command as a --portable job (m7-gatefarm2) whose inputs were prepared IN MJS (m7-gatefarm2fix1): the
+    host publishes REV (and the tips) to the job mirror, submits ONE keyed preparation job on the code-only route
+    (portable_code.prep_command), waits for it, collects the record it wrote (portable_code.collect: names, sizes, a few hundred
+    bytes of SHA256SUMS) and submits the portable job with those inputs. A failed, unfinished or incomplete preparation is an
+    `MJS GAP:` line and exit 2 with nothing submitted. The host never stages, scans the closure or runs a check."""
     opts = portable_code.options(options)
     sha = git('rev-parse', '--verify', rev + '^{commit}')
     refs = [git('rev-parse', '--verify', r + '^{commit}') for r in refs]
     if dry_run:
         print('mjs-dry-run: rev=' + sha + ' mode=run kind=None home-only=no code-portable=yes'
-              + ' staged own-folder inputs (git bundle of REV' + (f' and {len(refs)} tip(s)' if refs else '')
-              + ', submodule archives, native tool closure, verified snapshot); --portable; no /mjs path in the job')
+              + ' preparation job (code-only route, keyed) stages own-folder inputs (git bundle of REV'
+              + (f' and {len(refs)} tip(s)' if refs else '')
+              + ', submodule archives, native tool closure) + verified snapshot; --portable; no /mjs path in the job')
         return 0
     found = codesnap.resolve(sha, ROOT)
     if found is None:
         raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
                          '--home-only job first')
     folder, digest, kind_of = found
-    staged, stage_digest, tools, _tools_sha = portable_code.stage(sha, command, folder, digest, kind_of, refs, ROOT)
+    key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag())
+    priority = [v for i, v in enumerate(opts) if i and opts[i - 1] == '--priority']
+    job = prep_submit(sha, refs, command, found, key, priority[:1])
+    if job is None:
+        return 2
+    waited = subprocess.run(['mjs', 'wait', job, '--timeout', str(PREP_WAIT)], cwd=ROOT, stdout=sys.stderr).returncode
+    if waited != 0:
+        state = 'is still active after the wait' if waited == 124 else 'failed'
+        print(f'MJS GAP: portable code preparation job {job} (key {key}) {state} (mjs wait exit {waited}); nothing '
+              f'submitted: read `mjs logs {job}`; the same submission again reuses that job by its key', file=sys.stderr)
+        return 2
+    try:
+        staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
+    except portable_code.PrepGap as gap:
+        print(f'{gap} (preparation job {job})', file=sys.stderr)
+        return 2
     entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
     args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), '--input', str(tools), '--input', str(folder),
             '--', *entry]
-    size = portable_code.total_size(staged, tools, folder)
-    print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} staged={staged} tools={tools.name} '
-          f'inputs={size} bytes', flush=True)
+    print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
+          f'tools={tools.name} inputs={rec["staged_size"] + rec["tools_size"]} bytes + snapshot', flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
-    # the job ID stays the last stdout line (gate.py reads it there): the retained-input note goes to stderr
-    with contextlib.redirect_stdout(sys.stderr):
-        portable.submitted(staged, result.returncode, result.stdout or '')
     print(result.stdout or '', end='', flush=True)
     if result.returncode == 0 and detached(opts):
         record_submission((result.stdout or '').strip().splitlines()[-1] if (result.stdout or '').strip() else '', sha, entry)
     return result.returncode
+
+
+def prep_submit(sha, refs, command, found, key, priority=()):
+    """Publish REV and the tips (the mirror the job clones; the share's publication guard as for every run.py job) and submit
+    the preparation job by KEY (MJS returns the existing job for a known key). Returns its job ID, or None with an MJS GAP line."""
+    folder, digest, kind_of = found
+    blob = subprocess.check_output(['git', 'show', f'{sha}:requirements.txt'], cwd=ROOT)
+    if blob != (ROOT / 'requirements.txt').read_bytes():
+        raise ValueError('requirements.txt differs at REV; use the helper/image with matching dependency pins')
+    publish_all([*submodules(ROOT, sha, Path()), (ROOT, SHARE / 'mml.git', sha)], 'refs/mjs/' + uuid.uuid4().hex)
+    for r in portable_code.norm_refs(sha, refs):
+        publish_all([(ROOT, SHARE / 'mml.git', r)], 'refs/mjs/' + uuid.uuid4().hex)
+    entry = code_entry.bootstrap(sha, folder, digest,
+                                 portable_code.prep_command(key, sha, refs, folder, digest, kind_of, command))
+    extra = ['--priority', priority[0]] if priority else []
+    args = ['mjs', 'run', '--image', image_tag(), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
+            '--key', key, '--', *entry]
+    print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
+    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
+    lines = (result.stdout or '').strip().splitlines()
+    if result.returncode != 0 or not lines or not re.fullmatch(r'[A-Za-z0-9][\w.-]*', lines[-1]):
+        print(f'MJS GAP: portable code preparation not submitted (mjs run exit {result.returncode}); nothing submitted',
+              file=sys.stderr)
+        return None
+    print(f'mjs-submit: preparation job {lines[-1]}', file=sys.stderr, flush=True)
+    return lines[-1]
 
 
 def detached(options):
