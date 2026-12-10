@@ -27,7 +27,9 @@ Submission record: `tools/mjs/run.py` appends one JSON line per successful nonpo
 Attribution is an ALLOWLIST (retro 2026-12-07 #3): a record proves a submitted check only when its argv is
 `/opt/mml/entry.sh SHA ...` at that exact full SHA, the command does not move the tree (no git checkout/switch/reset/
 worktree), and tools/commitgate.py's propagates() accepts it (`make check` as the whole command, or a `bash -ec` script
-of the exact grammar commitgate documents). Everything else, a mere mention of make check included, is not proven.
+of the exact grammar commitgate documents), or the argv is exactly a code-only commit gate at that SHA
+(`tools/mjs/gate.py` code_commit_gate(); GATECODE-Q1 (b), user 2026-12-09) and the commit touches no packer input
+(gate.py packer_commit()). Everything else, a mere mention of make check included, is not proven.
 
 Fail closed: a record file that exists but cannot be read is a refusal. The one way out is for the ORCHESTRATOR only:
 `MML_COMMITORDER_SKIP=<reason>` allows the commit and appends `{"kind": "skip", ...}` with the reason to the record file
@@ -96,6 +98,8 @@ def proves_check(record, sha):
     if not isinstance(argv, list) or len(argv) < 3 or not all(isinstance(a, str) for a in argv):
         return False
     job = {"argv": argv}
+    if commitgate.code_gate_rev(job) == sha:            # a code-only commit gate (GATECODE-Q1 (b)), never at a packer commit
+        return not commitgate.packer_commit(sha)
     return (commitgate.entry_rev(job) == sha and not commitgate.MOVES_RE.search(" ".join(argv))
             and commitgate.propagates(job))
 

@@ -2,6 +2,7 @@
 """Publish and verify revision-pinned code outputs; never stage disc resources."""
 import argparse
 import errno
+import fnmatch
 import hashlib
 import json
 import os
@@ -19,6 +20,17 @@ FORMAT = 2  # v1 permitted LOGO pictures; never reuse those snapshots.
 LIMIT = 3 * 1024 ** 3  # below MJS's 4 GiB input-folder limit
 MAX_FILE = 64 * 1024 ** 2
 REV = re.compile(r'[0-9a-f]{40}')
+DIGEST = re.compile(r'[0-9a-f]{64}')
+# A split snapshot (m7-gatecode1) holds only what splat writes from the disc-pinned EXE/overlay payloads: the text assembly, the
+# full-disassembly split and splat's link metadata. Those change only when these inputs change (configure.splat_inputs: the splat
+# yaml and its symbol files; the payload bytes are fixed by the disc and the extract recipe), so one home producer serves every
+# revision with the same digest. Compiled objects and ELFs are left out: the job's ninja rebuilds them from REV's source.
+SPLIT_FORMAT = 1
+SPLIT_INPUTS = ('config/splat.us.*', 'config/symbols.us.*', 'config/units.us.yaml', 'config/overlays.us.yaml',
+                'config/disc.us.yaml', 'tools/split_asm.py', 'tools/expected.py', 'tools/extract_ovl.py', 'tools/mmlarc.py',
+                'tools/disc', 'requirements.txt')
+# ninja/configure outputs that sit beside splat's .ld scripts; the code-only graph regenerates them
+SPLIT_GENERATED = ('.aliases.ld', '.symbols.ld', '.undefined.ld')
 
 
 def sha256(data):
@@ -54,6 +66,35 @@ def allowed(name):
         r'|expected/split/[^/]+/(?:asm/.+\.s|\.splat-stamp)'
         r'|expected/us/.+\.o'
         r'|build/us/(?:.+\.(?:o|elf)|(?:ovl/)?[^/]+\.ld|(?:ovl/)?[^/]+\.undefined_(?:funcs|syms)_auto\.txt))', name))
+
+
+def split_allowed(name):
+    """The split-snapshot subset of `allowed`: splat outputs only (no compiled objects, ELFs or generated link scripts)."""
+    return (allowed(name) and not name.endswith(('.o', '.elf')) and not name.startswith('expected/us/')
+            and not name.endswith(SPLIT_GENERATED))
+
+
+def split_input(path):
+    """Whether a tracked PATH is one of SPLIT_INPUTS (a glob, or a folder and everything below it)."""
+    return any(fnmatch.fnmatchcase(path, spec) or path.startswith(spec + '/') for spec in SPLIT_INPUTS)
+
+
+def split_digest(rev, root=ROOT):
+    """SHA-256 of the split inputs' tree entries at REV (`git ls-tree`: mode, blob id, path), with the split format."""
+    if not REV.fullmatch(rev):
+        raise ValueError('codesnap: expected a full revision')
+    # ls-tree does not expand globs: list the tree and match here (a folder entry matches everything below it)
+    lines = subprocess.check_output(['git', 'ls-tree', '-r', '--full-tree', rev], cwd=root).splitlines(keepends=True)
+    listing = b''.join(line for line in lines if split_input(line.split(b'\t', 1)[1].rstrip(b'\n').decode()))
+    if not listing:
+        raise ValueError('codesnap: no split inputs at ' + rev)
+    return sha256(b'mml-split-%d\n' % SPLIT_FORMAT + listing)
+
+
+def split_snapshot(digest, base=None):
+    if not DIGEST.fullmatch(digest):
+        raise ValueError('codesnap: expected a split digest')
+    return (SNAPSHOTS if base is None else Path(base)) / ('split-' + digest)
 
 
 def resource_headers(data):
@@ -121,7 +162,21 @@ def regular_files(folder):
             yield Path(parent) / name
 
 
-def verify(folder, rev, digest=None):
+def check_manifest(manifest, rev, split):
+    """A revision snapshot names REV; a split snapshot names its split digest (REV is its producer, any revision)."""
+    if manifest.get('format') != FORMAT or not isinstance(manifest.get('files'), dict):
+        raise ValueError('codesnap: manifest revision/format mismatch')
+    if split is None:
+        if manifest.get('rev') != rev or 'split' in manifest:
+            raise ValueError('codesnap: manifest revision/format mismatch')
+        return allowed
+    if (manifest.get('split') != split or manifest.get('split_format') != SPLIT_FORMAT
+            or not REV.fullmatch(str(manifest.get('rev')))):
+        raise ValueError('codesnap: split snapshot digest mismatch')
+    return split_allowed
+
+
+def verify(folder, rev, digest=None, split=None):
     folder = Path(folder)
     if not REV.fullmatch(rev):
         raise ValueError('codesnap: expected a full revision')
@@ -132,8 +187,7 @@ def verify(folder, rev, digest=None):
     if digest is not None and sha256(sums) != digest:
         raise ValueError('codesnap: SHA256SUMS differs from submitted digest')
     manifest = json.loads(paths['manifest.json'].read_text())
-    if manifest.get('format') != FORMAT or manifest.get('rev') != rev or not isinstance(manifest.get('files'), dict):
-        raise ValueError('codesnap: manifest revision/format mismatch')
+    permitted = check_manifest(manifest, rev, split)
     files = manifest['files']
     if not files or paths.keys() != files.keys() | {'manifest.json', 'SHA256SUMS'}:
         raise ValueError('codesnap: unlisted or missing file')
@@ -143,7 +197,7 @@ def verify(folder, rev, digest=None):
         raise ValueError('codesnap: invalid SHA256SUMS')
     total = 0
     for name, value in files.items():
-        if not allowed(name) or not re.fullmatch(r'[0-9a-f]{64}', str(value)):
+        if not permitted(name) or not re.fullmatch(r'[0-9a-f]{64}', str(value)):
             raise ValueError('codesnap: forbidden manifest entry: ' + name)
         path = paths[name]
         if path.stat().st_size > MAX_FILE:
@@ -162,7 +216,7 @@ def snapshot(rev, base=None):
     return (SNAPSHOTS if base is None else Path(base)) / rev
 
 
-def metadata(folder, rev):
+def metadata(folder, rev, split=None):
     """Host-side metadata only; install verifies the complete payload in the job."""
     folder = Path(folder)
     if not REV.fullmatch(rev):
@@ -177,10 +231,9 @@ def metadata(folder, rev):
             raise ValueError('codesnap: non-regular metadata: ' + name)
     raw = (folder / 'manifest.json').read_bytes()
     manifest = json.loads(raw)
-    if manifest.get('format') != FORMAT or manifest.get('rev') != rev or not isinstance(manifest.get('files'), dict):
-        raise ValueError('codesnap: manifest revision/format mismatch')
+    permitted = check_manifest(manifest, rev, split)
     files = manifest['files']
-    if not files or any(not allowed(name) or not re.fullmatch(r'[0-9a-f]{64}', str(value))
+    if not files or any(not permitted(name) or not re.fullmatch(r'[0-9a-f]{64}', str(value))
                         for name, value in files.items()):
         raise ValueError('codesnap: forbidden manifest entry')
     sums = (folder / 'SHA256SUMS').read_bytes()
@@ -199,14 +252,36 @@ def available(rev):
     return True
 
 
-def publish(checkout, rev, base=None):
+def resolve(rev, root=ROOT):
+    """(folder, SHA256SUMS digest, route) for a code-only job at REV: the revision's own snapshot, else the split snapshot of
+    REV's split digest (host metadata only; the job verifies the payload and recomputes the digest from its checkout).
+    None when neither exists."""
+    folder = snapshot(rev)
+    if folder.exists():
+        return folder, metadata(folder, rev)[1], 'revision'
+    try:
+        split = split_digest(rev, root)
+    except subprocess.CalledProcessError:
+        return None  # REV is not in this repository: no split inputs to match
+    folder = split_snapshot(split)
+    if folder.exists():
+        return folder, metadata(folder, rev, split)[1], 'split'
+    return None
+
+
+def publish(checkout, rev, base=None, split=None):
+    """Publish the revision snapshot of REV, or with SPLIT (REV's split digest) the split snapshot every revision of that
+    digest reuses."""
     checkout = Path(checkout)
-    destination = snapshot(rev, base)
+    destination = snapshot(rev, base) if split is None else split_snapshot(split, base)
+    permitted = allowed if split is None else split_allowed
     destination.parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
-        verify(destination, rev)
+        verify(destination, rev if split is None else json.loads((destination / 'manifest.json').read_text())['rev'],
+               split=split)
         return destination
-    temporary = Path(tempfile.mkdtemp(prefix='.' + rev + '-', dir=destination.parent))
+    temporary = Path(tempfile.mkdtemp(prefix='.' + (rev if split is None else 'split-' + split) + '-',
+                                      dir=destination.parent))
     try:
         files = {}
         total = 0
@@ -218,7 +293,7 @@ def publish(checkout, rev, base=None):
                 for name in sorted(names):
                     path = Path(parent) / name
                     relative = path.relative_to(checkout).as_posix()
-                    if not allowed(relative):
+                    if not permitted(relative):
                         continue  # raw EXEs, overlay BINs, rebuilt archives/discs are deliberately excluded
                     if not stat.S_ISREG(path.lstat().st_mode) or path.stat().st_size > MAX_FILE:
                         raise ValueError('codesnap: non-regular/oversized code: ' + relative)
@@ -231,11 +306,14 @@ def publish(checkout, rev, base=None):
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(data)
                     files[relative] = sha256(data)
-        manifest = json.dumps({'format': FORMAT, 'rev': rev, 'files': files}, sort_keys=True, indent=2) + '\n'
+        record = {'format': FORMAT, 'rev': rev, 'files': files}
+        if split is not None:
+            record.update(split=split, split_format=SPLIT_FORMAT)
+        manifest = json.dumps(record, sort_keys=True, indent=2) + '\n'
         (temporary / 'manifest.json').write_text(manifest)
         sums = {**files, 'manifest.json': sha256(manifest.encode())}
         (temporary / 'SHA256SUMS').write_text(''.join(f'{v}  {k}\n' for k, v in sorted(sums.items())))
-        verify(temporary, rev)
+        verify(temporary, rev, split=split)
         os.chmod(temporary, 0o755)
         try:
             temporary.rename(destination)
@@ -244,16 +322,27 @@ def publish(checkout, rev, base=None):
                 raise
             # Another producer atomically published this nonempty revision.
             # It may use a different mapped UID; no shared writable lock is needed.
-            verify(destination, rev)
+            verify(destination, rev if split is None else json.loads((destination / 'manifest.json').read_text())['rev'],
+                   split=split)
     finally:
         if temporary.exists():
             shutil.rmtree(temporary)
     return destination
 
 
-def install(folder, checkout, rev, digest):
-    manifest, digest = verify(folder, rev, digest)
+def install(folder, checkout, rev, digest, split=False):
+    """Install a verified snapshot into the job's checkout of REV. With SPLIT the folder is a split snapshot: its digest must
+    equal the one recomputed here from the checkout itself (a host-side claim is never trusted)."""
     checkout = Path(checkout)
+    computed = None
+    if split:
+        computed = split_digest(rev, checkout)
+        if Path(folder).name != 'split-' + computed:
+            raise ValueError('codesnap: split snapshot does not match the checkout\'s split inputs')
+        producer = json.loads((Path(folder) / 'manifest.json').read_text()).get('rev')
+        manifest, digest = verify(folder, str(producer), digest, split=computed)
+    else:
+        manifest, digest = verify(folder, rev, digest)
     if any((checkout / name).exists() for name in ('disks', 'extract', 'assets')):
         raise ValueError('codesnap: code-only checkout contains game resources')
     for name in manifest['files']:
@@ -263,7 +352,7 @@ def install(folder, checkout, rev, digest):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(Path(folder) / name, target)
     marker = checkout / 'build/us/.codesnap.json'
-    marker.write_text(json.dumps({'rev': rev, 'digest': digest}) + '\n')
+    marker.write_text(json.dumps({'rev': rev, 'digest': digest, **({'split': computed} if split else {})}) + '\n')
     return manifest
 
 
@@ -282,9 +371,25 @@ def require_checkout(checkout=ROOT):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('action', choices=('produce', 'verify'))
+    ap.add_argument('action', choices=('produce', 'verify', 'produce-split', 'verify-split'))
     ap.add_argument('--rev', required=True)
     args = ap.parse_args()
+    if args.action in ('produce-split', 'verify-split'):
+        split = split_digest(args.rev)
+        if args.action == 'produce-split':
+            head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+            if head != args.rev or os.environ.get('MML_CODE_ONLY'):
+                raise ValueError('codesnap: producer requires the requested normal home checkout')
+            subprocess.run(['git', 'diff', '--exit-code', 'HEAD', '--'], cwd=ROOT, check=True)
+            # configure runs splat (asm/us, link metadata); `expected` adds the full-disassembly split
+            subprocess.run(['make', 'expected'], cwd=ROOT, check=True)
+            folder = publish(ROOT, args.rev, split=split)
+        else:
+            folder = split_snapshot(split)
+        manifest, digest = verify(folder, json.loads((folder / 'manifest.json').read_text())['rev'], split=split)
+        print(f'codesnap: split={split} producer={manifest["rev"]} files={len(manifest["files"])} SHA256SUMS={digest} '
+              f'path={folder}')
+        return
     if args.action == 'produce':
         head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
         if head != args.rev or os.environ.get('MML_CODE_ONLY'):
