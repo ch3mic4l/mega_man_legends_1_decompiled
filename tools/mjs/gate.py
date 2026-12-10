@@ -369,6 +369,56 @@ def code_commit_gate(argv):
     return sha
 
 
+HOME_HEADER_RE = re.compile(r"gate: plan ([0-9a-f]{12}) task ([A-Za-z0-9][A-Za-z0-9._-]*) kind commit rev ([0-9a-f]{40}) "
+                            r"half single")
+MOVES_RE = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:checkout|switch|reset|worktree)\b")   # = commitgate.MOVES_RE
+
+
+def home_commit_gate(argv):
+    """SHA when ARGV is exactly the job command of a HOME commit gate at SHA (m7-homegate1): `/opt/mml/entry.sh SHA bash -c
+    BODY`, BODY this module's script() of a one-job commit plan whose checks are `make check` (MAKE_CHECK) first, then the
+    brief's `--also` commands, none of which moves the tree (MOVES_RE). BODY either starts with the plan line of that very
+    plan (half `single`, rev SHA, plan id rebuilt with gateplan.plan_id: today's form) or has no plan line at all (the form
+    gate.py built before m7-gatecode1, e.g. MJS 261209-075713-eeb080; parked lanes still hold only those; the SHA is then
+    bound by entry.sh's argument alone). Every check runs and the job exits non-zero when one fails. Else None (fail
+    closed). The form golden rule 3 requires at a packer-input commit and the fallback without a code-only snapshot;
+    commitorder and commitgate accept it next to code_commit_gate()."""
+    import gateplan
+    if not isinstance(argv, list) or len(argv) != 5 or not all(isinstance(a, str) for a in argv):
+        return None
+    sha, body = argv[1], argv[4]
+    if argv[0] != "/opt/mml/entry.sh" or argv[2:4] != ["bash", "-c"] or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        return None
+    lines = body.split("\n")
+    m = None
+    if lines[0].startswith("echo "):
+        try:
+            first = shlex.split(lines[0])
+        except ValueError:
+            return None
+        m = HOME_HEADER_RE.fullmatch(first[1]) if len(first) == 2 and first[0] == "echo" else None
+        if not m or m[3] != sha:
+            return None
+        lines = lines[1:]
+    if len(lines) < 4:
+        return None
+    try:
+        # the run lines (a check may span lines inside its quotes); the exact-body comparison below settles the layout
+        words = shlex.split("\n".join(lines[2:-1]))
+    except ValueError:
+        return None
+    if not words or len(words) % 3 or any(w != "run" for w in words[0::3]):
+        return None
+    checks = list(zip(words[1::3], words[2::3]))
+    if checks[0] != ("make check", MAKE_CHECK) or any(MOVES_RE.search(n + "\n" + c) for n, c in checks):
+        return None
+    if m and m[1] != gateplan.plan_id(m[2], "commit", sha, [("single", script(checks))]):
+        return None
+    if body != script(checks, m[0] if m else None):
+        return None
+    return sha
+
+
 # m7-gateroute1: the code job runs the GATED revision's own tools/mjs/code_entry.py (code_entry.bootstrap: `git show
 # REV:tools/mjs/code_entry.py`), so the snapshot form must be one that file accepts. Read statically (never imported or run):
 # the exact folder test in its main(). A revision from before m7-gatecode1 (5b5ed505c6) knows only its own revision snapshot.

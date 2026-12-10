@@ -215,7 +215,10 @@ The commit's paths are its diff against its first parent. The full `make check` 
 tip and final gate, so a residual difference is caught at the tip at the latest. `tools/commitorder.py` (the pre-commit
 hook) and `tools/commitgate.py` (reportlint [H6]) accept a code-only commit gate at a SHA only when its job argv is exactly
 `gate.py`'s (`code_commit_gate()`) and the commit touches no packer input; commitgate counts it by its `gate: N/N passed`
-line.
+line. Both commit-gate forms count (m7-homegate1): the home commit gate gate.py submits for a packer-input commit,
+without a snapshot or with `--route home` (`home_commit_gate()`: exactly `make check` first, then `--also` commands, none moving
+the tree; with the plan line of that plan at the SHA, or without one, the form before m7-gatecode1) counts at any commit by the same
+summary line, red when `gate: k/N passed` has k < N.
 
 **Plans and the combined verdict (m7-gatecode1fix1; review of m7-gatecode1 r1, finding 1).** Before it submits anything,
 `gate.py` writes the gate's plan to `.team/gate-plans/<task>-<kind>-<sha12>-<plan>.json` (`tools/mjs/gateplan.py`): task,

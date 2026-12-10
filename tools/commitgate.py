@@ -44,6 +44,9 @@ Evidence (each run: revision, exit status, start time, source), read from a snap
   `tools/mjs/gate.py`'s code-only commit gate at one SHA (code_commit_gate()) counts at that SHA by its own summary line
   (`gate: N/N passed`, done, exit 0: green; `gate: n/N passed` with n < N: red), unless the commit touches a packer input
   (gate.py packer_commit()): such a commit needs the full home `make check`, and the code gate is a note, never a pass.
+- Home commit gates (m7-homegate1): a job whose argv is exactly `tools/mjs/gate.py`'s one-job home commit gate at one SHA
+  (home_commit_gate(): `make check` first, then `--also` commands, the plan line of that plan at SHA) counts at that SHA
+  by the same summary line, at any commit (packer-input commits included: it is their required form).
 - tools/checksummary.py records of the task (`.team/<stem>-*` in the tree with `--task ID`, and the copies a snapshot
   embeds) whose check is `make check`, exit 0 and clean tree; their start time comes from the MJS job they name, else they
   are untimed.
@@ -456,7 +459,7 @@ def candidates(jobs, revs, states=("done",)):
     out = []
     for job in jobs:
         cmd = job_cmd(job)
-        if job.get("state") in states and (code_gate_rev(job) in revs or MAKE_CHECK_RE.search(cmd) and any(
+        if job.get("state") in states and (gate_rev(job)[0] in revs or MAKE_CHECK_RE.search(cmd) and any(
                 r.startswith(tok) for tok in HEX_RE.findall(cmd) for r in revs)):
             out.append(job)
     return out
@@ -474,6 +477,21 @@ def code_gate_rev(job):
     return _gate().code_commit_gate(argv) if isinstance(argv, list) and len(argv) == 9 else None
 
 
+def home_gate_rev(job):
+    """The SHA of a home commit gate job (tools/mjs/gate.py home_commit_gate(): exactly its argv; m7-homegate1), else None."""
+    argv = job.get("argv")
+    return _gate().home_commit_gate(argv) if isinstance(argv, list) and len(argv) == 5 else None
+
+
+def gate_rev(job):
+    """(SHA, "code gate" | "home gate") of a commit gate job gate.py builds, else (None, None)."""
+    at = code_gate_rev(job)
+    if at:
+        return at, "code gate"
+    at = home_gate_rev(job)
+    return (at, "home gate") if at else (None, None)
+
+
 def packer_commit(sha):
     """The packer inputs the commit at SHA touches (gate.py packer_commit()): such a commit needs the full home make check."""
     return _gate().packer_commit(sha)
@@ -483,7 +501,7 @@ GATE_SUM_RE = re.compile(r"^gate: (\d+)/(\d+) passed$", re.M)
 
 
 def code_gate_run(job, log):
-    """The run a code-only commit gate job proves, or None: done, exit 0 and `gate: N/N passed` is green; a `gate: n/N
+    """The run a commit gate job (code-only or home) proves, or None: done, exit 0 and `gate: N/N passed` is green; a `gate: n/N
     passed` line with n < N is red (done or failed); anything else proves nothing."""
     sums = GATE_SUM_RE.findall(log or "")
     if not sums:
@@ -615,15 +633,16 @@ def job_runs(jobs, revs, logs=None):
                          "started": job.get("started"), "job": job.get("id"), "source": "mjs", "via": "abort proof"})
     for job in candidates(jobs, revs, ("done", "failed")):
         cmd = job_cmd(job)
-        at = code_gate_rev(job)
-        if at in revs:                                  # a code-only commit gate (GATECODE-Q1 (b)): its own summary decides
+        at, via = gate_rev(job)
+        if at in revs:                                  # a commit gate gate.py builds: its own summary decides
             code = code_gate_run(job, logs(job.get("id")))
+            what = "a code-only" if via == "code gate" else "a home"
             if code is None:
-                notes.append(f"MJS job {job.get('id')} is a code-only commit gate at {at[:10]} without a finished summary: "
+                notes.append(f"MJS job {job.get('id')} is {what} commit gate at {at[:10]} without a finished summary: "
                              "unattributed, no pass")
             else:
                 runs.append({"rev": at, "exit": code, "submitted": job.get("submitted"), "started": job.get("started"),
-                             "job": job.get("id"), "source": "mjs", "via": "code gate"})
+                             "job": job.get("id"), "source": "mjs", "via": via})
             continue
         named = {r for tok in HEX_RE.findall(cmd) for r in revs if r.startswith(tok)}
         base = {"submitted": job.get("submitted"), "started": job.get("started"), "job": job.get("id"), "source": "mjs"}
