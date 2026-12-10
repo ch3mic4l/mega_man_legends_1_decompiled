@@ -778,7 +778,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     if (fx->f0B != 0) {
         fx->f0B--;
         /* the matrix is initialised by word stores over pairs of halfwords (+0x18 .. +0x28); splitting the +0x18 word into its two matrix halfword stores changes 15 lines and the size */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+        ((St05Cube *)obj)->m[1] = 0;
         obj->f24 = 0;
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         obj->f20 = 0x1000;
@@ -830,7 +830,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
     if (fx->f0B < 0x18U) {
         fx->f0B++;
         /* the matrix is initialised by word stores over pairs of halfwords (+0x18 .. +0x28); splitting the +0x18 word into its two matrix halfword stores changes 15 lines and the size */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+        ((St05Cube *)obj)->m[1] = 0;
         obj->f24 = 0;
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         obj->f20 = 0x1000;
