@@ -842,7 +842,7 @@ void St17_orbit_actor_append_near_points(StgRec *actor) {
     u32 point;
 
     for (point = 0; point < 8; point++) {
-        *(u32 *)(D_80122AC8 + (point << 3)) = 0; /* PS1-layout */
+        ((St17OrbitHit *)D_80122AC8)[point].hit = 0;
         *(SVECTOR *)&D_80122A88[point * 8] = *(SVECTOR *)((u8 *)actor + 0x180 + D_8011BCF0[point] * 8); /* PS1-layout */
         if (point == 0) {
             func_800341BC(D_80122A88, D_8011BCF8[point], 0, 0x8000, ((u8 *)actor)[1], D_80122AC8, 0x04080000, 0, 0); /* PS1-layout */
