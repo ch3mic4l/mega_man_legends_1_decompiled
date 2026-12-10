@@ -1417,7 +1417,7 @@ void Stg_shooter_run(StgRec *r) {
 
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->rot2 = *(StgPos *)((u8 *)r + 0x320); /* PS1-layout */
+    ((StgMove *)r)->rot2 = *(StgPos *)&r->f320; /* PS1-layout: an SVECTOR read as a StgPos */
     r->f15E = 0x4210;
     PS1_FN(StgFn, St0a_shooter_handlers[r->f08])(r);
     Memory_copy_words((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
@@ -2060,15 +2060,16 @@ extern u32 St0a_woods_boss_handlers[];
  * 0x520 (16 bytes apart). */
 void St0a_woods_boss_obj_call(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
+    StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
     u8 *p;
 
     PS1_FN(StgFn, St0a_woods_boss_handlers[rec->f08])(rec);
     i = 5;
-    p = (u8 *)rec + 0x490; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x454) = 0; /* PS1-layout */
+    p = (u8 *)rec + 0x490; /* PS1-layout: g50, then stepped down over the rows of f90 */
+    blk->f14 = 0;
     *(u32 *)p = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x4A0) = 0; /* PS1-layout */
+    blk->g60[0] = 0;
     do {
         *(u32 *)(p + 0x90) = 0; /* PS1-layout */
         i -= 1;
@@ -2114,10 +2115,10 @@ void St0a_woods_boss_init(StgRec *rec) {
     *(u32 *)((u8 *)blk + 0x8) = 0; /* PS1-layout: pad8 and fA (pad8 has no reader) */
     blk->f14 = 0;
     *(u32 *)((u8 *)blk + 0x18) = 0; /* PS1-layout: pad18 (no reader) */
-    *(u32 *)((u8 *)blk + 0x50) = 0; /* PS1-layout: g50, no reader in this file */
-    *(u32 *)((u8 *)blk + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)blk + 0x60) = 0; /* PS1-layout: g60, no reader in this file */
-    *(u32 *)((u8 *)blk + 0x64) = 0; /* PS1-layout */
+    blk->g50[0] = 0; /* the hit word areas (func_800341BC fills them) */
+    blk->g50[1] = 0;
+    blk->g60[0] = 0;
+    blk->g60[1] = 0;
     blk->f80 = 0;
     blk->f84 = 0;
     blk->f40 = 0;
@@ -3316,16 +3317,16 @@ s32 St0a_woods_boss_update_turn_from_player(StgRecF440 *actor) {
  * parameter is unused. */
 s8 St0a_woods_boss_pick_next_attack(StgRec *r, u8 *unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u16 *blk = (u16 *)((u8 *)r + 0x440); /* PS1-layout */
+    StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)r + 0x440); /* PS1-layout */
 
     if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(r))) {
         /* pl->fC0 read again, as the original does: one local of the field's own type gives 10 differing lines, 108 -> 100 B (formlint) */
-        if ((*(u16 *)(PS1_P(u8, pl->fC0) + 0x442) & 0xF) < 6U) { /* PS1-layout */
+        if ((PS1_P(StgWoodsBossBlk, pl->fC0 + 0x440)->f2 & 0xF) < 6U) { /* PS1-layout: the held record's woods boss block */
             return 4;
         }
         return 3;
     }
-    if ((blk[1] & 0xF) < 9U) {
+    if ((blk->f2 & 0xF) < 9U) {
         return 4;
     }
     return 3;
@@ -3529,7 +3530,7 @@ extern StgSlotDef St0a_woods_boss_defeat_emitters[2];
  * A protected health count bottoms at one. At zero otherwise, queues two
  * records and selects the defeat state. Plays the sound for damage or a blocked hit. */
 s32 St0a_apply_woods_boss_damage(StgRec *rec) {
-    u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the 6 records of 0x10 bytes from 0x4D0, the counters at 0x486 and the slots at 0x528 */
+    u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the 6 records of 0x10 bytes from 0x4D0 and the counter at 0x486 (the flags and child slots through StgWoodsBossBlk) */
     s32 hit_flags = 0;
     s32 damage = 0;
     s32 i = 0;
@@ -3544,7 +3545,7 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
         if (hit_flags & 0x38000000) {
             *(s16 *)(blk + 0x46) = *(s16 *)(blk + 0x46) - damage; /* PS1-layout */
             if (*(s16 *)(blk + 0x46) <= 0) { /* PS1-layout */
-                if (*(u16 *)blk & 0x2000) { /* PS1-layout: the flag halfword at 0x440 */
+                if (((StgWoodsBossBlk *)blk)->f0 & 0x2000) {
                     *(s16 *)(blk + 0x46) = 1; /* PS1-layout */
                 } else {
 
@@ -3552,7 +3553,7 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
 
                     i = 0;
                     *(s16 *)(blk + 0x46) = 0; /* PS1-layout */
-                    *(u16 *)blk = (*(u16 *)blk | 0x8000) & 0xEFFF; /* PS1-layout */
+                    ((StgWoodsBossBlk *)blk)->f0 = (((StgWoodsBossBlk *)blk)->f0 | 0x8000) & 0xEFFF;
                     rec->f64 = rec->f64 >> 1;
                     do {
                         *(u32 *)(blk + 0xE8 + i * 4) = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)((u8 *)rec + 0x1D8) /* PS1-layout */, tab[i].a, tab[i].b, tab[i].n, tab[i].w, 0));
@@ -3561,8 +3562,8 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
                     rec->f09 = 0xA;
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     func_80053A08(4, 7);
-                    *(u16 *)(blk + 0xF2) |= 0xE; /* PS1-layout */
-                    *(u16 *)blk |= 0x4000; /* PS1-layout */
+                    ((StgWoodsBossBlk *)blk)->fF2 |= 0xE;
+                    ((StgWoodsBossBlk *)blk)->f0 |= 0x4000;
                 }
             }
             func_8001A050(0xA2, &rec->pos);
