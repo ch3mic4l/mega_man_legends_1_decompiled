@@ -328,7 +328,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gatexp1 r1: tools/mjs/gate.py, tests/test_mjs_gate.py, tests/test_gatecode.py, tools/lint_accepted.py, tools/devicelint.py, tools/fakematch.py, config/lint_accepted.yaml, tests/test_lint_accepted.py, tests/test_devicelint.py, docs/commands/lints.md, docs/commands/mjs.md, docs/commands.md, docs/mjs.md | released |
 | lane4 | m7-gatexp1fix1 r1: m7-gatexp1fix1-r1: tools/mjs/gate.py, tests/test_mjs_gate.py, docs/mjs.md, docs/commands/mjs.md | live |
 | lane4 | m7-mergeprio1 r1: m7-mergeprio1-r1: tools/orch/mjs_job.py, tests/test_orch_mjs.py, docs/mjs.md, docs/commands/orch.md (released; local test: lane tip (orchestrator)) | released |
-| lane4 | m7-gatexp1fix2 r1: m7-gatexp1fix2-r1: tools/mjs/gate.py, tests/test_mjs_gate.py, docs/mjs.md, docs/commands/mjs.md | live |
+| lane4 | m7-gatexp1fix2 r1: m7-gatexp1fix2-r1: tools/mjs/gate.py, tests/test_mjs_gate.py, docs/mjs.md, docs/commands/mjs.md | released |
 
 ## Coordination point: `game_80037534.c`
 
