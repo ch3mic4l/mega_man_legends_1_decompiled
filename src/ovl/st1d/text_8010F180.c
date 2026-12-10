@@ -11,6 +11,7 @@
 #include "actorhelpers.h"
 #include "stgmove.h"
 #include "ovl/st1d_decls.h"
+
 /* Per frame. While f03 == 2 it fades the colour in f15E (5-bit channel bytes at +0x64..+0x66). Switch on
  * state: 0/1 move with Position_add_rotated_offset, 2 and 3/4 wait for the animation end (fA7 == -1) and reset the
  * state, 4 also turns f56. Then func_80048E6C == pos.y with mask 0x300000 of +0xC8 == 0x100000 plays
@@ -63,7 +64,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if (rec->f03 == 2 && (ctl[6] & 0x10)) { /* PS1-layout */
+            if (rec->f03 == 2 && (((StgHitC4 *)ctl)->f4.b.flags & 0x10)) {
                 rec->f09 = 8;
                 rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
@@ -74,9 +75,9 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             }
             rec->vel_x = 0x80;
             rec->f0F = 0;
-            ext[0x3D] = 0x78; /* PS1-layout */
-            ext[0x3C] = 0; /* PS1-layout */
-            ctl[6] = 0; /* PS1-layout */
+            ((StgTail348B *)ext)->f3D = 0x78;
+            ((StgTail348B *)ext)->f3C = 0;
+            ((StgHitC4 *)ctl)->f4.b.flags = 0;
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
@@ -88,7 +89,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     func_80032488((u8 *)rec);
     *(s32 *)ctl = func_8004B414((u8 *)rec); /* PS1-layout: fC4 through the ctl pointer, as the original does */
     ground_y = func_80048E6C((u8 *)rec);
-    if ((*(u32 *)(ctl + 4) & 0x300000) == 0x100000 && ground_y == rec->pos.y) { /* PS1-layout */
+    if ((((StgHitC4 *)ctl)->f4.w & 0x300000) == 0x100000 && ground_y == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
             rec->anim_id = 9;
@@ -98,7 +99,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             func_800322A8((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        ctl[6] |= 0x20; /* PS1-layout */
+        ((StgHitC4 *)ctl)->f4.b.flags |= 0x20;
     }
 }
 
@@ -196,7 +197,7 @@ void Stg_actor_reaction_turn_hold_tint_alt(StgRec *h) {
     u8 *rec = (u8 *)h;
     Stg_actor_reaction_turn_quarter_alt(h);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
-    rec[0x387] = 1;
+    h->f387 = 1;
     rec[0x64] = 0x10;
     rec[0x65] = 0x10;
     rec[0x66] = 0x10;
@@ -206,13 +207,13 @@ void Stg_actor_reaction_turn_hold_tint_alt(StgRec *h) {
  * for mode 3. The next state uses the speed halfword at 0x44. */
 void Subcity_start_actor_anim_02(StgRec *actor) {
     u8 *actor_bytes = (u8 *)actor;
-    /* PS1-layout: bytes at +0x0A, +0xAC, +0x382, +0x387 and +0x64..0x66, a halfword at +0x44, of an unidentified record */
+    /* PS1-layout: unsigned bytes at +0xAC and +0x64..0x66 */
     actor_bytes[0xAC] = 2;
     func_800322A8(actor_bytes, 2, 0);
-    actor_bytes[0x0A] = 3;
-    *(s16 *)&actor_bytes[0x44] = 0x2D0;
-    *(s16 *)&actor_bytes[0x382] = 0x10;
-    actor_bytes[0x387] = 0xF;
+    actor->state = 3;
+    actor->vel_x = 0x2D0;
+    actor->f382 = 0x10;
+    actor->f387 = 0xF;
     actor_bytes[0x64] = 0x10;
     actor_bytes[0x65] = 0x10;
     actor_bytes[0x66] = 0x10;
@@ -255,7 +256,7 @@ void Subcity_step_actor_turn(StgRec *actor) {
         actor->f09 = 0;
         actor->state = 0;
         actor->f0F = 0;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        actor->f384 = 0;
         actor->anim_id = 1;
         actor->fCA &= 0xFE;
         func_800322A8((u8 *)actor, 1, 0);
@@ -312,8 +313,8 @@ void Stg_sprite_drop_init(StgRec *rec) {
     /* `rec->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = rec->f0F;
     if (!(flags & 1)) {
-        *((u8 *)rec + 0x96) = 0x40; /* PS1-layout */
-        *((u8 *)rec + 0x97) = 0x80; /* PS1-layout */
+        ((StgTail90 *)rec)->f96 = 0x40;
+        ((StgTail90 *)rec)->f97 = 0x80;
         if (!(rec->f0F & 0x10)) {
             rec->f8C = 0x2C808080;
         } else {
@@ -322,11 +323,11 @@ void Stg_sprite_drop_init(StgRec *rec) {
         rec->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            *((u8 *)rec + 0x96) = St1d_sprite_drop_flag8_clear_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = St1d_sprite_drop_flag8_clear_frame_bytes_97[0]; /* PS1-layout */
+            ((StgTail90 *)rec)->f96 = St1d_sprite_drop_flag8_clear_frame_bytes_96[0];
+            ((StgTail90 *)rec)->f97 = St1d_sprite_drop_flag8_clear_frame_bytes_97[0];
         } else {
-            *((u8 *)rec + 0x96) = St1d_sprite_drop_flag8_set_frame_bytes_96[0]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = St1d_sprite_drop_flag8_set_frame_bytes_97[0]; /* PS1-layout */
+            ((StgTail90 *)rec)->f96 = St1d_sprite_drop_flag8_set_frame_bytes_96[0];
+            ((StgTail90 *)rec)->f97 = St1d_sprite_drop_flag8_set_frame_bytes_97[0];
         }
         rec->f8C = 0x2C808080;
         rec->f88 = 0x3D48000E;
@@ -491,8 +492,8 @@ void Stg_enemy_shot_init(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     mode = rec->f03;
-    *((u8 *)rec + 0x96) = 0xE0; /* PS1-layout */
-    *((u8 *)rec + 0x97) = 0x20; /* PS1-layout */
+    ((StgTail90 *)rec)->f96 = 0xE0;
+    ((StgTail90 *)rec)->f97 = 0x20;
     *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
     rec->f0D = 0x14;
     *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */

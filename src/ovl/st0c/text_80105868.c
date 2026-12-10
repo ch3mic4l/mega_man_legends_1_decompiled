@@ -828,7 +828,7 @@ void Stg_turning_actor_approach(StgRec *rec) {
     s32 cur;
 
     if (*(s16 *)&rec->f32E != 0) { /* lh: the timer is tested signed */
-        if ((*((u8 *)rec + 0x333) /* PS1-layout */ & 0x18) == 0x18) {
+        if ((((StgSub2E8 *)((u8 *)rec + 0x2E8))->f4B /* PS1-layout */ & 0x18) == 0x18) {
             func_8001A050(0xDB, &rec->pos);
         }
         pos = (SVECTOR *)&rec->pos;
