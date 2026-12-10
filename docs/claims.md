@@ -311,6 +311,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-gateclaims1 r1: tools/claimslint.py, tools/mjs/gate.py, tools/reportlint.py, tests/test_claimslint*.py, tests/test_gate*.py, docs/commands/functions.md (claimslint row) | released: done; local test: lane tip (orchestrator) |
 | lane6 | m7-retrotool28fix1 r1: m7-retrotool28fix1 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row), docs/claims.md; local test: lane tip (orchestrator) | released |
 | lane6 | m7-gateclaims1fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_claimslint.py`, `docs/commands/functions.md` (claimslint row), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| lane3 | m7-subreclint3 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row): subreclint hardening (file-local layouts, effective cast types, saved-register provenance, M33 readers by file+function) | live |
 
 ## Coordination point: `game_80037534.c`
 
