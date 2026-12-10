@@ -667,7 +667,7 @@ void Stg_near_mode1_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -964,7 +964,7 @@ void Stg_near_mode2_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -1183,7 +1183,7 @@ void Stg_wander_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 

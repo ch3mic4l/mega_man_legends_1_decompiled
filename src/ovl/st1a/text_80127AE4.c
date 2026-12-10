@@ -170,6 +170,15 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
     }
 }
 
+/* The kind-0x37 record's word past the common fields (PS1-layout, the 0x50-byte class E0 slot; over StgRec's f44/f46):
+ * the address of its partner record (the spawners link the pair both ways). The turn angle word at 0x48 stays a raw view. */
+typedef struct {
+    u8 pad0[0x44];
+    u32 link;      /* 0x44, address of the partner record */
+    u8 pad48[8];
+} St1aKind37Rec;
+PS1_LAYOUT(St1aKind37Rec, 0x50);
+
 /* Copies f08 and f0E from the record whose address is the word at +0x44; then when f0E == 0, f00
  * &= 0xFD, otherwise f00 |= 2. */
 void MainGate_step_kind_37_variant_1_follow_link(StgFx *h) {
@@ -177,8 +186,8 @@ void MainGate_step_kind_37_variant_1_follow_link(StgFx *h) {
     u32 f0E_val;
     u32 f00_val;
 
-    rec->f08 = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44))->f08; /* PS1-layout: a word over f44 and f46 */
-    f0E_val = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44))->f0E; /* PS1-layout: a word over f44 and f46 */
+    rec->f08 = PS1_P(StgRec, ((St1aKind37Rec *)h)->link)->f08;
+    f0E_val = PS1_P(StgRec, ((St1aKind37Rec *)h)->link)->f0E;
     rec->f0E = f0E_val;
     if (f0E_val == 0) {
         f00_val = rec->f00 & 0xFD; /* kept as written (formlint: reread `rec->f00` x2 cached in a new local of the field's own type gives 8 differing lines, size 68 -> 56 B) */
@@ -197,7 +206,7 @@ void MainGate_step_kind_37_variant_2_advance_angle(StgFx *h) {
 /* The word at +0x48 = the word at +0x48 of the record whose address is the word at +0x44. */
 void MainGate_step_kind_37_variant_3_copy_link_angle(StgFx *h) {
     StgRec *record = (StgRec *)h;
-    StgRec *p = PS1_P(StgRec, *(u32 *)((u8 *)record + 0x44)); /* PS1-layout: a word over f44 and f46 */
+    StgRec *p = PS1_P(StgRec, ((St1aKind37Rec *)h)->link);
     *(u32 *)((u8 *)record + 0x48) = *(u32 *)((u8 *)p + 0x48); /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
 
@@ -278,9 +287,9 @@ void MainGate_spawn_kind_37_variant_1_partner(StgRec *rec) {
         new_rec->f38.x = (u16)rec->f38.x + 0x400;
         new_rec->f38.y = rec->f38.y;
         z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
-        *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
+        ((St1aKind37Rec *)new_rec)->link = PS1_A(rec);
         new_rec->f38.z = z;
-        *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
+        ((St1aKind37Rec *)rec)->link = PS1_A(new_rec);
     }
 }
 
@@ -299,9 +308,9 @@ void MainGate_spawn_kind_37_variant_3_partner(StgRec *rec) {
         new_rec->f38.x = rec->f38.x;
         new_rec->f38.y = rec->f38.y;
         z = (u16)rec->f38.z; /* NEEDED: cast (u16) removed: 1 differing line (formlint). */
-        *(u32 *)((u8 *)new_rec + 0x44) = PS1_A(rec); /* PS1-layout: a word over f44 and f46 */
+        ((St1aKind37Rec *)new_rec)->link = PS1_A(rec);
         new_rec->f38.z = z;
-        *(u32 *)((u8 *)rec + 0x44) = PS1_A(new_rec); /* PS1-layout: a word over f44 and f46 */
+        ((St1aKind37Rec *)rec)->link = PS1_A(new_rec);
     }
 }
 
@@ -549,7 +558,7 @@ void Stg_sprite_fx_fade_grow(StgRec *record) {
         func_80031988((u8 *)record);
         return;
     }
-    *(s32 *)((u8 *)record + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    ((StgFx *)record)->f18 += 0xFFDFDFE0;
     *(u16 *)((u8 *)record + 0x24) += 8; /* PS1-layout */
 }
 
@@ -616,7 +625,7 @@ void Stg_sprite_fx_fade_spread(StgRec *record) {
         func_80031988((u8 *)record);
         return;
     }
-    *(s32 *)((u8 *)record + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    ((StgFx *)record)->f18 += 0xFFF5F5F6;
     *(u16 *)((u8 *)record + 0x24) += record->f0C; /* PS1-layout */
     record->f09--;
 }
@@ -1519,11 +1528,11 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
         effect->f38.y -= 0x28;
     }
     matrix = (MATRIX *)((u8 *)effect + 0x18); /* PS1-layout: the matrix at 0x18 */
-    *(s32 *)matrix = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)matrix + 0x8) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)matrix + 0x10) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)matrix + 0x4) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)matrix + 0xC) = 0; /* PS1-layout */
+    ((StgFxA118 *)effect)->f18 = 0x1000;
+    ((StgFxA118 *)effect)->f20 = 0x1000;
+    ((StgFxA118 *)effect)->f28 = 0x1000;
+    ((StgFxA118 *)effect)->f1C = 0;
+    ((StgFxA118 *)effect)->f24 = 0;
     matrix->t[0] = 0;
     matrix->t[1] = 0;
     matrix->t[2] = 0;
@@ -1927,7 +1936,7 @@ void Stg_anim_start(StgRec *record) {
     script = record->f1C;
     image_high = PS1_P(u8, script)[1];
     image_low = PS1_P(u8, script)[0];
-    *(u32 *)&record->pos.z = PS1_A(D_800AD168) + (((u32)image_low + ((u32)image_high << 8)) * 2); /* PS1-layout */
+    ((StgAnim *)record)->cur_image = PS1_A(D_800AD168) + (((u32)image_low + ((u32)image_high << 8)) * 2);
     if (Stg_anim_advance((StgAnim *)record) != 0) {
         func_800319F4((u8 *)record);
     }

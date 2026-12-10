@@ -923,7 +923,7 @@ extern u8 St04_script_table_camera_commands[];
 /* Scene-script step: on the first call (byte 6 is 0) starts the script (St04_script_table_camera_commands is its stop word, St04_script_table_scene_cues the handler table at 0xA4),
  * then calls the current table entry's handler (word 1) unless the entry's first byte is the 0xFF terminator. */
 void St04_step_scene_script_table(StgRec *obj) {
-    u8 *entry;
+    StgCueEnt *entry;
 
     if (obj->f06 == 0) {
         Scene_reset_script_counters();
@@ -932,10 +932,9 @@ void St04_step_scene_script_table(StgRec *obj) {
         ((StgHdlRec *)obj)->fA4 = PS1_A(St04_script_table_scene_cues);
         obj->f06 += 1;
     }
-    entry = PS1_P(u8, ((StgHdlRec *)obj)->fA4);
-    /* PS1-layout: a table entry is 8 bytes, its kind byte at 0 (0xFF ends the table) and the handler address at 4 */
-    if (entry[0] != 0xFF) {
-        PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)obj); /* PS1-layout */
+    entry = PS1_P(StgCueEnt, ((StgHdlRec *)obj)->fA4);
+    if (entry->flag != 0xFF) {
+        PS1_FN(StgHdlFn, entry->handler)((StgHdlRec *)obj);
     }
 }
 
@@ -1066,17 +1065,16 @@ void Stg_run_queued_obj_handlers(void) {
     if (St04_spawned_slot_mask != 0) {
         do {
             if (St04_spawned_slot_mask & ((1u << 31) >> i)) {
-                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
-                u8 *p = PS1_P(u8, St04_spawned_slot_actors[i]);
+                StgRec *p = PS1_P(StgRec, St04_spawned_slot_actors[i]);
 
-                switch (Pool_class_of_id(p[1])) { /* PS1-layout */
+                switch (Pool_class_of_id(p->f01)) {
                 case 0x20:
-                    p[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+                    p->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p->f02])[p->f04])((ObjHdr *)p);
                     break;
                 case 0x60:
-                    p[8] = 2; /* PS1-layout */
-                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+                    p->f08 = 2;
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p->f02])((ObjHdr *)p);
                     break;
                 }
                 St04_spawned_slot_mask &= ~((1u << 31) >> i);
@@ -1096,8 +1094,7 @@ void Stg_spawn_queue_run_slot(s8 slot) {
 
     if (St04_spawned_slot_mask & ((1U << 31) >> (s8) slot)) {
         obj = PS1_P(StgRec, St04_spawned_slot_actors[(s8) slot]);
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        kind_flags = Pool_class_of_id(*(u8 *)((u8 *)obj + 1));
+        kind_flags = Pool_class_of_id(obj->f01);
         if ((kind_flags == 0x20) || (kind_flags == 0x60)) {
             obj->f08 = 2;
             {
@@ -1235,7 +1232,7 @@ void Stg_near_actor_step(StgRec *actor) {
         PS1_FN(StgFn, St04_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
-            *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
+            actor->pos.y = ground_y;
             actor->f20 = (u32)ground_y << 0x10;
         }
         anim = actor->anim_id;

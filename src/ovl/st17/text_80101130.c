@@ -335,14 +335,14 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
         return NULL;
     }
     rec[0] = 1; /* PS1-layout: this record is not a StgRec; from +0x88 the tag bytes (+4, one per row) and the entry groups (+0x14, 0x80 bytes per row) are two separate arrays */
-    rec[2] = 0x12;
+    ((ObjHdr *)rec)->kind = 0x12;
     rec[3] = 2;
     rec[0x88] = 3; /* PS1-layout */
-    rec[4] = 0;
+    ((ObjHdr *)rec)->sub = 0;
     *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
     *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
     rec[0x89] = 0x3F; /* PS1-layout */
-    rec[6] |= 0x20;
+    ((ObjHdr *)rec)->mask |= 0x20;
     /* Carry Q1 (user 2026-11-11): owner and rec may alias; the asm reads
      * owner->f01 before the independent rec +0x8B..+0x98 stores. */
     rec[0x8A] = owner->f01; /* PS1-layout */
@@ -389,8 +389,8 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val) {
     }
     table = rec + 0x88; /* PS1-layout */
     rec[0] = 1; /* PS1-layout */
-    rec[2] = 0x12; /* PS1-layout */
-    rec[4] = 0; /* PS1-layout */
+    ((ObjHdr *)rec)->kind = 0x12;
+    ((ObjHdr *)rec)->sub = 0;
     rec[3] = kind; /* PS1-layout */
     *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
     switch (kind) {

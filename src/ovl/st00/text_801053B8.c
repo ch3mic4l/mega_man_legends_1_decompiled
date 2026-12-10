@@ -847,13 +847,13 @@ void St00_matrix_actor_dash_and_stretch(StgRec *h) {
     u8 *rec = (u8 *)h;
     u8 *sub = rec + 0x348;
 
-    switch (rec[0xA]) {
+    switch (h->state) {
     case 0:
-        rec[0xA] = 1;
+        h->state = 1;
         rec[0xAC] = 0;
         rec[0xFF] = 0;
-        *(s16 *)(rec + 0x34C) = 8;
-        *(s16 *)(rec + 0x350) = 0;
+        h->sub.f4 = 8;
+        h->f350 = 0;
         /* fall through */
     case 1:
         *(s16 *)(sub + 4) -= 1;
