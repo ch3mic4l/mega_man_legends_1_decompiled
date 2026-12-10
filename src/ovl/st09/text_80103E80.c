@@ -661,7 +661,7 @@ restart:
  * and group flag 1, the wrapper's "mode done"), a turn toward the player (func_80031BEC, limit 0x20) and a walk of 0x34 on the
  * ground; a height change of 0x21 or more restores the position. */
 void Stg_actor_walk_at_player_timed(StgRec *rec) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the group at +0x328 */
+    StgGrp328 *grp = &((St09ModeRec *)rec)->group;
     s16 step;
     s32 height;
 
@@ -743,7 +743,7 @@ u8 *func_80031518(void);
  * f20 - 0x500000 (0x50 above). It copies the actor's fix X/Z and heading f56 into the object, then calls func_80030150 on it and
  * Position_add_rotated_offset with its heading and 0x6E0 (the launch; what 0x6E0 measures is not read here). */
 void Stg_actor_spawn_shot(StgRec *rec) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the group at +0x328 */
+    StgGrp328 *grp = &((St09ModeRec *)rec)->group;
     u8 *shot = func_80031518();
 
     *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout */
@@ -778,7 +778,7 @@ extern StgPos St09_hopping_actor_hit_origin;
  * (f09 = 6 when f32E == 0), else unless f09 == 5 sound 0xA2 and the knock-back: f09 = 7 or 8 and f56 from the bearing to the point
  * +0x344 (Stg_actor_hops_back / _forward), +0x332 cleared. Then the flash colour f15E = 0x7FFF and f03 mask 0x40 clears. */
 s32 Stg_actor_take_hit(StgRec *rec) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    StgGrp328 *grp = &((St09ModeRec *)rec)->group;
     u32 hit = rec->f33C;
     s32 amount = hit & PSX_TAG_ADDR_MASK;
     u32 total;
