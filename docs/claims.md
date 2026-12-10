@@ -330,6 +330,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-prepfarm1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, tests/test_mjs_submit.py (m7-prepfarm1-r1; local test: lane tip (orchestrator)) | released |
 | farmhits | m7-ftwait1 r2: m7-ftwait1 r2: tools/pc/functest_mjs.py; tests/test_functest_portable.py; docs/claims.md (own row) | released |
 | lane4 | m7-gittmpl1 r1: m7-gittmpl1 r1 (mml-m7-gittmpl1-r1, 2026-12-10, BASE `a02c1ad271`): `docs/claims.md` (own row), `tools/mjs/portable_code_entry.py`, `tests/test_gate_portable.py`, other `tools/mjs/*_entry.py` (only a real TMPDIR/GIT_TEMPLATE_DIR overlap); local test: lane tip (orchestrator) | released |
+| lane4 | m7-subrec123 r1: src/ovl/st17/text_80109334.c (MATCHING bodies only, sub-record typing first pass), docs/naming/st17.md (one new section at its end) | live |
 
 ## Coordination point: `game_80037534.c`
 
