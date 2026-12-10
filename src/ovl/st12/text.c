@@ -271,46 +271,45 @@ void Stg_request_1_and_spawn_kind_1_effect(StgHdlRec *controller) {
 
 /* When f10 is 0: St12_set_stage0C_entry_request(2); f00 |= 6 on the records whose pointers are the words at 0x2C, 0x30, 0x34, 0x38, 0x44, 0x40, 0x3C. When f10 is 0x1E: f09 = 1 and state = 0 on the same records. */
 void Stg_step_request_2_linked_group(StgHdlRec *obj) {
-    TitleCtl *scene = (TitleCtl *)obj;
     StgRec *c;
 
     if (((StgRec *)obj)->f10 == 0) {
         St12_set_stage0C_entry_request(2);
-        c = PS1_P(StgRec, scene->f2C);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x2C)); /* PS1-layout */
         c->f00 |= 6;
         c = PS1_P(StgRec, obj->link30);
         c->f00 |= 6;
-        c = PS1_P(StgRec, scene->f34);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x34)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(StgRec, scene->f38);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x38)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(StgRec, scene->f44);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(StgRec, scene->f40);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x40)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(StgRec, scene->f3C);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x3C)); /* PS1-layout */
         c->f00 |= 6;
     }
     if (((StgRec *)obj)->f10 == 0x1E) {
-        c = PS1_P(StgRec, scene->f2C);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x2C)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
         c = PS1_P(StgRec, obj->link30);
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(StgRec, scene->f34);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x34)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(StgRec, scene->f38);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x38)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(StgRec, scene->f44);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(StgRec, scene->f40);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x40)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(StgRec, scene->f3C);
+        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x3C)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
     }
