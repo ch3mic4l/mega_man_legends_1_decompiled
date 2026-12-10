@@ -331,6 +331,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-commitred1 r1: tools/commitorder.py, tests/test_commitorder.py, docs/lane-rules.md ([C1] commitorder sentence), docs/commands/reports.md (commitorder row); local test: lane tip (orchestrator) | released |
 | lane3 | m7-gateroute1 r1: tools/mjs/gate.py, tests/test_gatecode.py, tests/test_gate*.py, docs/mjs.md "Gate routing" (one sentence); local test: lane tip (orchestrator); tools/mjs/tip_test.py, tests/test_tipsplit.py | released |
 | lane4 | m7-gatefarm2fix1 r1: m7-gatefarm2fix1-r1 (portable code half fix round: MJS preparation job, bootstrap preflight): tools/mjs/portable_code.py, tools/mjs/portable_code_entry.sh, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, docs/commands.md, docs/claims.md | released |
+| lane4 | m7-subrec123 r1: src/ovl/st17/text_80109334.c (MATCHING bodies only, sub-record typing first pass), docs/naming/st17.md (one new section at its end) | released |
+| lane4 | m7-gatefarm2fix2 r1: m7-gatefarm2fix2-r1 (fix round: no host-side hygiene in the preparation submit): tools/mjs/run.py, tests/test_mjs_submit.py, tests/test_gate_portable.py, docs/mjs.md, docs/claims.md | live |
 
 ## Coordination point: `game_80037534.c`
 
