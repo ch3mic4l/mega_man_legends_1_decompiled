@@ -659,7 +659,6 @@ MJS objdump of the built object at the task's tip, cited in its report):
 |---|---|---|---|
 | `Stg_watch_init` | record +0x1D, +0x1C | `StgWatchArea.f09`, `StgWatchArea.key` (`s8`, `include/ovl/stgwatch.h`) through the view `(StgWatchArea *)((u8 *)obj + 0x14)` that `Stg_watch_update` already uses | `sb` (the -1 stores) |
 | `Stg_tile_restore_tick` | record +0x18 | `StgRec.pos.z` (`s16`; the matrix entry m[0][0], as the `STG_SET_HALF_PAIR(obj->pos.z, ...)` line above it) | `sh` |
-| `Stg_sprite_fx_init` | record +0x0C (three reads) | `StgRec.f0C` (`s8`; `StgFx.f0C` is `u8`, so the reads go through the StgRec parameter) | `lb` |
 | `Stg_sprite_fx_fade_grow`, `Stg_sprite_fx_fade_spread` | record +0x18 | `StgFx.f18` (`s32`) | `lw`/`sw` |
 
 Kept raw: the `u8 *w` byte stores `w[8]`/`w[9]` of `Stg_watch_spawn_list` (`StgWatchArea.key`/`f09` are `s8`: signedness lesson) and its word
@@ -667,6 +666,9 @@ Kept raw: the `u8 *w` byte stores `w[8]`/`w[9]` of `Stg_watch_spawn_list` (`StgW
 are `u32`); the `s32` word +0x44 of `Stg_tile_restore_tick` and `Subcity_restore_key_door_node` (`StgRec` has `s16 vel_x`/`vel_y` there; a
 file-local view would have one provable reader: `Stg_tile_restore_tick` holds the record in `$s0`); the `u16` adds at +0x24 of the two fade
 handlers (`StgFx.f24` is `s16`).
+
+NEEDED (repair 36f349bbb7): the three `lb` reads of the signed byte +0x0C in `Stg_sprite_fx_init` stay raw and tagged. Typed
+as `rec->f0C` (`StgRec`, `s8`) in 743461cf21 they grew the st1d payload by 0x10 (red commit gate MJS 261210-012435-cdfe07).
 
 ### m7-subrec107 r1
 
