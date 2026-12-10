@@ -615,7 +615,7 @@ void Stg_tile_restore_tick(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
     obj->f1C = 0;
     obj->f24 = 0;
-    *(s16 *)((u8 *)obj + 0x18) = (u32)obj->f0B << 8; /* PS1-layout */
+    obj->pos.z = (u32)obj->f0B << 8; /* the matrix entry m[0][0] at 0x18 (StgRec pos.z, s16 sh) */
     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18));
     obj->f0B = obj->f0B - 1;
     if (obj->f0B == 0) {
