@@ -548,3 +548,24 @@ The vertex typing above was attempted, then withdrawn in this attempt after MJS
 the record for any of the four fields (0 proven readers). The original raw
 unsigned accesses and PS1-layout tags are retained. No St1bTileVertex type or
 fields land; the opcode observations alone did not satisfy the reader proof.
+### m7-subrec133 r1
+
+First sub-record typing pass over `src/ovl/st1b/text_801079C0.c` (`PS1-layout` 30 -> 28). No new type or field: every typed site uses a
+shared type (`StgSteerSub` of `include/ovl/stgsteer.h`, `StgMove` and `StgProbeRec` of `include/ovl/stgrec.h`) at the same offset, width
+and sign. No function or global is renamed. The 2 FAKEMATCH bodies and the 7 `D_800B51C4` lines are untouched.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b` site | `Stg_walker_wake_when_near`: `((StgSteerSub *)((u8 *)obj + 0x348))->dist = distance` | existing field (`StgSteerSub.dist`, `u32` at +0x08 of the 0x348 block) | m7-subrec133 r1: was `*(u32 *)((u8 *)obj + 0x350) =` (`sw`); `Stg_walker_step` stores the same word through `sub->dist`. The base cast keeps its tag. |
+| `st1b` site | `Stg_walker_check_player_behind`: `((StgSteerSub *)((u8 *)r + 0x348))->dist < 0x64` | existing field (`StgSteerSub.dist`, `u32`) | m7-subrec133 r1: was `*(u32 *)((u8 *)r + 0x350)` (`lw`, unsigned compare). The base cast keeps its tag. |
+| `st1b` site | `Stg_walker_turn_back_after_hits`, `Stg_walker_check_player_behind`: `((StgSteerSub *)((u8 *)obj + 0x348))->heading =` | existing field (`StgSteerSub.heading`, `s16` at +0x02) | m7-subrec133 r1: were `*(s16 *)((u8 *)obj + 0x34A) =` (`sh`). The base casts keep their tags. |
+| `st1b` site | `Stg_walker_check_player_behind`: `((StgMove *)r)->fix = ((StgMove *)r)->fix2` | existing fields (`StgMove.fix` at +0x1C, `fix2` at +0x34) | m7-subrec133 r1: was a `StgWords4` copy from +0x34 to +0x1C (four `lw`, four `sw`); the line before it already copies `pos2` to `pos` through `StgMove`. |
+| `st1b` site | `Stg_walker_check_player_behind`: `((StgProbeRec *)r)->probe = ((StgProbeRec *)r)->f180[0]` | existing fields (`StgProbeRec.probe` at +0xC4, `f180[0]` at +0x180) | m7-subrec133 r1: was a `StgPos` copy from +0x180 to +0xC4 (eight bytes, `lwl`/`lwr`/`swl`/`swr`); `Actor_probe_target_direction`, called three lines below, reads the +0xC4 position (the header's own description of this view). |
+
+Kept raw and tagged (28 lines): the base casts to `StgSteerSub` and `StgTail348` (`:30`, `:245`, `:325`) and the four typed lines above
+whose cast from `+0x348` keeps the tag (`:146`, `:469`, `:483`, `:501`); the owner extent `(SVECTOR *)((u8 *)rec + 0x44)` passed to
+`Contact_reflect_speed` (`:275`); `sub->f4 = 0xB4` (`:346`, a single store) and the `StgPos` store at +0x24 of the block (`:349`, NEEDED:
+the form through `StgSteerSub.target` changed the bytes, trial MJS 261210-045354-564e8e); the three codegen-commented halfword reads at
++0x180/+0x182/+0x184 of `Stg_walker_wait_select` (`:421`..`:423`, protected); the byte read at +0xAC (`:492`, `lbu`; `StgRec.anim_id` is
+`s8`); the eight script-cursor duration halfwords (`:535`..`:565`, `:923`..`:953`) and the four scene-record compares (`:580`, `:586`,
+`:968`, `:974`), not reached in this pass; the `StgMotionArr` call line (`:658`); and the f4E0 flag halfword (`:896`, a single site).
