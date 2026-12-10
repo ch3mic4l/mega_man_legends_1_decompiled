@@ -818,16 +818,16 @@ void MainGate_cue_1F_draw_flash_mode_2(StgRec *scene) {
  * Draws flash mode zero on every update. */
 void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
     StgFx *fx;
-    u8 *source_actor;
+    ObjHdr *source_actor;
 
     if (rec->f10 == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            source_actor = PS1_P(u8, rec->f24);
+            source_actor = PS1_P(ObjHdr, rec->f24);
             ((ObjHdr *)fx)->flag = 1;
             ((ObjHdr *)fx)->kind = 0x1C;
             fx->f3 = 2;
-            fx->f0C = source_actor[1]; /* PS1-layout: pool ID of the object at f24 */
+            fx->f0C = source_actor->pool_id;
             fx->f0D = 1;
         }
     }
