@@ -326,6 +326,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec159 r1: src/ovl/st15/text.c (MATCHING bodies only); docs/naming/st15.md (subrec159 section, including repair) | released |
 | decomp | m7-subrec143 r1: src/ovl/st03/text_8010BB0C.c docs/naming/st03.md (MATCHING bodies only; subrec143) | released |
 | swfix | m7-subrec136 r1: `docs/claims.md` (own row), `src/ovl/st17/text_801039E0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `5a986e6e68`), `docs/naming/st17.md` (one new section at its end); local test: lane tip (orchestrator) | released |
+| lane3 | m7-subrec134 r1: src/ovl/shl_0d/text.c (MATCHING bodies only), docs/naming/shl_0d.md (one new section at its end) | released |
+| lane3 | m7-subrec137 r1: src/ovl/st16/text_80100F68.c (MATCHING bodies only), docs/naming/st16.md (one new section at its end) | released |
+| lane3 | m7-subrec139 r1: `docs/claims.md` (own row), `src/ovl/st00/text_80118B1C.c` (MATCHING bodies only), `docs/naming/st00.md` (one new section at its end); BASE `f90a2a0f7c`; local test: lane tip (orchestrator) | live |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | live |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | released |
 | lane6 | m7-retrotool28 r1: tools/subreclint.py, tests/test_subreclint*.py (+ fixtures under tests/), docs/commands/lints.md (subreclint row) | live |
