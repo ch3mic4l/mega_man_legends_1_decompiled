@@ -135,19 +135,18 @@ extern u8 St0a_area_1_entry_0_spawn_list[];
  * gates advance scene modes 0x14 and 0x15 before it allocates the
  * follow-up handler. */
 void St0a_step_woods_entry_flags(StgRec *ctl) {
-    u8 *entry;
+    StgFxNode *entry;
 
     switch (ctl->f04) {
     case 0:
         if (Sce_flag_test(0x26) == 0) {
             Scene_spawn_list(St0a_area_1_entry_0_spawn_list);
-            entry = Pool_take_classC0_object();
+            entry = (StgFxNode *)Pool_take_classC0_object();
             if (entry != NULL) {
-                /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
-            entry[0] = 1;
-                entry[2] = 0xD;
-                entry[4] = 0;
-                entry[3] = 0;
+                entry->kind = 1;
+                entry->f2 = 0xD;
+                ((u8 *)entry)[4] = 0; /* PS1-layout: pool record byte 4 (StgFxNode has no field there) */
+                entry->f3 = 0;
             }
             ctl->f04 = 1;
         } else {
@@ -169,13 +168,12 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
         }
         break;
     case 3:
-        entry = Pool_take_classC0_object();
+        entry = (StgFxNode *)Pool_take_classC0_object();
         if (entry != NULL) {
-            /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
-            entry[0] = 1;
-            entry[2] = 0xD;
-            entry[4] = 0;
-            entry[3] = 1;
+            entry->kind = 1;
+            entry->f2 = 0xD;
+            ((u8 *)entry)[4] = 0; /* PS1-layout: pool record byte 4 (StgFxNode has no field there) */
+            entry->f3 = 1;
         }
         ctl->f04 = 0xFF;
         break;
@@ -1226,7 +1224,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
         obj->anim_id = 0;
         /* fallthrough */
     case 1:
-        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+        if ((sub->flags & 0x10) || (sub->hit_flags & 0x00FFFFFF) != 0) {
             sub->flags |= 1;
         }
         break;
@@ -1323,7 +1321,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         obj->f110 = 7;
         obj->state++;
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->f8 = 0;
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
