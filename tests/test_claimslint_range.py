@@ -54,7 +54,7 @@ def test_unnamed_commit_covered_by_another_lanes_row_stays_the_gated_tasks(tmp_p
     # Range's lane9 row (m7-other r1) claims tools/other.py: another lane's claim never takes a commit of this worktree
     w = Range(tmp_path)
     w.claim("`docs/claims.md` (own row), `tools/a.py`")
-    w.commit("[tools] other: no task named", {"tools/other.py": "o\n"})
+    w.commit("[tools] misc: names no task (a bare `other:` subject would name m7-other)", {"tools/other.py": "o\n"})
     rc, out, err = w.lint()
     f = findings(out)
     assert rc == 1 and len(f) == 1 and "tools/other.py" in f[0] and "m7-demo r1" in f[0], out + err
@@ -71,4 +71,3 @@ def test_own_commits_judged_as_before(tmp_path):
     f = findings(out)
     assert rc == 1 and len(f) == 2, out + err
     assert "tools/b.py" in f[0] and "src/st0d/text.c" in f[1] and all("m7-demo r1" in x for x in f)
-
