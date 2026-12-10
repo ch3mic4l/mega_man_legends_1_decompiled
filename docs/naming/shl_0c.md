@@ -24,3 +24,28 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | --- | --- | --- | --- |
 | `shl_0c D_800D9080` | `Shl0c_collision_bounds` | data | `Shl_initialize_player_bound_effect` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
 | `shl_0c D_800D90AC` | `Shl0c_contact_radii` | data | `Shl_update_player_effect_contact` indexes eight 32-bit radii by the effect variant and passes the selected radius to both near-object registrations. `func_800341BC` stores it in quarter units. |
+
+### m7-subrec145 r1: `text.c` first pass (the effect matrix)
+
+One new file-local type, no renames:
+
+| Type / field | Offset | Readers |
+| --- | --- | --- |
+| `Shl0cMatrixRec.matrix` (`MATRIX`, 32 bytes) | +0x8C | `Shl_initialize_player_bound_effect` and `Shl_update_player_bound_effect`: each builds it with `RotMatrixYXZ` and `ScaleMatrix` and applies it with `ApplyMatrix`; the same form as shl_02's `Shl02MatrixRec` (`u8 prefix[0x8C]; MATRIX matrix;`, `PS1_LAYOUT` 0xAC). It lies over the generic record's `f8C`..`fA8`. |
+
+Kept raw and tagged (24 `PS1-layout` lines, 26 at BASE):
+
+- `Shl_initialize_player_bound_effect`: the word clear at +0xC8 (a `u32` store;
+  `StgRec.fC8` is `u16`, and the file's `StgSubWords.fC8` has writers only); the
+  player's byte +0x558 (inside `PlTail`'s padding: needs a shared member in
+  `include/plwork.h`); the `u16` reads at +0x1E / +0x22 / +0x26 (the upper halves
+  of the `s32` `StgMove.fix` words: no field of that width there).
+- `Shl_update_player_bound_effect`: the same three `u16` reads; the three `u16`
+  stores at +0xAC / +0xAE / +0xB0 through the base `rec + 0x88` (the fields are
+  `s8`/`u8` and `s16`; the base is the function's own register); the player's
+  flag byte +0x44C (`PL_WORK` padding) and timer halfword +0x55A (`PlTail`
+  padding), whose lines carry codegen notes.
+- `Shl_update_player_effect_contact`: the two owner extents `(u8 *)w + 0xC4` and
+  `+ 0xBC` passed to `func_800341BC`, and the `StgSubWords` comment line.
+- `Shl_test_nearby_record_bearing`: the base cast of the pool `D_8009CF88`
+  (0x10C-byte records, declared as bytes in every unit) to `StgRec`.
