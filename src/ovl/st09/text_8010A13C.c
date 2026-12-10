@@ -804,7 +804,7 @@ void Stg_actor_variant_step(u8 *h) {
         Stg_actor_ground_follow(actor);
     }
     if (actor->f03 == 2) {
-        if (((s16)actor->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
+        if (((s16)actor->f15E & 0x8000) && bytes64->f2 == 0) {
             actor->f00 &= 0xFD;
         }
         if (!(actor->f00 & 2)) { /* Matching form: the copy and the call are written in each arm (the arms differ in the last argument only) */
@@ -2458,7 +2458,7 @@ drop_target:
     }
     func_8002C8CC((u8 *)rec, 0x80, 0x200, 0);
     if (fx->flags & 1) {
-        fx->f18 = *(StgPos *)&rec->f180[0]; /* PS1-layout: the 8-byte vector at 0x180 */
+        fx->f18 = *(StgPos *)&rec->f180[0];
         func_800341BC((u8 *)fx + 0x18 /* PS1-layout */, 0x6E, 0, 0x8000, rec->f01, (u8 *)fx + 0x20 /* PS1-layout */, fx->f10 | 0x04880000, 0x800000, 0);
         if (fx->flags & 2) {
             fx->f18.x = fx->f18.x + ((rsin(rec->f56 + 0x800) * 0x64) >> 12);
@@ -3483,9 +3483,11 @@ void Stg_two_child_actor_step(StgRec *r) {
 /* Entry 2 of the two-child actor's mode table: returns the actor (Pool_defer_class40_free) and its two linked child records
  * (func_800318D8) to their pools. Also in st00. */
 void Stg_two_child_actor_release(StgRec *r) {
+    Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)r + 0x4E0); /* PS1-layout: the group that holds the two child links (Stg_two_child_actor_init sets them) */
+
     Pool_defer_class40_free((u8 *)r);
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x514))); /* PS1-layout */
-    func_800318D8(PS1_P(u8, *(u32 *)((u8 *)r + 0x518))); /* PS1-layout */
+    func_800318D8(PS1_P(u8, grp->link34));
+    func_800318D8(PS1_P(u8, grp->link38));
 }
 
 /* Entry 0 of the two-child actor's f09 table: idle with animation 0 until its contact flag (group mask 0x20) or a hit
@@ -4025,19 +4027,19 @@ void Stg_timed_ground_walk(StgRec *r) {
         v = func_80048E6C((u8 *)r);
         r->pos.y = v;
         r->f20 = (u32)v << 0x10;
-        d = ((StgMove *)r)->pos.y - ((StgMove *)r)->pos2.y; /* PS1-layout */
+        d = ((StgMove *)r)->pos.y - ((StgMove *)r)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 return;
             }
             /* the copy is written in both arms (a shared tail or a goto does not match) */
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2; /* PS1-layout */
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2; /* PS1-layout */
+            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             return;
         }
-        if (((StgMove *)r)->pos2.y - ((StgMove *)r)->pos.y >= 0x21) { /* PS1-layout */
-            ((StgMove *)r)->pos = ((StgMove *)r)->pos2; /* PS1-layout */
-            ((StgMove *)r)->fix = ((StgMove *)r)->fix2; /* PS1-layout */
+        if (((StgMove *)r)->pos2.y - ((StgMove *)r)->pos.y >= 0x21) {
+            ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
         }
         return;
     }
