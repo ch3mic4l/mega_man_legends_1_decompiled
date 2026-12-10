@@ -646,3 +646,17 @@ No new type or field is justified under this pass's two-reader and shared-header
   base casts, and explanatory type/copy comments. No FUNCTIONAL or assembly body is present.
 
 The task report retains the survey and final-check evidence; shared headers remain outside this pass.
+
+## m7-subrec122 r1: text.c first pass (2026-12-10)
+
+First sub-record pass over `text.c` (31 `PS1-layout` lines at BASE `fe4d81fe41`, 28 at the tip). No new type or field:
+the sites go through shared views whose width and sign match each access.
+
+- `St0a_step_woods_entry_flags`: the pool entry's bytes 0, 2, 3 as `StgFxNode` kind/f2/f3 (u8, sb); byte 4 is `StgFxNode` padding and stays raw.
+- `Stg_hopper_wait_hit`: the sub+0x14 word as `StgTail348.hit_flags` (u32, lw); `Stg_hopper_hop_back`: the `StgSubTail` cast dropped for `StgTail348.f8` (s16, sh).
+- `Stg_hopper_bounce_drop`: the effect bytes 0, 2, 3 as `StgFx` kind/f2/f3 (sb). The u16 stores to `StgFx`'s s16 f1C/f1E/f20 stay raw and tagged (sign differs).
+  NEEDED: the sub+0x34 halfword (lh/sh) stays raw and tagged; the `StgRec.f37C` form changed st0a.bin (commit gate `261210-022930-ce192d`), restored in the fix commit.
+- `Stg_actor_shadow_take_hit`: the rec+0x35C word as `StgTail348.hit_flags` (u32, lw).
+- The two scene-5 anim setters: the owner byte 9 as `StgOwnerRec.f9` (u8, lbu, shared `st0a_decls.h`); owner byte 6 is `StgOwnerRec` padding and stays raw.
+- Kept: the three FAKEMATCH bodies, the codegen-as-original packet math, the owner extents passed to `Chase_init`,
+  `func_80031F84` and the handler tail, the existing typed-view base casts and the explanatory comments.
