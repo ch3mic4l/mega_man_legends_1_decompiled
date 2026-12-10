@@ -668,31 +668,27 @@ void Stg_npc_pick_mode_by_distance(u8 *record_bytes) {
     }
 }
 
-/* Writes the byte at +0x107 of record_bytes: 0 when enabled is nonzero, else -1. */
+/* Writes the slot flag byte f107 of the StgRec at record_bytes (its callers in this file pass a StgRec): 0 when enabled is nonzero, else -1. */
 void Stg_set_slot2_flag(u8 *record_bytes, u8 enabled) {
-    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
+    StgRec *r = (StgRec *)record_bytes;
+
     if (enabled) {
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0x107) = 0;
+        r->f107 = 0;
     } else {
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0x107) = -1;
+        r->f107 = -1;
     }
 }
 
-/* Writes the bytes at +0xFF and +0x103 of record_bytes: 0 when enabled is nonzero, else -1. */
+/* Writes the slot flag bytes fFF and f103 of the StgRec at record_bytes (its callers in this file pass a StgRec): 0 when enabled is nonzero, else -1. */
 void Stg_set_slot01_flags(u8 *record_bytes, u8 enabled) {
-    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
+    StgRec *r = (StgRec *)record_bytes;
+
     if (enabled) {
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0xFF) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0x103) = 0;
+        r->fFF = 0;
+        r->f103 = 0;
     } else {
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0xFF) = -1;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0x103) = -1;
+        r->fFF = -1;
+        r->f103 = -1;
     }
 }
 
