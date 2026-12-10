@@ -149,3 +149,22 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
+
+## m7-subrec150 r1: first sub-record typing pass in `text.c`
+
+No new types or fields; no renames. Existing shared types reused, each at the offset, width and signedness of the original access
+(`make check` byte-identical at the commit):
+
+| Function | Site | Type and field | Access |
+|---|---|---|---|
+| `Museum_setup_upper_gallery` | spawned display +0x02, +0x00 | `StgRec.f02`, `StgRec.f00` (`u8`; the E0 pool object cast once, as st04, st08, st09 and st1a cast `Pool_take_classE0_object`'s result; its step handler `Museum_step_relic_display` reads it as `StgRec`) | `sb`; `lbu`/`sb` |
+| `Stg_near_actor_step` | record +0x16 | `StgRec.pos.y` (`s16`), as the other overlays' copies of the family (`actor->pos.y = ground_y`) | `sh` |
+| `Museum_step_relic_display` | record +0x03 passed to `func_8002F9C4` | `&StgRec.f03` (`u8`; `Table_lookup_entry` reads one byte through the key), as `Stg_near_actor_init` in this file | `addiu` |
+
+Kept raw and tagged (19 lines at the tip): `Museum_setup_upper_gallery`'s `u8` store at +0xC (`StgRec.f0C` is `s8`: signedness
+lesson); the base casts of the 0x348 tail to its views wider than `StgRec.sub` (`StgSub348`, `StgSubTail`, file-local `StgSubBox`:
+extent lesson) and their two comment lines; `Stg_near_mode2_walk`'s tail +0x1A reread (codegen comment, protected) and its `StgPos`
+copy from tail +0xC (`StgSubTail.fC` is a `u32`; `r->f354` is another base register); the countdowns of `Stg_near_mode1_wait`,
+`Stg_near_mode2_wait` and `Stg_wander_wait` (`lhu` on the halfword +0x350 while `StgRec.f350` is `s16`, as m7-subrec127 found in st0c);
+`Stg_player_in_front_box`'s `VECTOR` halfword reads (comment line); `Museum_step_relic_display`'s `MATRIX` at +0x18 (an owner extent
+handed to `RotMatrixYXZ` and `ScaleMatrix`, over `pos.z` and `f1C`..`f34` of `StgRec`). The FAKEMATCH bodies (2) are untouched.
