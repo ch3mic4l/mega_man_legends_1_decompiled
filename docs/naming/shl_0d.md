@@ -50,3 +50,10 @@ word 0xC8 have one reader function each (`Shl_update_beam_transform`), and the
 words from 0xCC one (`Shl_test_beam_contact`), so they stay raw and tagged
 ([M33]). The matrix at 0x8C and the fix upper halves at 0x1E/0x22/0x26 are
 read by `Shl_update_beam_transform` alone and also stay raw.
+
+Fix round (2026-12-10): subreclint's [M33] check tied no reader function to
+`count` read through inline casts, and the byte 0xBC (`fBC`) had none. 0xBC is
+now padding (`padBC[1]`), and `Shl_update_beam_transform` and
+`Shl_test_beam_contact` read `count` through a view local initialised at its
+declaration (the form `Shl_probe_beam_path` already used), each tagged
+`PS1-layout` at its cast. Code bytes unchanged.
