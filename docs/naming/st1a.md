@@ -1466,18 +1466,19 @@ halfword in `Stg_place_owner_orbit_sprite` (FUNCTIONAL body).
 
 ### m7-subrec142 r1
 
-First sub-record pass over `text_80105278.c`: reuse existing views; no new types,
-fields or symbol names. Cues `MainGate_cue_12_clear_actor_flags_and_request_event`
-and `MainGate_cue_14_replace_scene_actor` use `MainGateCueCtl.links`, the thirteen
-`u32` record addresses at owner +0x24..+0x57. Both read indexed entries with `lw`;
-cue 12 also reads +0x50 with `lw`, cue 14 reads +0x4C/+0x50/+0x54 with `lw` and
-clears the array with `sw`. The signed byte counters and linked actors' `lbu`/`sb`
-flag accesses are unchanged.
-
+First sub-record survey over `text_80105278.c`: no new type, field, symbol
+name or lasting source change. Seven typed-form attempts were restored after
+MJS byte comparison failed. NEEDED: using `MainGateCueCtl.links` in
+`MainGate_cue_12_clear_actor_flags_and_request_event` and
+`MainGate_cue_14_replace_scene_actor` changed 5 and 7 comparison lines.
+NEEDED: reaching `StgGrp328` through `StgDamageRec.group` in
 `Stg_actor_frame_update`, `Stg_actor_setup`, `Stg_actor_mode_update`,
-`Stg_actor_wait_or_wake` and `Stg_actor_turn_to_player` reach their existing
-`StgGrp328` through the shared `StgDamageRec.group` member at +0x328 (size 0x60).
-No field accesses or call extents inside the group change. The wander group's
-protected codegen-warning line, all raw callee extents, the replacement actor's
-mixed signed/unsigned word accesses, the FAKEMATCH body and `D_800B51C4` lines
-remain as before. No shared header is edited.
+`Stg_actor_wait_or_wake` and `Stg_actor_turn_to_player` changed 3, 5, 8, 4
+and 3 comparison lines respectively. These figures are from the scratch
+comparisons retained in MJS job 261210-082247-248ac6; its full bundle failed.
+The source retains all 27 PS1-layout tags. The controller words have two
+`lw` readers, but their attempted typed forms did not preserve codegen.
+
+The wander group's protected codegen-warning line, all raw callee extents,
+the replacement actor's mixed signed/unsigned word accesses, the FAKEMATCH
+body and `D_800B51C4` lines remain as before. No shared header is edited.
