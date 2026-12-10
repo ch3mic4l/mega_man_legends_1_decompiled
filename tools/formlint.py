@@ -945,6 +945,21 @@ def _combine(args):
     return verdict
 
 
+def no_elf_hint(root, path):
+    """The baseline error's hint for a unit that has no linked ELF (`path`: where it is built, None if unknown): the comparison
+    was by symbol name, so C that reaches a global by its literal address (or through another symbol) cannot match the
+    original's relocation, although the real build is byte-identical (m7-formview1: three st00 functions in a job that ran
+    `make expected` without `ninja`)."""
+    if path is not None:
+        path = Path(path)
+        rel = path.relative_to(root).as_posix() if path.is_absolute() and path.is_relative_to(root) else path.as_posix()
+    what = f"`{rel}` is not built" if path is not None else "there is none in the build tree"
+    build = f"`ninja {rel}`" if path is not None else "`ninja`"
+    return (f"; the unit has no linked ELF ({what}), so relocations were compared by symbol name, not by address: a literal "
+            f"address or another symbol's offset cannot match the original's symbol that way ({build} before formlint, or pass "
+            f"--elf with a current link)")
+
+
 def run_jobs(root, jobs_list, nproc, elf_override=None):
     """Compile and compare every variant of every job in a pool of `nproc` processes (fork: no module is re-imported);
     fills `job.results`. The file's own text is compiled first and the function in it must match. `elf_override` is a
@@ -957,12 +972,15 @@ def run_jobs(root, jobs_list, nproc, elf_override=None):
     units = {j.unit["name"]: j.unit for j in todo}
 
     stale = set()                                                              # units whose shared ELF is out of date
+    unlinked = {}                                                              # units with no linked ELF at all: {name: its path}
 
     def unit_context(u):
         target = diff.check_objects(root, u, False, built=False)[1]          # these ask `ninja -n`: slow, so in threads
         elf = elf_override or diff.current_linked_elf(root, u)
         if not elf and diff.linked_elf(root, u):
             stale.add(u["name"])
+        elif not elf:                                                          # e.g. a job that ran `make expected` and no `ninja`
+            unlinked[u["name"]] = diff.linked_elf_path(root, u)
         return target, elf, diff.original_symbols(root, u) if elf else None
     with concurrent.futures.ThreadPoolExecutor(max_workers=min(nproc, len(units))) as threads:
         ctxs = dict(zip(units, threads.map(unit_context, units.values())))
@@ -999,7 +1017,8 @@ def run_jobs(root, jobs_list, nproc, elf_override=None):
                     why = res.get("message") or f"{res.get('lines')} differing lines"
                     hint = (f"; the unit's linked ELF is out of date, so relocations were compared by symbol name, not by address "
                             f"(`ninja` it, or pass --elf with a current link: a worker tree's build is stale by design)"
-                            if job.unit["name"] in stale else "")
+                            if job.unit["name"] in stale else no_elf_hint(root, unlinked[job.unit["name"]])
+                            if job.unit["name"] in unlinked else "")
                     job.fail(f"the baseline does not match in the scratch compile ({why}): `ninja` and "
                              f"`tools/diff.py {job.func}` first{hint}")
             else:

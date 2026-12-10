@@ -506,6 +506,89 @@ def test_a_stale_linked_elf_gives_a_by_name_baseline_error_that_says_so(tmp_path
     assert rc == 2 and "the baseline does not match" in out and "linked ELF is out of date" in out and "--elf" in out
 
 
+# --- file-local typed views and the missing linked ELF (m7-formview1) ----------------------------------------------
+# The reported case (three st00 functions, "the baseline does not match ... (2 differing lines)") was not the scratch
+# compile losing a file-local view: the whole file is compiled, so its own typedefs and structs are there (the two
+# controls below). The lint job had run `make expected` without `ninja`, so the unit had no linked ELF and the C's
+# literal address was compared by name against the original's symbol.
+
+VIEW_TYPEDEF = TYPES + """typedef s32 *WordView;
+extern u8 D_800B51B0[];
+s32 f(s32 i) {
+    WordView v = (WordView)(D_800B51B0 + 8);
+    v[i] = 5;
+    return v[i + 1];
+}
+"""
+VIEW_STRUCT = TYPES + """typedef struct { s32 f00; s16 f04; s16 f06; } LocalRec;
+extern u8 D_800B51B0[];
+s32 f(s32 i) {
+    LocalRec *r = (LocalRec *)(D_800B51B0 + i * 8);
+    r->f00 = 5;
+    return r->f06;
+}
+"""
+
+
+@needs_pipeline
+@pytest.mark.parametrize("text", [VIEW_TYPEDEF, VIEW_STRUCT], ids=["typedef-pointer-view", "struct-view"])
+def test_a_file_local_typed_view_compiles_in_the_scratch_as_in_the_build(tmp_path, capsys, text):
+    """Controls (they pass before m7-formview1 too): the baseline matches with the file's own typedef or struct in use."""
+    rc, out, _ = run(make_root(tmp_path, text), capsys, "f")
+    assert rc in (0, 1) and "the baseline does not match" not in out and "variants" in out
+
+
+@needs_pipeline
+def test_a_file_local_view_with_a_really_different_baseline_is_still_an_error(tmp_path, capsys):
+    root = make_root(tmp_path, VIEW_TYPEDEF, expected_text=VIEW_TYPEDEF.replace("v[i] = 5", "v[i] = 6"))
+    rc, out, _ = run(root, capsys, "f")
+    assert rc == 2 and "the baseline does not match" in out and "no linked ELF" in out   # no ELF here either: said, never a pass
+
+
+LITERAL_EXPECTED = TYPES + "extern u8 D_800B51B8[];\ns32 f(s32 i) {\n    *(s32 *)(D_800B51B8 + i) = 5;\n    return i;\n}\n"
+LITERAL_SOURCE = TYPES + ("typedef s32 *WordView;\n#define IDX_BASE 0x800B51B8\n"
+                          "s32 f(s32 i) {\n    *(WordView)(IDX_BASE + i) = 5;\n    return i;\n}\n")
+
+
+def literal_root(tmp_path):
+    """The st00 case in small: the original stores through a symbol plus an index (`lui at,%hi(sym)` / `sw ..,%lo(sym)(at)`),
+    the C through a file-local view at the literal address. The bytes are the same once linked; by name they differ."""
+    root = make_root(tmp_path, LITERAL_SOURCE, expected_text=LITERAL_EXPECTED)
+    empty = tmp_path / "empty.o"
+    subprocess.run("echo | mipsel-linux-gnu-as -o " + str(empty) + " -", shell=True, check=True)
+    elf = tmp_path / "current.elf"
+    subprocess.run(["mipsel-linux-gnu-ld", "-e", "0", "--defsym", "D_800B51B8=0x800B51B8", "-o", str(elf), str(empty)], check=True)
+    return root, elf
+
+
+@needs_pipeline
+def test_no_linked_elf_gives_a_by_name_baseline_error_that_says_so(tmp_path, capsys):
+    root, _ = literal_root(tmp_path)
+    rc, out, _ = run(root, capsys, "f")
+    assert rc == 2 and "the baseline does not match" in out                # still a finding: never a silent pass
+    assert "no linked ELF (`build/us/main.elf` is not built)" in out and "`ninja build/us/main.elf`" in out and "--elf" in out
+    assert "out of date" not in out
+
+
+@needs_pipeline
+def test_the_literal_view_matches_once_the_unit_is_linked(tmp_path, capsys):
+    root, elf = literal_root(tmp_path)
+    rc, out, _ = run(root, capsys, "f", "--elf", str(elf))
+    assert rc in (0, 1) and "the baseline does not match" not in out and "variants" in out
+    shutil.copy(elf, root / "build/us/main.elf")                             # the shared link, current: no --elf needed
+    with open(root / "build.ninja", "a") as f:
+        f.write("build build/us/main.elf: phony\n")
+    rc, out, _ = run(root, capsys, "f")
+    assert rc in (0, 1) and "the baseline does not match" not in out and "variants" in out
+
+
+def test_no_elf_hint_names_the_path_or_says_there_is_none(tmp_path):
+    assert "`build/us/ovl/st00.elf` is not built" in formlint.no_elf_hint(tmp_path, tmp_path / "build/us/ovl/st00.elf")
+    assert "`ninja build/us/ovl/st00.elf`" in formlint.no_elf_hint(tmp_path, tmp_path / "build/us/ovl/st00.elf")
+    none = formlint.no_elf_hint(tmp_path, None)
+    assert "there is none in the build tree" in none and "(`ninja` before formlint" in none
+
+
 @needs_pipeline
 def test_elf_option_compares_relocations_by_address_like_check(tmp_path, capsys):
     root, elf = alias_root(tmp_path)
