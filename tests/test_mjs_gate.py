@@ -257,8 +257,8 @@ def test_review_p2_changed_test_with_also_make_expected():
     # the reviewer's first command line: a tip gate over a changed test file with --also 'make expected'
     [(_h, got, body)] = built("tip", ["tests/test_x.py"], ["make expected"])
     i = got.index("make expected")
-    assert got.count("make expected") == 1 and i < got.index("pytest") and i < got.index(f"make mergetests-range BASE={B}")
-    assert got[i + 1] == "pytest" and got[-1] == f"make mergetests-range BASE={B}"
+    assert got.count("make expected") == 1 and i < got.index("pytest") and i < got.index("make mergetests-range")
+    assert got[i + 1] == "pytest" and got[-1] == "make mergetests-range"
     assert "run 'make expected' 'make expected'" in body and "make expected 2>&1 | tail -n 5" not in body
 
 
