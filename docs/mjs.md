@@ -690,7 +690,9 @@ pytest node IDs when available. A resolver conflict retains its index at `.team/
 gate pytest shards, PC tests and sanitizer tests in order. The controller rechecks HEAD and
 tracked files before recording `GATE60 GREEN <sha>` for the push consumer.
 Both jobs use `--home-only` because the project entry reads the disc. They request eight CPUs,
-16 GiB and priority 1 because integration or the push waits for the verdict. The merge timeout
+16 GiB and priority 50 (`PRIORITY` in `tools/orch/mjs_job.py`, the HAND MERGE recipe's value; m7-mergeprio1), ahead of
+the coder gates, because integration or the push waits for the verdict. MJS leaves the priority out of its keyed-submit
+comparison, so a key first submitted at the old priority 1 still reattaches. The merge timeout
 is 90 minutes and the gate timeout is four hours. A confirmed infrastructure failure can use
 one retry key ending in `-retry1`. An interrupted wait reuses the original key. The controller
 submits from a fixed MJS directory and retains each key's pytest timing input under

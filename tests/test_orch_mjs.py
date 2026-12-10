@@ -67,6 +67,15 @@ def test_merge_receipt_requires_the_exact_demotion_allow_list(receipt_runner):
     assert 'does not prove the requested check' in (root / 'result').read_text()
 
 
+@pytest.mark.parametrize('mode,args', [('merge', ['0', 'base', 'tip', '']), ('gate', ['0'])])
+def test_mergeprio1_merge_and_gate_submit_at_priority_50(receipt_runner, mode, args):
+    root, state, run = receipt_runner
+    assert run(mode, args)[0] == 0
+    command, = state['commands']
+    options = command[:command.index('--')]
+    assert options.count('--priority') == 1 and options[options.index('--priority') + 1] == '50'
+
+
 def test_log_timeout_keeps_snapshot_until_verdict_is_collected(receipt_runner):
     root, state, run = receipt_runner
     times = root / '.team/orch/pytest-times.tsv'
