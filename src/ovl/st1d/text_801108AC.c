@@ -28,11 +28,12 @@ void Stg_watch_update(StgRec *arg0);
  * the spawn-list pair St1d_watch_spawn_pairs is ended (-1, 0xFF); for the stages 0, 9, 14, 19, 20, 26 and 29 a scenario flag is cleared first (0x630, 0x610, 0x610, 0x620, 0x609, 0x605, 0x604); then f08 = 1 and
  * the first step Stg_watch_update runs. */
 void Stg_watch_init(StgRec *obj) {
+    StgWatchArea *watch = (StgWatchArea *)((u8 *)obj + 0x14); /* PS1-layout: the watch record's own fields (stgwatch.h) */
     u32 start;
 
     obj->f00 = 1;
-    *(s8 *)((u8 *)obj + 0x1D) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)obj + 0x1C) = -1; /* PS1-layout */
+    watch->f09 = -1;
+    watch->key = -1;
     start = PS1_P(u32, St1d_watch_lists_by_stage[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
     STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y, start);
