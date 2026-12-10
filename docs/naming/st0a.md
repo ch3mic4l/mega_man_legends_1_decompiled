@@ -657,6 +657,6 @@ the sites go through shared views whose width and sign match each access.
 - `Stg_hopper_bounce_drop`: the effect bytes 0, 2, 3 as `StgFx` kind/f2/f3 (sb). The u16 stores to `StgFx`'s s16 f1C/f1E/f20 stay raw and tagged (sign differs).
   NEEDED: the sub+0x34 halfword (lh/sh) stays raw and tagged; the `StgRec.f37C` form changed st0a.bin (commit gate `261210-022930-ce192d`), restored in the fix commit.
 - `Stg_actor_shadow_take_hit`: the rec+0x35C word as `StgTail348.hit_flags` (u32, lw).
-- The two scene-5 anim setters: the owner byte 9 as `StgOwnerRec.f9` (u8, lbu, shared `st0a_decls.h`); owner byte 6 is `StgOwnerRec` padding and stays raw.
+- `St0a_set_woods_actor_anim_19_wait_scene_5` and `St0a_set_woods_actor_anim_9_move_on_scene_5`: the owner byte 9 as `StgOwnerRec.f9` (u8, lbu, shared `st0a_decls.h`). Owner byte 6 in `St0a_set_woods_actor_anim_10_wait_scene_4` is `StgOwnerRec` padding and stays raw.
 - Kept: the three FAKEMATCH bodies, the codegen-as-original packet math, the owner extents passed to `Chase_init`,
   `func_80031F84` and the handler tail, the existing typed-view base casts and the explanatory comments.
