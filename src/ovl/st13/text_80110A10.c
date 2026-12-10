@@ -512,15 +512,15 @@ void func_80042314(u8 *);
 /* Runs a timed sequence that changes the player state and copies the
  * player's position into the actor. Steps the actor's movement, then calls
  * func_80042314 for the player and sets event flag 0x239.
- * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+ * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the steering countdown (+0x34C) == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
-    StgTail348 *sub;
+    StgSteerSub *sub;
     s32 mode = rec->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
     s32 timer;
     u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
 
-    sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
     case 0:
@@ -541,10 +541,10 @@ void Stg_walker_appear_at_player(StgRec *rec) {
             rec->vel_x = 0x200;
             rec->f56 = 0xA8C;
             rec->f00 |= 2;
-            sub->f4 = 0xB4;
+            sub->countdown = 0xB4;
             ((StgMove *)rec)->pos = pl->pos;
             ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)rec)->pos2; /* PS1-layout */
+            sub->target = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = pl->fix;
             ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
             next = rec->f09 + 1;
@@ -553,8 +553,8 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         }
         break;
     case 3:
-        timer = (u16)sub->f4 - 1;
-        sub->f4 = timer;
+        timer = (u16)sub->countdown - 1;
+        sub->countdown = timer;
         if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
             rec->f09 = rec->f09 + 1;
         }
