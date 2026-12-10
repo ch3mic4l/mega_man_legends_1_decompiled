@@ -340,6 +340,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec135 r1: src/ovl/shl_09/text.c (MATCHING bodies only), docs/naming/shl_09.md (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec138 r1: m7-subrec138 r1: src/ovl/st05/text_80110D38.c (MATCHING bodies only), docs/naming/st05.md (one new section at its end); local test: lane tip (orchestrator) | live |
 | lane6 | m7-subrec148 r1: `src/ovl/st06/text_8011146C.c` (MATCHING bodies only), `docs/naming/st06.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
+| lane6 | m7-subrec148 r1: `src/ovl/st06/text_8011146C.c` (MATCHING bodies only), `docs/naming/st06.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
