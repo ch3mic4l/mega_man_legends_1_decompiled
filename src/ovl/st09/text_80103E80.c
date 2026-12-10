@@ -81,6 +81,14 @@ typedef struct {
 PS1_LAYOUT(St09ChargeRec, 0x374);
 STATIC_ASSERT(STG_OFF(St09ChargeRec, group) == 0x328, st09charge_group_offset);
 
+/* The remaining hopping modes use the shared group layout. */
+typedef struct {
+    u8 pad000[0x328];
+    StgGrp328 group;
+} St09ModeRec;
+PS1_LAYOUT(St09ModeRec, 0x388);
+STATIC_ASSERT(STG_OFF(St09ModeRec, group) == 0x328, st09mode_group_offset);
+
 void Stg_actor_spawn_shot(StgRec *arg0);
 
 /* Entry 3 of the +0x328 actor's f09 table (st09 St09_actor_mode_handlers; Stg_bounce_update is entry 5): winds up (sound 0xB4, 0x2D frames or
@@ -286,7 +294,7 @@ void Stg_actor_back_off_and_fire(StgRec *r) {
  * out, or on group flag bit 25, phase 2 waits two frames and retires it (flags 0x41). Same body as st00's Stg_bounce_update
  * (tested by src/pc/functest/st00_Stg_bounce_update.c). */
 void Stg_bounce_update(StgRec *rec) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
+    StgGrp328 *grp = &((St09ModeRec *)rec)->group;
     s32 hit;
     s32 hit_x;
     s32 hit_z;
@@ -373,7 +381,7 @@ void Stg_bounce_update(StgRec *rec) {
  * record by (0, f46 << 7, 0) (func_8002FEA4; f46 > 0 is down, negative Y is up). Once the counter is negative and
  * func_8004B414 reports the floor (mask 0x1000) it sets group flag 1, the wrapper's "mode done". The charge and the take-hit handler pick it. */
 void Stg_actor_drop_to_floor(StgRec *rec) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the group at +0x328 */
+    StgGrp328 *grp = &((St09ModeRec *)rec)->group;
     u16 count;
 
     switch (rec->state) {
@@ -409,7 +417,7 @@ extern u8 St09_back_hop_steps[];
  * by 2 to the next hop; a wall (mask 0xF00) zeroes f44. After the fifth (f0B >= 0xA): group flag 1 when f6E <= 0, else 0x12 frames
  * turning toward the player (func_80031BEC, limit 0x80), then group flags 9. The take-hit handler picks 7 or 8 by the bearing to the point at +0x344. */
 void Stg_actor_hops_back(StgRec *rec) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
+    StgGrp328 *grp = &((St09ModeRec *)rec)->group;
     s32 step;
     s32 count;
     s32 hit;
@@ -486,7 +494,7 @@ s32 func_8004B414(u8 *);
  * is up); the floor (func_8004B414 mask 0x1000, sound 0xDE) takes the next hop, a wall (mask 0xF00) zeroes f44. After the fifth:
  * group flag 1 when f6E <= 0, else 0x12 frames turning toward the player (func_80031BEC, limit 0x80), then group flags 9. */
 void Stg_actor_hops_forward(StgRec *rec) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    StgGrp328 *grp = &((St09ModeRec *)rec)->group;
     s32 step;
     s32 hit;
     s32 count;
@@ -577,7 +585,7 @@ s32 func_80048E6C(u8 *);
  * is 0, f80 <= 0x11FFFF, the turn step is under 0x10 and ((f36E + 0x400) & 0xFFF) < 0x800 (f36E in the wrapped half-open
  * interval [-0x400, 0x400): -0x400 is in, +0x400 is out); else group flag 1 when flag 0x10 is clear. */
 void Stg_actor_approach_pick_attack(StgRec *rec) {
-    StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the group at +0x328 */
+    StgGrp328 *grp = &((St09ModeRec *)rec)->group;
     s32 step;
     s32 height;
     u32 flags;
