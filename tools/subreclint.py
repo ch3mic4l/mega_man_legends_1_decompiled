@@ -32,7 +32,7 @@ Accepted forms (everything else is `unproven`; the self-test holds one negative 
   `v->a.b[K]` / `((T *)v)->a` with `v` a parameter or local of a record pointer type, K a literal; a view local initialised once from
   `(T *)((u8 *)x + 0xN)` (its accesses may also sit at N + offset from `x`); raw views (BASE side): `*(T *)((u8 *)x + N)`, and a scalar
   pointer local (`u8`/`s8`/`u16`/`s16`/... `*`) initialised from `(T *)((u8 *)x + N)`, `(T *)x + K` (element arithmetic: offset K *
-  width) or `(T *)x`, never reassigned (`p++`, `p += 4`, `&p`), indexed by a literal: `p[I]` is a raw view at offset + I * width; an argument of a `PS1_/STG_ SET_/GET_` field-pair macro
+  width) or `(T *)x`, never reassigned (`p++`, `p += 4`, `&p`; a store through it, `*p = v` / `p[I] = v`, is no reassignment), indexed by a literal: `p[I]` is a raw view at offset + I * width; an argument of a `PS1_/STG_ SET_/GET_` field-pair macro
   (the pair's combined width is also accepted at the first field's offset, unsigned); an aggregate member (any load/store inside it).
   An op is "explained" for another access of the same function at the same offset and width (a kept raw view or another field), so a
   load another access needs is not charged to this one.
@@ -87,6 +87,7 @@ ACCEPTED = [  # (form, the self-test case that proves it passes, the negative co
     ("scalar view local by a plain cast `u16 *p = (u16 *)r;` (p[N] = a raw view at N * 2, strict sign)", "accept_view_cast0",
      "neg_view_cast0_sign"),
     ("a reassigned (walking) scalar pointer is no view", "accept_view_walking", "neg_view_elem_sign"),
+    ("a store THROUGH a view local (`*w = 0;`) leaves it a fixed view (retrotool28fix1)", "accept_view_deref", "neg_view_deref_sign"),
     ("a store over a view of stated signedness: no waiver by a proving load", "accept_view_elem", "neg_store_proven_strict"),
     ("a store over a plain-char view (undecidable): waived by a proving load", "accept_char_view_waived", "neg_char_view_unproven"),
     ("aggregate member", "accept_aggregate", "neg_aggregate_none"),
@@ -353,11 +354,39 @@ VIEW_INIT = re.compile(r"^\(\s*(\w+)\s*\*\s*\)\s*\(\s*\(\s*[us]8\s*\*\s*\)\s*([A
 SCALAR_VIEW_INIT = re.compile(r"^\(\s*(\w+)\s*\*\s*\)\s*([A-Za-z_]\w*)\s*(?:\+\s*(" + NUM + r"))?$")
 
 
+DEREF_KEYWORDS = {"return", "else", "case", "do", "sizeof", "goto"}
+DECL_LIST = re.compile(r"\s*(?:(?:const|volatile|static|register|unsigned|signed|struct|union|enum)\s+)*(?!return\b|else\b|case\b|do\b|goto\b)"
+                       r"[A-Za-z_]\w*[\s*]+[A-Za-z_]\w*")    # `u8 *a` / `struct S *a`: the statement opens a declaration
+
+
+def deref_operand(body, at):
+    """The name at `at` is the operand of a unary `*` (`*w = 0;`, `*w += 1;`, `**w = 0;`, `return *w = 0;`): a write THROUGH the
+    pointer, not to it. A declarator's `*` (`u8 *w = ...`, `u8 **w = ...`) follows a type word instead."""
+    i = at - 1
+    while i >= 0 and body[i].isspace():
+        i -= 1
+    if i < 0 or body[i] != "*":
+        return False
+    while i >= 0 and (body[i] == "*" or body[i].isspace()):
+        i -= 1
+    if i >= 0 and body[i] == ",":                                 # `u8 *a, *w = ...;` is a declarator; `x = 1, *w = 0;` a deref
+        start = max(body.rfind(c, 0, i) for c in ";{}") + 1
+        return not DECL_LIST.match(body[start:i])
+    if i < 0 or not (body[i].isalnum() or body[i] == "_"):
+        return True                                               # after `;`, `{`, `(`, `=`, ...: a unary `*`
+    j = i
+    while j >= 0 and (body[j].isalnum() or body[j] == "_"):
+        j -= 1
+    return body[j + 1:i + 1] in DEREF_KEYWORDS
+
+
 def reassigned(text, v):
-    """`v` is written after its declaration (`v = ...`, `v += N`, `v++`, `--v`) or its address is taken."""
+    """`v` itself is written after its declaration (`v = ...`, `v += N`, `v++`, `--v`) or its address is taken. A write THROUGH it
+    (`*v = ...`, `*v += 1`, `v[i] = ...`, `*(v + i) = ...`, `v->f = ...`) leaves the pointer fixed (retrotool28fix1)."""
     body = strip(text)
-    writes = re.findall(r"(?<![\w.>])" + re.escape(v) + r"\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)|(?:\+\+|--)\s*" + re.escape(v) + r"\b|(?<![\w.>])"
-                        + re.escape(v) + r"\s*(?:\+\+|--)|&\s*" + re.escape(v) + r"\b(?!\s*\[)", body)
+    pat = (r"(?<![\w.>])(" + re.escape(v) + r")\s*(?:[-+*/%&|^]|<<|>>)?=(?!=)|(?:\+\+|--)\s*" + re.escape(v) + r"\b|(?<![\w.>])"
+           + re.escape(v) + r"\s*(?:\+\+|--)|&\s*" + re.escape(v) + r"\b(?!\s*\[)")
+    writes = [m for m in re.finditer(pat, body) if not (m.group(1) and deref_operand(body, m.start(1)))]
     return len(writes) > 1
 
 
@@ -930,6 +959,8 @@ def selftest():
         "accept_view_cast0": ("void f(Rec *r) {\n    g(r->ucnt);\n}", [("lhu", 4)], []),
         "neg_view_cast0_sign": ("void f(Rec *r) {\n    g(r->cnt);\n}", [("lh", 2)], ["cast-sign"]),
         "accept_view_walking": ("void f(Rec *r) {\n    r->b7 = 1;\n}", [("sb", 7)], []),
+        "accept_view_deref": ("void f(Rec *r) {\n    r->b6 = 1;\n}", [("sb", 6)], []),
+        "neg_view_deref_sign": ("void f(Rec *r) {\n    r->b7 = 1;\n}", [("sb", 7)], ["cast-sign"]),
         "neg_store_proven_strict": ("void f(Rec *r) {\n    r->b7 = 1;\n}", [("sb", 7)], ["cast-sign"]),
         "accept_char_view_waived": ("void f(Rec *r) {\n    r->b7 = 1;\n}", [("sb", 7)], []),
         "neg_char_view_unproven": ("void f(Rec *r) {\n    r->b7 = 1;\n}", [("sb", 7)], ["cast-sign"]),
@@ -941,6 +972,8 @@ def selftest():
         "accept_view_cast0": "void f(Rec *r) {\n    u16 *p = (u16 *)r;\n    g(p[2]);\n}",
         "neg_view_cast0_sign": "void f(Rec *r) {\n    u16 *p = (u16 *)r;\n    g(p[1]);\n}",
         "accept_view_walking": "void f(Rec *r) {\n    u8 *w = (u8 *)r;\n    w++;\n    w[7] = 1;\n}",
+        "accept_view_deref": "void f(Rec *r) {\n    u8 *w = (u8 *)r + 4;\n    *w = 0;\n    w[2] = 1;\n}",
+        "neg_view_deref_sign": "void f(Rec *r) {\n    u8 *w = (u8 *)r + 4;\n    *w = 0;\n    w[3] = 1;\n}",
         "neg_store_proven_strict": "void f(Rec *r) {\n    *(u8 *)((u8 *)r + 7) = 1;\n}",
         "accept_char_view_waived": "void f(Rec *r) {\n    *(char *)((u8 *)r + 7) = 1;\n}",
         "neg_char_view_unproven": "void f(Rec *r) {\n    *(char *)((u8 *)r + 7) = 1;\n}",
