@@ -147,7 +147,9 @@ def test_code_portable_refuses_logo_and_mixed_routes(tmp_path, monkeypatch):
 def test_split_plan_and_verdict_unchanged():
     checks = gate.steps("tip", "mml-m7-x-r1", B, R, ["tests/test_farm_a.py", "config/x.yaml"], TIPS, [])
     halves, why = gate.plan("tip", checks, R, "auto", resolve=lambda _s: (Path("/x/" + SPLIT), "d" * 64, "split"),
-                            farm=FARM, paths=[], headers=[])
+                            farm=FARM, paths=[], headers=[],
+                            # the invented R has no tree: give it this checkout's code_entry.py (m7-gateroute1's entry_refusal)
+                            entry=lambda _s: (ROOT / "tools/mjs/code_entry.py").read_text())
     assert sorted(h for h, _c in halves) == ["code", "home"] and "split" in why
     rec, argvs = gate.build_plan("m7-x-r1", "tip", R, halves, why, None, [t for _n, t in TIPS])
     by = {h: a for h, _p, a in argvs}
@@ -256,7 +258,9 @@ def test_bootstrap_with_exactly_the_preflight_tools_reaches_the_handover(tmp_pat
     argv, job, staged = bootstrap_job(tmp_path, preflight_tools())
     r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path)})
     assert (r.returncode, r.stderr) == (0, "")
-    assert r.stdout == f"handover {staged}/entry.py {SPLIT} {job.resolve()}/code-work make pc-check\n"
+    # the fake python answers the version check, then receives the handover argv
+    assert r.stdout == ("handover -c import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)\n"
+                        f"handover {staged}/entry.py {staged} {SPLIT} {job.resolve()}/code-work make pc-check\n")
     assert (job / "code-work/tools/py/bin/python3").is_file()
 
 
