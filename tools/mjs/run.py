@@ -16,6 +16,7 @@ from submit_lock import submit_lock
 import verdicts
 import codesnap
 import code_entry
+import portable_code
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
@@ -208,11 +209,30 @@ def main(argv):
     options = [v for v in options if v != '--code-only']
     snapshot = '--servbot-snapshot' in options
     options = [v for v in options if v != '--servbot-snapshot']
+    # m7-gatefarm2: the code-only route as a real --portable job (tools/mjs/portable_code.py); --code-ref SHA adds a tip the
+    # job's git may compare with (branchclash), bundled with REV
+    code_portable = '--code-portable' in options
+    options = [v for v in options if v != '--code-portable']
+    code_refs = []
+    while '--code-ref' in options:
+        index = options.index('--code-ref')
+        if index + 1 == len(options):
+            raise ValueError('--code-ref requires a SHA')
+        code_refs.append(options[index + 1])
+        options = options[:index] + options[index + 2:]
+    if code_refs and not code_portable:
+        raise ValueError('--code-ref is for --code-portable only')
     home_options = [v for v in options if mjs_option(v.partition('=')[0]) == '--home-only']
     if kind is not None and home_options:
         raise ValueError('portable kind refuses --home-only')
     if code_only and (kind is not None or mode != 'run' or home_options):
         raise ValueError('--code-only requires run, without --kind or --home-only')
+    if code_portable and (code_only or kind is not None or mode != 'run' or home_options or snapshot):
+        raise ValueError('--code-portable requires run, without --code-only, --kind, --home-only or --servbot-snapshot')
+    if code_portable:
+        if codesnap.needs_home(' '.join(command)):
+            raise ValueError('LOGO contains pictures; use normal preparation with --home-only, without --code-portable')
+        return code_portable_submit(rev, options, command, code_refs, dry_run)
     if code_only and codesnap.needs_home(' '.join(command)):
         raise ValueError('LOGO contains pictures; use normal preparation with --home-only, without --code-only')
     refused = non_portable(options)
@@ -306,6 +326,37 @@ def main(argv):
     print(result.stdout or '', end='', flush=True)
     if result.returncode == 0:
         record_submission((result.stdout or '').strip(), sha, entry)
+    return result.returncode
+
+
+def code_portable_submit(rev, options, command, refs, dry_run):
+    """Stage and submit a code-only command as a --portable job (m7-gatefarm2): its inputs are the staged folder, the cached
+    tool closure and the verified snapshot; the job names only those (portable_code.job_argv)."""
+    opts = portable_code.options(options)
+    sha = git('rev-parse', '--verify', rev + '^{commit}')
+    refs = [git('rev-parse', '--verify', r + '^{commit}') for r in refs]
+    if dry_run:
+        print('mjs-dry-run: rev=' + sha + ' mode=run kind=None home-only=no code-portable=yes'
+              + ' staged own-folder inputs (git bundle of REV' + (f' and {len(refs)} tip(s)' if refs else '')
+              + ', submodule archives, native tool closure, verified snapshot); --portable; no /mjs path in the job')
+        return 0
+    found = codesnap.resolve(sha, ROOT)
+    if found is None:
+        raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
+                         '--home-only job first')
+    folder, digest, kind_of = found
+    staged, stage_digest, tools, _tools_sha = portable_code.stage(sha, command, folder, digest, kind_of, refs, ROOT)
+    entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
+    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), '--input', str(tools), '--input', str(folder),
+            '--', *entry]
+    size = portable_code.total_size(staged, tools, folder)
+    print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} staged={staged} tools={tools.name} '
+          f'inputs={size} bytes', flush=True)
+    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
+    print(result.stdout or '', end='', flush=True)
+    portable.submitted(staged, result.returncode, result.stdout or '')
+    if result.returncode == 0 and detached(opts):
+        record_submission((result.stdout or '').strip().splitlines()[-1] if (result.stdout or '').strip() else '', sha, entry)
     return result.returncode
 
 
