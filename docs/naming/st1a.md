@@ -1482,3 +1482,40 @@ The source retains all 27 PS1-layout tags. The controller words have two
 The wander group's protected codegen-warning line, all raw callee extents,
 the replacement actor's mixed signed/unsigned word accesses, the FAKEMATCH
 body and `D_800B51C4` lines remain as before. No shared header is edited.
+## m7-subrec124 r1: `text_80107D68.c` first pass (existing shared views only)
+
+No new type, field or name. Existing shared members (`include/ovl/stgrec.h`)
+replace raw accesses of the same offset, width and signedness:
+
+- `StgMove.fix` and `StgMove.fix2` (`StgPos32`, +0x1C and +0x34): the
+  `fix = fix2` block copy of `Stg_actor_charge_at_player` (one site) and
+  `Stg_actor_back_off_and_fire` (three sites); was a `StgPos32` cast of
+  `(u8 *)rec + 0x1C` and `+ 0x34`.
+- `StgGrp328.f04` (`s16`, +0x04 of the +0x328 group) in `Stg_actor_hops_back`:
+  five `sh` stores and the `lh` read of state 1 (was `*(s16 *)(grp + 4)`).
+- `StgGrp328.f08` (`s16`, +0x08): one `sh` store (was `*(s16 *)(grp + 8)`).
+- `StgGrp328.f48` (`s32`, +0x48): the `sw` store of func_8004B414's mask and
+  its `lw` read (was `*(s32 *)(grp + 0x48)`).
+- `StgGrp328.f44` (`s16`, +0x44): the read added to `f56` in state 3 (was
+  `*(s16 *)(grp + 0x44)`; the value stays in a register, no load).
+- `StgRec.state` (`u8`, +0x0A): the `sb` store of `Stg_near_mode1_wait`,
+  `Stg_near_mode2_wait` and `Stg_wander_wait` (was `obj[0xA]` on a `u8 *`).
+
+`Stg_actor_hops_back` keeps its `u8 *grp` base (derived from the record, not
+from a member) and casts it per access.
+
+Kept raw and tagged (53 lines): the +0x350 countdown of the three wait steps
+(the `s16` view decrements through `lhu`/`sh`; `StgRec.f350` is `s16`; the st05
+and st11 copies keep the same form, m7-subrec121 and m7-subrec130); the `u16`
+views of the group's +0x04 counter in `Stg_actor_hops_back` (`lhu`;
+`StgGrp328.f04` is `s16`); the `D_800B51C4` line that stores the group's +0x44
+there; the `u32` word at +0x374 in `Stg_actor_spawn_shot` (ten lines:
+`StgGrp328.f4C` is `s32` and `StgRec` has two `u16` there, so no member of the
+same width and sign exists without a shared-header edit); the codegen-warned
+`tail + 0x1A` reload and the +0x354 position copy through the tail in
+`Stg_near_mode2_walk` (the st05 copy of that statement measured NEEDED in
+m7-subrec121; not measured again here); the nine `StgStateHw.state_f0B`
+halfword stores over `state` and `f0B`; the owner extents passed to
+`func_80031BEC`, `Bearing_between_svec` (twice) and the scene handlers of
+`St1a_scene_actor_kinds`; the base casts to the existing +0x328 and +0x348
+views; the type and comment lines; and the FAKEMATCH body.
