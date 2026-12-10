@@ -5065,7 +5065,7 @@ void Stg_actor_update_fade(StgRec *rec) {
             flags->f6 &= 0xFD;
             rec->vel_x = 0x50;
             rec->f09 = 0;
-            rec->f382 = 0x10;
+            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
             group[0x3E] = 0x3C; /* PS1-layout */
             flags->f6 |= 0x80;
             flags->f7 = 0;
@@ -5436,7 +5436,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             rec->vel_x = 0x50;
             rec->f0F = 0;
             tail[0x3D] = 0x78; /* PS1-layout */
-            rec->f384 = 0;
+            tail[0x3C] = 0;    /* PS1-layout */
             grp[6] = 0;        /* PS1-layout */
             rec->f395 = 0x20;
         }
