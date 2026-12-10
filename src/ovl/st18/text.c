@@ -25,28 +25,6 @@ s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 extern u32 St18_vertex6_script_10;
 extern s16 St18_vertex6_script_10_ticks;
 
-/* One 4-byte entry of the vertex scripts the four St18_vertex5_script_10/_12 and St18_vertex6_script_10/_12 cursors point at
- * (the st07 St07VertexStep layout, file-local here): byte 0 is the value the four Stg_apply_slot5/6_vertex_pair_* handlers pass to
- * Math_pack_divmod_scaled (lbu, read as *PS1_P(u8, cursor)); duration is the hold time Stg_step_slot5_vertex_scripts and
- * Stg_step_slot6_vertex_scripts read (lh): 0 holds, a negative value jumps back by that many entries, a positive one advances
- * after that many ticks. */
-typedef struct {
-    u8 pad0[2];
-    s16 duration; /* 0x02 */
-} St18VertexStep;
-PS1_LAYOUT(St18VertexStep, 0x4);
-
-/* One 6-byte entry of the two schedules per slot (cursors St18_vertex5_schedule_10/_12, St18_vertex6_schedule_10/_12; the st07 SceneEnt
- * layout, file-local here), as Stg_trigger_slot5_vertex_scripts and Stg_trigger_slot6_vertex_scripts read it (lhu each): key_a is
- * matched with the scene halfword at +8, key_b with Scene_script_second_selector_frames (first list) or the scene word at +0x1C
- * (second list), script indexes the slot's script-address table; a low byte 0xFF in key_a (read as a byte) ends the list. */
-typedef struct {
-    u16 key_a;  /* 0x00 */
-    u16 key_b;  /* 0x02 */
-    u16 script; /* 0x04 */
-} St18VertexTrigger;
-PS1_LAYOUT(St18VertexTrigger, 0x6);
-
 void St18_init_object_and_set_y_neg_190(StgRec *);
 void St18_step_phase_and_transform(StgRec *);
 
@@ -406,7 +384,7 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(St18VertexStep, St18_vertex5_script_10)->duration;
+    duration = PS1_P_LOW(s16, St18_vertex5_script_10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St18_vertex5_script_10; /* read-modify-write through the global's address, as the original does (plain `St18_vertex5_script_10 += ...` is cached) */
@@ -418,13 +396,13 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(St18VertexStep, St18_vertex5_script_10)->duration) {
+            if (count == PS1_P_LOW(s16, St18_vertex5_script_10)[1]) { /* PS1-layout: duration halfword */
                 St18_vertex5_script_10 += 4;
                 Stg_apply_slot5_vertex_pair_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(St18VertexStep, St18_vertex5_script_12)->duration;
+    duration = PS1_P_LOW(s16, St18_vertex5_script_12)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St18_vertex5_script_12; /* read-modify-write through the global's address, as the original does (plain `St18_vertex5_script_12 += ...` is cached) */
@@ -436,7 +414,7 @@ void Stg_step_slot5_vertex_scripts(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(St18VertexStep, St18_vertex5_script_12)->duration) {
+            if (count == PS1_P_LOW(s16, St18_vertex5_script_12)[1]) { /* PS1-layout: duration halfword */
                 St18_vertex5_script_12 += 4;
                 Stg_apply_slot5_vertex_pair_12(record);
             }
@@ -460,19 +438,19 @@ extern u32 St18_vertex5_schedule_12;
 /* Matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. */
 void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
-    St18VertexTrigger *e;
+    u16 *e;
     u8 *scene;
 
-    e = PS1_P(St18VertexTrigger, St18_vertex5_schedule_10);
+    e = PS1_P(u16, St18_vertex5_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
-    if (((u8 *)e)[0] != 0xFF && e->key_a == *(u16 *)(D_800C4C48 + 8) && e->key_b == Scene_script_second_selector_frames) { /* PS1-layout: the end byte; scene halfword +8 */
-        St18_vertex5_script_10 = St18_vertex5_scripts_10[e->script];
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == Scene_script_second_selector_frames) { /* PS1-layout */
+        St18_vertex5_script_10 = St18_vertex5_scripts_10[e[2]];
         Stg_apply_slot5_vertex_pair_10(rec);
         St18_vertex5_schedule_10 += 6;
     }
-    e = PS1_P(St18VertexTrigger, St18_vertex5_schedule_12);
-    if (((u8 *)e)[0] != 0xFF && e->key_a == *(u16 *)&scene[8] && e->key_b == *(s32 *)&scene[0x1C]) { /* PS1-layout: the end byte; scene halfword +8, word +0x1C. */
-        St18_vertex5_script_12 = St18_vertex5_scripts_12[e->script];
+    e = PS1_P(u16, St18_vertex5_schedule_12);
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) { /* PS1-layout: six-byte entries; scene halfword +8, word +0x1C. */
+        St18_vertex5_script_12 = St18_vertex5_scripts_12[e[2]];
         Stg_apply_slot5_vertex_pair_12(rec);
         St18_vertex5_schedule_12 += 6;
     }
@@ -827,7 +805,7 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
     /* s16 kept: widening `count` to s32 gives 13 differing lines, size 296 -> 288 B (formlint) */
     s16 count;
 
-    duration = PS1_P_LOW(St18VertexStep, St18_vertex6_script_10)->duration;
+    duration = PS1_P_LOW(s16, St18_vertex6_script_10)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St18_vertex6_script_10; /* read-modify-write through the global's address, as the original does (plain `St18_vertex6_script_10 += ...` is cached) */
@@ -839,13 +817,13 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(St18VertexStep, St18_vertex6_script_10)->duration) {
+            if (count == PS1_P_LOW(s16, St18_vertex6_script_10)[1]) { /* PS1-layout: duration halfword */
                 St18_vertex6_script_10 += 4;
                 Stg_apply_slot6_vertex_pair_10(record);
             }
         }
     }
-    duration = PS1_P_LOW(St18VertexStep, St18_vertex6_script_12)->duration;
+    duration = PS1_P_LOW(s16, St18_vertex6_script_12)[1]; /* PS1-layout: duration halfword of the 4-byte entry */
     if (duration != 0) {
         if (duration < 0) {
             u32 *cursor_address = &St18_vertex6_script_12; /* read-modify-write through the global's address, as the original does (plain `St18_vertex6_script_12 += ...` is cached) */
@@ -857,7 +835,7 @@ void Stg_step_slot6_vertex_scripts(StgRec *record) {
 
             count = *counter + 1;
             *counter = count;
-            if (count == PS1_P_LOW(St18VertexStep, St18_vertex6_script_12)->duration) {
+            if (count == PS1_P_LOW(s16, St18_vertex6_script_12)[1]) { /* PS1-layout: duration halfword */
                 St18_vertex6_script_12 += 4;
                 Stg_apply_slot6_vertex_pair_12(record);
             }
@@ -879,19 +857,19 @@ extern u32 St18_vertex6_schedule_12;
 /* Matches two six-byte schedule entries against scene
  * state/counters, selects scripts and runs their timed step. */
 void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
-    St18VertexTrigger *e;
+    u16 *e;
     u8 *scene;
 
-    e = PS1_P(St18VertexTrigger, St18_vertex6_schedule_10);
+    e = PS1_P(u16, St18_vertex6_schedule_10); /* PS1-layout: 6-byte entries, a byte 0xFF ends the list */
     scene = D_800C4C48;
-    if (((u8 *)e)[0] != 0xFF && e->key_a == *(u16 *)(D_800C4C48 + 8) && e->key_b == Scene_script_second_selector_frames) { /* PS1-layout: the end byte; scene halfword +8 */
-        St18_vertex6_script_10 = St18_vertex6_scripts_10[e->script];
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)(D_800C4C48 + 8) && e[1] == Scene_script_second_selector_frames) { /* PS1-layout */
+        St18_vertex6_script_10 = St18_vertex6_scripts_10[e[2]];
         Stg_apply_slot6_vertex_pair_10(rec);
         St18_vertex6_schedule_10 += 6;
     }
-    e = PS1_P(St18VertexTrigger, St18_vertex6_schedule_12);
-    if (((u8 *)e)[0] != 0xFF && e->key_a == *(u16 *)&scene[8] && e->key_b == *(s32 *)&scene[0x1C]) { /* PS1-layout: the end byte; scene halfword +8, word +0x1C. */
-        St18_vertex6_script_12 = St18_vertex6_scripts_12[e->script];
+    e = PS1_P(u16, St18_vertex6_schedule_12);
+    if (((u8 *)e)[0] != 0xFF && e[0] == *(u16 *)&scene[8] && e[1] == *(s32 *)&scene[0x1C]) { /* PS1-layout: six-byte entries; scene halfword +8, word +0x1C. */
+        St18_vertex6_script_12 = St18_vertex6_scripts_12[e[2]];
         Stg_apply_slot6_vertex_pair_12(rec);
         St18_vertex6_schedule_12 += 6;
     }
