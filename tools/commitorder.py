@@ -48,7 +48,8 @@ Attribution is an ALLOWLIST (retro 2026-12-07 #3): a record proves a submitted c
 worktree), and tools/commitgate.py's propagates() accepts it (`make check` as the whole command, or a `bash -ec` script
 of the exact grammar commitgate documents), or the argv is exactly a code-only commit gate at that SHA
 (`tools/mjs/gate.py` code_commit_gate(); GATECODE-Q1 (b), user 2026-12-09) and the commit touches no packer input
-(gate.py packer_commit()). Everything else, a mere mention of make check included, is not proven.
+(gate.py packer_commit()), or exactly a home commit gate at that SHA (gate.py home_commit_gate(); m7-homegate1: the
+full `make check` first, any commit). Everything else, a mere mention of make check included, is not proven.
 
 Fail closed: a record file that exists but cannot be read is a refusal. The one way out is for the ORCHESTRATOR only:
 `MML_COMMITORDER_SKIP=<reason>` allows the commit and appends `{"kind": "skip", ...}` with the reason to the record file
@@ -122,6 +123,8 @@ def proves_check(record, sha):
     job = {"argv": argv}
     if commitgate.code_gate_rev(job) == sha:            # a code-only commit gate (GATECODE-Q1 (b)), never at a packer commit
         return not commitgate.packer_commit(sha)
+    if commitgate.home_gate_rev(job) == sha:            # a home commit gate (m7-homegate1): the full make check, any commit
+        return True
     return (commitgate.entry_rev(job) == sha and not commitgate.MOVES_RE.search(" ".join(argv))
             and commitgate.propagates(job))
 

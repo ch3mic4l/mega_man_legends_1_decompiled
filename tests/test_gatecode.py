@@ -501,6 +501,95 @@ def test_commitorder_accepts_a_code_gate_only_off_packer_commits(monkeypatch, pa
     assert commitorder.proves_check({"kind": "submit", "rev": R, "argv": ["/opt/mml/entry.sh", R, "make", "check"]}, R)
 
 
+# --- m7-homegate1: the home commit gate (packer-input commits, no snapshot, `--route home`) as commit-check evidence ---
+
+def home_gate_argv(sha=R, also=(), task="m7-x-r1"):
+    """The job argv gate.py submits today for a one-job home commit gate at SHA (plan() + build_plan(); run.py prefixes
+    `/opt/mml/entry.sh SHA` to the command after `--`)."""
+    checks = gate.steps("commit", task, None, sha, [], [], list(also))
+    halves, _why = gate.plan("commit", checks, sha, route="home")
+    _rec, out = gate.build_plan(task, "commit", sha, halves, _why)
+    (half, _part, argv), = out
+    assert half == "single"
+    return ["/opt/mml/entry.sh", sha, *argv[argv.index("--") + 1:]]
+
+
+# the form gate.py built before m7-gatecode1 (MJS 261209-075713-eeb080): no plan line; parked lanes hold only these
+OLD_HOME = ["/opt/mml/entry.sh", R, "bash", "-c", gate.script([("make check", gate.MAKE_CHECK)])]
+
+
+def test_home_commit_gate_argv_is_recognised_exactly():
+    assert gate.home_commit_gate(home_gate_argv()) == R
+    assert gate.home_commit_gate(home_gate_argv(also=["make pc-check 2>&1 | tail -n 30", "echo a\necho b"])) == R
+    assert gate.home_commit_gate(OLD_HOME) == R                                                  # the old form counts
+    argv = home_gate_argv()
+    assert gate.home_commit_gate(argv[:1] + ["c" * 40] + argv[2:]) is None                      # plan line of another SHA
+    assert gate.home_commit_gate(OLD_HOME[:1] + ["c" * 40] + OLD_HOME[2:]) == "c" * 40          # old form: entry.sh binds
+    assert gate.home_commit_gate(argv[:-1] + [argv[-1] + "\nexit 0"]) is None                    # anything appended
+    assert gate.home_commit_gate(argv[:-1] + [argv[-1].replace("make check >", "make -n check >", 1)]) is None
+    assert gate.home_commit_gate(argv[:-1] + [argv[-1].replace("fail=$((fail+1))", "true", 1)]) is None
+    assert gate.home_commit_gate(argv[:-1] + [argv[-1].replace(" half single", " half home", 1)]) is None
+    assert gate.home_commit_gate(argv[:-1] + [argv[-1].replace("kind commit", "kind tip", 1)]) is None
+    plan_ = gate.HOME_HEADER_RE.search(argv[-1])[1]
+    assert gate.home_commit_gate(argv[:-1] + [argv[-1].replace(plan_, "f" * 12, 1)]) is None    # plan id of another plan
+    assert gate.home_commit_gate(home_gate_argv(also=["git checkout HEAD~1 -- src"])) is None    # a check moving the tree
+    assert gate.home_commit_gate(home_gate_argv(also=["git -C x reset --hard"])) is None
+    assert gate.home_commit_gate(["/opt/mml/entry.sh", R, "bash", "-c",                          # make check not first
+                                  gate.script([("x", "true"), ("make check", gate.MAKE_CHECK)])]) is None
+    assert gate.home_commit_gate(["/opt/mml/entry.sh", R, "bash", "-c", gate.script([("x", "true")])]) is None
+    assert gate.home_commit_gate(["/usr/bin/entry.sh", *argv[1:]]) is None
+    assert gate.home_commit_gate(argv[:2] + ["bash", "-ec", argv[4]]) is None
+    tip = gate.script([("make check", gate.MAKE_CHECK)], gateplan.header("e" * 12, "t", "tip", R, "single"))
+    assert gate.home_commit_gate(argv[:4] + [tip]) is None                                     # header kind tip
+    assert gate.home_commit_gate(code_gate_argv()) is None and gate.code_commit_gate(argv) is None
+    assert gate.MOVES_RE.pattern == commitgate.MOVES_RE.pattern
+
+
+def home_job(state, rc, argv=None, jid="J8"):
+    argv = argv or home_gate_argv()
+    return {"id": jid, "state": state, "exit": rc, "argv": argv, "cmd": " ".join(argv), "submitted": 1.0, "started": 2.0}
+
+
+@pytest.mark.parametrize("argv", [None, OLD_HOME])
+@pytest.mark.parametrize("state,rc,summary,want", [("done", 0, "gate: 1/1 passed", 0), ("failed", 1, "gate: 0/1 passed", 1),
+                                                   ("done", 1, "gate: 1/2 passed", 1), ("done", 0, "", None)])
+def test_commitgate_counts_a_home_commit_gate_by_its_summary(argv, state, rc, summary, want):
+    job = home_job(state, rc, argv)
+    assert commitgate.home_gate_rev(job) == R and commitgate.gate_rev(job) == (R, "home gate")
+    assert commitgate.propagates(job) is False                  # what refused it before m7-homegate1
+    assert commitgate.candidates([job], {R}, ("done", "failed")) == [job]
+    runs, notes = commitgate.job_runs([job], {R}, lambda _j: summary + "\n")
+    if want is None:
+        assert runs == [] and "home commit gate" in notes[0] and "without a finished summary" in notes[0]
+    else:
+        assert [(r["rev"], r["exit"], r["via"]) for r in runs] == [(R, want, "home gate")] and notes == []
+
+
+def test_commitgate_keeps_a_home_gate_at_a_packer_commit():
+    run = {"rev": R, "exit": 0, "via": "home gate", "job": "J8"}
+    assert commitgate.drop_packer_code_gates([run], lambda sha: ["tools/build_arc.py"]) == ([run], [])
+
+
+def test_commitgate_refuses_a_home_gate_of_another_sha():
+    other = home_job("done", 0, home_gate_argv(sha="c" * 40))
+    assert commitgate.candidates([other], {R}, ("done", "failed")) == []
+    runs, _notes = commitgate.job_runs([other], {R}, lambda _j: "gate: 1/1 passed\n")
+    assert runs == []
+
+
+@pytest.mark.parametrize("packer", [[], ["config/disc.us.yaml"]])
+def test_commitorder_accepts_a_home_gate_at_any_commit(monkeypatch, packer):
+    monkeypatch.setattr(commitgate, "packer_commit", lambda sha: packer)
+    for argv in (home_gate_argv(), OLD_HOME):
+        assert commitorder.proves_check({"kind": "submit", "rev": R, "argv": argv}, R) is True
+        assert commitorder.proves_check({"kind": "submit", "rev": "c" * 40, "argv": argv}, "c" * 40) is False
+    edited = home_gate_argv()
+    edited = edited[:-1] + [edited[-1] + "\ntrue"]
+    assert commitorder.proves_check({"kind": "submit", "rev": R, "argv": edited}, R) is False
+    # the code-only gate keeps its packer rule
+    assert commitorder.proves_check({"kind": "submit", "rev": R, "argv": code_gate_argv()}, R) is (not packer)
+
+
 # --- m7-gatecode1fix2: LOGO's packaging and assembly inputs (review m7-gatecode1fix1-r1 [P2]) ---
 
 import ast  # noqa: E402
