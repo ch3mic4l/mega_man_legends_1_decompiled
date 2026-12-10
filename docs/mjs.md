@@ -172,6 +172,10 @@ check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)
 `make expected` runs once per job, as its own check right before the first check that reads `expected/` (pytest, `make mergetests-range`,
 formlint, demotecheck, diff.py and the other tools `NEEDS_EXPECTED` in `tools/mjs/gate.py` names, an `--also` line too); a job with
 none of them does not build it (m7-gatexp1; before, only the pytest check built it and an `--also` formlint failed, MJS 261208-194505-8f9ac8).
+An existing `make expected` (an `--also 'make expected'`, with make options or a `| tail` pipe) is folded in: all of them become one step, the
+first, kept where it is when it already precedes every reader, else moved to right before the first reader; with no reader it stays (one copy).
+A compound line (`make expected && X`) is an ordinary check. `lint_accepted.py` reads `expected/` only in its `--baseline REV ... --tool formlint`
+census (`--check`, `--body-hash`, `--history-key`, `--marker-body-key`, `--stale` and the other baseline tools do not; m7-gatexp1fix1).
 
 It writes the gate's plan first (`gate: plan PATH`, below), prints `gate: job ID` per half, the waiter line (tip, final), the
 verdict line `gate.py --verdict PATH` and one `tools/checksummary.py record ... --mjs-job ID` line per check to run once the job
