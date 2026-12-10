@@ -108,6 +108,8 @@ def main(argv):
         (root / ".venv" / "bin" / name).symlink_to(tools / "py" / "bin" / "python3")
     (root / "bin").symlink_to(tools / "psx")
     # these two tool links are not source changes; there is no disks link
+    # GIT_TEMPLATE_DIR is an empty folder (no host templates), so git init made no .git/info
+    (root / ".git" / "info").mkdir(parents=True, exist_ok=True)
     with (root / ".git" / "info" / "exclude").open("a") as exclude:
         exclude.write("\n/.venv\n/bin\n")
     sys.path.insert(0, str(root / "tools" / "mjs"))
