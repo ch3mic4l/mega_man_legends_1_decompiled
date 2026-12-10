@@ -21,6 +21,8 @@ B, R = "b" * 40, "a" * 40
 SNAP = (Path("/mjs/runs/mml-codesnap/split-" + "c" * 64), "d" * 64, "split")
 TIPS = [("mml1-1.0", "1" * 40), ("lane6", "6" * 40)]
 FARM = {"tests/test_farm_a.py"}
+# the gated revision's tools/mjs/code_entry.py (m7-gateroute1): today's file accepts both snapshot forms
+ENTRY_NOW = (ROOT / "tools" / "mjs" / "code_entry.py").read_text()
 # every check that reads disc data, or that nobody classified: never on the code-only route
 HOME_ONLY = {"make check", "make hygiene", "make mergetests-range", "make pc-test", "make pc-san-test", "pytest", "tools/routelint.py"}
 
@@ -32,7 +34,7 @@ def checks(kind, files=("tests/test_farm_a.py", "tests/test_local_b.py", "config
 def halves(kind, found=SNAP, route="auto", paths=(), headers=(), **kw):
     """PATHS/HEADERS: a commit gate's changed paths and LOGO's headers (default: an ordinary commit, no LOGO header)."""
     return gate.plan(kind, checks(kind, **kw), R, route, resolve=lambda _sha: found, farm=FARM, paths=list(paths),
-                     headers=list(headers))
+                     headers=list(headers), entry=lambda _sha: ENTRY_NOW)
 
 
 def test_ordinary_commit_takes_the_code_only_route():
@@ -43,7 +45,7 @@ def test_ordinary_commit_takes_the_code_only_route():
     assert list(code) == ["code build", "code payloads", "gprobe", "absrefs", "functest_names", "dataclash", "dualentry"]
     assert list(home) == ["tools/routelint.py"] and "make check" not in home and "make check" not in code
     plain, why = gate.plan("commit", checks("commit", also=()), R, "auto", resolve=lambda _s: SNAP, farm=FARM,
-                           paths=["src/main/a.c"], headers=[])
+                           paths=["src/main/a.c"], headers=[], entry=lambda _s: ENTRY_NOW)
     assert [h for h, _c in plain] == ["code"] and why.startswith("gate: route: code (")
 
 
@@ -611,3 +613,67 @@ def test_commitorder_and_commitgate_use_the_real_classifier(monkeypatch, path, p
         assert kept == [run] and notes == []
     # the neighbouring form: a full home make check at the same SHA proves it either way
     assert commitorder.proves_check({"kind": "submit", "rev": HEAD, "argv": ["/opt/mml/entry.sh", HEAD, "make", "check"]}, HEAD)
+
+
+# --- m7-gateroute1: the code job runs the gated revision's own code_entry.py ---
+REV_SNAP = (Path("/mjs/runs/mml-codesnap/" + R), "d" * 64, "revision")
+# a code_entry.py from before m7-gatecode1 (5b5ed505c6): its main() accepts only the revision's own snapshot folder
+ENTRY_OLD = """def main(argv):
+    rev, folder, digest, *command = argv
+    if folder != '/mjs/runs/mml-codesnap/' + rev or not re.fullmatch('[0-9a-f]{64}', digest):
+        raise ValueError('code-entry: invalid pinned snapshot')
+"""
+
+
+def routed(kind, found, entry):
+    seen = []
+
+    def read(sha):
+        seen.append(sha)
+        return entry
+    got, why = gate.plan(kind, checks(kind), R, "auto", resolve=lambda _sha: found, farm=FARM, paths=["src/main/a.c"],
+                         headers=[], entry=read)
+    return got, why, seen
+
+
+@pytest.mark.parametrize("kind", ["commit", "tip", "final"])
+def test_a_revision_whose_code_entry_predates_split_snapshots_goes_home(kind):
+    """MJS 261209-152534-ada8b1: a split snapshot at a revision without gatecode1 failed `invalid pinned snapshot` in 8 s."""
+    got, why, seen = routed(kind, SNAP, ENTRY_OLD)
+    assert [h for h, _c in got] == [None] and got[0][1] == checks(kind) and seen == [R]
+    assert why == f"gate: route: home ({R[:10]}'s code_entry.py predates split snapshots; merge mml1-1.0)"
+
+
+@pytest.mark.parametrize("kind", ["commit", "tip"])
+def test_an_old_code_entry_still_takes_its_own_revision_snapshot(kind):
+    got, why, _s = routed(kind, REV_SNAP, ENTRY_OLD)
+    assert [h for h, _c in got][-1] == "code" and "on the revision snapshot" in why
+
+
+@pytest.mark.parametrize("kind", ["commit", "tip", "final"])
+def test_a_code_entry_with_the_split_form_takes_the_split_snapshot_as_today(kind):
+    got, why, _s = routed(kind, SNAP, ENTRY_NOW)
+    assert [h for h, _c in got][-1] == "code" and "on the split snapshot" in why
+
+
+@pytest.mark.parametrize("found", [SNAP, REV_SNAP])
+@pytest.mark.parametrize("text", [None, ""])
+def test_a_missing_or_unreadable_code_entry_goes_home(found, text):
+    got, why, _s = routed("tip", found, text)
+    assert [h for h, _c in got] == [None] and why == f"gate: route: home ({R[:10]} has no readable tools/mjs/code_entry.py)"
+
+
+def test_the_static_forms_are_the_ones_code_entry_main_tests():
+    """A refactor of code_entry.py's folder test must update gate.ENTRY_FORMS, or every code gate would silently go home."""
+    for form in ("split", "revision"):
+        assert gate.ENTRY_FORMS[form] in ENTRY_NOW
+        assert gate.entry_refusal(R, form, lambda _s: ENTRY_NOW) is None
+    assert gate.entry_refusal(R, "revision", lambda _s: ENTRY_OLD) is None
+    assert gate.ENTRY_FORMS["split"] not in ENTRY_OLD
+
+
+def test_the_default_entry_reader_is_the_revision_in_git():
+    """At this checkout's HEAD the default reader (git show HEAD:tools/mjs/code_entry.py) accepts both forms; an unknown
+    revision reads nothing and refuses."""
+    assert gate.entry_refusal(HEAD, "split") is None
+    assert "has no readable" in gate.entry_refusal("f" * 40, "split")

@@ -32,6 +32,8 @@ is `git merge --no-ff mml1-1.0` by name (its own `branches.yaml` still says `mas
   at its own SHA is an acknowledged deviation: disclose it in the report; no squash, no fix round (orchestrator 2026-12-07 16:4x, subrec25fix1;
   SR7-Q1 squashes only runs red at their own SHA). `tools/commitgate.py` checks it (reportlint [H6]); the pre-commit hook `tools/commitorder.py`
   refuses a code commit until the previous code commit's `make check` was submitted with `tools/mjs/run.py REV -d` from this worktree.
+  A FINISHED RED gate on the previous code commit blocks the next code commit until a fix commit lands (directly on the red commit,
+  or declared with `MML_COMMITORDER_REPAIR=<red SHA>`; m7-commitred1).
   Its override `MML_COMMITORDER_SKIP=<reason>` is the orchestrator's alone: coders never set it (and never `--no-verify`).
 - [C1a] **Every job through MJS** (user 2026-12-02 16:5x), with a named exception list of two entries that run in the pane
   (SESSLOG-Q1, user 2026-12-07 22:0x; CLAIMEDIT-Q1, 12-08 00:0x): **1.** the report lint `tools/reportlint.py`; **2.** the claim-row
