@@ -843,7 +843,8 @@ void Stg_sprite_fx_init(StgRec *rec) {
     case 1:
         fx->f24 = 1;
         fx->f14 = 0x3D48000E;
-        k = rec->f0C; /* the signed byte f0C (StgRec, lb); StgFx types it u8 */
+        /* NEEDED: rec->f0C (StgRec, s8) in these three reads grows the body by 0x10 (m7-subrec120 743461cf21, red); kept raw */
+        k = *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */;
         fx->f08 = 2;
         fx->f09 = 1;
         fx->f22 = 0x40;
@@ -897,8 +898,8 @@ void Stg_sprite_fx_init(StgRec *rec) {
         PS1_RESIDUE(tab[14]);
         PS1_RESIDUE(tab[15]);
         /* the table index is the signed byte f0C, read twice like the asm */
-        fx->f24 = (u8)*(tab + rec->f0C);
-        fx->f0C = (tab + rec->f0C)[8];
+        fx->f24 = (u8)*(tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */);
+        fx->f0C = (tab + *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */)[8];
         fx->kind |= 0x20;
         return;
     case 4:
