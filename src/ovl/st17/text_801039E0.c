@@ -515,7 +515,7 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
     part->pos.z += part->vel_z;
     part->f1C = (u32)part->pos.x << 0x10;
     part->f20 = (u32)part->pos.y << 0x10;
-    *(u32 *)((u8 *)part + 0x24) = (u32)part->pos.z << 0x10; /* PS1-layout */
+    part->f24 = (u32)part->pos.z << 0x10;
 }
 
 /* The record handed to St17_step_part_velocity_moves, St17_run_part_velocity_script_0 and St17_run_part_velocity_script_1 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
