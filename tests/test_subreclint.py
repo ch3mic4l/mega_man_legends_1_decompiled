@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import subreclint  # noqa: E402
 
@@ -472,3 +474,87 @@ def test_a_store_over_an_undecidable_char_view_keeps_the_proving_load_waiver(tmp
     assert findings(repo, base, tip, {"st": [("sb", 1)], "ld": [("lbu", 1)]}) == []
     out = findings(repo, base, tip, {"st": [("sb", 1)], "ld": [("lb", 1)]})
     assert len(out) == 1 and "Rec.f1 +0x1 sb cast-sign: declared u8, replaced *(char *)((u8 *)r + 0x1) (signedness undecidable)" in out[0], out
+
+
+# --- retrotool28fix1: a write THROUGH a view local is no write TO it (review m7-retrotool28 r1 #1) ----------------------------------
+W_KEY = "WArea.key +0x4 sb cast-sign: declared s8, replaced w[4] (BASE u8): keep the access raw"
+W_F09 = "WArea.f09 +0x5 sb cast-sign: declared s8, replaced w[5] (BASE u8)"
+
+
+def _w_with(stmt):
+    return W_BASE.replace("u8 *w = (u8 *)r + 0x4;\n", "u8 *w = (u8 *)r + 0x4;\n\n    " + stmt + "\n")
+
+
+def test_reviewer_probe_deref_store_before_the_index_stores_keeps_both_findings(tmp_path):
+    # the review's probe exactly: `*w = 0;` before W_BASE's two indexed stores; the BASE tool printed `[]` (MJS 261209-204537-6d3b8b)
+    base_c = _w_with("*w = 0;")
+    func = subreclint.Func("sp", base_c[base_c.index("void sp"):], 1, None)
+    assert "w" in func.scalar_views and func.scalar_views["w"] == ("u8", 4), func.scalar_views
+    repo, base, tip = _w_repo(tmp_path, base_c, _w_tip("WArea"))
+    out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
+    assert len(out) == 2, out
+    assert any(W_KEY in x for x in out) and any(W_F09 in x for x in out), out
+
+
+def test_index_zero_store_before_the_index_stores_keeps_both_findings(tmp_path):
+    # neighbouring form the tool already supported: `w[0] = 0;` is a write through w too
+    repo, base, tip = _w_repo(tmp_path, _w_with("w[0] = 0;"), _w_tip("WArea"))
+    out = findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]})
+    assert len(out) == 2, out
+    assert any(W_KEY in x for x in out) and any(W_F09 in x for x in out), out
+
+
+
+
+@pytest.mark.parametrize("stmt", ["w = p;", "w += 2;", "w++;"])
+def test_real_reassignments_still_make_no_view(tmp_path, stmt):
+    base_c = _w_with(stmt)
+    func = subreclint.Func("sp", base_c[base_c.index("void sp"):], 1, None)
+    assert "w" not in func.scalar_views, func.scalar_views
+    repo, base, tip = _w_repo(tmp_path, base_c, _w_tip("WArea"))
+    assert findings(repo, base, tip, {"sp": [("sb", 8), ("sb", 9)]}) == []
+
+
+# Contract matrix of reassigned(): (statement after `u8 *w = (u8 *)r + 0x4;`, written TO w?)
+REASSIGN_MATRIX = [
+    ("", False),                         # declaration only
+    ("*w = 0;", False),                  # the review's probe: store through
+    ("*w += 1;", False),                 # compound store through
+    ("**w = 0;", False),                 # double deref
+    ("x = 1, *w = 0;", False),           # comma expression, then a store through
+    ("return *w = 0;", False),           # keyword before the unary `*`
+    ("w[0] = 0;", False),                # index store
+    ("w[i] = 0;", False),
+    ("*(w + 1) = 0;", False),            # pointer-arithmetic store through
+    ("w->f = 0;", False),                # member store through
+    ("(*w)++;", False),                  # increment of the pointee
+    ("++*w;", False),
+    ("g(&w[2]);", False),                # address of an element
+    ("if (*w == 0) g(0);", False),       # comparison, no write
+    ("w = p;", True),                    # real reassignments
+    ("w += 2;", True),
+    ("w -= 1;", True),
+    ("w <<= 1;", True),
+    ("w++;", True),
+    ("++w;", True),
+    ("w--;", True),
+    ("--w;", True),
+    ("*w++ = 0;", True),                 # store through AND post-increment: w walks
+    ("g(&w);", True),                    # address taken
+    ("*w = 0; w = p;", True),            # a store through does not hide a later reassignment
+]
+
+
+@pytest.mark.parametrize("stmt,expected", REASSIGN_MATRIX)
+def test_reassigned_contract_matrix(stmt, expected):
+    body = "void sp(WRec *r, u8 *p, s32 x) {\n    u8 *w = (u8 *)r + 0x4;\n\n    " + stmt + "\n}\n"
+    assert subreclint.reassigned(body, "w") is expected
+
+
+@pytest.mark.parametrize("decl,expected", [
+    ("u8 *a, *w = (u8 *)r + 0x4;\n    w = p;", True),    # a later declarator's `*` is the declaration, so `w = p` is the 2nd write
+    ("u8 *a, *w = (u8 *)r + 0x4;\n    *w = 0;", False),
+    ("u8 **w = 0;\n    *w = p;", False),                 # `u8 **w`: declarator; `*w = p` writes through
+])
+def test_reassigned_declarator_forms(decl, expected):
+    assert subreclint.reassigned("void sp(WRec *r, u8 *p) {\n    " + decl + "\n}\n", "w") is expected
