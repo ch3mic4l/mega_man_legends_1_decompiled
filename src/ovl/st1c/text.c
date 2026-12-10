@@ -135,11 +135,11 @@ void Museum_setup_upper_gallery(StgRec *ctl) {
         relic_index = 0;
         do {
             if (Sce_flag_test(relic_index + 0x38) != 0) {
-                u8 *display_bytes = Pool_take_classE0_object();
-                if (display_bytes != NULL) {
-                    display_bytes[2] = 0x22;   /* PS1-layout */
-                    display_bytes[0xC] = relic_index;    /* PS1-layout */
-                    display_bytes[0] = display_bytes[0] | 1;  /* PS1-layout */
+                StgRec *display = (StgRec *)Pool_take_classE0_object();
+                if (display != NULL) {
+                    display->f02 = 0x22;
+                    ((u8 *)display)[0xC] = relic_index; /* PS1-layout: a u8 store, StgRec f0C is s8 */
+                    display->f00 = display->f00 | 1;
                 }
             }
             relic_index += 1;
@@ -293,7 +293,7 @@ void Stg_near_actor_step(StgRec *actor) {
         PS1_FN(StgFn, St1c_near_actor_mode_handlers[actor->f09])(actor);
         if (!(actor->f0D & 0x20)) {
             ground_y = func_80048E6C((u8 *)actor);
-            *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
+            actor->pos.y = ground_y;
             actor->f20 = (u32)ground_y << 0x10;
         }
         anim = actor->anim_id;
@@ -1875,7 +1875,7 @@ void Museum_step_relic_display(ObjHdr *hdr) {
     case 0:
         display->f00 |= 6;
         display->f03 = Museum_relic_display_keys[display->f0C];
-        func_8002F9C4((u8 *)display, (u8 *)display + 3); /* PS1-layout */
+        func_8002F9C4((u8 *)display, &display->f03);
         relic_index = display->f0C;
         display->f40 = ((relic_index == 5) ? 0x02800000 : 0x800000) | 0x8080;
         display->f38.x = Museum_relic_display_x[display->f0C * 4];
