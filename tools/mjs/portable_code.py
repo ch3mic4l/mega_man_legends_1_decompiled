@@ -1,0 +1,509 @@
+#!/usr/bin/env python3
+"""Stage a gate's code half as a real `--portable` MJS job (m7-gatefarm2): only its own folder, no /mjs path, no image.
+
+A code half (tools/mjs/gate.py: a tip/final gate's code checks, or a commit gate's code-only `make check` parts) used to run in
+the MML image through tools/mjs/code_entry.py, which `git show`s itself from /mjs/repos/mml.git and reads the snapshot from
+/mjs/runs/mml-codesnap: house-only in practice (0 of 31 code halves on the farm on 2026-12-09). This module's preparation
+MJS job (`prepare`, m7-gatefarm2fix1: never on the submitting host) stages three `--input`s instead, and the job (tools/mjs/portable_code_entry.sh, then portable_code_entry.py) uses nothing else:
+
+* `code-<DIGEST>/` (per submission, named by DIGEST = sha256 of its SHA256SUMS): `entry.sh` and `entry.py` (REV's
+  committed tools/mjs/portable_code_entry.{sh,py}), `manifest.json` (REV, the command, the extra tip refs, each submodule's
+  pinned commit and tree id, the tool closure's tar hash, the snapshot's folder name and SHA256SUMS digest), `repo.bundle`
+  (`git bundle` of REV and the tips branchclash compares; git checks every object id when the job clones it) and one
+  `git archive` tar per pinned submodule (the job re-creates its tree and checks the tree id).
+* `code-tools-<SHA>/tools.tar` (cached by content; SHA = its sha256): the native tool closure. Python 3.14 (the venv's base
+  interpreter, its standard library without tests/Tk/curses/readline, and the venv's site-packages), ninja, make, git, cpp-12
+  or the MIPS cross cpp, configure.CPP's choice (driver and its cc1), the mipsel binutils, every shared library they load except
+  glibc's own, and the PS1 compilers `bin/gcc-*/`. Every ELF in it needs at most GLIBC_MAX (the farm's 2.39; checked here and
+  again in the job). Nothing under bin/ but the compilers is copied (never `bin/pcsx-redux`, the BIOS).
+* the verified code-only snapshot folder itself (tools/mjs/codesnap.py: its allow-list and TIM/VAG/SEQ scan keep pictures and
+  audio out; LOGO is never in one), copied by MJS like any input.
+
+Host C compilers (`gcc`/`cc` for `make pc-check` and host-compiling tests) are standard tools of the job's host: the entry
+prints `MJS GAP: portable code half needs standard X` and fails when one is missing (never a PASS without the check).
+"""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+GLIBC_MAX = (2, 39)  # the farm's glibc (MJS 261209-160146-9ad78c: functest-portable libc 2.39) and Ubuntu 24.04's
+# glibc's own libraries come from the job's host; everything else a bundled program loads is bundled
+SYSTEM_LIBS = re.compile(r"(?:ld-linux[^/]*|libc|libm|libpthread|libdl|librt|libresolv|libutil|libmvec)\.so[.0-9]*$")
+# stdlib parts the gate never uses whose native modules would pull X11/Tk/ncurses (libtinfo needs GLIBC 2.42 on this host)
+STDLIB_SKIP = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "__pycache__", "lib2to3"}
+DYNLOAD_SKIP = re.compile(r"^(?:_tkinter|readline|_curses|_curses_panel|_test\w*|xxlimited\w*|xxsubtype|_xxtestfuzz|_ctypes_test)"
+                          r"\.cpython-")
+BINUTILS = ("as", "ld", "objcopy", "objdump", "nm", "readelf", "ar", "strip", "size")
+PS1_COMPILERS = re.compile(r"gcc-[A-Za-z0-9_.-]+")
+STAGE = re.compile(r"code-([0-9a-f]{64})")
+TOOLS = re.compile(r"code-tools-([0-9a-f]{64})")
+SNAP = re.compile(r"[0-9a-f]{40}|split-[0-9a-f]{64}")
+ENTRY_FILES = ("tools/mjs/portable_code_entry.sh", "tools/mjs/portable_code_entry.py")
+LIMIT = 2 * 1024 ** 3  # the staged per-submission folder plus the tool closure (MJS refuses an input folder over 4 GiB)
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def cache_dir():
+    return Path(os.environ.get("MML_TMPDIR", Path.home() / ".cache/mml-tmp")) / "mjs-portable"
+
+
+def glibc_needed(path):
+    """The highest GLIBC_2.N symbol version the ELF at PATH needs, as a tuple ((0, 0) when none or not an ELF)."""
+    r = subprocess.run(["objdump", "-T", str(path)], capture_output=True, text=True)
+    found = [tuple(map(int, v.split("."))) for v in re.findall(r"\bGLIBC_(2\.[0-9]+)\b", r.stdout)]
+    return max(found, default=(0, 0))
+
+
+def is_elf(path):
+    with open(path, "rb") as f:
+        return f.read(4) == b"\x7fELF"
+
+
+def libraries(path):
+    """The non-glibc shared libraries the ELF at PATH loads (ldd's resolved paths), or ValueError when one is missing."""
+    r = subprocess.run(["ldd", str(path)], capture_output=True, text=True)
+    out = r.stdout + r.stderr
+    if "not found" in out:
+        raise ValueError(f"portable code: {path}: a shared library is missing on the preparing host: {out.strip()[:300]}")
+    return [Path(p) for p in re.findall(r"=>\s*(/\S+)\s+\(", out) if not SYSTEM_LIBS.search(Path(p).name)]
+
+
+def tool_sources(root=ROOT):
+    """{archive path: host path} of the closure: programs under bin/ or sys/ (gcc relocates cpp-12 by its own path), Python
+    under py/, the PS1 compilers under psx/."""
+    out = {}
+    for name in ("ninja", "make", "git"):
+        found = shutil.which(name)
+        if not found:
+            raise ValueError(f"portable code: the preparing host has no {name}")
+        out["bin/" + name] = Path(found).resolve()
+    # configure.CPP's choice: the MIPS cross cpp (the MML image has it), else the host cpp-12 (Ubuntu 26.04)
+    cpp_name = next((c for c in ("mipsel-linux-gnu-cpp", "cpp-12") if shutil.which(c)), None)
+    if not cpp_name:
+        raise ValueError("portable code: the preparing host has neither mipsel-linux-gnu-cpp nor cpp-12 (configure.CPP)")
+    cpp = shutil.which(cpp_name)
+    cc1 = Path(subprocess.check_output([cpp, "-print-prog-name=cc1"], text=True).strip())
+    if not cc1.is_absolute() or not cc1.is_file():
+        raise ValueError(f"portable code: {cpp_name} names no cc1")
+    # relocated layout: the driver finds cc1 relative to its own bindir (/usr/bin -> sys/usr/bin)
+    out["sys/usr/bin/" + cpp_name] = Path(cpp).resolve()
+    out["sys" + str(cc1)] = cc1.resolve()
+    for name in BINUTILS:
+        found = shutil.which("mipsel-linux-gnu-" + name)
+        if not found:
+            raise ValueError(f"portable code: the preparing host has no mipsel-linux-gnu-{name}")
+        out["bin/mipsel-linux-gnu-" + name] = Path(found).resolve()
+    venv = root / ".venv"
+    base = Path(os.path.realpath(venv / "bin" / "python3"))
+    home = base.parents[1]
+    ver = re.fullmatch(r"python(3\.[0-9]+)", base.name)
+    if not ver:
+        raise ValueError(f"portable code: the venv's interpreter {base} is not a pythonX.Y binary")
+    version = ver[1]
+    out["py/bin/python3"] = base
+    for lib in sorted((home / "lib").glob(f"libpython{version}.so*")):
+        out["lib/" + lib.name] = lib.resolve()
+    std = home / "lib" / f"python{version}"
+    for path in sorted(std.rglob("*")):
+        rel = path.relative_to(std)
+        if (rel.parts and rel.parts[0] in STDLIB_SKIP) or "__pycache__" in rel.parts or rel.parts[0].startswith("config-"):
+            continue
+        if rel.parts[0] == "lib-dynload" and DYNLOAD_SKIP.match(path.name):
+            continue
+        if path.is_file() and not path.is_symlink() and path.suffix != ".pyc":
+            out[f"py/lib/python{version}/{rel.as_posix()}"] = path
+    site = venv / "lib" / f"python{version}" / "site-packages"
+    for path in sorted(site.rglob("*")):
+        rel = path.relative_to(site)
+        if "__pycache__" in rel.parts or path.suffix == ".pyc" or not path.is_file() or path.is_symlink():
+            continue
+        out[f"py/lib/python{version}/site-packages/{rel.as_posix()}"] = path
+    for d in sorted((root / "bin").iterdir()):
+        if d.is_dir() and not d.is_symlink() and PS1_COMPILERS.fullmatch(d.name):
+            for path in sorted(d.rglob("*")):
+                if path.is_file() and not path.is_symlink():
+                    out[f"psx/{d.name}/{path.relative_to(d).as_posix()}"] = path
+    return out
+
+
+def close_libraries(files):
+    """Add every non-glibc library the closure's ELF files load (under lib/), and check each ELF's glibc need."""
+    need = (0, 0)
+    queue = [p for p in files.values() if is_elf(p)]
+    seen = set()
+    while queue:
+        path = queue.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        if path.name.endswith((".o", ".a")):
+            continue
+        v = glibc_needed(path)
+        if v > GLIBC_MAX:
+            raise ValueError(f"portable code: {path} needs GLIBC_{v[0]}.{v[1]} (> {GLIBC_MAX[0]}.{GLIBC_MAX[1]}, the farm's)")
+        need = max(need, v)
+        for lib in libraries(path):
+            real = lib.resolve()
+            # numpy and friends carry their own libraries beside them (RPATH $ORIGIN): those stay where they are
+            if any(real == p for p in files.values()):
+                continue
+            files.setdefault("lib/" + lib.name, real)
+            queue.append(real)
+    return need
+
+
+def fingerprint(files):
+    """Cheap identity of the closure's sources (path, size, mtime), to reuse a cached tools.tar without re-reading it."""
+    h = hashlib.sha256()
+    for name, path in sorted(files.items()):
+        st = path.stat()
+        h.update(f"{name}\0{path}\0{st.st_size}\0{st.st_mtime_ns}\n".encode())
+    return h.hexdigest()
+
+
+def write_tar(dest, files, extra=()):
+    """A deterministic tar (sorted, mtime 0, uid 0, mode 755/644) of FILES ({name: path}) and EXTRA ((name, bytes, mode))."""
+    with tarfile.open(dest, "w", format=tarfile.PAX_FORMAT) as archive:
+        items = [(n, None, p) for n, p in files.items()] + [(n, (b, m), None) for n, b, m in extra]
+        for name, inline, path in sorted(items, key=lambda i: i[0]):
+            if PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts:
+                raise ValueError("portable code: escaping closure path " + name)
+            member = tarfile.TarInfo(name)
+            member.mtime, member.uid, member.gid, member.uname, member.gname = 0, 0, 0, "", ""
+            if inline is not None:
+                body, mode = inline
+                member.size, member.mode = len(body), mode
+                archive.addfile(member, io.BytesIO(body))
+            else:
+                member.size = path.stat().st_size
+                member.mode = 0o755 if os.access(path, os.X_OK) else 0o644
+                with open(path, "rb") as f:
+                    archive.addfile(member, f)
+
+
+def tool_closure(root=ROOT, cache=None):
+    """(folder `code-tools-<sha>`, sha, glibc need): the cached closure, built once per change of its sources."""
+    cache = cache_dir() if cache is None else Path(cache)
+    cache.mkdir(parents=True, exist_ok=True)
+    files = tool_sources(root)
+    index = cache / ("code-tools-index-" + fingerprint(files) + ".json")
+    if index.is_file() and not index.is_symlink():
+        rec = json.loads(index.read_text())
+        folder = cache / ("code-tools-" + rec["sha256"])
+        if (folder / "tools.tar").is_file() and (folder / "tools.tar").stat().st_size == rec["size"]:
+            return folder, rec["sha256"], tuple(rec["glibc"])
+    need = close_libraries(files)
+    meta = json.dumps({"glibc": list(need), "files": sorted(files)}, indent=1).encode()
+    tmp = Path(tempfile.mkdtemp(prefix=".code-tools-", dir=cache))
+    try:
+        write_tar(tmp / "tools.tar", files, [("closure.json", meta, 0o644)])
+        digest = sha256_file(tmp / "tools.tar")
+        folder = cache / ("code-tools-" + digest)
+        if not folder.exists():
+            os.chmod(tmp, 0o755)
+            tmp.rename(folder)
+        size = (folder / "tools.tar").stat().st_size
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    atomic_write(index, (json.dumps({"sha256": digest, "size": size, "glibc": list(need)}) + "\n").encode())
+    return folder, digest, need
+
+
+def atomic_write(path, data):
+    """Write DATA to PATH by a temporary sibling and a rename (two preparation jobs may share the folder)."""
+    fd, tmp = tempfile.mkstemp(prefix="." + path.name + "-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def git(*args, cwd=ROOT, **kw):
+    return subprocess.check_output(["git", *map(str, args)], cwd=cwd, **kw)
+
+
+def pinned_submodules(root, rev, prefix=PurePosixPath()):
+    """[(path, commit, tree, checkout)] of every pinned submodule at REV, nested ones too (initialized checkouts only)."""
+    out = []
+    for line in git("ls-tree", "-r", rev, cwd=root, text=True).splitlines():
+        meta, path = line.split("\t", 1)
+        mode, _kind, sha = meta.split()
+        if mode != "160000":
+            continue
+        checkout = Path(root) / path
+        if not (checkout / ".git").exists():
+            raise ValueError(f"portable code: initialize pinned submodule first: {prefix / path}")
+        tree = git("rev-parse", sha + "^{tree}", cwd=checkout, text=True).strip()
+        out.append((str(prefix / path), sha, tree, checkout))
+        out += pinned_submodules(checkout, sha, prefix / path)
+    return out
+
+
+def check_layout(shas, root=ROOT):
+    """The tip layout rule of the publication guard (run.published) for every SHA that leaves home in the bundle."""
+    for sha in shas:
+        subprocess.run([sys.executable, str(root / "tools/check_hygiene.py"), "--pre-push"], cwd=root,
+                       input=f"{sha} {sha} refs/heads/mjs-portable {sha}\n", text=True, check=True)
+
+
+def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, cache=None):
+    """(staged folder, DIGEST, tools folder, tools sha): the per-submission folder for a code half of COMMAND at SHA."""
+    if not re.fullmatch(r"[0-9a-f]{40}", sha) or not SNAP.fullmatch(Path(snapshot).name):
+        raise ValueError("portable code: expected a full revision and a snapshot folder")
+    refs = sorted(dict.fromkeys(r for r in refs if r != sha))
+    if any(not re.fullmatch(r"[0-9a-f]{40}", r) for r in refs):
+        raise ValueError("portable code: --code-ref takes full SHAs")
+    cache = cache_dir() if cache is None else Path(cache)
+    tools, tools_sha, need = tool_closure(root, cache)
+    subs = pinned_submodules(root, sha)
+    check_layout([sha, *refs], root)
+    entry = {name: git("show", f"{sha}:{name}", cwd=root) for name in ENTRY_FILES}
+    manifest = {"format": 1, "rev": sha, "refs": refs, "command": list(command),
+                "submodules": [{"path": p, "commit": c, "tree": t} for p, c, t, _ in subs],
+                "tools": {"sha256": tools_sha, "folder": tools.name, "glibc": list(need)},
+                "snapshot": {"folder": Path(snapshot).name, "digest": snap_digest, "kind": snap_kind},
+                "entry": {name: sha256(body) for name, body in entry.items()}}
+    mbytes = (json.dumps(manifest, sort_keys=True, indent=1) + "\n").encode()
+    small = {"manifest.json": mbytes, "entry.sh": entry[ENTRY_FILES[0]], "entry.py": entry[ENTRY_FILES[1]]}
+    sums = "".join(f"{sha256(body)}  {name}\n" for name, body in sorted(small.items())).encode()
+    digest = sha256(sums)
+    dest = cache / ("code-" + digest)
+    if dest.is_dir() and (dest / "SHA256SUMS").is_file() and (dest / "SHA256SUMS").read_bytes() == sums \
+            and (dest / "repo.bundle").is_file():
+        return dest, digest, tools, tools_sha  # the same submission again (same key, same job)
+    tmp = Path(tempfile.mkdtemp(prefix=".code-", dir=cache))
+    try:
+        for name, body in small.items():
+            (tmp / name).write_bytes(body)
+        (tmp / "SHA256SUMS").write_bytes(sums)
+        heads = [f"{sha}:refs/heads/mjs-rev"] + [f"{r}:refs/heads/mjs-tip-{i}" for i, r in enumerate(refs)]
+        # `git bundle create` takes rev-list arguments; temporary refs name the tips (a bare SHA gives no ref in the bundle)
+        tag = "refs/mjs-portable/" + digest[:16]
+        try:
+            for i, h in enumerate(heads):
+                git("update-ref", f"{tag}/{i}", h.split(":", 1)[0], cwd=root)
+            subprocess.run(["git", "bundle", "create", "-q", str(tmp / "repo.bundle"),
+                            *[f"{tag}/{i}" for i in range(len(heads))]], cwd=root, check=True)
+        finally:
+            for i in range(len(heads)):
+                subprocess.run(["git", "update-ref", "-d", f"{tag}/{i}"], cwd=root, stderr=subprocess.DEVNULL)
+        for path, commit, _tree, checkout in subs:
+            name = "sub-" + path.replace("/", "--") + ".tar"
+            with open(tmp / name, "wb") as f:
+                subprocess.run(["git", "archive", "--format=tar", commit], cwd=checkout, stdout=f, check=True)
+        total = sum(p.stat().st_size for p in tmp.iterdir()) + (tools / "tools.tar").stat().st_size
+        if total > LIMIT:
+            raise ValueError(f"portable code: staged inputs of {total} bytes exceed {LIMIT}")
+        os.chmod(tmp, 0o755)
+        if dest.exists():
+            shutil.rmtree(dest)
+        tmp.rename(dest)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return dest, digest, tools, tools_sha
+
+
+def job_argv(staged, digest, tools, snapshot, command):
+    """The job's command: names only its own inputs (by base name; MJS copies each into the job's folder)."""
+    return ["sh", f"{Path(staged).name}/entry.sh", Path(staged).name, digest, Path(tools).name, Path(snapshot).name,
+            *command]
+
+
+def parse_argv(argv):
+    """(staged name, DIGEST, tools name, snapshot name, command) when ARGV has job_argv's shape, else None."""
+    if (not isinstance(argv, list) or len(argv) < 7 or not all(isinstance(a, str) for a in argv) or argv[0] != "sh"):
+        return None
+    m = STAGE.fullmatch(argv[2])
+    if not m or m[1] != argv[3] or argv[1] != argv[2] + "/entry.sh" or not TOOLS.fullmatch(argv[4]) \
+            or not SNAP.fullmatch(argv[5]):
+        return None
+    return argv[2], argv[3], argv[4], argv[5], argv[6:]
+
+
+# --- the preparation job (m7-gatefarm2fix1, review finding 1: no staging, closure scan or hygiene check on the submitting host) ---
+# run.py submits `portable_code.py prepare` as ONE code-only MJS job at the committed revision (tools/mjs/code_entry.py: REV's
+# checkout with its pinned submodules, the image's tools, the PS1 compilers, no disc), keyed by prep_key: the same revision, tips,
+# command, snapshot and image are a key hit (MJS returns the finished job), never a second run. The job runs the publication
+# guard's tip layout rule (check_layout), builds or reuses the tool closure, writes the per-submission folder and its record
+# PREP_BASE/prep/<key>.json; it never submits a job. The host waits on it, then collect() reads only that record and the names
+# and sizes of what it lists (a missing or mismatched artifact is an `MJS GAP:` failure, nothing submitted).
+PREP_BASE = Path("/mjs/runs/mml-codeprep")
+PREP_FORMAT = 1
+KEY = re.compile(r"mml-codeprep-[0-9a-f]{12}-[0-9a-f]{20}")
+
+
+class PrepGap(Exception):
+    """The preparation job's result is missing or does not match the submission (the message is the `MJS GAP:` line)."""
+
+
+def prep_base():
+    return Path(os.environ.get("MML_CODEPREP_DIR") or PREP_BASE)
+
+
+def norm_refs(sha, refs):
+    return sorted(dict.fromkeys(r for r in refs if r != sha))
+
+
+def prep_key(sha, refs, command, snapshot, snap_digest, image):
+    """The preparation job's MJS --key: REV, the tips, the command, the snapshot and the image (whose tools form the closure)."""
+    body = json.dumps([PREP_FORMAT, sha, norm_refs(sha, refs), list(command), Path(snapshot).name, snap_digest, image])
+    return f"mml-codeprep-{sha[:12]}-{sha256(body.encode())[:20]}"
+
+
+def prep_command(key, sha, refs, snapshot, snap_digest, snap_kind, command):
+    """The command the preparation job runs in REV's checkout (code_entry.py's cwd)."""
+    return [".venv/bin/python", "tools/mjs/portable_code.py", "prepare", "--key", key, "--rev", sha,
+            *(a for r in norm_refs(sha, refs) for a in ("--ref", r)), "--snapshot", str(snapshot),
+            "--snap-digest", snap_digest, "--snap-kind", snap_kind, "--", *command]
+
+
+def record_path(key, base=None):
+    return (prep_base() if base is None else Path(base)) / "prep" / (key + ".json")
+
+
+def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, root=ROOT, base=None):
+    """In the preparation job: fetch the tips, stage (layout rule, closure, bundle, submodule archives) under BASE and write
+    the record. Safe to rerun: every output is content-named and written by rename."""
+    if not KEY.fullmatch(key):
+        raise ValueError("portable code: invalid preparation key " + key)
+    base = prep_base() if base is None else Path(base)
+    (base / "prep").mkdir(parents=True, exist_ok=True)
+    refs = norm_refs(sha, refs)
+    for r in refs:
+        if subprocess.run(["git", "cat-file", "-e", r + "^{commit}"], cwd=root, stderr=subprocess.DEVNULL).returncode:
+            git("fetch", "-q", "origin", r, cwd=root)
+    staged, digest, tools, tools_sha = stage(sha, command, snapshot, snap_digest, snap_kind, refs, root, base)
+    record = {"format": PREP_FORMAT, "key": key, "rev": sha, "refs": refs, "command": list(command),
+              "snapshot": Path(snapshot).name, "staged": staged.name, "digest": digest, "tools": tools.name,
+              "tools_sha256": tools_sha, "tools_size": (tools / "tools.tar").stat().st_size, "staged_size": total_size(staged)}
+    atomic_write(record_path(key, base), (json.dumps(record, sort_keys=True, indent=1) + "\n").encode())
+    print(f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} "
+          f"bytes={record['staged_size'] + record['tools_size']}", flush=True)
+    return record
+
+
+def collect(key, sha, refs, command, snapshot, base=None):
+    """On the host, after the preparation job ended: (staged folder, DIGEST, tools folder, record), or PrepGap. Reads the record,
+    the per-submission SHA256SUMS (a few hundred bytes) and file names and sizes; nothing is built, hashed in bulk or checked."""
+    base = prep_base() if base is None else Path(base)
+    path = record_path(key, base)
+    gap = f"MJS GAP: portable code preparation {key}: "
+    if not path.is_file() or path.is_symlink():
+        raise PrepGap(gap + f"its record {path} is missing (the preparation job wrote none); nothing submitted")
+    try:
+        rec = json.loads(path.read_text())
+    except ValueError:
+        raise PrepGap(gap + f"its record {path} is not JSON; nothing submitted") from None
+    want = {"format": PREP_FORMAT, "key": key, "rev": sha, "refs": norm_refs(sha, refs), "command": list(command),
+            "snapshot": Path(snapshot).name}
+    if not isinstance(rec, dict) or any(rec.get(k) != v for k, v in want.items()):
+        raise PrepGap(gap + "its record is for another submission (revision, tips, command or snapshot); nothing submitted")
+    digest, tools_sha = rec.get("digest"), rec.get("tools_sha256")
+    if not (isinstance(digest, str) and isinstance(tools_sha, str) and rec.get("staged") == "code-" + digest
+            and STAGE.fullmatch(rec["staged"]) and rec.get("tools") == "code-tools-" + tools_sha and TOOLS.fullmatch(rec["tools"])):
+        raise PrepGap(gap + "its record names no valid staged folder or tool closure; nothing submitted")
+    staged, tools = base / rec["staged"], base / rec["tools"]
+    sums = staged / "SHA256SUMS"
+    if staged.is_symlink() or not sums.is_file() or sha256(sums.read_bytes()) != digest:
+        raise PrepGap(gap + f"staged folder {staged} is missing or does not match its DIGEST; nothing submitted")
+    if not (staged / "repo.bundle").is_file() or not (staged / "manifest.json").is_file():
+        raise PrepGap(gap + f"staged folder {staged} lacks repo.bundle or manifest.json; nothing submitted")
+    tar = tools / "tools.tar"
+    if tools.is_symlink() or not tar.is_file() or tar.stat().st_size != rec.get("tools_size"):
+        raise PrepGap(gap + f"tool closure {tar} is missing or not the size the job recorded; nothing submitted")
+    return staged, digest, tools, rec
+
+
+def total_size(*folders):
+    return sum(p.stat().st_size for f in folders for p in Path(f).rglob("*") if p.is_file())
+
+
+def options(values):
+    """The scheduler options a portable code half may carry: -d, -c, -m, -t, -n, --key and --priority, each once (exact
+    spellings). No --portable/--input (added here), image, host, env, dir, post-command or schedule escape."""
+    flags = {"-d", "--detach"}
+    pairs = {"-c": "cpu", "--cpus": "cpu", "-m": "memory", "--mem": "memory", "-t": "time", "--timeout": "time",
+             "-n": "name", "--name": "name", "--key": "key", "--priority": "priority"}
+    result, seen, i = [], set(), 0
+    while i < len(values):
+        value = values[i]
+        if value in flags:
+            result.append(value)
+            i += 1
+            continue
+        if value not in pairs or i + 1 == len(values):
+            raise ValueError("unsupported portable code-half scheduler option: " + value)
+        field, arg = pairs[value], values[i + 1]
+        if field in seen:
+            raise ValueError("duplicate portable code-half scheduler option: " + field)
+        seen.add(field)
+        if field == "cpu" and (not arg.isdigit() or not 1 <= int(arg) <= 16):
+            raise ValueError("portable code-half cpus must be 1..16")
+        if field == "memory":
+            m = re.fullmatch(r"([1-9][0-9]*)([KMG])", arg)
+            if not m or int(m[1]) * 1024 ** ("KMG".index(m[2]) + 1) > 16 * 1024 ** 3:
+                raise ValueError("portable code-half memory must be at most 16G (the farm's per-job limit; K/M/G units)")
+        if field == "time" and not re.fullmatch(r"[1-9][0-9]*[smh]?", arg):
+            raise ValueError("invalid portable code-half timeout")
+        if field in {"key", "name"} and not re.fullmatch(r"[A-Za-z0-9_.-]+", arg):
+            raise ValueError("invalid portable code-half " + field)
+        if field == "priority" and not re.fullmatch(r"-?[0-9]+", arg):
+            raise ValueError("invalid portable code-half priority")
+        result.extend([value, arg])
+        i += 2
+    if not {"cpu", "memory", "time", "key"} <= seen:
+        raise ValueError("portable code-half submits require -c, -m, -t and --key")
+    return result
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(description="the portable code half's preparation job (run.py submits it; never run it by hand)")
+    sub = ap.add_subparsers(dest="verb", required=True)
+    p = sub.add_parser("prepare")
+    p.add_argument("--key", required=True)
+    p.add_argument("--rev", required=True)
+    p.add_argument("--ref", action="append", default=[])
+    p.add_argument("--snapshot", required=True)
+    p.add_argument("--snap-digest", required=True)
+    p.add_argument("--snap-kind", required=True)
+    p.add_argument("command", nargs=argparse.REMAINDER)
+    a = ap.parse_args(argv)
+    command = a.command[1:] if a.command[:1] == ["--"] else a.command
+    if not command:
+        ap.error("prepare needs -- CMD...")
+    prepare(a.key, a.rev, a.ref, command, a.snapshot, a.snap_digest, a.snap_kind)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"portable-code-prep: {error}", file=sys.stderr)
+        sys.exit(2)

@@ -335,6 +335,13 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subrec150 r1: `docs/claims.md` (own row), `src/ovl/st1c/text.c` (MATCHING bodies only), `docs/naming/st1c.md` (one new section at its end) | released 2026-12-10 (done; local test: lane tip (orchestrator)) |
 | lane3 | m7-subrec155 r1: m7-subrec155 r1: src/ovl/st06/text_8010FF90.c (MATCHING bodies), docs/naming/st06.md (one new section at its end) | released |
 | lane3 | m7-retrotool29 r1: tools/mjs/gate.py, tests/test_mjs_gate.py, tools/reportlint.py, tests/test_reportlint*.py (+ fixtures tests/fixtures/reportlint*), tools/claimslint.py, tests/test_claimslint*.py, docs/commands/*.md, docs/mjs.md (brief staging in gate jobs; interleaved-task attribution in [X1]/claimslint) | released: done; local test: lane tip (orchestrator) |
+| swfix | m7-subrec118 r1: `docs/claims.md` (own row), `src/ovl/st17/text_80105A0C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `2d7815adac`), `docs/naming/st17.md` (one new section at its end) | released |
+| lane4 | m7-gatexp1 r1: tools/mjs/gate.py, tests/test_mjs_gate.py, tests/test_gatecode.py, tools/lint_accepted.py, tools/devicelint.py, tools/fakematch.py, config/lint_accepted.yaml, tests/test_lint_accepted.py, tests/test_devicelint.py, docs/commands/lints.md, docs/commands/mjs.md, docs/commands.md, docs/mjs.md | released |
+| lane4 | m7-gatefarm2 r1: m7-gatefarm2-r1 (portable code half): tools/mjs/gate.py, tools/mjs/run.py, tools/mjs/code_entry.py, tools/mjs/codesnap.py, tools/mjs/portable_code.py, tools/mjs/portable_code_entry.py, tools/mjs/portable_code_entry.sh, tools/commitgate.py, tools/commitorder.py, tests/test_gatecode.py, tests/test_gate_pytest_farm.py, tests/test_codesnap.py, tests/test_gate_portable.py, docs/mjs.md, docs/commands/; released | released |
+| lane4 | m7-gatexp1fix1 r1: m7-gatexp1fix1-r1: tools/mjs/gate.py, tests/test_mjs_gate.py, docs/mjs.md, docs/commands/mjs.md | released |
+| lane4 | m7-gatefarm2fix1 r1: m7-gatefarm2fix1-r1 (portable code half fix round: MJS preparation job, bootstrap preflight): tools/mjs/portable_code.py, tools/mjs/portable_code_entry.sh, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, docs/commands.md, docs/claims.md | released |
+| lane4 | m7-subrec123 r1: src/ovl/st17/text_80109334.c (MATCHING bodies only, sub-record typing first pass), docs/naming/st17.md (one new section at its end) | released |
+| lane4 | m7-gatefarm2fix2 r1: m7-gatefarm2fix2-r1 (fix round: no host-side hygiene in the preparation submit): tools/mjs/run.py, tests/test_mjs_submit.py, tests/test_gate_portable.py, docs/mjs.md, docs/claims.md | released |
 
 ## Coordination point: `game_80037534.c`
 
