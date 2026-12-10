@@ -471,10 +471,11 @@ No new types or fields; no renames. Existing shared types reused, each at the of
 |---|---|---|---|
 | `Stg_cue_player_idle`, `Stg_cue_player_walk_neg_z_30_ticks`, `Stg_cue_player_walk_pos_z`, `Stg_cue_player_clear_script_bytes` | player work +0x448, +0x430, +0x168, +0x169 | `PL_WORK.f448` (`u8`), `PL_WORK.savedFix.z` (`s32`), `PL_WORK.f168`/`f169` (`u8`) through `((PL_WORK *)rec)`, as the st0b copies (`text_80116A88.c`) | `sb`; `lw`/`sw` |
 | `Stg_hopper_hop_back` | tail +0x08 | `StgTail348.f8` (`s16`; was `((StgSubTail *)sub)->f8`, the same `s16`) | `sh` |
-| `Stg_near_mode1_wait`, `Stg_near_mode2_wait`, `Stg_wander_wait` | record +0x350, +0x0A | `StgRec.f350` (`s16`), `StgRec.state` (`u8`) | `lh`/`sh`; `sb` |
 | `St0c_spawn_area_record_and_swap_tile_node` | spawned record +0x06 | `StgRec.f06` (`u8`; the spawned record cast once, as st1a and st04 cast `Scene_spawn_record`'s result) | `lbu`/`sb` |
 
-Kept raw and tagged (29 lines at the tip): the base casts of the 0x348 tail to its shared views (`StgTail348`, `StgSubTail`,
+Kept raw and tagged (35 lines at the tip): the countdowns of `Stg_near_mode1_wait`, `Stg_near_mode2_wait` and `Stg_wander_wait` (the object
+decrements the halfword +0x350 with `lhu`, while `StgRec.f350` is `s16`: signedness lesson; subreclint found it, the bodies went back to
+BASE); the base casts of the 0x348 tail to its shared views (`StgTail348`, `StgSubTail`,
 `StgDamageTail`, `StgSubHit`, `StgSub348`, `StgEffectStepTail`, file-local `StgSubBox`: views wider than `StgRec.sub`, extent
 lesson); owner extents passed to callees (`Chase_init` +0x36C, `func_80031F84` tail +0x1C twice); the `D_80098844` descriptor byte
 +0x19 (cross-overlay record); the word +0x35C/tail +0x14 of `Stg_actor_shadow_take_hit` (`StgRec` and `StgDamageTail` declare `s16`
