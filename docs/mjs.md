@@ -80,6 +80,11 @@ When a mirror already contains the commit, the helper creates the private ref wi
 skipping the push and its ref advertisement. A project commit that arrived as an ancestor still has to
 pass the pre-push guard's tip-layout rules before it can become a job's tip. A commit missing from the
 mirror goes through a normal push, including the project's full pre-push hygiene check for new history.
+The portable code half's preparation submit (`run.py --code-portable`, `prep_submit`) is the one exception
+to the host-side tip-layout check: it publishes with `audit=False`, and its keyed preparation job runs the
+same rule for REV and every tip (`portable_code.stage` -> `check_layout`) before anything is staged, so the
+submitting host only publishes and submits (m7-gatefarm2fix2). A missing commit is still a real push with
+its pre-push hook.
 
 ## Reviewer verdict files
 

@@ -33,17 +33,19 @@ def image_tag():
     return 'localhost/mml-job:' + digest.hexdigest()[:16]
 
 
-def published(source, target, sha, ref):
-    """True when the mirror TARGET already holds every object of SHA: then the tip layout rule is checked (main repository) and
-    this submission's private REF points at SHA, without a push. False (nothing changed) when anything is missing. Needs no
-    submit lock: rev-list only reads, and update-ref writes only this submission's own new ref."""
+def published(source, target, sha, ref, audit=True):
+    """True when the mirror TARGET already holds every object of SHA: then the tip layout rule is checked (main repository;
+    only when AUDIT) and this submission's private REF points at SHA, without a push. False (nothing changed) when anything is
+    missing. Needs no submit lock: rev-list only reads, and update-ref writes only this submission's own new ref. AUDIT=False
+    is for a caller whose keyed MJS job runs the same layout rule itself (`prep_submit`: portable_code.stage -> check_layout),
+    so the submitting host only publishes (m7-gatefarm2fix2); a real push still runs the git pre-push hook either way."""
     if not target.exists():
         return False
     # rev-list checks the commit, its trees, blobs and parents up to any shallow boundary.
     if subprocess.run(['git', '--git-dir', str(target), 'rev-list', '--objects', '--quiet', sha, '--'],
                       stderr=subprocess.DEVNULL).returncode != 0:
         return False
-    if source == ROOT:
+    if audit and source == ROOT:
         # Even an already-checked historical object can have a forbidden *tip* layout.
         # An empty commit range asks the existing guard to check precisely this tree.
         subprocess.run([sys.executable, ROOT / 'tools/check_hygiene.py', '--pre-push'], cwd=source,
@@ -52,26 +54,27 @@ def published(source, target, sha, ref):
     return True
 
 
-def publish_all(items, ref):
+def publish_all(items, ref, audit=True):
     """Publish each (source, target, sha) of ITEMS (the pinned submodules first, the main repository last) under REF. Each is
     first tested OUTSIDE the submit lock (`published`); the lock is taken only when one needs a real push, and `publish` tests
     again inside it, so two racing submitters push once and neither skips a needed push. Returns the number pushed or repaired
-    under the lock. Before m7-slmjs2 the lock covered every test too: 260 submits waited on it, 8.8 h in all (slmjs1)."""
-    missing = [item for item in items if not published(*item, ref)]
+    under the lock. Before m7-slmjs2 the lock covered every test too: 260 submits waited on it, 8.8 h in all (slmjs1). AUDIT
+    as in `published`."""
+    missing = [item for item in items if not published(*item, ref, audit)]
     if missing:
         with submit_lock(SHARE):
             for item in missing:
-                publish(*item, ref)
+                publish(*item, ref, audit)
     return len(missing)
 
 
-def publish(source, target, sha, ref):
+def publish(source, target, sha, ref, audit=True):
     """Make TARGET hold SHA under REF: nothing to push when `published` finds it (also the re-test under the lock), else a push
     of REF (and a refetch when the mirror's copy is damaged). The caller holds the submit lock (`publish_all`)."""
     target.parent.mkdir(parents=True, exist_ok=True)
     mirror = ['git', '--git-dir', str(target)]
     check_objects = [*mirror, 'rev-list', '--objects', '--quiet', sha, '--']
-    if published(source, target, sha, ref):
+    if published(source, target, sha, ref, audit):
         return
     incomplete = False
     if target.exists():
@@ -384,15 +387,18 @@ def code_portable_submit(rev, options, command, refs, dry_run):
 
 
 def prep_submit(sha, refs, command, found, key, priority=()):
-    """Publish REV and the tips (the mirror the job clones; the share's publication guard as for every run.py job) and submit
-    the preparation job by KEY (MJS returns the existing job for a known key). Returns its job ID, or None with an MJS GAP line."""
+    """Publish REV and the tips (the mirror the job clones) and submit the preparation job by KEY (MJS returns the existing job
+    for a known key). Returns its job ID, or None with an MJS GAP line. The host only publishes: a revision the mirror already
+    holds gets its ref with no host-side hygiene run (audit=False); the tip layout rule for REV and every tip runs inside the
+    keyed preparation job (portable_code.stage -> check_layout), and nothing leaves home unless that job passed. A missing
+    revision is a real `git push`, so the git pre-push hook still runs (m7-gatefarm2fix2)."""
     folder, digest, kind_of = found
     blob = subprocess.check_output(['git', 'show', f'{sha}:requirements.txt'], cwd=ROOT)
     if blob != (ROOT / 'requirements.txt').read_bytes():
         raise ValueError('requirements.txt differs at REV; use the helper/image with matching dependency pins')
-    publish_all([*submodules(ROOT, sha, Path()), (ROOT, SHARE / 'mml.git', sha)], 'refs/mjs/' + uuid.uuid4().hex)
+    publish_all([*submodules(ROOT, sha, Path()), (ROOT, SHARE / 'mml.git', sha)], 'refs/mjs/' + uuid.uuid4().hex, audit=False)
     for r in portable_code.norm_refs(sha, refs):
-        publish_all([(ROOT, SHARE / 'mml.git', r)], 'refs/mjs/' + uuid.uuid4().hex)
+        publish_all([(ROOT, SHARE / 'mml.git', r)], 'refs/mjs/' + uuid.uuid4().hex, audit=False)
     entry = code_entry.bootstrap(sha, folder, digest,
                                  portable_code.prep_command(key, sha, refs, folder, digest, kind_of, command))
     extra = ['--priority', priority[0]] if priority else []
