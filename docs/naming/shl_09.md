@@ -48,3 +48,12 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | --- | --- | --- | --- |
 | `shl_09 D_800D96F8` | `Shl09_collision_bounds` | data | `Shl09_initialize_attached_effect` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. `Shl09_initialize_flying_effect` installs the same bounds. |
 | `shl_09 D_800D979C` | `Shl09_first_attachment_xz_scale` | data | Four-byte X/Z scale in row 0 of `Shl09_attachment_scales[8]`. `Shl09_update_attachment_matrix` reads row +4 with an eight-byte stride and adds 0x1000 for both X and Z. The linked fragment from this member through row 7 is 60 bytes. |
+
+### m7-subrec135 r1 (sub-record typing, first pass on `text.c`)
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_09 Shl09MatrixRec.matrix` (+0x8C) | `matrix` (file-local `Shl09MatrixRec`, already at BASE; typedef moved above its first user) | field (MATRIX) | Readers: `Shl09_initialize_flying_effect` (RotMatrixYXZ / ScaleMatrix build it), `Shl09_fade_flying_effect` (the shade step reads it through its `matrix` local); bytes identical. |
+| `shl_09 StgRec +0xC8` | shared `StgHitC4.f4.w` (`include/ovl/stgrec.h`, unchanged) | field (u32, sw) | `Shl09_initialize_attached_effect` and `Shl09_initialize_flying_effect` clear the hit mask word through the shared view (cast tagged PS1-layout, as the header asks). |
+
+Kept raw and tagged: the player's signed byte +0x53C in `Shl09_register_forward_span` (the typed `PL_WORK.f4F4.attachment_level` read was withdrawn: subreclint could not tie the folded `D_800B51B0+0x53C` address to the field) and in `Shl09_register_flying_collision` (lbu read sign-extended at the index: sign differs); the `Nearobj_append_pair` position arguments +0x14/+0x2C/+0xC4 (owner extents passed to a callee); +0x44 passed to `Shl09_calculate_forward_step` (owner extent); the FAKEMATCH, FUNCTIONAL and INCLUDE_ASM bodies untouched.
