@@ -351,7 +351,7 @@ void Stg_actor_hops_back(StgRec *rec) {
         rec->vel_x = -0x10;
         ((StgGrp328 *)grp)->f04 = St1a_backward_hop_steps[0];
         flags = *(u16 *)grp;
-        ((StgGrp328 *)grp)->f08 = 0;
+        *(s16 *)(grp + 8) = 0; /* PS1-layout */
         *(u16 *)grp = flags & 0xFFF7;
         if (rec->f6E <= 0) {
             *(u16 *)grp = flags & 0xFFF3;
