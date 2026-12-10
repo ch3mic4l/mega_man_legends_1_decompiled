@@ -153,4 +153,5 @@ def test_shell_entry_names_no_outside_path_and_gaps_on_missing_tools():
     assert "/mjs" not in code and "/opt/mml" not in code and "disks" not in code
     assert 'gap() { echo "MJS GAP: portable code half needs standard $1"' in code and "exit 2" in code
     entry = (ROOT / "tools/mjs/portable_code_entry.py").read_text()
-    assert "/mjs/" not in entry.replace("/mjs/jobs", "") and "make extract" not in entry
+    # repo-relative names such as tools/mjs/codesnap.py are files of the staged checkout, not host paths
+    assert "/mjs/" not in entry.replace("tools/mjs/", "") and "make extract" not in entry
