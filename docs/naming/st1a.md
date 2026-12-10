@@ -1493,7 +1493,6 @@ replace raw accesses of the same offset, width and signedness:
   `(u8 *)rec + 0x1C` and `+ 0x34`.
 - `StgGrp328.f04` (`s16`, +0x04 of the +0x328 group) in `Stg_actor_hops_back`:
   five `sh` stores and the `lh` read of state 1 (was `*(s16 *)(grp + 4)`).
-- `StgGrp328.f08` (`s16`, +0x08): one `sh` store (was `*(s16 *)(grp + 8)`).
 - `StgGrp328.f48` (`s32`, +0x48): the `sw` store of func_8004B414's mask and
   its `lw` read (was `*(s32 *)(grp + 0x48)`).
 - `StgGrp328.f44` (`s16`, +0x44): the read added to `f56` in state 3 (was
@@ -1504,7 +1503,9 @@ replace raw accesses of the same offset, width and signedness:
 `Stg_actor_hops_back` keeps its `u8 *grp` base (derived from the record, not
 from a member) and casts it per access.
 
-Kept raw and tagged (53 lines): the +0x350 countdown of the three wait steps
+Kept raw and tagged (54 lines): the group's +0x08 `s16` store of `Stg_actor_hops_back`
+(typed through `StgGrp328.f08` in `35bf9350f8`, put back raw: subreclint finds no
+load or store at offset 8 in the function's object code, so the member is unproven there); the +0x350 countdown of the three wait steps
 (the `s16` view decrements through `lhu`/`sh`; `StgRec.f350` is `s16`; the st05
 and st11 copies keep the same form, m7-subrec121 and m7-subrec130); the `u16`
 views of the group's +0x04 counter in `Stg_actor_hops_back` (`lhu`;
