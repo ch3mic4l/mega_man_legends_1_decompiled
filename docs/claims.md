@@ -264,6 +264,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec62fix1 r1: `docs/claims.md` (own row), `src/ovl/st14/text_801011D4.c` (Stg_actor_frame_update and Stg_actor_mode_update: the mixed-sign group +8 / +0xA / +0x38 accesses back to raw, tagged forms; fix round of m7-subrec62 r1, BASE `9ad0f2c463`), `docs/naming/st14.md` (the m7-subrec62 section); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec67fix1 r1: src/ovl/st17/text_8010C36C.c | released |
 | lane4 | m7-gatefarm2 r1: m7-gatefarm2-r1 (portable code half): tools/mjs/gate.py, tools/mjs/run.py, tools/mjs/code_entry.py, tools/mjs/codesnap.py, tools/mjs/portable_code.py, tools/mjs/portable_code_entry.py, tools/mjs/portable_code_entry.sh, tools/commitgate.py, tools/commitorder.py, tests/test_gatecode.py, tests/test_gate_pytest_farm.py, tests/test_codesnap.py, tests/test_gate_portable.py, docs/mjs.md, docs/commands/; released | released |
+| lane4 | m7-gatexp1fix1 r1: m7-gatexp1fix1-r1: tools/mjs/gate.py, tests/test_mjs_gate.py, docs/mjs.md, docs/commands/mjs.md | live |
 
 ## Coordination point: `game_80037534.c`
 
