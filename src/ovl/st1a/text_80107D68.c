@@ -106,7 +106,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
                 ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: clears state and f0B */
                 rec->f03 |= 0x40;
                 rec->pos = ((StgMove *)rec)->pos2;
-                *(StgPos32 *)((u8 *)rec + 0x1C) = *(StgPos32 *)((u8 *)rec + 0x34); /* PS1-layout */
+                ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
                 s->f04 = -1;
             }
             if (s->f48 & 0xF00) {
@@ -159,7 +159,7 @@ void Stg_actor_back_off_and_fire(StgRec *record) {
             dy = record->pos.y - ((StgMove *)record)->pos2.y;
             if (dy >= 0 ? dy >= 0x21 : ((StgMove *)record)->pos2.y - record->pos.y >= 0x21) {
                 record->pos = ((StgMove *)record)->pos2;
-                *(StgPos32 *)((u8 *)record + 0x1C) = *(StgPos32 *)((u8 *)record + 0x34); /* PS1-layout */
+                ((StgMove *)record)->fix = ((StgMove *)record)->fix2;
             }
             break;
         }
@@ -186,7 +186,7 @@ void Stg_actor_back_off_and_fire(StgRec *record) {
             dy = record->pos.y - ((StgMove *)record)->pos2.y;
             if (dy >= 0 ? dy >= 0x21 : ((StgMove *)record)->pos2.y - record->pos.y >= 0x21) {
                 record->pos = ((StgMove *)record)->pos2;
-                *(StgPos32 *)((u8 *)record + 0x1C) = *(StgPos32 *)((u8 *)record + 0x34); /* PS1-layout */
+                ((StgMove *)record)->fix = ((StgMove *)record)->fix2;
             }
             break;
         }
@@ -205,7 +205,7 @@ void Stg_actor_back_off_and_fire(StgRec *record) {
         dy = record->pos.y - ((StgMove *)record)->pos2.y;
         if (dy >= 0 ? dy >= 0x21 : ((StgMove *)record)->pos2.y - record->pos.y >= 0x21) {
             record->pos = ((StgMove *)record)->pos2;
-            *(StgPos32 *)((u8 *)record + 0x1C) = *(StgPos32 *)((u8 *)record + 0x34); /* PS1-layout */
+            ((StgMove *)record)->fix = ((StgMove *)record)->fix2;
         }
         break;
     }
