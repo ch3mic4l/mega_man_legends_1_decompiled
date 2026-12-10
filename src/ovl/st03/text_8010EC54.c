@@ -834,7 +834,7 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
     s32 i;
 
     if (p != NULL) {
-        /* PS1-layout: p is the new effect object's slot: bytes 0, 2, 3, 6, 0xC, 0xE, 0xF, halfwords 0x1C, 0x1E, 0x20, 0x26 (u16), word 0x28 (u32) */
+        /* PS1-layout: p is the new effect object's slot: halfwords 0x1C, 0x1E, 0x20 (u16) and word 0x28 (u32) differ in signedness from StgFx */
         p[0] = 1;
         p[2] = 0;
         p[3] = 0;
@@ -844,11 +844,11 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
         *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
         *(u16 *)(p + 0x1E) = pos[1]; /* PS1-layout */
         *(u16 *)(p + 0x20) = pos[2]; /* PS1-layout */
-        *(u16 *)(p + 0x26) = n; /* PS1-layout */
+        ((StgFx *)p)->f26 = n;
         if (flag != 0) {
-            p[6] |= 0x20; /* PS1-layout */
+            ((StgFx *)p)->f06 |= 0x20;
         } else {
-            p[6] &= 0xDF; /* PS1-layout */
+            ((StgFx *)p)->f06 &= 0xDF;
         }
         *(u32 *)(p + 0x28) = w; /* PS1-layout */
         for (i = 0; i < n; i++) {

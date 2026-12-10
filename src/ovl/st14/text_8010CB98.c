@@ -427,24 +427,24 @@ void St14_step_interpolated_leap_and_turn(StgRec *rec) {
         } else {
             s32 v = 0xC00;
 
-            if (*(u16 *)(g + 6) & 1) { /* PS1-layout */
+            if (((StgGrp14 *)g)->f6 & 1) {
                 v = 0x400;
             }
-            *(s16 *)(g + 0x3A) = v; /* PS1-layout */
+            ((StgGrp14 *)g)->f3A = v;
             *(s16 *)(g + 0x48) = -0x200; /* PS1-layout */
         }
         {
             /* a and b stay s16: as s32 they are 16 and 15 lines off */
-            s16 a = *(s16 *)(g + 0x3A); /* PS1-layout */
-            s16 b = *(s16 *)(g + 0x38); /* PS1-layout */
+            s16 a = ((StgGrp14 *)g)->f3A;
+            s16 b = ((StgGrp14 *)g)->f38;
 
             if (a - b >= 0x800) {
-                *(s16 *)(g + 0x38) = b + 0x1000; /* PS1-layout */
+                ((StgGrp14 *)g)->f38 = b + 0x1000;
             } else if (b - a >= 0x800) {
-                *(s16 *)(g + 0x3A) = a + 0x1000; /* PS1-layout */
+                ((StgGrp14 *)g)->f3A = a + 0x1000;
             }
         }
-        *(s16 *)(g + 0xA) = 0x1E; /* PS1-layout */
+        ((StgGrp14 *)g)->fA = 0x1E;
         *(s16 *)(g + 8) = 0x1E; /* PS1-layout */
         rec->anim_id = 0x10;
         rec->f0B = 1;
@@ -815,12 +815,12 @@ s32 St14_lake_group_apply_hit_damage(StgRec *rec) {
             }
             rec->f6E = 1;
         }
-        if (*(u16 *)(grp + 4) & 4) { /* PS1-layout */
+        if (((StgGrp14 *)grp)->f4 & 4) {
             n = *(u16 *)(grp + 0xE) + step; /* PS1-layout */
             *(u16 *)(grp + 0xE) = n; /* PS1-layout */
             if ((s16)n >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] * 4) { /* PS1-layout: model record byte */
                 *(u16 *)(grp + 0xE) = 0; /* PS1-layout */
-                *(u16 *)(grp + 4) |= 0x201; /* PS1-layout */
+                ((StgGrp14 *)grp)->f4 |= 0x201;
             }
         }
     }

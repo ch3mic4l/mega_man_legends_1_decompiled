@@ -277,7 +277,7 @@ void Stg_step_request_2_linked_group(StgHdlRec *obj) {
         St12_set_stage0C_entry_request(2);
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x2C)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x30)); /* PS1-layout */
+        c = PS1_P(StgRec, obj->link30);
         c->f00 |= 6;
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x34)); /* PS1-layout */
         c->f00 |= 6;
@@ -294,7 +294,7 @@ void Stg_step_request_2_linked_group(StgHdlRec *obj) {
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x2C)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x30)); /* PS1-layout */
+        c = PS1_P(StgRec, obj->link30);
         c->f09 = 1;
         c->state = 0;
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x34)); /* PS1-layout */

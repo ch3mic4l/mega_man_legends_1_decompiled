@@ -73,7 +73,9 @@ typedef struct {
     s16 f46;
     s32 f48;
     s32 f4C;
-    u8 pad50[8];
+    u32 child0;     /* the first two of the four child record slots (StgRec f378 and f37C): addresses (PS1_P) st09 and st1d
+                     * Stg_actor_with_children_defeat hands to func_80031988 (both lw; m7-subrechdr2) */
+    u32 child1;
     u32 target;     /* 0x58 (StgRec f380/f382 as one word): address of the object the charge and the timed turn aim at (st09 and st1d set it to
                      * the player work; read with PS1_P; m7-subrechdr1) */
     s32 f5C;        /* 0x5C, the hit mask func_8004B414 returns (st1d Stg_obj_links_hop_back and its mirror store it) */
@@ -1158,7 +1160,12 @@ STATIC_ASSERT(STG_OFF(StgSubCC, f16) == 0x16, stgsubcc_off_f16);
 typedef struct {
     u8 pad0[0x8];
     u8 f08;         /* 0x08 */
-    u8 pad9[0x9B];
+    u8 pad9[3];
+    s32 countdown;  /* StgRec f0C..f0F as one word: st0b and st0c Stg_stage_start_step set it to 23 and count it down to 0 (lw/sw), st02
+                     * Stg_scene_step_start likewise (m7-subrechdr2) */
+    u8 pad10[32];
+    u32 link30;     /* 0x30, address (PS1_P) of a linked actor record: st02's scene handlers and st12 Stg_step_request_2_linked_group read it (lw; m7-subrechdr2) */
+    u8 pad34[112];
     u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
 } StgHdlRec;
 STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
@@ -1353,7 +1360,8 @@ typedef struct {
     u32 f34;       /* 0x34 */
     StgPos f38;    /* 0x38 */
     u32 f40;       /* 0x40 */
-    u8 pad44[0x4];
+    u32 anchor;    /* 0x44, address (PS1_P) of the StgPos an attached effect follows: st17 St17_emit_sparks_below and
+                    * St17_emit_sparks_negative_z read it (lw), Stg_update_attachment_spawns stores it (m7-subrechdr2) */
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
 

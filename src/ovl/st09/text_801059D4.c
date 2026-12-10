@@ -1040,7 +1040,7 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
  * effect (kind 5) at +0x180, a 0xA-frame hop under gravity, then a second burst at +0x188, Stage_pickup_drop_first on +0x180 and, unless f0F
  * masks 0x42, byte +8 = 4 of the linked record at +0x374. Phase 2 frees the record and, by the f0F masks, its children. */
 void Stg_actor_with_children_defeat(StgRec *r) {
-    u8 *g = (u8 *)r + 0x328; /* PS1-layout: the sub-record at +0x328 as bytes (StgGrp328 f04 at +4, f4C at +0x4C, and the words at +0x50 and +0x54 past its end) */
+    StgGrp328 *g = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the group at +0x328 */
     StgFx *fx;
     u32 t;
 
@@ -1061,8 +1061,8 @@ void Stg_actor_with_children_defeat(StgRec *r) {
         r->f32C = 0xA;
         r->f328 = (r->f328 & 0xFFFB) | 8;
     case 1:
-        t = *(u16 *)(g + 4) - 1; /* PS1-layout: StgGrp328 f04 */
-        *(u16 *)(g + 4) = t; /* PS1-layout */
+        t = (u16)g->f04 - 1;
+        g->f04 = t;
         if ((s16)t < 0) {
             r->state = 2;
             r->f00 &= 0xFD;
@@ -1076,7 +1076,7 @@ void Stg_actor_with_children_defeat(StgRec *r) {
             }
             Stage_pickup_drop_first(r, r->f180);
             if (!(r->f0F & 0x42)) {
-                PS1_P(u8, *(u32 *)(g + 0x4C))[8] = 4; /* PS1-layout */
+                PS1_P(u8, (u32)g->f4C)[8] = 4;
             }
         } else {
             func_8002FEA4((u8 *)r, 0, r->vel_y * 16, 0);
@@ -1088,8 +1088,8 @@ void Stg_actor_with_children_defeat(StgRec *r) {
         if (!(r->f0F & 0x40)) {
             if (r->f0F & 2) {
                 func_80031824((u8 *)r);
-                func_80031988(PS1_P(u8, *(u32 *)(g + 0x50))); /* PS1-layout */
-                func_80031988(PS1_P(u8, *(u32 *)(g + 0x54))); /* PS1-layout */
+                func_80031988(PS1_P(u8, g->child0));
+                func_80031988(PS1_P(u8, g->child1));
             }
         } else {
             func_80031824((u8 *)r);

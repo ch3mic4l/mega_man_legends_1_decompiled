@@ -702,6 +702,7 @@ report (the review's brief names the commit range).
    configured (use that type's argument names), and parks with `servbot park ID --job J`. Otherwise, and for Codex,
    `servbot job launch --kind local --task ID -- python3 /home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py MJS_ID`
    records and runs only the waiter; park on its returned job ID. Follow the MJS skill and the dispatch prompt for submission.
+   A Claude pane parks this way on every MJS job it waits on, light ones too, never a wait in the pane (`docs/lane-rules.md` [C28]).
 4. The watcher records the job result; the parked task becomes ready with a raised priority, and the dispatcher resumes it on the
    lane that ran it (the same task, no new one). Reuse of its pane follows the MJS-only rule below;
    a ready resume waits until the pane's current task has parked or finished and the pane is idle. A lost connection or a waiter

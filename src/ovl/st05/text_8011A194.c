@@ -2750,7 +2750,7 @@ void St05_step_kind9_animation(StgRec *rec) {
             break;
         }
         rec->f0E = 0;
-    } else if (((u8 *)PS1_P(StgPoolSlot, *(u32 *)((u8 *)rec + 0x520)))[8] == 2 && St05_kind9_model_row_pair_index != 1) { /* PS1-layout */
+    } else if (((u8 *)PS1_P(StgPoolSlot, ((St05Kind9Rec *)rec)->linked_slot))[8] == 2 && St05_kind9_model_row_pair_index != 1) { /* PS1-layout: byte 8 of the slot */
         St05_kind9_model_row_pair_index = 1;
         rec->f0D = 3;
         rec->f0E = 0;

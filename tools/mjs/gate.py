@@ -369,9 +369,33 @@ def code_commit_gate(argv):
     return sha
 
 
-def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, headers=None):
+# m7-gateroute1: the code job runs the GATED revision's own tools/mjs/code_entry.py (code_entry.bootstrap: `git show
+# REV:tools/mjs/code_entry.py`), so the snapshot form must be one that file accepts. Read statically (never imported or run):
+# the exact folder test in its main(). A revision from before m7-gatecode1 (5b5ed505c6) knows only its own revision snapshot.
+ENTRY = "tools/mjs/code_entry.py"
+ENTRY_FORMS = {
+    "split": "re.fullmatch('/mjs/runs/mml-codesnap/split-[0-9a-f]{64}', folder)",
+    "revision": "'/mjs/runs/mml-codesnap/' + rev",
+}
+
+
+def entry_refusal(sha, form, entry=None):
+    """None when SHA's own code_entry.py accepts a snapshot of FORM ("split"/"revision"), else the reason. ENTRY(sha) -> the
+    file's text or None (default: git show). A missing or unreadable file refuses (fail closed)."""
+    text = (entry or (lambda r: git("show", f"{r}:{ENTRY}", check=False)))(sha)
+    if not text:
+        return f"{sha[:10]} has no readable {ENTRY}"
+    if ENTRY_FORMS[form] not in text:
+        if form == "split":
+            return f"{sha[:10]}'s code_entry.py predates split snapshots; merge mml1-1.0"
+        return f"{sha[:10]}'s code_entry.py does not accept its revision snapshot"
+    return None
+
+
+def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, headers=None, entry=None):
     """[(half, checks)] to submit and one `gate: route:` line. RESOLVE(sha) -> snapshot or None (codesnap.resolve); PATHS: a
-    commit gate's changed paths (default: the commit's own); HEADERS: LOGO's per-revision inputs at SHA (default logo_inputs)."""
+    commit gate's changed paths (default: the commit's own); HEADERS: LOGO's per-revision inputs at SHA (default logo_inputs);
+    ENTRY(sha) -> SHA's tools/mjs/code_entry.py text or None (default git show; entry_refusal)."""
     if route == "home":
         return [(None, checks)], "gate: route: home (--route home)"
     if kind == "commit":
@@ -397,6 +421,10 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
     if found is None:
         return [(None, checks)], ("gate: route: home (no code-only snapshot for this revision or its split digest; produce one: "
                                   "docs/mjs.md, \"Gate routing\")")
+    # resolve() already prefers the revision's own snapshot, so a refused split form has no snapshot left to fall back to
+    refused = entry_refusal(sha, found[2], entry)
+    if refused:
+        return [(None, checks)], f"gate: route: home ({refused})"
     if codesnap.needs_home(script(code)):
         return [(None, checks)], "gate: route: home (a code check names LOGO, whose data holds pictures)"
     halves = ([("home", home)] if home else []) + [("code", code)]
