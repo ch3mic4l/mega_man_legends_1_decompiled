@@ -58,7 +58,7 @@ def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
     monkeypatch.setattr(runner, "git", lambda *a, **kw: a[-1].split("^")[0] if a[0] == "rev-parse" else "")
     monkeypatch.setattr(runner.codesnap, "resolve", lambda sha, root: (snap, "d" * 64, "split"))
     monkeypatch.setattr(runner.subprocess, "check_output", lambda *a, **kw: (ROOT / "requirements.txt").read_bytes())
-    monkeypatch.setattr(runner, "publish_all", lambda items, ref: 0)
+    monkeypatch.setattr(runner, "publish_all", lambda items, ref, audit=True: 0)
     monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
     monkeypatch.setattr(runner, "record_submission", lambda *a: None)
     for name in ("stage", "tool_closure", "check_layout", "close_libraries", "write_tar"):

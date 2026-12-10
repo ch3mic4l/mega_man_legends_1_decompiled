@@ -335,6 +335,118 @@ def test_mirrored_ancestor_still_has_to_pass_the_tip_layout_rule(mirror):
     assert mjs_run.git('for-each-ref', '--format=%(refname)', cwd=target) == 'refs/mjs/accepted'
 
 
+# --- m7-gatefarm2fix2: the portable code half's preparation submit runs no hygiene on the host ----------------------------
+PREP_JOB = '261210-000000-prep00'
+
+
+def prep_host(source, target, tmp_path, monkeypatch):
+    """run.prep_submit on the REAL publication path (publish_all, published, publish, git push and its hook) with only MJS
+    faked: `mjs run` returns one job per --key, as MJS does. Every other subprocess runs for real; a direct host-side
+    `check_hygiene.py` call (one not made by git's pre-push hook) and every mjs call are recorded. Returns (submit, hygiene,
+    mjs calls)."""
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
+    monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'localhost/mml-job:test')
+    hygiene, mjs, keys, real = [], [], {}, subprocess.run
+
+    def run(args, *a, **kw):
+        argv = [str(x) for x in args]
+        if argv[0] == 'mjs':
+            mjs.append(argv)
+            key = argv[argv.index('--key') + 1]
+            keys.setdefault(key, PREP_JOB[:-2] + f'{len(keys):02d}')
+            return subprocess.CompletedProcess(args, 0, stdout=keys[key] + '\n')
+        if any(x.endswith('check_hygiene.py') for x in argv):
+            hygiene.append((argv[1:], kw.get('input')))
+        return real(args, *a, **kw)
+    monkeypatch.setattr(mjs_run.subprocess, 'run', run)
+    found = (tmp_path / 'snapshots' / ('split-' + 'c' * 64), 'd' * 64, 'split')
+    return (lambda sha, key='k' * 64: mjs_run.prep_submit(sha, (), ['bash', '-c', 'ninja'], found, key)), hygiene, mjs
+
+
+def refs_at(target, sha):
+    return [line.split()[1] for line in mjs_run.git('for-each-ref', '--format=%(objectname) %(refname)', cwd=target).splitlines()
+            if line.split()[0] == sha]
+
+
+def test_prep_submit_on_a_warm_mirror_and_warm_key_runs_no_host_hygiene(mirror, tmp_path, monkeypatch, capsys):
+    """The review's example (gatefarm2fix1 review, finding 1). Fails at 9b2e061040: published() ran
+    `check_hygiene.py --pre-push` on the host for a revision the mirror already held, on every submit."""
+    source, target = mirror
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    sha = commit(source, 'tip')
+    mjs_run.publish(source, target, sha, 'refs/mjs/warm')       # warm mirror: an earlier submission pushed it
+    submit_prep, hygiene, mjs = prep_host(source, target, tmp_path, monkeypatch)
+    assert [submit_prep(sha), submit_prep(sha)] == [PREP_JOB, PREP_JOB]   # warm key: MJS returns the same job
+    assert hygiene == []
+    assert (source / '.git/pushes').read_text().splitlines() == ['push']  # the setup's one push; none by the submits
+    assert len(refs_at(target, sha)) == 3                                # warm ref + one private ref per submit
+    assert [m[m.index('--key') + 1] for m in mjs] == ['k' * 64, 'k' * 64]
+    assert all(m[:3] == ['mjs', 'run', '--image'] and '--portable' not in m for m in mjs)
+    assert capsys.readouterr().err.splitlines()[-1] == 'mjs-submit: preparation job ' + PREP_JOB
+
+
+def test_other_run_py_jobs_still_audit_a_warm_mirror_on_the_host(mirror, tmp_path, monkeypatch):
+    """Neighbouring supported form: every other run.py submission (publish_all's default) keeps the host-side tip-layout
+    check for a mirrored revision: exactly one call, on exactly that SHA and ref, before the ref is written."""
+    source, target = mirror
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    sha = commit(source, 'tip')
+    mjs_run.publish(source, target, sha, 'refs/mjs/warm')
+    _submit, hygiene, mjs = prep_host(source, target, tmp_path, monkeypatch)
+    assert mjs_run.publish_all([(source, target, sha)], 'refs/mjs/other') == 0
+    assert hygiene == [([str(source / 'tools/check_hygiene.py'), '--pre-push'], f'{sha} {sha} refs/mjs/other {sha}\n')]
+    assert mjs == [] and 'refs/mjs/other' in refs_at(target, sha)
+
+
+def test_forbidden_layout_on_a_warm_mirror_is_left_to_the_preparation_job(mirror, tmp_path, monkeypatch):
+    """A mirrored ancestor with a forbidden tip layout: the default path still refuses it on the host (no ref); the prep
+    submit publishes and submits, and the preparation job's own rule (portable_code.check_layout, run by stage() before
+    anything is staged) refuses it there, so nothing leaves home."""
+    import portable_code
+    source, target = mirror
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    (source / '.team').mkdir()
+    (source / '.team/invented.md').write_text('synthetic fixture')
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    mjs_run.git('add', '-f', '.team/invented.md', cwd=source)
+    ancestor = commit(source, 'historical layout')
+    mjs_run.git('rm', '-q', '.team/invented.md', cwd=source)
+    tip = commit(source, 'accepted layout')
+    mjs_run.publish(source, target, tip, 'refs/mjs/accepted')
+    submit_prep, hygiene, mjs = prep_host(source, target, tmp_path, monkeypatch)
+    with pytest.raises(subprocess.CalledProcessError):
+        mjs_run.publish_all([(source, target, ancestor)], 'refs/mjs/refused')
+    assert len(hygiene) == 1 and refs_at(target, ancestor) == []
+    assert submit_prep(ancestor) == PREP_JOB and len(hygiene) == 1 and len(mjs) == 1
+    with pytest.raises(subprocess.CalledProcessError):
+        portable_code.check_layout([ancestor], source)                    # what the preparation job runs first
+
+
+def test_prep_submit_on_a_cold_mirror_still_runs_the_git_pre_push_hook(mirror, tmp_path, monkeypatch):
+    """The hook path: a revision missing from the mirror is a real `git push`, so git runs the pre-push hook (which runs the
+    hygiene guard), never a direct host call; a forbidden history is refused by that hook and nothing is submitted."""
+    source, target = mirror
+    (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
+    mjs_run.git('add', 'requirements.txt', cwd=source)
+    sha = commit(source, 'tip')
+    submit_prep, hygiene, mjs = prep_host(source, target, tmp_path, monkeypatch)
+    assert submit_prep(sha) == PREP_JOB
+    assert (source / '.git/pushes').read_text().splitlines() == ['push'] and hygiene == []
+    assert len(refs_at(target, sha)) == 1 and len(mjs) == 1
+    (source / 'invented.bin').write_text('synthetic fixture')
+    mjs_run.git('add', 'invented.bin', cwd=source)
+    commit(source, 'forbidden extension')
+    mjs_run.git('rm', '-q', 'invented.bin', cwd=source)
+    bad = commit(source, 'clean tip')
+    with pytest.raises(subprocess.CalledProcessError):
+        submit_prep(bad, 'b' * 64)
+    assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push'] and hygiene == []
+    assert subprocess.run(['git', '-C', target, 'cat-file', '-e', bad]).returncode != 0 and len(mjs) == 1
+
+
 # --- m7-slmjs2 part 2: the mirror test runs outside the submit lock; the lock is only for a real push ---------------------------------
 @contextmanager
 def recorded_lock(log):
