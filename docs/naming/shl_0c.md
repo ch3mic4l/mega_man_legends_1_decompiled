@@ -25,16 +25,18 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_0c D_800D9080` | `Shl0c_collision_bounds` | data | `Shl_initialize_player_bound_effect` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
 | `shl_0c D_800D90AC` | `Shl0c_contact_radii` | data | `Shl_update_player_effect_contact` indexes eight 32-bit radii by the effect variant and passes the selected radius to both near-object registrations. `func_800341BC` stores it in quarter units. |
 
-### m7-subrec145 r1: `text.c` first pass (the effect matrix)
+### m7-subrec145 r1: `text.c` first pass (nothing typed; kept-raw list)
 
-One new file-local type, no renames:
+No new type, no renames: the file is at its BASE text. The pass first put the matrix at
++0x8C behind a file-local `Shl0cMatrixRec` (`u8 prefix[0x8C]; MATRIX matrix;`, the form
+of shl_02's `Shl02MatrixRec`) and took it back: `tools/subreclint.py` reports the field
+`unproven` (its address only goes to `RotMatrixYXZ`, `ScaleMatrix` and `ApplyMatrix`;
+no function of the file loads it, so it has no two readers, [M33]).
 
-| Type / field | Offset | Readers |
-| --- | --- | --- |
-| `Shl0cMatrixRec.matrix` (`MATRIX`, 32 bytes) | +0x8C | `Shl_initialize_player_bound_effect` and `Shl_update_player_bound_effect`: each builds it with `RotMatrixYXZ` and `ScaleMatrix` and applies it with `ApplyMatrix`; the same form as shl_02's `Shl02MatrixRec` (`u8 prefix[0x8C]; MATRIX matrix;`, `PS1_LAYOUT` 0xAC). It lies over the generic record's `f8C`..`fA8`. |
+Kept raw and tagged (26 `PS1-layout` lines, 26 at BASE):
 
-Kept raw and tagged (24 `PS1-layout` lines, 26 at BASE):
-
+- `Shl_initialize_player_bound_effect` and `Shl_update_player_bound_effect`: the
+  matrix address `(MATRIX *)((u8 *)rec + 0x8C)` (see above: no reader in this file).
 - `Shl_initialize_player_bound_effect`: the word clear at +0xC8 (a `u32` store;
   `StgRec.fC8` is `u16`, and the file's `StgSubWords.fC8` has writers only); the
   player's byte +0x558 (inside `PlTail`'s padding: needs a shared member in
