@@ -390,7 +390,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec161 r1: m7-subrec161 r1: src/ovl/st0f/text.c (MATCHING bodies only); docs/naming/st0f.md (append types/fields); docs/claims.md (own row); local test: lane tip (orchestrator) | live |
 | farmhits | m7-subrec161 r1: m7-subrec161 r1: src/ovl/st0f/text.c (MATCHING bodies only); docs/naming/st0f.md (append types/fields); docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec179 r1: src/ovl/st0a/text_80114268.c (MATCHING bodies only); docs/naming/st0a.md (append m7-subrec179-r1 section) | live |
-| farmhits | m7-subrec182 r1: src/ovl/st0e/text.c (MATCHING bodies only); docs/naming/st0e.md (append m7-subrec182-r1 section) | live |
+| farmhits | m7-subrec182 r1: src/ovl/st0e/text.c (MATCHING bodies only); docs/naming/st0e.md (append m7-subrec182-r1 section) | released |
 
 ## Coordination point: `game_80037534.c`
 
