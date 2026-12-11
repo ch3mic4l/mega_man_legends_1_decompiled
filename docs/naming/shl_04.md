@@ -17,3 +17,12 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `shl_04 0x800D8ADC` | `Shl04_follow_contact_nop` (was `func_800D8ADC`) | func | Behaviour: Shl04_update_follow calls this empty hook with the follow record and 1 on contact. |
+
+### m7-subrec192 r1: the follow positions in text.c, first pass
+
+No new type and no renames. `Shl04_register_follow_collision` now reads the followed near-object's halfword positions through the
+existing file-local `Shl04Near` (`x`/`y`/`z` at +0x3C0..+0x3C4, `outx`/`outy`/`outz` at +0x3C8..+0x3CC, all `s16`): the second reader
+function of those fields beside `Shl04_update_follow` (both `lh`; `Shl04_update_follow_matrix` reads `x`/`y`/`z` the same way through
+`Shl04Object`). Kept raw and tagged: the owner extents passed to `Nearobj_append_pair` (`followed + 0x3C8`, 0x14 bytes, and
+`(u8 *)rec + 0xC4`), the `s32` store of 0 at +0xC8 (the shared `StgRec.fC8` is a `u16`, `StgHitC4.f4.w` a `u32` reached only through a
+tagged cast) and the comment on `D_800DD600`.
