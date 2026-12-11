@@ -903,7 +903,8 @@ def main():
                 return 2
         try:
             findings, n, others = attributed_findings(base, tip or "HEAD", args.task, exempt=bool(exempt))
-        except (ValueError, subprocess.CalledProcessError) as e:
+        # an OSError (git itself not runnable) is an error like a git failure: exit 2, never a traceback (m7-retrotool29fix2)
+        except (ValueError, subprocess.CalledProcessError, OSError) as e:
             print(f"claimslint: --range: {getattr(e, 'stderr', None) or e}".strip(), file=sys.stderr)
             return 2
         for f in findings:
