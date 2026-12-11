@@ -57,6 +57,59 @@ def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch
     assert not any('/..' in a or '/{bin,' in a for a in args)
 
 
+@pytest.mark.parametrize('queue_seconds,run_seconds,passes', [(90, 2, True), (0, 40, False)])
+def test_build_timeout_counts_runtime_and_cancels_abandoned_job(
+        fm, monkeypatch, queue_seconds, run_seconds, passes, capsys):
+    """Synthetic scheduler clock: queue delay exceeds the entire build budget."""
+    job = '261210-123456-abcdef'
+    clock = [1000.0]
+    submitted = clock[0]
+    calls = []
+    cancelled = []
+    monkeypatch.setattr(fm.codesnap, 'available', lambda rev: False)
+    monkeypatch.setattr(fm.mjs_submit, 'submit', lambda *a, **kw:
+        subprocess.CompletedProcess([], 0, job + '\n'))
+    # Patch the stdlib module so the unchanged implementation can run this test too.
+    import time
+    monkeypatch.setattr(time, 'time', lambda: clock[0])
+
+    def state():
+        elapsed = clock[0] - submitted
+        if cancelled:
+            return dict(id=job, state='cancelled', exit=None, started=submitted + queue_seconds)
+        if elapsed < queue_seconds:
+            return dict(id=job, state='queued', exit=None, started=None)
+        return dict(id=job, state='done' if elapsed >= queue_seconds + run_seconds else 'running',
+                    exit=0 if elapsed >= queue_seconds + run_seconds else None,
+                    started=submitted + queue_seconds)
+
+    def fake_run(args, **kw):
+        calls.append(args)
+        if args[:2] == ['mjs', 'wait']:
+            limit = float(args[args.index('--timeout') + 1])
+            clock[0] = min(clock[0] + limit, submitted + queue_seconds + run_seconds)
+            return subprocess.CompletedProcess(args, 0 if state()['state'] == 'done' else 124)
+        if args[:2] == ['mjs', 'cancel']:
+            cancelled.append(job)
+            return subprocess.CompletedProcess(args, 0)
+        pytest.fail('unexpected scheduler command: ' + repr(args))
+
+    monkeypatch.setattr(fm.subprocess, 'run', fake_run)
+    monkeypatch.setattr(fm.subprocess, 'check_output', lambda args, **kw:
+        json.dumps(state()) if 'status' in args else 'synthetic build log')
+    monkeypatch.setattr(fm, 'binary_digest', lambda *a: 'b' * 64)
+    monkeypatch.setattr(fm, 'prepared_names', lambda *a, **kw: ['Alpha'])
+    if passes:
+        fm.build_binary(REV, san=False, timeout=10)
+        assert 'functest-build: PASS' in capsys.readouterr().out
+        assert not cancelled
+    else:
+        with pytest.raises(ValueError, match='cancelled'):
+            fm.build_binary(REV, san=False, timeout=10)
+        assert cancelled == [job]
+        assert clock[0] <= submitted + queue_seconds + 10
+
+
 @pytest.mark.parametrize('fault', ['rev', 'dirty', 'hash', 'missing', 'symlink'])
 def test_reuse_requires_clean_exact_revision_and_hash(fm, binary, fault, tmp_path):
     side = fm.build_rev.sidecar(binary)

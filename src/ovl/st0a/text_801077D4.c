@@ -462,10 +462,10 @@ void Stg_talk_npc_step(StgRec *r) {
 void Stg_npc_set_turn_rate(StgRec *r, s32 sel) {
     s32 t;
     s32 sv;
-    u16 v;
+    u32 v;
     u8 *blk;
 
-    v = (u16)r->f362;
+    v = (u16)r->f362; /* NEEDED: removing the unsigned narrowing changes 1 line (formlint, MJS 261209-045026-0c57cd). */
     blk = (u8 *)r + 0x348; /* PS1-layout */
     if (sel == 0) {
         v = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
@@ -475,12 +475,12 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 sel) {
             v = 0x10;
         }
         if (t & 2) {
-            sv = (s16)v;
+            sv = (s16)v; /* NEEDED: removing the signed narrowing changes 4 lines, 136 -> 132 B (formlint, MJS 261209-045026-0c57cd). */
             v = -sv;
         }
     }
-    *(s16 *)(blk + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(blk + 0x1A) = v; /* PS1-layout */
+    ((StgSubTail *)blk)->f18 = 0;
+    ((StgSubTail *)blk)->f1A = v;
     *(s16 *)(blk + 0x1C) = 0; /* PS1-layout */
 }
 
@@ -512,23 +512,21 @@ void Stg_npc_pick_mode_by_distance(StgRec *r) {
 
 /* Sets the byte at +0x107 to 0 when enable is nonzero, else to -1. */
 void Stg_set_slot2_flag(u8 *rec, u8 enable) {
-    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (enable) {
-        *(s8 *)(rec + 0x107) = 0; /* PS1-layout: flag byte +0x107 */
+        ((StgRec *)rec)->f107 = 0;
     } else {
-        *(s8 *)(rec + 0x107) = -1; /* PS1-layout: flag byte +0x107 */
+        ((StgRec *)rec)->f107 = -1;
     }
 }
 
 /* Sets the bytes at +0xFF and +0x103 to 0 when enable is nonzero, else to -1. */
 void Stg_set_slot01_flags(u8 *rec, u8 enable) {
-    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (enable) {
-        *(s8 *)(rec + 0xFF) = 0; /* PS1-layout */
-        *(s8 *)(rec + 0x103) = 0; /* PS1-layout */
+        ((StgRec *)rec)->fFF = 0;
+        ((StgRec *)rec)->f103 = 0;
     } else {
-        *(s8 *)(rec + 0xFF) = -1; /* PS1-layout */
-        *(s8 *)(rec + 0x103) = -1; /* PS1-layout */
+        ((StgRec *)rec)->fFF = -1;
+        ((StgRec *)rec)->f103 = -1;
     }
 }
 

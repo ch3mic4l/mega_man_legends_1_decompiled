@@ -385,7 +385,7 @@ void St0e_dispatch_spinning_object(ObjHdr *hdr) {
 /* f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
  * func_80031618(); each non-NULL object address goes to St0e_spinning_object_effect_slots[i] and its bytes 0, 2, 3 and 0xC are set to 1,
  * 0x18, 0 and f01. Then o = Pool_take_classE0_object(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
- * o[8]++, f0D++ and the record's word at +0x48 = its address. f08++ runs in every case. */
+ * o[8]++, f0D++ and the record's child word (StgChildLinkRec.child, +0x48) = its address. f08++ runs in every case. */
 void Stg_spin_object_init(StgRec *rec) {
     u32 i;
     u8 *o;
@@ -428,7 +428,7 @@ void Stg_spin_object_init(StgRec *rec) {
         OW(o2, 0x4C) = 0;
         o2[8]++;
         rec->f0D++;
-        OW((u8 *)rec, 0x48) = PS1_A(o2); /* PS1-layout */
+        ((StgChildLinkRec *)rec)->child = PS1_A(o2);
     }
     rec->f08++;
 }
@@ -461,7 +461,7 @@ void Stg_spin_object_release(StgRec *rec) {
 
     Pool_defer_classE0_free((u8 *)rec);
     if (rec->f0D != 0) {
-        Pool_defer_classE0_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x48))); /* PS1-layout */
+        Pool_defer_classE0_free(PS1_P(u8, ((StgChildLinkRec *)rec)->child));
     }
     i = 0;
     do {
@@ -2163,11 +2163,20 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     }
 }
 
+/* The tile-door actor's map cell word at +0x44 (read with lw by Stg_obj_squash_x_hide and
+ * Stg_tile_trigger_restore_node, which index STAGE_IDX with it; Stg_obj_regrow_start_on_flags compares it on a frozen de2acc1 line, kept raw): the Map_cell_tile value
+ * of the cell the door stands on. StgRec's own view has the halfword vel_x there. */
+typedef struct {
+    u8 pad00[0x44];
+    s32 tile; /* 0x44 */
+} St0eTileDoorRec;
+PS1_LAYOUT(St0eTileDoorRec, 0x48);
+
 /* Sets the matrix at +0x18 to diagonal 0x1000 with the halfword at 0x18 = f0B << 8, RotMatrixY(f0C << 10, matrix
  * at +0x18); then f0B--; when f0B == 0: f08++, f00 &= 0xFD, Sound_queue_command(0x185, 0, 0), Sce_flag_clear(0x7B2),
  * STAGE_IDX[word at +0x44].node = the word at +0x30. */
 void Stg_obj_squash_x_hide(StgRec *door) {
-    /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
+    /* PS1-layout: the matrix words at 0x18..0x28 and the word at 0x30 of the record */
     s32 *record_words = (s32 *)door;
 
     record_words[6] = 0x1000; /* matching: word-wise matrix initialization in this store order (typed matrix component stores, including the alignment halfword, change ten listing lines and add twenty bytes) */
@@ -2183,7 +2192,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
         door->f00 &= 0xFD;
         Sound_queue_command(0x185, 0, 0);
         Sce_flag_clear(0x7B2);
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[12];
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St0eTileDoorRec *)door)->tile].node = record_words[12];
     }
 }
 
@@ -2258,10 +2267,10 @@ void Stg_obj_regrow_x(StgRec *rec) {
 
 /* STAGE_IDX[word at +0x44].node = the word at +0x2C; f08 = 0. */
 void Stg_tile_trigger_restore_node(StgRec *door) {
-    /* PS1-layout: the words at 0x2C and 0x44 of the record */
+    /* PS1-layout: the word at 0x2C of the record */
     s32 *record_words = (s32 *)door;
 
-    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_words[17]].node = record_words[11];
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((St0eTileDoorRec *)door)->tile].node = record_words[11];
     door->f08 = 0;
 }
 
@@ -2372,6 +2381,22 @@ void Stg_effect_init_lifetime(StgRec *r) {
     r->f08++;
 }
 
+/* The rising sprite effect's mover halfwords (the st0b twin is St0bRiseFx): position x/y/z at 0x1C..0x20 and velocity x/y/z plus
+ * the vertical acceleration at 0x28..0x2E, all unsigned halfwords (lhu in both readers, Stg_effect_rise_to_apex and
+ * Stg_effect_fade_step; the signed apex test stays raw as required by subrec52). */
+typedef struct {
+    u8 pad00[0x1C];
+    u16 x;       /* 0x1C */
+    u16 y;       /* 0x1E */
+    u16 z;       /* 0x20 */
+    u8 pad22[0x6];
+    u16 vel_x;   /* 0x28 */
+    u16 vel_y;   /* 0x2A */
+    u16 vel_z;   /* 0x2C */
+    u16 accel_y; /* 0x2E */
+} St0eRiseFx;
+PS1_LAYOUT(St0eRiseFx, 0x30);
+
 /* State 1 of the effect record's state table St0e_rising_sprite_effect_states (the st0b copy's twin): moves the effect by its velocity
  * each tick (x +0x1C += +0x28; the vertical velocity +0x2A += the acceleration +0x2E, then y +0x1E += it; z +0x20
  * += +0x2C, all halfwords). Once the vertical velocity is no longer negative (it has stopped rising, negative Y is
@@ -2380,11 +2405,11 @@ void Stg_effect_rise_to_apex(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout: the mover block of the record, offsets from 0x1C */
     u32 sum_2a;
 
-    *(u16 *)(b + 0x1C) = *(u16 *)(b + 0x1C) + *(u16 *)(b + 0x28); /* PS1-layout: record +0x1C: the halfword at the start of f1C; record +0x28: the halfword at the start of f28 */
-    sum_2a = *(u16 *)(b + 0x2A) + *(u16 *)(b + 0x2E); /* PS1-layout: record +0x2A: a halfword inside f28; record +0x2E: a halfword inside f2C */
-    *(u16 *)(b + 0x2A) = sum_2a; /* PS1-layout: record +0x2A: a halfword inside f28 */
-    *(u16 *)(b + 0x1E) = *(u16 *)(b + 0x1E) + sum_2a; /* PS1-layout: record +0x1E: a halfword inside f1C */
-    *(u16 *)(b + 0x20) = *(u16 *)(b + 0x20) + *(u16 *)(b + 0x2C); /* PS1-layout: record +0x20: the halfword at the start of f20; record +0x2C: the halfword at the start of f2C */
+    ((St0eRiseFx *)r)->x = ((St0eRiseFx *)r)->x + ((St0eRiseFx *)r)->vel_x;
+    sum_2a = ((St0eRiseFx *)r)->vel_y + ((St0eRiseFx *)r)->accel_y;
+    ((St0eRiseFx *)r)->vel_y = sum_2a;
+    ((St0eRiseFx *)r)->y = ((St0eRiseFx *)r)->y + sum_2a;
+    ((St0eRiseFx *)r)->z = ((St0eRiseFx *)r)->z + ((St0eRiseFx *)r)->vel_z;
     if ((s16)*(u16 *)(b + 0x2A) >= 0) { /* PS1-layout: record +0x2A: a halfword inside f28 */
         r->f08 = r->f08 + 1;
     }
@@ -2414,11 +2439,11 @@ void Stg_effect_fade_step(StgRec *h) {
      * `(((level << 11) | 0x2E000000) | (level << 19)) | grey` (the other operand orders are worse) swaps the two shifts: 2 differing lines, the same size. */
     *(u32 *)(((u8 *)h) + 0x18) = 0x2E000000; /* PS1-layout */
     *(u32 *)(((u8 *)h) + 0x18) = (level << 19) | ((level << 11) | *(u32 *)(((u8 *)h) + 0x18)) | grey; /* PS1-layout */
-    /* PS1-layout: the position and velocity halfwords */
-    *(u16 *)(((u8 *)h) + 0x1C) = *(u16 *)(((u8 *)h) + 0x1C) + *(u16 *)(((u8 *)h) + 0x28);
-    *(u16 *)(((u8 *)h) + 0x2A) = *(u16 *)(((u8 *)h) + 0x2A) + *(u16 *)(((u8 *)h) + 0x2E);
-    *(u16 *)(((u8 *)h) + 0x1E) = *(u16 *)(((u8 *)h) + 0x1E) + *(u16 *)(((u8 *)h) + 0x2A);
-    *(u16 *)(((u8 *)h) + 0x20) = *(u16 *)(((u8 *)h) + 0x20) + *(u16 *)(((u8 *)h) + 0x2C);
+    /* the position and velocity halfwords */
+    ((St0eRiseFx *)h)->x = ((St0eRiseFx *)h)->x + ((St0eRiseFx *)h)->vel_x;
+    ((St0eRiseFx *)h)->vel_y = ((St0eRiseFx *)h)->vel_y + ((St0eRiseFx *)h)->accel_y;
+    ((St0eRiseFx *)h)->y = ((St0eRiseFx *)h)->y + ((St0eRiseFx *)h)->vel_y;
+    ((St0eRiseFx *)h)->z = ((St0eRiseFx *)h)->z + ((St0eRiseFx *)h)->vel_z;
 }
 
 /* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

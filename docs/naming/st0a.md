@@ -660,3 +660,25 @@ the sites go through shared views whose width and sign match each access.
 - `St0a_set_woods_actor_anim_19_wait_scene_5` and `St0a_set_woods_actor_anim_9_move_on_scene_5`: the owner byte 9 as `StgOwnerRec.f9` (u8, lbu, shared `st0a_decls.h`). Owner byte 6 in `St0a_set_woods_actor_anim_10_wait_scene_4` is `StgOwnerRec` padding and stays raw.
 - Kept: the three FAKEMATCH bodies, the codegen-as-original packet math, the owner extents passed to `Chase_init`,
   `func_80031F84` and the handler tail, the existing typed-view base casts and the explanatory comments.
+
+## m7-subrec77 r1: existing sub-record fields, first pass (2026-12-09)
+
+First pass of `src/ovl/st0a/text_801077D4.c`, surveyed through
+`Stg_spark_groups_step_by_health`. No new types or fields, renames or tier changes.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a Stg_npc_set_turn_rate` (existing type) | `StgSubTail.f18`, `StgSubTail.f1A` | field | reuse the shared signed halfwords at owner +0x360/+0x362; `sh 0x18` and `sh 0x1A` from the +0x348 tail in MJS 261209-013834-da002b. The raw owner-derived byte pointer remains for the +0x1C store, beyond these members |
+| `st0a Stg_set_slot2_flag`, `Stg_set_slot01_flags` (existing type) | `StgRec.f107`, `StgRec.fFF`, `StgRec.f103` | field | reuse the shared s8 slot flags; `sb 0x107`, `sb 0xFF`, `sb 0x103` in MJS 261209-013834-da002b; preserve the public u8 pointer signatures |
+
+Kept tagged: the unsigned tail reads (different signedness from the shared s16 fields),
+the signed +0x1C store (padding in StgSubTail), the owner-derived +0x348 bases,
+and the separate spark table/header/entry arrays. Header and entry fields lack two
+same-width, same-sign reader functions in this file; tag bytes have only
+`Stg_spark_groups_step_by_health` as a reader. Codegen-warning sites in
+`Stg_rowtab_create` and `Stg_row_table_alloc`, and the +0x88 owner extent passed
+by `Stg_spark_class_run`, remain untouched. No shared-header edits.
+
+Resumed lint repair: `Stg_npc_set_turn_rate` uses the formlint-proven plain
+`u32` turn local; the signed narrowing before negation stays explicit and carries
+the measured codegen evidence. Stored field widths and signedness are unchanged.

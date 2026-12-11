@@ -80,6 +80,11 @@ When a mirror already contains the commit, the helper creates the private ref wi
 skipping the push and its ref advertisement. A project commit that arrived as an ancestor still has to
 pass the pre-push guard's tip-layout rules before it can become a job's tip. A commit missing from the
 mirror goes through a normal push, including the project's full pre-push hygiene check for new history.
+The portable code half's preparation submit (`run.py --code-portable`, `prep_submit`) is the one exception
+to the host-side tip-layout check: it publishes with `audit=False`, and its keyed preparation job runs the
+same rule for REV and every tip (`portable_code.stage` -> `check_layout`) before anything is staged, so the
+submitting host only publishes and submits (m7-gatefarm2fix2). A missing commit is still a real push with
+its pre-push hook.
 
 ## Reviewer verdict files
 
@@ -161,7 +166,7 @@ check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)
 | kind | checks | size |
 |---|---|---|
 | `commit` | `make check` (configure, ninja, byte-compare): the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
-| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py` (after `make expected`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 40m` (code half `-t 20m`) |
+| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py` (after `make expected`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 40m` (code half `-t 45m`) |
 | `final` | `tip`, then `make pc-test` and `make pc-san-test` | `-c 8 -m 16G -t 4h` |
 
 It writes the gate's plan first (`gate: plan PATH`, below), prints `gate: job ID` per half, the waiter line (tip, final), the
@@ -185,7 +190,7 @@ printed with their IDs:
 | half | route | checks |
 |---|---|---|
 | home | `--home-only`, the kind's size | `make check` (whole), `make hygiene` (its `untested_functional.py` reads LOGO's `build/us/logo.ld`), the pytest files `config/gate_pytest.tsv` does not class `farm`, `make mergetests-range`, every `--also` command, and for `final` `make pc-test` and `make pc-san-test` |
-| code | `--code-only`, `gate.py` `CODE_SIZES`: `-c 4 -m 8G -t 20m` (a commit gate's code job `-t 15m`); MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
+| code | `--code-portable` (m7-gatefarm2: a real `--portable` job, below), `gate.py` `CODE_SIZES`: `-c 4 -m 8G -t 45m` (a commit gate's code job `-t 30m`: the limit covers unpacking and hashing the ~623 MB of staged inputs, 273 s on big-box, plus a build from scratch); MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
 
 A check that is not on the code list (an `--also` command included) stays home: nothing unclassified leaves home. Without a
 snapshot, or when the check list names LOGO, the gate is one home job as before, with a `gate: route: home (...)` line saying why.
@@ -685,7 +690,9 @@ pytest node IDs when available. A resolver conflict retains its index at `.team/
 gate pytest shards, PC tests and sanitizer tests in order. The controller rechecks HEAD and
 tracked files before recording `GATE60 GREEN <sha>` for the push consumer.
 Both jobs use `--home-only` because the project entry reads the disc. They request eight CPUs,
-16 GiB and priority 1 because integration or the push waits for the verdict. The merge timeout
+16 GiB and priority 50 (`PRIORITY` in `tools/orch/mjs_job.py`, the HAND MERGE recipe's value; m7-mergeprio1), ahead of
+the coder gates, because integration or the push waits for the verdict. MJS leaves the priority out of its keyed-submit
+comparison, so a key first submitted at the old priority 1 still reattaches. The merge timeout
 is 90 minutes and the gate timeout is four hours. A confirmed infrastructure failure can use
 one retry key ending in `-retry1`. An interrupted wait reuses the original key. The controller
 submits from a fixed MJS directory and retains each key's pytest timing input under
@@ -845,6 +852,38 @@ tip tests, permuter preparation and explicit non-portable searches, full PC buil
 `/mjs/data/mml/{bin,disks}`. Their portable options (including MJS option
 abbreviations) are refused before publication; raw `--input` is refused on
 the generic and source-kind routes; the binary batch adapter fixes its one executable input itself. New kinds require an input/tool audit and boundary tests.
+
+**Gate code halves (m7-gatefarm2).** `run.py REV --code-portable [--code-ref SHA]... -c -m -t --key -- CMD` (what
+`gate.py` submits for a code half, tip/final and the commit gate's code-only job) is a real `--portable` job with three
+`--input`s and nothing else (`tools/mjs/portable_code.py`): `code-<DIGEST>/` (REV's `portable_code_entry.{sh,py}`, a
+manifest, a `git bundle` of REV and the `--code-ref` tips, one `git archive` tar per pinned submodule; DIGEST hashes its
+SHA256SUMS), the cached tool closure `code-tools-<SHA>/tools.tar` (Python 3.14 with the venv's packages, ninja, make, git,
+configure.CPP's cpp (the image's `mipsel-linux-gnu-cpp`) and its cc1, the mipsel binutils, their non-glibc libraries, the PS1
+compilers `bin/gcc-*/` only; every ELF needs at most glibc 2.39) and the verified code-only snapshot folder. **Preparation is an
+MJS job (m7-gatefarm2fix1):** run.py publishes REV and the tips to the job mirror and submits ONE `portable_code.py prepare`
+job on the code-only route (REV's checkout in the MML image, no disc; `-c 2 -m 4G -t 30m`), keyed
+`mml-codeprep-<rev12>-<hash of REV, tips, command, snapshot, image tag>`, so the same submission again is a key hit on the
+finished job. That job runs the publication guard's tip layout rule (`check_hygiene.py --pre-push`) for REV and the tips,
+builds or reuses the tool closure from the image's tools (scan, objdump/ldd, tar, hash), writes the bundle, archives and
+`code-<DIGEST>/` and the closure `code-tools-<SHA>/` into its own per-key folder `/mjs/runs/mml-codeprep/<key>/` with its
+record `record.json` there, and writes nowhere else; it submits nothing. **Farm-safe output (m7-prepfarm1):** the host creates
+that folder empty before `mjs run` and the command names it (`prepare --out /mjs/runs/mml-codeprep/<key>`), because on the farm
+a job may write only the `/mjs/runs/<folder>/<subfolder>` paths its command names, and a missing one would fall back to the
+whole `mml-codeprep` folder (over the 4 GB per-job limit: home only). The closure is per key now; at home an identical
+`tools.tar` another preparation left is hard-linked in its place (sha256 checked), so disk use stays one copy. Format-1
+records (`prep/<key>.json`, shared `code-*` folders) are never read: the format is part of the key. The host waits once
+(`mjs wait ID --timeout 3600`), reads only that record, the few-hundred-byte SHA256SUMS and file names and sizes
+(`portable_code.collect`), and submits the portable job with those three inputs. A failed or unfinished preparation job, a
+missing record or a missing or mismatched artifact prints `MJS GAP: portable code preparation ...` and exits 2 with nothing
+submitted (rerunning the same submission reuses the job by its key; a failed key needs a new revision). The host never stages,
+scans or checks. The job argv names only those base names. Disc-free: the bundle
+and archives are committed source (the repo never holds game data, golden rule 1), the closure holds tools only, and the
+snapshot is codesnap's verified allow-list (TIM/VAG/SEQ scan, no LOGO). The entry checks every hash, clones REV from the
+bundle, re-creates the submodules by tree id, installs the snapshot and runs CMD on the code-only graph; a standard tool the
+host lacks (`gcc`/`cc` for `make pc-check` and pytest, glibc older than the closure needs, the shell tools its preflight names:
+every tool `portable_code_entry.sh` runs, `cut`, `rm` and `mkdir` included) ends
+`MJS GAP: portable code half needs standard X` (exit 2), never a PASS. `--code-only` (the image route) and `--route home`
+keep working unchanged.
 
 The remaining direct adapters retain their historical filenames:
 

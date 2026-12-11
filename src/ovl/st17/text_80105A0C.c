@@ -41,6 +41,19 @@ void Stg_particle_emitter_run(ObjHdr *h);
 u8 *Pool_take_class40_actor(void);
 void Pool_defer_class40_free(u8 *arg0);
 
+/* The 9-row work record installed at +0x88 by St17_alloc_kind_effect. */
+typedef struct {
+    u8 mode;
+    u8 pad01[2];
+    u8 age[9];
+    u8 pad0C[6];
+    u16 tick;
+    u8 pad14[4];
+    u8 rows[9][0x80]; /* Eight 0x10-byte entries per row. */
+} St17EffectRowCounters;
+PS1_LAYOUT(St17EffectRowCounters, 0x498);
+STATIC_ASSERT(STG_OFF(St17EffectRowCounters, tick) == 0x12, st17_effect_rows_tick_off);
+
 /* Makes a pool object (Pool_take_class40_actor) of the given kind (0..3; any other frees it again and returns 0): sets its header, the colour word f9C
  * and the mode bytes of the sub-record at +0x88, then fills that sub-record's rows (row count at sub f02, 9 for every kind) of 8 entries
  * of 16 bytes: each entry's word is an address in the table base. Kind 0 gives every row its own offset into base, the other kinds give row i
@@ -50,7 +63,7 @@ s32 St17_alloc_kind_effect(StgRec *record, s32 kind, void *base) {
     StgRec *sub;
     u8 i; /* stays u8 (the asm masks it with andi 0xFF at each use): u32 or s32 changes 106-108 lines, 748 -> 712 B */
     u8 j; /* stays u8 (the asm masks it with andi 0xFF before each use, e.g. at 0x80105BB4 and 0x80105C90): u32 or s32 changes 105 lines, 748 -> 724 B */
-    u8 *e;
+    StgSpark *e;
     s8 type = kind; /* a narrow copy of kind: the original keeps it in its own register (s2); an s32 changes 61 lines, 748 -> 716 B */
 
     obj = (StgRec *)Pool_take_class40_actor();
@@ -97,56 +110,56 @@ s32 St17_alloc_kind_effect(StgRec *record, s32 kind, void *base) {
     }
     STG_SET_BYTE_PAIR(sub->f0C, sub->f0D, 0xff, 0x3);
     sub->f01 = record->f01; /* store order kept for the match: storing f12 first changes 14 lines */
-    *(u16 *)((u8 *)sub + 0x12) = 0; /* PS1-layout */
+    ((St17EffectRowCounters *)sub)->tick = 0;
     if (type == 0) {
         /* sub->f02 is read again at every test (the asm reloads it): a cached local changes 39 lines, 748 -> 732 B */
         for (i = 0; i < sub->f02; i++) {
             ((u8 *)sub + i)[3] = 7; /* PS1-layout */
             for (j = 0; j < 8; j++) {
-                e = (u8 *)sub + 0x18 + i * 0x80 + j * 0x10; /* PS1-layout */
+                e = (StgSpark *)((u8 *)sub + 0x18 + i * 0x80 + j * 0x10); /* PS1-layout */
                 switch (i) {
                 case 0:
-                    *(u32 *)e = PS1_A(base) + 0x10;
+                    e->src = PS1_A(base) + 0x10;
                     break;
                 case 3:
-                    *(u32 *)e = PS1_A(base) + 0x70;
+                    e->src = PS1_A(base) + 0x70;
                     break;
                 case 6:
-                    *(u32 *)e = PS1_A(base) + 0x78;
+                    e->src = PS1_A(base) + 0x78;
                     break;
                 case 1:
-                    *(u32 *)e = PS1_A(base);
+                    e->src = PS1_A(base);
                     break;
                 case 4:
-                    *(u32 *)e = PS1_A(base) + 0x50;
+                    e->src = PS1_A(base) + 0x50;
                     break;
                 case 7:
-                    *(u32 *)e = PS1_A(base) + 0x60;
+                    e->src = PS1_A(base) + 0x60;
                     break;
                 case 2:
-                    *(u32 *)e = PS1_A(base) + 8;
+                    e->src = PS1_A(base) + 8;
                     break;
                 case 5:
-                    *(u32 *)e = PS1_A(base) + 0x58;
+                    e->src = PS1_A(base) + 0x58;
                     break;
                 case 8:
-                    *(u32 *)e = PS1_A(base) + 0x68;
+                    e->src = PS1_A(base) + 0x68;
                     break;
                 }
-                e[4] = 0; /* PS1-layout */
-                e[5] = 0; /* PS1-layout */
-                *(u16 *)(e + 6) = 0; /* PS1-layout */
+                e->phase = 0;
+                e->step = 0;
+                *(u16 *)((u8 *)e + 6) = 0; /* PS1-layout: life, stored unsigned here (the field is s16) */
             }
         }
     } else {
         for (i = 0; i < sub->f02; i++) {
             ((u8 *)sub + i)[3] = 7; /* PS1-layout */
             for (j = 0; j < 8; j++) {
-                e = (u8 *)sub + 0x18 + i * 0x80 + j * 0x10; /* PS1-layout */
-                *(u32 *)e = PS1_A(base);
-                e[4] = 0; /* PS1-layout */
-                e[5] = 0; /* PS1-layout */
-                *(u16 *)(e + 6) = 0; /* PS1-layout */
+                e = (StgSpark *)((u8 *)sub + 0x18 + i * 0x80 + j * 0x10); /* PS1-layout */
+                e->src = PS1_A(base);
+                e->phase = 0;
+                e->step = 0;
+                *(u16 *)((u8 *)e + 6) = 0; /* PS1-layout: life, stored unsigned here (the field is s16) */
             }
             base = (u8 *)base + 8; /* PS1-layout: the next row of the table */
         }
@@ -169,19 +182,6 @@ void St17_effect_rows_run(ObjHdr *h) {
 }
 
 void St17_step_and_draw_effect_entry(StgRec *arg0, s32 arg1, s32 arg2);
-
-/* The 9-row work record installed at +0x88 by St17_alloc_kind_effect. */
-typedef struct {
-    u8 mode;
-    u8 pad01[2];
-    u8 age[9];
-    u8 pad0C[6];
-    u16 tick;
-    u8 pad14[4];
-    u8 rows[9][0x80]; /* Eight 0x10-byte entries per row. */
-} St17EffectRowCounters;
-PS1_LAYOUT(St17EffectRowCounters, 0x498);
-STATIC_ASSERT(STG_OFF(St17EffectRowCounters, tick) == 0x12, st17_effect_rows_tick_off);
 
 /* Updates the effect rows selected by the actor's low three flag bits.
  * The age of each enabled row determines how many entries it updates. */
@@ -253,7 +253,7 @@ void St17_step_kind_1_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         i += 1;
     } while ((u32)(i & 0xFF) < 9);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
+    ((St17EffectRowCounters *)rec)->tick = ((St17EffectRowCounters *)rec)->tick + 1;
 }
 
 /* Loops i over 0..8 on the record in sub_words (unused_0 is not used): n = byte (rec + 3 + i) >> 3; calls
@@ -285,7 +285,7 @@ void St17_step_kind_2_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         i += 1;
     } while ((u32)(i & 0xFF) < 9);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
+    ((St17EffectRowCounters *)rec)->tick = ((St17EffectRowCounters *)rec)->tick + 1;
 }
 
 
@@ -318,7 +318,7 @@ void St17_step_kind_3_effect_rows(StgRec *unused_0, s32 *sub_words) {
         }
         i += 1;
     } while ((u32)(i & 0xFF) < 7);
-    *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1;
+    ((St17EffectRowCounters *)rec)->tick = ((St17EffectRowCounters *)rec)->tick + 1;
 }
 
 extern u32 St17_glow_spark_motion_handlers[];

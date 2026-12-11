@@ -24,8 +24,9 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
 run.py command line and the job script and submits nothing (no publication either). `--priority N` passes MJS's priority.
 
 Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (its own, or the split snapshot of its split
-digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-only`: no disc data, so MJS may place it on the
-farm) builds the code graph and runs the checks that read only code: `make pc-check`, `git diff --check`,
+digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-portable`, m7-gatefarm2: a real `--portable`
+job whose staged inputs are a git bundle of REV and the compared tips, the submodule archives, a native tool closure and the
+verified snapshot, tools/mjs/portable_code.py; no /mjs path and no image, so MJS may place it on the farm) builds the code graph and runs the checks that read only code: `make pc-check`, `git diff --check`,
 claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half (`--home-only`) keeps
 everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild incl. the archives,
 disc verify, -G tripwire, absrefs census), `make hygiene` (it reads LOGO's link script), the other pytest files, `make mergetests-range`, every `--also` command, `make pc-test` and
@@ -157,7 +158,10 @@ def plan_digest(body):
 # measured MJS 261209-094201-466a6d)
 CODE_CHECKS = ("make pc-check", "git diff --check", "claimslint", "branchclash")
 CODE_BUILD = ("code build", 'ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 20')
-CODE_SIZES = {"commit": ("4", "8G", "15m"), "tip": ("4", "8G", "20m"), "final": ("4", "8G", "20m")}
+# The portable code half first unpacks and hashes its ~623 MB of inputs (bootstrap 273 s on big-box, MJS 261209-193736-37578d) and
+# builds from scratch: a commit code half ran 22 min (261209-221531-50abd0), a tip code half hit -t 20m on chris-lap-win11 with no
+# output (261209-221437-88677c). So the time limits cover a slow host's bootstrap plus the full build (m7-gatefarm2 fix).
+CODE_SIZES = {"commit": ("4", "8G", "30m"), "tip": ("4", "8G", "45m"), "final": ("4", "8G", "45m")}
 GATE_PYTEST = ROOT / "config" / "gate_pytest.tsv"
 
 
@@ -195,13 +199,15 @@ def pytest_cmd(tests):
     return f"make expected >/dev/null && {PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"
 
 
-def run_argv(kind, task, sha, body, half=None, priority=None):
-    """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code": one half of a routed gate."""
+def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
+    """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code": one half of a routed gate. The
+    code half is a real --portable job (m7-gatefarm2: `run.py --code-portable`, tools/mjs/portable_code.py) whose bundle also
+    holds REFS (the other tips branchclash compares; BASE is an ancestor of SHA)."""
     c, m, t = CODE_SIZES[kind] if half == "code" else SIZES[kind]
     name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
-    route = "--code-only" if half == "code" else "--home-only"
+    route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else ["--home-only"]
     extra = ["--priority", str(priority)] if priority is not None else []
-    return [PY, "tools/mjs/run.py", sha, route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
+    return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
 
 
@@ -348,25 +354,35 @@ HEADER_RE = re.compile(r"gate: plan ([0-9a-f]{12}) task ([A-Za-z0-9][A-Za-z0-9._
 
 
 def code_commit_gate(argv):
-    """SHA when ARGV is exactly the job command of a code-only commit gate at SHA (code_entry.bootstrap(SHA, FOLDER, DIGEST,
-    ["bash", "-c", BODY]) with BODY this module's commit code-half script for SHA: every check runs, and the job exits
-    non-zero when one fails), else None. The allowlist commitorder and commitgate use (GATECODE-Q1 (b))."""
+    """SHA when ARGV is exactly the job command of a code-only commit gate at SHA, else None: the portable form
+    (portable_code.job_argv(STAGED, DIGEST, TOOLS, SNAPSHOT, ["bash", "-c", BODY]); m7-gatefarm2) or the image form before it
+    (code_entry.bootstrap(SHA, FOLDER, DIGEST, ["bash", "-c", BODY])), with BODY this module's commit code-half script for SHA
+    (every check runs, and the job exits non-zero when one fails). The allowlist commitorder and commitgate use
+    (GATECODE-Q1 (b))."""
     import code_entry
+    import portable_code
     if not isinstance(argv, list) or len(argv) != 9 or not all(isinstance(a, str) for a in argv):
         return None
-    sha, body = argv[3], argv[8]
-    if not re.fullmatch(r"[0-9a-f]{40}", sha) or argv[6:8] != ["bash", "-c"]:
-        return None
-    if code_entry.bootstrap(sha, argv[4], argv[5], ["bash", "-c", body]) != argv:
-        return None
+    body = argv[8]
+    parsed = portable_code.parse_argv(argv)
+    if parsed is not None:
+        if parsed[4] != ["bash", "-c", body]:
+            return None
+        sha = None  # the header names it (the staged manifest the job checks out binds it; the job prints it)
+    else:
+        sha = argv[3]
+        if not re.fullmatch(r"[0-9a-f]{40}", sha) or argv[6:8] != ["bash", "-c"]:
+            return None
+        if code_entry.bootstrap(sha, argv[4], argv[5], ["bash", "-c", body]) != argv:
+            return None
     try:
         first = shlex.split(body.split("\n", 1)[0])
     except ValueError:
         return None
     m = HEADER_RE.fullmatch(first[1]) if len(first) == 2 and first[0] == "echo" else None
-    if not m or m[3] != sha or body != script([CODE_BUILD, *COMMIT_CODE], first[1]):
+    if not m or (sha is not None and m[3] != sha) or body != script([CODE_BUILD, *COMMIT_CODE], first[1]):
         return None
-    return sha
+    return m[3]
 
 
 HOME_HEADER_RE = re.compile(r"gate: plan ([0-9a-f]{12}) task ([A-Za-z0-9][A-Za-z0-9._-]*) kind commit rev ([0-9a-f]{40}) "
@@ -481,7 +497,7 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
     return halves, f"gate: route: {'split' if home else 'code'} (code half on the {found[2]} snapshot {found[0]})"
 
 
-def build_plan(task, kind, sha, halves, why, priority=None):
+def build_plan(task, kind, sha, halves, why, priority=None, refs=()):
     """(plan record, [(half, checks, run.py argv)]): every half's script carries the plan's header line; the plan names each
     half's key. A one-job home gate is the explicit half `single`."""
     import gateplan
@@ -490,7 +506,7 @@ def build_plan(task, kind, sha, halves, why, priority=None):
     out = []
     for h, part in named:
         body = script(part, gateplan.header(pid, task, kind, sha, h))
-        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority)
+        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else ())
         out.append((h, part, argv))
     rec = gateplan.new(task, kind, sha, why, [(h, argv[argv.index("--key") + 1], [n for n, _c in part], False)
                                               for h, part, argv in out], pid)
@@ -564,7 +580,7 @@ def main(argv=None):
     halves, why = plan(a.kind, checks, sha, a.route)
     print(why)
     import gateplan
-    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority)
+    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips])
     if a.dry_run:
         print(f"gate: dry run, nothing submitted (plan {rec['plan']})")
         for half, part, argv_run in argvs:
