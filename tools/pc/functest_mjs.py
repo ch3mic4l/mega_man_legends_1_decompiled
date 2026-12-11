@@ -14,6 +14,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 import zlib
 
 import build_rev
@@ -313,6 +314,42 @@ def house_payloads(staged, items, *, rev):
         raise
 
 
+def wait_build(job, timeout):
+    """Queue time is unbounded; MJS's start time anchors the run budget.
+
+    MJS also enforces -t on the worker. Bounded wait calls let the caller
+    notice that budget without treating a queued job as a failed build.
+    Any abandoned wait cancels its own job before returning NO VERDICT.
+    """
+    budget = max(1, int(timeout))
+    try:
+        while True:
+            status = json.loads(subprocess.check_output(
+                ['mjs', 'status', job, '--json'], text=True, timeout=60))
+            if status.get('state') in TERMINAL:
+                return status
+            state = status.get('state')
+            started = status.get('started')
+            remaining = budget
+            if started is not None:
+                remaining = float(started) + budget - time.time()
+                if remaining <= 0:
+                    raise ValueError('binary build run timeout: ' + job)
+            elif state not in {'queued', 'starting'}:
+                raise ValueError('binary build has no start time: ' + job)
+            seconds = min(30, remaining)
+            subprocess.run(['mjs', 'wait', job, '--timeout', str(seconds)],
+                           timeout=seconds + 30, check=False)
+    except (Exception, KeyboardInterrupt) as error:
+        try:
+            subprocess.run(['mjs', 'cancel', '--wait', '--timeout', '60', job],
+                           timeout=90, check=True)
+        except (OSError, subprocess.SubprocessError) as cancel_error:
+            raise ValueError(f'binary build wait abandoned: {job}; cancellation unconfirmed: '
+                             f'{cancel_error}; original error: {error}') from error
+        raise ValueError(f'binary build wait abandoned: {job}; cancelled: {error}') from error
+
+
 def build_binary(rev, *, san, timeout):
     """One pinned MJS build, preferring the verified snapshot for plain binaries."""
     mjs_host.require_caller('tools/pc/functest_farm.py')
@@ -335,8 +372,7 @@ def build_binary(rev, *, san, timeout):
         raise ValueError('binary build submission unconfirmed; retain key ' + key)
     job = ids[0]
     retain(run, key=key, job=job)
-    subprocess.run(['mjs', 'wait', job, '--timeout', str(max(1, int(timeout)))], timeout=timeout+30, check=False)
-    status = json.loads(subprocess.check_output(['mjs', 'status', job, '--json'], text=True, timeout=60))
+    status = wait_build(job, timeout)
     print(subprocess.check_output(['mjs', 'logs', job], text=True, timeout=60)[-12000:], flush=True)
     binary = run / 'pc_functest'
     if status.get('state') != 'done' or status.get('exit') != 0 or binary_digest(binary, rev) is None:

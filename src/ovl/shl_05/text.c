@@ -161,7 +161,7 @@ void Shl05_fill_impact_effect(StgRec *, StgRec *);
  * Contact or the stage height rule releases it; landing or the age limit selects state 3.
  * Updates the distance value used by the shot's display. */
 void Shl05_update_flying_shot(StgRec *shot) {
-    StgMove *motion = (StgMove *)shot; /* PS1-layout */
+    StgMove *motion = (StgMove *)shot;
     u8 *fx;
 
     Shl05_update_distance_value(shot);
@@ -228,7 +228,7 @@ void Shl05_release_shot(StgRec *rec) {
     rec->f8C = 0x2C808080;
     display_pos->u = 0xD8;
     display_pos->v = 0xD8;
-    *(u16 *)&rec->f98 = 0x20; /* PS1-layout */
+    ((StgDisp *)rec)->f98 = 0x20;
     rec->pos.x = x;
     display_pos->x = x;
     rec->pos.y = y;
@@ -254,7 +254,7 @@ void Shl05_release_shot(StgRec *rec) {
  * Contact or the stage height rule can release it earlier. */
 /* Original-note local names: `mask` is now `blink_mask`. */
 void Shl05_update_landed_shot(StgRec *shot) {
-    StgMove *motion = (StgMove *)shot; /* PS1-layout */
+    StgMove *motion = (StgMove *)shot;
     u8 *fx;
     s32 fade_age;
     s16 blink_mask; /* a halfword mask (sll/sra 16 before the and): an s32 one changes 11 lines and shrinks the function from 504 to 496 bytes */
@@ -316,7 +316,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
 /* Refreshes the shot's display position and motion history from fixed-point coordinates.
  * Sets its display size and enables mask 0x02 for the next placement. */
 void Shl05_refresh_shot_display(StgRec *rec) {
-    StgMove *motion = (StgMove *)rec; /* PS1-layout */
+    StgMove *motion = (StgMove *)rec;
     StgPosUV *display_pos = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
 
     rec->f88 = 0x3D48000E;
@@ -331,7 +331,7 @@ void Shl05_refresh_shot_display(StgRec *rec) {
     motion->pos2 = motion->pos;
     display_pos->u = 0xD8;
     display_pos->v = 0xD8;
-    *(u16 *)&rec->f98 = 0x20; /* PS1-layout */
+    ((StgDisp *)rec)->f98 = 0x20;
     rec->f00 |= 2;
 }
 

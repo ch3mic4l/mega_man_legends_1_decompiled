@@ -16,6 +16,11 @@ from submit import submit
 
 JOB = r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}'
 WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
+# MJS runs higher priorities first. Integration merges and gates hold up every lane, so they run ahead of the coder
+# gates (tools/mjs/gate.py, default priority): the same value as the orchestrator's HAND MERGE recipe (m7-mergeprio1;
+# at 1 the t896 merge waited 30+ min behind about 20 coder gates on 2026-12-10). MJS leaves the priority out of its
+# keyed-submit comparison (mega_job_scheduler mjs/db.py `_same`), so a key first submitted at 1 still reattaches.
+PRIORITY = '50'
 
 
 def call(argv, **kwargs):
@@ -49,7 +54,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
     wake = os.environ.get('MML_ORCH_MJS_WAKE', str(WAKE))
     # The project entry materializes the disc and the build. Both jobs gate integration.
     options = ['-d', '--home-only', '-C', '/mjs/repos', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
-               '--priority', '1', '-n', f'mml-{mode}-{name}']
+               '--priority', PRIORITY, '-n', f'mml-{mode}-{name}']
     job = ''
     terminal = False
     # A rerun the orchestrator asked for (`orch_automerge.py --rerun TIP` sets MML_ORCH_MJS_RERUN=N on that tip's merges; m7-splatrc1)

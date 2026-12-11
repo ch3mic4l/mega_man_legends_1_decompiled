@@ -304,6 +304,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-commitred1 r1: tools/commitorder.py, tests/test_commitorder.py, docs/lane-rules.md ([C1] commitorder sentence), docs/commands/reports.md (commitorder row); local test: lane tip (orchestrator) | released |
 | lane3 | m7-gateroute1 r1: tools/mjs/gate.py, tests/test_gatecode.py, tests/test_gate*.py, docs/mjs.md "Gate routing" (one sentence); local test: lane tip (orchestrator); tools/mjs/tip_test.py, tests/test_tipsplit.py | released |
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | released |
+| farmhits | m7-subrec116 r1: src/ovl/st09/text_80103E80.c (MATCHING bodies only); docs/naming/st09.md (append-only subrec116 section) | released |
 | lane4 | m7-lanerules1 r1: `docs/claims.md` (own row), `docs/lane-rules.md` (Coder rules [C24], [C28]), `docs/team.md` ("How a task flows" park paragraphs only); local test: lane tip (orchestrator); `docs/claims.md` (own row), `docs/lane-rules.md` (Coder rules [C18], [C24], [C28]), `docs/team.md` ("How a task flows" park paragraphs only); local test: lane tip (orchestrator) | released |
 | lane3 | m7-subrec120 r1: src/ovl/st1d/text_801108AC.c (MATCHING bodies only), docs/naming/st1d.md (one new section at its end) | released |
 | farmhits | m7-subrec99 r1: m7-subrec99 r1 (mml-m7-subrec99-r1): `src/ovl/st0a/text_8010F1F0.c` (MATCHING bodies only, file-local types), `docs/naming/st0a.md` (one new section at end); local test: lane tip (orchestrator) | released |
@@ -326,8 +327,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | released |
 | lane6 | m7-retrotool28 r1: tools/subreclint.py, tests/test_subreclint*.py (+ fixtures under tests/), docs/commands/lints.md (subreclint row) | live |
 | lane6 | m7-retrotool28 r1: tools/subreclint.py, tests/test_subreclint*.py (+ fixtures under tests/), docs/commands/lints.md (subreclint row) | released 2026-12-09: subreclint scalar view locals + strict cast-sign; local test: lane tip (orchestrator) |
-| lane6 | m7-subrec96 r1: `docs/claims.md` (own row), `src/ovl/st13/text_80111B50.c` (MATCHING bodies only), `docs/naming/st13.md` (one new section at its end); BASE `d3786a535d` | live |
-| lane6 | m7-subrec114 r1: m7-subrec114 r1 (mml-m7-subrec114-r1, 2026-12-09, BASE `0da1ea3f43`): `docs/claims.md` (own row), `src/ovl/shl_05/text.c` (MATCHING bodies only), `docs/naming/shl_05.md` (one new section at its end) | live |
+| lane6 | m7-subrec96 r1: `docs/claims.md` (own row), `src/ovl/st13/text_80111B50.c` (MATCHING bodies only), `docs/naming/st13.md` (one new section at its end); BASE `d3786a535d` | released |
+| lane6 | m7-subrec114 r1: m7-subrec114 r1 (mml-m7-subrec114-r1, 2026-12-09, BASE `0da1ea3f43`): `docs/claims.md` (own row), `src/ovl/shl_05/text.c` (MATCHING bodies only), `docs/naming/shl_05.md` (one new section at its end) | released |
 | lane6 | m7-gateclaims1 r1: tools/claimslint.py, tools/mjs/gate.py, tools/reportlint.py, tests/test_claimslint*.py, tests/test_gate*.py, docs/commands/functions.md (claimslint row) | released: done; local test: lane tip (orchestrator) |
 | lane6 | m7-retrotool28fix1 r1: m7-retrotool28fix1 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row), docs/claims.md; local test: lane tip (orchestrator) | released |
 | lane6 | m7-gateclaims1fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_claimslint.py`, `docs/commands/functions.md` (claimslint row), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
@@ -345,6 +346,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subrec158 r1: src/ovl/st05/text_8012B314.c (MATCHING bodies only), docs/naming/st05.md | released |
 | lane3 | m7-subrec155fix1 r1: src/ovl/st06/text_8010FF90.c (MATCHING bodies; m7-subrec155 r1 resumed: the subreclint f3D fix), docs/naming/st06.md (the m7-subrec155 section) | released |
 | lane3 | m7-retrotool29fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_reportlint.py`, `docs/commands/functions.md` | released |
+| lane4 | m7-mergeprio1 r1: m7-mergeprio1-r1: tools/orch/mjs_job.py, tests/test_orch_mjs.py, docs/mjs.md, docs/commands/orch.md (released; local test: lane tip (orchestrator)) | released |
+| lane4 | m7-prepfarm1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, tests/test_mjs_submit.py (m7-prepfarm1-r1; local test: lane tip (orchestrator)) | released |
+| farmhits | m7-ftwait1 r2: m7-ftwait1 r2: tools/pc/functest_mjs.py; tests/test_functest_portable.py; docs/claims.md (own row) | released |
+| lane4 | m7-gittmpl1 r1: m7-gittmpl1 r1 (mml-m7-gittmpl1-r1, 2026-12-10, BASE `a02c1ad271`): `docs/claims.md` (own row), `tools/mjs/portable_code_entry.py`, `tests/test_gate_portable.py`, other `tools/mjs/*_entry.py` (only a real TMPDIR/GIT_TEMPLATE_DIR overlap); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

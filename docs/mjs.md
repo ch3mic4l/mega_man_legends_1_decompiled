@@ -699,7 +699,9 @@ pytest node IDs when available. A resolver conflict retains its index at `.team/
 gate pytest shards, PC tests and sanitizer tests in order. The controller rechecks HEAD and
 tracked files before recording `GATE60 GREEN <sha>` for the push consumer.
 Both jobs use `--home-only` because the project entry reads the disc. They request eight CPUs,
-16 GiB and priority 1 because integration or the push waits for the verdict. The merge timeout
+16 GiB and priority 50 (`PRIORITY` in `tools/orch/mjs_job.py`, the HAND MERGE recipe's value; m7-mergeprio1), ahead of
+the coder gates, because integration or the push waits for the verdict. MJS leaves the priority out of its keyed-submit
+comparison, so a key first submitted at the old priority 1 still reattaches. The merge timeout
 is 90 minutes and the gate timeout is four hours. A confirmed infrastructure failure can use
 one retry key ending in `-retry1`. An interrupted wait reuses the original key. The controller
 submits from a fixed MJS directory and retains each key's pytest timing input under
@@ -872,7 +874,13 @@ job on the code-only route (REV's checkout in the MML image, no disc; `-c 2 -m 4
 `mml-codeprep-<rev12>-<hash of REV, tips, command, snapshot, image tag>`, so the same submission again is a key hit on the
 finished job. That job runs the publication guard's tip layout rule (`check_hygiene.py --pre-push`) for REV and the tips,
 builds or reuses the tool closure from the image's tools (scan, objdump/ldd, tar, hash), writes the bundle, archives and
-`code-<DIGEST>/` under `/mjs/runs/mml-codeprep/` and its record `prep/<key>.json`; it submits nothing. The host waits once
+`code-<DIGEST>/` and the closure `code-tools-<SHA>/` into its own per-key folder `/mjs/runs/mml-codeprep/<key>/` with its
+record `record.json` there, and writes nowhere else; it submits nothing. **Farm-safe output (m7-prepfarm1):** the host creates
+that folder empty before `mjs run` and the command names it (`prepare --out /mjs/runs/mml-codeprep/<key>`), because on the farm
+a job may write only the `/mjs/runs/<folder>/<subfolder>` paths its command names, and a missing one would fall back to the
+whole `mml-codeprep` folder (over the 4 GB per-job limit: home only). The closure is per key now; at home an identical
+`tools.tar` another preparation left is hard-linked in its place (sha256 checked), so disk use stays one copy. Format-1
+records (`prep/<key>.json`, shared `code-*` folders) are never read: the format is part of the key. The host waits once
 (`mjs wait ID --timeout 3600`), reads only that record, the few-hundred-byte SHA256SUMS and file names and sizes
 (`portable_code.collect`), and submits the portable job with those three inputs. A failed or unfinished preparation job, a
 missing record or a missing or mismatched artifact prints `MJS GAP: portable code preparation ...` and exits 2 with nothing
