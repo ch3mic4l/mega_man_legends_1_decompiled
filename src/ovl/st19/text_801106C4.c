@@ -868,8 +868,8 @@ void St19_step_phase_01_clear_actor_bits_and_request_stage(StgHdlRec *h) {
     StgRec *cue = (StgRec *)h;
     if (cue->f10 == 0) {
         s32 mask = ~2; /* a register mask: the plain `&= ~2` is an andi 0xFD and the asm keeps -3 in a0 */
-        *(u8 *)PS1_P(StgRec, cue->f2C) &= mask;
-        *(u8 *)PS1_P(StgRec, cue->f30) &= mask;
+        PS1_P(StgRec, cue->f2C)->f00 &= mask;
+        PS1_P(StgRec, cue->f30)->f00 &= mask;
         St19_load_stage_request(0, 0);
     }
     D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
@@ -1171,29 +1171,29 @@ void Stg_script_pair_advance_player(u8 *pl) {
 
 u8 *Pool_take_class20_actor(void);
 
-/* Calls Pool_take_class20_actor; when it returns non-NULL, fills the record: byte 0 = 1, byte 2 = 0x41,
- * halfwords at +0x14 = -0x3E8, +0x16 = -1, +0x18 = -0x99C, +0x56 = 0x400; clears bytes 4, 3 and
- * 0xC to 0xF; sets the words at 0x1C, 0x20 and 0x24 from those three halfwords << 16. */
+/* Calls Pool_take_class20_actor; when it returns non-NULL, fills the record: f00 = 1, kind f02 = 0x41,
+ * position (-0x3E8, -1, -0x99C), heading f56 = 0x400; clears bytes 4, 3 and 0xC to 0xF; sets the
+ * 16.16 words at 0x1C, 0x20 and 0x24 from the three position halfwords << 16. */
 void St19_spawn_kind_41_actor(void) {
-    u8 *rec;
+    StgRec *rec;
 
-    rec = Pool_take_class20_actor();
+    rec = (StgRec *)Pool_take_class20_actor();
     if (rec != 0) {
-        rec[0x0] = 1;
-        rec[0x2] = 0x41;
-        *(s16 *)(rec + 0x14) = -0x3E8;
-        *(s16 *)(rec + 0x16) = -1;
-        *(s16 *)(rec + 0x18) = -0x99C;
-        *(s16 *)(rec + 0x56) = 0x400;
-        rec[0x4] = 0;
-        rec[0x3] = 0;
-        rec[0xC] = 0;
-        rec[0xD] = 0;
-        rec[0xE] = 0;
-        rec[0xF] = 0;
-        *(s32 *)(rec + 0x1C) = (s32) ((u32) *(s16 *)(rec + 0x14) << 16);
-        *(s32 *)(rec + 0x20) = (s32) ((u32) *(s16 *)(rec + 0x16) << 16);
-        *(s32 *)(rec + 0x24) = (s32) ((u32) *(s16 *)(rec + 0x18) << 16);
+        rec->f00 = 1;
+        rec->f02 = 0x41;
+        rec->pos.x = -0x3E8;
+        rec->pos.y = -1;
+        rec->pos.z = -0x99C;
+        rec->f56 = 0x400;
+        rec->f04 = 0;
+        rec->f03 = 0;
+        ((u8 *)rec)[0xC] = 0; /* PS1-layout: a u8 store; StgRec f0C is s8 */
+        ((u8 *)rec)[0xD] = 0; /* PS1-layout: a u8 store; StgRec f0D is s8 */
+        rec->f0E = 0;
+        rec->f0F = 0;
+        rec->f1C = (s32) ((u32) rec->pos.x << 16);
+        *(s32 *)((u8 *)rec + 0x20) = (s32) ((u32) rec->pos.y << 16); /* PS1-layout: an s32 store; StgRec f20 is u32 */
+        *(s32 *)((u8 *)rec + 0x24) = (s32) ((u32) rec->pos.z << 16); /* PS1-layout: an s32 store; StgRec f24 is u32 */
     }
 }
 
@@ -1454,9 +1454,9 @@ void St19_actor_cue_01_restart_single_actor(StgHdlRec *cue) {
         actor->f09 = 1;
         actor->state = 0;
         actor = PS1_P(StgRec, ((StgRec *)cue)->f2C);
-        *(u8 *)actor &= clearMask;
+        actor->f00 &= clearMask;
         actor = PS1_P(StgRec, ((StgRec *)cue)->f30);
-        *(u8 *)actor &= clearMask;
+        actor->f00 &= clearMask;
         player->savedFix.x = 0x01040000;
         func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     }
