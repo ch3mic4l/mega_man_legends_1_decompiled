@@ -1252,7 +1252,7 @@ extern u32 St05_timed_trial_mode_handlers[];
  * St05_step_timed_trial, ...) and shows the word at f48 as the timer value (Moji_set_timer_value). */
 void St05_update_timed_trial(StgRec *obj) {
     PS1_FN(StgFn, St05_timed_trial_mode_handlers[obj->f09])(obj);
-    Moji_set_timer_value(*(s32 *)&obj->vel_z); /* PS1-layout */
+    Moji_set_timer_value(((St05TrialRec *)obj)->timer);
 }
 
 extern s8 D_800C1B88;
@@ -1308,8 +1308,7 @@ extern u32 St05_timed_trial_object_handlers[];
 void St05_update_timed_trial_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, St05_timed_trial_object_handlers[obj->f08])(obj);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    *(Bytes8 *)((u8 *)obj + 0x14) = *(Bytes8 *)D_800B51DC;
+    *(Bytes8 *)&obj->pos = *(Bytes8 *)D_800B51DC; /* copied as Bytes8 (lwl/lwr): the matching form */
 }
 
 extern u32 St05_puff_emitters[];
