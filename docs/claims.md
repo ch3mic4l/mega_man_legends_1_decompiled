@@ -385,6 +385,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec178 r1 (EOF blank line fix): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | farmhits | m7-retrotool30 r1: m7-retrotool30 r1: tools/reportaudit.py, tools/reportlint.py, tests/test_reportlint*.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
+| decomp | m7-subrec180 r1: src/ovl/st19/text_80112D00.c (MATCHING bodies only); docs/naming/st19.md (append section only) | live |
+| decomp | m7-subrec187 r1: src/ovl/st14/text.c (MATCHING bodies only); docs/naming/st14.md (append m7-subrec187 r1) | live |
 
 ## Coordination point: `game_80037534.c`
 
