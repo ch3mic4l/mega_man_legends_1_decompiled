@@ -4349,3 +4349,84 @@ def test_x1_subject_naming_only_the_reporting_task_keeps_own_coverage(ntree):
     found = x1c(ntree, base, tip)[0]
     assert len(found) == 1 and found[0][2].split("; claim the path")[0].endswith(
         ": src/ovl/st14/text.c: not in m7-x r1's LIVE row at the parent (extend the claim in a commit before the edit)"), found
+
+
+# m7-retrotool29fix2 (m7-retrotool29fix1-r1-review.md #1): [X1]'s infrastructure cases. Each asserts the returned record AND its
+# disposition: an unchecked note (`unchecked, not a pass`) in the second list, no finding, and never a silent pass
+X1_UNKNOWN = "the report's own task attempt (`m7-NAME rN`) is unknown: its claim coverage is unchecked, not a pass"
+
+
+@pytest.mark.parametrize("own", [None, "", "m7-x", "m7-x-r1"])
+def test_x1_unknown_own_task_attempt_is_unchecked_not_a_pass(ntree, own):
+    base = subrec83_shape(ntree)
+    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/text.c")    # a finding for a known task
+    infos = []
+    assert rp.claim_coverage(ntree, base, tip, 7, own, infos) == ([], [("X1", 7, X1_UNKNOWN)])
+    assert infos == []
+    # the neighbouring known form judges the same range: one finding, no note
+    found, notes = rp.claim_coverage(ntree, base, tip, 7, "m7-x r1", [])
+    assert notes == [] and len(found) == 1 and ": src/ovl/st14/text.c: not in m7-x r1's LIVE row at the parent" in found[0][2]
+
+
+def test_x1_unknown_own_task_in_a_report_is_an_unchecked_note_end_to_end(ntree):
+    # a report whose name and title give no `m7-NAME rN`: lint_text records the X1 note, prints no X1 finding
+    base = subrec83_shape(ntree)
+    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/text.c")
+    p = ntree / ".team/notes.md"
+    p.write_text(f"# notes\n## Checks\n- make check: OK\n\nReview range: `{base}..{tip}`.\nTested: {tip} (make check)\nSTATUS: DONE\n")
+    notes, infos = [], []
+    found = rp.lint_text(p.read_text(), None, ntree, report_path=p, notes=notes, infos=infos)
+    assert [x for x in found if x[0] == "X1"] == [], found
+    assert [n for n in notes if n[0] == "X1"] == [("X1", 5, X1_UNKNOWN)], notes
+
+
+@pytest.mark.parametrize("rng", ["bogus", "tipless"])
+def test_x1_git_error_is_unchecked_not_a_pass(ntree, rng):
+    base = subrec83_shape(ntree)
+    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/text.c")
+    if rng == "bogus":                                   # BASE names no commit; the tip still has docs/claims.md
+        base = "0123456789abcdef0123456789abcdef01234567"
+    else:                                                # TIP names no commit; BASE has docs/claims.md
+        tip = "fedcba9876543210fedcba9876543210fedcba98"
+    found, notes = rp.claim_coverage(ntree, base, tip, 9, "m7-x r1", [])
+    assert found == [] and len(notes) == 1, (found, notes)
+    rule, line, text = notes[0]
+    assert (rule, line) == ("X1", 9) and text.startswith("claim coverage unchecked (") and text.endswith("): not a pass")
+    assert "rev-list" in text or "fatal" in text, text
+
+
+@pytest.mark.parametrize("error", [PermissionError(13, "Permission denied", "docs/claims.md"), OSError(5, "Input/output error")])
+def test_x1_unreadable_claims_is_unchecked_not_a_pass(ntree, monkeypatch, error):
+    # the claims cannot be read at all (an OSError while claimslint reads them): one unchecked note, no finding, no pass
+    base = subrec83_shape(ntree)
+    tip = git(ntree, "rev-parse", "HEAD")
+
+    def boom(*_a, **_k):
+        raise error
+    monkeypatch.setattr(rp.claimslint, "attributed_findings", boom)
+    found, notes = rp.claim_coverage(ntree, base, tip, 3, "m7-x r1", [])
+    assert found == [] and notes == [("X1", 3, f"claim coverage unchecked ({str(error)[:120]}): not a pass")], notes
+
+
+def test_x1_claims_unparseable_at_a_parent_fail_closed_as_a_finding(ntree):
+    # docs/claims.md readable but holding no table at an edit's parent: no row of the task can be read, so the edit is a finding
+    base = subrec83_shape(ntree)
+    (ntree / "docs/claims.md").write_text("garbled: not a claims table\n")
+    git(ntree, "commit", "-qam", "[docs] claims garbled")
+    tip = x1_commit(ntree, "[st17] m7-x: one more", "src/ovl/st17/text.c")
+    found, notes = rp.claim_coverage(ntree, base, tip, 4, "m7-x r1", [])
+    assert notes == [] and len(found) == 1, (found, notes)
+    assert found[0][2].split("; claim the path")[0].endswith(
+        ": src/ovl/st17/text.c: no row of m7-x r1 in docs/claims.md at the parent (claim before the first edit)"), found
+
+
+def test_x1_no_claims_file_at_either_end_is_info_only_not_a_pass(ntree):
+    # a synthetic repo with no docs/claims.md at BASE or TIP: not covered, one info line, neither a finding nor a note
+    git(ntree, "rm", "-q", "docs/claims.md")
+    git(ntree, "commit", "-qm", "no claims")
+    base = git(ntree, "rev-parse", "HEAD")
+    (ntree / "src/main/cd.c").write_text("int y;\n")
+    git(ntree, "commit", "-qam", "edit")
+    infos = []
+    assert rp.claim_coverage(ntree, base, git(ntree, "rev-parse", "HEAD"), 2, "m7-x r1", infos) == ([], [])
+    assert infos == ["[X1-info] no docs/claims.md at BASE or TIP: claim coverage not run"]

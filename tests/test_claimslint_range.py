@@ -2,7 +2,11 @@
 commit against the claim rows of the task it belongs to, as reportlint's [X1] does: the task its subject names, else the gated task.
 m7-gateclaims1fix1: another live task's row covering an unnamed commit's paths never takes it (claim coverage is not authorship).
 Nothing here needs game data."""
-from test_claimslint import Range, findings
+import subprocess
+import sys
+
+import pytest
+from test_claimslint import TOOL, Range, findings, g, run
 
 
 def other(w, scope, state="live", msg="[docs] claims: m7-sub r1 row"):
@@ -200,3 +204,71 @@ def test_cli_and_shared_helper_agree_on_the_own_two_task_subject(tmp_path):
     found, counts, others = claimslint.attributed_findings(w.base, "HEAD", "mml-m7-demo-r1", cwd=str(w.r))
     assert ["claimslint: range: " + x for x in found] == findings(out) and len(found) == 1, out + err
     assert [(t, h) for _s, t, h in others] == [("m7-sub r1", "subject")] and sha not in [s[:len(sha)] for s, _t, _h in others]
+
+
+# m7-retrotool29fix2 (m7-retrotool29fix1-r1-review.md #1): the infrastructure cases of `--range` (unknown own task id, a git error,
+# git itself unreadable, claims unreadable at a parent) each have a test that asserts the CLI's output AND its disposition: an
+# error (exit 2, `claimslint: --range:` on stderr, no summary line) or a fail-closed finding (exit 1), never a pass (exit 0)
+def _summary(out):
+    return [x for x in out.splitlines() if x.startswith("claimslint: --range ") and "finding(s)" in x]
+
+
+@pytest.mark.parametrize("task", ["m7-demo", "mml-m7-demo", "demo r1", "m7-demo rX"])
+def test_cli_unknown_own_task_id_is_an_error_not_a_pass(tmp_path, task):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    rc, out, err = w.lint(task)
+    assert rc == 2 and out == "" and _summary(out) == [], out + err
+    assert err.strip() == f"claimslint: --range: --task {task}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'", err
+
+
+@pytest.mark.parametrize("task", ["mml-m7-demo-r1", "m7-demo-r1", "m7-demo r1"])
+def test_cli_each_known_own_task_form_is_checked(tmp_path, task):
+    # the neighbouring accepted forms: the same range is checked and passes (exit 0, the summary line)
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    rc, out, err = w.lint(task)
+    assert rc == 0 and err == "" and findings(out) == [], out + err
+    assert _summary(out) == [f"claimslint: --range {w.base}..HEAD: 2 own commit(s), 0 merge(s) skipped, 2 path edit(s), 0 finding(s)"]
+
+
+@pytest.mark.parametrize("rng", ["0123456789abcdef0123456789abcdef01234567..HEAD", "BASE..no-such-branch"])
+def test_cli_git_error_is_an_error_not_a_pass(tmp_path, rng):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    rc, out, err = run("--range", rng.replace("BASE", w.base), "--task", "mml-m7-demo-r1", cwd=w.r)
+    assert rc == 2 and out == "" and _summary(out) == [], out + err
+    assert err.startswith("claimslint: --range: fatal: ") and len(err.strip().splitlines()) >= 1, err
+
+
+def test_cli_git_not_runnable_is_an_error_not_a_traceback(tmp_path):
+    # git itself cannot be run (an OSError: not on PATH, unreadable): exit 2 with one `--range:` line, as a git error is; before
+    # m7-retrotool29fix2 the OSError escaped as a traceback (exit 1, the findings exit)
+    import os
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    r = subprocess.run([sys.executable, str(TOOL), "--range", f"{w.base}..HEAD", "--task", "mml-m7-demo-r1"], cwd=w.r,
+                       capture_output=True, text=True, env={**os.environ, "PATH": str(tmp_path / "no-bin")})
+    assert r.returncode == 2 and r.stdout == "" and "Traceback" not in r.stderr, r.stdout + r.stderr
+    assert r.stderr.startswith("claimslint: --range: ") and "'git'" in r.stderr, r.stderr
+
+
+@pytest.mark.parametrize("claims", [None, "not a table at all\n\x00\x01 binary-ish\n"])
+def test_cli_unreadable_claims_at_the_parent_fail_closed(tmp_path, claims):
+    # docs/claims.md missing (None) or unparseable at an edit's parent: no row can be read, so the edit is a finding, never a pass
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    p = w.r / "docs/claims.md"
+    if claims is None:
+        g(w.r, "rm", "-q", "docs/claims.md")
+    else:
+        p.write_text(claims)
+        g(w.r, "add", "docs/claims.md")
+    g(w.r, "commit", "-qm", "[docs] claims gone")
+    sha = w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    rc, out, err = w.lint()
+    assert rc == 1 and findings(out) == [f"claimslint: range: {sha} [tools] a: tools/a.py: no row of m7-demo r1 in docs/claims.md "
+                                         "at the parent (claim before the first edit)"], out + err
+    assert _summary(out)[0].endswith(", 1 finding(s)"), out
