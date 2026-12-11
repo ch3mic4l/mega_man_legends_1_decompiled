@@ -409,3 +409,46 @@ def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, mon
     assert capsys.readouterr().out == (f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} bytes=5\n")
     with pytest.raises(ValueError, match="invalid preparation key"):
         portable_code.prepare("k1", R, [], ["ninja"], SPLIT, "d" * 64, "split")
+
+
+# --- m7-gittmpl1: git's template folder is its own empty folder, never TMPDIR (farm git init exit 128 in test_reportlint) -----
+def entry_env(tmp_path, monkeypatch):
+    """The environment portable_code_entry.main sets up for the job, captured at its first command (nothing runs)."""
+    class Handover(Exception):
+        pass
+
+    def stop(*a, **k):
+        raise Handover
+
+    env = dict(os.environ)
+    monkeypatch.setattr(portable_code_entry.os, "environ", env)
+    monkeypatch.setattr(portable_code_entry.shutil, "which", lambda tool: "/usr/bin/" + tool)
+    monkeypatch.setattr(portable_code_entry, "run", stop)
+    staged = manifest_dir(tmp_path, ["ninja"])
+    with pytest.raises(Handover):
+        portable_code_entry.main([str(staged), str(tmp_path / SPLIT), str(tmp_path / "work"), "ninja"])
+    return env
+
+
+def test_git_template_dir_is_its_own_empty_folder_outside_tmpdir(tmp_path, monkeypatch):
+    env = entry_env(tmp_path, monkeypatch)
+    template, tmp = Path(env["GIT_TEMPLATE_DIR"]).resolve(), Path(env["TMPDIR"]).resolve()
+    assert template != tmp and tmp not in template.parents and template not in tmp.parents
+    assert Path(env["MML_TMPDIR"]).resolve() == tmp
+    assert template.is_dir() and not any(template.iterdir())
+
+
+def test_git_init_in_a_pytest_tmp_path_under_tmpdir_succeeds(tmp_path, monkeypatch):
+    # the failing layout: a test's tmp_path under TMPDIR (pytest-of-USER/pytest-N/test_x0, its pytest-current link, a sibling)
+    env = entry_env(tmp_path, monkeypatch)
+    base = Path(env["TMPDIR"]) / "pytest-of-u" / "pytest-0"
+    target = base / "test_x0" / "repo"
+    (base / "test_other0").mkdir(parents=True)
+    target.parent.mkdir()
+    (base.parent / "pytest-current").symlink_to(base)
+    git_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    git_env.update(TMPDIR=env["TMPDIR"], GIT_TEMPLATE_DIR=env["GIT_TEMPLATE_DIR"], GIT_CONFIG_NOSYSTEM="1", HOME=env["HOME"])
+    r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "init", "-q", str(target)], cwd=target.parent,
+                       env=git_env, capture_output=True, text=True, timeout=60)
+    assert (r.returncode, r.stderr) == (0, "")
+    assert sorted(p.name for p in (target / ".git").iterdir() if p.name.startswith("pytest")) == []
