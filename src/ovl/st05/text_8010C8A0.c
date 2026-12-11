@@ -618,7 +618,7 @@ s32 Stg_actor_shadow_take_hit_b(StgRec *obj) {
     u32 damage_word;
     u32 damage;
 
-    damage_word = *(u32 *)((u8 *)obj + 0x35C); /* PS1-layout */
+    damage_word = sub->hit_flags;
     damage = damage_word & 0x00FFFFFF; /* the low 24 bits: the damage */
     if (damage != 0) {
         if (damage_word & 0x38000000) {
@@ -963,10 +963,9 @@ void Stg_near_mode1_walk(StgRec *obj) {
 /* State 3 of near-actor mode 1 (the table of Stg_near_mode1_run); the same code is Stg_near_mode2_wait and Stg_wander_wait.
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode1_wait(StgRec *hdr) {
-    u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+    /* PS1-layout: halfword countdown at +0x350, loaded with lhu (StgRec.f350 is s16, so it stays raw) */
+    if (--*(s16 *)((u8 *)hdr + 0x350) == 0) {
+        hdr->state = 1;
     }
 }
 
@@ -1238,10 +1237,9 @@ void Stg_turn_step(StgRec *obj) {
 /* State 4 of near-actor mode 2 (the table of Stg_near_mode2_run); the same code as Stg_near_mode1_wait.
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode2_wait(StgRec *hdr) {
-    u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+    /* PS1-layout: halfword countdown at +0x350, loaded with lhu (StgRec.f350 is s16, so it stays raw) */
+    if (--*(s16 *)((u8 *)hdr + 0x350) == 0) {
+        hdr->state = 1;
     }
 }
 
@@ -1456,10 +1454,9 @@ void Stg_wander_walk(StgRec *obj) {
 /* State 3 of the wander mode (the table of Stg_wander_run); the same code as Stg_near_mode1_wait.
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_wander_wait(StgRec *hdr) {
-    u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+    /* PS1-layout: halfword countdown at +0x350, loaded with lhu (StgRec.f350 is s16, so it stays raw) */
+    if (--*(s16 *)((u8 *)hdr + 0x350) == 0) {
+        hdr->state = 1;
     }
 }
 
