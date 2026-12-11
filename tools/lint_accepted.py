@@ -10,9 +10,10 @@ No lint rule is relaxed for a shape a reviewer has cleared: the one finding is l
   function     the function the finding names
   text         the finding's text exactly as the tool prints it after `file:line: FUNC: [rule] ` (devicelint) or `file: ` (fakematch)
                (devicelint: up to its ` -- to clear: ...` hint, which is not part of the text and is dropped if copied)
-  body_sha256  the SHA-256 of the exact body the tool compares: devicelint the function's definition as it is now (header to closing
-               brace, raw bytes); fakematch history the definition's token list at the checked head (`fakematch.compared_sha256`,
-               comments removed). `--body-hash FILE FUNC` / `--history-key FILE FUNC [REV]` print it
+  body_sha256  the SHA-256 of the exact body the tool compares, as a token list with comments removed (`fakematch.compared_sha256`):
+               devicelint the function's definition as it is now (header to closing brace; m7-gatexp1: a comment-only edit keeps the
+               entry, a changed code token counts again); fakematch history the definition at the checked head.
+               `--body-hash FILE FUNC` / `--history-key FILE FUNC [REV]` print it
   commits      fakematch history: the full shas, space-separated, of the finding's causal commits: the promotion and every later
                commit on the history walk that changed the definition's tokens (m7-linttool1fix3 #1). The walk at the checked head
                must give exactly this set, and the text must name each commit it cites (first 12 digits) from it
@@ -25,7 +26,7 @@ No lint rule is relaxed for a shape a reviewer has cleared: the one finding is l
 
 A finding matches an entry only when tool, rule, file, function and text are all equal and the body hash (and, for a history finding,
 the causal commit set) still holds; then the tool prints it as `ACCEPTED (<id>): ...` and does not count it. If the compared body
-changes by one token (devicelint: one byte), the text changes (a line shift in the message included) or a later commit changes the
+changes by one token (comments and whitespace are no tokens), the text changes (a line shift in the message included) or a later commit changes the
 definition, the finding counts again, even when the printed first-difference excerpt is the same (m7-linttool1fix3 #1: never a match on
 commit reachability alone). Nothing else is accepted.
 Marker/body entries accept only the exact file, function, text and full event commit. They never accept a later event or a
@@ -37,7 +38,6 @@ to be printed. A missing file is an empty list; any other defect (an unknown or 
 review file that does not exist, a bad hash or sha) is a load error (exit 2).
 """
 import functools
-import hashlib
 import json
 import os
 import re
@@ -132,13 +132,15 @@ def published_verdict(review, where, name):
 
 
 def body_sha256(source_text, func):
-    """SHA-256 (hex) of `func`'s definition in `source_text` (decoded latin-1, as devicelint reads it: the raw bytes from its header to its
-    closing brace), or None."""
+    """SHA-256 (hex) of `func`'s definition in `source_text` (decoded latin-1, as devicelint reads it), or None: devicelint's span of it
+    (header to closing brace) as fakematch's token list, comments removed (`fakematch.compared_sha256`), so a comment-only edit (a
+    naming pass) keeps the entry and a changed code token counts again (m7-gatexp1; before: the raw bytes, comments included)."""
     import devicelint      # here: devicelint imports this module
+    import fakematch
     f = devicelint.Src(source_text).funcs.get(func)
     if not f:
         return None
-    return hashlib.sha256(source_text[f[1]:f[3] + 1].encode("latin-1")).hexdigest()   # devicelint reads files and git as latin-1
+    return fakematch.compared_sha256([(k, t) for k, t, _line in fakematch.tokens(source_text[f[1]:f[3] + 1])])
 
 
 class Accepted:
