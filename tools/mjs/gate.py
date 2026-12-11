@@ -17,10 +17,12 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
   tip     commit + `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`,
           `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
           mirror first and fetched in the job: a job clone holds only its own revision), the changed `tests/test_*.py` files
-          present at REV with pytest (after `make expected`; a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
+          present at REV with pytest (a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
           ([C7]); -c 4 -m 12G -t 40m.
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h).
-`--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites). `--dry-run` prints the
+`--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites).
+`make expected` (the original objects in expected/) runs once per job, as its own check right before the first check that reads
+expected/ (pytest, formlint, demotecheck, diff.py, ...: NEEDS_EXPECTED); a job with none of them does not build it (m7-gatexp1). `--dry-run` prints the
 run.py command line and the job script and submits nothing (no publication either). `--priority N` passes MJS's priority.
 
 Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (its own, or the split snapshot of its split
@@ -126,7 +128,7 @@ def steps(kind, task, base, rev, files, tips, also, gone=()):
                     f"--master {shas[0]} --branches {','.join(shas[1:]) or shas[0]}"))
     tests = sorted(p for p in files if re.fullmatch(r"tests/test_[^/]+\.py", p) and p not in set(gone))
     if tests:
-        out.append(("pytest", f"make expected >/dev/null && {PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"))
+        out.append(("pytest", pytest_cmd(tests)))
     if any(p.startswith(("config/", "tests/")) for p in files):
         out.append(("make mergetests-range", f"make mergetests-range BASE={base} 2>&1 | tail -n 30"))
     out += [(c, c) for c in also]
@@ -196,7 +198,59 @@ def split_routes(checks, farm=frozenset()):
 
 
 def pytest_cmd(tests):
-    return f"make expected >/dev/null && {PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"
+    return f"{PY} -m pytest -q -n 4 {' '.join(tests)} 2>&1 | tail -n 30"
+
+
+# m7-gatexp1: the checks that read expected/ (the original objects `make expected` builds; a missing one fails with "run `make
+# expected`"): pytest (its fixtures), and the tools that compare with or scan the expected objects, by name in the check's command
+# (an `--also` line too: formlint failed a tip gate 13/14, MJS 261208-194505-8f9ac8, while `make expected` ran inside the pytest
+# check only), and `make mergetests-range` (it runs its test selection with pytest); `make report`/`make progress` build it themselves
+NEEDS_EXPECTED = re.compile(r"(?:^|[\s/;&|(])(?:pytest|(?:formlint|demotecheck|diff|decompile|families|permute|permute_farm|rename"
+                            r"|reportfill|reportlint|progress|next|functriage|retrypool)\.py)(?=[\s;&|)]|$)"
+                            r"|\bmake\s+mergetests-range\b")
+# m7-gatexp1fix1 (gatexp1 review P3 #2): lint_accepted.py reads expected/ in one mode only: `--baseline REV ... --tool formlint`
+# (gen_formlint compiles every MATCHING function in the checkout's build, its expected/ objects included). `--check` validates the
+# two lists, `--body-hash`/`--history-key`/`--marker-body-key` read source text and history, `--stale` runs devicelint and
+# extentlint on git text, and `--baseline` without `--tool formlint` runs devicelint, extentlint and fakematch (whose linked-bytes
+# proof builds in its own private archive): none of them is a reader.
+LINT_ACCEPTED_READER = re.compile(r"(?:^|[\s/;&|(])lint_accepted\.py\s+--baseline\s[^;&|]*?--tool\s+formlint(?=[\s;&|)]|$)")
+EXPECTED_STEP = ("make expected", "make expected 2>&1 | tail -n 5")
+# a check that is itself the expected build (the gate's own step, or an `--also 'make expected'`, with make options or a pipe)
+# (a pure build only: a compound `make expected && X` is an ordinary check, never moved or dropped)
+IS_EXPECTED_STEP = re.compile(r"^\s*make\s+((?:-\S+\s+)*)expected\s*(?:2>&1\s*)?(?:\|[^;&|]*)?$")
+# m7-gatexp1fix2 (gatexp1fix1 review P2): only make options that still BUILD the target count, by an allow-list (fail closed: any
+# other option, e.g. -n/--dry-run/--just-print/--recon, -q/--question, -t/--touch, or a short group holding one of them such as
+# -kn, leaves the command an ordinary check, and the real `make expected` is inserted before the first reader)
+BUILDING_SHORT = re.compile(r"^-(?:[ksBrRw]+|[ksBrRw]*j\d*|[ksBrRw]*l[\d.]*|[ksBrRw]*O(?:none|line|target|recurse)?)$")
+BUILDING_LONG = re.compile(r"^--(?:keep-going|silent|quiet|always-make|no-builtin-rules|no-builtin-variables|print-directory"
+                           r"|no-print-directory|jobs(?:=\d+)?|load-average(?:=[\d.]+)?|output-sync(?:=(?:none|line|target|recurse))?)$")
+
+
+def reads_expected(text):
+    """True when the check (its name or command) reads expected/: NEEDS_EXPECTED, or lint_accepted's formlint census."""
+    return bool(NEEDS_EXPECTED.search(text) or LINT_ACCEPTED_READER.search(text))
+
+
+def is_expected_step(name, cmd):
+    """True when CMD itself builds expected/ (NAME is not trusted: a dry-run under the name `make expected` builds nothing)."""
+    m = IS_EXPECTED_STEP.match(cmd)
+    return bool(m) and all(BUILDING_SHORT.match(o) or BUILDING_LONG.match(o) for o in m.group(1).split())
+
+
+def expected_first(checks):
+    """CHECKS with exactly one `make expected` step before the first check that reads expected/ (once per job: each half of a
+    split gate is its own clone). Existing expected steps (an `--also 'make expected'`) become one (the first, kept as given): it
+    stays where it is when it already precedes every reader, else it moves to right before the first reader (m7-gatexp1fix1,
+    gatexp1 review P2 #1); with no existing one the gate's own step is inserted there. No reader: the checks unchanged but for
+    duplicate expected steps (the first is kept)."""
+    given = [i for i, c in enumerate(checks) if is_expected_step(*c)]
+    rest = [c for i, c in enumerate(checks) if i not in given]
+    reader = next((i for i, (name, cmd) in enumerate(rest) if reads_expected(name) or reads_expected(cmd)), None)
+    step = checks[given[0]] if given else EXPECTED_STEP
+    place = given[0] if given else None  # the first expected step's place among the other checks (none comes before it)
+    if reader is not None and (place is None or place > reader):
+        place = reader
+    return list(rest) if place is None else [*rest[:place], step, *rest[place:]]
 
 
 def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
@@ -501,7 +555,7 @@ def build_plan(task, kind, sha, halves, why, priority=None, refs=()):
     """(plan record, [(half, checks, run.py argv)]): every half's script carries the plan's header line; the plan names each
     half's key. A one-job home gate is the explicit half `single`."""
     import gateplan
-    named = [(half or "single", part) for half, part in halves]
+    named = [(half or "single", expected_first(part)) for half, part in halves]
     pid = gateplan.plan_id(task, kind, sha, [(h, script(part)) for h, part in named])
     out = []
     for h, part in named:
