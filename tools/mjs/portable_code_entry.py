@@ -78,8 +78,8 @@ def main(argv):
     if have < need:
         return gap(f"glibc >= {need[0]}.{need[1]} (has {have[0]}.{have[1]})")
     tools = work / "tools"
-    # m7-gittmpl1: git's template folder is its own empty folder, never TMPDIR: pytest makes its tmp_path folders under TMPDIR,
-    # so a test's `git init` there copied a template holding pytest's folders and the new repository itself (exit 128, farm 12-10)
+    # m7-gittmpl1: git's template folder is its own empty folder, never TMPDIR: `git init` copies the whole template, and under
+    # TMPDIR the other pytest workers (and multiprocessing's pymp-*) remove folders mid-copy: "fatal: cannot stat template" (128)
     for name in ("home", "tmp", "cache", "gittemplate"):
         (work / name).mkdir(parents=True, exist_ok=True)
     cpus = max(1, min(16, int(os.environ.get("MJS_CPUS", "4"))))
