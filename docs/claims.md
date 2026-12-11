@@ -324,7 +324,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gatefarm2fix2 r1: m7-gatefarm2fix2-r1 (fix round: no host-side hygiene in the preparation submit): tools/mjs/run.py, tests/test_mjs_submit.py, tests/test_gate_portable.py, docs/mjs.md, docs/claims.md | released |
 | lane4 | m7-mergeprio1 r1: m7-mergeprio1-r1: tools/orch/mjs_job.py, tests/test_orch_mjs.py, docs/mjs.md, docs/commands/orch.md (released; local test: lane tip (orchestrator)) | released |
 | lane4 | m7-gittmpl1 r1: m7-gittmpl1 r1 (mml-m7-gittmpl1-r1, 2026-12-10, BASE `a02c1ad271`): `docs/claims.md` (own row), `tools/mjs/portable_code_entry.py`, `tests/test_gate_portable.py`, other `tools/mjs/*_entry.py` (only a real TMPDIR/GIT_TEMPLATE_DIR overlap); local test: lane tip (orchestrator) | released |
-| lane4 | m7-prepfarm1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, tests/test_mjs_submit.py (m7-prepfarm1-r1; local test: lane tip (orchestrator)) | live |
+| lane4 | m7-prepfarm1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, tests/test_mjs_submit.py (m7-prepfarm1-r1; local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
