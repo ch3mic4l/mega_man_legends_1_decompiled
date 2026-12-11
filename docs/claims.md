@@ -335,6 +335,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec129 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (MATCHING bodies only), `docs/naming/st19.md` (append section); local test: lane tip (orchestrator) | released |
 | lane8 | m7-subrec191 r1: docs/claims.md (own row), src/ovl/st00/text.c (MATCHING bodies only), docs/naming/st00.md (append new types and fields if supported); local test: lane tip (orchestrator) | live |
 | lane8 | m7-subrec195 r1: src/ovl/st17/text_80108BD4.c src/ovl/st17/text_80106B70.c src/ovl/st11/text_80108DA4.c src/ovl/st06/text_80113DE4.c src/ovl/st03/text_8010B444.c src/ovl/st17/text_80102D3C.c src/ovl/st14/text_80100D00.c src/ovl/st0c/text_8010BBD4.c src/ovl/st06/text_8011335C.c src/ovl/st01/text.c docs/naming/st01.md docs/naming/st03.md docs/naming/st06.md docs/naming/st0c.md docs/naming/st11.md docs/naming/st14.md docs/naming/st17.md (MATCHING typing and new sections only) | live |
+| lane8 | m7-subrec199 r1: src/ovl/st06/text_80117290.c (MATCHING bodies only), docs/naming/st06.md (append subrec199 section only), docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
