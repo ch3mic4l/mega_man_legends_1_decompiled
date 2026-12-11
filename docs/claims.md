@@ -337,6 +337,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-prepfarm1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, tests/test_mjs_submit.py (m7-prepfarm1-r1; local test: lane tip (orchestrator)) | released |
 | farmhits | m7-ftwait1 r2: m7-ftwait1 r2: tools/pc/functest_mjs.py; tests/test_functest_portable.py; docs/claims.md (own row) | released |
 | lane4 | m7-gittmpl1 r1: m7-gittmpl1 r1 (mml-m7-gittmpl1-r1, 2026-12-10, BASE `a02c1ad271`): `docs/claims.md` (own row), `tools/mjs/portable_code_entry.py`, `tests/test_gate_portable.py`, other `tools/mjs/*_entry.py` (only a real TMPDIR/GIT_TEMPLATE_DIR overlap); local test: lane tip (orchestrator) | released |
+| decomp | m7-subrec168 r1: src/ovl/st06/text_8010EE38.c (MATCHING bodies only); docs/naming/st06.md (m7-subrec168 section only) | live |
+| decomp | m7-subrec162fix1 r1: src/ovl/st06/text_80106618.c (Stg_city_hall_step_scene_player scene view only); docs/naming/st06.md (m7-subrec162 section only) | released |
+| decomp | m7-subrec169 r1: src/ovl/st06/text_8010C698.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec169 section) | released |
+| decomp | m7-subrec175 r1: src/ovl/st05/text_80110214.c (MATCHING bodies only), docs/naming/st05.md (append subrec175 section) | live |
 | lane3 | m7-subrec113 r1: src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (one new section at its end) | released |
 | lane3 | m7-subrec113 r1 (subreclint fix: EndingVertexScriptEnt back to raw): src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (its m7-subrec113 section) | released |
 | farmhits | m7-subrec179 r1: src/ovl/st0a/text_80114268.c (MATCHING bodies only); docs/naming/st0a.md (append m7-subrec179-r1 section) | released |
