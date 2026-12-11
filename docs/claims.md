@@ -371,7 +371,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec163 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010AECC.c` (MATCHING bodies only; sub-record typing, first pass), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec166 r1 (resume after the tip gate): `docs/claims.md` (own row), `src/ovl/shl_0a/text.c` (the two typed byte stores of d79cd37c84 withdrawn: subreclint unproven; code back to BASE `4346e3cc15`), `docs/naming/shl_0a.md` (own section at its end); local test: lane tip (orchestrator) |released |
 | lane6 | m7-subrec172 r1: `src/ovl/st19/text_801106C4.c` (MATCHING bodies only), `docs/naming/st19.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
-| lane6 | m7-subrec177 r1: `src/ovl/st03/text_8010E198.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
+| lane6 | m7-subrec177 r1: `src/ovl/st03/text_8010E198.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
