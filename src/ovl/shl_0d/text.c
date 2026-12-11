@@ -161,7 +161,6 @@ void Shl_update_beam_transform(StgRec *rec) {
     u32 pos_x;
     u32 pos_y;
     u32 pos_z;
-    Shl0dBeamLevel *beam = (Shl0dBeamLevel *)((u8 *)rec + 0xBC); /* PS1-layout */
 
     matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     angles.vx = Camera_get_shot_pitch();
@@ -200,7 +199,11 @@ void Shl_update_beam_transform(StgRec *rec) {
     rec->vel_z = (s32)(vector.vz * *(s8 *)((u8 *)rec + 0xBF)) >> 4; /* PS1-layout */
     vector.vy = width_scale;
     vector.vx = width_scale;
-    vector.vz = *(s8 *)((u8 *)rec + 0xBE) * beam->count; /* PS1-layout: the +0xBE byte */
+    {
+        Shl0dBeamLevel *beam = (Shl0dBeamLevel *)((u8 *)rec + 0xBC); /* PS1-layout */
+
+        vector.vz = *(s8 *)((u8 *)rec + 0xBE) * beam->count; /* PS1-layout: the +0xBE byte */
+    }
     ScaleMatrix(matrix, &vector);
 }
 
