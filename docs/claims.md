@@ -400,6 +400,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec168 r1: src/ovl/st06/text_8010EE38.c (MATCHING bodies only); docs/naming/st06.md (m7-subrec168 section only) | live |
 | decomp | m7-subrec169 r1: src/ovl/st06/text_8010C698.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec169 section) | live |
 | decomp | m7-subrec175 r1: src/ovl/st05/text_80110214.c (MATCHING bodies only), docs/naming/st05.md (append subrec175 section) | live |
+| decomp | m7-subrec180 r1: src/ovl/st19/text_80112D00.c (MATCHING bodies only); docs/naming/st19.md (append section only) | live |
 
 ## Coordination point: `game_80037534.c`
 
