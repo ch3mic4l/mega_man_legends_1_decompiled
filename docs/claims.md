@@ -323,9 +323,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gatefarm2fix1 r1: m7-gatefarm2fix1-r1 (portable code half fix round: MJS preparation job, bootstrap preflight): tools/mjs/portable_code.py, tools/mjs/portable_code_entry.sh, tools/mjs/run.py, tests/test_gate_portable.py, docs/mjs.md, docs/commands.md, docs/claims.md | released |
 | lane4 | m7-subrec123 r1: src/ovl/st17/text_80109334.c (MATCHING bodies only, sub-record typing first pass), docs/naming/st17.md (one new section at its end) | released |
 | lane4 | m7-gatefarm2fix2 r1: m7-gatefarm2fix2-r1 (fix round: no host-side hygiene in the preparation submit): tools/mjs/run.py, tests/test_mjs_submit.py, tests/test_gate_portable.py, docs/mjs.md, docs/claims.md | released |
-| decomp | m7-subrec119 r1: src/ovl/shl_08/text.c (MATCHING bodies only); docs/naming/shl_08.md (append m7-subrec119 r1 section) | live |
 | decomp | m7-subrec117 r1: src/ovl/st08/text_801105AC.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec117 r1 section) | released |
-| decomp | m7-subrec143 r1: src/ovl/st03/text_8010BB0C.c docs/naming/st03.md (MATCHING bodies only; subrec143) | live |
 
 ## Coordination point: `game_80037534.c`
 
