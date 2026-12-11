@@ -286,7 +286,7 @@ void St17_finish_timeline_06_actor_sequence(StgRec *cue) {
         actor->pos.x = 0;
         actor->pos.z = 0;
         actor->fix.x = 0;
-        actor->fix.y = -0x01000000;
+        *(u32 *)((u8 *)actor + 0x20) = (u32)0xFF << 0x18; /* PS1-layout */
         actor->fix.z = 0;
         actor->f00 |= 2;
         St17_set_stage17_entry_request_saved_pose_b(Stage_request, 3);
