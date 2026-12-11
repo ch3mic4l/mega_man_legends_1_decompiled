@@ -337,6 +337,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec123 r1: src/ovl/st17/text_80109334.c (MATCHING bodies only, sub-record typing first pass), docs/naming/st17.md (one new section at its end) | released |
 | lane4 | m7-subrec144 r1: m7-subrec144-r1: src/ovl/st1a/text.c (MATCHING bodies only), docs/naming/st1a.md, docs/claims.md | live |
 | lane4 | m7-subrec144 r1: m7-subrec144-r1: src/ovl/st1a/text.c (MATCHING bodies only), docs/naming/st1a.md, docs/claims.md | released |
+| lane4 | m7-tipverdict1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py, docs/commands.md, docs/commands/mjs.md, docs/mjs.md (local test: lane tip (orchestrator)) | released |
+| lane4 | m7-subrec164 r1: m7-subrec164 r1 (mml-m7-subrec164-r1, 2026-12-11, BASE `ed291a4442`): `docs/claims.md` (own row), `src/ovl/shl_02/text.c` (MATCHING bodies only), `docs/naming/shl_02.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
