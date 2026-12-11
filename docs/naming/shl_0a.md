@@ -36,18 +36,21 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_0a D_800D8F04` | `Shl0a_collision_bounds` | data | `Shl_initialize_ballistic_shell` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
 | `shl_0a D_800D8F20` | `Shl0a_shell_texture_words` | data | Eight 32-bit words. `Shl_initialize_ballistic_shell` selects one by player +0x544 and stores it at shell +0x88. `Actor_draw_pools_10C` passes that field to draw handler 2, `Model_draw_billboard`, which uses the high half for the CLUT and the low half for the texture page. |
 
-### m7-subrec166 r1: `text.c` first pass (two byte stores typed; kept-raw list)
+### m7-subrec166 r1: `text.c` first pass (nothing typed; kept-raw list)
 
-No new type, no new field, no renames. `Shl_initialize_ballistic_shell` now writes the
-two display-size bytes at +0x96 / +0x97 through the file's existing kind type
-`Shl0aShellRec` (`display_pos.u`, `display_pos.v`: `u8` members of the shared `StgPosUV`,
-the same members `Shl_update_ballistic_shell` stores each frame; the BASE stores were
-`u8` stores, so width and sign agree). The type's definition moved, unchanged but for
-its comment naming both users, above its first user.
+No new type, no new field, no renames, and no code change: `text.c` is at BASE again.
+The first pass wrote the two display-size bytes of `Shl_initialize_ballistic_shell`
+(+0x96 / +0x97, `u8` stores) through the file's existing kind type `Shl0aShellRec`
+(`display_pos.u`, `display_pos.v`, the members `Shl_update_ballistic_shell` stores each
+frame), with the type moved above its first user (d79cd37c84). `tools/subreclint.py`
+cannot read that type's layout (`unproven: type Shl0aShellRec has no layout`), so the
+two stores were withdrawn and the type is back in its BASE place (bd0c5ce374). A later
+pass can type them once the lint lays the type out.
 
-Kept raw and tagged (13 `PS1-layout` lines, 15 at BASE):
+Kept raw and tagged (15 `PS1-layout` lines, 15 at BASE):
 
-- `Shl_initialize_ballistic_shell`: the `s32` clear at +0xC8 (`StgRec.fC8` is `u16`,
+- `Shl_initialize_ballistic_shell`: the two `u8` stores at +0x96 / +0x97 (withdrawn,
+  above); the `s32` clear at +0xC8 (`StgRec.fC8` is `u16`,
   the shared `StgHitC4.w` is `u32`: the sign differs, and it would be a one-field
   view); the `SVECTOR` copy to +0xA4 (a store only, no reader in this file; `StgRec.fA4`
   is `u8`); the player's signed byte +0x544 (no named `PL_WORK` field; its first line
