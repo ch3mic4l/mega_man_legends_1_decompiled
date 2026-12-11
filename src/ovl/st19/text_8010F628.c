@@ -507,7 +507,7 @@ STATIC_ASSERT(STG_OFF(StgDialRec, spark_counters) == 0x28, stg_dial_rec_spark_co
 void St19_init_spark_phase_table(StgRec *effect) {
     StgDialRec *dial = (StgDialRec *)effect;
     u32 index;
-    u8 *phaseByte;
+    s8 *phaseByte;
 
     dial->f08 = 1;
     dial->f0D = 1;
@@ -522,7 +522,7 @@ void St19_init_spark_phase_table(StgRec *effect) {
     dial->f20 = D_80118388[dial->f0C][2]; /* f20 before f24: the original's schedule */
     dial->f24 = 8;
     index = 0;
-    phaseByte = dial->spark_counters;
+    phaseByte = (s8 *)((u8 *)dial + 0x28); /* PS1-layout */
     do { /* bottom-tested counted loop, the 16 entries are 2 bytes apart */
         *phaseByte = index * 8;
         index++;
