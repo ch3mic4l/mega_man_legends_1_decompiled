@@ -363,6 +363,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec171 r1 (subreclint fix: St05TrialRec.timer back to raw): src/ovl/st05/text_8012BD2C.c (MATCHING bodies only), docs/naming/st05.md (its m7-subrec171 section); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec121 r1: m7-subrec121 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010C8A0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `fa32e7964d`), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec130 r1: `docs/claims.md` (own row), `src/ovl/st11/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `824762920d`), `docs/naming/st11.md` (one new section at its end); local test: lane tip (orchestrator) | released |
+| lane4 | m7-subrec205 r1: m7-subrec205 r1 (mml-m7-subrec205-r1, 2026-12-11, BASE d3bd2d2fd5), st12 text_80105994.c sub-record typing second pass: docs/claims.md (own row), src/ovl/st12/text_80105994.c (MATCHING bodies only; not FAKEMATCH bodies), docs/naming/st12.md (one new section at its end); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
