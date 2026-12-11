@@ -344,7 +344,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gatefarm2fix2 r1: m7-gatefarm2fix2-r1 (fix round: no host-side hygiene in the preparation submit): tools/mjs/run.py, tests/test_mjs_submit.py, tests/test_gate_portable.py, docs/mjs.md, docs/claims.md | released |
 | lane3 | m7-subrec158 r1: src/ovl/st05/text_8012B314.c (MATCHING bodies only), docs/naming/st05.md | released |
 | lane3 | m7-subrec155fix1 r1: src/ovl/st06/text_8010FF90.c (MATCHING bodies; m7-subrec155 r1 resumed: the subreclint f3D fix), docs/naming/st06.md (the m7-subrec155 section) | released |
-| lane3 | m7-retrotool29fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_reportlint.py`, `docs/commands/functions.md` | live (resumed: gate test fixes, 2026-12-10) |
+| lane3 | m7-retrotool29fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_reportlint.py`, `docs/commands/functions.md` | released |
 
 ## Coordination point: `game_80037534.c`
 
