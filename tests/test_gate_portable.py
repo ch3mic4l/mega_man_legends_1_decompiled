@@ -33,19 +33,19 @@ def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, 
     key = portable_code.prep_key(sha, refs, command, snap, digest, runner.image_tag())
     sums = b"0" * 64 + b"  manifest.json\n"
     stage_digest = portable_code.sha256(sums)
-    staged = base / ("code-" + stage_digest)
-    tools = base / ("code-tools-" + "f" * 64)
+    out = base / key                                    # m7-prepfarm1: everything in the job's own per-key folder
+    staged = out / ("code-" + stage_digest)
+    tools = out / ("code-tools-" + "f" * 64)
     staged.mkdir(parents=True)
     tools.mkdir()
     (staged / "SHA256SUMS").write_bytes(sums)
     for name in ("manifest.json", "repo.bundle", "entry.sh", "entry.py"):
         (staged / name).write_bytes(b"x")
     (tools / "tools.tar").write_bytes(b"t" * 10)
-    rec = {"format": 1, "key": key, "rev": sha, "refs": portable_code.norm_refs(sha, refs), "command": list(command),
-           "snapshot": snap, "staged": staged.name, "digest": stage_digest, "tools": tools.name, "tools_sha256": "f" * 64,
-           "tools_size": 10, "staged_size": 5}
-    (base / "prep").mkdir(exist_ok=True)
-    (base / "prep" / (key + ".json")).write_text(json.dumps(rec))
+    rec = {"format": portable_code.PREP_FORMAT, "key": key, "rev": sha, "refs": portable_code.norm_refs(sha, refs),
+           "command": list(command), "snapshot": snap, "staged": staged.name, "digest": stage_digest, "tools": tools.name,
+           "tools_sha256": "f" * 64, "tools_size": 10, "staged_size": 5}
+    (out / "record.json").write_text(json.dumps(rec))
     return key, staged, tools, rec
 
 
@@ -297,7 +297,8 @@ def test_submit_issues_the_preparation_job_before_the_code_job(tmp_path, monkeyp
     assert entry[:2] == ["python3", "-c"] and "tools/mjs/code_entry.py" in entry[2]
     assert entry[3:6] == [R, str(snap), "d" * 64]
     assert entry[6:] == portable_code.prep_command(seen["key"], R, ["1" * 40], snap, "d" * 64, "split", ["bash", "-c", "ninja"])
-    assert entry[6:12] == [".venv/bin/python", "tools/mjs/portable_code.py", "prepare", "--key", seen["key"], "--rev"]
+    assert entry[6:14] == [".venv/bin/python", "tools/mjs/portable_code.py", "prepare", "--key", seen["key"],
+                           "--out", str(tmp_path / "prep-base" / seen["key"]), "--rev"]
     # 2: one blocking wait on exactly that job; 3: the portable job with the prepared inputs
     assert wait == ["mjs", "wait", "261210-000000-prep00", "--timeout", "3600"]
     assert args[:3] == ["mjs", "run", "--portable"] and str(staged) in args and str(tools) in args
@@ -332,14 +333,15 @@ def test_failed_or_unfinished_preparation_is_an_mjs_gap_and_submits_nothing(tmp_
 
 
 def break_record(base, key, staged, tools, how):
+    record = base / key / "record.json"
     if how == "no record":
-        (base / "prep" / (key + ".json")).unlink()
+        record.unlink()
     elif how == "not json":
-        (base / "prep" / (key + ".json")).write_text("{")
+        record.write_text("{")
     elif how == "other revision":
-        rec = json.loads((base / "prep" / (key + ".json")).read_text())
+        rec = json.loads(record.read_text())
         rec["rev"] = B
-        (base / "prep" / (key + ".json")).write_text(json.dumps(rec))
+        record.write_text(json.dumps(rec))
     elif how == "no tools.tar":
         (tools / "tools.tar").unlink()
     elif how == "staged changed":
@@ -348,8 +350,8 @@ def break_record(base, key, staged, tools, how):
         (staged / "repo.bundle").unlink()
 
 
-GAPS = {"no record": "its record {base}/prep/{key}.json is missing (the preparation job wrote none); nothing submitted",
-        "not json": "its record {base}/prep/{key}.json is not JSON; nothing submitted",
+GAPS = {"no record": "its record {base}/{key}/record.json is missing (the preparation job wrote none); nothing submitted",
+        "not json": "its record {base}/{key}/record.json is not JSON; nothing submitted",
         "other revision": "its record is for another submission (revision, tips, command or snapshot); nothing submitted",
         "no tools.tar": "tool closure {tools}/tools.tar is missing or not the size the job recorded; nothing submitted",
         "staged changed": "staged folder {staged} is missing or does not match its DIGEST; nothing submitted",
@@ -386,8 +388,10 @@ def test_collect_returns_the_prepared_inputs(tmp_path):
 def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, monkeypatch, capsys):
     base = tmp_path / "base"
     monkeypatch.setenv("MML_CODEPREP_DIR", str(base))
-    staged = base / ("code-" + "e" * 64)
-    tools = base / ("code-tools-" + "f" * 64)
+    key = portable_code.prep_key(R, ["1" * 40], ["ninja"], SPLIT, "d" * 64, "img")
+    out = base / key
+    staged = out / ("code-" + "e" * 64)
+    tools = out / ("code-tools-" + "f" * 64)
     staged.mkdir(parents=True)
     tools.mkdir()
     (staged / "repo.bundle").write_bytes(b"bb")
@@ -396,16 +400,130 @@ def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, mon
     monkeypatch.setattr(portable_code, "stage", lambda *a: seen.append(a) or (staged, "e" * 64, tools, "f" * 64))
     monkeypatch.setattr(portable_code.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1))  # tip not local
     monkeypatch.setattr(portable_code, "git", lambda *a, **k: fetched.append(a) or b"")
-    key = portable_code.prep_key(R, ["1" * 40], ["ninja"], SPLIT, "d" * 64, "img")
-    rc = portable_code.main(["prepare", "--key", key, "--rev", R, "--ref", "1" * 40, "--snapshot", "/x/" + SPLIT,
+    rc = portable_code.main(["prepare", "--key", key, "--out", str(out), "--rev", R, "--ref", "1" * 40, "--snapshot", "/x/" + SPLIT,
                              "--snap-digest", "d" * 64, "--snap-kind", "split", "--", "ninja"])
     assert rc == 0
     assert fetched == [("fetch", "-q", "origin", "1" * 40)]
-    assert seen == [(R, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", ["1" * 40], portable_code.ROOT, base)]
-    rec = json.loads((base / "prep" / (key + ".json")).read_text())
-    assert rec == {"format": 1, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
+    assert seen == [(R, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", ["1" * 40], portable_code.ROOT, out)]
+    rec = json.loads((out / "record.json").read_text())
+    assert rec == {"format": 2, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
                    "staged": staged.name, "digest": "e" * 64, "tools": tools.name, "tools_sha256": "f" * 64,
                    "tools_size": 3, "staged_size": 2}
     assert capsys.readouterr().out == (f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} bytes=5\n")
     with pytest.raises(ValueError, match="invalid preparation key"):
-        portable_code.prepare("k1", R, [], ["ninja"], SPLIT, "d" * 64, "split")
+        portable_code.prepare("k1", R, [], ["ninja"], SPLIT, "d" * 64, "split", base / "k1")
+    with pytest.raises(ValueError, match="invalid preparation key or output folder"):   # OUT is not the key's own folder
+        portable_code.prepare(key, R, [], ["ninja"], SPLIT, "d" * 64, "split", base)
+
+
+# --- m7-prepfarm1: the preparation job names its exact /mjs/runs/mml-codeprep/<key> output folder and writes nowhere else ---
+def test_prep_command_names_its_own_output_folder_which_exists_at_submit(tmp_path, monkeypatch):
+    """Fails at BASE: the command named no output folder (MJS 261210-194538-034128: Read-only file system on the farm)."""
+    calls, snap = fake_host(tmp_path, monkeypatch)
+    base = tmp_path / "prep-base"
+    existed = []
+    run = runner.subprocess.run
+
+    def watch(args, **kw):              # MJS mirrors the nearest EXISTING folder: the key folder must be there at submit time
+        if args[:2] == ["mjs", "run"] and "--portable" not in args:
+            out = args[args.index("--out") + 1]
+            existed.append((out, Path(out).is_dir(), sorted(p.name for p in Path(out).iterdir())))
+        return run(args, **kw)
+    monkeypatch.setattr(runner.subprocess, "run", watch)
+    key = portable_code.prep_key(R, (), ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag())
+    assert runner.main(CODE_ARGV) == 2                 # nothing prepared in this fake: an MJS GAP after the submit
+    prep = calls[0]
+    assert existed == [(str(base / key), True, [])]    # created empty by the host before `mjs run`
+    entry = prep[prep.index("--") + 1:]
+    assert entry[6:] == portable_code.prep_command(key, R, [], snap, "d" * 64, "split", ["bash", "-c", "ninja"])
+    assert entry[entry.index("--out") + 1] == str(base / key)
+    # the only path under the prep base the command names is that folder (never the base itself, 6+ GB)
+    assert [w for w in entry if str(base) in w] == [str(base / key)]
+
+
+def tiny_repo(root):
+    """A git repo whose one commit holds the two entry files stage() reads by `git show`."""
+    for name in portable_code.ENTRY_FILES:
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text("# " + name + "\n")
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t"}
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "x"]):
+        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=root, env=env, check=True)
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+
+
+def tree_state(base, skip):
+    return {str(p.relative_to(base)): (p.is_dir(), p.stat().st_size if p.is_file() else 0)
+            for p in base.rglob("*") if not p.is_relative_to(skip)}
+
+
+def test_prepare_writes_only_inside_its_output_folder(tmp_path, monkeypatch):
+    """Real stage(), tool_closure() and share_tools() (closure sources faked as two small files): with the prep base read-only
+    except the key folder, everything (record, staged folder, closure, temporaries) lands in BASE/<key>; nothing else changes."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    sha = tiny_repo(repo)
+    src = tmp_path / "toolsrc"
+    src.mkdir()
+    (src / "ninja").write_bytes(b"n" * 100)
+    (src / "make").write_bytes(b"m" * 50)
+    monkeypatch.setattr(portable_code, "tool_sources", lambda root: {"bin/ninja": src / "ninja", "bin/make": src / "make"})
+    monkeypatch.setattr(portable_code, "close_libraries", lambda files: (2, 17))
+    monkeypatch.setattr(portable_code, "check_layout", lambda shas, root: None)
+    base = tmp_path / "prep-base"
+    key = portable_code.prep_key(sha, (), ["ninja"], SPLIT, "d" * 64, "img")
+    old = base / ("code-tools-" + "0" * 64)              # an old-layout neighbour (format 1) that must stay untouched
+    old.mkdir(parents=True)
+    (old / "tools.tar").write_bytes(b"old")
+    out = portable_code.out_dir(key, base)
+    out.mkdir()
+    before = tree_state(base, out)
+    base.chmod(0o555)
+    old.chmod(0o555)
+    try:
+        rec = portable_code.prepare(key, sha, [], ["ninja"], "/x/" + SPLIT, "d" * 64, "split", out, root=repo)
+    finally:
+        old.chmod(0o755)
+        base.chmod(0o755)
+    assert tree_state(base, out) == before
+    assert (out / "record.json").is_file() and json.loads((out / "record.json").read_text()) == rec
+    assert (out / rec["staged"] / "repo.bundle").is_file() and (out / rec["tools"] / "tools.tar").is_file()
+    assert not [p for p in out.iterdir() if p.name.startswith(".")]        # no temporaries left
+    got = portable_code.collect(key, sha, [], ["ninja"], SPLIT, base)
+    assert got[0] == out / rec["staged"] and got[2] == out / rec["tools"] and got[3] == rec
+
+
+def test_share_tools_links_an_identical_closure_and_never_a_different_one(tmp_path):
+    """Home disk only: an identical closure another key folder holds is hard-linked; a wrong one (size or hash) is not."""
+    body = b"closure"
+    sha = portable_code.sha256(body)
+    mine = tmp_path / ("k2/code-tools-" + sha)
+    other = tmp_path / ("k1/code-tools-" + sha)
+    for folder in (mine, other):
+        folder.mkdir(parents=True)
+        (folder / "tools.tar").write_bytes(body)
+    assert portable_code.share_tools(mine, sha, tmp_path) == other / "tools.tar"
+    assert (mine / "tools.tar").stat().st_ino == (other / "tools.tar").stat().st_ino
+    assert (mine / "tools.tar").read_bytes() == body and not (mine / ".tools.tar-link").exists()
+    fake = tmp_path / ("k3/code-tools-" + "a" * 64)    # same name pattern, bytes that are not that hash
+    alone = tmp_path / ("k4/code-tools-" + "a" * 64)
+    for folder in (fake, alone):
+        folder.mkdir(parents=True)
+    (fake / "tools.tar").write_bytes(b"x" * 7)
+    (alone / "tools.tar").write_bytes(b"y" * 7)
+    assert portable_code.share_tools(alone, "a" * 64, tmp_path) is None
+    assert (alone / "tools.tar").read_bytes() == b"y" * 7
+
+
+def test_old_layout_record_is_never_read(tmp_path):
+    """A format-1 record (BASE/prep/<key>.json with shared folders) is a key miss, never misread; format 2 is a new key."""
+    key, staged, tools, rec = prepared(tmp_path / "new")
+    old = tmp_path / "old"
+    (old / "prep").mkdir(parents=True)
+    shutil.copytree(staged, old / staged.name)
+    shutil.copytree(tools, old / tools.name)
+    (old / "prep" / (key + ".json")).write_text(json.dumps({**rec, "format": 1}))
+    with pytest.raises(portable_code.PrepGap, match="record.json is missing"):
+        portable_code.collect(key, R, [], ["bash", "-c", "ninja"], SPLIT, old)
+    assert portable_code.PREP_FORMAT == 2
