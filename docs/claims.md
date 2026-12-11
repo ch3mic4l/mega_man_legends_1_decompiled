@@ -324,7 +324,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gatefarm2fix2 r1: m7-gatefarm2fix2-r1 (fix round: no host-side hygiene in the preparation submit): tools/mjs/run.py, tests/test_mjs_submit.py, tests/test_gate_portable.py, docs/mjs.md, docs/claims.md | released |
 | lane4 | m7-mergeprio1 r1: m7-mergeprio1-r1: tools/orch/mjs_job.py, tests/test_orch_mjs.py, docs/mjs.md, docs/commands/orch.md (released; local test: lane tip (orchestrator)) | released |
 | farmhits | m7-subrec159 r1: src/ovl/st15/text.c (MATCHING bodies only); docs/naming/st15.md (append new types/fields section) | live |
-| farmhits | m7-ftwait1 r2: m7-ftwait1 r2: tools/pc/functest_mjs.py; tests/test_functest_portable.py; docs/claims.md (own row) | live |
+| farmhits | m7-ftwait1 r2: m7-ftwait1 r2: tools/pc/functest_mjs.py; tests/test_functest_portable.py; docs/claims.md (own row) | released |
 
 ## Coordination point: `game_80037534.c`
 
