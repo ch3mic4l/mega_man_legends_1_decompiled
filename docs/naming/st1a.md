@@ -1482,3 +1482,22 @@ block is reached through a one-byte symbol's PS1 address); the two word adds ove
 between the halves: no field form); the `s16` store over the `u16` global `D_800B55EA` (a global, not a sub-record; its declaration's
 comment explains the view); the `TitleCtl` view of the handler's `StgRec *` parameter; the byte +7 of `TitleCtl` (`pad7` in the shared
 header `include/ovl/titlectl.h`, not editable here: carry).
+
+### m7-subrec142 r1
+
+First sub-record survey over `text_80105278.c`: no new type, field, symbol
+name or lasting source change. Seven typed-form attempts were restored after
+MJS byte comparison failed. NEEDED: using `MainGateCueCtl.links` in
+`MainGate_cue_12_clear_actor_flags_and_request_event` and
+`MainGate_cue_14_replace_scene_actor` changed 5 and 7 comparison lines.
+NEEDED: reaching `StgGrp328` through `StgDamageRec.group` in
+`Stg_actor_frame_update`, `Stg_actor_setup`, `Stg_actor_mode_update`,
+`Stg_actor_wait_or_wake` and `Stg_actor_turn_to_player` changed 3, 5, 8, 4
+and 3 comparison lines respectively. These figures are from the scratch
+comparisons retained in MJS job 261210-082247-248ac6; its full bundle failed.
+The source retains all 27 PS1-layout tags. The controller words have two
+`lw` readers, but their attempted typed forms did not preserve codegen.
+
+The wander group's protected codegen-warning line, all raw callee extents,
+the replacement actor's mixed signed/unsigned word accesses, the FAKEMATCH
+body and `D_800B51C4` lines remain as before. No shared header is edited.
