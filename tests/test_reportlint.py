@@ -4323,7 +4323,8 @@ def test_x1_own_prefix_subject_naming_a_second_task_fails_closed(ntree):
     found, infos = x1c(ntree, base, sha)
     assert [x[0] for x in found] == ["X1"] and (f"{sha[:7]}" in found[0][2] and "ambiguous attribution: its subject names m7-x r1 "
                                                  "and also m7-subrec75 (fail closed: not attributed;" in found[0][2]), found
-    assert not any("other task" in x for x in infos), infos
+    # the fixture's own claim-row commit of m7-subrec75 stays attributed; this commit must not be
+    assert not any(f"{sha[:10]}: other task" in x for x in infos), infos
 
 
 def test_x1_own_attempt_mentioned_later_naming_a_second_task_fails_closed(ntree):
@@ -4332,7 +4333,8 @@ def test_x1_own_attempt_mentioned_later_naming_a_second_task_fails_closed(ntree)
     assert rp.commit_task(ntree, sha, "[st17] m7-subrec75 r1 fix, see m7-x r1", "m7-x r1") == "m7-x r1"
     found, infos = x1c(ntree, base, sha)
     assert [x[0] for x in found] == ["X1"] and "ambiguous attribution: its subject names m7-x r1 and also m7-subrec75" in found[0][2]
-    assert not any("other task" in x for x in infos), infos
+    # the fixture's own claim-row commit of m7-subrec75 stays attributed; this commit must not be
+    assert not any(f"{sha[:10]}: other task" in x for x in infos), infos
 
 
 def test_x1_subject_naming_only_the_reporting_task_keeps_own_coverage(ntree):
@@ -4341,7 +4343,7 @@ def test_x1_subject_naming_only_the_reporting_task_keeps_own_coverage(ntree):
     for subject in ("[st17] m7-x r1: one more", "[st17] m7-x-r1: one more", "[st17] m7-x: one more", "[st17] text: one more"):
         tip = x1_commit(ntree, subject, "src/ovl/st17/text.c")
         found, infos = x1c(ntree, base, tip)
-        assert found == [] and not any("ambiguous" in x or "other task" in x for x in infos), (subject, found, infos)
+        assert found == [] and not any("ambiguous" in x or f"{tip[:10]}: other task" in x for x in infos), (subject, found, infos)
     # an unclaimed path under the own name stays the plain own-row finding
     tip = x1_commit(ntree, "[st14] m7-x r1: st14 too", "src/ovl/st14/text.c")
     found = x1c(ntree, base, tip)[0]

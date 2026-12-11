@@ -150,6 +150,7 @@ def _attributed(out, sha):
 
 
 def _own_two_task(tmp_path, subject):
+    tmp_path.mkdir(parents=True, exist_ok=True)
     w = Range(tmp_path)
     w.claim("`tools/a.py`")
     other(w, "`src/st14/text.c`")
@@ -184,6 +185,7 @@ def test_cli_subject_naming_only_the_gated_task_keeps_own_coverage(tmp_path):
         assert rc == 0 and findings(out) == [] and not _attributed(out, sha) and "ambiguous" not in out, (subject, out + err)
         assert out.splitlines()[-1].endswith(", 0 finding(s)"), out
     # and an own-task subject on an unclaimed path is still the plain own-row finding, not an ambiguity
+    (tmp_path / "u").mkdir()
     w = Range(tmp_path / "u")
     w.claim("`tools/a.py`")
     sha = w.commit("[tools] m7-demo r1: b, never claimed", {"tools/b.py": "b2\n"})
