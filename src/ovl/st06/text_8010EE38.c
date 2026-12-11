@@ -283,7 +283,7 @@ void St06_copy_pose_from_linked_record(StgRec *);
  * One variant walks across X, turns for a timed interval and resumes walking.
  * The next uses the alternate movement routine. Frame thresholds toggle the visibility bit. */
 void St06_step_timed_actor_motion(StgRec *actor) {
-    StgGrp328 *motion = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the group at 0x328 */
+    StgGrp328 *motion = &((StgDamageRec *)actor)->group;
     s32 frame;
 
     switch (actor->f0D) {
