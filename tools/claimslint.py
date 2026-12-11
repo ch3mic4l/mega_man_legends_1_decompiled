@@ -663,28 +663,95 @@ def commit_task(cwd, sha, subject, own):
     return named_task(cwd, sha, subject, own) or own
 
 
+# m7-retrotool29 (retro 2026-12-09 #3): on a lane where tasks interleave, another task's commit is attributed to it, not charged to
+# the gated task's row, and only when that is unambiguous (fail closed).
+MENTION_RE = re.compile(r"(?<![A-Za-z0-9_-])(m7-[A-Za-z0-9-]*[A-Za-z0-9])")
+
+
+def mentioned(subject):
+    """The task names (`m7-NAME`, attempt suffix `-rN` dropped) a SUBJECT mentions anywhere."""
+    return {re.sub(r"-r\d+$", "", m) for m in MENTION_RE.findall(subject)}
+
+
+def _diff_paths(cwd, sha):
+    return [x for x in git("diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-only", f"{sha}^", sha,
+                           cwd=cwd).splitlines() if x]
+
+
+def claim_row_task(cwd, sha, own):
+    """The one other task whose claim rows a commit changing only docs/claims.md adds, edits or releases (every changed row is
+    that task's), else None: a claim-row commit of another task names it even when its subject does not."""
+    if _diff_paths(cwd, sha) != [CLAIMS]:
+        return None
+    diff = git("diff", "--no-color", "-U0", f"{sha}^", sha, "--", CLAIMS, cwd=cwd)
+    tasks = set()
+    for line in diff.splitlines():
+        if line[:1] in "+-" and not line.startswith(("+++", "---")) and line[1:].lstrip().startswith("|"):
+            cells = split_cells(line[1:])
+            tasks.add(own_task(cells) if cells and len(cells) == 3 else None)
+    return tasks.pop() if len(tasks) == 1 and None not in tasks and own not in tasks else None
+
+
 def attributed_findings(base, tip, tid, cwd=None, exempt=False):
     """(findings, counts, others) of range_findings over BASE..TIP with each commit judged against the claim rows of the task it
-    belongs to: the task its subject names (named_task), else TID's (a commit naming no task is the gated task's, whatever other
-    rows cover its paths: claim coverage is not authorship; m7-gateclaims1fix1). Another task's commit is judged by range_findings
-    over SHA^..SHA against ITS rows (no EXEMPT). OTHERS: [(sha, task, "subject")] (the shape reportlint unpacks). reportlint's
-    [X1] and the CLI both run it."""
+    belongs to: the task its subject names (named_task), or for a commit changing only docs/claims.md the one other task whose
+    rows it changes (claim_row_task), else TID's (a commit naming no task is the gated task's, whatever other rows cover its paths:
+    claim coverage is not authorship; m7-gateclaims1fix1). OTHERS: [(sha, task, how)] (the shape reportlint unpacks; HOW
+    "subject" or "claim row"): each is printed as `other task (<task>)`.
+
+    Another task's commit (m7-retrotool29): when it touches only that task's LIVE-claimed paths it is that task's, no finding.
+    Fail closed, one finding with the reason: its subject names a second task (`m7-` names other than the one it is attributed
+    to, the gated task's included), or it touches a path the gated task's own LIVE row claims at its parent. A subject attributed
+    to the gated task itself that names a second task fails closed the same way (m7-retrotool29fix1); one naming only the gated
+    task, or no task, is judged against the gated task's rows as before. Otherwise it is
+    judged by range_findings over SHA^..SHA against ITS rows (no EXEMPT), as before. reportlint's [X1] and the CLI both run it."""
     own = task_key(tid)
     if own is None:
         raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
-    others = []
+    others, ambiguous, order = [], [], []
 
     def skip(sha, message):
-        task = named_task(cwd, sha, message.split("\n", 1)[0], own)
-        if task is None or task == own:
+        order.append(sha)
+        subject = message.split("\n", 1)[0]
+        task, how = named_task(cwd, sha, subject, own), "subject"
+        if task is None:
+            task, how = claim_row_task(cwd, sha, own), "claim row"
+        if task is None:
             return False
-        others.append((sha, task, "subject"))
+        # m7-retrotool29fix1: two distinct task names fail closed before the own-task return (a subject that selects OWN and
+        # names another task too is not plainly the gated task's); a subject naming only OWN keeps ordinary own coverage
+        extra = sorted(mentioned(subject) - {task.split(" ")[0]})
+        if task == own and not extra:
+            return False
+        if extra:
+            ambiguous.append((sha, f"its subject names {task} and also {', '.join(extra)}"))
+            return True
+        others.append((sha, task, how))
         return True
 
     found, counts = range_findings(base, tip, own, cwd=cwd, skip=skip, exempt=exempt)
     for sha, task, _how in others:
+        shown = subprocess.run(["git", "show", f"{sha}^:{CLAIMS}"], capture_output=True, text=True, cwd=cwd)
+        pats, spans = live_patterns(own_rows(shown.stdout if shown.returncode == 0 else "", own))
+        mine = [p for p in _diff_paths(cwd, sha) if p != CLAIMS and covers(pats, spans, p)]
+        if mine:
+            ambiguous.append((sha, f"its subject names {task}, but it touches {', '.join(mine[:3])}"
+                                   f"{' ...' if len(mine) > 3 else ''}, which {own}'s own LIVE row claims"))
+            continue
         found += range_findings(f"{sha}^", sha, task, cwd=cwd)[0]
-    return found, counts, others
+    for sha, why in sorted(ambiguous, key=lambda a: order.index(a[0])):
+        subj = git("log", "-1", "--format=%h %s", sha, cwd=cwd).strip()
+        found.append(f"{subj[:70]}: ambiguous attribution: {why} (fail closed: not attributed; settle it by hand, e.g. "
+                     "a `reportlint ack [X1]` line naming the task that owns it)")
+    keep = {sha for sha, _why in ambiguous}
+    return found, counts, [o for o in others if o[0] not in keep]
+
+
+def describe_others(others, limit=20):
+    """`SHA: other task (<task>)` per attributed commit (the CLI and reportlint's [X1-info])."""
+    out = [f"{sha[:10]}: other task ({task})" + ("; claim-row commit" if how == "claim row" else "")
+           for sha, task, how in others[:limit]]
+    return ", ".join(out) + (f", ... {len(others) - limit} more" if len(others) > limit else "")
 
 
 def scope_items(cell, key):
@@ -836,7 +903,8 @@ def main():
                 return 2
         try:
             findings, n, others = attributed_findings(base, tip or "HEAD", args.task, exempt=bool(exempt))
-        except (ValueError, subprocess.CalledProcessError) as e:
+        # an OSError (git itself not runnable) is an error like a git failure: exit 2, never a traceback (m7-retrotool29fix2)
+        except (ValueError, subprocess.CalledProcessError, OSError) as e:
             print(f"claimslint: --range: {getattr(e, 'stderr', None) or e}".strip(), file=sys.stderr)
             return 2
         for f in findings:
@@ -844,8 +912,7 @@ def main():
         if others:
             print(f"claimslint: --range: {len(others)} commit(s) of other tasks judged against their own claim rows "
                   "(by subject): "
-                  + ", ".join(f"{sha[:10]} ({task})" for sha, task, _how in others[:20])
-                  + (f", ... {len(others) - 20} more" if len(others) > 20 else ""))
+                  + describe_others(others))
         if exempt:
             print(f"claimslint: --range: the brief exempts claim rows (\"{exempt[:100]}\"): {n['waived']} path edit(s) of "
                   "commits with no row of the task waived")

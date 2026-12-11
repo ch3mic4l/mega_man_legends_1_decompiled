@@ -345,6 +345,12 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec164 r1: m7-subrec164 r1 (mml-m7-subrec164-r1, 2026-12-11, BASE `ed291a4442`): `docs/claims.md` (own row), `src/ovl/shl_02/text.c` (MATCHING bodies only), `docs/naming/shl_02.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | live |
 | lane6 | m7-runnercheck1 r1: tools/servbot_ci_remote_check.sh, tests/test_servbot_config.py, docs/commands.md, docs/commands/orch.md; local test: lane tip (orchestrator) | released |
+| lane3 | m7-subreclint3 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row): subreclint hardening (file-local layouts, effective cast types, saved-register provenance, M33 readers by file+function) | live |
+| lane3 | m7-subrec150 r1: `docs/claims.md` (own row), `src/ovl/st1c/text.c` (MATCHING bodies only), `docs/naming/st1c.md` (one new section at its end) | released 2026-12-10 (done; local test: lane tip (orchestrator)) |
+| lane3 | m7-subrec155 r1: m7-subrec155 r1: src/ovl/st06/text_8010FF90.c (MATCHING bodies), docs/naming/st06.md (one new section at its end) | released |
+| lane3 | m7-retrotool29 r1: tools/mjs/gate.py, tests/test_mjs_gate.py, tools/reportlint.py, tests/test_reportlint*.py (+ fixtures tests/fixtures/reportlint*), tools/claimslint.py, tests/test_claimslint*.py, docs/commands/*.md, docs/mjs.md (brief staging in gate jobs; interleaved-task attribution in [X1]/claimslint) | released: done; local test: lane tip (orchestrator) |
+| lane3 | m7-retrotool29fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_reportlint.py`, `docs/commands/functions.md` | released |
+| lane3 | m7-retrotool29fix2 r1: `tools/claimslint.py`, `tools/reportlint.py`, `tests/test_claimslint_range.py`, `tests/test_reportlint.py`, `tests/test_mjs_gate.py`, `docs/commands/*.md` | released |
 
 ## Coordination point: `game_80037534.c`
 

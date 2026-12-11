@@ -203,6 +203,178 @@ def test_deleted_and_changed_read_from_git(tmp_path, monkeypatch):
     assert "make mergetests-range" in cmd
 
 
+# m7-retrotool29: a host `--brief` path in an `--also` check is staged into the job (retro 2026-12-09 #3; subrec90/92 MJS GAP)
+HOST_BRIEF = "/home/chris/MML1/.team/m7-subrec92-r1-task.md"
+PROTECT = f"{gate.PY} tools/protectlint.py --range {B}..{R} --brief {HOST_BRIEF}"
+
+
+def test_host_brief_is_staged_and_protectlint_reads_the_copy(tmp_path):
+    data = b"# brief\nProtect-allow: D_800B51C4\n"
+    also, notes = gate.stage_briefs([PROTECT], store=tmp_path, read=lambda p: data if p == HOST_BRIEF else 1 / 0)
+    import hashlib
+    staged = tmp_path / "briefs" / (hashlib.sha256(data).hexdigest() + ".md")
+    assert staged.read_bytes() == data
+    checks = gate.steps("tip", "t", B, R, [], [], also)
+    name, cmd = checks[-1]
+    assert name == PROTECT                           # the check keeps the brief's own command as its name
+    run = cmd.rsplit("; ", 1)[1]                     # the guard's own failure line names the host path; the check does not
+    assert HOST_BRIEF not in run and run == f"{gate.PY} tools/protectlint.py --range {B}..{R} --brief {staged}"
+    assert any(n.startswith(f"gate: brief: {HOST_BRIEF} -> {staged}") for n in notes)
+    # the staged copy's guard passes as is, and fails with a clear line once the copy is gone
+    guard = cmd.split("; " + gate.PY, 1)[0]
+    assert subprocess.run(["bash", "-o", "pipefail", "-c", guard]).returncode == 0
+    staged.chmod(0o644)
+    staged.unlink()
+    r = subprocess.run(["bash", "-o", "pipefail", "-c", guard], capture_output=True, text=True)
+    assert r.returncode == 1 and "gate: brief not staged:" in r.stdout
+
+
+def test_unreadable_brief_fails_the_check_never_skips(tmp_path):
+    also, notes = gate.stage_briefs([PROTECT], store=tmp_path, read=lambda p: (_ for _ in ()).throw(FileNotFoundError(p)))
+    name, cmd = gate.pair(also[0])
+    assert name == PROTECT and "protectlint" not in cmd.split("echo", 1)[0]
+    r = subprocess.run(["bash", "-o", "pipefail", "-c", cmd], capture_output=True, text=True)
+    assert r.returncode == 1 and r.stdout.startswith(f"gate: brief not staged: {HOST_BRIEF}")
+    assert not (tmp_path / "briefs").exists()
+
+
+@pytest.mark.parametrize("cmd", ["tools/protectlint.py --range X --brief docs/b.md", "tools/routelint.py", "echo --briefly"])
+def test_relative_or_no_brief_unchanged(cmd, tmp_path):
+    assert gate.stage_briefs([cmd], store=tmp_path, read=lambda p: 1 / 0) == ([(cmd, cmd)], [])
+
+
+def test_quoted_and_equals_forms(tmp_path):
+    data = b"x"
+    for form in (f"--brief '{HOST_BRIEF}'", f'--brief="{HOST_BRIEF}"'):
+        also, _n = gate.stage_briefs([f"tools/protectlint.py {form} --range A..B"], store=tmp_path, read=lambda p: data)
+        run = also[0][1].rsplit("; ", 1)[1]
+        assert HOST_BRIEF not in run and "/briefs/" in run and run.endswith("--range A..B")
+
+
+def test_dry_run_writes_no_brief(tmp_path):
+    also, notes = gate.stage_briefs([PROTECT], publish=False, store=tmp_path, read=lambda p: b"y")
+    assert "/briefs/" in also[0][1] and not (tmp_path / "briefs").exists() and "dry run" in notes[0]
+
+
+def test_dry_run_plan_stages_a_subrec_brief(capsys, monkeypatch, tmp_path):
+    brief = tmp_path / "m7-subrec92-r1-task.md"
+    brief.write_text("Checks: tools/protectlint.py --range BASE..TIP --brief BRIEF\n")
+    import verdicts
+    monkeypatch.setattr(verdicts, "STORE", tmp_path / "store")
+    monkeypatch.setattr(gate, "publish_tips", lambda t: (_ for _ in ()).throw(AssertionError("no publish")))
+    import codesnap
+    monkeypatch.setattr(codesnap, "resolve", lambda *_a, **_k: None)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    base = subprocess.check_output(["git", "rev-parse", "HEAD~1"], cwd=ROOT, text=True).strip()
+    also = f"{gate.PY} tools/protectlint.py --range {base}..{head} --brief {brief}"
+    assert gate.main(["--task", "mml-m7-subrec92-r1", "--kind", "tip", "--base", base, "--also", also, "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert f"gate: brief: {brief} -> {tmp_path / 'store' / 'briefs'}/" in out
+    staged = f"--brief {tmp_path / 'store' / 'briefs'}/"
+    assert staged in out.split("gate: dry run", 1)[1] and f"gate: check {also} [single]" in out
+    assert not (tmp_path / "store").exists()
+
+
+
+# m7-retrotool29fix2 (m7-retrotool29fix1-r1-review.md #1): the original brief-staging acceptance shapes, each asserting the exact
+# rewritten command, the notes and the check's disposition (staged and guarded, left unchanged, or a failing check)
+def _sha(data):
+    import hashlib
+    return hashlib.sha256(data).hexdigest()
+
+
+@pytest.mark.parametrize("form,sep", [(f"--brief {HOST_BRIEF}", " "), (f"--brief\t{HOST_BRIEF}", " "),
+                                      (f"--brief '{HOST_BRIEF}'", " "), (f'--brief "{HOST_BRIEF}"', " "),
+                                      (f"--brief={HOST_BRIEF}", "="), (f"--brief='{HOST_BRIEF}'", "="),
+                                      (f'--brief="{HOST_BRIEF}"', "=")])
+def test_each_host_brief_form_is_rewritten_exactly(tmp_path, form, sep):
+    data = b"# brief\n"
+    cmd = f"tools/protectlint.py {form.replace(chr(92) + 't', chr(9))} --range A..B"
+    also, notes = gate.stage_briefs([cmd], store=tmp_path, read=lambda p: data if p == HOST_BRIEF else 1 / 0)
+    staged = tmp_path / "briefs" / (_sha(data) + ".md")
+    [(name, body)] = also
+    guard, run = body.rsplit("; ", 1)
+    assert name == cmd and run == f"tools/protectlint.py --brief{sep}{staged} --range A..B", run
+    assert guard.startswith(f"printf '%s  %s\\n' {_sha(data)} {staged} | sha256sum -c --quiet -")
+    assert notes == [f"gate: brief: {HOST_BRIEF} -> {staged} (sha256 {_sha(data)[:12]})"] and staged.read_bytes() == data
+
+
+def test_home_relative_brief_is_expanded_and_staged(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    want = str(tmp_path / "home" / ".team/x-task.md")
+    seen = []
+    also, notes = gate.stage_briefs(["tools/protectlint.py --brief ~/.team/x-task.md"], store=tmp_path / "s",
+                                    read=lambda p: seen.append(p) or b"h")
+    staged = tmp_path / "s" / "briefs" / (_sha(b"h") + ".md")
+    assert seen == [want] and also[0][1].endswith(f"; tools/protectlint.py --brief {staged}")
+    assert notes == [f"gate: brief: {want} -> {staged} (sha256 {_sha(b'h')[:12]})"]
+
+
+@pytest.mark.parametrize("cmd", ["tools/protectlint.py --brief=docs/b.md", "tools/protectlint.py --brief .team/x-task.md",
+                                 "tools/protectlint.py --brief './rel.md'", "tools/protectlint.py --brief-file /abs/x.md"])
+def test_relative_or_other_flag_forms_are_left_as_they_are(cmd, tmp_path):
+    # neighbouring forms: a path inside the clone (bare, `=`, quoted) and a different flag that only starts with --brief
+    assert gate.stage_briefs([cmd], store=tmp_path, read=lambda p: 1 / 0) == ([(cmd, cmd)], [])
+    assert not (tmp_path / "briefs").exists()
+
+
+def test_store_not_writable_fails_that_check_never_skips(tmp_path):
+    store = tmp_path / "store"
+    store.write_text("a file where the store's folder should be")              # mkdir under it raises an OSError
+    also, notes = gate.stage_briefs([PROTECT, "tools/routelint.py"], store=store, read=lambda p: b"z")
+    (name, cmd), (name2, cmd2) = also
+    assert name == PROTECT and cmd.startswith(f"echo 'gate: brief not staged: {HOST_BRIEF}: ") and cmd.endswith("; exit 1")
+    assert (name2, cmd2) == ("tools/routelint.py", "tools/routelint.py")      # the other check is untouched
+    r = subprocess.run(["bash", "-o", "pipefail", "-c", cmd], capture_output=True, text=True)
+    assert r.returncode == 1 and r.stdout.startswith(f"gate: brief not staged: {HOST_BRIEF}: ") and "this check fails" in r.stdout
+    assert len(notes) == 1 and notes[0].startswith(f"gate: brief not staged: {HOST_BRIEF}: ")
+
+
+def test_a_differing_copy_already_in_the_store_fails_the_check(tmp_path):
+    # write-once: a copy at the content address that hashes differently is a VerdictError, so the check fails, never reuses it
+    staged = tmp_path / "briefs" / (_sha(b"new") + ".md")
+    staged.parent.mkdir()
+    staged.write_bytes(b"tampered")
+    also, notes = gate.stage_briefs([PROTECT], store=tmp_path, read=lambda p: b"new")
+    r = subprocess.run(["bash", "-c", also[0][1]], capture_output=True, text=True)
+    assert r.returncode == 1 and "existing object differs from its content address" in r.stdout, r.stdout
+    assert notes[0].startswith(f"gate: brief not staged: {HOST_BRIEF}: {staged}: existing object differs")
+
+
+def test_a_copy_changed_in_the_job_fails_its_guard(tmp_path):
+    also, _n = gate.stage_briefs([PROTECT], store=tmp_path, read=lambda p: b"orig")
+    staged = tmp_path / "briefs" / (_sha(b"orig") + ".md")
+    guard = also[0][1].split("; " + gate.PY, 1)[0]
+    staged.chmod(0o644)
+    staged.write_bytes(b"changed")
+    r = subprocess.run(["bash", "-o", "pipefail", "-c", guard], capture_output=True, text=True)
+    assert r.returncode == 1 and r.stdout.strip() == (f"gate: brief not staged: {HOST_BRIEF}: the staged copy {staged} is "
+                                                      "missing or changed in the job"), r.stdout
+
+
+def test_two_briefs_in_one_command_are_both_staged(tmp_path):
+    other = "/home/chris/MML1/.team/m7-other-r1-task.md"
+    data = {HOST_BRIEF: b"one", other: b"two"}
+    also, notes = gate.stage_briefs([f"x.py --brief {HOST_BRIEF} --brief={other}"], store=tmp_path, read=data.__getitem__)
+    s1, s2 = (tmp_path / "briefs" / (_sha(d) + ".md") for d in (b"one", b"two"))
+    assert also[0][1].rsplit("; ", 1)[1] == f"x.py --brief {s1} --brief={s2}" and also[0][1].count("sha256sum -c") == 2
+    assert [n.split(" -> ")[0] for n in notes] == [f"gate: brief: {HOST_BRIEF}", f"gate: brief: {other}"]
+
+
+def test_dry_run_names_the_same_copy_and_writes_nothing(tmp_path):
+    dry, dnotes = gate.stage_briefs([PROTECT], publish=False, store=tmp_path / "d", read=lambda p: b"y")
+    real, rnotes = gate.stage_briefs([PROTECT], store=tmp_path / "d", read=lambda p: b"y")
+    staged = tmp_path / "d" / "briefs" / (_sha(b"y") + ".md")
+    assert dry == real and dnotes == [f"gate: brief: {HOST_BRIEF} -> {staged} (sha256 {_sha(b'y')[:12]}, dry run: not written)"]
+    assert rnotes == [f"gate: brief: {HOST_BRIEF} -> {staged} (sha256 {_sha(b'y')[:12]})"]
+
+
+def test_dry_run_with_an_unreadable_brief_still_fails_the_check(tmp_path):
+    also, notes = gate.stage_briefs([PROTECT], publish=False, store=tmp_path, read=lambda p: (_ for _ in ()).throw(
+        PermissionError(13, "Permission denied", p)))
+    assert also[0][1].endswith("; exit 1") and notes[0].startswith(f"gate: brief not staged: {HOST_BRIEF}: [Errno 13]")
+
+
 # m7-gatexp1: `make expected` is its own check, once per job, right before the first check that reads expected/; a job with none
 # of them does not build it (a tip gate's `--also` formlint failed 13/14 while it ran inside the pytest check only, MJS
 # 261208-194505-8f9ac8)
