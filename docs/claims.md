@@ -412,6 +412,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-dispfail1 r1: docs/claims.md (own row), docs/team.md (free pane rule), Servbot m7-dispfail1 (servbot/dispatch.py, servbot/herdr.py, tests/test_dispatch.py) | released |
 | farmhits | m7-lane9cfg1 r1: config/servbot.yaml config/team-profiles.yaml tests/fixtures/team-profiles.yaml tests/test_team_sh.py tests/test_mkbrief.py tools/team_profile.py tools/orch/mkbrief.py docs/team.md docs/commands.md docs/commands/orch.md; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec174 r1: src/ovl/st06/text_80101DAC.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec174 section) | live |
+| farmhits | m7-subrec188 r1: m7-subrec188 r1: src/ovl/st06/text.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec188 section) | live |
+| farmhits | m7-subrec193 r1: m7-subrec193 r1: src/ovl/st1e/text_80102AFC.c; src/ovl/st16/text_80100C84.c; src/ovl/st16/text.c; src/ovl/st10/text_8010EB64.c; src/ovl/st0a/text_80113D90.c; src/ovl/st06/text_8010D2E8.c; src/ovl/shl_07/text.c (MATCHING bodies only); docs/naming/shl_07.md; docs/naming/st06.md; docs/naming/st0a.md; docs/naming/st10.md; docs/naming/st16.md; docs/naming/st1e.md (append m7-subrec193-r1 sections only) | live |
+| farmhits | m7-subrec196 r1: src/ovl/st09/text_8010A13C.c docs/naming/st09.md | live |
 
 ## Coordination point: `game_80037534.c`
 
