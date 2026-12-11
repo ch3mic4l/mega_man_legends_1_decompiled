@@ -140,7 +140,7 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     ((StgRec *)h)->f32E = rand();
     PS1_FN(StgFn, St06_timed_motion_actor_handlers[((StgRec *)h)->f08])((StgRec *)h);
-    grp = (StgGrp328 *)((u8 *)h + 0x328); /* PS1-layout */
+    grp = &((StgDamageRec *)h)->group;
     if ((((StgRec *)h)->f32C & 0x10) != 0) {
         anim = ((StgRec *)h)->anim_id;
         if (((StgRec *)h)->prev_anim_id != anim) {
@@ -150,8 +150,8 @@ void St06_step_timed_motion_actor(ObjHdr *h) {
         }
         if (((StgRec *)h)->f08 != 4) {
             if ((grp->f04 & 0x100) != 0) {
-                grp->f38 = (grp->f38 + *(s8 *)((u8 *)grp + 0x3D) * 0x28) & 0xFFF; /* PS1-layout: the direction byte */
-                grp->f3A = (grp->f3A - *(s8 *)((u8 *)grp + 0x3D) * 0x28) & 0xFFF; /* PS1-layout */
+                grp->f38 = (grp->f38 + ((StgSub328 *)grp)->f3D * 0x28) & 0xFFF;
+                grp->f3A = (grp->f3A - ((StgSub328 *)grp)->f3D * 0x28) & 0xFFF;
             } else {
                 /* matching: f44 is reread for each sum; caching it in a local changes 26 lines and grows the function from 520 to 524 bytes */
                 grp->f38 = (grp->f38 + ((s16)*(u16 *)&((StgRec *)h)->vel_x >> 1)) & 0xFFF;
