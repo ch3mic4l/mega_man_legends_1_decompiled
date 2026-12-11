@@ -323,8 +323,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec123 r1: src/ovl/st17/text_80109334.c (MATCHING bodies only, sub-record typing first pass), docs/naming/st17.md (one new section at its end) | released |
 | lane4 | m7-gatefarm2fix2 r1: m7-gatefarm2fix2-r1 (fix round: no host-side hygiene in the preparation submit): tools/mjs/run.py, tests/test_mjs_submit.py, tests/test_gate_portable.py, docs/mjs.md, docs/claims.md | released |
 | lane4 | m7-mergeprio1 r1: m7-mergeprio1-r1: tools/orch/mjs_job.py, tests/test_orch_mjs.py, docs/mjs.md, docs/commands/orch.md (released; local test: lane tip (orchestrator)) | released |
-| lane6 | m7-subrec125 r1: src/ovl/st12/text_801070D0.c (MATCHING bodies only), docs/naming/st12.md (one new section at the end), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec128 r1: m7-subrec128 r1 (mml-m7-subrec128-r1), BASE c5db229f725047ce5135f9baa3ba273a544061a7: `docs/claims.md` (own row), `src/ovl/st13/text_80104F90.c` (MATCHING bodies only), `docs/naming/st13.md` (append section); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec129 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (MATCHING bodies only), `docs/naming/st19.md` (append section); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
