@@ -519,7 +519,7 @@ extern u32 St03_walker_handlers[];
  * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St03_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
-    StgTail348 *s;
+    StgSubTail *s;
 
     /* codegen: the record is viewed through a cast at each use, as in Stg_leash_obj_run (a StgRec * local: 3 differing lines) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -527,7 +527,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     PS1_FN(StgFn, St03_walker_handlers[((StgRec *)h)->f08])((StgRec *)h);
-    s = (StgTail348 *)((u8 *)h + 0x348); /* PS1-layout */
+    s = (StgSubTail *)((u8 *)h + 0x348); /* PS1-layout */
     if (((StgRec *)h)->f0B != 0) {
         func_80032488(h);
     } else {
@@ -543,7 +543,7 @@ void Stg_walker_run(ObjHdr *h) {
         *(StgPos *)((u8 *)s + 0x14) = ((StgRec *)h)->pos; /* PS1-layout: record +0x35C */
         *(u16 *)((u8 *)s + 0x16) -= 0x1E; /* PS1-layout: its y */
     }
-    *(u32 *)((u8 *)s + 0xC) = 0; /* PS1-layout: record +0x354 */
+    s->fC = 0; /* record +0x354 */
 }
 
 extern u8 St03_walker_reach_box[];
