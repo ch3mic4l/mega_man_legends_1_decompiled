@@ -393,6 +393,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
 | decomp | m7-subrec215 r1: m7-subrec215 r1: src/main/game_800358F0.c (MATCHING bodies only); docs/naming/main-80010000.md (new m7-subrec215 section only); docs/claims.md (own row) | released |
 | decomp | m7-ftcodesnap1 r1: tools/pc/functest_mjs.py, tools/permute_farm.py, tools/mjs/codesnap.py, tests/test_functest_portable.py, tests/test_permute_portable.py, tests/test_codesnap.py, tests/test_mjs_wire.py, docs/mjs.md (function-test build and permuter preparation snapshot paragraphs only) | released |
+| lane7 | m7-subrec190 r1: src/ovl/st0b/text.c (MATCHING bodies only), docs/naming/st0b.md (append m7-subrec190 section), docs/claims.md (own row) | live |
+| lane7 | m7-subrec194 r1: docs/claims.md (own row), src/ovl/st1d/text_80112BB0.c, src/ovl/st1a/text_80103CB8.c, src/ovl/st19/text_801141F4.c, src/ovl/st17/text_8010702C.c, src/ovl/st10/text_8010DFB8.c, src/ovl/st0b/text_80118D40.c (MATCHING bodies only), docs/naming/st0b.md, docs/naming/st10.md, docs/naming/st17.md, docs/naming/st19.md, docs/naming/st1a.md, docs/naming/st1d.md (append m7-subrec194 sections only where types or fields are gained) | live |
+| lane7 | m7-subrec198 r1: docs/claims.md (own row), src/ovl/st14/text_80108290.c (MATCHING bodies only, sub-record typing), docs/naming/st14.md (append one section for new types or fields) | live |
 
 ## Coordination point: `game_80037534.c`
 
