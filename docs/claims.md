@@ -416,6 +416,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-gatecopyback1 r1: tools/mjs/portable_code_entry.sh, tools/mjs/gateplan.py, tests/test_gate_portable.py, docs/mjs.md (Gate code halves), docs/commands.md (run.py and gate.py copy-back): clean portable workspace and diagnose copy-back stops | released |
 | decomp | m7-subrec189 r1: src/ovl/st03/text_8010DE18.c (MATCHING bodies only); docs/naming/st03.md (append m7-subrec189 section only) | live |
 | decomp | m7-subrec197 r1: src/ovl/st1d/text_80105FB0.c (MATCHING bodies only); docs/naming/st1d.md (append m7-subrec197 r1 section only) | live |
+| decomp | m7-subrec189 r1: src/ovl/st03/text_8010DE18.c (MATCHING bodies only); docs/naming/st03.md (append m7-subrec189 section only) | live |
 
 ## Coordination point: `game_80037534.c`
 
