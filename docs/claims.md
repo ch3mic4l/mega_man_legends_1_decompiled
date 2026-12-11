@@ -384,6 +384,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec186 r1: m7-subrec186 r1 (mml-m7-subrec186-r1, 2026-12-11, BASE `a28495738d`): `docs/claims.md` (own row), `src/ovl/st06/text_80105D20.c` (MATCHING bodies only), `docs/naming/st06.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
+| decomp | m7-subrec169 r1: src/ovl/st06/text_8010C698.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec169 section) | live |
 
 ## Coordination point: `game_80037534.c`
 
