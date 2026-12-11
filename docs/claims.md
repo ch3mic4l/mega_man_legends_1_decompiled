@@ -330,7 +330,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec152 r1: src/ovl/st06/text_801142A8.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec152 section) | released |
 | farmhits | m7-subrec156 r1: m7-subrec156 r1 (mml-m7-subrec156-r1): src/ovl/st1b/text_801054DC.c (MATCHING bodies only); docs/naming/st1b.md (new section at end); docs/claims.md (own row) | live |
 | farmhits | m7-subrec146 r1: m7-subrec146 r1: src/ovl/st12/text_801046B8.c (MATCHING bodies only); docs/naming/st12.md (append m7-subrec146 section) | LIVE: measured plain-form repair |
-| farmhits | m7-subrec152 r1: src/ovl/st06/text_801142A8.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec152 section) | LIVE: measured form repair |
+| farmhits | m7-subrec152 r1: src/ovl/st06/text_801142A8.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec152 section) | released |
 | farmhits | m7-subrec156 r1: m7-subrec156 r1 (mml-m7-subrec156-r1): src/ovl/st1b/text_801054DC.c (MATCHING bodies only); docs/naming/st1b.md (new section at end); docs/claims.md (own row) | released |
 | swfix | m7-subrec118 r1: `docs/claims.md` (own row), `src/ovl/st17/text_80105A0C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `2d7815adac`), `docs/naming/st17.md` (one new section at its end) | released |
 | lane4 | m7-gatexp1 r1: tools/mjs/gate.py, tests/test_mjs_gate.py, tests/test_gatecode.py, tools/lint_accepted.py, tools/devicelint.py, tools/fakematch.py, config/lint_accepted.yaml, tests/test_lint_accepted.py, tests/test_devicelint.py, docs/commands/lints.md, docs/commands/mjs.md, docs/commands.md, docs/mjs.md | released |
