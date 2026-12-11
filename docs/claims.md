@@ -366,6 +366,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec205 r1: m7-subrec205 r1 (mml-m7-subrec205-r1, 2026-12-11, BASE d3bd2d2fd5), st12 text_80105994.c sub-record typing second pass: docs/claims.md (own row), src/ovl/st12/text_80105994.c (MATCHING bodies only; not FAKEMATCH bodies), docs/naming/st12.md (one new section at its end); local test: lane tip (orchestrator) | live |
 | lane4 | m7-subrec178 r1 (EOF blank line fix): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
+| lane4 | m7-subrec206 r1: m7-subrec206 r1 (mml-m7-subrec206-r1, 2026-12-11, BASE c6049e7f36): `docs/claims.md` (own row), `src/ovl/st1d/text_8010F180.c` (MATCHING bodies only), `docs/naming/st1d.md` (one new section at its end for new types/fields) | live |
 
 ## Coordination point: `game_80037534.c`
 
