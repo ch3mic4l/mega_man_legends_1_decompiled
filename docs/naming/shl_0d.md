@@ -57,3 +57,6 @@ now padding (`padBC[1]`), and `Shl_update_beam_transform` and
 `Shl_test_beam_contact` read `count` through a view local initialised at its
 declaration (the form `Shl_probe_beam_path` already used), each tagged
 `PS1-layout` at its cast. Code bytes unchanged.
+Second fix (2026-12-10, devicelint D7 early address): `Shl_update_beam_transform`
+declares that view local in a block at its one use, after the calls, instead
+of at the top of the function. Code bytes unchanged.
