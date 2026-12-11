@@ -548,3 +548,15 @@ The vertex typing above was attempted, then withdrawn in this attempt after MJS
 the record for any of the four fields (0 proven readers). The original raw
 unsigned accesses and PS1-layout tags are retained. No St1bTileVertex type or
 fields land; the opcode observations alone did not satisfy the reader proof.
+
+## m7-subrec178 r1: st1b `text.c` first-pass subrec survey (2026-12-11)
+
+Surveyed all 11 `PS1-layout` lines in `src/ovl/st1b/text.c` (0 FAKEMATCH, 0 `#ifdef NON_MATCHING`, 0 `INCLUDE_ASM`, 0 `D_800B51C4`, 0 `D_8009884C`):
+- 2 comment/declaration lines: `extern u8 D_800BC730[]` (line 124) and the `St1bReq` typedef comment (line 127).
+- 1 base-pointer local to `D_800BC730` (`u8 *camera = D_800BC730;`, line 147) and 8 raw `u32` word accesses (`camera + 0x10/+0x14/+0x18/+0x40` `+=` and `=`, lines 171-174 and 176-179) in `Flutter_step_scene_dialogue`.
+
+No new types or fields landed; all 11 `PS1-layout` lines stay raw and tagged:
+- No shared header type for `D_800BC730` exists on `mml1-1.0` (`include/`), and shared headers are not edited in this pass.
+- A file-local view of `D_800BC730` fails `tools/subreclint.py` `[M33]`: `Flutter_step_scene_dialogue` is the only reading function of `D_800BC730` in `src/ovl/st1b/text.c` (`Flutter_begin_scene_dialogue` only writes `D_800BC740..48` and `D_800BC770..78` via externs), and `camera` is a local pointer to global `D_800BC730` rather than an ABI parameter register (0 proven readers in-file).
+- Carry: a shared-header `CamObj` type for `D_800BC730` (`eye[3]` at `+0x10..+0x18`, plus `+0x40` if unified with `Camera_step_scene_script` and `Flutter_step_scene_dialogue`, respecting `u32` vs `s32` `cast-sign`).
+
