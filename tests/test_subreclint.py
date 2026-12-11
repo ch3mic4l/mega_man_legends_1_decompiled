@@ -790,3 +790,42 @@ def test_every_finding_class_still_fires_on_a_true_positive(tmp_path):
     obj = dict(N_OBJ)
     obj["src/ovl/s17/a.c"] = {"emit_a": SAVED(("lw", 0x44)), "emit_b": SAVED(("sw", 0x44))}
     assert any(" M33: " in x for x in run(repo3, base3, tip3, obj))
+
+
+# m7-subreclint3 r1: the st09/st1d `Stg_actor_with_children_defeat` object keeps the view `g` in $s1 (`move $s0,$a0`, then
+# `addiu $s1,$s0,0x328`) and loads child0 as `lw 0x50($s1)`: r + 0x378 through a traced view base (MJS 261210-091323-cf43b9 objdump)
+ADDIU_S1_S0_328 = _word(9, rs=16, rt=17, imm=0x328)  # addiu $s1, $s0, 0x328
+VIEW_BASE = lambda *pre: code(*pre, JAL, ("lw", 0x50, 17), RESTORE_S0)  # noqa: E731
+
+
+def test_saved_view_base_register_ties_the_reader_to_the_record(tmp_path):
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    obj["src/ovl/s09/a.c"] = {"defeat": VIEW_BASE(MOVE_S0_A0, ADDIU_S1_S0_328)}
+    obj["src/ovl/s1d/a.c"] = {"defeat": VIEW_BASE(_word(9, rs=4, rt=17, imm=0x328))}     # addiu $s1, $a0, 0x328: from $a0 directly
+    assert run(repo, base, tip, obj) == []
+
+
+@pytest.mark.parametrize("pre", [
+    (MOVE_S0_A0, BEQ, NOP, ADDIU_S1_S0_328),                       # the addiu past the first branch does not dominate
+    (MOVE_S0_A0, ADDIU_S1_S0_328, _word(9, rs=17, rt=17, imm=4)),  # $s1 written twice
+    (MOVE_S0_A0, _word(9, rs=16, rt=17, imm=0x320)),               # another view offset: the load is r + 0x370
+    (_word(9, rs=18, rt=17, imm=0x328),),                          # from $s2, which holds no parameter
+    (MOVE_S0_A0, ADDIU_S0, ADDIU_S1_S0_328),                       # from $s0 after $s0 was rewritten
+])
+def test_saved_view_base_near_misses_stay_unproven(tmp_path, pre):
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    obj["src/ovl/s09/a.c"] = {"defeat": VIEW_BASE(*pre)}
+    out = run(repo, base, tip, obj)
+    assert len(out) == 1 and "Grp.child0 +0x50 - unproven: 1 proven reading function(s) (s1d/a.c:defeat)" in out[0], out
+
+
+def test_a_store_over_a_view_of_the_other_signedness_stays_cast_sign(tmp_path):
+    """The st09 :1065 / st1d :1079 shape (`g->f04 = t;` over `*(u16 *)(g + 4) = t;`, f04 s16): no effective type on a plain store,
+    and retrotool28's strict rule keeps it a cast-sign finding even though `sh` is the same instruction (a true finding by the rule)."""
+    base_c = G_BASE.replace("    h(PS1_P", "    *(u16 *)(g + 4) = t; /* PS1-layout */\n    h(PS1_P")
+    tip_c = _g_tip("(u16)", "(u32)").replace("    h(PS1_P", "    g->f04 = t;\n    h(PS1_P")
+    repo, base, tip = mkrepo(tmp_path, {"include/g.h": G_HDR, "src/ovl/zz/g.c": base_c}, {"src/ovl/zz/g.c": tip_c})
+    out = run(repo, base, tip, {"src/ovl/zz/g.c": {"gp": code(("lhu", 0x14), ("sh", 0x14), ("lw", 0x18))}})
+    assert len(out) == 1 and "Grp.f04 +0x4 sh cast-sign: declared s16" in out[0], out
