@@ -283,7 +283,7 @@ void St18_begin_type_0E_emission(StgRec *emitter) {
 
 /* St18_type_0E_object_states[1], the emitter's active state: counts f0D down and, every fifth tick, allocates a
  * type-0x0E child (func_80031618) that inherits the variant f03, links back through f28 and takes a
- * random +0x3E halfword and the emitter's f28 and +0x1E halfwords as its f40 and f30 (16.16). Reloads
+ * random +0x3E halfword and the emitter's f28 and f1E halfwords as its f40 and f30 (16.16). Reloads
  * the countdown even when the pool is full. */
 void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
     StgRec *child;
@@ -304,7 +304,7 @@ void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
             child->f06 = child->f06 | 0x20;
             *(u16 *)((u8 *)child + 0x3E) = rand() & 0xFFF; /* PS1-layout */
             child->f40 = (s32)((u32)*(s16 *)&emitter->f28 << 16);
-            child->f30 = (s32)((u32)((s16 *)&emitter->f1C)[1] << 16); /* PS1-layout */
+            child->f30 = (s32)((u32)((StgFx *)emitter)->f1E << 16); /* the emitter is a StgFx-pool record (StgFx_spawn_type_0E): its y halfword */
         }
         emitter->f0D = 5;
     }
