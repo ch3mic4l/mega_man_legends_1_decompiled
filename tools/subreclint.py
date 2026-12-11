@@ -28,7 +28,9 @@ typed fields, and their reviews kept sending them back for the same two rules. T
                  register itself, or (m7-subreclint3) the parameter moved to a saved register in the entry block (`move $s0,$a0` before
                  the first branch or in its delay slot, $a0 not written before it, no other write to $s0 before the load and only
                  `lw $s0,N($sp)` restores after it; `Provenance`); a view local's reader (`G *g = (G *)((u8 *)r + 0x328); g->child0`)
-                 is tied to `r`'s register at 0x328 + the member's offset. A typed reader whose matching load has another base (a local,
+                 is tied to `r`'s register at 0x328 + the member's offset, also when the compiler keeps the view in a saved register
+                 (`addiu $s1,$s0,0x328` as that register's one entry-block write, from a parameter or a traced saved register; the
+                 load at 0x50($s1) is r + 0x378; m7-subreclint3 r1). A typed reader whose matching load has another base (a local,
                  a saved register written twice) is an unproven reader: when proven + unproven readers reach two but proven ones alone
                  do not, the field is `unproven`, not M33. Readers are counted by (source file, function) (m7-subreclint3): the st09
                  and st1d copies of one function are two readers; output names a reader `dir/file.c:name` when its name is in two files.
@@ -117,6 +119,8 @@ ACCEPTED = [  # (form, the self-test case that proves it passes, the negative co
      "accept_cast_effective", "neg_cast_effective_field_type"),
     ("a reader through the record parameter moved to a saved register in the entry block (`move $s0,$a0`, no other write)",
      "accept_m33_saved", "neg_m33_saved_rewritten"),
+    ("a view base the compiler keeps in a saved register (`move $s0,$a0; addiu $s1,$s0,0x328`, both in the entry block, one write each)",
+     "accept_m33_saved_view", "neg_m33_saved_view_untied"),
     ("readers by source file + function: one function in two overlay files is two readers", "accept_m33_two_files",
      "neg_m33_two_files_one_load"),
     ("a reader through a view local of the record parameter (`G *g = (G *)((u8 *)r + 0x328); g->child0`, load at view + member)",
@@ -131,11 +135,11 @@ class ToolError(Exception):
 
 
 class Op:
-    __slots__ = ("addr", "name", "width", "signed", "load", "base", "off", "origin")
+    __slots__ = ("addr", "name", "width", "signed", "load", "base", "off", "origin", "delta")
 
-    def __init__(self, addr, name, width, signed, load, base, off, origin=None):
+    def __init__(self, addr, name, width, signed, load, base, off, origin=None, delta=0):
         self.addr, self.name, self.width, self.signed, self.load, self.base, self.off = addr, name, width, signed, load, base, off
-        self.origin = origin
+        self.origin, self.delta = origin, delta                # base register = parameter `origin` + `delta` bytes (Provenance.trace)
 
 
 SAVED = set(range(16, 24)) | {30}                        # $s0-$s7, $fp/$s8: kept across calls
@@ -179,7 +183,10 @@ class Provenance:
     `reg` itself a parameter register: that register (as before). A saved register ($s0-$s7, $fp): proven only when the function's ONE
     write to it before `i` is `move reg, $aK` in the entry block (before the first branch or in its delay slot, so it dominates every
     path; $aK not written before it) and every write to it after `i` is a restore `lw reg, N($sp)` (no loop rewrites it). Anything else
-    (another write before `i`, a move past the first branch, a later non-restore write) is None: unproven, never a guess."""
+    (another write before `i`, a move past the first branch, a later non-restore write) is None: unproven, never a guess.
+    `trace(i, reg)`: (parameter, delta) when `reg` holds the parameter plus a constant: as above, or (m7-subreclint3 r1, the st09/st1d
+    `Stg_actor_with_children_defeat` view base) the ONE write is `addiu reg, src, N` in the entry block with `src` a parameter register
+    not written before it (delta N) or a saved register that itself traces at that point (delta its own + N)."""
 
     def __init__(self, words):
         self.words = words
@@ -192,22 +199,35 @@ class Provenance:
         self.cache = {}
 
     def origin(self, i, reg):
+        t = self.trace(i, reg)
+        return None if t is None else t[0]
+
+    def trace(self, i, reg, depth=0):
         if 4 <= reg <= 7:
-            return reg
-        if reg not in SAVED:
+            return (reg, 0)
+        if reg not in SAVED or depth > 7:
             return None
         ws = self.writes.get(reg, [])
         before = [j for j in ws if j < i]
         if len(before) != 1 or before[0] > self.first_branch + 1:
             return None
         m = before[0]
-        k = param_move(self.words[m], reg)
-        if k is None or any(j < m for j in self.writes.get(k, [])):
-            return None
         for j in ws:
             if j > i and not (self.words[j] >> 26 == 0x23 and (self.words[j] >> 21) & 31 == SP):
                 return None
-        return k
+        w = self.words[m]
+        k = param_move(w, reg)
+        if k is not None:
+            return None if any(j < m for j in self.writes.get(k, [])) else (k, 0)
+        if w >> 26 == 9 and (w >> 16) & 31 == reg:                         # addiu reg, src, N
+            src, imm = (w >> 21) & 31, w & 0xFFFF
+            imm = imm - 0x10000 if imm & 0x8000 else imm
+            if 4 <= src <= 7:
+                return None if any(j < m for j in self.writes.get(src, [])) else (src, imm)
+            if src != reg:
+                t = self.trace(m, src, depth + 1)
+                return None if t is None else (t[0], t[1] + imm)
+        return None
 
 
 def decode_ops(code, addr):
@@ -216,6 +236,7 @@ def decode_ops(code, addr):
     out = []
     words = [struct.unpack_from("<I", code, i)[0] for i in range(0, len(code) - 3, 4)]
     prov = Provenance(words)
+    org = lambda n, r: prov.trace(n, r) or (None, 0)          # noqa: E731
     for n, w in enumerate(words):
         i = 4 * n
         opc, rs = w >> 26, (w >> 21) & 31
@@ -225,10 +246,10 @@ def decode_ops(code, addr):
             continue
         if opc in LOADS:
             nm, wd, sg = LOADS[opc]
-            out.append(Op(addr + i, nm, wd, sg, True, rs, imm - 3 if nm == "lwl" else imm, prov.origin(n, rs)))
+            out.append(Op(addr + i, nm, wd, sg, True, rs, imm - 3 if nm == "lwl" else imm, *org(n, rs)))
         elif opc in STORES:
             nm, wd = STORES[opc]
-            out.append(Op(addr + i, nm, wd, None, False, rs, imm - 3 if nm == "swl" else imm, prov.origin(n, rs)))
+            out.append(Op(addr + i, nm, wd, None, False, rs, imm - 3 if nm == "swl" else imm, *org(n, rs)))
     return out
 
 
@@ -1074,7 +1095,8 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
     """(readers, addressed, unproven): the distinct readers (`reader_id`: source file + function) of `tname.mname` (`m33_hit`: a typed
     read, a kept raw view or a cast view of the record at its offset, width and signedness) whose object code holds the matching load
     at the access's offset from the record's ABI parameter register: the parameter itself, a view local's record parameter (offset =
-    the view's + the member's), or the parameter moved to a saved register in the entry block (`Provenance`); the readers that take its
+    the view's + the member's), or the parameter moved to a saved register in the entry block, or such a register plus a constant
+    (`addiu $s1,$s0,N`: the load's offset from the parameter is N + its own; `Provenance.trace`); the readers that take its
     address; the typed readers with a matching load whose base cannot be tied to the record (a local, a pointer loaded from memory, a
     saved register written more than once: not proven, not absent). Held bodies count like any other: a `#ifdef NON_MATCHING` C body
     (FUNCTIONAL for the PC build) over its INCLUDE_ASM function is read by its C text and proven by the original's asm loads; the
@@ -1102,12 +1124,13 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
                 for o in fobj[name]:
                     if not o.load:
                         continue
+                    eff = o.off + o.delta                              # offset from the parameter (a view base `addiu $s1,$s0,N`)
                     if aggregate:
-                        ok = any(c <= o.off < c + msz for c in offs)
-                        tied = x.abs_off is not None and x.abs_off <= o.off < x.abs_off + msz
+                        ok = any(c <= o.off < c + msz or c <= eff < c + msz for c in offs)
+                        tied = x.abs_off is not None and x.abs_off <= eff < x.abs_off + msz
                     else:
-                        ok = o.off in offs and o.width == msz and (o.signed is None or sg is None or o.signed == sg)
-                        tied = o.off == x.abs_off
+                        ok = (o.off in offs or eff in offs) and o.width == msz and (o.signed is None or sg is None or o.signed == sg)
+                        tied = eff == x.abs_off
                     if not ok:
                         continue
                     if x.register is not None and o.origin == x.register and tied:
@@ -1239,6 +1262,8 @@ JAL = _word(3)                                                               # j
 BEQ = _word(4, rs=2, imm=2)                                                  # beq $v0, $zero, +2
 ADDIU_S0 = _word(9, rs=16, rt=16, imm=4)                                     # addiu $s0, $s0, 4
 RESTORE_S0 = _word(0x23, rs=SP, rt=16, imm=0x10)                             # lw $s0, 0x10($sp)
+ADDIU_S1_S0 = _word(9, rs=16, rt=17, imm=0x20)                               # addiu $s1, $s0, 0x20 (a view base)
+ADDIU_S1_S2 = _word(9, rs=18, rt=17, imm=0x20)                               # addiu $s1, $s2, 0x20 ($s2 untraced)
 
 
 class _SelfGit:
@@ -1301,7 +1326,13 @@ def _selftest_subreclint3(db, done):
     vtext = ("void a(u8 *r) {\n    NewRec *v = (NewRec *)((u8 *)r + 0x20);\n    g(v->val);\n}\n"
              "void b(u8 *r) {\n    NewRec *v = (NewRec *)((u8 *)r + 0x20);\n    g(v->val);\n}\n")
     m33 += [("accept_m33_view", {"src/ovl/zz/n.c": nr + vtext}, {"src/ovl/zz/n.c": {"a": lh(0x22), "b": MOVE_S0_A0 + lh(0x22, 16)}}, 2),
-            ("neg_m33_view_member_off", {"src/ovl/zz/n.c": nr + vtext}, {"src/ovl/zz/n.c": {"a": lh(0x22), "b": lh(2)}}, 1)]
+            ("neg_m33_view_member_off", {"src/ovl/zz/n.c": nr + vtext}, {"src/ovl/zz/n.c": {"a": lh(0x22), "b": lh(2)}}, 1),
+            # the view base in $s1 = $s0 + 0x20, $s0 = $a0: a load at 2($s1) is r + 0x22; past the first branch or from an untraced
+            # register it is not tied
+            ("accept_m33_saved_view", {"src/ovl/zz/n.c": nr + vtext},
+             {"src/ovl/zz/n.c": {"a": MOVE_S0_A0 + ADDIU_S1_S0 + JAL + lh(2, 17), "b": MOVE_S0_A0 + ADDIU_S1_S0 + BEQ + lh(2, 17)}}, 2),
+            ("neg_m33_saved_view_untied", {"src/ovl/zz/n.c": nr + vtext},
+             {"src/ovl/zz/n.c": {"a": MOVE_S0_A0 + BEQ + NOP + ADDIU_S1_S0 + lh(2, 17), "b": MOVE_S0_A0 + ADDIU_S1_S2 + lh(2, 17)}}, 0)]
     ctext = ("typedef struct { u8 pad0[2]; s16 val; } Cast;\n"
              "void a(NewRec *fx) {\n    g(((Cast *)fx)->val);\n}\nvoid b(%s *fx) {\n    g(((Cast *)fx)->val);\n}\n")
     m33 += [("accept_m33_castview", {"src/ovl/zz/n.c": nr + ctext % "NewRec"}, {"src/ovl/zz/n.c": {"a": lh(2), "b": lh(2)}}, 2),
