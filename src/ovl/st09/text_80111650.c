@@ -787,8 +787,8 @@ s32 Stg_take_hit_mark_children(StgRec *r) {
                 func_8001A050(id, &r->pos);
             }
             r->f15E = 0x7FFF;
-            PS1_P(u8, t->f34)[0xE] |= 0x20; /* PS1-layout: byte +0xE of the linked object */
-            PS1_P(u8, t->f38)[0xE] |= 0x20; /* PS1-layout */
+            PS1_P(StgRec, t->f34)->f0E |= 0x20;
+            PS1_P(StgRec, t->f38)->f0E |= 0x20;
         } else {
             func_8001A050(0xA3, &r->pos);
         }
@@ -1573,7 +1573,7 @@ void Stg_child_actor_init(StgRec *r) {
     STG_SET_HALF_PAIR(r->f64, r->f66, 0, 0);
     STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
-    r->f88 = *(s32 *)(PS1_P(u8, r->fF0) + 0x88); /* PS1-layout */
+    r->f88 = PS1_P(StgRec, r->fF0)->f88;
     r->fB2 = r->f0D;
     r->fBC = 0x10;
     r->fC0 = 0;

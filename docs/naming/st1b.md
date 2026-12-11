@@ -535,3 +535,16 @@ matrices and vectors, +0x1C words, +3, `&f38`); the tile-cube vertex walk and th
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
+
+## m7-subrec106 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `text_8010A528.c`, vertex record at `St1bFade.f44` | `St1bTileVertex` | type | File-local 0xC-byte view. `Stg_tile_cube_flatten` and `Stg_tile_cube_restore` both read offsets 1, 3, 5 and 7 with `lbu` and write with `sb` (MJS opcode evidence 261209-123439-fa9a12). The original byte stride is retained; all other bytes remain padding. |
+| `St1bTileVertex` +1/+3/+5/+7 | `f01`, `f03`, `f05`, `f07` | field | Four `u8` fields, each read by both cube steps and updated by its existing offset table. Neutral offset names preserve the observed unsigned byte access without assigning further semantics. |
+
+The vertex typing above was attempted, then withdrawn in this attempt after MJS
+261209-181412-311d76: subreclint could not tie either reader's object loads to
+the record for any of the four fields (0 proven readers). The original raw
+unsigned accesses and PS1-layout tags are retained. No St1bTileVertex type or
+fields land; the opcode observations alone did not satisfy the reader proof.

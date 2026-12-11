@@ -456,6 +456,18 @@ functions with the same offset, width and load opcode). No renames of existing n
 | `include/ovl/stgrec.h` (StgTail348 member) | `StgTail348.hit_flags` | field | The word at +0x14 of the 0x348 tail (StgRec f35C and f35E as one word), padding in `StgTail348` until now. 18 functions in 11 overlay files read it with `lw` (MJS objdump 261208-102559-932319); they test bits 25 and 29 or the low 24 bits, which an st05 comment names the damage taken; the handlers pass its address to func_800341BC as the hit result. Name from that use (m7-subrechdr1, shared-header pass). |
 | `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
 
+### m7-subrec104 r1
+
+Second pass in `src/ovl/st0c/text_80105868.c`; no existing names changed. The file-local `StgSub2E8` extends from 0x50 to 0x54 bytes, keeping +0x4D..+0x52 as padding and adding one unsigned byte. Owner-relative callee extents and protected bodies remain unchanged.
+
+| Type / field | Distinct reading functions and opcodes | Uses changed |
+| --- | --- | --- |
+| Existing `StgSub2E8.f4B` (u8, +0x4B = actor +0x333) | `Stg_turning_actor_approach`: `lbu` at object +0x164C; `Stg_turning_actor_recoil`: `lbu` at +0x1B8C/+0x1BC0, `sb` at +0x1BAC/+0x1BE0 | Approach's raw byte test now uses the existing field inline; no one-use pointer local added. |
+| New `StgSub2E8.cooldown` (u8, +0x53 = actor +0x33B) | `Stg_turning_actor_fire_burst`: `lbu` at +0x1784 through `StgBurstTail.cooldown`; `Stg_turning_actor_check_attack`: `lbu` at +0x1EA0/+0x1ED4 through `StgTalkSub.f53` | `Stg_timed_retreat_step` and `Stg_turning_actor_recoil` clear the same byte with `sb` (BASE +0x1B20, +0x1C18/+0x1C68). |
+
+Offsets/opcodes above are from the BASE built object in MJS `261209-105308-31ea2c` at `cf3f4653e1321d3d7b577c92d5d4e3ac5c17837b`. Store-only sites do not count as readers. The +0x318 word triple, route bytes and shared-header carries remain raw with their existing tags.
+
+Resumed-check correction: MJS `261209-113116-a35580` reports `StgSub2E8.cooldown +0x53 lbu M33: 0 reading function(s) (none)`. The readers above use other file-local view types and do not qualify as readers of this new field in subreclint. Commit `145779f6aa` therefore removes the new field and restores the four tagged raw +0x33B stores and the original 0x50-byte view. The earlier extension and cooldown row document the attempted form only; the sole retained source change is approach's existing `StgSub2E8.f4B` access. No new type or field remains.
 ## m7-subrechdr2 r1: shared-header members read in this unit
 
 | Address | Name | Kind | Source |

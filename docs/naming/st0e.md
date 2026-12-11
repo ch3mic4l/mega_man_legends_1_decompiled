@@ -749,3 +749,15 @@ field or two-reader claim is made.
 The focused linked-ELF survey is MJS 261209-050625-ed2091 at 8d2f37dae1.
 Signed colour loads, the codegen-sensitive tint ramp, owner extents, descriptor
 bytes and the rejected single-reader leaper fields stay raw.
+## m7-subrec61 r1: sub-record views in text_80109094.c, second pass (2026-12-08)
+
+New file-local types in `src/ovl/st0e/text_80109094.c`; no existing name changed. One other site group reuses the shared
+`StgChildLinkRec.child` (u32 at 0x48): stored with `sw` by `Stg_spin_object_init`, read with `lw` by `Stg_spin_object_release`.
+Six MATCHING functions changed. The signed +0x2A apex test stays raw with its original byte-base local and `PS1-layout` tags,
+as required by subrec52; only its unsigned arithmetic accesses use the typed view (m7-subrec61fix1).
+After that repair, the file has 116 `PS1-layout` lines (124 at subrec61 BASE, 114 before the repair).
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e src/ovl/st0e/text_80109094.c` (type) | `St0eRiseFx` (`x`, `y`, `z`, `vel_x`, `vel_y`, `vel_z`, `accel_y`) | type | behaviour: the rising sprite effect's mover halfwords, the twin of st0b's `St0bRiseFx`. Every field is u16 at 0x1C, 0x1E, 0x20, 0x28, 0x2A, 0x2C and 0x2E. Each one is read with `lhu` by both `Stg_effect_rise_to_apex` and `Stg_effect_fade_step`; both store `x`, `y`, `z` and `vel_y` with `sh`. The rise step's signed apex test (`lh`) remains raw and tagged, outside this unsigned view. |
+| `st0e src/ovl/st0e/text_80109094.c` (type) | `St0eTileDoorRec` (`tile`) | type | behaviour: the tile door's map cell word, s32 at 0x44, the `Map_cell_tile` value of its cell. `Stg_obj_squash_x_hide` and `Stg_tile_trigger_restore_node` both read it with `lw` and use it to index STAGE_IDX. `Stg_obj_regrow_start_on_flags` compares it on a frozen line (m7-de2acc1), so that line stays raw. StgRec's view has the halfword `vel_x` at the same offset. |

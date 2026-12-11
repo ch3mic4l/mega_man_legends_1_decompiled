@@ -54,9 +54,9 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         if ((s32)((u32)t << 16) <= 0) {
             rec->state = 3;
             func_8001A050(0xB4, &rec->pos);
-            if (*(u16 *)(u8 *)s & 0x20) {
+            if (s->f00 & 0x20) {
                 s->f04 = rec->f0D;
-                *(u16 *)(u8 *)s &= 0xFFDF;
+                s->f00 &= 0xFFDF;
             } else {
                 s->f04 = 0x2D;
             }
@@ -112,7 +112,7 @@ void Stg_actor_charge_at_player(StgRec *rec) {
         s->f04 = t;
         if ((s32)((u32)t << 16) < 0) {
             s->f34 = 0x1E;
-            *(u16 *)(u8 *)s |= 1;
+            s->f00 |= 1;
         }
         return;
     }
@@ -196,7 +196,7 @@ void Stg_actor_back_off_and_fire(StgRec *rec) {
         s->f04 = t;
         if ((s32)((u32)t << 16) < 0) {
             b = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[s->f06 * 16 + 0xC]; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
-            *(u16 *)(u8 *)s |= 1;
+            s->f00 |= 1;
             s->f34 = b;
             return;
         }

@@ -1043,30 +1043,30 @@ void Stg_actor_mode_update(StgRec *rec) {
     StgFx *fx;
 
     if (!(rec->f03 & 0x20) && func_8003648C((u8 *)rec + 0x34C, (u8 *)rec) != 0) { /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x328) |= 0x10; /* PS1-layout */
+        ((StgGrp328 *)((u8 *)rec + 0x328))->f00 |= 0x10; /* PS1-layout */
     } else {
-        *(u16 *)s &= 0xFFEF;
+        ((StgGrp328 *)s)->f00 &= 0xFFEF;
     }
-    if (*(u16 *)s & 2) {
+    if (((StgGrp328 *)s)->f00 & 2) {
         Stg_actor_take_hit(rec);
     }
     PS1_FN(StgFn, St00_actor_mode_handlers[rec->f09])(rec); /* f09 reread below, not cached: the handler may change it; a local is 22 differing lines (formlint) */
-    if (*(u16 *)s & 1) {
+    if (((StgGrp328 *)s)->f00 & 1) {
         switch (rec->f09) {
         case 1:
             rec->f09 = rec->f0E;
             break;
         case 6:
-            if (*(s16 *)((u8 *)rec + 0x6E) < 0x33) { /* PS1-layout */
+            if (rec->f6E < 0x33) {
                 rec->f09 = 5;
-            } else if (*(u16 *)s & 0x10) {
+            } else if (((StgGrp328 *)s)->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
             }
             break;
         default:
-            if (*(u16 *)s & 0x10) {
+            if (((StgGrp328 *)s)->f00 & 0x10) {
                 rec->f09 = 9;
             } else {
                 Stg_turn_pick_weighted(rec);
@@ -1075,31 +1075,31 @@ void Stg_actor_mode_update(StgRec *rec) {
         }
         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
         rec->f03 &= 0xBF;
-        *(u16 *)s &= 0xFFFE;
+        ((StgGrp328 *)s)->f00 &= 0xFFFE;
     }
-    if (*(s16 *)(s + 0x34) != 0) {
-        *(s16 *)(s + 0x34) -= 1;
+    if (((StgGrp328 *)s)->f34 != 0) {
+        ((StgGrp328 *)s)->f34 -= 1;
     }
-    if (*(s16 *)(s + 0x36) != 0) {
-        *(s16 *)(s + 0x36) -= 1;
+    if (((StgGrp328 *)s)->f36 != 0) {
+        ((StgGrp328 *)s)->f36 -= 1;
     }
     if (*(s16 *)(s + 0xA) != 0) {
         *(s16 *)(s + 0xA) -= 1;
     }
-    if (*(u16 *)s & 0x40) {
-        *(u16 *)(s + 0x38) -= 1;
+    if (((StgGrp328 *)s)->f00 & 0x40) {
+        ((StgGrp328 *)s)->f38 -= 1;
         if (*(s16 *)(s + 0x38) < 0) {
             fx = (StgFx *)func_80031618();
-            *(u32 *)(s + 0x40) = PS1_A(fx);
+            ((StgGrp328 *)s)->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f2 = 0x80;
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f3 = 0x41;
-                PS1_P(StgFx, *(u32 *)(s + 0x40))->f38 = rec->pos; /* PS1-layout */
+                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f2 = 0x80;
+                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f3 = 0x41;
+                PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f38 = rec->pos;
             }
             func_80031824((u8 *)rec);
             /* PS1-layout: rec + 0x180, s16 at s + 0x6 */
-            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180, *(s16 *)(s + 6));
+            Stage_pickup_drop_row(rec, (u8 *)rec + 0x180, ((StgGrp328 *)s)->f06);
             func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
         }
     }
@@ -1115,6 +1115,9 @@ void St00_defer_record_3C0_free_2864(StgRec *h) {
  * +0xAC = 0, the group's +0x4 = 0x1E and +0x8 = 0 and clears bit 7 of +0x3. Phase 1 counts the group's +0x4 down and sets group flag 1 when it goes below 0. Phase 2 sets group flag 0x20 and,
  * with bit 5 of +0x3 set, asks the scene flag numbered by +0x362 (Sce_flag_test), else tests the word +0x33C & 0xFFFFFF unless +0x80 is up to 0x31FFFF (then it counts as set); when set
  * the record goes to +0x9 = 3, +0xA = 0. */
+/* NEEDED: retain the raw owner/group access forms of these three handlers.
+ * The shared-field attempt at 5dbdcfa01f changed st00 bytes; these are the
+ * access forms from its green parent 2f0550c44e. */
 void Stg_actor_wait_or_wake(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 trigger;
@@ -1134,11 +1137,11 @@ void Stg_actor_wait_or_wake(StgRec *rec) {
         countdown = *(u16 *)(group + 4) - 1; /* PS1-layout */
         *(u16 *)(group + 4) = countdown; /* PS1-layout */
         if ((s16)countdown < 0) {
-            *(u16 *)group |= 1;
+            *(u16 *)group |= 1; /* PS1-layout */
         }
         break;
     case 2:
-        *(u16 *)group |= 0x20;
+        *(u16 *)group |= 0x20; /* PS1-layout */
         if (rec->f03 & 0x20) {
             trigger = Sce_flag_test(*(u16 *)((u8 *)rec + 0x362)); /* PS1-layout */
         } else {
@@ -1176,7 +1179,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
     case 1:
         *(u16 *)(grp + 4) -= 1; /* PS1-layout */
         if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
-            *(u16 *)grp |= 1;
+            *(u16 *)grp |= 1; /* PS1-layout */
         }
         step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f66);
         *(s16 *)(grp + 0x44) = step; /* PS1-layout */
@@ -1215,7 +1218,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (*(u16 *)group & 0x10) { /* PS1-layout */
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
@@ -1223,13 +1226,13 @@ void Stg_actor_wander_walk(StgRec *rec) {
         } else if (*(s32 *)(group + 0x48) & 0xF00) { /* PS1-layout; the arms of the height jump above and of these bits are two copies of the same stores, as the asm has them (not merged into one tail) */
             rec->f09 = 1;
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
-            if (*(u16 *)group & 0x10) {
+            if (*(u16 *)group & 0x10) { /* PS1-layout */
                 rec->f0E = 4;
             } else {
                 rec->f0E = 2;
             }
-        } else if (*(u16 *)group & 0x10) {
-            *(u16 *)group |= 1;
+        } else if (*(u16 *)group & 0x10) { /* PS1-layout */
+            *(u16 *)group |= 1; /* PS1-layout */
         }
         break;
     }
