@@ -362,6 +362,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec160 r1: `docs/claims.md` (own row), `src/ovl/st13/text_8011417C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `3ae1d54d14`), `docs/naming/st13.md` (one new section at its end) | live |
 | swfix | m7-subrec160 r1: `docs/claims.md` (own row), `src/ovl/st13/text_8011417C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `3ae1d54d14`), `docs/naming/st13.md` (one new section at its end) | released |
 | swfix | m7-subrec133fix1 r1: m7-subrec133fix1 r1: `docs/claims.md` (own row), `src/ovl/st1b/text_801079C0.c` (`Stg_walker_check_player_behind`: the +0x34 to +0x1C copy back to the BASE `StgWords4` form, review P2), `docs/naming/st1b.md` (the m7-subrec133 r1 section: site and counts); local test: lane tip (orchestrator) | live |
+| swfix | m7-subrec133fix1 r1: m7-subrec133fix1 r1: `docs/claims.md` (own row), `src/ovl/st1b/text_801079C0.c` (`Stg_walker_check_player_behind`: the +0x34 to +0x1C copy back to the BASE `StgWords4` form, review P2), `docs/naming/st1b.md` (the m7-subrec133 r1 section: site and counts); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
