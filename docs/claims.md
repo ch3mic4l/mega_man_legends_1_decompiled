@@ -345,7 +345,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-tipverdict1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py, docs/commands.md, docs/commands/mjs.md, docs/mjs.md (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-subrec164 r1: m7-subrec164 r1 (mml-m7-subrec164-r1, 2026-12-11, BASE `ed291a4442`): `docs/claims.md` (own row), `src/ovl/shl_02/text.c` (MATCHING bodies only), `docs/naming/shl_02.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | lane4 | m7-gittmpl1 r1: m7-gittmpl1 r1 (mml-m7-gittmpl1-r1, 2026-12-10, BASE `a02c1ad271`): `docs/claims.md` (own row), `tools/mjs/portable_code_entry.py`, `tests/test_gate_portable.py`, other `tools/mjs/*_entry.py` (only a real TMPDIR/GIT_TEMPLATE_DIR overlap); local test: lane tip (orchestrator) | released |
-| lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | released |
+| lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | live |
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
