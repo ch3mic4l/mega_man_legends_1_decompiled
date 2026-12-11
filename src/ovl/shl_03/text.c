@@ -18,7 +18,7 @@ extern u32 Shl03_state_handlers[];
  * Called by the shell overlay entry table; the state table is local to this shell.
  * Family name; the main and stage copies keep their address names (other lanes). */
 void Stg_dispatch_and_queue_contact(u8 *rec) {
-    PS1_FN(ShlFn, Shl03_state_handlers[rec[8]])(rec); /* PS1-layout: state byte at +0x08. */
+    PS1_FN(ShlFn, Shl03_state_handlers[((StgRec *)rec)->f08])(rec);
     Hit_queue_target(rec);
 }
 
@@ -26,8 +26,6 @@ extern s8 D_800B56BC;
 extern u8 Shl03_collision_bounds[];
 extern u8 Shl03_collision_extents[];
 void Shl03_register_collision(StgRec *obj);
-typedef struct { s32 a, b, c, d; } Shl03P16; /* four words copied as one unit */
-PS1_LAYOUT(Shl03P16, 16);
 
 /* Spawning the shell sets bit 1 of +0 and bit 5 of +6, clears the near-object mask of byte +0xD and clears the words +0xC4/+0xC8.
  * It stores the address of Shl03_collision_bounds at +0x78 and applies the rotation (Camera_get_shot_pitch for x, the heading +0x64 & 0xFFF for y) to
@@ -85,10 +83,10 @@ void Shl03_initialize_shot(u8 *record) {
     *(u16 *)((u8 *)shot + 0x92) = y; /* PS1-layout */
     shot->pos.z = z;
     *(u16 *)&shot->f94 = z; /* PS1-layout */
-    *(Shl03P16 *)((u8 *)shot + 0x34) = *(Shl03P16 *)((u8 *)shot + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
-    *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
-    *(u8 *)((u8 *)shot + 0x96) = 0x80; /* PS1-layout: the bytes 0x96 and 0x97 of f94 */
-    *(u8 *)((u8 *)shot + 0x97) = 0x80; /* PS1-layout */
+    ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix; /* the four words 0x1C..0x28 saved at 0x34..0x40 */
+    ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos; /* the copy of the position at +0x2C */
+    ((StgPosUV *)((u8 *)shot + 0x90))->u = 0x80; /* PS1-layout: the size bytes 0x96 and 0x97 of the display position at +0x90 */
+    ((StgPosUV *)((u8 *)shot + 0x90))->v = 0x80; /* PS1-layout */
     *(u16 *)&shot->f98 = Shl03_collision_extents[*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x50C)]; /* PS1-layout: the player's signed byte +0x50C */
     shot->f7C = 0;
     shot->f0B = 0;

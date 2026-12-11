@@ -35,3 +35,30 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | --- | --- | --- | --- |
 | `shl_0a D_800D8F04` | `Shl0a_collision_bounds` | data | `Shl_initialize_ballistic_shell` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
 | `shl_0a D_800D8F20` | `Shl0a_shell_texture_words` | data | Eight 32-bit words. `Shl_initialize_ballistic_shell` selects one by player +0x544 and stores it at shell +0x88. `Actor_draw_pools_10C` passes that field to draw handler 2, `Model_draw_billboard`, which uses the high half for the CLUT and the low half for the texture page. |
+
+### m7-subrec166 r1: `text.c` first pass (nothing typed; kept-raw list)
+
+No new type, no new field, no renames, and no code change: `text.c` is at BASE again.
+The first pass wrote the two display-size bytes of `Shl_initialize_ballistic_shell`
+(+0x96 / +0x97, `u8` stores) through the file's existing kind type `Shl0aShellRec`
+(`display_pos.u`, `display_pos.v`, the members `Shl_update_ballistic_shell` stores each
+frame), with the type moved above its first user (d79cd37c84). `tools/subreclint.py`
+cannot read that type's layout (`unproven: type Shl0aShellRec has no layout`), so the
+two stores were withdrawn and the type is back in its BASE place (bd0c5ce374). A later
+pass can type them once the lint lays the type out.
+
+Kept raw and tagged (15 `PS1-layout` lines, 15 at BASE):
+
+- `Shl_initialize_ballistic_shell`: the two `u8` stores at +0x96 / +0x97 (withdrawn,
+  above); the `s32` clear at +0xC8 (`StgRec.fC8` is `u16`,
+  the shared `StgHitC4.w` is `u32`: the sign differs, and it would be a one-field
+  view); the `SVECTOR` copy to +0xA4 (a store only, no reader in this file; `StgRec.fA4`
+  is `u8`); the player's signed byte +0x544 (no named `PL_WORK` field; its first line
+  carries a codegen note and is protected); the three `u16` reads at +0x1E / +0x22 /
+  +0x26 (the upper halves of the `s32` words f1C / f20 / f24: no field of that width,
+  and the cast-read macro of the update function is a FAKEMATCH device); the three
+  `u16` stores at +0x90 / +0x92 / +0x94 (`display_pos.x/y/z` are `s16`: the sign
+  differs); the `u16` store at +0x98 (`StgRec.f98` is `u32`).
+- `Shl_update_shell_contact`: the owner extents `(u8 *)shell + 0x14`, `+ 0x2C` and
+  `+ 0xC4` passed to `Nearobj_append_pair` (two lines, three tags each).
+- `Shl_update_ballistic_shell` (FAKEMATCH) is untouched.

@@ -515,7 +515,7 @@ clear_vy: /* shared with the case 8 of the step-3 switch below */
     part->pos.z += part->vel_z;
     part->f1C = (u32)part->pos.x << 0x10;
     part->f20 = (u32)part->pos.y << 0x10;
-    *(u32 *)((u8 *)part + 0x24) = (u32)part->pos.z << 0x10; /* PS1-layout */
+    part->f24 = (u32)part->pos.z << 0x10;
 }
 
 /* The record handed to St17_step_part_velocity_moves, St17_run_part_velocity_script_0 and St17_run_part_velocity_script_1 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
@@ -1032,7 +1032,7 @@ void Stg_particle_fade_step(StgRec *obj) {
         obj->f08++;
     }
     c = obj->f0D;
-    *(s32 *)((u8 *)obj + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    ((StgFx *)obj)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* NEEDED (formlint plain variants): cast (s8) removed: 5 differing lines, size 140 -> 132 B.
      */
     *(u16 *)((u8 *)obj + 0x24) += (s8)obj->f0F; /* PS1-layout: fields of the enclosing record */
@@ -1093,12 +1093,11 @@ void Stg_particle_emitter_step(StgRec *obj) {
             /* PS1-layout: views of the enclosing records at 0xF */
             p[0xF] = obj->f0F;
             *(u32 *)(p + 0x28) = obj->f28; /* PS1-layout: fields of the enclosing record */
-            *(u32 *)(p + 0x2C) = PS1_A(obj); /* PS1-layout: fields of the enclosing record */
-            /* PS1-layout: views of the enclosing records at 0x26 */
-            for (i = 0; i < *(u16 *)((u8 *)obj + 0x26); i++) {
+            ((StgFx *)p)->f2C = PS1_A(obj);
+            for (i = 0; i < ((StgFx *)obj)->f26; i++) {
                 St17_dispatch_particle((StgRec *)p);
             }
-            *(u16 *)((u8 *)obj + 0x26) = 0; /* PS1-layout: fields of the enclosing record */
+            ((StgFx *)obj)->f26 = 0;
             obj->f0B = rand() & 3;
         }
     }

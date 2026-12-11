@@ -348,7 +348,7 @@ void Stg_walker_wake_when_near(StgRec *rec) {
 
     d = Actor_position_distance((Pos14 *)D_800B51B0, (Pos14 *)rec);
     v = rec->f09;
-    *(u32 *)((u8 *)rec + 0x350) = d; /* PS1-layout */
+    ((StgSteerSub *)((u8 *)rec + 0x348))->dist = d; /* PS1-layout */
     switch (v) {
     case 0:
         if (d < 0x12C) {
@@ -512,15 +512,15 @@ void func_80042314(u8 *);
 /* Runs a timed sequence that changes the player state and copies the
  * player's position into the actor. Steps the actor's movement, then calls
  * func_80042314 for the player and sets event flag 0x239.
- * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
+ * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the steering countdown (+0x34C) == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
-    StgTail348 *sub;
+    StgSteerSub *sub;
     s32 mode = rec->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
     s32 timer;
     u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
 
-    sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
     case 0:
@@ -541,10 +541,10 @@ void Stg_walker_appear_at_player(StgRec *rec) {
             rec->vel_x = 0x200;
             rec->f56 = 0xA8C;
             rec->f00 |= 2;
-            sub->f4 = 0xB4;
+            sub->countdown = 0xB4;
             ((StgMove *)rec)->pos = pl->pos;
             ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)rec)->pos2; /* PS1-layout */
+            sub->target = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = pl->fix;
             ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
             next = rec->f09 + 1;
@@ -553,8 +553,8 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         }
         break;
     case 3:
-        timer = (u16)sub->f4 - 1;
-        sub->f4 = timer;
+        timer = (u16)sub->countdown - 1;
+        sub->countdown = timer;
         if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
             rec->f09 = rec->f09 + 1;
         }
@@ -659,15 +659,11 @@ void Stg_walker_turn_back_after_hits(StgRec *rec, s32 on) {
             rec->sub.flags = 0;
             r = (rand() & 0x3F) + 0x7D0;
             rec->f09 = 0x14;
-            *(s16 *)((u8 *)rec + 0x34A) = (rec->f56 + r) & 0xFFF; /* PS1-layout */
+            ((StgSteerSub *)((u8 *)rec + 0x348))->heading = (rec->f56 + r) & 0xFFF; /* PS1-layout */
         }
     }
 }
 
-typedef struct {
-    u32 w[4];
-} StgWords4;
-PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
@@ -685,15 +681,15 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
      */
     u8 n;
 
-    if (*(u32 *)((u8 *)r + 0x350) /* PS1-layout */ < 0x64) {
-        *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
+    if (((StgSteerSub *)((u8 *)r + 0x348))->dist /* PS1-layout */ < 0x64) {
+        ((StgProbeRec *)r)->probe = r->f180[0];
         D_800B5274 = *(StgPos *)D_800B51C4;
         params[0] = 2;
         params[1] = 9;
         params[2] = 4;
         if (!(Actor_probe_target_direction((u8 *)r, D_800B51B0, params, out) & 0x10)) {
             ((StgMove *)r)->pos = ((StgMove *)r)->pos2;
-            *(StgWords4 *)((u8 *)r + 0x1C) = *(StgWords4 *)((u8 *)r + 0x34); /* PS1-layout: a 16-byte block move, four words */
+            ((StgMove *)r)->fix = ((StgMove *)r)->fix2;
             if (*(u8 *)((u8 *)r + 0xAC) != 0) { /* PS1-layout */
                 func_800322A8((u8 *)r, 0, 0);
                 r->f0B = 0;
@@ -703,7 +699,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
                 if (n >= 0x3D) {
                     func_800322A8((u8 *)r, 1, 0);
                     r->f09 = 0x14;
-                    *(s16 *)((u8 *)r + 0x34A) = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
+                    ((StgSteerSub *)((u8 *)r + 0x348))->heading = (r->f56 + 0x800) & 0xFFF; /* PS1-layout */
                 }
             }
             return 0;

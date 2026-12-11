@@ -415,19 +415,19 @@ void Stg_five_tile_anim_init(StgRec *rec) {
         func_800319F4((u8 *)rec);
         return;
     }
-    /* PS1-layout: record offsets 0x08 and 0x0C..0x15. */
+    /* PS1-layout: record offsets 0x0C, 0x0D and 0x10..0x15 stay raw (f0C/f0D are s8 in StgRec and 0x10..0x15 lie over f10 and pos; unsigned bytes here). */
     record_bytes[0xD] = 0;
     record_bytes[0x10] = 0;
-    record_bytes[0xF] = 0;
-    record_bytes[0xE] = 0;
+    rec->f0F = 0;
+    rec->f0E = 0;
     record_bytes[0xC] = 0;
     record_bytes[0x11] = St13_tile_strip_0_ticks;
     record_bytes[0x12] = St13_tile_strip_1_ticks[record_bytes[0xD] * 2];
-    record_bytes[0x13] = St13_tile_strip_2_ticks[record_bytes[0xE] * 2];
-    record_bytes[0x14] = St13_tile_strip_3_ticks[record_bytes[0xF] * 2];
+    record_bytes[0x13] = St13_tile_strip_2_ticks[rec->f0E * 2];
+    record_bytes[0x14] = St13_tile_strip_3_ticks[rec->f0F * 2];
     /* 2026-11-02 field-order ruling: neither moved statement reads a field the other writes. */
     record_bytes[0x15] = St13_tile_strip_4_ticks[record_bytes[0x10] * 2]; /* PS1-layout: animation countdown byte +0x15 */
-    record_bytes[0x8] = record_bytes[0x8] + 1;
+    rec->f08 = rec->f08 + 1;
 }
 
 typedef struct {
