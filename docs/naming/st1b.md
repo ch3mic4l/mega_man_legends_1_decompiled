@@ -572,4 +572,3 @@ Surveyed all 8 `PS1-layout` lines in `src/ovl/st1b/text_80106F04.c` (0 FAKEMATCH
   - `Stg_walker_init` line 314: `*(u16 *)((u8 *)obj + 0x15A) = packed_value` — write-only `u16` store at `+0x15A`; `StgScale.y` is `s16` (signedness mismatch), 0 readers in this file, and part of a `matching form:` descending store block.
   - `Stg_walker_init` line 318: `*(StgPos *)((u8 *)obj + 0x36C) = obj->pos` — write-only `StgPos` copy at `+0x36C`; no shared `StgPos` member at `+0x36C` and 0 readers in this file.
 - Carry: shared-header `StgPos` views at `StgRec +0x35C` (walker `t + 0x14`) or `+0x36C` if another st1b file reads them; no remaining in-file subrec work in `src/ovl/st1b/text_80106F04.c`.
-
