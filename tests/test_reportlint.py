@@ -52,6 +52,31 @@ def test_audit_per_commit_does_not_accept_failed_exit(tree):
     assert ra.per_commit(tree, base, tip, [f"make check {tip}: exit 2"], "make check per commit")
 
 
+@pytest.mark.parametrize("path,summary,status,revision,expected", [
+    ("src/a.c", "7/7", "exit 0", "own", False),
+    ("src/a.c", "6/7", "exit 0", "own", True),
+    ("src/a.c", "7/7", "exit 1", "own", True),
+    ("src/a.c", "7/7", "exit 0", "other", True),
+    ("src/a.c", "7/7", "exit 0", "missing", True),
+    ("src/a.c", "7/7", "exit 0 cancelled", "own", True),
+    ("src/a.c", "7/7", "timed-out", "own", True),
+    ("Makefile", "7/7", "exit 0", "own", True),
+])
+def test_audit_per_commit_code_gate(tree, monkeypatch, path, summary, status, revision, expected):
+    import commitgate
+    # Synthetic repository has no LOGO/configure graph. The fixed packer list
+    # stays real, including Makefile; only the absent dynamic graph is empty.
+    monkeypatch.setattr(commitgate._gate(), "logo_inputs", lambda rev: [])
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, path, "synthetic\n", "[tools] synthetic gate input")
+    token = {"own": tip[:10], "other": base, "missing": ""}[revision]
+    line = f"Source commit {token}: code-only commit gate MJS 261210-100455-3101ac, `gate: {summary} passed`, {status}."
+    found = ra.per_commit(tree, base, tip, [line], "make check per commit")
+    assert bool(found) == expected
+    if expected:
+        assert tip in found[0][2] and "gate must show that rev" in found[0][2]
+
+
 def gate_commit(tree, path, minute):
     """A commit at a fixed committer time (minutes after 2026-01-01T00:00Z) for the [H6] timing cases."""
     (tree / path).parent.mkdir(parents=True, exist_ok=True)

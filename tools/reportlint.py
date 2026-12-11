@@ -4161,7 +4161,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         audit_base, audit_tip = audit_bounds
         audit_lines = [diagnostic_cut(x) if not in_fence(i) else "" for i, x in enumerate(lines, 1)]
         for rule, check in (
-            ("H1", lambda: reportaudit.per_commit(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"))),
+            ("H1", lambda: reportaudit.per_commit(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"), stem=stem)),
             ("H2", lambda: reportaudit.pre_rename(tree, audit_base, audit_tip, audit_lines, brief)),
             ("H6", lambda: reportaudit.commit_gate(tree, audit_base, audit_tip, audit_lines, brief, runs.of("make check"),
                                                    stem)),
@@ -4348,7 +4348,8 @@ HOW_TO_CLEAR = {
     "O4": "add an obligation-table row for the naming pass / naming rows: the `docs/naming/<unit>.md` rows it added and their result",
     "E1": "retain `tools/namepreflight.py BASE..TIP --evidence`'s whole output (heading, table, last line) as a named `.team/` file "
           "the report cites, over the review range",
-    "H1": "give each code commit its own `make check` (`tools/mjs/run.py SHA -d ...` from this worktree, recorded with "
+    "H1": "give each code commit its own green code-only commit gate (SHA, gate: N/N passed, exit 0), or full `make check` "
+          "for packer inputs (`tools/mjs/run.py SHA -d ...` from this worktree, recorded with "
           "`checksummary.py record --mjs-job JOB`) and a report line binding that sha to its result; a red one is fixed in a new commit",
     "X1": "add the path to your LIVE `docs/claims.md` row in a commit BEFORE the commit that touches it (`tools/claimslint.py --range "
           "BASE..TIP --task ID` lists them); a committed range is not rewritten: acknowledge the ones already in it",
