@@ -864,8 +864,8 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     r->f440 = r->f440 & 0xF6FF;
     if (step != 0) {
         if (hit & 0x38000000) {
-            *(u16 *)(s2 + 0xC) = 0; /* PS1-layout */
-            if (*(u16 *)(s2 + 0xE) == 0) { /* PS1-layout */
+            ((StgTail440 *)s2)->f0C = 0;
+            if (((StgTail440 *)s2)->f0E == 0) {
                 r->f440 = r->f440 & 0xFBFF;
             }
             r->f440 = r->f440 | 0x900;
