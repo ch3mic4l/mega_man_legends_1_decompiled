@@ -337,6 +337,8 @@ def test_mirrored_ancestor_still_has_to_pass_the_tip_layout_rule(mirror):
 
 # --- m7-gatefarm2fix2: the portable code half's preparation submit runs no hygiene on the host ----------------------------
 PREP_JOB = '261210-000000-prep00'
+PREP_KEY = 'mml-codeprep-' + 'a' * 12 + '-' + 'b' * 20     # a format-2 key (portable_code.KEY)
+PREP_KEY2 = 'mml-codeprep-' + 'a' * 12 + '-' + 'c' * 20
 
 
 def prep_host(source, target, tmp_path, monkeypatch):
@@ -347,6 +349,7 @@ def prep_host(source, target, tmp_path, monkeypatch):
     (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'localhost/mml-job:test')
+    monkeypatch.setenv('MML_CODEPREP_DIR', str(tmp_path / 'prep-base'))   # never the real /mjs/runs/mml-codeprep
     hygiene, mjs, keys, real = [], [], {}, subprocess.run
 
     def run(args, *a, **kw):
@@ -354,6 +357,7 @@ def prep_host(source, target, tmp_path, monkeypatch):
         if argv[0] == 'mjs':
             mjs.append(argv)
             key = argv[argv.index('--key') + 1]
+            assert (tmp_path / 'prep-base' / key).is_dir()                  # the output folder exists before `mjs run`
             keys.setdefault(key, PREP_JOB[:-2] + f'{len(keys):02d}')
             return subprocess.CompletedProcess(args, 0, stdout=keys[key] + '\n')
         if any(x.endswith('check_hygiene.py') for x in argv):
@@ -361,7 +365,7 @@ def prep_host(source, target, tmp_path, monkeypatch):
         return real(args, *a, **kw)
     monkeypatch.setattr(mjs_run.subprocess, 'run', run)
     found = (tmp_path / 'snapshots' / ('split-' + 'c' * 64), 'd' * 64, 'split')
-    return (lambda sha, key='k' * 64: mjs_run.prep_submit(sha, (), ['bash', '-c', 'ninja'], found, key)), hygiene, mjs
+    return (lambda sha, key=PREP_KEY: mjs_run.prep_submit(sha, (), ['bash', '-c', 'ninja'], found, key)), hygiene, mjs
 
 
 def refs_at(target, sha):
@@ -382,7 +386,7 @@ def test_prep_submit_on_a_warm_mirror_and_warm_key_runs_no_host_hygiene(mirror, 
     assert hygiene == []
     assert (source / '.git/pushes').read_text().splitlines() == ['push']  # the setup's one push; none by the submits
     assert len(refs_at(target, sha)) == 3                                # warm ref + one private ref per submit
-    assert [m[m.index('--key') + 1] for m in mjs] == ['k' * 64, 'k' * 64]
+    assert [m[m.index('--key') + 1] for m in mjs] == [PREP_KEY, PREP_KEY]
     assert all(m[:3] == ['mjs', 'run', '--image'] and '--portable' not in m for m in mjs)
     assert capsys.readouterr().err.splitlines()[-1] == 'mjs-submit: preparation job ' + PREP_JOB
 
@@ -442,7 +446,7 @@ def test_prep_submit_on_a_cold_mirror_still_runs_the_git_pre_push_hook(mirror, t
     mjs_run.git('rm', '-q', 'invented.bin', cwd=source)
     bad = commit(source, 'clean tip')
     with pytest.raises(subprocess.CalledProcessError):
-        submit_prep(bad, 'b' * 64)
+        submit_prep(bad, PREP_KEY2)
     assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push'] and hygiene == []
     assert subprocess.run(['git', '-C', target, 'cat-file', '-e', bad]).returncode != 0 and len(mjs) == 1
 
