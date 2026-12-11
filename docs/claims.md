@@ -398,6 +398,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-lintasync1 r1: `config/servbot.yaml` (review_lint block comment), `docs/mjs.md` ("Report lint in MJS"), `docs/team.md` (review lint lines), `docs/commands.md` + `docs/commands/reports.md` (reportlint_job rows); Servbot branch m7-lintasync1 (scratch worktree) | released |
 | lane3 | m7-lintasync1fix1 r1: `docs/claims.md` only (+ a doc row only if behaviour text changes); Servbot branch m7-lintasync1 (scratch worktree); `docs/mjs.md` ("Report lint in MJS": the unreadable run file sentence) | released |
 | decomp | m7-subrec168 r1: src/ovl/st06/text_8010EE38.c (MATCHING bodies only); docs/naming/st06.md (m7-subrec168 section only) | live |
+| decomp | m7-subrec169 r1: src/ovl/st06/text_8010C698.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec169 section) | live |
+| decomp | m7-subrec175 r1: src/ovl/st05/text_80110214.c (MATCHING bodies only), docs/naming/st05.md (append subrec175 section) | live |
 
 ## Coordination point: `game_80037534.c`
 
