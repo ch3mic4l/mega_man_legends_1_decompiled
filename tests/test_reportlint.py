@@ -77,6 +77,32 @@ def test_audit_per_commit_code_gate(tree, monkeypatch, path, summary, status, re
         assert tip in found[0][2] and "gate must show that rev" in found[0][2]
 
 
+@pytest.mark.parametrize("state,exit_code,summary,path,expected", [
+    ("done", 0, "gate: 7/7 passed", "src/a.c", False),
+    ("failed", 1, "gate: 6/7 passed", "src/a.c", True),
+    ("done", 0, "", "src/a.c", True),
+    ("cancelled", 0, "gate: 7/7 passed", "src/a.c", True),
+    ("done", 0, "gate: 7/7 passed", "Makefile", True),
+])
+def test_audit_per_commit_code_snapshot(tree, monkeypatch, state, exit_code, summary, path, expected):
+    import commitgate
+    gate = commitgate._gate()
+    import code_entry
+    import gateplan
+    monkeypatch.setattr(gate, "ROOT", tree)
+    monkeypatch.setattr(gate, "logo_inputs", lambda rev: [])
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, path, "synthetic\n", "[tools] synthetic gate input")
+    body = gate.script([gate.CODE_BUILD, *gate.COMMIT_CODE], gateplan.header("e" * 12, "m7-x-r1", "commit", tip, "code"))
+    argv = code_entry.bootstrap(tip, "/mjs/runs/mml-codesnap/split-" + "c" * 64, "d" * 64, ["bash", "-c", body])
+    snap = tree / ".team" / "commitgate-m7-x-r1.txt"
+    snap.parent.mkdir(exist_ok=True)
+    snap.write_text(json.dumps({"version": 2, "records": {}, "jobs": [
+        {"id": "J9", "state": state, "exit": exit_code, "argv": argv, "cmd": " ".join(argv)}], "logs": {"J9": summary}}))
+    assert bool(ra.per_commit(tree, base, tip, [f"Commit gate at {tip}: snapshot J9"],
+                              "make check per commit", stem="m7-x-r1")) == expected
+
+
 def gate_commit(tree, path, minute):
     """A commit at a fixed committer time (minutes after 2026-01-01T00:00Z) for the [H6] timing cases."""
     (tree / path).parent.mkdir(parents=True, exist_ok=True)
