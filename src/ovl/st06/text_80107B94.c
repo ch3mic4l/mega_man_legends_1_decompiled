@@ -421,7 +421,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
         obj->anim_id = 0;
         /* fallthrough */
     case 1:
-        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+        if ((sub->flags & 0x10) || (sub->hit_flags & 0x00FFFFFF) != 0) {
             sub->flags |= 1;
         }
         break;
@@ -525,7 +525,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         obj->f110 = 7;
         obj->state++;
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->f8 = 0;
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
@@ -783,9 +783,9 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
     StgFx *fx;
     s32 turn;
 
-    hit_word = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the halfwords 0x35C and 0x35E as one word */
-    amount = hit_word & 0x00FFFFFF; /* amount in the low 24 bits (written with the zero byte so the PC lint does not take it for an OT-link mask) */
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    hit_word = sub->hit_flags;
+    amount = hit_word & 0x00FFFFFF; /* amount in the low 24 bits (written with the zero byte so the PC lint does not take it for an OT-link mask) */
     if (amount != 0) {
         if (hit_word & 0x38000000) {
             rec->fB2 = rec->f6E;
