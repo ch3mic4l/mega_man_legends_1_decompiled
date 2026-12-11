@@ -267,3 +267,15 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `st1e 0x80109904` | `Ending_slot6_pair_10_elapsed_ticks` (was `D_80109904`) | data | Family copy (st18 `St18_vertex6_script_10_ticks`; st1b `Flutter_slot6_pair_10_elapsed_ticks`, this task): the slot-6 first cursor's tick counter; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1528`); identifier-only. |
 | `st1e 0x80109908` | `Ending_slot6_pair_12_script_cursor` (was `D_80109908`) | data | Family copy (st18 `St18_vertex6_script_12`; st1b `Flutter_slot6_pair_12_script_cursor`, this task): the slot-6 second cursor; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1538`); identifier-only. |
 | `st1e 0x8010990C` | `Ending_slot6_pair_12_elapsed_ticks` (was `D_8010990C`) | data | Family copy (st1b `Flutter_slot6_pair_12_elapsed_ticks`, st18 `St18_vertex6_script_12_ticks`): the slot-6 second cursor's tick counter; reader `Stg_step_slot6_vertex_scripts` (`src/ovl/st1e/text.c:1546`); identifier-only. |
+
+## m7-subrec113 r1: sub-record typing in `text.c` (first pass)
+
+No new type; the converted sites use fields of shared types (`TitleCtl` f38/f3C/f44/f48/f4C/f50 for the ending cues'
+scene-controller address words, `StgRec` f00/f02/f06/f0F for the kind-6 effect `Stg_start_scene_script` takes from
+`Pool_take_classC0_object`). PS1-layout tags 39 -> 24 (two of the 15 removed were comment-only tags on already typed `f1C` stores).
+Opcodes from the built st1e `text.c` object (MJS 261209-122309-70452b, at `97ef0b4547`).
+
+Kept raw: the vertex-script entry duration in `Stg_step_slot5_vertex_scripts` / `Stg_step_slot6_vertex_scripts`
+(`PS1_P_LOW(s16, cursor)[1]`, `lh` at +2, 8 tags). A file-local 4-byte entry type was tried (`342599ad72`) and reverted
+(`81506acebe`): its accesses go through `PS1_P_LOW` on a global cursor word, which `tools/subreclint.py` cannot map to a load,
+so neither field had two provable readers ([M33]; MJS 261209-124111-9880be, 2 findings).

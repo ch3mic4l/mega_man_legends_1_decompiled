@@ -354,6 +354,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-runnercheck1 r1: tools/servbot_ci_remote_check.sh, tests/test_servbot_config.py, docs/commands.md, docs/commands/orch.md; local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec172 r1: `src/ovl/st19/text_801106C4.c` (MATCHING bodies only), `docs/naming/st19.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
 | lane6 | m7-subrec177 r1: `src/ovl/st03/text_8010E198.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| lane3 | m7-subrec113 r1: src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (one new section at its end) | released |
+| lane3 | m7-subrec113 r1 (subreclint fix: EndingVertexScriptEnt back to raw): src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (its m7-subrec113 section) | released |
 
 ## Coordination point: `game_80037534.c`
 
