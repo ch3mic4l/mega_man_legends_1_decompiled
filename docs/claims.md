@@ -413,6 +413,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec214 r1: `docs/claims.md` (own row), `src/main/game_8005ECE0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `b30f7176ee`), `docs/naming/main-80040000.md` (one new section at its end); local test: lane tip (orchestrator) | live |
 | swfix | m7-subrec221 r1: `docs/claims.md` (own row), `src/main/game_800203A8.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `cc07e6d84a`), `docs/naming/main-80010000.md` (one new section at its end); local test: lane tip (orchestrator) | live |
 | swfix | m7-subrec222 r1: `docs/claims.md` (own row), `src/main/game_800426F8.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `b089ebd437`), `docs/naming/main-80040000.md` (one new section at its end); local test: lane tip (orchestrator) | released |
+| swfix | m7-subrec181 r1: `docs/claims.md` (own row), `src/ovl/st17/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `9a48752ce6`), `docs/naming/st17.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
