@@ -571,3 +571,18 @@ the form through `StgSteerSub.target` changed the bytes, trial MJS 261210-045354
 +0x180/+0x182/+0x184 of `Stg_walker_wait_select` (`:421`..`:423`, protected); the byte read at +0xAC (`:492`, `lbu`; `StgRec.anim_id` is
 `s8`); the eight script-cursor duration halfwords (`:535`..`:565`, `:923`..`:953`) and the four scene-record compares (`:580`, `:586`,
 `:968`, `:974`), not reached in this pass; the `StgMotionArr` call line (`:658`); and the f4E0 flag halfword (`:896`, a single site).
+
+## m7-subrec156 r1: existing signed flag fields
+
+`text_801054DC.c` reuses the shared `StgRec.f107`, `fFF` and `f103` signed-byte
+fields in `Stg_set_slot2_flag` and `Stg_set_slot01_flags`. Their original `s8`
+stores (`sb`, survey MJS 261210-064142-06b89c) preserve offset, width and sign;
+no new type, field or name is introduced. Portable trial MJS
+261210-230436-4158ef reports MATCH for both linked comparisons.
+
+The direct signed-halfword field trial for `Stg_npc_set_turn_rate` changed
+codegen (8 differing lines, score 285, same MJS job); its original raw stores
+and tags remain NEEDED. `Stg_roaming_npc_step` retains its unsigned tail
+accesses: the shared fields are signed, and only one function reads those
+unsigned lanes. Callee owner extents and both frozen `D_800B51C4` lines remain
+unchanged. No shared header or other st1b file is edited.
