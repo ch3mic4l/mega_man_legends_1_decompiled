@@ -340,6 +340,7 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     u32 velocity;
     StgSubTail *sub_bytes;
 
+    /* NEEDED (formlint 261211-022608-69efaa): removing (u16) changes 1 line. */
     velocity = (u16)obj->f362;
     sub_bytes = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     if (hit_flags == 0) {
