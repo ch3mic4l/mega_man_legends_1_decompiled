@@ -353,6 +353,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gittmpl1 r1: m7-gittmpl1 r1 (mml-m7-gittmpl1-r1, 2026-12-10, BASE `a02c1ad271`): `docs/claims.md` (own row), `tools/mjs/portable_code_entry.py`, `tests/test_gate_portable.py`, other `tools/mjs/*_entry.py` (only a real TMPDIR/GIT_TEMPLATE_DIR overlap); local test: lane tip (orchestrator) | released |
 | lane6 | m7-runnercheck1 r1: tools/servbot_ci_remote_check.sh, tests/test_servbot_config.py, docs/commands.md, docs/commands/orch.md; local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec172 r1: `src/ovl/st19/text_801106C4.c` (MATCHING bodies only), `docs/naming/st19.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
+| lane6 | m7-subrec177 r1: `src/ovl/st03/text_8010E198.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
