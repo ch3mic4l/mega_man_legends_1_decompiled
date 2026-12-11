@@ -78,12 +78,14 @@ def main(argv):
     if have < need:
         return gap(f"glibc >= {need[0]}.{need[1]} (has {have[0]}.{have[1]})")
     tools = work / "tools"
-    for name in ("home", "tmp", "cache"):
+    # m7-gittmpl1: git's template folder is its own empty folder, never TMPDIR: `git init` copies the whole template, and under
+    # TMPDIR the other pytest workers (and multiprocessing's pymp-*) remove folders mid-copy: "fatal: cannot stat template" (128)
+    for name in ("home", "tmp", "cache", "gittemplate"):
         (work / name).mkdir(parents=True, exist_ok=True)
     cpus = max(1, min(16, int(os.environ.get("MJS_CPUS", "4"))))
     os.environ.update(PATH=f"{tools / 'bin'}:{tools / 'sys/usr/bin'}:/usr/bin:/bin", HOME=str(work / "home"),
                       TMPDIR=str(work / "tmp"), MML_TMPDIR=str(work / "tmp"), XDG_CACHE_HOME=str(work / "cache"),
-                      GIT_EXEC_PATH=str(tools / "bin"), GIT_CONFIG_NOSYSTEM="1", GIT_TEMPLATE_DIR=str(work / "tmp"),
+                      GIT_EXEC_PATH=str(tools / "bin"), GIT_CONFIG_NOSYSTEM="1", GIT_TEMPLATE_DIR=str(work / "gittemplate"),
                       MAKEFLAGS=f"JOBS={cpus} PC_JOBS={cpus}", OMP_NUM_THREADS=str(cpus), PYTHON_CPU_COUNT=str(cpus),
                       MML_SPLAT_JOBS=str(cpus), MML_ARC_JOBS=str(cpus), MML_CODE_ONLY=rev, MML_PORTABLE_CODE="1")
     for tool in standard_needs(command):
