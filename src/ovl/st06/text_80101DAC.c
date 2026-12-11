@@ -48,7 +48,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
         }
         break;
     case 3:
-        timer = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        timer = STG_GET_BYTE_PAIR_HALF(r->f08, r->f09) - 1;
         STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, timer);
         if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as St06_step_timed_actor_mode_flag_609 does */
             pl->f448 = 0xD;
@@ -57,7 +57,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
         }
         break;
     case 4:
-        timer = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        timer = STG_GET_BYTE_PAIR_HALF(r->f08, r->f09) - 1;
         STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, timer);
         if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as St06_step_timed_actor_mode_flag_609 does */
             pl->f448 = 0x30;
