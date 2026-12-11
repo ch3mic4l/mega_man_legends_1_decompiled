@@ -1482,3 +1482,21 @@ The source retains all 27 PS1-layout tags. The controller words have two
 The wander group's protected codegen-warning line, all raw callee extents,
 the replacement actor's mixed signed/unsigned word accesses, the FAKEMATCH
 body and `D_800B51C4` lines remain as before. No shared header is edited.
+## m7-subrec144: text.c, first sub-record pass (2026-12-10)
+
+No new type or field: every typed site reuses an existing one (shared `ObjHdr`, shared `StgRec`, the file-local `StgScriptCur`
+of `Stg_sequence_pair_step_player`). No function or global is renamed.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a` site | `MainGate_cue_20_spawn_flash_effect`: `PS1_P(ObjHdr, rec->f24)->pool_id` | existing shared field (`ObjHdr.pool_id`, `u8` at +1) | m7-subrec144 r1: was `source_actor[1]` through a `u8 *` view (`lbu`). |
+| `st1a` site | `MainGate_arena_cue_0E_release_actors_and_reset_view`: `*(u32 *)((u8 *)rec + 0x28)` | kept raw and tagged (NEEDED) | m7-subrec144 r1: the typed `rec->f28` read (66ed341ccf) changed the function's code (st1a.bin red; formlint: the baseline does not match); 17c540d529 put BASE's line back byte for byte. |
+| `st1a` site | `Stg_sequence_pair_step_player_b`: `StgScriptCur` `f0`, `f1`, `f3`, `f4`, `script0`, `script1` | existing file-local fields (`u8` x4, `u32` x2) | m7-subrec144 r1: the 9714 block was a `u8 *` view (`cursors[0]`, `[1]`, `[3]`, `[4]`, `*(u32 *)(cursors + 8)`, `+ 0xC`); same widths and signedness. |
+| `st1a` site | `Stg_sequence_pair_step_player_b`: the index bytes +2 and +5 | kept raw and tagged (`*(u8 *)((u8 *)cursors + N)`) | m7-subrec144 r1: the original view reads and stores them as `u8` (the reads cast to `s8` at the index); `StgScriptCur` declares `idx0`/`idx1` `s8`, so a field access would change the access's signedness (subreclint `cast-sign`). |
+
+Kept raw and tagged: the three `IdxRecord` stores over `STAGE_IDX` (already a typed shared view at a fixed chunk address); the
+`DR_MODE` packet after the 0x28-byte tile slot (a primitive buffer, not a record); the `StgScriptCur` comment and block casts (the
+block is reached through a one-byte symbol's PS1 address); the two word adds over `StgRec` `vel_z`/`f4A` at +0x48 (a word add carries
+between the halves: no field form); the `s16` store over the `u16` global `D_800B55EA` (a global, not a sub-record; its declaration's
+comment explains the view); the `TitleCtl` view of the handler's `StgRec *` parameter; the byte +7 of `TitleCtl` (`pad7` in the shared
+header `include/ovl/titlectl.h`, not editable here: carry).
