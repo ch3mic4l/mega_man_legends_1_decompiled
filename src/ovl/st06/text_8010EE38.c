@@ -450,7 +450,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
         move_state->f04 |= 1;
     }
     if (finished != 0) {
-        *(u16 *)((u8 *)move_state + 0xA) = 0; /* PS1-layout: StgRec f332 */
+        ((St06Hit328 *)move_state)->f0A = 0;
         ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
         ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
         actor->vel_x = 0;
@@ -467,7 +467,7 @@ void St06_step_timed_turn(StgRec *r) {
     if (r->f330 != 0) {
         r->f330 = r->f330 - 1;
         r->vel_x = 0;
-        r->f56 = (r->f56 + (*(s8 *)((u8 *)r + 0x365) /* PS1-layout */ * 0x10)) & 0xFFF;
+        r->f56 = (r->f56 + (((StgSub328 *)&((StgDamageRec *)r)->group)->f3D * 0x10)) & 0xFFF;
         return;
     }
     r->f32C |= 0x41;
