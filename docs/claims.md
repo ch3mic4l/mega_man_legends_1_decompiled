@@ -387,6 +387,11 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-retrotool30 r1: m7-retrotool30 r1: tools/reportaudit.py, tools/reportlint.py, tests/test_reportlint*.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec180 r1: src/ovl/st19/text_80112D00.c (MATCHING bodies only); docs/naming/st19.md (append section only) | live |
 | decomp | m7-subrec187 r1: src/ovl/st14/text.c (MATCHING bodies only); docs/naming/st14.md (append m7-subrec187 r1) | live |
+| decomp | m7-subrec187 r1: src/ovl/st14/text.c (MATCHING bodies only); docs/naming/st14.md (append m7-subrec187 r1) | released |
+| lane6 | m7-subrec129 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (MATCHING bodies only), `docs/naming/st19.md` (append section); local test: lane tip (orchestrator) | released |
+| decomp | m7-subrec189 r1: src/ovl/st03/text_8010DE18.c (MATCHING bodies only); docs/naming/st03.md (append m7-subrec189 section only) | live |
+| decomp | m7-subrec197 r1: src/ovl/st1d/text_80105FB0.c (MATCHING bodies only); docs/naming/st1d.md (append m7-subrec197 r1 section only) | live |
+| decomp | m7-subrec202 r1: m7-subrec202 r1: src/ovl/st1d/text_8010A570.c (MATCHING bodies only); docs/naming/st1d.md (append m7-subrec202 r1 section only) | live |
 
 ## Coordination point: `game_80037534.c`
 
