@@ -195,13 +195,6 @@ void Stg_near_selected_mode_set(StgRec *rec);
 extern u8 St03_near_walk_speeds[];
 extern u32 St03_forest_script_actor_handlers[];
 void St03_dispatch_forest_script_actor(ObjHdr *h);
-typedef struct {
-    u8 b[8];
-} Bytes8;
-typedef struct {
-    s32 a, b, c, d;
-} Quad4;
-PS1_LAYOUT(Quad4, 0x10);
 extern StgPos32 D_8011CA98[]; /* the 16.16 position Stg_init_forest_script_actor saves and hands Position_add_rotated_offset */
 extern u8 St03_forest_script_actor_collision_bounds[];
 extern u8 St03_forest_script_actor_reach_box[];
@@ -541,9 +534,9 @@ void Stg_player_dialog_step(StgRec *);
 void St03_player_dialog_frame_update(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
-    *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
-    *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
-    *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     Stg_player_dialog_step((StgRec *)r);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
@@ -718,9 +711,9 @@ void Stg_step_forest_dialog_partner(u8 *);
 void St03_forest_dialog_partner_frame_update(ObjHdr *obj) {
     u8 *r = (u8 *)obj;
 
-    *(Bytes8 *)(r + 0x2C) = *(Bytes8 *)(r + 0x14); /* PS1-layout */
-    *(Quad4 *)(r + 0x34) = *(Quad4 *)(r + 0x1C); /* PS1-layout */
-    *(Bytes8 *)(r + 0x5C) = *(Bytes8 *)(r + 0x54); /* PS1-layout */
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
     Stg_step_forest_dialog_partner(r);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC(r, 0x30, 0x200, 0);
