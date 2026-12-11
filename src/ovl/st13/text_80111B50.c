@@ -367,14 +367,14 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
     case 0:
         obj->state = 1;
         obj->anim_id = 0;
-        sub->f08 = 0; /* PS1-layout */
-        sub->timer = 0xF; /* PS1-layout */
+        sub->f08 = 0;
+        sub->timer = 0xF;
     case 1:
-        if ((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) { /* PS1-layout */
-            if (sub->f14 & 0xFFFFFF) { /* PS1-layout */
+        if ((obj->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) {
+            if (sub->f14 & 0xFFFFFF) {
                 goto leave;
             }
-            countdown = sub->timer; /* PS1-layout */
+            countdown = sub->timer;
             if (countdown < 0) {
                 if ((u32)obj->f80 <= 0x3BD07) {
                 leave:
@@ -383,7 +383,7 @@ void Stg_actor4e0_wait_for_flag(StgRec *obj) {
                     break;
                 }
             } else {
-                sub->timer = countdown - 1; /* PS1-layout */
+                sub->timer = countdown - 1;
             }
             if (sub->flags & 0x10) {
                 sub->flags |= 1;
@@ -428,7 +428,7 @@ void Stg_actor4e0_look_around(StgRec *rec) {
     case 2:
         (*(s16 *)((u8 *)rec + 0x4E4))--; /* PS1-layout */
         if (*(s16 *)((u8 *)rec + 0x4E4) < 0) { /* PS1-layout */
-            if (rec->f0B >= 4 && ((rec->f03 & 0x80) || Sce_flag_test(*(u16 *)((u8 *)rec + 0x51C)) != 0)) { /* PS1-layout */
+            if (rec->f0B >= 4 && ((rec->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0)) {
                 sub->flags |= 1;
             }
             rec->state = 1;
@@ -639,7 +639,7 @@ s32 Map_probe_record_ceiling(u8 *);
 /* Entry 5 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): after 0xA frames jumps 0x15E up (sound 0xD1), drops back to the
  * ground height (sound 0xD2), waits 0x2D frames, then sets the done flag. Also in st00. */
 void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
-    StgTabRec *tab = (StgTabRec *)((u8 *)rec + 0x4E0) /* PS1-layout */;
+    StgLiftSub *tab = (StgLiftSub *)((u8 *)rec + 0x4E0) /* PS1-layout */;
     s32 oldY;
     s32 hit;
 
@@ -649,13 +649,13 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
         rec->anim_id = 0xA;
         rec->vel_y = -0x100;
         rec->accel_y = -0x100;
-        tab->f04 = 0xA;
+        tab->timer = 0xA;
         tab->f08 = 0;
-        *(s16 *)((u8 *)rec + 0x51E) /* PS1-layout */ = Map_probe_record_ceiling((u8 *)rec);
+        tab->ground = Map_probe_record_ceiling((u8 *)rec);
         /* fallthrough */
     case 1:
-        tab->f04--;
-        if (tab->f04 <= 0) {
+        tab->timer--;
+        if (tab->timer <= 0) {
             rec->state = 2;
             rec->anim_id = 0xB;
             rec->pos.y -= 0x15E;
@@ -672,10 +672,10 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
         rec->f20 = (u32)(s32)rec->pos.y << 16;
         hit = func_8004B414((u8 *)rec);
         rec->vel_y += rec->accel_y;
-        if ((hit & 0x2000) || *(s16 *)((u8 *)rec + 0x51E) /* PS1-layout */ >= oldY) {
+        if ((hit & 0x2000) || tab->ground >= oldY) {
             rec->state = 3;
             rec->anim_id = 0xC;
-            tab->f04 = 0x2D;
+            tab->timer = 0x2D;
             rec->pos.y = *(u16 *)((u8 *)rec + 0x51E) /* PS1-layout */;
             rec->f20 = (u32)(s32)rec->pos.y << 16;
             func_8001A050(0xD2, &rec->pos);
@@ -689,9 +689,9 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
         if (rec->fA6 != 0) {
             func_8001A050(0xD4, &rec->pos);
         }
-        tab->f04--;
-        if (tab->f04 < 0) {
-            tab->f00 |= 1;
+        tab->timer--;
+        if (tab->timer < 0) {
+            tab->flags |= 1;
         }
         break;
     }
@@ -1030,7 +1030,7 @@ s32 Stg_actor4e0_pick_wander(StgRec *rec) {
 
     p = St13_actor4e0_wander_weights;
     sum = 0;
-    lim = *(u16 *)((u8 *)rec + 0x4E2) & 0xF; /* PS1-layout */
+    lim = ((StgLiftSub *)((u8 *)rec + 0x4E0))->f02 & 0xF; /* PS1-layout */
     for (i = 0; i < 4; i++, p++) {
         sum = sum + *p;
         if (lim < sum) {
