@@ -127,7 +127,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     s32 fix_w;
     u8 st; /* NEEDED: the original increments the byte state in the branch delay slot; either word type changes 1 line. */
 
-    *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos; /* PS1-layout */
+    ((StgMove *)((StgRec *)obj))->pos2 = ((StgMove *)((StgRec *)obj))->pos;
     fx = ((StgMove *)((StgRec *)obj))->fix.x;
     fy = ((StgMove *)((StgRec *)obj))->fix.y;
     fz = ((StgMove *)((StgRec *)obj))->fix.z;
@@ -136,7 +136,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     ((StgMove *)((StgRec *)obj))->fix2.y = fy;
     ((StgMove *)((StgRec *)obj))->fix2.z = fz;
     ((StgMove *)((StgRec *)obj))->fix2.w = fix_w;
-    *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot; /* PS1-layout */
+    ((StgMove *)((StgRec *)obj))->rot2 = ((StgMove *)((StgRec *)obj))->rot;
     PS1_FN(StgFn3, St06_grounded_scene_actor_b_states[((StgRec *)obj)->f08])(((StgRec *)obj), fix_w);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)obj), 0x30, 0x200, 0);
