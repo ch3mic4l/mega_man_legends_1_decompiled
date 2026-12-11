@@ -108,12 +108,10 @@ extern s16 D_800C1CA4[];
 /* Entry 0 clears the Lake Ruins work halfword on its first step.
  * Starts transition mode 0 once scenario flag 0x7B0 is set. */
 void St14_step_entry_0_flag_7B0_transition(StgRec *scene) {
-    u8 *entry_step = (u8 *)scene + 4; /* PS1-layout */
-
-    switch (*entry_step) {
+    switch (scene->f04) {
     case 0:
         D_800C1CA4[0] = 0;
-        *entry_step = (*entry_step + 1);
+        scene->f04 = (scene->f04 + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
@@ -140,12 +138,10 @@ void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
 /* Entry 3 clears the Lake Ruins work halfword on its first step.
  * Starts transition mode 0 once scenario flag 0x7B0 is set. */
 void St14_step_entry_3_flag_7B0_transition(StgRec *scene) {
-    u8 *entry_step = (u8 *)scene + 4; /* PS1-layout */
-
-    switch (*entry_step) {
+    switch (scene->f04) {
     case 0:
         D_800C1CA4[0] = 0;
-        *entry_step = (*entry_step + 1);
+        scene->f04 = (scene->f04 + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
