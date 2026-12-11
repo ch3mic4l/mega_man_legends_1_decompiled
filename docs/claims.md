@@ -354,6 +354,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subrec113 r1: src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (one new section at its end) | released |
 | lane3 | m7-subrec113 r1 (subreclint fix: EndingVertexScriptEnt back to raw): src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (its m7-subrec113 section) | released |
 | lane4 | m7-subrec178 r1: src/ovl/st1b/text.c (MATCHING bodies only), docs/naming/st1b.md | live |
+| lane4 | m7-subrec183 r1: src/ovl/st1b/text_80106F04.c (MATCHING bodies only), docs/naming/st1b.md (m7-subrec183 r1 section) | live |
 
 ## Coordination point: `game_80037534.c`
 
