@@ -373,8 +373,18 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the word at +0x18 and adds 8
- * to the halfword at +0x24.
+/* The sprite effect's halfword at +0x24 as the fade handlers grow it, unsigned (lhu, sh): Stg_sprite_fx_fade_grow and
+ * Stg_sprite_fx_fade_spread. StgFx.f24 is s16 (Stg_sprite_fx_fade_shrink and Stg_sprite_fx_brighten read it with lh), so this
+ * unsigned view is its own type. */
+typedef struct {
+    u8 pad0[0x24];
+    u16 f24;        /* 0x24 */
+} St19FxGrow;
+PS1_LAYOUT(St19FxGrow, 0x26);
+STATIC_ASSERT(STG_OFF(St19FxGrow, f24) == 0x24, st19_fx_grow_off_f24);
+
+/* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the colour word f18 and adds 8
+ * to the unsigned halfword f24.
  * Slot 1 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
@@ -382,8 +392,8 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
         func_80031988((u8 *)r);
         return;
     }
-    *(s32 *)((u8 *)r + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x24) += 8; /* PS1-layout */
+    ((StgFx *)r)->f18 += 0xFFDFDFE0;
+    ((St19FxGrow *)r)->f24 += 8;
 }
 
 /* Switch on f09: above 1 it returns. At 0 it sets f09 = 1 and, by f0C (0, 1 or 2), sets f18 to 0x2E000080, 0x2E008000 or 0x2E008080 and
@@ -440,16 +450,16 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the word at +0x18, adds f0C to the halfword
- * at +0x24 and subtracts 1 from f09.
+/* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the colour word f18, adds f0C to the unsigned
+ * halfword f24 and subtracts 1 from f09.
  * Slot 4 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);
         return;
     }
-    *(s32 *)((u8 *)r + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)r + 0x24) += r->f0C; /* PS1-layout */
+    ((StgFx *)r)->f18 += 0xFFF5F5F6;
+    ((St19FxGrow *)r)->f24 += r->f0C;
     r->f09--;
 }
 
@@ -497,7 +507,7 @@ STATIC_ASSERT(STG_OFF(StgDialRec, spark_counters) == 0x28, stg_dial_rec_spark_co
 void St19_init_spark_phase_table(StgRec *effect) {
     StgDialRec *dial = (StgDialRec *)effect;
     u32 index;
-    s8 *phaseByte;
+    u8 *phaseByte;
 
     dial->f08 = 1;
     dial->f0D = 1;
@@ -512,7 +522,7 @@ void St19_init_spark_phase_table(StgRec *effect) {
     dial->f20 = D_80118388[dial->f0C][2]; /* f20 before f24: the original's schedule */
     dial->f24 = 8;
     index = 0;
-    phaseByte = (s8 *)((u8 *)dial + 0x28); /* PS1-layout */
+    phaseByte = dial->spark_counters;
     do { /* bottom-tested counted loop, the 16 entries are 2 bytes apart */
         *phaseByte = index * 8;
         index++;
