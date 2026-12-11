@@ -297,7 +297,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-gateroute1 r1: tools/mjs/gate.py, tests/test_gatecode.py, tests/test_gate*.py, docs/mjs.md "Gate routing" (one sentence); local test: lane tip (orchestrator); tools/mjs/tip_test.py, tests/test_tipsplit.py | released |
 | farmhits | m7-subrec116 r1: src/ovl/st09/text_80103E80.c (MATCHING bodies only); docs/naming/st09.md (append-only subrec116 section) | released |
 | lane4 | m7-lanerules1 r1: `docs/claims.md` (own row), `docs/lane-rules.md` (Coder rules [C24], [C28]), `docs/team.md` ("How a task flows" park paragraphs only); local test: lane tip (orchestrator); `docs/claims.md` (own row), `docs/lane-rules.md` (Coder rules [C18], [C24], [C28]), `docs/team.md` ("How a task flows" park paragraphs only); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec122 r1: src/ovl/st0a/text.c (MATCHING bodies only), docs/naming/st0a.md (one new section at the end); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec99 r1: m7-subrec99 r1 (mml-m7-subrec99-r1): `src/ovl/st0a/text_8010F1F0.c` (MATCHING bodies only, file-local types), `docs/naming/st0a.md` (one new section at end); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec101 r1: m7-subrec101 r1 (mml-m7-subrec101-r1), BASE 1b234eeea276bd61eb7d5f4212b68d883fa8aa14: `docs/claims.md` (own row), `src/ovl/st0d/text_80104C9C.c` (MATCHING bodies only), `docs/naming/st0d.md` (append section); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec102 r1: m7-subrec102 r1 (mml-m7-subrec102-r1), BASE ea95715d63221e6bb389e733b420cdaf7abf4f1e: `docs/claims.md` (own row), `src/ovl/st13/text_80104F90.c` (MATCHING bodies only), `docs/naming/st13.md` (append section); local test: lane tip (orchestrator) | released |
@@ -308,16 +307,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec112 r1: src/ovl/st05/text_8012AB24.c (MATCHING bodies only); docs/naming/st05.md (append m7-subrec112 r1 section) | released |
 | lane6 | m7-subrec131 r1: `docs/claims.md` (own row), `src/ovl/st06/text_80107B94.c` (MATCHING bodies only), `docs/naming/st06.md` (append section); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec140 r1: `docs/claims.md` (own row), `src/ovl/st18/text.c` (MATCHING bodies only), `docs/naming/st18.md` (one new section at its end); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec125 r1: src/ovl/st12/text_801070D0.c (MATCHING bodies only), docs/naming/st12.md (one new section at the end), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec128 r1: m7-subrec128 r1 (mml-m7-subrec128-r1), BASE c5db229f725047ce5135f9baa3ba273a544061a7: `docs/claims.md` (own row), `src/ovl/st13/text_80104F90.c` (MATCHING bodies only), `docs/naming/st13.md` (append section); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec129 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (MATCHING bodies only), `docs/naming/st19.md` (append section); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec131 r1: `docs/claims.md` (own row), `src/ovl/st06/text_80107B94.c` (MATCHING bodies only), `docs/naming/st06.md` (append section); local test: lane tip (orchestrator) | live |
-| lane6 | m7-subrec132 r1: `docs/claims.md` (own row), `src/ovl/st12/text.c` (MATCHING bodies only), `docs/naming/st12.md` (append section); local test: lane tip (orchestrator) | released |
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | live |
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | released |
-| lane6 | m7-subrec135 r1: src/ovl/shl_09/text.c (MATCHING bodies only), docs/naming/shl_09.md (one new section at its end); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec138 r1: m7-subrec138 r1: src/ovl/st05/text_80110D38.c (MATCHING bodies only), docs/naming/st05.md (one new section at its end); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec140 r1: `docs/claims.md` (own row), `src/ovl/st18/text.c` (MATCHING bodies only), `docs/naming/st18.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | live |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | released |
 | lane6 | m7-retrotool28 r1: tools/subreclint.py, tests/test_subreclint*.py (+ fixtures under tests/), docs/commands/lints.md (subreclint row) | live |
@@ -342,13 +333,12 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subrec113 r1: src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (one new section at its end) | released |
 | lane3 | m7-subrec113 r1 (subreclint fix: EndingVertexScriptEnt back to raw): src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (its m7-subrec113 section) | released |
 | lane6 | m7-subrec129 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (MATCHING bodies only), `docs/naming/st19.md` (append section); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec122 r1: src/ovl/st0a/text.c (MATCHING bodies only), docs/naming/st0a.md (one new section at the end); local test: lane tip (orchestrator) | live |
-| lane6 | m7-subrec131 r1: `docs/claims.md` (own row), `src/ovl/st06/text_80107B94.c` (MATCHING bodies only), `docs/naming/st06.md` (append section); local test: lane tip (orchestrator) | live |
+| lane6 | m7-subrec122 r1: src/ovl/st0a/text.c (MATCHING bodies only), docs/naming/st0a.md (one new section at the end); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec125 r1: src/ovl/st12/text_801070D0.c (MATCHING bodies only), docs/naming/st12.md (one new section at the end), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec128 r1: m7-subrec128 r1 (mml-m7-subrec128-r1), BASE c5db229f725047ce5135f9baa3ba273a544061a7: `docs/claims.md` (own row), `src/ovl/st13/text_80104F90.c` (MATCHING bodies only), `docs/naming/st13.md` (append section); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec132 r1: `docs/claims.md` (own row), `src/ovl/st12/text.c` (MATCHING bodies only), `docs/naming/st12.md` (append section); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec135 r1: src/ovl/shl_09/text.c (MATCHING bodies only), docs/naming/shl_09.md (one new section at its end); local test: lane tip (orchestrator) | live |
 | lane6 | m7-subrec135 r1: src/ovl/shl_09/text.c (MATCHING bodies only), docs/naming/shl_09.md (one new section at its end); local test: lane tip (orchestrator) | released |
-| lane6 | m7-subrec138 r1: m7-subrec138 r1: src/ovl/st05/text_80110D38.c (MATCHING bodies only), docs/naming/st05.md (one new section at its end); local test: lane tip (orchestrator) | live |
-| lane6 | m7-subrec148 r1: `src/ovl/st06/text_8011146C.c` (MATCHING bodies only), `docs/naming/st06.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
+| lane6 | m7-subrec138 r1: m7-subrec138 r1: src/ovl/st05/text_80110D38.c (MATCHING bodies only), docs/naming/st05.md (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec148 r1: `src/ovl/st06/text_8011146C.c` (MATCHING bodies only), `docs/naming/st06.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
