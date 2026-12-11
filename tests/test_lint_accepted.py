@@ -63,6 +63,27 @@ def test_one_changed_body_byte_counts_again(tmp_path):
     assert rc == 1 and "ACCEPTED" not in out and ": f: [D7 early-address]" in out, out + err
 
 
+# m7-gatexp1: the devicelint hash is the definition's token list (comments removed): a comment-only edit (a naming pass) keeps the
+# entry; one code token still counts again (t868: a comment-only edit re-opened d22-st0d-near-mode2-walk under the raw-byte hash)
+# The comments sit on existing lines: a D7 text names the file line of the first use, so an added line moves it (carried, m7-gatexp1).
+COMMENTED = D7_SRC.replace("+ 0x348;\n", "+ 0x348;   /* the record's +0x348 byte: the chase timer */\n").replace(
+    "        return;\n", "        return;   // caught\n")
+
+
+def test_a_comment_only_edit_stays_accepted(tmp_path):
+    assert COMMENTED != D7_SRC
+    write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
+    rc, out, err = tree(tmp_path, COMMENTED)
+    assert rc == 0 and out.startswith("ACCEPTED (t-d7): src/ovl/st05/text.c:2: f: [D7 early-address]"), out + err
+    assert lint_accepted.body_sha256(COMMENTED, "f") == lint_accepted.body_sha256(D7_SRC, "f")
+
+
+def test_one_code_token_after_a_comment_edit_counts_again(tmp_path):
+    write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
+    rc, out, err = tree(tmp_path, COMMENTED.replace("a->f03 == 2", "a->f03 == 3"))     # same text, one token changed
+    assert rc == 1 and "ACCEPTED" not in out and ": f: [D7 early-address]" in out, out + err
+
+
 def test_a_finding_not_in_the_list_counts(tmp_path):
     write_list(tmp_path, [d7_entry(tmp_path, D7_SRC)])
     rc, out, err = tree(tmp_path, D7_SRC + TWIN)       # h: the same text and the same shape, but no entry of its own
@@ -263,10 +284,11 @@ def test_a_comment_or_another_functions_edit_keeps_the_acceptance(tmp_path):
 
 
 def test_a_later_edit_after_an_accepted_d7_entry_counts(tmp_path):
-    """m7-linttool1fix3 #2: the D7 returning-arm entry stops matching after any later edit of the body, the D7 text unchanged."""
+    """m7-linttool1fix3 #2: the D7 returning-arm entry stops matching after any later code edit of the body, the D7 text unchanged
+    (a comment-only edit keeps it since m7-gatexp1: test_a_comment_only_edit_stays_accepted)."""
     entry = d7_entry(tmp_path, D7_SRC)
     write_list(tmp_path, [entry])
-    for edited in (D7_SRC.replace("a->f56 = g[0];", "a->f56 = g[0] + 1;"), D7_SRC.replace("return;", "return; /* x */"),
+    for edited in (D7_SRC.replace("a->f56 = g[0];", "a->f56 = g[0] + 1;"), D7_SRC.replace("return;", "return; ;"),
                    D7_SRC[:-2] + "    a->f57 = 0;\n}\n"):
         rc, out, err = tree(tmp_path, edited)
         finding = next(l for l in out.splitlines() if "[D7 early-address]" in l)

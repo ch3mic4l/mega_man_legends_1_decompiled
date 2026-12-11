@@ -273,3 +273,205 @@ def test_dry_run_plan_stages_a_subrec_brief(capsys, monkeypatch, tmp_path):
     staged = f"--brief {tmp_path / 'store' / 'briefs'}/"
     assert staged in out.split("gate: dry run", 1)[1] and f"gate: check {also} [single]" in out
     assert not (tmp_path / "store").exists()
+
+
+# m7-gatexp1: `make expected` is its own check, once per job, right before the first check that reads expected/; a job with none
+# of them does not build it (a tip gate's `--also` formlint failed 13/14 while it ran inside the pytest check only, MJS
+# 261208-194505-8f9ac8)
+def built(kind, files=(), also=(), halves=None):
+    checks = gate.steps(kind, "mml-m7-x-r1", B if kind != "commit" else None, R, list(files), [], list(also))
+    _rec, out = gate.build_plan("m7-x-r1", kind, R, halves(checks) if halves else [(None, checks)], "gate: route: home (test)")
+    return [(h, names(part), argv[-1]) for h, part, argv in out]
+
+
+def test_formlint_without_pytest_builds_expected_first():
+    [(_h, got, body)] = built("tip", ["tools/x.py"], [".venv/bin/python tools/formlint.py --range " + B])
+    i = got.index("make expected")
+    assert got[i + 1] == ".venv/bin/python tools/formlint.py --range " + B and got.count("make expected") == 1
+    assert "pytest" not in got and "run 'make expected' 'make expected 2>&1 | tail -n 5'" in body
+
+
+def test_demotecheck_also_builds_expected_first():
+    [(_h, got, _b)] = built("commit", also=[f".venv/bin/python tools/demotecheck.py {R} --base {B}"])
+    assert got == ["make check", "make expected", f".venv/bin/python tools/demotecheck.py {R} --base {B}"]
+
+
+def test_no_reader_no_expected():
+    [(_h, got, body)] = built("tip", ["tools/x.py", "docs/a.md"], ["tools/routelint.py"])
+    assert "make expected" not in got and "make expected" not in body
+    [(_h, got, body)] = built("commit")
+    assert got == ["make check"] and "make expected" not in body
+
+
+def test_pytest_builds_expected_once_before_it_and_not_inside():
+    [(_h, got, body)] = built("tip", ["tests/test_x.py", "config/a.yaml"], [".venv/bin/python tools/formlint.py --range " + B])
+    assert got.count("make expected") == 1 and got[got.index("make expected") + 1] == "pytest"
+    assert "make expected >/dev/null" not in body
+
+
+def test_each_split_half_builds_its_own_expected():
+    farm = {"tests/test_farm_a.py"}
+    split = lambda checks: gate.split_routes(checks, farm)  # noqa: E731
+    halves = lambda checks: [("home", split(checks)[0]), ("code", split(checks)[1])]  # noqa: E731
+    got = dict((h, n) for h, n, _b in built("tip", ["tests/test_farm_a.py", "tests/test_local_b.py"], halves=halves))
+    assert got["home"].count("make expected") == 1 and got["home"][got["home"].index("make expected") + 1] == "pytest"
+    assert got["code"].count("make expected") == 1 and got["code"][got["code"].index("make expected") + 1] == "pytest (code)"
+
+
+# m7-gatexp1fix1 (gatexp1 review P2 #1): an existing `make expected` (an `--also` line) is normalised to ONE step before the first
+# reader; P3 #2: lint_accepted.py reads expected/ only in its `--baseline ... --tool formlint` census
+FL = ".venv/bin/python tools/formlint.py --range " + B
+ME = ("make expected", "make expected")
+PT = ("pytest", "pytest -q x")
+
+
+def test_review_p2_changed_test_with_also_make_expected():
+    # the reviewer's first command line: a tip gate over a changed test file with --also 'make expected'
+    [(_h, got, body)] = built("tip", ["tests/test_x.py"], ["make expected"])
+    i = got.index("make expected")
+    assert got.count("make expected") == 1 and i < got.index("pytest") and i < got.index("make mergetests-range")
+    assert got[i + 1] == "pytest" and got[-1] == "make mergetests-range"
+    assert "run 'make expected' 'make expected'" in body and "make expected 2>&1 | tail -n 5" not in body
+
+
+def test_review_p2_formlint_then_also_make_expected():
+    # the reviewer's second command line: --also formlint --also 'make expected'
+    [(_h, got, _b)] = built("tip", ["tests/test_x.py"], [FL, "make expected"])
+    i = got.index("make expected")
+    assert got.count("make expected") == 1 and got[i + 1] == "pytest" and got.index(FL) > i
+
+
+@pytest.mark.parametrize("checks,want", [
+    # an existing step after the reader: moved to right before it
+    ([("make check", "c"), PT, ME], [("make check", "c"), ME, PT]),
+    # an existing step already before the reader: kept where it is, not duplicated
+    ([ME, ("make check", "c"), PT], [ME, ("make check", "c"), PT]),
+    # two existing steps (one before, one after): one, the first, kept in place
+    ([("make check", "c"), ME, PT, ("make expected 2>&1 | tail -n 5", "make expected 2>&1 | tail -n 5")],
+     [("make check", "c"), ME, PT]),
+    # two existing steps, both after the reader: one, moved before it
+    ([PT, ME, ME], [ME, PT]),
+    # make options and a pipe still name the expected build
+    ([PT, ("make -j4 expected | tail -n 3", "make -j4 expected | tail -n 3")],
+     [("make -j4 expected | tail -n 3", "make -j4 expected | tail -n 3"), PT]),
+    # no existing step (the neighbouring form gatexp1 supported): the gate's own step right before the first reader
+    ([("make check", "c"), (FL, FL), PT], [("make check", "c"), gate.EXPECTED_STEP, (FL, FL), PT]),
+    # no reader: an existing step stays (deduplicated), none is added
+    ([("make check", "c"), ME, ME], [("make check", "c"), ME]),
+    ([("make check", "c")], [("make check", "c")]),
+    # a compound check is an ordinary check (never dropped as a duplicate); a reader after it still gets its own step
+    ([("make expected && x", "make expected && x"), PT], [("make expected && x", "make expected && x"), gate.EXPECTED_STEP, PT]),
+])
+def test_expected_first_normalises_existing_steps(checks, want):
+    assert gate.expected_first(checks) == want
+
+
+# m7-gatexp1fix2 (gatexp1fix1 review P2): a make command that does not build (dry run, question, touch, or a short group holding
+# one of them) is an ordinary check in its place; the real step goes before the first reader. Exact returned plans.
+PTX = ("pytest", "pytest -q tests/test_x.py")
+GS = gate.EXPECTED_STEP
+
+
+def _c(cmd):
+    return (cmd, cmd)
+
+
+@pytest.mark.parametrize("checks,want", [
+    # the reviewer's probe input exactly
+    ([PTX, _c("make -n expected")], [GS, PTX, _c("make -n expected")]),
+    # the long spelling
+    ([PTX, _c("make --dry-run expected")], [GS, PTX, _c("make --dry-run expected")]),
+    # a combined short group holding n
+    ([PTX, _c("make -kn expected")], [GS, PTX, _c("make -kn expected")]),
+    # other non-building modes
+    ([PTX, _c("make -q expected")], [GS, PTX, _c("make -q expected")]),
+    ([PTX, _c("make --touch expected")], [GS, PTX, _c("make --touch expected")]),
+    # a non-building step BEFORE the reader stays in place, the real step still goes right before the reader
+    ([_c("make -n expected"), PTX], [_c("make -n expected"), GS, PTX]),
+    # neighbouring building forms the tool already supported still count (moved before the reader, nothing inserted)
+    ([PTX, _c("make -k expected")], [_c("make -k expected"), PTX]),
+    ([PTX, _c("make -j8 expected")], [_c("make -j8 expected"), PTX]),
+])
+def test_expected_first_non_building_make_is_ordinary(checks, want):
+    assert gate.expected_first(checks) == want
+
+
+def test_review_p2_fix2_reviewer_probe_through_the_gate():
+    # the reviewer's command line: a tip gate over a changed test file with --also 'make -n expected'
+    [(_h, got, body)] = built("tip", ["tests/test_x.py"], ["make -n expected"])
+    i = got.index("make expected")
+    assert got.count("make expected") == 1 and got[i + 1] == "pytest" and "make -n expected" in got
+    assert "run 'make expected' 'make expected 2>&1 | tail -n 5'" in body
+
+
+# contract matrix (retro 2026-12-09 #1): every expected-step shape and its disposition (True = the prerequisite build)
+@pytest.mark.parametrize("cmd,want", [
+    ("make expected", True),
+    ("make expected 2>&1 | tail -n 5", True),
+    ("make -j4 expected | tail -n 3", True),
+    ("make -k expected", True),
+    ("make -j8 expected", True),
+    ("make -kj8 expected", True),
+    ("make -s expected", True),
+    ("make --jobs=4 expected", True),
+    ("make --keep-going expected", True),
+    ("make -n expected", False),
+    ("make --dry-run expected", False),
+    ("make --just-print expected", False),
+    ("make --recon expected", False),
+    ("make -kn expected", False),
+    ("make -nk expected", False),
+    ("make -q expected", False),
+    ("make --question expected", False),
+    ("make -t expected", False),
+    ("make --touch expected", False),
+    ("make -i expected", False),          # unknown to the allow-list: fail closed
+    ("make --frobnicate expected", False),  # unknown long option: fail closed
+    ("make expected && x", False),        # compound: ordinary check
+    ("make expected -n", False),          # option after the target: not the pure form
+])
+def test_is_expected_step_allow_list(cmd, want):
+    assert gate.is_expected_step(cmd, cmd) is want
+
+
+def test_is_expected_step_ignores_name():
+    # a dry run named like the gate's own step is still not the build
+    assert gate.is_expected_step("make expected", "make -n expected") is False
+    assert gate.is_expected_step(*gate.EXPECTED_STEP) is True
+
+
+LA = ".venv/bin/python tools/lint_accepted.py"
+
+
+@pytest.mark.parametrize("also,want", [
+    # the reviewer's example and its list-only neighbour: no reader, no build
+    ([f"{LA} --check"], ["make check", f"{LA} --check"]),
+    ([f"{LA} --body-hash src/main/a.c func_1"], ["make check", f"{LA} --body-hash src/main/a.c func_1"]),
+    ([f"{LA} --stale {B}"], ["make check", f"{LA} --stale {B}"]),
+    ([f"{LA} --baseline {R} --check"], ["make check", f"{LA} --baseline {R} --check"]),
+    # the census mode that compiles in the checkout's build: the build right before it
+    ([f"{LA} --baseline {R} --tool formlint --check"], ["make check", "make expected", f"{LA} --baseline {R} --tool formlint --check"]),
+    ([f"{LA} --baseline {R} --tool devicelint --tool formlint -j 4"],
+     ["make check", "make expected", f"{LA} --baseline {R} --tool devicelint --tool formlint -j 4"]),
+])
+def test_lint_accepted_reader_by_mode(also, want):
+    [(_h, got, _b)] = built("commit", also=also)
+    assert got == want
+
+
+@pytest.mark.parametrize("cmd,want", [(f"{LA} --check", False), (f"{LA} --body-hash a.c f", False),
+                                      (f"{LA} --history-key a.c f", False), (f"{LA} --stale x y", False),
+                                      (f"{LA} --baseline x --tool extentlint --rekey", False),
+                                      (f"{LA} --baseline x --tool formlint", True),
+                                      (f"{LA} --baseline x --tool formlint && echo ok", True),
+                                      (FL, True), ("git diff --check a b", False)])
+def test_reads_expected_is_mode_aware(cmd, want):
+    assert gate.reads_expected(cmd) is want
+
+
+@pytest.mark.parametrize("cmd,want", [("tools/diff.py func_1", True), ("make mergetests-range BASE=x", True),
+                                      ("git diff --check a b", False), ("make check", False), ("make hygiene", False),
+                                      (".venv/bin/python tools/claimslint.py --range a..b", False),
+                                      (".venv/bin/python tools/dataclash.py --version us", False)])
+def test_needs_expected_reads_the_command(cmd, want):
+    assert bool(gate.NEEDS_EXPECTED.search(cmd)) is want
