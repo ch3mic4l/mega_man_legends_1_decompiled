@@ -202,7 +202,7 @@ typedef struct {
     s32 a, b, c, d;
 } Quad4;
 PS1_LAYOUT(Quad4, 0x10);
-extern Quad4 D_8011CA98[];
+extern StgPos32 D_8011CA98[]; /* the 16.16 position Stg_init_forest_script_actor saves and hands Position_add_rotated_offset */
 extern u8 St03_forest_script_actor_collision_bounds[];
 extern u8 St03_forest_script_actor_reach_box[];
 void func_8002F9C4(u8 *, u8 *);
@@ -218,9 +218,9 @@ void Stg_init_forest_script_actor(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
-    D_8011CA98[0] = *(Quad4 *)((u8 *)rec + 0x1C); /* PS1-layout */
-    *(Bytes8 *)((u8 *)rec + 0x354) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
-    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CA98[0].a, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    D_8011CA98[0] = ((StgMove *)rec)->fix;
+    rec->f354 = rec->pos;
+    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CA98[0].x, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
