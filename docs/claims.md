@@ -350,7 +350,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gittmpl1 r1: m7-gittmpl1 r1 (mml-m7-gittmpl1-r1, 2026-12-10, BASE `a02c1ad271`): `docs/claims.md` (own row), `tools/mjs/portable_code_entry.py`, `tests/test_gate_portable.py`, other `tools/mjs/*_entry.py` (only a real TMPDIR/GIT_TEMPLATE_DIR overlap); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | released |
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
-| lane4 | m7-subrec171 r1: src/ovl/st05/text_8012BD2C.c (MATCHING bodies only), docs/naming/st05.md (one new section at its end for new types/fields); local test: lane tip (orchestrator) | live |
+| lane4 | m7-subrec171 r1: src/ovl/st05/text_8012BD2C.c (MATCHING bodies only), docs/naming/st05.md (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | lane3 | m7-subrec113 r1: src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (one new section at its end) | released |
 | lane3 | m7-subrec113 r1 (subreclint fix: EndingVertexScriptEnt back to raw): src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (its m7-subrec113 section) | released |
 | lane4 | m7-subrec178 r1: src/ovl/st1b/text.c (MATCHING bodies only), docs/naming/st1b.md | live |
