@@ -221,28 +221,48 @@ def plan_verdict(rev, path, fetch=None):
     return rc
 
 
-def check_plan(rev, path, fetch=None):
+def _plan_in_progress(rec, exit_file=None):
+    """True when an incomplete plan still has active submission or host-batch collection in progress."""
+    if rec.get('complete'):
+        return False
+    if exit_file and Path(exit_file).exists():
+        return False
+    halves = rec.get('halves') or []
+    names = [h.get('half') for h in halves]
+    if not halves or len(set(names)) != len(names) or any(n not in gateplan.HALVES for n in names):
+        return False
+    if 'single' in names and len(names) != 1:
+        return False
+    jobs = [h.get('job') for h in halves if not h.get('host') and h.get('job') is not None]
+    if len(set(jobs)) != len(jobs):
+        return False
+    return (any(h.get('job') is None for h in halves if not h.get('host'))
+            or any(not isinstance(h.get('result'), dict) for h in halves if h.get('host')))
+
+
+def check_plan(rev, path, fetch=None, exit_file=None):
     rec = gateplan.load(path)
     if rec.get('rev') != rev:
         raise ValueError(f'plan {path} is for {rec.get("rev")}, not {rev}')
     if fetch is None:
         fetch = _plan_fetch if gateplan.mjs_fetch is _GATEPLAN_MJS_FETCH else gateplan.mjs_fetch
     rc, lines = gateplan.evaluate(rec, fetch)
-    running = rc == 2 and any('no verdict yet' in x for x in lines)
+    running = rc == 2 and (any('no verdict yet' in x for x in lines) or _plan_in_progress(rec, exit_file))
     word = 'RUNNING' if running else WORDS[rc]
     print(f'mjstest {rev}: {word} (plan {rec["plan"]})', flush=True)
     print('\n'.join(lines), flush=True)
     return 2 if running else (1 if rc == 2 else rc)
 
 
-def check(rev, targets, out_file, attempt=0):
-    # Never trust the waiter's exit file: a dead waiter says nothing about MJS.
+def check(rev, targets, out_file, attempt=0, exit_file=None):
+    # Never trust the waiter's exit file for MJS jobs: a dead waiter says nothing about MJS.
+    # For an incomplete plan (complete=False), an existing exit_file means launch exited before finishing submission/host batches.
     if not out_file:
         raise ValueError('no --out-file given')
     out = Path(out_file).read_text()
     plans = re.findall(r'^mjstest: ' + re.escape(rev) + r' plan (\S+)$', out, re.M)
     if plans:
-        return check_plan(rev, plans[-1])
+        return check_plan(rev, plans[-1], exit_file=exit_file)
     ids = re.findall(r'^mjstest: ' + re.escape(rev) + r' job (' + JOB + r')$', out, re.M)
     if not ids:
         raise ValueError('no retained MJS ID; relaunch with the same revision/steps to reattach')
@@ -370,7 +390,7 @@ def main(argv=None):
             raise ValueError('--attempt must be nonnegative')
         if a.wait < 1:
             raise ValueError('--wait must be positive')
-        return check(rev, targets, a.out_file, a.attempt) if a.mode == 'check' else launch(rev, targets, a.wait, a.attempt)
+        return check(rev, targets, a.out_file, a.attempt, a.exit_file) if a.mode == 'check' else launch(rev, targets, a.wait, a.attempt)
     except TransientError as error:
         print(f'mjstest: NO VERDICT: {error}', flush=True)
         return 3 if a.mode == 'check' else 2

@@ -198,3 +198,268 @@ def test_check_transient_mjs_client_failure_exits_3(tmp_path, monkeypatch, capsy
     lines = capsys.readouterr().out.splitlines()
     assert rc == 3
     assert lines[0].startswith("mjstest: NO VERDICT:")
+
+
+def _passing_log(plan_id, half, checks, rev=REV):
+    lines = [gateplan.header(plan_id, "tip-test", "tip-test", rev, half)]
+    lines += [f"gate: {c}: PASS" for c in checks]
+    lines.append(f"gate: {len(checks)}/{len(checks)} passed")
+    return "\n".join(lines) + "\n"
+
+
+def _failing_log(plan_id, half, checks, rev=REV):
+    lines = [gateplan.header(plan_id, "tip-test", "tip-test", rev, half)]
+    lines += [f"gate: {c}: FAIL (exit 1)" for c in checks]
+    lines.append(f"gate: 0/{len(checks)} passed")
+    return "\n".join(lines) + "\n"
+
+
+def _fake_mjs_subprocess(records_by_job, logs_by_job):
+    def fake_run(argv, *a, **k):
+        if argv[:2] == ["mjs", "status"]:
+            return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(records_by_job[argv[2]]), stderr="")
+        if argv[:2] == ["mjs", "logs"]:
+            return subprocess.CompletedProcess(argv, 0, stdout=logs_by_job[argv[2]], stderr="")
+        raise AssertionError(f"unexpected subprocess.run: {argv}")
+    return fake_run
+
+
+def test_check_incomplete_plan_with_host_batch_running_real_evaluator_exits_2(tmp_path, monkeypatch, capsys):
+    """Reviewer's probe (m7-tipverdict1 r1 finding 1): completed MJS halves + pending host result -> RUNNING (exit 2)."""
+    fake_git_rev(monkeypatch)
+    rec = gateplan.new(
+        "tip-test",
+        "tip-test",
+        REV,
+        "mjstest: route: split (test)",
+        [
+            ("home", "k-home", ["make check"], False),
+            ("code", "k-code", ["make pc-check"], False),
+            ("functest", None, ["pc-functest (pc-test)"], True),
+        ],
+        PLAN_ID,
+    )
+    rec["halves"][0]["job"] = HOME_JOB
+    rec["halves"][1]["job"] = CODE_JOB
+    plan_path = gateplan.save(rec, tmp_path / f"tip-test-tip-test-{REV[:12]}-{PLAN_ID}.json")
+    out = write_out(tmp_path, [f"mjstest: {REV} plan {plan_path}"])
+    records = {
+        HOME_JOB: {"id": HOME_JOB, "key": "k-home", "state": "done", "exit": 0},
+        CODE_JOB: {"id": CODE_JOB, "key": "k-code", "state": "done", "exit": 0},
+    }
+    logs = {
+        HOME_JOB: _passing_log(PLAN_ID, "home", ["make check"]),
+        CODE_JOB: _passing_log(PLAN_ID, "code", ["make pc-check"]),
+    }
+
+    # Direct check_plan() call with real gateplan.evaluate (matches reviewer probe MJS 261211-063838-c45cf3)
+    rc_direct = tip.check_plan(REV, plan_path, fetch=lambda j: (records[j], logs[j]))
+    lines_direct = capsys.readouterr().out.splitlines()
+    assert rc_direct == 2
+    assert lines_direct[0] == f"mjstest {REV}: RUNNING (plan {PLAN_ID})"
+    assert any("no result (no verdict)" in x for x in lines_direct[1:])
+    assert any("the plan is incomplete" in x for x in lines_direct[1:])
+
+    # Full CLI main(["check", ...]) with nonexistent --exit-file (launch still active)
+    monkeypatch.setattr(tip.subprocess, "run", _fake_mjs_subprocess(records, logs))
+    rc_cli = tip.main([
+        "check", REV, "--out-file", str(out), "--exit-file", str(tmp_path / "missing.exit"),
+    ])
+    lines_cli = capsys.readouterr().out.splitlines()
+    assert rc_cli == 2
+    assert lines_cli[0] == f"mjstest {REV}: RUNNING (plan {PLAN_ID})"
+    assert any("no result (no verdict)" in x for x in lines_cli[1:])
+    assert any("the plan is incomplete" in x for x in lines_cli[1:])
+
+
+def test_check_incomplete_plan_pre_first_submission_real_evaluator_exits_2(tmp_path, monkeypatch, capsys):
+    """Pre-first-submission state: plan published before any MJS submit returns -> RUNNING (exit 2)."""
+    fake_git_rev(monkeypatch)
+    rec = gateplan.new(
+        "tip-test",
+        "tip-test",
+        REV,
+        "mjstest: route: split (test)",
+        [
+            ("home", "k-home", ["make check"], False),
+            ("code", "k-code", ["make pc-check"], False),
+            ("functest", None, ["pc-functest (pc-test)"], True),
+        ],
+        PLAN_ID,
+    )
+    plan_path = gateplan.save(rec, tmp_path / f"tip-test-tip-test-{REV[:12]}-{PLAN_ID}.json")
+    out = write_out(tmp_path, [f"mjstest: {REV} plan {plan_path}"])
+
+    rc = tip.main(["check", REV, "--out-file", str(out)])
+    lines = capsys.readouterr().out.splitlines()
+    assert rc == 2
+    assert lines[0] == f"mjstest {REV}: RUNNING (plan {PLAN_ID})"
+    assert any("home half: never submitted (no verdict)" in x for x in lines[1:])
+    assert any("the plan is incomplete" in x for x in lines[1:])
+
+
+def test_check_incomplete_plan_mid_submission_no_host_half_real_evaluator_exits_2(tmp_path, monkeypatch, capsys):
+    """Neighbouring form: home half done, code half not yet submitted, no host half -> RUNNING (exit 2)."""
+    fake_git_rev(monkeypatch)
+    rec = gateplan.new(
+        "tip-test",
+        "tip-test",
+        REV,
+        "mjstest: route: split (test)",
+        [
+            ("home", "k-home", ["make check"], False),
+            ("code", "k-code", ["make pc-check"], False),
+        ],
+        PLAN_ID,
+    )
+    rec["halves"][0]["job"] = HOME_JOB
+    plan_path = gateplan.save(rec, tmp_path / f"tip-test-tip-test-{REV[:12]}-{PLAN_ID}.json")
+    out = write_out(tmp_path, [f"mjstest: {REV} plan {plan_path}"])
+    records = {HOME_JOB: {"id": HOME_JOB, "key": "k-home", "state": "done", "exit": 0}}
+    logs = {HOME_JOB: _passing_log(PLAN_ID, "home", ["make check"])}
+    monkeypatch.setattr(tip.subprocess, "run", _fake_mjs_subprocess(records, logs))
+
+    rc = tip.main(["check", REV, "--out-file", str(out)])
+    lines = capsys.readouterr().out.splitlines()
+    assert rc == 2
+    assert lines[0] == f"mjstest {REV}: RUNNING (plan {PLAN_ID})"
+    assert any("code half: never submitted (no verdict)" in x for x in lines[1:])
+
+
+def test_check_incomplete_plan_with_exit_file_present_is_terminal_no_verdict_exits_1(tmp_path, monkeypatch, capsys):
+    """Launch exited while plan stayed incomplete (exit_file exists) -> terminal NO VERDICT (exit 1)."""
+    fake_git_rev(monkeypatch)
+    rec = gateplan.new(
+        "tip-test",
+        "tip-test",
+        REV,
+        "mjstest: route: split (test)",
+        [
+            ("home", "k-home", ["make check"], False),
+            ("functest", None, ["pc-functest (pc-test)"], True),
+        ],
+        PLAN_ID,
+    )
+    rec["halves"][0]["job"] = HOME_JOB
+    plan_path = gateplan.save(rec, tmp_path / f"tip-test-tip-test-{REV[:12]}-{PLAN_ID}.json")
+    out = write_out(tmp_path, [f"mjstest: {REV} plan {plan_path}"])
+    exit_file = tmp_path / "exit"
+    exit_file.write_text("2\n")
+    records = {HOME_JOB: {"id": HOME_JOB, "key": "k-home", "state": "done", "exit": 0}}
+    logs = {HOME_JOB: _passing_log(PLAN_ID, "home", ["make check"])}
+    monkeypatch.setattr(tip.subprocess, "run", _fake_mjs_subprocess(records, logs))
+
+    rc = tip.main(["check", REV, "--out-file", str(out), "--exit-file", str(exit_file)])
+    lines = capsys.readouterr().out.splitlines()
+    assert rc == 1
+    assert lines[0] == f"mjstest {REV}: NO VERDICT (plan {PLAN_ID})"
+    assert any("the plan is incomplete" in x for x in lines[1:])
+
+
+def test_check_complete_plan_running_mjs_half_ignores_exit_file_exits_2(tmp_path, monkeypatch, capsys):
+    """Complete plan with a dead waiter (exit_file exists) but running MJS half stays RUNNING (exit 2)."""
+    fake_git_rev(monkeypatch)
+    rec = gateplan.new(
+        "tip-test",
+        "tip-test",
+        REV,
+        "mjstest: route: split (test)",
+        [("home", "k-home", ["make check"], False)],
+        PLAN_ID,
+    )
+    rec["halves"][0]["job"] = HOME_JOB
+    rec["complete"] = True
+    plan_path = gateplan.save(rec, tmp_path / f"tip-test-tip-test-{REV[:12]}-{PLAN_ID}.json")
+    out = write_out(tmp_path, [f"mjstest: {REV} plan {plan_path}"])
+    exit_file = tmp_path / "exit"
+    exit_file.write_text("137\n")
+    records = {HOME_JOB: {"id": HOME_JOB, "key": "k-home", "state": "running", "active": True}}
+    monkeypatch.setattr(tip.subprocess, "run", _fake_mjs_subprocess(records, {}))
+
+    rc = tip.main(["check", REV, "--out-file", str(out), "--exit-file", str(exit_file)])
+    lines = capsys.readouterr().out.splitlines()
+    assert rc == 2
+    assert lines[0] == f"mjstest {REV}: RUNNING (plan {PLAN_ID})"
+    assert any("running (no verdict yet)" in x for x in lines[1:])
+
+
+def test_check_complete_plan_completed_host_no_verdict_real_evaluator_exits_1(tmp_path, monkeypatch, capsys):
+    """Completed plan with completed host NO VERDICT (j4619 shape) through real gateplan.evaluate -> exit 1."""
+    fake_git_rev(monkeypatch)
+    plan_path = write_plan(tmp_path, complete=True)
+    out = write_out(tmp_path, [f"mjstest: {REV} plan {plan_path}"])
+    records = {
+        HOME_JOB: {"id": HOME_JOB, "key": "k-home", "state": "done", "exit": 0},
+        CODE_JOB: {"id": CODE_JOB, "key": "k-code", "state": "done", "exit": 0},
+    }
+    logs = {
+        HOME_JOB: _passing_log(PLAN_ID, "home", ["make check"]),
+        CODE_JOB: _passing_log(PLAN_ID, "code", ["make pc-check"]),
+    }
+    monkeypatch.setattr(tip.subprocess, "run", _fake_mjs_subprocess(records, logs))
+
+    rc = tip.main(["check", REV, "--out-file", str(out)])
+    lines = capsys.readouterr().out.splitlines()
+    assert rc == 1
+    assert lines[0] == f"mjstest {REV}: NO VERDICT (plan {PLAN_ID})"
+    assert any("functest-san half (host): exit 2;" in x for x in lines[1:])
+
+
+def test_check_incomplete_plan_failed_mjs_half_exits_1_fail(tmp_path, monkeypatch, capsys):
+    """An already-failed MJS half in an incomplete plan reports FAIL (exit 1), not RUNNING."""
+    fake_git_rev(monkeypatch)
+    rec = gateplan.new(
+        "tip-test",
+        "tip-test",
+        REV,
+        "mjstest: route: split (test)",
+        [
+            ("home", "k-home", ["make check"], False),
+            ("functest", None, ["pc-functest (pc-test)"], True),
+        ],
+        PLAN_ID,
+    )
+    rec["halves"][0]["job"] = HOME_JOB
+    plan_path = gateplan.save(rec, tmp_path / f"tip-test-tip-test-{REV[:12]}-{PLAN_ID}.json")
+    out = write_out(tmp_path, [f"mjstest: {REV} plan {plan_path}"])
+    records = {HOME_JOB: {"id": HOME_JOB, "key": "k-home", "state": "failed", "exit": 1}}
+    logs = {HOME_JOB: _failing_log(PLAN_ID, "home", ["make check"])}
+    monkeypatch.setattr(tip.subprocess, "run", _fake_mjs_subprocess(records, logs))
+
+    rc = tip.main(["check", REV, "--out-file", str(out)])
+    lines = capsys.readouterr().out.splitlines()
+    assert rc == 1
+    assert lines[0] == f"mjstest {REV}: FAIL (plan {PLAN_ID})"
+
+
+@pytest.mark.parametrize("corrupt_halves", [
+    [],
+    [
+        {"half": "home", "key": "k-home", "checks": ["make check"], "job": HOME_JOB},
+        {"half": "code", "key": "k-code", "checks": ["make pc-check"], "job": HOME_JOB},
+        {"half": "functest", "host": True, "checks": ["pc-functest (pc-test)"], "result": None},
+    ],
+])
+def test_check_corrupt_incomplete_plan_exits_1_no_verdict(tmp_path, monkeypatch, capsys, corrupt_halves):
+    """Structurally corrupt incomplete plans (empty halves or duplicate job IDs) fail closed with exit 1."""
+    fake_git_rev(monkeypatch)
+    rec = {
+        "version": gateplan.VERSION,
+        "plan": PLAN_ID,
+        "task": "tip-test",
+        "kind": "tip-test",
+        "rev": REV,
+        "route": "mjstest: route: split (test)",
+        "complete": False,
+        "halves": corrupt_halves,
+    }
+    plan_path = gateplan.save(rec, tmp_path / f"tip-test-tip-test-{REV[:12]}-{PLAN_ID}.json")
+    out = write_out(tmp_path, [f"mjstest: {REV} plan {plan_path}"])
+    records = {HOME_JOB: {"id": HOME_JOB, "key": "k-home", "state": "done", "exit": 0}}
+    logs = {HOME_JOB: _passing_log(PLAN_ID, "home", ["make check"])}
+    monkeypatch.setattr(tip.subprocess, "run", _fake_mjs_subprocess(records, logs))
+
+    rc = tip.main(["check", REV, "--out-file", str(out)])
+    lines = capsys.readouterr().out.splitlines()
+    assert rc == 1
+    assert lines[0] == f"mjstest {REV}: NO VERDICT (plan {PLAN_ID})"
