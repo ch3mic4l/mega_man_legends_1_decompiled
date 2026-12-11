@@ -401,6 +401,9 @@ def prep_submit(sha, refs, command, found, key, priority=()):
         publish_all([(ROOT, SHARE / 'mml.git', r)], 'refs/mjs/' + uuid.uuid4().hex, audit=False)
     entry = code_entry.bootstrap(sha, folder, digest,
                                  portable_code.prep_command(key, sha, refs, folder, digest, kind_of, command))
+    # The job's output folder must exist BEFORE the submit (m7-prepfarm1): MJS mirrors the nearest existing folder of each
+    # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
+    portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
     extra = ['--priority', priority[0]] if priority else []
     args = ['mjs', 'run', '--image', image_tag(), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--', *entry]

@@ -349,11 +349,17 @@ def parse_argv(argv):
 # run.py submits `portable_code.py prepare` as ONE code-only MJS job at the committed revision (tools/mjs/code_entry.py: REV's
 # checkout with its pinned submodules, the image's tools, the PS1 compilers, no disc), keyed by prep_key: the same revision, tips,
 # command, snapshot and image are a key hit (MJS returns the finished job), never a second run. The job runs the publication
-# guard's tip layout rule (check_layout), builds or reuses the tool closure, writes the per-submission folder and its record
-# PREP_BASE/prep/<key>.json; it never submits a job. The host waits on it, then collect() reads only that record and the names
-# and sizes of what it lists (a missing or mismatched artifact is an `MJS GAP:` failure, nothing submitted).
+# guard's tip layout rule (check_layout), builds the tool closure and writes the per-submission folder and its record, all in
+# its own per-key folder PREP_BASE/<key>/ (m7-prepfarm1): record.json, code-<DIGEST>/, code-tools-<SHA>/. It never submits a job.
+# The host creates that folder empty before it submits (MJS mirrors the nearest EXISTING folder of a path a command names: a missing
+# one would fall back to the whole PREP_BASE, over the farm's 4 GB per-job limit, and keep the job home) and names it on the
+# command line (--out): on the farm a job may write only the /mjs/runs/<folder>/<subfolder> paths its command names. The host
+# waits on it, then collect() reads only that record and the names and sizes of what it lists (a missing or mismatched artifact is
+# an `MJS GAP:` failure, nothing submitted). Format 1's shared layout (PREP_BASE/prep/<key>.json and shared code-* folders) is
+# never read: PREP_FORMAT is part of the key, so every format-2 submission is a new key.
 PREP_BASE = Path("/mjs/runs/mml-codeprep")
-PREP_FORMAT = 1
+PREP_FORMAT = 2
+RECORD = "record.json"
 KEY = re.compile(r"mml-codeprep-[0-9a-f]{12}-[0-9a-f]{20}")
 
 
@@ -375,45 +381,78 @@ def prep_key(sha, refs, command, snapshot, snap_digest, image):
     return f"mml-codeprep-{sha[:12]}-{sha256(body.encode())[:20]}"
 
 
-def prep_command(key, sha, refs, snapshot, snap_digest, snap_kind, command):
-    """The command the preparation job runs in REV's checkout (code_entry.py's cwd)."""
-    return [".venv/bin/python", "tools/mjs/portable_code.py", "prepare", "--key", key, "--rev", sha,
+def out_dir(key, base=None):
+    """The preparation job's own output folder: BASE/<key> (the only place under /mjs/runs it writes)."""
+    if not KEY.fullmatch(key):
+        raise ValueError("portable code: invalid preparation key " + key)
+    return (prep_base() if base is None else Path(base)) / key
+
+
+def prep_command(key, sha, refs, snapshot, snap_digest, snap_kind, command, base=None):
+    """The command the preparation job runs in REV's checkout (code_entry.py's cwd); it names its output folder (--out)."""
+    return [".venv/bin/python", "tools/mjs/portable_code.py", "prepare", "--key", key, "--out", str(out_dir(key, base)),
+            "--rev", sha,
             *(a for r in norm_refs(sha, refs) for a in ("--ref", r)), "--snapshot", str(snapshot),
             "--snap-digest", snap_digest, "--snap-kind", snap_kind, "--", *command]
 
 
 def record_path(key, base=None):
-    return (prep_base() if base is None else Path(base)) / "prep" / (key + ".json")
+    return out_dir(key, base) / RECORD
 
 
-def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, root=ROOT, base=None):
-    """In the preparation job: fetch the tips, stage (layout rule, closure, bundle, submodule archives) under BASE and write
-    the record. Safe to rerun: every output is content-named and written by rename."""
-    if not KEY.fullmatch(key):
-        raise ValueError("portable code: invalid preparation key " + key)
-    base = prep_base() if base is None else Path(base)
-    (base / "prep").mkdir(parents=True, exist_ok=True)
+def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root=ROOT):
+    """In the preparation job: fetch the tips, stage (layout rule, closure, bundle, submodule archives) inside OUT (the
+    folder the host created and named on the command line) and write the record there; nothing is written anywhere else.
+    Safe to rerun: every output is content-named and written by rename."""
+    out = Path(out)
+    if not KEY.fullmatch(key) or out.name != key:
+        raise ValueError("portable code: invalid preparation key or output folder " + f"{key} {out}")
+    if out.is_symlink() or not out.is_dir():
+        raise ValueError(f"portable code: output folder {out} missing (the submitting host creates it before the job)")
     refs = norm_refs(sha, refs)
     for r in refs:
         if subprocess.run(["git", "cat-file", "-e", r + "^{commit}"], cwd=root, stderr=subprocess.DEVNULL).returncode:
             git("fetch", "-q", "origin", r, cwd=root)
-    staged, digest, tools, tools_sha = stage(sha, command, snapshot, snap_digest, snap_kind, refs, root, base)
+    staged, digest, tools, tools_sha = stage(sha, command, snapshot, snap_digest, snap_kind, refs, root, out)
+    share_tools(tools, tools_sha, out.parent)
     record = {"format": PREP_FORMAT, "key": key, "rev": sha, "refs": refs, "command": list(command),
               "snapshot": Path(snapshot).name, "staged": staged.name, "digest": digest, "tools": tools.name,
               "tools_sha256": tools_sha, "tools_size": (tools / "tools.tar").stat().st_size, "staged_size": total_size(staged)}
-    atomic_write(record_path(key, base), (json.dumps(record, sort_keys=True, indent=1) + "\n").encode())
+    atomic_write(out / RECORD, (json.dumps(record, sort_keys=True, indent=1) + "\n").encode())
     print(f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} "
           f"bytes={record['staged_size'] + record['tools_size']}", flush=True)
     return record
 
 
+def share_tools(tools, tools_sha, base):
+    """Disk only (the closure is rebuilt per job anyway: its index fingerprint names the job's own clone paths): where BASE is
+    readable (at home), replace TOOLS/tools.tar by a hard link to an identical closure another preparation left there (its
+    sha256 checked here). The link is made inside TOOLS; nothing outside it is written. Any failure keeps the job's own copy."""
+    tar = Path(tools) / "tools.tar"
+    try:
+        mine = tar.stat()
+        for other in sorted(Path(base).glob(f"*/code-tools-{tools_sha}/tools.tar")) + [Path(base) / tools.name / "tools.tar"]:
+            st = other.stat() if other.is_file() and not other.is_symlink() else None
+            if st is None or st.st_ino == mine.st_ino or st.st_size != mine.st_size or sha256_file(other) != tools_sha:
+                continue
+            tmp = tar.with_name(".tools.tar-link")
+            if tmp.exists():
+                tmp.unlink()
+            os.link(other, tmp)
+            os.replace(tmp, tar)
+            return other
+    except OSError:
+        pass
+    return None
+
+
 def collect(key, sha, refs, command, snapshot, base=None):
     """On the host, after the preparation job ended: (staged folder, DIGEST, tools folder, record), or PrepGap. Reads the record,
     the per-submission SHA256SUMS (a few hundred bytes) and file names and sizes; nothing is built, hashed in bulk or checked."""
-    base = prep_base() if base is None else Path(base)
-    path = record_path(key, base)
     gap = f"MJS GAP: portable code preparation {key}: "
-    if not path.is_file() or path.is_symlink():
+    out = out_dir(key, base)
+    path = out / RECORD
+    if out.is_symlink() or not path.is_file() or path.is_symlink():
         raise PrepGap(gap + f"its record {path} is missing (the preparation job wrote none); nothing submitted")
     try:
         rec = json.loads(path.read_text())
@@ -427,7 +466,7 @@ def collect(key, sha, refs, command, snapshot, base=None):
     if not (isinstance(digest, str) and isinstance(tools_sha, str) and rec.get("staged") == "code-" + digest
             and STAGE.fullmatch(rec["staged"]) and rec.get("tools") == "code-tools-" + tools_sha and TOOLS.fullmatch(rec["tools"])):
         raise PrepGap(gap + "its record names no valid staged folder or tool closure; nothing submitted")
-    staged, tools = base / rec["staged"], base / rec["tools"]
+    staged, tools = out / rec["staged"], out / rec["tools"]
     sums = staged / "SHA256SUMS"
     if staged.is_symlink() or not sums.is_file() or sha256(sums.read_bytes()) != digest:
         raise PrepGap(gap + f"staged folder {staged} is missing or does not match its DIGEST; nothing submitted")
@@ -487,6 +526,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="verb", required=True)
     p = sub.add_parser("prepare")
     p.add_argument("--key", required=True)
+    p.add_argument("--out", required=True)
     p.add_argument("--rev", required=True)
     p.add_argument("--ref", action="append", default=[])
     p.add_argument("--snapshot", required=True)
@@ -497,7 +537,7 @@ def main(argv=None):
     command = a.command[1:] if a.command[:1] == ["--"] else a.command
     if not command:
         ap.error("prepare needs -- CMD...")
-    prepare(a.key, a.rev, a.ref, command, a.snapshot, a.snap_digest, a.snap_kind)
+    prepare(a.key, a.rev, a.ref, command, a.snapshot, a.snap_digest, a.snap_kind, a.out)
     return 0
 
 
