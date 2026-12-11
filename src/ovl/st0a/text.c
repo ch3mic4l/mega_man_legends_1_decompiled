@@ -5,6 +5,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/st0a_decls.h"
 #include "objhdr.h"
 
 #include "psyq/libc.h"
@@ -135,19 +136,18 @@ extern u8 St0a_area_1_entry_0_spawn_list[];
  * gates advance scene modes 0x14 and 0x15 before it allocates the
  * follow-up handler. */
 void St0a_step_woods_entry_flags(StgRec *ctl) {
-    u8 *entry;
+    StgFxNode *entry;
 
     switch (ctl->f04) {
     case 0:
         if (Sce_flag_test(0x26) == 0) {
             Scene_spawn_list(St0a_area_1_entry_0_spawn_list);
-            entry = Pool_take_classC0_object();
+            entry = (StgFxNode *)Pool_take_classC0_object();
             if (entry != NULL) {
-                /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
-            entry[0] = 1;
-                entry[2] = 0xD;
-                entry[4] = 0;
-                entry[3] = 0;
+                entry->kind = 1;
+                entry->f2 = 0xD;
+                ((u8 *)entry)[4] = 0; /* PS1-layout: pool record byte 4 (StgFxNode has no field there) */
+                entry->f3 = 0;
             }
             ctl->f04 = 1;
         } else {
@@ -169,13 +169,12 @@ void St0a_step_woods_entry_flags(StgRec *ctl) {
         }
         break;
     case 3:
-        entry = Pool_take_classC0_object();
+        entry = (StgFxNode *)Pool_take_classC0_object();
         if (entry != NULL) {
-            /* PS1-layout: pool entry bytes 0, 2, 4 and 3. */
-            entry[0] = 1;
-            entry[2] = 0xD;
-            entry[4] = 0;
-            entry[3] = 1;
+            entry->kind = 1;
+            entry->f2 = 0xD;
+            ((u8 *)entry)[4] = 0; /* PS1-layout: pool record byte 4 (StgFxNode has no field there) */
+            entry->f3 = 1;
         }
         ctl->f04 = 0xFF;
         break;
@@ -1226,7 +1225,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
         obj->anim_id = 0;
         /* fallthrough */
     case 1:
-        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+        if ((sub->flags & 0x10) || (sub->hit_flags & 0x00FFFFFF) != 0) {
             sub->flags |= 1;
         }
         break;
@@ -1323,7 +1322,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         obj->f110 = 7;
         obj->state++;
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->f8 = 0;
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
@@ -1394,7 +1393,7 @@ extern u8 St0a_hopper_puff_points[4][4];
  * Mode 3 of the hopping actor's mode table St0a_shadow_actor_mode_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *r) {
     StgTail348 *sub = (StgTail348 *)((u8 *)r + 0x348) /* PS1-layout */;
-    u8 *fx;
+    StgFx *fx;
     s32 i;
     s32 ret;
 
@@ -1404,17 +1403,17 @@ void Stg_hopper_bounce_drop(StgRec *r) {
             if (sub->f4 == St0a_hopper_puff_frames[r->f0B]) {
                 if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout */
                     for (i = 0; i < 4; i++) {
-                        fx = func_80031618();
+                        fx = (StgFx *)func_80031618();
                         if (fx == NULL) {
                             break;
                         }
-                        /* PS1-layout: the effect record's bytes 0, 2, 3 and halfwords 0x1C, 0x1E, 0x20 */
-                        fx[0] = 3;
-                        fx[2] = 0x83;
-                        fx[3] = 0;
-                        *(u16 *)(fx + 0x1C) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vx;
-                        *(u16 *)(fx + 0x1E) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vy - i * 12;
-                        *(u16 *)(fx + 0x20) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vz;
+                        fx->kind = 3;
+                        fx->f2 = 0x83;
+                        fx->f3 = 0;
+                        /* PS1-layout: u16 stores to StgFx's s16 f1C, f1E, f20 (sign differs: kept raw) */
+                        *(u16 *)((u8 *)fx + 0x1C) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vx;
+                        *(u16 *)((u8 *)fx + 0x1E) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vy - i * 12; /* PS1-layout */
+                        *(u16 *)((u8 *)fx + 0x20) = r->f180[St0a_hopper_puff_points[r->f0B][i]].vz; /* PS1-layout */
                     }
                     r->f0B = (r->f0B + 1) & 3;
                 }
@@ -1538,7 +1537,7 @@ extern u8 St0a_hopper_burst_points[];
  * or 0xA3 (no mask 0x38000000). */
 s32 Stg_actor_shadow_take_hit(StgRec *rec) {
     StgTail348 *sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    u32 hit_word = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word over f35C and f35E */
+    u32 hit_word = sub->hit_flags;
     u32 amount = hit_word & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
     s16 i; /* narrow loop index: s32 changes 69 lines and shrinks the function from 600 to 588 bytes; asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
     StgFx *fx;
@@ -1640,7 +1639,7 @@ void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *
         }
     } else {
         r->prev_anim_id = 0xFF;
-        if (owner_bytes[9] == 5) { /* PS1-layout */
+        if (((StgOwnerRec *)owner_bytes)->f9 == 5) {
             r->f08++;
         }
     }
@@ -1663,7 +1662,7 @@ void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16
         r->f08++;
         break;
     case 1:
-        if (((u8 *)owner_bytes)[9] == 5) { /* PS1-layout: owner byte block +9 */
+        if (((StgOwnerRec *)owner_bytes)->f9 == 5) {
             func_8002FEA4((u8 *)r, 0x80, 0, 0);
         }
         break;

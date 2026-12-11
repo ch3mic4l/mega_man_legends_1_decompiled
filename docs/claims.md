@@ -351,6 +351,13 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-retrotool29 r1: tools/mjs/gate.py, tests/test_mjs_gate.py, tools/reportlint.py, tests/test_reportlint*.py (+ fixtures tests/fixtures/reportlint*), tools/claimslint.py, tests/test_claimslint*.py, docs/commands/*.md, docs/mjs.md (brief staging in gate jobs; interleaved-task attribution in [X1]/claimslint) | released: done; local test: lane tip (orchestrator) |
 | lane3 | m7-retrotool29fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_reportlint.py`, `docs/commands/functions.md` | released |
 | lane3 | m7-retrotool29fix2 r1: `tools/claimslint.py`, `tools/reportlint.py`, `tests/test_claimslint_range.py`, `tests/test_reportlint.py`, `tests/test_mjs_gate.py`, `docs/commands/*.md` | released |
+| lane6 | m7-subrec122 r1: src/ovl/st0a/text.c (MATCHING bodies only), docs/naming/st0a.md (one new section at the end); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec125 r1: src/ovl/st12/text_801070D0.c (MATCHING bodies only), docs/naming/st12.md (one new section at the end), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec128 r1: m7-subrec128 r1 (mml-m7-subrec128-r1), BASE c5db229f725047ce5135f9baa3ba273a544061a7: `docs/claims.md` (own row), `src/ovl/st13/text_80104F90.c` (MATCHING bodies only), `docs/naming/st13.md` (append section); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec132 r1: `docs/claims.md` (own row), `src/ovl/st12/text.c` (MATCHING bodies only), `docs/naming/st12.md` (append section); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec135 r1: src/ovl/shl_09/text.c (MATCHING bodies only), docs/naming/shl_09.md (one new section at its end); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec138 r1: m7-subrec138 r1: src/ovl/st05/text_80110D38.c (MATCHING bodies only), docs/naming/st05.md (one new section at its end); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec148 r1: `src/ovl/st06/text_8011146C.c` (MATCHING bodies only), `docs/naming/st06.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

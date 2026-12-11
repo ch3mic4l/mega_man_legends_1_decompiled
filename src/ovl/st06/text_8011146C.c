@@ -291,8 +291,9 @@ void Stg_fx_spawn_kind5_at_point_b(StgPos *point) {
     }
 }
 
-/* When func_80031518() returns a record: flag = 1, kind = 6, byte 3 = 0x80, the words at +0x08, +0x0C, +0x9C and +0xA0 = 0, the
- * halfword at +0x64 = 0, pos = f180[0] of this record, fix = pos << 16 per axis; func_8001A050(0xE8, &pos of this record). */
+/* When func_80031518() returns a record (a StgRec): flag = 1, kind = 6, byte 3 = 0x80, the words at +0x08 and +0x0C = 0, the
+ * halfword at +0x64 = 0 (kept raw: a u16 store, StgRec's f64 is s16), f9C = fA0 = 0, pos = f180[0] of this record, fix = pos << 16
+ * per axis; func_8001A050(0xE8, &pos of this record). */
 void St06_spawn_kind_6_at_point_0(StgRec *r) {
     u8 *new_rec;
     StgMove *m;
@@ -307,8 +308,8 @@ void St06_spawn_kind_6_at_point_0(StgRec *r) {
         *(u32 *)(new_rec + 0xC) = 0; /* PS1-layout */
         m->pos = *(StgPos *)&r->f180[0];
         *(u16 *)(new_rec + 0x64) = 0; /* PS1-layout */
-        *(u32 *)(new_rec + 0x9C) = 0; /* PS1-layout */
-        *(u32 *)(new_rec + 0xA0) = 0; /* PS1-layout */
+        ((StgRec *)new_rec)->f9C = 0;
+        ((StgRec *)new_rec)->fA0 = 0;
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
@@ -612,13 +613,14 @@ void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
 
 /* Turn the actor toward the player as the scene advances.
  * Place the actor at the phase-3 mark, then start the dialogue cues after
- * it finishes turning. Reset the handler when the scene ends. */
+ * it finishes turning. Reset the handler when the scene ends (scene record f00 == 0); steps 3-5 wait on the scene
+ * record's byte f09 (1, 3, 5). */
 void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
-    u8 *scene = D_800C4C48;
+    SceneRec *scene = (SceneRec *)D_800C4C48;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn;
 
-    if (scene[0] == 0) {
+    if (scene->f00 == 0) {
         actor->f08 = 0xA;
     }
     switch (actor->f08) {
@@ -640,14 +642,14 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         }
         break;
     case 3:
-        if (scene[9] == 1) { /* PS1-layout: scene byte +9 */
+        if (scene->f09 == 1) {
             actor->f56 = ((u16)actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64)) & 0xFFF;
         } else {
             actor->f08 = actor->f08 + 1;
         }
         break;
     case 4:
-        if (scene[9] == 3) { /* PS1-layout: scene byte +9 */
+        if (scene->f09 == 3) {
             actor->pos.x = 0xA0;
             actor->pos.z = -0x12C;
             actor->f56 = 0x700;
@@ -655,7 +657,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
         }
         break;
     case 5:
-        if (scene[9] == 5) { /* PS1-layout: scene byte +9 */
+        if (scene->f09 == 5) {
             actor->f08 = actor->f08 + 1;
         }
         break;
