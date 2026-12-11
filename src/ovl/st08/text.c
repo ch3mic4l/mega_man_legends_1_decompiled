@@ -254,29 +254,37 @@ void Stg_step_area_entry_requests(StgRec *controller) {
 
 extern u8 D_8011297C[];
 
+/* Both entry-request handlers read the flag with lhu and transition with lbu. */
+typedef struct {
+    u16 flag;
+    u8 transition;
+    u8 pad3;
+} St08EntryRequest;
+PS1_LAYOUT(St08EntryRequest, 4);
+
 /* Area 3 of the st08 area tables from D_80112FC8 on. Walks the request rows of D_8011297C (flag halfword, transition byte; 0xFFFF
  * ends) and starts the transition of the first row whose scene flag is set (Scene_start_transition). With none set it starts transition 0x51
  * once (record byte 4). The twin St08_step_entry_requests_or_spawn_kind_33 spawns a kind-0x33 object instead. */
 void St08_step_entry_requests_or_transition_51(StgRec *r) {
-    u8 *p = (u8 *)r;
-    u8 *e;
+    StgRec *p = r;
+    St08EntryRequest *e;
     u16 id; /* narrow: widening it to u32/s32 changes 3 lines and shrinks the function from 172 to 168 bytes */
 
-    e = D_8011297C;
-    id = *(u16 *)e;
+    e = (St08EntryRequest *)D_8011297C;
+    id = e->flag;
     if (id != 0xFFFF) {
         do {
             if (Sce_flag_test(id) != 0) {
-                Scene_start_transition(e[2]);
+                Scene_start_transition(e->transition);
                 return;
             }
-            e += 4;
-            id = *(u16 *)e;
+            e++;
+            id = e->flag;
         } while (id != 0xFFFF);
     }
-    if (p[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
+    if (p->f04 == 0) {
         Scene_start_transition(0x51);
-        p[4] = 0xFF; /* PS1-layout */
+        p->f04 = 0xFF;
     }
 }
 
@@ -286,30 +294,30 @@ u8 *Pool_take_classE0_object(void);
  * class-E0 pool once and initialize a kind-0x33 record when a
  * slot is available. The original narrow flag load is retained. */
 void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
-    u8 *entry_bytes = (u8 *)entry;
-    u8 *row;
+    StgRec *entry_bytes = entry;
+    St08EntryRequest *row;
     u16 flag_id; /* narrow, as in St08_step_entry_requests_or_transition_51 */
-    u8 *actor;
+    StgRec *actor;
 
-    row = D_8011297C;
-    flag_id = *(u16 *)row;
+    row = (St08EntryRequest *)D_8011297C;
+    flag_id = row->flag;
     if (flag_id != 0xFFFF) {
         do {
             if (Sce_flag_test(flag_id) != 0) {
-                Scene_start_transition(row[2]);
+                Scene_start_transition(row->transition);
                 return;
             }
-            row += 4;
-            flag_id = *(u16 *)row;
+            row++;
+            flag_id = row->flag;
         } while (flag_id != 0xFFFF);
     }
-    if (entry_bytes[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
-        actor = Pool_take_classE0_object();
+    if (entry_bytes->f04 == 0) {
+        actor = (StgRec *)Pool_take_classE0_object();
         if (actor != NULL) {
-            actor[0] = 1; /* PS1-layout: first free pool record */
-            actor[2] = 0x33; /* PS1-layout */
+            actor->f00 = 1;
+            actor->f02 = 0x33;
         }
-        entry_bytes[4] = 0xFF; /* PS1-layout */
+        entry_bytes->f04 = 0xFF;
     }
 }
 
