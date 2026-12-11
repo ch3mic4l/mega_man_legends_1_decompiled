@@ -785,7 +785,7 @@ u8 *Pool_take_class20_actor(void);
  * Applies the round's pad mask and disables movement beyond the horizontal limits. */
 void Stg_step_score_round(StgRec *controller) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    u8 *slot;
+    St08Obj *slot;
     s32 frames;
 
     frames = (s32)((u32)D_800C4C54[0] + 1u);
@@ -795,11 +795,11 @@ void Stg_step_score_round(StgRec *controller) {
         return;
     }
     if (frames == (frames / 300) * 300) {
-        slot = Pool_take_class20_actor();
+        slot = (St08Obj *)Pool_take_class20_actor();
         if (slot != NULL) {
-            slot[0] = 1; /* PS1-layout */
-            slot[2] = 8; /* PS1-layout */
-            slot[8] = 2; /* PS1-layout */
+            slot->f0 = 1;
+            slot->f2 = 8;
+            slot->f8 = 2;
         }
     }
     /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
@@ -1060,12 +1060,12 @@ void func_8001F158(void);
 /* State byte f05. 0: Scene_spawn_record(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
 void St08_step_scene_actor_setup(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *obj;
+    StgRec *obj;
 
     switch (r->f05) {
     case 0:
-        obj = Scene_spawn_record(D_80113238);
-        obj[6] &= 0xDF; /* PS1-layout */
+        obj = (StgRec *)Scene_spawn_record(D_80113238);
+        obj->f06 &= 0xDF;
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011324C);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_801132EC);
