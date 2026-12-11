@@ -865,7 +865,13 @@ job on the code-only route (REV's checkout in the MML image, no disc; `-c 2 -m 4
 `mml-codeprep-<rev12>-<hash of REV, tips, command, snapshot, image tag>`, so the same submission again is a key hit on the
 finished job. That job runs the publication guard's tip layout rule (`check_hygiene.py --pre-push`) for REV and the tips,
 builds or reuses the tool closure from the image's tools (scan, objdump/ldd, tar, hash), writes the bundle, archives and
-`code-<DIGEST>/` under `/mjs/runs/mml-codeprep/` and its record `prep/<key>.json`; it submits nothing. The host waits once
+`code-<DIGEST>/` and the closure `code-tools-<SHA>/` into its own per-key folder `/mjs/runs/mml-codeprep/<key>/` with its
+record `record.json` there, and writes nowhere else; it submits nothing. **Farm-safe output (m7-prepfarm1):** the host creates
+that folder empty before `mjs run` and the command names it (`prepare --out /mjs/runs/mml-codeprep/<key>`), because on the farm
+a job may write only the `/mjs/runs/<folder>/<subfolder>` paths its command names, and a missing one would fall back to the
+whole `mml-codeprep` folder (over the 4 GB per-job limit: home only). The closure is per key now; at home an identical
+`tools.tar` another preparation left is hard-linked in its place (sha256 checked), so disk use stays one copy. Format-1
+records (`prep/<key>.json`, shared `code-*` folders) are never read: the format is part of the key. The host waits once
 (`mjs wait ID --timeout 3600`), reads only that record, the few-hundred-byte SHA256SUMS and file names and sizes
 (`portable_code.collect`), and submits the portable job with those three inputs. A failed or unfinished preparation job, a
 missing record or a missing or mismatched artifact prints `MJS GAP: portable code preparation ...` and exits 2 with nothing
