@@ -971,3 +971,29 @@ Kept raw (30 remaining `PS1-layout` lines):
 - `Stg_spawn_lake_encounter_actor`: the four byte stores `((u8 *)rec)[0xC]` / `((u8 *)rec)[0xD]` (from `u8 StgSpawnEnt.f4/f5` and the `u8` arrays `St0b_encounter_kind_32_bytes_0C/0D`) stay raw: `StgRec.f0C`/`f0D` are `s8`, and a store whose destination field differs in signedness from the `u8` source stays raw even when the bytes match; signed `lb` readers elsewhere do not authorize it (m7-subrec82 r1 review #1, restored by m7-subrec82fix1 r1, 4 lines).
 - `Stg_spawn_lake_encounter_actor`: `spawn_entry` comment (`lhu`, 1 reader) and `*(u32 *)((u8 *)rec + 0x308)` (`sw` over `u16 f308`/`f30A`, 2 lines).
 - `D_80098934` display-buffer comment (1 line) and `Stg_stage_start_setup_cue_script` `p += 0x14` owner-extent stride passed to `Scene_spawn_record` (1 line).
+
+## m7-subrec201 r1: remaining tagged groups in `text_80101270.c` (2026-12-11)
+
+Third-pass survey of the 193 remaining `PS1-layout` lines; no new type, field,
+name or body edit accepted. The subrec55fix1 correction above applies: the raw
+`ScaleMatrix` argument is a protected owner extent, not a typed conversion.
+
+The untouched functions and then the earlier carried groups were inspected in
+file order through `Stg_spark_groups_step_by_health`. The residual classes are
+existing typed-view casts and explanatory comments; protected FAKEMATCH bodies
+and codegen forms; owner extents passed to callees; unsigned halfword accesses
+against signed existing fields; cross-overlay descriptor bytes; and groups
+without two distinct reader functions. In particular, the two row-table
+allocators supply stores, not two readers of their entry fields. The final
+spark-group updater reads the counter bytes, but repeated reads in that one
+function do not establish a second reader. No class20 record is treated as a
+`StgRec` merely because both records start with familiar header bytes.
+
+The +0x350 wait counters remain raw (`lhu` versus signed `StgRec.f350`), as do
+the +0x180 position-halfword reads, +0x38A unsigned damage accumulator,
++0x435..+0x43A spawn-burst state, turret entry clears and unbounded indices,
+protected +0x362 tail test, +0x354 position view, transform rotation/matrix
+views, per-part damage clears, and `D_8009884C` descriptors. Shared-header
+candidates and all callee owner extents are carried within this task's stated
+exclusions. Counts and opcode evidence are recorded in the task report; this
+survey does not establish that broader cross-file typing work is exhausted.

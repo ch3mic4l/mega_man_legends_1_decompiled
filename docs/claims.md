@@ -394,7 +394,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec188 r1: m7-subrec188 r1: src/ovl/st06/text.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec188 section) | live |
 | farmhits | m7-subrec193 r1: m7-subrec193 r1: src/ovl/st1e/text_80102AFC.c; src/ovl/st16/text_80100C84.c; src/ovl/st16/text.c; src/ovl/st10/text_8010EB64.c; src/ovl/st0a/text_80113D90.c; src/ovl/st06/text_8010D2E8.c; src/ovl/shl_07/text.c (MATCHING bodies only); docs/naming/shl_07.md; docs/naming/st06.md; docs/naming/st0a.md; docs/naming/st10.md; docs/naming/st16.md; docs/naming/st1e.md (append m7-subrec193-r1 sections only) | live |
 | farmhits | m7-subrec196 r1: src/ovl/st09/text_8010A13C.c docs/naming/st09.md | live |
-| farmhits | m7-subrec201 r1: m7-subrec201 r1 (mml-m7-subrec201-r1): `docs/claims.md` (own row), `src/ovl/st0b/text_80101270.c` (MATCHING bodies only), `docs/naming/st0b.md` (one section appended); local test: lane tip (orchestrator) | live |
+| farmhits | m7-subrec201 r1: m7-subrec201 r1 (mml-m7-subrec201-r1): `docs/claims.md` (own row), `src/ovl/st0b/text_80101270.c` (MATCHING bodies only), `docs/naming/st0b.md` (one section appended); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
