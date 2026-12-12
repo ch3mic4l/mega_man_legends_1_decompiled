@@ -8,12 +8,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def briefs(tmp_path):
+def briefs(tmp_path, lane=None):
     team = tmp_path / "team"
     obl = tmp_path / "obl.md"
     obl.write_text("Obligations.")
     spec = tmp_path / "spec.py"
-    spec.write_text("brief('demo', None, 'T', 'Do.', 'pytest', 'Look.', False)\n")
+    spec.write_text(f"brief('demo', {lane!r}, 'T', 'Do.', 'pytest', 'Look.', False)\n")
     r = subprocess.run([sys.executable, str(ROOT / "tools/orch/mkbrief.py"), str(spec), "--team-dir", str(team), "--obligations", str(obl)],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
@@ -33,3 +33,10 @@ def test_review_brief_lint_in_the_pane_or_the_dispatchers_job(tmp_path):
     _, review = briefs(tmp_path)
     assert "tools/reportlint.py REPORT --brief BRIEF --tree TREE` in the pane" in review
     assert "read the job your prompt names" in review
+
+
+def test_lane9_brief_names_the_pane_model_and_worktree(tmp_path):
+    task, review = briefs(tmp_path, "lane9")
+    assert "**mml-coder9** (Codex GPT-6.3 Astra medium)" in task
+    assert "in `~/MML1-lane9` on branch `lane9`" in task
+    assert "~/MML1-lane9" in review

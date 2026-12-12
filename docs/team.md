@@ -17,7 +17,9 @@ handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest:
   model waits), not lanes.
 - **Coders (worktree, branch).** mml-coder (`~/MML1-farmhits`, `farmhits`, lane `lane1`), mml-coder2 (`~/MML1-decomp`, `decomp`), mml-coder3
   (`~/MML1-lane3`, `lane3`), mml-coder4 (`~/MML1-lane4`, `lane4`, in the "MML Lane 5" tab), mml-coder5 (`~/MML1-swfix`, `swfix`, tab "MML Lane 5")
-  and mml-coder6 (`~/MML1-lane6`, `lane6`, tab "MML Lane 6", with its reviewer mml-reviewer6 beside it). Each pane's model and `enabled` for
+  and mml-coder6 (`~/MML1-lane6`, `lane6`, tab "MML Lane 6", with its reviewer mml-reviewer6 beside it).
+  Lanes 7–9 (updated 2026-12-11) start by hand. Their panes are mml-coder7 (`~/MML1-lane7`, `lane7`), mml-coder8 (`~/MML1-lane8`, `lane8`) and mml-coder9 (`~/MML1-lane9`, `lane9`,
+  tab "MML Lane 9"). `team.sh` does not start lanes 7–9. Each pane's model and `enabled` for
   today are in the untracked overlays `~/MML1/config/local/servbot.local.yaml` and `config/local/team-profiles.local.yaml` (gitignored,
   m7-cfgsplit1): the tracked `config/servbot.yaml` and `config/team-profiles.yaml` hold the schema and defaults and name their overlay with
   `overlay:`; Servbot, `tools/team_profile.py` and `tools/flowreport.py` lay it on top (mappings merge key by key, other values replace; a
