@@ -51,7 +51,7 @@ def reserve(base, key):
         return key
 
 
-def active_names():
+def active_names(automatic=False):
     jobs = json.loads(subprocess.check_output(["mjs", "ls", "--json"], timeout=30))
     if not isinstance(jobs, list):
         raise ValueError("missing MJS inventory")
@@ -59,6 +59,8 @@ def active_names():
     for job in jobs:
         if job.get("active") is False and job["state"] in ("done", "failed", "cancelled", "lost"):
             continue
+        if automatic and (job.get("key") or "").startswith("mml-runprune-auto-"):
+            return None
         # The public CLI currently omits inputs. Read just this job's paths from
         # the same scheduler, read-only. A missing record/schema stops the submit.
         if "inputs" not in job:
@@ -131,6 +133,9 @@ def plan(base, permute, active, tips, cutoff):
                 if parent == permute:
                     if not harvested(p):
                         continue
+                elif KEY.fullmatch(n) and not any(f[0] == p / "record.json" for f in files):
+                    # A reservation can outlive a failed prep. Only age and active names apply.
+                    pass
                 elif KEY.fullmatch(n) or CODE.fullmatch(n):
                     record = read(p / ("record.json" if KEY.fullmatch(n) else "manifest.json"))
                     rev = record["rev"]
@@ -166,16 +171,22 @@ def plan(base, permute, active, tips, cutoff):
     return {p: files for p, files in candidates.items() if p not in keep}
 
 
+def require_fresh(when):
+    if time.time() - when > 1800:
+        raise ValueError("expired scheduler snapshot")
+
+
 def prune(base, permute, active, tips, when, days=2, apply=False):
     if days < 1 or not tips or not all(REV.fullmatch(t) for t in tips):
         raise ValueError("need positive age and open tips")
+    if apply:
+        require_fresh(when)
     chosen = plan(base, permute, active, tips, int((when - days * DAY) * 1e9))
     links, sizes = Counter(), {}
     for path, files in chosen.items():
         if apply:
             with lock(base):
-                if time.time() - when > 1800:
-                    raise ValueError("expired scheduler snapshot")
+                require_fresh(when)
                 if not path.exists() or list(inventory(path)) != files:
                     print("keep changed", path)
                     continue
@@ -210,12 +221,17 @@ def submit(days, apply, automatic=False):
         raise ValueError("use the committed runprune client")
     when = int(time.time())
     tips = git("for-each-ref", "--format=%(objectname)", "refs/heads").splitlines()
-    payload = json.dumps([active_names(), tips, when, days, apply])
-    key = "mml-runprune-" + (str(when // DAY) if automatic else rev + "-" + uuid.uuid4().hex)
+    active = active_names(automatic)
+    if active is None:
+        return  # An automatic job is already queued or running.
+    payload = json.dumps([active, tips, when, days, apply])
+    # A retry has a fresh snapshot, so it cannot reuse the failed job's key.
+    key = "mml-runprune-" + ("auto" if automatic else rev) + "-" + uuid.uuid4().hex
+    priority = ["--priority", "60"] if automatic else []
     # Nonportable shared-storage worker. No disc, checkout, scheduler client or copied inputs.
     import run
     subprocess.run(["mjs", "run", "--image", run.image_tag(), "-d", "-c", "1", "-m", "1G", "-t", "15m", "-n", "mml-runprune",
-                    "--key", key, "--", "python3", "-c", source, payload], check=True, timeout=60,
+                    *priority, "--key", key, "--", "python3", "-c", source, payload], check=True, timeout=60,
                    stdout=sys.stderr if automatic else None)
 
 
@@ -225,15 +241,18 @@ def automatic():
         with lock(PREP_BASE):
             if time.time() - marker.stat().st_mtime >= DAY:
                 submit(2, True, automatic=True)
-                marker.touch()
+
+
+def worker(args):
+    active, tips, when, days, apply = args
+    prune(PREP_BASE, PERMUTE, active, tips, when, days, apply)
+    if apply:
+        (PREP_BASE / ".runprune-enabled").touch()
 
 
 if __name__ == "__main__":
     if sys.argv[0] == "-c":
-        args = json.loads(sys.argv[1])
-        prune(PREP_BASE, PERMUTE, *args)
-        if args[-1]:
-            (PREP_BASE / ".runprune-enabled").touch()
+        worker(json.loads(sys.argv[1]))
     else:
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--days", type=int, default=2)
