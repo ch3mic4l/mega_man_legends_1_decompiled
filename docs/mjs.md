@@ -920,8 +920,13 @@ that folder empty before `mjs run` and the command names it (`prepare --out /mjs
 a job may write only the `/mjs/runs/<folder>/<subfolder>` paths its command names, and a missing one would fall back to the
 whole `mml-codeprep` folder (over the 4 GB per-job limit: home only). At home a layer another key folder already holds (same
 fingerprint, its recorded sources unchanged) is hard-linked into this key's folder, not rebuilt or re-hashed, so disk use stays
-one copy per layer. Older records (format 1 `prep/<key>.json`, format 2 with one `code-tools-<SHA>/tools.tar`) are never read:
-the format is part of the key. The host waits once (`mjs wait ID --timeout 3600`), reads only that record, the
+one copy per layer (the index records each source's size, mtime and executable bit, the bit the tar's member mode follows: a
+permission-only change is a rebuild; index format 2, m7-toollayers1fix1; a format-1 index record is never reused). Prep
+records: format 1 (`prep/<key>.json`) is unsupported and never read. Format 2 (one `code-tools-<SHA>/tools.tar`), which a
+revision from before m7-toollayers1 writes when its own committed `prepare` runs in the job, is still accepted by
+`portable_code.collect()` (`collect_format2()`), so older revisions can still be prepared and submitted: its job keeps that
+revision's original argv form, the tools folder's name in the layer-set slot (`argv_slot`). The format is part of the key,
+so a format change is always a new preparation job. The host waits once (`mjs wait ID --timeout 3600`), reads only that record, the
 few-hundred-byte SHA256SUMS and layers.txt and file names and sizes (`portable_code.collect`: each listed layer must be a plain
 folder holding only `layer.tar` of the recorded size), and submits the portable job with those inputs plus REV's reviewer verdicts (above). A failed or unfinished
 preparation job, a missing record or a missing or mismatched artifact prints `MJS GAP: portable code preparation ...` and
