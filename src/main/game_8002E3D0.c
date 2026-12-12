@@ -1320,15 +1320,16 @@ void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_ou
  * Store velocity at record +0x44 and step count at target +0xCA. Clear the
  * record's +0x4C and +0x50 halfwords and copy lead to +0x4E. */
 void Math_aim_at_target_with_lead(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
+    StgEffectMotionRec *motion = (StgEffectMotionRec *)obj;
     s16 speed = speed_;
     /* Keep the halfword copies of the word arguments. Widening speed, cap
      * or lead alone changes 5, 3 or 7 linked lines and 120 B to 112 B each. */
     s16 cap = cap_;
     s16 lead = lead_;
     Math_compute_launch_velocity((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xC4) /* PS1-layout */, (s16 *)(obj + 0x44) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xCA) /* PS1-layout */, speed, cap, lead);
-    *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
-    *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
-    *(s16 *)(obj + 0x4E) = lead; /* PS1-layout */
+    motion->f50 = 0;
+    motion->f4C = 0;
+    motion->accel_y = lead;
 }
 
 /* Computes 8.8 launch velocity and a step count between two halfword positions for Math_aim_at_target_with_lead.
@@ -1423,31 +1424,32 @@ s16 Math_compute_launch_pitch(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravit
  * A zero distance clears both outputs. A nonzero distance requires a nonzero speed.
  * The three other movement halfwords are cleared in either case. */
 void Effect_set_velocity_toward_point(u8 *effect, StgPos *target, s32 speed) {
+    StgEffectMotionRec *motion = (StgEffectMotionRec *)effect;
     VECTOR delta;
     VECTOR velocity;
     s32 distance;
 
-    delta.vx = target->x - *(s16 *)(effect + 0x14); /* PS1-layout */
-    delta.vy = target->y - *(s16 *)(effect + 0x16); /* PS1-layout */
-    delta.vz = target->z - *(s16 *)(effect + 0x18); /* PS1-layout */
+    delta.vx = target->x - motion->pos.x;
+    delta.vy = target->y - motion->pos.y;
+    delta.vz = target->z - motion->pos.z;
     distance = SquareRoot0(delta.vx * delta.vx + delta.vy * delta.vy + delta.vz * delta.vz); /* Caching x/y/z alone changes 14/17/15 lines, 484 B to 488/492/492 B. */
     if (distance != 0) {
         velocity.vx = (s32)((u32)((s16)speed * delta.vx) << 8) / distance;
         velocity.vy = (s32)((u32)((s16)speed * delta.vy) << 8) / distance;
         velocity.vz = (s32)((u32)((s16)speed * delta.vz) << 8) / distance;
-        *(s16 *)(effect + 0x44) = velocity.vx; /* PS1-layout */
-        *(s16 *)(effect + 0x46) = velocity.vy; /* PS1-layout */
-        *(s16 *)(effect + 0x48) = velocity.vz; /* PS1-layout */
-        *(s16 *)(effect + 0x4A) = distance / (s16)speed; /* PS1-layout */
+        motion->vel_x = velocity.vx;
+        motion->vel_y = velocity.vy;
+        motion->vel_z = velocity.vz;
+        motion->f4A = distance / (s16)speed;
     } else {
-        *(s16 *)(effect + 0x44) = 0; /* PS1-layout */
-        *(s16 *)(effect + 0x46) = 0; /* PS1-layout */
-        *(s16 *)(effect + 0x48) = 0; /* PS1-layout */
-        *(s16 *)(effect + 0x4A) = 0; /* PS1-layout */
+        motion->vel_x = 0;
+        motion->vel_y = 0;
+        motion->vel_z = 0;
+        motion->f4A = 0;
     }
-    *(s16 *)(effect + 0x4C) = 0; /* PS1-layout */
-    *(s16 *)(effect + 0x4E) = 0; /* PS1-layout */
-    *(s16 *)(effect + 0x50) = 0; /* PS1-layout */
+    motion->f4C = 0;
+    motion->accel_y = 0;
+    motion->f50 = 0;
 }
 
 /* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: Bearing_between_svec's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
