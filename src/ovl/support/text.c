@@ -865,7 +865,7 @@ void Support_roll_enhance_weapon_cursor(void) {
             if (D_800C0C2A & 0x4008) {
                 Moji_stop_slot(0);
                 position = PS1_RAM_REF(u32, Support_menu_selection);
-                Moji_set_price(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[Support_weapon_list_weapon_ids[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
+                Moji_set_price(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + ((SupBytes8 *)D_800B56A4)[Support_weapon_list_weapon_ids[position]].b[0] * 2) * 10); /* PS1-layout: the row of the table D_8008D8EC by position, the byte picked by the weapon's row of D_800B56A4, in halfwords */
                 func_8005382C(0, SUPPORT_TEXT, 0x99);
                 Support_model_b_anim_request = 8;
                 Support_list_answer = 1;
@@ -1621,7 +1621,7 @@ void Support_roll_enhance_weapon(void) {
         }
         goto start_text;
     case 8:
-        D_800B56A4[(Support_weapon_list_weapon_ids[Support_menu_selection] << 3) + Support_enhance_column] += 1; /* PS1-layout: eight-byte rows */
+        ((SupBytes8 *)D_800B56A4)[Support_weapon_list_weapon_ids[Support_menu_selection]].b[Support_enhance_column] += 1; /* the weapon's eight-byte row */
         Game_zenny_add(-Support_enhance_purchase_price, 0, 0);
         Support_weapon_list_frame_2();
         Player_refill_selected_weapon();
