@@ -391,6 +391,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | farmhits | m7-retrotool30 r1: m7-retrotool30 r1: tools/reportaudit.py, tools/reportlint.py, tests/test_reportlint*.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
+| decomp | m7-subrec215 r1: m7-subrec215 r1: src/main/game_800358F0.c (MATCHING bodies only); docs/naming/main-80010000.md (new m7-subrec215 section only); docs/claims.md (own row) | released |
+| decomp | m7-ftcodesnap1 r1: tools/pc/functest_mjs.py, tools/permute_farm.py, tools/mjs/codesnap.py, tests/test_functest_portable.py, tests/test_permute_portable.py, tests/test_codesnap.py, tests/test_mjs_wire.py, docs/mjs.md (function-test build and permuter preparation snapshot paragraphs only) | released |
 
 ## Coordination point: `game_80037534.c`
 
