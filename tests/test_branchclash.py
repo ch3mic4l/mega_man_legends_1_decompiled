@@ -7,6 +7,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import branchclash  # noqa: E402
 
 
+def test_portable_branch_roster():
+    assert set(branchclash.OPEN_BRANCHES) == {
+        "farmhits", "decomp", "lane3", "lane4", "swfix", "lane6", "lane7", "lane8", "lane9",
+    }
+
+
 def run(repo, *args):
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
 

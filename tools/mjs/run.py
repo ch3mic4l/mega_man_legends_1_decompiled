@@ -392,8 +392,20 @@ def code_portable_finish(pending):
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
     entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
+    # The prep clone cannot see .team. Publish only REV's reviews alongside the completed prep, never inside its bundle.
+    extra = []
+    try:
+        manifest, missing = verdicts.publish_rev(sha, ROOT, portable_dir=staged.parent)
+        for review in missing:
+            print('mjs-submit: verdict file missing locally, not published: ' + review, file=sys.stderr)
+        if manifest:
+            # The portable entry runs CMD from code-work/repo, two levels below the copied inputs (also on older REVs).
+            relative = Path('../..') / manifest.relative_to(staged.parent)
+            extra = ['--input', str(manifest.parent.parent), '-e', f'MML_VERDICTS={relative}']
+    except (OSError, ValueError, verdicts.VerdictError) as error:
+        print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), '--input', str(tools), '--input', str(folder),
-            '--', *entry]
+            *extra, '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
           f'tools={tools.name} inputs={rec["staged_size"] + rec["tools_size"]} bytes + snapshot', flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)

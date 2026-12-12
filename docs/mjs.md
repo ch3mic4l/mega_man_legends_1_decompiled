@@ -82,7 +82,7 @@ pass the pre-push guard's tip-layout rules before it can become a job's tip. A c
 mirror goes through a normal push, including the project's full pre-push hygiene check for new history.
 The portable code half's preparation submit (`run.py --code-portable`, `prep_submit`) is the one exception
 to the host-side tip-layout check: it publishes with `audit=False`, and its keyed preparation job runs the
-same rule for REV and every tip (`portable_code.stage` -> `check_layout`) before anything is staged, so the
+same rule for REV and every independent tip (`portable_code.stage` -> `check_layout`) before anything is staged, so the
 submitting host only publishes and submits (m7-gatefarm2fix2). A missing commit is still a real push with
 its pre-push hook.
 
@@ -101,6 +101,11 @@ the object's hash against its address. The rule is unchanged: a file missing
 on the submitting host is left out and the job fails as a local run would.
 No other `.team/` file (but the task briefs gate jobs stage: "Gate jobs"), game data or asm is published. Entries are never
 deleted; a changed verdict file gets a new object.
+
+For `--code-portable`, the host writes a separate `verdicts-<manifest hash>/` input under the completed
+prep key. Only regular, non-symlink `*-review.md` files named by REV under `/home/chris/MML1/.team/` travel.
+`MML_VERDICTS` points from the command's working directory (`code-work/repo`) to that copied manifest
+under `../../verdicts-<hash>/manifests/`. The same reader checks both hashes without access to the shared store.
 
 ## Servbot snapshot
 
@@ -889,7 +894,7 @@ abbreviations) are refused before publication; raw `--input` is refused on
 the generic and source-kind routes; the binary batch adapter fixes its one executable input itself. New kinds require an input/tool audit and boundary tests.
 
 **Gate code halves (m7-gatefarm2).** `run.py REV --code-portable [--code-ref SHA]... -c -m -t --key -- CMD` (what
-`gate.py` submits for a code half, tip/final and the commit gate's code-only job) is a real `--portable` job with three
+`gate.py` submits for a code half, tip/final and the commit gate's code-only job) is a real `--portable` job with three core
 `--input`s and nothing else (`tools/mjs/portable_code.py`): `code-<DIGEST>/` (REV's `portable_code_entry.{sh,py}`, a
 manifest, a `git bundle` of REV and the `--code-ref` tips, one `git archive` tar per pinned submodule; DIGEST hashes its
 SHA256SUMS), the cached tool closure `code-tools-<SHA>/tools.tar` (Python 3.14 with the venv's packages, ninja, make, git,
@@ -898,7 +903,11 @@ compilers `bin/gcc-*/` only; every ELF needs at most glibc 2.39) and the verifie
 MJS job (m7-gatefarm2fix1):** run.py publishes REV and the tips to the job mirror and submits ONE `portable_code.py prepare`
 job on the code-only route (REV's checkout in the MML image, no disc; `-c 2 -m 4G -t 30m`), keyed
 `mml-codeprep-<rev12>-<hash of REV, tips, command, snapshot, image tag>`, so the same submission again is a key hit on the
-finished job. That job runs the publication guard's tip layout rule (`check_hygiene.py --pre-push`) for REV and the tips,
+finished job. That job runs the publication guard's tip layout rule (`check_hygiene.py --pre-push`) for REV and the
+independent tips (`git merge-base --independent`). Comparison refs reachable from another bundled commit are history,
+still present for branchclash even when their old tree layout would fail today. REV always gets checked, including
+when it is an ancestor itself. Branchclash lists the nine stable coder branches, excluding transient batch and tip trees.
+The job then
 builds or reuses the tool closure from the image's tools (scan, objdump/ldd, tar, hash), writes the bundle, archives and
 `code-<DIGEST>/` and the closure `code-tools-<SHA>/` into its own per-key folder `/mjs/runs/mml-codeprep/<key>/` with its
 record `record.json` there, and writes nowhere else; it submits nothing. **Farm-safe output (m7-prepfarm1):** the host creates
@@ -908,7 +917,7 @@ whole `mml-codeprep` folder (over the 4 GB per-job limit: home only). The closur
 `tools.tar` another preparation left is hard-linked in its place (sha256 checked), so disk use stays one copy. Format-1
 records (`prep/<key>.json`, shared `code-*` folders) are never read: the format is part of the key. The host waits once
 (`mjs wait ID --timeout 3600`), reads only that record, the few-hundred-byte SHA256SUMS and file names and sizes
-(`portable_code.collect`), and submits the portable job with those three inputs. A failed or unfinished preparation job, a
+(`portable_code.collect`), and submits the portable job with those inputs plus REV's reviewer verdicts (above). A failed or unfinished preparation job, a
 missing record or a missing or mismatched artifact prints `MJS GAP: portable code preparation ...` and exits 2 with nothing
 submitted (rerunning the same submission reuses the job by its key; a failed key needs a new revision). The host never stages,
 scans or checks. The job argv names only those base names. Disc-free: the bundle
