@@ -411,7 +411,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec162 r1: src/ovl/st06/text_80106618.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec162 section) | released |
 | decomp | m7-subrec162fix1 r1: src/ovl/st06/text_80106618.c (Stg_city_hall_step_scene_player scene view only); docs/naming/st06.md (m7-subrec162 section only) | released |
 | farmhits | m7-subrec167 r1: src/ovl/shl_06/text.c (MATCHING bodies only); docs/naming/shl_06.md (m7-subrec167 r1 append) | released |
-| lane6 | m7-subrec200 r1: m7-subrec200 r1 (mml-m7-subrec200-r1, st03 sub-record typing, third pass, 2026-12-12, BASE `8615ba2446`): `docs/claims.md` (own row), `src/ovl/st03/text_8010EC54.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end for new types/fields); file-local types only; local test: lane tip (orchestrator) | live |
+| lane6 | m7-subrec200 r1: m7-subrec200 r1 (mml-m7-subrec200-r1, st03 sub-record typing, third pass, 2026-12-12, BASE `8615ba2446`): `docs/claims.md` (own row), `src/ovl/st03/text_8010EC54.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end for new types/fields); file-local types only; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
