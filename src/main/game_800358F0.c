@@ -290,17 +290,30 @@ u8 *func_80036294(s32 object_id) {
     return 0;
 }
 
+/* Control bytes read by Chase_step_toward_player_with_yaw and
+ * Chase_step_toward_object (lbu at +6, +7 and +0xE in both).
+ * The remaining bytes retain their raw owner accesses. */
+typedef struct {
+    u8 pad00[6];
+    u8 kind;
+    u8 state;
+    u8 pad08[6];
+    u8 timer;
+    u8 pad0F;
+} ChaseControl;
+PS1_LAYOUT(ChaseControl, 0x10);
+
 /* Resets the chase record so the next update starts from the actor's position. */
 void Chase_reset(u8 *chase) {
-    chase[7] = 0; /* PS1-layout */
+    ((ChaseControl *)chase)->state = 0;
 }
 
 /* Sets the chase kind and stores the height offset in units of 16.
  * Clearing the state lets the first update initialize the chase position. */
 void Chase_init(u8 *chase, u8 kind, u32 height_offset) {
-    chase[6] = kind; /* PS1-layout */
+    ((ChaseControl *)chase)->kind = kind;
     chase[0xF] = height_offset >> 4; /* PS1-layout */
-    chase[7] = 0; /* PS1-layout */
+    ((ChaseControl *)chase)->state = 0;
 }
 
 /* Steps the chase record using the actor's current yaw. */
