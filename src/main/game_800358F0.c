@@ -618,7 +618,7 @@ s32 Chase_step_toward_object(u8 *chase) {
     SVECTOR step, dir, object_pos; /* step: the steered velocity, then the move (first the nines vector Math_test_horizontal_view takes); dir: the camera point, the normalised direction, then the half-step point */
     VECTOR delta;
 
-    object_id = chase[6]; /* PS1-layout */
+    object_id = ((ChaseControl *)chase)->kind;
     if (object_id == 0) {
         return 0;
     }
@@ -631,7 +631,7 @@ s32 Chase_step_toward_object(u8 *chase) {
         goto free_all;
     }
     /* PS1-layout: the record's raw byte offsets */
-    switch (chase[7]) { /* PS1-layout: the state byte */
+    switch (((ChaseControl *)chase)->state) {
     case 0:
     default:
         step.vz = 9;
@@ -646,7 +646,7 @@ s32 Chase_step_toward_object(u8 *chase) {
         if ((obj[6] & 0x80) == 0 && obj[1] < 0x60) {
             return 0;
         }
-        chase[7] = 1; /* PS1-layout */
+        ((ChaseControl *)chase)->state = 1;
         BX(0) = player->pos.x;
         BX(2) = player->pos.y - 0x64;
         BX(4) = player->pos.z;
@@ -654,12 +654,12 @@ s32 Chase_step_toward_object(u8 *chase) {
             BX(8) = OBJ_POS(0) - BX(0);
             BX(0xA) = OBJ_POS(2) - BX(2);
             BX(0xC) = OBJ_POS(4) - BX(4);
-            chase[0xE] = 0x32; /* PS1-layout */
+            ((ChaseControl *)chase)->timer = 0x32;
         } else {
             BX(0xA) = -0x1000;
             BX(8) = 0;
             BX(0xC) = 0;
-            chase[0xE] = 0xF; /* PS1-layout */
+            ((ChaseControl *)chase)->timer = 0xF;
         }
         return 0;
     case 1:
@@ -702,12 +702,12 @@ s32 Chase_step_toward_object(u8 *chase) {
     if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
-    chase[0xE]--; /* PS1-layout */
-    if (chase[0xE] == 0) { /* PS1-layout */
+    ((ChaseControl *)chase)->timer--;
+    if (((ChaseControl *)chase)->timer == 0) {
     free_all:
-        chase[7] = 0; /* PS1-layout */
+        ((ChaseControl *)chase)->state = 0;
     free_id:
-        chase[6] = 0; /* PS1-layout */
+        ((ChaseControl *)chase)->kind = 0;
         Nearobj_list_count--;
         return 0;
     }
@@ -717,8 +717,8 @@ s32 Chase_step_toward_object(u8 *chase) {
             s32 remaining;
             u32 flags;
 
-            chase[7] = 0; /* PS1-layout */
-            chase[6] = 0; /* PS1-layout */
+            ((ChaseControl *)chase)->state = 0;
+            ((ChaseControl *)chase)->kind = 0;
             remaining = Nearobj_list_count;
             flags = flag_words[1]; /* both loads come before the counter's store (flag_words + 4 can be the counter) */
             PS1_ORDER();  /* the host compiler would move the load of flag_words[1] below the store: it takes flag_words for no alias of the named counter */
