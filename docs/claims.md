@@ -408,6 +408,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections); tools/permute_sweep.py | released |
 | lane8 | m7-prepprune1fix1 r1: tools/mjs/runprune.py, tests/test_runprune.py | live |
 | lane8 | m7-prepprune1fix1 r1: tools/mjs/runprune.py, tests/test_runprune.py | released |
+| lane8 | m7-prepprune1fix1 r1: tools/mjs/runprune.py, tests/test_runprune.py | live |
 
 ## Coordination point: `game_80037534.c`
 
