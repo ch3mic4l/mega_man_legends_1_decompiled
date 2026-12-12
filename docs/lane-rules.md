@@ -129,7 +129,7 @@ there for big runs; delete it at the end and say so in the report.
 - [C21] Never target a farm host.
 - [C35] **Whole suites through the split targets** (m7-homeshrink1): a whole `make pc-test`, `pc-test-quick` or `pc-san-test` runs as
   `make pc-test-mjs` / `pc-test-quick-mjs` / `pc-san-test-mjs` on a clean committed HEAD, started so the task parks:
-  `servbot job launch --kind local --task ID -- make pc-test-quick-mjs`, then `servbot park ID --job jN` ([C28]); never as a raw
+  `servbot job launch --kind local --task ID --cwd "$PWD" -- make pc-test-quick-mjs` (from your worktree: without `--cwd` it runs in `~/MML1`), then `servbot park ID --job jN` ([C28]); never as a raw
   `run.py --home-only -- bash -c 'make ... pc-test ...'` job. Where the split route cannot run (no code-only snapshot, not the clean
   HEAD) the target falls back to one home job by itself and its `mjstest: route: home (...)` line says why: take that run as it is.
   Cite the job IDs and the last `mjstest SHA: ...` line (`docs/mjs.md`, "Phase 4 adapters").
