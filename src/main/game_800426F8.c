@@ -33,8 +33,8 @@ extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp
  * Row 0 also applies recoil and eases the movement back to zero.
  * PS1-layout: player record fields are addressed by their byte offsets. */
 void Weapon_step_special_attack(u8 *actor) {
-    s32 phase = *(s8 *)(actor + 0x178); /* PS1-layout */
-    s32 weapon_row = *(s8 *)(actor + 0x170); /* PS1-layout */
+    s32 phase = ((PL_WORK *)actor)->f178;
+    s32 weapon_row = ((PL_WORK *)actor)->f170;
     /* Keep the held-input halfword narrow. An s32 or u32 local differs by one instruction. */
     u16 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
     s32 animation;
@@ -75,7 +75,7 @@ void Weapon_step_special_attack(u8 *actor) {
 case3:
         if (actor[0x100] == D_80089A86[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 1; /* PS1-layout */
-        } else if ((*(u16 *)(actor + 0x13C) & held_buttons) && (actor[0x175] & 3) == 3) { /* PS1-layout */
+        } else if ((((PL_WORK *)actor)->f13C & held_buttons) && (actor[0x175] & 3) == 3) { /* PS1-layout */
             actor[0x174] = 0; /* PS1-layout */
             actor[0x177] = 2; /* PS1-layout */
         }
@@ -114,8 +114,8 @@ case3:
  * Eases that movement to zero and clears the request at animation end. */
 void Weapon_step_special_recoil(u8 *actor) {
     /* PS1-layout: phase +0x178, weapon_row +0x170, animation +0x100, +0x103, flags +0x174, +0x177, speed +0x44 */
-    s32 phase = *(s8 *)(actor + 0x178);
-    s32 weapon_row = *(s8 *)(actor + 0x170);
+    s32 phase = ((PL_WORK *)actor)->f178;
+    s32 weapon_row = ((PL_WORK *)actor)->f170;
     s32 recoil_speed;
 
     switch (phase) {
