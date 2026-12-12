@@ -370,7 +370,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec206 r1: m7-subrec206 r1 (mml-m7-subrec206-r1, 2026-12-11, BASE c6049e7f36): `docs/claims.md` (own row), `src/ovl/st1d/text_8010F180.c` (MATCHING bodies only), `docs/naming/st1d.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec117 r1: src/ovl/st08/text_801105AC.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec117 r1 section) | released |
 | lane4 | m7-subrec208 r1: src/ovl/support/text.c (MATCHING bodies only), docs/naming/support.md (new section at end) | live |
-| lane4 | m7-subrec213 r1: docs/claims.md (own row), src/main/game_8001DDE4.c (MATCHING bodies only), docs/naming/main-80010000.md (one new section at its end for new types/fields); local test: lane tip (orchestrator) | live |
+| lane4 | m7-subrec213 r1: docs/claims.md (own row), src/main/game_8001DDE4.c (MATCHING bodies only), docs/naming/main-80010000.md (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
