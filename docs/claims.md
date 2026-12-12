@@ -389,6 +389,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec157 r1: m7-subrec157 r1 (mml-m7-subrec157-r1): src/ovl/st12/text_801018E8.c (MATCHING bodies only); docs/naming/st12.md (append section only); docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec162 r1: src/ovl/st06/text_80106618.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec162 section) | released |
 | decomp | m7-subrec162fix1 r1: src/ovl/st06/text_80106618.c (Stg_city_hall_step_scene_player scene view only); docs/naming/st06.md (m7-subrec162 section only) | released |
+| decomp | m7-subrec169 r1: src/ovl/st06/text_8010C698.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec169 section) | released |
 | farmhits | m7-subrec167 r1: src/ovl/shl_06/text.c (MATCHING bodies only); docs/naming/shl_06.md (m7-subrec167 r1 append) | released |
 | lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | released |
 | lane4 | m7-subrec178 r1: src/ovl/st1b/text.c (MATCHING bodies only), docs/naming/st1b.md | released |
