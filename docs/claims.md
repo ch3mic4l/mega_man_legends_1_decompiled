@@ -384,6 +384,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec161 r1: m7-subrec161 r1: src/ovl/st0f/text.c (MATCHING bodies only); docs/naming/st0f.md (append types/fields); docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec182 r1: src/ovl/st0e/text.c (MATCHING bodies only); docs/naming/st0e.md (append m7-subrec182-r1 section) | released |
 | farmhits | m7-subrec201 r1: m7-subrec201 r1 (mml-m7-subrec201-r1): `docs/claims.md` (own row), `src/ovl/st0b/text_80101270.c` (MATCHING bodies only), `docs/naming/st0b.md` (one section appended); local test: lane tip (orchestrator) | released |
+| farmhits | m7-dispfail1 r1: docs/claims.md (own row only), Servbot m7-dispfail1 (servbot/dispatch.py, tests/test_dispatch.py) | live |
 
 ## Coordination point: `game_80037534.c`
 
