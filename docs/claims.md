@@ -403,6 +403,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-subrec194 r1: docs/claims.md (own row), src/ovl/st1d/text_80112BB0.c, src/ovl/st1a/text_80103CB8.c, src/ovl/st19/text_801141F4.c, src/ovl/st17/text_8010702C.c, src/ovl/st10/text_8010DFB8.c, src/ovl/st0b/text_80118D40.c (MATCHING bodies only), docs/naming/st0b.md, docs/naming/st10.md, docs/naming/st17.md, docs/naming/st19.md, docs/naming/st1a.md, docs/naming/st1d.md (append m7-subrec194 sections only where types or fields are gained) | released |
 | lane4 | m7-mjsfarmfirst1 r1: tools/mjs/farmfirst.py (new), tools/mjs/run.py, tools/mjs/gate.py, tools/evidenceonly.py, tools/pc/pc_farm_build.py, config/gate_pytest.tsv, tests/test_mjs_farmfirst.py (new), tests/test_mjs_homeonly.py, tests/test_mjs_gate.py, tests/test_evidenceonly.py, docs/mjs.md, docs/lane-rules.md, docs/commands.md, docs/commands/*.md, docs/claims.md | live |
 | lane4 | m7-mjsfarmfirst1fix1 r1: `docs/claims.md` (own row), `tools/evidenceonly.py`, `tests/test_evidenceonly.py`, `docs/mjs.md`, `docs/commands.md`, `docs/commands/*.md` (evidenceonly rows only); BASE `2fa40b0a50`; local test: lane tip (orchestrator) | live |
+| lane4 | m7-mjsfarmfirst1fix1 r1: `docs/claims.md` (own row), `tools/evidenceonly.py`, `tests/test_evidenceonly.py`, `docs/mjs.md`, `docs/commands.md`, `docs/commands/*.md` (evidenceonly rows only); BASE `2fa40b0a50`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
