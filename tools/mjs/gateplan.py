@@ -161,6 +161,10 @@ def evaluate(rec, fetch):
         elif h.get("job"):
             record, log = fetch(h["job"])
             st, line = judge_job(rec, h, record, log)
+            if (isinstance(record, dict) and record.get("id") == h["job"] and record.get("key") == h["key"]
+                    and record.get("state") == "failed" and record.get("exit") == 0
+                    and re.search(r"work folder could not (?:all )?be copied back", str(record.get("reason")), re.I)):
+                lines.append(f"gate: {h['half']} half {h['job']}: copy-back stop after a PASSing command")
         else:
             st, line = "WAIT", f"gate: {h.get('half')} half: never submitted (no verdict)"
         states.append(st)
