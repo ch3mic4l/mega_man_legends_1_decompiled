@@ -607,7 +607,7 @@ typedef void ObjFn(StateRec *rec);
 void Scene_run_takeoff_handler(u8 *scene) {
     /* PS1-layout: handler state byte at +0x08 and row address at +0xA4. */
     if (scene[8] != 0xFF) {
-        u32 *handler_record = PS1_P(u32, *(u32 *)(scene + 0xA4)); /* PS1-layout: scene handler row address */
+        u32 *handler_record = PS1_P(u32, ((StateRec *)scene)->wordA4);
 
         PS1_FN(ObjFn, handler_record[1])((StateRec *)scene);
     }
