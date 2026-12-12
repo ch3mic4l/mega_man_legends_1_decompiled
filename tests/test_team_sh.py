@@ -4746,7 +4746,7 @@ def test_the_tracked_profiles_and_the_installed_overlay_resolve_every_pane():
     assert "\noverlay: local/team-profiles.local.yaml\n" in f.read_text()
     r = run_profile(f)
     assert r.returncode == 0, r.stderr
-    assert len(r.stdout.splitlines()) == 15  # 14 panes + the profile line
+    assert len(r.stdout.splitlines()) == 16  # 15 panes + the profile line
 
 ALL_ROLES = ["mml-coder", "mml-coder2", "mml-coder3", "mml-coder4", "mml-coder5", "mml-coder6",
              "mml-reviewer", "mml-reviewer2", "mml-reviewer3", "mml-reviewer4", "mml-reviewer5", "mml-reviewer6"]
