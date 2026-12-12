@@ -871,8 +871,8 @@ void StgFx_step_particle_emitter(StgFx *self) {
     self->f20 = ((s32)src->f24 >> 16) + (u16)out.vz;
     if ((s32)self->f34 <= 0x8FFFFF) {
         self->f34 = self->f34 + 0x170A3;
-        STG_SET_HALF_PAIR_WORD(self->f38.x, self->f38.y, *(s32 *)((u8 *)self + 0x38) + 0x8000); /* PS1-layout: the word read over f38.x/y */
-        STG_SET_HALF_PAIR_WORD(self->f38.z, self->f38.w, *(s32 *)((u8 *)self + 0x3C) - 0x147A); /* PS1-layout: the word read over f38.z/w */
+        STG_SET_HALF_PAIR_WORD(self->f38.x, self->f38.y, ((StgMove *)self)->fix2.y + 0x8000); /* the word over f38.x/y, read as StgMove fix2.y */
+        STG_SET_HALF_PAIR_WORD(self->f38.z, self->f38.w, ((StgMove *)self)->fix2.z - 0x147A); /* the word over f38.z/w, read as StgMove fix2.z */
     }
     self->f26 = (self->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
     self->f24 = (s32)self->f34 >> 16;
@@ -898,8 +898,8 @@ void StgFx_step_particle_emitter(StgFx *self) {
             *(u16 *)((u8 *)fx + 0x2C) = rx; /* PS1-layout */
             *(u16 *)((u8 *)fx + 0x2E) = rz; /* PS1-layout */
             *(u16 *)((u8 *)fx + 0x30) = yaw; /* PS1-layout */
-            *(s32 *)((u8 *)fx + 0x34) = *(s32 *)((u8 *)self + 0x38); /* PS1-layout */
-            STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, *(s32 *)((u8 *)self + 0x3C)); /* PS1-layout: the word read over f38.z/w */
+            ((StgMove *)fx)->fix2.x = ((StgMove *)self)->fix2.y;
+            STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgMove *)self)->fix2.z); /* the word over self's f38.z/w, read as StgMove fix2.z */
         }
         self->f0E = 0;
     }
@@ -1024,8 +1024,7 @@ void StgFx_child_step_growing_fade(StgRec *r) {
 /* f08 += 1: steps the record's state byte at +0x08 on. The Stg_advance_record_state family: eleven
  * copies of this body in st00, st02, st05, st06, st16 and st1a (tools/families.py --extent). */
 void Stg_advance_record_state(u8 *p) {
-    /* PS1-layout: byte counter at +8 of an unidentified record */
-    p[8]++;
+    ((StgRec *)p)->f08++; /* the caller passes its StgRec as bytes */
 }
 
 /* Rotates the vector pos2 about Y by the halfword rot.y of the record at f28 (RotMatrixY,
@@ -1159,9 +1158,9 @@ StgFx *StgFx_spawn_attached(s32 parent_addr, s16 offset_x, s16 offset_y, s16 off
         fx->f3 = variant;
         fx->f0D = 0;
         fx->f28 = parent_addr;
-        *(s16 *)((u8 *)fx + 0x2C) = offset_x; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x2E) = offset_y; /* PS1-layout */
-        *(s16 *)((u8 *)fx + 0x30) = offset_z; /* PS1-layout */
+        ((StgMove *)fx)->pos2.x = offset_x; /* the local offset, as the shared StgMove pos2 halfwords */
+        ((StgMove *)fx)->pos2.y = offset_y;
+        ((StgMove *)fx)->pos2.z = offset_z;
         return fx;
     }
     return NULL;
