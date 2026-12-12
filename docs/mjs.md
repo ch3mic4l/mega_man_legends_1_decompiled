@@ -912,7 +912,7 @@ job on the code-only route (REV's checkout in the MML image, no disc; `-c 2 -m 4
 `mml-codeprep-<rev12>-<hash of REV, tips, command, snapshot, image tag>`, so the same submission again is a key hit on the
 finished job. That job runs the publication guard's tip layout rule (`check_hygiene.py --pre-push`) for REV and the tips,
 builds or reuses the tool closure from the image's tools (scan, objdump/ldd, tar, hash), writes the bundle, archives and
-`code-<DIGEST>/` and the closure `code-tools-<SHA>/` into its own per-key folder `/mjs/runs/mml-codeprep/<key>/` with its
+`code-<DIGEST>/`, the closure `code-tools-<SHA>/` and the thin bundle's base `code-base-<SHA>/` into its own per-key folder `/mjs/runs/mml-codeprep/<key>/` with its
 record `record.json` there, and writes nowhere else; it submits nothing. **Farm-safe output (m7-prepfarm1):** the host creates
 that folder empty before `mjs run` and the command names it (`prepare --out /mjs/runs/mml-codeprep/<key>`), because on the farm
 a job may write only the `/mjs/runs/<folder>/<subfolder>` paths its command names, and a missing one would fall back to the
@@ -923,7 +923,20 @@ records (`prep/<key>.json`, shared `code-*` folders) are never read: the format 
 (`portable_code.collect`), and submits the portable job with those three inputs. A failed or unfinished preparation job, a
 missing record or a missing or mismatched artifact prints `MJS GAP: portable code preparation ...` and exits 2 with nothing
 submitted (rerunning the same submission reuses the job by its key; a failed key needs a new revision). The host never stages,
-scans or checks. The job argv names only those base names. Disc-free: the bundle
+scans or checks. The job argv names only those base names. **Thin bundle (m7-thinbundle1, MJS F73):** the host picks a base
+commit (`portable_code.base_commit`: the newest first-parent commit of the merge-base of REV and the integration branch that was
+committed before 00:00 UTC of that merge-base's day, so every REV whose merge-base is from one day shares it and a new base
+appears about once a day, not per merge; it is part of the preparation key, `prepare --base`), and the preparation writes
+`code-base-<sha256 of base.bundle>/` (a full bundle of that commit, `base.json`, SHA256SUMS) beside `code-<DIGEST>/`, whose
+`repo.bundle` is then thin (`^BASE`: the day's merges and the lane's commits, a few MiB). A complete `code-base-*` for the
+same commit in another key folder is hard-linked (hash checked), so MJS's farm mirror gets one base per base commit; the
+submit adds it as a fourth `--input` and the manifest names it (the argv is unchanged). Every content-named folder obeys MJS
+F73 (a `<prefix>-<64 hex>` folder is sent once and never re-checked): its name is its content (`code-<DIGEST>`'s SHA256SUMS
+lists every file, the bundle included), it is written by rename only and never rewritten (the closure's hard link to an
+identical `tools.tar` is made before its folder is named). The entry fetches the base first (its sha256 must equal its folder
+name), then the thin bundle (git checks the prerequisites); a missing base is `MJS GAP: portable code half: thin bundle base
+... missing` (exit 2), a corrupt or wrong one an error (exit 2), never a PASS. A manifest without a base (an older revision's
+entry, or no integration merge-base) clones from a full bundle as before. Disc-free: the bundle
 and archives are committed source (the repo never holds game data, golden rule 1), the closure holds tools only, and the
 snapshot is codesnap's verified allow-list (TIM/VAG/SEQ scan, no LOGO). The entry checks every hash, clones REV from the
 bundle, re-creates the submodules by tree id, installs the snapshot and runs CMD on the code-only graph; a standard tool the
