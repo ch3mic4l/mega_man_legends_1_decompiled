@@ -1403,7 +1403,7 @@ void Stg_approach_player(StgRec *rec) {
  * back (-0xF0 a frame) on the ground for 0xD frames (a height step over 0x20 sends it to f09 0xA), waits 6 more, then
  * the done flag. Also in st1d. */
 void Stg_step_back_on_ground(StgRec *r) {
-    u16 *g = (u16 *)((u8 *)r + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
+    Stg02Timer *g = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
     s32 dy;
 
     switch (r->state) {
@@ -1414,11 +1414,11 @@ void Stg_step_back_on_ground(StgRec *r) {
         r->f330 = 0;
         /* fallthrough */
     case 1:
-        g[2]--;
-        if ((s16)g[2] < 0) {
+        g->timer--;
+        if ((s16)g->timer < 0) {
             r->state = 2;
             r->anim_id = 0;
-            g[2] = 6;
+            g->timer = 6;
         } else {
             func_8002FEA4((u8 *)r, -0xF0, 0, 0);
             func_8004B414((u8 *)r);
@@ -1435,9 +1435,9 @@ void Stg_step_back_on_ground(StgRec *r) {
         }
         /* fallthrough */
     case 2:
-        g[2]--;
-        if ((s16)g[2] < 0) {
-            g[0] |= 1;
+        g->timer--;
+        if ((s16)g->timer < 0) {
+            g->flags |= 1;
         }
         break;
     }
@@ -1957,9 +1957,9 @@ s32 Sce_flag_test(u32 n);
 void Stg_actor_wait_or_wake(StgRec *r) {
     s32 ok;
     u32 left;
-    u16 *grp;
+    Stg02Timer *grp;
 
-    grp = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
+    grp = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -1972,10 +1972,10 @@ void Stg_actor_wait_or_wake(StgRec *r) {
         r->f03 = (r->f03 & 0x7F);
         /* fallthrough */
     case 1:
-        left = grp[2] - 1;
-        grp[2] = left;
+        left = grp->timer - 1;
+        grp->timer = left;
         if ((s16)left < 0) {
-            grp[0] |= 1;
+            grp->flags |= 1;
             return;
         }
         return;
