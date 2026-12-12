@@ -106,12 +106,31 @@ def per_commit(tree, base, tip, lines, brief, runs=(), stem=None):
     if not asks_per_commit(lines, brief):
         return []
     checked = evidence_revisions(tree, lines, "make check")
+    import commitgate
+    gate = commitgate._gate()
+    code_checked = set()
+    for line in lines:
+        if not re.search(r"code[- ]only commit gate", line, re.I) or NEGATIVE.search(line):
+            continue
+        tokens = set(SHA.findall(line))
+        summary = commitgate.GATE_SUM_RE.search(line.replace("`", ""))
+        # Report rows put prose around the summary; use the gate's own grammar
+        # and result parser rather than maintaining a second N/N recognizer.
+        if not summary:
+            summary = re.search(r"gate: [^`;,\n]+", line)
+        if len(tokens) != 1 or not summary or not re.search(r"\bexit\s*[:=]?\s*0\b", line):
+            continue
+        if re.search(r"\b(?:FAIL(?:ED)?|RED|partial|timed[- ]out|cancelled|canceled)\b", line, re.I):
+            continue
+        if commitgate.code_gate_run({"state": "done", "exit": 0}, summary[0].strip()) == 0:
+            rev = checksummary.resolve(tree, tokens.pop())
+            if rev:
+                code_checked.add(rev)
     for run in runs:
         if (run.get("kind") == "make check" and run.get("exit") == 0
                 and str(run.get("dirty")) == "0" and run.get("rev")):
             checked.add(checksummary.resolve(tree, run["rev"]) or run["rev"])
     if stem:
-        import commitgate
         snap = commitgate.default_snapshot(tree, stem)
         if snap.is_file():
             revs = {rev for rev, _ in commits(tree, base, tip)}
@@ -123,8 +142,20 @@ def per_commit(tree, base, tip, lines, brief, runs=(), stem=None):
     out = []
     for rev, _ in commits(tree, base, tip):
         paths = git(tree, "diff-tree", "--no-commit-id", "--name-only", "-r", rev).splitlines()
+        if rev in code_checked:
+            # gate.py owns the full packer-input test, including per-revision
+            # LOGO dependencies. It must inspect the report's tree.
+            previous = gate.ROOT
+            try:
+                gate.ROOT = tree
+                packer = gate.packer_commit(rev)
+            finally:
+                gate.ROOT = previous
+            if not packer:
+                checked.add(rev)
         if any(covered(p) for p in paths) and rev not in checked:
-            out.append(("H1", 1, f"commit {rev} changes make-check inputs but has no `make check` result at its own SHA; "
+            out.append(("H1", 1, f"commit {rev} changes make-check inputs but has no `make check` result or qualifying green code-only commit gate at its own SHA "
+                        "(gate must show that rev, all checks passed and exit 0; packer inputs require full make check); "
                         "validate that exact tree and cite its SHA and exit-0/byte-identical result; a later combined tree does not count"))
     return out
 
