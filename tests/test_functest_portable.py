@@ -72,7 +72,7 @@ def test_build_timeout_counts_runtime_and_cancels_abandoned_job(
     submitted = clock[0]
     calls = []
     cancelled = []
-    monkeypatch.setattr(fm.codesnap, 'available', lambda rev: False)
+    monkeypatch.setattr(fm.codesnap, 'resolve', lambda rev, root: None)
     monkeypatch.setattr(fm.mjs_submit, 'submit', lambda *a, **kw:
         subprocess.CompletedProcess([], 0, job + '\n'))
     # Patch the stdlib module so the unchanged implementation can run this test too.

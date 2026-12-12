@@ -262,7 +262,7 @@ def test_search_score_and_compiler_fingerprint_are_acceptance_gates(tmp_path, mo
 
 
 def test_caller_always_uses_mjs_preparation_and_nonportable_stays_explicit(tmp_path, monkeypatch):
-    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: False)
+    monkeypatch.setattr(pf.codesnap, 'resolve', lambda rev, root: None)
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
@@ -326,7 +326,7 @@ def test_ready_caller_submits_preparation_without_reading_or_building_game_input
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
-    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: False)
+    monkeypatch.setattr(pf.codesnap, 'resolve', lambda rev, root: None)
     def forbidden(*a, **kw):
         pytest.fail('host inspected or prepared game inputs')
     for name in ('caller_missing', 'prepare_start', 'prepare_portable'):
