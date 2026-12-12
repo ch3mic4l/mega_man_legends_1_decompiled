@@ -402,6 +402,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-subrec194 r1: docs/claims.md (own row), src/ovl/st1d/text_80112BB0.c, src/ovl/st1a/text_80103CB8.c, src/ovl/st19/text_801141F4.c, src/ovl/st17/text_8010702C.c, src/ovl/st10/text_8010DFB8.c, src/ovl/st0b/text_80118D40.c (MATCHING bodies only), docs/naming/st0b.md, docs/naming/st10.md, docs/naming/st17.md, docs/naming/st19.md, docs/naming/st1a.md, docs/naming/st1d.md (append m7-subrec194 sections only where types or fields are gained) | released |
 | lane7 | m7-subrec217 r1: `src/main/game_80047318.c` (MATCHING bodies only), `docs/naming/main-80040000.md` (m7-subrec217 section only), `docs/claims.md` (own row) | live |
 | lane7 | m7-subrec218 r1: `src/main/game_80043F34.c` (MATCHING bodies only), `docs/naming/main-80040000.md` (m7-subrec218 section only), `docs/claims.md` (own row) | live |
+| lane7 | m7-subrec217 r1: `src/main/game_80047318.c` (MATCHING bodies only), `docs/naming/main-80040000.md` (m7-subrec217 section only), `docs/claims.md` (own row) | released |
+| lane7 | m7-subrec218 r1: `src/main/game_80043F34.c` (MATCHING bodies only), `docs/naming/main-80040000.md` (m7-subrec218 section only), `docs/claims.md` (own row) | released |
 | lane7 | m7-subrec220 r1: `src/main/game_80017618.c` (MATCHING bodies only), `docs/naming/main-80010000.md` (m7-subrec220 section only), `docs/claims.md` (own row) | released |
 
 ## Coordination point: `game_80037534.c`
