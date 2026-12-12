@@ -1001,6 +1001,14 @@ Synthetic controls and the historical backlogplan4 acceptance contract are in
 Since SESSLOG-Q1 (user 2026-12-07 22:0x) the report lint runs in the pane (`tools/reportlint.py REPORT --brief BRIEF
 [--pre-review]`, about 5 s; "What runs where" above); this MJS route stays for the dispatcher's review-lint job (Servbot
 `review_lint`, on in the tracked `config/servbot.yaml` since m7-slmjs2) and for anyone who wants the staged, clone-side run.
+Servbot runs the review-lint submit in a detached process (m7-lintasync1, Servbot branch `m7-lintasync1`): the dispatch pass
+returns at once and the review prompt names the output file `<Servbot data dir>/reviewlint/<review>.txt`, which gets `exit:`,
+`job: <MJS id>` (or `job: -` and an `MJS GAP:` line) when the submit ends, plus the `review-lint ... job=` event; the prompt
+gives the reviewer one wait (`tail --pid=PID`) if it has not ended yet. A live run, or an ended one with a job id, is reused when
+the review is given out again; one without a job id (a failure or the 600 s timeout) or a dead one starts again (same
+`mml-reportlint-<hash>` key: the same job). Measured 12-11: the plan step takes about 1 s; the rest is `publish()`'s pushes to
+`/mjs/repos/mml.git` (25,000+ `refs/mjs-expired/*` refs over NFS; `git for-each-ref` there alone took 2 min 40 s), 2.5-14 min a
+submit, five of 47 killed at the timeout.
 A parked task's waiter (`servbot job launch --kind local -- python3 .../mjswake.py ID`) resumes it with the job's
 `gate: N/M passed` as its result line once Servbot has `job_verdict` (branch `m7-slmjs2`; `config/servbot.yaml`), not `exit 0`.
 
