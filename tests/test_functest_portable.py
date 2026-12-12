@@ -37,10 +37,16 @@ def binary(tmp_path, fm):
     return p
 
 
-@pytest.mark.parametrize('snapshot,san,flag', [(True, False, '--code-only'),
-    (False, False, '--home-only'), (True, True, '--home-only')])
+@pytest.mark.parametrize('snapshot,san,flag', [('revision', False, '--code-only'),
+    ('split', False, '--code-only'), (None, False, '--home-only'),
+    ('revision', True, '--home-only'), ('split', True, '--home-only')])
 def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch, snapshot, san, flag):
-    monkeypatch.setattr(fm.codesnap, 'available', lambda rev: snapshot)
+    monkeypatch.setattr(fm.codesnap, 'available', lambda rev: snapshot == 'revision')
+    def resolve(rev, root):
+        assert root == fm.ROOT
+        assert not san, 'sanitizer must bypass snapshot selection'
+        return (Path('/invented/snapshot'), 'b' * 64, snapshot) if snapshot else None
+    monkeypatch.setattr(fm.codesnap, 'resolve', resolve)
     calls = []
     def fake_run(args, **kw):
         calls.append(args)
