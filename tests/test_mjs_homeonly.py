@@ -47,6 +47,8 @@ def submitted(tmp_path, monkeypatch):
     monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a, **kw: b'invented pins')
     monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw:
                         calls.append(args) or subprocess.CompletedProcess(args, 0, 'job-synthetic\n'))
+    # the home route under test, on any host: no code-only snapshot, so the farm-first guard (m7-mjsfarmfirst1) never refuses
+    monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a, **kw: None)
     return calls
 
 

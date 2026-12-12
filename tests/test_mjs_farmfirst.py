@@ -127,6 +127,16 @@ def test_no_snapshot_keeps_home(submitted, capsys, monkeypatch):
     assert 'mjs-submit: home: no code-only snapshot for bbbbbbbbbbbb' in capsys.readouterr().err
 
 
+def test_a_failing_snapshot_lookup_keeps_home(submitted, capsys, monkeypatch):
+    # m7-mjsfarmfirst1 r1's home job: codesnap.split_digest raised IndexError on a faked `git ls-tree`; the guard must not crash
+    def broken(*a, **kw):
+        raise IndexError('list index out of range')
+    monkeypatch.setattr(runner.codesnap, 'resolve', broken)
+    assert run('--home-only', *OPTS, '--', 'make', 'pc-check') == 0
+    assert len(submitted) == 1
+    assert 'lookup for bbbbbbbbbbbb failed (IndexError: list index out of range); kept home' in capsys.readouterr().err
+
+
 def test_mixed_command_goes_home_with_a_split_hint(submitted, capsys):
     assert run('--home-only', *OPTS, '--', 'bash', '-ec', 'make check && make pc-check') == 0
     assert len(submitted) == 1
