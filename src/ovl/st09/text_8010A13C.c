@@ -734,7 +734,7 @@ void Stg_actor_variant_step(u8 *h) {
                                     bytes64->f1 = 0;
                                     bytes64->f0 = 0;
                                 }
-                                *(s16 *)(tail + 0x3A) = 0x80; /* PS1-layout: f382 */
+                                ((StgTail348 *)tail)->u38.h.f382 = 0x80;
                             } else {
                                 actor->f09 = 0;
                                 actor->state = 6;
@@ -742,7 +742,7 @@ void Stg_actor_variant_step(u8 *h) {
                                     flags->f7 = 0;
                                     flags->f6 |= 0x80;
                                 }
-                                *(s16 *)(tail + 0x3A) = 0x10; /* PS1-layout: f382 */
+                                ((StgTail348 *)tail)->u38.h.f382 = 0x10;
                                 if (actor->f03 != 2 && !(flags->f6 & 1)) {
                                     actor->f09 = 4;
                                     actor->anim_id = 5;
@@ -772,7 +772,7 @@ void Stg_actor_variant_step(u8 *h) {
                                     bytes64->f0 = 0;
                                 }
                                 flags->f6 &= 0x7F;
-                                *(s16 *)(tail + 0x3A) = 0x80; /* PS1-layout: f382 */
+                                ((StgTail348 *)tail)->u38.h.f382 = 0x80;
                             }
                         }
                     }
