@@ -26,7 +26,8 @@ SPLIT = "split-" + "c" * 64
 
 
 def git(repo, *args, when=None):
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    # keep GIT_EXEC_PATH: a portable job's relocated git finds `git submodule` (not a builtin) only through it
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k == "GIT_EXEC_PATH"}
     env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
                GIT_CONFIG_NOSYSTEM="1", HOME=str(repo.parent))
     if when is not None:
@@ -284,8 +285,11 @@ def test_submission_adds_the_base_folder_as_an_input(tmp_path, monkeypatch):
         "staged_size": 2, "base": based.name, "base_commit": B, "base_size": 9, "subs": subbed.name,
         "subs_size": len(subsums)}))
     calls = []
+    real_run = subprocess.run
 
     def run(args, **kw):
+        if args[:1] != ["mjs"]:                  # the verdict publication's git reads (mml1-1.0) run for real
+            return real_run(args, **kw)
         calls.append(list(args))
         if args[:2] == ["mjs", "wait"]:
             return subprocess.CompletedProcess(args, 0)
@@ -475,6 +479,9 @@ def test_canonical_base_is_pinned_once_and_first_publication_wins(tmp_path, monk
     assert portable_code.publish_base("d" * 40, late) is None                        # not that commit's base: not published
 
 
+OPTS = ["-d", "-c", "4", "-m", "8G", "-t", "1h", "--key", "k1"]     # mml1-1.0: a code-half submit needs -c, -m, -t and --key
+
+
 def test_submission_names_the_canonical_base_on_the_preparation_command(tmp_path, monkeypatch):
     """run.py: with a canonical base for the base commit, the preparation command carries --base-from FOLDER (MJS mirrors that
     one folder to the farm); the key is unchanged (the base commit only)."""
@@ -501,7 +508,7 @@ def test_submission_names_the_canonical_base_on_the_preparation_command(tmp_path
         calls.append(list(args))
         return subprocess.CompletedProcess(args, 0, stdout="261212-000000-abcdef\n")
     monkeypatch.setattr(runner.subprocess, "run", run)
-    pending = runner.code_portable_prepare(R, ["-d", "--key", "k1"], ["bash", "-c", "ninja"], [])
+    pending = runner.code_portable_prepare(R, OPTS, ["bash", "-c", "ninja"], [])
     assert pending["key"] == portable_code.prep_key(R, [], ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag(), B,
                                                     canon)
     assert pending["key"] != portable_code.prep_key(R, [], ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag(), B)
@@ -510,11 +517,11 @@ def test_submission_names_the_canonical_base_on_the_preparation_command(tmp_path
     # an older REV whose portable_code.py has no --base-from: the folder is not named (its argparse would fail the job)
     shown["tools/mjs/portable_code.py"] = b'p.add_argument("--base")\n'
     calls.clear()
-    runner.code_portable_prepare(R, ["-d", "--key", "k1"], ["bash", "-c", "ninja"], [])
+    runner.code_portable_prepare(R, OPTS, ["bash", "-c", "ninja"], [])
     assert "--base-from" not in calls[0] and calls[0][calls[0].index("--base") + 1] == B
     shown["tools/mjs/portable_code.py"] = (ROOT / "tools/mjs/portable_code.py").read_bytes()
     (canon / "base.bundle").unlink()                                                 # gone: no folder named, a fresh bundle
     (home / "bases" / (B + ".json")).unlink()
     calls.clear()
-    runner.code_portable_prepare(R, ["-d", "--key", "k1"], ["bash", "-c", "ninja"], [])
+    runner.code_portable_prepare(R, OPTS, ["bash", "-c", "ninja"], [])
     assert "--base-from" not in calls[0]

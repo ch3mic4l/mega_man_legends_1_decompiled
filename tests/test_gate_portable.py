@@ -512,7 +512,7 @@ def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, mon
     assert rc == 0
     assert fetched == [("fetch", "-q", "origin", "1" * 40)]
     assert seen == [((R, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", ["1" * 40], portable_code.ROOT, out),
-                     {"base": None, "share": base})]
+                     {"base": None, "share": base, "base_from": None})]
     rec = json.loads((out / "record.json").read_text())
     assert rec == {"format": 3, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
                    "staged": staged.name, "digest": "e" * 64, "tools": tools.name, "tools_sha256": "f" * 64,

@@ -134,7 +134,10 @@ def test_code_portable_route_without_the_flag_is_unchanged(tmp_path, monkeypatch
     calls, _snap = tgp.fake_host(tmp_path, monkeypatch)
     tgp.prepared(tmp_path / "prep-base", R, (), ("bash", "-c", "ninja"))
     assert runner.main([R, "--code-portable", "-d", *SIZE, "--key", "k1", "--", "bash", "-c", "ninja"]) == 0
-    assert not any("--rerun-failed" in c for c in calls)
+    # mml1-1.0 (gateasync) always reruns a failed preparation by its key; the child job gets the flag only when asked
+    prep, _wait, child = calls
+    assert prep[:prep.index("--")].count("--rerun-failed") == 1
+    assert "--rerun-failed" not in child[:child.index("--")]
 
 
 # --- gate.py --------------------------------------------------------------------------------------------------------------------
@@ -194,7 +197,7 @@ def gate_run(*extra):
 def test_gate_rerun_follows_the_new_job_and_leaves_a_live_or_passed_one(tmp_path, monkeypatch, capsys):
     mjs, plans = gate_host(tmp_path, monkeypatch)
     assert gate_run() == 0
-    [path] = plans.iterdir()
+    [path] = plans.glob("*.json")                                        # mml1-1.0 keeps a .lock beside the plan
     first = json.loads(path.read_text())
     [half] = first["halves"]
     old = half["job"]
