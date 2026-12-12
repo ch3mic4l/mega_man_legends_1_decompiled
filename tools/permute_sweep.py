@@ -791,6 +791,24 @@ class Sweep:
         if left:
             say(f"{len(left)} rows left `running` with their jobs (collect inconclusive): {' '.join(left[:10])}; rerun the sweep to collect them")
             return 2
+        if Path(a.client).resolve() == (ROOT / 'tools/permute_farm.py').resolve():
+            for row, record in self.ledger.rows.items():
+                if record["state"] != "done":
+                    continue
+                try:
+                    log = (self.rowwork(row) / "client.log").read_text(errors="replace")
+                    for _, key, folder in KEY_RE.findall(log):
+                        match = re.fullmatch(r"mml-pm-[0-9a-f]{40}-([0-9a-f]{16})", key)
+                        if not match or folder != "/mjs/runs/mml-permute/pf-" + match[1]:
+                            continue
+                        run = Path(folder)
+                        if not run.is_symlink() and (run / "harvest.json").is_file():
+                            with (run / "sweep.done").open("x") as receipt:
+                                receipt.write(match[1] + "\n")
+                except FileExistsError:
+                    pass
+                except OSError as exc:
+                    say(f"{row}: sweep receipt skipped: {exc}")
         return 0
 
     def shutdown(self):
