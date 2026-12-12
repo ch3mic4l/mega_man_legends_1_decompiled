@@ -405,6 +405,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-mjsfarmfirst1fix1 r1: `docs/claims.md` (own row), `tools/evidenceonly.py`, `tests/test_evidenceonly.py`, `docs/mjs.md`, `docs/commands.md`, `docs/commands/*.md` (evidenceonly rows only); gate fix: `tests/test_evidenceonly.py` test_no_synthesized_home_reason (too strict on a docstring); BASE `2fa40b0a50`; local test: lane tip (orchestrator) | released |
 | lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections) | live |
 | lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections); tools/permute_sweep.py | live |
+| lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections); tools/permute_sweep.py | released |
 
 ## Coordination point: `game_80037534.c`
 
