@@ -1,4 +1,5 @@
 """Synthetic scheduler controls for gate preparation retries and resumable submissions."""
+import fcntl
 from pathlib import Path
 import subprocess
 import sys
@@ -122,3 +123,14 @@ def test_failed_finish_preserves_plan_and_can_resume(tmp_path, monkeypatch, caps
     monkeypatch.setattr(runner, 'code_portable_finish', finish)
     assert gate.main(['--finish', str(path)]) == 0
     assert calls == ['home', 'prep-job']
+
+
+def test_no_wait_does_not_wait_on_another_finisher(tmp_path, monkeypatch):
+    args, calls, prepared, _ready = fake_gate(tmp_path, monkeypatch)
+    assert gate.main(args) == 0
+    path, = (tmp_path / '.team/gate-plans').glob('*.json')
+    with path.with_suffix('.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assert gate.main(args) == 0
+        assert gate.submit_saved(path, defer=True) == 0
+    assert calls == ['home'] and len(prepared) == 1

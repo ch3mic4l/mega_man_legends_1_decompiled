@@ -608,7 +608,11 @@ def submit_saved(path, defer=False, refresh_prep=False):
     import run as runner
     path = Path(path)
     with path.with_suffix('.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | (fcntl.LOCK_NB if defer else 0))
+        except BlockingIOError:
+            show_resume(gateplan.load(path), path)
+            return 0
         rec = gateplan.load(path)
         for h in rec['halves']:
             if h.get('job'):
@@ -618,7 +622,7 @@ def submit_saved(path, defer=False, refresh_prep=False):
                 if h['half'] == 'code' and (defer or h.get('preparation')):
                     if not h.get('preparation') or refresh_prep:
                         sep = argv_run.index('--')
-                        opts = argv_run[4:sep]
+                        opts = argv_run[3:sep]
                         refs = []
                         opts.remove('--code-portable')
                         while '--code-ref' in opts:
@@ -734,7 +738,12 @@ def main(argv=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     # Preserve progress on resubmission. The same lock also serialises simultaneous --finish callers.
     with path.with_suffix('.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | (fcntl.LOCK_NB if a.no_wait else 0))
+        except BlockingIOError:
+            print(f'gate: plan {path}')
+            show_resume(gateplan.load(path), path)
+            return 0
         if not path.exists():
             for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
                 h['submit_argv'] = argv_run
