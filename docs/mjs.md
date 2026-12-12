@@ -190,6 +190,13 @@ of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1
 `--priority N` passes MJS's priority to the job(s); `--route home` keeps a tip or final gate in one home job. A tip or final
 gate whose revision has a code-only snapshot runs as two jobs ("Gate routing").
 
+`--rerun-failed` (m7-rerunfail1; MJS F75, live 2026-12-11 17:46): the same gate again with every half's submit carrying `mjs run
+--rerun-failed` under its unchanged key. A half whose newest job ended failed, cancelled or lost (a false timeout, e.g. MJS
+261211-155914-dd654a) is queued again and the plan file names the new job; a done, queued or running half returns its job and the
+plan stays byte-identical. A code half passes it to its preparation job too (a failed preparation reruns; a done one is reused
+by its key). Without the flag a keyed resubmit returns the old failed job. `tools/mjs/run.py` takes it on every route, only with
+`--key`. Never re-key a gate by hand.
+
 ### Gate routing
 
 (m7-gatecode1, user 2026-12-02 16:5x and 2026-12-09 08:4x.) `make check` reads the disc (the archive byte-compare, the disc

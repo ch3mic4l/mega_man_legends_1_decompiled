@@ -42,6 +42,8 @@ is `git merge --no-ff mml1-1.0` by name (its own `branches.yaml` still says `mas
   Size jobs honestly: a check or gate `-c 4`, a lint `-c 1`/`-c 2`, `-c 8` only for the long suites (queue wait median 0.7 min at
   `-c 4`, 7.3 min at `-c 8`; session review 2026-12-07). The standard gates: `tools/mjs/gate.py --task ID --base BASE --kind
   commit|tip|final` (`docs/mjs.md`, "Gate jobs"); a hand-built `tools/mjs/run.py` line only for what it does not cover.
+  A gate job that ended failed, cancelled or lost for an infrastructure reason (a false timeout): report it, then resubmit with
+  `gate.py ... --rerun-failed` (MJS F75); never hand-rekey (m7-rerunfail1).
 - [C2] Start with `git merge --no-ff "$(python3 tools/branches.py integration)"`, then run `git submodule update --init --recursive --checkout` before building
   (`make check` green). That merge is your BASE unless the brief says otherwise. Do a review's
   addendum fixes first. Never reset, amend or rebase commits that are parked, in review or merged. A branch with the old single
