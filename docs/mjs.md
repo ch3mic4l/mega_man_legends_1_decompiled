@@ -930,7 +930,7 @@ appears about once a day, not per merge; it is part of the preparation key, `pre
 `code-base-<sha256 of base.bundle>/` (a full bundle of that commit, `base.json`, SHA256SUMS) beside `code-<DIGEST>/`, whose
 `repo.bundle` is then thin (`^BASE`: the day's merges and the lane's commits, a few MiB). A complete `code-base-*` for the
 same commit in another key folder is hard-linked (hash checked), so MJS's farm mirror gets one base per base commit; the
-submit adds it as a fourth `--input` and the manifest names it (the argv is unchanged). Every content-named folder obeys MJS
+submit adds it as an `--input` and the manifest names it (the argv is unchanged). The pinned submodules' `git archive` tars (about 42 MB, the same for every job until a pin changes) move the same way into `code-subs-<sha256 of its SHA256SUMS>/` with `subs.json` (paths, commits, tree ids), reused by identical `subs.json` and linked across key folders; the entry checks every hash in it (missing: `MJS GAP: ... submodule archives ... missing`). What stays per job, not content-named, is `code-<DIGEST>/`: the thin bundle, the manifest and the two entry files (well under 1 MB). Every content-named folder obeys MJS
 F73 (a `<prefix>-<64 hex>` folder is sent once and never re-checked): its name is its content (`code-<DIGEST>`'s SHA256SUMS
 lists every file, the bundle included), it is written by rename only and never rewritten (the closure's hard link to an
 identical `tools.tar` is made before its folder is named). The entry fetches the base first (its sha256 must equal its folder
