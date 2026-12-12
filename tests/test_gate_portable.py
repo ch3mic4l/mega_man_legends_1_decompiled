@@ -138,8 +138,8 @@ def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
     config.write_text("")  # only the committed list counts
     calls, snap = fake_host(tmp_path, monkeypatch)
     monkeypatch.setattr(runner.verdicts, "REVIEW_DIR", review.parent, raising=False)
-    monkeypatch.setattr(runner, "ROOT", repo)
     key, _, _, _ = prepared(tmp_path / "prep-base", sha)
+    monkeypatch.setattr(runner, "ROOT", repo)
     pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap),
                    kind="split", key=key, job="prep")
     assert runner.code_portable_finish(pending) == 0
