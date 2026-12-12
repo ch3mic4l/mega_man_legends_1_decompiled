@@ -201,6 +201,8 @@ def test_automatic_retry_after_expiry(tree, monkeypatch):
 
     def output(cmd, **kwargs):
         if cmd[0] == "git":
+            if cmd[1] == "for-each-ref":
+                return TIP  # The abandoned prep is not the protected tip.
             return Path(rp.__file__).read_text() if cmd[1] == "show" else REV
         return listing(cmd, **kwargs)
 
