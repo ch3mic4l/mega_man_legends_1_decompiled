@@ -162,6 +162,12 @@ which the test does not rely on): a flake under load, nothing changed.
 
 For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these lines.
 
+**Priorities** (m7-mjsdefprio1): every MML submit path (`run.py` on every route, the code-portable preparation, the direct
+`mjs run/map` callers: function-test maps, Windows steps, the pytest shard, the permuter, name preflight, FUNCTIONAL census)
+adds `--priority 40` (`DEFAULT` in `tools/mjs/mjs_priority.py`) when its caller gave none, report-lint jobs 60
+(`REPORT_LINT`), tip tests 50 (m7-tipprio1) and merges 50 (`tools/orch/mjs_job.py`); an explicit `--priority`, 0 included,
+wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its key comparison).
+
 ## Gate jobs
 
 For a tip or final gate use `--no-wait`: the home half and code preparation submit immediately, without waiting for preparation.
