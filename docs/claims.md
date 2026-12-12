@@ -331,6 +331,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-gateclaims1 r1: tools/claimslint.py, tools/mjs/gate.py, tools/reportlint.py, tests/test_claimslint*.py, tests/test_gate*.py, docs/commands/functions.md (claimslint row) | released: done; local test: lane tip (orchestrator) |
 | lane6 | m7-retrotool28fix1 r1: m7-retrotool28fix1 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row), docs/claims.md; local test: lane tip (orchestrator) | released |
 | lane6 | m7-gateclaims1fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_claimslint.py`, `docs/commands/functions.md` (claimslint row), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| farmhits | m7-subrec146 r1: m7-subrec146 r1: src/ovl/st12/text_801046B8.c (MATCHING bodies only); docs/naming/st12.md (append m7-subrec146 section) | released |
+| farmhits | m7-subrec152 r1: src/ovl/st06/text_801142A8.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec152 section) | released |
+| farmhits | m7-subrec156 r1: m7-subrec156 r1 (mml-m7-subrec156-r1): src/ovl/st1b/text_801054DC.c (MATCHING bodies only); docs/naming/st1b.md (new section at end); docs/claims.md (own row) | released |
 | swfix | m7-subrec118 r1: `docs/claims.md` (own row), `src/ovl/st17/text_80105A0C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `2d7815adac`), `docs/naming/st17.md` (one new section at its end) | released |
 | lane4 | m7-gatexp1 r1: tools/mjs/gate.py, tests/test_mjs_gate.py, tests/test_gatecode.py, tools/lint_accepted.py, tools/devicelint.py, tools/fakematch.py, config/lint_accepted.yaml, tests/test_lint_accepted.py, tests/test_devicelint.py, docs/commands/lints.md, docs/commands/mjs.md, docs/commands.md, docs/mjs.md | released |
 | lane4 | m7-gatefarm2 r1: m7-gatefarm2-r1 (portable code half): tools/mjs/gate.py, tools/mjs/run.py, tools/mjs/code_entry.py, tools/mjs/codesnap.py, tools/mjs/portable_code.py, tools/mjs/portable_code_entry.py, tools/mjs/portable_code_entry.sh, tools/commitgate.py, tools/commitorder.py, tests/test_gatecode.py, tests/test_gate_pytest_farm.py, tests/test_codesnap.py, tests/test_gate_portable.py, docs/mjs.md, docs/commands/; released | released |
@@ -403,6 +406,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-lintasync1 r1: `config/servbot.yaml` (review_lint block comment), `docs/mjs.md` ("Report lint in MJS"), `docs/team.md` (review lint lines), `docs/commands.md` + `docs/commands/reports.md` (reportlint_job rows); Servbot branch m7-lintasync1 (scratch worktree) | released |
 | lane3 | m7-lintasync1fix1 r1: `docs/claims.md` only (+ a doc row only if behaviour text changes); Servbot branch m7-lintasync1 (scratch worktree); `docs/mjs.md` ("Report lint in MJS": the unreadable run file sentence) | released |
 | farmhits | m7-subrec173 r1: src/ovl/st08/text.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec173 section) | live |
+| farmhits | m7-subrec161 r1: m7-subrec161 r1: src/ovl/st0f/text.c (MATCHING bodies only); docs/naming/st0f.md (append types/fields); docs/claims.md (own row); local test: lane tip (orchestrator) | released |
+| farmhits | m7-subrec182 r1: src/ovl/st0e/text.c (MATCHING bodies only); docs/naming/st0e.md (append m7-subrec182-r1 section) | released |
+| farmhits | m7-subrec201 r1: m7-subrec201 r1 (mml-m7-subrec201-r1): `docs/claims.md` (own row), `src/ovl/st0b/text_80101270.c` (MATCHING bodies only), `docs/naming/st0b.md` (one section appended); local test: lane tip (orchestrator) | released |
+| farmhits | m7-dispfail1 r1: docs/claims.md (own row), docs/team.md (free pane rule), Servbot m7-dispfail1 (servbot/dispatch.py, servbot/herdr.py, tests/test_dispatch.py) | released |
 
 ## Coordination point: `game_80037534.c`
 
