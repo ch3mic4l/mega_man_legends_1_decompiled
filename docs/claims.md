@@ -344,7 +344,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-tipverdict1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py, docs/commands.md, docs/commands/mjs.md, docs/mjs.md (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-subrec164 r1: m7-subrec164 r1 (mml-m7-subrec164-r1, 2026-12-11, BASE `ed291a4442`): `docs/claims.md` (own row), `src/ovl/shl_02/text.c` (MATCHING bodies only), `docs/naming/shl_02.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | live |
-| lane9 | m7-gateasync1 r1: tools/mjs/gate.py (submit/wait flow), tools/mjs/run.py (prep-submit/finish flow), tests/test_gateasync.py, tests/test_gate_portable.py, docs/mjs.md (gate flow), docs/lane-rules.md (waiter line), docs/commands.md (gate rows) | released |
+| lane9 | m7-gateasync1 r1: tools/mjs/gate.py (submit/wait flow), tools/mjs/run.py (prep-submit/finish flow), tests/test_gateasync.py, tests/test_gate_portable.py, docs/mjs.md (gate flow), docs/lane-rules.md (waiter line), docs/commands.md (gate rows) (local test: lane tip (orchestrator)) | live |
 
 ## Coordination point: `game_80037534.c`
 
