@@ -29,7 +29,7 @@ void Stg_step_charge_attack(StgRec *actor) {
     s32 hit_target;
     u8 *sound_pos;
 
-    group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    group = &((StgDamageRec *)actor)->group;
     if (actor->f0B == 0) {
         actor->f0B = 1;
         switch (actor->state) {
@@ -130,14 +130,14 @@ void Stg_step_charge_attack(StgRec *actor) {
     }
 }
 
-/* fAC = 0. While f330 is non-zero: decrements it and f56 (+0x56) += the signed byte at +0x365 * 0x10 (no mask); once it is 0
+/* fAC = 0. While f330 is non-zero: decrements it and f56 (+0x56) += the signed byte at +0x365 * 0x10 (no mask; raw: the compiler folds it to r+0x365, so the group's f3D has no reader here); once it is 0
  * ORs 0x801 into f04 of the group at +0x328. */
 void St06_step_timed_turn_then_flag_linked(StgRec *r) {
     s32 done;
-    u8 *sub;
+    StgSub328 *sub;
 
     done = 0;
-    sub = (u8 *)r + 0x328; /* PS1-layout */
+    sub = (StgSub328 *)((u8 *)r + 0x328); /* PS1-layout */
     r->anim_id = 0;
     if (r->f330 != 0) {
         r->f330 = r->f330 - 1;
@@ -146,7 +146,7 @@ void St06_step_timed_turn_then_flag_linked(StgRec *r) {
         done = 1;
     }
     if (done & 0xFF) { /* matching: the mask on the flag; testing done directly changes two lines and shrinks the function by 4 bytes */
-        *(u16 *)(sub + 4) |= 0x801; /* PS1-layout */
+        sub->f04 |= 0x801;
     }
 }
 
@@ -503,7 +503,7 @@ void St06_step_scene_path_actor(StgRec *r) {
     u32 flags;
     StgGrp328 *grp;
 
-    grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    grp = &((StgDamageRec *)r)->group;
     if (r->f32C & 2) {
         St06_apply_hit_damage_mode_3(r);
     }
@@ -585,7 +585,7 @@ void St06_step_actor_effect_burst(StgRec *r) {
 void St06_step_actor_timed_visibility(StgRec *r) {
     StgGrp328 *grp;
 
-    grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    grp = &((StgDamageRec *)r)->group;
     switch (r->f0D) {
     case 0:
         if (r->state == 0) {
@@ -643,7 +643,7 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
     s32 hit;
     s16 yaw; /* narrow, and the -0x10 / +0x10 is applied in its own step: widening it changes 2 lines; one expression folds the constant after the f0D term */
 
-    grp = (StgGrp328 *)((u8 *)r + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    grp = &((StgDamageRec *)r)->group;
     switch (r->f0B) {
     case 0:
         if ((u8)r->anim_id != 5) { /* lbu: the asm reads the byte unsigned */
