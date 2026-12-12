@@ -99,6 +99,13 @@ def options(values):
             result.append(value)
             i += 1
             continue
+        if value == '--rerun-failed':  # MJS F75, once (m7-rerunfail1; run.py refuses it without --key)
+            if 'rerun' in seen:
+                raise ValueError('duplicate portable scheduler option: rerun-failed')
+            seen.add('rerun')
+            result.append(value)
+            i += 1
+            continue
         if value not in pairs or i + 1 == len(values):
             raise ValueError('unsupported portable scheduler option: ' + value)
         field, arg = pairs[value], values[i + 1]

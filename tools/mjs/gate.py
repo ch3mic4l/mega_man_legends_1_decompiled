@@ -280,11 +280,12 @@ def expected_first(checks):
     return list(rest) if place is None else [*rest[:place], step, *rest[place:]]
 
 
-def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
+def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=False):
     """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code"/"suite": one half of a routed
     gate. The code half is a real --portable job (m7-gatefarm2: `run.py --code-portable`, tools/mjs/portable_code.py) whose
     bundle also holds REFS (the other tips branchclash compares; BASE is an ancestor of SHA); the suite half (final only,
-    m7-homeshrink1) an image job on the code-only snapshot (`run.py --code-only`, as tip_test's code half)."""
+    m7-homeshrink1) an image job on the code-only snapshot (`run.py --code-only`, as tip_test's code half). RERUN adds MJS F75's
+    --rerun-failed (m7-rerunfail1): the key stays the same; a half whose newest job under it failed is queued again."""
     if half == "code":
         c, m, t = CODE_SIZES[kind]
     elif half == "suite":
@@ -296,7 +297,7 @@ def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
     name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
     route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else \
         ["--code-only"] if half == "suite" else ["--home-only"]
-    extra = ["--priority", str(priority)] if priority is not None else []
+    extra = (["--priority", str(priority)] if priority is not None else []) + (["--rerun-failed"] if rerun else [])
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
 
@@ -593,7 +594,7 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
     return halves, f"gate: route: {'split' if home else 'code'} (code half on the {found[2]} snapshot {found[0]})"
 
 
-def build_plan(task, kind, sha, halves, why, priority=None, refs=()):
+def build_plan(task, kind, sha, halves, why, priority=None, refs=(), rerun=False):
     """(plan record, [(half, checks, run.py argv)]): every half's script carries the plan's header line; the plan names each
     half's key. A one-job home gate is the explicit half `single`."""
     import gateplan
@@ -602,7 +603,7 @@ def build_plan(task, kind, sha, halves, why, priority=None, refs=()):
     out = []
     for h, part in named:
         body = script(part, gateplan.header(pid, task, kind, sha, h))
-        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else ())
+        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else (), rerun)
         out.append((h, part, argv))
     rec = gateplan.new(task, kind, sha, why, [(h, argv[argv.index("--key") + 1], [n for n, _c in part], False)
                                               for h, part, argv in out], pid)
@@ -650,6 +651,9 @@ def main(argv=None):
     ap.add_argument("--rev", default="HEAD", help="the committed revision to check (default HEAD)")
     ap.add_argument("--also", action="append", default=[], metavar="CMD", help="a brief's own extra check (repeatable)")
     ap.add_argument("--dry-run", action="store_true", help="print the command and the job script; submit nothing")
+    ap.add_argument("--rerun-failed", action="store_true",
+                    help="resubmit the same plan with MJS F75 --rerun-failed: a half whose keyed job ended failed, cancelled or "
+                    "lost is queued again (the plan names the new job); a done, queued or running one keeps its job")
     a = ap.parse_args(argv)
     if a.verdict:
         return verdict(a.verdict)
@@ -676,7 +680,7 @@ def main(argv=None):
     halves, why = plan(a.kind, checks, sha, a.route)
     print(why)
     import gateplan
-    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips])
+    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips], a.rerun_failed)
     if a.dry_run:
         print(f"gate: dry run, nothing submitted (plan {rec['plan']})")
         for half, part, argv_run in argvs:

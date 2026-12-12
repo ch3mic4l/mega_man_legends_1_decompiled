@@ -117,7 +117,7 @@ def submodules(source, rev, prefix):
 # of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
 MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
                     '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
-                    '--input', '--desktop', '--when', '--home-only', '--help')
+                    '--input', '--desktop', '--when', '--home-only', '--rerun-failed', '--help')
 
 
 def mjs_option(spelling):
@@ -148,6 +148,24 @@ def non_portable(options):
         if name in ('--portable', '--input', '--when'):
             return name
     return None
+
+
+def rerun_failed(options):
+    """OPTIONS with MJS F75's `--rerun-failed` (any spelling MJS resolves to it) in its one exact spelling, or ValueError
+    (m7-rerunfail1). With `--key`, a submit whose key's newest job (or map) ended failed, cancelled or lost queues a fresh job
+    under the key and prints its id; a done, queued or running job's id comes back as before. Without a key the flag means
+    nothing, so it is refused rather than passed on; it takes no value and may appear once."""
+    found = [v for v in options if mjs_option(v.partition('=')[0]) == '--rerun-failed']
+    if not found:
+        return list(options)
+    if any('=' in v for v in found):
+        raise ValueError('--rerun-failed takes no value')
+    if len(found) > 1:
+        raise ValueError('duplicate --rerun-failed')
+    if not any(mjs_option(v.partition('=')[0]) == '--key' for v in options):
+        raise ValueError('--rerun-failed needs --key: it reruns the failed, cancelled or lost newest job under that key '
+                         '(MJS F75); without a key every submit is a new job anyway')
+    return ['--rerun-failed' if v == found[0] else v for v in options]
 
 
 # m7-evidsnap1: `--servbot-snapshot` captures these read-only lists on the host at submit time (no Servbot in a job), publishes
@@ -225,6 +243,7 @@ def main(argv):
         options = options[:index] + options[index + 2:]
     if code_refs and not code_portable:
         raise ValueError('--code-ref is for --code-portable only')
+    options = rerun_failed(options)
     home_options = [v for v in options if mjs_option(v.partition('=')[0]) == '--home-only']
     if kind is not None and home_options:
         raise ValueError('portable kind refuses --home-only')
@@ -270,6 +289,7 @@ def main(argv):
         print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
               + ' home-only=' + ('yes' if home_only else 'no')
               + (' servbot-snapshot=yes' if snapshot else '')
+              + (' rerun-failed=yes' if '--rerun-failed' in options else '')
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
@@ -351,7 +371,8 @@ def code_portable_submit(rev, options, command, refs, dry_run):
         print('mjs-dry-run: rev=' + sha + ' mode=run kind=None home-only=no code-portable=yes'
               + ' preparation job (code-only route, keyed) stages own-folder inputs (git bundle of REV'
               + (f' and {len(refs)} tip(s)' if refs else '')
-              + ', submodule archives, native tool closure) + verified snapshot; --portable; no /mjs path in the job')
+              + ', submodule archives, native tool closure) + verified snapshot; --portable; no /mjs path in the job'
+              + ('; rerun-failed=yes (preparation and job)' if '--rerun-failed' in opts else ''))
         return 0
     found = codesnap.resolve(sha, ROOT)
     if found is None:
@@ -360,7 +381,9 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     folder, digest, kind_of = found
     key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag())
     priority = [v for i, v in enumerate(opts) if i and opts[i - 1] == '--priority']
-    job = prep_submit(sha, refs, command, found, key, priority[:1])
+    # --rerun-failed reaches the preparation job too (m7-rerunfail1): a failed preparation under the same key must rerun, or the
+    # gate's resubmit would stop at the old failed preparation; a done one still comes back by its key (no new work)
+    job = prep_submit(sha, refs, command, found, key, priority[:1], rerun='--rerun-failed' in opts)
     if job is None:
         return 2
     waited = subprocess.run(['mjs', 'wait', job, '--timeout', str(PREP_WAIT)], cwd=ROOT, stdout=sys.stderr).returncode
@@ -386,12 +409,13 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     return result.returncode
 
 
-def prep_submit(sha, refs, command, found, key, priority=()):
+def prep_submit(sha, refs, command, found, key, priority=(), rerun=False):
     """Publish REV and the tips (the mirror the job clones) and submit the preparation job by KEY (MJS returns the existing job
     for a known key). Returns its job ID, or None with an MJS GAP line. The host only publishes: a revision the mirror already
     holds gets its ref with no host-side hygiene run (audit=False); the tip layout rule for REV and every tip runs inside the
     keyed preparation job (portable_code.stage -> check_layout), and nothing leaves home unless that job passed. A missing
-    revision is a real `git push`, so the git pre-push hook still runs (m7-gatefarm2fix2)."""
+    revision is a real `git push`, so the git pre-push hook still runs (m7-gatefarm2fix2). RERUN adds MJS F75's
+    --rerun-failed (m7-rerunfail1)."""
     folder, digest, kind_of = found
     blob = subprocess.check_output(['git', 'show', f'{sha}:requirements.txt'], cwd=ROOT)
     if blob != (ROOT / 'requirements.txt').read_bytes():
@@ -404,7 +428,7 @@ def prep_submit(sha, refs, command, found, key, priority=()):
     # The job's output folder must exist BEFORE the submit (m7-prepfarm1): MJS mirrors the nearest existing folder of each
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
-    extra = ['--priority', priority[0]] if priority else []
+    extra = (['--priority', priority[0]] if priority else []) + (['--rerun-failed'] if rerun else [])
     args = ['mjs', 'run', '--image', image_tag(), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)

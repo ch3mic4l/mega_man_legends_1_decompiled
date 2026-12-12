@@ -484,7 +484,8 @@ def total_size(*folders):
 
 def options(values):
     """The scheduler options a portable code half may carry: -d, -c, -m, -t, -n, --key and --priority, each once (exact
-    spellings). No --portable/--input (added here), image, host, env, dir, post-command or schedule escape."""
+    spellings), and MJS F75's --rerun-failed once (m7-rerunfail1). No --portable/--input (added here), image, host, env, dir,
+    post-command or schedule escape."""
     flags = {"-d", "--detach"}
     pairs = {"-c": "cpu", "--cpus": "cpu", "-m": "memory", "--mem": "memory", "-t": "time", "--timeout": "time",
              "-n": "name", "--name": "name", "--key": "key", "--priority": "priority"}
@@ -492,6 +493,13 @@ def options(values):
     while i < len(values):
         value = values[i]
         if value in flags:
+            result.append(value)
+            i += 1
+            continue
+        if value == "--rerun-failed":
+            if "rerun" in seen:
+                raise ValueError("duplicate portable code-half scheduler option: rerun-failed")
+            seen.add("rerun")
             result.append(value)
             i += 1
             continue
