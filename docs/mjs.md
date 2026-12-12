@@ -186,7 +186,9 @@ nonportable `/opt/mml/entry.sh` route; not `--map`, not a portable `--kind`) aga
   nothing published or submitted, with the line to use instead, keeping `-d`, `-c`, `-m`, `-t`, `-n`, `--key` and
   `--priority` (options the portable route refuses, such as `-e`, are named as dropped):
   `.venv/bin/python tools/mjs/run.py REV --code-portable -d -c 4 -m 8G -t 1h -n NAME --key KEY -- CMD`.
-- No match and no snapshot: home, with `mjs-submit: home: no code-only snapshot for <sha12>`. `--servbot-snapshot` stays home
+- No match and no snapshot: home, with `mjs-submit: home: no code-only snapshot for <sha12>`. A lookup that fails with an error
+  also keeps the submit home (`... lookup for <sha12> failed (<error>); kept home (farm-first fails safe)`): the guard never
+  blocks a submit it cannot judge. `--servbot-snapshot` stays home
   (the code-portable route carries none).
 - `--home-reason TEXT` (home route only): a disc need the table misses. It is printed (`mjs-submit: home: --home-reason TEXT`)
   and kept with the job as the MJS environment value `MML_HOME_REASON=TEXT` (`mjs` listings show `-e` values); put the step
