@@ -101,3 +101,49 @@ def test_a_manifest_that_does_not_match_its_name_is_refused(setup, monkeypatch):
 def test_the_real_list_names_only_team_verdict_files():
     names = verdicts.named_reviews((ROOT / 'config/lint_accepted.yaml').read_text())
     assert names and all(n.endswith('-review.md') and '/.team/' in n for n in names)
+
+
+# --- m7-lintverdict1 (carried verdictport1 review P3): run.py gives a code-portable job MML_VERDICTS relative to the command's
+# cwd (`../../verdicts-<h>/manifests/<h>.json`); a tool that loads lint_accepted in a subprocess with another cwd lost it ---
+
+def relative_manifest(setup, monkeypatch):
+    tmp, local, store = setup
+    manifest, _ = verdicts.publish(entry(local), store=store)
+    local.unlink()
+    cwd = tmp / 'job' / 'code-work' / 'repo'
+    cwd.mkdir(parents=True)
+    monkeypatch.chdir(cwd)
+    monkeypatch.setenv('MML_VERDICTS', os.path.relpath(manifest, cwd))
+    return local, manifest, cwd
+
+
+def test_a_relative_manifest_becomes_absolute_against_the_cwd(setup, monkeypatch):
+    local, manifest, cwd = relative_manifest(setup, monkeypatch)
+    assert verdicts.resolve(str(local)) is not None
+    assert os.environ['MML_VERDICTS'] == str(manifest)              # written back absolute: children with any cwd inherit it
+    monkeypatch.chdir(cwd.parent.parent.parent)
+    assert verdicts.resolve(str(local)) is not None
+
+
+def test_a_subprocess_with_another_cwd_still_finds_the_manifest(setup, monkeypatch):
+    import subprocess
+    local, manifest, cwd = relative_manifest(setup, monkeypatch)
+    verdicts.absolute_env()
+    code = (f'import sys; sys.path.insert(0, {str(ROOT / "tools" / "mjs")!r}); import verdicts; '
+            f'print(verdicts.resolve({str(local)!r}) is not None)')
+    r = subprocess.run([sys.executable, '-c', code], cwd=cwd.parent.parent, capture_output=True, text=True)
+    assert r.stdout.strip() == 'True', r.stderr
+
+
+def test_the_portable_entry_hands_the_command_an_absolute_manifest(setup, monkeypatch):
+    import portable_code_entry
+    local, manifest, cwd = relative_manifest(setup, monkeypatch)
+    monkeypatch.chdir(cwd.parent.parent.parent)                     # the entry's own cwd is not the command's
+    portable_code_entry.absolute_verdicts(cwd)
+    assert os.environ['MML_VERDICTS'] == str(manifest)
+    monkeypatch.setenv('MML_VERDICTS', '/abs/x.json')
+    portable_code_entry.absolute_verdicts(cwd)
+    assert os.environ['MML_VERDICTS'] == '/abs/x.json'
+    monkeypatch.delenv('MML_VERDICTS')
+    portable_code_entry.absolute_verdicts(cwd)
+    assert 'MML_VERDICTS' not in os.environ
