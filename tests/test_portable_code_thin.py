@@ -238,7 +238,7 @@ def test_prepare_records_the_base_and_collect_and_submit_name_it(repo, tmp_path,
     assert rec["base_commit"] == c["i2"] and portable_code.BASE.fullmatch(rec["base"])
     assert rec["base_size"] == portable_code.total_size(out / rec["base"])
     staged, _digest, _tools, got = portable_code.collect(key, c["l2"], [], ["ninja"], SPLIT, base)
-    assert got == rec and portable_code.base_input(staged, rec) == out / rec["base"]
+    assert got == rec and portable_code.extra_inputs(staged, rec) == [out / rec["base"]]     # no submodules here
     (out / rec["base"] / "base.json").unlink()
     with pytest.raises(portable_code.PrepGap, match="thin bundle base"):
         portable_code.collect(key, c["l2"], [], ["ninja"], SPLIT, base)
@@ -267,7 +267,9 @@ def test_submission_adds_the_base_folder_as_an_input(tmp_path, monkeypatch):
     staged = out / ("code-" + portable_code.sha256(sums))
     tools = out / ("code-tools-" + "f" * 64)
     based = out / ("code-base-" + "e" * 64)
-    for folder in (staged, tools, based):
+    subsums = b"1" * 64 + b"  subs.json\n"
+    subbed = out / ("code-subs-" + portable_code.sha256(subsums))
+    for folder in (staged, tools, based, subbed):
         folder.mkdir(parents=True)
     (staged / "SHA256SUMS").write_bytes(sums)
     for name in ("manifest.json", "repo.bundle"):
@@ -275,10 +277,12 @@ def test_submission_adds_the_base_folder_as_an_input(tmp_path, monkeypatch):
     (tools / "tools.tar").write_bytes(b"t" * 10)
     (based / "base.bundle").write_bytes(b"b" * 7)
     (based / "base.json").write_bytes(b"{}")
+    (subbed / "SHA256SUMS").write_bytes(subsums)
     (out / "record.json").write_text(json.dumps({
         "format": portable_code.PREP_FORMAT, "key": key, "rev": R, "refs": [], "command": command, "snapshot": SPLIT,
         "staged": staged.name, "digest": staged.name[5:], "tools": tools.name, "tools_sha256": "f" * 64, "tools_size": 10,
-        "staged_size": 2, "base": based.name, "base_commit": B, "base_size": 9}))
+        "staged_size": 2, "base": based.name, "base_commit": B, "base_size": 9, "subs": subbed.name,
+        "subs_size": len(subsums)}))
     calls = []
 
     def run(args, **kw):
@@ -291,6 +295,60 @@ def test_submission_adds_the_base_folder_as_an_input(tmp_path, monkeypatch):
     prep, _wait, args = calls
     assert prep[prep.index("--base") + 1] == B and prep[prep.index("--key") + 1] == key
     head = args[:args.index("--")]
-    assert [head[i + 1] for i, a in enumerate(head) if a == "--input"] == [str(staged), str(based), str(tools), str(snap)]
+    assert [head[i + 1] for i, a in enumerate(head) if a == "--input"] == [str(staged), str(based), str(subbed), str(tools),
+                                                                                str(snap)]
     job = args[args.index("--") + 1:]
     assert portable_code.parse_argv(job) == (staged.name, staged.name[5:], tools.name, snap.name, command)
+
+
+@pytest.fixture
+def with_sub(repo, tmp_path):
+    """REPO with one pinned submodule `tools/dep` (a commit l3 on lane6 adds it; l4 changes only a file)."""
+    r, c = repo
+    dep = tmp_path / "dep"
+    dep.mkdir()
+    git(dep, "init", "-q")
+    commit(dep, "dep.c", T0 + 100, "int dep;\n")
+    git(r, "checkout", "-q", "lane6")
+    git(r, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(dep), "tools/dep")
+    git(r, "commit", "-qm", "sub", when=T0 + DAY + 9700)
+    c["l3"] = git(r, "rev-parse", "HEAD")
+    c["l4"] = commit(r, "l4", T0 + DAY + 9800)
+    return r, c
+
+
+def test_submodule_archives_are_one_content_named_folder_reused_untouched(with_sub, tmp_path, closure, monkeypatch):
+    """Fails at BASE: the tars (42 MB at a real tip) were inside every per-job code-<DIGEST>/ folder."""
+    r, c = with_sub
+    cache = tmp_path / "key1"
+    cache.mkdir()
+    first, *_ = stage(r, c["l3"], cache, c["i2"])
+    manifest = json.loads((first / "manifest.json").read_text())
+    subbed = cache / manifest["subs"]["folder"]
+    assert portable_code.SUBS.fullmatch(subbed.name) and not list(first.glob("sub-*.tar"))
+    assert subbed.name == "code-subs-" + portable_code.sha256((subbed / "SHA256SUMS").read_bytes())
+    before = {p.name: (p.stat().st_ino, p.stat().st_mtime_ns) for p in [subbed, *subbed.iterdir()]}
+    second, *_ = stage(r, c["l4"], cache, c["i2"])                 # another REV, the same pins: the same folder, untouched
+    assert json.loads((second / "manifest.json").read_text())["subs"] == manifest["subs"]
+    assert {p.name: (p.stat().st_ino, p.stat().st_mtime_ns) for p in [subbed, *subbed.iterdir()]} == before
+    key2 = tmp_path / "key2"
+    key2.mkdir()
+    third, *_ = stage(r, c["l4"], key2, c["i2"], share=tmp_path)     # another key folder: hard links
+    tar = "sub-tools--dep.tar"
+    assert (key2 / subbed.name / tar).stat().st_ino == (subbed / tar).stat().st_ino
+    # the job re-creates the submodule from that folder (tree id checked)
+    for k, v in {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}.items():
+        monkeypatch.setenv(k, v)
+    root, man = job_clone(tmp_path, third)
+    portable_code_entry.submodules(root, portable_code_entry.subs_dir(third, man), man["submodules"])
+    assert (root / "tools/dep/dep.c").read_text() == "int dep;\n"
+    # missing: an MJS GAP; corrupt: an error
+    job = tmp_path / "jobdir"
+    job.mkdir()
+    subprocess.run(["cp", "-a", str(third), str(job)], check=True)
+    with pytest.raises(portable_code_entry.Gap, match="MJS GAP: .* submodule archives code-subs-.* missing"):
+        portable_code_entry.subs_dir(job / third.name, man)
+    subprocess.run(["cp", "-a", str(key2 / subbed.name), str(job)], check=True)
+    (job / subbed.name / tar).write_bytes(b"x")
+    with pytest.raises(ValueError, match="missing or corrupt"):
+        portable_code_entry.subs_dir(job / third.name, man)

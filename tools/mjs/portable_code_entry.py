@@ -57,11 +57,7 @@ def base_bundle(staged, manifest):
     bundle = folder / "base.bundle"
     if folder.is_symlink() or not bundle.is_file():
         raise Gap(f"MJS GAP: portable code half: thin bundle base {m[0]} missing (not copied into the job folder)")
-    h = hashlib.sha256()
-    with open(bundle, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    if h.hexdigest() != m[1]:
+    if sha256_file(bundle) != m[1]:
         raise ValueError(f"portable-code: base bundle {m[0]}/base.bundle does not hash to its folder name (corrupt)")
     return bundle, base["commit"]
 
@@ -75,8 +71,44 @@ def extract(tar_path, dest):
         archive.extractall(dest, filter="data")
 
 
+def subs_dir(staged, manifest):
+    """The folder holding the submodule tars: the content-named `code-subs-<sha>/` beside STAGED the manifest names
+    (m7-thinbundle1; its SHA256SUMS must hash to its name and list the right files: missing is Gap, corrupt ValueError), or
+    STAGED itself (older manifests: the tars were in it, checked by entry.sh)."""
+    subs = manifest.get("subs")
+    if subs is None:
+        return staged
+    m = re.fullmatch(r"code-subs-([0-9a-f]{64})", str(subs.get("folder", ""))) if isinstance(subs, dict) else None
+    if not m:
+        raise ValueError("portable-code: the manifest names no valid submodule folder")
+    folder = staged.parent / m[0]
+    if folder.is_symlink() or not (folder / "SHA256SUMS").is_file():
+        raise Gap(f"MJS GAP: portable code half: submodule archives {m[0]} missing (not copied into the job folder)")
+    sums = (folder / "SHA256SUMS").read_bytes()
+    if sha256_file_bytes(sums) != m[1]:
+        raise ValueError(f"portable-code: {m[0]}/SHA256SUMS does not hash to its folder name (corrupt)")
+    for line in sums.decode().splitlines():
+        want, _, name = line.partition("  ")
+        if "/" in name or not (folder / name).is_file() or sha256_file(folder / name) != want:
+            raise ValueError(f"portable-code: {m[0]}/{name} is missing or corrupt")
+    return folder
+
+
+def sha256_file_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
 def submodules(root, staged, subs):
-    """Re-create each pinned submodule from its archive (parents first) and check its tree id against the manifest."""
+    """Re-create each pinned submodule from its archive in STAGED (subs_dir()) (parents first) and check its tree id against
+    the manifest."""
     for sub in subs:
         path = root / sub["path"]
         path.mkdir(parents=True, exist_ok=True)
@@ -126,6 +158,7 @@ def main(argv):
     rev = manifest["rev"]
     try:
         based = base_bundle(staged, manifest)
+        subs_from = subs_dir(staged, manifest)
     except Gap as missing:
         print(missing, file=sys.stderr, flush=True)
         return 2
@@ -155,7 +188,7 @@ def main(argv):
     run(["git", "config", "--global", "user.name", "MML MJS job"])
     run(["git", "config", "--global", "user.email", "mjs@localhost"])
     clone(root, staged, manifest, based)
-    submodules(root, staged, manifest["submodules"])
+    submodules(root, subs_from, manifest["submodules"])
     (root / ".venv" / "bin").mkdir(parents=True)
     for name in ("python", "python3"):
         (root / ".venv" / "bin" / name).symlink_to(tools / "py" / "bin" / "python3")

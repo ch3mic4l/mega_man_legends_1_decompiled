@@ -401,14 +401,15 @@ def code_portable_submit(rev, options, command, refs, dry_run):
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
     entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
-    # the base folder (content-named, MJS sends it to the farm once) is named in the staged manifest, not in the argv
-    based = portable_code.base_input(staged, rec)
-    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), *(['--input', str(based)] if based else []),
+    # the base and submodule folders (content-named, MJS sends each to the farm once) are named in the staged manifest, not
+    # in the argv
+    extra = portable_code.extra_inputs(staged, rec)
+    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), *[a for f in extra for a in ('--input', str(f))],
             '--input', str(tools), '--input', str(folder), '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
-          f'base={based.name if based else "none (full bundle)"} tools={tools.name} '
-          f'inputs={rec["staged_size"] + rec["tools_size"] + rec.get("base_size", 0)} bytes + snapshot '
-          f'(not content-named: {rec["staged_size"]} bytes)', flush=True)
+          f'content-named={",".join(f.name for f in extra) or "none (full bundle)"} tools={tools.name} '
+          f'inputs={rec["staged_size"] + rec["tools_size"] + rec.get("base_size", 0) + rec.get("subs_size", 0)} bytes '
+          f'+ snapshot (not content-named: {rec["staged_size"]} bytes)', flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
     print(result.stdout or '', end='', flush=True)
     if result.returncode == 0 and detached(opts):

@@ -11,8 +11,11 @@ MJS job (`prepare`, m7-gatefarm2fix1: never on the submitting host) stages three
   (REV, the command, the extra tip refs, each submodule's pinned commit and tree id, the tool closure's tar hash, the
   snapshot's folder name and SHA256SUMS digest, the base folder), `repo.bundle` (`git bundle` of REV and the tips branchclash
   compares; THIN over the base below when the manifest names one (m7-thinbundle1): `^BASE`, a few MiB; git checks every
-  object id when the job fetches it) and one `git archive` tar per pinned submodule (the job re-creates its tree and checks
-  the tree id).
+  object id when the job fetches it).
+* `code-subs-<SHA>/` (m7-thinbundle1; SHA = sha256 of its SHA256SUMS, which lists every file): `subs.json` (each pinned
+  submodule's path, commit and tree id) and one `git archive` tar per pinned submodule (the job re-creates its tree and checks
+  the tree id). The same for every job until a submodule pin changes, so it is content-named and reused like the base below;
+  a manifest without `subs` (older revisions) has the tars in `code-<DIGEST>/`.
 * `code-base-<SHA>/base.bundle` (m7-thinbundle1; SHA = sha256 of base.bundle's bytes): a full bundle of one base commit,
   base_commit()'s day-rounded integration commit, so the base changes about once a day, not per merge. Written once by
   rename and never changed; a later preparation for the same base commit hard-links an existing complete one (its hash
@@ -53,6 +56,7 @@ PS1_COMPILERS = re.compile(r"gcc-[A-Za-z0-9_.-]+")
 STAGE = re.compile(r"code-([0-9a-f]{64})")
 TOOLS = re.compile(r"code-tools-([0-9a-f]{64})")
 BASE = re.compile(r"code-base-([0-9a-f]{64})")
+SUBS = re.compile(r"code-subs-([0-9a-f]{64})")
 BASE_REF = "refs/mjs-base/base"  # the one ref of a base bundle (the commit is in base.json)
 SNAP = re.compile(r"[0-9a-f]{40}|split-[0-9a-f]{64}")
 ENTRY_FILES = ("tools/mjs/portable_code_entry.sh", "tools/mjs/portable_code_entry.py")
@@ -367,6 +371,76 @@ def base_folder(commit, cache, share=None, root=ROOT):
     return dest
 
 
+def complete_sums(folder, pattern, verify=False):
+    """True when FOLDER (named by PATTERN's sha256 of its SHA256SUMS) is complete: SHA256SUMS hashes to its name and lists only
+    present files; VERIFY also hashes every listed file (a folder another key folder holds, before it is linked)."""
+    m, sums = pattern.fullmatch(folder.name), folder / "SHA256SUMS"
+    if not m or folder.is_symlink() or not sums.is_file() or sha256(sums.read_bytes()) != m[1]:
+        return False
+    for line in sums.read_text().splitlines():
+        want, _, name = line.partition("  ")
+        if not (folder / name).is_file() or (verify and sha256_file(folder / name) != want):
+            return False
+    return True
+
+
+def link_folder(folder, cache):
+    """CACHE/<FOLDER's name>: FOLDER's files hard-linked (copied if links fail) into a temporary folder renamed into place."""
+    dest = cache / folder.name
+    if dest.exists():
+        return dest
+    tmp = Path(tempfile.mkdtemp(prefix="." + folder.name[:10], dir=cache))
+    try:
+        for f in folder.iterdir():
+            try:
+                os.link(f, tmp / f.name)
+            except OSError:
+                shutil.copy2(f, tmp / f.name)
+        os.chmod(tmp, 0o755)
+        tmp.rename(dest)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return dest
+
+
+def subs_folder(subs, cache, share=None):
+    """The content-named folder `code-subs-<sha256 of SHA256SUMS>/` (subs.json, one `git archive` tar per pinned submodule) for
+    SUBS (pinned_submodules()) in CACHE: an existing complete one with the same subs.json as is; else one SHARE's key folders
+    hold (every file's hash checked), linked; else new tars. Never changed once complete (MJS F73). None without submodules."""
+    if not subs:
+        return None
+    cache = Path(cache)
+    meta = (json.dumps([{"path": p, "commit": c, "tree": t} for p, c, t, _ in subs], sort_keys=True) + "\n").encode()
+    seen = sorted(cache.glob("code-subs-*/subs.json"))
+    if share is not None:
+        seen += sorted(p for p in Path(share).glob("*/code-subs-*/subs.json") if p.parent.parent != cache)
+    for found in seen:
+        folder = found.parent
+        try:
+            same = found.read_bytes() == meta
+        except OSError:
+            continue
+        if same and folder.parent == cache and complete_sums(folder, SUBS):
+            return folder
+        if same and complete_sums(folder, SUBS, verify=True):
+            return link_folder(folder, cache)
+    tmp = Path(tempfile.mkdtemp(prefix=".code-subs-", dir=cache))
+    try:
+        (tmp / "subs.json").write_bytes(meta)
+        for path, commit, _tree, checkout in subs:
+            with open(tmp / ("sub-" + path.replace("/", "--") + ".tar"), "wb") as f:
+                subprocess.run(["git", "archive", "--format=tar", commit], cwd=checkout, stdout=f, check=True)
+        sums = "".join(f"{sha256_file(p)}  {p.name}\n" for p in sorted(tmp.iterdir())).encode()
+        (tmp / "SHA256SUMS").write_bytes(sums)
+        dest = cache / ("code-subs-" + sha256(sums))
+        if not dest.exists():  # an existing folder of that name holds these very bytes: keep it as it is
+            os.chmod(tmp, 0o755)
+            tmp.rename(dest)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return dest
+
+
 def complete_stage(folder):
     """True when FOLDER is a complete per-submission folder: its SHA256SUMS hashes to its name and lists only present files."""
     m, sums = STAGE.fullmatch(folder.name), folder / "SHA256SUMS"
@@ -394,6 +468,7 @@ def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, ca
     subs = pinned_submodules(root, sha)
     check_layout([sha, *refs], root)
     based = base_folder(base, cache, share, root) if base is not None else None
+    subbed = subs_folder(subs, cache, share)
     entry = {name: git("show", f"{sha}:{name}", cwd=root) for name in ENTRY_FILES}
     manifest = {"format": 1, "rev": sha, "refs": refs, "command": list(command),
                 "submodules": [{"path": p, "commit": c, "tree": t} for p, c, t, _ in subs],
@@ -403,6 +478,8 @@ def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, ca
     if based is not None:
         # "bundle_sha256", never "sha256": portable_code_entry.sh reads the manifest's first "sha256" line as the closure's
         manifest["base"] = {"folder": based.name, "commit": base, "bundle_sha256": BASE.fullmatch(based.name)[1]}
+    if subbed is not None:
+        manifest["subs"] = {"folder": subbed.name}
     mbytes = (json.dumps(manifest, sort_keys=True, indent=1) + "\n").encode()
     small = {"manifest.json": mbytes, "entry.sh": entry[ENTRY_FILES[0]], "entry.py": entry[ENTRY_FILES[1]]}
     for old in sorted(cache.glob("code-*")):  # the same submission again (same key, same job): its complete folder as is
@@ -425,12 +502,8 @@ def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, ca
         finally:
             for i in range(len(heads)):
                 subprocess.run(["git", "update-ref", "-d", f"{tag}/{i}"], cwd=root, stderr=subprocess.DEVNULL)
-        for path, commit, _tree, checkout in subs:
-            name = "sub-" + path.replace("/", "--") + ".tar"
-            with open(tmp / name, "wb") as f:
-                subprocess.run(["git", "archive", "--format=tar", commit], cwd=checkout, stdout=f, check=True)
         total = sum(p.stat().st_size for p in tmp.iterdir()) + (tools / "tools.tar").stat().st_size \
-            + (total_size(based) if based is not None else 0)
+            + sum(total_size(f) for f in (based, subbed) if f is not None)
         if total > LIMIT:
             raise ValueError(f"portable code: staged inputs of {total} bytes exceed {LIMIT}")
         sums = "".join(f"{sha256_file(p)}  {p.name}\n" for p in sorted(tmp.iterdir())).encode()
@@ -542,9 +615,11 @@ def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root
               "tools_sha256": tools_sha, "tools_size": (tools / "tools.tar").stat().st_size, "staged_size": total_size(staged),
               "base": based["folder"] if based else None, "base_commit": base,
               "base_size": total_size(out / based["folder"]) if based else 0}
+    subbed = json.loads((staged / "manifest.json").read_text()).get("subs")
+    record.update(subs=subbed["folder"] if subbed else None, subs_size=total_size(out / subbed["folder"]) if subbed else 0)
     atomic_write(out / RECORD, (json.dumps(record, sort_keys=True, indent=1) + "\n").encode())
     print(f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} base={record['base']} "
-          f"bytes={record['staged_size'] + record['tools_size'] + record['base_size']} "
+          f"subs={record['subs']} bytes={record['staged_size'] + record['tools_size'] + record['base_size'] + record['subs_size']} "
           f"uncached={record['staged_size']}", flush=True)
     return record
 
@@ -608,12 +683,19 @@ def collect(key, sha, refs, command, snapshot, base=None):
                 or based.is_symlink() or not (based / "base.bundle").is_file() or not (based / "base.json").is_file()
                 or total_size(based) != rec.get("base_size")):
             raise PrepGap(gap + f"thin bundle base {based} is missing or not the size the job recorded; nothing submitted")
+    if rec.get("subs") is not None:
+        subbed = out / str(rec["subs"])
+        if (not SUBS.fullmatch(str(rec["subs"])) or subbed.is_symlink() or not (subbed / "SHA256SUMS").is_file()
+                or sha256((subbed / "SHA256SUMS").read_bytes()) != SUBS.fullmatch(rec["subs"])[1]
+                or total_size(subbed) != rec.get("subs_size")):
+            raise PrepGap(gap + f"submodule archives {subbed} are missing or not what the job recorded; nothing submitted")
     return staged, digest, tools, rec
 
 
-def base_input(staged, rec):
-    """The base folder input (`code-base-<sha>/` beside STAGED) a collected record names, or None (a full bundle)."""
-    return Path(staged).parent / rec["base"] if rec.get("base") else None
+def extra_inputs(staged, rec):
+    """The content-named inputs beside STAGED a collected record names besides the closure: the thin bundle's base folder and
+    the submodule archive folder (each absent in an older layout)."""
+    return [Path(staged).parent / rec[k] for k in ("base", "subs") if rec.get(k)]
 
 
 def total_size(*folders):
