@@ -375,8 +375,7 @@ def code_portable_submit(rev, options, command, refs, dry_run):
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
     # m7-toollayers1: one --input per content-addressed layer (MJS sends a name it already holds no more)
-    entry = portable_code.job_argv(staged, stage_digest, portable_code.layers.layer_set([d.name for d in layer_dirs])[1],
-                                   folder, command)
+    entry = portable_code.job_argv(staged, stage_digest, portable_code.argv_slot(layer_dirs, rec), folder, command)
     args = ['mjs', 'run', '--portable', *opts, '--input', str(staged),
             *[a for d in layer_dirs for a in ('--input', str(d))], '--input', str(folder), '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '

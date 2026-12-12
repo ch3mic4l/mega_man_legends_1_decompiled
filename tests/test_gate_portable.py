@@ -591,3 +591,27 @@ def test_git_init_in_a_pytest_tmp_path_under_tmpdir_succeeds(tmp_path, monkeypat
                        env=git_env, capture_output=True, text=True, timeout=60)
     assert (r.returncode, r.stderr) == (0, "")
     assert sorted(p.name for p in (target / ".git").iterdir() if p.name.startswith("pytest")) == []
+
+
+def test_a_format_2_record_of_an_older_revision_is_submitted_in_its_own_form(tmp_path, monkeypatch):
+    """m7-toollayers1: REV's committed `prepare` runs in the job, so a gate of a revision before the layers writes a format-2
+    record (one code-tools-<SHA>); the host submits it with that folder as before instead of an MJS GAP (found gating this
+    task's BASE 7b2269f2d8: MJS 261212-021206-2ce214)."""
+    calls, snap = fake_host(tmp_path, monkeypatch)
+    key, staged, _folders, rec = prepared(tmp_path / "prep-base")
+    out = tmp_path / "prep-base" / key
+    tools = out / ("code-tools-" + "f" * 64)
+    tools.mkdir()
+    (tools / "tools.tar").write_bytes(b"t" * 10)
+    old = {k: v for k, v in rec.items() if k not in ("layers", "layers_size")}
+    old.update(format=2, tools=tools.name, tools_sha256="f" * 64, tools_size=10)
+    (out / "record.json").write_text(json.dumps(old))
+    assert runner.main(CODE_ARGV) == 0
+    args = calls[-1]
+    head, job = args[:args.index("--")], args[args.index("--") + 1:]
+    assert [head[i + 1] for i, a in enumerate(head) if a == "--input"] == [str(staged), str(tools), str(snap)]
+    assert job[4] == tools.name and portable_code.parse_argv(job)[2] == tools.name
+    old["tools_size"] = 11
+    (out / "record.json").write_text(json.dumps(old))
+    with pytest.raises(portable_code.PrepGap, match="tool closure .* not the size"):
+        portable_code.collect(key, R, [], ["bash", "-c", "ninja"], SPLIT, tmp_path / "prep-base")

@@ -286,10 +286,11 @@ def collect(key, sha, refs, command, snapshot, base=None):
         rec = json.loads(path.read_text())
     except ValueError:
         raise PrepGap(gap + f"its record {path} is not JSON; nothing submitted") from None
-    want = {"format": PREP_FORMAT, "key": key, "rev": sha, "refs": norm_refs(sha, refs), "command": list(command),
-            "snapshot": Path(snapshot).name}
-    if not isinstance(rec, dict) or any(rec.get(k) != v for k, v in want.items()):
+    want = {"key": key, "rev": sha, "refs": norm_refs(sha, refs), "command": list(command), "snapshot": Path(snapshot).name}
+    if not isinstance(rec, dict) or rec.get("format") not in (2, PREP_FORMAT) or any(rec.get(k) != v for k, v in want.items()):
         raise PrepGap(gap + "its record is for another submission (revision, tips, command or snapshot); nothing submitted")
+    if rec["format"] == 2:
+        return collect_format2(gap, out, rec)
     digest, listed = rec.get("digest"), rec.get("layers")
     if not (isinstance(digest, str) and rec.get("staged") == "code-" + digest and STAGE.fullmatch(rec["staged"])
             and isinstance(listed, list) and listed
@@ -313,6 +314,31 @@ def collect(key, sha, refs, command, snapshot, base=None):
             raise PrepGap(gap + f"layer {folder} is missing, not plain or not the size the job recorded; nothing submitted")
         folders.append(folder)
     return staged, digest, folders, rec
+
+
+def collect_format2(gap, out, rec):
+    """A record a revision before m7-toollayers1 wrote (its committed `prepare` runs in the job: format 2, one
+    `code-tools-<SHA>/tools.tar`): (staged folder, DIGEST, [tools folder], record), submitted in that revision's own form
+    (its entry takes the tools folder's name in the argv slot; argv_slot)."""
+    digest, tools_sha = rec.get("digest"), rec.get("tools_sha256")
+    if not (isinstance(digest, str) and isinstance(tools_sha, str) and rec.get("staged") == "code-" + digest
+            and STAGE.fullmatch(rec["staged"]) and rec.get("tools") == "code-tools-" + tools_sha and TOOLS.fullmatch(rec["tools"])):
+        raise PrepGap(gap + "its record names no valid staged folder or tool closure; nothing submitted")
+    staged, tools = out / rec["staged"], out / rec["tools"]
+    sums = staged / "SHA256SUMS"
+    if staged.is_symlink() or not sums.is_file() or sha256(sums.read_bytes()) != digest:
+        raise PrepGap(gap + f"staged folder {staged} is missing or does not match its DIGEST; nothing submitted")
+    if not (staged / "repo.bundle").is_file() or not (staged / "manifest.json").is_file():
+        raise PrepGap(gap + f"staged folder {staged} lacks repo.bundle or manifest.json; nothing submitted")
+    tar = tools / "tools.tar"
+    if tools.is_symlink() or not tar.is_file() or tar.stat().st_size != rec.get("tools_size"):
+        raise PrepGap(gap + f"tool closure {tar} is missing or not the size the job recorded; nothing submitted")
+    return staged, digest, [tools], dict(rec, layers_size=rec["tools_size"])
+
+
+def argv_slot(folders, rec):
+    """The job argv's fifth word: `layers-<sha>` of the layer list (format 3), or the one tools folder's name (format 2)."""
+    return folders[0].name if rec.get("format") == 2 else layers.layer_set([f.name for f in folders])[1]
 
 
 def total_size(*folders):
