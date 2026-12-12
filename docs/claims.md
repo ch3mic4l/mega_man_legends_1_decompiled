@@ -391,6 +391,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | farmhits | m7-retrotool30 r1: m7-retrotool30 r1: tools/reportaudit.py, tools/reportlint.py, tests/test_reportlint*.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
+| lane6 | m7-homeshrink1 r1: tools/mjs/gate.py, tools/mjs/gateplan.py, tools/mjs/tip_test.py, tools/pc/untested_functional.py, tests/test_mjs_gate.py, tests/test_gatecode.py, tests/test_tipsplit.py, tests/test_untested_functional.py, docs/mjs.md, docs/lane-rules.md, docs/commands/mjs.md, docs/commands/lints.md: final gate suites on the split route, hygiene in the code half, parked suite recipe (local test: lane tip (orchestrator)) | live |
 
 ## Coordination point: `game_80037534.c`
 
