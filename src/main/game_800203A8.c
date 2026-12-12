@@ -1565,19 +1565,19 @@ void Title_wrap_background_scroll(u8 *bg) {
 
     if (bg[1] != 0) { /* PS1-layout */
         limit = (s32)((u32)*(s16 *)(bg + 0x24) << 21); /* PS1-layout */
-        while (*(s32 *)(bg + 4) >= limit) { /* PS1-layout */
-            *(s32 *)(bg + 4) -= limit; /* PS1-layout */
+        while (((TitleRec *)bg)->w4 >= limit) {
+            ((TitleRec *)bg)->w4 -= limit;
         }
-        while (*(s32 *)(bg + 4) < 0) { /* PS1-layout */
-            *(s32 *)(bg + 4) += limit; /* PS1-layout */
+        while (((TitleRec *)bg)->w4 < 0) {
+            ((TitleRec *)bg)->w4 += limit;
         }
     }
     limit = (s32)((u32)*(s16 *)(bg + 0x26) << 21); /* PS1-layout */
-    while (*(s32 *)(bg + 8) >= limit) { /* PS1-layout */
-        *(s32 *)(bg + 8) -= limit; /* PS1-layout */
+    while (((TitleRec *)bg)->w8 >= limit) {
+        ((TitleRec *)bg)->w8 -= limit;
     }
-    while (*(s32 *)(bg + 8) < 0) { /* PS1-layout */
-        *(s32 *)(bg + 8) += limit; /* PS1-layout */
+    while (((TitleRec *)bg)->w8 < 0) {
+        ((TitleRec *)bg)->w8 += limit;
     }
     scroll_x = *(s16 *)(bg + 6); /* PS1-layout */
     scroll_y = *(s16 *)(bg + 0xA); /* PS1-layout */
