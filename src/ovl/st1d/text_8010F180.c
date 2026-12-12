@@ -18,15 +18,15 @@
  * animation 9 or 0xB and sets state 2. Slot 6 of the alt table Subcity_alt_variant_mode_handlers, whose base table Subcity_variant_actor_modes holds Stg_actor_knockback_step
  * there: the same function with f44 0x80, not 0x50. */
 void Stg_actor_knockback_step_alt(StgRec *rec) {
-    u8 *ext;
-    u8 *ctl;
+    StgTail348B *ext;
+    StgHitC4 *ctl;
     u8 *chan;
     s32 color;
     u8 red, green, blue; /* narrow locals: widening them changes 4 to 13 lines (r 12, g 13, b 4) of the load/shift scheduling */
     s32 ground_y;
 
-    ext = (u8 *)rec + 0x348; /* PS1-layout */
-    ctl = (u8 *)rec + 0xC4; /* PS1-layout */
+    ext = (StgTail348B *)((u8 *)rec + 0x348); /* PS1-layout */
+    ctl = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
     if (rec->f03 == 2) {
         chan = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
         red = chan[0] & 0x1F; /* PS1-layout */
@@ -64,7 +64,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if (rec->f03 == 2 && (((StgHitC4 *)ctl)->f4.b.flags & 0x10)) {
+            if (rec->f03 == 2 && (ctl->f4.b.flags & 0x10)) {
                 rec->f09 = 8;
                 rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
@@ -75,9 +75,9 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             }
             rec->vel_x = 0x80;
             rec->f0F = 0;
-            ((StgTail348B *)ext)->f3D = 0x78;
-            ((StgTail348B *)ext)->f3C = 0;
-            ((StgHitC4 *)ctl)->f4.b.flags = 0;
+            ext->f3D = 0x78;
+            ext->f3C = 0;
+            ctl->f4.b.flags = 0;
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
@@ -87,9 +87,9 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
         break;
     }
     func_80032488((u8 *)rec);
-    *(s32 *)ctl = func_8004B414((u8 *)rec); /* PS1-layout: fC4 through the ctl pointer, as the original does */
+    ctl->f0 = func_8004B414((u8 *)rec);
     ground_y = func_80048E6C((u8 *)rec);
-    if ((((StgHitC4 *)ctl)->f4.w & 0x300000) == 0x100000 && ground_y == rec->pos.y) {
+    if ((ctl->f4.w & 0x300000) == 0x100000 && ground_y == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
             rec->anim_id = 9;
@@ -99,7 +99,7 @@ void Stg_actor_knockback_step_alt(StgRec *rec) {
             func_800322A8((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        ((StgHitC4 *)ctl)->f4.b.flags |= 0x20;
+        ctl->f4.b.flags |= 0x20;
     }
 }
 
