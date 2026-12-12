@@ -409,6 +409,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec175 r1: src/ovl/st05/text_80110214.c (MATCHING bodies only), docs/naming/st05.md (append subrec175 section) | live |
 | decomp | m7-subrec180 r1: src/ovl/st19/text_80112D00.c (MATCHING bodies only); docs/naming/st19.md (append section only) | live |
 | decomp | m7-mjssubmitid1 r1: tools/mjs/run.py (portable submit timeout handling only), tests/test_mjs_portable.py, docs/mjs.md (Submit timeout only), docs/claims.md (own row) | released |
+| decomp | m7-subrec187 r1: src/ovl/st14/text.c (MATCHING bodies only); docs/naming/st14.md (append m7-subrec187 r1) | released |
 
 ## Coordination point: `game_80037534.c`
 
