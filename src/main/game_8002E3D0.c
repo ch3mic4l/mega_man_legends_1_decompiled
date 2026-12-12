@@ -751,18 +751,28 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
 }
 
 
+/* Pool_shift_dual_positions and Pool_shift_short_position both add to
+ * these coordinates as unsigned halfwords, wrapping at 16 bits. */
+typedef struct {
+    u8 pad00[0x14];
+    u16 x;
+    u8 pad16[2];
+    u16 z;
+} PoolShiftXZ;
+PS1_LAYOUT(PoolShiftXZ, 0x1A);
+
 /* Moves both X/Z positions of a retained slot in the pools selected by masks
  * 0x02 through 0x10. Applies the same offset to the short coordinates and
  * to their 16.16 counterparts. */
 void Pool_shift_dual_positions(u8 *slot, s16 *offset) {
-    *(u16 *)(slot + 0x14) += offset[0]; /* PS1-layout */
-    *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
-    *(s32 *)(slot + 0x1C) += (u32)(s32)offset[0] << 16; /* PS1-layout */
-    *(s32 *)(slot + 0x24) += (u32)(s32)offset[2] << 16; /* PS1-layout */
+    ((PoolShiftXZ *)slot)->x += offset[0];
+    ((PoolShiftXZ *)slot)->z += offset[2];
+    ((StgMove *)slot)->fix.x += (u32)(s32)offset[0] << 16;
+    ((StgMove *)slot)->fix.z += (u32)(s32)offset[2] << 16;
     *(u16 *)(slot + 0x2C) += offset[0]; /* PS1-layout */
     *(u16 *)(slot + 0x30) += offset[2]; /* PS1-layout */
-    *(s32 *)(slot + 0x34) += (u32)(s32)offset[0] << 16; /* PS1-layout */
-    *(s32 *)(slot + 0x3C) += (u32)(s32)offset[2] << 16; /* PS1-layout */
+    ((StgMove *)slot)->fix2.x += (u32)(s32)offset[0] << 16;
+    ((StgMove *)slot)->fix2.z += (u32)(s32)offset[2] << 16;
 }
 
 /* Moves a retained slot's selected short X/Z position. Flag mask 0x04 in
@@ -780,8 +790,8 @@ void Pool_shift_selected_position(u8 *slot, s16 *offset) {
 /* Moves the X/Z position at +0x14/+0x18 of a retained 0x24-byte slot
  * from the pool selected by mask 0x80. */
 void Pool_shift_short_position(u8 *slot, s16 *offset) {
-    *(u16 *)(slot + 0x14) += offset[0]; /* PS1-layout */
-    *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
+    ((PoolShiftXZ *)slot)->x += offset[0];
+    ((PoolShiftXZ *)slot)->z += offset[2];
 }
 
 s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key);
@@ -955,11 +965,10 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
 void func_8002FEA4(u8 *actor, s32 forward, s32 up, s32 side) {
     s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    Offset_rotate_y(offset, *(s16 *)(actor + 0x56),  forward,  up,  side); /* PS1-layout */
-    /* PS1-layout: fixed-point position words at +0x1C, +0x20 and +0x24. */
-    *(s32 *)(actor + 0x1C) += offset[0];
-    *(s32 *)(actor + 0x20) += offset[1];
-    *(s32 *)(actor + 0x24) += offset[2];
+    Offset_rotate_y(offset, ((StgMove *)actor)->rot.y, forward, up, side);
+    ((StgMotionArr *)actor)->fix.values[0] += offset[0];
+    ((StgMotionArr *)actor)->fix.values[1] += offset[1];
+    ((StgMotionArr *)actor)->fix.values[2] += offset[2];
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
 
@@ -1123,7 +1132,7 @@ s32 Actor_probe_target_direction(u8 *object, u8 *target, s16 *scales, s32 *offse
     delta.vy = dy;
     delta.vz = *(u16 *)(target + 0xC8) - *(u16 *)(object + 0xC8); /* PS1-layout */
     ((s32 *)&rotation)[0] = 0x1000;
-    RotMatrixY(0x800 - *(s16 *)(object + 0x56), &rotation); /* PS1-layout */
+    RotMatrixY(0x800 - ((StgMove *)object)->rot.y, &rotation);
     SetRotMatrix(&rotation);
     SetTransMatrix(&rotation);
     RotTrans(&delta, (VECTOR *)offset, &flag);
@@ -1172,7 +1181,7 @@ s32 Actor_probe_target_direction(u8 *object, u8 *target, s16 *scales, s32 *offse
  * halfword at +0x56. The caller supplies the axis scales and receives
  * the rotated offset and the probe flags from Actor_probe_player_direction. */
 s32 Actor_probe_player_from_heading(u8 *actor, u8 *player, SVECTOR *scales, VECTOR *offset) {
-    return Actor_probe_player_direction(actor, player, scales, offset, *(s16 *)(actor + 0x56)); /* PS1-layout */
+    return Actor_probe_player_direction(actor, player, scales, offset, ((StgMove *)actor)->rot.y);
 }
 
 /* Writes the player offset in the actor's view at 0x800 - yaw.
