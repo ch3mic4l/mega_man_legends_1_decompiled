@@ -197,9 +197,11 @@ nonportable `/opt/mml/entry.sh` route; not `--map`, not a portable `--kind`) aga
   (the code-portable route carries none).
 - `--home-reason TEXT` (home route only): a disc need the table misses. It is printed (`mjs-submit: home: --home-reason TEXT`)
   and kept with the job as the MJS environment value `MML_HOME_REASON=TEXT` (`mjs` listings show `-e` values); put the step
-  that reads the disc in it, and add the row to `farmfirst.py` when it will recur. Two project callers pass one today, each a
-  follow-up: `gate.py`'s home half without a disc check (a commit gate's `--also` commands; `HOME_HALF_REASON`) and
-  `tools/evidenceonly.py` for a check with no row (`make pc-check`; `EVIDENCE_HOME_REASON`).
+  that reads the disc in it, and add the row to `farmfirst.py` when it will recur. One project caller passes one today, a
+  follow-up: `gate.py`'s home half without a disc check (a commit gate's `--also` commands; `HOME_HALF_REASON`).
+  `tools/evidenceonly.py` passes none (m7-mjsfarmfirst1fix1): a check with a table row goes `--home-only`, a check with no row
+  (`make pc-check`) goes `--code-portable` when `codesnap.resolve` finds a snapshot, else `--home-only` (the guard keeps it
+  home: no snapshot, or a lookup that failed); the record line names the route and why.
 
 ## Gate jobs
 
