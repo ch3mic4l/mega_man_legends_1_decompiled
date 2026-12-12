@@ -14,7 +14,7 @@ extern u32 Weapon_special_handlers[]; /* per signed record byte +0x170: PS1 code
 /* Dispatches the equipped special weapon's per-frame handler by the index at +0x170.
  * Actor_action_step takes this path when the special request bit in +0x174 is set. */
 void Weapon_dispatch_special(u8 *actor) {
-    PS1_FN(ObjFn, Weapon_special_handlers[*(s8 *)(actor + 0x170)])(actor); /* PS1-layout: byte 0x170 of the record */
+    PS1_FN(ObjFn, Weapon_special_handlers[((PL_WORK *)actor)->f170])(actor);
 }
 
 extern u32 Weapon_normal_handlers[]; /* per signed record byte +0x171, PS1 code address of its handler */
@@ -22,7 +22,7 @@ extern u32 Weapon_normal_handlers[]; /* per signed record byte +0x171, PS1 code 
 /* Dispatches the equipped normal weapon's per-frame handler by the index at +0x171.
  * Actor_action_step takes this path for weapon request bits 0x80 in +0x174. */
 void Weapon_dispatch_normal(u8 *actor) {
-    PS1_FN(ObjFn, Weapon_normal_handlers[*(s8 *)(actor + 0x171)])(actor); /* PS1-layout: byte 0x171 of the record */
+    PS1_FN(ObjFn, Weapon_normal_handlers[((PL_WORK *)actor)->f171])(actor);
 }
 
 extern u8 Weapon_attack_start_frames[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
@@ -367,7 +367,7 @@ case3:
  * weapon action latch at +0x177. The actor mode step waits for both
  * to clear before replacing a secondary animation with a primary one. */
 s32 Actor_has_weapon_action(s8 *actor) {
-    if ((actor[0x174] & 0xC0) || actor[0x177]) { /* PS1-layout: byte view of a player record */
+    if ((((PL_WORK *)actor)->f174 & 0xC0) || actor[0x177]) { /* PS1-layout: byte view of a player record (+0x177) */
         return 1;
     }
     return 0;
