@@ -469,7 +469,9 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
         publish_all([(ROOT, SHARE / 'mml.git', r)], 'refs/mjs/' + uuid.uuid4().hex, audit=False)
     # m7-thinbundle1fix1: the ONE canonical base folder of BASE (lightweight metadata on this host), named on the command line
     # so that MJS mirrors it to the farm; without one the job bundles the base and code_portable_finish pins it
-    known = portable_code.canonical_base(base) if base else None
+    # REV's own portable_code.py runs the preparation: an older one has no --base-from (argparse would fail the job), so the
+    # folder is named only when REV's copy takes it (cheap `git show`, as for requirements.txt above)
+    known = portable_code.canonical_base(base) if base and takes_base_from(sha) else None
     entry = code_entry.bootstrap(sha, folder, digest,
                                  portable_code.prep_command(key, sha, refs, folder, digest, kind_of, command, base_rev=base,
                                                             base_from=known))
@@ -489,6 +491,16 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
         return None
     print(f'mjs-submit: preparation job {lines[-1]}', file=sys.stderr, flush=True)
     return lines[-1]
+
+
+def takes_base_from(sha):
+    """True when REV SHA's committed tools/mjs/portable_code.py accepts `prepare --base-from` (m7-thinbundle1fix1)."""
+    try:
+        body = subprocess.check_output(['git', 'show', f'{sha}:tools/mjs/portable_code.py'], cwd=ROOT,
+                                       stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return b'"--base-from"' in body
 
 
 def detached(options):

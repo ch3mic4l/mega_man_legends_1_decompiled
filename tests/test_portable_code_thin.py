@@ -485,7 +485,12 @@ def test_submission_names_the_canonical_base_on_the_preparation_command(tmp_path
     monkeypatch.setenv("MML_CODEPREP_DIR", str(home))
     monkeypatch.setattr(runner, "git", lambda *a, **kw: a[-1].split("^")[0] if a[0] == "rev-parse" else "")
     monkeypatch.setattr(runner.codesnap, "resolve", lambda sha, root: (snap, "d" * 64, "split"))
-    monkeypatch.setattr(runner.subprocess, "check_output", lambda *a, **kw: (ROOT / "requirements.txt").read_bytes())
+    shown = {"tools/mjs/portable_code.py": (ROOT / "tools/mjs/portable_code.py").read_bytes()}
+
+    def show(args, **kw):
+        name = args[-1].split(":", 1)[-1]
+        return shown.get(name, (ROOT / "requirements.txt").read_bytes())
+    monkeypatch.setattr(runner.subprocess, "check_output", show)
     monkeypatch.setattr(runner, "publish_all", lambda items, ref, audit=True: 0)
     monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
     monkeypatch.setattr(portable_code, "base_commit", lambda sha, root: B)
@@ -500,6 +505,12 @@ def test_submission_names_the_canonical_base_on_the_preparation_command(tmp_path
     assert pending["key"] == portable_code.prep_key(R, [], ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag(), B)
     prep, = calls
     assert prep[prep.index("--base-from") + 1] == str(canon) and prep[prep.index("--base") + 1] == B
+    # an older REV whose portable_code.py has no --base-from: the folder is not named (its argparse would fail the job)
+    shown["tools/mjs/portable_code.py"] = b'p.add_argument("--base")\n'
+    calls.clear()
+    runner.code_portable_prepare(R, ["-d", "--key", "k1"], ["bash", "-c", "ninja"], [])
+    assert "--base-from" not in calls[0] and calls[0][calls[0].index("--base") + 1] == B
+    shown["tools/mjs/portable_code.py"] = (ROOT / "tools/mjs/portable_code.py").read_bytes()
     (canon / "base.bundle").unlink()                                                 # gone: no folder named, a fresh bundle
     (home / "bases" / (B + ".json")).unlink()
     calls.clear()
