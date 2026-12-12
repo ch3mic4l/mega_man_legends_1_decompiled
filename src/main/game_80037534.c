@@ -133,7 +133,7 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
     u32 hp_word;
     s32 left; /* hit points left */
 
-    p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec_no * 12); /* PS1-layout */
+    p = &((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec_no].d;
     hp_word = *p;
     left = (hp_word & 0xFFF) - ((u32)damage >> (hp_word >> 12));
     if (left <= 0) {
@@ -157,7 +157,7 @@ void Stage_idx_break_record(s32 record_index) {
     u32 old_hp_word; /* s32 is 1 differing line */
     u32 index = record_index & 0xFFFF; /* NEEDED: the halfword record index; without the mask 12 differing lines, 84 -> 104 B */
 
-    hp_word = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + index * 12); /* PS1-layout */
+    hp_word = &((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[index].d;
     old_hp_word = *hp_word;
     *hp_word = 0;
     if ((old_hp_word >> 12) == 0) {
@@ -199,7 +199,7 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
 
     hed = PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + (u16)rec * 12));
     shift = *(Pos16 *)(hed + 0xC); /* PS1-layout */
-    radius = *(u32 *)(hed + 0x14); /* PS1-layout */
+    radius = ((StgNode *)hed)->d2;
     pos = *(Pos16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + (u16)rec * 12);
     scatter = radius & 0xFFFF; /* NEEDED: the low halfword; without the mask 1 differing line */
     radius >>= 17;
@@ -259,7 +259,7 @@ s32 Stage_idx_hit_mask_hp(s32 hit) {
     if (hit > 0) {
         rec = hit;
         if (rec <= 0x7FFF) {
-            hp = *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec * 12) & 0xFFF; /* PS1-layout */
+            hp = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d & 0xFFF;
             if (hp == 0) {
                 return 0;
             }
