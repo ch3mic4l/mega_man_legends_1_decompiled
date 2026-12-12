@@ -152,3 +152,12 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `support 0x801EE814` | `Support_model_b_pos_x` (was `D_801EE814`) | data | behaviour (m7-namepass46 r1): Halfword at SUPPORT_CMD_B +0x14 (`SupCmd.pos_x`): `Support_roll_talk_step` (`:350`), `Support_roll_change_weapon` (`:546`, `:626`) and `Support_roll_enhance_weapon` (`:1514`, `:1650`) set the view focus x target from it. Scalar halfword. |
 | `support 0x801EE816` | `Support_model_b_pos_y` (was `D_801EE816`) | data | behaviour (m7-namepass46 r1): Halfword at SUPPORT_CMD_B +0x16 (`SupCmd.pos_y`): the same steps set the focus y target to it minus 0x76 (`:353`, `:549`, `:629`, `:1517`, `:1653`). Scalar halfword. |
 | `support 0x801EE818` | `Support_model_b_pos_z` (was `D_801EE818`) | data | behaviour (m7-namepass46 r1): Halfword at SUPPORT_CMD_B +0x18 (`SupCmd.pos_z`): the same steps set the focus z target from it (`:354`, `:550`, `:630`, `:1518`, `:1654`). Scalar halfword. |
+
+### m7-subrec208 r1
+
+First sub-record pass on `src/ovl/support/text.c` (file-local types only; no shared header edited).
+
+| Type / field | Kind | Source |
+|---|---|---|
+| `SupScreen.focus` (`Support_quad` at +0x0C) | field (file-local) | behaviour (m7-subrec208 r1): the four live camera words from `Support_view_focus_x`, read whole (four `lw`) by `Support_move_copy()` in `Support_roll_talk_step`, `Support_roll_change_weapon`, `Support_roll_enhance_weapon` and the data-talk steps, and by `Support_start_view_move` (`src = &SUPSCR->focus`). `SupScreen` moved above `Support_move_copy` (after `Support_quad`) so both can use it; its other fields are unchanged. |
+| `SupBytes8` rows of `D_800B56A4` | existing type reused | behaviour (m7-subrec208 r1): eight-byte (`u8`) per-weapon rows of enhancement levels: `Support_roll_enhance_weapon_cursor` reads `b[0]` (`lbu`; tag kept: the `D_8008D8EC` halfword address stays raw) and `Support_roll_enhance_weapon` increments `b[Support_enhance_column]` (`lbu`/`sb`). `D_800B56A4` keeps its `u8[]` declaration (a cast at the sites). |
