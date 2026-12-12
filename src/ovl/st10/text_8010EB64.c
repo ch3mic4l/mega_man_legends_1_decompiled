@@ -279,6 +279,17 @@ void Stg_sprite_fx_init(StgRec *rec) {
     }
 }
 
+/* Stg_sprite_fx_fade_grow and Stg_sprite_fx_fade_spread read
+ * f18 with lw and f24 with lhu; both store with sw/sh. */
+typedef struct {
+    u8 pad00[0x18];
+    s32 f18;
+    u8 pad1C[8];
+    u16 f24;
+    u8 pad26[0x22];
+} St10FadeFx;
+PS1_LAYOUT(St10FadeFx, 0x48);
+
 /* f0B--; when it reaches 0: func_80031988(obj) and return. Otherwise the word at +0x18 +=
  * 0xFFDFDFE0 (that is, minus 0x202020) and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) St10_sprite_fx_handlers. */
@@ -288,8 +299,8 @@ void Stg_sprite_fx_fade_grow(StgRec *obj) {
         func_80031988((u8 *)obj);
         return;
     }
-    *(s32 *)((u8 *)obj + 0x18) += 0xFFDFDFE0; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x24) += 8; /* PS1-layout */
+    ((St10FadeFx *)obj)->f18 += 0xFFDFDFE0;
+    ((St10FadeFx *)obj)->f24 += 8;
 }
 
 /* Returns at once when f09 is not 0 or 1 (f09 is a byte, never negative). When f09 is 0: f09 = 1, then on the byte at f0C: 0 gives f18 = 0x2E000080 and f26 = 8; 1 gives f18 = 0x2E008000 and f26 = 0x800; 2 gives f18 = 0x2E008080 and f26 = 0x808.
@@ -352,7 +363,7 @@ void Stg_sprite_fx_fade_spread(StgRec *obj) {
         func_80031988((u8 *)obj);
         return;
     }
-    *(s32 *)((u8 *)obj + 0x18) += 0xFFF5F5F6; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x24) += obj->f0C; /* PS1-layout */
+    ((St10FadeFx *)obj)->f18 += 0xFFF5F5F6;
+    ((St10FadeFx *)obj)->f24 += obj->f0C;
     obj->f09--;
 }
