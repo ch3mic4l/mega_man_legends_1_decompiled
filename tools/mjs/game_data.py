@@ -1,5 +1,6 @@
 """F79 immutable game inputs. Only the producer reads the home masters."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -32,18 +33,29 @@ def recipe(rev, root=ROOT, masters=MASTERS):
     return hashlib.sha256(pins + json.dumps(stamp).encode()).hexdigest()
 
 
+def files(folder):
+    # Use directory-entry type information instead of several remote stats per file.
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            path = Path(entry.path)
+            if entry.is_dir(follow_symlinks=False):
+                yield from files(path)
+            elif entry.is_file(follow_symlinks=False):
+                yield path
+            else:
+                raise ValueError('game input must contain plain files only')
+
+
 def manifest(folder):
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError('game input must be a plain directory')
-    rows = []
-    for path in sorted(folder.rglob('*')):
-        if path.is_symlink() or not (path.is_dir() or path.is_file()):
-            raise ValueError('game input must contain plain files only')
-        if path.is_dir() or path == folder / 'SHA256SUMS':
-            continue
+    def row(path):
         with path.open('rb') as stream:
             digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-        rows.append(f'{digest}  {path.relative_to(folder).as_posix()}\n')
+        return f'{digest}  {path.relative_to(folder).as_posix()}\n'
+
+    with ThreadPoolExecutor(12) as pool:
+        rows = list(pool.map(row, (p for p in sorted(files(folder)) if p != folder / 'SHA256SUMS')))
     if not rows:
         raise ValueError('empty game input')
     return ''.join(rows).encode()
@@ -61,25 +73,34 @@ def publish(source, prefix, store):
     data = manifest(source)
     name = prefix + '-' + hashlib.sha256(data).hexdigest()
     target = store / name
-    if not target.exists():
+    if target.exists():
+        verify(target, name)
+    else:
         with tempfile.TemporaryDirectory(dir=store) as temp:
             staged = Path(temp) / name
-            shutil.copytree(source, staged)
-            staged.chmod(0o755)
-            (staged / 'SHA256SUMS').write_bytes(data)
+            paths = [p for p in files(source) if p != source / 'SHA256SUMS']
+            for parent in sorted({p.parent for p in paths}):
+                (staged / parent.relative_to(source)).mkdir(parents=True, exist_ok=True)
+
+            def copy(path):
+                dest = staged / path.relative_to(source)
+                shutil.copyfile(path, dest)
+                dest.chmod(0o555 if prefix == 'tools-bin' and path.stat().st_mode & 0o111 else 0o444)
+
+            with ThreadPoolExecutor(12) as pool:
+                list(pool.map(copy, paths))
+            sums = staged / 'SHA256SUMS'
+            sums.write_bytes(data)
+            sums.chmod(0o444)
             verify(staged, name)
-            for p in staged.rglob('*'):
-                if p.is_file():
-                    p.chmod(0o555 if prefix == 'tools-bin' and p.stat().st_mode & 0o111 else 0o444)
-                else:
-                    p.chmod(0o755)
             try:
                 staged.rename(target)
             except OSError:
                 if not target.is_dir():
                     raise
-    verify(target, name)
-    print(name, sum(p.stat().st_size for p in target.rglob('*') if p.is_file()), 'bytes')
+                verify(target, name)
+    with ThreadPoolExecutor(12) as pool:
+        print(name, sum(pool.map(lambda p: p.stat().st_size, files(target))), 'bytes', flush=True)
     return name
 
 
@@ -124,12 +145,12 @@ def prepare(rev, priority=None, check_first=False):
         return 0
     extra = [] if priority is None else ['--priority', str(priority)]
     command = ['.venv/bin/python', 'tools/mjs/game_data.py', '--produce', key]
-    size = ['-c', '2', '-m', '4G', '-t', '30m']
+    size = ['-c', '2', '-m', '4G', '-t', '2h']
     job_key = 'mml-game-' + key
     if check_first:
         # Bootstrap before the generic entry has its inputs.
         command = ['bash', '-ec', 'make check && exec "$@"', 'publish', *command]
-        size = ['-c', '4', '-m', '8G', '-t', '1h']
+        size = ['-c', '4', '-m', '8G', '-t', '2h']
         job_key += '-check-' + sha[:12]
     return subprocess.call([sys.executable, 'tools/mjs/run.py', sha, '--home-only', '-d',
                             *size, *extra, '-n', 'mml-game-inputs',
