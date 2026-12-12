@@ -4225,9 +4225,9 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     if (obj != NULL) {
         new_move = (StgMove *)obj;
         source_move = (StgMove *)rec;
-        obj[0] = 3;
-        obj[2] = 6;
-        obj[3] = 0;
+        ((StgRec *)obj)->f00 = 3;
+        ((StgRec *)obj)->f02 = 6;
+        ((StgRec *)obj)->f03 = 0;
         func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
         source_move->pos.y -= 0x3C;
         new_move->pos = source_move->pos;
@@ -5961,9 +5961,9 @@ void Stg_ground_obj_mode2_fire_shot(StgRec *rec) {
         obj = func_80031518();
         if (obj != NULL) {
             m = (StgMove *)obj;
-            obj[0] = 1;
-            obj[2] = 9;
-            obj[3] = 3;
+            ((StgRec *)obj)->f00 = 1;
+            ((StgRec *)obj)->f02 = 9;
+            ((StgRec *)obj)->f03 = 3;
             m->pos = *(StgPos *)((u8 *)rec + 0x188); /* PS1-layout */
             m->fix.x = (s32)((u32)m->pos.x << 0x10);
             m->fix.y = (s32)((u32)m->pos.y << 0x10);
