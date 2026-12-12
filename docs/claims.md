@@ -419,6 +419,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec201 r1: m7-subrec201 r1 (mml-m7-subrec201-r1): `docs/claims.md` (own row), `src/ovl/st0b/text_80101270.c` (MATCHING bodies only), `docs/naming/st0b.md` (one section appended); local test: lane tip (orchestrator) | released |
 | farmhits | m7-tipprio1 r2: tools/mjs/tip_policy.py, tools/mjs/tip_test.py, tools/mjs/suite.py, tools/pc/functest_mjs.py, tools/pc/functest_farm.py, tools/pc/pc_farm_build.py, tools/orch/mjs_job.py, tools/orch/gate_pytest_farm.py, tools/servbot_farmtest.sh, tests/test_tipprio.py, docs/mjs.md (tip tests), docs/commands.md (tip options); local test: lane tip (orchestrator) | live |
 | farmhits | m7-tipprio1 r2: tools/mjs/submit.py, tools/mjs/tip_policy.py, tools/mjs/tip_test.py, tools/mjs/suite.py, tools/pc/functest_mjs.py, tools/pc/functest_farm.py, tools/pc/pc_farm_build.py, tools/orch/mjs_job.py, tools/orch/gate_pytest_farm.py, tools/servbot_farmtest.sh, tests/test_tipprio.py, docs/mjs.md (tip tests), docs/commands.md (tip options); local test: lane tip (orchestrator) | live |
+| farmhits | m7-tipprio1 r2: tools/mjs/submit.py, tools/mjs/tip_policy.py, tools/mjs/tip_test.py, tools/mjs/suite.py, tools/pc/functest_mjs.py, tools/pc/functest_farm.py, tools/pc/pc_farm_build.py, tools/orch/mjs_job.py, tools/orch/gate_pytest_farm.py, tools/servbot_farmtest.sh, tests/test_tipprio.py, docs/mjs.md (tip tests), docs/commands.md (tip options); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
