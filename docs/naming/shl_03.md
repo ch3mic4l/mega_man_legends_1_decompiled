@@ -26,3 +26,28 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `shl_03 D_800D8E18` | `Shl03_collision_bounds` | data | `Shl03_initialize_shot` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
+
+### m7-subrec141 r1: `text.c` first pass (existing shared views only)
+
+No new type, field or name; the file-local `Shl03P16` (four words, used once) is
+gone. Existing shared members replace raw accesses of the same offset, width and
+signedness:
+
+- `StgRec.f08` (`u8`, +0x08): the state byte `Stg_dispatch_and_queue_contact`
+  indexes the handler table with (was `rec[8]` on a `u8 *`).
+- `StgMove.fix` / `fix2` (`StgPos32`, +0x1C / +0x34) and `StgMove.pos` / `pos2`
+  (`StgPos`, +0x14 / +0x2C): the two block copies of `Shl03_initialize_shot`, in
+  the form `Shl03_update_shot` already has.
+- `StgPosUV.u` / `v` (`u8`, +0x96 / +0x97 through the display position at +0x90):
+  the two size-byte stores of `Shl03_initialize_shot` (still tagged: the view is a
+  cast of record + 0x90).
+
+Kept raw and tagged in `Shl03_initialize_shot`: the word clear at +0xC8 (an `s32`
+store; `StgRec.fC8` is `u16`, `StgHitC4.f4.w` is `u32`); the 8-byte direction
+copy at +0xA4 (`StgRec.fA4` is a byte); the `u16` reads at +0x1E / +0x22 / +0x26
+(the high halves of the fixed-point words; one reader function); the `u16` stores
+at +0x90 / +0x92 / +0x94 and at +0x32 (`StgPosUV.x/y/z` and `StgPos.w` are `s16`:
+signedness); the `u16` store over `f98`; the player's signed byte +0x50C
+(`PL_WORK` has no member there). Kept as they are: the owner extents
+`Shl03_register_collision` passes to `Nearobj_append_pair` (+0x14, +0x2C, +0xC4)
+and the FAKEMATCH body `Shl03_update_shot`.

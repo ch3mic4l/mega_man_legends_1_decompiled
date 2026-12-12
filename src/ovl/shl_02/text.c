@@ -42,7 +42,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     s32 z;
 
     shot->fC4 = 0;
-    *(u32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
+    PS1_SET_HALF_BYTE_BYTE(shot->fC8, shot->fCA, shot->fCB, 0, 0, 0);
     shot->f78 = PS1_A(Shl02_collision_bounds);
     shot->f00 |= 6;
     shot->f06 |= 0x20;
@@ -109,7 +109,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     y = shot->f20 >> 16;
     z = shot->f24 >> 16;
     shot->pos.x = x;
-    ((StgPos *)((u8 *)shot + 0xAC))->x = x; /* PS1-layout */
+    PS1_SET_BYTE_PAIR_HALF(shot->anim_id, shot->prev_anim_id, x);
     shot->pos.y = y;
     shot->fAE = y;
     shot->pos.z = z;
@@ -153,7 +153,7 @@ void Shl_update_aimed_shot(StgRec *shot) {
     PS1_SET_HALF_PAIR_WORD(shot->f38.x, shot->f38.y, shot->f20); /* the words at +0x38 and +0x3C */
     PS1_SET_HALF_PAIR_WORD(shot->f38.z, shot->f38.w, shot->f24);
     shot->f40 = shot->f28;
-    *(StgPos *)((u8 *)shot + 0x2C) = shot->pos; /* PS1-layout: the copy of the position at +0x2C */
+    ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
     if (shot->f0B-- != 0) {
         shot->f1C += (u32)(s32)shot->vel_x << 8;
         shot->f20 += (u32)(s32)shot->vel_y << 8;
@@ -200,11 +200,11 @@ void Stg_near_obj_register(StgRec *obj) {
         player_val = 0x1000;
     }
     if (obj->f03 & 0x40) {
-        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, 0x08000005, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)&obj->pos, 0x20, 0x200, 0xA000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, 0x08000005, 0, 0x80);
     } else if (obj->f0C != 0) {
-        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)&obj->pos, 0x20, 0x200, 0x6000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     } else {
-        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)obj + 0x14 /* PS1-layout */, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
+        Nearobj_append_pair((u8 *)rel_pos, 0x20, (u8 *)&obj->pos, 0x20, 0x200, 0x4000, obj->f01, (u8 *)obj + 0xC4 /* PS1-layout */, player_val | 0x08000000, 0, 0x80);
     }
 }
 
