@@ -681,10 +681,12 @@ def norm_refs(sha, refs):
     return sorted(dict.fromkeys(r for r in refs if r != sha))
 
 
-def prep_key(sha, refs, command, snapshot, snap_digest, image, base=None):
-    """The preparation job's MJS --key: REV, the tips, the command, the snapshot, the image (whose tools form the closure) and
-    the thin bundle's base commit (None: a full bundle)."""
-    body = json.dumps([PREP_FORMAT, sha, norm_refs(sha, refs), list(command), Path(snapshot).name, snap_digest, image, base])
+def prep_key(sha, refs, command, snapshot, snap_digest, image, base=None, base_from=None):
+    """The preparation job's MJS --key: REV, the tips, the command, the snapshot, the image (whose tools form the closure),
+    the thin bundle's base commit (None: a full bundle) and the canonical base folder named to the job (`--base-from`, None:
+    none; m7-thinbundle1fix1): MJS refuses a known key with another command, and that folder is part of the command."""
+    body = json.dumps([PREP_FORMAT, sha, norm_refs(sha, refs), list(command), Path(snapshot).name, snap_digest, image, base,
+                       str(base_from) if base_from else None])
     return f"mml-codeprep-{sha[:12]}-{sha256(body.encode())[:20]}"
 
 

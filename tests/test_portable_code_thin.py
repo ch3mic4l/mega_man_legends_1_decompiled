@@ -502,7 +502,9 @@ def test_submission_names_the_canonical_base_on_the_preparation_command(tmp_path
         return subprocess.CompletedProcess(args, 0, stdout="261212-000000-abcdef\n")
     monkeypatch.setattr(runner.subprocess, "run", run)
     pending = runner.code_portable_prepare(R, ["-d", "--key", "k1"], ["bash", "-c", "ninja"], [])
-    assert pending["key"] == portable_code.prep_key(R, [], ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag(), B)
+    assert pending["key"] == portable_code.prep_key(R, [], ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag(), B,
+                                                    canon)
+    assert pending["key"] != portable_code.prep_key(R, [], ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag(), B)
     prep, = calls
     assert prep[prep.index("--base-from") + 1] == str(canon) and prep[prep.index("--base") + 1] == B
     # an older REV whose portable_code.py has no --base-from: the folder is not named (its argparse would fail the job)

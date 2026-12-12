@@ -391,11 +391,16 @@ def code_portable_prepare(sha, opts, command, refs):
     folder, digest, kind_of = found
     # m7-thinbundle1: the thin bundle's base (a day-rounded integration commit; cheap git here, checked again in the job)
     base = portable_code.base_commit(sha, ROOT)
-    key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag(), base)
+    # m7-thinbundle1fix1: the ONE canonical base folder of BASE (lightweight metadata on this host), named on the preparation's
+    # command line so that MJS mirrors it to the farm; without one the job bundles the base and code_portable_finish pins it.
+    # REV's own portable_code.py runs the preparation: an older one has no --base-from (argparse would fail the job), so the
+    # folder is named only when REV's copy takes it (cheap `git show`, as for requirements.txt in prep_submit)
+    known = portable_code.canonical_base(base) if base and takes_base_from(sha) else None
+    key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag(), base, known)
     priority = [v for i, v in enumerate(opts) if i and opts[i - 1] == '--priority']
     # --rerun-failed reaches the preparation job too (m7-rerunfail1): a failed preparation under the same key must rerun, or the
     # gate's resubmit would stop at the old failed preparation; a done one still comes back by its key (no new work)
-    job = prep_submit(sha, refs, command, found, key, priority[:1], rerun='--rerun-failed' in opts, base=base)
+    job = prep_submit(sha, refs, command, found, key, priority[:1], rerun='--rerun-failed' in opts, base=base, known=known)
     if job is None:
         return None
     return dict(sha=sha, opts=opts, command=list(command), refs=list(refs), folder=str(folder),
@@ -453,13 +458,14 @@ def code_portable_finish(pending):
     return result.returncode
 
 
-def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=None):
+def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=None, known=None):
     """Publish REV and the tips (the mirror the job clones) and submit the preparation job by KEY (MJS returns the existing job
     for a known key). Returns its job ID, or None with an MJS GAP line. The host only publishes: a revision the mirror already
     holds gets its ref with no host-side hygiene run (audit=False); the tip layout rule for REV and every tip runs inside the
     keyed preparation job (portable_code.stage -> check_layout), and nothing leaves home unless that job passed. A missing
     revision is a real `git push`, so the git pre-push hook still runs (m7-gatefarm2fix2). RERUN adds MJS F75's
-    --rerun-failed (m7-rerunfail1). BASE: the thin bundle's base commit (an ancestor of REV, so already published)."""
+    --rerun-failed (m7-rerunfail1). BASE: the thin bundle's base commit (an ancestor of REV, so already published); KNOWN its canonical
+    folder (`--base-from`, part of KEY; m7-thinbundle1fix1)."""
     folder, digest, kind_of = found
     blob = subprocess.check_output(['git', 'show', f'{sha}:requirements.txt'], cwd=ROOT)
     if blob != (ROOT / 'requirements.txt').read_bytes():
@@ -467,11 +473,6 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
     publish_all([*submodules(ROOT, sha, Path()), (ROOT, SHARE / 'mml.git', sha)], 'refs/mjs/' + uuid.uuid4().hex, audit=False)
     for r in portable_code.norm_refs(sha, refs):
         publish_all([(ROOT, SHARE / 'mml.git', r)], 'refs/mjs/' + uuid.uuid4().hex, audit=False)
-    # m7-thinbundle1fix1: the ONE canonical base folder of BASE (lightweight metadata on this host), named on the command line
-    # so that MJS mirrors it to the farm; without one the job bundles the base and code_portable_finish pins it
-    # REV's own portable_code.py runs the preparation: an older one has no --base-from (argparse would fail the job), so the
-    # folder is named only when REV's copy takes it (cheap `git show`, as for requirements.txt above)
-    known = portable_code.canonical_base(base) if base and takes_base_from(sha) else None
     entry = code_entry.bootstrap(sha, folder, digest,
                                  portable_code.prep_command(key, sha, refs, folder, digest, kind_of, command, base_rev=base,
                                                             base_from=known))
