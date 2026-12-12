@@ -19,7 +19,8 @@ snapshot matches it (tools/mjs/codesnap.py), the steps run as ONE gate plan (too
 
 The verdict is gateplan.evaluate over that plan: PASS only when every part passed at REV. Otherwise (REV is not the clean
 HEAD, or no snapshot) one home job runs every step as before, with the in-job function-test backend, and a `mjstest: route:`
-line says why. Exit 0 PASS, 1 FAIL, 2 no verdict (running, or no retained record).
+line says why. Launch exit: 0 PASS, 1 FAIL, 2 no verdict (running, or no retained record). Check exit (Servbot contract):
+0 PASS, 1 FAIL / final NO VERDICT / permanent check error (summary line first), 2 still running, 3 transient `mjs` client error.
 """
 import argparse
 import hashlib
@@ -157,11 +158,21 @@ def plan(rev, targets, attempt, found):
     return gateplan.new('tip-test', 'tip-test', rev, why, halves, pid), out, why
 
 
+class TransientError(ValueError):
+    """Temporary scheduler/client failure (e.g. mjs CLI failed or timed out); check retries next pass."""
+
+
 def status(job):
-    p = subprocess.run(['mjs', 'status', job, '--json'], text=True, capture_output=True, timeout=60)
+    try:
+        p = subprocess.run(['mjs', 'status', job, '--json'], text=True, capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise TransientError(f'MJS status failed: {error}') from error
     if p.returncode:
-        raise ValueError('MJS status unavailable: ' + p.stderr.strip())
-    record = json.loads(p.stdout)
+        raise TransientError('MJS status unavailable: ' + p.stderr.strip())
+    try:
+        record = json.loads(p.stdout)
+    except ValueError as error:
+        raise TransientError(f'MJS status unreadable: {error}') from error
     if not isinstance(record, dict) or record.get('id') != job:
         raise ValueError('MJS job has no retained record')
     return record
@@ -182,6 +193,21 @@ def logs(job):
 
 
 WORDS = {0: 'PASS', 1: 'FAIL', 2: 'NO VERDICT'}
+_GATEPLAN_MJS_FETCH = gateplan.mjs_fetch
+
+
+def _plan_fetch(job):
+    """Check-mode plan fetch: raises TransientError on mjs CLI failure/timeout, ValueError on missing record."""
+    record = status(job)
+    if record.get('state') in {'queued', 'running', 'starting'} or record.get('active'):
+        return record, ''
+    try:
+        p = subprocess.run(['mjs', 'logs', job], text=True, capture_output=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise TransientError(f'MJS logs failed: {error}') from error
+    if p.returncode:
+        raise TransientError('MJS logs unavailable: ' + p.stderr.strip())
+    return record, p.stdout
 
 
 def plan_verdict(rev, path, fetch=None):
@@ -195,12 +221,48 @@ def plan_verdict(rev, path, fetch=None):
     return rc
 
 
-def check(rev, targets, out_file, attempt=0):
-    # Never trust the waiter's exit file: a dead waiter says nothing about MJS.
+def _plan_in_progress(rec, exit_file=None):
+    """True when an incomplete plan still has active submission or host-batch collection in progress."""
+    if rec.get('complete'):
+        return False
+    if exit_file and Path(exit_file).exists():
+        return False
+    halves = rec.get('halves') or []
+    names = [h.get('half') for h in halves]
+    if not halves or len(set(names)) != len(names) or any(n not in gateplan.HALVES for n in names):
+        return False
+    if 'single' in names and len(names) != 1:
+        return False
+    jobs = [h.get('job') for h in halves if not h.get('host') and h.get('job') is not None]
+    if len(set(jobs)) != len(jobs):
+        return False
+    return (any(h.get('job') is None for h in halves if not h.get('host'))
+            or any(not isinstance(h.get('result'), dict) for h in halves if h.get('host')))
+
+
+def check_plan(rev, path, fetch=None, exit_file=None):
+    rec = gateplan.load(path)
+    if rec.get('rev') != rev:
+        raise ValueError(f'plan {path} is for {rec.get("rev")}, not {rev}')
+    if fetch is None:
+        fetch = _plan_fetch if gateplan.mjs_fetch is _GATEPLAN_MJS_FETCH else gateplan.mjs_fetch
+    rc, lines = gateplan.evaluate(rec, fetch)
+    running = rc == 2 and (any('no verdict yet' in x for x in lines) or _plan_in_progress(rec, exit_file))
+    word = 'RUNNING' if running else WORDS[rc]
+    print(f'mjstest {rev}: {word} (plan {rec["plan"]})', flush=True)
+    print('\n'.join(lines), flush=True)
+    return 2 if running else (1 if rc == 2 else rc)
+
+
+def check(rev, targets, out_file, attempt=0, exit_file=None):
+    # Never trust the waiter's exit file for MJS jobs: a dead waiter says nothing about MJS.
+    # For an incomplete plan (complete=False), an existing exit_file means launch exited before finishing submission/host batches.
+    if not out_file:
+        raise ValueError('no --out-file given')
     out = Path(out_file).read_text()
     plans = re.findall(r'^mjstest: ' + re.escape(rev) + r' plan (\S+)$', out, re.M)
     if plans:
-        return plan_verdict(rev, plans[-1])
+        return check_plan(rev, plans[-1], exit_file=exit_file)
     ids = re.findall(r'^mjstest: ' + re.escape(rev) + r' job (' + JOB + r')$', out, re.M)
     if not ids:
         raise ValueError('no retained MJS ID; relaunch with the same revision/steps to reattach')
@@ -320,15 +382,21 @@ def main(argv=None):
     a = ap.parse_args(argv)
     try:
         targets = steps(a.steps)
-        rev = subprocess.check_output(['git', 'rev-parse', '--verify', a.rev + '^{commit}'], cwd=ROOT, text=True).strip()
+        try:
+            rev = subprocess.check_output(['git', 'rev-parse', '--verify', a.rev + '^{commit}'], cwd=ROOT, text=True).strip()
+        except subprocess.CalledProcessError as error:
+            raise ValueError(f'unknown revision: {a.rev}') from error
         if a.attempt < 0:
             raise ValueError('--attempt must be nonnegative')
         if a.wait < 1:
             raise ValueError('--wait must be positive')
-        return check(rev, targets, a.out_file, a.attempt) if a.mode == 'check' else launch(rev, targets, a.wait, a.attempt)
+        return check(rev, targets, a.out_file, a.attempt, a.exit_file) if a.mode == 'check' else launch(rev, targets, a.wait, a.attempt)
+    except TransientError as error:
+        print(f'mjstest: NO VERDICT: {error}', flush=True)
+        return 3 if a.mode == 'check' else 2
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f'mjstest: NO VERDICT: {error}', flush=True)
-        return 2
+        return 1 if a.mode == 'check' else 2
 
 
 if __name__ == '__main__':

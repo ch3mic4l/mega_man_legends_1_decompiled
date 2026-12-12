@@ -805,8 +805,8 @@ and check. Servbot supports `{attempt|0}` in both commands, so the orchestrator
 passes `--arg attempt=N` when explicitly retrying. Relaunch
 with the same arguments to reattach, including to a failed job; this never
 silently replaces a failed run. The checker reads the retained `mjstest: SHA
-job ID` line and queries the scheduler, independently of the waiter's exit
-file. No notification hooks are installed, so duplicate notifications cannot
+plan PATH` or `mjstest: SHA job ID` line and queries the scheduler, independently of the waiter's exit
+file: exit 0 PASS, 1 FAIL / final NO VERDICT / permanent check error (first output line is the summary/reason), 2 still running, 3 transient `mjs` client error (Servbot warns and retries). No notification hooks are installed, so duplicate notifications cannot
 change a verdict. A dead waiter can be relaunched or checked after completion.
 The orchestrator's local overlay must select this job type too.
 
