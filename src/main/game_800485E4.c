@@ -4386,7 +4386,7 @@ void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
     SVECTOR current_turn;
     SVECTOR inverse_previous_turn;
 
-    if (carrier[1] < 0x80) { /* PS1-layout */
+    if (((StgRec *)carrier)->f01 < 0x80) {
         fixed_position = *(VECTOR *)(actor + 0x1C); /* PS1-layout */
         current_origin = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
         previous_origin = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
@@ -4402,9 +4402,9 @@ void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
             RotMatrixYXZ(&current_turn, &rotation);
             Math_rotate_point_about_pivot(&rotation, &fixed_position, &previous_origin);
         }
-        *(s32 *)(actor + 0x1C) = (u32)fixed_position.vx + current_origin.vx - previous_origin.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x20) = (u32)fixed_position.vy + current_origin.vy - previous_origin.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x24) = (u32)fixed_position.vz + current_origin.vz - previous_origin.vz; /* PS1-layout */
+        ((PL_WORK *)actor)->fix.x = (u32)fixed_position.vx + current_origin.vx - previous_origin.vx;
+        ((PL_WORK *)actor)->fix.y = (u32)fixed_position.vy + current_origin.vy - previous_origin.vy;
+        ((PL_WORK *)actor)->fix.z = (u32)fixed_position.vz + current_origin.vz - previous_origin.vz;
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         *(u16 *)(actor + 0x56) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
@@ -4421,7 +4421,7 @@ void Contact_carry_actor_saved_pose(u8 *actor, u8 *carrier) {
     SVECTOR turn;
     SVECTOR inverse_turn;
 
-    if (carrier[1] < 0x80) { /* PS1-layout */
+    if (((StgRec *)carrier)->f01 < 0x80) {
         saved_pos = *(VECTOR *)(actor + 0x428); /* PS1-layout */
         carrier_pos = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
         carrier_prev = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
@@ -4437,9 +4437,9 @@ void Contact_carry_actor_saved_pose(u8 *actor, u8 *carrier) {
             RotMatrixYXZ(&turn, &rotation);
             Math_rotate_point_about_pivot(&rotation, &saved_pos, &carrier_prev);
         }
-        *(s32 *)(actor + 0x428) = (u32)saved_pos.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x42C) = (u32)saved_pos.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x430) = (u32)saved_pos.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        ((PL_WORK *)actor)->savedFix.x = (u32)saved_pos.vx + carrier_pos.vx - carrier_prev.vx;
+        ((PL_WORK *)actor)->savedFix.y = (u32)saved_pos.vy + carrier_pos.vy - carrier_prev.vy;
+        ((PL_WORK *)actor)->savedFix.z = (u32)saved_pos.vz + carrier_pos.vz - carrier_prev.vz;
         func_80030150(((PlSavedMotionArr *)actor)->savedFix.values, ((PlSavedMotionArr *)actor)->savedPos.values);
         *(u16 *)(actor + 0x442) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
@@ -7630,9 +7630,9 @@ s32 Moji_cmd_E6_build_stock_choices(u8 *menu) {
     *(s16 *)(menu + 0xC2) = (u8)script_index; /* PS1-layout */
     script_table = *(u32 *)(menu + 0x44); /* PS1-layout */
     script_offset = *(u16 *)(PS1_P(u8, script_table) + (u8)script_index * 2); /* PS1-layout */
-    menu[0x3E] = 0; /* PS1-layout */
-    menu[0x3C] = 0; /* PS1-layout */
-    menu[0x72] = 0; /* PS1-layout */
+    ((MojiSlot *)menu)->color = 0;
+    ((MojiSlot *)menu)->colorSet = 0;
+    ((MojiSlot *)menu)->b72 = 0;
     *(u32 *)(menu + 0x6C) = *(u32 *)(menu + 0x48) = script_table + script_offset; /* PS1-layout */
     return 1;
 }
