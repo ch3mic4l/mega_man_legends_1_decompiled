@@ -371,7 +371,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec163 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010AECC.c` (MATCHING bodies only; sub-record typing, first pass), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec166 r1 (resume after the tip gate): `docs/claims.md` (own row), `src/ovl/shl_0a/text.c` (the two typed byte stores of d79cd37c84 withdrawn: subreclint unproven; code back to BASE `4346e3cc15`), `docs/naming/shl_0a.md` (own section at its end); local test: lane tip (orchestrator) |released |
 | decomp | m7-subrec215 r1: m7-subrec215 r1: src/main/game_800358F0.c (MATCHING bodies only); docs/naming/main-80010000.md (new m7-subrec215 section only); docs/claims.md (own row) | released |
-| decomp | m7-ftcodesnap1 r1: m7-ftcodesnap1 r1: tools/pc/functest_mjs.py, tools/permute_farm.py, tools/mjs/codesnap.py, tests/test_functest_portable.py, tests/test_permute_portable.py, tests/test_codesnap.py, docs/mjs.md (function-test build and permuter preparation snapshot paragraphs only) | released |
+| decomp | m7-ftcodesnap1 r1: tools/pc/functest_mjs.py, tools/permute_farm.py, tools/mjs/codesnap.py, tests/test_functest_portable.py, tests/test_permute_portable.py, tests/test_codesnap.py, tests/test_mjs_wire.py, docs/mjs.md (function-test build and permuter preparation snapshot paragraphs only) | LIVE |
 
 ## Coordination point: `game_80037534.c`
 
