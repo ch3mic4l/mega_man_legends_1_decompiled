@@ -127,6 +127,12 @@ there for big runs; delete it at the end and say so in the report.
   it. Later commits land above the parked task's, and a tip lists every task it holds. Resume, report and review use each task's own
   commits and named tested revision (fixes listed); mergetests run on the combined tip (`docs/team.md`, "Parking on the final tests").
 - [C21] Never target a farm host.
+- [C35] **Whole suites through the split targets** (m7-homeshrink1): a whole `make pc-test`, `pc-test-quick` or `pc-san-test` runs as
+  `make pc-test-mjs` / `pc-test-quick-mjs` / `pc-san-test-mjs` on a clean committed HEAD, started so the task parks:
+  `servbot job launch --kind local --task ID -- make pc-test-quick-mjs`, then `servbot park ID --job jN` ([C28]); never as a raw
+  `run.py --home-only -- bash -c 'make ... pc-test ...'` job. Where the split route cannot run (no code-only snapshot, not the clean
+  HEAD) the target falls back to one home job by itself and its `mjstest: route: home (...)` line says why: take that run as it is.
+  Cite the job IDs and the last `mjstest SHA: ...` line (`docs/mjs.md`, "Phase 4 adapters").
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the
 report's summary (which rule, what blocks it, the choices); name the part as not done. That `QUESTION:` line (with your recommendation)
