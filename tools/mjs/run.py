@@ -368,7 +368,12 @@ def farm_first(mode, rev, sha, options, command, home_reason, snapshot):
         print('mjs-submit: home: --servbot-snapshot (gap: the code-portable route carries no Servbot snapshot)',
               file=sys.stderr)
         return True
-    found = codesnap.resolve(sha, ROOT)
+    try:
+        found = codesnap.resolve(sha, ROOT)
+    except Exception as error:  # the guard fails safe: a lookup it cannot finish keeps the submit home, as before the guard
+        print(f'mjs-submit: home: the code-only snapshot lookup for {sha[:12]} failed ({type(error).__name__}: {error}); '
+              'kept home (farm-first fails safe)', file=sys.stderr)
+        return True
     if found is None:
         print(f'mjs-submit: home: no code-only snapshot for {sha[:12]} (farm-first: no disc need found; a split snapshot '
               'for its digest would let it leave home: docs/mjs.md "Split snapshots")', file=sys.stderr)
