@@ -3,6 +3,7 @@
 import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shlex
@@ -17,6 +18,7 @@ import verdicts
 import codesnap
 import code_entry
 import portable_code
+import runprune
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
@@ -359,6 +361,7 @@ def code_portable_submit(rev, options, command, refs, dry_run):
                          '--home-only job first')
     folder, digest, kind_of = found
     key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag())
+    key = runprune.reserve(portable_code.prep_base(), key)
     priority = [v for i, v in enumerate(opts) if i and opts[i - 1] == '--priority']
     job = prep_submit(sha, refs, command, found, key, priority[:1])
     if job is None:
@@ -370,7 +373,9 @@ def code_portable_submit(rev, options, command, refs, dry_run):
               f'submitted: read `mjs logs {job}`; the same submission again reuses that job by its key', file=sys.stderr)
         return 2
     try:
-        staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
+        with runprune.lock(portable_code.prep_base()):
+            staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
+            os.utime(staged.parent, None)
     except portable_code.PrepGap as gap:
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
@@ -383,6 +388,11 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     print(result.stdout or '', end='', flush=True)
     if result.returncode == 0 and detached(opts):
         record_submission((result.stdout or '').strip().splitlines()[-1] if (result.stdout or '').strip() else '', sha, entry)
+        if portable_code.prep_base() == runprune.PREP_BASE:
+            try:
+                runprune.automatic()
+            except Exception as exc:
+                print(f'mjs-submit: housekeeping skipped: {exc}', file=sys.stderr)
     return result.returncode
 
 
