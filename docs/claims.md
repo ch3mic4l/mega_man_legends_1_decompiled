@@ -397,6 +397,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-verdictport1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/verdicts.py, tools/lint_accepted.py, tools/branchclash.py, tools/mjs/gate.py, tests/test_gate_portable.py, tests/test_branchclash.py, docs/mjs.md (portable verdicts and comparison refs, local test: lane tip (orchestrator)) | released |
 | lane3 | m7-lintasync1 r1: `config/servbot.yaml` (review_lint block comment), `docs/mjs.md` ("Report lint in MJS"), `docs/team.md` (review lint lines), `docs/commands.md` + `docs/commands/reports.md` (reportlint_job rows); Servbot branch m7-lintasync1 (scratch worktree) | released |
 | lane3 | m7-lintasync1fix1 r1: `docs/claims.md` only (+ a doc row only if behaviour text changes); Servbot branch m7-lintasync1 (scratch worktree); `docs/mjs.md` ("Report lint in MJS": the unreadable run file sentence) | released |
+| lane7 | m7-subrec190 r1: src/ovl/st0b/text.c (MATCHING bodies only), docs/naming/st0b.md (append m7-subrec190 section), docs/claims.md (own row) | released |
+| lane7 | m7-subrec194 r1: docs/claims.md (own row), src/ovl/st1d/text_80112BB0.c, src/ovl/st1a/text_80103CB8.c, src/ovl/st19/text_801141F4.c, src/ovl/st17/text_8010702C.c, src/ovl/st10/text_8010DFB8.c, src/ovl/st0b/text_80118D40.c (MATCHING bodies only), docs/naming/st0b.md, docs/naming/st10.md, docs/naming/st17.md, docs/naming/st19.md, docs/naming/st1a.md, docs/naming/st1d.md (append m7-subrec194 sections only where types or fields are gained) | released |
 
 ## Coordination point: `game_80037534.c`
 

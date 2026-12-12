@@ -971,3 +971,11 @@ Kept raw (30 remaining `PS1-layout` lines):
 - `Stg_spawn_lake_encounter_actor`: the four byte stores `((u8 *)rec)[0xC]` / `((u8 *)rec)[0xD]` (from `u8 StgSpawnEnt.f4/f5` and the `u8` arrays `St0b_encounter_kind_32_bytes_0C/0D`) stay raw: `StgRec.f0C`/`f0D` are `s8`, and a store whose destination field differs in signedness from the `u8` source stays raw even when the bytes match; signed `lb` readers elsewhere do not authorize it (m7-subrec82 r1 review #1, restored by m7-subrec82fix1 r1, 4 lines).
 - `Stg_spawn_lake_encounter_actor`: `spawn_entry` comment (`lhu`, 1 reader) and `*(u32 *)((u8 *)rec + 0x308)` (`sw` over `u16 f308`/`f30A`, 2 lines).
 - `D_80098934` display-buffer comment (1 line) and `Stg_stage_start_setup_cue_script` `p += 0x14` owner-extent stride passed to `Scene_spawn_record` (1 line).
+
+## m7-subrec190 r1 — Lake Jyun entry in `text.c` (2026-12-11)
+
+In step 1, `Stg_step_lake_entry_cd` sets `pl->kind` to 3 before clearing `pl->f09`.
+The store (`sb`) addresses the existing `u8 PL_WORK.kind` at +0x08, checked by
+`plwork_off_kind` in `include/plwork.h`. Two functions in `src/main/game_800155A4.c`
+read that byte with `lbu`. `Game_play_state` tests for 1 and `Player_place_at_spawn`
+tests for 3 before saving the player's position, fixed-point coordinates and rotation.
