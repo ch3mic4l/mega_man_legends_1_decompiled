@@ -27,7 +27,7 @@ SIZE = ["-c", "4", "-m", "8G", "-t", "1h"]
 
 
 # --- option parsing -------------------------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("opts", [["--key", "k", "--rerun-failed"], ["--rerun-failed", "--key=k"], ["--ke", "k", "--rerun"]])
+@pytest.mark.parametrize("opts", [["--key", "k", "--rerun-failed"], ["--rerun-failed", "--key=k"], ["--key", "k", "--rer"]])
 def test_accepted_with_a_key_in_one_exact_spelling(opts):
     out = runner.rerun_failed(opts)
     assert out.count("--rerun-failed") == 1 and len(out) == len(opts)
@@ -37,6 +37,8 @@ def test_accepted_with_a_key_in_one_exact_spelling(opts):
 def test_refused_without_a_key_with_a_value_or_twice():
     with pytest.raises(ValueError, match="needs --key"):
         runner.rerun_failed(["-d", "--rerun-failed", "-n", "x"])
+    with pytest.raises(ValueError, match="needs --key"):                  # '--ke' is ambiguous (--key, --keep): MJS refuses it
+        runner.rerun_failed(["--ke", "k", "--rerun-failed"])
     with pytest.raises(ValueError, match="no value"):
         runner.rerun_failed(["--key", "k", "--rerun-failed=yes"])
     with pytest.raises(ValueError, match="duplicate"):
