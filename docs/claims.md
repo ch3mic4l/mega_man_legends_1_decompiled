@@ -388,6 +388,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec164 r1: m7-subrec164 r1 (mml-m7-subrec164-r1, 2026-12-11, BASE `ed291a4442`): `docs/claims.md` (own row), `src/ovl/shl_02/text.c` (MATCHING bodies only), `docs/naming/shl_02.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | live |
 | lane4 | m7-subrec204 r1 (subreclint fix: St19TileUv back to raw): `docs/claims.md` (own row), `src/ovl/st19/text_8010B7F4.c` (MATCHING bodies only), `docs/naming/st19.md` (its m7-subrec204 section); local test: lane tip (orchestrator) | released |
+| lane9 | m7-gateasync1 r1: tools/mjs/gate.py (submit/wait flow), tools/mjs/run.py (prep-submit/finish flow), tests/test_gateasync.py, tests/test_gate_portable.py, docs/mjs.md (gate flow), docs/lane-rules.md (waiter line), docs/commands.md (gate rows) (local test: lane tip (orchestrator)) | released |
 | lane6 | m7-runnercheck1 r1: tools/servbot_ci_remote_check.sh, tests/test_servbot_config.py, docs/commands.md, docs/commands/orch.md; local test: lane tip (orchestrator) | released |
 | lane3 | m7-subreclint3 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row): subreclint hardening (file-local layouts, effective cast types, saved-register provenance, M33 readers by file+function) | live |
 | lane3 | m7-subrec150 r1: `docs/claims.md` (own row), `src/ovl/st1c/text.c` (MATCHING bodies only), `docs/naming/st1c.md` (one new section at its end) | released 2026-12-10 (done; local test: lane tip (orchestrator)) |
@@ -429,6 +430,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-dirtystart1 r1: docs/team.md (dispatcher dirty-tree rule line); Servbot branch m7-dirtystart1: servbot/dispatch.py, servbot/lanegit.py, tests/test_dispatch.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-trynow1 r1: `docs/claims.md` (own row), `src/ovl/st1a/text_8010C530.c` (Stg_actor_init only), `src/pc/functest/st1a_Stg_actor_init.c` (comment only, if the tier changes), `docs/naming/st1a.md` (naming-pass rows of Stg_actor_init), `docs/naming-log/st1a.md` (own rows), `docs/hard/hard-m7-m7-trynow1.md` (new); st14/st09 twins NOT edited (held by lane7/farmhits); BASE `9447220ee4`; local test: lane tip (orchestrator) | live |
+| decomp | m7-subrec215 r1: m7-subrec215 r1: src/main/game_800358F0.c (MATCHING bodies only); docs/naming/main-80010000.md (new m7-subrec215 section only); docs/claims.md (own row) | released |
+| decomp | m7-ftcodesnap1 r1: tools/pc/functest_mjs.py, tools/permute_farm.py, tools/mjs/codesnap.py, tests/test_functest_portable.py, tests/test_permute_portable.py, tests/test_codesnap.py, tests/test_mjs_wire.py, docs/mjs.md (function-test build and permuter preparation snapshot paragraphs only) | released |
+| lane9 | m7-verdictport1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/verdicts.py, tools/lint_accepted.py, tools/branchclash.py, tools/mjs/gate.py, tests/test_gate_portable.py, tests/test_branchclash.py, docs/mjs.md (portable verdicts and comparison refs, local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 

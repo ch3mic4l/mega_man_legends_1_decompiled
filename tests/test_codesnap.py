@@ -364,6 +364,25 @@ def test_host_metadata_reads_no_payload_but_install_rejects_corruption(tmp_path,
         cs.install(folder, tmp_path / 'checkout', REV, digest)
 
 
+@pytest.mark.parametrize('route', ['revision', 'split', None])
+def test_code_only_available_uses_resolver_and_callers_checkout(tmp_path, monkeypatch, route):
+    calls = []
+    def resolve(rev, root):
+        calls.append((rev, root))
+        return (tmp_path / 'snapshot', 'b' * 64, route) if route else None
+    monkeypatch.setattr(cs, 'resolve', resolve)
+    assert cs.code_only_available(REV, tmp_path) is (route is not None)
+    assert calls == [(REV, tmp_path)]
+
+
+def test_code_only_available_does_not_hide_invalid_metadata(monkeypatch):
+    def resolve(*args):
+        raise ValueError('incomplete snapshot')
+    monkeypatch.setattr(cs, 'resolve', resolve)
+    with pytest.raises(ValueError, match='incomplete snapshot'):
+        cs.code_only_available(REV)
+
+
 def test_code_only_missing_or_corrupt_snapshot_never_falls_back(tmp_path, monkeypatch):
     monkeypatch.setattr(cs, 'SNAPSHOTS', tmp_path)
     monkeypatch.setattr(runner, 'git', lambda *a, **kw: REV)

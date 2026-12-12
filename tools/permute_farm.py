@@ -1503,7 +1503,7 @@ def main(argv=None, root=ROOT):
             # the pinned preparation job, which never invokes the scheduler.
             print(f'permute_farm: submitting attempt {attempt+1} as key {key} in {run}', flush=True)
             logo = codesnap.needs_home(a.func, a.unit, root)
-            code_only = not logo and codesnap.available(rev)
+            code_only = not logo and codesnap.code_only_available(rev, root)
             print('mjs-permute: code-only snapshot preparation' if code_only else
                   'mjs-permute: home preparation (LOGO pictures or snapshot missing)', flush=True)
             route = '--code-only' if code_only else '--home-only'
