@@ -86,7 +86,7 @@ def test_no_wait_returns_before_prep_and_finish_is_idempotent(tmp_path, monkeypa
     before = gateplan.load(path)
     assert not before['complete'] and before['halves'][1]['preparation']['job'] == 'prep-job'
     assert gate.verdict(path, lambda job: (None, '')) == 2
-    assert '--finish' in capsys.readouterr().out
+    assert f'{tmp_path}/.venv/bin/python {tmp_path}/tools/mjs/gate.py --finish {path}' in capsys.readouterr().out
     ready[0] = True
     assert gate.main(['--finish', str(path)]) == 0
     finished = gateplan.load(path)

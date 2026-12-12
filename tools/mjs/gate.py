@@ -666,8 +666,10 @@ def submit_saved(path, defer=False, refresh_prep=False):
 def show_resume(rec, path):
     task = rec['task'] if rec['task'].startswith('mml-') else 'mml-' + rec['task']
     if not rec['complete']:
+        # Servbot may start in a different checkout from the submitting lane.
+        finish = shlex.join([str(ROOT / PY), str(ROOT / 'tools/mjs/gate.py'), '--finish', str(path.resolve())])
         print(f'gate: wait: servbot job launch --kind local --task {task} -- timeout 7200 '
-              f'{PY} tools/mjs/gate.py --finish {shlex.quote(str(path))}')
+              f'{finish}')
     elif rec['kind'] == 'commit':
         print('gate: keep working; collect it before the tip gate (tools/commitgate.py --collect-only)')
     else:

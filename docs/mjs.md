@@ -158,7 +158,8 @@ For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these l
 ## Gate jobs
 
 For a tip or final gate use `--no-wait`: the home half and code preparation submit immediately, without waiting for preparation.
-Park the task on the printed `servbot job launch ... timeout 7200 .venv/bin/python tools/mjs/gate.py --finish PLAN` waiter.
+Park the task on the printed `servbot job launch ... timeout 7200 LANE/.venv/bin/python LANE/tools/mjs/gate.py --finish PLAN` waiter.
+Keep the absolute lane paths since Servbot may start in another checkout.
 It waits for preparation and submits the portable child; exit 0 means submitted, exit 2 reports an `MJS GAP:` and leaves the
 plan incomplete. On resumption, park on the printed `mjswake.py` waiter for the gate's jobs and collect `--verdict PLAN`.
 The plan saves preparation identity, submit arguments and each returned job ID. A file lock serializes finishers; a completed
