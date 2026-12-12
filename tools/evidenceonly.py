@@ -35,6 +35,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools/mjs'))
+import farmfirst  # noqa: E402  (tools/mjs/farmfirst.py: the farm-first table run.py applies)
+
+EVIDENCE_HOME_REASON = 'evidenceonly.py: one detached home submit per evidence record (follow-up: code-portable route)'
 FINDING_RE = re.compile(r'^\s*(?:#+\s*)?(\d+)\.\s+\**\s*\[(P[0-9])\]\**\s*class=(\w+)\**\s*(.*)$')
 END_RE = re.compile(r'^\s*(?:VERDICT:|REVIEW:\s*DONE)')
 VERDICT_RE = re.compile(r'^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$')
@@ -258,7 +262,10 @@ def submit(job, stem, dry_run):
     name, sha, cmd, cpus, mem, tlim = job
     slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
     key = f'mml-evonly-{stem}-{slug}-{sha[:10]}'
-    argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), sha, '-d', '--home-only', '-c', str(cpus), '-m', mem,
+    # m7-mjsfarmfirst1: a check with no disc need (make pc-check) passes run.py's farm-first guard by a stated reason; the
+    # evidence record expects one detached home submit (follow-up: its code-portable route, docs/mjs.md "Farm-first check")
+    reason = [] if farmfirst.classify(['bash', '-ec', cmd], ROOT)[0] else ['--home-reason', EVIDENCE_HOME_REASON]
+    argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), sha, '-d', '--home-only', *reason, '-c', str(cpus), '-m', mem,
             '-t', tlim, '-n', f'mml-evonly-{stem}-{slug}', '--key', key, '--', 'bash', '-ec', 'set -o pipefail; ' + cmd]
     if dry_run:
         return 'dry-run', ' '.join(argv[1:])
