@@ -407,17 +407,6 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* Stg_sprite_fx_fade_grow and Stg_sprite_fx_fade_spread read
- * f18 with lw and f24 with lhu; both store with sw/sh. */
-typedef struct {
-    u8 pad00[0x18];
-    s32 f18;
-    u8 pad1C[8];
-    u16 f24;
-    u8 pad26[0x22];
-} St0aFadeFx;
-PS1_LAYOUT(St0aFadeFx, 0x48);
-
 /* Effect update. f0B counts down; at 0 the record is released with func_80031988. Otherwise the word at +0x18 += 0xFFDFDFE0 and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) St0a_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
@@ -426,8 +415,8 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
         func_80031988((u8 *)r);
         return;
     }
-    ((St0aFadeFx *)r)->f18 += 0xFFDFDFE0;
-    ((St0aFadeFx *)r)->f24 += 8;
+    ((StgFx *)r)->f18 += 0xFFDFDFE0;
+    *(u16 *)((u8 *)r + 0x24) += 8; /* PS1-layout */
 }
 
 /* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the halfword at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the halfword at +0x26. States 2 and above do nothing.
@@ -489,8 +478,8 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
         func_80031988((u8 *)r);
         return;
     }
-    ((St0aFadeFx *)r)->f18 += 0xFFF5F5F6;
-    ((St0aFadeFx *)r)->f24 += r->f0C;
+    ((StgFx *)r)->f18 += 0xFFF5F5F6;
+    *(u16 *)((u8 *)r + 0x24) += r->f0C; /* PS1-layout */
     r->f09--;
 }
 
