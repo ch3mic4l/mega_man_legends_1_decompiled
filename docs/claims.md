@@ -331,6 +331,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec140 r1: `docs/claims.md` (own row), `src/ovl/st18/text.c` (MATCHING bodies only), `docs/naming/st18.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec142 r1: src/ovl/st1a/text_80105278.c (MATCHING bodies only); docs/naming/st1a.md (append m7-subrec142 section) | released |
 | farmhits | m7-subrec159 r1: src/ovl/st15/text.c (MATCHING bodies only); docs/naming/st15.md (subrec159 section, including repair) | released |
+| decomp | m7-subrec143 r1: src/ovl/st03/text_8010BB0C.c docs/naming/st03.md (MATCHING bodies only; subrec143) | released |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | live |
 | lane6 | m7-subrec91 r1: src/ovl/st0a/text_80108794.c (MATCHING bodies only), docs/naming/st0a.md (one new section at its end) | released |
 | lane6 | m7-retrotool28 r1: tools/subreclint.py, tests/test_subreclint*.py (+ fixtures under tests/), docs/commands/lints.md (subreclint row) | live |
@@ -363,6 +364,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec121 r1: m7-subrec121 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010C8A0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `fa32e7964d`), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec130 r1: `docs/claims.md` (own row), `src/ovl/st11/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `824762920d`), `docs/naming/st11.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec192 r1: `src/ovl/shl_04/text.c` (MATCHING bodies only), `docs/naming/shl_04.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| decomp | m7-subrec117 r1: src/ovl/st08/text_801105AC.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec117 r1 section) | released |
 
 ## Coordination point: `game_80037534.c`
 
