@@ -1267,7 +1267,7 @@ void Stg_actor_update_fade(u8 *actor) {
             flags->f6 &= 0xFD;
             rec->vel_x = 0x50;
             rec->f09 = 0;
-            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
+            ((StgTail348 *)group)->u38.h.f382 = 0x10;
             group[0x3E] = 0x3C; /* PS1-layout */
             flags->f6 |= 0x80;
             flags->f7 = 0;
@@ -2216,7 +2216,7 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
     if (hit != 0) {
         func_8001A050(0x196, (StgPos *)&r->pos);
     }
-    if (*(u32 *)(tail + 0x14) & 4) { /* PS1-layout */
+    if (((StgTail348 *)tail)->hit_flags & 4) {
         go = 1;
     }
     timer = *(s16 *)(tail + 0x38) - 1; /* PS1-layout */
