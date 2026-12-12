@@ -376,8 +376,8 @@ void Effect_scale_spray_init(u8 *effect) {
  * A zero row duration frees the effect record. The row index stays in u8
  * to retain the asm mask (s32 or u32 removes it, 14 differing lines, 196 to 192 B). */
 void Effect_scale_spray_step(u8 *effect) {
-    StgFx *fx = (StgFx *)effect;
     u8 step;
+    StgFx *fx = (StgFx *)effect;
 
     /* PS1-layout: the record's count +0xA, row +9, word +0x14, bytes +0x22, +0x23, halfword +0x24 */
     /* codegen: `step * 8` is written out at each use; one `s32 i = step * 8` local sends the table reads through $a1 and adds a move (10 differing lines, same 196 B) */
