@@ -821,6 +821,16 @@ stdlib-only support modules in the command, retaining strict verdict parsing,
 process cleanup and timeout reruns. It uses `python3` on PATH, never an `/opt`
 interpreter path. Runtime scratch and timings stay in its own job folder.
 
+Servbot tip tests use the merge priority (`--priority 50`) for both halves,
+function builds, plain and sanitizer maps and retries. Coder calls default to
+normal priority unless given `--priority N` or `MML_MJS_PRIORITY`.
+Function tests, PC builds and pytest shards charge `--deadline` from the
+first MJS start in each wave through the last finish, sharing the balances
+across builds and retries. Time with all jobs queued or starting consumes
+`--queue-wait-cap` seconds (`MML_MJS_QUEUE_WAIT_CAP`, default 28800).
+Exceeding it reports `queue wait cap exhausted`. The tip launcher's `--wait`
+also excludes queue time. The retained scheduler verdict remains authoritative.
+
 Servbot's `mjstest` command job and `tips.test` use `tip_test.py`. Its key
 includes the full revision, a digest of the requested make steps and `--attempt N`
 (default 0). Incrementing `--attempt` is the only way to rerun a revision
