@@ -6,11 +6,17 @@ the MML image through tools/mjs/code_entry.py, which `git show`s itself from /mj
 /mjs/runs/mml-codesnap: house-only in practice (0 of 31 code halves on the farm on 2026-12-09). This module's preparation
 MJS job (`prepare`, m7-gatefarm2fix1: never on the submitting host) stages three `--input`s instead, and the job (tools/mjs/portable_code_entry.sh, then portable_code_entry.py) uses nothing else:
 
-* `code-<DIGEST>/` (per submission, named by DIGEST = sha256 of its SHA256SUMS): `entry.sh` and `entry.py` (REV's
-  committed tools/mjs/portable_code_entry.{sh,py}), `manifest.json` (REV, the command, the extra tip refs, each submodule's
-  pinned commit and tree id, the tool closure's tar hash, the snapshot's folder name and SHA256SUMS digest), `repo.bundle`
-  (`git bundle` of REV and the tips branchclash compares; git checks every object id when the job clones it) and one
-  `git archive` tar per pinned submodule (the job re-creates its tree and checks the tree id).
+* `code-<DIGEST>/` (per submission, named by DIGEST = sha256 of its SHA256SUMS, which lists EVERY file in it: the name is
+  its content, MJS F73): `entry.sh` and `entry.py` (REV's committed tools/mjs/portable_code_entry.{sh,py}), `manifest.json`
+  (REV, the command, the extra tip refs, each submodule's pinned commit and tree id, the tool closure's tar hash, the
+  snapshot's folder name and SHA256SUMS digest, the base folder), `repo.bundle` (`git bundle` of REV and the tips branchclash
+  compares; THIN over the base below when the manifest names one (m7-thinbundle1): `^BASE`, a few MiB; git checks every
+  object id when the job fetches it) and one `git archive` tar per pinned submodule (the job re-creates its tree and checks
+  the tree id).
+* `code-base-<SHA>/base.bundle` (m7-thinbundle1; SHA = sha256 of base.bundle's bytes): a full bundle of one base commit,
+  base_commit()'s day-rounded integration commit, so the base changes about once a day, not per merge. Written once by
+  rename and never changed; a later preparation for the same base commit hard-links an existing complete one (its hash
+  checked), so MJS sends each base to the farm once (MJS F73: a `<prefix>-<64 hex>` folder is reused by its name).
 * `code-tools-<SHA>/tools.tar` (cached by content; SHA = its sha256): the native tool closure. Python 3.14 (the venv's base
   interpreter, its standard library without tests/Tk/curses/readline, and the venv's site-packages), ninja, make, git, cpp-12
   or the MIPS cross cpp, configure.CPP's choice (driver and its cc1), the mipsel binutils, every shared library they load except
@@ -46,6 +52,8 @@ BINUTILS = ("as", "ld", "objcopy", "objdump", "nm", "readelf", "ar", "strip", "s
 PS1_COMPILERS = re.compile(r"gcc-[A-Za-z0-9_.-]+")
 STAGE = re.compile(r"code-([0-9a-f]{64})")
 TOOLS = re.compile(r"code-tools-([0-9a-f]{64})")
+BASE = re.compile(r"code-base-([0-9a-f]{64})")
+BASE_REF = "refs/mjs-base/base"  # the one ref of a base bundle (the commit is in base.json)
 SNAP = re.compile(r"[0-9a-f]{40}|split-[0-9a-f]{64}")
 ENTRY_FILES = ("tools/mjs/portable_code_entry.sh", "tools/mjs/portable_code_entry.py")
 LIMIT = 2 * 1024 ** 3  # the staged per-submission folder plus the tool closure (MJS refuses an input folder over 4 GiB)
@@ -193,8 +201,10 @@ def write_tar(dest, files, extra=()):
                     archive.addfile(member, f)
 
 
-def tool_closure(root=ROOT, cache=None):
-    """(folder `code-tools-<sha>`, sha, glibc need): the cached closure, built once per change of its sources."""
+def tool_closure(root=ROOT, cache=None, share=None):
+    """(folder `code-tools-<sha>`, sha, glibc need): the cached closure, built once per change of its sources. SHARE (the
+    preparation base, at home): an identical closure another key folder holds is hard-linked BEFORE the folder gets its
+    name, so a complete `code-tools-<sha>` is never rewritten (m7-thinbundle1, MJS F73)."""
     cache = cache_dir() if cache is None else Path(cache)
     cache.mkdir(parents=True, exist_ok=True)
     files = tool_sources(root)
@@ -212,6 +222,8 @@ def tool_closure(root=ROOT, cache=None):
         digest = sha256_file(tmp / "tools.tar")
         folder = cache / ("code-tools-" + digest)
         if not folder.exists():
+            if share is not None:
+                share_tools(tmp, digest, share)
             os.chmod(tmp, 0o755)
             tmp.rename(folder)
         size = (folder / "tools.tar").stat().st_size
@@ -271,44 +283,145 @@ def check_layout(shas, root=ROOT):
                        input=f"{sha} {sha} refs/heads/mjs-portable {sha}\n", text=True, check=True)
 
 
-def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, cache=None):
-    """(staged folder, DIGEST, tools folder, tools sha): the per-submission folder for a code half of COMMAND at SHA."""
+def base_commit(sha, root=ROOT, integration=None):
+    """The thin bundle's base for REV SHA (m7-thinbundle1), or None (then the bundle is full, as before). The rule: M = the
+    merge-base of SHA and the integration branch; the base is the newest commit on M's first-parent chain committed before
+    00:00 UTC of M's own committer day. Every REV whose merge-base was committed on one UTC day gets the same base, so a new
+    base (one full-history upload to the farm) appears about once a day, not per merge; the thin part is that day's merges
+    plus the lane's own commits. Cheap git only (the host runs it at submit time; the preparation job checks it)."""
+    try:
+        if integration is None:
+            tools = str(Path(__file__).resolve().parents[1])
+            if tools not in sys.path:
+                sys.path.append(tools)
+            from branches import integration_branch
+            integration = integration_branch()
+        merge = git("merge-base", sha, "refs/heads/" + integration, cwd=root, text=True,
+                    stderr=subprocess.DEVNULL).strip()
+        when = int(git("show", "-s", "--format=%ct", merge, cwd=root, text=True, stderr=subprocess.DEVNULL).strip())
+        base = git("rev-list", "-1", "--first-parent", f"--before=@{when - when % 86400 - 1}", merge, cwd=root, text=True,
+                   stderr=subprocess.DEVNULL).strip()
+    except (OSError, ValueError, ImportError, subprocess.CalledProcessError):
+        return None
+    if not re.fullmatch(r"[0-9a-f]{40}", base) or base == sha:
+        return None
+    return base
+
+
+def base_folder(commit, cache, share=None, root=ROOT):
+    """The content-named folder `code-base-<sha256 of base.bundle>/` (base.bundle, base.json, SHA256SUMS) for base COMMIT in
+    CACHE: an existing complete one in CACHE as is (untouched); else one SHARE's key folders hold for the same commit (its
+    bundle's sha256 checked against its name), hard-linked (copied if links fail) into a temporary folder renamed into
+    place; else a new `git bundle` of COMMIT. Written by rename only, never changed once complete (MJS F73)."""
+    cache = Path(cache)
+    seen = sorted(cache.glob("code-base-*/base.json"))
+    if share is not None:
+        seen += sorted(p for p in Path(share).glob("*/code-base-*/base.json") if p.parent.parent != cache)
+    for meta in seen:
+        folder, m = meta.parent, BASE.fullmatch(meta.parent.name)
+        try:
+            rec = json.loads(meta.read_text())
+        except (OSError, ValueError):
+            continue
+        bundle = folder / "base.bundle"
+        if (not m or folder.is_symlink() or not isinstance(rec, dict) or rec.get("commit") != commit
+                or rec.get("sha256") != m[1] or not bundle.is_file() or bundle.stat().st_size != rec.get("size")):
+            continue
+        if folder.parent == cache:
+            return folder
+        dest = cache / folder.name
+        if dest.exists():
+            return dest
+        if sha256_file(bundle) != m[1]:
+            continue
+        tmp = Path(tempfile.mkdtemp(prefix=".code-base-", dir=cache))
+        try:
+            for name in ("base.bundle", "base.json", "SHA256SUMS"):
+                try:
+                    os.link(folder / name, tmp / name)
+                except OSError:
+                    shutil.copy2(folder / name, tmp / name)
+            os.chmod(tmp, 0o755)
+            tmp.rename(dest)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        return dest
+    tmp = Path(tempfile.mkdtemp(prefix=".code-base-", dir=cache))
+    try:
+        git("update-ref", BASE_REF, commit, cwd=root)
+        try:
+            subprocess.run(["git", "bundle", "create", "-q", str(tmp / "base.bundle"), BASE_REF], cwd=root, check=True)
+        finally:
+            subprocess.run(["git", "update-ref", "-d", BASE_REF], cwd=root, stderr=subprocess.DEVNULL)
+        digest = sha256_file(tmp / "base.bundle")
+        meta = (json.dumps({"commit": commit, "ref": BASE_REF, "sha256": digest,
+                            "size": (tmp / "base.bundle").stat().st_size}, sort_keys=True) + "\n").encode()
+        (tmp / "base.json").write_bytes(meta)
+        (tmp / "SHA256SUMS").write_bytes(f"{sha256(meta)}  base.json\n{digest}  base.bundle\n".encode())
+        dest = cache / ("code-base-" + digest)
+        if not dest.exists():  # an existing folder of that name holds these very bytes: keep it as it is
+            os.chmod(tmp, 0o755)
+            tmp.rename(dest)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return dest
+
+
+def complete_stage(folder):
+    """True when FOLDER is a complete per-submission folder: its SHA256SUMS hashes to its name and lists only present files."""
+    m, sums = STAGE.fullmatch(folder.name), folder / "SHA256SUMS"
+    if not m or folder.is_symlink() or not sums.is_file() or sha256(sums.read_bytes()) != m[1]:
+        return False
+    return all((folder / line.split("  ", 1)[1]).is_file() for line in sums.read_text().splitlines() if "  " in line)
+
+
+def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, cache=None, base=None, share=None):
+    """(staged folder, DIGEST, tools folder, tools sha): the per-submission folder for a code half of COMMAND at SHA. BASE
+    (a strict ancestor of SHA; base_commit()) makes repo.bundle thin over `code-base-<sha>/` (base_folder(), in CACHE beside
+    it; its name is in the manifest). SHARE: the preparation base whose key folders may hold an identical closure or base.
+    DIGEST hashes SHA256SUMS, which lists every file of the folder, so the folder's name is its content (MJS F73); an
+    existing complete folder of that name is never rewritten."""
     if not re.fullmatch(r"[0-9a-f]{40}", sha) or not SNAP.fullmatch(Path(snapshot).name):
         raise ValueError("portable code: expected a full revision and a snapshot folder")
     refs = sorted(dict.fromkeys(r for r in refs if r != sha))
     if any(not re.fullmatch(r"[0-9a-f]{40}", r) for r in refs):
         raise ValueError("portable code: --code-ref takes full SHAs")
     cache = cache_dir() if cache is None else Path(cache)
-    tools, tools_sha, need = tool_closure(root, cache)
+    if base is not None and (not re.fullmatch(r"[0-9a-f]{40}", base) or base == sha or subprocess.run(
+            ["git", "merge-base", "--is-ancestor", base, sha], cwd=root, stderr=subprocess.DEVNULL).returncode):
+        raise ValueError(f"portable code: base {base} is not a strict ancestor of {sha}")
+    tools, tools_sha, need = tool_closure(root, cache, share)
     subs = pinned_submodules(root, sha)
     check_layout([sha, *refs], root)
+    based = base_folder(base, cache, share, root) if base is not None else None
     entry = {name: git("show", f"{sha}:{name}", cwd=root) for name in ENTRY_FILES}
     manifest = {"format": 1, "rev": sha, "refs": refs, "command": list(command),
                 "submodules": [{"path": p, "commit": c, "tree": t} for p, c, t, _ in subs],
                 "tools": {"sha256": tools_sha, "folder": tools.name, "glibc": list(need)},
                 "snapshot": {"folder": Path(snapshot).name, "digest": snap_digest, "kind": snap_kind},
                 "entry": {name: sha256(body) for name, body in entry.items()}}
+    if based is not None:
+        # "bundle_sha256", never "sha256": portable_code_entry.sh reads the manifest's first "sha256" line as the closure's
+        manifest["base"] = {"folder": based.name, "commit": base, "bundle_sha256": BASE.fullmatch(based.name)[1]}
     mbytes = (json.dumps(manifest, sort_keys=True, indent=1) + "\n").encode()
     small = {"manifest.json": mbytes, "entry.sh": entry[ENTRY_FILES[0]], "entry.py": entry[ENTRY_FILES[1]]}
-    sums = "".join(f"{sha256(body)}  {name}\n" for name, body in sorted(small.items())).encode()
-    digest = sha256(sums)
-    dest = cache / ("code-" + digest)
-    if dest.is_dir() and (dest / "SHA256SUMS").is_file() and (dest / "SHA256SUMS").read_bytes() == sums \
-            and (dest / "repo.bundle").is_file():
-        return dest, digest, tools, tools_sha  # the same submission again (same key, same job)
+    for old in sorted(cache.glob("code-*")):  # the same submission again (same key, same job): its complete folder as is
+        if complete_stage(old) and (old / "manifest.json").read_bytes() == mbytes:
+            return old, STAGE.fullmatch(old.name)[1], tools, tools_sha
     tmp = Path(tempfile.mkdtemp(prefix=".code-", dir=cache))
     try:
         for name, body in small.items():
             (tmp / name).write_bytes(body)
-        (tmp / "SHA256SUMS").write_bytes(sums)
-        heads = [f"{sha}:refs/heads/mjs-rev"] + [f"{r}:refs/heads/mjs-tip-{i}" for i, r in enumerate(refs)]
+        heads = [sha, *refs]
         # `git bundle create` takes rev-list arguments; temporary refs name the tips (a bare SHA gives no ref in the bundle)
-        tag = "refs/mjs-portable/" + digest[:16]
+        tag = "refs/mjs-portable/" + sha256(mbytes)[:16]
         try:
             for i, h in enumerate(heads):
-                git("update-ref", f"{tag}/{i}", h.split(":", 1)[0], cwd=root)
+                git("update-ref", f"{tag}/{i}", h, cwd=root)
+            # thin: only what BASE lacks (a tip that BASE already holds drops out of the heads; its commit comes with BASE)
             subprocess.run(["git", "bundle", "create", "-q", str(tmp / "repo.bundle"),
-                            *[f"{tag}/{i}" for i in range(len(heads))]], cwd=root, check=True)
+                            *[f"{tag}/{i}" for i in range(len(heads))], *(["^" + base] if based is not None else [])],
+                           cwd=root, check=True)
         finally:
             for i in range(len(heads)):
                 subprocess.run(["git", "update-ref", "-d", f"{tag}/{i}"], cwd=root, stderr=subprocess.DEVNULL)
@@ -316,13 +429,17 @@ def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, ca
             name = "sub-" + path.replace("/", "--") + ".tar"
             with open(tmp / name, "wb") as f:
                 subprocess.run(["git", "archive", "--format=tar", commit], cwd=checkout, stdout=f, check=True)
-        total = sum(p.stat().st_size for p in tmp.iterdir()) + (tools / "tools.tar").stat().st_size
+        total = sum(p.stat().st_size for p in tmp.iterdir()) + (tools / "tools.tar").stat().st_size \
+            + (total_size(based) if based is not None else 0)
         if total > LIMIT:
             raise ValueError(f"portable code: staged inputs of {total} bytes exceed {LIMIT}")
-        os.chmod(tmp, 0o755)
-        if dest.exists():
-            shutil.rmtree(dest)
-        tmp.rename(dest)
+        sums = "".join(f"{sha256_file(p)}  {p.name}\n" for p in sorted(tmp.iterdir())).encode()
+        (tmp / "SHA256SUMS").write_bytes(sums)
+        digest = sha256(sums)
+        dest = cache / ("code-" + digest)
+        if not dest.exists():  # an existing folder of that name holds these very bytes: keep it as it is
+            os.chmod(tmp, 0o755)
+            tmp.rename(dest)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return dest, digest, tools, tools_sha
@@ -358,7 +475,7 @@ def parse_argv(argv):
 # an `MJS GAP:` failure, nothing submitted). Format 1's shared layout (PREP_BASE/prep/<key>.json and shared code-* folders) is
 # never read: PREP_FORMAT is part of the key, so every format-2 submission is a new key.
 PREP_BASE = Path("/mjs/runs/mml-codeprep")
-PREP_FORMAT = 2
+PREP_FORMAT = 3  # 3: the thin bundle's base commit is part of the key and the record (m7-thinbundle1)
 RECORD = "record.json"
 KEY = re.compile(r"mml-codeprep-[0-9a-f]{12}-[0-9a-f]{20}")
 
@@ -375,9 +492,10 @@ def norm_refs(sha, refs):
     return sorted(dict.fromkeys(r for r in refs if r != sha))
 
 
-def prep_key(sha, refs, command, snapshot, snap_digest, image):
-    """The preparation job's MJS --key: REV, the tips, the command, the snapshot and the image (whose tools form the closure)."""
-    body = json.dumps([PREP_FORMAT, sha, norm_refs(sha, refs), list(command), Path(snapshot).name, snap_digest, image])
+def prep_key(sha, refs, command, snapshot, snap_digest, image, base=None):
+    """The preparation job's MJS --key: REV, the tips, the command, the snapshot, the image (whose tools form the closure) and
+    the thin bundle's base commit (None: a full bundle)."""
+    body = json.dumps([PREP_FORMAT, sha, norm_refs(sha, refs), list(command), Path(snapshot).name, snap_digest, image, base])
     return f"mml-codeprep-{sha[:12]}-{sha256(body.encode())[:20]}"
 
 
@@ -388,10 +506,11 @@ def out_dir(key, base=None):
     return (prep_base() if base is None else Path(base)) / key
 
 
-def prep_command(key, sha, refs, snapshot, snap_digest, snap_kind, command, base=None):
-    """The command the preparation job runs in REV's checkout (code_entry.py's cwd); it names its output folder (--out)."""
+def prep_command(key, sha, refs, snapshot, snap_digest, snap_kind, command, base=None, base_rev=None):
+    """The command the preparation job runs in REV's checkout (code_entry.py's cwd); it names its output folder (--out).
+    BASE is the preparation base folder; BASE_REV the thin bundle's base commit (--base; none: a full bundle)."""
     return [".venv/bin/python", "tools/mjs/portable_code.py", "prepare", "--key", key, "--out", str(out_dir(key, base)),
-            "--rev", sha,
+            "--rev", sha, *(("--base", base_rev) if base_rev else ()),
             *(a for r in norm_refs(sha, refs) for a in ("--ref", r)), "--snapshot", str(snapshot),
             "--snap-digest", snap_digest, "--snap-kind", snap_kind, "--", *command]
 
@@ -400,7 +519,7 @@ def record_path(key, base=None):
     return out_dir(key, base) / RECORD
 
 
-def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root=ROOT):
+def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root=ROOT, base=None):
     """In the preparation job: fetch the tips, stage (layout rule, closure, bundle, submodule archives) inside OUT (the
     folder the host created and named on the command line) and write the record there; nothing is written anywhere else.
     Safe to rerun: every output is content-named and written by rename."""
@@ -413,21 +532,29 @@ def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root
     for r in refs:
         if subprocess.run(["git", "cat-file", "-e", r + "^{commit}"], cwd=root, stderr=subprocess.DEVNULL).returncode:
             git("fetch", "-q", "origin", r, cwd=root)
-    staged, digest, tools, tools_sha = stage(sha, command, snapshot, snap_digest, snap_kind, refs, root, out)
-    share_tools(tools, tools_sha, out.parent)
+    staged, digest, tools, tools_sha = stage(sha, command, snapshot, snap_digest, snap_kind, refs, root, out, base=base,
+                                             share=out.parent)
+    based = json.loads((staged / "manifest.json").read_text()).get("base") if base is not None else None
+    if base is not None and (not isinstance(based, dict) or based.get("commit") != base):
+        raise ValueError(f"portable code: staged manifest names no base folder for {base}")
     record = {"format": PREP_FORMAT, "key": key, "rev": sha, "refs": refs, "command": list(command),
               "snapshot": Path(snapshot).name, "staged": staged.name, "digest": digest, "tools": tools.name,
-              "tools_sha256": tools_sha, "tools_size": (tools / "tools.tar").stat().st_size, "staged_size": total_size(staged)}
+              "tools_sha256": tools_sha, "tools_size": (tools / "tools.tar").stat().st_size, "staged_size": total_size(staged),
+              "base": based["folder"] if based else None, "base_commit": base,
+              "base_size": total_size(out / based["folder"]) if based else 0}
     atomic_write(out / RECORD, (json.dumps(record, sort_keys=True, indent=1) + "\n").encode())
-    print(f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} "
-          f"bytes={record['staged_size'] + record['tools_size']}", flush=True)
+    print(f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} base={record['base']} "
+          f"bytes={record['staged_size'] + record['tools_size'] + record['base_size']} "
+          f"uncached={record['staged_size']}", flush=True)
     return record
 
 
 def share_tools(tools, tools_sha, base):
     """Disk only (the closure is rebuilt per job anyway: its index fingerprint names the job's own clone paths): where BASE is
     readable (at home), replace TOOLS/tools.tar by a hard link to an identical closure another preparation left there (its
-    sha256 checked here). The link is made inside TOOLS; nothing outside it is written. Any failure keeps the job's own copy."""
+    sha256 checked here). The link is made inside TOOLS; nothing outside it is written. Any failure keeps the job's own copy.
+    tool_closure() calls it on its temporary folder, before the rename gives the folder its content name (MJS F73: a complete
+    `code-tools-<sha>` never changes)."""
     tar = Path(tools) / "tools.tar"
     try:
         mine = tar.stat()
@@ -475,7 +602,18 @@ def collect(key, sha, refs, command, snapshot, base=None):
     tar = tools / "tools.tar"
     if tools.is_symlink() or not tar.is_file() or tar.stat().st_size != rec.get("tools_size"):
         raise PrepGap(gap + f"tool closure {tar} is missing or not the size the job recorded; nothing submitted")
+    if rec.get("base") is not None:
+        based = out / str(rec["base"])
+        if (not BASE.fullmatch(str(rec["base"])) or not re.fullmatch(r"[0-9a-f]{40}", str(rec.get("base_commit")))
+                or based.is_symlink() or not (based / "base.bundle").is_file() or not (based / "base.json").is_file()
+                or total_size(based) != rec.get("base_size")):
+            raise PrepGap(gap + f"thin bundle base {based} is missing or not the size the job recorded; nothing submitted")
     return staged, digest, tools, rec
+
+
+def base_input(staged, rec):
+    """The base folder input (`code-base-<sha>/` beside STAGED) a collected record names, or None (a full bundle)."""
+    return Path(staged).parent / rec["base"] if rec.get("base") else None
 
 
 def total_size(*folders):
@@ -536,6 +674,7 @@ def main(argv=None):
     p.add_argument("--key", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--rev", required=True)
+    p.add_argument("--base")
     p.add_argument("--ref", action="append", default=[])
     p.add_argument("--snapshot", required=True)
     p.add_argument("--snap-digest", required=True)
@@ -545,7 +684,7 @@ def main(argv=None):
     command = a.command[1:] if a.command[:1] == ["--"] else a.command
     if not command:
         ap.error("prepare needs -- CMD...")
-    prepare(a.key, a.rev, a.ref, command, a.snapshot, a.snap_digest, a.snap_kind, a.out)
+    prepare(a.key, a.rev, a.ref, command, a.snapshot, a.snap_digest, a.snap_kind, a.out, base=a.base)
     return 0
 
 

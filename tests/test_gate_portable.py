@@ -397,19 +397,21 @@ def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, mon
     (staged / "repo.bundle").write_bytes(b"bb")
     (tools / "tools.tar").write_bytes(b"ttt")
     seen, fetched = [], []
-    monkeypatch.setattr(portable_code, "stage", lambda *a: seen.append(a) or (staged, "e" * 64, tools, "f" * 64))
+    monkeypatch.setattr(portable_code, "stage", lambda *a, **k: seen.append((a, k)) or (staged, "e" * 64, tools, "f" * 64))
     monkeypatch.setattr(portable_code.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1))  # tip not local
     monkeypatch.setattr(portable_code, "git", lambda *a, **k: fetched.append(a) or b"")
     rc = portable_code.main(["prepare", "--key", key, "--out", str(out), "--rev", R, "--ref", "1" * 40, "--snapshot", "/x/" + SPLIT,
                              "--snap-digest", "d" * 64, "--snap-kind", "split", "--", "ninja"])
     assert rc == 0
     assert fetched == [("fetch", "-q", "origin", "1" * 40)]
-    assert seen == [(R, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", ["1" * 40], portable_code.ROOT, out)]
+    assert seen == [((R, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", ["1" * 40], portable_code.ROOT, out),
+                     {"base": None, "share": base})]
     rec = json.loads((out / "record.json").read_text())
-    assert rec == {"format": 2, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
+    assert rec == {"format": 3, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
                    "staged": staged.name, "digest": "e" * 64, "tools": tools.name, "tools_sha256": "f" * 64,
-                   "tools_size": 3, "staged_size": 2}
-    assert capsys.readouterr().out == (f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} bytes=5\n")
+                   "tools_size": 3, "staged_size": 2, "base": None, "base_commit": None, "base_size": 0}
+    assert capsys.readouterr().out == (f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} base=None "
+                                       f"bytes=5 uncached=2\n")
     with pytest.raises(ValueError, match="invalid preparation key"):
         portable_code.prepare("k1", R, [], ["ninja"], SPLIT, "d" * 64, "split", base / "k1")
     with pytest.raises(ValueError, match="invalid preparation key or output folder"):   # OUT is not the key's own folder
@@ -517,7 +519,7 @@ def test_share_tools_links_an_identical_closure_and_never_a_different_one(tmp_pa
 
 
 def test_old_layout_record_is_never_read(tmp_path):
-    """A format-1 record (BASE/prep/<key>.json with shared folders) is a key miss, never misread; format 2 is a new key."""
+    """A format-1 record (BASE/prep/<key>.json with shared folders) is a key miss, never misread; format 3 is a new key."""
     key, staged, tools, rec = prepared(tmp_path / "new")
     old = tmp_path / "old"
     (old / "prep").mkdir(parents=True)
@@ -526,7 +528,7 @@ def test_old_layout_record_is_never_read(tmp_path):
     (old / "prep" / (key + ".json")).write_text(json.dumps({**rec, "format": 1}))
     with pytest.raises(portable_code.PrepGap, match="record.json is missing"):
         portable_code.collect(key, R, [], ["bash", "-c", "ninja"], SPLIT, old)
-    assert portable_code.PREP_FORMAT == 2
+    assert portable_code.PREP_FORMAT == 3
 
 
 # --- m7-gittmpl1: git's template folder is its own empty folder, never TMPDIR (farm git init exit 128 in test_reportlint) -----

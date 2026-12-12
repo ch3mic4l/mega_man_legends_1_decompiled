@@ -371,7 +371,8 @@ def code_portable_submit(rev, options, command, refs, dry_run):
         print('mjs-dry-run: rev=' + sha + ' mode=run kind=None home-only=no code-portable=yes'
               + ' preparation job (code-only route, keyed) stages own-folder inputs (git bundle of REV'
               + (f' and {len(refs)} tip(s)' if refs else '')
-              + ', submodule archives, native tool closure) + verified snapshot; --portable; no /mjs path in the job'
+              + ', thin over the day-rounded integration base when there is one; submodule archives, native tool closure)'
+              + ' + verified snapshot; --portable; no /mjs path in the job'
               + ('; rerun-failed=yes (preparation and job)' if '--rerun-failed' in opts else ''))
         return 0
     found = codesnap.resolve(sha, ROOT)
@@ -379,11 +380,13 @@ def code_portable_submit(rev, options, command, refs, dry_run):
         raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
                          '--home-only job first')
     folder, digest, kind_of = found
-    key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag())
+    # m7-thinbundle1: the thin bundle's base (a day-rounded integration commit; cheap git here, checked again in the job)
+    base = portable_code.base_commit(sha, ROOT)
+    key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag(), base)
     priority = [v for i, v in enumerate(opts) if i and opts[i - 1] == '--priority']
     # --rerun-failed reaches the preparation job too (m7-rerunfail1): a failed preparation under the same key must rerun, or the
     # gate's resubmit would stop at the old failed preparation; a done one still comes back by its key (no new work)
-    job = prep_submit(sha, refs, command, found, key, priority[:1], rerun='--rerun-failed' in opts)
+    job = prep_submit(sha, refs, command, found, key, priority[:1], rerun='--rerun-failed' in opts, base=base)
     if job is None:
         return 2
     waited = subprocess.run(['mjs', 'wait', job, '--timeout', str(PREP_WAIT)], cwd=ROOT, stdout=sys.stderr).returncode
@@ -398,10 +401,14 @@ def code_portable_submit(rev, options, command, refs, dry_run):
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
     entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
-    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), '--input', str(tools), '--input', str(folder),
-            '--', *entry]
+    # the base folder (content-named, MJS sends it to the farm once) is named in the staged manifest, not in the argv
+    based = portable_code.base_input(staged, rec)
+    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), *(['--input', str(based)] if based else []),
+            '--input', str(tools), '--input', str(folder), '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
-          f'tools={tools.name} inputs={rec["staged_size"] + rec["tools_size"]} bytes + snapshot', flush=True)
+          f'base={based.name if based else "none (full bundle)"} tools={tools.name} '
+          f'inputs={rec["staged_size"] + rec["tools_size"] + rec.get("base_size", 0)} bytes + snapshot '
+          f'(not content-named: {rec["staged_size"]} bytes)', flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
     print(result.stdout or '', end='', flush=True)
     if result.returncode == 0 and detached(opts):
@@ -409,13 +416,13 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     return result.returncode
 
 
-def prep_submit(sha, refs, command, found, key, priority=(), rerun=False):
+def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=None):
     """Publish REV and the tips (the mirror the job clones) and submit the preparation job by KEY (MJS returns the existing job
     for a known key). Returns its job ID, or None with an MJS GAP line. The host only publishes: a revision the mirror already
     holds gets its ref with no host-side hygiene run (audit=False); the tip layout rule for REV and every tip runs inside the
     keyed preparation job (portable_code.stage -> check_layout), and nothing leaves home unless that job passed. A missing
     revision is a real `git push`, so the git pre-push hook still runs (m7-gatefarm2fix2). RERUN adds MJS F75's
-    --rerun-failed (m7-rerunfail1)."""
+    --rerun-failed (m7-rerunfail1). BASE: the thin bundle's base commit (an ancestor of REV, so already published)."""
     folder, digest, kind_of = found
     blob = subprocess.check_output(['git', 'show', f'{sha}:requirements.txt'], cwd=ROOT)
     if blob != (ROOT / 'requirements.txt').read_bytes():
@@ -424,7 +431,7 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False):
     for r in portable_code.norm_refs(sha, refs):
         publish_all([(ROOT, SHARE / 'mml.git', r)], 'refs/mjs/' + uuid.uuid4().hex, audit=False)
     entry = code_entry.bootstrap(sha, folder, digest,
-                                 portable_code.prep_command(key, sha, refs, folder, digest, kind_of, command))
+                                 portable_code.prep_command(key, sha, refs, folder, digest, kind_of, command, base_rev=base))
     # The job's output folder must exist BEFORE the submit (m7-prepfarm1): MJS mirrors the nearest existing folder of each
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)

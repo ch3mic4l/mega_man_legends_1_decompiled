@@ -3,12 +3,16 @@
 
     python3 code-DIGEST/entry.py code-DIGEST SNAPSHOT WORK CMD...
 
-Everything it reads is in the job's own folder: the staged folder (manifest, repo.bundle, submodule tars), the snapshot copy and
-WORK (the unpacked tool closure). It clones REV from the bundle (git checks every object id), re-creates each pinned submodule
+Everything it reads is in the job's own folder: the staged folder (manifest, repo.bundle, submodule tars), the base folder
+`code-base-<sha>/` the manifest names (m7-thinbundle1: repo.bundle is then thin over it), the snapshot copy and WORK (the
+unpacked tool closure). It fetches the base bundle first (its sha256 must equal its folder name), then REV from the bundle
+(git checks every object id and the thin bundle's prerequisites; a missing base is `MJS GAP:`, a wrong one an error, exit 2,
+never a PASS); a manifest without a base (older revisions) takes the full bundle alone, as before. It re-creates each pinned submodule
 and checks its tree id, links `.venv` and `bin` to the closure, installs the verified snapshot (tools/mjs/codesnap.py install),
 applies the maspsx patches, configures the code-only graph and runs CMD. Like code_entry.py it creates neither disks/ nor
 extract/ and never runs extraction. Standard tools a check needs and the host lacks: `MJS GAP: ... needs standard X` (exit 2).
 """
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -39,6 +43,33 @@ def standard_needs(command):
     return ("gcc", "cc") if re.search(r"pc-check|pytest|mergetests", text) else ()
 
 
+def base_bundle(staged, manifest):
+    """(base.bundle path, commit) of the base folder the manifest names, beside STAGED in the job's folder, or None (a full
+    bundle). A base folder that is missing raises Gap (MJS did not copy the input); one whose bundle does not hash to its
+    name, or a malformed manifest entry, raises ValueError."""
+    base = manifest.get("base")
+    if base is None:
+        return None
+    m = re.fullmatch(r"code-base-([0-9a-f]{64})", str(base.get("folder", ""))) if isinstance(base, dict) else None
+    if not m or base.get("bundle_sha256") != m[1] or not re.fullmatch(r"[0-9a-f]{40}", str(base.get("commit", ""))):
+        raise ValueError("portable-code: the manifest names no valid base folder")
+    folder = staged.parent / m[0]
+    bundle = folder / "base.bundle"
+    if folder.is_symlink() or not bundle.is_file():
+        raise Gap(f"MJS GAP: portable code half: thin bundle base {m[0]} missing (not copied into the job folder)")
+    h = hashlib.sha256()
+    with open(bundle, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    if h.hexdigest() != m[1]:
+        raise ValueError(f"portable-code: base bundle {m[0]}/base.bundle does not hash to its folder name (corrupt)")
+    return bundle, base["commit"]
+
+
+class Gap(Exception):
+    """An input MJS should have copied is missing: the message is the `MJS GAP:` line (exit 2)."""
+
+
 def extract(tar_path, dest):
     with tarfile.open(tar_path) as archive:
         archive.extractall(dest, filter="data")
@@ -63,6 +94,29 @@ def submodules(root, staged, subs):
         run(["git", "commit", "-q", "--no-verify", "-m", "pinned " + sub["commit"]], path, env=env)
 
 
+def clone(root, staged, manifest, based):
+    """ROOT: a new repository with REV checked out from the staged bundle and every tip present. BASED (base_bundle()): the
+    base bundle is fetched first and the thin bundle must apply over it (git checks its prerequisites and every object id)."""
+    rev = manifest["rev"]
+    run(["git", "init", "-q", root])
+    bundle = staged / "repo.bundle"
+    if based is not None:
+        # the base first, then the thin bundle over it: git refuses the thin bundle if the base lacks its prerequisites
+        run(["git", "fetch", "-q", "--no-tags", based[0], "+refs/mjs-base/*:refs/mjs-base/*"], root)
+        if out(["git", "rev-parse", "refs/mjs-base/base^{commit}"], root) != based[1]:
+            raise ValueError(f"portable-code: base bundle holds no commit {based[1]}")
+        if subprocess.run(["git", "bundle", "verify", "-q", str(bundle)], cwd=root, stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode:
+            raise ValueError(f"portable-code: thin bundle does not apply over base {based[1]} (wrong base)")
+    run(["git", "fetch", "-q", "--no-tags", bundle, "+refs/mjs-portable/*:refs/mjs-portable/*"], root)
+    run(["git", "remote", "add", "origin", bundle], root)
+    run(["git", "checkout", "-q", "--detach", rev], root)
+    if out(["git", "rev-parse", "HEAD"], root) != rev:
+        raise ValueError("portable-code: checkout is not REV")
+    for ref in manifest["refs"]:
+        run(["git", "cat-file", "-e", ref + "^{commit}"], root)
+
+
 def main(argv):
     if len(argv) < 4:
         raise ValueError("portable-code: STAGED SNAPSHOT WORK CMD... required")
@@ -70,6 +124,11 @@ def main(argv):
     command = argv[3:]
     manifest = json.loads((staged / "manifest.json").read_text())
     rev = manifest["rev"]
+    try:
+        based = base_bundle(staged, manifest)
+    except Gap as missing:
+        print(missing, file=sys.stderr, flush=True)
+        return 2
     if (not re.fullmatch(r"[0-9a-f]{40}", rev) or manifest.get("command") != command
             or manifest["snapshot"]["folder"] != snap.name):
         raise ValueError("portable-code: the job's command or snapshot differs from the staged manifest")
@@ -95,15 +154,7 @@ def main(argv):
     root = work / "repo"
     run(["git", "config", "--global", "user.name", "MML MJS job"])
     run(["git", "config", "--global", "user.email", "mjs@localhost"])
-    run(["git", "init", "-q", root])
-    bundle = staged / "repo.bundle"
-    run(["git", "fetch", "-q", "--no-tags", bundle, "+refs/mjs-portable/*:refs/mjs-portable/*"], root)
-    run(["git", "remote", "add", "origin", bundle], root)
-    run(["git", "checkout", "-q", "--detach", rev], root)
-    if out(["git", "rev-parse", "HEAD"], root) != rev:
-        raise ValueError("portable-code: checkout is not REV")
-    for ref in manifest["refs"]:
-        run(["git", "cat-file", "-e", ref + "^{commit}"], root)
+    clone(root, staged, manifest, based)
     submodules(root, staged, manifest["submodules"])
     (root / ".venv" / "bin").mkdir(parents=True)
     for name in ("python", "python3"):
@@ -132,6 +183,6 @@ def main(argv):
 if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError, tarfile.TarError) as error:
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError, tarfile.TarError) as error:  # never a PASS
         print(f"portable-code: {error}", file=sys.stderr, flush=True)
         sys.exit(2)
