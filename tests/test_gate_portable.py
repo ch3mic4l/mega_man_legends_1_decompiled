@@ -302,7 +302,7 @@ def test_bootstrap_with_exactly_the_preflight_tools_reaches_the_handover(tmp_pat
     # the fake python answers the version check, then receives the handover argv
     assert r.stdout == ("handover -c import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)\n"
                         f"handover {staged}/entry.py {staged} {SPLIT} {job.resolve()}/code-work make pc-check\n")
-    assert (job / "code-work/tools/py/bin/python3").is_file()
+    assert not (job / "code-work").exists()
 
 
 @pytest.mark.parametrize("missing", ["cut", "rm", "mkdir", "sha256sum", "tar", "realpath"])

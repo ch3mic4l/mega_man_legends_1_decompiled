@@ -389,6 +389,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-gatecopyback1 r1: tools/mjs/portable_code_entry.sh, tools/mjs/gateplan.py, tests/test_gate_portable.py, docs/mjs.md (Gate code halves), docs/commands.md (run.py and gate.py copy-back): clean portable workspace and diagnose copy-back stops | live |
 | decomp | m7-gatecopyback1 r1: tools/mjs/portable_code_entry.sh, tools/mjs/gateplan.py, tests/test_gate_portable.py, docs/mjs.md (Gate code halves), docs/commands.md (run.py and gate.py copy-back): clean portable workspace and diagnose copy-back stops | released |
 | decomp | m7-gatecopyback1 r1: tools/mjs/portable_code_entry.sh, tools/mjs/gateplan.py, tests/test_gate_portable.py, docs/mjs.md (Gate code halves), docs/commands.md (run.py and gate.py copy-back): clean portable workspace and diagnose copy-back stops | live |
+| decomp | m7-gatecopyback1 r1: tools/mjs/portable_code_entry.sh, tools/mjs/gateplan.py, tests/test_gate_portable.py, docs/mjs.md (Gate code halves), docs/commands.md (run.py and gate.py copy-back): clean portable workspace and diagnose copy-back stops | released |
 
 ## Coordination point: `game_80037534.c`
 
