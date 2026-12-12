@@ -8960,28 +8960,28 @@ void Hud_draw_object_bar(u8 *rec) {
     u8 *capacity_ptr;
 
     /* PS1-layout: the HUD record rec as bytes: +0xC scale and block, +0xD and +0xE flags, +0x10 word, +0x14..+0x1A halfwords, +0x20 object address */
-    capacity_ptr = PS1_P(u8, *(u32 *)(rec + 0x20)) + 0x6E; /* PS1-layout */
+    capacity_ptr = PS1_P(u8, ((HudRow *)rec)->obj) + 0x6E; /* PS1-layout: the object's halfword +0x6E */
     Hud_drawn_gauges |= 4;
     capacity = *(s16 *)capacity_ptr;
-    unit_shift = rec[0xC] >> 4; /* PS1-layout */
+    unit_shift = ((HudRow *)rec)->bC >> 4;
     mask = (1 << unit_shift) - 1;
     if (capacity > 0) {
         units = (u32)(capacity + mask) >> unit_shift;
     } else {
         units = 0;
     }
-    filled = *(s16 *)(PS1_P(u8, *(u32 *)(rec + 0x20)) + 0xB0) >> unit_shift; /* PS1-layout */
-    sprite_block = rec[0xC] & 0xF; /* PS1-layout */
-    if (rec[0xE] != 0) { /* PS1-layout */
-        x = *(s16 *)(rec + 0x14); /* PS1-layout */
-        y = *(s16 *)(rec + 0x16); /* PS1-layout */
+    filled = *(s16 *)(PS1_P(u8, ((HudRow *)rec)->obj) + 0xB0) >> unit_shift; /* PS1-layout: the object's halfword +0xB0 */
+    sprite_block = ((HudRow *)rec)->bC & 0xF;
+    if (((HudRec *)rec)->own_pos != 0) {
+        x = ((HudRec *)rec)->x;
+        y = ((HudRec *)rec)->y;
     } else {
         x = 0x120;
         y = 0x10;
     }
-    if (rec[0xD] != 0) { /* PS1-layout */
-        x += *(s16 *)(rec + 0x18); /* PS1-layout */
-        y += *(s16 *)(rec + 0x1A); /* PS1-layout */
+    if (((HudRow *)rec)->bD != 0) {
+        x += ((HudRow *)rec)->h18;
+        y += ((HudRow *)rec)->h1A;
     }
     sprite_offset = sprite_block * 100;
     screen_y = (s16)y; /* Needed: removing the cast differs by 13 lines and reduces 512 B to 504 B. */
@@ -9006,7 +9006,7 @@ void Hud_draw_stage_health_bar(u8 *row) {
     s32 health, rounding_mask, x, y, scale_shift, health_width, bar_width, draw_y;
 
     Hud_drawn_gauges |= 4;
-    scale_shift = row[0xC]; /* PS1-layout */
+    scale_shift = ((HudRow *)row)->bC;
     rounding_mask = (1 << scale_shift) - 1;
     health = D_800C1B6C[0];
     if (health > 0) {
@@ -9015,16 +9015,16 @@ void Hud_draw_stage_health_bar(u8 *row) {
         health_width = 0;
     }
     bar_width = D_800C1B6E[0] >> scale_shift;
-    if (row[0xE] != 0) { /* PS1-layout */
-        x = *(s16 *)(row + 0x14); /* PS1-layout */
-        y = *(s16 *)(row + 0x16); /* PS1-layout */
+    if (((HudRec *)row)->own_pos != 0) {
+        x = ((HudRec *)row)->x;
+        y = ((HudRec *)row)->y;
     } else {
         x = 0;
         y = 0x18;
     }
-    if (row[0xD] != 0) { /* PS1-layout */
-        x += *(s16 *)(row + 0x18); /* PS1-layout */
-        y += *(s16 *)(row + 0x1A); /* PS1-layout */
+    if (((HudRow *)row)->bD != 0) {
+        x += ((HudRow *)row)->h18;
+        y += ((HudRow *)row)->h1A;
     }
     draw_y = (s16)y; /* codegen: the cast is needed: without it 10 differing lines, 412 -> 404 B */
     Hud_draw_sprite(Hud_stage_health_sprites, (s16)x, draw_y, 0);
