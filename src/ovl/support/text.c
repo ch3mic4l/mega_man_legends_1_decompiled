@@ -327,7 +327,30 @@ typedef struct {
     s32 w[4];
 } Support_quad;
 PS1_LAYOUT(Support_quad, 0x10);
-#define Support_move_copy() (*(Support_quad *)(Support_state_block + 0x28) = *(Support_quad *)(Support_state_block + 0xC)) /* PS1-layout: Support_view_start_focus_x := Support_view_focus_x */
+/* The part of the SUPPORT state block (Support_state_block, PS1-layout, 0xA4 bytes) that the weapon list's draw and the camera moves read. The original reaches these words as members of one block: the compiler then reloads them
+ * after each store into a primitive (read as separate scalars it keeps the first load). The other routines of this file declare the words one by one (Support_sub_step, Support_view_or_scroll_frames, ...; same addresses). */
+typedef struct {
+    u8 pad00[2];
+    u8 f02;             /* 0x02: Support_sub_step */
+    u8 f03;             /* 0x03: Support_sub_step_2 */
+    u8 pad04[6];
+    s16 f0A;            /* 0x0A: Support_view_or_scroll_frames[0] */
+    Support_quad focus; /* 0x0C: Support_view_focus_x..: the four live camera words, read whole by Support_move_copy and Support_start_view_move */
+    u8 pad1C[0x60 - 0x1C];
+    u32 sel;            /* 0x60: Support_menu_selection */
+    s16 x, y;           /* 0x64: Support_weapon_panel_x, Support_weapon_panel_y */
+    s32 scale0[3];      /* 0x68: Support_weapon_list_scale_x */
+    s32 pad74;
+    s32 scale[3];       /* 0x78: Support_selected_weapon_scale_x */
+    s32 pad84;
+    s16 ax, ay, az;     /* 0x88: Support_selected_weapon_rot_x */
+    u8 pad8E[8];
+    s16 col;            /* 0x96: Support_enhance_column */
+    u8 pad98[0xA4 - 0x98];
+} SupScreen;
+PS1_LAYOUT(SupScreen, 0xA4);
+#define SUPSCR ((SupScreen *)Support_state_block)
+#define Support_move_copy() (*(Support_quad *)(Support_state_block + 0x28) = SUPSCR->focus) /* PS1-layout: Support_view_start_focus_x := Support_view_focus_x */
 
 /* The SUPPORT screen's third step (named Support_roll_talk_step since m7-swfix16: it is the "Talk to Roll" branch of the support car menu, seen on screen in the PC build with pc_game --support-at, docs/pc-card-t9.md T9r; step 2 starts Roll's talk): a state machine
  * on the step byte Support_step (twelve steps, 8 and every step from 12 up count the byte up). The screen interpolates a camera between two sets of six words (from Support_view_start_focus_x.. / Support_view_start_distance..
@@ -443,7 +466,7 @@ extern u8 Support_view_row_focus_x[], Support_view_row_focus_y[], Support_view_r
  * (the same object): with Support_view_distance.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
 /* Starts a 16-frame camera move to row `row` of the view table (see below). */
 void Support_start_view_move(s32 row) {
-    Support_quad *src = (Support_quad *)(Support_state_block + 0xC); /* PS1-layout: the four words from Support_view_focus_x */
+    Support_quad *src = &SUPSCR->focus; /* the four words from Support_view_focus_x */
     Support_quad *dst = (Support_quad *)(Support_state_block + 0x28); /* PS1-layout: Support_view_start_focus_x */
 
     *dst = *src;
@@ -949,28 +972,6 @@ extern u8 D_800B56A4[];
 extern u8 D_8008D7E8[], D_8008D7E9[];
 extern u8 Support_weapon_list_tex_u[], Support_weapon_list_tex_v[];
 
-/* The part of the SUPPORT state block (Support_state_block, PS1-layout, 0xA4 bytes) that the weapon list's draw reads. The original reaches these words as members of one block: the compiler then reloads them
- * after each store into a primitive (read as separate scalars it keeps the first load). The other routines of this file declare the words one by one (Support_sub_step, Support_view_or_scroll_frames, ...; same addresses). */
-typedef struct {
-    u8 pad00[2];
-    u8 f02;             /* 0x02: Support_sub_step */
-    u8 f03;             /* 0x03: Support_sub_step_2 */
-    u8 pad04[6];
-    s16 f0A;            /* 0x0A: Support_view_or_scroll_frames[0] */
-    u8 pad0C[0x60 - 0xC];
-    u32 sel;            /* 0x60: Support_menu_selection */
-    s16 x, y;           /* 0x64: Support_weapon_panel_x, Support_weapon_panel_y */
-    s32 scale0[3];      /* 0x68: Support_weapon_list_scale_x */
-    s32 pad74;
-    s32 scale[3];       /* 0x78: Support_selected_weapon_scale_x */
-    s32 pad84;
-    s16 ax, ay, az;     /* 0x88: Support_selected_weapon_rot_x */
-    u8 pad8E[8];
-    s16 col;            /* 0x96: Support_enhance_column */
-    u8 pad98[0xA4 - 0x98];
-} SupScreen;
-PS1_LAYOUT(SupScreen, 0xA4);
-#define SUPSCR ((SupScreen *)Support_state_block)
 
 /* The primitive's fields as plain halfword and byte accesses at their offsets in POLY_FT4: the original writes them without the member syntax (the compiler then assumes the stores may reach the
  * globals and reloads them). */
