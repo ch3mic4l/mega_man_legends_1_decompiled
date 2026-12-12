@@ -28,11 +28,12 @@ void Stg_watch_update(StgRec *arg0);
  * the spawn-list pair St1d_watch_spawn_pairs is ended (-1, 0xFF); for the stages 0, 9, 14, 19, 20, 26 and 29 a scenario flag is cleared first (0x630, 0x610, 0x610, 0x620, 0x609, 0x605, 0x604); then f08 = 1 and
  * the first step Stg_watch_update runs. */
 void Stg_watch_init(StgRec *obj) {
+    StgWatchArea *watch = (StgWatchArea *)((u8 *)obj + 0x14); /* PS1-layout: the watch record's own fields (stgwatch.h) */
     u32 start;
 
     obj->f00 = 1;
-    *(s8 *)((u8 *)obj + 0x1D) = -1; /* PS1-layout */
-    *(s8 *)((u8 *)obj + 0x1C) = -1; /* PS1-layout */
+    watch->f09 = -1;
+    watch->key = -1;
     start = PS1_P(u32, St1d_watch_lists_by_stage[Game_stage[0]])[D_800C1B61[0]];
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0, 0);
     STG_SET_HALF_PAIR_WORD(obj->pos.x, obj->pos.y, start);
@@ -614,7 +615,7 @@ void Stg_tile_restore_tick(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
     obj->f1C = 0;
     obj->f24 = 0;
-    *(s16 *)((u8 *)obj + 0x18) = (u32)obj->f0B << 8; /* PS1-layout */
+    obj->pos.z = (u32)obj->f0B << 8; /* the matrix entry m[0][0] at 0x18 (StgRec pos.z, s16 sh) */
     RotMatrixY((u32)(s32)obj->f0C << 10, (MATRIX *)((u8 *)obj + 0x18));
     obj->f0B = obj->f0B - 1;
     if (obj->f0B == 0) {
@@ -842,6 +843,7 @@ void Stg_sprite_fx_init(StgRec *rec) {
     case 1:
         fx->f24 = 1;
         fx->f14 = 0x3D48000E;
+        /* NEEDED: rec->f0C (StgRec, s8) in these three reads grows the body by 0x10 (m7-subrec120 743461cf21, red); kept raw */
         k = *(s8 *)((u8 *)fx + 0xC) /* PS1-layout */;
         fx->f08 = 2;
         fx->f09 = 1;
@@ -923,7 +925,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    ((StgFx *)rec)->f18 += 0xFFDFDFE0;
     *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
 }
 
@@ -986,7 +988,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
         func_80031988((u8 *)rec);
         return;
     }
-    *(s32 *)((u8 *)rec + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    ((StgFx *)rec)->f18 += 0xFFF5F5F6;
     *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout */
     rec->f09--;
 }
