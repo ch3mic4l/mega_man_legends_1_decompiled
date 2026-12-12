@@ -983,9 +983,14 @@ commit (`portable_code.base_commit`: the newest first-parent commit of the merge
 committed before 00:00 UTC of that merge-base's day, so every REV whose merge-base is from one day shares it and a new base
 appears about once a day, not per merge; it is part of the preparation key, `prepare --base`), and the preparation writes
 `code-base-<sha256 of base.bundle>/` (a full bundle of that commit, `base.json`, SHA256SUMS) beside `code-<DIGEST>/`, whose
-`repo.bundle` is then thin (`^BASE`: the day's merges and the lane's commits, a few MiB). A complete `code-base-*` for the
-same commit in another key folder is hard-linked (hash checked), so MJS's farm mirror gets one base per base commit; the
-submit adds it as an `--input` and the manifest names it (the argv is unchanged). The pinned submodules' `git archive` tars (about 42 MB, the same for every job until a pin changes) move the same way into `code-subs-<sha256 of its SHA256SUMS>/` with `subs.json` (paths, commits, tree ids), reused by identical `subs.json` and linked across key folders; the entry checks every hash in it (missing: `MJS GAP: ... submodule archives ... missing`). What stays per job, not content-named, is `code-<DIGEST>/`: the thin bundle, the manifest and the two entry files (well under 1 MB). Every content-named folder obeys MJS
+`repo.bundle` is then thin (`^BASE`: the day's merges and the lane's commits, a few MiB). One base per base commit (m7-thinbundle1fix1): `git bundle`
+bytes differ between hosts, and a farm preparation sees only the folders its command names, so the submitting host resolves
+the commit's ONE canonical folder from metadata alone (`portable_code.canonical_base`: the pin `/mjs/runs/mml-codeprep/bases/<commit>.json`,
+else the oldest complete `<key>/code-base-*` of that commit, then pinned) and names it on the preparation's command line
+(`prepare --base-from FOLDER`, which MJS mirrors); the job hashes it and links or copies it into its own key folder (missing or
+wrong: the preparation fails, never a fresh bundle). With no base yet the job bundles one and the finisher pins it
+(`publish_base`: the pin is created by a hard link, so the first publication wins). The key holds the base commit only;
+the submit adds the base folder as an `--input` and the manifest names it (the argv is unchanged). The pinned submodules' `git archive` tars (about 42 MB, the same for every job until a pin changes) move the same way into `code-subs-<sha256 of its SHA256SUMS>/` with `subs.json` (paths, commits, tree ids), reused by identical `subs.json` and linked across key folders; the entry checks every hash in it (missing: `MJS GAP: ... submodule archives ... missing`). What stays per job, not content-named, is `code-<DIGEST>/`: the thin bundle, the manifest and the two entry files (well under 1 MB). Every content-named folder obeys MJS
 F73 (a `<prefix>-<64 hex>` folder is sent once and never re-checked): its name is its content (`code-<DIGEST>`'s SHA256SUMS
 lists every file, the bundle included), it is written by rename only and never rewritten (the closure's hard link to an
 identical `tools.tar` is made before its folder is named). The entry fetches the base first (its sha256 must equal its folder

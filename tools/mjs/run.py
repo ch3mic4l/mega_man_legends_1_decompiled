@@ -418,6 +418,13 @@ def code_portable_finish(pending):
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
     entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
+    if rec.get("base") and rec.get("base_commit"):
+        # m7-thinbundle1fix1: pin this base as its commit's canonical one if none is (the first publication wins); this job
+        # still uses its own (its manifest names it), later preparations get the pinned one
+        try:
+            portable_code.publish_base(rec["base_commit"], staged.parent / rec["base"])
+        except (OSError, ValueError) as error:
+            print(f'mjs-submit: canonical base not pinned: {error}', file=sys.stderr)
     # the base and submodule folders (content-named, MJS sends each to the farm once) are named in the staged manifest, not
     # in the argv
     content = portable_code.extra_inputs(staged, rec)
@@ -460,8 +467,12 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
     publish_all([*submodules(ROOT, sha, Path()), (ROOT, SHARE / 'mml.git', sha)], 'refs/mjs/' + uuid.uuid4().hex, audit=False)
     for r in portable_code.norm_refs(sha, refs):
         publish_all([(ROOT, SHARE / 'mml.git', r)], 'refs/mjs/' + uuid.uuid4().hex, audit=False)
+    # m7-thinbundle1fix1: the ONE canonical base folder of BASE (lightweight metadata on this host), named on the command line
+    # so that MJS mirrors it to the farm; without one the job bundles the base and code_portable_finish pins it
+    known = portable_code.canonical_base(base) if base else None
     entry = code_entry.bootstrap(sha, folder, digest,
-                                 portable_code.prep_command(key, sha, refs, folder, digest, kind_of, command, base_rev=base))
+                                 portable_code.prep_command(key, sha, refs, folder, digest, kind_of, command, base_rev=base,
+                                                            base_from=known))
     # The job's output folder must exist BEFORE the submit (m7-prepfarm1): MJS mirrors the nearest existing folder of each
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)

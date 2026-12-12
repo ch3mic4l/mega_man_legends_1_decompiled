@@ -314,14 +314,126 @@ def base_commit(sha, root=ROOT, integration=None):
     return base
 
 
-def base_folder(commit, cache, share=None, root=ROOT):
+def base_meta(folder, commit):
+    """FOLDER's base.json when FOLDER looks like a complete base of COMMIT by its metadata alone (name, base.json, the bundle's
+    size, SHA256SUMS present; nothing hashed: the host's lightweight check, m7-thinbundle1fix1), else None."""
+    folder = Path(folder)
+    m = BASE.fullmatch(folder.name)
+    try:
+        if not m or folder.is_symlink() or not folder.is_dir() or not (folder / "SHA256SUMS").is_file():
+            return None
+        rec = json.loads((folder / "base.json").read_text())
+        bundle = folder / "base.bundle"
+        if (not isinstance(rec, dict) or rec.get("commit") != commit or rec.get("sha256") != m[1] or bundle.is_symlink()
+                or not bundle.is_file() or bundle.stat().st_size != rec.get("size")):
+            return None
+    except (OSError, ValueError):
+        return None
+    return rec
+
+
+def pointer_path(commit, base=None):
+    """The canonical-base pointer of base COMMIT on the submitting host: PREP_BASE/bases/<commit>.json (never named in a job)."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("portable code: invalid base commit " + commit)
+    return (prep_base() if base is None else Path(base)) / "bases" / (commit + ".json")
+
+
+def publish_base(commit, folder, base=None):
+    """Pin FOLDER (a complete base of COMMIT under the preparation base, by base_meta) as COMMIT's canonical base, unless one is
+    pinned already: the pointer is created by a hard link of a finished temporary file (fails when it exists), so the first
+    publication wins and every later one gets the pinned folder back. A pinned folder that is gone or incomplete is replaced.
+    Returns the canonical folder, or None when nothing valid is pinned (FOLDER not a base of COMMIT)."""
+    prep = (prep_base() if base is None else Path(base)).resolve()
+    pointer = pointer_path(commit, prep)
+    for _ in range(3):
+        try:
+            rec = json.loads(pointer.read_text())
+            pinned = prep / rec["folder"]
+            if isinstance(rec, dict) and rec.get("commit") == commit and base_meta(pinned, commit):
+                return pinned
+            stale = True
+        except FileNotFoundError:
+            stale = False
+        except (OSError, ValueError, KeyError, TypeError):
+            stale = True
+        folder = Path(folder)
+        try:
+            rel = folder.resolve().relative_to(prep)
+        except (OSError, ValueError):
+            return None
+        if len(rel.parts) != 2 or not KEY.fullmatch(rel.parts[0]) or not base_meta(folder, commit):
+            return None
+        body = (json.dumps({"commit": commit, "folder": str(rel)}, sort_keys=True) + "\n").encode()
+        pointer.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=".base-", dir=pointer.parent)
+        try:
+            os.write(fd, body)
+            os.close(fd)
+            os.chmod(tmp, 0o644)
+            if stale:
+                os.replace(tmp, pointer)
+            else:
+                try:
+                    os.link(tmp, pointer)
+                except FileExistsError:
+                    continue
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+    return None
+
+
+def canonical_base(commit, base=None):
+    """On the submitting host (m7-thinbundle1fix1, review finding 1): COMMIT's ONE canonical base folder under the preparation
+    base, from lightweight metadata only: the pinned one (publish_base), else the oldest complete `<key>/code-base-*` of that
+    commit (base.json's mtime, then the name), which is pinned now. None: no base yet (the preparation bundles one; its
+    finisher pins it). The preparation job gets the folder on its command line (`--base-from`): MJS mirrors exactly that
+    folder to the farm, where the job cannot scan sibling key folders."""
+    prep = (prep_base() if base is None else Path(base))
+    if not prep.is_dir():
+        return None
+    pointer = pointer_path(commit, prep)
+    try:
+        rec = json.loads(pointer.read_text())
+        if isinstance(rec, dict) and rec.get("commit") == commit and base_meta(prep.resolve() / rec["folder"], commit):
+            return prep.resolve() / rec["folder"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    found = []
+    for meta in prep.glob("mml-codeprep-*/code-base-*/base.json"):
+        if KEY.fullmatch(meta.parent.parent.name) and base_meta(meta.parent, commit):
+            try:
+                found.append((meta.stat().st_mtime_ns, meta.parent.name, meta.parent))
+            except OSError:
+                continue
+    if not found:
+        return None
+    return publish_base(commit, min(found)[2], prep)
+
+
+def base_folder(commit, cache, share=None, root=ROOT, known=None):
     """The content-named folder `code-base-<sha256 of base.bundle>/` (base.bundle, base.json, SHA256SUMS) for base COMMIT in
-    CACHE: an existing complete one in CACHE as is (untouched); else one SHARE's key folders hold for the same commit (its
-    bundle's sha256 checked against its name), hard-linked (copied if links fail) into a temporary folder renamed into
-    place; else a new `git bundle` of COMMIT. Written by rename only, never changed once complete (MJS F73)."""
+    CACHE: an existing complete one in CACHE as is (untouched); else KNOWN, the canonical folder the host named
+    (`--base-from`, m7-thinbundle1fix1; hashed here and linked or copied in; missing or wrong is an error, never a fresh
+    bundle); else one SHARE's key folders hold for the same commit (its bundle's sha256 checked against its name), hard-linked
+    (copied if links fail) into a temporary folder renamed into place; else a new `git bundle` of COMMIT. Written by rename
+    only, never changed once complete (MJS F73)."""
     cache = Path(cache)
     seen = sorted(cache.glob("code-base-*/base.json"))
-    if share is not None:
+    if known is not None:
+        known = Path(known)
+        if not any(p.parent.name == known.name for p in seen):
+            bad = ValueError(f"portable code: named base {known} is missing or not a complete base of {commit}")
+            if not base_meta(known, commit):
+                raise bad
+            sums = {n: h for h, _, n in (ln.partition("  ") for ln in (known / "SHA256SUMS").read_text().splitlines())}
+            # the bundle's hash is the folder's name (and base.json's); every listed file must hash as listed
+            if set(sums) != {"base.bundle", "base.json"} or sums["base.bundle"] != BASE.fullmatch(known.name)[1] \
+                    or any(sha256_file(known / n) != h for n, h in sums.items()):
+                raise bad
+            return link_folder(known, cache)
+    elif share is not None:
         seen += sorted(p for p in Path(share).glob("*/code-base-*/base.json") if p.parent.parent != cache)
     for meta in seen:
         folder, m = meta.parent, BASE.fullmatch(meta.parent.name)
@@ -451,10 +563,12 @@ def complete_stage(folder):
     return all((folder / line.split("  ", 1)[1]).is_file() for line in sums.read_text().splitlines() if "  " in line)
 
 
-def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, cache=None, base=None, share=None):
+def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, cache=None, base=None, share=None,
+          base_from=None):
     """(staged folder, DIGEST, tools folder, tools sha): the per-submission folder for a code half of COMMAND at SHA. BASE
     (a strict ancestor of SHA; base_commit()) makes repo.bundle thin over `code-base-<sha>/` (base_folder(), in CACHE beside
-    it; its name is in the manifest). SHARE: the preparation base whose key folders may hold an identical closure or base.
+    it; its name is in the manifest). BASE_FROM: the canonical base folder the host named (base_folder's KNOWN). SHARE: the
+    preparation base whose key folders may hold an identical closure or base.
     DIGEST hashes SHA256SUMS, which lists every file of the folder, so the folder's name is its content (MJS F73); an
     existing complete folder of that name is never rewritten."""
     if not re.fullmatch(r"[0-9a-f]{40}", sha) or not SNAP.fullmatch(Path(snapshot).name):
@@ -469,7 +583,7 @@ def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, ca
     tools, tools_sha, need = tool_closure(root, cache, share)
     subs = pinned_submodules(root, sha)
     check_layout([sha, *refs], root)
-    based = base_folder(base, cache, share, root) if base is not None else None
+    based = base_folder(base, cache, share, root, known=base_from) if base is not None else None
     subbed = subs_folder(subs, cache, share)
     entry = {name: git("show", f"{sha}:{name}", cwd=root) for name in ENTRY_FILES}
     manifest = {"format": 1, "rev": sha, "refs": refs, "command": list(command),
@@ -581,11 +695,14 @@ def out_dir(key, base=None):
     return (prep_base() if base is None else Path(base)) / key
 
 
-def prep_command(key, sha, refs, snapshot, snap_digest, snap_kind, command, base=None, base_rev=None):
+def prep_command(key, sha, refs, snapshot, snap_digest, snap_kind, command, base=None, base_rev=None, base_from=None):
     """The command the preparation job runs in REV's checkout (code_entry.py's cwd); it names its output folder (--out).
-    BASE is the preparation base folder; BASE_REV the thin bundle's base commit (--base; none: a full bundle)."""
+    BASE is the preparation base folder; BASE_REV the thin bundle's base commit (--base; none: a full bundle); BASE_FROM the
+    canonical base folder of BASE_REV (canonical_base(), m7-thinbundle1fix1): named on the command line so that MJS mirrors
+    exactly that folder to the farm (`--base-from`; none: the job bundles the base itself)."""
     return [".venv/bin/python", "tools/mjs/portable_code.py", "prepare", "--key", key, "--out", str(out_dir(key, base)),
             "--rev", sha, *(("--base", base_rev) if base_rev else ()),
+            *(("--base-from", str(base_from)) if base_rev and base_from else ()),
             *(a for r in norm_refs(sha, refs) for a in ("--ref", r)), "--snapshot", str(snapshot),
             "--snap-digest", snap_digest, "--snap-kind", snap_kind, "--", *command]
 
@@ -594,10 +711,11 @@ def record_path(key, base=None):
     return out_dir(key, base) / RECORD
 
 
-def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root=ROOT, base=None):
+def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root=ROOT, base=None, base_from=None):
     """In the preparation job: fetch the tips, stage (layout rule, closure, bundle, submodule archives) inside OUT (the
     folder the host created and named on the command line) and write the record there; nothing is written anywhere else.
-    Safe to rerun: every output is content-named and written by rename."""
+    Safe to rerun: every output is content-named and written by rename. BASE_FROM (`--base-from`): the canonical base folder
+    the host named; it is checked and linked or copied in (stage -> base_folder), never bundled again."""
     out = Path(out)
     if not KEY.fullmatch(key) or out.name != key:
         raise ValueError("portable code: invalid preparation key or output folder " + f"{key} {out}")
@@ -608,7 +726,7 @@ def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root
         if subprocess.run(["git", "cat-file", "-e", r + "^{commit}"], cwd=root, stderr=subprocess.DEVNULL).returncode:
             git("fetch", "-q", "origin", r, cwd=root)
     staged, digest, tools, tools_sha = stage(sha, command, snapshot, snap_digest, snap_kind, refs, root, out, base=base,
-                                             share=out.parent)
+                                             share=out.parent, base_from=base_from)
     manifest = json.loads((staged / "manifest.json").read_text())
     based = manifest.get("base") if base is not None else None
     if base is not None and (not isinstance(based, dict) or based.get("commit") != base):
@@ -760,6 +878,7 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     p.add_argument("--rev", required=True)
     p.add_argument("--base")
+    p.add_argument("--base-from")
     p.add_argument("--ref", action="append", default=[])
     p.add_argument("--snapshot", required=True)
     p.add_argument("--snap-digest", required=True)
@@ -769,7 +888,7 @@ def main(argv=None):
     command = a.command[1:] if a.command[:1] == ["--"] else a.command
     if not command:
         ap.error("prepare needs -- CMD...")
-    prepare(a.key, a.rev, a.ref, command, a.snapshot, a.snap_digest, a.snap_kind, a.out, base=a.base)
+    prepare(a.key, a.rev, a.ref, command, a.snapshot, a.snap_digest, a.snap_kind, a.out, base=a.base, base_from=a.base_from)
     return 0
 
 
