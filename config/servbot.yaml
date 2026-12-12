@@ -171,7 +171,9 @@ pre_review:
   timeout: 300
 # Review lint (m7-slmjs1 item 1a, Servbot b386a8d; turned on by m7-slmjs2): when a review is given out, the dispatcher submits the REVIEWED
 # task's report lint as an MJS job (master's tools/mjs/reportlint_job.py, which prints `reportlint-job: MJS job <ID> key=...`) and names the
-# job id in the review prompt, so the clone-side result is ready when the review starts. Tracked here, not in the overlay: the overlay's keys
+# job id in the review prompt, so the clone-side result is ready when the review starts. With Servbot branch m7-lintasync1 the submit runs in a
+# detached process (the pass gives the review out at once; the prompt names <data dir>/reviewlint/<review>.txt, which gets the job id or an MJS
+# GAP line when the submit ends): the push in publish() took 2.5-14 min and held every dispatch. Tracked here, not in the overlay: the overlay's keys
 # stay {panes, prompt_extra, tips, pre_review} (tests/test_servbot_config.py).
 review_lint:
   command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}"]
