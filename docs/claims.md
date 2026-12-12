@@ -343,8 +343,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-ftwait1 r2: m7-ftwait1 r2: tools/pc/functest_mjs.py; tests/test_functest_portable.py; docs/claims.md (own row) | released |
 | lane4 | m7-gittmpl1 r1: m7-gittmpl1 r1 (mml-m7-gittmpl1-r1, 2026-12-10, BASE `a02c1ad271`): `docs/claims.md` (own row), `tools/mjs/portable_code_entry.py`, `tests/test_gate_portable.py`, other `tools/mjs/*_entry.py` (only a real TMPDIR/GIT_TEMPLATE_DIR overlap); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec170 r1: `docs/claims.md` (own row), `src/ovl/shl_0b/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `5b51510fe2`), `docs/naming/shl_0b.md` (one new section at its end); local test: lane tip (orchestrator) | released |
-| swfix | m7-subrec166 r1 (resume after the tip gate): `docs/claims.md` (own row), `src/ovl/shl_0a/text.c` (the two typed byte stores of d79cd37c84 withdrawn: subreclint unproven; code back to BASE `4346e3cc15`), `docs/naming/shl_0a.md` (own section at its end); local test: lane tip (orchestrator) |released |
-| swfix | m7-subrec176 r1: `docs/claims.md` (own row), `src/ovl/st1d/text_80113238.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `85c8b51261`), `docs/naming/st1d.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane3 | m7-subrec113 r1: src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (one new section at its end) | released |
 | lane3 | m7-subrec113 r1 (subreclint fix: EndingVertexScriptEnt back to raw): src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (its m7-subrec113 section) | released |
 | farmhits | m7-subrec179 r1: src/ovl/st0a/text_80114268.c (MATCHING bodies only); docs/naming/st0a.md (append m7-subrec179-r1 section) | released |
@@ -380,6 +378,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec133fix1 r1: m7-subrec133fix1 r1: `docs/claims.md` (own row), `src/ovl/st1b/text_801079C0.c` (`Stg_walker_check_player_behind`: the +0x34 to +0x1C copy back to the BASE `StgWords4` form, review P2), `docs/naming/st1b.md` (the m7-subrec133 r1 section: site and counts); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec163 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010AECC.c` (MATCHING bodies only; sub-record typing, first pass), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec166 r1 (resume after the tip gate): `docs/claims.md` (own row), `src/ovl/shl_0a/text.c` (the two typed byte stores of d79cd37c84 withdrawn: subreclint unproven; code back to BASE `4346e3cc15`), `docs/naming/shl_0a.md` (own section at its end); local test: lane tip (orchestrator) |released |
+| swfix | m7-subrec176 r1: `docs/claims.md` (own row), `src/ovl/st1d/text_80113238.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `85c8b51261`), `docs/naming/st1d.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec119 r1: src/ovl/shl_08/text.c (MATCHING bodies only); docs/naming/shl_08.md (append m7-subrec119 r1 section) | released |
 | decomp | m7-subrec147 r1: src/ovl/st1b/text_801022D4.c (MATCHING bodies only); docs/naming/st1b.md (one section at end) | released |
 | decomp | m7-subrec153 r1: m7-subrec153 r1 (mml-m7-subrec153-r1): src/ovl/st03/text_8010CD68.c (MATCHING bodies only); docs/naming/st03.md (new section at end only) | released |
@@ -401,7 +400,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-lintasync1 r1: `config/servbot.yaml` (review_lint block comment), `docs/mjs.md` ("Report lint in MJS"), `docs/team.md` (review lint lines), `docs/commands.md` + `docs/commands/reports.md` (reportlint_job rows); Servbot branch m7-lintasync1 (scratch worktree) | released |
 | lane3 | m7-lintasync1fix1 r1: `docs/claims.md` only (+ a doc row only if behaviour text changes); Servbot branch m7-lintasync1 (scratch worktree); `docs/mjs.md` ("Report lint in MJS": the unreadable run file sentence) | released |
 | swfix | m7-subrec185 r1: `docs/claims.md` (own row), `src/ovl/st03/text_8010A5D0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `1a52417224`), `docs/naming/st03.md` (one new section at its end); local test: lane tip (orchestrator) | released |
-| swfix | m7-subrec176 r1: `docs/claims.md` (own row), `src/ovl/st1d/text_80113238.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `85c8b51261`), `docs/naming/st1d.md` (one new section at its end); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
