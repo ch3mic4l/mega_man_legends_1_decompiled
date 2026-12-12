@@ -44,6 +44,7 @@ is `git merge --no-ff mml1-1.0` by name (its own `branches.yaml` still says `mas
   commit|tip|final` (`docs/mjs.md`, "Gate jobs"); a hand-built `tools/mjs/run.py` line only for what it does not cover.
   A gate job that ended failed, cancelled or lost for an infrastructure reason (a false timeout): report it, then resubmit with
   `gate.py ... --rerun-failed` (MJS F75); never hand-rekey (m7-rerunfail1).
+  For tip/final gates use `--no-wait` and park on the printed `--finish PLAN` waiter, then its MJS job waiter, instead of waiting in the pane.
 - [C2] Start with `git merge --no-ff "$(python3 tools/branches.py integration)"`, then run `git submodule update --init --recursive --checkout` before building
   (`make check` green). That merge is your BASE unless the brief says otherwise. Do a review's
   addendum fixes first. Never reset, amend or rebase commits that are parked, in review or merged. A branch with the old single

@@ -375,6 +375,15 @@ def code_portable_submit(rev, options, command, refs, dry_run):
               + ' + verified snapshot; --portable; no /mjs path in the job'
               + ('; rerun-failed=yes (preparation and job)' if '--rerun-failed' in opts else ''))
         return 0
+    pending = code_portable_prepare(sha, opts, command, refs)
+    return code_portable_finish(pending) if pending else 2
+
+
+def code_portable_prepare(sha, opts, command, refs):
+    """Submit preparation only; return JSON state for a host-side gate finisher. Never wait here."""
+    opts = portable_code.options(opts)
+    if codesnap.needs_home(' '.join(command)):
+        raise ValueError('LOGO contains pictures; cannot prepare a portable code job')
     found = codesnap.resolve(sha, ROOT)
     if found is None:
         raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
@@ -388,12 +397,20 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     # gate's resubmit would stop at the old failed preparation; a done one still comes back by its key (no new work)
     job = prep_submit(sha, refs, command, found, key, priority[:1], rerun='--rerun-failed' in opts, base=base)
     if job is None:
-        return 2
+        return None
+    return dict(sha=sha, opts=opts, command=list(command), refs=list(refs), folder=str(folder),
+                kind=kind_of, key=key, job=job)
+
+
+def code_portable_finish(pending):
+    """Wait once for the saved prep, collect its outputs and submit its keyed child (host client only)."""
+    sha, opts, command, refs = (pending[n] for n in ('sha', 'opts', 'command', 'refs'))
+    folder, kind_of, key, job = Path(pending['folder']), pending['kind'], pending['key'], pending['job']
     waited = subprocess.run(['mjs', 'wait', job, '--timeout', str(PREP_WAIT)], cwd=ROOT, stdout=sys.stderr).returncode
     if waited != 0:
         state = 'is still active after the wait' if waited == 124 else 'failed'
         print(f'MJS GAP: portable code preparation job {job} (key {key}) {state} (mjs wait exit {waited}); nothing '
-              f'submitted: read `mjs logs {job}`; the same submission again reuses that job by its key', file=sys.stderr)
+              f'submitted: read `mjs logs {job}`; resubmit the gate to retry a failed prep by its key', file=sys.stderr)
         return 2
     try:
         staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
@@ -403,11 +420,23 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
     # the base and submodule folders (content-named, MJS sends each to the farm once) are named in the staged manifest, not
     # in the argv
-    extra = portable_code.extra_inputs(staged, rec)
-    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), *[a for f in extra for a in ('--input', str(f))],
-            '--input', str(tools), '--input', str(folder), '--', *entry]
+    content = portable_code.extra_inputs(staged, rec)
+    # The prep clone cannot see .team. Publish only REV's reviews alongside the completed prep, never inside its bundle.
+    extra = []
+    try:
+        manifest, missing = verdicts.publish_rev(sha, ROOT, portable_dir=staged.parent)
+        for review in missing:
+            print('mjs-submit: verdict file missing locally, not published: ' + review, file=sys.stderr)
+        if manifest:
+            # The portable entry runs CMD from code-work/repo, two levels below the copied inputs (also on older REVs).
+            relative = Path('../..') / manifest.relative_to(staged.parent)
+            extra = ['--input', str(manifest.parent.parent), '-e', f'MML_VERDICTS={relative}']
+    except (OSError, ValueError, verdicts.VerdictError) as error:
+        print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
+    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), *[a for f in content for a in ('--input', str(f))],
+            '--input', str(tools), '--input', str(folder), *extra, '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
-          f'content-named={",".join(f.name for f in extra) or "none (full bundle)"} tools={tools.name} '
+          f'content-named={",".join(f.name for f in content) or "none (full bundle)"} tools={tools.name} '
           f'inputs={rec["staged_size"] + rec["tools_size"] + rec.get("base_size", 0) + rec.get("subs_size", 0)} bytes '
           f'+ snapshot (not content-named: {rec["staged_size"]} bytes)', flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
@@ -436,9 +465,10 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
     # The job's output folder must exist BEFORE the submit (m7-prepfarm1): MJS mirrors the nearest existing folder of each
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
-    extra = (['--priority', priority[0]] if priority else []) + (['--rerun-failed'] if rerun else [])
+    # mml1-1.0 (gateasync) always reruns a failed preparation by its key; RERUN is kept for callers and changes nothing more
+    extra = ['--priority', priority[0]] if priority else []
     args = ['mjs', 'run', '--image', image_tag(), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
-            '--key', key, '--', *entry]
+            '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
     lines = (result.stdout or '').strip().splitlines()
