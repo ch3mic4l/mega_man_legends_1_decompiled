@@ -393,10 +393,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
 | decomp | m7-subrec215 r1: m7-subrec215 r1: src/main/game_800358F0.c (MATCHING bodies only); docs/naming/main-80010000.md (new m7-subrec215 section only); docs/claims.md (own row) | released |
 | decomp | m7-ftcodesnap1 r1: tools/pc/functest_mjs.py, tools/permute_farm.py, tools/mjs/codesnap.py, tests/test_functest_portable.py, tests/test_permute_portable.py, tests/test_codesnap.py, tests/test_mjs_wire.py, docs/mjs.md (function-test build and permuter preparation snapshot paragraphs only) | released |
-| lane3 | m7-lintasync1 r1: `config/servbot.yaml` (review_lint block comment), `docs/mjs.md` ("Report lint in MJS"), `docs/team.md` (review lint lines), `docs/commands.md` + `docs/commands/reports.md` (reportlint_job rows); Servbot branch m7-lintasync1 (scratch worktree) | live |
 | lane3 | m7-lintasync1 r1: `config/servbot.yaml` (review_lint block comment), `docs/mjs.md` ("Report lint in MJS"), `docs/team.md` (review lint lines), `docs/commands.md` + `docs/commands/reports.md` (reportlint_job rows); Servbot branch m7-lintasync1 (scratch worktree) | released |
-| lane3 | m7-lintasync1fix1 r1: `docs/claims.md` only (+ a doc row only if behaviour text changes); Servbot branch m7-lintasync1 (scratch worktree) | live |
-| lane3 | m7-lintasync1fix1 r1: `docs/claims.md` only (+ a doc row only if behaviour text changes); Servbot branch m7-lintasync1 (scratch worktree); `docs/mjs.md` ("Report lint in MJS": the unreadable run file sentence) | live |
 | lane3 | m7-lintasync1fix1 r1: `docs/claims.md` only (+ a doc row only if behaviour text changes); Servbot branch m7-lintasync1 (scratch worktree); `docs/mjs.md` ("Report lint in MJS": the unreadable run file sentence) | released |
 
 ## Coordination point: `game_80037534.c`
