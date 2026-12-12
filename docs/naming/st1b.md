@@ -571,3 +571,27 @@ the form through `StgSteerSub.target` changed the bytes, trial MJS 261210-045354
 +0x180/+0x182/+0x184 of `Stg_walker_wait_select` (`:421`..`:423`, protected); the byte read at +0xAC (`:492`, `lbu`; `StgRec.anim_id` is
 `s8`); the eight script-cursor duration halfwords (`:535`..`:565`, `:923`..`:953`) and the four scene-record compares (`:580`, `:586`,
 `:968`, `:974`), not reached in this pass; the `StgMotionArr` call line (`:658`); and the f4E0 flag halfword (`:896`, a single site).
+
+## m7-subrec178 r1: st1b `text.c` first-pass subrec survey (2026-12-11)
+
+Surveyed all 11 `PS1-layout` lines in `src/ovl/st1b/text.c` (0 FAKEMATCH, 0 `#ifdef NON_MATCHING`, 0 `INCLUDE_ASM`, 0 `D_800B51C4`, 0 `D_8009884C`):
+- 2 comment/declaration lines: `extern u8 D_800BC730[]` (line 124) and the `St1bReq` typedef comment (line 127).
+- 1 base-pointer local to `D_800BC730` (`u8 *camera = D_800BC730;`, line 147) and 8 raw `u32` word accesses (`camera + 0x10/+0x14/+0x18/+0x40` `+=` and `=`, lines 171-174 and 176-179) in `Flutter_step_scene_dialogue`.
+
+No new types or fields landed; all 11 `PS1-layout` lines stay raw and tagged:
+- No shared header type for `D_800BC730` exists on `mml1-1.0` (`include/`), and shared headers are not edited in this pass.
+- A file-local view of `D_800BC730` fails `tools/subreclint.py` `[M33]`: `Flutter_step_scene_dialogue` is the only reading function of `D_800BC730` in `src/ovl/st1b/text.c` (`Flutter_begin_scene_dialogue` only writes `D_800BC740..48` and `D_800BC770..78` via externs), and `camera` is a local pointer to global `D_800BC730` rather than an ABI parameter register (0 proven readers in-file).
+- Carry: a shared-header `CamObj` type for `D_800BC730` (`eye[3]` at `+0x10..+0x18`, plus `+0x40` if unified with `Camera_step_scene_script` and `Flutter_step_scene_dialogue`, respecting `u32` vs `s32` `cast-sign`).
+
+## m7-subrec183 r1: st1b `text_80106F04.c` first-pass subrec typing (2026-12-11)
+
+Surveyed all 8 `PS1-layout` lines in `src/ovl/st1b/text_80106F04.c` (0 FAKEMATCH, 0 `#ifdef NON_MATCHING`, 0 `INCLUDE_ASM`, 0 `D_800B51C4`, 0 `D_8009884C`):
+- Typed 4 `PS1-layout` lines using existing shared views from `include/ovl/stgrec.h` (no new file-local types or fields added):
+  - `Stg_leash_obj_return_home`: replaced `(u8 *)obj + 0x364`, `(SVECTOR *)((u8 *)obj + 0x364)`, `STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance)`, and `*(s32 *)((u8 *)obj + 0x350)` with `((StgLeashRec *)obj)->home` (`StgPos` at `+0x364`) and `((StgLeashRec *)obj)->home_dist` (`s32` at `+0x350`).
+  - `Stg_walker_run`: replaced `*(u32 *)((u8 *)t + 0xC) = 0` with `t->fC = 0` (`StgSubTail.fC`, `u32` at `+0x0C` of `+0x348`, matching `StgRec +0x354`).
+- Kept 4 `PS1-layout` lines raw and tagged:
+  - `Stg_walker_run` line 278: `t = (StgSubTail *)((u8 *)obj + 0x348)` — base cast to existing shared view `StgSubTail`.
+  - `Stg_walker_run` line 291: `*(StgPos *)((u8 *)t + 0x14) = ((StgMove *)obj)->pos` — write-only `StgPos` copy at `obj + 0x35C` (`t + 0x14`); `StgSubTail` has individual `s16` fields `f14..f1A` (no shared `StgPos` member) and 0 readers in this file.
+  - `Stg_walker_init` line 314: `*(u16 *)((u8 *)obj + 0x15A) = packed_value` — write-only `u16` store at `+0x15A`; `StgScale.y` is `s16` (signedness mismatch), 0 readers in this file, and part of a `matching form:` descending store block.
+  - `Stg_walker_init` line 318: `*(StgPos *)((u8 *)obj + 0x36C) = obj->pos` — write-only `StgPos` copy at `+0x36C`; no shared `StgPos` member at `+0x36C` and 0 readers in this file.
+- Carry: shared-header `StgPos` views at `StgRec +0x35C` (walker `t + 0x14`) or `+0x36C` if another st1b file reads them; no remaining in-file subrec work in `src/ovl/st1b/text_80106F04.c`.
