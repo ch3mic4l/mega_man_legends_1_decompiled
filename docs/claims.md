@@ -433,7 +433,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec215 r1: m7-subrec215 r1: src/main/game_800358F0.c (MATCHING bodies only); docs/naming/main-80010000.md (new m7-subrec215 section only); docs/claims.md (own row) | released |
 | decomp | m7-ftcodesnap1 r1: tools/pc/functest_mjs.py, tools/permute_farm.py, tools/mjs/codesnap.py, tests/test_functest_portable.py, tests/test_permute_portable.py, tests/test_codesnap.py, tests/test_mjs_wire.py, docs/mjs.md (function-test build and permuter preparation snapshot paragraphs only) | released |
 | lane9 | m7-verdictport1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/verdicts.py, tools/lint_accepted.py, tools/branchclash.py, tools/mjs/gate.py, tests/test_gate_portable.py, tests/test_branchclash.py, docs/mjs.md (portable verdicts and comparison refs, local test: lane tip (orchestrator)) | released |
-| lane4 | m7-subrec208fix1 r1: m7-subrec208 r1 fix round (resumed task mml-m7-subrec208-r1; the r1 row is closed, so a fix1 key): commit B b80b3d6351 red at make check, SupBytes8 rows of D_800B56A4 back to the BASE raw form: `docs/claims.md` (own row), `src/ovl/support/text.c` (MATCHING bodies only), `docs/naming/support.md` (its m7-subrec208 section) | live |
+| lane4 | m7-subrec208fix1 r1: m7-subrec208 r1 fix round (resumed task mml-m7-subrec208-r1; the r1 row is closed, so a fix1 key): commit B b80b3d6351 red at make check, SupBytes8 rows of D_800B56A4 back to the BASE raw form: `docs/claims.md` (own row), `src/ovl/support/text.c` (MATCHING bodies only), `docs/naming/support.md` (its m7-subrec208 section) | released |
 
 ## Coordination point: `game_80037534.c`
 
