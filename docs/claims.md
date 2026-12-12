@@ -387,6 +387,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-retrotool30 r1: m7-retrotool30 r1: tools/reportaudit.py, tools/reportlint.py, tests/test_reportlint*.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | decomp | m7-mjssubmitid1 r1: tools/mjs/run.py (portable submit timeout handling only), tests/test_mjs_portable.py, docs/mjs.md (Submit timeout only), docs/claims.md (own row) | live |
 | decomp | m7-mjssubmitid1 r1: tools/mjs/run.py (portable submit timeout handling only), tests/test_mjs_portable.py, docs/mjs.md (Submit timeout only), docs/claims.md (own row) | released |
+| decomp | m7-mjssubmitid1 r1: tools/mjs/run.py (portable submit timeout handling only), tests/test_mjs_portable.py, docs/mjs.md (Submit timeout only), docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
