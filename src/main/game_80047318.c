@@ -390,7 +390,7 @@ void Effect_scale_spray_step(u8 *effect) {
             func_80031988(effect);
             return;
         }
-        fx->f14 = *(u32 *)((u8 *)D_8008A6C8 + step * 8); /* PS1-layout */
+        fx->f14 = D_8008A6C8[step * 2]; /* The 8-byte row spans two words. */
         fx->f22 = D_8008A6CE[step * 8];
         fx->f23 = D_8008A6CF[step * 8];
         *(u16 *)(effect + 0x24) = D_8008A6CC[step * 8]; /* PS1-layout */
