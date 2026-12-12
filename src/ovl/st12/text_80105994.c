@@ -466,7 +466,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         /* fallthrough */
     case 2:
         if (Fade_timer == 0) {
-            func_80063BC8((s32)PS1_A((u8 *)obj + 0x14) /* PS1-layout */, 2, 0, 5);
+            func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, 5);
             obj->vel_x = 0x200;
             obj->f56 = 0xA8C;
             obj->f00 |= 2;
@@ -671,7 +671,7 @@ void Stg_route_actor_run(StgFx *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St12_route_actor_handlers[((StgRec *)h)->f08])((StgRec *)h);
     orient = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), orient); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)h)->rot, orient);
     scale_xyz[0] = 0x200;
     scale_xyz[1] = 0x200;
     scale_xyz[2] = 0x200;
@@ -713,7 +713,7 @@ void Stg_route_actor_init(StgRec *obj) {
     ((St12Route *)((u8 *)obj + 0xCC))->point = 1; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0xEA) = 0x140; /* PS1-layout */
     /* PS1-layout: views of the enclosing records at 0x54 / 0x8C */
-    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout */ /* PS1-layout: fields of the enclosing record */
+    RotMatrixYXZ((SVECTOR *)&((StgMove *)obj)->rot, (MATRIX *)((u8 *)obj + 0x8C)); /* PS1-layout: matrix at +0x8C */
     scale[0] = 0x200;
     scale[1] = 0x200;
     scale[2] = 0x200;
