@@ -52,9 +52,7 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     if (slot < 0x40) {
         /* The effect source view has the unsigned position halfwords.
          * The height branch reads Y signed, before the later unsigned reread. */
-        ShlSrc *source = (ShlSrc *)actor;
-
-        Shadow_queue[slot].f0 = source->h14;
+        Shadow_queue[slot].f0 = ((ShlSrc *)actor)->h14;
         if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
             height = *(s16 *)(actor + 0x16); /* PS1-layout */
             Shadow_queue[slot].f2 = height;
@@ -62,13 +60,13 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
             height = func_80048E6C(actor);
             Shadow_queue[slot].f2 = height;
         }
-        Shadow_queue[slot].f4 = source->h18;
+        Shadow_queue[slot].f4 = ((ShlSrc *)actor)->h18;
         upper = *(u16 *)(actor + 0x56); /* PS1-layout */
         lower = *(u16 *)(actor + 0x116); /* PS1-layout */
         Shadow_queue[slot].f8 = flags8 | ((u32)top2 << 14);
         count = Shadow_queue_count;
         Shadow_queue[slot].f6 = ((upper - lower) & 0xFFF) | ((u32)(div64 >> 6) << 12);
-        actor_y = source->h16;
+        actor_y = ((ShlSrc *)actor)->h16;
         PS1_ORDER(); /* Read the overlapping actor halfword before updating the count. */
         Shadow_queue_count = count + 1;
         Shadow_queue[slot].fA = height - actor_y;
