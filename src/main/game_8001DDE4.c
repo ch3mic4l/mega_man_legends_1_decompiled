@@ -101,22 +101,13 @@ void Scene_clear_spawned_actor_tracking(void) {
 
 extern u32 Scene_slot_actors[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* One 0x14-byte record of a scene spawn list (PS1-layout). Byte 0 picks the actor slot: read by Scene_spawn_list,
- * Scene_spawn_list_entry, Scene_spawn_record and Scene_spawn_preserving_slot; the other bytes have only
- * Scene_spawn_record (prototype `u8 *` in stgspawn.h) as reader and stay raw there. */
-typedef struct {
-    u8 slot;       /* +0x00: index into Scene_slot_actors */
-    u8 pad1[0x13]; /* +0x01: kind, class, extra data; read by Scene_spawn_record only */
-} SceneSpawnRec;
-PS1_LAYOUT(SceneSpawnRec, 0x14);
-
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with Scene_spawn_record and, for each, copies the slot's actor address (the record's
  * byte 0 picks the slot) from Scene_slot_actors to Scene_spawned_actor_addresses, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
 void Scene_spawn_list(void *data) {
     u32 *list = data;
     s16 i; /* s16: an s32 gives 41 differing lines (see above); asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
-    SceneSpawnRec *rec;
+    u8 *rec;
     s32 slot;
     u32 word, addr;
     s32 zero;
@@ -125,9 +116,9 @@ void Scene_spawn_list(void *data) {
         i = 0;
         do {
             addr = i * 0x14 + list[1]; /* PS1-layout: 0x14-byte records */
-            rec = PS1_P(SceneSpawnRec, addr);
-            slot = rec->slot;
-            Scene_spawn_record((u8 *)rec);
+            rec = PS1_P(u8, addr);
+            slot = rec[0]; /* PS1-layout */
+            Scene_spawn_record(rec);
             i++;
             word = Scene_spawned_actor_addresses[slot] = Scene_slot_actors[slot];
             PS1_P(ObjHdr, word)->mask &= 0xDF;
@@ -139,11 +130,11 @@ void Scene_spawn_list(void *data) {
 /* Spawns one 0x14-byte entry of the scene's actor list through Scene_spawn_record.
  * Saves the actor address for release and sets the slot's bit in Scene_spawned_actor_mask. */
 void Scene_spawn_list_entry(u32 *list, s32 index) {
-    SceneSpawnRec *records = PS1_P(SceneSpawnRec, list[1]);
-    s32 slot = records[index].slot;
+    u8 *records = PS1_P(u8, list[1]);
+    s32 slot = (records + index * 0x14)[0]; /* PS1-layout: 0x14-byte records */
     u32 actor_addr;
 
-    Scene_spawn_record((u8 *)&records[index]);
+    Scene_spawn_record(records + index * 0x14);
     actor_addr = Scene_slot_actors[slot];
     Scene_spawned_actor_mask |= (1U << 31) >> slot;
     Scene_spawned_actor_addresses[slot] = actor_addr;
@@ -678,39 +669,29 @@ void Camera_step_scene_script(void) {
 #undef LOAD_VEC
 #undef SCRIPT
 
-/* One eight-byte scene script record (an array the stage data points Scene_script_record_address at). The two selector
- * bytes each have three readers here (Scene_step_script_record and func_8001F158 read them from the next record,
- * Scene_start_script from the first); the signed halfword duration at +2 has one reader and stays raw. */
-typedef struct {
-    u8 first_selector;  /* +0x00: copied to D_800C4C50 */
-    u8 second_selector; /* +0x01: copied to D_800C4C51 */
-    u8 pad2[6];         /* +0x02: s16 duration (Scene_step_script_record only), the rest not read in this file */
-} SceneScriptRec;
-PS1_LAYOUT(SceneScriptRec, 8);
-
 /* Advances all four scene counters for one frame. At the record's duration
  * (signed halfword at +2), takes both selector bytes from the next record,
  * resets the current frame count and clears counters for changed selectors.
  * A duration of -1 keeps the current record. */
 void Scene_step_script_record(void) {
-    SceneScriptRec *record = PS1_P(SceneScriptRec, Scene_script_record_address);
+    u8 *record = PS1_P(u8, Scene_script_record_address);
     s32 record_frame;
 
     Scene_script_total_frames++;
     Scene_script_first_selector_frames++;
     Scene_script_second_selector_frames++;
     record_frame = ++D_800C4C58;
-    if (*(s16 *)((u8 *)record + 2) != -1 && *(s16 *)((u8 *)record + 2) == record_frame) { /* PS1-layout: the duration, one reader */
-        Scene_script_record_address = PS1_A(record + 1);
-        if (D_800C4C50 != record[1].first_selector) {
+    if (*(s16 *)(record + 2) != -1 && *(s16 *)(record + 2) == record_frame) { /* PS1-layout */
+        Scene_script_record_address = PS1_A(record + 8); /* PS1-layout */
+        if (D_800C4C50 != record[8]) { /* PS1-layout */
             Scene_script_first_selector_frames = 0;
             Scene_script_second_selector_frames = 0;
         }
-        D_800C4C50 = record[1].first_selector;
-        if (D_800C4C51 != record[1].second_selector) {
+        D_800C4C50 = record[8]; /* PS1-layout */
+        if (D_800C4C51 != record[9]) { /* PS1-layout */
             Scene_script_second_selector_frames = 0;
         }
-        D_800C4C51 = record[1].second_selector;
+        D_800C4C51 = record[9]; /* PS1-layout */
         D_800C4C58 = 0;
     }
 }
@@ -719,18 +700,18 @@ void Scene_step_script_record(void) {
  * If the first selector changes, both selector counters reset. If only the
  * second selector changes, only Scene_script_second_selector_frames resets. */
 void func_8001F158(void) {
-    SceneScriptRec *current_record = PS1_P(SceneScriptRec, Scene_script_record_address);
+    u8 *current_record = PS1_P(u8, Scene_script_record_address);
 
-    Scene_script_record_address = PS1_A(current_record + 1);
-    if (D_800C4C50 != current_record[1].first_selector) {
+    Scene_script_record_address = PS1_A(current_record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
+    if (D_800C4C50 != current_record[8]) { /* PS1-layout */
         Scene_script_first_selector_frames = 0;
         Scene_script_second_selector_frames = 0;
     }
-    D_800C4C50 = current_record[1].first_selector;
-    if (D_800C4C51 != current_record[1].second_selector) {
+    D_800C4C50 = current_record[8]; /* PS1-layout */
+    if (D_800C4C51 != current_record[9]) { /* PS1-layout */
         Scene_script_second_selector_frames = 0;
     }
-    D_800C4C51 = current_record[1].second_selector;
+    D_800C4C51 = current_record[9]; /* PS1-layout */
     D_800C4C58 = 0;
 }
 
@@ -753,10 +734,9 @@ extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the
  * record into the selectors read by stage triggers. Flutter calls this
  * after releasing the previous scene's actors. */
 void Scene_start_script(u8 *first_record, u8 *stop_word) {
-    SceneScriptRec *first = (SceneScriptRec *)first_record; /* the u8 * parameter is the prototype in st1b_decls.h */
-
     D_800BC7F0[0] = PS1_A(stop_word);
     Scene_script_record_address = PS1_A(first_record);
-    D_800C4C50 = first->first_selector;
-    D_800C4C51 = first->second_selector;
+    /* PS1-layout: the bytes +0x00 and +0x01 of the first record */
+    D_800C4C50 = first_record[0];
+    D_800C4C51 = first_record[1];
 }
