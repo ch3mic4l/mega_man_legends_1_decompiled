@@ -535,6 +535,7 @@ def test_submit_pins_submodule_and_releases_lock_before_mjs(mirror, monkeypatch)
     monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda sha: ['--game-data'])
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
     real_run = subprocess.run
 
@@ -572,6 +573,7 @@ def snapshot_submit(mirror, monkeypatch, tmp_path, servbot_out):
     monkeypatch.setattr(mjs_run.verdicts, 'STORE', store)
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda sha: ['--game-data'])
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
     real_run = subprocess.run
     seen = {'servbot': [], 'mjs': None}
@@ -633,6 +635,7 @@ def test_without_the_option_no_servbot_and_no_snapshot_env(mirror, monkeypatch):
     monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda sha: ['--game-data'])
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
     real_run = subprocess.run
     seen = []

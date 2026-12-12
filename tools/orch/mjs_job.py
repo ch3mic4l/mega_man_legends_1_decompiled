@@ -53,7 +53,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
     interpreter = sys.executable if 'MML_ORCH_MJS_RUN' in os.environ else str(root / '.venv/bin/python')
     wake = os.environ.get('MML_ORCH_MJS_WAKE', str(WAKE))
     # The project entry materializes the disc and the build. Both jobs gate integration.
-    options = ['-d', '--home-only', '-C', '/mjs/repos', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
+    options = ['-d', '--game-data', '-c', '8', '-m', '16G', '-t', '4h' if mode == 'gate' else '90m',
                '--priority', PRIORITY, '-n', f'mml-{mode}-{name}']
     job = ''
     terminal = False

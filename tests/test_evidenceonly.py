@@ -85,7 +85,7 @@ def test_submit_records_and_exit_codes(tmp_path, monkeypatch, capsys):
     assert f'`make check` at `{head[:10]}`' in text and 'MJS ID 261208-000000-abcdef (green)' in text
     # findings 2 and 3 name the same `make check` at the same revision: one job; finding 2's body adds pc-check
     assert [c[-1].split('; ', 1)[1] for c in calls] == ['make check', 'make pc-check']
-    assert '--home-only' in calls[0] and '-d' in calls[0]
+    assert '--game-data' in calls[0] and '-d' in calls[0]
     assert calls[0][calls[0].index('--key') + 1] == f'mml-evonly-demo-r1-review-make-check-{head[:10]}'
     # Rerun with --base: the block is replaced, not duplicated; a red result exits 3.
     monkeypatch.setattr(ev, 'mjs_state', lambda job_id: 'red')

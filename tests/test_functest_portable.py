@@ -38,7 +38,7 @@ def binary(tmp_path, fm):
 
 
 @pytest.mark.parametrize('snapshot,san,flag', [(True, False, '--code-only'),
-    (False, False, '--home-only'), (True, True, '--home-only')])
+    (False, False, '--game-data'), (True, True, '--game-data')])
 def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch, snapshot, san, flag):
     monkeypatch.setattr(fm.codesnap, 'available', lambda rev: snapshot)
     calls = []
@@ -53,7 +53,7 @@ def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch
     fm.build_binary(REV, san=san, timeout=30)
     args = calls[0]
     assert flag in args
-    assert ('--home-only' in args) != ('--code-only' in args)
+    assert ('--game-data' in args) != ('--code-only' in args)
     assert not any('/..' in a or '/{bin,' in a for a in args)
 
 
@@ -240,7 +240,7 @@ def test_portable_submit_pins_exact_input_and_caps(fm, binary, tmp_path, monkeyp
     assert fm.submit_portable(REV, staged, ['invented'], cpus=1, timeout=60, key='synthetic-key') == 'g261202-123456-abcdef'
     args, = calls
     assert args[:2] == ['mjs', 'map'] and args.count('--portable') == 1
-    assert '--when' not in args and '--image' not in args and '--home-only' not in args
+    assert '--when' not in args and '--image' not in args and '--game-data' not in args
     assert [args[i+1] for i,x in enumerate(args) if x == '--input'] == [str(staged)]
     assert args[args.index('-c')+1] == '1' and args[args.index('-m')+1] == '6G'
     assert args[args.index('-t')+1] == '60' and args[args.index('--key')+1] == 'synthetic-key'
@@ -404,7 +404,7 @@ def test_sanitizer_submit_pins_build_runtime_image(fm, binary, tmp_path, monkeyp
     fm.submit_portable(REV, staged, [payload()], cpus=2, timeout=30, key='synthetic-san')
     args, = calls
     assert args[args.index('--image') + 1] == fm.mjs_run.image_tag()
-    assert '--portable' not in args and '--home-only' not in args
+    assert '--portable' not in args and '--game-data' not in args
     assert not any(option in args for option in ('--host', '--node', '--when'))
     monkeypatch.setattr(fm.subprocess, 'check_output', lambda *a, **kw: b'wrong image inputs')
     with pytest.raises(ValueError, match='image inputs differ'):

@@ -13,6 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 STORE = Path('/mjs/runs/mml-gamedata')
 MASTERS = Path('/mjs/data/mml')
+PREFIXES = ('disc', 'extract', 'tools-bin', 'expected')
 DISC = ('us/MEGAMAN_LEGENDS.chd', 'us/MML.bin', 'us/MML.cue')
 EXTRACT_INPUTS = ('Makefile', 'config/disc.us.yaml', 'tools/disc/verify.py',
                   'tools/tools.lock', 'tools/mjs/entry.sh', 'tools/mjs/Containerfile',
@@ -24,7 +25,8 @@ def recipe(rev, root=ROOT, masters=MASTERS):
     # invalidates the cheap client index. Only the worker hashes the actual bytes.
     pins = subprocess.check_output(['git', 'ls-tree', '-r', rev, '--', *EXTRACT_INPUTS], cwd=root)
     stamp = []
-    for path in [*(masters / 'disks' / name for name in DISC), masters / 'bin/dumpsxiso']:
+    for path in [*(masters / 'disks' / name for name in DISC), masters / 'bin/dumpsxiso',
+                 masters / 'bin', masters / 'extract/us', masters / 'expected']:
         s = path.stat()
         stamp.append((s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns))
     return hashlib.sha256(pins + json.dumps(stamp).encode()).hexdigest()
@@ -46,10 +48,10 @@ def manifest(folder):
 
 
 def verify(folder, name):
-    if folder.is_symlink() or folder.name != name or not re.fullmatch('(disc|extract)-[0-9a-f]{64}', name):
+    if folder.is_symlink() or folder.name != name or not re.fullmatch('(disc|extract|tools-bin|expected)-[0-9a-f]{64}', name):
         raise ValueError('invalid game input name')
     data = manifest(folder)
-    if data != (folder / 'SHA256SUMS').read_bytes() or hashlib.sha256(data).hexdigest() != name.split('-')[1]:
+    if data != (folder / 'SHA256SUMS').read_bytes() or hashlib.sha256(data).hexdigest() != name.rsplit('-', 1)[1]:
         raise ValueError(f'game input manifest mismatch: {name}')
 
 
@@ -61,11 +63,14 @@ def publish(source, prefix, store):
         with tempfile.TemporaryDirectory(dir=store) as temp:
             staged = Path(temp) / name
             shutil.copytree(source, staged)
+            staged.chmod(0o755)
             (staged / 'SHA256SUMS').write_bytes(data)
             verify(staged, name)
             for p in staged.rglob('*'):
                 if p.is_file():
-                    p.chmod(0o444)
+                    p.chmod(0o555 if prefix == 'tools-bin' and p.stat().st_mode & 0o111 else 0o444)
+                else:
+                    p.chmod(0o755)
             try:
                 staged.rename(target)
             except OSError:
@@ -77,13 +82,15 @@ def publish(source, prefix, store):
 
 
 def produce(key, store=STORE):
-    # Called after the image entry's verified make extract. Do not stage other discs.
-    with tempfile.TemporaryDirectory() as temp:
-        disc = Path(temp)
-        (disc / 'us').mkdir()
-        for name in DISC:
-            shutil.copyfile(ROOT / 'disks' / name, disc / name)
-        names = [publish(disc, 'disc', store), publish(ROOT / 'extract', 'extract', store)]
+    # The share also has the generated arc and ovl caches. Check that its disc
+    # files match this revision's fresh, verified make extract before publishing.
+    if manifest(MASTERS / 'extract/us/disc') != manifest(ROOT / 'extract/us/disc'):
+        raise ValueError('refresh the shared extract from this disc recipe')
+    if sorted(p.name for p in (MASTERS / 'disks').iterdir()) != ['us'] or sorted(
+            p.name for p in (MASTERS / 'extract').iterdir()) != ['us']:
+        raise ValueError('only US masters may be published')
+    names = [publish(MASTERS / src, prefix, store)
+             for prefix, src in zip(PREFIXES, ('disks', 'extract', 'bin', 'expected'))]
     with tempfile.NamedTemporaryFile('w', dir=store, delete=False) as out:
         json.dump(names, out)
         os.fchmod(out.fileno(), 0o644)
@@ -95,9 +102,9 @@ def inputs(key, store=STORE):
     if not record.is_file():
         return None
     names = json.loads(record.read_text())
-    if not isinstance(names, list) or len(names) != 2:
+    if not isinstance(names, list) or len(names) != len(PREFIXES):
         raise ValueError('bad game input index')
-    for prefix, name in zip(('disc', 'extract'), names):
+    for prefix, name in zip(PREFIXES, names):
         if not re.fullmatch(prefix + '-[0-9a-f]{64}', name) or not (store / name / 'SHA256SUMS').is_file():
             raise ValueError('incomplete game input index')
     return [store / name for name in names]

@@ -144,14 +144,14 @@ def test_route_home_forces_one_job():
 
 def test_code_half_uses_the_code_only_route_and_priority():
     argv = gate.run_argv("tip", "m7-x-r1", R, "true", "code", 90)
-    assert "--code-portable" in argv and "--code-only" not in argv and "--home-only" not in argv  # m7-gatefarm2
+    assert "--code-portable" in argv and "--code-only" not in argv and "--game-data" not in argv  # m7-gatefarm2
     assert argv[argv.index("--priority") + 1] == "90" and argv[argv.index("-c") + 1] == "4"
     assert argv[argv.index("-n") + 1] == "mml-m7-x-r1-gate-tip-code"
     home = gate.run_argv("tip", "m7-x-r1", R, "true", "home", None)
-    assert "--home-only" in home and "--code-only" not in home and "--priority" not in home
+    assert "--game-data" in home and "--code-only" not in home and "--priority" not in home
     # the single home job keeps today's name and key shape
     one = gate.run_argv("commit", "m7-x-r1", R, "true")
-    assert one[one.index("-n") + 1] == "mml-m7-x-r1-gate-commit" and "--home-only" in one
+    assert one[one.index("-n") + 1] == "mml-m7-x-r1-gate-commit" and "--game-data" in one
 
 
 def log(*lines):
@@ -200,7 +200,7 @@ def test_plan_passes_when_every_half_passed():
 
 def test_one_job_home_plan_is_its_own_explicit_plan():
     rec, argvs = gate.build_plan("m7-x-r1", "commit", R, [(None, [("make check", "true")])], "gate: route: home (x)")
-    assert [h["half"] for h in rec["halves"]] == ["single"] and "--home-only" in argvs[0][2]
+    assert [h["half"] for h in rec["halves"]] == ["single"] and "--game-data" in argvs[0][2]
     rec["halves"][0]["job"], rec["complete"] = "J1", True
     rc, lines = gateplan.evaluate(rec, fake_mjs(rec))
     assert rc == 0 and lines[-1].startswith("gate: combined: PASS (plan ") and "1 half(s); 1 checks" in lines[-1]

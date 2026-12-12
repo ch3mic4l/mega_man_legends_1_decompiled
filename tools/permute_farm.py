@@ -1518,8 +1518,8 @@ def main(argv=None, root=ROOT):
             logo = codesnap.needs_home(a.func, a.unit, root)
             code_only = not logo and codesnap.available(rev)
             print('mjs-permute: code-only snapshot preparation' if code_only else
-                  'mjs-permute: home preparation (LOGO pictures or snapshot missing)', flush=True)
-            route = '--code-only' if code_only else '--home-only'
+                  'mjs-permute: game-data preparation (LOGO pictures or snapshot missing)', flush=True)
+            route = '--code-only' if code_only else '--game-data'
             args = [sys.executable,str(root / 'tools/mjs/run.py'),rev,route,'-d','-c',str(a.cores),
                     '-m',a.mem if attempt == 0 else '24G','-t',str(budget),
                     '-n','mml-permute','--key',key,'--','.venv/bin/python','tools/permute_farm.py','--mjs-worker',str(run)]

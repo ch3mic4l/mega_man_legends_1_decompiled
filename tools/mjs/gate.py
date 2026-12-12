@@ -4,7 +4,7 @@
     .venv/bin/python tools/mjs/gate.py --task ID --kind commit|tip|final [--base BASE] [--rev REV] [--also CMD]... [--dry-run]
 
 One command instead of a hand-built `tools/mjs/run.py` line (1,845 of those in a week, 109 jobs dead within 60 s from broken
-commands). It submits the committed REV (default HEAD) through `tools/mjs/run.py REV --home-only -d` with honest sizes, a
+commands). It submits the committed REV (default HEAD) through `tools/mjs/run.py REV --game-data -d` with honest sizes, a
 `--key` that names task, kind, revision and a digest of the job script (the same plan at the same revision is the same job; a
 changed BASE, `--also` or other-tip list is a new key, since MJS refuses one key with another command: `KeyConflict`;
 m7-slmjs1fix1), and one bash script that runs
@@ -30,7 +30,7 @@ Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (
 digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-portable`, m7-gatefarm2: a real `--portable`
 job whose staged inputs are a git bundle of REV and the compared tips, the submodule archives, a native tool closure and the
 verified snapshot, tools/mjs/portable_code.py; no /mjs path and no image, so MJS may place it on the farm) builds the code graph and runs the checks that read only code: `make pc-check`, `git diff --check`,
-claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half (`--home-only`) keeps
+claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half (`--game-data`) keeps
 everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild incl. the archives,
 disc verify, -G tripwire, absrefs census), `make hygiene` (it reads LOGO's link script), the other pytest files, `make mergetests-range`, every `--also` command, `make pc-test` and
 `make pc-san-test`. Without a snapshot, or with `--route home`, one home job runs everything (a `gate: route:` line says why).
@@ -321,7 +321,7 @@ def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
     holds REFS (the other tips branchclash compares; BASE is an ancestor of SHA)."""
     c, m, t = CODE_SIZES[kind] if half == "code" else SIZES[kind]
     name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
-    route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else ["--home-only"]
+    route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else ["--game-data"]
     extra = ["--priority", str(priority)] if priority is not None else []
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
@@ -519,7 +519,7 @@ def home_commit_gate(argv):
     if not isinstance(argv, list) or len(argv) != 5 or not all(isinstance(a, str) for a in argv):
         return None
     sha, body = argv[1], argv[4]
-    if argv[0] != "/opt/mml/entry.sh" or argv[2:4] != ["bash", "-c"] or not re.fullmatch(r"[0-9a-f]{40}", sha):
+    if argv[0] not in ("/opt/mml/entry.sh", "./game/entry.sh") or argv[2:4] != ["bash", "-c"] or not re.fullmatch(r"[0-9a-f]{40}", sha):
         return None
     lines = body.split("\n")
     m = None

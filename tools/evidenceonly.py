@@ -258,7 +258,7 @@ def submit(job, stem, dry_run):
     name, sha, cmd, cpus, mem, tlim = job
     slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
     key = f'mml-evonly-{stem}-{slug}-{sha[:10]}'
-    argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), sha, '-d', '--home-only', '-c', str(cpus), '-m', mem,
+    argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), sha, '-d', '--game-data', '-c', str(cpus), '-m', mem,
             '-t', tlim, '-n', f'mml-evonly-{stem}-{slug}', '--key', key, '--', 'bash', '-ec', 'set -o pipefail; ' + cmd]
     if dry_run:
         return 'dry-run', ' '.join(argv[1:])

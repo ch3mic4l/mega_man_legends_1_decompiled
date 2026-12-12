@@ -94,7 +94,7 @@ def test_audit_scans_merged_linked_sections(tmp_path, monkeypatch):
 
 
 def test_explicit_logo_request_explains_home_route():
-    with pytest.raises(ValueError, match='--home-only'):
+    with pytest.raises(ValueError, match='--game-data'):
         runner.main([REV, '--code-only', '--', 'ninja', 'build/us/logo.elf'])
 
 
@@ -341,7 +341,7 @@ def test_code_only_submission_is_revision_loaded_without_home_entry(tmp_path, mo
     assert runner.main([REV, '--code-only', *options, '--', 'ninja', 'expected']) == 0
     args, = calls
     assert '--home-only' not in args and '/opt/mml/entry.sh' not in args
-    assert '--image' in args and '--portable' not in args
+    assert '--game-data' in args and '--image' in args and '--portable' not in args
     assert 'code_entry.py' in args[args.index('-c', args.index('--') + 1) + 1]
     assert not any('disks' in word or 'make extract' in word for word in args)
     assert args[-2:] == ['ninja', 'expected']

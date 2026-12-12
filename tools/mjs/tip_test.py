@@ -7,7 +7,7 @@ same revision, steps and attempt reattaches to the original jobs, including fail
 Routing (m7-gatecode1fix1; review of m7-gatecode1 r1, finding 2). When REV is the clean committed HEAD and a code-only
 snapshot matches it (tools/mjs/codesnap.py), the steps run as ONE gate plan (tools/mjs/gateplan.py) of up to four parts:
 
-  home      `--home-only`: `make check` (whole: archives, LOGO, disc verify), `make hygiene` (reads LOGO's link script),
+  home      `--game-data`: `make check` (whole: archives, LOGO, disc verify), `make hygiene` (reads LOGO's link script),
             the runtime programs measured as reading disc data (HOME_RUNTIME) and pc-san-test's disc part
             (tools/mjs/sanparts.py disc: the disc-image check programs and the game on the disc and the CHD);
   code      `--code-only` (MJS may place it off the home hosts): the code build, `make pc-check`, `make pc` and every runtime
@@ -150,7 +150,7 @@ def plan(rev, targets, attempt, found):
         body = gate.script(checks, gateplan.header(pid, 'tip-test', 'tip-test', rev, h))
         c, m, tl = (HOME_SAN_SIZE if san else HOME_SIZE) if h == 'home' else (CODE_SAN_SIZE if san else CODE_SIZE)
         k = f'{base}-{h}-{gate.plan_digest(body)}'
-        argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '--code-only' if h == 'code' else '--home-only', '-d',
+        argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '--code-only' if h == 'code' else '--game-data', '-d',
                 '-c', c, '-m', m, '-t', tl, '-n', f'mml-tip-{h}', '--key', k, '--', 'bash', '-c', body]
         out.append((h, checks, argv))
         halves.append((h, k, [n for n, _c in checks], False))
@@ -287,7 +287,7 @@ def launch_single(rev, targets, wait=15000, attempt=0):
     # explicit in-job backend; this job never submits scheduler children.
     command = '; '.join('nice make ' + t for t in targets)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
-            '--home-only', '-d', '-c', '8', '-m', '12G', '-t', '14400',
+            '--game-data', '-d', '-c', '8', '-m', '12G', '-t', '14400',
             '-n', 'mml-tip', '--key', key(rev, targets, attempt),
             '--', 'bash', '-ec', command]
     # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).

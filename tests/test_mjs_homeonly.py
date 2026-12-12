@@ -51,7 +51,7 @@ def submitted(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('mode', [[], ['--map']])
-@pytest.mark.parametrize('flags', [[], ['--home-only'], ['--home-only', '--home-only'], ['--home-o']])
+@pytest.mark.parametrize('flags', [['--home-only'], ['--home-only', '--home-only'], ['--home-o']])
 def test_disc_entry_always_declares_once(submitted, mode, flags):
     assert runner.main([*mode, 'HEAD', *flags, '-d', '-c', '1', '-m', '1G', '-t', '60',
                         '--key', 'synthetic-key', '--', 'true']) == 0
@@ -93,11 +93,11 @@ def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
     monkeypatch.setattr(runner.codesnap, 'metadata', lambda *a: ({}, 'b' * 64))
     monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda *a: ['synthetic-code-entry'])
     assert runner.main(['HEAD', '--code-only', '--', 'true']) == 0
-    assert '--home-only' not in submitted[0]
+    assert '--game-data' in submitted[0] and '--home-only' not in submitted[0]
     assert '/opt/mml/entry.sh' not in submitted[0]
 
 
-@pytest.mark.parametrize('flags,expected', [([], 'yes'), (['--code-only'], 'no'),
+@pytest.mark.parametrize('flags,expected', [([], 'no'), (['--home-only'], 'yes'), (['--code-only'], 'no'),
     (['--kind', 'pc-gte-unit', '--portable', '-c', '1', '-m', '1G', '-t', '60', '--key', 'dry'], 'no')])
 def test_dry_run_discloses_home_requirement(submitted, capsys, flags, expected):
     command = runner.portable.GTE_COMMAND if '--kind' in flags else ['true']
@@ -110,3 +110,27 @@ def test_abbreviation_guard_knows_home_only():
     assert '--home-only' in runner.MJS_LONG_OPTIONS
     assert runner.mjs_option('--home-o') == '--home-only'
     assert runner.mjs_option('--ho') == 'ambiguous'  # --host versus --home-only
+
+
+@pytest.mark.parametrize('mode', [[], ['--map']])
+@pytest.mark.parametrize('target', ['check', 'hygiene', 'pc-test', 'pc-test-quick', 'pc-san-test',
+                                    'release-check', 'build/us/logo.elf'])
+def test_private_image_routes(submitted, tmp_path, monkeypatch, mode, target):
+    paths = [tmp_path / (prefix + '-' + '1' * 64) for prefix in runner.game_data.PREFIXES]
+    monkeypatch.setattr(runner.game_data, 'recipe', lambda sha: 'key')
+    monkeypatch.setattr(runner.game_data, 'inputs', lambda key: paths)
+    for flags in ([], ['--game-data'], ['--game-d', '--game-data']):
+        assert runner.main([*mode, 'HEAD', *flags, '--', 'make', target]) == 0
+        args = submitted[-1]
+        assert args[:2] == ['mjs', 'map' if mode else 'run']
+        assert args.count('--game-data') == 1 and '--home-only' not in args
+        assert '--portable' in args and '--image' in args
+        assert args[args.index('--') + 1:] == ['./game/entry.sh', SHA, 'make', target]
+        assert [args[i+1] for i, v in enumerate(args) if v == '--input'][-4:] == list(map(str, paths))
+
+
+@pytest.mark.parametrize('flag', ['--home-o', '--code-only', '--code-portable'])
+def test_private_conflict(submitted, flag):
+    with pytest.raises(ValueError, match='--game-data'):
+        runner.main(['HEAD', flag, '--game-data', '--', 'true'])
+    assert not submitted

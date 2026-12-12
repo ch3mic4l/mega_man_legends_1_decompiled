@@ -162,7 +162,7 @@ def test_dry_run_has_no_publication_or_staging(monkeypatch, capsys):
     assert runner.main(['HEAD', '--dry-run', '--kind', 'pc-gte-unit', *OPTIONS, '--', *portable.GTE_COMMAND]) == 0
     assert 'source-only' in capsys.readouterr().out
     assert runner.main(['HEAD', '--dry-run', '--', 'make', 'pc-check']) == 0
-    assert 'NONPORTABLE' in capsys.readouterr().out
+    assert 'game-data=yes' in capsys.readouterr().out
 
 
 def test_suite_only_opts_proven_kind_into_portable(monkeypatch):

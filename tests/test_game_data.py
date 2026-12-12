@@ -1,0 +1,61 @@
+"""F79 producer and entry controls, invented inputs only."""
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/mjs'))
+import game_data as game
+
+
+@pytest.mark.parametrize('prefix', game.PREFIXES)
+def test_publish_once_and_check_content(tmp_path, prefix):
+    source = tmp_path / 'source'
+    source.mkdir()
+    payload = source / 'invented'
+    payload.write_bytes(b'one')
+    name = game.publish(source, prefix, tmp_path)
+    path = tmp_path / name
+    stamp = path.stat().st_ino
+    assert game.publish(source, prefix, tmp_path) == name
+    assert path.stat().st_ino == stamp
+    payload.write_bytes(b'two')
+    other = game.publish(source, prefix, tmp_path)
+    assert other != name
+    game.verify(path, name)
+    assert not (path / 'invented').stat().st_mode & 0o222
+    (path / 'extra').write_bytes(b'unlisted')
+    with pytest.raises(ValueError, match='manifest mismatch'):
+        game.verify(path, name)
+    (path / 'extra').unlink()
+    (path / 'SHA256SUMS').chmod(0o644)
+    (path / 'SHA256SUMS').write_text('invented')
+    with pytest.raises(ValueError, match='manifest mismatch'):
+        game.verify(path, name)
+    (source / 'link').symlink_to(payload)
+    with pytest.raises(ValueError, match='plain files'):
+        game.publish(source, prefix, tmp_path)
+
+
+def test_recipe_changes(tmp_path, monkeypatch):
+    (tmp_path / 'extract/us').mkdir(parents=True)
+    (tmp_path / 'expected').mkdir()
+    for name in [*('disks/' + path for path in game.DISC), 'bin/dumpsxiso']:
+        p = tmp_path / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b'first')
+    monkeypatch.setattr(game.subprocess, 'check_output', lambda args, **kw: args[3].encode())
+    one = game.recipe('A', tmp_path, tmp_path)
+    assert one == game.recipe('A', tmp_path, tmp_path)
+    assert one != game.recipe('B', tmp_path, tmp_path)
+    (tmp_path / 'disks' / game.DISC[0]).write_bytes(b'changed')
+    assert one != game.recipe('A', tmp_path, tmp_path)
+
+
+def test_warm_prepare_submits_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(game, 'STORE', tmp_path)
+    monkeypatch.setattr(game.subprocess, 'check_output', lambda *a, **kw: 'a' * 40)
+    monkeypatch.setattr(game, 'recipe', lambda sha: 'key')
+    monkeypatch.setattr(game, 'inputs', lambda key: [tmp_path / 'a', tmp_path / 'b'])
+    monkeypatch.setattr(game.subprocess, 'call', lambda *a, **kw: pytest.fail('unexpected submit'))
+    assert game.prepare('HEAD') == 0

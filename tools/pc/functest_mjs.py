@@ -359,7 +359,7 @@ def build_binary(rev, *, san, timeout):
     code_only = not san and codesnap.available(rev)
     print('functest-build: code-only snapshot' if code_only else
           'functest-build: home build (sanitizer or snapshot missing)', flush=True)
-    route = '--code-only' if code_only else '--home-only'
+    route = '--code-only' if code_only else '--game-data'
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, route, '-d', '-c', '8', '-m', '12G',
             '-t', str(max(1, int(timeout))), '--key', key, '-n', 'mml-functest-build', '--',
             '.venv/bin/python', 'tools/pc/functest_mjs.py', '--build', str(run), '--rev', rev]
