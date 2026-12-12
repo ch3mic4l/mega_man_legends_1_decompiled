@@ -551,9 +551,9 @@ void StgFx_dispatch_source_or_child(ObjHdr *obj) {
     u32 fn;
 
     if (*(s8 *)((u8 *)obj + 0xD) == 0) { /* PS1-layout */
-        fn = St12_colour_pulse_source_handlers[*(u8 *)((u8 *)obj + 0x3)]; /* PS1-layout */
+        fn = St12_colour_pulse_source_handlers[((StgFx *)obj)->f3];
     } else {
-        fn = St12_colour_pulse_fx_handlers[*(u8 *)((u8 *)obj + 0x8)]; /* PS1-layout */
+        fn = St12_colour_pulse_fx_handlers[((StgFx *)obj)->f08];
     }
     PS1_FN(Fn8, fn)((u8 *)obj);
 }
@@ -763,7 +763,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     if (fx->f0B != 0) {
         fx->f0B--;
         /* the matrix is initialised by word stores over pairs of halfwords (+0x18 .. +0x28); splitting the +0x18 word into its two matrix halfword stores changes 15 lines and the size */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+        ((St05Cube *)obj)->m[1] = 0;
         obj->f24 = 0;
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         obj->f20 = 0x1000;
@@ -775,7 +775,7 @@ void Stg_tile_cube_flatten(StgRec *obj) {
         tbl_off = 0;
         prim_off = 0;
         do {
-            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
+            prim = PS1_P(u8, ((St05Cube *)obj)->f44) + prim_off;
             prim[1] += St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
             i++;
             prim[3] += St12_tile_vertex_1_v_offsets[tbl_off]; /* PS1-layout */
@@ -815,7 +815,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
     if (fx->f0B < 0x18U) {
         fx->f0B++;
         /* the matrix is initialised by word stores over pairs of halfwords (+0x18 .. +0x28); splitting the +0x18 word into its two matrix halfword stores changes 15 lines and the size */
-        *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+        ((St05Cube *)obj)->m[1] = 0;
         obj->f24 = 0;
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         obj->f20 = 0x1000;
@@ -827,7 +827,7 @@ void Stg_tile_cube_restore(StgRec *obj) {
         tbl_off = 0;
         prim_off = 0;
         do {
-            prim = PS1_P(u8, *(u32 *)((u8 *)obj + 0x44)) + prim_off; /* PS1-layout */
+            prim = PS1_P(u8, ((St05Cube *)obj)->f44) + prim_off;
             prim[1] -= St12_tile_vertex_0_v_offsets[tbl_off]; /* PS1-layout */
             i++;
             prim[3] -= St12_tile_vertex_1_v_offsets[tbl_off]; /* PS1-layout */

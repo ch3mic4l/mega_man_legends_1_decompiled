@@ -2,7 +2,11 @@
 commit against the claim rows of the task it belongs to, as reportlint's [X1] does: the task its subject names, else the gated task.
 m7-gateclaims1fix1: another live task's row covering an unnamed commit's paths never takes it (claim coverage is not authorship).
 Nothing here needs game data."""
-from test_claimslint import Range, findings
+import subprocess
+import sys
+
+import pytest
+from test_claimslint import TOOL, Range, findings, g, run
 
 
 def other(w, scope, state="live", msg="[docs] claims: m7-sub r1 row"):
@@ -114,3 +118,157 @@ def test_cli_and_shared_helper_agree_on_unnamed_commit(tmp_path):
     assert rc == 1 and ["claimslint: range: " + x for x in found] == findings(out), out + err
     assert counts["commits"] == 2 and [(t, h) for _s, t, h in others] == [("m7-sub r1", "subject")]
     assert "by_rows" not in claimslint.attributed_findings.__code__.co_varnames and not hasattr(claimslint, "row_task")
+
+
+# m7-retrotool29 (retro 2026-12-09 #3): the subrec83 shape on the CLI, the tip gate's claimslint --range
+def test_cli_attributes_an_interleaved_tasks_commit(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/st14/text.c`", msg="[docs] claims: subrec75 reopened")           # names no task: a claim-row commit of m7-sub
+    sha = w.commit("[st14] m7-sub: restore byte-identical timer stores", {"src/st14/text.c": "x\n"})
+    rc, out, err = w.lint()
+    assert rc == 0 and findings(out) == [], out + err
+    assert f"{sha}" in out and ": other task (m7-sub r1)" in out and "claim-row commit" in out, out
+
+
+def test_cli_ambiguous_interleaved_commit_fails_closed(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/st14/text.c`, `tools/a.py`")
+    w.commit("[tools] m7-sub: a, which both rows claim", {"tools/a.py": "a9\n"})
+    w.commit("[st14] m7-sub r1: with m7-third", {"src/st14/text.c": "y\n"})
+    rc, out, err = w.lint()
+    f = findings(out)
+    assert rc == 1 and len(f) == 2, out + err
+    assert "touches tools/a.py, which m7-demo r1's own LIVE row claims" in f[0]
+    assert "its subject names m7-sub r1 and also m7-third" in f[1]
+
+
+# m7-retrotool29fix1 (m7-retrotool29-r1-review.md #1): a subject attributed to the gated task that names a second task fails closed
+AMBIG = " (fail closed: not attributed; settle it by hand, e.g. a `reportlint ack [X1]` line naming the task that owns it)"
+
+
+def _attributed(out, sha):
+    """Whether the CLI's `commit(s) of other tasks` line lists SHA."""
+    return any(sha in x for x in out.splitlines() if "commit(s) of other tasks" in x)
+
+
+def _own_two_task(tmp_path, subject):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/st14/text.c`")
+    sha = w.commit(subject, {"tools/a.py": "a7\n"})
+    return w, sha, w.lint()
+
+
+def test_cli_own_prefix_subject_naming_a_second_task_fails_closed(tmp_path):
+    # the reviewer's example: m7-demo r1 claims tools/a.py; `[tools] m7-demo r1: repair with m7-sub r1` touches it
+    subject = "[tools] m7-demo r1: repair with m7-sub r1"
+    w, sha, (rc, out, err) = _own_two_task(tmp_path, subject)
+    assert rc == 1 and findings(out) == [
+        f"claimslint: range: {sha} {subject}: ambiguous attribution: its subject names m7-demo r1 and also m7-sub" + AMBIG], out + err
+    assert "other task (m7-sub r1)" in out and not _attributed(out, sha) and out.splitlines()[-1].endswith(
+        ", 1 finding(s)"), out
+
+
+def test_cli_own_attempt_mentioned_later_naming_a_second_task_fails_closed(tmp_path):
+    # named_task prefers the own attempt among several attempt mentions: still two tasks, still fail closed
+    subject = "[tools] m7-sub r1 fix, see m7-demo r1"
+    w, sha, (rc, out, err) = _own_two_task(tmp_path, subject)
+    assert rc == 1 and findings(out) == [
+        f"claimslint: range: {sha} {subject}: ambiguous attribution: its subject names m7-demo r1 and also m7-sub" + AMBIG], out + err
+    assert not _attributed(out, sha) and out.splitlines()[-1].endswith(", 1 finding(s)"), out
+
+
+def test_cli_subject_naming_only_the_gated_task_keeps_own_coverage(tmp_path):
+    # neighbouring forms that keep today's result: only the own task (prefix, hyphen attempt, bare name), or no task at all
+    for i, subject in enumerate(["[tools] m7-demo r1: repair a", "[tools] m7-demo-r1: repair a", "[tools] m7-demo: repair a",
+                                 "[tools] repair a, naming no task"]):
+        w, sha, (rc, out, err) = _own_two_task(tmp_path / str(i), subject)
+        assert rc == 0 and findings(out) == [] and not _attributed(out, sha) and "ambiguous" not in out, (subject, out + err)
+        assert out.splitlines()[-1].endswith(", 0 finding(s)"), out
+    # and an own-task subject on an unclaimed path is still the plain own-row finding, not an ambiguity
+    (tmp_path / "u").mkdir()
+    w = Range(tmp_path / "u")
+    w.claim("`tools/a.py`")
+    sha = w.commit("[tools] m7-demo r1: b, never claimed", {"tools/b.py": "b2\n"})
+    rc, out, err = w.lint()
+    assert rc == 1 and findings(out) == [f"claimslint: range: {sha} [tools] m7-demo r1: b, never claimed: tools/b.py: "
+                                         "not in m7-demo r1's LIVE row at the parent (extend the claim in a commit before the edit)"]
+
+
+def test_cli_and_shared_helper_agree_on_the_own_two_task_subject(tmp_path):
+    import claimslint
+    w, sha, (rc, out, err) = _own_two_task(tmp_path, "[tools] m7-demo r1: repair with m7-sub r1")
+    found, counts, others = claimslint.attributed_findings(w.base, "HEAD", "mml-m7-demo-r1", cwd=str(w.r))
+    assert ["claimslint: range: " + x for x in found] == findings(out) and len(found) == 1, out + err
+    assert [(t, h) for _s, t, h in others] == [("m7-sub r1", "subject")] and sha not in [s[:len(sha)] for s, _t, _h in others]
+
+
+# m7-retrotool29fix2 (m7-retrotool29fix1-r1-review.md #1): the infrastructure cases of `--range` (unknown own task id, a git error,
+# git itself unreadable, claims unreadable at a parent) each have a test that asserts the CLI's output AND its disposition: an
+# error (exit 2, `claimslint: --range:` on stderr, no summary line) or a fail-closed finding (exit 1), never a pass (exit 0)
+def _summary(out):
+    return [x for x in out.splitlines() if x.startswith("claimslint: --range ") and "finding(s)" in x]
+
+
+@pytest.mark.parametrize("task", ["m7-demo", "mml-m7-demo", "demo r1", "m7-demo rX"])
+def test_cli_unknown_own_task_id_is_an_error_not_a_pass(tmp_path, task):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    rc, out, err = w.lint(task)
+    assert rc == 2 and out == "" and _summary(out) == [], out + err
+    assert err.strip() == f"claimslint: --range: --task {task}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'", err
+
+
+@pytest.mark.parametrize("task", ["mml-m7-demo-r1", "m7-demo-r1", "m7-demo r1"])
+def test_cli_each_known_own_task_form_is_checked(tmp_path, task):
+    # the neighbouring accepted forms: the same range is checked and passes (exit 0, the summary line)
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    rc, out, err = w.lint(task)
+    assert rc == 0 and err == "" and findings(out) == [], out + err
+    assert _summary(out) == [f"claimslint: --range {w.base}..HEAD: 2 own commit(s), 0 merge(s) skipped, 2 path edit(s), 0 finding(s)"]
+
+
+@pytest.mark.parametrize("rng", ["0123456789abcdef0123456789abcdef01234567..HEAD", "BASE..no-such-branch"])
+def test_cli_git_error_is_an_error_not_a_pass(tmp_path, rng):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    rc, out, err = run("--range", rng.replace("BASE", w.base), "--task", "mml-m7-demo-r1", cwd=w.r)
+    assert rc == 2 and out == "" and _summary(out) == [], out + err
+    assert err.startswith("claimslint: --range: fatal: ") and len(err.strip().splitlines()) >= 1, err
+
+
+def test_cli_git_not_runnable_is_an_error_not_a_traceback(tmp_path):
+    # git itself cannot be run (an OSError: not on PATH, unreadable): exit 2 with one `--range:` line, as a git error is; before
+    # m7-retrotool29fix2 the OSError escaped as a traceback (exit 1, the findings exit)
+    import os
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    r = subprocess.run([sys.executable, str(TOOL), "--range", f"{w.base}..HEAD", "--task", "mml-m7-demo-r1"], cwd=w.r,
+                       capture_output=True, text=True, env={**os.environ, "PATH": str(tmp_path / "no-bin")})
+    assert r.returncode == 2 and r.stdout == "" and "Traceback" not in r.stderr, r.stdout + r.stderr
+    assert r.stderr.startswith("claimslint: --range: ") and "'git'" in r.stderr, r.stderr
+
+
+@pytest.mark.parametrize("claims", [None, "not a table at all\n\x00\x01 binary-ish\n"])
+def test_cli_unreadable_claims_at_the_parent_fail_closed(tmp_path, claims):
+    # docs/claims.md missing (None) or unparseable at an edit's parent: no row can be read, so the edit is a finding, never a pass
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    p = w.r / "docs/claims.md"
+    if claims is None:
+        g(w.r, "rm", "-q", "docs/claims.md")
+    else:
+        p.write_text(claims)
+        g(w.r, "add", "docs/claims.md")
+    g(w.r, "commit", "-qm", "[docs] claims gone")
+    sha = w.commit("[tools] a", {"tools/a.py": "a2\n"})
+    rc, out, err = w.lint()
+    assert rc == 1 and findings(out) == [f"claimslint: range: {sha} [tools] a: tools/a.py: no row of m7-demo r1 in docs/claims.md "
+                                         "at the parent (claim before the first edit)"], out + err
+    assert _summary(out)[0].endswith(", 1 finding(s)"), out

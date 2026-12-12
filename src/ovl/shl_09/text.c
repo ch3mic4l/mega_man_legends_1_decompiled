@@ -53,7 +53,7 @@ void Shl09_initialize_attached_effect(StgRec *rec) {
     PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
     rec->fC4 = 0;
-    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    ((StgHitC4 *)((u8 *)rec + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     Nearobj_mask_clear(rec->f0D);
@@ -115,6 +115,26 @@ void Shl09_dispatch_flying_state(StgFx *header) {
     PS1_FN(StgFn, Shl09_flying_states[effect->f08])(effect);
 }
 
+/* The attached and flying effects' record (PS1-layout): the generic StgRec fields with the effect MATRIX at 0x8C in place of f8C..fA8
+ * (RotMatrixYXZ / ScaleMatrix build it there; the transient kind uses 0x8C..0x9B otherwise). A kind type (docs/record-kinds.md, form 2). */
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010_A
+    STG_REC_048_GENERIC
+    s16 f4C;
+    STG_REC_04E_TO_064
+    s16 f64;
+    s16 f66;
+    STG_REC_068_TO_08C
+    MATRIX matrix;  /* 0x8C */
+    STG_REC_0AC_GENERIC
+} Shl09MatrixRec;
+PS1_LAYOUT(Shl09MatrixRec, 0xC4);
+STATIC_ASSERT(STG_OFF(Shl09MatrixRec, matrix) == 0x8C, shl09_matrix_off_8c);
+STATIC_ASSERT(STG_OFF(Shl09MatrixRec, anim_id) == 0xAC, shl09_matrix_off_ac);
+STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
+
 /* Spawning the record stores the address of Shl09_collision_bounds at +0x78, clears the child words +0xC4/+0xC8 and sets flags 6 and 0x20.
  * Its rotation (+0x54) is the facing of
  * Camera_get_shot_pitch, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
@@ -135,7 +155,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     PS1_RESIDUE(scale.pad);
     rec->f78 = (s32)PS1_A(Shl09_collision_bounds);
     rec->fC4 = 0;
-    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    ((StgHitC4 *)((u8 *)rec + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
     pitch = Camera_get_shot_pitch();
@@ -148,11 +168,11 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     rotation.vy = yaw;
     rec->rot_z = 0x680;
     rotation.vz = 0x680;
-    RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout */
+    RotMatrixYXZ(&rotation, &((Shl09MatrixRec *)rec)->matrix);
     scale.vz = 0x200; /* stored z, y, x: the original's store order */
     scale.vy = 0x200;
     scale.vx = 0x200;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C) /* PS1-layout */, &scale);
+    ScaleMatrix(&((Shl09MatrixRec *)rec)->matrix, &scale);
     Shl09_calculate_forward_step((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
     /* the copy through the field's address and cast, as the original: the direct `->f3C8` copy changes four lines and grows the function from 460 to 464 bytes */
     ((StgMove *)rec)->pos = *(StgPos *)&((PL_WORK *)D_800B51B0)->f3C8;
@@ -224,7 +244,7 @@ void Shl09_fade_flying_effect(StgRec *rec) {
     s8 frames_left; /* matching: the counter copy tested as a signed byte (sll 24 before the branch); an s32 changes 3 lines and shrinks the function from 196 to 188 bytes */
 
     shade = (u32)(s8)rec->f0E << 5;
-    matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    matrix = &((Shl09MatrixRec *)rec)->matrix;
     rec->fB4 = 0x02000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
     rotation.vx = ((StgMove *)rec)->rot.x;
     rotation.vy = ((StgMove *)rec)->rot.y;
@@ -305,25 +325,6 @@ extern ShlScaleRow Shl09_attachment_scales[8];
 /* Builds the effect matrix from the player matrix and registers its offset collision span.
  * Player byte +0x53C selects offset, radius and scale tables; clears the contact-result words.
  * Called at initialization and each attached-effect frame. */
-/* The attached and flying effects' record (PS1-layout): the generic StgRec fields with the effect MATRIX at 0x8C in place of f8C..fA8
- * (RotMatrixYXZ / ScaleMatrix build it there; the transient kind uses 0x8C..0x9B otherwise). A kind type (docs/record-kinds.md, form 2). */
-typedef struct {
-    STG_REC_HEAD_PREFIX
-    u8 f0F;
-    STG_REC_010_A
-    STG_REC_048_GENERIC
-    s16 f4C;
-    STG_REC_04E_TO_064
-    s16 f64;
-    s16 f66;
-    STG_REC_068_TO_08C
-    MATRIX matrix;  /* 0x8C */
-    STG_REC_0AC_GENERIC
-} Shl09MatrixRec;
-PS1_LAYOUT(Shl09MatrixRec, 0xC4);
-STATIC_ASSERT(STG_OFF(Shl09MatrixRec, matrix) == 0x8C, shl09_matrix_off_8c);
-STATIC_ASSERT(STG_OFF(Shl09MatrixRec, anim_id) == 0xAC, shl09_matrix_off_ac);
-STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: MATCH as written (linked, m7-promo5 r1) with the ps1-split macros PS1_RESIDUE, PS1_GET_S8_SCALAR and PS1_SET_MATRIX_PAD_WORD and the matrix as
