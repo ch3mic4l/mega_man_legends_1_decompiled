@@ -32,6 +32,8 @@ def submitted(tmp_path, monkeypatch):
     monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw:
                         calls.append(args) or subprocess.CompletedProcess(args, 0, 'job-synthetic\n'))
     monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a, **kw: FOUND)
+    # the submission record (tools/commitorder.py) runs git through the faked subprocess.run: keep it out of `calls`
+    monkeypatch.setattr(runner, 'record_submission', lambda *a: None)
     return calls
 
 

@@ -91,8 +91,8 @@ def test_portable_submission_has_no_home_data(submitted, tmp_path, monkeypatch):
 
 
 def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
-    monkeypatch.setattr(runner.codesnap, 'snapshot', lambda sha: tmp_path)
-    monkeypatch.setattr(runner.codesnap, 'metadata', lambda *a: ({}, 'b' * 64))
+    # the fixture's lookup finds nothing (home route); the code-only route needs this synthetic revision snapshot found
+    monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a, **kw: (tmp_path, 'b' * 64, 'revision'))
     monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda *a: ['synthetic-code-entry'])
     assert runner.main(['HEAD', '--code-only', '--', 'true']) == 0
     assert '--home-only' not in submitted[0]
