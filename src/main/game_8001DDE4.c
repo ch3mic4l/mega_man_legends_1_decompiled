@@ -101,13 +101,22 @@ void Scene_clear_spawned_actor_tracking(void) {
 
 extern u32 Scene_slot_actors[]; /* extent unknown; incomplete array preserves absolute addressing */
 
+/* One 0x14-byte record of a scene spawn list (PS1-layout). Byte 0 picks the actor slot: read by Scene_spawn_list,
+ * Scene_spawn_list_entry, Scene_spawn_record and Scene_spawn_preserving_slot; the other bytes have only
+ * Scene_spawn_record (prototype `u8 *` in stgspawn.h) as reader and stay raw there. */
+typedef struct {
+    u8 slot;       /* +0x00: index into Scene_slot_actors */
+    u8 pad1[0x13]; /* +0x01: kind, class, extra data; read by Scene_spawn_record only */
+} SceneSpawnRec;
+PS1_LAYOUT(SceneSpawnRec, 0x14);
+
 /* Spawns every record of the spawn list `list` (word 0 = the count, word 1 = the address of its 0x14-byte records) with Scene_spawn_record and, for each, copies the slot's actor address (the record's
  * byte 0 picks the slot) from Scene_slot_actors to Scene_spawned_actor_addresses, clears bit 5 of the actor's byte 6 and flags the slot in the mask Scene_spawned_actor_mask (bit 31 - slot); the loop of Scene_spawn_list_entry.
  * Codegen: the dead store `zero = 0` in the loop test and the record address as a u32 sum are what give the registers (found by the permuter, then by hand); `i` is an s16 (an s32 gives 41 differing lines, 204 B instead of 220 B). */
 void Scene_spawn_list(void *data) {
     u32 *list = data;
     s16 i; /* s16: an s32 gives 41 differing lines (see above); asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
-    u8 *rec;
+    SceneSpawnRec *rec;
     s32 slot;
     u32 word, addr;
     s32 zero;
@@ -116,12 +125,12 @@ void Scene_spawn_list(void *data) {
         i = 0;
         do {
             addr = i * 0x14 + list[1]; /* PS1-layout: 0x14-byte records */
-            rec = PS1_P(u8, addr);
-            slot = rec[0]; /* PS1-layout */
-            Scene_spawn_record(rec);
+            rec = PS1_P(SceneSpawnRec, addr);
+            slot = rec->slot;
+            Scene_spawn_record((u8 *)rec);
             i++;
             word = Scene_spawned_actor_addresses[slot] = Scene_slot_actors[slot];
-            PS1_P(u8, word)[6] &= 0xDF;
+            PS1_P(ObjHdr, word)->mask &= 0xDF;
             Scene_spawned_actor_mask |= (1U << 31) >> slot;
         } while ((u32)i < list[zero = 0]);
     }
@@ -130,11 +139,11 @@ void Scene_spawn_list(void *data) {
 /* Spawns one 0x14-byte entry of the scene's actor list through Scene_spawn_record.
  * Saves the actor address for release and sets the slot's bit in Scene_spawned_actor_mask. */
 void Scene_spawn_list_entry(u32 *list, s32 index) {
-    u8 *records = PS1_P(u8, list[1]);
-    s32 slot = (records + index * 0x14)[0]; /* PS1-layout: 0x14-byte records */
+    SceneSpawnRec *records = PS1_P(SceneSpawnRec, list[1]);
+    s32 slot = records[index].slot;
     u32 actor_addr;
 
-    Scene_spawn_record(records + index * 0x14);
+    Scene_spawn_record((u8 *)&records[index]);
     actor_addr = Scene_slot_actors[slot];
     Scene_spawned_actor_mask |= (1U << 31) >> slot;
     Scene_spawned_actor_addresses[slot] = actor_addr;
@@ -535,7 +544,7 @@ u8 *Scene_spawn_preserving_slot(u8 *spawn_record) {
     u32 saved_actor_addr = Scene_slot_actors[*spawn_record];
     u8 *actor = Scene_spawn_record(spawn_record);
 
-    actor[6] &= 0xDF; /* PS1-layout */
+    ((ObjHdr *)actor)->mask &= 0xDF; /* ObjHdr byte 6; Scene_spawn_list clears the same bit */
     Scene_slot_actors[*spawn_record] = saved_actor_addr;
     return actor;
 }
