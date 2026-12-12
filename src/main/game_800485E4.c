@@ -3611,7 +3611,7 @@ s32 Actor_has_weapon_action(s8 *arg0);
  * has newly pressed its interaction button while free to act. */
 s32 Stage_trigger_actor_can_use(u8 *actor) {
     if (actor != NULL) {
-        u32 action = actor[9]; /* PS1-layout */
+        u32 action = ((PL_WORK *)actor)->f09;
         /* Widening pressed to u32 or s32 changes one instruction at the same 116 B. */
         u16 pressed = *(u16 *)(actor + 0x11E); /* PS1-layout */
 
@@ -4080,9 +4080,9 @@ void Contact_clear_carry_links(s32 object_addr) {
 /* Clears the actor's carry flag and object address when it is linked to
  * the object being freed. The actor frame step uses both fields to carry pose. */
 void Contact_clear_carry_link(s32 object_addr, s8 *actor) {
-    if (actor[0x76] != 0 && object_addr == *(s32 *)(actor + 0xC0)) { /* PS1-layout */
-        actor[0x76] = 0; /* PS1-layout */
-        *(s32 *)(actor + 0xC0) = 0; /* PS1-layout */
+    if (((PL_WORK *)actor)->f76 != 0 && object_addr == ((PL_WORK *)actor)->fC0) {
+        ((PL_WORK *)actor)->f76 = 0;
+        ((PL_WORK *)actor)->fC0 = 0;
     }
 }
 
@@ -4105,9 +4105,9 @@ s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
 
     best = 0x7FFF;
     if (flag == 0) {
-        D_80098AC0.vx = *(s32 *)(tgt + 0x1C); /* PS1-layout */
-        D_80098AC0.vy = *(s32 *)(tgt + 0x20); /* PS1-layout */
-        D_80098AC0.vz = *(s32 *)(tgt + 0x24); /* PS1-layout */
+        D_80098AC0.vx = ((StgMove *)tgt)->fix.x;
+        D_80098AC0.vy = ((StgMove *)tgt)->fix.y;
+        D_80098AC0.vz = ((StgMove *)tgt)->fix.z;
         rot.vx = -*(u16 *)(PS1_P(u8, obj) + 0x54);
         rot.vy = -*(u16 *)(PS1_P(u8, obj) + 0x56);
         rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
@@ -4187,7 +4187,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     Contact_read_part_positions(object, object_pos, object_prev, part_index);
     result = 0;
     Map_set_probe_vector(PS1_P(Vec3i, *(u32 *)(target_rec + 0x78))); /* PS1-layout */
-    flip = (Pool_class_of_id(*(u8 *)(target_rec + 1)) == 0) << 0xF; /* PS1-layout */
+    flip = (Pool_class_of_id(((StgRec *)target_rec)->f01) == 0) << 0xF;
     if (Contact_probe_floor(target, object, object_pos, probe_mode, flip) != 0) {
         *(Words4 *)current_pos = *(Words4 *)(target_rec + 0x1C); /* PS1-layout */
         *(Words4 *)previous_pos = *(Words4 *)(target_rec + 0x34); /* PS1-layout */
