@@ -33,6 +33,11 @@ handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest:
 - **Reviews are cross-provider** (Servbot `cross_provider_reviews`): Sol work is reviewed by Opus reviewers, Opus and Neon work by Codex.
   **Neon never reviews** (user 2026-11-26). Until Mon 11-30 13:00 four reviewers run (speedup item 8): mml-reviewer and mml-reviewer2 (Opus)
   and mml-reviewer5 and mml-reviewer6 (Codex); mml-reviewer3 and mml-reviewer4 are closed (`enabled: false`).
+- **Review lint (Servbot `review_lint`, `config/servbot.yaml`):** when the dispatcher gives out a review it starts the reviewed
+  task's report lint (`tools/mjs/reportlint_job.py`) in a detached process and sends the review at once (Servbot branch
+  `m7-lintasync1`; before it the submit's push to the MJS mirror, 2.5-14 min, held every dispatch). The prompt names the output
+  file `<Servbot data dir>/reviewlint/<review>.txt`; it gets `exit:` and `job:` lines when the submit ends, or an `MJS GAP:` line
+  when it gives no job id (the reviewer then runs the lint as its brief says). `servbot show REVIEW` prints the state.
 - **Farm retired (user 2026-12-01):** `make pc-test` / `make pc-san-test` and every other heavy or long job run in MJS (C20; MJS
   decides placement, no local fallback); only the `mjswake.py` waiter uses `servbot job launch --kind local`. `make check` and
   `make pc-check` stay in the lane's own tree.

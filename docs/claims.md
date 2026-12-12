@@ -434,6 +434,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-ftcodesnap1 r1: tools/pc/functest_mjs.py, tools/permute_farm.py, tools/mjs/codesnap.py, tests/test_functest_portable.py, tests/test_permute_portable.py, tests/test_codesnap.py, tests/test_mjs_wire.py, docs/mjs.md (function-test build and permuter preparation snapshot paragraphs only) | released |
 | lane9 | m7-verdictport1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/verdicts.py, tools/lint_accepted.py, tools/branchclash.py, tools/mjs/gate.py, tests/test_gate_portable.py, tests/test_branchclash.py, docs/mjs.md (portable verdicts and comparison refs, local test: lane tip (orchestrator)) | released |
 | lane4 | m7-subrec208fix1 r1: m7-subrec208 r1 fix round (resumed task mml-m7-subrec208-r1; the r1 row is closed, so a fix1 key): commit B b80b3d6351 red at make check, SupBytes8 rows of D_800B56A4 back to the BASE raw form: `docs/claims.md` (own row), `src/ovl/support/text.c` (MATCHING bodies only), `docs/naming/support.md` (its m7-subrec208 section) | released |
+| lane3 | m7-lintasync1 r1: `config/servbot.yaml` (review_lint block comment), `docs/mjs.md` ("Report lint in MJS"), `docs/team.md` (review lint lines), `docs/commands.md` + `docs/commands/reports.md` (reportlint_job rows); Servbot branch m7-lintasync1 (scratch worktree) | released |
+| lane3 | m7-lintasync1fix1 r1: `docs/claims.md` only (+ a doc row only if behaviour text changes); Servbot branch m7-lintasync1 (scratch worktree); `docs/mjs.md` ("Report lint in MJS": the unreadable run file sentence) | released |
 
 ## Coordination point: `game_80037534.c`
 
