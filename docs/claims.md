@@ -401,6 +401,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-claimattr1 r1: tools/claimslint.py, tests/test_claimslint_range.py, docs/commands.md, docs/commands/functions.md (claimslint rows only), docs/claims.md (own row); local test: lane tip (orchestrator) | live |
 | lane8 | m7-claimattr1 r1: tools/claimslint.py, tests/test_claimslint_range.py, docs/commands.md, docs/commands/functions.md (claimslint rows only), docs/claims.md (own row); local test: lane tip (orchestrator); tools/reportlint.py (shared X1 helper docstring) | live |
 | lane8 | m7-claimattr1 r1: tools/claimslint.py, tests/test_claimslint_range.py, docs/commands.md, docs/commands/functions.md (claimslint rows only), docs/claims.md (own row); local test: lane tip (orchestrator); tools/reportlint.py (shared X1 helper docstring) | released |
+| lane8 | m7-subrec211 r1: m7-subrec211 (BASE fa2f6d4b32) `docs/claims.md` (own row), `src/main/game_8002C794.c`, `src/main/game_8002D004.c` (MATCHING sub-record typing only), `docs/naming/main-80010000.md` (m7-subrec211 section only) | live |
 
 ## Coordination point: `game_80037534.c`
 
