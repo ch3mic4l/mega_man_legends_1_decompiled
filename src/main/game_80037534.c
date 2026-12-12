@@ -1308,9 +1308,8 @@ s32 Camera_move_end_scene_restore(void) {
     Camera_start_player();
 }
 
-#ifndef CAMW
-#define CAMW(off) (*(s32 *)((u8 *)&Camera_work + (off))) /* PS1-layout */
-#define CAMB(off) (*((u8 *)&Camera_work + (off)))
+#ifndef CAMB
+#define CAMB(off) (*((u8 *)&Camera_work + (off))) /* PS1-layout */
 #endif
 
 /* Starts the camera on the player using its home position. Lowers the target by 0x96
@@ -1383,29 +1382,29 @@ void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     yaw &= 0xFFF;
     CAMB(1) = 1;
     CAMB(0xA) = 0x40;
-    *(Vec16 *)&CAMW(0x68) = *(Vec16 *)&CAMW(0x48);
+    Camera_work.position = Camera_work.home;
     D_80097D2C = 0x200;
     D_800B55FD[0] = 0;
-    CAMW(0x24) = CAMW(0xC);
-    CAMW(0x28) = CAMW(0x10) & 0xFFF;
-    CAMW(0x2C) = CAMW(0x14);
-    *(Vec16 *)&CAMW(0x88) = *(Vec16 *)target;
-    cur = CAMW(0x28);
-    CAMW(0x3C) = dist;
-    CAMW(0x40) = yaw;
-    CAMW(0x44) = pitch;
-    *(s8 *)&CAMB(9) = -4;
+    Camera_work.f24 = Camera_work.followDistance;
+    Camera_work.yaw = Camera_work.heading & 0xFFF;
+    Camera_work.f2C = Camera_work.cameraDistance;
+    Camera_work.target = *(Vec16 *)target;
+    cur = Camera_work.yaw;
+    Camera_work.distance = dist;
+    Camera_work.goal = yaw;
+    Camera_work.f44 = pitch;
+    Camera_work.transition = -4;
     if (yaw < cur) {
         s32 d = cur - yaw;
         s32 lo = cur - 0x1000;
         if (yaw - lo < d) {
-            CAMW(0x40) = yaw + 0x1000;
+            Camera_work.goal = yaw + 0x1000;
         }
     } else {
         s32 d = yaw - cur;
         s32 hi = yaw - 0x1000;
         if (cur - hi < d) {
-            CAMW(0x28) = cur + 0x1000;
+            Camera_work.yaw = cur + 0x1000;
         }
     }
 }
