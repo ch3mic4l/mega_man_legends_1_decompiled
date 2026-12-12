@@ -744,6 +744,10 @@ When every task commit is in and the quick checks have results:
    parked **only on MJS jobs**, each testing a named committed revision in MJS's own clone, the pane is free and the dispatcher may
    give it the next **unbound** task in the same worktree. Any parked local job that uses the worktree keeps the pane held until
    that job finishes; mixed MJS/local parking also holds it. This covers existing local jobs, not permission to start new heavy local runs.
+   Uncommitted edits hold the worktree too (Servbot `tree_dirt`, m7-dirtystart1): while `git status --porcelain --untracked-files=no` lists
+   changes there, no other code task (unbound or lane-bound) starts in it; the dispatcher gives it to a free pane with a clean worktree or
+   leaves it queued with one note naming the pane, worktree, file count and the lane's parked tasks. Only the parked/ready owner resumes there;
+   reviews and untracked scratch files are unaffected. So park with your edits committed, or expect the pane to wait for you.
 3. The next task's commits land above the parked task's commits. Never reset, amend or rebase them. A later tip must list every
    contained task (`servbot tip add` records that list); tip and queue mutations remain the orchestrator's work.
 4. On resume, read the result for the MJS ID and committed revision originally recorded. Report that revision and its actual result;
