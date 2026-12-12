@@ -4686,7 +4686,9 @@ def test_team_profile_helper_show_lists_every_pane(tmp_path):
     f.write_text(PROFILES)
     out = subprocess.run([sys.executable, str(REPO / "tools" / "team_profile.py"), "--file", str(f), "--show"],
                          capture_output=True, text=True, check=True, env={**os.environ, "HOME": "/h"}).stdout.splitlines()
-    assert out[0] == "profile mixed" and len(out) == 15  # 14 panes (coder7/8: lanes 7-8, 2026-12-01)
+    assert out[0] == "profile mixed" and len(out) == 16  # profile, nine coders and six reviewers
+    assert out[9].startswith("mml-coder9: --kind codex ")
+    assert out[9].partition(": ")[2] == out[8].partition(": ")[2]
     assert out[1].startswith("mml-coder: --kind codex -- -m gpt-6.1-sol ") and '"/h/MML1/.git/worktrees"' in out[1]
     missing = subprocess.run([sys.executable, str(REPO / "tools" / "team_profile.py"), "--file", str(tmp_path / "none.yaml")],
                              capture_output=True, text=True)
