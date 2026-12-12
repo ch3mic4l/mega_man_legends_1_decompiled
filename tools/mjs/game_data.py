@@ -1,0 +1,132 @@
+"""F79 immutable game inputs. Only the producer reads the home masters."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+STORE = Path('/mjs/runs/mml-gamedata')
+MASTERS = Path('/mjs/data/mml')
+DISC = ('us/MEGAMAN_LEGENDS.chd', 'us/MML.bin', 'us/MML.cue')
+EXTRACT_INPUTS = ('Makefile', 'config/disc.us.yaml', 'tools/disc/verify.py',
+                  'tools/tools.lock', 'tools/mjs/entry.sh', 'tools/mjs/Containerfile',
+                  'requirements.txt', 'tools/mjs/game_data.py')
+
+
+def recipe(rev, root=ROOT, masters=MASTERS):
+    # sync_data.sh publishes immutable masters. A replacement (even of the same size)
+    # invalidates the cheap client index. Only the worker hashes the actual bytes.
+    pins = subprocess.check_output(['git', 'ls-tree', '-r', rev, '--', *EXTRACT_INPUTS], cwd=root)
+    stamp = []
+    for path in [*(masters / 'disks' / name for name in DISC), masters / 'bin/dumpsxiso']:
+        s = path.stat()
+        stamp.append((s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns))
+    return hashlib.sha256(pins + json.dumps(stamp).encode()).hexdigest()
+
+
+def manifest(folder):
+    rows = []
+    for path in sorted(folder.rglob('*')):
+        if path.is_symlink() or not (path.is_dir() or path.is_file()):
+            raise ValueError('game input must contain plain files only')
+        if path.is_dir() or path == folder / 'SHA256SUMS':
+            continue
+        with path.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        rows.append(f'{digest}  {path.relative_to(folder).as_posix()}\n')
+    if not rows:
+        raise ValueError('empty game input')
+    return ''.join(rows).encode()
+
+
+def verify(folder, name):
+    if folder.is_symlink() or folder.name != name or not re.fullmatch('(disc|extract)-[0-9a-f]{64}', name):
+        raise ValueError('invalid game input name')
+    data = manifest(folder)
+    if data != (folder / 'SHA256SUMS').read_bytes() or hashlib.sha256(data).hexdigest() != name.split('-')[1]:
+        raise ValueError(f'game input manifest mismatch: {name}')
+
+
+def publish(source, prefix, store):
+    data = manifest(source)
+    name = prefix + '-' + hashlib.sha256(data).hexdigest()
+    target = store / name
+    if not target.exists():
+        with tempfile.TemporaryDirectory(dir=store) as temp:
+            staged = Path(temp) / name
+            shutil.copytree(source, staged)
+            (staged / 'SHA256SUMS').write_bytes(data)
+            verify(staged, name)
+            for p in staged.rglob('*'):
+                if p.is_file():
+                    p.chmod(0o444)
+            try:
+                staged.rename(target)
+            except OSError:
+                if not target.is_dir():
+                    raise
+    verify(target, name)
+    print(name, sum(p.stat().st_size for p in target.rglob('*') if p.is_file()), 'bytes')
+    return name
+
+
+def produce(key, store=STORE):
+    # Called after the image entry's verified make extract. Do not stage other discs.
+    with tempfile.TemporaryDirectory() as temp:
+        disc = Path(temp)
+        (disc / 'us').mkdir()
+        for name in DISC:
+            shutil.copyfile(ROOT / 'disks' / name, disc / name)
+        names = [publish(disc, 'disc', store), publish(ROOT / 'extract', 'extract', store)]
+    with tempfile.NamedTemporaryFile('w', dir=store, delete=False) as out:
+        json.dump(names, out)
+        os.fchmod(out.fileno(), 0o644)
+    os.replace(out.name, store / key)
+
+
+def inputs(key, store=STORE):
+    record = store / key
+    if not record.is_file():
+        return None
+    names = json.loads(record.read_text())
+    if not isinstance(names, list) or len(names) != 2:
+        raise ValueError('bad game input index')
+    for prefix, name in zip(('disc', 'extract'), names):
+        if not re.fullmatch(prefix + '-[0-9a-f]{64}', name) or not (store / name / 'SHA256SUMS').is_file():
+            raise ValueError('incomplete game input index')
+    return [store / name for name in names]
+
+
+def prepare(rev, priority=None):
+    sha = subprocess.check_output(['git', 'rev-parse', '--verify', rev + '^{commit}'], cwd=ROOT, text=True).strip()
+    key = recipe(sha)
+    STORE.mkdir(exist_ok=True)
+    ready = inputs(key)
+    if ready:
+        print('game inputs ready:', *(p.name for p in ready))
+        return 0
+    extra = [] if priority is None else ['--priority', str(priority)]
+    return subprocess.call([sys.executable, 'tools/mjs/run.py', sha, '--home-only', '-d',
+                            '-c', '2', '-m', '4G', '-t', '15m', *extra, '-n', 'mml-game-inputs',
+                            '--key', 'mml-game-' + key, '--', '.venv/bin/python',
+                            'tools/mjs/game_data.py', '--produce', key], cwd=ROOT)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--prepare', metavar='REV')
+    group.add_argument('--produce', metavar='KEY')
+    parser.add_argument('--priority', type=int)
+    args = parser.parse_args()
+    if args.prepare:
+        sys.exit(prepare(args.prepare, args.priority))
+    if not re.fullmatch('[0-9a-f]{64}', args.produce):
+        parser.error('invalid recipe key')
+    produce(args.produce)
