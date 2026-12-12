@@ -74,3 +74,19 @@ def test_checked_bootstrap_is_home_only(tmp_path, monkeypatch):
     assert argv[argv.index('--priority') + 1] == '50'
     assert argv[-2:] == ['--produce', 'b' * 64]
     assert 'make check && exec "$@"' in argv
+
+
+def test_tool_aliases_become_plain_files(tmp_path):
+    source = tmp_path / 'bin'
+    headers = source / 'headers'
+    headers.mkdir(parents=True)
+    (headers / 'sample').write_text('invented')
+    (source / 'include').symlink_to('headers')
+    (source / 'alias').symlink_to('headers/sample')
+    dest = tmp_path / 'staged'
+    game.stage_tools(source, dest)
+    assert (dest / 'include/sample').read_text() == (dest / 'alias').read_text() == 'invented'
+    assert game.manifest(dest).count(b'\n') == 3
+    (source / 'escape').symlink_to(dest / 'alias')
+    with pytest.raises(ValueError, match='invalid tools alias'):
+        game.stage_tools(source, tmp_path / 'unsafe')

@@ -104,6 +104,33 @@ def publish(source, prefix, store):
     return name
 
 
+def stage_tools(source, dest):
+    """Flatten MinGW compiler and header aliases in private local scratch."""
+    if source.is_symlink():
+        raise ValueError('invalid tools root')
+    root = source.resolve(strict=True)
+
+    def copy_tree(folder, output, ancestors):
+        output.mkdir()
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                path = Path(entry.path)
+                target = output / entry.name
+                if entry.is_symlink():
+                    path = path.resolve(strict=True)
+                    if not path.is_relative_to(root) or path in ancestors:
+                        raise ValueError('invalid tools alias')
+                if entry.is_dir():
+                    yield from copy_tree(path, target, ancestors | {path})
+                elif entry.is_file():
+                    yield path, target
+                else:
+                    raise ValueError('invalid tool file')
+
+    with ThreadPoolExecutor(12) as pool:
+        list(pool.map(lambda pair: shutil.copy(*pair), copy_tree(root, dest, {root})))
+
+
 def produce(key, store=STORE):
     # The share also has the generated arc and ovl caches. Check that its disc
     # files match this revision's fresh, verified make extract before publishing.
@@ -114,8 +141,11 @@ def produce(key, store=STORE):
     if sorted(p.name for p in (MASTERS / 'disks').iterdir()) != ['us'] or sorted(
             p.name for p in (MASTERS / 'extract').iterdir()) != ['us']:
         raise ValueError('only US masters may be published')
-    names = [publish(MASTERS / src, prefix, store)
-             for prefix, src in zip(PREFIXES, ('disks', 'extract', 'bin', 'expected'))]
+    with tempfile.TemporaryDirectory() as temp:
+        tools = Path(temp) / 'bin'
+        stage_tools(MASTERS / 'bin', tools)
+        names = [publish(src, prefix, store) for prefix, src in zip(
+            PREFIXES, (MASTERS / 'disks', MASTERS / 'extract', tools, MASTERS / 'expected'))]
     with tempfile.NamedTemporaryFile('w', dir=store, delete=False) as out:
         json.dump(names, out)
         os.fchmod(out.fileno(), 0o644)
