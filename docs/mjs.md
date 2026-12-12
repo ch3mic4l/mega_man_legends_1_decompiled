@@ -1011,8 +1011,10 @@ returns at once and the review prompt names the output file `<Servbot data dir>/
 `job: <MJS id>` (or `job: -` and an `MJS GAP:` line) when the submit ends, plus the `review-lint ... job=` event; the prompt
 gives the reviewer one wait (`tail --pid=PID`) if it has not ended yet. A live run, or an ended one with a job id, is reused when
 the review is given out again; one without a job id (a failure or the 600 s timeout) or a dead one starts again (same
-`mml-reportlint-<hash>` key: the same job). Measured 12-11: the plan step takes about 1 s; the rest is `publish()`'s pushes to
-`/mjs/repos/mml.git` (25,000+ `refs/mjs-expired/*` refs over NFS; `git for-each-ref` there alone took 2 min 40 s), 2.5-14 min a
+`mml-reportlint-<hash>` key: the same job). The background run's specification `<review>.run.json` is written once, before
+the spawn, and never rewritten; its pid goes in `<review>.pid.json`, both by temporary file and rename (m7-lintasync1fix1). A run
+that cannot read or parse its specification still ends with `exit: 125`, `job: -` and an `MJS GAP:` line.
+Measured 12-11: the plan step takes about 1 s; the rest is `publish()`'s pushes to `/mjs/repos/mml.git` (25,000+ `refs/mjs-expired/*` refs over NFS; `git for-each-ref` there alone took 2 min 40 s), 2.5-14 min a
 submit, five of 47 killed at the timeout.
 A parked task's waiter (`servbot job launch --kind local -- python3 .../mjswake.py ID`) resumes it with the job's
 `gate: N/M passed` as its result line once Servbot has `job_verdict` (branch `m7-slmjs2`; `config/servbot.yaml`), not `exit 0`.
