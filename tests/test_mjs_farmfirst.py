@@ -135,6 +135,14 @@ def test_mixed_command_goes_home_with_a_split_hint(submitted, capsys):
     assert 'mjs-submit: split: the part after make check could run code-portable: make pc-check' in err
 
 
+def test_parameter_expansion_is_no_split_part(submitted, capsys):
+    # m7-mjsfarmfirst1 r1's own home job printed `PIPESTATUS[0]` as a movable part
+    assert run('--home-only', *OPTS, '--', 'bash', '-c',
+               'make hygiene 2>&1 | tail -n 15; echo hygiene rc=${PIPESTATUS[0]}; ninja') == 0
+    hint = next(v for v in capsys.readouterr().err.splitlines() if 'mjs-submit: split:' in v)
+    assert 'PIPESTATUS' not in hint and hint.endswith(': ninja (submit it as its own --code-portable job; not split automatically)')
+
+
 def test_orchestrator_hand_merge_recipe_goes_home(submitted, capsys):
     assert run('--home-only', *OPTS, '--', 'bash', '-ec',
                'make check && make pc-check && make pc && make mergetests-range BASE=x') == 0
