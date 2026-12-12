@@ -395,6 +395,7 @@ def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, mon
     staged.mkdir(parents=True)
     tools.mkdir()
     (staged / "repo.bundle").write_bytes(b"bb")
+    (staged / "manifest.json").write_text("{}")          # stage() always writes one; no base, no submodule folder
     (tools / "tools.tar").write_bytes(b"ttt")
     seen, fetched = [], []
     monkeypatch.setattr(portable_code, "stage", lambda *a, **k: seen.append((a, k)) or (staged, "e" * 64, tools, "f" * 64))
@@ -409,10 +410,10 @@ def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, mon
     rec = json.loads((out / "record.json").read_text())
     assert rec == {"format": 3, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
                    "staged": staged.name, "digest": "e" * 64, "tools": tools.name, "tools_sha256": "f" * 64,
-                   "tools_size": 3, "staged_size": 2, "base": None, "base_commit": None, "base_size": 0, "subs": None,
+                   "tools_size": 3, "staged_size": 4, "base": None, "base_commit": None, "base_size": 0, "subs": None,
                    "subs_size": 0}
     assert capsys.readouterr().out == (f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} base=None "
-                                       f"subs=None bytes=5 uncached=2\n")
+                                       f"subs=None bytes=7 uncached=4\n")
     with pytest.raises(ValueError, match="invalid preparation key"):
         portable_code.prepare("k1", R, [], ["ninja"], SPLIT, "d" * 64, "split", base / "k1")
     with pytest.raises(ValueError, match="invalid preparation key or output folder"):   # OUT is not the key's own folder

@@ -607,7 +607,8 @@ def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root
             git("fetch", "-q", "origin", r, cwd=root)
     staged, digest, tools, tools_sha = stage(sha, command, snapshot, snap_digest, snap_kind, refs, root, out, base=base,
                                              share=out.parent)
-    based = json.loads((staged / "manifest.json").read_text()).get("base") if base is not None else None
+    manifest = json.loads((staged / "manifest.json").read_text())
+    based = manifest.get("base") if base is not None else None
     if base is not None and (not isinstance(based, dict) or based.get("commit") != base):
         raise ValueError(f"portable code: staged manifest names no base folder for {base}")
     record = {"format": PREP_FORMAT, "key": key, "rev": sha, "refs": refs, "command": list(command),
@@ -615,7 +616,7 @@ def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root
               "tools_sha256": tools_sha, "tools_size": (tools / "tools.tar").stat().st_size, "staged_size": total_size(staged),
               "base": based["folder"] if based else None, "base_commit": base,
               "base_size": total_size(out / based["folder"]) if based else 0}
-    subbed = json.loads((staged / "manifest.json").read_text()).get("subs")
+    subbed = manifest.get("subs")
     record.update(subs=subbed["folder"] if subbed else None, subs_size=total_size(out / subbed["folder"]) if subbed else 0)
     atomic_write(out / RECORD, (json.dumps(record, sort_keys=True, indent=1) + "\n").encode())
     print(f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} base={record['base']} "
