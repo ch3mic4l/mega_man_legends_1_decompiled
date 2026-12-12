@@ -151,8 +151,8 @@ void Scene_release_spawned_actors(void) {
         do {
             if (Scene_spawned_actor_mask & ((1U << 31) >> slot_index)) {
                 ObjHdr *actor = PS1_P(ObjHdr, Scene_spawned_actor_addresses[slot_index]);
-                u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
-                s32 actor_class = Pool_class_of_id(actor_bytes[1]); /* PS1-layout */
+                u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the byte +8 of the actor (past ObjHdr) */
+                s32 actor_class = Pool_class_of_id(actor->pool_id);
 
                 switch (actor_class) {
                 case 0x40:
@@ -189,9 +189,9 @@ void Scene_release_spawned_actor(s32 slot_index) {
     s8 slot = slot_index; /* the asm narrows the argument to a byte (sll/sra 24) */
     if (Scene_spawned_actor_mask & ((1U << 31) >> slot)) {
         ObjHdr *actor = PS1_P(ObjHdr, Scene_spawned_actor_addresses[slot]);
-        u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the bytes +1 and +8 of the actor */
+        u8 *actor_bytes = (u8 *)actor; /* PS1-layout: the byte +8 of the actor (past ObjHdr) */
 
-        switch (Pool_class_of_id(actor_bytes[1])) { /* PS1-layout */
+        switch (Pool_class_of_id(actor->pool_id)) {
         case 0x40:
             actor_bytes[8] = 2; /* PS1-layout */
             PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[actor->kind])[actor->sub])(actor);
