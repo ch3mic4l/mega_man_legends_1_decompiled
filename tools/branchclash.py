@@ -21,7 +21,8 @@ import argparse
 import subprocess
 import sys
 
-OPEN_BRANCHES = ["decomp", "farmhits", "lane3", "lane4", "lane6", "swfix", "farmnode1", "neon"]
+# Stable coder branches only. Temporary tip, batch and scratch worktrees are not additional lanes.
+OPEN_BRANCHES = ["decomp", "farmhits", "lane3", "lane4", "swfix", "lane6", "lane7", "lane8", "lane9"]
 # Only game code counts: a conflict there means two lanes rewrote the same function. Shared lists (docs, the functest registry,
 # config/compilers.yaml) conflict on nearly every merge and the orchestrator resolves them at merge time, keeping both sides.
 COUNTED_PREFIXES = ("src/", "include/")

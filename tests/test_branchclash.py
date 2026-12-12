@@ -7,6 +7,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import branchclash  # noqa: E402
 
 
+def test_portable_branch_roster():
+    assert set(branchclash.OPEN_BRANCHES) == {
+        "farmhits", "decomp", "lane3", "lane4", "swfix", "lane6", "lane7", "lane8", "lane9",
+    }
+
+
 def run(repo, *args):
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
 
@@ -81,11 +87,11 @@ def test_detached_job_compares_with_integration_sha(tmp_path, capsys):
     assert branchclash.main(["--repo", str(repo), "--master", "missing", "--base", "HEAD"]) == 2
 
 
-def test_the_neon_lane_is_an_open_branch_by_default(tmp_path, capsys):
-    """m7-agykind1 r1: the Neon lane (branch `neon`, `~/MML1-neon`) is checked without `--branches`."""
-    assert "neon" in branchclash.OPEN_BRANCHES
+def test_lane9_is_an_open_branch_by_default(tmp_path, capsys):
+    """Check a newly listed coder branch without an explicit --branches override."""
+    assert "lane9" in branchclash.OPEN_BRANCHES
     repo = make_repo(tmp_path)
-    commit_edit(repo, "neon", "src/a.c", "line 2\n", "neon 2\n", "master")
+    commit_edit(repo, "lane9", "src/a.c", "line 2\n", "lane9 2\n", "master")
     commit_edit(repo, "mine", "src/a.c", "line 2\n", "mine 2\n", "master")
     assert branchclash.main(["--repo", str(repo)]) == 1
-    assert capsys.readouterr().out.splitlines()[-1] == "branchclash: CONFLICT src/a.c with neon"
+    assert capsys.readouterr().out.splitlines()[-1] == "branchclash: CONFLICT src/a.c with lane9"

@@ -82,7 +82,7 @@ pass the pre-push guard's tip-layout rules before it can become a job's tip. A c
 mirror goes through a normal push, including the project's full pre-push hygiene check for new history.
 The portable code half's preparation submit (`run.py --code-portable`, `prep_submit`) is the one exception
 to the host-side tip-layout check: it publishes with `audit=False`, and its keyed preparation job runs the
-same rule for REV and every tip (`portable_code.stage` -> `check_layout`) before anything is staged, so the
+same rule for REV and every independent tip (`portable_code.stage` -> `check_layout`) before anything is staged, so the
 submitting host only publishes and submits (m7-gatefarm2fix2). A missing commit is still a real push with
 its pre-push hook.
 
@@ -101,6 +101,11 @@ the object's hash against its address. The rule is unchanged: a file missing
 on the submitting host is left out and the job fails as a local run would.
 No other `.team/` file (but the task briefs gate jobs stage: "Gate jobs"), game data or asm is published. Entries are never
 deleted; a changed verdict file gets a new object.
+
+For `--code-portable`, the host writes a separate `verdicts-<manifest hash>/` input under the completed
+prep key. Only regular, non-symlink `*-review.md` files named by REV under `/home/chris/MML1/.team/` travel.
+`MML_VERDICTS` points from the command's working directory (`code-work/repo`) to that copied manifest
+under `../../verdicts-<hash>/manifests/`. The same reader checks both hashes without access to the shared store.
 
 ## Servbot snapshot
 
@@ -156,6 +161,20 @@ which the test does not rely on): a flake under load, nothing changed.
 For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these lines.
 
 ## Gate jobs
+
+For a tip or final gate use `--no-wait`: the home half and code preparation submit immediately, without waiting for preparation.
+Park the task on the printed `servbot job launch ... timeout 7200 LANE/.venv/bin/python LANE/tools/mjs/gate.py --finish PLAN` waiter.
+Keep the absolute lane paths since Servbot may start in another checkout.
+It waits for preparation and submits the portable child; exit 0 means submitted, exit 2 reports an `MJS GAP:` and leaves the
+plan incomplete. On resumption, park on the printed `mjswake.py` waiter for the gate's jobs and collect `--verdict PLAN`.
+The plan saves preparation identity, submit arguments and each returned job ID. A file lock serializes finishers; a completed
+plan's `--finish` is a no-op. MJS keys also prevent duplicate children after an interrupted submit. Without `--no-wait` the
+existing blocking submission remains available. `--verdict PLAN` retains the same checks and never passes an incomplete plan.
+
+Code-portable preparation submits use `mjs run --key KEY --rerun-failed`: retrying a gate requeues failed, cancelled or lost
+preparation, while DONE and active preparation jobs are reused. A failed `--finish` may be retried by resubmitting the gate
+with the same arguments, then parking on its new printed finisher. Actual check jobs retain their failed result under their
+key; repairing code produces a new revision/key. Preparation retry does not replace red check evidence.
 
 `.venv/bin/python tools/mjs/gate.py --task ID --kind commit|tip|final [--base BASE] [--rev REV] [--also CMD]... [--dry-run]`
 (m7-slmjs1; session review 2026-12-07 item 1d: 1,845 hand-built `run.py` lines, 109 jobs dead within 60 s) submits the committed
@@ -890,8 +909,11 @@ submodule; every ELF needs at most glibc 2.39) and the verified code-only snapsh
 MJS job (m7-gatefarm2fix1):** run.py publishes REV and the tips to the job mirror and submits ONE `portable_code.py prepare`
 job on the code-only route (REV's checkout in the MML image, no disc; `-c 2 -m 4G -t 30m`), keyed
 `mml-codeprep-<rev12>-<hash of format, REV, tips, command, snapshot, image tag>`, so the same submission again is a key hit on
-the finished job. That job runs the publication guard's tip layout rule (`check_hygiene.py --pre-push`) for REV and the tips,
-builds or reuses each layer from the image's tools ([Tool layers](#tool-layers)), writes the bundle and `code-<DIGEST>/` into
+the finished job. That job runs the publication guard's tip layout rule (`check_hygiene.py --pre-push`) for REV and the
+independent tips (`git merge-base --independent`). Comparison refs reachable from another bundled commit are history,
+still present for branchclash even when their old tree layout would fail today. REV always gets checked, including
+when it is an ancestor itself. Branchclash lists the nine stable coder branches, excluding transient batch and tip trees.
+The job then builds or reuses each layer from the image's tools ([Tool layers](#tool-layers)), writes the bundle and `code-<DIGEST>/` into
 its own per-key folder `/mjs/runs/mml-codeprep/<key>/` (the layer folders and their `index/` beside it) with its record
 `record.json` there, and writes nowhere else; it submits nothing. **Farm-safe output (m7-prepfarm1):** the host creates
 that folder empty before `mjs run` and the command names it (`prepare --out /mjs/runs/mml-codeprep/<key>`), because on the farm
@@ -901,7 +923,7 @@ fingerprint, its recorded sources unchanged) is hard-linked into this key's fold
 one copy per layer. Older records (format 1 `prep/<key>.json`, format 2 with one `code-tools-<SHA>/tools.tar`) are never read:
 the format is part of the key. The host waits once (`mjs wait ID --timeout 3600`), reads only that record, the
 few-hundred-byte SHA256SUMS and layers.txt and file names and sizes (`portable_code.collect`: each listed layer must be a plain
-folder holding only `layer.tar` of the recorded size), and submits the portable job with those inputs. A failed or unfinished
+folder holding only `layer.tar` of the recorded size), and submits the portable job with those inputs plus REV's reviewer verdicts (above). A failed or unfinished
 preparation job, a missing record or a missing or mismatched artifact prints `MJS GAP: portable code preparation ...` and
 exits 2 with nothing submitted (rerunning the same submission reuses the job by its key; a failed key needs a new revision).
 The host never stages, scans or checks. The job argv names only base names: `sh code-<DIGEST>/entry.sh code-<DIGEST> DIGEST layers-<SETSHA> SNAPSHOT

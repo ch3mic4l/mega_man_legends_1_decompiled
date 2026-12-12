@@ -101,8 +101,10 @@ def pinned_submodules(root, rev, prefix=PurePosixPath()):
 
 
 def check_layout(shas, root=ROOT):
-    """The tip layout rule of the publication guard (run.published) for every SHA that leaves home in the bundle."""
-    for sha in shas:
+    """Check REV unconditionally and the independent tips. A comparison ancestor is already in their history."""
+    rev, *refs = shas
+    tips = git("merge-base", "--independent", rev, *refs, cwd=root, text=True).splitlines() if refs else []
+    for sha in dict.fromkeys([rev, *tips]):
         subprocess.run([sys.executable, str(root / "tools/check_hygiene.py"), "--pre-push"], cwd=root,
                        input=f"{sha} {sha} refs/heads/mjs-portable {sha}\n", text=True, check=True)
 
