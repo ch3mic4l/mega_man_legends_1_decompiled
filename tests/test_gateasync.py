@@ -33,8 +33,9 @@ def test_keyed_preparation_requeues_only_failed_states(tmp_path, monkeypatch, st
 
     monkeypatch.setattr(runner.subprocess, 'run', scheduler)
     found = snap, 'd' * 64, 'split'
-    assert runner.prep_submit(R, [], ['true'], found, 'same-key') == 'prep-old'
-    second = runner.prep_submit(R, [], ['true'], found, 'same-key')
+    key = runner.portable_code.prep_key(R, [], ['true'], snap, found[1], runner.image_tag())
+    assert runner.prep_submit(R, [], ['true'], found, key) == 'prep-old'
+    second = runner.prep_submit(R, [], ['true'], found, key)
     assert second == ('prep-retry' if state in ('failed', 'cancelled', 'lost') else 'prep-old')
 
 

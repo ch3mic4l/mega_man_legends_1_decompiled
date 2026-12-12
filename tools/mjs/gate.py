@@ -614,6 +614,9 @@ def submit_saved(path, defer=False, refresh_prep=False):
             show_resume(gateplan.load(path), path)
             return 0
         rec = gateplan.load(path)
+        if rec['complete']:
+            show_resume(rec, path)
+            return 0
         for h in rec['halves']:
             if h.get('job'):
                 continue
@@ -742,9 +745,13 @@ def main(argv=None):
             fcntl.flock(lock, fcntl.LOCK_EX | (fcntl.LOCK_NB if a.no_wait else 0))
         except BlockingIOError:
             print(f'gate: plan {path}')
-            show_resume(gateplan.load(path), path)
+            # The first submitter may still be writing the initial plan.
+            show_resume(gateplan.load(path) if path.exists() else rec, path)
             return 0
-        if not path.exists():
+        if path.exists():
+            rec = gateplan.load(path)
+        # Older partial plans have job IDs but lack the arguments needed to resume.
+        if not rec['complete'] and any('submit_argv' not in h for h in rec['halves']):
             for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
                 h['submit_argv'] = argv_run
             gateplan.save(rec, path)
