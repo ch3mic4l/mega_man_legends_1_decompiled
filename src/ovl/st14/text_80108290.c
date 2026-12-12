@@ -535,7 +535,8 @@ void Stg_actor_variant_run(ObjHdr *hdr) {
     rec->f15E = 0x4210;
     rec->f1DA = rand();
     tail = h + 0x348; /* PS1-layout */
-    cnt = h + 0x64; /* PS1-layout */
+    cnt = h + 0x64; /* PS1-layout: the signed latch at +0x67 lies past StgBytes64 */
+    /* NEEDED: caching the three rec->f08 reads changes 27 lines (472 -> 464 B). */
     if (rec->f03 == 2 && rec->f08 != 0) {
         rec->f00 |= 2;
     }
@@ -543,19 +544,19 @@ void Stg_actor_variant_run(ObjHdr *hdr) {
     if (rec->f03 == 2) {
         if (rec->f08 != 0) {
             if (*(s8 *)(cnt + 3) /* PS1-layout */ != 0) {
-                if (*(s8 *)cnt /* PS1-layout */ == 0) {
+                if (((StgBytes64 *)cnt)->f0 == 0) {
                     func_8001A050(0x190, &rec->pos);
                     *(s8 *)(cnt + 3) /* PS1-layout */ = 0;
                 }
             }
             if (*(s8 *)(cnt + 3) /* PS1-layout */ == 0) {
-                if (*(s8 *)cnt /* PS1-layout */ > 0) {
+                if (((StgBytes64 *)cnt)->f0 > 0) {
                     func_8001A050(0x191, &rec->pos);
                     *(s8 *)(cnt + 3) /* PS1-layout */ = 1;
                 }
             }
             if ((s16)rec->f15E & 0x8000) {
-                if (*(s8 *)(cnt + 2) /* PS1-layout */ == 0) {
+                if (((StgBytes64 *)cnt)->f2 == 0) {
                     rec->f00 &= 0xFD;
                 }
             }
@@ -1807,13 +1808,13 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 
 /* Stg_actor_reaction_turn_quarter(h); then byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *h) {
-    u8 *record_bytes = (u8 *)h;
+    StgVariantRec *record_bytes = (StgVariantRec *)h; /* PS1-layout: variant colour channels */
+
     Stg_actor_reaction_turn_quarter(h);
-    /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
-    record_bytes[0x387] = 1;
-    record_bytes[0x64] = 0x10;
-    record_bytes[0x65] = 0x10;
-    record_bytes[0x66] = 0x10;
+    h->f387 = 1;
+    record_bytes->colour_r = 0x10;
+    record_bytes->colour_g = 0x10;
+    record_bytes->colour_b = 0x10;
 }
 
 /* fAC = 2, func_800322A8(rec, 2, 0), state = 3, f44 = 0x1E0, f382 = 0x10, f387 = 0xF, bytes
