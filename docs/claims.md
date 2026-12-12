@@ -345,7 +345,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-subrec211 r1: m7-subrec211 (BASE fa2f6d4b32) `docs/claims.md` (own row), `src/main/game_8002C794.c`, `src/main/game_8002D004.c` (MATCHING sub-record typing only), `docs/naming/main-80010000.md` (m7-subrec211 section only) | released |
 | lane8 | m7-subrec216 r1: src/main/game_8002E3D0.c (MATCHING sub-record accesses), docs/naming/main-80010000.md (m7-subrec216 section), local test: lane tip (orchestrator) | released |
 | lane8 | m7-subrec219 r1: src/main/game.c (MATCHING sub-record accesses only), docs/naming/main-80010000.md (m7-subrec219 section only), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
-| lane8 | m7-subrec224 r1: src/main/game_8003BE40.c (MATCHING sub-record typing only), docs/naming/main-80010000.md (m7-subrec224 section only), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
+| lane8 | m7-subrec224 r1: src/main/game_8003BE40.c (MATCHING sub-record typing only), docs/naming/main-80010000.md (m7-subrec224 section only), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
