@@ -100,12 +100,14 @@ def test_tip_and_final_split_by_route(kind):
     assert [h for h, _c in got] == (["home", "code"] + (["suite"] if kind == "final" else [])) and why.startswith("gate: route: split")
     home, code = (dict(c) for _h, c in got[:2])
     assert list(code)[:1] == ["code build"]
-    assert set(code) == {"code build", "make pc-check", "make hygiene", "git diff --check", "claimslint", "branchclash", "pytest (code)"}
+    assert set(code) == {"code build", "make pc-check", "git diff --check", "claimslint", "branchclash", "pytest (code)"}
     assert "make check" in home and "make mergetests-range" in home and "tools/routelint.py" in home
-    assert "make hygiene" not in home                                    # m7-homeshrink1: code-only since its LOGO fix
+    # m7-homeshrink1: hygiene is code-only but needs the published verdict files (image jobs only): home in a tip gate, the
+    # suite half (an image job) in a final gate, never the portable code half (MJS 261211-175301-209541)
+    assert ("make hygiene" in home) == (kind == "tip")
     if kind == "final":
         suite = dict(got[2][1])
-        assert list(home)[-2:] == ["make pc-san", "pc-san part disc"] and list(suite)[:1] == ["code build"]
+        assert list(home)[-2:] == ["make pc-san", "pc-san part disc"] and list(suite)[:2] == ["code build", "make hygiene"]
         assert SUITE_PARTS <= set(suite) and not set(suite) & HOME_ONLY
 
 
@@ -754,7 +756,9 @@ def test_an_old_code_entry_still_takes_its_own_revision_snapshot(kind):
 @pytest.mark.parametrize("kind", ["commit", "tip", "final"])
 def test_a_code_entry_with_the_split_form_takes_the_split_snapshot_as_today(kind):
     got, why, _s = routed(kind, SNAP, ENTRY_NOW)
-    assert [h for h, _c in got][-1] == "code" and "on the split snapshot" in why
+    # a final gate's last half is its suite half (m7-homeshrink1); the code half comes before it
+    assert "code" in [h for h, _c in got] and [h for h, _c in got][-1] == ("suite" if kind == "final" else "code")
+    assert "on the split snapshot" in why
 
 
 @pytest.mark.parametrize("found", [SNAP, REV_SNAP])
