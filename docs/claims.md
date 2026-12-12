@@ -395,17 +395,12 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec215 r1: m7-subrec215 r1: src/main/game_800358F0.c (MATCHING bodies only); docs/naming/main-80010000.md (new m7-subrec215 section only); docs/claims.md (own row) | released |
 | decomp | m7-ftcodesnap1 r1: tools/pc/functest_mjs.py, tools/permute_farm.py, tools/mjs/codesnap.py, tests/test_functest_portable.py, tests/test_permute_portable.py, tests/test_codesnap.py, tests/test_mjs_wire.py, docs/mjs.md (function-test build and permuter preparation snapshot paragraphs only) | released |
 | lane9 | m7-verdictport1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/verdicts.py, tools/lint_accepted.py, tools/branchclash.py, tools/mjs/gate.py, tests/test_gate_portable.py, tests/test_branchclash.py, docs/mjs.md (portable verdicts and comparison refs, local test: lane tip (orchestrator)) | released |
-| lane4 | m7-subrec204 r1: `docs/claims.md` (own row), `src/ovl/st19/text_8010B7F4.c` (MATCHING bodies only), `docs/naming/st19.md` (append section); local test: lane tip (orchestrator) | live |
-| lane4 | m7-subrec171 r1 (subreclint fix: St05TrialRec.timer back to raw): src/ovl/st05/text_8012BD2C.c (MATCHING bodies only), docs/naming/st05.md (its m7-subrec171 section); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec121 r1: m7-subrec121 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010C8A0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `fa32e7964d`), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec130 r1: `docs/claims.md` (own row), `src/ovl/st11/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `824762920d`), `docs/naming/st11.md` (one new section at its end); local test: lane tip (orchestrator) | released |
-| lane4 | m7-subrec205 r1: m7-subrec205 r1 (mml-m7-subrec205-r1, 2026-12-11, BASE d3bd2d2fd5), st12 text_80105994.c sub-record typing second pass: docs/claims.md (own row), src/ovl/st12/text_80105994.c (MATCHING bodies only; not FAKEMATCH bodies), docs/naming/st12.md (one new section at its end); local test: lane tip (orchestrator) | live |
 | lane4 | m7-subrec205 r1: m7-subrec205 r1 (mml-m7-subrec205-r1, 2026-12-11, BASE d3bd2d2fd5), st12 text_80105994.c sub-record typing second pass: docs/claims.md (own row), src/ovl/st12/text_80105994.c (MATCHING bodies only; not FAKEMATCH bodies), docs/naming/st12.md (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
-| lane4 | m7-subrec206 r1: m7-subrec206 r1 (mml-m7-subrec206-r1, 2026-12-11, BASE c6049e7f36): `docs/claims.md` (own row), `src/ovl/st1d/text_8010F180.c` (MATCHING bodies only), `docs/naming/st1d.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec117 r1: src/ovl/st08/text_801105AC.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec117 r1 section) | released |
-| lane4 | m7-subrec208 r1: src/ovl/support/text.c (MATCHING bodies only), docs/naming/support.md (new section at end) | live |
 
 ## Coordination point: `game_80037534.c`
 
