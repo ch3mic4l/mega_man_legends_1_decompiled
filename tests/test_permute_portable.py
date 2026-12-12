@@ -263,7 +263,7 @@ def test_search_score_and_compiler_fingerprint_are_acceptance_gates(tmp_path, mo
 
 
 def test_caller_always_uses_mjs_preparation_and_nonportable_stays_explicit(tmp_path, monkeypatch):
-    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: False)
+    monkeypatch.setattr(pf.codesnap, 'resolve', lambda rev, root: None)
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
@@ -280,17 +280,27 @@ def test_caller_always_uses_mjs_preparation_and_nonportable_stays_explicit(tmp_p
     assert len(submitted) == 2
 
 
-def test_snapshot_preparation_uses_code_only_without_home_flag(tmp_path, monkeypatch):
+@pytest.mark.parametrize('snapshot,logo,flag', [('revision', False, '--code-only'),
+    ('split', False, '--code-only'), (None, False, '--home-only'),
+    ('revision', True, '--home-only'), ('split', True, '--home-only')])
+def test_snapshot_preparation_uses_code_only_without_home_flag(tmp_path, monkeypatch, snapshot, logo, flag):
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
-    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: True)
+    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: snapshot == 'revision')
+    monkeypatch.setattr(pf.codesnap, 'needs_home', lambda *a: logo)
+    def resolve(rev, root):
+        assert root == tmp_path
+        assert not logo, 'LOGO must bypass snapshot selection'
+        return (Path('/invented/snapshot'), 'b' * 64, snapshot) if snapshot else None
+    monkeypatch.setattr(pf.codesnap, 'resolve', resolve)
     calls = []
     monkeypatch.setattr(pf.subprocess, 'run', lambda args, **kw: calls.append(args) or
                         subprocess.CompletedProcess(args, 0, '261202-145000-abcdef\n'))
     assert pf.main(['Invented', '--detach'], root=tmp_path) == 0
     args, = calls
-    assert '--code-only' in args and '--home-only' not in args
+    assert flag in args
+    assert ('--home-only' in args) != ('--code-only' in args)
     assert not any('/disks' in a or '/..' in a or '/{bin,' in a for a in args)
 
 
@@ -317,7 +327,7 @@ def test_ready_caller_submits_preparation_without_reading_or_building_game_input
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
-    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: False)
+    monkeypatch.setattr(pf.codesnap, 'resolve', lambda rev, root: None)
     def forbidden(*a, **kw):
         pytest.fail('host inspected or prepared game inputs')
     for name in ('caller_missing', 'prepare_start', 'prepare_portable'):

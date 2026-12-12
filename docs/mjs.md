@@ -536,8 +536,10 @@ committed HEAD even when the host already has a complete build. That job imports
 one C function, compiles its base object, checks its target against the expected
 function and reports its score and both linked comparisons. It also computes
 fingerprints and bundles the audited tool closure under
-`/mjs/runs/mml-permute/pf-TOKEN/prepared`. A verified code-only snapshot selects
-the plain image route; otherwise preparation uses the home-only disc entry.
+`/mjs/runs/mml-permute/pf-TOKEN/prepared`. A revision snapshot or the matching
+split snapshot selects the code-only image route via `codesnap.resolve`;
+otherwise preparation uses the home-only disc entry. LOGO stays home-only.
+The split route rebuilds the expected objects and linked unit from REV's source.
 Invalid inputs and failed linked checks remain errors. Preparation does no
 search. The host then copies those built outputs into retained `--input` staging
 and submits the portable search, its tools as the content-addressed layer
@@ -740,8 +742,11 @@ The exported `.rev` sidecar and `.names.json` inventory bind the binary SHA-256,
 revision, sanitizer mode and unique names. A cached binary is reused only with
 both valid records; the host never executes `--list`. `make pc` ignores only
 the entry's verified tool links before recording provenance; unrelated dirty
-files remain errors. Plain builds prefer a verified code-only snapshot, with a
-home-only fallback; sanitizer builds stay home-only. Build/discovery failure
+files remain errors. Plain builds accept either REV's snapshot or its matching
+split snapshot (`codesnap.code_only_available`, backed by `resolve`), with a
+home-only fallback when neither exists; sanitizer builds stay home-only.
+The split route installs generated assembly and link metadata, then builds
+REV's source and discovers functions inside the job. Build/discovery failure
 reports NO VERDICT. Only a content-named executable is staged for children.
 Default 4 GiB per-function address-space caps permit one child in each 6G
 portable job (1 GiB reserved for overhead); smaller caps permit up to 16 children
@@ -806,8 +811,8 @@ and check. Servbot supports `{attempt|0}` in both commands, so the orchestrator
 passes `--arg attempt=N` when explicitly retrying. Relaunch
 with the same arguments to reattach, including to a failed job; this never
 silently replaces a failed run. The checker reads the retained `mjstest: SHA
-job ID` line and queries the scheduler, independently of the waiter's exit
-file. No notification hooks are installed, so duplicate notifications cannot
+plan PATH` or `mjstest: SHA job ID` line and queries the scheduler, independently of the waiter's exit
+file: exit 0 PASS, 1 FAIL / final NO VERDICT / permanent check error (first output line is the summary/reason), 2 still running, 3 transient `mjs` client error (Servbot warns and retries). No notification hooks are installed, so duplicate notifications cannot
 change a verdict. A dead waiter can be relaunched or checked after completion.
 The orchestrator's local overlay must select this job type too.
 
