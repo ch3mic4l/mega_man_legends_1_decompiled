@@ -342,7 +342,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec121 r1: m7-subrec121 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010C8A0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `fa32e7964d`), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec130 r1: `docs/claims.md` (own row), `src/ovl/st11/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `824762920d`), `docs/naming/st11.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec117 r1: src/ovl/st08/text_801105AC.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec117 r1 section) | released |
-| lane8 | m7-subrec211 r1: m7-subrec211 (BASE fa2f6d4b32) `docs/claims.md` (own row), `src/main/game_8002C794.c`, `src/main/game_8002D004.c` (MATCHING sub-record typing only), `docs/naming/main-80010000.md` (m7-subrec211 section only) | live |
+| lane8 | m7-subrec211 r1: m7-subrec211 (BASE fa2f6d4b32) `docs/claims.md` (own row), `src/main/game_8002C794.c`, `src/main/game_8002D004.c` (MATCHING sub-record typing only), `docs/naming/main-80010000.md` (m7-subrec211 section only) | released |
 
 ## Coordination point: `game_80037534.c`
 
