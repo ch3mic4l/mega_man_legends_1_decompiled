@@ -187,8 +187,8 @@ void Stg_leash_obj_return_home(StgRec *obj) {
      */
     u8 step;
 
-    distance = func_800302E4((u8 *)&obj->pos, (u8 *)obj + 0x364 /* PS1-layout */) >> 7;
-    STG_SET_HALF_PAIR_WORD(obj->f350, obj->f352, distance);
+    distance = func_800302E4((u8 *)&obj->pos, (u8 *)&((StgLeashRec *)obj)->home) >> 7;
+    ((StgLeashRec *)obj)->home_dist = distance;
     step = obj->f09;
     switch (step) {
     case 0:
@@ -199,8 +199,8 @@ void Stg_leash_obj_return_home(StgRec *obj) {
         }
         goto reset_state;
     case 1:
-        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)((u8 *)obj + 0x364), obj->f56, obj->f64)) & 0xFFF; /* PS1-layout */
-        if ((u32)*(s32 *)((u8 *)obj + 0x350) >= 2U) { /* PS1-layout */
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&((StgLeashRec *)obj)->home, obj->f56, obj->f64)) & 0xFFF;
+        if ((u32)((StgLeashRec *)obj)->home_dist >= 2U) {
             break;
         }
 reset_state:
@@ -291,7 +291,7 @@ void Stg_walker_run(ObjHdr *h) {
         *(StgPos *)((u8 *)t + 0x14) = ((StgMove *)obj)->pos; /* PS1-layout */
         t->f16 -= 0x1E;
     }
-    *(u32 *)((u8 *)t + 0xC) = 0; /* PS1-layout */
+    t->fC = 0;
 }
 
 /* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = D_8010E818[f0E]; f15E = 0x4210; f78 = D_8010E80C; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = D_8010E800; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
