@@ -24,7 +24,10 @@ FARM = {"tests/test_farm_a.py"}
 # the gated revision's tools/mjs/code_entry.py (m7-gateroute1): today's file accepts both snapshot forms
 ENTRY_NOW = (ROOT / "tools" / "mjs" / "code_entry.py").read_text()
 # every check that reads disc data, or that nobody classified: never on the code-only route
-HOME_ONLY = {"make check", "make hygiene", "make mergetests-range", "make pc-test", "make pc-san-test", "pytest", "tools/routelint.py"}
+HOME_ONLY = {"make check", "make mergetests-range", "make pc-test", "make pc-san-test", "pytest", "tools/routelint.py",
+             "pc-san part disc"}
+# m7-homeshrink1: the parts a final gate's two suites split into (tools/mjs/tip_test.py routed), by half
+SUITE_PARTS = {"code build", "make pc", "pc_cardtest", "make pc-san", "pc-san part code", "pc-functest", "pc-functest (san)"}
 
 
 def checks(kind, files=("tests/test_farm_a.py", "tests/test_local_b.py", "config/x.yaml"), also=("tools/routelint.py",)):
@@ -94,13 +97,16 @@ def test_commit_code_checks_compare_exactly_the_code_payloads(tmp_path):
 @pytest.mark.parametrize("kind", ["tip", "final"])
 def test_tip_and_final_split_by_route(kind):
     got, why = halves(kind)
-    assert [h for h, _c in got] == ["home", "code"] and why.startswith("gate: route: split")
-    home, code = (dict(c) for _h, c in got)
+    assert [h for h, _c in got] == (["home", "code"] + (["suite"] if kind == "final" else [])) and why.startswith("gate: route: split")
+    home, code = (dict(c) for _h, c in got[:2])
     assert list(code)[:1] == ["code build"]
-    assert set(code) == {"code build", "make pc-check", "git diff --check", "claimslint", "branchclash", "pytest (code)"}
-    assert "make check" in home and "make hygiene" in home and "make mergetests-range" in home and "tools/routelint.py" in home
+    assert set(code) == {"code build", "make pc-check", "make hygiene", "git diff --check", "claimslint", "branchclash", "pytest (code)"}
+    assert "make check" in home and "make mergetests-range" in home and "tools/routelint.py" in home
+    assert "make hygiene" not in home                                    # m7-homeshrink1: code-only since its LOGO fix
     if kind == "final":
-        assert list(home)[-2:] == ["make pc-test", "make pc-san-test"]
+        suite = dict(got[2][1])
+        assert list(home)[-2:] == ["make pc-san", "pc-san part disc"] and list(suite)[:1] == ["code build"]
+        assert SUITE_PARTS <= set(suite) and not set(suite) & HOME_ONLY
 
 
 @pytest.mark.parametrize("kind", ["commit", "tip", "final"])
@@ -119,11 +125,17 @@ def test_pytest_files_split_by_their_gate_class():
 
 
 def test_every_check_runs_exactly_once_across_the_halves():
+    import tip_test
     for kind in ("tip", "final"):
         whole = [n for n, _c in checks(kind)]
         got, _why = halves(kind)
         split = [n for _h, part in got for n, _c in part if n not in ("code build", "pytest", "pytest (code)")]
-        assert sorted(split) == sorted(n for n in whole if n != "pytest")
+        want = [n for n in whole if n != "pytest" and n not in gate.SUITES]
+        if kind == "final":       # the two suites as their parts: tip_test.routed's, the host batches in the job
+            sh, sc, host = tip_test.routed(["pc-test", "pc-san-test"])
+            want += [n for n, _c in sh + sc if n != "code build"] + ["pc-functest", "pc-functest (san)"]
+            assert [h for h, _t in host] == ["functest", "functest-san"]
+        assert sorted(split) == sorted(want)
 
 
 @pytest.mark.parametrize("found,reason", [(None, "no code-only snapshot"), (ValueError("bad manifest"), "unusable")])
@@ -766,3 +778,69 @@ def test_the_default_entry_reader_is_the_revision_in_git():
     revision reads nothing and refuses."""
     assert gate.entry_refusal(HEAD, "split") is None
     assert "has no readable" in gate.entry_refusal("f" * 40, "split")
+
+
+# --- m7-homeshrink1: the final gate's suites on the split route ---
+
+def test_final_gate_runs_no_whole_suite_at_home():
+    """The final gate's home half no longer runs `make pc-test` or the whole `make pc-san-test`: only pc-san-test's disc part
+    (and the sanitized build it runs on). Fails before m7-homeshrink1 (both suites were the home half's last checks)."""
+    got, _why = halves("final")
+    rec, argvs = gate.build_plan("m7-x-r1", "final", R, got, "gate: route: split")
+    home = next(argv for h, _p, argv in argvs if h == "home")[-1]
+    assert "make pc-test" not in home and "make pc-san-test" not in home and "functest_farm" not in home
+    assert "tools/mjs/sanparts.py disc" in home
+    suite = next(argv for h, _p, argv in argvs if h == "suite")[-1]
+    for part in ("nice make pc ", "build/pc/pc_cardtest", "nice make pc-san ", "tools/mjs/sanparts.py code",
+                 "tools/pc/functest_farm.py --local -j", "functest_farm.py --local --san --binary build/pc-san/pc_functest"):
+        assert part in suite, part
+    assert [h["half"] for h in rec["halves"]] == ["home", "code", "suite"]
+
+
+def test_final_gate_halves_take_their_routes_and_sizes():
+    got, _why = halves("final")
+    _rec, argvs = gate.build_plan("m7-x-r1", "final", R, got, "gate: route: split")
+    by = {h: argv for h, _p, argv in argvs}
+    size = lambda a: tuple(a[a.index(o) + 1] for o in ("-c", "-m", "-t"))   # noqa: E731
+    assert "--code-only" in by["suite"] and "--home-only" not in by["suite"] and "--code-portable" not in by["suite"]
+    assert size(by["suite"]) == gate.SUITE_SIZE and size(by["home"]) == gate.FINAL_HOME_SIZE
+    assert "--home-only" in by["home"] and "--code-portable" in by["code"]
+    assert by["suite"][by["suite"].index("-n") + 1] == "mml-m7-x-r1-gate-final-suite"
+    # the one home job without a snapshot, and --route home, keep today's size and both whole suites
+    for found, route in ((None, "auto"), (SNAP, "home")):
+        one, _w = halves("final", found=found, route=route)
+        assert [h for h, _c in one] == [None] and [n for n, _c in one[0][1]][-2:] == ["make pc-test", "make pc-san-test"]
+        _r, (single,) = gate.build_plan("m7-x-r1", "final", R, one, "x")
+        assert size(single[2]) == gate.SIZES["final"]
+
+
+def test_tip_gate_has_no_suite_half():
+    got, _why = halves("tip")
+    assert "suite" not in [h for h, _c in got]
+
+
+def test_split_final_plan_passes_only_when_every_half_passed():
+    """The verdict of a three-half plan: PASS only with all three; a failed or missing suite half never passes."""
+    got, _why = halves("final")
+    rec, argvs = gate.build_plan("m7-x-r1", "final", R, got, "gate: route: split")
+    for h, job in zip(rec["halves"], ("J1", "J2", "J3")):
+        h["job"] = job
+    rec["complete"] = True
+    def fetch_with(fail=None):
+        def fetch(job):
+            i = ["J1", "J2", "J3"].index(job)
+            half, part, argv = argvs[i]
+            head = gateplan.header(rec["plan"], "m7-x-r1", "final", R, half)
+            lines = [head] + [f"gate: {n}: {'FAIL (exit 1)' if (half, n) == fail else 'PASS'}" for n, _c in part]
+            k = len(part) - (1 if fail and fail[0] == half else 0)
+            lines.append(f"gate: {k}/{len(part)} passed")
+            return ({"id": job, "key": argv[argv.index("--key") + 1], "state": "done", "exit": 0 if k == len(part) else 1},
+                    log(*lines))
+        return fetch
+    rc, lines = gateplan.evaluate(rec, fetch_with())
+    assert rc == 0 and lines[-1].startswith("gate: combined: PASS")
+    rc, _l = gateplan.evaluate(rec, fetch_with(("suite", "pc-functest (san)")))
+    assert rc == 1
+    rec["halves"][2]["job"] = None
+    rc, _l = gateplan.evaluate(rec, fetch_with())
+    assert rc == 2
