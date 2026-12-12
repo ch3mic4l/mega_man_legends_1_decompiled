@@ -112,6 +112,53 @@ def test_a_changed_recorded_source_is_a_cache_miss(tmp_path, fake):
     assert again[3] != first[3] and again[:3] == first[:3]
 
 
+def member_mode(folder, name):
+    with tarfile.open(folder / "layer.tar") as t:
+        return t.getmember(name).mode
+
+
+@pytest.mark.parametrize("before,after", [(0o644, 0o755), (0o755, 0o644)], ids=["gains-x", "loses-x"])
+def test_a_permission_only_change_gives_the_cold_build(tmp_path, fake, before, after):
+    """m7-toollayers1fix1 (review P2): write_tar archives 0755/0644 from the executable bit, so a chmod that keeps size and
+    mtime must miss the warm cache: the warm rebuild equals a cold build (name = content hash, member mode), both directions.
+    Fails at BASE (the fingerprint and recorded sources held path, size and mtime only: the warm build kept the old mode)."""
+    src, _table = fake
+    p = src / "psxcc" / "f0"
+    p.chmod(before)
+    warm0 = layers.code_layers(ROOT, tmp_path / "warm")
+    assert member_mode(warm0[3][0], "psxcc/f0") == before
+    st = p.stat()
+    p.chmod(after)
+    os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+    assert (p.stat().st_size, p.stat().st_mtime_ns) == (st.st_size, st.st_mtime_ns)    # permission-only
+    warm = layers.code_layers(ROOT, tmp_path / "warm")
+    cold = layers.code_layers(ROOT, tmp_path / "cold")
+    assert names(warm) == names(cold)
+    assert names(warm)[3] != names(warm0)[3] and names(warm)[:3] == names(warm0)[:3]
+    assert member_mode(warm[3][0], "psxcc/f0") == member_mode(cold[3][0], "psxcc/f0") == after
+    assert hashlib.sha256((warm[3][0] / "layer.tar").read_bytes()).hexdigest() == names(cold)[3][-64:]
+
+
+def test_a_format_1_index_record_is_rebuilt(tmp_path, fake, monkeypatch):
+    """An index record from before the executable bit (four-field sources, no index_format) is never reused, even when a
+    record of that shape sits at the current fingerprint's file name: the layer is rebuilt once and the record rewritten."""
+    cache = tmp_path / "c"
+    first = layers.code_layers(ROOT, cache)
+    for index in sorted((cache / "index").glob("*.json")):
+        rec = json.loads(index.read_text())
+        rec.pop("index_format")
+        rec["sources"] = [row[:4] for row in rec["sources"]]
+        index.write_text(json.dumps(rec))
+    built = []
+    real = layers.write_tar
+    monkeypatch.setattr(layers, "write_tar", lambda *a, **k: (built.append(a[0]), real(*a, **k))[1])
+    again = layers.code_layers(ROOT, cache)
+    assert names(again) == names(first) and len(built) == len(layers.CODE_LAYERS)
+    for index in (cache / "index").glob("*.json"):
+        rec = json.loads(index.read_text())
+        assert rec["index_format"] == layers.INDEX_FORMAT and all(len(row) == 5 for row in rec["sources"])
+
+
 def test_a_layer_folder_with_a_link_or_another_file_is_refused(tmp_path):
     folder = tmp_path / ("tools-venv-" + "0" * 64)
     folder.mkdir()

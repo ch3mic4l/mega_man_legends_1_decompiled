@@ -22,8 +22,8 @@ Layers of the portable code half (portable_code.py; boundaries chosen so a commo
 The portable permuter's closure is its own `tools-permuter-<sha>` (portable_permuter.py). Every ELF in a code layer needs at
 most GLIBC_MAX (the farm's 2.39), checked when the layer is built and again in the job.
 
-A built layer is cached by name: an index `index/<layer>-<fingerprint>.json` (fingerprint = sha256 over each source's archive
-name, resolved path, size and mtime) records the folder name and the full source list after library closure; a later build
+A built layer is cached by name: an index `index/<layer>-<fingerprint>.json` (fingerprint = sha256 over INDEX_FORMAT and each
+source's archive name, resolved path, size, mtime and the executable bit the tar records; m7-toollayers1fix1) records the folder name and the full source list after library closure; a later build
 whose sources and recorded libraries still stat the same reuses the folder (hard-linked from a sibling cache when needed)
 without reading or hashing it again. Only a miss reads, closes, tars and hashes.
 """
@@ -53,6 +53,9 @@ NAME = re.compile(r"(?:tools-[a-z]+|sub-[A-Za-z0-9_.-]+)-([0-9a-f]{64})")
 TOOLS_NAME = re.compile(r"tools-([a-z]+)-([0-9a-f]{64})")
 SUB_NAME = re.compile(r"sub-([A-Za-z0-9_.-]+)-([0-9a-f]{64})")
 FORMAT = 1   # part of every fingerprint: a change of this module's layout is a new layer
+# The cache index's own format, also in every fingerprint (not in the tar, so a cold build's bytes are unchanged): 2 records
+# the executable bit, so a format-1 record (path, size, mtime only) is never found again and its layer is rebuilt once.
+INDEX_FORMAT = 2
 
 
 def sha256(data):
@@ -208,7 +211,7 @@ def write_tar(dest, files, extra=()):
                 archive.addfile(member, io.BytesIO(body))
             else:
                 member.size = path.stat().st_size
-                member.mode = 0o755 if os.access(path, os.X_OK) else 0o644
+                member.mode = 0o755 if executable(path) else 0o644
                 with open(path, "rb") as f:
                     archive.addfile(member, f)
 
@@ -251,23 +254,40 @@ def publish(tmp_tar, cache, prefix):
     return folder
 
 
+def executable(path):
+    """The one executable decision: write_tar archives 0755 when True, else 0644; the cache keys on the same bit."""
+    return os.access(path, os.X_OK)
+
+
 def stat_list(files):
-    return sorted([name, str(path), path.stat().st_size, path.stat().st_mtime_ns] for name, path in files.items())
+    """[name, path, size, mtime_ns, executable] per source: a permission-only change (0644 <-> 0755) keeps size and mtime
+    but changes the archived member mode, so it must change the fingerprint too."""
+    return sorted([name, str(path), path.stat().st_size, path.stat().st_mtime_ns, executable(path)]
+                  for name, path in files.items())
 
 
 def fingerprint(layer, files, provided=()):
-    """Cheap identity of LAYER's sources (archive name, resolved path, size, mtime) and of what earlier layers provide."""
-    h = hashlib.sha256(f"{FORMAT}\0{layer}\0{sorted(provided)}\n".encode())
-    for name, path, size, mtime in stat_list(files):
-        h.update(f"{name}\0{path}\0{size}\0{mtime}\n".encode())
+    """Cheap identity of LAYER's sources (archive name, resolved path, size, mtime, executable bit) and of what earlier layers
+    provide."""
+    h = hashlib.sha256(f"{FORMAT}\0{INDEX_FORMAT}\0{layer}\0{sorted(provided)}\n".encode())
+    for name, path, size, mtime, exe in stat_list(files):
+        h.update(f"{name}\0{path}\0{size}\0{mtime}\0{int(exe)}\n".encode())
     return h.hexdigest()
 
 
 def still_same(stats):
-    """True when every recorded [name, path, size, mtime] still stats the same."""
+    """True when every recorded [name, path, size, mtime, executable] still stats the same; a record of another shape (the
+    format-1 four-field one) is never the same."""
     try:
-        return all(Path(p).stat().st_size == s and Path(p).stat().st_mtime_ns == m for _n, p, s, m in stats)
-    except OSError:
+        for row in stats:
+            if len(row) != 5:
+                return False
+            _n, p, s, m, x = row
+            st = Path(p).stat()
+            if st.st_size != s or st.st_mtime_ns != m or executable(p) is not x:
+                return False
+        return True
+    except (OSError, TypeError, ValueError):
         return False
 
 
@@ -304,7 +324,8 @@ def cached(layer, fp, cache, search=()):
             rec = json.loads(index.read_text())
             where = index.parent.parent
             folder = where / rec["name"]
-            if not TOOLS_NAME.fullmatch(rec["name"]) or (folder / TAR).stat().st_size != rec["size"]:
+            if rec.get("index_format") != INDEX_FORMAT or not TOOLS_NAME.fullmatch(rec["name"]) \
+                    or (folder / TAR).stat().st_size != rec["size"]:
                 continue
             check_plain(folder)
             if not still_same(rec["sources"]):
@@ -348,7 +369,8 @@ def build_layer(layer, files, cache, provided=(), search=()):
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)
-    rec = {"name": folder.name, "layer": layer, "size": (folder / TAR).stat().st_size, "glibc": list(need),
+    rec = {"name": folder.name, "layer": layer, "index_format": INDEX_FORMAT, "size": (folder / TAR).stat().st_size,
+           "glibc": list(need),
            "names": sorted(files), "sources": stat_list(files)}
     write_index(cache, layer, fp, rec)
     return folder, rec
