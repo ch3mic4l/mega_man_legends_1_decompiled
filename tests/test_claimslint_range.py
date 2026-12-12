@@ -270,7 +270,8 @@ def test_earlier_done_unnamed_edits(tmp_path, stacked):
     rc, out, err = w.lint()
     assert rc == 0, out + err
     for sha in (first, last):
-        assert f"{sha}: other task (m7-sub r1); unique parent claim" in out
+        displayed = g(w.r, "rev-parse", sha)[:10]
+        assert f"{displayed}: other task (m7-sub r1); unique parent claim" in out, out
 
 
 def test_unnamed_after_release_cannot_use_dead_claim(tmp_path):
@@ -316,7 +317,8 @@ def test_later_archive_preserves_parent_evidence(tmp_path):
     g(w.r, "checkout", "-q", "lane")
     g(w.r, "merge", "--no-ff", "--no-edit", "sweep")
     rc, out, err = w.lint()
-    assert rc == 0 and f"{sha}: other task (m7-sub r1)" in out, out + err
+    displayed = g(w.r, "rev-parse", sha)[:10]
+    assert rc == 0 and f"{displayed}: other task (m7-sub r1)" in out, out + err
 
 
 def test_own_release_with_unclaimed_edit_cannot_borrow_live_claim(tmp_path):
