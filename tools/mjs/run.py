@@ -16,6 +16,7 @@ from submit_lock import submit_lock
 import verdicts
 import codesnap
 import code_entry
+import mjs_priority
 import portable_code
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -244,6 +245,9 @@ def main(argv):
     if code_refs and not code_portable:
         raise ValueError('--code-ref is for --code-portable only')
     options = rerun_failed(options)
+    # m7-mjsdefprio1: every route (run/map, portable kinds, --code-portable preparation and child) carries MML's default
+    # priority when the caller gave none; an explicit --priority, 0 included, wins (tools/mjs/mjs_priority.py)
+    options = mjs_priority.with_default(options)
     home_options = [v for v in options if mjs_option(v.partition('=')[0]) == '--home-only']
     if kind is not None and home_options:
         raise ValueError('portable kind refuses --home-only')
@@ -381,7 +385,7 @@ def code_portable_submit(rev, options, command, refs, dry_run):
 
 def code_portable_prepare(sha, opts, command, refs):
     """Submit preparation only; return JSON state for a host-side gate finisher. Never wait here."""
-    opts = portable_code.options(opts)
+    opts = portable_code.options(mjs_priority.with_default(opts))     # gate.py calls this directly (m7-mjsdefprio1)
     if codesnap.needs_home(' '.join(command)):
         raise ValueError('LOGO contains pictures; cannot prepare a portable code job')
     found = codesnap.resolve(sha, ROOT)
@@ -397,7 +401,7 @@ def code_portable_prepare(sha, opts, command, refs):
     # folder is named only when REV's copy takes it (cheap `git show`, as for requirements.txt in prep_submit)
     known = portable_code.canonical_base(base) if base and takes_base_from(sha) else None
     key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag(), base, known)
-    priority = [v for i, v in enumerate(opts) if i and opts[i - 1] == '--priority']
+    priority = [mjs_priority.value(opts) or str(mjs_priority.DEFAULT)]
     # --rerun-failed reaches the preparation job too (m7-rerunfail1): a failed preparation under the same key must rerun, or the
     # gate's resubmit would stop at the old failed preparation; a done one still comes back by its key (no new work)
     job = prep_submit(sha, refs, command, found, key, priority[:1], rerun='--rerun-failed' in opts, base=base, known=known)
@@ -482,7 +486,7 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
     # mml1-1.0 (gateasync) always reruns a failed preparation by its key; RERUN is kept for callers and changes nothing more
-    extra = ['--priority', priority[0]] if priority else []
+    extra = ['--priority', priority[0] if priority else str(mjs_priority.DEFAULT)]
     args = ['mjs', 'run', '--image', image_tag(), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)

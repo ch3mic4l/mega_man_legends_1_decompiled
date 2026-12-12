@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite
 import codesnap
+import mjs_priority
 import run as mjs_run
 import host as mjs_host
 import submit as mjs_submit
@@ -311,6 +312,7 @@ def submit_portable(rev, staged, items, *, cpus, timeout, key, rerun_failed=Fals
     args = ['mjs', 'map', *route, '-d', '-c', str(cpus), '-m', '6G',
             '-t', str(timeout), '--key', key, *rerun, '-n', 'mml-functest', '--input', str(staged), '--',
             *portable_command(staged), ':::', *items]
+    args = mjs_priority.with_default(args)      # a direct `mjs map`: MML's default priority unless set (m7-mjsdefprio1)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     for line in p.stdout.splitlines():
         print(line.split()[0] if re.match(r'^' + suite.JOB + r'\s', line) else line, flush=True)

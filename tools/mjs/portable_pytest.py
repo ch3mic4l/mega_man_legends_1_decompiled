@@ -13,6 +13,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+import mjs_priority
 import run as mjs_run
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,7 +57,7 @@ def main():
     # Retain staged input until MJS starts (and through collection). A repeated
     # revision attaches by key; the retained archive is never replaced in place.
     print('pytest-shard: rev=' + rev + ' input=' + str(bundle), flush=True)
-    return subprocess.call(['mjs', 'run', '-d', '-c', '1', '-m', '2G', '-t', '5m',
+    return subprocess.call(['mjs', 'run', '-d', '-c', '1', '-m', '2G', '-t', '5m', '--priority', str(mjs_priority.DEFAULT),
         '-n', 'mml-source-pytest', '--key', 'mml-source-pytest-' + rev,
         '--image', mjs_run.image_tag(), '--input', str(bundle),
         '--', 'bash', '-ec', WORKER], cwd=ROOT)
