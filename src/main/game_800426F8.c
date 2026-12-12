@@ -286,8 +286,8 @@ void Weapon_step_special_lunge(u8 *rec) {
  * phase 3 early. Row 0 consumes the recoil request and eases movement to zero.
  * PS1-layout: player record fields are addressed by their byte offsets. */
 void Weapon_step_normal_attack(u8 *actor) {
-    s32 phase = *(s8 *)(actor + 0x178); /* PS1-layout */
-    s32 weapon_row = *(s8 *)(actor + 0x171); /* PS1-layout */
+    s32 phase = ((PL_WORK *)actor)->f178;
+    s32 weapon_row = ((PL_WORK *)actor)->f171;
     /* PS1-layout */
     u16 held_buttons = *(u16 *)(actor + 0x11C); /* u16: as u32 or s32, 1 differing line */
     s32 animation;
@@ -328,7 +328,7 @@ void Weapon_step_normal_attack(u8 *actor) {
 case3:
         if (actor[0x100] == D_80089A86[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 1; /* PS1-layout */
-        } else if ((held_buttons & *(u16 *)(actor + 0x13A)) && (actor[0x175] & 5) == 5) { /* PS1-layout */
+        } else if ((held_buttons & ((PL_WORK *)actor)->f13A) && (actor[0x175] & 5) == 5) { /* PS1-layout */
             actor[0x174] = 0; /* PS1-layout */
             actor[0x177] = 1; /* PS1-layout */
         }
