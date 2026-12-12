@@ -301,6 +301,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subrec137 r1: src/ovl/st16/text_80100F68.c (MATCHING bodies only), docs/naming/st16.md (one new section at its end) | released |
 | lane3 | m7-subrec155 r1: src/ovl/st06/text_8010FF90.c (MATCHING bodies), docs/naming/st06.md (one new section at its end) | released |
 | lane3 | m7-subrec155fix1 r1: src/ovl/st06/text_8010FF90.c (MATCHING bodies; m7-subrec155 r1 resumed: the subreclint f3D fix), docs/naming/st06.md (the m7-subrec155 section) | released |
+| lane3 | m7-subrec126 r1: src/ovl/st10/text.c (MATCHING bodies only), docs/naming/st10.md (one new section at its end) | released |
 | farmhits | m7-subrec99 r1: m7-subrec99 r1 (mml-m7-subrec99-r1): `src/ovl/st0a/text_8010F1F0.c` (MATCHING bodies only, file-local types), `docs/naming/st0a.md` (one new section at end); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec101 r1: m7-subrec101 r1 (mml-m7-subrec101-r1), BASE 1b234eeea276bd61eb7d5f4212b68d883fa8aa14: `docs/claims.md` (own row), `src/ovl/st0d/text_80104C9C.c` (MATCHING bodies only), `docs/naming/st0d.md` (append section); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec102 r1: m7-subrec102 r1 (mml-m7-subrec102-r1), BASE ea95715d63221e6bb389e733b420cdaf7abf4f1e: `docs/claims.md` (own row), `src/ovl/st13/text_80104F90.c` (MATCHING bodies only), `docs/naming/st13.md` (append section); local test: lane tip (orchestrator) | released |
@@ -311,10 +312,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec112 r1: src/ovl/st05/text_8012AB24.c (MATCHING bodies only); docs/naming/st05.md (append m7-subrec112 r1 section) | released |
 | lane6 | m7-subrec131 r1: `docs/claims.md` (own row), `src/ovl/st06/text_80107B94.c` (MATCHING bodies only), `docs/naming/st06.md` (append section); local test: lane tip (orchestrator) | released |
 | lane6 | m7-subrec140 r1: `docs/claims.md` (own row), `src/ovl/st18/text.c` (MATCHING bodies only), `docs/naming/st18.md` (one new section at its end); local test: lane tip (orchestrator) | released |
-| lane3 | m7-subrec126 r1: m7-subrec126 r1: src/ovl/st10/text.c (MATCHING bodies only), docs/naming/st10.md (one new section at its end) | live |
-| lane3 | m7-subrec126 r1: m7-subrec126 r1: src/ovl/st10/text.c (MATCHING bodies only), docs/naming/st10.md (one new section at its end) | released |
-| lane3 | m7-subrec127 r1: src/ovl/st0c/text.c (MATCHING bodies only), docs/naming/st0c.md (one new section at its end) | released |
-| lane3 | m7-subrec127 r1 (subreclint fix): src/ovl/st0c/text.c (the three Stg_*_wait bodies back to BASE), docs/naming/st0c.md (the m7-subrec127 r1 section) | released |
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | live |
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | released |
 | farmhits | m7-subrec142 r1: src/ovl/st1a/text_80105278.c (MATCHING bodies only); docs/naming/st1a.md (append m7-subrec142 section) | released |
@@ -347,9 +344,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec121 r1: m7-subrec121 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010C8A0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `fa32e7964d`), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec130 r1: `docs/claims.md` (own row), `src/ovl/st11/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `824762920d`), `docs/naming/st11.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec117 r1: src/ovl/st08/text_801105AC.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec117 r1 section) | released |
-| lane3 | m7-subrec126 r1: m7-subrec126 r1: src/ovl/st10/text.c (MATCHING bodies only), docs/naming/st10.md (one new section at its end) | live |
-| lane3 | m7-subrec126 r1: m7-subrec126 r1: src/ovl/st10/text.c (MATCHING bodies only), docs/naming/st10.md (one new section at its end) | released |
-| lane3 | m7-subrec127 r1: src/ovl/st0c/text.c (MATCHING bodies only), docs/naming/st0c.md (one new section at its end) | released |
 
 ## Coordination point: `game_80037534.c`
 
