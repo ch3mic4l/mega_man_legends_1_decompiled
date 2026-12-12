@@ -482,23 +482,21 @@ void Stg_npc_pick_mode_by_distance(StgRec *rec) {
 
 /* Sets the byte at +0x107 of rec to 0 when on is non-zero, else to -1. */
 void Stg_set_slot2_flag(u8 *rec, u8 on) {
-    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (on) {
-        *(s8 *)(rec + 0x107) = 0; /* PS1-layout */
+        ((StgRec *)rec)->f107 = 0;
     } else {
-        *(s8 *)(rec + 0x107) = -1; /* PS1-layout */
+        ((StgRec *)rec)->f107 = -1;
     }
 }
 
 /* Sets the flag bytes at +0xFF and +0x103 of the record to 0 when on is non-zero, to -1 when it is 0. */
 void Stg_set_slot01_flags(u8 *rec, u8 on) {
-    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (on) {
-        *(s8 *)(rec + 0xFF) = 0; /* PS1-layout */
-        *(s8 *)(rec + 0x103) = 0; /* PS1-layout */
+        ((StgRec *)rec)->fFF = 0;
+        ((StgRec *)rec)->f103 = 0;
     } else {
-        *(s8 *)(rec + 0xFF) = -1; /* PS1-layout */
-        *(s8 *)(rec + 0x103) = -1; /* PS1-layout */
+        ((StgRec *)rec)->fFF = -1;
+        ((StgRec *)rec)->f103 = -1;
     }
 }
 
