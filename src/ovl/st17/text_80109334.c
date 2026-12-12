@@ -909,7 +909,7 @@ void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, St17_orbit_approach_states[obj->state])(obj);
 }
 
-/* The sub-record at 0x4E0 as St17_step_orbit_to_sound_cue / St17_step_orbit_to_exit_pause walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
+/* The sub-record at 0x4E0 as St17_step_orbit_approach_and_set_center walks it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
 typedef struct {
     u8 pad0[0x2];
     s16 f02;        /* 0x02 */
@@ -991,7 +991,7 @@ void St17_step_orbit_approach_and_set_center(StgRec *actor) {
 
 /* Steps the orbit and changes animation while the timer runs. At zero, plays sound 0x1A4 and advances state. */
 void St17_step_orbit_to_sound_cue(StgRec *obj) {
-    StgCursor *c = (StgCursor *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    StgCursorFx *c = &((St17CursorRec *)obj)->cursor;
     StgPos record;
     StgPos32 fixed_pos;
 
@@ -1015,7 +1015,7 @@ void St17_step_orbit_to_sound_cue(StgRec *obj) {
         obj->state = obj->state + 1;
         return;
     }
-    record = c->pos;
+    record = c->pos.point;
     fixed_pos.x = (u32)(s32)record.x << 0x10;
     fixed_pos.y = (u32)(s32)record.y << 0x10;
     fixed_pos.z = (u32)(s32)record.z << 0x10;
@@ -1058,7 +1058,7 @@ void St17_step_orbit_spread_and_set_center(StgRec *actor) {
 /* Moves and changes animation on the last orbit arc. The countdown
  * expiry resets animation, starts a 0x18-tick pause and advances the state. */
 void St17_step_orbit_to_exit_pause(StgRec *actor) {
-    StgCursor *cursor = (StgCursor *)((u8 *)actor + 0x4E0); /* PS1-layout */
+    StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     StgPos position;
     StgPos32 fixed_pos;
 
@@ -1080,7 +1080,7 @@ void St17_step_orbit_to_exit_pause(StgRec *actor) {
         actor->state = actor->state + 1;
         return;
     }
-    position = cursor->pos;
+    position = cursor->pos.point;
     fixed_pos.x = (u32)(s32)position.x << 0x10;
     fixed_pos.y = (u32)(s32)position.y << 0x10;
     fixed_pos.z = (u32)(s32)position.z << 0x10;

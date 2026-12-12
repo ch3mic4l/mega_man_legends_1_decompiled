@@ -99,7 +99,7 @@ written once, read-only, and re-hashed when they already exist. The job gets
 path only through it, after checking the manifest's hash against its name and
 the object's hash against its address. The rule is unchanged: a file missing
 on the submitting host is left out and the job fails as a local run would.
-No other `.team/` file, game data or asm is published. Entries are never
+No other `.team/` file (but the task briefs gate jobs stage: "Gate jobs"), game data or asm is published. Entries are never
 deleted; a changed verdict file gets a new object.
 
 ## Servbot snapshot
@@ -186,6 +186,15 @@ verdict line `gate.py --verdict PATH` and one `tools/checksummary.py record ... 
 is finished. `-t` is honest per kind (jobs are killed at `-t`; MJS starts a `-c <= 4` job with `-t` of 15 minutes or less ahead
 of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
 `--dry-run` prints the command and the check list and submits and publishes nothing.
+
+Briefs (m7-retrotool29, retro 2026-12-09 #3): a job clone cannot read a host path, so an `--also` check's `--brief PATH` (e.g.
+`--also "tools/protectlint.py --range BASE..REV --brief /home/chris/MML1/.team/<task>-task.md"`) with an absolute or `~/` PATH is
+staged write-once and content-addressed in the verdict store (`/mjs/data/mml-verdicts/briefs/<sha256>.md`, "Reviewer verdict
+files") and the argument is rewritten to that copy (`gate: brief: PATH -> COPY` at submit); the job re-hashes the copy before
+the check runs. The check keeps the command as typed as its name (checksummary records). A brief that cannot be staged (missing,
+unreadable, the store not writable), or a copy missing or changed in the job, fails that check with a `gate: brief not staged:`
+line; never a silent skip. A relative `--brief` (a file inside the clone) is left as it is. `--dry-run` shows the copy's path and
+writes nothing.
 
 `--priority N` passes MJS's priority to the job(s); `--route home` keeps a tip or final gate in one home job. A tip or final
 gate whose revision has a code-only snapshot runs as two jobs ("Gate routing").

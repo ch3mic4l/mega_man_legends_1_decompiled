@@ -668,31 +668,27 @@ void Stg_npc_pick_mode_by_distance(u8 *record_bytes) {
     }
 }
 
-/* Writes the byte at +0x107 of record_bytes: 0 when enabled is nonzero, else -1. */
+/* Writes the slot flag byte f107 of the StgRec at record_bytes (its callers in this file pass a StgRec): 0 when enabled is nonzero, else -1. */
 void Stg_set_slot2_flag(u8 *record_bytes, u8 enabled) {
-    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
+    StgRec *r = (StgRec *)record_bytes;
+
     if (enabled) {
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0x107) = 0;
+        r->f107 = 0;
     } else {
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0x107) = -1;
+        r->f107 = -1;
     }
 }
 
-/* Writes the bytes at +0xFF and +0x103 of record_bytes: 0 when enabled is nonzero, else -1. */
+/* Writes the slot flag bytes fFF and f103 of the StgRec at record_bytes (its callers in this file pass a StgRec): 0 when enabled is nonzero, else -1. */
 void Stg_set_slot01_flags(u8 *record_bytes, u8 enabled) {
-    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
+    StgRec *r = (StgRec *)record_bytes;
+
     if (enabled) {
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0xFF) = 0;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0x103) = 0;
+        r->fFF = 0;
+        r->f103 = 0;
     } else {
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0xFF) = -1;
-        /* PS1-layout: record views use the explicit byte offsets below. */
-        *(s8 *)(record_bytes + 0x103) = -1;
+        r->fFF = -1;
+        r->f103 = -1;
     }
 }
 
@@ -905,9 +901,9 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
         func_80030150(((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->fix.values, ((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->pos.values);
     }
     if ((actor->f00 & 1) && (work->flags & 8)) {
-        work->pos = *(St05P8 *)((u8 *)actor + 0x180); /* PS1-layout */
+        work->pos = *(St05P8 *)&actor->f180[0];
         work->pos.b += 0x38;
-        func_800341BC((u8 *)&work->pos, 0x100, 0, 0x8000, ((u8 *)actor)[1] /* PS1-layout: byte f01 */, (u8 *)work + 0x14 /* PS1-layout */, work->f8 | 0x4880000, 0x800000, 0);
+        func_800341BC((u8 *)&work->pos, 0x100, 0, 0x8000, actor->f01, (u8 *)work + 0x14 /* PS1-layout */, work->f8 | 0x4880000, 0x800000, 0);
     }
     work->f14 = 0;
 }
@@ -1002,6 +998,6 @@ void St05_init_near_object_with_companion(StgRec *obj) {
         PS1_P(StgRec, sub->companion)->f20 = ((u32)(s32)obj->f180[0].vy - 0x180u) << 16;
         PS1_P(StgRec, sub->companion)->f24 = (u32)obj->f180[0].vz << 16;
         func_80030150(((StgMotionArr *)PS1_P(StgRec, sub->companion))->fix.values, ((StgMotionArr *)PS1_P(StgRec, sub->companion))->pos.values);
-        *(St05P8 *)((u8 *)PS1_P(StgRec, sub->companion) + 0x54) = *(St05P8 *)((u8 *)obj + 0x54); /* PS1-layout */
+        ((StgMove *)PS1_P(StgRec, sub->companion))->rot = ((StgMove *)obj)->rot;
     }
 }
