@@ -724,3 +724,13 @@ warnings unchanged); existing link views in `Stg_obj_links_update` and
 passed to `func_800341BC` and `Chase_init`. No shared header or other st1d file
 changes. The survey reaches the end of the file; all remaining groups are kept
 under the brief's exclusions or reader rule.
+
+### m7-subrec206 r1
+
+Second pass over `src/ovl/st1d/text_8010F180.c` (54 -> 41 `PS1-layout` lines; 14 raw accesses typed across 3 MATCHING functions, reusing existing shared types on `mml1-1.0`; no new type, field, or header edit):
+
+- `Stg_actor_knockback_step_alt`: typed `ext` (`StgTail348B *`, +0x348) and `ctl` (`StgHitC4 *`, +0xC4) locals and replaced `*(s32 *)ctl = func_8004B414((u8 *)rec)` with `ctl->f0 = func_8004B414((u8 *)rec)` (`StgHitC4.f0`, existing `s32` at +0xC4; baseline MJS `261211-150647-e957c6` shows `sw` at +0xC4 via `$s1`).
+- `Stg_sprite_drop_init`: replaced seven raw `u16` accesses at `+0x90`, `+0x92`, `+0x94`, `+0x98` (two stores + one `lhu` read passed to `func_800341BC`), and `+0x9A` with existing `((StgTail90 *)rec)->f90/f92/f94/f98/f9A` (`include/ovl/st1d_decls.h`; baseline MJS `261211-150647-e957c6` shows `sh` at 144/146/148/152/154(s0) and `lhu a1,152(s0)`).
+- `Stg_enemy_shot_init`: replaced six raw `u16` stores at `+0x90`, `+0x92`, `+0x94`, `+0x98` (two stores), and `+0x9A` with existing `((StgTail90 *)rec)->f90/f92/f94/f98/f9A` (baseline MJS `261211-150647-e957c6` shows `sh` at 144/146/148/152/154(s0)).
+
+Kept raw (41 `PS1-layout` lines): base casts `ext`/`ctl` in `Stg_actor_knockback_step_alt` (2); mixed-signed colour channels `+0x64..+0x66` in `Stg_actor_knockback_step_alt` (10, `lbu` + `lb`) and `Stg_actor_reaction_step_alt` (12, `lbu` + `lb`; both functions are non-leaf with `$s0` base, so a new file-local view fails `subreclint` [M33] as unproven, as `m7-subrec74` measured); `Stg_actor_reaction_begin_alt` FAKEMATCH body (6, untouched, alongside FAKEMATCH `Subcity_step_actor_choose_turn` and frozen `D_800B51C4` line); comment-only tags in `Stg_actor_reaction_turn_hold_tint_alt` (1, stores only) and `Subcity_start_actor_anim_02` (1, stores only + unsigned `+0xAC` vs signed `anim_id`); owner extents `(u8 *)rec + 0xBC` in `Stg_sprite_drop_init` (1) and `Stg_sprite_drop_step` (1) and `(u8 *)rec + 0x9C` in `Stg_enemy_shot_fly_aimed`, `Stg_enemy_shot_fly_kind1`, `Stg_enemy_shot_fly_kind2` (3); `*(u32 *)((u8 *)rec + 0xBC)` in `Stg_sprite_drop_step` (1, single reader + overlaps `s16 fBC`/`fBE`); `*(u16 *)((u8 *)rec + 0x1E/0x22/0x26)` in `Stg_enemy_shot_init` (3, single reader + upper halves of `StgMove.fix`).
