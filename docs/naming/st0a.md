@@ -681,3 +681,13 @@ the sites go through shared views whose width and sign match each access.
 - `St0a_set_woods_actor_anim_19_wait_scene_5` and `St0a_set_woods_actor_anim_9_move_on_scene_5`: the owner byte 9 as `StgOwnerRec.f9` (u8, lbu, shared `st0a_decls.h`). Owner byte 6 in `St0a_set_woods_actor_anim_10_wait_scene_4` is `StgOwnerRec` padding and stays raw.
 - Kept: the three FAKEMATCH bodies, the codegen-as-original packet math, the owner extents passed to `Chase_init`,
   `func_80031F84` and the handler tail, the existing typed-view base casts and the explanatory comments.
+
+### m7-subrec193 r1
+
+File-local `St0aFadeFx` preserves the 0x48-byte effect extent without
+changing shared records. Its `s32 f18` (+0x18) and `u16 f24` (+0x24) are
+both read by `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`:
+`lw`/`sw` and `lhu`/`sh`, respectively (survey MJS 261211-115308-3b7d00).
+The shared StgFx signed halfword does not describe these unsigned reads.
+Both linked comparisons MATCH in MJS 261211-152612-b97952. Other bytes
+remain padding; no existing symbol is renamed.
