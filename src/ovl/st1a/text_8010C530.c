@@ -730,7 +730,7 @@ void Stg_actor_init(StgRec *actor) {
     StgHitLanes cleared = {0, 0, 0};
     u32 type_flags;
     u8 *descriptor;
-    s32 life;
+    u32 life;
     StgScale *scale = (StgScale *)((u8 *)actor + 0x158); /* PS1-layout: four scale and colour lanes */
 
     scale->x = 0x200;
@@ -750,7 +750,7 @@ void Stg_actor_init(StgRec *actor) {
     Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
     actor->f78 = PS1_A(St1a_actor_ground_probe_vector);
     descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
-    life = descriptor[8];
+    life = descriptor[8]; /* PS1-layout: the type record's life byte */
     actor->f74 = 0;
     actor->fB0 = life << 4;
     actor->f6E = life << 4;
@@ -760,7 +760,7 @@ void Stg_actor_init(StgRec *actor) {
     view->hit = cleared;
     view->heading = cleared;
     descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
-    type_flags = descriptor[0xB] | 0x01000000;
+    type_flags = descriptor[0xB] | 0x01000000; /* PS1-layout: the type record's flag byte */
     actor->f37C = 0x100;
     actor->f37E = 0x40;
     STG_SET_HALF_PAIR_WORD(actor->f378, actor->f37A, type_flags);
