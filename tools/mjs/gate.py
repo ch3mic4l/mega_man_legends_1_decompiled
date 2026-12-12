@@ -48,7 +48,10 @@ finished. Exit 0 on a submit, 2 on a usage error or a failed submit (the plan th
 """
 import argparse
 import ast
+from contextlib import redirect_stdout
+import fcntl
 import hashlib
+import io
 import re
 import shlex
 import subprocess
@@ -595,10 +598,88 @@ def publish_tips(tips):
     return kept
 
 
+def submit_saved(path, defer=False, refresh_prep=False):
+    """Resume a durable plan under one host lock. Keys cover a crash after submit but before save.
+
+    DEFER submits the home half and code prep without waiting; --finish later waits on that exact prep.
+    Only a fresh submit refreshes a failed prep (--rerun-failed); a completed plan is always a no-op.
+    """
+    import gateplan
+    import run as runner
+    path = Path(path)
+    with path.with_suffix('.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        rec = gateplan.load(path)
+        for h in rec['halves']:
+            if h.get('job'):
+                continue
+            argv_run = h['submit_argv']
+            try:
+                if h['half'] == 'code' and (defer or h.get('preparation')):
+                    if not h.get('preparation') or refresh_prep:
+                        sep = argv_run.index('--')
+                        opts = argv_run[4:sep]
+                        refs = []
+                        opts.remove('--code-portable')
+                        while '--code-ref' in opts:
+                            i = opts.index('--code-ref')
+                            refs.append(opts[i + 1])
+                            del opts[i:i + 2]
+                        h['preparation'] = runner.code_portable_prepare(rec['rev'], opts, argv_run[sep + 1:], refs)
+                        gateplan.save(rec, path)
+                    if not h['preparation']:
+                        return 2
+                    if defer:
+                        print(f"gate: preparation {h['preparation']['job']} ({h['half']} half)")
+                        continue
+                    out = io.StringIO()
+                    with redirect_stdout(out):
+                        rc = runner.code_portable_finish(h['preparation'])
+                    stdout = out.getvalue()
+                else:
+                    r = subprocess.run(argv_run, cwd=ROOT, stdin=subprocess.DEVNULL, text=True, stdout=subprocess.PIPE)
+                    rc, stdout = r.returncode, r.stdout or ''
+            except (OSError, ValueError, subprocess.SubprocessError) as e:
+                print(f'MJS GAP: gate submission incomplete: {e}', file=sys.stderr)
+                return 2
+            sys.stdout.write(stdout)
+            job = stdout.strip().splitlines()[-1:] if rc == 0 else []
+            if not job or not re.fullmatch(r'[A-Za-z0-9][\w.-]*', job[0]):
+                print(f'MJS GAP: gate submit failed (run.py exit {rc}); the plan stays incomplete: {path}', file=sys.stderr)
+                return 2
+            h['job'] = job[0]
+            gateplan.save(rec, path)
+            print(f"gate: job {h['job']} ({rec['kind']}, {h['half']} half, {rec['rev'][:10]}, {len(h['checks'])} checks)")
+        rec['complete'] = all(h.get('job') for h in rec['halves'])
+        gateplan.save(rec, path)
+    show_resume(rec, path)
+    return 0
+
+
+def show_resume(rec, path):
+    task = rec['task'] if rec['task'].startswith('mml-') else 'mml-' + rec['task']
+    if not rec['complete']:
+        print(f'gate: wait: servbot job launch --kind local --task {task} -- timeout 7200 '
+              f'{PY} tools/mjs/gate.py --finish {shlex.quote(str(path))}')
+    elif rec['kind'] == 'commit':
+        print('gate: keep working; collect it before the tip gate (tools/commitgate.py --collect-only)')
+    else:
+        ids = ' '.join(h['job'] for h in rec['halves'])
+        print(f'gate: wait: servbot job launch --kind local --task {task} -- python3 {WAKE} {ids}')
+    print(f'gate: verdict: {PY} tools/mjs/gate.py --verdict {shlex.quote(str(path))}')
+    for h in rec['halves']:
+        if h.get('job'):
+            for name in h['checks']:
+                print(f"gate: record: {PY} tools/checksummary.py record --task {task} --check {shlex.quote(name)} "
+                      f"--mjs-job {h['job']} --rev {rec['rev']}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--verdict", metavar="PLAN", help="print the combined verdict of the plan file a submit printed (`gate: plan PATH`) "
                     "and exit (0 PASS, 1 FAIL, 2 no verdict)")
+    ap.add_argument('--finish', metavar='PLAN', help='wait for saved preparation and submit missing children; completed plans are no-ops')
+    ap.add_argument('--no-wait', action='store_true', help='submit prep without waiting and print a resumable --finish waiter')
     ap.add_argument("--task", help="the queue task id (mml-m7-NAME-rN)")
     ap.add_argument("--kind", choices=sorted(SIZES))
     ap.add_argument("--route", choices=("auto", "home"), default="auto",
@@ -611,6 +692,12 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.verdict:
         return verdict(a.verdict)
+    if a.finish:
+        try:
+            return submit_saved(a.finish)
+        except (OSError, ValueError, KeyError) as e:
+            print(f'MJS GAP: cannot finish gate plan {a.finish}: {e}', file=sys.stderr)
+            return 2
     if not a.task or not a.kind:
         ap.error("--task and --kind are required (or --verdict PLAN)")
     task = slug(a.task)
@@ -643,33 +730,17 @@ def main(argv=None):
                 print(f"gate: check {name} [{half}]")
         return 0
     # the plan is written before the first submit and after each one: a submit that fails leaves it incomplete (never a PASS)
-    path = gateplan.save(rec, gateplan.path_for(rec, ROOT))
+    path = gateplan.path_for(rec, ROOT)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Preserve progress on resubmission. The same lock also serialises simultaneous --finish callers.
+    with path.with_suffix('.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not path.exists():
+            for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
+                h['submit_argv'] = argv_run
+            gateplan.save(rec, path)
     print(f"gate: plan {path}")
-    for i, (half, part, argv_run) in enumerate(argvs):
-        r = subprocess.run(argv_run, cwd=ROOT, stdin=subprocess.DEVNULL, text=True, stdout=subprocess.PIPE)
-        sys.stdout.write(r.stdout or "")
-        job = (r.stdout or "").strip().splitlines()[-1:] if r.returncode == 0 else []
-        if r.returncode != 0 or not job or not re.fullmatch(r"[A-Za-z0-9][\w.-]*", job[0]):
-            done = [h["job"] for h in rec["halves"] if h.get("job")]
-            print(f"gate: submit failed (run.py exit {r.returncode}); the plan stays incomplete (no verdict)"
-                  + (f"; already submitted: {' '.join(done)}" if done else ""), file=sys.stderr)
-            return 2
-        rec["halves"][i]["job"] = job[0]
-        gateplan.save(rec, path)
-        print(f"gate: job {job[0]} ({a.kind}, {half} half, {sha[:10]}, {len(part)} checks)")
-    rec["complete"] = True
-    gateplan.save(rec, path)
-    ids = " ".join(h["job"] for h in rec["halves"])
-    if a.kind == "commit":
-        print("gate: keep working; collect it before the tip gate (tools/commitgate.py --collect-only)")
-    else:
-        print(f"gate: wait: servbot job launch --kind local --task {a.task} -- python3 {WAKE} {ids}")
-    print(f"gate: verdict: {PY} tools/mjs/gate.py --verdict {path}  (PASS only when every half of the plan passed)")
-    for h, (_half, part, _argv) in zip(rec["halves"], argvs):
-        for name, _cmd in part:
-            print(f"gate: record: {PY} tools/checksummary.py record --task {a.task} --check {shlex.quote(name)} "
-                  f"--mjs-job {h['job']} --rev {sha}")
-    return 0
+    return submit_saved(path, defer=a.no_wait, refresh_prep=True)
 
 
 if __name__ == "__main__":

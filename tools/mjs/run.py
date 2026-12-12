@@ -353,6 +353,15 @@ def code_portable_submit(rev, options, command, refs, dry_run):
               + (f' and {len(refs)} tip(s)' if refs else '')
               + ', submodule archives, native tool closure) + verified snapshot; --portable; no /mjs path in the job')
         return 0
+    pending = code_portable_prepare(sha, opts, command, refs)
+    return code_portable_finish(pending) if pending else 2
+
+
+def code_portable_prepare(sha, opts, command, refs):
+    """Submit preparation only; return JSON state for a host-side gate finisher. Never wait here."""
+    opts = portable_code.options(opts)
+    if codesnap.needs_home(' '.join(command)):
+        raise ValueError('LOGO contains pictures; cannot prepare a portable code job')
     found = codesnap.resolve(sha, ROOT)
     if found is None:
         raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
@@ -362,12 +371,20 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     priority = [v for i, v in enumerate(opts) if i and opts[i - 1] == '--priority']
     job = prep_submit(sha, refs, command, found, key, priority[:1])
     if job is None:
-        return 2
+        return None
+    return dict(sha=sha, opts=opts, command=list(command), refs=list(refs), folder=str(folder),
+                kind=kind_of, key=key, job=job)
+
+
+def code_portable_finish(pending):
+    """Wait once for the saved prep, collect its outputs and submit its keyed child (host client only)."""
+    sha, opts, command, refs = (pending[n] for n in ('sha', 'opts', 'command', 'refs'))
+    folder, kind_of, key, job = Path(pending['folder']), pending['kind'], pending['key'], pending['job']
     waited = subprocess.run(['mjs', 'wait', job, '--timeout', str(PREP_WAIT)], cwd=ROOT, stdout=sys.stderr).returncode
     if waited != 0:
         state = 'is still active after the wait' if waited == 124 else 'failed'
         print(f'MJS GAP: portable code preparation job {job} (key {key}) {state} (mjs wait exit {waited}); nothing '
-              f'submitted: read `mjs logs {job}`; the same submission again reuses that job by its key', file=sys.stderr)
+              f'submitted: read `mjs logs {job}`; resubmit the gate to retry a failed prep by its key', file=sys.stderr)
         return 2
     try:
         staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
@@ -406,7 +423,7 @@ def prep_submit(sha, refs, command, found, key, priority=()):
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
     extra = ['--priority', priority[0]] if priority else []
     args = ['mjs', 'run', '--image', image_tag(), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
-            '--key', key, '--', *entry]
+            '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
     lines = (result.stdout or '').strip().splitlines()

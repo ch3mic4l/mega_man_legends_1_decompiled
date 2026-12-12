@@ -157,6 +157,19 @@ For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these l
 
 ## Gate jobs
 
+For a tip or final gate use `--no-wait`: the home half and code preparation submit immediately, without waiting for preparation.
+Park the task on the printed `servbot job launch ... timeout 7200 .venv/bin/python tools/mjs/gate.py --finish PLAN` waiter.
+It waits for preparation and submits the portable child; exit 0 means submitted, exit 2 reports an `MJS GAP:` and leaves the
+plan incomplete. On resumption, park on the printed `mjswake.py` waiter for the gate's jobs and collect `--verdict PLAN`.
+The plan saves preparation identity, submit arguments and each returned job ID. A file lock serializes finishers; a completed
+plan's `--finish` is a no-op. MJS keys also prevent duplicate children after an interrupted submit. Without `--no-wait` the
+existing blocking submission remains available. `--verdict PLAN` retains the same checks and never passes an incomplete plan.
+
+Code-portable preparation submits use `mjs run --key KEY --rerun-failed`: retrying a gate requeues failed, cancelled or lost
+preparation, while DONE and active preparation jobs are reused. A failed `--finish` may be retried by resubmitting the gate
+with the same arguments, then parking on its new printed finisher. Actual check jobs retain their failed result under their
+key; repairing code produces a new revision/key. Preparation retry does not replace red check evidence.
+
 `.venv/bin/python tools/mjs/gate.py --task ID --kind commit|tip|final [--base BASE] [--rev REV] [--also CMD]... [--dry-run]`
 (m7-slmjs1; session review 2026-12-07 item 1d: 1,845 hand-built `run.py` lines, 109 jobs dead within 60 s) submits the committed
 REV (default HEAD) through `run.py REV --home-only -d` (a tip or final gate with a code-only snapshot: two jobs, "Gate routing") with the key `mml-<task>-gate-<kind>-<sha12>-<plan12>` (`<plan12>`: a digest of the job script, so a changed BASE,

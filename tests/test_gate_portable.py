@@ -292,7 +292,8 @@ def test_submit_issues_the_preparation_job_before_the_code_job(tmp_path, monkeyp
     # 1: the preparation job, on the code-only route (REV's checkout in the image, no disc), keyed, sized, never --portable
     assert prep[:4] == ["mjs", "run", "--image", runner.image_tag()]
     head, entry = prep[:prep.index("--")], prep[prep.index("--") + 1:]
-    assert head[4:] == ["-d", "-c", "2", "-m", "4G", "-t", "30m", "-n", "mml-codeprep-" + R[:12], "--key", seen["key"]]
+    assert head[4:] == ["-d", "-c", "2", "-m", "4G", "-t", "30m", "-n", "mml-codeprep-" + R[:12], "--key", seen["key"],
+                        "--rerun-failed"]
     assert "--portable" not in head and "--home-only" not in head and "--input" not in head
     assert entry[:2] == ["python3", "-c"] and "tools/mjs/code_entry.py" in entry[2]
     assert entry[3:6] == [R, str(snap), "d" * 64]
@@ -329,7 +330,7 @@ def test_failed_or_unfinished_preparation_is_an_mjs_gap_and_submits_nothing(tmp_
     assert not any("--portable" in c for c in calls) and len(calls) == 2
     err = capsys.readouterr().err.splitlines()
     assert f"MJS GAP: portable code preparation job 261210-000000-prep00 (key {key}) {state} (mjs wait exit {wait_rc}); " \
-           "nothing submitted: read `mjs logs 261210-000000-prep00`; the same submission again reuses that job by its key" in err
+           "nothing submitted: read `mjs logs 261210-000000-prep00`; resubmit the gate to retry a failed prep by its key" in err
 
 
 def break_record(base, key, staged, tools, how):
