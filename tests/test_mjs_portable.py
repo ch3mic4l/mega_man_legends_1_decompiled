@@ -222,7 +222,7 @@ JOB = '261212-004232-f7f5b6'
 
 
 @pytest.mark.parametrize('mode', ['stderr', 'bare', 'missing', 'fast', 'attached', 'source', 'prep'])
-def test_submit_timeout(tmp_path, monkeypatch, capsys, mode):
+def test_submit_timeout(tmp_path, monkeypatch, capfd, mode):
     """Exercise run.py against a real child and pipes, including TimeoutExpired's partial bytes."""
     fake = tmp_path / 'mjs'
     fake.write_text(f"""#!/bin/sh
@@ -274,7 +274,7 @@ exec /bin/sleep 10
         if mode == 'attached':
             args.remove('-d')
     rc = runner.main(args)
-    out, err = capsys.readouterr()
+    out, err = capfd.readouterr()
     calls = (tmp_path / 'calls').read_text()
     assert calls.count('--key synthetic-key') == 1
     if mode == 'missing':

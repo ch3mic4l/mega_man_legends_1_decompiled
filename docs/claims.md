@@ -388,6 +388,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-mjssubmitid1 r1: tools/mjs/run.py (portable submit timeout handling only), tests/test_mjs_portable.py, docs/mjs.md (Submit timeout only), docs/claims.md (own row) | live |
 | decomp | m7-mjssubmitid1 r1: tools/mjs/run.py (portable submit timeout handling only), tests/test_mjs_portable.py, docs/mjs.md (Submit timeout only), docs/claims.md (own row) | released |
 | decomp | m7-mjssubmitid1 r1: tools/mjs/run.py (portable submit timeout handling only), tests/test_mjs_portable.py, docs/mjs.md (Submit timeout only), docs/claims.md (own row) | live |
+| decomp | m7-mjssubmitid1 r1: tools/mjs/run.py (portable submit timeout handling only), tests/test_mjs_portable.py, docs/mjs.md (Submit timeout only), docs/claims.md (own row) | released |
 
 ## Coordination point: `game_80037534.c`
 
