@@ -354,6 +354,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec129 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (MATCHING bodies only), `docs/naming/st19.md` (append section); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec189 r1: src/ovl/st03/text_8010DE18.c (MATCHING bodies only); docs/naming/st03.md (append m7-subrec189 section only) | released |
 | decomp | m7-subrec197 r1: src/ovl/st1d/text_80105FB0.c (MATCHING bodies only); docs/naming/st1d.md (append m7-subrec197 r1 section only) | released |
+| decomp | m7-subrec197 r1: src/ovl/st1d/text_80105FB0.c (MATCHING bodies only); docs/naming/st1d.md (append m7-subrec197 r1 section only) | live |
 | decomp | m7-subrec202 r1: m7-subrec202 r1: src/ovl/st1d/text_8010A570.c (MATCHING bodies only); docs/naming/st1d.md (append m7-subrec202 r1 section only) | released |
 | swfix | m7-subrec121 r1: m7-subrec121 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010C8A0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `fa32e7964d`), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec124 r1: `docs/claims.md` (own row), `src/ovl/st1a/text_80107D68.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `f0cfb3e7bf`), `docs/naming/st1a.md` (one new section at its end); local test: lane tip (orchestrator) | released |

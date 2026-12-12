@@ -756,3 +756,18 @@ survey MJS 261211-123042-b237c0 shows `lw` at object +0x2688 for run and
 +0x28F4/+0x29AC for step. Both original expressions are `u32` accesses.
 Owner extents, FAKEMATCH bodies, signed colour reloads, protected codegen
 lines and shared-header carries remain unchanged.
+
+### m7-subrec202 r1: existing linked-part counter view
+
+`Stg_step_linked_part_damage` reuses its existing `St1dFx308.f42` (`u16`,
+view +0x42, owner +0x34A) for the nonzero countdown test and decrement.
+Baseline built-object survey MJS `261211-123526-641eec` shows `lhu` at object
++0x9EC and `sh` at +0x9FC, both at owner displacement 842 (0x34A).
+The same handler already reads and updates this field as the hit accumulator.
+No new field, type or name is introduced. Signed interpretations remain raw;
+the existing effect view continues to supply multiple distinct field accesses.
+Owner extents, shared descriptors, protected NEEDED lines, signed channel
+reloads and every FAKEMATCH/FUNCTIONAL body remain unchanged. The resumed
+survey begins with the final three hop handlers (already typed, or protected),
+then revisits the earlier carried groups; no further new two-reader field is
+asserted by this bounded pass.
