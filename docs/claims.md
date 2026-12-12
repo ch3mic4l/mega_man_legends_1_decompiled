@@ -366,6 +366,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-subrec192 r1: `src/ovl/shl_04/text.c` (MATCHING bodies only), `docs/naming/shl_04.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec117 r1: src/ovl/st08/text_801105AC.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec117 r1 section) | released |
 | lane6 | m7-homeshrink1 r1: tools/mjs/gate.py, tools/mjs/gateplan.py, tools/mjs/tip_test.py, tools/pc/untested_functional.py, tests/test_mjs_gate.py, tests/test_gatecode.py, tests/test_tipsplit.py, tests/test_untested_functional.py, docs/mjs.md, docs/lane-rules.md, docs/commands/mjs.md, docs/commands/lints.md, docs/commands/pc.md: final gate suites on the split route, hygiene in the code half, parked suite recipe (local test: lane tip (orchestrator)) | released |
+| lane6 | m7-rerunfail1 r1: m7-rerunfail1 r1 (mml-m7-rerunfail1-r1, 2026-12-11, BASE `4be5c8cc36`): `docs/claims.md` (own row), `tools/mjs/run.py` (--rerun-failed option), `tools/mjs/gate.py` (--rerun-failed), `tools/mjs/portable_code.py` (options() only), `tools/mjs/portable.py` (options() only), `tests/test_mjs_wire.py`, `tests/test_gate_portable.py`, `tests/test_mjs_gate.py`, `tests/test_mjs_rerunfail.py` (new), `docs/commands.md` and `docs/commands/mjs.md` (gate.py/run.py rows), `docs/mjs.md` (one paragraph), `docs/lane-rules.md` (one line: failed gate job resubmit) | live |
 
 ## Coordination point: `game_80037534.c`
 
