@@ -233,18 +233,18 @@ def worktree_state():
     return head, dirty
 
 
-def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=None):
+def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=None, priority=None, submit_only=False):
     """STATE: (HEAD, dirty) of the worktree (default worktree_state()); the split route when route() allows it, else the
     one home job (launch_single, unchanged). RESOLVE, ENTRY: as route()."""
     head, dirty = state or worktree_state()
     found, why = route(rev, head, dirty, resolve, entry)
     if found is None:
         print(why, flush=True)
-        return launch_single(rev, targets, wait, attempt)
-    return launch_split(rev, targets, wait, attempt, found)
+        return launch_single(rev, targets, wait, attempt, priority, submit_only)
+    return launch_split(rev, targets, wait, attempt, found, priority=priority, submit_only=submit_only)
 
 
-def launch_split(rev, targets, wait, attempt, found, functest=None):
+def launch_split(rev, targets, wait, attempt, found, functest=None, priority=None, submit_only=False):
     """FUNCTEST(target) -> (exit, line): the host function batches (default host_functest)."""
     rec, argvs, why = plan(rev, targets, attempt, found)
     print(why, flush=True)
@@ -252,6 +252,8 @@ def launch_split(rev, targets, wait, attempt, found, functest=None):
     print(f'mjstest: {rev} plan {path}', flush=True)
     jobs = []
     for h, _checks, argv in argvs:
+        if priority is not None:
+            argv[3:3] = ["--priority", str(priority)]
         k = argv[argv.index('--key') + 1]
         # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
         p = mjs_submit.submit(argv, k, cwd=ROOT)
@@ -272,6 +274,8 @@ def launch_split(rev, targets, wait, attempt, found, functest=None):
             gateplan.save(rec, path)
     rec['complete'] = True
     gateplan.save(rec, path)
+    if submit_only:
+        return 0
     for job in jobs:
         try:
             subprocess.run(['mjs', 'wait', job, '--timeout', str(wait)], timeout=wait + 30, check=False)
@@ -282,7 +286,7 @@ def launch_split(rev, targets, wait, attempt, found, functest=None):
     return plan_verdict(rev, path)
 
 
-def launch_single(rev, targets, wait=15000, attempt=0):
+def launch_single(rev, targets, wait=15000, attempt=0, priority=None, submit_only=False):
     # The build/runtime job reads the disc. Make's function tests select the
     # explicit in-job backend; this job never submits scheduler children.
     command = '; '.join('nice make ' + t for t in targets)
@@ -290,6 +294,8 @@ def launch_single(rev, targets, wait=15000, attempt=0):
             '--game-data', '-d', '-c', '8', '-m', '12G', '-t', '14400',
             '-n', 'mml-tip', '--key', key(rev, targets, attempt),
             '--', 'bash', '-ec', command]
+    if priority is not None:
+        args[3:3] = ["--priority", str(priority)]
     # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
     p = mjs_submit.submit(args, key(rev, targets, attempt), cwd=ROOT)
     print(p.stdout, end='', flush=True)
@@ -298,6 +304,8 @@ def launch_single(rev, targets, wait=15000, attempt=0):
         raise ValueError('submission failed or no unique MJS ID; relaunch safely with identical arguments')
     job = ids[0]
     print(f'mjstest: {rev} job {job}', flush=True)
+    if submit_only:
+        return 0
     try:
         subprocess.run(['mjs', 'wait', job, '--timeout', str(wait)], timeout=wait + 30, check=False)
     except subprocess.TimeoutExpired:
@@ -317,6 +325,8 @@ def main(argv=None):
     ap.add_argument('--out-file')
     ap.add_argument('--attempt', type=int, default=0, help='explicit infrastructure retry number (default 0)')
     ap.add_argument('--wait', type=int, default=15000)
+    ap.add_argument("--priority", type=int)
+    ap.add_argument("--submit-only", action="store_true", help="return after recording the jobs, use check for verdict")
     a = ap.parse_args(argv)
     try:
         targets = steps(a.steps)
@@ -325,7 +335,8 @@ def main(argv=None):
             raise ValueError('--attempt must be nonnegative')
         if a.wait < 1:
             raise ValueError('--wait must be positive')
-        return check(rev, targets, a.out_file, a.attempt) if a.mode == 'check' else launch(rev, targets, a.wait, a.attempt)
+        return check(rev, targets, a.out_file, a.attempt) if a.mode == 'check' else launch(rev, targets, a.wait, a.attempt,
+                                                                                       priority=a.priority, submit_only=a.submit_only)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f'mjstest: NO VERDICT: {error}', flush=True)
         return 2

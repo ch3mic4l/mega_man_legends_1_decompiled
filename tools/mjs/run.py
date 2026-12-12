@@ -190,6 +190,18 @@ def servbot_snapshot(store=None):
     return env + ['-e', f'MML_SERVBOT_CAPTURED={captured}']
 
 
+def snapshot_options(sha):
+    """Both snapshot forms carry expected objects. Allow the initial code
+    gate to bootstrap before the home publisher has supplied a compiler pin."""
+    opts = ['--game-data']
+    if game_data.STORE.is_dir():
+        paths = game_data.inputs(game_data.recipe(sha))
+        if paths:
+            tools = paths[2]
+            opts += ['--input', str(tools), '-e', 'MML_TOOLS_BIN=' + tools.name]
+    return opts
+
+
 def game_options(sha):
     """The pinned image, bin and submodule mirrors supply tools. Only the entry and
     verified data need explicit inputs. MJS owns pinning and upload deduplication."""
@@ -322,7 +334,7 @@ def main(argv):
                              '--game-data job first')
         folder, digest, kind_of = found
         print(f'mjs-submit: code-only {kind_of} snapshot {folder}', file=sys.stderr)
-        options.append("--game-data")
+        options += snapshot_options(sha)
         entry = code_entry.bootstrap(sha, folder, digest, command)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
@@ -438,7 +450,7 @@ def prep_submit(sha, refs, command, found, key, priority=()):
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
     extra = ['--priority', priority[0]] if priority else []
-    args = ['mjs', 'run', '--image', image_tag(), "--game-data", '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
+    args = ['mjs', 'run', '--image', image_tag(), *snapshot_options(sha), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)

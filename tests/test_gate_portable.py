@@ -52,6 +52,7 @@ def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, 
 def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
     """run.py's host side with MJS faked: `mjs run` returns one job per --key (as MJS does), `mjs wait` WAIT_RC. Staging,
     the closure and check_layout fail the test if the host calls them. Returns (calls, snapshot folder)."""
+    monkeypatch.setattr(runner.game_data, "STORE", tmp_path / "cold")
     snap = tmp_path / "snapshots" / SPLIT
     snap.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("MML_CODEPREP_DIR", str(tmp_path / "prep-base"))

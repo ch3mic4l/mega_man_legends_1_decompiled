@@ -325,6 +325,7 @@ def test_links_are_refused_in_inputs_and_outputs(tmp_path):
 
 
 def test_code_only_submission_is_revision_loaded_without_home_entry(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.game_data, "STORE", tmp_path / "cold")
     tree(tmp_path / 'source')
     cs.publish(tmp_path / 'source', REV, tmp_path / 'snapshots')
     monkeypatch.setattr(cs, 'SNAPSHOTS', tmp_path / 'snapshots')

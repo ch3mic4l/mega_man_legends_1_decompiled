@@ -196,9 +196,18 @@ def test_home_fallback_is_todays_single_job(monkeypatch, capsys):
     seen = []
     monkeypatch.setattr(tip, "launch_single", lambda *a: seen.append(a) or 0)
     assert tip.launch(R, ["check", "pc-test"], wait=1, state=("b" * 40, False)) == 0
-    assert seen == [(R, ["check", "pc-test"], 1, 0)] and "mjstest: route: home (" in capsys.readouterr().out
+    assert seen == [(R, ["check", "pc-test"], 1, 0, None, False)] and "mjstest: route: home (" in capsys.readouterr().out
 
 
 def test_sizes_are_honest_and_small_where_they_can_be():
     for c, _m, t in (tip.HOME_SIZE, tip.CODE_SIZE):
         assert int(c) <= 4 and not t.endswith("h")
+
+
+def test_detached_priority_reaches_both_halves(tmp_path, monkeypatch):
+    monkeypatch.setattr(tip, "ROOT", tmp_path)
+    submit, seen = fake_submit()
+    monkeypatch.setattr(tip.mjs_submit, "submit", submit)
+    monkeypatch.setattr(tip, "logs", lambda job: pytest.fail("unexpected wait"))
+    assert tip.launch_split(R, ["check", "pc-check"], 1, 0, SNAP, priority=50, submit_only=True) == 0
+    assert [argv[argv.index("--priority") + 1] for _, _, argv in seen] == ["50", "50"]

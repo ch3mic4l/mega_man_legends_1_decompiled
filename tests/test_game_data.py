@@ -59,3 +59,18 @@ def test_warm_prepare_submits_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(game, 'inputs', lambda key: [tmp_path / 'a', tmp_path / 'b'])
     monkeypatch.setattr(game.subprocess, 'call', lambda *a, **kw: pytest.fail('unexpected submit'))
     assert game.prepare('HEAD') == 0
+
+
+def test_checked_bootstrap_is_home_only(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(game, 'STORE', tmp_path)
+    monkeypatch.setattr(game.subprocess, 'check_output', lambda *a, **kw: 'a' * 40)
+    monkeypatch.setattr(game, 'recipe', lambda sha: 'b' * 64)
+    monkeypatch.setattr(game, 'inputs', lambda key: None)
+    monkeypatch.setattr(game.subprocess, 'call', lambda argv, **kw: calls.append(argv) or 0)
+    assert game.prepare('HEAD', 50, check_first=True) == 0
+    argv, = calls
+    assert '--home-only' in argv and '--game-data' not in argv
+    assert argv[argv.index('--priority') + 1] == '50'
+    assert argv[-2:] == ['--produce', 'b' * 64]
+    assert 'make check && exec "$@"' in argv

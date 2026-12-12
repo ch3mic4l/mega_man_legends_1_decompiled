@@ -346,6 +346,7 @@ def prep_host(source, target, tmp_path, monkeypatch):
     faked: `mjs run` returns one job per --key, as MJS does. Every other subprocess runs for real; a direct host-side
     `check_hygiene.py` call (one not made by git's pre-push hook) and every mjs call are recorded. Returns (submit, hygiene,
     mjs calls)."""
+    monkeypatch.setattr(mjs_run.game_data, "STORE", tmp_path / "cold")
     (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'localhost/mml-job:test')

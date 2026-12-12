@@ -89,6 +89,7 @@ def test_portable_submission_has_no_home_data(submitted, tmp_path, monkeypatch):
 
 
 def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.game_data, "STORE", tmp_path / "cold")
     monkeypatch.setattr(runner.codesnap, 'snapshot', lambda sha: tmp_path)
     monkeypatch.setattr(runner.codesnap, 'metadata', lambda *a: ({}, 'b' * 64))
     monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda *a: ['synthetic-code-entry'])
@@ -134,3 +135,12 @@ def test_private_conflict(submitted, flag):
     with pytest.raises(ValueError, match='--game-data'):
         runner.main(['HEAD', flag, '--game-data', '--', 'true'])
     assert not submitted
+
+
+def test_warm_snapshot_uses_pinned_bin(tmp_path, monkeypatch):
+    tools = tmp_path / ('tools-bin-' + 'c' * 64)
+    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path)
+    monkeypatch.setattr(runner.game_data, 'recipe', lambda sha: 'key')
+    monkeypatch.setattr(runner.game_data, 'inputs', lambda key: [None, None, tools, None])
+    assert runner.snapshot_options(SHA) == [
+        '--game-data', '--input', str(tools), '-e', 'MML_TOOLS_BIN=' + tools.name]

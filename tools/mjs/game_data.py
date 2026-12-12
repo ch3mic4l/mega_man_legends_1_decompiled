@@ -33,6 +33,8 @@ def recipe(rev, root=ROOT, masters=MASTERS):
 
 
 def manifest(folder):
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError('game input must be a plain directory')
     rows = []
     for path in sorted(folder.rglob('*')):
         if path.is_symlink() or not (path.is_dir() or path.is_file()):
@@ -86,6 +88,8 @@ def produce(key, store=STORE):
     # files match this revision's fresh, verified make extract before publishing.
     if manifest(MASTERS / 'extract/us/disc') != manifest(ROOT / 'extract/us/disc'):
         raise ValueError('refresh the shared extract from this disc recipe')
+    if sorted('us/' + p.name for p in (MASTERS / 'disks/us').iterdir()) != sorted(DISC):
+        raise ValueError('unexpected US disc files')
     if sorted(p.name for p in (MASTERS / 'disks').iterdir()) != ['us'] or sorted(
             p.name for p in (MASTERS / 'extract').iterdir()) != ['us']:
         raise ValueError('only US masters may be published')
@@ -110,7 +114,7 @@ def inputs(key, store=STORE):
     return [store / name for name in names]
 
 
-def prepare(rev, priority=None):
+def prepare(rev, priority=None, check_first=False):
     sha = subprocess.check_output(['git', 'rev-parse', '--verify', rev + '^{commit}'], cwd=ROOT, text=True).strip()
     key = recipe(sha)
     STORE.mkdir(exist_ok=True)
@@ -119,10 +123,17 @@ def prepare(rev, priority=None):
         print('game inputs ready:', *(p.name for p in ready))
         return 0
     extra = [] if priority is None else ['--priority', str(priority)]
+    command = ['.venv/bin/python', 'tools/mjs/game_data.py', '--produce', key]
+    size = ['-c', '2', '-m', '4G', '-t', '30m']
+    job_key = 'mml-game-' + key
+    if check_first:
+        # Bootstrap before the generic entry has its inputs.
+        command = ['bash', '-ec', 'make check && exec "$@"', 'publish', *command]
+        size = ['-c', '4', '-m', '8G', '-t', '1h']
+        job_key += '-check-' + sha[:12]
     return subprocess.call([sys.executable, 'tools/mjs/run.py', sha, '--home-only', '-d',
-                            '-c', '2', '-m', '4G', '-t', '15m', *extra, '-n', 'mml-game-inputs',
-                            '--key', 'mml-game-' + key, '--', '.venv/bin/python',
-                            'tools/mjs/game_data.py', '--produce', key], cwd=ROOT)
+                            *size, *extra, '-n', 'mml-game-inputs',
+                            '--key', job_key, '--', *command], cwd=ROOT)
 
 
 if __name__ == '__main__':
@@ -131,9 +142,10 @@ if __name__ == '__main__':
     group.add_argument('--prepare', metavar='REV')
     group.add_argument('--produce', metavar='KEY')
     parser.add_argument('--priority', type=int)
+    parser.add_argument('--check-first', action='store_true', help='bootstrap with make check before publishing')
     args = parser.parse_args()
     if args.prepare:
-        sys.exit(prepare(args.prepare, args.priority))
+        sys.exit(prepare(args.prepare, args.priority, args.check_first))
     if not re.fullmatch('[0-9a-f]{64}', args.produce):
         parser.error('invalid recipe key')
     produce(args.produce)

@@ -127,6 +127,7 @@ there for big runs; delete it at the end and say so in the report.
   it. Later commits land above the parked task's, and a tip lists every task it holds. Resume, report and review use each task's own
   commits and named tested revision (fixes listed); mergetests run on the combined tip (`docs/team.md`, "Parking on the final tests").
 - [C21] Never target a farm host.
+- [C21a] Use the MJS `--game-data` image route for disc inputs and their products (home or private farm only). Reserve `--home-only` for home-bound work such as publishing the masters. Never combine them.
 
 **Rule conflicts stop that part** [C22]: when a rule cannot be met, leave that part uncommitted, do the rest, and ask it in the
 report's summary (which rule, what blocks it, the choices); name the part as not done. That `QUESTION:` line (with your recommendation)
