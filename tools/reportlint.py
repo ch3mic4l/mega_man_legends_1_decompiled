@@ -2610,9 +2610,8 @@ def commit_task(tree, sha, subject, own_task):
 
 def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
     """[X1] (m7-retrotool16 r1, retro 2026-12-02 #1): claimslint's --range claim coverage over the review range. Each commit is judged
-    against the claim rows of the task its subject names (`commit_task`; m7-reportcarry1), so a range that holds several tasks'
-    commits (a shared worktree, C20a) is not read against the reporting task's rows; a commit that names no task is the reporting
-    task's. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md at either end (a synthetic one)
+    by claimslint.attributed_findings using its subject, claim-row change or unique same-lane parent coverage, then the reporting
+    task as fallback. No attempt in the task id, or a git error: a note, no pass. A repo with no docs/claims.md at either end (a synthetic one)
     is not covered: info only. A BRIEF that says "no claim rows" (`claimslint.brief_exemption`; m7-postsweep1, rel10name1 review P3)
     waives the own task's edits in commits whose parent holds no row of it (info); other tasks' commits are judged as before."""
     if not own_task or " " not in own_task:
