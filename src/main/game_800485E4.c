@@ -6302,10 +6302,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_B8_answer_list_bu
  * command's choice byte. Takes the destination and message index from the
  * last two bytes. Advances the parser by four bytes. */
 s32 Moji_cmd_B9_request_text_if_choice(MojiSlot *slot) {
-    u8 *script = PS1_P(u8, slot->w6C);
-    u32 slot_no = script[2]; /* PS1-layout */
-    u32 entry = script[3]; /* PS1-layout */
-    u32 choice = script[1]; /* PS1-layout */
+    MojiScriptCmd *script = PS1_P(MojiScriptCmd, slot->w6C);
+    u32 slot_no = script->arg[1];
+    u32 entry = script->arg[2];
+    u32 choice = script->arg[0];
     u32 text;
 
     slot->w6C += 4;
@@ -6343,11 +6343,11 @@ void Moji_draw_BA_copy_game_word(MojiSlot *slot) {
  * the command's value byte. Takes the destination and message index from
  * the last two bytes. Advances the parser by five bytes. */
 s32 Moji_cmd_BB_request_text_if_var(MojiSlot *slot) {
-    u8 *script = PS1_P(u8, slot->w6C);
-    u32 variable = script[1]; /* PS1-layout */
-    u32 value = script[2]; /* PS1-layout */
-    u32 slot_no = script[3]; /* PS1-layout */
-    u32 entry = script[4]; /* PS1-layout */
+    MojiScriptCmd *script = PS1_P(MojiScriptCmd, slot->w6C);
+    u32 variable = script->arg[0];
+    u32 value = script->arg[1];
+    u32 slot_no = script->arg[2];
+    u32 entry = script->arg[3];
     u32 text;
 
     slot->w6C += 5;
@@ -7804,15 +7804,15 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
  * 0xFF skips the five bytes. Other values select a text entry and
  * reset the parse and current text positions to its start. */
 s32 Moji_cmd_EB_jump_by_fade_level(MojiSlot *slot) {
-    u8 *script = PS1_P(u8, slot->w6C);
+    MojiScriptCmd *script = PS1_P(MojiScriptCmd, slot->w6C);
     s32 fade_level = (s16)D_800C1B70[0];
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (11 differing lines, 156 -> 152 B) */
     s32 text_base, text_pos;
 
-    if (fade_level >= script[1] && script[2] >= fade_level) { /* PS1-layout: the command's parameter bytes (+1..+4) */
-        entry = script[3]; /* PS1-layout */
+    if (fade_level >= script->arg[0] && script->arg[1] >= fade_level) { /* the command's parameter bytes (+1..+4) */
+        entry = script->arg[2];
     } else {
-        entry = PS1_P(u8, slot->w6C)[4]; /* PS1-layout */
+        entry = PS1_P(MojiScriptCmd, slot->w6C)->arg[3];
     }
     if (entry == 0xFF) {
         slot->w6C = slot->w6C + 5;
