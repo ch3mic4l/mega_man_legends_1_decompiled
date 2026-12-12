@@ -386,6 +386,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | farmhits | m7-retrotool30 r1: m7-retrotool30 r1: tools/reportaudit.py, tools/reportlint.py, tests/test_reportlint*.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
+| decomp | m7-gatecopyback1 r1: tools/mjs/portable_code_entry.sh, tools/mjs/gateplan.py, tests/test_gate_portable.py, docs/mjs.md (Gate code halves), docs/commands.md (run.py and gate.py copy-back): clean portable workspace and diagnose copy-back stops | live |
 
 ## Coordination point: `game_80037534.c`
 
