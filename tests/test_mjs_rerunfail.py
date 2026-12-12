@@ -1,4 +1,5 @@
-"""m7-rerunfail1: MJS F75 `--rerun-failed` through run.py (every route) and gate.py (every half), synthetic only.
+"""m7-rerunfail1: MJS F75 `--rerun-failed` through run.py (every route) and gate.py (every half), synthetic only; m7-rerunfail1fix1:
+the tip_test.py launch (split plan and single job) and functest_mjs.py (direct `mjs map`, build submit) keyed routes too.
 
 With `--key`, `mjs run/map --rerun-failed` queues a fresh job when the key's newest job ended failed, cancelled or lost, and
 returns the existing id when it is done, queued or running. run.py passes it on the generic (--home-only) route, `--map`, the
@@ -222,3 +223,176 @@ def test_gate_rerun_follows_the_new_job_and_leaves_a_live_or_passed_one(tmp_path
         after = path.read_bytes()
         assert gate_run("--rerun-failed") == 0
         assert path.read_bytes() == after and [j for j, _s in mjs.jobs[key]] == [old, new]
+
+
+# --- m7-rerunfail1fix1: tools/mjs/tip_test.py and tools/pc/functest_mjs.py (review finding 1 of m7-rerunfail1 r1) -----------------
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import functest_mjs as fmjs  # noqa: E402
+import tip_test as tip  # noqa: E402
+
+SNAP = (Path("/mjs/runs/mml-codesnap/split-" + "c" * 64), "d" * 64, "split")
+TIP_STEPS = ["check", "pc-check"]                                         # home + code halves, no host function batches
+
+
+def options_of(argv):
+    """The MJS options of a run.py argv (between the route/REV prefix and `--`): what run.py's guard reads."""
+    return argv[argv.index("-d"):argv.index("--")]
+
+
+def tip_host(tmp_path, monkeypatch):
+    mjs = FakeMJS()
+    monkeypatch.delenv("MJS_NODE", raising=False)
+    monkeypatch.delenv("MJS_JOB_ID", raising=False)
+    monkeypatch.setattr(tip, "ROOT", tmp_path)
+    monkeypatch.setattr(tip.mjs_submit, "submit", lambda argv, key, cwd=None: subprocess.CompletedProcess(
+        argv, 0, stdout=mjs.submit(list(argv)) + "\n"))
+    monkeypatch.setattr(tip, "logs", lambda job: "")
+    monkeypatch.setattr(tip, "plan_verdict", lambda rev, path: 0)
+    monkeypatch.setattr(tip, "status", lambda job: {"id": job, "state": "queued"})
+    real = subprocess.run
+    monkeypatch.setattr(tip.subprocess, "run", lambda a, *r, **k: subprocess.CompletedProcess(a, 0)
+                        if a[:2] == ["mjs", "wait"] else real(a, *r, **k))
+    return mjs
+
+
+def test_tip_split_rerun_replaces_a_failed_half_under_its_key_and_reuses_live_ones(tmp_path, monkeypatch):
+    mjs = tip_host(tmp_path, monkeypatch)
+    assert tip.launch_split(R, TIP_STEPS, 1, 0, SNAP) == 0
+    [path] = (tmp_path / ".team").rglob("*.json")
+    first = json.loads(path.read_text())
+    jobs = {h["half"]: (h["key"], h["job"]) for h in first["halves"]}
+    assert set(jobs) == {"home", "code"} and not any("--rerun-failed" in a for a in mjs.seen)
+    (hkey, old), (ckey, code) = jobs["home"], jobs["code"]
+    mjs.jobs[hkey][-1] = (old, "failed")
+    # a plain relaunch reattaches to the failed job: same ids, same plan
+    assert tip.launch_split(R, TIP_STEPS, 1, 0, SNAP) == 0
+    assert {h["half"]: h["job"] for h in json.loads(path.read_text())["halves"]} == {"home": old, "code": code}
+    # --rerun-failed: the failed home half gets a new job under its unchanged key; the queued code half is reused
+    assert tip.launch_split(R, TIP_STEPS, 1, 0, SNAP, rerun=True) == 0
+    rerun = json.loads(path.read_text())
+    new = next(h["job"] for h in rerun["halves"] if h["half"] == "home")
+    assert new != old and [j for j, _s in mjs.jobs[hkey]] == [old, new]
+    assert {h["half"]: h["key"] for h in rerun["halves"]} == {"home": hkey, "code": ckey} and rerun["plan"] == first["plan"]
+    assert next(h["job"] for h in rerun["halves"] if h["half"] == "code") == code and len(mjs.jobs[ckey]) == 1
+    for argv in mjs.seen[-2:]:
+        assert argv[:argv.index("--")].count("--rerun-failed") == 1
+        assert runner.rerun_failed(options_of(argv)) == options_of(argv)  # run.py's guard accepts it: the submit is keyed
+    # queued, running or done: the same id back, the plan unchanged
+    for state in ("queued", "running", "done"):
+        mjs.jobs[hkey][-1] = (new, state)
+        assert tip.launch_split(R, TIP_STEPS, 1, 0, SNAP, rerun=True) == 0
+        assert [j for j, _s in mjs.jobs[hkey]] == [old, new] and json.loads(path.read_text())["halves"] == rerun["halves"]
+
+
+def test_tip_plan_without_the_flag_is_unchanged():
+    rec0, out0, _w = tip.plan(R, TIP_STEPS, 0, SNAP)
+    rec1, out1, _w = tip.plan(R, TIP_STEPS, 0, SNAP, rerun=True)
+    assert rec0["plan"] == rec1["plan"] and rec0["halves"] == rec1["halves"]
+    assert [[v for v in a if v != "--rerun-failed"] for _h, _c, a in out1] == [a for _h, _c, a in out0]
+    assert not any("--rerun-failed" in a for _h, _c, a in out0)
+
+
+def test_tip_single_rerun_replaces_a_failed_job_under_its_key(tmp_path, monkeypatch, capsys):
+    mjs = tip_host(tmp_path, monkeypatch)
+    k = tip.key(R, TIP_STEPS)
+    tip.launch_single(R, TIP_STEPS, 1)
+    [(old, _s)] = mjs.jobs[k]
+    assert "--rerun-failed" not in mjs.seen[-1]
+    mjs.jobs[k][-1] = (old, "failed")
+    tip.launch_single(R, TIP_STEPS, 1)                                  # plain: reattaches to the failed job
+    assert len(mjs.jobs[k]) == 1
+    tip.launch_single(R, TIP_STEPS, 1, rerun=True)
+    [_o, (new, _s)] = mjs.jobs[k]
+    assert new != old and mjs.seen[-1][mjs.seen[-1].index("--key") + 1] == k
+    assert runner.rerun_failed(options_of(mjs.seen[-1])) == options_of(mjs.seen[-1])
+    assert f"mjstest: {R} job {new}" in capsys.readouterr().out          # check() follows the newest job line
+    for state in ("queued", "running", "done"):
+        mjs.jobs[k][-1] = (new, state)
+        tip.launch_single(R, TIP_STEPS, 1, rerun=True)
+        assert [j for j, _s in mjs.jobs[k]] == [old, new]
+
+
+def test_tip_main_forwards_the_flag_to_launch_and_leaves_it_off_by_default(monkeypatch):
+    monkeypatch.setattr(tip.subprocess, "check_output", lambda *a, **k: R + "\n")
+    seen = []
+    monkeypatch.setattr(tip, "launch", lambda *a, **k: seen.append((a, k)) or 0)
+    assert tip.main(["launch", R, "--steps", "check,pc-check"]) == 0
+    assert tip.main(["launch", R, "--steps", "check,pc-check", "--rerun-failed"]) == 0
+    assert seen == [((R, TIP_STEPS, 15000, 0), {}), ((R, TIP_STEPS, 15000, 0), {"rerun": True})]
+
+
+def test_tip_launch_routes_the_flag_to_both_routes(monkeypatch):
+    seen = []
+    monkeypatch.setattr(tip, "launch_single", lambda *a, **k: seen.append(("single", k)) or 0)
+    monkeypatch.setattr(tip, "launch_split", lambda *a, **k: seen.append(("split", k)) or 0)
+    tip.launch(R, TIP_STEPS, wait=1, state=("b" * 40, False), rerun=True)
+    tip.launch(R, TIP_STEPS, wait=1, state=(R, False), resolve=lambda _r: SNAP,
+               entry=lambda _r: (ROOT / "tools" / "mjs" / "code_entry.py").read_text(), rerun=True)
+    assert seen == [("single", {"rerun": True}), ("split", {"rerun": True})]
+
+
+@pytest.fixture
+def fm(tmp_path, monkeypatch):
+    monkeypatch.setattr(fmjs, "RUNS", tmp_path / "runs")
+    monkeypatch.setenv("MML_TMPDIR", str(tmp_path / "scratch"))
+    monkeypatch.delenv("MJS_NODE", raising=False)                     # the suite itself runs as an MJS job: be the host caller
+    monkeypatch.delenv("MJS_JOB_ID", raising=False)
+    return fmjs
+
+
+def test_functest_rerun_option_needs_a_key(fm, tmp_path):
+    assert fm.rerun_option(False, "") == [] and fm.rerun_option(True, "k") == ["--rerun-failed"]
+    with pytest.raises(ValueError, match="needs --key"):
+        fm.rerun_option(True, "")
+    with pytest.raises(ValueError, match="needs --key"):
+        fm.submit_portable(R, tmp_path / "pc_functest-x", ["item"], cpus=1, timeout=60, key="", rerun_failed=True)
+
+
+def test_functest_portable_map_rerun_replaces_a_failed_group_under_its_key(fm, tmp_path, monkeypatch):
+    """The direct `mjs map` path (it bypasses run.py): the flag sits among the options before `--`, the key is unchanged."""
+    groups, seen = {}, []
+
+    def run(args, **kw):
+        assert args[:2] == ["mjs", "map"]
+        seen.append(list(args))
+        key = args[args.index("--key") + 1]
+        mine = groups.setdefault(key, [])
+        if not mine or ("--rerun-failed" in args[:args.index("--")] and mine[-1][1] in ("failed", "cancelled", "lost")):
+            mine.append((f"g261212-00000{len(seen)}-abcdef", "queued"))
+        return subprocess.CompletedProcess(args, 0, mine[-1][0] + "\n")
+    monkeypatch.setattr(fm.subprocess, "run", run)
+    staged = tmp_path / "pc_functest-plain"
+    old = fm.submit_portable(R, staged, ["item"], cpus=1, timeout=60, key="mml-ft-k")
+    assert "--rerun-failed" not in seen[-1]
+    groups["mml-ft-k"][-1] = (old, "failed")
+    assert fm.submit_portable(R, staged, ["item"], cpus=1, timeout=60, key="mml-ft-k") == old
+    new = fm.submit_portable(R, staged, ["item"], cpus=1, timeout=60, key="mml-ft-k", rerun_failed=True)
+    assert new != old and [g for g, _s in groups["mml-ft-k"]] == [old, new]
+    assert seen[-1][:seen[-1].index("--")].count("--rerun-failed") == 1 and seen[-1][seen[-1].index("--key") + 1] == "mml-ft-k"
+    assert [v for v in seen[-1] if v != "--rerun-failed"] == seen[0]    # otherwise the same submission
+    for state in ("queued", "running", "done"):
+        groups["mml-ft-k"][-1] = (new, state)
+        assert fm.submit_portable(R, staged, ["item"], cpus=1, timeout=60, key="mml-ft-k", rerun_failed=True) == new
+
+
+def test_functest_build_submit_forwards_it_to_run_py(fm, monkeypatch):
+    calls = []
+    monkeypatch.setattr(fm.codesnap, "code_only_available", lambda rev, root: True)
+    monkeypatch.setattr(fm.mjs_submit, "submit", lambda args, key: calls.append(list(args)) or subprocess.CompletedProcess(
+        args, 0, "261212-123456-abcdef\n"))
+    monkeypatch.setattr(fm, "wait_build", lambda job, timeout: {"state": "done", "exit": 0})
+    monkeypatch.setattr(fm.subprocess, "check_output", lambda *a, **k: "invented log")
+    monkeypatch.setattr(fm, "binary_digest", lambda *a: "b" * 64)
+    monkeypatch.setattr(fm, "prepared_names", lambda *a, **k: ["Alpha"])
+    fm.build_binary(R, san=False, timeout=30)
+    fm.build_binary(R, san=False, timeout=30, rerun_failed=True)
+    plain, rerun = calls
+    assert "--rerun-failed" not in plain and rerun[:rerun.index("--")].count("--rerun-failed") == 1
+    assert runner.rerun_failed(options_of(rerun)) == options_of(rerun)  # keyed, so run.py accepts it
+    # ensure_binary passes it on when it must build
+    seen = []
+    monkeypatch.setattr(fm, "prepared_names", lambda *a, **k: (_ for _ in ()).throw(ValueError("missing")))
+    monkeypatch.setattr(fm, "build_binary", lambda *a, **k: seen.append(k) or "bin")
+    fm.ensure_binary(fm.RUNS / "pc_functest", R, san=False, timeout=30, rerun_failed=True)
+    fm.ensure_binary(fm.RUNS / "pc_functest", R, san=False, timeout=30)
+    assert seen == [dict(san=False, timeout=30, rerun_failed=True), dict(san=False, timeout=30)]

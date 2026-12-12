@@ -282,8 +282,22 @@ for name,path,source in json.loads(zlib.decompress(base64.b64decode(PACKED))):
     return ['python3', '-c', command, '{}', staged.name]
 
 
-def submit_portable(rev, staged, items, *, cpus, timeout, key):
+def rerun_option(rerun_failed, key):
+    """MJS F75's `--rerun-failed` for a keyed submit (m7-rerunfail1fix1): with KEY, a group or job whose key's newest submit
+    ended failed, cancelled or lost is queued afresh under the same key; a done, queued or running one's id comes back as
+    before. Refused without a key, as tools/mjs/run.py refuses it. functest_farm.py keys every run afresh and never sets it;
+    the option is for a caller that resubmits under a key it kept."""
+    if not rerun_failed:
+        return []
+    if not key:
+        raise ValueError('--rerun-failed needs --key: it reruns the failed, cancelled or lost newest job under that key '
+                         '(MJS F75)')
+    return ['--rerun-failed']
+
+
+def submit_portable(rev, staged, items, *, cpus, timeout, key, rerun_failed=False):
     mjs_host.require_caller('tools/pc/functest_farm.py')
+    rerun = rerun_option(rerun_failed, key)
     if not 1 <= cpus <= 16 or not items or not key or timeout < 1:
         raise ValueError('invalid portable batch resources/key')
     image = []
@@ -295,7 +309,7 @@ def submit_portable(rev, staged, items, *, cpus, timeout, key):
         image = ['--image', mjs_run.image_tag()]
     route = image if image else ['--portable']
     args = ['mjs', 'map', *route, '-d', '-c', str(cpus), '-m', '6G',
-            '-t', str(timeout), '--key', key, '-n', 'mml-functest', '--input', str(staged), '--',
+            '-t', str(timeout), '--key', key, *rerun, '-n', 'mml-functest', '--input', str(staged), '--',
             *portable_command(staged), ':::', *items]
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     for line in p.stdout.splitlines():
@@ -363,18 +377,20 @@ def wait_build(job, timeout):
         raise ValueError(f'binary build wait abandoned: {job}; cancelled: {error}') from error
 
 
-def build_binary(rev, *, san, timeout):
-    """One pinned MJS build, preferring the verified snapshot for plain binaries."""
+def build_binary(rev, *, san, timeout, rerun_failed=False):
+    """One pinned MJS build, preferring the verified snapshot for plain binaries. RERUN_FAILED: run.py's `--rerun-failed`
+    on the keyed submit (rerun_option())."""
     mjs_host.require_caller('tools/pc/functest_farm.py')
     run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
     key = f'mml-ft-build-{rev}-{run.name}'
+    rerun = rerun_option(rerun_failed, key)
     retain(run, key=key)
     code_only = not san and codesnap.code_only_available(rev, ROOT)
     print('functest-build: code-only snapshot' if code_only else
           'functest-build: home build (sanitizer or snapshot missing)', flush=True)
     route = '--code-only' if code_only else '--home-only'
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, route, '-d', '-c', '8', '-m', '12G',
-            '-t', str(max(1, int(timeout))), '--key', key, '-n', 'mml-functest-build', '--',
+            '-t', str(max(1, int(timeout))), '--key', key, *rerun, '-n', 'mml-functest-build', '--',
             '.venv/bin/python', 'tools/pc/functest_mjs.py', '--build', str(run), '--rev', rev]
     if san:
         args.append('--san')
@@ -395,13 +411,15 @@ def build_binary(rev, *, san, timeout):
     return binary
 
 
-def ensure_binary(binary, rev, *, san, timeout):
+def ensure_binary(binary, rev, *, san, timeout, rerun_failed=False):
     mjs_host.require_caller('tools/pc/functest_farm.py')
     prune(staging_root())
     prune(RUNS)
     try:
         prepared_names(binary, rev, san=san)
     except (OSError, ValueError):
+        if rerun_failed:
+            return build_binary(rev, san=san, timeout=timeout, rerun_failed=True)
         return build_binary(rev, san=san, timeout=timeout)
     else:
         print(f'functest-build: reuse prepared binary and inventory at {rev}', flush=True)
