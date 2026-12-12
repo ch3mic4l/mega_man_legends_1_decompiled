@@ -428,6 +428,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-retrotool30 r1: m7-retrotool30 r1: tools/reportaudit.py, tools/reportlint.py, tests/test_reportlint*.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-dirtystart1 r1: docs/team.md (dispatcher dirty-tree rule line); Servbot branch m7-dirtystart1: servbot/dispatch.py, servbot/lanegit.py, tests/test_dispatch.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
+| lane4 | m7-trynow1 r1: `docs/claims.md` (own row), `src/ovl/st1a/text_8010C530.c` (Stg_actor_init only), `src/pc/functest/st1a_Stg_actor_init.c` (comment only, if the tier changes), `docs/naming/st1a.md` (naming-pass rows of Stg_actor_init), `docs/naming-log/st1a.md` (own rows), `docs/hard/hard-m7-m7-trynow1.md` (new); st14/st09 twins NOT edited (held by lane7/farmhits); BASE `9447220ee4`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
