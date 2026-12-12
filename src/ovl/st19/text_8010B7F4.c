@@ -763,21 +763,6 @@ extern u8 St19_tile_vertex_0_v_offsets[13];
 extern u8 St19_tile_vertex_1_v_offsets[13];
 extern u8 St19_tile_vertex_2_v_offsets[13];
 extern u8 St19_tile_vertex_3_v_offsets[13];
-
-/* One 12-byte quad UV entry behind St05Cube.f44 (stride 0xC): four vertex V bytes at +1, +3, +5, +7
- * (read and updated with lbu/sb by Stg_tile_cube_flatten and Stg_tile_cube_restore). */
-typedef struct {
-    u8 pad0;
-    u8 v0; /* 0x1 */
-    u8 pad2;
-    u8 v1; /* 0x3 */
-    u8 pad4;
-    u8 v2; /* 0x5 */
-    u8 pad6;
-    u8 v3; /* 0x7 */
-    u8 pad8[4];
-} St19TileUv;
-PS1_LAYOUT(St19TileUv, 0xC);
 /* A countdown on f0B that turns the record's +0x18 matrix (RotMatrixY) and offsets 4 entries by the
  * St19_tile_vertex_0_v_offsets table; at 0 it advances the state.
  * The same function as st04's Stg_tile_cube_flatten (identical asm: tools/families.py).
@@ -803,14 +788,14 @@ void Stg_tile_cube_flatten(StgRec *r) {
         tab = 0;
         ent = 0;
         do {
-            St19TileUv *p = PS1_P(St19TileUv, ((St05Cube *)r)->f44 + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)r)->f44 + ent);
 
-            p->v0 = p->v0 + St19_tile_vertex_0_v_offsets[tab];
+            p[1] = p[1] + St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p->v1 = p->v1 + St19_tile_vertex_1_v_offsets[tab];
+            p[3] = p[3] + St19_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p->v2 = p->v2 + St19_tile_vertex_2_v_offsets[tab];
-            p->v3 = p->v3 + St19_tile_vertex_3_v_offsets[tab];
+            p[5] = p[5] + St19_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] + St19_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {
@@ -856,14 +841,14 @@ void Stg_tile_cube_restore(StgRec *r) {
         tab = 0;
         ent = 0;
         do {
-            St19TileUv *p = PS1_P(St19TileUv, ((St05Cube *)r)->f44 + ent);
+            u8 *p = PS1_P(u8, ((St05Cube *)r)->f44 + ent);
 
-            p->v0 = p->v0 - St19_tile_vertex_0_v_offsets[tab];
+            p[1] = p[1] - St19_tile_vertex_0_v_offsets[tab]; /* PS1-layout */
             i++;
-            p->v1 = p->v1 - St19_tile_vertex_1_v_offsets[tab];
+            p[3] = p[3] - St19_tile_vertex_1_v_offsets[tab]; /* PS1-layout */
             ent += 0xC;
-            p->v2 = p->v2 - St19_tile_vertex_2_v_offsets[tab];
-            p->v3 = p->v3 - St19_tile_vertex_3_v_offsets[tab];
+            p[5] = p[5] - St19_tile_vertex_2_v_offsets[tab]; /* PS1-layout */
+            p[7] = p[7] - St19_tile_vertex_3_v_offsets[tab]; /* PS1-layout */
             tab += 4;
         } while (i < 4);
     } else {
