@@ -851,8 +851,8 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
     if (((StgRec *)controller)->f06 != 0) {
         u32 scene_desc = controller->fA4;
 
-        if (*PS1_P(u8, scene_desc) != 0xFF) {
-            PS1_FN(StgHdlFn, PS1_P(u32, scene_desc)[1])(controller); /* PS1-layout: handler word at descriptor +4 */
+        if (PS1_P(St06SceneCue, scene_desc)->f00 != 0xFF) {
+            PS1_FN(StgHdlFn, PS1_P(St06SceneCue, scene_desc)->f04)(controller);
         }
         if ((((StgRec *)controller)->f06 != 0) && (((StgRec *)controller)->f06 < 3U) && (Scene_check_skip_request() != 0)) {
             Moji_work_stop_all();
