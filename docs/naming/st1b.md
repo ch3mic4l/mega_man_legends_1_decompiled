@@ -577,8 +577,8 @@ the form through `StgSteerSub.target` changed the bytes, trial MJS 261210-045354
 `text_801054DC.c` reuses the shared `StgRec.f107`, `fFF` and `f103` signed-byte
 fields in `Stg_set_slot2_flag` and `Stg_set_slot01_flags`. Their original `s8`
 stores (`sb`, survey MJS 261210-064142-06b89c) preserve offset, width and sign;
-no new type, field or name is introduced. Portable trial MJS
-261210-230436-4158ef reports MATCH for both linked comparisons.
+no new type, field or name is introduced. The byte-identical record is
+`make check` MJS 261211-004050-f7bd36 (exit 0) at lane commit 3bb92efeee.
 
 The direct signed-halfword field trial for `Stg_npc_set_turn_rate` changed
 codegen (8 differing lines, score 285, same MJS job); its original raw stores
