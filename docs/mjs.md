@@ -460,6 +460,8 @@ compiler/tool wrappers use the worker's explicit `MML_PORTABLE_ROOT`, with no
 parent-directory traversal; completed digest-marked work is reusable on rerun.
 ### Submit timeout
 
+If the 300 s portable submit times out after MJS issued an ID, `run.py` prints it last on stdout and returns 0 for a detached submit or 124 for an unfinished attached wait.
+
 `tools/mjs/run.py` publishes the revision and every pinned submodule to `/mjs/repos` before it submits. On a busy share that
 alone can take several minutes. Tip tests in `tools/mjs/tip_test.py`, automerge and gate checks in `tools/orch/mjs_job.py`,
 function-test and other maps through `submit_map` in `tools/mjs/suite.py`, and permuter jobs in `tools/permute_farm.py`
