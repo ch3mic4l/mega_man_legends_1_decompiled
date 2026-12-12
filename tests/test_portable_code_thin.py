@@ -352,3 +352,156 @@ def test_submodule_archives_are_one_content_named_folder_reused_untouched(with_s
     (job / subbed.name / tar).write_bytes(b"x")
     with pytest.raises(ValueError, match="missing or corrupt"):
         portable_code_entry.subs_dir(job / third.name, man)
+
+
+# --- m7-thinbundle1fix1: one canonical base per base commit across preparation environments that cannot see each other ---
+
+def other_clone(r, tmp_path):
+    """A second clone of R whose packs are written differently (no compression), as another host's checkout would be: a fresh
+    `git bundle` of the same commit there has other bytes, so only a base handed over by name can make both preparations agree."""
+    r2 = tmp_path / "farm-clone"
+    git(tmp_path, "clone", "-q", "--no-local", str(r), str(r2))
+    git(r2, "config", "core.compression", "0")
+    git(r2, "config", "pack.compression", "0")
+    git(r2, "repack", "-qadF")
+    return r2
+
+
+def test_two_isolated_preparations_end_on_the_same_base_name_and_bytes(repo, tmp_path, closure, monkeypatch):
+    """Fails at BASE (m7-thinbundle1 review finding 1): a farm preparation saw only its own --out folder, so it bundled the base
+    again (another name, another ~125 MiB upload). Now the host resolves the canonical base folder from its base.json and names
+    it on the preparation's command line (--base-from), which MJS mirrors; the job links/copies exactly that folder."""
+    r, c = repo
+    home = tmp_path / "home"                                   # the submitting host's /mjs/runs/mml-codeprep
+    monkeypatch.setenv("MML_CODEPREP_DIR", str(home))
+    key_a = portable_code.prep_key(c["l1"], [], ["ninja"], SPLIT, "d" * 64, "img", c["i2"])
+    out_a = portable_code.out_dir(key_a)
+    out_a.mkdir(parents=True)
+    rec_a = portable_code.prepare(key_a, c["l1"], [], ["ninja"], "/x/" + SPLIT, "d" * 64, "split", out_a, root=r, base=c["i2"])
+    first = out_a / rec_a["base"]
+    # the host side: lightweight metadata only (base.json, names, sizes), one canonical folder, pinned for later submits
+    canon = portable_code.canonical_base(c["i2"])
+    assert canon == first
+    r2 = other_clone(r, tmp_path)
+    control = tmp_path / "control"
+    control.mkdir()
+    assert portable_code.base_folder(c["i2"], control, None, r2).name != first.name   # a fresh bundle there differs
+    # the second preparation runs on "the farm": its parent folder holds only its own --out (no sibling to scan) and the one
+    # folder its command names, mirrored to another place
+    key_b = portable_code.prep_key(c["l2"], [c["o1"]], ["ninja"], SPLIT, "d" * 64, "img", c["i2"])
+    cmd = portable_code.prep_command(key_b, c["l2"], [c["o1"]], SPLIT, "d" * 64, "split", ["ninja"], base_rev=c["i2"],
+                                     base_from=canon)
+    named = Path(cmd[cmd.index("--base-from") + 1])
+    assert named == canon and str(named).startswith(str(home) + "/")
+    farm = tmp_path / "farm"
+    mirror = farm / "mirror" / named.relative_to(home)
+    subprocess.run(["mkdir", "-p", str(mirror.parent)], check=True)
+    subprocess.run(["cp", "-r", str(named), str(mirror)], check=True)          # a copy: no shared inode with home
+    out_b = farm / "out" / key_b
+    out_b.mkdir(parents=True)
+    argv = cmd[cmd.index("prepare"):]
+    argv[argv.index("--out") + 1] = str(out_b)
+    argv[argv.index("--base-from") + 1] = str(mirror)
+    prepare = portable_code.prepare
+    monkeypatch.setattr(portable_code, "prepare", lambda *a, **kw: prepare(*a, root=r2, **kw))
+    assert portable_code.main(argv) == 0
+    rec_b = json.loads((out_b / "record.json").read_text())
+    assert rec_b["base"] == first.name and rec_b["base_commit"] == c["i2"]
+    assert (out_b / first.name / "base.bundle").read_bytes() == (first / "base.bundle").read_bytes()
+    assert sorted(p.name for p in (farm / "out").iterdir()) == [key_b]
+    staged = out_b / rec_b["staged"]
+    root, _ = job_clone(tmp_path, staged)
+    assert git(root, "rev-parse", "HEAD") == c["l2"]
+
+
+def test_a_named_base_that_is_missing_or_wrong_fails_the_preparation(repo, tmp_path, closure):
+    """An explicitly named canonical base is used or the preparation fails; it never falls back to a fresh bundle silently."""
+    r, c = repo
+    cache = tmp_path / "key1"
+    cache.mkdir()
+    good = portable_code.base_folder(c["i2"], cache, None, r)
+    other = tmp_path / "key2"
+    other.mkdir()
+    with pytest.raises(ValueError, match="named base"):
+        portable_code.base_folder(c["i2"], other, None, r, known=tmp_path / "nowhere" / good.name)
+    with pytest.raises(ValueError, match="named base"):
+        portable_code.base_folder(c["i1"], other, None, r, known=good)            # another commit's base
+    bad = tmp_path / "bad" / good.name
+    subprocess.run(["mkdir", "-p", str(bad.parent)], check=True)
+    subprocess.run(["cp", "-r", str(good), str(bad)], check=True)
+    with open(bad / "base.bundle", "r+b") as f:
+        f.seek(40)
+        f.write(b"XXXX")
+    with pytest.raises(ValueError, match="named base"):
+        portable_code.base_folder(c["i2"], other, None, r, known=bad)
+    assert not list(other.iterdir())
+
+
+def fake_base(folder_parent, commit, body=b"bundle"):
+    digest = portable_code.sha256(body)
+    folder = folder_parent / ("code-base-" + digest)
+    folder.mkdir(parents=True)
+    (folder / "base.bundle").write_bytes(body)
+    meta = (json.dumps({"commit": commit, "ref": portable_code.BASE_REF, "sha256": digest, "size": len(body)},
+                       sort_keys=True) + "\n").encode()
+    (folder / "base.json").write_bytes(meta)
+    (folder / "SHA256SUMS").write_bytes(f"{portable_code.sha256(meta)}  base.json\n{digest}  base.bundle\n".encode())
+    return folder
+
+
+def test_canonical_base_is_pinned_once_and_first_publication_wins(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    monkeypatch.setenv("MML_CODEPREP_DIR", str(home))
+    B = "b" * 40
+    assert portable_code.canonical_base(B) is None                                   # nothing yet: a fresh bundle
+    old = fake_base(home / ("mml-codeprep-" + "1" * 12 + "-" + "1" * 20), B, b"old")
+    new = fake_base(home / ("mml-codeprep-" + "2" * 12 + "-" + "2" * 20), B, b"new")
+    os.utime(old / "base.json", (T0, T0))
+    os.utime(new / "base.json", (T0 + 10, T0 + 10))
+    fake_base(home / ("mml-codeprep-" + "3" * 12 + "-" + "3" * 20), "c" * 40, b"other commit")
+    assert portable_code.canonical_base(B) == old                                    # the oldest complete one, then pinned
+    os.utime(old / "base.json", (T0 + 20, T0 + 20))
+    assert portable_code.canonical_base(B) == old                                    # pinned: mtimes no longer matter
+    assert portable_code.publish_base(B, new) == old                                 # first publication wins
+    (old / "base.bundle").unlink()                                                   # a pinned folder that is gone: re-pinned
+    assert portable_code.canonical_base(B) == new
+    # serialized first publication: a later finisher with its own base folder gets the pinned one back
+    C = "c" * 40
+    pinned = portable_code.publish_base(C, home / ("mml-codeprep-" + "3" * 12 + "-" + "3" * 20) / next(
+        p.name for p in (home / ("mml-codeprep-" + "3" * 12 + "-" + "3" * 20)).iterdir()))
+    late = fake_base(home / ("mml-codeprep-" + "4" * 12 + "-" + "4" * 20), C, b"late")
+    assert portable_code.publish_base(C, late) == pinned
+    assert portable_code.publish_base(C, tmp_path / "nowhere") == pinned
+    assert portable_code.publish_base("d" * 40, late) is None                        # not that commit's base: not published
+
+
+def test_submission_names_the_canonical_base_on_the_preparation_command(tmp_path, monkeypatch):
+    """run.py: with a canonical base for the base commit, the preparation command carries --base-from FOLDER (MJS mirrors that
+    one folder to the farm); the key is unchanged (the base commit only)."""
+    R, B = "a" * 40, "b" * 40
+    home = tmp_path / "prep-base"
+    snap = tmp_path / "snapshots" / SPLIT
+    snap.mkdir(parents=True)
+    monkeypatch.setenv("MML_CODEPREP_DIR", str(home))
+    monkeypatch.setattr(runner, "git", lambda *a, **kw: a[-1].split("^")[0] if a[0] == "rev-parse" else "")
+    monkeypatch.setattr(runner.codesnap, "resolve", lambda sha, root: (snap, "d" * 64, "split"))
+    monkeypatch.setattr(runner.subprocess, "check_output", lambda *a, **kw: (ROOT / "requirements.txt").read_bytes())
+    monkeypatch.setattr(runner, "publish_all", lambda items, ref, audit=True: 0)
+    monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
+    monkeypatch.setattr(portable_code, "base_commit", lambda sha, root: B)
+    canon = fake_base(home / ("mml-codeprep-" + "1" * 12 + "-" + "1" * 20), B)
+    calls = []
+
+    def run(args, **kw):
+        calls.append(list(args))
+        return subprocess.CompletedProcess(args, 0, stdout="261212-000000-abcdef\n")
+    monkeypatch.setattr(runner.subprocess, "run", run)
+    pending = runner.code_portable_prepare(R, ["-d", "--key", "k1"], ["bash", "-c", "ninja"], [])
+    assert pending["key"] == portable_code.prep_key(R, [], ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag(), B)
+    prep, = calls
+    assert prep[prep.index("--base-from") + 1] == str(canon) and prep[prep.index("--base") + 1] == B
+    (canon / "base.bundle").unlink()                                                 # gone: no folder named, a fresh bundle
+    (home / "bases" / (B + ".json")).unlink()
+    calls.clear()
+    runner.code_portable_prepare(R, ["-d", "--key", "k1"], ["bash", "-c", "ninja"], [])
+    assert "--base-from" not in calls[0]
