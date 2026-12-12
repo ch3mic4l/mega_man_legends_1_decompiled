@@ -669,29 +669,39 @@ void Camera_step_scene_script(void) {
 #undef LOAD_VEC
 #undef SCRIPT
 
+/* One eight-byte scene script record (an array the stage data points Scene_script_record_address at). The two selector
+ * bytes each have three readers here (Scene_step_script_record and func_8001F158 read them from the next record,
+ * Scene_start_script from the first); the signed halfword duration at +2 has one reader and stays raw. */
+typedef struct {
+    u8 first_selector;  /* +0x00: copied to D_800C4C50 */
+    u8 second_selector; /* +0x01: copied to D_800C4C51 */
+    u8 pad2[6];         /* +0x02: s16 duration (Scene_step_script_record only), the rest not read in this file */
+} SceneScriptRec;
+PS1_LAYOUT(SceneScriptRec, 8);
+
 /* Advances all four scene counters for one frame. At the record's duration
  * (signed halfword at +2), takes both selector bytes from the next record,
  * resets the current frame count and clears counters for changed selectors.
  * A duration of -1 keeps the current record. */
 void Scene_step_script_record(void) {
-    u8 *record = PS1_P(u8, Scene_script_record_address);
+    SceneScriptRec *record = PS1_P(SceneScriptRec, Scene_script_record_address);
     s32 record_frame;
 
     Scene_script_total_frames++;
     Scene_script_first_selector_frames++;
     Scene_script_second_selector_frames++;
     record_frame = ++D_800C4C58;
-    if (*(s16 *)(record + 2) != -1 && *(s16 *)(record + 2) == record_frame) { /* PS1-layout */
-        Scene_script_record_address = PS1_A(record + 8); /* PS1-layout */
-        if (D_800C4C50 != record[8]) { /* PS1-layout */
+    if (*(s16 *)((u8 *)record + 2) != -1 && *(s16 *)((u8 *)record + 2) == record_frame) { /* PS1-layout: the duration, one reader */
+        Scene_script_record_address = PS1_A(record + 1);
+        if (D_800C4C50 != record[1].first_selector) {
             Scene_script_first_selector_frames = 0;
             Scene_script_second_selector_frames = 0;
         }
-        D_800C4C50 = record[8]; /* PS1-layout */
-        if (D_800C4C51 != record[9]) { /* PS1-layout */
+        D_800C4C50 = record[1].first_selector;
+        if (D_800C4C51 != record[1].second_selector) {
             Scene_script_second_selector_frames = 0;
         }
-        D_800C4C51 = record[9]; /* PS1-layout */
+        D_800C4C51 = record[1].second_selector;
         D_800C4C58 = 0;
     }
 }
@@ -700,18 +710,18 @@ void Scene_step_script_record(void) {
  * If the first selector changes, both selector counters reset. If only the
  * second selector changes, only Scene_script_second_selector_frames resets. */
 void func_8001F158(void) {
-    u8 *current_record = PS1_P(u8, Scene_script_record_address);
+    SceneScriptRec *current_record = PS1_P(SceneScriptRec, Scene_script_record_address);
 
-    Scene_script_record_address = PS1_A(current_record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */
-    if (D_800C4C50 != current_record[8]) { /* PS1-layout */
+    Scene_script_record_address = PS1_A(current_record + 1);
+    if (D_800C4C50 != current_record[1].first_selector) {
         Scene_script_first_selector_frames = 0;
         Scene_script_second_selector_frames = 0;
     }
-    D_800C4C50 = current_record[8]; /* PS1-layout */
-    if (D_800C4C51 != current_record[9]) { /* PS1-layout */
+    D_800C4C50 = current_record[1].first_selector;
+    if (D_800C4C51 != current_record[1].second_selector) {
         Scene_script_second_selector_frames = 0;
     }
-    D_800C4C51 = current_record[9]; /* PS1-layout */
+    D_800C4C51 = current_record[1].second_selector;
     D_800C4C58 = 0;
 }
 
@@ -734,9 +744,10 @@ extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the
  * record into the selectors read by stage triggers. Flutter calls this
  * after releasing the previous scene's actors. */
 void Scene_start_script(u8 *first_record, u8 *stop_word) {
+    SceneScriptRec *first = (SceneScriptRec *)first_record; /* the u8 * parameter is the prototype in st1b_decls.h */
+
     D_800BC7F0[0] = PS1_A(stop_word);
     Scene_script_record_address = PS1_A(first_record);
-    /* PS1-layout: the bytes +0x00 and +0x01 of the first record */
-    D_800C4C50 = first_record[0];
-    D_800C4C51 = first_record[1];
+    D_800C4C50 = first->first_selector;
+    D_800C4C51 = first->second_selector;
 }
