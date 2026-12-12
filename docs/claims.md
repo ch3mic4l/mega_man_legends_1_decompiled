@@ -402,6 +402,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec117 r1: src/ovl/st08/text_801105AC.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec117 r1 section) | released |
 | lane4 | m7-dirtystart1 r1: docs/team.md (dispatcher dirty-tree rule line); Servbot branch m7-dirtystart1: servbot/dispatch.py, servbot/lanegit.py, tests/test_dispatch.py; local test: lane tip (orchestrator) | live |
+| lane4 | m7-dirtystart1 r1: docs/team.md (dispatcher dirty-tree rule line); Servbot branch m7-dirtystart1: servbot/dispatch.py, servbot/lanegit.py, tests/test_dispatch.py; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
