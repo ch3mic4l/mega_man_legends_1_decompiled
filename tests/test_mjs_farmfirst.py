@@ -76,6 +76,7 @@ def test_dropped_options_are_named(submitted, capsys):
     ('codesnap produce', '.venv/bin/python tools/mjs/codesnap.py produce-split --rev X'),
     ('integration checks', 'bash tools/orch/mjs_checks.sh gate X'),
     ('disc scripts', '.venv/bin/python tools/pc/untested_functional.py --check'),
+    ('disc scripts', '.venv/bin/python tools/mjs/sanparts.py disc'),
     ('caller-routed worker', '.venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/x'),
     ('caller-routed worker', '.venv/bin/python tools/pc/functest_mjs.py --build /r --rev X --san'),
     ('caller-routed worker', '.venv/bin/python tools/pc/pc_farm_build.py --mjs-worker /r'),

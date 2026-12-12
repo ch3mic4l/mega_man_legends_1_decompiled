@@ -180,7 +180,7 @@ nonportable `/opt/mml/entry.sh` route; not `--map`, not a portable `--kind`) aga
 | disc path | `disks/`, `extract/`, `assets/`, `*.chd`, `/mjs/data/mml/disks` | names the disc data |
 | codesnap produce | `tools/mjs/codesnap.py produce...` | a snapshot is made from a full home build |
 | integration checks | `tools/orch/mjs_checks.sh`, `tools/orch/mergetests.py` | merge/gate checks (`make check`, mergetests) |
-| disc scripts | `tools/disc/`, `extract_ovl.py`, `smoke.py`, `ci_local.sh`, `tools/pc/{san_test,game_run,ramhash_run,frame_run,release_check,cd_check,xa_check,data_check,untested_functional}.py` | read the image, `extract/` or LOGO link metadata |
+| disc scripts | `tools/disc/`, `extract_ovl.py`, `smoke.py`, `ci_local.sh`, `tools/mjs/sanparts.py disc`, `tools/pc/{san_test,game_run,ramhash_run,frame_run,release_check,cd_check,xa_check,data_check,untested_functional}.py` | read the image, `extract/` or LOGO link metadata |
 | caller-routed worker (gap) | `permute_farm.py --mjs-worker`, `functest_mjs.py --build`, `pc_farm_build.py --mjs-worker` | the helper chose home itself (LOGO unit, sanitizer build, no snapshot); `pc_farm_build.py` always home: follow-up |
 | LOGO | `codesnap.needs_home` on the command text | LOGO's data assembly and objects hold the title pictures |
 

@@ -38,7 +38,7 @@ HOME_PATTERNS = (
     ('codesnap produce', r'\btools/mjs/codesnap\.py\s+produce', 'disc: a snapshot is produced from a full home build'),
     ('integration checks', r'\btools/orch/(?:mjs_checks\.sh|mergetests\.py)\b',
      'disc: integration merge/gate checks (make check, mergetests)'),
-    ('disc scripts', r'\btools/(?:disc/|extract_ovl\.py|smoke\.py|ci_local\.sh|pc/(?:san_test|game_run|ramhash_run|frame_run|'
+    ('disc scripts', r'\btools/(?:disc/|extract_ovl\.py|smoke\.py|ci_local\.sh|mjs/sanparts\.py\s+disc|pc/(?:san_test|game_run|ramhash_run|frame_run|'
      r'release_check|cd_check|xa_check|data_check|untested_functional)\.py)',
      'disc: the script reads the disc image, extract/ or LOGO link metadata'),
     ('caller-routed worker', r'\btools/(?:permute_farm\.py\s+--mjs-worker|pc/functest_mjs\.py\s+--build|'
