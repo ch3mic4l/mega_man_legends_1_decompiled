@@ -370,15 +370,18 @@ def code_portable_submit(rev, options, command, refs, dry_run):
               f'submitted: read `mjs logs {job}`; the same submission again reuses that job by its key', file=sys.stderr)
         return 2
     try:
-        staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
+        staged, stage_digest, layer_dirs, rec = portable_code.collect(key, sha, refs, command, folder)
     except portable_code.PrepGap as gap:
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
-    entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
-    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), '--input', str(tools), '--input', str(folder),
-            '--', *entry]
+    # m7-toollayers1: one --input per content-addressed layer (MJS sends a name it already holds no more)
+    entry = portable_code.job_argv(staged, stage_digest, portable_code.layers.layer_set([d.name for d in layer_dirs])[1],
+                                   folder, command)
+    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged),
+            *[a for d in layer_dirs for a in ('--input', str(d))], '--input', str(folder), '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
-          f'tools={tools.name} inputs={rec["staged_size"] + rec["tools_size"]} bytes + snapshot', flush=True)
+          f'layers={" ".join(d.name for d in layer_dirs)} inputs={rec["staged_size"] + rec["layers_size"]} bytes + snapshot',
+          flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
     print(result.stdout or '', end='', flush=True)
     if result.returncode == 0 and detached(opts):

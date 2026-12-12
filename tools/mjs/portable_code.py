@@ -4,18 +4,20 @@
 A code half (tools/mjs/gate.py: a tip/final gate's code checks, or a commit gate's code-only `make check` parts) used to run in
 the MML image through tools/mjs/code_entry.py, which `git show`s itself from /mjs/repos/mml.git and reads the snapshot from
 /mjs/runs/mml-codesnap: house-only in practice (0 of 31 code halves on the farm on 2026-12-09). This module's preparation
-MJS job (`prepare`, m7-gatefarm2fix1: never on the submitting host) stages three `--input`s instead, and the job (tools/mjs/portable_code_entry.sh, then portable_code_entry.py) uses nothing else:
+MJS job (`prepare`, m7-gatefarm2fix1: never on the submitting host) stages its `--input`s instead (the staged folder, one per layer, the snapshot), and the job (tools/mjs/portable_code_entry.sh, then portable_code_entry.py) uses nothing else:
 
 * `code-<DIGEST>/` (per submission, named by DIGEST = sha256 of its SHA256SUMS): `entry.sh` and `entry.py` (REV's
   committed tools/mjs/portable_code_entry.{sh,py}), `manifest.json` (REV, the command, the extra tip refs, each submodule's
-  pinned commit and tree id, the tool closure's tar hash, the snapshot's folder name and SHA256SUMS digest), `repo.bundle`
-  (`git bundle` of REV and the tips branchclash compares; git checks every object id when the job clones it) and one
-  `git archive` tar per pinned submodule (the job re-creates its tree and checks the tree id).
-* `code-tools-<SHA>/tools.tar` (cached by content; SHA = its sha256): the native tool closure. Python 3.14 (the venv's base
-  interpreter, its standard library without tests/Tk/curses/readline, and the venv's site-packages), ninja, make, git, cpp-12
-  or the MIPS cross cpp, configure.CPP's choice (driver and its cc1), the mipsel binutils, every shared library they load except
-  glibc's own, and the PS1 compilers `bin/gcc-*/`. Every ELF in it needs at most GLIBC_MAX (the farm's 2.39; checked here and
-  again in the job). Nothing under bin/ but the compilers is copied (never `bin/pcsx-redux`, the BIOS).
+  pinned commit, tree id and layer, every layer it needs, the snapshot's folder name and SHA256SUMS digest), `layers.txt`
+  (the layer names, one per line; the job argv names it as `layers-<sha256 of layers.txt>`) and `repo.bundle` (`git bundle`
+  of REV and the tips branchclash compares; git checks every object id when the job clones it). No tools, no submodules.
+* one `--input` per stable content-addressed layer (m7-toollayers1; tools/mjs/layers.py, docs/mjs.md "Tool layers"):
+  `tools-python-<sha>`, `tools-venv-<sha>`, `tools-binutils-<sha>`, `tools-psxcc-<sha>` (Python 3.14 and its standard
+  library; the venv's site-packages; ninja, make, git, configure.CPP's cpp and the mipsel binutils; the PS1 compilers
+  `bin/gcc-*/`, never `bin/pcsx-redux`), each with the non-glibc libraries its programs load, every ELF at most GLIBC_MAX
+  (the farm's 2.39; checked here and again in the job), and one `sub-<path>-<sha>` per pinned submodule (`git archive` of
+  its pinned commit; the job re-creates its tree and checks the tree id). MJS keeps one copy of each name on the farm and
+  per home host (F78; F79 pins `tools-*` and `sub-*`), so a revision or a venv bump re-sends only what changed.
 * the verified code-only snapshot folder itself (tools/mjs/codesnap.py: its allow-list and TIM/VAG/SEQ scan keep pictures and
   audio out; LOGO is never in one), copied by MJS like any input.
 
@@ -34,21 +36,17 @@ import sys
 import tarfile
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import layers  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
-GLIBC_MAX = (2, 39)  # the farm's glibc (MJS 261209-160146-9ad78c: functest-portable libc 2.39) and Ubuntu 24.04's
-# glibc's own libraries come from the job's host; everything else a bundled program loads is bundled
-SYSTEM_LIBS = re.compile(r"(?:ld-linux[^/]*|libc|libm|libpthread|libdl|librt|libresolv|libutil|libmvec)\.so[.0-9]*$")
-# stdlib parts the gate never uses whose native modules would pull X11/Tk/ncurses (libtinfo needs GLIBC 2.42 on this host)
-STDLIB_SKIP = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "__pycache__", "lib2to3"}
-DYNLOAD_SKIP = re.compile(r"^(?:_tkinter|readline|_curses|_curses_panel|_test\w*|xxlimited\w*|xxsubtype|_xxtestfuzz|_ctypes_test)"
-                          r"\.cpython-")
-BINUTILS = ("as", "ld", "objcopy", "objdump", "nm", "readelf", "ar", "strip", "size")
-PS1_COMPILERS = re.compile(r"gcc-[A-Za-z0-9_.-]+")
+GLIBC_MAX = layers.GLIBC_MAX
 STAGE = re.compile(r"code-([0-9a-f]{64})")
-TOOLS = re.compile(r"code-tools-([0-9a-f]{64})")
+TOOLS = re.compile(r"code-tools-([0-9a-f]{64})")      # format 2 jobs (before m7-toollayers1): parse_argv still reads them
+LAYERSET = re.compile(r"layers-([0-9a-f]{64})")
 SNAP = re.compile(r"[0-9a-f]{40}|split-[0-9a-f]{64}")
 ENTRY_FILES = ("tools/mjs/portable_code_entry.sh", "tools/mjs/portable_code_entry.py")
-LIMIT = 2 * 1024 ** 3  # the staged per-submission folder plus the tool closure (MJS refuses an input folder over 4 GiB)
+LIMIT = 2 * 1024 ** 3  # the staged per-submission folder plus every layer (MJS refuses an input folder over 4 GiB)
 
 
 def sha256(data):
@@ -57,168 +55,6 @@ def sha256(data):
 
 def cache_dir():
     return Path(os.environ.get("MML_TMPDIR", Path.home() / ".cache/mml-tmp")) / "mjs-portable"
-
-
-def glibc_needed(path):
-    """The highest GLIBC_2.N symbol version the ELF at PATH needs, as a tuple ((0, 0) when none or not an ELF)."""
-    r = subprocess.run(["objdump", "-T", str(path)], capture_output=True, text=True)
-    found = [tuple(map(int, v.split("."))) for v in re.findall(r"\bGLIBC_(2\.[0-9]+)\b", r.stdout)]
-    return max(found, default=(0, 0))
-
-
-def is_elf(path):
-    with open(path, "rb") as f:
-        return f.read(4) == b"\x7fELF"
-
-
-def libraries(path):
-    """The non-glibc shared libraries the ELF at PATH loads (ldd's resolved paths), or ValueError when one is missing."""
-    r = subprocess.run(["ldd", str(path)], capture_output=True, text=True)
-    out = r.stdout + r.stderr
-    if "not found" in out:
-        raise ValueError(f"portable code: {path}: a shared library is missing on the preparing host: {out.strip()[:300]}")
-    return [Path(p) for p in re.findall(r"=>\s*(/\S+)\s+\(", out) if not SYSTEM_LIBS.search(Path(p).name)]
-
-
-def tool_sources(root=ROOT):
-    """{archive path: host path} of the closure: programs under bin/ or sys/ (gcc relocates cpp-12 by its own path), Python
-    under py/, the PS1 compilers under psx/."""
-    out = {}
-    for name in ("ninja", "make", "git"):
-        found = shutil.which(name)
-        if not found:
-            raise ValueError(f"portable code: the preparing host has no {name}")
-        out["bin/" + name] = Path(found).resolve()
-    # configure.CPP's choice: the MIPS cross cpp (the MML image has it), else the host cpp-12 (Ubuntu 26.04)
-    cpp_name = next((c for c in ("mipsel-linux-gnu-cpp", "cpp-12") if shutil.which(c)), None)
-    if not cpp_name:
-        raise ValueError("portable code: the preparing host has neither mipsel-linux-gnu-cpp nor cpp-12 (configure.CPP)")
-    cpp = shutil.which(cpp_name)
-    cc1 = Path(subprocess.check_output([cpp, "-print-prog-name=cc1"], text=True).strip())
-    if not cc1.is_absolute() or not cc1.is_file():
-        raise ValueError(f"portable code: {cpp_name} names no cc1")
-    # relocated layout: the driver finds cc1 relative to its own bindir (/usr/bin -> sys/usr/bin)
-    out["sys/usr/bin/" + cpp_name] = Path(cpp).resolve()
-    out["sys" + str(cc1)] = cc1.resolve()
-    for name in BINUTILS:
-        found = shutil.which("mipsel-linux-gnu-" + name)
-        if not found:
-            raise ValueError(f"portable code: the preparing host has no mipsel-linux-gnu-{name}")
-        out["bin/mipsel-linux-gnu-" + name] = Path(found).resolve()
-    venv = root / ".venv"
-    base = Path(os.path.realpath(venv / "bin" / "python3"))
-    home = base.parents[1]
-    ver = re.fullmatch(r"python(3\.[0-9]+)", base.name)
-    if not ver:
-        raise ValueError(f"portable code: the venv's interpreter {base} is not a pythonX.Y binary")
-    version = ver[1]
-    out["py/bin/python3"] = base
-    for lib in sorted((home / "lib").glob(f"libpython{version}.so*")):
-        out["lib/" + lib.name] = lib.resolve()
-    std = home / "lib" / f"python{version}"
-    for path in sorted(std.rglob("*")):
-        rel = path.relative_to(std)
-        if (rel.parts and rel.parts[0] in STDLIB_SKIP) or "__pycache__" in rel.parts or rel.parts[0].startswith("config-"):
-            continue
-        if rel.parts[0] == "lib-dynload" and DYNLOAD_SKIP.match(path.name):
-            continue
-        if path.is_file() and not path.is_symlink() and path.suffix != ".pyc":
-            out[f"py/lib/python{version}/{rel.as_posix()}"] = path
-    site = venv / "lib" / f"python{version}" / "site-packages"
-    for path in sorted(site.rglob("*")):
-        rel = path.relative_to(site)
-        if "__pycache__" in rel.parts or path.suffix == ".pyc" or not path.is_file() or path.is_symlink():
-            continue
-        out[f"py/lib/python{version}/site-packages/{rel.as_posix()}"] = path
-    for d in sorted((root / "bin").iterdir()):
-        if d.is_dir() and not d.is_symlink() and PS1_COMPILERS.fullmatch(d.name):
-            for path in sorted(d.rglob("*")):
-                if path.is_file() and not path.is_symlink():
-                    out[f"psx/{d.name}/{path.relative_to(d).as_posix()}"] = path
-    return out
-
-
-def close_libraries(files):
-    """Add every non-glibc library the closure's ELF files load (under lib/), and check each ELF's glibc need."""
-    need = (0, 0)
-    queue = [p for p in files.values() if is_elf(p)]
-    seen = set()
-    while queue:
-        path = queue.pop()
-        if path in seen:
-            continue
-        seen.add(path)
-        if path.name.endswith((".o", ".a")):
-            continue
-        v = glibc_needed(path)
-        if v > GLIBC_MAX:
-            raise ValueError(f"portable code: {path} needs GLIBC_{v[0]}.{v[1]} (> {GLIBC_MAX[0]}.{GLIBC_MAX[1]}, the farm's)")
-        need = max(need, v)
-        for lib in libraries(path):
-            real = lib.resolve()
-            # numpy and friends carry their own libraries beside them (RPATH $ORIGIN): those stay where they are
-            if any(real == p for p in files.values()):
-                continue
-            files.setdefault("lib/" + lib.name, real)
-            queue.append(real)
-    return need
-
-
-def fingerprint(files):
-    """Cheap identity of the closure's sources (path, size, mtime), to reuse a cached tools.tar without re-reading it."""
-    h = hashlib.sha256()
-    for name, path in sorted(files.items()):
-        st = path.stat()
-        h.update(f"{name}\0{path}\0{st.st_size}\0{st.st_mtime_ns}\n".encode())
-    return h.hexdigest()
-
-
-def write_tar(dest, files, extra=()):
-    """A deterministic tar (sorted, mtime 0, uid 0, mode 755/644) of FILES ({name: path}) and EXTRA ((name, bytes, mode))."""
-    with tarfile.open(dest, "w", format=tarfile.PAX_FORMAT) as archive:
-        items = [(n, None, p) for n, p in files.items()] + [(n, (b, m), None) for n, b, m in extra]
-        for name, inline, path in sorted(items, key=lambda i: i[0]):
-            if PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts:
-                raise ValueError("portable code: escaping closure path " + name)
-            member = tarfile.TarInfo(name)
-            member.mtime, member.uid, member.gid, member.uname, member.gname = 0, 0, 0, "", ""
-            if inline is not None:
-                body, mode = inline
-                member.size, member.mode = len(body), mode
-                archive.addfile(member, io.BytesIO(body))
-            else:
-                member.size = path.stat().st_size
-                member.mode = 0o755 if os.access(path, os.X_OK) else 0o644
-                with open(path, "rb") as f:
-                    archive.addfile(member, f)
-
-
-def tool_closure(root=ROOT, cache=None):
-    """(folder `code-tools-<sha>`, sha, glibc need): the cached closure, built once per change of its sources."""
-    cache = cache_dir() if cache is None else Path(cache)
-    cache.mkdir(parents=True, exist_ok=True)
-    files = tool_sources(root)
-    index = cache / ("code-tools-index-" + fingerprint(files) + ".json")
-    if index.is_file() and not index.is_symlink():
-        rec = json.loads(index.read_text())
-        folder = cache / ("code-tools-" + rec["sha256"])
-        if (folder / "tools.tar").is_file() and (folder / "tools.tar").stat().st_size == rec["size"]:
-            return folder, rec["sha256"], tuple(rec["glibc"])
-    need = close_libraries(files)
-    meta = json.dumps({"glibc": list(need), "files": sorted(files)}, indent=1).encode()
-    tmp = Path(tempfile.mkdtemp(prefix=".code-tools-", dir=cache))
-    try:
-        write_tar(tmp / "tools.tar", files, [("closure.json", meta, 0o644)])
-        digest = sha256_file(tmp / "tools.tar")
-        folder = cache / ("code-tools-" + digest)
-        if not folder.exists():
-            os.chmod(tmp, 0o755)
-            tmp.rename(folder)
-        size = (folder / "tools.tar").stat().st_size
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    atomic_write(index, (json.dumps({"sha256": digest, "size": size, "glibc": list(need)}) + "\n").encode())
-    return folder, digest, need
 
 
 def atomic_write(path, data):
@@ -271,31 +107,44 @@ def check_layout(shas, root=ROOT):
                        input=f"{sha} {sha} refs/heads/mjs-portable {sha}\n", text=True, check=True)
 
 
-def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, cache=None):
-    """(staged folder, DIGEST, tools folder, tools sha): the per-submission folder for a code half of COMMAND at SHA."""
+def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, cache=None, search=()):
+    """(staged folder, DIGEST, [layer folders]): the per-submission folder for a code half of COMMAND at SHA and the layers it
+    names (tools first, in layers.CODE_LAYERS order, then one per pinned submodule). Layers land in CACHE (reused by name and
+    fingerprint; SEARCH: sibling caches to link a built layer from, layers.cached)."""
     if not re.fullmatch(r"[0-9a-f]{40}", sha) or not SNAP.fullmatch(Path(snapshot).name):
         raise ValueError("portable code: expected a full revision and a snapshot folder")
     refs = sorted(dict.fromkeys(r for r in refs if r != sha))
     if any(not re.fullmatch(r"[0-9a-f]{40}", r) for r in refs):
         raise ValueError("portable code: --code-ref takes full SHAs")
     cache = cache_dir() if cache is None else Path(cache)
-    tools, tools_sha, need = tool_closure(root, cache)
+    cache.mkdir(parents=True, exist_ok=True)
+    tool_layers = layers.code_layers(root, cache, search)
+    need = max((tuple(rec["glibc"]) for _f, rec in tool_layers), default=(0, 0))
     subs = pinned_submodules(root, sha)
     check_layout([sha, *refs], root)
+    sub_layers = [layers.sub_layer(p, c, checkout, cache) for p, c, _t, checkout in subs]
+    folders = [f for f, _rec in tool_layers] + sub_layers
+    for folder in folders:
+        layers.check_plain(folder)      # no link or special file in any layer (MJS caches only plain folders)
+    names = [f.name for f in folders]
+    listing, set_id = layers.layer_set(names)
     entry = {name: git("show", f"{sha}:{name}", cwd=root) for name in ENTRY_FILES}
-    manifest = {"format": 1, "rev": sha, "refs": refs, "command": list(command),
-                "submodules": [{"path": p, "commit": c, "tree": t} for p, c, t, _ in subs],
-                "tools": {"sha256": tools_sha, "folder": tools.name, "glibc": list(need)},
+    manifest = {"format": 2, "rev": sha, "refs": refs, "command": list(command),
+                "submodules": [{"path": p, "commit": c, "tree": t, "layer": f.name}
+                               for (p, c, t, _), f in zip(subs, sub_layers)],
+                "layers": names, "layerset": set_id, "glibc": list(need),
+                "tools": [{"name": f.name, "layer": rec["layer"], "glibc": rec["glibc"]} for f, rec in tool_layers],
                 "snapshot": {"folder": Path(snapshot).name, "digest": snap_digest, "kind": snap_kind},
                 "entry": {name: sha256(body) for name, body in entry.items()}}
     mbytes = (json.dumps(manifest, sort_keys=True, indent=1) + "\n").encode()
-    small = {"manifest.json": mbytes, "entry.sh": entry[ENTRY_FILES[0]], "entry.py": entry[ENTRY_FILES[1]]}
+    small = {"manifest.json": mbytes, "layers.txt": listing, "entry.sh": entry[ENTRY_FILES[0]],
+             "entry.py": entry[ENTRY_FILES[1]]}
     sums = "".join(f"{sha256(body)}  {name}\n" for name, body in sorted(small.items())).encode()
     digest = sha256(sums)
     dest = cache / ("code-" + digest)
     if dest.is_dir() and (dest / "SHA256SUMS").is_file() and (dest / "SHA256SUMS").read_bytes() == sums \
             and (dest / "repo.bundle").is_file():
-        return dest, digest, tools, tools_sha  # the same submission again (same key, same job)
+        return dest, digest, folders  # the same submission again (same key, same job)
     tmp = Path(tempfile.mkdtemp(prefix=".code-", dir=cache))
     try:
         for name, body in small.items():
@@ -312,11 +161,7 @@ def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, ca
         finally:
             for i in range(len(heads)):
                 subprocess.run(["git", "update-ref", "-d", f"{tag}/{i}"], cwd=root, stderr=subprocess.DEVNULL)
-        for path, commit, _tree, checkout in subs:
-            name = "sub-" + path.replace("/", "--") + ".tar"
-            with open(tmp / name, "wb") as f:
-                subprocess.run(["git", "archive", "--format=tar", commit], cwd=checkout, stdout=f, check=True)
-        total = sum(p.stat().st_size for p in tmp.iterdir()) + (tools / "tools.tar").stat().st_size
+        total = total_size(tmp, *folders)
         if total > LIMIT:
             raise ValueError(f"portable code: staged inputs of {total} bytes exceed {LIMIT}")
         os.chmod(tmp, 0o755)
@@ -325,22 +170,24 @@ def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, ca
         tmp.rename(dest)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return dest, digest, tools, tools_sha
+    return dest, digest, folders
 
 
-def job_argv(staged, digest, tools, snapshot, command):
-    """The job's command: names only its own inputs (by base name; MJS copies each into the job's folder)."""
-    return ["sh", f"{Path(staged).name}/entry.sh", Path(staged).name, digest, Path(tools).name, Path(snapshot).name,
+def job_argv(staged, digest, set_id, snapshot, command):
+    """The job's command: names only its own inputs (by base name; MJS copies each into the job's folder). SET_ID is
+    `layers-<sha256 of layers.txt>`: the layer folders themselves are inputs the staged layers.txt lists."""
+    return ["sh", f"{Path(staged).name}/entry.sh", Path(staged).name, digest, Path(set_id).name, Path(snapshot).name,
             *command]
 
 
 def parse_argv(argv):
-    """(staged name, DIGEST, tools name, snapshot name, command) when ARGV has job_argv's shape, else None."""
+    """(staged name, DIGEST, layer-set id or (format 2) tools name, snapshot name, command) when ARGV has job_argv's shape,
+    else None."""
     if (not isinstance(argv, list) or len(argv) < 7 or not all(isinstance(a, str) for a in argv) or argv[0] != "sh"):
         return None
     m = STAGE.fullmatch(argv[2])
-    if not m or m[1] != argv[3] or argv[1] != argv[2] + "/entry.sh" or not TOOLS.fullmatch(argv[4]) \
-            or not SNAP.fullmatch(argv[5]):
+    if not m or m[1] != argv[3] or argv[1] != argv[2] + "/entry.sh" \
+            or not (LAYERSET.fullmatch(argv[4]) or TOOLS.fullmatch(argv[4])) or not SNAP.fullmatch(argv[5]):
         return None
     return argv[2], argv[3], argv[4], argv[5], argv[6:]
 
@@ -349,16 +196,18 @@ def parse_argv(argv):
 # run.py submits `portable_code.py prepare` as ONE code-only MJS job at the committed revision (tools/mjs/code_entry.py: REV's
 # checkout with its pinned submodules, the image's tools, the PS1 compilers, no disc), keyed by prep_key: the same revision, tips,
 # command, snapshot and image are a key hit (MJS returns the finished job), never a second run. The job runs the publication
-# guard's tip layout rule (check_layout), builds the tool closure and writes the per-submission folder and its record, all in
-# its own per-key folder PREP_BASE/<key>/ (m7-prepfarm1): record.json, code-<DIGEST>/, code-tools-<SHA>/. It never submits a job.
+# guard's tip layout rule (check_layout), builds (or reuses) the layers and writes the per-submission folder and its record, all
+# in its own per-key folder PREP_BASE/<key>/ (m7-prepfarm1): record.json, code-<DIGEST>/, one folder per layer (m7-toollayers1:
+# tools-<layer>-<sha>/, sub-<path>-<sha>/) and index/ (the layer fingerprints). A layer an earlier preparation built at home is
+# hard-linked from its key folder (layers.cached), not rebuilt or re-hashed. It never submits a job.
 # The host creates that folder empty before it submits (MJS mirrors the nearest EXISTING folder of a path a command names: a missing
 # one would fall back to the whole PREP_BASE, over the farm's 4 GB per-job limit, and keep the job home) and names it on the
 # command line (--out): on the farm a job may write only the /mjs/runs/<folder>/<subfolder> paths its command names. The host
 # waits on it, then collect() reads only that record and the names and sizes of what it lists (a missing or mismatched artifact is
 # an `MJS GAP:` failure, nothing submitted). Format 1's shared layout (PREP_BASE/prep/<key>.json and shared code-* folders) is
-# never read: PREP_FORMAT is part of the key, so every format-2 submission is a new key.
+# never read: PREP_FORMAT is part of the key, so every submission of a new format is a new key (format 3: layers).
 PREP_BASE = Path("/mjs/runs/mml-codeprep")
-PREP_FORMAT = 2
+PREP_FORMAT = 3
 RECORD = "record.json"
 KEY = re.compile(r"mml-codeprep-[0-9a-f]{12}-[0-9a-f]{20}")
 
@@ -401,9 +250,9 @@ def record_path(key, base=None):
 
 
 def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root=ROOT):
-    """In the preparation job: fetch the tips, stage (layout rule, closure, bundle, submodule archives) inside OUT (the
-    folder the host created and named on the command line) and write the record there; nothing is written anywhere else.
-    Safe to rerun: every output is content-named and written by rename."""
+    """In the preparation job: fetch the tips, stage (layout rule, layers, bundle) inside OUT (the folder the host created and
+    named on the command line) and write the record there; nothing is written anywhere else (a layer found in a sibling key
+    folder is hard-linked INTO OUT). Safe to rerun: every output is content-named and written by rename."""
     out = Path(out)
     if not KEY.fullmatch(key) or out.name != key:
         raise ValueError("portable code: invalid preparation key or output folder " + f"{key} {out}")
@@ -413,42 +262,21 @@ def prepare(key, sha, refs, command, snapshot, snap_digest, snap_kind, out, root
     for r in refs:
         if subprocess.run(["git", "cat-file", "-e", r + "^{commit}"], cwd=root, stderr=subprocess.DEVNULL).returncode:
             git("fetch", "-q", "origin", r, cwd=root)
-    staged, digest, tools, tools_sha = stage(sha, command, snapshot, snap_digest, snap_kind, refs, root, out)
-    share_tools(tools, tools_sha, out.parent)
+    staged, digest, folders = stage(sha, command, snapshot, snap_digest, snap_kind, refs, root, out, search=[out.parent])
+    sizes = [{"name": f.name, "size": (f / layers.TAR).stat().st_size} for f in folders]
     record = {"format": PREP_FORMAT, "key": key, "rev": sha, "refs": refs, "command": list(command),
-              "snapshot": Path(snapshot).name, "staged": staged.name, "digest": digest, "tools": tools.name,
-              "tools_sha256": tools_sha, "tools_size": (tools / "tools.tar").stat().st_size, "staged_size": total_size(staged)}
+              "snapshot": Path(snapshot).name, "staged": staged.name, "digest": digest, "layers": sizes,
+              "layers_size": sum(x["size"] for x in sizes), "staged_size": total_size(staged)}
     atomic_write(out / RECORD, (json.dumps(record, sort_keys=True, indent=1) + "\n").encode())
-    print(f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} "
-          f"bytes={record['staged_size'] + record['tools_size']}", flush=True)
+    print(f"portable-code-prep: key={key} staged={staged.name} layers={' '.join(f.name for f in folders)} "
+          f"bytes={record['staged_size'] + record['layers_size']}", flush=True)
     return record
 
 
-def share_tools(tools, tools_sha, base):
-    """Disk only (the closure is rebuilt per job anyway: its index fingerprint names the job's own clone paths): where BASE is
-    readable (at home), replace TOOLS/tools.tar by a hard link to an identical closure another preparation left there (its
-    sha256 checked here). The link is made inside TOOLS; nothing outside it is written. Any failure keeps the job's own copy."""
-    tar = Path(tools) / "tools.tar"
-    try:
-        mine = tar.stat()
-        for other in sorted(Path(base).glob(f"*/code-tools-{tools_sha}/tools.tar")) + [Path(base) / tools.name / "tools.tar"]:
-            st = other.stat() if other.is_file() and not other.is_symlink() else None
-            if st is None or st.st_ino == mine.st_ino or st.st_size != mine.st_size or sha256_file(other) != tools_sha:
-                continue
-            tmp = tar.with_name(".tools.tar-link")
-            if tmp.exists():
-                tmp.unlink()
-            os.link(other, tmp)
-            os.replace(tmp, tar)
-            return other
-    except OSError:
-        pass
-    return None
-
-
 def collect(key, sha, refs, command, snapshot, base=None):
-    """On the host, after the preparation job ended: (staged folder, DIGEST, tools folder, record), or PrepGap. Reads the record,
-    the per-submission SHA256SUMS (a few hundred bytes) and file names and sizes; nothing is built, hashed in bulk or checked."""
+    """On the host, after the preparation job ended: (staged folder, DIGEST, [layer folders], record), or PrepGap. Reads the
+    record, the per-submission SHA256SUMS and layers.txt (a few hundred bytes) and file names and sizes; nothing is built,
+    hashed in bulk or checked."""
     gap = f"MJS GAP: portable code preparation {key}: "
     out = out_dir(key, base)
     path = out / RECORD
@@ -462,24 +290,33 @@ def collect(key, sha, refs, command, snapshot, base=None):
             "snapshot": Path(snapshot).name}
     if not isinstance(rec, dict) or any(rec.get(k) != v for k, v in want.items()):
         raise PrepGap(gap + "its record is for another submission (revision, tips, command or snapshot); nothing submitted")
-    digest, tools_sha = rec.get("digest"), rec.get("tools_sha256")
-    if not (isinstance(digest, str) and isinstance(tools_sha, str) and rec.get("staged") == "code-" + digest
-            and STAGE.fullmatch(rec["staged"]) and rec.get("tools") == "code-tools-" + tools_sha and TOOLS.fullmatch(rec["tools"])):
-        raise PrepGap(gap + "its record names no valid staged folder or tool closure; nothing submitted")
-    staged, tools = out / rec["staged"], out / rec["tools"]
+    digest, listed = rec.get("digest"), rec.get("layers")
+    if not (isinstance(digest, str) and rec.get("staged") == "code-" + digest and STAGE.fullmatch(rec["staged"])
+            and isinstance(listed, list) and listed
+            and all(isinstance(x, dict) and isinstance(x.get("name"), str) and layers.NAME.fullmatch(x["name"])
+                    and isinstance(x.get("size"), int) for x in listed)):
+        raise PrepGap(gap + "its record names no valid staged folder or layer list; nothing submitted")
+    staged = out / rec["staged"]
     sums = staged / "SHA256SUMS"
     if staged.is_symlink() or not sums.is_file() or sha256(sums.read_bytes()) != digest:
         raise PrepGap(gap + f"staged folder {staged} is missing or does not match its DIGEST; nothing submitted")
-    if not (staged / "repo.bundle").is_file() or not (staged / "manifest.json").is_file():
-        raise PrepGap(gap + f"staged folder {staged} lacks repo.bundle or manifest.json; nothing submitted")
-    tar = tools / "tools.tar"
-    if tools.is_symlink() or not tar.is_file() or tar.stat().st_size != rec.get("tools_size"):
-        raise PrepGap(gap + f"tool closure {tar} is missing or not the size the job recorded; nothing submitted")
-    return staged, digest, tools, rec
+    if not all((staged / n).is_file() for n in ("repo.bundle", "manifest.json", "layers.txt")):
+        raise PrepGap(gap + f"staged folder {staged} lacks repo.bundle, manifest.json or layers.txt; nothing submitted")
+    if (staged / "layers.txt").read_text().split() != [x["name"] for x in listed]:
+        raise PrepGap(gap + f"staged folder {staged}: layers.txt differs from the record's layer list; nothing submitted")
+    folders = []
+    for x in listed:
+        folder = out / x["name"]
+        tar = folder / layers.TAR
+        if folder.is_symlink() or tar.is_symlink() or not tar.is_file() or tar.stat().st_size != x["size"] \
+                or sorted(p.name for p in folder.iterdir()) != [layers.TAR]:
+            raise PrepGap(gap + f"layer {folder} is missing, not plain or not the size the job recorded; nothing submitted")
+        folders.append(folder)
+    return staged, digest, folders, rec
 
 
 def total_size(*folders):
-    return sum(p.stat().st_size for f in folders for p in Path(f).rglob("*") if p.is_file())
+    return sum(p.stat().st_size for f in folders for p in Path(f).rglob("*") if p.is_file() and not p.is_symlink())
 
 
 def options(values):

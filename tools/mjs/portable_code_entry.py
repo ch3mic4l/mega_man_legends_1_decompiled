@@ -3,8 +3,9 @@
 
     python3 code-DIGEST/entry.py code-DIGEST SNAPSHOT WORK CMD...
 
-Everything it reads is in the job's own folder: the staged folder (manifest, repo.bundle, submodule tars), the snapshot copy and
-WORK (the unpacked tool closure). It clones REV from the bundle (git checks every object id), re-creates each pinned submodule
+Everything it reads is in the job's own folder: the staged folder (manifest, layers.txt, repo.bundle), the layer folders
+(m7-toollayers1: entry.sh verified each against its name; the `sub-<path>-<sha>` ones hold the submodule archives), the
+snapshot copy and WORK (the unpacked tool layers). It refuses a manifest whose layer list differs from layers.txt. It clones REV from the bundle (git checks every object id), re-creates each pinned submodule
 and checks its tree id, links `.venv` and `bin` to the closure, installs the verified snapshot (tools/mjs/codesnap.py install),
 applies the maspsx patches, configures the code-only graph and runs CMD. Like code_entry.py it creates neither disks/ nor
 extract/ and never runs extraction. Standard tools a check needs and the host lacks: `MJS GAP: ... needs standard X` (exit 2).
@@ -45,11 +46,12 @@ def extract(tar_path, dest):
 
 
 def submodules(root, staged, subs):
-    """Re-create each pinned submodule from its archive (parents first) and check its tree id against the manifest."""
+    """Re-create each pinned submodule from its layer `sub-<path>-<sha>/layer.tar` (beside STAGED; parents first) and check
+    its tree id against the manifest."""
     for sub in subs:
         path = root / sub["path"]
         path.mkdir(parents=True, exist_ok=True)
-        extract(staged / ("sub-" + sub["path"].replace("/", "--") + ".tar"), path)
+        extract(staged.parent / sub["layer"] / "layer.tar", path)
         run(["git", "init", "-q", path])
         run(["git", "add", "-A", "-f"], path)
         for nested in subs:
@@ -63,6 +65,28 @@ def submodules(root, staged, subs):
         run(["git", "commit", "-q", "--no-verify", "-m", "pinned " + sub["commit"]], path, env=env)
 
 
+LAYER = re.compile(r"(?:tools-[a-z]+|sub-[A-Za-z0-9_.-]+)-[0-9a-f]{64}")
+
+
+def check_layers(staged, manifest):
+    """The manifest's layer list is layers.txt's (the list entry.sh verified), every listed layer folder is beside STAGED, four
+    tool layers and one per submodule, each submodule naming a listed `sub-` layer: else ValueError (a mismatch is refused)."""
+    listed = (staged / "layers.txt").read_text().split()
+    names = manifest.get("layers")
+    if names != listed or len(set(listed)) != len(listed) or not all(LAYER.fullmatch(n) for n in listed):
+        raise ValueError("portable-code: the manifest's layers differ from layers.txt")
+    tools = sorted(n.split("-")[1] for n in listed if n.startswith("tools-"))
+    if tools != sorted(["python", "venv", "binutils", "psxcc"]):
+        raise ValueError(f"portable-code: the manifest names tool layers {tools}, not python, venv, binutils and psxcc")
+    subs = [s.get("layer") for s in manifest["submodules"]]
+    if sorted(subs) != sorted(n for n in listed if n.startswith("sub-")):
+        raise ValueError("portable-code: the manifest's submodules differ from its sub- layers")
+    for name in listed:
+        folder = staged.parent / name
+        if folder.is_symlink() or not (folder / "layer.tar").is_file():
+            raise ValueError(f"portable-code: layer {name} missing in the job folder")
+
+
 def main(argv):
     if len(argv) < 4:
         raise ValueError("portable-code: STAGED SNAPSHOT WORK CMD... required")
@@ -73,8 +97,9 @@ def main(argv):
     if (not re.fullmatch(r"[0-9a-f]{40}", rev) or manifest.get("command") != command
             or manifest["snapshot"]["folder"] != snap.name):
         raise ValueError("portable-code: the job's command or snapshot differs from the staged manifest")
+    check_layers(staged, manifest)
     have = tuple(int(v) for v in os.confstr("CS_GNU_LIBC_VERSION").split()[-1].split(".")[:2])
-    need = tuple(manifest["tools"]["glibc"])
+    need = tuple(manifest["glibc"])
     if have < need:
         return gap(f"glibc >= {need[0]}.{need[1]} (has {have[0]}.{have[1]})")
     tools = work / "tools"
