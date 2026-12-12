@@ -377,7 +377,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-tipverdict1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py, docs/commands.md, docs/commands/mjs.md, docs/mjs.md (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-subrec164 r1: m7-subrec164 r1 (mml-m7-subrec164-r1, 2026-12-11, BASE `ed291a4442`): `docs/claims.md` (own row), `src/ovl/shl_02/text.c` (MATCHING bodies only), `docs/naming/shl_02.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | live |
-| lane4 | m7-subrec204 r1 (subreclint fix: St19TileUv back to raw): `docs/claims.md` (own row), `src/ovl/st19/text_8010B7F4.c` (MATCHING bodies only), `docs/naming/st19.md` (its m7-subrec204 section); local test: lane tip (orchestrator) | live |
+| lane4 | m7-subrec204 r1 (subreclint fix: St19TileUv back to raw): `docs/claims.md` (own row), `src/ovl/st19/text_8010B7F4.c` (MATCHING bodies only), `docs/naming/st19.md` (its m7-subrec204 section); local test: lane tip (orchestrator) | released |
 | lane6 | m7-runnercheck1 r1: tools/servbot_ci_remote_check.sh, tests/test_servbot_config.py, docs/commands.md, docs/commands/orch.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
