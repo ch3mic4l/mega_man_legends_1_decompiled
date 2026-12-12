@@ -906,6 +906,12 @@ every tool `portable_code_entry.sh` runs, `cut`, `rm` and `mkdir` included) ends
 `MJS GAP: portable code half needs standard X` (exit 2), never a PASS. `--code-only` (the image route) and `--route home`
 keep working unchanged.
 
+MJS copies back changes in the job folder. Leave only what the caller needs. The portable code entry removes its
+`code-work/` checkout, builds and tools on exit, including errors and trapped HUP, INT and TERM, preserving the status.
+Write selected results directly to a sibling such as `$MJS_INPUTS/dash-out/functions.csv`. Leave staged inputs untouched.
+Logs remain available through `mjs logs`. If MJS reports a failed work-folder copy after exit 0, `gate.py --verdict`
+prints `copy-back stop after a PASSing command` separately. The failed job still cannot pass the gate.
+
 The remaining direct adapters retain their historical filenames:
 
 - `pc_farm_build.py` builds clean committed HEAD on MJS, verifies hashes and
