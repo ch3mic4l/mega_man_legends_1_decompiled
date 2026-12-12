@@ -665,6 +665,19 @@ The built executable's embedded launcher banner is committed project art.
 
 Farm job listings expose command lines and `-e` values; pass any secret as a file through `--input`, never on the command line or in `-e`.
 
+**Work tree in `$MJS_SCRATCH`, results in the job folder (m7-scratchwork1).** MJS copies back everything a job leaves in its
+own job folder before the job counts as ended, but never its local scratch folder `$MJS_SCRATCH` (`TMPDIR=$MJS_SCRATCH/tmp`):
+copying back a code half's ~14k work files took over 25 min after a 31 s command (261211-155914-dd654a timed out). So every
+portable entry builds there: the code half (`portable_code_entry.sh`: `$MJS_SCRATCH/code-work` with the tool closure,
+checkout, build, home, tmp, cache), `pc-gte-unit` (`portable_entry.sh`: `$MJS_SCRATCH/portable-run.*`), the permuter
+search (`portable_permuter_entry.py`: `$MJS_SCRATCH/permuter-work`), plain function-test batches (`functest_mjs.portable_command`:
+`MML_TMPDIR` and the times file) and the source pytest shard (`portable_pytest.py`: `$MJS_SCRATCH/source`). The scratch must
+be an absolute, existing directory outside the job folder; else (an older MJS, a local run) the entry works in the job folder
+as before and prints one stderr note. A rerun starts clean in both places. The job folder keeps only the staged inputs,
+MJS's own log and what a reader fetches: the permuter's `permuter-work/.bundle` and `permuter-work/result/` (read by
+`permute_farm.py` collect at `/mjs/jobs/ID/work/permuter-work/result`); gate, tip-test, commit-gate, checksummary and
+function-batch verdicts come from `mjs logs`/`mjs status`, never from job-folder files.
+
 Use plain `--portable` (user ruling relayed by the orchestrator, 2026-12-02
 14:0x). MJS chooses placement: house capacity first, then possible farm overflow.
 Retain the ID, actual placement, status/exit/reason and log. A successful
