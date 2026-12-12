@@ -208,9 +208,9 @@ final gate three), each printed with its ID:
 
 | half | route | checks |
 |---|---|---|
-| home | `--home-only`, the kind's size (`final`: `-c 4 -m 12G -t 2h`) | `make check` (whole), the pytest files `config/gate_pytest.tsv` does not class `farm`, `make mergetests-range`, every `--also` command, and for `final` only pc-san-test's disc part: `make pc-san`, `tools/mjs/sanparts.py disc` |
-| code | `--code-portable` (m7-gatefarm2: a real `--portable` job, below), `gate.py` `CODE_SIZES`: `-c 4 -m 8G -t 45m` (a commit gate's code job `-t 30m`: the limit covers unpacking and hashing the ~623 MB of staged inputs, 273 s on big-box, plus a build from scratch); MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `make hygiene` (m7-homeshrink1, below), `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
-| suite (`final` only; m7-homeshrink1) | `--code-only` (an image job on the code-only snapshot, as `tip_test.py`'s code half; MJS may place it off the home hosts), `gate.py` `SUITE_SIZE`: `-c 8 -m 16G -t 3h` | the rest of `make pc-test` and `make pc-san-test` as `tip_test.py` `routed()` splits them: `code build`, `make pc`, the 16 runtime programs, `pc_cardtest`, `make pc-san`, `sanparts.py code`, then both suites' function batches inside the job (`pc-functest`: `functest_farm.py --local`, the backend `make pc-test` uses in a job; `pc-functest (san)`: the same with `--san`): a job never submits children, so `gate.py` still only submits and returns |
+| home | `--home-only`, the kind's size (`final`: `-c 4 -m 12G -t 2h`) | `make check` (whole), `make hygiene` in a `tip` gate (below), the pytest files `config/gate_pytest.tsv` does not class `farm`, `make mergetests-range`, every `--also` command, and for `final` only pc-san-test's disc part: `make pc-san`, `tools/mjs/sanparts.py disc` |
+| code | `--code-portable` (m7-gatefarm2: a real `--portable` job, below), `gate.py` `CODE_SIZES`: `-c 4 -m 8G -t 45m` (a commit gate's code job `-t 30m`: the limit covers unpacking and hashing the ~623 MB of staged inputs, 273 s on big-box, plus a build from scratch); MJS may place it on the farm | `code build` (`ninja` on the code-only graph), `make pc-check`, `git diff --check`, claimslint `--range`, branchclash, the `farm`-class pytest files (`pytest (code)`) |
+| suite (`final` only; m7-homeshrink1) | `--code-only` (an image job on the code-only snapshot, as `tip_test.py`'s code half; MJS may place it off the home hosts), `gate.py` `SUITE_SIZE`: `-c 8 -m 16G -t 3h` | `code build`, `make hygiene` (below), then the rest of `make pc-test` and `make pc-san-test` as `tip_test.py` `routed()` splits them: `make pc`, the 16 runtime programs, `pc_cardtest`, `make pc-san`, `sanparts.py code`, then both suites' function batches inside the job (`pc-functest`: `functest_farm.py --local`, the backend `make pc-test` uses in a job; `pc-functest (san)`: the same with `--san`): a job never submits children, so `gate.py` still only submits and returns |
 
 The final gate's plan has three halves and one verdict (`gate.py --verdict`: PASS only when all three passed); `--route home` and
 a revision without a snapshot keep the one home job with the whole suites, as before.
@@ -221,6 +221,11 @@ generated `build/us/logo.ld` (MJS 261209-094201-466a6d; every earlier step of `m
 override against the C files the tracked `config/splat.us.logo.yaml` names (`configure.splat_c_sources`) and merges the flags as
 `unit_compiler` does: tracked configs only, no LOGO data moves (no snapshot change). The full override check still runs in
 every home `make check`. `tests/test_untested_functional.py` shows the flags equal the home path's for every override.
+It still never runs in the `--code-portable` code half: `make hygiene` also loads `config/lint_accepted.yaml`, whose entries
+name their reviewer verdict files under `~/MML1/.team/`; `run.py` publishes those (`MML_VERDICTS`, `tools/mjs/verdicts.py`) only to
+image jobs, never into a portable job's inputs (MJS 261211-175301-209541 on big-box: `no reviewer verdict file`). So a final
+gate runs it in the suite half (an image job), right after the code build; a tip gate keeps it home; `tip_test.py`'s code half
+(an image job) runs it.
 A check that is not on the code list (an `--also` command included) stays home: nothing unclassified leaves home. Without a
 snapshot, or when the check list names LOGO, the gate is one home job as before, with a `gate: route: home (...)` line saying why.
 The code half runs the gated revision's own `tools/mjs/code_entry.py`, so `gate.py` and `tip_test.py` also route home when
@@ -296,7 +301,7 @@ split snapshot (installed at a revision other than its producer; bootstrap 80 s,
 | `make check`: `tools/absrefs.py --check` (shift census) | yes | PASS (3,813 sites) |
 | `make check`: `functest_names.py`, `dataclash.py`, `dualentry.py` | yes | PASS each |
 | `make pc-check` (`Makefile` `pc-check:`) | yes | PASS |
-| `make hygiene` (`Makefile` `hygiene:`) | yes since m7-homeshrink1 | was FAIL: `tools/pc/untested_functional.py` read `build/us/logo.ld` (LOGO); now its `--check` reads LOGO's C list from the tracked splat yaml in a code-only checkout (above) |
+| `make hygiene` (`Makefile` `hygiene:`) | yes since m7-homeshrink1, in an image job | was FAIL: `tools/pc/untested_functional.py` read `build/us/logo.ld` (LOGO); now its `--check` reads LOGO's C list from the tracked splat yaml in a code-only checkout (above); a portable job lacks the published verdict files `lint_accepted.py` checks (MJS 261211-175301-209541) |
 | `git diff --check`, claimslint `--range`, branchclash | yes | git and tracked files only (`gate.py` `steps`) |
 | pytest files `config/gate_pytest.tsv` classes `farm` / others | yes / no | the table's own audit (game-free copy, no skips) |
 | `make mergetests-range` | no | runs any selected test, `local` ones included |
