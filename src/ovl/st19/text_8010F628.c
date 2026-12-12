@@ -373,18 +373,8 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* The sprite effect's halfword at +0x24 as the fade handlers grow it, unsigned (lhu, sh): Stg_sprite_fx_fade_grow and
- * Stg_sprite_fx_fade_spread. StgFx.f24 is s16 (Stg_sprite_fx_fade_shrink and Stg_sprite_fx_brighten read it with lh), so this
- * unsigned view is its own type. */
-typedef struct {
-    u8 pad0[0x24];
-    u16 f24;        /* 0x24 */
-} St19FxGrow;
-PS1_LAYOUT(St19FxGrow, 0x26);
-STATIC_ASSERT(STG_OFF(St19FxGrow, f24) == 0x24, st19_fx_grow_off_f24);
-
 /* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the colour word f18 and adds 8
- * to the unsigned halfword f24.
+ * to the halfword at +0x24 (kept raw: its unsigned lhu readers both hold the record in $s0).
  * Slot 1 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
@@ -393,7 +383,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
         return;
     }
     ((StgFx *)r)->f18 += 0xFFDFDFE0;
-    ((St19FxGrow *)r)->f24 += 8;
+    *(u16 *)((u8 *)r + 0x24) += 8; /* PS1-layout */
 }
 
 /* Switch on f09: above 1 it returns. At 0 it sets f09 = 1 and, by f0C (0, 1 or 2), sets f18 to 0x2E000080, 0x2E008000 or 0x2E008080 and
@@ -450,8 +440,8 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the colour word f18, adds f0C to the unsigned
- * halfword f24 and subtracts 1 from f09.
+/* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the colour word f18, adds f0C to the
+ * halfword at +0x24 (kept raw, see Stg_sprite_fx_fade_grow) and subtracts 1 from f09.
  * Slot 4 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
@@ -459,7 +449,7 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
         return;
     }
     ((StgFx *)r)->f18 += 0xFFF5F5F6;
-    ((St19FxGrow *)r)->f24 += r->f0C;
+    *(u16 *)((u8 *)r + 0x24) += r->f0C; /* PS1-layout */
     r->f09--;
 }
 
