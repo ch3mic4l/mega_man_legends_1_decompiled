@@ -254,32 +254,24 @@ void Stg_step_area_entry_requests(StgRec *controller) {
 
 extern u8 D_8011297C[];
 
-/* Both entry-request handlers read the flag with lhu and transition with lbu. */
-typedef struct {
-    u16 flag;
-    u8 transition;
-    u8 pad3;
-} St08EntryRequest;
-PS1_LAYOUT(St08EntryRequest, 4);
-
 /* Area 3 of the st08 area tables from D_80112FC8 on. Walks the request rows of D_8011297C (flag halfword, transition byte; 0xFFFF
  * ends) and starts the transition of the first row whose scene flag is set (Scene_start_transition). With none set it starts transition 0x51
  * once (record byte 4). The twin St08_step_entry_requests_or_spawn_kind_33 spawns a kind-0x33 object instead. */
 void St08_step_entry_requests_or_transition_51(StgRec *r) {
     StgRec *p = r;
-    St08EntryRequest *e;
+    u8 *e; /* PS1-layout: request-row provenance remains unproven by subreclint. */
     u16 id; /* narrow: widening it to u32/s32 changes 3 lines and shrinks the function from 172 to 168 bytes */
 
-    e = (St08EntryRequest *)D_8011297C;
-    id = e->flag;
+    e = D_8011297C;
+    id = *(u16 *)e;
     if (id != 0xFFFF) {
         do {
             if (Sce_flag_test(id) != 0) {
-                Scene_start_transition(e->transition);
+                Scene_start_transition(e[2]);
                 return;
             }
-            e++;
-            id = e->flag;
+            e += 4;
+            id = *(u16 *)e;
         } while (id != 0xFFFF);
     }
     if (p->f04 == 0) {
@@ -295,20 +287,20 @@ u8 *Pool_take_classE0_object(void);
  * slot is available. The original narrow flag load is retained. */
 void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
     StgRec *entry_bytes = entry;
-    St08EntryRequest *row;
+    u8 *row; /* PS1-layout: request-row provenance remains unproven by subreclint. */
     u16 flag_id; /* narrow, as in St08_step_entry_requests_or_transition_51 */
     StgRec *actor;
 
-    row = (St08EntryRequest *)D_8011297C;
-    flag_id = row->flag;
+    row = D_8011297C;
+    flag_id = *(u16 *)row;
     if (flag_id != 0xFFFF) {
         do {
             if (Sce_flag_test(flag_id) != 0) {
-                Scene_start_transition(row->transition);
+                Scene_start_transition(row[2]);
                 return;
             }
-            row++;
-            flag_id = row->flag;
+            row += 4;
+            flag_id = *(u16 *)row;
         } while (flag_id != 0xFFFF);
     }
     if (entry_bytes->f04 == 0) {
