@@ -404,6 +404,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-homeshrink1 r1: tools/mjs/gate.py, tools/mjs/gateplan.py, tools/mjs/tip_test.py, tools/pc/untested_functional.py, tests/test_mjs_gate.py, tests/test_gatecode.py, tests/test_tipsplit.py, tests/test_untested_functional.py, docs/mjs.md, docs/lane-rules.md, docs/commands/mjs.md, docs/commands/lints.md, docs/commands/pc.md: final gate suites on the split route, hygiene in the code half, parked suite recipe; final gate hygiene in the suite half (verdict files) (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-mjsfarmfirst1fix1 r1: `docs/claims.md` (own row), `tools/evidenceonly.py`, `tests/test_evidenceonly.py`, `docs/mjs.md`, `docs/commands.md`, `docs/commands/*.md` (evidenceonly rows only); gate fix: `tests/test_evidenceonly.py` test_no_synthesized_home_reason (too strict on a docstring); BASE `2fa40b0a50`; local test: lane tip (orchestrator) | released |
 | lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections) | live |
+| lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections); tools/permute_sweep.py | live |
 
 ## Coordination point: `game_80037534.c`
 
