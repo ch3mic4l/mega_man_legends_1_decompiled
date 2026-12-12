@@ -148,16 +148,17 @@ extern s16 Fade_timer;
  * Queues the CD requests before returning control to the timeline. */
 void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
     StgMove *obj;
+    StgRec *linked;
 
     switch (controller->f06) {
     case 0: {
         s32 clear = ~2; /* Matching form: the mask is kept in a register for both bit clears (an immediate andi 0xFD otherwise). */
 
         ((PL_WORK *)D_800B51B0)->f00 &= clear;
-        obj = PS1_P(StgMove, controller->f24);
-        *(u8 *)obj &= clear; /* PS1-layout */
-        obj = PS1_P(StgMove, controller->f24); /* Matching form: the field is read twice (reusing the first pointer changes 31 listing lines and the size). */
-        ((u8 *)obj)[8] += 1; /* PS1-layout */
+        linked = PS1_P(StgRec, controller->f24);
+        linked->f00 &= clear;
+        linked = PS1_P(StgRec, controller->f24); /* Matching form: the field is read twice (reusing the first pointer changes 31 listing lines and the size). */
+        linked->f08 += 1;
         obj = PS1_P(StgMove, controller->f28);
         obj->pos.x = -0x1000;
         obj->pos.y = -0x2800;
@@ -271,7 +272,7 @@ void Pool_defer_class40_free(u8 *arg0);
  * starts shared controller mode 3. At tick 0xC8, marks the cue finished
  * and requests fade 0xA. */
 void St17_finish_timeline_06_actor_sequence(StgRec *cue) {
-    u8 *actor_bytes;
+    StgMove *actor;
 
     if (cue->f10 == 0) {
         Pool_defer_class40_free(PS1_P(u8, cue->f2C));
@@ -279,15 +280,15 @@ void St17_finish_timeline_06_actor_sequence(StgRec *cue) {
         Pool_defer_class40_free(PS1_P(u8, cue->f30));
         cue->f30 = 0;
         Pool_defer_class40_free(PS1_P(u8, cue->f34));
-        actor_bytes = PS1_P(u8, cue->f28);
+        actor = PS1_P(StgMove, cue->f28);
         cue->f34 = 0;
-        *(s16 *)(actor_bytes + 0x16) = -0x100; /* PS1-layout */
-        *(s16 *)(actor_bytes + 0x14) = 0; /* PS1-layout */
-        *(s16 *)(actor_bytes + 0x18) = 0; /* PS1-layout */
-        *(s32 *)(actor_bytes + 0x1C) = 0; /* PS1-layout */
-        *(u32 *)(actor_bytes + 0x20) = (u32)0xFF << 0x18; /* PS1-layout */
-        *(s32 *)(actor_bytes + 0x24) = 0; /* PS1-layout */
-        *actor_bytes |= 2;
+        actor->pos.y = -0x100;
+        actor->pos.x = 0;
+        actor->pos.z = 0;
+        actor->fix.x = 0;
+        *(u32 *)((u8 *)actor + 0x20) = (u32)0xFF << 0x18; /* PS1-layout */
+        actor->fix.z = 0;
+        actor->f00 |= 2;
         St17_set_stage17_entry_request_saved_pose_b(Stage_request, 3);
     }
     if (cue->f10 == 0xC8) {
@@ -557,16 +558,16 @@ extern s32 St17_scene_2A_skip_state;
 /* Requests entry 3, changes the linked actor state and clears pools 0x20 and 0x40.
  * Waits for the scene flag to clear, then runs both St17_scene_handoff_spawn_records records after a 30-tick delay. */
 void St17_step_scene_handoff_wait(StgRec *record) {
-    u8 *linked;
+    StgRec *linked;
 
     switch (record->f06) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, record->f30));
         St17_request_entry(3);
-        linked = PS1_P(u8, record->f24);
-        linked[0] |= 2; /* PS1-layout */
-        linked = PS1_P(u8, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
-        linked[8] += 1; /* PS1-layout */
+        linked = PS1_P(StgRec, record->f24);
+        linked->f00 |= 2;
+        linked = PS1_P(StgRec, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
+        linked->f08 += 1;
         func_8002EE90(0x60, 0x80);
         record->f06 = record->f06 + 1;
         return;
