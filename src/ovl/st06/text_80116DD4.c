@@ -132,6 +132,7 @@ void Stg_update_flyer(u8 *);
  * mode 1, Stg_update_flyer, once. */
 void St06_init_flyer_then_update(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
+    StgTail440 *tail = (StgTail440 *)((u8 *)obj + 0x440); /* PS1-layout: the flyer tail, from the record base */
     s32 desc_value;
 
     obj->f00 |= 2;
@@ -154,12 +155,12 @@ void St06_init_flyer_then_update(u8 *rec) {
     *(u32 *)((u8 *)obj + 0x4A4) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x4B0) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x4B4) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x4B8) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x44C) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x44E) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x4C0) = 0; /* PS1-layout */
+    tail->f78 = 0;
+    tail->f0C = 0;
+    tail->f0E = 0;
+    tail->f80 = 0;
     *(u16 *)((u8 *)obj + 0x4C2) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)obj + 0x4C8) = 0; /* PS1-layout */
+    tail->f88 = 0;
     *(s32 *)((u8 *)obj + 0x4CC) = Map_cell_tile((s16 *)&St06_flyer_fixed_target); /* PS1-layout: the whole position, the callee reads point[0] and point[2] */
     desc_value = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 5; /* byte +8 of the descriptor */
     obj->f78 = PS1_A(St06_flyer_collision_bounds);

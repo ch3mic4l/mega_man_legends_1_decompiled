@@ -144,24 +144,39 @@ def run_check(tmp, rc=None, out="", rev="HEAD"):
     (9, "step 1\nci_local: 0123abcd: FAIL (make check)\n", 1, "a check failed"),
     (1, "ci_local: 0123abcd: PASS (base)\nci_local: 0123abcd: FAIL (all)\n", 1, "a check failed"),  # the last verdict line counts, as in ci_remote.sh
     (0, "ci_local: 0123abcd: FAIL (base)\nci_local: 0123abcd: PASS (all)\n", 0, "PASS"),
-    (0, "ci_remote: 0123abcd on h: exit 0\n", 2, "no 'ci_local"),                        # exit 0 without a verdict line: not accepted, not failed either
-    (1, "no verdict line here\n", 2, "no 'ci_local"),                                    # a non-zero exit without a FAIL verdict is not an established failure
-    (2, "", 2, "no 'ci_local"),                                                          # setup error / runner busy, nothing said
-    (3, "", 2, "no verdict yet"),                                                        # ci_remote.sh's exit 3: the run may still be going
-    (3, "ci_local: 0123abcd: FAIL (make check)\n", 2, "no verdict yet"),
-    (1, "ci_local: 0123abcd: PASS (base)\n", 2, "contradictory"),
+    # m7-runnercheck1: once the exit file exists ci_remote.sh has ended and nothing writes a verdict later, so every other state closes the job (1)
+    (0, "ci_remote: 0123abcd on h: exit 0\n", 1, "NO VERDICT: exit 0 and no 'ci_local"),   # exit 0 without a verdict line
+    (1, "no verdict line here\n", 1, "NO VERDICT: exit 1 and no 'ci_local"),            # a non-zero exit without a verdict line
+    (2, "", 1, "NO VERDICT: exit 2 and no 'ci_local"),                                   # setup error / runner busy, nothing said
+    (9, "step 1\n", 1, "NO VERDICT: exit 9 and no 'ci_local"),
+    (3, "", 1, "NO VERDICT: ci_remote.sh exit 3"),                                       # ci_remote.sh's exit 3: it accepted no verdict
+    # overlap: exit 3 wins over a verdict line, since ci_remote.sh itself refused it (ssh and the run disagree); NO VERDICT lets the tip retest
+    (3, "ci_local: 0123abcd: FAIL (make check)\n", 1, "NO VERDICT: ci_remote.sh exit 3"),
+    (3, "ci_local: 0123abcd: PASS (base)\n", 1, "NO VERDICT: ci_remote.sh exit 3"),
+    (1, "ci_local: 0123abcd: PASS (base)\n", 1, "contradictory, counted as a failure"),
+    (2, "ci_local: 0123abcd: PASS (base)\n", 1, "contradictory, counted as a failure"),
 ])
-def test_runner_check_closes_a_job_only_on_an_established_verdict(tmp_path, rc, out, verdict, word):
+def test_runner_check_closes_a_job_on_every_state_after_the_exit_file(tmp_path, rc, out, verdict, word):
     code, line = run_check(tmp_path, rc, out)
     assert code == verdict and word in line and "build/ci_remote/" in line
+    if "NO VERDICT" in word:
+        assert line.startswith("runner HEAD: NO VERDICT: ")   # the farmtest form, so a tip's `why` shows it
 
 
-def test_runner_check_keeps_the_job_open_without_a_readable_output(tmp_path):
+def test_runner_check_lifecycle(tmp_path):
+    """Before the exit file the job stays open (2); the same output closes it once the exit file appears (0 or 1)."""
+    pass_out, fail_out = "ci_local: 0123abcd: PASS (base)\n", "ci_local: 0123abcd: FAIL (make check)\n"
+    for out, rc, after in ((pass_out, 0, 0), (fail_out, 1, 1), ("", 3, 1), ("step 1\n", 0, 1), (pass_out, 1, 1)):
+        assert run_check(tmp_path, None, out)[0] == 2
+        assert run_check(tmp_path, rc, out)[0] == after
+
+
+def test_runner_check_closes_the_job_without_a_readable_output(tmp_path):
     ef = tmp_path / "exit"
     for rc in (0, 1, 2, 9):
         ef.write_text(f"{rc}\n")
         p = subprocess.run([str(CHECK), "HEAD", str(ef), str(tmp_path / "missing.log")], capture_output=True, text=True, cwd=ROOT)
-        assert p.returncode == 2 and "no readable output" in p.stdout
+        assert p.returncode == 1 and "no readable output" in p.stdout and "build/ci_remote/" in p.stdout
     out = tmp_path / "unreadable.log"
     out.write_text("ci_local: 0123abcd: PASS (base)\n")
     out.chmod(0)
@@ -170,15 +185,17 @@ def test_runner_check_keeps_the_job_open_without_a_readable_output(tmp_path):
     out.chmod(0o600)
     if os.access(out, os.R_OK) and not os.geteuid():  # root reads it anyway: nothing to prove
         return
-    assert p.returncode == 2
+    assert p.returncode == 1 and "no readable output" in p.stdout
 
 
-def test_runner_check_is_still_running_without_an_exit_file_or_with_a_garbled_one(tmp_path):
+def test_runner_check_is_running_without_an_exit_file_and_closed_with_a_garbled_one(tmp_path):
     assert run_check(tmp_path)[0] == 2
     ef = tmp_path / "exit"
-    ef.write_text("garbage")
-    p = subprocess.run([str(CHECK), "HEAD", str(ef), str(tmp_path / "out.log")], capture_output=True, text=True, cwd=ROOT)
-    assert p.returncode == 2
+    # Servbot writes the exit file atomically (`$EXIT.tmp`, then `mv`): a garbled one is never half-written, the writer has ended
+    for garbled in ("garbage", "", "1x\n"):
+        ef.write_text(garbled)
+        p = subprocess.run([str(CHECK), "HEAD", str(ef), str(tmp_path / "out.log")], capture_output=True, text=True, cwd=ROOT)
+        assert p.returncode == 1 and "exit file is not a number" in p.stdout and "build/ci_remote/" in p.stdout
     assert subprocess.run([str(CHECK)], capture_output=True, text=True).returncode == 64
 
 

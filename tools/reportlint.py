@@ -121,6 +121,9 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         allowed; master merges skipped). An edit after the release commit, a path never claimed and a path claimed only
                         later are findings. A commit whose subject names another task id and not the own one is left out (C20a; info);
                         a bare name after the tag (`[docs] x: ...`) is task m7-x when docs/claims.md at its parent has a row of m7-x.
+                        Interleaved tasks (m7-retrotool29): another task's commit (or a docs/claims.md-only commit changing only its
+                        rows) that touches only paths its LIVE row claims is `other task (<name>)` (info); one naming a second m7-
+                        task, or touching a path the own LIVE row claims, is a finding (`ambiguous attribution: ...`, fail closed).
                         A brief that says "no claim rows" (an instruction: `NO master merge, no claim rows`, `No claim row (...)`; not
                         quoted) waives the own edits of commits with no row of the task at their parent (info; m7-postsweep1).
   [X2] carried failures (m7-retrotool16 r1; fixed fields since m7-retrotool19, retro 2026-12-03 #2) A pytest or mergetests run
@@ -2630,7 +2633,7 @@ def claim_coverage(tree, rbase, rtip, line, own_task, infos=None, brief=None):
                      "with no row of the task waived")
     if others and infos is not None:
         infos.append(f"[X1-info] {len(others)} commit(s) judged against their own task's claim rows: "
-                     f"{', '.join(f'{sha[:10]} ({task})' for sha, task, _how in others[:5])}")
+                     f"{claimslint.describe_others(others, 5)}")
     out = [("X1", line, f"{x}; claim the path in a commit before the edit and keep the row live until the last commit "
                         "(`tools/claimslint.py --range BASE..TIP --task ID`)") for x in found[:40]]
     if len(found) > 40:
