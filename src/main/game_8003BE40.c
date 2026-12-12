@@ -304,8 +304,8 @@ void Actor_frame_update(u8 *rec) {
     if (*(s8 *)(rec + 0x74) == 1 && (*(u16 *)(rec + 0x7C) & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
         Actor_anim_request(rec, 0x15, 0, 1);
         rec[0xA] = 4;
-        *(s16 *)(rec + 0x46) = 0;
-        *(s16 *)(rec + 0x4E) = 0;
+        ((StgRec *)rec)->vel_y = 0;
+        ((StgRec *)rec)->accel_y = 0;
     }
     if ((u8)(rec[8] - 1) < 2 && *(s8 *)(rec + 0x76) != 0) {
         Contact_carry_actor_pose(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
@@ -317,7 +317,7 @@ void Actor_frame_update(u8 *rec) {
         Stage_trigger_test(rec);
     }
     if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {
-        actor_height = *(s16 *)(rec + 0x16); /* PS1-layout */
+        actor_height = ((StgMove *)rec)->pos.y;
         floor_height = func_80048E6C(rec) - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA); /* PS1-layout */
         if (actor_height < floor_height - 0x20) {
             if (*(s8 *)(rec + 0x75) == 0) {
@@ -331,30 +331,30 @@ void Actor_frame_update(u8 *rec) {
                 }
                 rec[9] = 7;
                 *(u16 *)(rec + 0xA) = 4;
-                *(s16 *)(rec + 0x46) = 0;
+                ((StgRec *)rec)->vel_y = 0;
                 rec[0x168] = 0;
                 rec[0x169] = 0;
                 rec[0x110] = 1;
                 rec[0x111] = 0;
             }
             rec[0x74] = 1;
-        } else if (*(s16 *)(rec + 0x16) < floor_height) { /* PS1-layout */
-            *(s16 *)(rec + 0x16) = floor_height; /* PS1-layout */
-            *(s32 *)(rec + 0x20) = (u32)floor_height << 16; /* PS1-layout */
+        } else if (((StgMove *)rec)->pos.y < floor_height) {
+            ((StgMove *)rec)->pos.y = floor_height;
+            ((StgMove *)rec)->fix.y = (u32)floor_height << 16;
         }
     }
     if (func_8004B414(rec) < 0) {
-        *(s16 *)(rec + 0x48) = 0;
-        *(s16 *)(rec + 0x44) = 0;
+        ((StgRec *)rec)->vel_z = 0;
+        ((StgRec *)rec)->vel_x = 0;
         *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x2C);
         *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x30);
-        *(s32 *)(rec + 0x1C) = *(s32 *)(rec + 0x34);
-        *(s32 *)(rec + 0x24) = *(s32 *)(rec + 0x3C);
+        ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x;
+        ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z;
         if (*(s8 *)(rec + 0x74) != 0) {
             rec[0x74] = 0;
-            *(s16 *)(rec + 0x46) = 0;
+            ((StgRec *)rec)->vel_y = 0;
             *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x2E);
-            *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
+            ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y;
         }
     }
     /* PS1-layout: actor texture cells at +0x168 and +0x169. */
