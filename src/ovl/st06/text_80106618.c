@@ -20,7 +20,7 @@
 /* Drive the player's scripted movement from the City Hall scene phase.
  * Wait for the scene cues, then update the control mode, position and heading. */
 void Stg_city_hall_step_scene_player(StgRec *player) {
-    u8 *scene = D_800C4C48;
+    SceneRec *scene = (SceneRec *)D_800C4C48;
 
     switch ((s8)((PL_WORK *)player)->f0D) {
     case 0:
@@ -28,7 +28,8 @@ void Stg_city_hall_step_scene_player(StgRec *player) {
         ((PL_WORK *)player)->f0D++;
         break;
     case 1:
-        if (scene[9] == 1) {
+        /* NEEDED: caching the two scene->f09 reads changes 7 assembly lines. */
+        if (scene->f09 == 1) {
             ((PL_WORK *)player)->f0D++;
         }
         break;
@@ -51,7 +52,7 @@ void Stg_city_hall_step_scene_player(StgRec *player) {
         ((PL_WORK *)player)->f0D++;
         break;
     case 5:
-        if (scene[9] == 5) {
+        if (scene->f09 == 5) {
             ((PL_WORK *)player)->savedRot.y = 0x800;
             ((PL_WORK *)player)->f0D++;
         }
