@@ -345,6 +345,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec167 r1: src/ovl/shl_06/text.c (MATCHING bodies only); docs/naming/shl_06.md (m7-subrec167 r1 append) | released |
 | farmhits | m7-subrec173 r1: src/ovl/st08/text.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec173 section) | released |
 | farmhits | m7-subrec174 r1: src/ovl/st06/text_80101DAC.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec174 section) | live |
+| farmhits | m7-subrec173 r1: src/ovl/st08/text.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec173 section) | LIVE |
+| farmhits | m7-subrec174 r1: src/ovl/st06/text_80101DAC.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec174 section) | released |
 | lane3 | m7-subrec113 r1: src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (one new section at its end) | released |
 | lane3 | m7-subrec113 r1 (subreclint fix: EndingVertexScriptEnt back to raw): src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (its m7-subrec113 section) | released |
 | farmhits | m7-subrec179 r1: src/ovl/st0a/text_80114268.c (MATCHING bodies only); docs/naming/st0a.md (append m7-subrec179-r1 section) | released |
