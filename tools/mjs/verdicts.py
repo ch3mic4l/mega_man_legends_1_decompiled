@@ -24,6 +24,7 @@ import tempfile
 
 STORE = Path(os.environ.get('MML_VERDICT_STORE', '/mjs/data/mml-verdicts'))
 LIST = 'config/lint_accepted.yaml'
+REVIEW_DIR = Path('/home/chris/MML1/.team')
 HEX = re.compile(r'[0-9a-f]{64}')
 
 
@@ -79,29 +80,38 @@ def named_reviews(list_text):
     return seen
 
 
-def publish(list_text, root='.', store=STORE):
+def publish(list_text, root='.', store=STORE, *, portable=False):
     """Publish the files `list_text` names; return (manifest path, [missing paths])."""
-    files, missing = {}, []
+    files, missing, objects = {}, [], {}
     for review in named_reviews(list_text):
         p = Path(review if os.path.isabs(review) else os.path.join(root, review))
+        if portable and (p.parent != REVIEW_DIR or not p.name.endswith('-review.md') or p.is_symlink()):
+            raise VerdictError(f'not a portable reviewer verdict: {review}')
         if not p.is_file():
             missing.append(review)
             continue
         data = p.read_bytes()
         digest = sha256(data)
-        write_once(store / 'objects' / digest, data)
+        objects[digest] = data
         files[review] = digest
     manifest = json.dumps({'version': 1, 'files': files}, sort_keys=True, separators=(',', ':')).encode() + b'\n'
+    if portable:
+        # Only this revision's named reviews may travel, even on a retry after a local file disappeared.
+        store = store / ('verdicts-' + sha256(manifest))
+    for digest, data in objects.items():
+        write_once(store / 'objects' / digest, data)
     path = store / 'manifests' / (sha256(manifest) + '.json')
     write_once(path, manifest)
     return path, missing
 
 
-def publish_rev(rev, root):
+def publish_rev(rev, root, *, portable_dir=None):
     """Publish for the list at a committed revision (none: no manifest)."""
     p = subprocess.run(['git', 'show', f'{rev}:{LIST}'], cwd=root, capture_output=True, text=True)
     if p.returncode != 0:
         return None, []
+    if portable_dir is not None:
+        return publish(p.stdout, root, portable_dir, portable=True)
     return publish(p.stdout, root)
 
 

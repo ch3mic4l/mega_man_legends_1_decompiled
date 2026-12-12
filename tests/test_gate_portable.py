@@ -1,7 +1,7 @@
 """m7-gatefarm2: a gate's code half (tip/final and the commit gate's code-only job) is a real `--portable` MJS job.
 
-Its submission carries `--portable` and only its three staged `--input`s (the staged folder, the tool closure, the verified
-snapshot); the job's argv names only those inputs by base name (no /mjs path, no image, no --home-only). The commit gate's
+Its submission carries `--portable` and its staged inputs (the staged folder, tool closure, verified snapshot and any reviewer
+verdicts); the job's argv names only those inputs by base name (no /mjs path, no image, no --home-only). The commit gate's
 portable job is still recognised as commit-check evidence, a split plan's verdict is unchanged, and a standard tool the job's
 host lacks fails as `MJS GAP: ... needs standard X` (exit 2), never a PASS. Invented trees; no MJS job, no git bundle."""
 import json
@@ -66,8 +66,11 @@ def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
         monkeypatch.setattr(portable_code, name, lambda *a, _n=name, **k: pytest.fail(f"host ran portable_code.{_n}"))
     keys = {} if keys is None else keys
     calls = []
+    real_run = subprocess.run
 
     def run(args, **kw):
+        if args[:2] == ["git", "show"]:
+            return real_run(args, **kw)
         calls.append(list(args))
         if args[:2] == ["mjs", "wait"]:
             return subprocess.CompletedProcess(args, wait_rc)
@@ -120,6 +123,65 @@ def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
     assert portable_code.parse_argv(job) == (staged.name, staged.name[5:], tools.name, snap.name, ["bash", "-c", "ninja"])
     prep = seen["prep"]
     assert prep[prep.index("--ref") + 1] == "1" * 40 and prep[prep.index("--rev") + 1] == R
+
+
+def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
+    import lint_accepted
+
+    repo = tmp_path / "source"
+    review = tmp_path / "team" / "one-review.md"
+    review.parent.mkdir()
+    review.write_bytes(b"APPROVE")
+    missing = review.with_name("missing-review.md")
+    config = repo / "config/lint_accepted.yaml"
+    config.parent.mkdir(parents=True)
+    config.write_text(f'- id: "one"\n  review: "{review}"\n- id: "two"\n  review: "{missing}"\n')
+    sha = tiny_repo(repo)
+    config.write_text("")  # only the committed list counts
+    calls, snap = fake_host(tmp_path, monkeypatch)
+    monkeypatch.setattr(runner.verdicts, "REVIEW_DIR", review.parent, raising=False)
+    key, _, _, _ = prepared(tmp_path / "prep-base", sha)
+    monkeypatch.setattr(runner, "ROOT", repo)
+    pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap),
+                   kind="split", key=key, job="prep")
+    assert runner.code_portable_finish(pending) == 0
+    args = calls[-1]
+    env = [a for a in args if a.startswith("MML_VERDICTS=")]
+    assert len(env) == 1 and args[args.index(env[0]) - 1] == "-e"
+    assert f"missing locally, not published: {missing}" in capsys.readouterr().err
+    job = tmp_path / "job"
+    cwd = job / "code-work/repo"
+    cwd.mkdir(parents=True)
+    for i, arg in enumerate(args):
+        if arg == "--input" and Path(args[i + 1]).name.startswith("verdicts-"):
+            source = Path(args[i + 1])
+            shutil.copytree(source, job / source.name)
+    review.unlink()
+    monkeypatch.chdir(cwd)
+    monkeypatch.setenv("MML_VERDICTS", env[0].split("=", 1)[1])
+    assert lint_accepted.published_verdict(str(review), "list", "one")
+    assert not lint_accepted.published_verdict(str(missing), "list", "two")
+    obj = runner.verdicts.resolve(str(review))
+    obj.chmod(0o600)
+    obj.write_bytes(b"APPROVF")
+    with pytest.raises(lint_accepted.LoadError, match="content does not match"):
+        lint_accepted.published_verdict(str(review), "list", "one")
+
+
+def test_portable_layout_ancestor(tmp_path):
+    old = tmp_path / "docs/hard-m7-old.md"
+    old.parent.mkdir()
+    old.write_text("historical log\n")
+    (tmp_path / "tools").mkdir()
+    shutil.copyfile(ROOT / "tools/check_hygiene.py", tmp_path / "tools/check_hygiene.py")
+    ancestor = tiny_repo(tmp_path)
+    old.unlink()
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "split"],
+                   cwd=tmp_path, check=True)
+    tip = portable_code.git("rev-parse", "HEAD", cwd=tmp_path, text=True).strip()
+    with pytest.raises(subprocess.CalledProcessError):
+        portable_code.check_layout([ancestor, tip], tmp_path)
+    portable_code.check_layout([tip, ancestor], tmp_path)
 
 
 def test_commit_gate_code_half_is_portable_and_still_evidence(tmp_path, monkeypatch):
@@ -294,7 +356,8 @@ def test_submit_issues_the_preparation_job_before_the_code_job(tmp_path, monkeyp
     # 1: the preparation job, on the code-only route (REV's checkout in the image, no disc), keyed, sized, never --portable
     assert prep[:4] == ["mjs", "run", "--image", runner.image_tag()]
     head, entry = prep[:prep.index("--")], prep[prep.index("--") + 1:]
-    assert head[4:] == ["--game-data", "-d", "-c", "2", "-m", "4G", "-t", "30m", "-n", "mml-codeprep-" + R[:12], "--key", seen["key"]]
+    assert head[4:] == ["-d", "-c", "2", "-m", "4G", "-t", "30m", "-n", "mml-codeprep-" + R[:12], "--key", seen["key"],
+                        "--rerun-failed"]
     assert "--portable" not in head and "--home-only" not in head and "--input" not in head
     assert entry[:2] == ["python3", "-c"] and "tools/mjs/code_entry.py" in entry[2]
     assert entry[3:6] == [R, str(snap), "d" * 64]
@@ -331,7 +394,7 @@ def test_failed_or_unfinished_preparation_is_an_mjs_gap_and_submits_nothing(tmp_
     assert not any("--portable" in c for c in calls) and len(calls) == 2
     err = capsys.readouterr().err.splitlines()
     assert f"MJS GAP: portable code preparation job 261210-000000-prep00 (key {key}) {state} (mjs wait exit {wait_rc}); " \
-           "nothing submitted: read `mjs logs 261210-000000-prep00`; the same submission again reuses that job by its key" in err
+           "nothing submitted: read `mjs logs 261210-000000-prep00`; resubmit the gate to retry a failed prep by its key" in err
 
 
 def break_record(base, key, staged, tools, how):

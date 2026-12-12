@@ -269,6 +269,11 @@ def resolve(rev, root=ROOT):
     return None
 
 
+def code_only_available(rev, root=ROOT):
+    """Whether REV has a usable revision or matching split snapshot (metadata only)."""
+    return resolve(rev, root) is not None
+
+
 def publish(checkout, rev, base=None, split=None):
     """Publish the revision snapshot of REV, or with SPLIT (REV's split digest) the split snapshot every revision of that
     digest reuses."""

@@ -172,7 +172,7 @@ extern u8 St10_yass_later_visit_spawn_record[];
  * On later visits, spawns the alternate record and clears its flag bit 5. */
 void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
     StgRec *controller = (StgRec *)entry;
-    u8 *actor_bytes;
+    StgRec *actor;
 
     if (controller->f04 == 0) {
         Scene_spawn_list(St10_yass_entry_spawn_list);
@@ -180,8 +180,8 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
             Scene_start_transition(0x63);
             func_8001DA8C(0x48U);
         } else {
-            actor_bytes = Scene_spawn_record(St10_yass_later_visit_spawn_record);
-            actor_bytes[6] = actor_bytes[6] & 0xDF; /* PS1-layout: the flag byte +6 */
+            actor = (StgRec *)Scene_spawn_record(St10_yass_later_visit_spawn_record);
+            actor->f06 = actor->f06 & 0xDF;
         }
         controller->f04 = controller->f04 + 1;
     }
@@ -532,16 +532,16 @@ extern u8 St10_yass_scene_cues[];
  * and St10_yass_scene_spawn_records + 0x14; player kind = 3, f09 = 0, D_800B51BC = 0. */
 void Stg_init_yass_scene_controller(void *obj) {
     u8 *base;
-    u8 *linked_record;
+    StgRec *linked_record;
 
     Camera_init_scene_motion(0, 0, 0);
     base = St10_yass_scene_spawn_records;
     D_800BC7F0 = PS1_A(St10_yass_scene_camera_commands);
-    *(u32 *)((u8 *)obj + 0xA4) = PS1_A(St10_yass_scene_cues); /* PS1-layout */
-    linked_record = Scene_spawn_record(base);
-    linked_record[6] &= 0xDF; /* PS1-layout: fields of the enclosing record */
-    linked_record = Scene_spawn_record(base + 0x14);
-    linked_record[6] &= 0xDF; /* PS1-layout: fields of the enclosing record */
+    PS1_SET_BYTE_QUAD_WORD(((StgRec *)obj)->fA4, ((StgRec *)obj)->fA5, ((StgRec *)obj)->fA6, ((StgRec *)obj)->fA7, PS1_A(St10_yass_scene_cues));
+    linked_record = (StgRec *)Scene_spawn_record(base);
+    linked_record->f06 &= 0xDF;
+    linked_record = (StgRec *)Scene_spawn_record(base + 0x14); /* PS1-layout: the second 0x14-byte entry of the spawn-record table */
+    linked_record->f06 &= 0xDF;
     ((PL_WORK *)D_800B51B0)->kind = 3;
     ((PL_WORK *)D_800B51B0)->f09 = 0;
     D_800B51BC = 0;
@@ -761,7 +761,7 @@ void Stg_hopper_wait_hit(StgRec *obj) {
         obj->anim_id = 0;
         /* fallthrough */
     case 1:
-        if ((sub->flags & 0x10) || (*(u32 *)((u8 *)sub + 0x14) /* PS1-layout */ & 0x00FFFFFF) != 0) {
+        if ((sub->flags & 0x10) || (sub->hit_flags & 0x00FFFFFF) != 0) {
             sub->flags |= 1;
         }
         break;
@@ -857,7 +857,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         obj->f110 = 7;
         obj->state++;
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->f8 = 0;
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
@@ -2756,13 +2756,12 @@ void Stg_watch_turn_to_home_facing(StgRec *obj) {
     }
 }
 
-extern u8 D_800C4C48[]; /* main's scene record */
 /* Mode 1 of an object that watches the player (slot 1 of St10_watcher_mode_handlers): state 0 sets the turn step f64 to |angle to the player| / 8
  * and the sub-record timer +0x34C to 8 + (its halfword +0x34A & 0x3F); state 1 turns toward the player (func_80031BEC) on animation 0 until the
  * timer runs out, then state 2 keeps turning on animation 8 until it ends (fA7 < 0) and goes back with a new timer.
  * In states 1 and 2 a zero first byte of Scene_work sets sub-record flag 0x01. */
 void Stg_watch_player_fidget(StgRec *rec) {
-    StgSub *sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    StgSub *sub = &rec->sub;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     s32 d;
@@ -2779,7 +2778,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
             d = func_80031BEC(pos, (SVECTOR *)&player->pos, rec->f56, 0x800);
         }
         rec->f64 = (u32)d >> 3;
-        sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout: the halfword over f2 and cnt */
+        sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x3F) + 8; /* the halfword over f2 and cnt (lhu) */
         return;
     case 1:
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
@@ -2787,7 +2786,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
             rec->anim_id = 8;
             rec->state++;
         }
-        if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
+        if (Scene_work.f00 == 0) {
             sub->flags |= 1;
         }
         return;
@@ -2796,9 +2795,9 @@ void Stg_watch_player_fidget(StgRec *rec) {
         if (rec->fA7 < 0) {
             rec->anim_id = 0;
             rec->state--;
-            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout */
+            sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x3F) + 8;
         }
-        if (D_800C4C48[0] /* PS1-layout: byte 0 of the scene record */ == 0) {
+        if (Scene_work.f00 == 0) {
             sub->flags |= 1;
         }
         return;

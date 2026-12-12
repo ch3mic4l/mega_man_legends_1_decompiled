@@ -356,7 +356,7 @@ def build_binary(rev, *, san, timeout):
     run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
     key = f'mml-ft-build-{rev}-{run.name}'
     retain(run, key=key)
-    code_only = not san and codesnap.available(rev)
+    code_only = not san and codesnap.code_only_available(rev, ROOT)
     print('functest-build: code-only snapshot' if code_only else
           'functest-build: home build (sanitizer or snapshot missing)', flush=True)
     route = '--code-only' if code_only else '--game-data'

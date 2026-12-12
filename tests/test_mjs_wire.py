@@ -327,7 +327,7 @@ def test_a_logo_function_is_prepared_at_home_even_with_a_snapshot(pf, tmp_path, 
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
     monkeypatch.setattr(pf.mjs_suite, 'reachable', lambda: True)
     monkeypatch.setattr(pf.mjs_suite, 'shared_run', lambda run: run.mkdir(parents=True))
-    monkeypatch.setattr(pf.codesnap, 'available', lambda rev: True)
+    monkeypatch.setattr(pf.codesnap, 'code_only_available', lambda rev, root: True)
     submitted = []
 
     def submit(args, key):
@@ -572,6 +572,7 @@ def test_gate_refuses_unclassified_files(gate,tmp_path):
 
 @pytest.mark.parametrize('reason,exit_code,retries', [('timeout',124,2), ('',137,2), ('lost',143,2), ('exit code 1',1,1)])
 def test_permuter_retry_is_bounded_and_gets_new_owned_identity(pf,tmp_path,monkeypatch,reason,exit_code,retries):
+    monkeypatch.setattr(pf.codesnap, 'code_only_available', lambda rev, root: False)
     monkeypatch.setattr(suite,'committed',lambda *a:'b'*40)
     monkeypatch.setattr(suite,'reachable',lambda:True)
     submissions=[]
@@ -796,6 +797,7 @@ def test_servbot_attempt_template():
 def test_permuter_prepared_seed_is_staged_checked_and_used(pf, tmp_path, monkeypatch, capsys):
     """An explicit house search stages a private base.c in its own run folder; the worker checks its
     sha256 and starts the search from it, and the collected proof names the same seed."""
+    monkeypatch.setattr(pf.codesnap, 'code_only_available', lambda rev, root: False)
     monkeypatch.setattr(suite,'committed',lambda *a:'b'*40)
     monkeypatch.setattr(suite,'reachable',lambda:True)
     seed=tmp_path/'seed-base.c'
