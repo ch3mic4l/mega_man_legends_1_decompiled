@@ -749,6 +749,7 @@ void Stg_actor_init(StgRec *actor) {
     func_8002F9C4((u8 *)actor, 0);
     Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
     actor->f78 = PS1_A(St1a_actor_ground_probe_vector);
+    /* NEEDED: actor->f02 is read again for the second lookup below; one local of its type gives 18 differing lines, size 300 -> 292 B (formlint) */
     descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
     life = descriptor[8]; /* PS1-layout: the type record's life byte */
     actor->f74 = 0;
