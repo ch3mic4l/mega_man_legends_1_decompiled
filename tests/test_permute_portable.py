@@ -519,7 +519,8 @@ def test_a_layer_over_the_per_file_cap_but_within_the_bundle_cap_is_submitted(tm
     assert (tmp_path / 'scratch/mjs-portable' / name / 'layer.tar').stat().st_size == size
     monkeypatch.setattr(worker, 'CAP', size - 1)                   # over the bundle cap: still refused
     shutil.rmtree(tmp_path / 'scratch')
-    with pytest.raises(ValueError, match='bounded input'):
+    # entry.verify refuses the inline bundle first ('bundle exceeds'); layer_folder's own bound ('bounded input') backs it up
+    with pytest.raises(ValueError, match='bundle exceeds|bounded input'):
         pp.submit(tmp_path, prepared, request())
 
 
