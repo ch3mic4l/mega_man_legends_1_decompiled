@@ -151,3 +151,84 @@ def test_harvest_and_sweep(tree):
     jobs.clear()
     run()
     assert not p.exists()
+
+
+def test_missing_record_dry_then_apply(tree, capsys):
+    base, _, _, run = tree
+    old = prep(base)
+    (old / "record.json").unlink()
+    run()
+    assert old.exists()  # still fresh
+    age(old)
+    run(False, tips=[REV])
+    assert old.exists()
+    assert f"would delete {old} " in capsys.readouterr().out
+    run(tips=[REV])
+    assert not old.exists()
+
+
+def test_missing_record_queued(tree):
+    base, _, jobs, run = tree
+    old = prep(base)
+    (old / "record.json").unlink()
+    age(old)
+    jobs.append(dict(state="queued", key=KEY, inputs=[]))
+    run()
+    assert old.exists()
+
+
+def test_malformed_record_kept(tree):
+    base, _, _, run = tree
+    old = prep(base)
+    (old / "record.json").write_text("{")
+    age(old)
+    run()
+    assert old.exists()
+
+
+def test_automatic_retry_after_expiry(tree, monkeypatch):
+    from types import SimpleNamespace
+
+    base, pm, jobs, _ = tree
+    old = prep(base)
+    marker = base / ".runprune-enabled"
+    marker.touch()
+    age(marker)
+    before = marker.stat().st_mtime_ns
+    now = [int(time.time())]
+    calls = []
+    listing = rp.subprocess.check_output
+
+    def output(cmd, **kwargs):
+        if cmd[0] == "git":
+            return Path(rp.__file__).read_text() if cmd[1] == "show" else REV
+        return listing(cmd, **kwargs)
+
+    monkeypatch.setattr(rp, "PREP_BASE", base)
+    monkeypatch.setattr(rp, "PERMUTE", pm)
+    monkeypatch.setattr(rp.time, "time", lambda: now[0])
+    monkeypatch.setitem(sys.modules, "host", SimpleNamespace(require_caller=lambda _: None))
+    monkeypatch.setitem(sys.modules, "run", SimpleNamespace(image_tag=lambda: "test"))
+    monkeypatch.setattr(rp.subprocess, "check_output", output)
+    monkeypatch.setattr(rp.subprocess, "run", lambda cmd, **kw: calls.append(cmd))
+    rp.automatic()
+    first, = calls
+    assert marker.stat().st_mtime_ns == before
+    assert first[first.index("--priority") + 1] == "60"
+    assert first[first.index("-c") + 1] == "1"
+    key = first[first.index("--key") + 1]
+    jobs.append(dict(state="queued", key=key, inputs=[]))
+    now[0] += 1801
+    rp.automatic()
+    assert len(calls) == 1
+    with pytest.raises(ValueError, match="expired scheduler snapshot"):
+        rp.worker(json.loads(first[-1]))
+    assert old.exists() and marker.stat().st_mtime_ns == before
+    jobs.clear()
+    rp.automatic()
+    _, retry = calls
+    assert retry[retry.index("--key") + 1] != key
+    rp.worker(json.loads(retry[-1]))
+    assert not old.exists() and marker.stat().st_mtime_ns > before
+    rp.automatic()
+    assert len(calls) == 2
