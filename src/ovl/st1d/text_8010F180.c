@@ -309,7 +309,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     u32 flags;
 
     rec->f00 |= 0x22;
-    *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
+    ((StgTail90 *)rec)->f9A = 0;
     /* `rec->f0F` is read 5 times: cached in a local it gives 33 differing lines (452 -> 436 B) (formlint) */
     flags = rec->f0F;
     if (!(flags & 1)) {
@@ -332,18 +332,18 @@ void Stg_sprite_drop_init(StgRec *rec) {
         rec->f8C = 0x2C808080;
         rec->f88 = 0x3D48000E;
     }
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
+    ((StgTail90 *)rec)->f90 = rec->pos.x;
+    ((StgTail90 *)rec)->f92 = rec->pos.y;
+    ((StgTail90 *)rec)->f94 = rec->pos.z;
     if (!(rec->f0F & 2)) {
-        *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+        ((StgTail90 *)rec)->f98 = 0x20;
         if (!(rec->f0F & 0x10)) {
             rec->f0E = 4;
         } else {
             rec->f0E = 0x20;
         }
     } else {
-        *(u16 *)((u8 *)rec + 0x98) = 0x10; /* PS1-layout */
+        ((StgTail90 *)rec)->f98 = 0x10;
         rec->f0E = 8;
     }
     if (!(rec->f0F & 0x20)) {
@@ -354,7 +354,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
     rec->f10 = 0;
     rec->f78 = 0;
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
-    func_800341BC((u8 *)&rec->pos, *(u16 *)((u8 *)rec + 0x98) /* PS1-layout */, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
+    func_800341BC((u8 *)&rec->pos, ((StgTail90 *)rec)->f98, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */,
                   *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)rec) != 0) {
         rec->f08 = 2;
@@ -484,22 +484,22 @@ void Stg_enemy_shot_init(StgRec *rec) {
     y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
     z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
     rec->pos.x = x;
-    *(u16 *)((u8 *)rec + 0x90) = x; /* PS1-layout */
+    ((StgTail90 *)rec)->f90 = x;
     rec->pos.y = y;
-    *(u16 *)((u8 *)rec + 0x92) = y; /* PS1-layout */
+    ((StgTail90 *)rec)->f92 = y;
     rec->pos.z = z;
-    *(u16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
+    ((StgTail90 *)rec)->f94 = z;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     mode = rec->f03;
     ((StgTail90 *)rec)->f96 = 0xE0;
     ((StgTail90 *)rec)->f97 = 0x20;
-    *(u16 *)((u8 *)rec + 0x98) = 0x20; /* PS1-layout */
+    ((StgTail90 *)rec)->f98 = 0x20;
     rec->f0D = 0x14;
-    *(u16 *)((u8 *)rec + 0x9A) = 0; /* PS1-layout */
+    ((StgTail90 *)rec)->f9A = 0;
     switch (mode) {
     case 3:
-        *(u16 *)((u8 *)rec + 0x98) = 0x30; /* PS1-layout */
+        ((StgTail90 *)rec)->f98 = 0x30;
         rec->f8C = 0x2C8080FF;
         rec->f0D = 0x28;
         /* fallthrough */
