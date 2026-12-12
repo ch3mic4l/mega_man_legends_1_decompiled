@@ -157,8 +157,8 @@ void Weapon_step_special_recoil(u8 *actor) {
  * maintains the action while the trigger is held and the weapon has charge. Handles reactive
  * movement for mode 12 and clears the action request at release, animation end or interruption. */
 void Weapon_step_sustained_special(u8 *rec) {
-    s32 phase = *(s8 *)(rec + 0x178); /* PS1-layout */
-    s32 row = *(s8 *)(rec + 0x170); /* PS1-layout */
+    s32 phase = ((PL_WORK *)rec)->f178;
+    s32 row = ((PL_WORK *)rec)->f170;
     /* held_buttons is u16: as u32 or s32, 1 differing line, same size (formlint) */
     u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
@@ -180,8 +180,8 @@ void Weapon_step_sustained_special(u8 *rec) {
             /* PS1-layout: the bytes +0x174 and +0x104 */
             Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[weapon_row_offset]);
         }
-        if (!(held_buttons & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
-            rec[0x110] = 0; /* PS1-layout */
+        if (!(held_buttons & ((PL_WORK *)rec)->f13C) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
+            ((PL_WORK *)rec)->f110 = 0;
             rec[0x178] += 1; /* PS1-layout */
         }
         break;
@@ -192,7 +192,7 @@ void Weapon_step_sustained_special(u8 *rec) {
         Actor_anim_start(rec, rec[0xAC], D_80089A86[weapon_row_offset]); /* PS1-layout */
         /* PS1-layout: the bytes +0x174 and +0x104 */
         Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[weapon_row_offset]);
-        rec[0x110] = 0; /* PS1-layout */
+        ((PL_WORK *)rec)->f110 = 0;
         rec[0x178] += 1; /* PS1-layout */
         break;
     }
@@ -200,7 +200,7 @@ void Weapon_step_sustained_special(u8 *rec) {
         if (*(s8 *)(rec + 0x103) == -1) { /* PS1-layout */
             rec[0x174] = 0; /* PS1-layout */
             rec[0x177] = 0; /* PS1-layout */
-            rec[0x110] = 0; /* PS1-layout */
+            ((PL_WORK *)rec)->f110 = 0;
         }
         break;
     }
@@ -215,11 +215,11 @@ void Weapon_step_sustained_special(u8 *rec) {
                 }
                 rec[0x44C] = 0; /* PS1-layout */
             }
-            if (rec[9] == 0 || rec[9] == 4 || rec[9] == 0xE) { /* PS1-layout */
+            if (((PL_WORK *)rec)->f09 == 0 || ((PL_WORK *)rec)->f09 == 4 || ((PL_WORK *)rec)->f09 == 0xE) {
                 *(s16 *)(rec + 0x44) += 0x80; /* PS1-layout */
                 if (*(s16 *)(rec + 0x44) > 0) { /* PS1-layout */
                     *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
-                    rec[0x110] = 0; /* PS1-layout */
+                    ((PL_WORK *)rec)->f110 = 0;
                 }
             }
             Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
@@ -229,7 +229,7 @@ void Weapon_step_sustained_special(u8 *rec) {
     }
     if (*(s8 *)(rec + 0x74) != 0) { /* PS1-layout */
         Actor_action_flags_reset(rec);
-        rec[0x110] = 0; /* PS1-layout */
+        ((PL_WORK *)rec)->f110 = 0;
     }
 }
 
