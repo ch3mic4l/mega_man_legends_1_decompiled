@@ -1503,14 +1503,14 @@ void Stg_dash_and_slide_attack(StgRec *r) {
         func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 16;
-        d = r->pos.y - *(s16 *)((u8 *)r + 0x2E); /* PS1-layout */
+        d = r->pos.y - ((StgMove *)r)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 return;
             }
             goto snap_back; /* both distance tests reach the same snap-back code */
         }
-        if (*(s16 *)((u8 *)r + 0x2E) - r->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
 snap_back:
             r->f09 = 0xA;
             ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
@@ -1625,14 +1625,14 @@ void Stg_lunge_then_turn_to_player(StgRec *r) {
         g->f5C = func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 16;
-        d = r->pos.y - *(s16 *)((u8 *)r + 0x2E); /* PS1-layout */
+        d = r->pos.y - ((StgMove *)r)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 goto bounce;
             }
             goto snap_back; /* both distance tests reach the same snap-back code */
         }
-        if (*(s16 *)((u8 *)r + 0x2E) - r->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
 snap_back:
             r->f09 = 0xA;
             ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
