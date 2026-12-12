@@ -284,11 +284,11 @@ INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", Shl_append_beam_segments);
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 u8 *func_80031618(void);
 
-/* Steps along the shot's path: for each of the beam->count segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
+/* Steps along the shot's path: for each of the beam_bytes->count segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
  * step segment = j - 1 (func_80049C54, the vector Shl0d_beam_probe_vector, every class); on a hit a kind-1 effect record (func_80031618) of type 0x8A is placed at the
  * segment's start unless the scratchpad word's bits 0-1 are set, and the segment number segment + 1 is returned; 0 when nothing is hit. */
 s32 Shl_probe_beam_path(StgRec *rec) {
-    Shl0dBeamLevel *beam;
+    Shl0dBeamLevel *beam_bytes;
     StgFx *fx;
     StgPos32 step; /* a struct, as the original: it lives on the stack (sp+0x10, reloaded every iteration), three scalars take registers and the frame changes */
     StgPos end_pos;
@@ -300,11 +300,11 @@ s32 Shl_probe_beam_path(StgRec *rec) {
 
     PS1_RESIDUE(end_pos.w); /* func_80049C54 copies eight bytes from each of its two points, so the unwritten fourth halfword is read */
     PS1_RESIDUE(start_pos.w);
-    beam = (Shl0dBeamLevel *)((u8 *)rec + 0xBC); /* PS1-layout */
+    beam_bytes = (Shl0dBeamLevel *)((u8 *)rec + 0xBC); /* PS1-layout */
     step.x = (s32)((u32)rec->vel_x << 8);
     step.y = (s32)((u32)rec->vel_y << 8);
     step.z = (s32)((u32)rec->vel_z << 8);
-    for (segment = 0; segment < beam->count; segment++) { /* the segment count byte +0xBD */
+    for (segment = 0; segment < beam_bytes->count; segment++) { /* the segment count byte +0xBD */
         /* The next step's number as a byte, as the original (andi on its own loop register: cc1 strength-reduces the expression); a u8 local for it
          * computes it at the loop's top instead and changes the loop's registers. */
         step_x = step.x;
