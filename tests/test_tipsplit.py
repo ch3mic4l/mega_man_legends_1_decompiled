@@ -15,7 +15,7 @@ import tip_test as tip  # noqa: E402
 
 R = "a" * 40
 SNAP = (Path("/mjs/runs/mml-codesnap/split-" + "c" * 64), "d" * 64, "split")
-DISC = {"make check", "make hygiene", "pc-san part disc"}
+DISC = {"make check", "pc-san part disc"}   # make hygiene: code-only since m7-homeshrink1 (untested_functional.unit_cpp_flags)
 ENTRY_NOW = (ROOT / "tools" / "mjs" / "code_entry.py").read_text()
 
 
@@ -202,3 +202,9 @@ def test_home_fallback_is_todays_single_job(monkeypatch, capsys):
 def test_sizes_are_honest_and_small_where_they_can_be():
     for c, _m, t in (tip.HOME_SIZE, tip.CODE_SIZE):
         assert int(c) <= 4 and not t.endswith("h")
+
+
+def test_hygiene_runs_in_the_code_half():
+    """m7-homeshrink1: `make hygiene` leaves home (its one LOGO read, untested_functional --check, reads tracked configs there)."""
+    home, code, _host = tip.routed(["check", "hygiene"])
+    assert "make hygiene" in names(code) and "make hygiene" not in names(home) and names(home) == ["make check"]

@@ -7,7 +7,7 @@ IDs could PASS on the code half alone, on a repeated ID or on halves of another 
 before it submits anything and fills in each job ID as its submit returns:
 
     {"version": 1, "plan": PLAN, "task": TASK, "kind": KIND, "rev": SHA, "route": "...", "complete": true|false,
-     "halves": [{"half": "home"|"code"|"single", "key": MJS_KEY, "checks": [NAME, ...], "job": ID|null}, ...,
+     "halves": [{"half": "home"|"code"|"suite"|"single", "key": MJS_KEY, "checks": [NAME, ...], "job": ID|null}, ...,
                 {"half": "functest", "host": true, "checks": [...], "result": {"exit": N, "line": "pc-functest MJS: ..."}}]}
 
 PLAN is 12 hex digits of SHA-256 over (task, kind, rev, each half's name and job script), so the same plan at the same
@@ -29,7 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PLANS = ROOT / ".team" / "gate-plans"
 VERSION = 1
-HALVES = ("single", "home", "code", "functest", "functest-san")
+HALVES = ("single", "home", "code", "suite", "functest", "functest-san")   # suite: a final gate's suites (m7-homeshrink1)
 RUNNING = ("queued", "starting", "running")
 FUNCTEST_PASS = r"pc-functest MJS(?: QUICK)?: PASS \((\d+) checks, (\d+) function\(s\)(?:; .*)?; rev ([0-9a-f]{40})\)"
 

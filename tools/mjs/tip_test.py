@@ -7,10 +7,10 @@ same revision, steps and attempt reattaches to the original jobs, including fail
 Routing (m7-gatecode1fix1; review of m7-gatecode1 r1, finding 2). When REV is the clean committed HEAD and a code-only
 snapshot matches it (tools/mjs/codesnap.py), the steps run as ONE gate plan (tools/mjs/gateplan.py) of up to four parts:
 
-  home      `--home-only`: `make check` (whole: archives, LOGO, disc verify), `make hygiene` (reads LOGO's link script),
-            the runtime programs measured as reading disc data (HOME_RUNTIME) and pc-san-test's disc part
+  home      `--home-only`: `make check` (whole: archives, LOGO, disc verify), the runtime programs measured as reading disc data (HOME_RUNTIME) and pc-san-test's disc part
             (tools/mjs/sanparts.py disc: the disc-image check programs and the game on the disc and the CHD);
-  code      `--code-only` (MJS may place it off the home hosts): the code build, `make pc-check`, `make pc` and every runtime
+  code      `--code-only` (MJS may place it off the home hosts): the code build, `make pc-check`, `make hygiene` (its
+            untested_functional.py --check reads LOGO's C files from the tracked splat yaml there; m7-homeshrink1), `make pc` and every runtime
             program of `make pc-test` measured code-only, pc_cardtest, and pc-san-test's code part (sanparts.py code:
             controls, programs, GTE replay);
   functest  pc_functest's function batches through tools/pc/functest_farm.py run HERE, on the submitting host, as the
@@ -88,7 +88,7 @@ def routed(targets):
         if t == 'check':
             add(home, ('make check', gate.MAKE_CHECK))
         elif t == 'hygiene':
-            add(home, ('make hygiene', 'make hygiene' + TAIL))
+            add(code, ('make hygiene', 'make hygiene' + TAIL))     # m7-homeshrink1: code-only since untested_functional's fix
         elif t == 'pc-check':
             add(code, ('make pc-check', 'make pc-check' + TAIL))
         elif t in ('pc-test', 'pc-test-quick'):

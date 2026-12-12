@@ -2130,6 +2130,49 @@ def is_static(header, name):
     return STATIC_RE.search(progress.specifiers(header, m.start() if m else len(header))) is not None
 
 
+def unit_cpp_flags(unit_name, source, version="us", code_only=None):
+    """progress.unit_cpp_flags, except in a code-only checkout (`MML_CODE_ONLY`, a verified snapshot: tools/mjs/code_entry.py and
+    portable_code_entry.py set it) for a link unit whose splat link script is absent there: LOGO, never in a snapshot (its data
+    holds pictures). configure.unit_compiler checks the unit's `files:` overrides against the C files of that generated
+    script (compiler_sources), which `make hygiene` would then need from LOGO's split. Here the same check reads the C files
+    the unit's tracked splat yaml names (configure.splat_c_sources, what the next split links), and the flags are
+    unit_compiler's merge (default, unit, the file's override) through configure.cpp_flags. Tracked configs only, no build
+    output, no disc data (m7-homeshrink1). The full override validation still runs in every home `make check` (configure)."""
+    cfg = progress.configure
+    code_only = bool(os.environ.get("MML_CODE_ONLY")) if code_only is None else code_only
+    units = cfg.load_units(version)
+    link = unit_name.split("/")[0]
+    if not code_only or link not in units:
+        return progress.unit_cpp_flags(unit_name, source, version)
+    compiler = units[link]["compiler"]
+    own, missing = set(), False
+    for u in units.values():
+        if u["compiler"] != compiler:
+            continue
+        _, base, opts = cfg.splat_inputs(u["splat"])
+        _, ld_path, _ = cfg.splat_outputs(base, opts)
+        if ld_path.exists():
+            own.update(src for _, src in cfg.parse_ld_objects(ld_path.read_text(), opts["build_path"]) if src.endswith(".c"))
+        else:
+            missing = True
+            own.update(cfg.splat_c_sources(u["splat"]))
+    if not missing:
+        return progress.unit_cpp_flags(unit_name, source, version)
+    compilers = cfg.load_yaml("config/compilers.yaml")
+    if compiler not in compilers["units"]:
+        raise progress.ScanError(f"config/compilers.yaml has no unit '{compiler}'")
+    files = compilers["units"][compiler].get("files") or {}
+    stray = sorted(f for f in files if f not in own)
+    if stray:
+        raise progress.ScanError(f"config/compilers.yaml: unit '{compiler}' file '{stray[0]}': not a C source its splat yaml names "
+                                 "(code-only checkout)")
+    comp = {**compilers["default"], **compilers["units"][compiler]}
+    over = files.get(cfg.file_key(source))
+    if over:
+        comp = {**comp, **over}
+    return cfg.cpp_flags(comp, comp["g"])
+
+
 def scan_unit(root, unit, flags=None):
     """{unit, tu, records, defs, static_defs} for one objdiff unit (`tu` is its source: one translation unit). A record: {unit, file, name,
     size (None for a helper), static, helper, body}. `defs` holds every NON_MATCHING C definition {name: body} (the callers of a helper),
@@ -2138,7 +2181,7 @@ def scan_unit(root, unit, flags=None):
     root = Path(root)
     link = unit["name"].split("/")[0]
     if flags is None:
-        flags = progress.unit_cpp_flags(unit["name"], unit["source"])
+        flags = unit_cpp_flags(unit["name"], unit["source"])
     syms = progress.object_functions(root / unit["target"]) if unit.get("target") else None
     plain_bodies = {}                            # (a `static inline` helper is in no list of top_level, only in its bodies)
     plain_c, plain_asm = progress.top_level(progress.c_source_text(progress.preprocess(unit["source"], flags, root)), plain_bodies)

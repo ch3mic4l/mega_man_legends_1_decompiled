@@ -1173,3 +1173,45 @@ def test_check_fixtures_agrees_with_the_full_walk(tmp_path, files):
     regs = uf.runner_registrations(tmp_path, FT_FLAGS)
     got, _, _ = uf.check_fixtures(tmp_path, regs, want, jobs=2, flags=FT_FLAGS)
     assert {p: r for p, r in got.items() if r} == full
+
+
+# --- m7-homeshrink1: --check in a code-only checkout (no LOGO split) ---------------------------------------------------
+
+def _no_link_scripts(monkeypatch, tmp_path):
+    """Every unit's splat link script absent (as LOGO's is in a code-only checkout) and configure's own compiler_sources read from
+    the tracked splat yamls, so progress.unit_cpp_flags (the home path) can be compared without a build."""
+    cfg = progress.configure
+    real = cfg.splat_outputs
+    monkeypatch.setattr(cfg, "splat_outputs", lambda base, opts: (lambda o: (o[0], tmp_path / "absent.ld", o[2]))(real(base, opts)))
+    units = cfg.load_units("us")
+    monkeypatch.setattr(cfg, "compiler_sources", lambda c, version="us": frozenset(
+        f for u in units.values() if u["compiler"] == c for f in cfg.splat_c_sources(u["splat"])))
+    return cfg
+
+
+def test_code_only_flags_equal_the_home_flags_for_every_override(monkeypatch, tmp_path):
+    cfg = _no_link_scripts(monkeypatch, tmp_path)
+    compilers = cfg.load_yaml("config/compilers.yaml")
+    units = cfg.load_units("us")
+    seen = 0
+    for link, u in units.items():
+        files = list((compilers["units"].get(u["compiler"]) or {}).get("files") or {})
+        for src in files[:3] + [f"src/{link}/none_such.c"]:
+            got = uf.unit_cpp_flags(f"{link}/x", src, code_only=True)
+            assert got == progress.unit_cpp_flags(f"{link}/x", src), (link, src)
+            seen += 1
+    assert seen >= len(units)
+    # LOGO's own override file reads with no LOGO link script at all
+    assert uf.unit_cpp_flags("logo/main_80011A64", "src/logo/main_80011A64.c", code_only=True) is not None
+
+
+def test_code_only_flags_still_refuse_a_stray_override(monkeypatch, tmp_path):
+    cfg = _no_link_scripts(monkeypatch, tmp_path)
+    monkeypatch.setattr(cfg, "splat_c_sources", lambda _y: set())
+    with pytest.raises(progress.ScanError, match="not a C source its splat yaml names"):
+        uf.unit_cpp_flags("logo/main", "src/logo/main.c", code_only=True)
+
+
+def test_home_checkout_uses_the_home_flags(monkeypatch):
+    monkeypatch.setattr(progress, "unit_cpp_flags", lambda *a, **k: ["HOME"])
+    assert uf.unit_cpp_flags("logo/main", "src/logo/main.c", code_only=False) == ["HOME"]

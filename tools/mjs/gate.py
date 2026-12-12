@@ -19,7 +19,8 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
           mirror first and fetched in the job: a job clone holds only its own revision), the changed `tests/test_*.py` files
           present at REV with pytest (a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
           ([C7]); -c 4 -m 12G -t 40m.
-  final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h).
+  final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h as one home job; on the split route below their parts
+          spread over the halves, m7-homeshrink1).
 `--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites).
 `make expected` (the original objects in expected/) runs once per job, as its own check right before the first check that reads
 expected/ (pytest, formlint, demotecheck, diff.py, ...: NEEDS_EXPECTED); a job with none of them does not build it (m7-gatexp1). `--dry-run` prints the
@@ -29,10 +30,16 @@ Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (
 digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-portable`, m7-gatefarm2: a real `--portable`
 job whose staged inputs are a git bundle of REV and the compared tips, the submodule archives, a native tool closure and the
 verified snapshot, tools/mjs/portable_code.py; no /mjs path and no image, so MJS may place it on the farm) builds the code graph and runs the checks that read only code: `make pc-check`, `git diff --check`,
-claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half (`--home-only`) keeps
-everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild incl. the archives,
-disc verify, -G tripwire, absrefs census), `make hygiene` (it reads LOGO's link script), the other pytest files, `make mergetests-range`, every `--also` command, `make pc-test` and
-`make pc-san-test`. Without a snapshot, or with `--route home`, one home job runs everything (a `gate: route:` line says why).
+claimslint, branchclash, `make hygiene` (m7-homeshrink1: its `untested_functional.py --check` takes LOGO's C files from the
+tracked splat yaml in a code-only checkout) and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half
+(`--home-only`) keeps everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild
+incl. the archives, disc verify, -G tripwire, absrefs census), the other pytest files, `make mergetests-range`, every `--also`
+command and, for `final`, only pc-san-test's disc part (`make pc-san` + `tools/mjs/sanparts.py disc`). A FINAL gate's third
+half, SUITE (`run.py --code-only`: an image job on the code-only snapshot, which MJS may place off the home hosts; -c 8 -m 16G
+-t 3h), runs the rest of `make pc-test` and `make pc-san-test` as tools/mjs/tip_test.py splits them (`routed`): `make pc`,
+the runtime programs, pc_cardtest, `make pc-san`, `sanparts.py code`, and both suites' function batches inside the job
+(`functest_farm.py --local`, plain and `--san`: a job never submits children, so gate.py stays a submit-and-return tool).
+Without a snapshot, or with `--route home`, one home job runs everything (a `gate: route:` line says why).
 A COMMIT gate (GATECODE-Q1 (b), user 2026-12-09) is one code-only job of `make check`'s code parts (the 45 code payloads, gprobe,
 absrefs, functest_names, dataclash, dualentry; `--also` commands in a home half) unless the commit touches a packer input
 (`PACKER_INPUTS`, LOGO's headers) or no snapshot matches: then the full home `make check` as before.
@@ -156,14 +163,34 @@ def plan_digest(body):
 
 # the code half's checks (each reads only tracked files, the venv, bin/ and the code graph a snapshot installs); anything else,
 # `--also` commands included, is home: an unclassified check never leaves home
-# (`make hygiene` stays home: tools/pc/untested_functional.py reads build/us/logo.ld, and LOGO is never in a code-only tree;
-# measured MJS 261209-094201-466a6d)
-CODE_CHECKS = ("make pc-check", "git diff --check", "claimslint", "branchclash")
+# (`make hygiene` failed code-only only in tools/pc/untested_functional.py, which read build/us/logo.ld, MJS 261209-094201-466a6d;
+# since m7-homeshrink1 its --check takes LOGO's C files from the tracked config/splat.us.logo.yaml when MML_CODE_ONLY is set)
+CODE_CHECKS = ("make pc-check", "make hygiene", "git diff --check", "claimslint", "branchclash")
 CODE_BUILD = ("code build", 'ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 20')
 # The portable code half first unpacks and hashes its ~623 MB of inputs (bootstrap 273 s on big-box, MJS 261209-193736-37578d) and
 # builds from scratch: a commit code half ran 22 min (261209-221531-50abd0), a tip code half hit -t 20m on chris-lap-win11 with no
 # output (261209-221437-88677c). So the time limits cover a slow host's bootstrap plus the full build (m7-gatefarm2 fix).
 CODE_SIZES = {"commit": ("4", "8G", "30m"), "tip": ("4", "8G", "45m"), "final": ("4", "8G", "45m")}
+# m7-homeshrink1: a final gate on the split route. The two whole suites leave the home half: their parts are tip_test.routed's
+# (the one split of them), the function batches run inside the suite job. The home half keeps `make check`, the home pytest,
+# mergetests, `--also` and pc-san-test's disc part (the sanitized build + sanparts.py disc: 525 s + the disc runs at 4 cpus);
+# the suite half sizes as tip_test's sanitizer code half plus both function-batch runs (the whole home final ran 1-2 h at -c 8).
+SUITES = ("make pc-test", "make pc-san-test")
+FINAL_HOME_SIZE = ("4", "12G", "2h")
+SUITE_SIZE = ("8", "16G", "3h")
+
+
+def suite_parts():
+    """(home checks, suite checks) of `make pc-test` + `make pc-san-test` on the split route: tip_test.routed's halves, its
+    host function batches replaced by in-job runs (functest_farm.py --local, the backend `make pc-test` itself uses in a
+    job; the sanitized one with tip_test's options). The suite list starts with the code build."""
+    import tip_test
+    home, code, host = tip_test.routed(["pc-test", "pc-san-test"])
+    batches = {"functest": ("pc-functest", f"{PY} tools/pc/functest_farm.py --local -j {J} 2>&1 | tail -n 30"),
+               "functest-san": ("pc-functest (san)",
+                                f"{PY} tools/pc/functest_farm.py --local --san --binary build/pc-san/pc_functest -j {J} "
+                                "--timeout 1800 --deadline 14400 2>&1 | tail -n 30")}
+    return home, code + [batches[h] for h, _t in host]
 GATE_PYTEST = ROOT / "config" / "gate_pytest.tsv"
 
 
@@ -254,12 +281,21 @@ def expected_first(checks):
 
 
 def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
-    """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code": one half of a routed gate. The
-    code half is a real --portable job (m7-gatefarm2: `run.py --code-portable`, tools/mjs/portable_code.py) whose bundle also
-    holds REFS (the other tips branchclash compares; BASE is an ancestor of SHA)."""
-    c, m, t = CODE_SIZES[kind] if half == "code" else SIZES[kind]
+    """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code"/"suite": one half of a routed
+    gate. The code half is a real --portable job (m7-gatefarm2: `run.py --code-portable`, tools/mjs/portable_code.py) whose
+    bundle also holds REFS (the other tips branchclash compares; BASE is an ancestor of SHA); the suite half (final only,
+    m7-homeshrink1) an image job on the code-only snapshot (`run.py --code-only`, as tip_test's code half)."""
+    if half == "code":
+        c, m, t = CODE_SIZES[kind]
+    elif half == "suite":
+        c, m, t = SUITE_SIZE
+    elif half == "home" and kind == "final":
+        c, m, t = FINAL_HOME_SIZE
+    else:
+        c, m, t = SIZES[kind]
     name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
-    route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else ["--home-only"]
+    route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else \
+        ["--code-only"] if half == "suite" else ["--home-only"]
     extra = ["--priority", str(priority)] if priority is not None else []
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
@@ -518,6 +554,7 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
     ENTRY(sha) -> SHA's tools/mjs/code_entry.py text or None (default git show; entry_refusal)."""
     if route == "home":
         return [(None, checks)], "gate: route: home (--route home)"
+    suite = []
     if kind == "commit":
         if paths is None and headers is None:
             hit = packer_commit(sha)
@@ -530,7 +567,12 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
         home = [(n, c) for n, c in checks if n != "make check"]
         code = [CODE_BUILD, *COMMIT_CODE]
     else:
-        home, code = split_routes(checks, farm_tests() if farm is None else farm)
+        # m7-homeshrink1: a final gate's whole suites split as tip_test splits them (their home part joins the home half)
+        rest = [c for c in checks if not (kind == "final" and c[0] in SUITES)]
+        home, code = split_routes(rest, farm_tests() if farm is None else farm)
+        if len(rest) != len(checks):
+            suite_home, suite = suite_parts()
+            home += suite_home
         if not code:
             return [(None, checks)], "gate: route: home (no code-only check in this gate)"
     import codesnap
@@ -545,9 +587,9 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
     refused = entry_refusal(sha, found[2], entry)
     if refused:
         return [(None, checks)], f"gate: route: home ({refused})"
-    if codesnap.needs_home(script(code)):
+    if codesnap.needs_home(script(code)) or (suite and codesnap.needs_home(script(suite))):
         return [(None, checks)], "gate: route: home (a code check names LOGO, whose data holds pictures)"
-    halves = ([("home", home)] if home else []) + [("code", code)]
+    halves = ([("home", home)] if home else []) + [("code", code)] + ([("suite", suite)] if suite else [])
     return halves, f"gate: route: {'split' if home else 'code'} (code half on the {found[2]} snapshot {found[0]})"
 
 
