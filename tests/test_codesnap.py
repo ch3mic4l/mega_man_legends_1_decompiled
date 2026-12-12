@@ -389,7 +389,9 @@ def test_away_paths_cover_command_env_and_named_entry():
         assert '/..' not in body and '/{bin,' not in body
     # The loaded entry creates only verified tool links; no extraction invocation.
     entry = (ROOT / 'tools/mjs/code_entry.py').read_text()
-    assert "symlink_to('/mjs/data/mml/bin')" in entry
+    assert "tools = Path('/mjs/data/mml/bin')" in entry
+    assert "tools = Path(os.environ['MJS_INPUTS']) / name" in entry
+    assert entry.index("game_data.verify(tools, name)") < entry.index("symlink_to(tools)")
     assert 'make extract' not in entry and "symlink_to('/mjs/data/mml/disks')" not in entry
 
 

@@ -99,7 +99,10 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             key = original_key + suffix
             cmd = [interpreter, runner, rev, *options, '--key', key, '--',
                    'bash', 'tools/orch/mjs_checks.sh', mode, rev, *worker_args]
-            reply = submit(cmd, key, cwd=publisher)
+            # The merge publisher is a fresh temporary worktree on each attempt.
+            # Keep the submit cwd stable for MJS's keyed comparison. The absolute
+            # runner path still selects the candidate checkout for publication.
+            reply = submit(cmd, key, cwd=root)
             print(reply.stdout, file=log, flush=True)
             ids = re.findall('^(' + JOB + ')$', reply.stdout, re.M)
             if reply.returncode or len(ids) != 1:

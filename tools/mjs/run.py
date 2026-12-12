@@ -9,6 +9,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -202,6 +203,29 @@ def snapshot_options(sha):
     return opts
 
 
+def game_scripts(sha):
+    """Retain committed entry inputs across temporary merge worktrees and retries."""
+    scripts = [subprocess.check_output(['git', 'show', f'{sha}:tools/mjs/{name}'], cwd=ROOT)
+               for name in ('game/entry.sh', 'game_data.py')]
+    digest = hashlib.sha256(b'\0'.join(scripts)).hexdigest()
+    dest = game_data.STORE / ('entry-' + digest)
+    if not dest.exists():
+        with tempfile.TemporaryDirectory(dir=game_data.STORE) as tmp:
+            stage = Path(tmp) / 'entry'
+            (stage / 'game').mkdir(parents=True)
+            (stage / 'game/entry.sh').write_bytes(scripts[0])
+            (stage / 'game/entry.sh').chmod(0o755)
+            (stage / 'game_data.py').write_bytes(scripts[1])
+            try:
+                stage.rename(dest)
+            except OSError:
+                if not dest.is_dir():
+                    raise
+    if [(dest / name).read_bytes() for name in ('game/entry.sh', 'game_data.py')] != scripts:
+        raise ValueError('game entry cache mismatch')
+    return dest / 'game', dest / 'game_data.py'
+
+
 def game_options(sha):
     """The pinned image, bin and submodule mirrors supply tools. Only the entry and
     verified data need explicit inputs. MJS owns pinning and upload deduplication."""
@@ -211,7 +235,7 @@ def game_options(sha):
     disc, extract, tools, expected = paths
     return ['--portable', '--game-data', '-e', 'MML_DISC=' + disc.name, '-e', 'MML_EXTRACT=' + extract.name,
             "-e", "MML_TOOLS_BIN=" + tools.name, "-e", "MML_EXPECTED=" + expected.name,
-            *(v for p in [ROOT / 'tools/mjs/game', ROOT / 'tools/mjs/game_data.py', *paths] for v in ('--input', str(p)))]
+            *(v for p in [*game_scripts(sha), *paths] for v in ('--input', str(p)))]
 
 
 def main(argv):
@@ -358,11 +382,12 @@ def main(argv):
     # Explicit entry is needed because MJS starts its own shell wrapper.
     args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
+    submit_dir = Path.cwd() if private else ROOT
     if mode != 'run' or not detached(options):
         if mode == 'run':
             print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
-        return subprocess.run(args, cwd=ROOT).returncode
-    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE)
+        return subprocess.run(args, cwd=submit_dir).returncode
+    result = subprocess.run(args, cwd=submit_dir, text=True, stdout=subprocess.PIPE)
     print(result.stdout or '', end='', flush=True)
     if result.returncode == 0:
         record_submission((result.stdout or '').strip(), sha, entry)

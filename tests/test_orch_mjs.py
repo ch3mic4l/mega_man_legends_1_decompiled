@@ -220,6 +220,7 @@ def test_wait_ending_early_reattaches_to_the_same_job(repo):
     assert first.returncode == 1 and "reattach using the same key" in first.stdout and not cmds
     queued, = records()
     assert queued["state"] == "queued" and "-C" not in queued["options"]
+    assert queued["cwd"] == str(root)
     assert len(list((root / '.team/orch/mjs-inputs').glob('*.json'))) == 1
     times.write_text("tests/test_example.py\t30\n")
     second, _ = run(*args)

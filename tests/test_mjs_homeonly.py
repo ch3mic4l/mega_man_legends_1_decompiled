@@ -117,6 +117,7 @@ def test_abbreviation_guard_knows_home_only():
 @pytest.mark.parametrize('target', ['check', 'hygiene', 'pc-test', 'pc-test-quick', 'pc-san-test',
                                     'release-check', 'build/us/logo.elf'])
 def test_private_image_routes(submitted, tmp_path, monkeypatch, mode, target):
+    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path)
     paths = [tmp_path / (prefix + '-' + '1' * 64) for prefix in runner.game_data.PREFIXES]
     monkeypatch.setattr(runner.game_data, 'recipe', lambda sha: 'key')
     monkeypatch.setattr(runner.game_data, 'inputs', lambda key: paths)
@@ -128,6 +129,17 @@ def test_private_image_routes(submitted, tmp_path, monkeypatch, mode, target):
         assert '--portable' in args and '--image' in args
         assert args[args.index('--') + 1:] == ['./game/entry.sh', SHA, 'make', target]
         assert [args[i+1] for i, v in enumerate(args) if v == '--input'][-4:] == list(map(str, paths))
+
+
+def test_merge_entry_inputs_survive_publisher_change(submitted, tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path)
+    folder, module = runner.game_scripts(SHA)
+    assert (folder / 'entry.sh').stat().st_mode & 0o111
+    monkeypatch.setattr(runner, 'ROOT', tmp_path / 'next-candidate')
+    assert runner.game_scripts(SHA) == (folder, module)
+    module.write_bytes(b'changed')
+    with pytest.raises(ValueError, match='cache mismatch'):
+        runner.game_scripts(SHA)
 
 
 @pytest.mark.parametrize('flag', ['--home-o', '--code-only', '--code-portable'])

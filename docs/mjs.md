@@ -660,6 +660,8 @@ files to the shared extract. It publishes plain directories under `/mjs/runs/mml
 in the SHA-256 of its sorted SHA256SUMS. Existing names are verified and never replaced. MJS stages missing names only and
 pins the newest three per prefix. Check `mjs hosts` for cache entries. Game data stays at home or in the private farm area.
 
+The submitter stages the committed entry and verifier under `entry-<digest>` in the same store. Merge retries submit
+from the integration checkout so the working directory and input names survive removal of the candidate worktree.
 The private entry verifies every manifest, links the disc and bin, and gives configure a writable extract copy in scratch.
 It skips make extract. The shared expected input is available at `MML_EXPECTED_MASTER`. Revision-specific expected objects
 are still generated locally. The historical gate label “home” denotes the disc half. MJS chooses placement. Never combine
