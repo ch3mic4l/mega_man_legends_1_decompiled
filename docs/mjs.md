@@ -737,11 +737,11 @@ and pc-san-test's disc part, a code half off home, the function batches as porta
 submits, runs the host batches and waits, so it is itself a host job: start it as a Servbot job and park on it,
 
 ```sh
-servbot job launch --kind local --task ID -- make pc-test-quick-mjs     # or pc-test-mjs, pc-san-test-mjs; prints jN
+servbot job launch --kind local --task ID --cwd "$PWD" -- make pc-test-quick-mjs   # or pc-test-mjs, pc-san-test-mjs; prints jN
 servbot park ID --job jN
 ```
 
-from the lane worktree with nothing uncommitted (an untracked file counts: the target refuses a dirty tree, exit 2). Its log
+from the lane worktree (`--cwd`: a Servbot job otherwise starts in `~/MML1`, the integration checkout, and tests its HEAD; seen in m7-homeshrink1, job j4981, cancelled) with nothing uncommitted (an untracked file counts: the target refuses a dirty tree, exit 2). Its log
 (`~/.local/share/servbot/jobs/jN/out.log`) holds the `mjstest: route:` line, `mjstest: SHA <half> job MJS_ID` per job, the plan
 path and one last line `mjstest SHA: PASS|FAIL|NO VERDICT (plan P)`; without a snapshot (or off a clean HEAD) the target falls
 back by itself to the one home job and says so (`mjstest: route: home (...)`, then `mjstest SHA: WORD (MJS ID)`). A relaunch at
