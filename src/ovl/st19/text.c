@@ -3635,7 +3635,7 @@ void St19_step_eight_point_actor_state_and_pose(u8 *h) {
     Actor_pose_build_yaw(h);
     r->f314 = 0;
     STG_SET_HALF_PAIR(r->f31C, r->f31E, 0, 0);
-    *(u32 *)((u8 *)r + 0x324) = 0; /* PS1-layout: a word over the vz and pad of f320 */
+    STG_SET_HALF_PAIR(r->f320.vz, r->f320.pad, 0, 0);
     STG_SET_HALF_PAIR(r->f32C, r->f32E, 0, 0);
 }
 

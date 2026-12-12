@@ -818,16 +818,16 @@ void MainGate_cue_1F_draw_flash_mode_2(StgRec *scene) {
  * Draws flash mode zero on every update. */
 void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
     StgFx *fx;
-    u8 *source_actor;
+    ObjHdr *source_actor;
 
     if (rec->f10 == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            source_actor = PS1_P(u8, rec->f24);
+            source_actor = PS1_P(ObjHdr, rec->f24);
             ((ObjHdr *)fx)->flag = 1;
             ((ObjHdr *)fx)->kind = 0x1C;
             fx->f3 = 2;
-            fx->f0C = source_actor[1]; /* PS1-layout: pool ID of the object at f24 */
+            fx->f0C = source_actor->pool_id;
             fx->f0D = 1;
         }
     }
@@ -1923,7 +1923,10 @@ void Stg_sequence_pair_select_second_9714(s32 sequence_index) {
  * then the +0 and +3 bytes go to the player's f168 and f169. */
 void Stg_sequence_pair_step_player_b(void) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    u8 *cursors = PS1_P(u8, PS1_A(&St1a_sequence_pair_cursor_9714)); /* PS1-layout: the second channel's block, bytes +0..+5, words +8 and +0xC */
+    /* PS1-layout: the second channel's 0x10-byte StgScriptCur block, reached through the PS1 address of the one-byte symbol as in
+     * Stg_sequence_pair_step_player. The index bytes +2 and +5 stay raw u8 views: the original reads them as u8 (cast to s8 at the
+     * index) and stores them as u8, while StgScriptCur declares idx0 / idx1 s8 (subreclint cast-sign). */
+    StgScriptCur *cursors = PS1_P(StgScriptCur, PS1_A(&St1a_sequence_pair_cursor_9714));
     s8 first_cursor; /* NEEDED (formlint): local first_cursor: s8 -> s32: 13 differing lines, size 232 -> 228 B. */
     s8 second_cursor; /* NEEDED (formlint): local second_cursor: s8 -> s32: 13 differing lines, size 232 -> 224 B. */
     u32 current_byte;
@@ -1936,21 +1939,22 @@ void Stg_sequence_pair_step_player_b(void) {
             St1a_sequence_pair_first_position_9714 = first_cursor + 1;
         }
     }
-    cursors[0] = PS1_P(u8, *(u32 *)(cursors + 8))[(s8)cursors[2]]; /* PS1-layout */
-    cursors[1] = cursors[0]; /* PS1-layout */
-    second_cursor = cursors[5]; /* PS1-layout */
-    if (PS1_P(s8, *(u32 *)(cursors + 0xC))[second_cursor + 1] != 0x7E) { /* PS1-layout */
-        if (PS1_P(s8, *(u32 *)(cursors + 0xC))[second_cursor + 1] == 0x7F) { /* PS1-layout */
-            cursors[5] = 0; /* PS1-layout */
+    cursors->f0 = PS1_P(u8, cursors->script0)[(s8)*(u8 *)((u8 *)cursors + 2)]; /* PS1-layout: idx0 read as u8 */
+    cursors->f1 = cursors->f0; /* NEEDED (formlint): reread cursors->f0 x2 cached in a new local of the field's own type: 26 differing lines. */
+    second_cursor = *(u8 *)((u8 *)cursors + 5); /* PS1-layout: idx1 read as u8 */
+    /* NEEDED (formlint): reread cursors->script1 x3 cached in a new local of the field's own type: 9 differing lines, size 232 -> 228 B. */
+    if (PS1_P(s8, cursors->script1)[second_cursor + 1] != 0x7E) {
+        if (PS1_P(s8, cursors->script1)[second_cursor + 1] == 0x7F) {
+            *(u8 *)((u8 *)cursors + 5) = 0; /* PS1-layout: idx1 stored as u8 */
         } else {
-            cursors[5] = second_cursor + 1; /* PS1-layout */
+            *(u8 *)((u8 *)cursors + 5) = second_cursor + 1; /* PS1-layout: idx1 stored as u8 */
         }
     }
-    current_byte = PS1_P(u8, *(u32 *)(cursors + 0xC))[(s8)cursors[5]]; /* PS1-layout */
-    cursors[3] = current_byte; /* PS1-layout */
-    player->f168 = cursors[0]; /* PS1-layout */
-    cursors[4] = current_byte; /* PS1-layout */
-    player->f169 = cursors[3]; /* PS1-layout */
+    current_byte = PS1_P(u8, cursors->script1)[(s8)*(u8 *)((u8 *)cursors + 5)]; /* PS1-layout: idx1 read as u8 */
+    cursors->f3 = current_byte;
+    player->f168 = cursors->f0;
+    cursors->f4 = current_byte;
+    player->f169 = cursors->f3;
 }
 
 /* Sets D_800C356C = -1, Stage_request_stage = 0x1A, Stage_request_entry = event_index, D_800C3560 = field_3560, D_800C3562 =

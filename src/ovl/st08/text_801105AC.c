@@ -1014,7 +1014,7 @@ void Stg_five_tile_anim_init(StgRec *h) {
     ((u8 *)h)[0x1B] = D_801183B9[((u8 *)h)[0x16] * 2];
     ((u8 *)h)[0x1C] = D_801183F3[((u8 *)h)[0x17] * 2];
     frame_ticks = D_8011842D[((u8 *)h)[0x18] * 2]; /* PS1-layout */
-    ((u8 *)h)[0x8] = ((u8 *)h)[0x8] + 1;
+    h->f08 = h->f08 + 1;
     ((u8 *)h)[0x1D] = frame_ticks; /* PS1-layout */
 }
 
@@ -1078,7 +1078,7 @@ void Stg_two_tile_anim_init(StgRec *h) {
     u32 frame_ticks;
 
     node = func_8003AC24(0x30100);
-    *(s32 *)((u8 *)h + 0x1C) = node; /* PS1-layout: HED node word at +0x1C */
+    h->f1C = node;
     if (node == 0) {
         func_800319F4((u8 *)h);
         return;
@@ -1093,7 +1093,7 @@ void Stg_two_tile_anim_init(StgRec *h) {
     ((u8 *)h)[0x18] = D_801184F9[((u8 *)h)[0x16] * 2];
     ((u8 *)h)[0x19] = D_80118533[((u8 *)h)[0x17] * 2];
     frame_ticks = D_8011856D[((u8 *)h)[0x18] * 2]; /* PS1-layout */
-    ((u8 *)h)[0x8] = ((u8 *)h)[0x8] + 1;
+    h->f08 = h->f08 + 1;
     ((u8 *)h)[0x1A] = frame_ticks; /* PS1-layout */
 }
 
