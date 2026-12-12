@@ -24,8 +24,9 @@ COMMAND = ['python3', 'tools/mjs/portable_permuter_entry.py']
 BOOTSTRAP = b'#!/bin/sh\nset -eu\ncommand -v python3 >/dev/null || { echo "MJS GAP: portable permuter needs standard python3" >&2; exit 2; }\nexec python3 "$1/entry.py" "$@"\n'
 
 
-def regular(path):
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > entry.FILE_CAP:
+def regular(path, cap=None):
+    """PATH's bytes; a link, a non-file or one over CAP (default: the per-file cap, entry.FILE_CAP) is refused."""
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > (entry.FILE_CAP if cap is None else cap):
         raise ValueError('MJS GAP: portable permuter needs regular bounded input ' + str(path))
     return path.read_bytes()
 
@@ -193,7 +194,9 @@ def layer_folder(cache, prepared, name):
         return folder
     except (OSError, ValueError):
         pass
-    data = regular(prepared / 'layer.tar')
+    # the layer is a whole tar of tools (55 MB at 6e9556295f), bounded as the job's entry bounds it (layer_tar: entry.CAP);
+    # each member stays under entry.FILE_CAP (validate_archive)
+    data = regular(prepared / 'layer.tar', entry.CAP)
     if 'tools-permuter-' + entry.sha(data) != name:
         raise ValueError('prepared layer.tar does not match the manifest layer ' + name)
     tmp = Path(tempfile.mkdtemp(prefix='.' + name[:24] + '-', dir=cache))

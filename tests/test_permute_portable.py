@@ -495,6 +495,24 @@ def test_portable_submit_passes_the_layer_as_its_own_plain_input(tmp_path, monke
     assert (cache / name / 'layer.tar').stat().st_ino == inode    # a complete layer folder is never rewritten
 
 
+def test_a_layer_over_the_per_file_cap_but_within_the_bundle_cap_is_submitted(tmp_path, monkeypatch):
+    """Failed at b89ade3e65 (MJS GAP: 'needs regular bounded input .../prepared/layer.tar' on a real 55 MB layer: the
+    caller bounded the whole layer by the per-file cap)."""
+    prepared = tmp_path / 'prepared'
+    _digest, name = stage_layered(prepared)
+    size = (prepared / 'layer.tar').stat().st_size
+    monkeypatch.setattr(worker, 'FILE_CAP', size - 1)              # the layer is now bigger than one file may be
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'scratch'))
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    monkeypatch.setattr(pp.subprocess, 'run', lambda args, **kw: subprocess.CompletedProcess(args, 0, '261202-145000-abcdef\n'))
+    pp.submit(tmp_path, prepared, request())
+    assert (tmp_path / 'scratch/mjs-portable' / name / 'layer.tar').stat().st_size == size
+    monkeypatch.setattr(worker, 'CAP', size - 1)                   # over the bundle cap: still refused
+    shutil.rmtree(tmp_path / 'scratch')
+    with pytest.raises(ValueError, match='bounded input'):
+        pp.submit(tmp_path, prepared, request())
+
+
 @pytest.mark.parametrize('how', ['missing', 'mismatched', 'extra file'])
 def test_worker_refuses_a_missing_or_mismatched_layer(tmp_path, monkeypatch, how):
     job = tmp_path / 'job'
