@@ -58,6 +58,8 @@ TRIVIAL = {'set', 'cd', 'echo', 'export', 'true', ':', 'test', '[', 'printf', 't
 def parts(text):
     """The simple commands of TEXT (a job argv joined, its `bash -c` script included), as word lists without the wrappers."""
     out = []
+    # a parameter expansion (`${PIPESTATUS[0]}`, `${X:-y}`) is a value, not a command: drop it before the braces split
+    text = re.sub(r'\$\{[^{}]*\}', '', text)
     for segment in re.split(r'&&|\|\||[;|\n()`{}]|\$\(', text):
         try:
             words = shlex.split(segment, comments=True)
