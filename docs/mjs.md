@@ -12,6 +12,41 @@ CLAIMEDIT-Q1, 12-08 00:0x): **1.** the report lint `tools/reportlint.py`; **2.**
 clients are no jobs. Sizes (`docs/lane-rules.md` [C1a]): a check or gate `-c 4`, a lint `-c 1`/`-c 2`, `-c 8` only for the long
 suites; the standard gates go through `tools/mjs/gate.py` ("Gate jobs" below).
 
+## MML run retention
+
+From the submitting checkout run `.venv/bin/python tools/mjs/runprune.py --dry-run`
+and read `mjs logs ID`. This is the default. The caller submits the committed script
+to MJS with a snapshot of Git heads and active job references. The worker needs
+both shared run roots in place, so it cannot use a portable copy. It needs no disc.
+The listing gives logical bytes per candidate and an allocated file total that
+counts a hard link only when all copies are selected. Directory overhead is excluded.
+
+After review the orchestrator can run the same command with `--apply` instead.
+A successful apply enables daily cleanup via `mml-codeprep/.runprune-enabled`.
+The first detached portable code submission after 24 hours submits a separate
+housekeeping job from integration. This also covers cache hits and leaves the
+preparation worker confined to its own folder. A checkout with a different
+script skips scheduling. Remove the enable marker to disable automatic runs.
+Manual `--days N` takes a positive integer. Automatic runs always use two days.
+
+* Only full content names, tool indexes, keyed prep folders and receipted
+  `mml-permute/pf-*` folders qualify. Unknown names and symlinks stay.
+  The entry and every descendant must predate the cutoff. The newest keyed
+  and legacy bundles of each local branch tip stay with their closures.
+* The submitter reads `mjs ls --json` and, when it omits inputs, reads the
+  same job's inputs from the local MJS database in read-only mode. Failure
+  stops submission. Only identifiers travel to the worker. A reference to
+  a nested input protects the containing folder. Apply rejects snapshots
+  older than 30 minutes. Use updated submitters before enabling deletion.
+* The submitter refreshes a reservation before preparation and at collection.
+  Under the same lock the worker checks the inventory again and renames the
+  entry before removal. Empty `.expired-KEY` files keep a later request from
+  reattaching to a finished MJS job whose output was removed.
+* A completed preparation or search alone cannot release a permuter folder.
+  The collector writes `harvest.json` after saving verified results. Runs
+  with `--workdir` also need `sweep.done`, issued for completed rows after
+  the sweep settles. Legacy runs without receipts stay for manual review.
+
 ## Image
 
 `tools/mjs/Containerfile` uses Ubuntu 24.04, the runner apt package set, pinned
