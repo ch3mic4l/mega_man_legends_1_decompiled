@@ -257,11 +257,24 @@ def portable_command(staged):
     bootstrap = '''import base64,json,os,sys,types,zlib
 if sys.version_info < (3,10):
     sys.exit('MJS GAP: portable functest needs Python >= 3.10')
-os.environ['MML_TMPDIR'] = os.path.join(os.getcwd(), 'scratch')
+# m7-scratchwork1: temporary files and the times file go to MJS's scratch folder (never copied back) when it is an
+# absolute directory outside the job folder; else (older MJS, a local run) the job folder, with one note
+job = os.path.realpath(os.getcwd())
+base = os.environ.get('MJS_SCRATCH', '')
+if base and os.path.isabs(base) and os.path.isdir(base):
+    base = os.path.realpath(base)
+    if base == job or base.startswith(job + os.sep):
+        base = ''
+else:
+    base = ''
+if not base:
+    print('functest-portable: no usable MJS_SCRATCH (older MJS or a local run): work files in the job folder', file=sys.stderr)
+    base = job
+os.environ['MML_TMPDIR'] = os.path.join(base, 'scratch')
 os.environ['MML_LOCAL_SLOTS'] = '0'
 for name,path,source in json.loads(zlib.decompress(base64.b64decode(PACKED))):
     module = types.ModuleType(name)
-    module.__file__ = os.path.join(os.getcwd(), path)
+    module.__file__ = os.path.join(base, path)
     sys.modules[name] = module
     exec(compile(source, module.__file__, 'exec'), module.__dict__)
 '''.replace('PACKED', repr(packed))

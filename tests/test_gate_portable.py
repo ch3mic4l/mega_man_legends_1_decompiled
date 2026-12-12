@@ -254,13 +254,56 @@ def test_preflight_names_every_tool_the_bootstrap_runs():
     assert {"sha256sum", "cut", "sed", "head", "realpath", "rm", "mkdir", "tar"} <= set(preflight_tools())
 
 
+NO_SCRATCH = "portable-code: no MJS_SCRATCH (older MJS or a local run): work tree in the job folder\n"
+BAD_SCRATCH = "portable-code: MJS_SCRATCH is not an absolute directory outside the job folder: work tree in the job folder\n"
+
+
 def test_bootstrap_with_exactly_the_preflight_tools_reaches_the_handover(tmp_path):
     argv, job, staged = bootstrap_job(tmp_path, preflight_tools())
     r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path)})
-    assert (r.returncode, r.stderr) == (0, "")
+    # no MJS_SCRATCH (an older MJS, a local run): the job folder's code-work as before, with one note (m7-scratchwork1)
+    assert (r.returncode, r.stderr) == (0, NO_SCRATCH)
     # the fake python answers the version check, then receives the handover argv
     assert r.stdout == ("handover -c import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)\n"
                         f"handover {staged}/entry.py {staged} {SPLIT} {job.resolve()}/code-work make pc-check\n")
+    assert (job / "code-work/tools/py/bin/python3").is_file()
+
+
+# --- m7-scratchwork1: the work tree in MJS's scratch folder, never in the job folder MJS copies back ------------------------------
+def test_bootstrap_puts_the_work_tree_in_mjs_scratch(tmp_path):
+    argv, job, staged = bootstrap_job(tmp_path, preflight_tools())
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    # an earlier attempt's job-folder work tree goes too (MJS would copy it back)
+    (job / "code-work/old").mkdir(parents=True)
+    before = sorted(p.name for p in job.iterdir())
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True,
+                       env={"HOME": str(tmp_path), "MJS_SCRATCH": str(scratch)})
+    assert (r.returncode, r.stderr) == (0, "")
+    assert r.stdout.endswith(f"handover {staged}/entry.py {staged} {SPLIT} {scratch.resolve()}/code-work make pc-check\n")
+    assert (scratch / "code-work/tools/py/bin/python3").is_file()
+    # before the fix: job/code-work held the closure (and in a real job the checkout and build: ~14k files copied back)
+    assert not (job / "code-work").exists()
+    assert sorted(p.name for p in job.iterdir()) == [n for n in before if n != "code-work"]
+
+
+def test_bootstrap_reruns_clean_in_mjs_scratch(tmp_path):
+    argv, job, _staged = bootstrap_job(tmp_path, preflight_tools())
+    scratch = tmp_path / "scratch"
+    (scratch / "code-work/stale").mkdir(parents=True)
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True,
+                       env={"HOME": str(tmp_path), "MJS_SCRATCH": str(scratch)})
+    assert r.returncode == 0 and not (scratch / "code-work/stale").exists()
+
+
+@pytest.mark.parametrize("where", ["inside", "job", "relative", "missing"])
+def test_bootstrap_falls_back_on_an_unusable_scratch(tmp_path, where):
+    argv, job, staged = bootstrap_job(tmp_path, preflight_tools())
+    value = {"inside": str(job / "s"), "job": str(job), "relative": "s", "missing": str(tmp_path / "absent")}[where]
+    (job / "s").mkdir()
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path), "MJS_SCRATCH": value})
+    assert (r.returncode, r.stderr) == (0, BAD_SCRATCH)
+    assert r.stdout.endswith(f"{job.resolve()}/code-work make pc-check\n")
     assert (job / "code-work/tools/py/bin/python3").is_file()
 
 

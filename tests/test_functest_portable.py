@@ -631,3 +631,28 @@ def test_build_worker_targets_only_functest_and_exports_bound_sidecar(fm, tmp_pa
     assert discovered == [binary]
     assert fm.prepared_names(run / 'pc_functest', REV) == ['Alpha', 'Beta']
     assert sorted(p.name for p in run.iterdir()) == ['pc_functest', 'pc_functest.names.json', 'pc_functest.rev']
+
+
+@pytest.mark.parametrize('scratch', [True, False])
+def test_portable_worker_temporary_files_go_to_mjs_scratch(fm, binary, tmp_path, scratch):
+    # m7-scratchwork1: the batch's MML_TMPDIR (and the times file's build/) is in MJS's scratch folder, never copied back;
+    # the invented binary drops a marker in MML_TMPDIR to show where the work files go
+    binary.write_text('#!/bin/sh\nmkdir -p "$MML_TMPDIR" && : > "$MML_TMPDIR/marker"\n'
+                      'if [ "$1" = --list ]; then echo Alpha; else echo "pc-functest: PASS (7 checks, 1 function(s))"; fi\n')
+    fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=REV, dirty=False, sha256=fm.build_rev.sha256_file(binary))))
+    staged = fm.stage_binary(binary, REV, san=False, directory=tmp_path / 'stage')
+    command = [payload() if x == '{}' else x for x in fm.portable_command(staged)]
+    job, folder = tmp_path / 'job', tmp_path / 'mjs-scratch'
+    job.mkdir()
+    folder.mkdir()
+    env = {k: v for k, v in os.environ.items() if k not in ('MJS_SCRATCH', 'MML_TMPDIR')}
+    env.update(MJS_INPUTS=str(staged.parent), MML_LOCAL_SLOTS='0', **({'MJS_SCRATCH': str(folder)} if scratch else {}))
+    p = subprocess.run(command, cwd=job, capture_output=True, text=True, timeout=15, env=env)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert json.loads(p.stdout.split('mjs-ft-batch: ')[1])['summary'] == 'pc-functest: PASS (7 checks, 1 function(s))'
+    if scratch:
+        # before the fix the marker (every batch's temporary files) landed in job/scratch
+        assert (folder / 'scratch/marker').is_file() and list(job.iterdir()) == []
+        assert 'MJS_SCRATCH' not in p.stderr
+    else:
+        assert (job / 'scratch/marker').is_file() and 'no usable MJS_SCRATCH' in p.stderr

@@ -4,8 +4,10 @@
     python3 code-DIGEST/entry.py code-DIGEST SNAPSHOT WORK CMD...
 
 Everything it reads is in the job's own folder: the staged folder (manifest, repo.bundle, submodule tars), the base folder
-`code-base-<sha>/` the manifest names (m7-thinbundle1: repo.bundle is then thin over it), the snapshot copy and WORK (the
-unpacked tool closure). It fetches the base bundle first (its sha256 must equal its folder name), then REV from the bundle
+`code-base-<sha>/` the manifest names (m7-thinbundle1: repo.bundle is then thin over it), the snapshot copy; WORK (the
+unpacked tool closure) is $MJS_SCRATCH/code-work, outside the job folder (m7-scratchwork1: MJS never copies it back; the
+checkout, build, home, tmp and cache go there too), or the job folder's code-work on an older MJS or a local run.
+It fetches the base bundle first (its sha256 must equal its folder name), then REV from the bundle
 (git checks every object id and the thin bundle's prerequisites; a missing base is `MJS GAP:`, a wrong one an error, exit 2,
 never a PASS); a manifest without a base (older revisions) takes the full bundle alone, as before. It re-creates each pinned submodule
 and checks its tree id, links `.venv` and `bin` to the closure, installs the verified snapshot (tools/mjs/codesnap.py install),

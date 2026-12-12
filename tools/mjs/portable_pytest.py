@@ -21,9 +21,15 @@ TEST = 'tests/test_functest_portable.py'
 # build, disc, extract, asset, assembly or executable directories are archived.
 SOURCES = ('tools', 'tests', 'config', 'Makefile', 'configure.py',
            'requirements.txt', 'include', 'src')
-WORKER = r'''mkdir source
- tar -xf "$MJS_INPUTS/source.tar" -C source
- cd source
+# m7-scratchwork1: the extracted source tree and pytest's caches go to MJS's scratch folder (never copied back) when it is an
+# absolute directory outside the job folder; else (older MJS) the job folder, with one note. A rerun starts clean.
+WORKER = r'''job=$(pwd -P); w=
+ case "${MJS_SCRATCH:-}" in /*) [ -d "$MJS_SCRATCH" ] && w=$(cd "$MJS_SCRATCH" && pwd -P) ;; esac
+ case "$w/" in /|"$job"/*) echo 'pytest-shard: no usable MJS_SCRATCH: work tree in the job folder' >&2; w=$job ;; esac
+ rm -rf "$job/source" "$w/source"
+ mkdir "$w/source"
+ tar -xf "$MJS_INPUTS/source.tar" -C "$w/source"
+ cd "$w/source"
  exec /opt/venv/bin/python -m pytest -q tests/test_functest_portable.py
 '''
 
