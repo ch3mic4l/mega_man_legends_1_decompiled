@@ -377,6 +377,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec133fix1 r1: m7-subrec133fix1 r1: `docs/claims.md` (own row), `src/ovl/st1b/text_801079C0.c` (`Stg_walker_check_player_behind`: the +0x34 to +0x1C copy back to the BASE `StgWords4` form, review P2), `docs/naming/st1b.md` (the m7-subrec133 r1 section: site and counts); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec163 r1: `docs/claims.md` (own row), `src/ovl/st05/text_8010AECC.c` (MATCHING bodies only; sub-record typing, first pass), `docs/naming/st05.md` (one new section at its end) | released |
 | swfix | m7-subrec166 r1 (resume after the tip gate): `docs/claims.md` (own row), `src/ovl/shl_0a/text.c` (the two typed byte stores of d79cd37c84 withdrawn: subreclint unproven; code back to BASE `4346e3cc15`), `docs/naming/shl_0a.md` (own section at its end); local test: lane tip (orchestrator) |released |
+| lane8 | m7-claimattr1 r1: tools/claimslint.py, tests/test_claimslint_range.py, docs/commands.md, docs/commands/functions.md (claimslint rows only), docs/claims.md (own row); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
