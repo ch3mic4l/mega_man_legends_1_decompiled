@@ -745,3 +745,14 @@ warnings unchanged); existing link views in `Stg_obj_links_update` and
 passed to `func_800341BC` and `Chase_init`. No shared header or other st1d file
 changes. The survey reaches the end of the file; all remaining groups are kept
 under the brief's exclusions or reader rule.
+
+## m7-subrec197 r1: existing variant damage word
+
+`Stg_actor_variant_step` reuses the existing `StgVariantRec.hit.damage`
+(`u32`, owner +0x350) for its two damage-word reads. No new type, field or
+symbol name is introduced. The other reader is `Stg_actor_variant_run`,
+whose owner-derived tail +0x348 reads the word at tail +8. BASE built-object
+survey MJS 261211-123042-b237c0 shows `lw` at object +0x2688 for run and
++0x28F4/+0x29AC for step. Both original expressions are `u32` accesses.
+Owner extents, FAKEMATCH bodies, signed colour reloads, protected codegen
+lines and shared-header carries remain unchanged.
