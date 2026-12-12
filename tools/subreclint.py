@@ -121,6 +121,11 @@ ACCEPTED = [  # (form, the self-test case that proves it passes, the negative co
      "accept_m33_saved", "neg_m33_saved_rewritten"),
     ("a view base the compiler keeps in a saved register (`move $s0,$a0; addiu $s1,$s0,0x328`, both in the entry block, one write each)",
      "accept_m33_saved_view", "neg_m33_saved_view_untied"),
+    # m7-subreclint3fix1 (subreclint3 review P2 #1, #2)
+    ("a record redefined in the changed .c with the header's own layout is no conflict (a local copy TypeDB cannot lay out, e.g. "
+     "`u32 pad[N];`, is: unproven)", "accept_filelocal_same", "neg_filelocal_unreadable"),
+    ("a parameter captured into a saved register before a call or in its delay slot (`jal h; move $s0,$a0`); after the call has "
+     "returned ($a0-$a3 clobbered) it is not", "accept_m33_saved_delay_slot", "neg_m33_saved_after_call"),
     ("readers by source file + function: one function in two overlay files is two readers", "accept_m33_two_files",
      "neg_m33_two_files_one_load"),
     ("a reader through a view local of the record parameter (`G *g = (G *)((u8 *)r + 0x328); g->child0`, load at view + member)",
@@ -169,6 +174,12 @@ def is_branch(w):
     return opc in (1, 2, 4, 5, 6, 7) or (opc == 0 and fn == 0x08) or (0x10 <= opc <= 0x13 and rs == 8)
 
 
+def is_call(w):
+    """`jal`, `jalr`, `bltzal`/`bgezal`: control returns after the delay slot with $a0-$a3 (caller-saved) clobbered."""
+    opc, rt, fn = w >> 26, (w >> 16) & 31, w & 63
+    return opc == 3 or (opc == 0 and fn == 0x09) or (opc == 1 and rt in (0x10, 0x11))
+
+
 def param_move(w, reg):
     """K (4..7) when `w` is `move reg, $aK` (addu/add/or with $zero), else None."""
     opc, rs, rt, rd, fn = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31, w & 63
@@ -186,17 +197,27 @@ class Provenance:
     (another write before `i`, a move past the first branch, a later non-restore write) is None: unproven, never a guess.
     `trace(i, reg)`: (parameter, delta) when `reg` holds the parameter plus a constant: as above, or (m7-subreclint3 r1, the st09/st1d
     `Stg_actor_with_children_defeat` view base) the ONE write is `addiu reg, src, N` in the entry block with `src` a parameter register
-    not written before it (delta N) or a saved register that itself traces at that point (delta its own + N)."""
+    not written before it (delta N) or a saved register that itself traces at that point (delta its own + N).
+    m7-subreclint3fix1: a capture of a parameter register ($a0-$a3: `move reg,$aK` or `addiu reg,$aK,N`) after a call has returned is
+    None: the callee may have clobbered the caller-saved argument registers. A capture BEFORE the call, or IN the call's delay slot
+    (it executes before control reaches the callee, so it still reads the caller's $aK), keeps its provenance; the saved register
+    itself survives later calls."""
 
     def __init__(self, words):
         self.words = words
         self.first_branch = next((j for j, w in enumerate(words) if is_branch(w)), len(words))
+        self.calls = [j for j, w in enumerate(words) if is_call(w)]
         self.writes = {}
         for j, w in enumerate(words):
             r = gpr_written(w)
             if r is not None:
                 self.writes.setdefault(r, []).append(j)
         self.cache = {}
+
+    def arg_live(self, m, k):
+        """$aK at instruction `m` still holds the caller's argument: not written before `m`, and no call returned before `m` (a call
+        at `c` returns after its delay slot `c + 1`; a capture at `c + 1` is still before the callee)."""
+        return not any(j < m for j in self.writes.get(k, [])) and not any(c + 1 < m for c in self.calls)
 
     def origin(self, i, reg):
         t = self.trace(i, reg)
@@ -218,12 +239,12 @@ class Provenance:
         w = self.words[m]
         k = param_move(w, reg)
         if k is not None:
-            return None if any(j < m for j in self.writes.get(k, [])) else (k, 0)
+            return (k, 0) if self.arg_live(m, k) else None
         if w >> 26 == 9 and (w >> 16) & 31 == reg:                         # addiu reg, src, N
             src, imm = (w >> 21) & 31, w & 0xFFFF
             imm = imm - 0x10000 if imm & 0x8000 else imm
             if 4 <= src <= 7:
-                return None if any(j < m for j in self.writes.get(src, [])) else (src, imm)
+                return (src, imm) if self.arg_live(m, src) else None
             if src != reg:
                 t = self.trace(m, src, depth + 1)
                 return None if t is None else (t[0], t[1] + imm)
@@ -414,15 +435,21 @@ def typedb(header_texts, file_text):
     db = copy.deepcopy(hdb)
     texts = htexts + [expand_fields(file_text, hdefs)]
     db.add_text(texts[-1])
-    # a record defined in a header AND in the file with another layout: neither is trusted (m7-subreclint3: `unproven`, never a guess)
+    # a record defined in a header AND in the file with another layout: neither is trusted (m7-subreclint3: `unproven`, never a guess).
+    # m7-subreclint3fix1: each local copy is laid out ON ITS OWN first; `add_text` keeps the header's entry when a local copy does not lay
+    # out (a symbolic dimension `pad[N]`, an unknown type), so a copy that cannot be laid out, or whose members differ, is a conflict too
+    # (fail closed) before the merged entry is compared.
     db.conflict = set()
-    for m in re.finditer(r"\btypedef\s+(?:struct|union)(?:\s+\w+)?\s*\{", texts[-1]):
-        close = extentlint._bclose(texts[-1], m.end() - 1)
-        nm = re.match(r"\s*(\w+)\s*;", texts[-1][close + 1:]) if close >= 0 else None
+    local = extentlint.strip_comments(texts[-1])
+    for m in re.finditer(r"\btypedef\s+(struct|union)(?:\s+\w+)?\s*\{", local):
+        close = extentlint._bclose(local, m.end() - 1)
+        nm = re.match(r"\s*(\w+)\s*;", local[close + 1:]) if close >= 0 else None
         if not nm or nm.group(1) not in header_layouts:
             continue
         rec = db.t.get(nm.group(1))
-        if rec is None or (rec["size"], rec.get("bad"), rec["members"]) != header_layouts[nm.group(1)]:
+        own = db.layout(local[m.end():close], m.group(1) == "union")
+        if (own is None or dict(own["members"]) != header_layouts[nm.group(1)][2] or rec is None
+                or (rec["size"], rec.get("bad"), rec["members"]) != header_layouts[nm.group(1)]):
             db.conflict.add(nm.group(1))
             if rec is not None:
                 rec["bad"] = True
@@ -1264,6 +1291,7 @@ ADDIU_S0 = _word(9, rs=16, rt=16, imm=4)                                     # a
 RESTORE_S0 = _word(0x23, rs=SP, rt=16, imm=0x10)                             # lw $s0, 0x10($sp)
 ADDIU_S1_S0 = _word(9, rs=16, rt=17, imm=0x20)                               # addiu $s1, $s0, 0x20 (a view base)
 ADDIU_S1_S2 = _word(9, rs=18, rt=17, imm=0x20)                               # addiu $s1, $s2, 0x20 ($s2 untraced)
+ADDIU_S1_A0 = _word(9, rs=4, rt=17, imm=0x20)                                # addiu $s1, $a0, 0x20 (a view base from $a0)
 
 
 class _SelfGit:
@@ -1302,6 +1330,15 @@ def _selftest_subreclint3(db, done):
     acc = [x for x in f.all_accesses() if not x.raw]
     if not (len(acc) == 1 and acc[0].why and "two layouts" in acc[0].why):
         bad.append(f"neg_filelocal_conflict: want unproven (two layouts), got {[x.why for x in acc]}")
+    # fix1 P2 #1: the header's layout again in the file is no conflict; a local copy that does not lay out (symbolic dimension) is one
+    sdb = typedb([hdr], "typedef struct {\n    REC_HEAD\n    s32 w4;\n} HRec;\n")
+    acc = [x for x in Func("f", "void f(HRec *r) {\n    g(r->w4);\n}", 1, sdb).all_accesses() if not x.raw]
+    if not (sdb.conflict == set() and len(acc) == 1 and not acc[0].why and acc[0].off == 4):
+        bad.append(f"accept_filelocal_same: want HRec.w4 at 0x4, no conflict, got {sdb.conflict} {[(x.why, x.off) for x in acc]}")
+    udb = typedb([hdr], "#define N 2\ntypedef struct {\n    u8 pad0[N];\n    s16 cnt;\n    s32 w4;\n} HRec;\n")
+    acc = [x for x in Func("f", "void f(HRec *r) {\n    g(r->w4);\n}", 1, udb).all_accesses() if not x.raw]
+    if not ("HRec" in udb.conflict and len(acc) == 1 and acc[0].why and "two layouts" in acc[0].why):
+        bad.append(f"neg_filelocal_unreadable: want unproven (two layouts), got {udb.conflict} {[x.why for x in acc]}")
     # effective cast type: (u32) over an s32 field replacing a u32 view is no cast-sign; a cast to the field's type (s32) is
     view = [Access(off=8, width=4, signed=False, raw=True, path="*(u32 *)((u8 *)r + 8)")]
     for name, text, want in (("accept_cast_effective", "void f(Rec *r) {\n    g((u32)r->w8);\n}", False),
@@ -1333,6 +1370,11 @@ def _selftest_subreclint3(db, done):
              {"src/ovl/zz/n.c": {"a": MOVE_S0_A0 + ADDIU_S1_S0 + JAL + lh(2, 17), "b": MOVE_S0_A0 + ADDIU_S1_S0 + BEQ + lh(2, 17)}}, 2),
             ("neg_m33_saved_view_untied", {"src/ovl/zz/n.c": nr + vtext},
              {"src/ovl/zz/n.c": {"a": MOVE_S0_A0 + BEQ + NOP + ADDIU_S1_S0 + lh(2, 17), "b": MOVE_S0_A0 + ADDIU_S1_S2 + lh(2, 17)}}, 0)]
+    # fix1 P2 #2: a capture in a call's delay slot still reads the caller's $a0; one after the call has returned does not
+    m33 += [("accept_m33_saved_delay_slot", {"src/ovl/zz/n.c": nr + two},
+             {"src/ovl/zz/n.c": {"a": JAL + MOVE_S0_A0 + lh(2, 16), "b": MOVE_S0_A0 + JAL + NOP + lh(2, 16)}}, 2),
+            ("neg_m33_saved_after_call", {"src/ovl/zz/n.c": nr + vtext},
+             {"src/ovl/zz/n.c": {"a": JAL + NOP + MOVE_S0_A0 + lh(0x22, 16), "b": JAL + NOP + ADDIU_S1_A0 + lh(2, 17)}}, 0)]
     ctext = ("typedef struct { u8 pad0[2]; s16 val; } Cast;\n"
              "void a(NewRec *fx) {\n    g(((Cast *)fx)->val);\n}\nvoid b(%s *fx) {\n    g(((Cast *)fx)->val);\n}\n")
     m33 += [("accept_m33_castview", {"src/ovl/zz/n.c": nr + ctext % "NewRec"}, {"src/ovl/zz/n.c": {"a": lh(2), "b": lh(2)}}, 2),
@@ -1342,7 +1384,8 @@ def _selftest_subreclint3(db, done):
         if len(r) != want:
             bad.append(f"{name}: want {want} proven reader(s), got {reader_names(r)}")
     done.update(n for n, *_ in m33)
-    done.update(("accept_filelocal", "neg_filelocal_conflict", "accept_cast_effective", "neg_cast_effective_field_type"))
+    done.update(("accept_filelocal", "neg_filelocal_conflict", "accept_cast_effective", "neg_cast_effective_field_type",
+                 "accept_filelocal_same", "neg_filelocal_unreadable"))
     return bad
 
 
