@@ -829,3 +829,96 @@ def test_a_store_over_a_view_of_the_other_signedness_stays_cast_sign(tmp_path):
     repo, base, tip = mkrepo(tmp_path, {"include/g.h": G_HDR, "src/ovl/zz/g.c": base_c}, {"src/ovl/zz/g.c": tip_c})
     out = run(repo, base, tip, {"src/ovl/zz/g.c": {"gp": code(("lhu", 0x14), ("sh", 0x14), ("lw", 0x18))}})
     assert len(out) == 1 and "Grp.f04 +0x4 sh cast-sign: declared s16" in out[0], out
+
+
+# m7-subreclint3fix1 (review m7-subreclint3-r1 P2 #1, P2 #2). Each test asserts the returned record (TypeDB conflict / layout, or
+# Provenance.trace's (parameter, delta)) AND the lint's disposition on a range (finding text or a clean pass).
+#
+# P2 #1: a local redefinition of a header record that TypeDB cannot lay out must not leave the header layout trusted.
+U_HDR = "typedef struct {\n    u32 link;\n} R;\nPS1_LAYOUT(R, 4);\n"
+U_LOCAL = "#define N 2\ntypedef struct {\n    u32 pad[N];\n    u32 link;\n} R;\n"
+U_BASE = "void rd(u8 *r) {\n    g(*(u32 *)((u8 *)r + 0x8)); /* PS1-layout */\n}\n"
+U_TIP = "void rd(R *r) {\n    g(r->link);\n}\n"
+
+
+def _u_run(tmp_path, local, op):
+    repo, base, tip = mkrepo(tmp_path, {"include/u.h": U_HDR, "src/ovl/zz/u.c": local + U_BASE}, {"src/ovl/zz/u.c": local + U_TIP})
+    return run(repo, base, tip, {"src/ovl/zz/u.c": {"rd": code(op)}})
+
+
+def test_T1_unreadable_local_redefinition_is_a_conflict_never_the_header_layout(tmp_path):
+    db = subreclint.typedb([U_HDR], U_LOCAL)
+    assert "R" in db.conflict and db.t["R"].get("bad") is True
+    # the reviewer's example: the header's link is at 0, the local one at 8; an opcode at EITHER offset proves nothing
+    for op in (("lw", 0), ("lw", 8)):
+        out = _u_run(tmp_path / op[0] / str(op[1]), U_LOCAL, op)
+        assert len(out) == 1 and "unproven: type R has two layouts" in out[0], out
+
+
+def test_T2_equal_local_redefinition_stays_accepted(tmp_path):
+    same = "typedef struct {\n    u32 link;\n} R;\n"
+    db = subreclint.typedb([U_HDR], same)
+    assert db.conflict == set() and db.t["R"]["members"]["link"][2] == 0 and not db.t["R"].get("bad")
+    assert _u_run(tmp_path, same, ("lw", 0)) == []
+
+
+def test_T3_laid_out_but_different_local_redefinition_stays_a_conflict(tmp_path):
+    other = "typedef struct {\n    u32 pad[2];\n    u32 link;\n} R;\n"
+    db = subreclint.typedb([U_HDR], other)
+    assert "R" in db.conflict and db.t["R"]["members"]["link"][2] == 8
+    out = _u_run(tmp_path, other, ("lw", 8))
+    assert len(out) == 1 and "unproven: type R has two layouts" in out[0], out
+
+
+def test_T3b_one_unreadable_copy_among_equal_copies_is_a_conflict(tmp_path):
+    """Aggregate: two local copies (#ifdef branches), the last equal to the header, an earlier one unreadable: still unproven."""
+    two = "#ifdef VERSION_X\n" + U_LOCAL + "#else\ntypedef struct {\n    u32 link;\n} R;\n#endif\n"
+    db = subreclint.typedb([U_HDR], two)
+    assert "R" in db.conflict
+    out = _u_run(tmp_path, two, ("lw", 0))
+    assert len(out) == 1 and "unproven: type R has two layouts" in out[0], out
+
+
+# P2 #2: a call between the function's entry and a saved-register capture of $a0-$a3 voids the capture's provenance; a capture
+# before the call, or in its delay slot (it executes before control reaches the callee), keeps it.
+JALR = _word(0, rs=2, rd=31, fn=9)                    # jalr $v0
+MOVE_S0_A0_W = MOVE_S0_A0
+ADDIU_S1_A0_328 = _word(9, rs=4, rt=17, imm=0x328)    # addiu $s1, $a0, 0x328
+ADDIU_S1_S0_328_W = _word(9, rs=16, rt=17, imm=0x328)
+
+PROV_CASES = [
+    # (test id, words, index of the load, base register, expected trace, proven reader?)
+    ("T4_move_after_jal", (JAL, NOP, MOVE_S0_A0_W, ("lw", 0x378, 16)), 3, 16, None, False),
+    ("T5_addiu_after_jal", (JAL, NOP, ADDIU_S1_A0_328, ("lw", 0x50, 17)), 3, 17, None, False),
+    ("T5b_move_addiu_after_jal", (JAL, NOP, MOVE_S0_A0_W, ADDIU_S1_S0_328_W, ("lw", 0x50, 17)), 4, 17, None, False),
+    ("T5c_move_after_jalr", (JALR, NOP, MOVE_S0_A0_W, ("lw", 0x378, 16)), 3, 16, None, False),
+    ("T6_move_before_jal", (MOVE_S0_A0_W, JAL, NOP, ("lw", 0x378, 16)), 3, 16, (4, 0), True),
+    ("T6b_addiu_before_jal", (ADDIU_S1_A0_328, JAL, NOP, ("lw", 0x50, 17)), 3, 17, (4, 0x328), True),
+    ("T6c_move_before_jal_addiu_after", (MOVE_S0_A0_W, JAL, NOP, ADDIU_S1_S0_328_W, ("lw", 0x50, 17)), 4, 17, (4, 0x328), True),
+    ("T7_move_in_jal_delay_slot", (JAL, MOVE_S0_A0_W, ("lw", 0x378, 16)), 2, 16, (4, 0), True),
+    ("T7b_addiu_in_jalr_delay_slot", (JALR, ADDIU_S1_A0_328, ("lw", 0x50, 17)), 2, 17, (4, 0x328), True),
+    ("T8_second_call_after_capture", (MOVE_S0_A0_W, JAL, NOP, JAL, NOP, ("lw", 0x378, 16)), 5, 16, (4, 0), True),
+]
+
+
+@pytest.mark.parametrize("words,load,reg,want,proven", [c[1:] for c in PROV_CASES], ids=[c[0] for c in PROV_CASES])
+def test_T4_T8_call_before_capture_voids_argument_provenance(tmp_path, words, load, reg, want, proven):
+    raw = code(*words)
+    ws = [struct.unpack_from("<I", raw, i)[0] for i in range(0, len(raw), 4)]
+    assert subreclint.Provenance(ws).trace(load, reg) == want
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    obj["src/ovl/s09/a.c"] = {"defeat": raw}
+    out = run(repo, base, tip, obj)
+    if proven:
+        assert out == [], out
+    else:
+        assert len(out) == 1 and "Grp.child0 +0x50 - unproven: 1 proven reading function(s) (s1d/a.c:defeat)" in out[0], out
+
+
+def test_T9_selftest_names_the_fix_round_cases(capsys):
+    assert subreclint.selftest() == 0
+    out = capsys.readouterr().out
+    assert "fail" in out and " 0 fail" in out
+    names = {c for _, a, b in subreclint.ACCEPTED for c in (a, b)}
+    assert {"accept_filelocal_same", "neg_filelocal_unreadable", "accept_m33_saved_delay_slot", "neg_m33_saved_after_call"} <= names
