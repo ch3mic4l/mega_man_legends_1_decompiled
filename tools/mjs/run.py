@@ -454,7 +454,9 @@ def code_portable_finish(pending):
         for review in missing:
             print('mjs-submit: verdict file missing locally, not published: ' + review, file=sys.stderr)
         if manifest:
-            # The portable entry runs CMD from code-work/repo, two levels below the copied inputs (also on older REVs).
+            # The portable entry runs CMD from code-work/repo, two levels below the copied inputs (also on older REVs). The
+            # entry (portable_code_entry.absolute_verdicts) and verdicts.resolve make it absolute against that folder, so a
+            # subprocess started with another cwd still finds it (m7-lintverdict1; older REVs' entries keep it relative).
             relative = Path('../..') / manifest.relative_to(staged.parent)
             extra = ['--input', str(manifest.parent.parent), '-e', f'MML_VERDICTS={relative}']
     except (OSError, ValueError, verdicts.VerdictError) as error:

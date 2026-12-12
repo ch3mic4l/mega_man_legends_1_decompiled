@@ -8,7 +8,9 @@ The submit helper (`tools/mjs/run.py`) therefore publishes, for the submitted re
   STORE/objects/<sha256>          the verdict file's bytes, unchanged, read-only (written once; an existing object is re-hashed)
   STORE/manifests/<sha256>.json   {"version": 1, "files": {<path as the yaml names it>: <sha256>}}, canonical JSON, read-only
 
-and gives the job `MML_VERDICTS=STORE/manifests/<sha256>.json`. In the job, `lint_accepted.validate` resolves a review path that is not a
+and gives the job `MML_VERDICTS=STORE/manifests/<sha256>.json`; a `--code-portable` job instead gets its own `verdicts-<hash>/`
+input and a path relative to the command's working folder (`../../verdicts-<hash>/manifests/<hash>.json`, docs/mjs.md), made
+absolute against that folder by the job's entry and again by `resolve` (absolute_env), so a subprocess with another cwd still finds it. In the job, `lint_accepted.validate` resolves a review path that is not a
 local file through that manifest, only after checking the manifest's own hash and the object's hash (`resolve` below). No other `.team/`
 file, no game data and no asm is published. A named file missing locally is left out of the manifest, so the job fails the rule as a local
 run would: the rule is not relaxed.
@@ -115,11 +117,20 @@ def publish_rev(rev, root, *, portable_dir=None):
     return publish(p.stdout, root)
 
 
+def absolute_env(cwd=None):
+    """Make a relative `MML_VERDICTS` absolute (against CWD, default the current folder) in os.environ, so a child process
+    started with another cwd inherits a path that still names the manifest (m7-lintverdict1). -> the value, or None when unset."""
+    value = os.environ.get('MML_VERDICTS')
+    if value and not os.path.isabs(value):
+        value = os.environ['MML_VERDICTS'] = os.path.normpath(os.path.join(cwd or os.getcwd(), value))
+    return value or None
+
+
 def resolve(review, manifest=None):
     """The local path holding `review`'s verified bytes via the job's manifest, or None when no manifest names it.
 
     VerdictError when the manifest or the object does not match its content address."""
-    manifest = manifest if manifest is not None else os.environ.get('MML_VERDICTS')
+    manifest = manifest if manifest is not None else absolute_env()
     if not manifest:
         return None
     m = Path(manifest)
