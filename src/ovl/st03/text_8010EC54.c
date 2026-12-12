@@ -1335,7 +1335,8 @@ typedef void StgFnU8(u8 *);
  * heading (0x18, +0xE4), the bearing to the next point Stg_route_walk_to_point and Stg_route_turn_advance set and Stg_route_turn_advance turns to;
  * f1A (0x1A, +0xE6) and f1C (0x1C, +0xE8), the turn left and half of it, set by Stg_route_walk_to_point and compared by Stg_route_turn_advance;
  * point (0x20, +0xEC), the index into St03_route_points (8 B each): Stg_route_actor_init, Stg_route_aim_point, Stg_route_walk_to_point and
- *   Stg_route_turn_advance.
+ *   Stg_route_turn_advance;
+ * link_mask (0x22, +0xEE), the link bits Stg_route_actor_init sets.
  * The distance words +0xDC/+0xE0, the speed halfword +0xEA and the message bytes +0xF0..+0xF2 have one reading function each in st03
  * (Stg_route_walk_to_point, Stg_route_actor_step) and stay raw PS1-layout sites. */
 typedef struct {
@@ -1345,8 +1346,12 @@ typedef struct {
     s16 f1C;     /* 0x1C */
     u8 pad1E[0x2];
     u8 point;    /* 0x20, index into St03_route_points (8 B each) */
+    u8 pad21;
+    u8 link_mask; /* 0x22 (+0xEE), one bit per link word still bound: set to 0xF by Stg_route_actor_init; read (lbu) by Stg_route_point_event
+                   * and Stg_route_actor_check_links (text_80111524.c, St03RouteCC.link_mask) */
+    u8 pad23;
 } St03Route;
-PS1_LAYOUT(St03Route, 0x22);
+PS1_LAYOUT(St03Route, 0x24);
 
 typedef struct {
     u8 header[0x14];
@@ -1354,7 +1359,7 @@ typedef struct {
     u8 body[0xB0];
     St03Route route;
 } RouteActor;
-PS1_LAYOUT(RouteActor, 0xEE);
+PS1_LAYOUT(RouteActor, 0xF0);
 
 
 /* An effect handler (St03_route_and_standing_actor_handlers entry 2): the slot is viewed as a StgRec.
@@ -1417,7 +1422,7 @@ void Stg_route_actor_init(u8 *h) {
     rec->f08 = 1;
     rec->f09 = 0;
     rec->fB4 = 0x808080;
-    *(u8 *)((u8 *)rec + 0xEE) = 0xF; /* PS1-layout */
+    ((RouteActor *)rec)->route.link_mask = 0xF;
     *(u8 *)((u8 *)rec + 0xEF) = 0; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)rec + 0xF1) = 0; /* PS1-layout */
