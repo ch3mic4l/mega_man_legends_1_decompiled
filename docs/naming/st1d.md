@@ -816,3 +816,24 @@ reloads and every FAKEMATCH/FUNCTIONAL body remain unchanged. The resumed
 survey begins with the final three hop handlers (already typed, or protected),
 then revisits the earlier carried groups; no further new two-reader field is
 asserted by this bounded pass.
+
+### m7-subrec232 r1: variant step f382 stores through the existing tail view
+
+`Stg_actor_variant_step` stores its turn halfword (owner +0x382) three times
+through the `sub` cursor (owner +0x348). Those stores now use the existing
+st1d view `St1dTail348.f3A` (`s16`, view +0x3A; `include/ovl/st1d_decls.h`,
+readers `Stg_actor_update_fade` and `Stg_actor_update_fade_alt`), written as
+`((St1dTail348 *)sub)->f3A`, the same cursor-cast form the function already
+uses for `((StgPos *)sub)->x`. The raw form was an `s16` halfword store, so
+width and sign are unchanged. No new type, field or name.
+Kept raw: the `cnt` stores at owner +0x1D8/+0x1DC/+0x1DD (no type on the
+branch covers that group; a new file-local one would have only this one
+reader function, [M33]); the three `*(SVECTOR *)sub` copies (no SVECTOR
+member at tail +0; `StgVariantHit.position` is a `StgPos`); the owner
+extents `sub + 8`, `sub + 0x10`, `sub + 0x18`; the word over f08..f0B (WORD
+VIEW class, carried); `Stg_actor_approach_aim`'s three `u8` stores at
++0x64..+0x66 (`StgBytes64` is `s8`: cast-sign; `StgVariantRec`'s `u8`
+colour bytes belong to the variant actor, not this kind); the
+`Stg_actor_hop_step` colour bytes (mixed `lb`/`lbu`, plus the `s16` view
+over the `u16` f15E); the signed or descriptor lines the subrec197 pass
+listed. FAKEMATCH bodies and protected lines unchanged.
