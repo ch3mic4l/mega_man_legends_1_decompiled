@@ -152,3 +152,12 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `support 0x801EE814` | `Support_model_b_pos_x` (was `D_801EE814`) | data | behaviour (m7-namepass46 r1): Halfword at SUPPORT_CMD_B +0x14 (`SupCmd.pos_x`): `Support_roll_talk_step` (`:350`), `Support_roll_change_weapon` (`:546`, `:626`) and `Support_roll_enhance_weapon` (`:1514`, `:1650`) set the view focus x target from it. Scalar halfword. |
 | `support 0x801EE816` | `Support_model_b_pos_y` (was `D_801EE816`) | data | behaviour (m7-namepass46 r1): Halfword at SUPPORT_CMD_B +0x16 (`SupCmd.pos_y`): the same steps set the focus y target to it minus 0x76 (`:353`, `:549`, `:629`, `:1517`, `:1653`). Scalar halfword. |
 | `support 0x801EE818` | `Support_model_b_pos_z` (was `D_801EE818`) | data | behaviour (m7-namepass46 r1): Halfword at SUPPORT_CMD_B +0x18 (`SupCmd.pos_z`): the same steps set the focus z target from it (`:354`, `:550`, `:630`, `:1518`, `:1654`). Scalar halfword. |
+
+### m7-subrec208 r1
+
+First sub-record pass on `src/ovl/support/text.c` (file-local types only; no shared header edited). Result: no site typed; both candidates below stay raw.
+
+| Type / field | Kind | Source |
+|---|---|---|
+| `SupScreen.focus` (kept raw) | no type | behaviour (m7-subrec208 r1 fix2): the four live camera words at `Support_state_block + 0x0C` (from `Support_view_focus_x`), copied whole by `Support_move_copy()` and `Support_start_view_move`, stay in the BASE raw form with their tags: `tools/subreclint.py` found 0 provable reading functions (the record is a global, not reached through an ABI parameter register; tip gate 261212-121018-ff5791), so [M33] is not met. The field form (7aed4e6eff, byte-identical) was undone in 9012620761; `SupScreen` is back where BASE had it. |
+| `D_800B56A4` rows (kept raw) | NEEDED, no type | behaviour (m7-subrec208 r1 fix): the eight-byte (`u8`) per-weapon rows of enhancement levels read by `Support_roll_enhance_weapon_cursor` (`b[0]`) and incremented by `Support_roll_enhance_weapon` (`b[Support_enhance_column]`) stay in the BASE raw form with their tags: the `SupBytes8` cast form (b80b3d6351) was red at `make check` (SUPPORT.BIN changed; MJS 261212-055849-557e03), reverted in 9f380e3e8a. |
