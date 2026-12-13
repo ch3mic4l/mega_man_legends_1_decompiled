@@ -155,9 +155,9 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 
 ### m7-subrec208 r1
 
-First sub-record pass on `src/ovl/support/text.c` (file-local types only; no shared header edited).
+First sub-record pass on `src/ovl/support/text.c` (file-local types only; no shared header edited). Result: no site typed; both candidates below stay raw.
 
 | Type / field | Kind | Source |
 |---|---|---|
-| `SupScreen.focus` (`Support_quad` at +0x0C) | field (file-local) | behaviour (m7-subrec208 r1): the four live camera words from `Support_view_focus_x`, read whole (four `lw`) by `Support_move_copy()` in `Support_roll_talk_step`, `Support_roll_change_weapon`, `Support_roll_enhance_weapon` and the data-talk steps, and by `Support_start_view_move` (`src = &SUPSCR->focus`). `SupScreen` moved above `Support_move_copy` (after `Support_quad`) so both can use it; its other fields are unchanged. |
+| `SupScreen.focus` (kept raw) | no type | behaviour (m7-subrec208 r1 fix2): the four live camera words at `Support_state_block + 0x0C` (from `Support_view_focus_x`), copied whole by `Support_move_copy()` and `Support_start_view_move`, stay in the BASE raw form with their tags: `tools/subreclint.py` found 0 provable reading functions (the record is a global, not reached through an ABI parameter register; tip gate 261212-121018-ff5791), so [M33] is not met. The field form (7aed4e6eff, byte-identical) was undone in 9012620761; `SupScreen` is back where BASE had it. |
 | `D_800B56A4` rows (kept raw) | NEEDED, no type | behaviour (m7-subrec208 r1 fix): the eight-byte (`u8`) per-weapon rows of enhancement levels read by `Support_roll_enhance_weapon_cursor` (`b[0]`) and incremented by `Support_roll_enhance_weapon` (`b[Support_enhance_column]`) stay in the BASE raw form with their tags: the `SupBytes8` cast form (b80b3d6351) was red at `make check` (SUPPORT.BIN changed; MJS 261212-055849-557e03), reverted in 9f380e3e8a. |
