@@ -472,6 +472,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-prepprune1fix1 r1: tools/mjs/runprune.py, tests/test_runprune.py | released |
 | farmhits | m7-tipslot1 r1: m7-tipslot1 r1: tools/ci_local.sh, tools/servbot_farmtest.sh (slot comment), docs/mjs.md (tip tests slot sentence), tests/test_ci_slot.py, tests/test_ci_remote.py; local test: lane tip (orchestrator) | released |
 | swfix | m7-trynow2 r1: m7-trynow2 r1 (mml-m7-trynow2-r1, 2026-12-12, BASE `69c8053005`), promotion batch B: `docs/claims.md` (own row), `src/ovl/st1a/text_8012B97C.c` (`Stg_player_in_box` only), `src/pc/functest/st1a_Stg_player_in_box.c`, `src/ovl/st17/text_8010C36C.c` (`St17_init_random_drift_motion` only), `src/pc/functest/st17_St17_init_random_drift_motion.c`, `docs/hard/hard-m7-m7-trynow2.md` (new), `docs/naming/st1a.md` and `docs/naming/st17.md` (one new section each at the end); local test: lane tip (orchestrator) | released |
+| swfix | m7-subrec227 r1: `src/main/game_80064060.c`, `src/main/game_8001FE38.c`, `src/main/game_8003B8B0.c`, `src/main/game_8006259C.c` (MATCHING bodies only: sub-record typing), `docs/naming/main-80010000.md`, `docs/naming/main-80040000.md` (one new section each), `docs/claims.md` (own row) | live |
+| swfix | m7-subrec210 r1 subreclint revert (mml-m7-subrec210-r1, 2026-12-12): `docs/claims.md` (own row), `src/main/game_80037534.c` (the revert of `203bf83ba4`: Player_refill_selected_weapon back to its BASE raw, tagged form; subreclint "unproven" on PlayerSlot.charge / .charge_level in the tip gate MJS 261212-193511-d3e201), `docs/naming/main-80010000.md` (the m7-subrec210 r1 section: that row dropped); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
