@@ -216,7 +216,7 @@ Only explicit `--home-only` runs use the guard in `tools/mjs/farmfirst.py` befor
 | codesnap produce | `tools/mjs/codesnap.py produce...` | a snapshot is made from a full home build |
 | integration checks | `tools/orch/mjs_checks.sh`, `tools/orch/mergetests.py` | merge/gate checks (`make check`, mergetests) |
 | disc scripts | `tools/disc/`, `extract_ovl.py`, `smoke.py`, `ci_local.sh`, `tools/mjs/sanparts.py disc`, `tools/pc/{san_test,game_run,ramhash_run,frame_run,release_check,cd_check,xa_check,data_check,untested_functional}.py` | read the image, `extract/` or LOGO link metadata |
-| caller-routed worker (gap) | `permute_farm.py --mjs-worker`, `functest_mjs.py --build`, `pc_farm_build.py --mjs-worker` | the helper chose home itself (LOGO unit, sanitizer build, no snapshot); `pc_farm_build.py` always home: follow-up |
+| caller-routed worker (gap) | `permute_farm.py --mjs-worker`, `functest_mjs.py --build`, `pc_farm_build.py --mjs-worker` | the helper can use home after private inputs or the private build fail; `pc_farm_build.py` always home: follow-up |
 | LOGO | `codesnap.needs_home` on the command text | LOGO's data assembly and objects hold the title pictures |
 
 - A match prints `mjs-submit: home: <row> (<reason>)` and goes home as before. A command that also does other work prints
@@ -541,11 +541,15 @@ and the pinned tool closure, with no bulk-data sections. None stages
 native binary and their image, without `--portable`; reportlint uses small
 staged `.team` text plus repository mirrors, also without `--portable`.
 
-Plain `pc_functest` binary builds and missing-input permuter preparation prefer
-this route when a valid REV snapshot exists. Otherwise they announce the
-ordinary private game-data build/preparation fallback. Corruption is an error. Sanitized
-binary builds and disc-reading tip checks, full `make check`, `pc-san-test`,
-release replays and Windows CHD work retain the home path.
+Plain and sanitized `pc_functest` builds use `--code-portable` whenever a
+revision or split snapshot resolves. The staged closure includes libasan and
+libubsan. If the snapshot is missing, lookup fails or the portable build
+cannot deliver verified outputs, both modes use `--game-data`. Only missing
+private inputs (handled by `run.py`) or a failed private build permit
+`--home-only`. Each fallback prints an `MJS GAP:` line with its reason.
+Each route has a distinct key and retries an uncertain submit with that same
+key. The host checks the binary, revision sidecar and inventory before reuse.
+Missing-input permuter preparation prefers code-only, then private game data.
 
 The code-only graph skips extraction, splat regeneration, archive rebuilding
 and disc edges. The ordinary graph is unchanged. `ninja`, `ninja expected` and
@@ -893,9 +897,7 @@ The exported `.rev` sidecar and `.names.json` inventory bind the binary SHA-256,
 revision, sanitizer mode and unique names. A cached binary is reused only with
 both valid records; the host never executes `--list`. `make pc` ignores only
 the entry's verified tool links before recording provenance; unrelated dirty
-files remain errors. Plain builds accept either REV's snapshot or its matching
-split snapshot (`codesnap.code_only_available`, backed by `resolve`), with a
-private fallback; sanitizer builds stay private.
+files remain errors. Both build modes follow the snapshot and private fallback order above.
 The split route installs generated assembly and link metadata, then builds
 REV's source and discovers functions inside the job. Build/discovery failure
 reports NO VERDICT. Only a content-named executable is staged for children.

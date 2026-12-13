@@ -43,8 +43,11 @@ def out(args, cwd=None):
 
 
 def standard_needs(command):
-    """The host C compilers COMMAND needs from the job's host (`make pc-check` and host-compiling tests run gcc/cc)."""
+    """The host C compilers COMMAND needs from the job's host (`make pc-check` and host-compiling tests run gcc/cc; the
+    functest build (tools/pc/functest_mjs.py --build-portable) links pc_functest with gcc/g++ and checks it with ldd)."""
     text = " ".join(command)
+    if re.search(r"functest_mjs\.py --build", text):
+        return ("gcc", "cc", "g++", "ldd")
     return ("gcc", "cc") if re.search(r"pc-check|pytest|mergetests", text) else ()
 
 
