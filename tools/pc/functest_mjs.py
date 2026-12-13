@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Binary-only portable function batches; builds and large retries stay on house hosts."""
+"""Binary-only portable function batches; their builds take the --code-portable route first (farm-capable), then
+--code-only, then home; large retries stay on house hosts."""
 import argparse
 import base64
 import hashlib
@@ -30,6 +31,12 @@ import functest_par as fp
 
 BIN_RE = re.compile(r'^pc_functest-(plain|san)-([0-9a-f]{64})$')
 RUNS = Path('/mjs/runs/mml-functest')
+# A --code-portable build job writes into its own folder; MJS copies that folder back to JOBS/<id>/work/ (the skill's
+# `--portable`: "what it writes there comes back to /mjs/jobs/<id>/work/").
+JOBS = Path('/mjs/jobs')
+PORTABLE_OUT = 'functest-build'
+OUTPUTS = ('pc_functest', 'pc_functest.rev', 'pc_functest.names.json')
+ROUTE_KEYS = {'--code-portable': 'portable', '--code-only': 'codeonly', '--home-only': 'home'}
 TERMINAL = {'done', 'failed', 'cancelled', 'lost'}
 # These are Python source in the COMMAND, never extra staged inputs. The worker
 # uses the existing strict runner, including child cleanup and timeout reruns.
@@ -336,13 +343,17 @@ def wait_build(job, timeout):
         raise ValueError(f'binary build wait abandoned: {job}; cancelled: {error}') from error
 
 
-def build_route(rev, *, san):
-    """The build's MJS route: --code-only (an image job on REV's verified code-only snapshot, which MJS may place on the farm)
-    for plain and sanitizer builds alike (m7-sanbuildfarm1: the code-only graph builds make pc-san, as the final gate's suite
-    half does, and the image carries the sanitizer runtimes); --home-only only when no snapshot resolves for REV, with one
-    `MJS GAP:` line naming why (the snapshot is made by a home job: make extract reads the disc). Decided once, before any
-    submission, so one call submits one build under one key. Asks `codesnap.code_only_available`, the predicate the build
-    always asked (tests that stub it keep their meaning)."""
+class BuildGap(ValueError):
+    """One build route could not deliver a verified binary; the next route of build_routes() is tried."""
+
+
+def build_routes(rev, *, san):
+    """The build's MJS routes, in order (m7-sanbuildfarm1fix1, review P2): --code-portable (a real --portable job on the staged
+    tool closure and REV's verified code-only snapshot: no image, no /mjs path, so MJS may place it on the farm; the binary,
+    sidecar and inventory come back in its copied-back folder), then --code-only (the image job on the same snapshot), then
+    --home-only. Without a snapshot only --home-only, with one `MJS GAP:` line naming why (the portable and code-only routes
+    have nothing to stage; the snapshot is made by a home job: make extract reads the disc). Plain and sanitizer builds alike.
+    Decided once, before any submission. Asks `codesnap.code_only_available`, the predicate the build always asked."""
     kind = 'sanitizer' if san else 'plain'
     try:
         found = codesnap.code_only_available(rev, ROOT)
@@ -350,42 +361,104 @@ def build_route(rev, *, san):
         why = f'code-only snapshot lookup failed for {rev[:12]} ({type(error).__name__}: {error})'
     else:
         if found:
-            print(f'functest-build: {kind} build on the code-only snapshot (farm-eligible)', flush=True)
-            return '--code-only'
+            print(f'functest-build: {kind} build --code-portable on the code-only snapshot (farm route; '
+                  'fallback --code-only, then --home-only)', flush=True)
+            return ['--code-portable', '--code-only', '--home-only']
         why = f'no code-only snapshot (revision or split) for {rev[:12]}'
     print(f'MJS GAP: functest {kind} build home-only: {why}; the farm route needs one '
           '(a home job makes it: make extract reads the disc)', flush=True)
-    return '--home-only'
+    return ['--home-only']
 
 
-def build_binary(rev, *, san, timeout, priority=None):
-    """One pinned MJS build on the verified code-only snapshot (plain and sanitizer), home only without one."""
-    mjs_host.require_caller('tools/pc/functest_farm.py')
-    route = build_route(rev, san=san)
-    run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
-    key = f'mml-ft-build-{rev}-{run.name}'
+def clear_outputs(run):
+    for name in OUTPUTS:
+        path = run / name
+        if path.is_symlink() or path.exists():
+            path.unlink()
+
+
+def collect_portable(job, run):
+    """Copy the portable build job's three outputs from its copied-back folder (JOBS/<job>/work/functest-build/) into RUN, the
+    run folder ensure_binary and functest_farm.py read. A missing, symlinked or oversized file is a BuildGap; nothing is used
+    before the caller's provenance and inventory checks."""
+    work = JOBS / job / 'work'
+    out = work / PORTABLE_OUT
+    for path in (JOBS / job, work, out):
+        if path.is_symlink() or not path.is_dir():
+            raise BuildGap(f'job {job} copied back no {PORTABLE_OUT}/ folder ({out})')
+    for name in OUTPUTS:
+        source = out / name
+        if source.is_symlink() or not source.is_file() or source.stat().st_size > 2 * 1024**3:
+            raise BuildGap(f'job {job} copied back no plain file {PORTABLE_OUT}/{name}')
+    for name in OUTPUTS:
+        shutil.copyfile(out / name, run / name)
+        (run / name).chmod(0o755 if name == 'pc_functest' else 0o644)
+
+
+def build_once(rev, run, route, *, san, timeout, priority):
+    """Submit one build on ROUTE under its own key (one keyed retry inside mjs_submit), wait, and return (binary, status).
+    A route that cannot deliver (submission refused with exit != 0, a job not done/0, missing outputs, bad provenance or
+    inventory) is a BuildGap; an unconfirmed submission or an abandoned wait is final (ValueError)."""
+    key = f'mml-ft-build-{rev}-{run.name}-{ROUTE_KEYS[route]}'
     retain(run, key=key)
+    clear_outputs(run)
     seconds = timeout.run if isinstance(timeout, tip_policy.Budget) else timeout
+    if route == '--code-portable':
+        # outputs go to the job's own folder (build_worker --build-portable); no /mjs path in the command
+        command = ['--build-portable', '--rev', rev]
+    else:
+        command = ['--build', str(run), '--rev', rev]
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, route, '-d', '-c', '8', '-m', '12G',
             *tip_policy.priority_args(priority), '-t', str(max(1, int(seconds))), '--key', key, '-n', 'mml-functest-build', '--',
-            '.venv/bin/python', 'tools/pc/functest_mjs.py', '--build', str(run), '--rev', rev]
+            '.venv/bin/python', 'tools/pc/functest_mjs.py', *command]
     if san:
         args.append('--san')
     p = mjs_submit.submit(args, key)
     print(p.stdout, end='', flush=True)
     ids = re.findall(r'^(' + suite.JOB + r')$', p.stdout, re.M)
-    if p.returncode or len(ids) != 1:
+    if p.returncode:
+        raise BuildGap(f'submission refused (run.py exit {p.returncode}; key {key})')
+    if len(ids) != 1:
         raise ValueError('binary build submission unconfirmed; retain key ' + key)
     job = ids[0]
     retain(run, key=key, job=job)
     status = wait_build(job, timeout)
     print(subprocess.check_output(['mjs', 'logs', job], text=True, timeout=60)[-12000:], flush=True)
+    if status.get('state') != 'done' or status.get('exit') != 0:
+        raise BuildGap(f'binary build failed: {job} ended {status.get("state")} exit {status.get("exit")} '
+                       f'({status.get("reason")})')
+    if route == '--code-portable':
+        collect_portable(job, run)
     binary = run / 'pc_functest'
-    if status.get('state') != 'done' or status.get('exit') != 0 or binary_digest(binary, rev) is None:
-        raise ValueError('binary build failed or lacks strict provenance: ' + job)
-    prepared_names(binary, rev, san=san)
-    print(f'functest-build: PASS (MJS {job}; rev {rev}; binary {binary})', flush=True)
-    return binary
+    if binary_digest(binary, rev) is None:
+        raise BuildGap('binary build lacks strict provenance: ' + job)
+    try:
+        prepared_names(binary, rev, san=san)
+    except (OSError, ValueError) as error:
+        raise BuildGap(f'binary build {job}: {error}') from None
+    return binary, job, status
+
+
+def build_binary(rev, *, san, timeout, priority=None):
+    """One MJS build per route, in build_routes() order: --code-portable (farm-capable), then --code-only, then --home-only,
+    each fallback announced by one `MJS GAP:` line; never a host pin (MJS places every job). Returns the run folder's binary."""
+    mjs_host.require_caller('tools/pc/functest_farm.py')
+    kind = 'sanitizer' if san else 'plain'
+    routes = build_routes(rev, san=san)
+    run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
+    for index, route in enumerate(routes):
+        try:
+            binary, job, status = build_once(rev, run, route, san=san, timeout=timeout, priority=priority)
+        except BuildGap as gap:
+            if index + 1 == len(routes):
+                raise
+            print(f'MJS GAP: functest {kind} build {route} did not deliver: {gap}; falling back to {routes[index + 1]}',
+                  flush=True)
+            continue
+        node = status.get('node') or status.get('host') or '?'
+        print(f'functest-build: PASS (MJS {job}; route {route}; node {node}; rev {rev}; binary {binary})', flush=True)
+        return binary
+    raise AssertionError('unreachable')
 
 
 def ensure_binary(binary, rev, *, san, timeout, priority=None):
@@ -407,9 +480,14 @@ def prepare_checkout(root=None):
     Directory-only .gitignore patterns do not match symlinks. Keep the normal
     clean-tree and build_rev checks intact, including unrelated untracked files.
     """
+    root = Path(root) if root is not None else ROOT
+    if os.environ.get('MML_PORTABLE_CODE'):
+        # tools/mjs/portable_code_entry.py linked .venv and bin to its closure and excluded them itself
+        codesnap.require_checkout(root)
+        ignore_pinned_submodules(root)
+        return
     if not os.environ.get('MJS_NODE'):
         return
-    root = Path(root) if root is not None else ROOT
     if os.environ.get('MML_CODE_ONLY'):
         codesnap.require_checkout(root)
     verified = []
@@ -432,10 +510,35 @@ def prepare_checkout(root=None):
         stream.write('\n# Verified links installed by tools/mjs/entry.sh\n' + '\n'.join(verified) + '\n')
 
 
-def build_worker(run, rev, san):
-    run = Path(run)
-    if run.parent != RUNS or not re.fullmatch(r'build-[0-9a-f]{24}', run.name):
-        raise ValueError('invalid binary output namespace')
+def ignore_pinned_submodules(root):
+    """In a portable code job's private clone only: portable_code_entry re-creates each pinned submodule as a new commit of the
+    pinned TREE (it checks the tree id and fails otherwise), so git reports every gitlink as modified (` M tools/maspsx`, MJS
+    261213-050743-7400c4) and the clean-tree checks (suite.committed, the sidecar's `dirty`) would refuse the build. Mark them
+    `ignore = all` in this clone's own .git/config; tracked files and untracked inputs still count."""
+    listed = subprocess.run(['git', 'config', '-f', '.gitmodules', '--get-regexp', r'^submodule\..*\.path$'], cwd=root,
+                            capture_output=True, text=True)
+    for line in listed.stdout.splitlines():
+        name = line.split()[0][len('submodule.'):-len('.path')]
+        subprocess.run(['git', 'config', f'submodule.{name}.ignore', 'all'], cwd=root, check=True)
+
+
+def portable_out():
+    """The portable build job's output folder: functest-build/ in the job's own folder (two levels above the checkout in
+    code-work/repo), which MJS copies back to /mjs/jobs/<id>/work/. Only inside a portable code job."""
+    if not os.environ.get('MML_PORTABLE_CODE') or ROOT.parent.name != 'code-work':
+        raise ValueError('--build-portable runs only inside a portable code job (code-work/repo)')
+    out = ROOT.parents[1] / PORTABLE_OUT
+    out.mkdir(exist_ok=True)  # a rerun of the job overwrites its own outputs
+    return out
+
+
+def build_worker(run, rev, san, portable=False):
+    if portable:
+        run = portable_out()
+    else:
+        run = Path(run)
+        if run.parent != RUNS or not re.fullmatch(r'build-[0-9a-f]{24}', run.name):
+            raise ValueError('invalid binary output namespace')
     prepare_checkout()
     if suite.committed(ROOT) != rev:
         raise ValueError('binary build revision differs')
@@ -448,7 +551,12 @@ def build_worker(run, rev, san):
     subprocess.run(['bash', 'tools/maspsx-patch.sh', 'status'], check=True)
     if binary_digest(binary, rev) is None:
         raise ValueError('built binary lacks clean revision/hash provenance')
-    subprocess.run(['ldd', str(binary)], check=True)
+    linked = subprocess.run(['ldd', str(binary)], check=True, capture_output=True, text=True)
+    print(linked.stdout or '', end='', flush=True)
+    missing = [line.strip() for line in (linked.stdout or '').splitlines() if 'not found' in line]
+    if missing:
+        raise ValueError('MJS GAP: functest build: the built binary needs shared libraries this host lacks '
+                         f'(sanitizer runtime?): {"; ".join(missing)}')
     # Discovery is computation too: bind the preparation job's inventory to
     # the exact exported executable and revision, without a host --list run.
     with fp.Supervisor() as sup:
@@ -470,6 +578,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     modes = ap.add_mutually_exclusive_group(required=True)
     modes.add_argument('--build')
+    modes.add_argument('--build-portable', action='store_true')
     modes.add_argument('--prepare-checkout', action='store_true')
     ap.add_argument('--rev')
     ap.add_argument('--san', action='store_true')
@@ -478,5 +587,5 @@ if __name__ == '__main__':
         prepare_checkout()
     else:
         if not a.rev:
-            ap.error('--build requires --rev')
-        sys.exit(build_worker(a.build, a.rev, a.san))
+            ap.error('--build/--build-portable requires --rev')
+        sys.exit(build_worker(a.build, a.rev, a.san, portable=a.build_portable))

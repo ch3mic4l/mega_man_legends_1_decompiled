@@ -883,3 +883,28 @@ def test_build_worker_targets_only_functest_and_exports_bound_sidecar(fm, tmp_pa
     assert discovered == [binary]
     assert fm.prepared_names(run / 'pc_functest', REV) == ['Alpha', 'Beta']
     assert sorted(p.name for p in run.iterdir()) == ['pc_functest', 'pc_functest.names.json', 'pc_functest.rev']
+
+
+def test_portable_clone_ignores_only_the_recreated_submodule_gitlinks(fm, tmp_path):
+    """The portable entry re-creates a pinned submodule as a new commit of the same tree: git calls the gitlink modified until
+    ignore_pinned_submodules marks it; an untracked or changed tracked file still makes the tree dirty."""
+    git = lambda *a, cwd: subprocess.run(['git', '-c', 'user.name=T', '-c', 'user.email=t@example.invalid', *a], cwd=cwd,
+                                         check=True, capture_output=True, text=True).stdout.strip()
+    root, sub = tmp_path / 'repo', tmp_path / 'repo/tools/sub'
+    sub.mkdir(parents=True)
+    git('init', '-q', cwd=sub)
+    (sub / 'f').write_text('pinned')
+    git('add', 'f', cwd=sub)
+    git('commit', '-qm', 'pinned', cwd=sub)
+    pinned = git('rev-parse', 'HEAD', cwd=sub)
+    git('init', '-q', cwd=root)
+    (root / '.gitmodules').write_text('[submodule "tools/sub"]\n\tpath = tools/sub\n\turl = https://invalid.example/sub\n')
+    git('add', '.gitmodules', cwd=root)
+    git('update-index', '--add', '--cacheinfo', f'160000,{pinned},tools/sub', cwd=root)
+    git('commit', '-qm', 'outer', cwd=root)
+    git('commit', '-q', '--amend', '-m', 'recreated', cwd=sub)  # same tree, another commit id
+    assert fm.build_rev.git_state(root)[1] is True
+    fm.ignore_pinned_submodules(root)
+    assert fm.build_rev.git_state(root)[1] is False and fm.suite.committed(root) == git('rev-parse', 'HEAD', cwd=root)
+    (root / 'new.c').write_text('untracked input')
+    assert fm.build_rev.git_state(root)[1] is True
