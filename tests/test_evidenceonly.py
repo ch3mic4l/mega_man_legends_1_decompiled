@@ -86,7 +86,7 @@ def test_submit_records_and_exit_codes(tmp_path, monkeypatch, capsys):
     assert f'`make check` at `{head[:10]}`' in text and 'MJS ID 261208-000000-abcdef (green)' in text
     # findings 2 and 3 name the same `make check` at the same revision: one job; finding 2's body adds pc-check
     assert [c[-1].split('; ', 1)[1] for c in calls] == ['make check', 'make pc-check']
-    assert '--home-only' in calls[0] and '-d' in calls[0]
+    assert '--game-data' in calls[0] and '-d' in calls[0]
     assert calls[0][calls[0].index('--key') + 1] == f'mml-evonly-demo-r1-review-make-check-{head[:10]}'
     # Rerun with --base: the block is replaced, not duplicated; a red result exits 3.
     monkeypatch.setattr(ev, 'mjs_state', lambda job_id: 'red')
@@ -456,7 +456,7 @@ def test_only_one_sentence_dot_dropped(body, token, tmp_path, monkeypatch, capsy
 
 
 # m7-mjsfarmfirst1fix1 (review m7-mjsfarmfirst1 r1 #1): a disc-free evidence check leaves home when a code-only snapshot
-# resolves; a check with a disc need (a tools/mjs/farmfirst.py row) keeps its home route; no snapshot -> home with the
+# resolves; a check with a disc need (a tools/mjs/farmfirst.py row) uses private inputs; no snapshot -> private inputs with the
 # stated reason. evidenceonly never synthesizes --home-reason (that override is for a real disc need the table misses).
 SNAP = (Path('/mjs/runs/mml-codesnap/split-' + 'c' * 64), 'd' * 64, 'split')
 
@@ -493,16 +493,16 @@ def test_pc_check_with_snapshot_goes_code_portable(monkeypatch):
     assert 'code-portable' in detail
 
 
-def test_disc_check_keeps_home_route(monkeypatch):
+def test_disc_check_keeps_private_route(monkeypatch):
     argv, (job_id, detail) = _submit_one(monkeypatch, 'make check', SNAP)
-    assert '--home-only' in argv and '--code-portable' not in argv and '--home-reason' not in argv
-    assert 'home' in detail and 'make check' in detail
+    assert '--game-data' in argv and '--code-portable' not in argv and '--home-reason' not in argv
+    assert 'game-data' in detail and 'make check' in detail
 
 
 @pytest.mark.parametrize('found', [None, OSError('snapshot store unreadable')])
-def test_no_snapshot_goes_home_with_stated_reason(monkeypatch, found):
+def test_no_snapshot_goes_private_with_stated_reason(monkeypatch, found):
     argv, (job_id, detail) = _submit_one(monkeypatch, 'make pc-check', found)
-    assert '--home-only' in argv and '--code-portable' not in argv and '--home-reason' not in argv
+    assert '--game-data' in argv and '--code-portable' not in argv and '--home-reason' not in argv
     assert 'no code-only snapshot' in detail if found is None else 'lookup failed' in detail
 
 

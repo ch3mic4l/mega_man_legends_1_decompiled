@@ -123,7 +123,7 @@ def test_green_fast_forwards_to_the_exact_checked_merge(repo):
     job, = records()
     assert job["rev"] == sh(root, "rev-parse", "HEAD")
     assert sh(root, "show", "-s", "--format=%P", "HEAD").split() == [base, tip]
-    assert job["key"] == "mml-merge-lane-" + job["rev"][:12] and "--home-only" in job["options"]
+    assert job["key"] == "mml-merge-lane-" + job["rev"][:12] and "--game-data" in job["options"]
     assert job["command"][3:7] == [job["rev"], "0", base, tip]
     assert all(arg in job["options"] for arg in ("-c", "-m", "-t", "--priority"))
     assert "make check" in cmds and "make pc" in cmds
@@ -219,7 +219,8 @@ def test_wait_ending_early_reattaches_to_the_same_job(repo):
     first, cmds = run(*args, FAKE_WAIT_TIMEOUT="1")
     assert first.returncode == 1 and "reattach using the same key" in first.stdout and not cmds
     queued, = records()
-    assert queued["state"] == "queued" and queued["cwd"] == "/mjs/repos"
+    assert queued["state"] == "queued" and "-C" not in queued["options"]
+    assert queued["cwd"] == str(root)
     assert len(list((root / '.team/orch/mjs-inputs').glob('*.json'))) == 1
     times.write_text("tests/test_example.py\t30\n")
     second, _ = run(*args)

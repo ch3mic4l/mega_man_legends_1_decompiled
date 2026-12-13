@@ -94,7 +94,7 @@ def test_audit_scans_merged_linked_sections(tmp_path, monkeypatch):
 
 
 def test_explicit_logo_request_explains_home_route():
-    with pytest.raises(ValueError, match='--home-only'):
+    with pytest.raises(ValueError, match='--game-data'):
         runner.main([REV, '--code-only', '--', 'ninja', 'build/us/logo.elf'])
 
 
@@ -325,6 +325,7 @@ def test_links_are_refused_in_inputs_and_outputs(tmp_path):
 
 
 def test_code_only_submission_is_revision_loaded_without_home_entry(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.game_data, "STORE", tmp_path / "cold")
     tree(tmp_path / 'source')
     cs.publish(tmp_path / 'source', REV, tmp_path / 'snapshots')
     monkeypatch.setattr(cs, 'SNAPSHOTS', tmp_path / 'snapshots')
@@ -341,7 +342,7 @@ def test_code_only_submission_is_revision_loaded_without_home_entry(tmp_path, mo
     assert runner.main([REV, '--code-only', *options, '--', 'ninja', 'expected']) == 0
     args, = calls
     assert '--home-only' not in args and '/opt/mml/entry.sh' not in args
-    assert '--image' in args and '--portable' not in args
+    assert '--game-data' in args and '--image' in args and '--portable' not in args
     assert 'code_entry.py' in args[args.index('-c', args.index('--') + 1) + 1]
     assert not any('disks' in word or 'make extract' in word for word in args)
     assert args[-2:] == ['ninja', 'expected']
@@ -407,7 +408,9 @@ def test_away_paths_cover_command_env_and_named_entry():
         assert '/..' not in body and '/{bin,' not in body
     # The loaded entry creates only verified tool links; no extraction invocation.
     entry = (ROOT / 'tools/mjs/code_entry.py').read_text()
-    assert "symlink_to('/mjs/data/mml/bin')" in entry
+    assert "tools = Path('/mjs/data/mml/bin')" in entry
+    assert "tools = Path(os.environ['MJS_INPUTS']) / name" in entry
+    assert entry.index("game_data.verify(tools, name)") < entry.index("symlink_to(tools)")
     assert 'make extract' not in entry and "symlink_to('/mjs/data/mml/disks')" not in entry
 
 

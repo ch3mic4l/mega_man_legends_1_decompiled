@@ -11,7 +11,7 @@ rules:
         pc_cardtest); 3. the GTE replay. They read no disc data (measured on the code-only route, docs/mjs.md "Gate routing"),
         so this part runs in the code half.
   disc  4. the check programs on the disc image (`make pc-cd/pc-xa/pc-data/pc-gtelib` wrappers) and 5. the game on the disc
-        image and on the CHD. They need disks/ and extract/: this part runs home, and a missing disc is a FAIL here (exit 1),
+        image and on the CHD. They need disks/ and extract/: this part uses --game-data, and a missing disc is a FAIL here (exit 1),
         never a skip, since the routed plan has no other place that runs it.
 
 Prints san_test's per-program lines and one last line `pc-san part code|disc: PASS|FAIL (...)`; exit 0 PASS, 1 FAIL,
@@ -82,7 +82,7 @@ def main(argv=None):
         if a.part == "disc":
             missing = [p for p in (s.CUE, s.DISC_XML, s.CHD) if not (ROOT / p).is_file()]
             if missing:
-                print(f"pc-san part disc: FAIL (no {', '.join(map(str, missing))}: this part runs home, after make extract)")
+                print(f"pc-san part disc: FAIL (no {', '.join(map(str, missing))}: this part requires verified game inputs)")
                 return 1
             dirs = [o for _t, _p, o, _l, _g in s.WRAPPERS] + ["game", "game-chd"]
         else:

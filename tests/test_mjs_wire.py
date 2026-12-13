@@ -334,7 +334,7 @@ def test_map_submission_and_retained_group_result(fake, monkeypatch):
     group = suite.submit_map('a'*40, ['echo','{}'], ['synthetic'], timeout=60, key='fake-map')
     assert group == 'g261201-123456-abcdef'
     record = json.loads((fake / 'record').read_text())
-    assert '--home-only' in record['argv']
+    assert '--game-data' in record['argv']
     result = suite.wait_group(group, 1)
     assert result['finished'] and result['jobs'][0]['item'] == 'synthetic'
     assert suite.group_result(group) == result
@@ -359,8 +359,8 @@ def test_permuter_unavailable_reports_mjs_only(pf, tmp_path, monkeypatch, capsys
     assert not pf.MJS_RUNS.exists()
 
 
-@pytest.mark.parametrize('func,unit,route', [('Synthetic', 'logo/game', '--home-only'),
-                                             ('Logo_synthetic', None, '--home-only'),
+@pytest.mark.parametrize('func,unit,route', [('Synthetic', 'logo/game', '--game-data'),
+                                             ('Logo_synthetic', None, '--game-data'),
                                              ('Synthetic', 'main/game', '--code-only')])
 def test_a_logo_function_is_prepared_at_home_even_with_a_snapshot(pf, tmp_path, monkeypatch, func, unit, route):
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
@@ -376,7 +376,7 @@ def test_a_logo_function_is_prepared_at_home_even_with_a_snapshot(pf, tmp_path, 
     monkeypatch.setattr(pf.mjs_submit, 'submit', submit)
     assert pf.main([func, '--detach', *(['--unit', unit] if unit else [])], root=tmp_path) == 0
     args, = submitted
-    assert [a for a in args if a in ('--home-only', '--code-only')] == [route]
+    assert [a for a in args if a in ('--game-data', '--code-only')] == [route]
 
 
 def test_permuter_worker_and_repeat_collection_synthetic(pf, tmp_path, monkeypatch, capsys):
