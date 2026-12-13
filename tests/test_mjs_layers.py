@@ -264,8 +264,10 @@ def job_folder(tmp_path):
     """A job folder: the staged folder, four tool layers (the python one with a fake interpreter), one sub layer."""
     job = tmp_path / "job"
     job.mkdir()
-    # the entry removes code-work when it exits (mml1-1.0's cleanup trap), so the fake interpreter lists the tool tree first
-    fake_python = b'#!/bin/sh\n(cd "$4/tools" && find . -type f | sort | sed "s|^./|tool |")\necho "handover $*"\n'
+    # the entry removes code-work when it exits (mml1-1.0's cleanup trap), so the fake interpreter lists the tool tree first;
+    # the entry's version probe (`python3 -c ...`) is answered quietly, as a real Python >= 3.10 would
+    fake_python = (b'#!/bin/sh\n[ "$1" = -c ] && exit 0\n'
+                   b'(cd "$4/tools" && find . -type f | sort | sed "s|^./|tool |")\necho "handover $*"\n')
     listed = [layer_dir(job, "tools-python", {"py/bin/python3": (fake_python, 0o755)}),
               layer_dir(job, "tools-venv", {"py/lib/v.txt": (b"v", 0o644)}),
               layer_dir(job, "tools-binutils", {"bin/b.txt": (b"b", 0o644)}),
