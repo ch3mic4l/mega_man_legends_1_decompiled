@@ -305,7 +305,9 @@ must write their offsets in decimal.
 ## m7-wordview2 r1 (WORDVIEW-Q2 (a), farmhits, 2026-12-13): the StgRecPosHalves view (row 47's `lhu` readers)
 
 Header: `include/ovl/stgrec.h` gains the view type `StgRecPosHalves` (`u8 pad00[28]`, then `u16 f1C_lo, f1C_hi, f20_lo, f20_hi,
-f24_lo, f24_hi`; `PS1_LAYOUT(StgRecPosHalves, 40)`; three PS1 static asserts that each `_lo` sits at its StgRec word; offsets in decimal,
+f24_lo, f24_hi` as first committed; the tip-gate fix `4dde47f16d` turned the three `_lo` halves into padding `pad28`/`pad32`/`pad36`
+because no function reads one through the view (subreclint M33: 0 readers each, final-gate MJS `261213-113615-9708c7`);
+`PS1_LAYOUT(StgRecPosHalves, 40)`; three PS1 static asserts that each `_hi` sits 2 bytes into its StgRec word; offsets in decimal,
 no new hex literal) next to `StgWords35C`. `STG_REC_010_TO_027` and every record are unchanged. Site form:
 `((StgRecPosHalves *)rec)->f1C_hi` (a view cast over the owner record, tagged `/* PS1-layout */`). Header commit `3aba0b3109`.
 
