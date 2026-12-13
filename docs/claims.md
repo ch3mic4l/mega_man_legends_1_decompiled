@@ -529,6 +529,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec212 r1: m7-subrec212: src/main/actor_anim.c, src/main/game_80014AC0.c (MATCHING bodies only), docs/naming/main-80010000.md (one m7-subrec212 section at its end); local test: lane tip (orchestrator) | released |
 | lane6 | m7-ftrerun1 r1: `docs/claims.md` (own row), `tools/pc/functest_farm.py` (batch PASS verdict with rerun suffix), `tests/test_mjs_wire.py` (regression test); BASE `00d31573a0`; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec209fix1 r1: src/main/game_80063BA8.c (Screen_fx_stop local name restore); docs/naming/main-80040000.md (m7-subrec209 section note) | released |
+| lane4 | m7-subrec233fix1 r1 (mml-m7-subrec233fix1-r1, 2026-12-13, BASE `6b7ee5968a`): `docs/claims.md` (own row), `src/ovl/shl_09/text.c` (MATCHING bodies only: `Shl09_register_forward_span` and `Shl09_register_flying_collision`), `docs/naming/shl_09.md` (`m7-subrec233 r1` section); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
