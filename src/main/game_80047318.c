@@ -4,6 +4,7 @@
 #include "ps1ptr.h"
 #include "ps1ops.h"
 #include "plwork.h"
+#include "ovl/stgrec.h"
 #include "psyq/libc.h"
 
 typedef void ObjFn(u8 *rec);
@@ -16,7 +17,7 @@ extern u32 Effect_scale_phase_handlers[]; /* per record byte, PS1 code address o
  * Effect_step_main_pool selects this entry in Effect_kind_handlers. Effect_scale_phase_handlers leads to
  * the scale-effect setup, timed update, draw and release handlers. */
 void Effect_88_dispatch(u8 *effect) {
-    PS1_FN(ObjFn, Effect_scale_phase_handlers[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
+    PS1_FN(ObjFn, Effect_scale_phase_handlers[((StgFx *)effect)->f08])(effect);
 }
 
 /* Initializes the effect record from its kind and mode bytes.
@@ -166,13 +167,13 @@ extern u8 D_800986D8[];
  * shape at half the stored scale, selecting the flag and depth from the
  * effect's mode byte. */
 void Effect_scale_draw_step(u8 *effect) {
-    PS1_FN(ObjFn, Effect_scale_substate_handlers[effect[9]])(effect); /* PS1-layout */
-    if (effect[3] & 0x40) { /* PS1-layout */
-        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, effect[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
-    } else if (effect[3] == 6) { /* PS1-layout */
-        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, effect[1] /* PS1-layout */, D_800986D8, 0x30000000, 0, 0x80); /* PS1-layout */
+    PS1_FN(ObjFn, Effect_scale_substate_handlers[((StgFx *)effect)->f09])(effect);
+    if (((StgFx *)effect)->f3 & 0x40) {
+        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xA000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
+    } else if (((StgFx *)effect)->f3 == 6) {
+        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x30000000, 0, 0x80);
     } else {
-        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, effect[1] /* PS1-layout */, D_800986D8, 0x10000008, 0, 0x80); /* PS1-layout */
+        func_800341BC(effect + 0x38 /* PS1-layout */, *(s16 *)(effect + 0x3E) /* PS1-layout */ / 2, 0, 0xC000, ((StgFx *)effect)->pool_id, D_800986D8, 0x10000008, 0, 0x80);
     }
 }
 
@@ -361,13 +362,14 @@ extern u32 D_8008A6C8[];
  * Sets the row index, countdown, word at +0x14, bytes +0x22 and +0x23
  * and halfword +0x24 before the caller emits the spray. */
 void Effect_scale_spray_init(u8 *effect) {
-    /* PS1-layout: row +0x09, countdown +0x0A, word +0x14, bytes +0x22 and +0x23, halfword +0x24. */
-    effect[9] = 0;
-    effect[0xA] = Effect_scale_spray_row_ticks[0];
-    *(u32 *)(effect + 0x14) = D_8008A6C8[0];
-    effect[0x22] = D_8008A6CE[0];
-    effect[0x23] = D_8008A6CF[0];
-    *(u16 *)(effect + 0x24) = D_8008A6CC[0];
+    StgFx *fx = (StgFx *)effect;
+
+    fx->f09 = 0;
+    fx->f0A = Effect_scale_spray_row_ticks[0];
+    fx->f14 = D_8008A6C8[0];
+    fx->f22 = D_8008A6CE[0];
+    fx->f23 = D_8008A6CF[0];
+    *(u16 *)(effect + 0x24) = D_8008A6CC[0]; /* PS1-layout */
 }
 
 /* Counts down the spray phase and loads the next 8-byte row when due.
@@ -375,21 +377,22 @@ void Effect_scale_spray_init(u8 *effect) {
  * to retain the asm mask (s32 or u32 removes it, 14 differing lines, 196 to 192 B). */
 void Effect_scale_spray_step(u8 *effect) {
     u8 step;
+    StgFx *fx = (StgFx *)effect;
 
     /* PS1-layout: the record's count +0xA, row +9, word +0x14, bytes +0x22, +0x23, halfword +0x24 */
     /* codegen: `step * 8` is written out at each use; one `s32 i = step * 8` local sends the table reads through $a1 and adds a move (10 differing lines, same 196 B) */
     effect[0xA]--;
     if (effect[0xA] == 0) {
-        step = effect[9] + 1; /* PS1-layout */
-        effect[9] = step; /* PS1-layout */
-        effect[0xA] = Effect_scale_spray_row_ticks[step * 8]; /* PS1-layout */
-        if (effect[0xA] == 0) { /* PS1-layout */
+        step = fx->f09 + 1;
+        fx->f09 = step;
+        fx->f0A = Effect_scale_spray_row_ticks[step * 8];
+        if (fx->f0A == 0) {
             func_80031988(effect);
             return;
         }
-        *(u32 *)(effect + 0x14) = *(u32 *)((u8 *)D_8008A6C8 + step * 8); /* PS1-layout */
-        effect[0x22] = D_8008A6CE[step * 8]; /* PS1-layout */
-        effect[0x23] = D_8008A6CF[step * 8]; /* PS1-layout */
+        fx->f14 = D_8008A6C8[step * 2]; /* The 8-byte row spans two words. */
+        fx->f22 = D_8008A6CE[step * 8];
+        fx->f23 = D_8008A6CF[step * 8];
         *(u16 *)(effect + 0x24) = D_8008A6CC[step * 8]; /* PS1-layout */
     }
 }
@@ -400,7 +403,7 @@ extern u32 Effect_radial_handlers[]; /* per record byte, PS1 code address of its
  * The three entries in Effect_radial_handlers initialize, draw and release the
  * eight-arm radial effect. */
 void Effect_radial_dispatch(u8 *effect) {
-    PS1_FN(ObjFn, Effect_radial_handlers[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
+    PS1_FN(ObjFn, Effect_radial_handlers[((StgFx *)effect)->f08])(effect);
 }
 
 /* Eight yaw angles (12-bit) and the slot number of each, at byte 0x28 of the record. */
@@ -414,23 +417,24 @@ PS1_LAYOUT(YawSlots, 0x20);
  * Randomizes each yaw to the side of the player selected by byte +3,
  * requests sound 0x8D and advances to Effect_draw_radial_lines. */
 void Effect_radial_init(u8 *effect) {
+    StgFx *fx = (StgFx *)effect;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     YawSlots *arms = (YawSlots *)(effect + 0x28); /* PS1-layout */
     u8 arm; /* NEEDED: the asm shows the width: andi 0xFF after each increment (u32/s32 gives 216 B) */
 
     /* NEEDED (u8): the asm masks the call's result with andi 0xFF before the test */
     if (!(u8)Effect_radial_check_gate(effect)) {
-        effect[6] |= 0x20; /* PS1-layout */
+        fx->f06 |= 0x20;
         for (arm = 0; arm < 8; arm++) {
             arms->slot[arm] = arm;
-            if (effect[3] != 0) { /* PS1-layout */
+            if (fx->f3 != 0) {
                 arms->yaw[arm] = ((u16)player->rot.y + 0x80 + (rand() & 0xFF)) & 0xFFF; /* NEEDED (& 0xFF): the asm masks rand()'s low byte; without it 236 B */
             } else {
                 arms->yaw[arm] = (player->rot.y + (-0x100 + (rand() & 0xFF))) & 0xFFF; /* NEEDED (& 0xFF): same as the branch above */
             }
         }
         Sound_queue_command(0x8D, 0, 0);
-        effect[8] = 1; /* PS1-layout */
+        fx->f08 = 1;
     }
 }
 
@@ -448,7 +452,7 @@ void Effect_draw_radial_lines(u8 *rec) {
     RadialArmState *arms = (RadialArmState *)(rec + 0x28); /* PS1-layout: angle/counter state. */
     if ((u8)Effect_radial_check_gate(rec)) return;
     /* PS1-layout: base position at +1C, selected from the player attachment. */
-    if (rec[3]) {
+    if (((StgFx *)rec)->f3) {
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
         *(u16 *)(rec + 0x1C) = D_800B55B0[0];
         *(u16 *)(rec + 0x1E) = D_800B55B2[0];
@@ -510,7 +514,7 @@ void Effect_draw_radial_lines(u8 *rec) {
  * Requests sound 0x8F and releases the record to the effect pool. */
 void Effect_radial_release(u8 *effect) {
     Sound_queue_command(0x8F, 0, 0);
-    effect[0] = 0; /* PS1-layout: clear the effect kind at +0 before release. */
+    ((StgFx *)effect)->kind = 0;
     func_80031988(effect);
 }
 
@@ -521,10 +525,11 @@ extern u16 D_800B52CC[], D_800B52D8[], D_800B52DA[]; /* unsized: addressed with 
  * Lets it run when the selected mask overlaps but its opposite is clear.
  * Losing the selected mask or player state 3 sends the record to release. */
 s32 Effect_radial_check_gate(u8 *effect) {
+    StgFx *fx = (StgFx *)effect;
     u32 active_bits;
 
     if (D_800B51B9[0] == 3) {
-        if (effect[3] != 0) { /* PS1-layout: record bytes +3 and +8 */
+        if (fx->f3 != 0) {
             active_bits = D_800B52CC[0];
             if ((D_800B52DA[0] & active_bits) != 0) {
                 if ((D_800B52D8[0] & active_bits) != 0) {
@@ -542,7 +547,7 @@ s32 Effect_radial_check_gate(u8 *effect) {
             }
         }
     }
-    effect[8] = 2; /* PS1-layout */
+    fx->f08 = 2;
     return 1;
 zero:
     return 0;
@@ -554,7 +559,7 @@ extern u32 Effect_8A_handlers[]; /* per record byte, PS1 code address of its han
  * Effect_step_main_pool selects this dispatcher from Effect_kind_handlers by kind.
  * Byte 8 then selects initialization, row timing or release. */
 void Effect_8A_dispatch(u8 *effect) {
-    PS1_FN(ObjFn, Effect_8A_handlers[effect[8]])(effect); /* PS1-layout: the byte 8 of the record */
+    PS1_FN(ObjFn, Effect_8A_handlers[((StgFx *)effect)->f08])(effect);
 }
 
 extern u16 D_8008A730[], D_8008A732[], D_8008A748[], D_8008A74A[]; /* halfword pairs of 6-byte rows, indexed by the record's byte +0xD */
@@ -564,50 +569,53 @@ extern u8 Effect_8A_row_ticks_0[], Effect_8A_row_ticks_1[]; /* the byte at +4 of
  * The variant byte picks the row list. The first row supplies a duration
  * and a pair of packet bytes before Effect_8A_step_rows takes over. */
 void Effect_8A_init_rows(u8 *effect) {
-    /* PS1-layout: the record's bytes +0, +3, +8, +0xB..+0xE, +0x22, +0x23, the halfword +0x24 and the words +0x14, +0x18 */
+    StgFx *fx = (StgFx *)effect;
+
+    /* PS1-layout: the stores at +0x24, +0xC and +0x18 have the opposite signedness to the StgFx fields. */
     *(u16 *)&effect[0x24] = 0x20;
     *(s8 *)&effect[0xC] = -0x80;
-    *(u32 *)&effect[0x14] = 0x3D48002C;
+    fx->f14 = 0x3D48002C;
     *(u32 *)&effect[0x18] = 0x2EC06060;
-    effect[0xD] = 0;
-    effect[0] |= 0x22;
-    if (effect[3] != 0) {
-        effect[0xE] = Effect_8A_row_ticks_1[0]; /* PS1-layout */
-        effect[0x22] = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
-        effect[0x23] = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
+    fx->f0D = 0;
+    fx->kind |= 0x22;
+    if (fx->f3 != 0) {
+        fx->f0E = Effect_8A_row_ticks_1[0];
+        fx->f22 = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
+        fx->f23 = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
     } else {
-        effect[0xE] = Effect_8A_row_ticks_0[0]; /* PS1-layout */
-        effect[0x22] = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
-        effect[0x23] = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
+        fx->f0E = Effect_8A_row_ticks_0[0];
+        fx->f22 = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
+        fx->f23 = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
     }
-    effect[8] = 1; /* PS1-layout */
-    effect[0xB] = 0; /* PS1-layout */
+    fx->f08 = 1;
+    fx->f0B = 0;
 }
 
 /* Counts down the current row, then advances to the next row of the
  * selected variant and applies its two packet bytes. The alternate list
  * also expands the halfword at +0x24. Duration 0x80 advances to release. */
 void Effect_8A_step_rows(u8 *effect) {
-    /* PS1-layout: the record's bytes +3, +8, +0xD, +0xE, +0x22, +0x23 and the halfword +0x24 */
-    s8 row_ticks = effect[0xE] - 1; /* a signed byte: as s32 the function is 312 B against 320 (10 differing lines) */
+    StgFx *fx = (StgFx *)effect;
+    s8 row_ticks = fx->f0E - 1; /* a signed byte: as s32 the function is 312 B against 320 (10 differing lines) */
 
-    effect[0xE] = row_ticks; /* PS1-layout */
+    fx->f0E = row_ticks;
     if (row_ticks == 0) {
-        if (effect[3] != 0) { /* PS1-layout */
+        /* The row index at +0xD increments as u8 and indexes both lists as s8. */
+        if (fx->f3 != 0) {
             *(u16 *)&effect[0x24] += 8; /* PS1-layout */
             effect[0xD]++; /* PS1-layout */
-            effect[0xE] = Effect_8A_row_ticks_1[(s8)effect[0xD] * 6]; /* PS1-layout */
-            effect[0x22] = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
-            effect[0x23] = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
+            fx->f0E = Effect_8A_row_ticks_1[(s8)effect[0xD] * 6]; /* PS1-layout */
+            fx->f22 = D_8008A748[(s8)effect[0xD] * 3]; /* PS1-layout */
+            fx->f23 = D_8008A74A[(s8)effect[0xD] * 3]; /* PS1-layout */
         } else {
             effect[0xD]++; /* PS1-layout */
-            effect[0xE] = Effect_8A_row_ticks_0[(s8)effect[0xD] * 6]; /* PS1-layout */
-            effect[0x22] = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
-            effect[0x23] = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
+            fx->f0E = Effect_8A_row_ticks_0[(s8)effect[0xD] * 6]; /* PS1-layout */
+            fx->f22 = D_8008A730[(s8)effect[0xD] * 3]; /* PS1-layout */
+            fx->f23 = D_8008A732[(s8)effect[0xD] * 3]; /* PS1-layout */
         }
     }
-    if (effect[0xE] == 0x80) { /* PS1-layout */
-        effect[8] = 2; /* PS1-layout */
+    if (fx->f0E == 0x80) {
+        fx->f08 = 2;
     }
 }
 
