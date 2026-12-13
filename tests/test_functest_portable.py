@@ -27,6 +27,7 @@ def fm(tmp_path, monkeypatch):
     # these tests may themselves run inside a portable code job (tools/mjs/portable_code_entry.py sets both)
     monkeypatch.delenv('MML_PORTABLE_CODE', raising=False)
     monkeypatch.delenv('MML_CODE_ONLY', raising=False)
+    monkeypatch.delenv('MML_PORTABLE_JOB', raising=False)
     return module
 
 
@@ -935,3 +936,31 @@ def test_portable_clone_ignores_only_the_recreated_submodule_gitlinks(fm, tmp_pa
     assert fm.build_rev.git_state(root)[1] is False and fm.suite.committed(root) == git('rev-parse', 'HEAD', cwd=root)
     (root / 'new.c').write_text('untracked input')
     assert fm.build_rev.git_state(root)[1] is True
+
+
+@pytest.mark.parametrize('scratch', [True, False])
+def test_portable_build_outputs_go_to_the_job_folder_with_the_checkout_in_scratch(fm, tmp_path, monkeypatch, scratch):
+    """m7-lane6land1: with $MJS_SCRATCH the checkout (code-work/repo) is outside the job folder (m7-scratchwork1), so the
+    --build-portable outputs go to MML_PORTABLE_JOB/functest-build (MJS copies that back); without the variable (an entry
+    from before it) the checkout's grandparent, as before."""
+    job = tmp_path / 'job'
+    root = (tmp_path / 'mjs-scratch' if scratch else job) / 'code-work' / 'repo'
+    root.mkdir(parents=True)
+    monkeypatch.setattr(fm, 'ROOT', root)
+    monkeypatch.setenv('MML_PORTABLE_CODE', '1')
+    if scratch:
+        monkeypatch.setenv('MML_PORTABLE_JOB', str(job))
+    assert fm.portable_out() == job / fm.PORTABLE_OUT and (job / fm.PORTABLE_OUT).is_dir()
+    if scratch:
+        assert not (root.parents[1] / fm.PORTABLE_OUT).exists()   # before the fix the outputs landed in the scratch folder
+
+
+@pytest.mark.parametrize('value', ['relative/job', '/nonexistent/job-folder'])
+def test_portable_build_refuses_a_job_folder_that_is_none(fm, tmp_path, monkeypatch, value):
+    root = tmp_path / 'code-work' / 'repo'
+    root.mkdir(parents=True)
+    monkeypatch.setattr(fm, 'ROOT', root)
+    monkeypatch.setenv('MML_PORTABLE_CODE', '1')
+    monkeypatch.setenv('MML_PORTABLE_JOB', value)
+    with pytest.raises(ValueError, match='MML_PORTABLE_JOB is no job folder'):
+        fm.portable_out()

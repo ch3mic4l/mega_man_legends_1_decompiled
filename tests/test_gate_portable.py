@@ -170,7 +170,7 @@ def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
 REAL_RUN = subprocess.run
 ENTRY_ENV = ("PATH", "HOME", "TMPDIR", "MML_TMPDIR", "XDG_CACHE_HOME", "GIT_EXEC_PATH", "GIT_CONFIG_NOSYSTEM", "GIT_TEMPLATE_DIR",
              "MAKEFLAGS", "OMP_NUM_THREADS", "PYTHON_CPU_COUNT", "MML_SPLAT_JOBS", "MML_ARC_JOBS", "MML_CODE_ONLY",
-             "MML_PORTABLE_CODE", "MML_VERDICTS")
+             "MML_PORTABLE_CODE", "MML_PORTABLE_JOB", "MML_VERDICTS")
 
 
 @pytest.mark.parametrize("scratch", [True, False])
@@ -845,3 +845,10 @@ def test_closure_carries_the_sanitizer_runtimes_by_soname(tmp_path, monkeypatch,
     assert got == want
     monkeypatch.setattr(portable_code.shutil, "which", lambda n: None)
     assert portable_code.sanitizer_runtimes() == {}
+
+
+def test_entry_names_the_job_folder_for_returned_files(tmp_path, monkeypatch):
+    # m7-lane6land1: the checkout may be in $MJS_SCRATCH (m7-scratchwork1); the command learns the job folder (STAGED's parent,
+    # which MJS copies back) from MML_PORTABLE_JOB: functest_mjs.py --build-portable writes its outputs there
+    env = entry_env(tmp_path, monkeypatch)
+    assert env["MML_PORTABLE_JOB"] == str(tmp_path) and env["MML_PORTABLE_CODE"] == "1"

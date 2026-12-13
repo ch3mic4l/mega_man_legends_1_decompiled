@@ -201,7 +201,10 @@ def main(argv):
                       TMPDIR=str(work / "tmp"), MML_TMPDIR=str(work / "tmp"), XDG_CACHE_HOME=str(work / "cache"),
                       GIT_EXEC_PATH=str(tools / "bin"), GIT_CONFIG_NOSYSTEM="1", GIT_TEMPLATE_DIR=str(work / "gittemplate"),
                       MAKEFLAGS=f"JOBS={cpus} PC_JOBS={cpus}", OMP_NUM_THREADS=str(cpus), PYTHON_CPU_COUNT=str(cpus),
-                      MML_SPLAT_JOBS=str(cpus), MML_ARC_JOBS=str(cpus), MML_CODE_ONLY=rev, MML_PORTABLE_CODE="1")
+                      MML_SPLAT_JOBS=str(cpus), MML_ARC_JOBS=str(cpus), MML_CODE_ONLY=rev, MML_PORTABLE_CODE="1",
+                      MML_PORTABLE_JOB=str(staged.parent))
+    # MML_PORTABLE_JOB: the job's own folder (STAGED's parent), which MJS copies back; the checkout may be in $MJS_SCRATCH
+    # (m7-scratchwork1), so a command that returns files (functest_mjs.py --build-portable) writes them here (m7-lane6land1)
     for tool in standard_needs(command):
         if not shutil.which(tool):
             return gap(tool)

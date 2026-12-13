@@ -768,7 +768,9 @@ search (`portable_permuter_entry.py`: `$MJS_SCRATCH/permuter-work`), plain funct
 be an absolute, existing directory outside the job folder; else (an older MJS, a local run) the entry works in the job folder
 as before and prints one stderr note. A rerun starts clean in both places. The job folder keeps only the staged inputs,
 MJS's own log and what a reader fetches: the permuter's `permuter-work/.bundle` and `permuter-work/result/` (read by
-`permute_farm.py` collect at `/mjs/jobs/ID/work/permuter-work/result`); gate, tip-test, commit-gate, checksummary and
+`permute_farm.py` collect at `/mjs/jobs/ID/work/permuter-work/result`) and the function-test build's `functest-build/` (the code
+entry names the job folder in `MML_PORTABLE_JOB`, and `functest_mjs.py --build-portable` writes there, not beside its checkout in the
+scratch; m7-lane6land1, where m7-sanbuildfarm1fix1's portable build met this rule); gate, tip-test, commit-gate, checksummary and
 function-batch verdicts come from `mjs logs`/`mjs status`, never from job-folder files.
 
 Use plain `--portable` (user ruling relayed by the orchestrator, 2026-12-02

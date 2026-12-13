@@ -558,11 +558,16 @@ def ignore_pinned_submodules(root):
 
 
 def portable_out():
-    """The portable build job's output folder: functest-build/ in the job's own folder (two levels above the checkout in
-    code-work/repo), which MJS copies back to /mjs/jobs/<id>/work/. Only inside a portable code job."""
+    """The portable build job's output folder: functest-build/ in the job's own folder, which MJS copies back to
+    /mjs/jobs/<id>/work/. Only inside a portable code job. The entry names that folder in MML_PORTABLE_JOB: the checkout
+    (code-work/repo) is in $MJS_SCRATCH when MJS gives one (m7-scratchwork1), never copied back, so its grandparent is no
+    output folder then (m7-lane6land1); an entry without the variable (older REVs) ran the checkout in the job folder."""
     if not os.environ.get('MML_PORTABLE_CODE') or ROOT.parent.name != 'code-work':
         raise ValueError('--build-portable runs only inside a portable code job (code-work/repo)')
-    out = ROOT.parents[1] / PORTABLE_OUT
+    job = os.environ.get('MML_PORTABLE_JOB', '')
+    if job and (not os.path.isabs(job) or not os.path.isdir(job) or os.path.islink(job)):
+        raise ValueError(f'--build-portable: MML_PORTABLE_JOB is no job folder: {job!r}')
+    out = (Path(job) if job else ROOT.parents[1]) / PORTABLE_OUT
     out.mkdir(exist_ok=True)  # a rerun of the job overwrites its own outputs
     return out
 
