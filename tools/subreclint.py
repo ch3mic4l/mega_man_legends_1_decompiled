@@ -331,11 +331,13 @@ def jump_table(words, j, addr, mem):
     if hi is None:
         return None
     table, out, end = (hi + lo) & 0xFFFFFFFF, set(), addr + 4 * len(words)
-    while True:
-        v = mem(table + 4 * len(out))
+    for i in range(4096):                                        # the entry index, not len(out): cases may share a label
+        v = mem(table + 4 * i)
         if v is None or not (addr <= v < end) or v & 3:
             break
         out.add((v - addr) // 4)
+    else:
+        return None                                              # no end found: targets unknown (stricter)
     return out or None
 
 
