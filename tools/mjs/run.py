@@ -512,7 +512,9 @@ def prepare_options(sha):
                                        stderr=subprocess.DEVNULL)
     except (OSError, subprocess.CalledProcessError):
         return set()
-    return {name for name in ('--base', '--base-from') if f'"{name}"'.encode() in body}
+    # the parser's own add_argument lines, not any mention: the file also builds the job command with both names (round 5)
+    return {name for name in ('--base', '--base-from')
+            if re.search(rb'add_argument\(\s*["\']' + re.escape(name.encode()) + rb'["\']', body)}
 
 
 def detached(options):
