@@ -155,8 +155,10 @@ def step(label, wdir, lines, *, inputs=None, outputs=None, desktop=False, memory
     script_dir = scratch / digest
     script = script_dir / 'win-step.cmd'
     submit += ['--key', key]
+    # MML's default priority (m7-mjsdefprio1); outside the key's digest. Added before the script's --input so the script
+    # stays the last option before `--` (tests/test_run_remote.py reads it there).
+    submit = mjs_priority.with_default(submit)
     submit += ['--input', str(script), '--', 'win-step.cmd']
-    submit = mjs_priority.with_default(submit)  # MML's default priority (m7-mjsdefprio1); outside the key's digest
     with script_lock(scratch):
         prune_scripts(scratch, SCRIPT_KEEP_S)
         script_dir.mkdir(exist_ok=True)

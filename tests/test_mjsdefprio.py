@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/mjs"), str(ROOT / "tests")]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools/mjs"), str(ROOT / "tools/pc"), str(ROOT / "tests")]  # tools/pc: functest_mjs imports build_rev
 import mjs_priority  # noqa: E402
 import portable  # noqa: E402
 import run as runner  # noqa: E402
@@ -229,3 +229,4 @@ def test_windows_step(monkeypatch, tmp_path):
     assert win.step("t", r"C:\MML1\mml-test", ["echo hi"])[0] == 0
     submit = [a for a in seen if a[:2] == ["mjs", "run"]][0]
     assert prio(submit) == "40" and submit[submit.index("--key") + 1].startswith("mml-win-t-")
+    assert submit[-2:] == ["--", "win-step.cmd"] and submit[-3].endswith("win-step.cmd")  # the script stays last (test_run_remote)
