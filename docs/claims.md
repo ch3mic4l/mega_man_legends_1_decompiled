@@ -328,6 +328,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gatefarm2fix2 r1: m7-gatefarm2fix2-r1 (fix round: no host-side hygiene in the preparation submit): tools/mjs/run.py, tests/test_mjs_submit.py, tests/test_gate_portable.py, docs/mjs.md, docs/claims.md | released |
 | lane3 | m7-subrec158 r1: src/ovl/st05/text_8012B314.c (MATCHING bodies only), docs/naming/st05.md | released |
 | swfix | m7-subrec130 r1: `docs/claims.md` (own row), `src/ovl/st11/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `824762920d`), `docs/naming/st11.md` (one new section at its end); local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec192 r1: `src/ovl/shl_04/text.c` (MATCHING bodies only), `docs/naming/shl_04.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 | decomp | m7-subrec207 r1: m7-subrec207 r1: src/ovl/st13/text_80104F90.c (MATCHING bodies only); docs/naming/st13.md (append m7-subrec207 section only) | released |
 | lane4 | m7-subrec205 r1: m7-subrec205 r1 (mml-m7-subrec205-r1, 2026-12-11, BASE d3bd2d2fd5), st12 text_80105994.c sub-record typing second pass: docs/claims.md (own row), src/ovl/st12/text_80105994.c (MATCHING bodies only; not FAKEMATCH bodies), docs/naming/st12.md (one new section at its end); local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec133 r1: `docs/claims.md` (own row), `src/ovl/st1b/text_801079C0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `eda1a1b631`), `docs/naming/st1b.md` (one new section at its end); local test: lane tip (orchestrator) | released |
@@ -336,6 +337,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-mergeprio1 r1: m7-mergeprio1-r1: tools/orch/mjs_job.py, tests/test_orch_mjs.py, docs/mjs.md, docs/commands/orch.md (released; local test: lane tip (orchestrator)) | released |
 | lane4 | m7-gatexp1fix2 r1: m7-gatexp1fix2-r1: tools/mjs/gate.py, tests/test_mjs_gate.py, docs/mjs.md, docs/commands/mjs.md | released |
+| lane3 | m7-subrec134 r1: src/ovl/shl_0d/text.c (MATCHING bodies only), docs/naming/shl_0d.md (one new section at its end) | released |
 | farmhits | m7-subrec142 r1: src/ovl/st1a/text_80105278.c (MATCHING bodies only); docs/naming/st1a.md (append m7-subrec142 section) | released |
 | farmhits | m7-subrec159 r1: src/ovl/st15/text.c (MATCHING bodies only); docs/naming/st15.md (subrec159 section, including repair) | released |
 | decomp | m7-subrec143 r1: src/ovl/st03/text_8010BB0C.c docs/naming/st03.md (MATCHING bodies only; subrec143) | released |
@@ -414,6 +416,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec204 r1 (naming note fix: StgFx.f18 is u32): `docs/claims.md` (own row), `docs/naming/st19.md` (its m7-subrec204 section); local test: lane tip (orchestrator) | released |
 | lane9 | m7-gateasync1 r1: tools/mjs/gate.py (submit/wait flow), tools/mjs/run.py (prep-submit/finish flow), tests/test_gateasync.py, tests/test_gate_portable.py, docs/mjs.md (gate flow), docs/lane-rules.md (waiter line), docs/commands.md (gate rows) (local test: lane tip (orchestrator)) | released |
 | lane6 | m7-runnercheck1 r1: tools/servbot_ci_remote_check.sh, tests/test_servbot_config.py, docs/commands.md, docs/commands/orch.md; local test: lane tip (orchestrator) | released |
+| lane6 | m7-subrec172 r1: `src/ovl/st19/text_801106C4.c` (MATCHING bodies only), `docs/naming/st19.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 | lane3 | m7-subreclint3 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row): subreclint hardening (file-local layouts, effective cast types, saved-register provenance, M33 readers by file+function) | live |
 | lane3 | m7-subrec150 r1: `docs/claims.md` (own row), `src/ovl/st1c/text.c` (MATCHING bodies only), `docs/naming/st1c.md` (one new section at its end) | released 2026-12-10 (done; local test: lane tip (orchestrator)) |
 | lane3 | m7-subrec155 r1: m7-subrec155 r1: src/ovl/st06/text_8010FF90.c (MATCHING bodies), docs/naming/st06.md (one new section at its end) | released |
@@ -455,6 +458,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec186 r1: m7-subrec186 r1 (mml-m7-subrec186-r1, 2026-12-11, BASE `a28495738d`): `docs/claims.md` (own row), `src/ovl/st06/text_80105D20.c` (MATCHING bodies only), `docs/naming/st06.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
+| lane3 | m7-subrec134fix1 r1: src/ovl/shl_0d/text.c (Shl_probe_beam_path local name restore), docs/claims.md; local test: lane tip (orchestrator) | released |
 | farmhits | m7-retrotool30 r1: m7-retrotool30 r1: tools/reportaudit.py, tools/reportlint.py, tests/test_reportlint*.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-dirtystart1 r1: docs/team.md (dispatcher dirty-tree rule line); Servbot branch m7-dirtystart1: servbot/dispatch.py, servbot/lanegit.py, tests/test_dispatch.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |

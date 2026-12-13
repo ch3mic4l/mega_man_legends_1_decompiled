@@ -127,9 +127,10 @@ void Shl04_register_follow_collision(void *record) {
     PS1_RESIDUE(predicted_pos[3]);
     contact_value = Weapon_get_slot_hit_value(D_800B51B0, 4);
     followed = func_80036294(rec->f0C);
-    predicted_pos[0] = *(s16 *)(followed + 0x3C8) + (*(s16 *)(followed + 0x3C8) - *(s16 *)(followed + 0x3C0)) * 4; /* PS1-layout */
-    predicted_pos[1] = *(s16 *)(followed + 0x3CA) + (*(s16 *)(followed + 0x3CA) - *(s16 *)(followed + 0x3C2)) * 4; /* PS1-layout */
-    predicted_pos[2] = *(s16 *)(followed + 0x3CC) + (*(s16 *)(followed + 0x3CC) - *(s16 *)(followed + 0x3C4)) * 4; /* PS1-layout */
+    /* followed stays a byte pointer for the owner extent +0x3C8 passed below; the reads go through Shl04Near. */
+    predicted_pos[0] = ((Shl04Near *)followed)->outx + (((Shl04Near *)followed)->outx - ((Shl04Near *)followed)->x) * 4;
+    predicted_pos[1] = ((Shl04Near *)followed)->outy + (((Shl04Near *)followed)->outy - ((Shl04Near *)followed)->y) * 4;
+    predicted_pos[2] = ((Shl04Near *)followed)->outz + (((Shl04Near *)followed)->outz - ((Shl04Near *)followed)->z) * 4;
     Nearobj_append_pair(followed + 0x3C8 /* PS1-layout */, 0x14, (u8 *)predicted_pos, 8, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, contact_value | 0x88000000, 0, 0x80);
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
