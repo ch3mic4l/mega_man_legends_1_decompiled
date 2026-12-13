@@ -336,16 +336,34 @@ def wait_build(job, timeout):
         raise ValueError(f'binary build wait abandoned: {job}; cancelled: {error}') from error
 
 
+def build_route(rev, *, san):
+    """The build's MJS route: --code-only (an image job on REV's verified code-only snapshot, which MJS may place on the farm)
+    for plain and sanitizer builds alike (m7-sanbuildfarm1: the code-only graph builds make pc-san, as the final gate's suite
+    half does, and the image carries the sanitizer runtimes); --home-only only when no snapshot resolves for REV, with one
+    `MJS GAP:` line naming why (the snapshot is made by a home job: make extract reads the disc). Decided once, before any
+    submission, so one call submits one build under one key."""
+    kind = 'sanitizer' if san else 'plain'
+    try:
+        found = codesnap.resolve(rev, ROOT)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        why = f'code-only snapshot lookup failed for {rev[:12]} ({type(error).__name__}: {error})'
+    else:
+        if found is not None:
+            print(f'functest-build: {kind} build on the code-only {found[2]} snapshot (farm-eligible)', flush=True)
+            return '--code-only'
+        why = f'no code-only snapshot (revision or split) for {rev[:12]}'
+    print(f'MJS GAP: functest {kind} build home-only: {why}; the farm route needs one '
+          '(a home job makes it: make extract reads the disc)', flush=True)
+    return '--home-only'
+
+
 def build_binary(rev, *, san, timeout, priority=None):
-    """One pinned MJS build, preferring the verified snapshot for plain binaries."""
+    """One pinned MJS build on the verified code-only snapshot (plain and sanitizer), home only without one."""
     mjs_host.require_caller('tools/pc/functest_farm.py')
+    route = build_route(rev, san=san)
     run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
     key = f'mml-ft-build-{rev}-{run.name}'
     retain(run, key=key)
-    code_only = not san and codesnap.code_only_available(rev, ROOT)
-    print('functest-build: code-only snapshot' if code_only else
-          'functest-build: home build (sanitizer or snapshot missing)', flush=True)
-    route = '--code-only' if code_only else '--home-only'
     seconds = timeout.run if isinstance(timeout, tip_policy.Budget) else timeout
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, route, '-d', '-c', '8', '-m', '12G',
             *tip_policy.priority_args(priority), '-t', str(max(1, int(seconds))), '--key', key, '-n', 'mml-functest-build', '--',
