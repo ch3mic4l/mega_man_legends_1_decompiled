@@ -37,30 +37,75 @@ def binary(tmp_path, fm):
     return p
 
 
-@pytest.mark.parametrize('snapshot,san,flag', [('revision', False, '--code-only'),
-    ('split', False, '--code-only'), (None, False, '--home-only'),
-    ('revision', True, '--home-only'), ('split', True, '--home-only')])
-def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch, snapshot, san, flag):
-    monkeypatch.setattr(fm.codesnap, 'available', lambda rev: snapshot == 'revision')
-    def resolve(rev, root):
-        assert root == fm.ROOT
-        assert not san, 'sanitizer must bypass snapshot selection'
-        return (Path('/invented/snapshot'), 'b' * 64, snapshot) if snapshot else None
+def fake_build_submit(fm, monkeypatch, resolve):
+    """Fake MJS around build_binary: returns the list of submitted argv lists."""
     monkeypatch.setattr(fm.codesnap, 'resolve', resolve)
     calls = []
     def fake_run(args, **kw):
-        calls.append(args)
+        calls.append(list(args))
         return subprocess.CompletedProcess(args, 0, '261202-123456-abcdef\n')
     monkeypatch.setattr(fm.subprocess, 'run', fake_run)
     monkeypatch.setattr(fm.subprocess, 'check_output', lambda args, **kw:
         json.dumps(dict(state='done', exit=0)) if 'status' in args else 'invented log')
     monkeypatch.setattr(fm, 'binary_digest', lambda *a: 'b' * 64)
     monkeypatch.setattr(fm, 'prepared_names', lambda *a, **kw: ['Alpha'])
+    return calls
+
+
+# m7-sanbuildfarm1: the sanitizer build takes the same farm-eligible code-only route as the plain build; --home-only only
+# without a snapshot (or when the lookup fails), and then with one MJS GAP line.
+@pytest.mark.parametrize('snapshot,san,flag', [('revision', False, '--code-only'),
+    ('split', False, '--code-only'), (None, False, '--home-only'),
+    ('revision', True, '--code-only'), ('split', True, '--code-only'), (None, True, '--home-only')])
+def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch, capsys, snapshot, san, flag):
+    def resolve(rev, root):
+        assert root == fm.ROOT and rev == REV
+        return (Path('/invented/snapshot'), 'b' * 64, snapshot) if snapshot else None
+    calls = fake_build_submit(fm, monkeypatch, resolve)
     fm.build_binary(REV, san=san, timeout=30)
+    assert len([a for a in calls if '--key' in a]) == 1  # one build submitted, on one route
     args = calls[0]
     assert flag in args
     assert ('--home-only' in args) != ('--code-only' in args)
+    assert ('--san' in args) == san
     assert not any('/..' in a or '/{bin,' in a for a in args)
+    gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP:')]
+    if flag == '--home-only':
+        assert len(gaps) == 1 and 'no code-only snapshot' in gaps[0] and REV[:12] in gaps[0]
+        assert ('sanitizer' if san else 'plain') in gaps[0]
+    else:
+        assert gaps == []
+
+
+@pytest.mark.parametrize('san', [False, True])
+def test_binary_build_lookup_error_falls_back_home_with_gap(fm, monkeypatch, capsys, san):
+    def resolve(rev, root):
+        raise subprocess.CalledProcessError(128, ['git'])
+    calls = fake_build_submit(fm, monkeypatch, resolve)
+    fm.build_binary(REV, san=san, timeout=30)
+    assert '--home-only' in calls[0] and '--code-only' not in calls[0]
+    gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP:')]
+    assert len(gaps) == 1 and 'lookup failed' in gaps[0]
+
+
+@pytest.mark.parametrize('san', [False, True])
+def test_binary_build_one_key_per_build_and_identical_retry(fm, monkeypatch, san):
+    """A submit timeout retries the identical argv (same --key, same route), so MJS returns the one job: no second build."""
+    fake_build_submit(fm, monkeypatch, lambda rev, root: (Path('/invented/snapshot'), 'b' * 64, 'split'))
+    submits = []
+    def flaky(args, **kw):
+        submits.append(list(args))
+        if len(submits) == 1:
+            raise subprocess.TimeoutExpired(args, 1)
+        return subprocess.CompletedProcess(args, 0, '261202-123456-abcdef\n')
+    monkeypatch.setattr(fm.mjs_submit.subprocess, 'run', flaky)
+    fm.build_binary(REV, san=san, timeout=30)
+    assert len(submits) == 2 and submits[0] == submits[1]
+    key = submits[0][submits[0].index('--key') + 1]
+    assert key.startswith(f'mml-ft-build-{REV}-build-')
+    assert '--code-only' in submits[0]
+    receipts = list((fm.RUNS).glob('*.job.json'))
+    assert len(receipts) == 1 and json.loads(receipts[0].read_text())['key'] == key
 
 
 @pytest.mark.parametrize('queue_seconds,run_seconds,passes', [(90, 2, True), (0, 40, False)])
