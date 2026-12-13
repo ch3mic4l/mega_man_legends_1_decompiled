@@ -6,6 +6,7 @@
 #include "nearobj.h"
 #include "stgqueue.h"
 #include "plwork.h"
+#include "objhdr.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -424,12 +425,32 @@ void Player_change_life(s32 amount, s32 player_slot) {
     }
 }
 
+/* The head of a weapon-object slot (the ground kick and the homing projectile), as this file's handlers read it. Readers:
+ * f03 Projectile_init_homing, Projectile_step_homing; f08 Weapon_kick_dispatch, Weapon_kick_step, Projectile_dispatch_homing,
+ * Projectile_init_homing; f0B Weapon_kick_step, Projectile_step_homing; f0C Weapon_kick_step, Weapon_kick_finish; f0D
+ * Projectile_init_homing, Projectile_step_homing; pos Weapon_kick_queue_contact, Projectile_init_homing, Projectile_step_homing;
+ * pos32 Projectile_init_homing, Projectile_step_homing. */
+typedef struct {
+    u8 pad00[3];
+    u8 f03;         /* 0x03, the tracked target's kind: 0x80 and above while a target is tracked */
+    u8 pad04[4];
+    u8 f08;         /* 0x08, the phase: the index into the handler table */
+    u8 pad09[2];
+    u8 f0B;         /* 0x0B, a frame counter (the kick counts it down, the projectile up) */
+    u8 f0C;         /* 0x0C, a near-object ID (func_80036294's argument) */
+    s8 f0D;         /* 0x0D, the near-object mask slot (lb) */
+    u8 pad0E[6];
+    StgPos pos;     /* 0x14, the position */
+    StgPos32 pos32; /* 0x1C, the position as words */
+} WeaponObj;
+PS1_LAYOUT(WeaponObj, 0x2C);
+
 extern u32 Weapon_kick_phase_handlers[]; /* PS1 code addresses */
 
 /* The first entry in the linked weapon-object table dispatches the kick.
  * Byte 8 selects setup, contact tracking or cleanup. */
 void Weapon_kick_dispatch(u8 *kick) {
-    PS1_FN(ObjFn, Weapon_kick_phase_handlers[kick[8]])(kick); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, Weapon_kick_phase_handlers[((WeaponObj *)kick)->f08])(kick);
 }
 
 /* Starts the ground kick in dispatch state 0. Clears the near-object flags
@@ -465,18 +486,18 @@ void Weapon_kick_init(u8 *rec) {
  * A hit spawns the hit effect, marks the target and advances to cleanup.
  * On frames without a hit, queues the current contact. The original looks up the target twice. */
 void Weapon_kick_step(u8 *kick) {
-    u8 *target = func_80036294(kick[0xC]); /* PS1-layout */
-    u8 *position_source = func_80036294(kick[0xC]); /* PS1-layout */
+    u8 *target = func_80036294(((WeaponObj *)kick)->f0C);
+    u8 *position_source = func_80036294(((WeaponObj *)kick)->f0C);
 
     *(StgPos *)(kick + 0x2C) = *(StgPos *)(position_source + 0x14); /* PS1-layout */
-    kick[0xB] -= 1; /* PS1-layout */
-    if (kick[0xB] == 0) { /* PS1-layout */
+    ((WeaponObj *)kick)->f0B -= 1;
+    if (((WeaponObj *)kick)->f0B == 0) {
         Pool_defer_child_effect_free(kick);
         return;
     }
     if (Contact_probe_and_damage(kick, 0) != 0) {
         Weapon_kick_spawn_hit_effect(kick);
-        kick[8] += 1; /* PS1-layout */
+        ((WeaponObj *)kick)->f08 += 1;
         *(s32 *)(target + 0x198) = 1; /* PS1-layout */
         return;
     }
@@ -485,7 +506,7 @@ void Weapon_kick_step(u8 *kick) {
 
 /* Kick state 2 clears the target's hit marker and releases the kick record. */
 void Weapon_kick_finish(u8 *kick) {
-    u8 *target = func_80036294(kick[0xC]); /* PS1-layout */
+    u8 *target = func_80036294(((WeaponObj *)kick)->f0C);
 
     *(s32 *)(target + 0x198) = 0; /* PS1-layout */
     Pool_defer_child_effect_free(kick);
@@ -504,7 +525,7 @@ void Weapon_kick_queue_contact(u8 *kick) {
 
     /* PS1-layout: selected side +0xE and current contact position +0x14. */
     if (*(s8 *)(kick + 0xE) != 0) {
-        *(StgPos *)(kick + 0x14) = *(StgPos *)(target + 0x400); /* PS1-layout */
+        ((WeaponObj *)kick)->pos = *(StgPos *)(target + 0x400); /* PS1-layout */
         if (target_id != 0) {
             QUEUE_CALL(0x6000);
         } else {
@@ -512,7 +533,7 @@ void Weapon_kick_queue_contact(u8 *kick) {
         }
     } else {
         /* PS1-layout: current contact position +0x14, target's alternate position +0x418. */
-        *(StgPos *)(kick + 0x14) = *(StgPos *)(target + 0x418);
+        ((WeaponObj *)kick)->pos = *(StgPos *)(target + 0x418);
         if (target_id != 0) {
             QUEUE_CALL(0x6000);
         } else {
@@ -520,7 +541,7 @@ void Weapon_kick_queue_contact(u8 *kick) {
         }
     }
     /* PS1-layout: retain the current contact position +0x14 at +0x2C. */
-    *(StgPos *)(kick + 0x2C) = *(StgPos *)(kick + 0x14);
+    *(StgPos *)(kick + 0x2C) = ((WeaponObj *)kick)->pos;
 }
 #undef QUEUE_CALL
 
@@ -533,7 +554,7 @@ void Weapon_kick_spawn_hit_effect(u8 *kick) {
 
     if (effect != NULL) {
         effect[0] = 1; /* PS1-layout */
-        effect[2] = 0x84; /* PS1-layout */
+        ((ObjHdr *)effect)->kind = 0x84;
         effect[3] = 0; /* PS1-layout */
         *(u16 *)(effect + 0x1C) = *(u16 *)(kick + 0x14); /* PS1-layout */
         *(u16 *)(effect + 0x1E) = *(u16 *)(kick + 0x16); /* PS1-layout */
