@@ -3611,7 +3611,7 @@ s32 Actor_has_weapon_action(s8 *arg0);
  * has newly pressed its interaction button while free to act. */
 s32 Stage_trigger_actor_can_use(u8 *actor) {
     if (actor != NULL) {
-        u32 action = actor[9]; /* PS1-layout */
+        u32 action = ((PL_WORK *)actor)->f09;
         /* Widening pressed to u32 or s32 changes one instruction at the same 116 B. */
         u16 pressed = *(u16 *)(actor + 0x11E); /* PS1-layout */
 
@@ -4080,9 +4080,9 @@ void Contact_clear_carry_links(s32 object_addr) {
 /* Clears the actor's carry flag and object address when it is linked to
  * the object being freed. The actor frame step uses both fields to carry pose. */
 void Contact_clear_carry_link(s32 object_addr, s8 *actor) {
-    if (actor[0x76] != 0 && object_addr == *(s32 *)(actor + 0xC0)) { /* PS1-layout */
-        actor[0x76] = 0; /* PS1-layout */
-        *(s32 *)(actor + 0xC0) = 0; /* PS1-layout */
+    if (((PL_WORK *)actor)->f76 != 0 && object_addr == ((PL_WORK *)actor)->fC0) {
+        ((PL_WORK *)actor)->f76 = 0;
+        ((PL_WORK *)actor)->fC0 = 0;
     }
 }
 
@@ -4105,9 +4105,9 @@ s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
 
     best = 0x7FFF;
     if (flag == 0) {
-        D_80098AC0.vx = *(s32 *)(tgt + 0x1C); /* PS1-layout */
-        D_80098AC0.vy = *(s32 *)(tgt + 0x20); /* PS1-layout */
-        D_80098AC0.vz = *(s32 *)(tgt + 0x24); /* PS1-layout */
+        D_80098AC0.vx = ((StgMove *)tgt)->fix.x;
+        D_80098AC0.vy = ((StgMove *)tgt)->fix.y;
+        D_80098AC0.vz = ((StgMove *)tgt)->fix.z;
         rot.vx = -*(u16 *)(PS1_P(u8, obj) + 0x54);
         rot.vy = -*(u16 *)(PS1_P(u8, obj) + 0x56);
         rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
@@ -4187,7 +4187,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
     Contact_read_part_positions(object, object_pos, object_prev, part_index);
     result = 0;
     Map_set_probe_vector(PS1_P(Vec3i, *(u32 *)(target_rec + 0x78))); /* PS1-layout */
-    flip = (Pool_class_of_id(*(u8 *)(target_rec + 1)) == 0) << 0xF; /* PS1-layout */
+    flip = (Pool_class_of_id(((StgRec *)target_rec)->f01) == 0) << 0xF;
     if (Contact_probe_floor(target, object, object_pos, probe_mode, flip) != 0) {
         *(Words4 *)current_pos = *(Words4 *)(target_rec + 0x1C); /* PS1-layout */
         *(Words4 *)previous_pos = *(Words4 *)(target_rec + 0x34); /* PS1-layout */
@@ -4386,7 +4386,7 @@ void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
     SVECTOR current_turn;
     SVECTOR inverse_previous_turn;
 
-    if (carrier[1] < 0x80) { /* PS1-layout */
+    if (((StgRec *)carrier)->f01 < 0x80) {
         fixed_position = *(VECTOR *)(actor + 0x1C); /* PS1-layout */
         current_origin = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
         previous_origin = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
@@ -4402,9 +4402,9 @@ void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
             RotMatrixYXZ(&current_turn, &rotation);
             Math_rotate_point_about_pivot(&rotation, &fixed_position, &previous_origin);
         }
-        *(s32 *)(actor + 0x1C) = (u32)fixed_position.vx + current_origin.vx - previous_origin.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x20) = (u32)fixed_position.vy + current_origin.vy - previous_origin.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x24) = (u32)fixed_position.vz + current_origin.vz - previous_origin.vz; /* PS1-layout */
+        ((PL_WORK *)actor)->fix.x = (u32)fixed_position.vx + current_origin.vx - previous_origin.vx;
+        ((PL_WORK *)actor)->fix.y = (u32)fixed_position.vy + current_origin.vy - previous_origin.vy;
+        ((PL_WORK *)actor)->fix.z = (u32)fixed_position.vz + current_origin.vz - previous_origin.vz;
         func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         *(u16 *)(actor + 0x56) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
@@ -4421,7 +4421,7 @@ void Contact_carry_actor_saved_pose(u8 *actor, u8 *carrier) {
     SVECTOR turn;
     SVECTOR inverse_turn;
 
-    if (carrier[1] < 0x80) { /* PS1-layout */
+    if (((StgRec *)carrier)->f01 < 0x80) {
         saved_pos = *(VECTOR *)(actor + 0x428); /* PS1-layout */
         carrier_pos = *(VECTOR *)(carrier + 0x1C); /* PS1-layout */
         carrier_prev = *(VECTOR *)(carrier + 0x34); /* PS1-layout */
@@ -4437,9 +4437,9 @@ void Contact_carry_actor_saved_pose(u8 *actor, u8 *carrier) {
             RotMatrixYXZ(&turn, &rotation);
             Math_rotate_point_about_pivot(&rotation, &saved_pos, &carrier_prev);
         }
-        *(s32 *)(actor + 0x428) = (u32)saved_pos.vx + carrier_pos.vx - carrier_prev.vx; /* PS1-layout */
-        *(s32 *)(actor + 0x42C) = (u32)saved_pos.vy + carrier_pos.vy - carrier_prev.vy; /* PS1-layout */
-        *(s32 *)(actor + 0x430) = (u32)saved_pos.vz + carrier_pos.vz - carrier_prev.vz; /* PS1-layout */
+        ((PL_WORK *)actor)->savedFix.x = (u32)saved_pos.vx + carrier_pos.vx - carrier_prev.vx;
+        ((PL_WORK *)actor)->savedFix.y = (u32)saved_pos.vy + carrier_pos.vy - carrier_prev.vy;
+        ((PL_WORK *)actor)->savedFix.z = (u32)saved_pos.vz + carrier_pos.vz - carrier_prev.vz;
         func_80030150(((PlSavedMotionArr *)actor)->savedFix.values, ((PlSavedMotionArr *)actor)->savedPos.values);
         *(u16 *)(actor + 0x442) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
@@ -6302,10 +6302,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_B8_answer_list_bu
  * command's choice byte. Takes the destination and message index from the
  * last two bytes. Advances the parser by four bytes. */
 s32 Moji_cmd_B9_request_text_if_choice(MojiSlot *slot) {
-    u8 *script = PS1_P(u8, slot->w6C);
-    u32 slot_no = script[2]; /* PS1-layout */
-    u32 entry = script[3]; /* PS1-layout */
-    u32 choice = script[1]; /* PS1-layout */
+    MojiScriptCmd *script = PS1_P(MojiScriptCmd, slot->w6C);
+    u32 slot_no = script->arg[1];
+    u32 entry = script->arg[2];
+    u32 choice = script->arg[0];
     u32 text;
 
     slot->w6C += 4;
@@ -6343,11 +6343,11 @@ void Moji_draw_BA_copy_game_word(MojiSlot *slot) {
  * the command's value byte. Takes the destination and message index from
  * the last two bytes. Advances the parser by five bytes. */
 s32 Moji_cmd_BB_request_text_if_var(MojiSlot *slot) {
-    u8 *script = PS1_P(u8, slot->w6C);
-    u32 variable = script[1]; /* PS1-layout */
-    u32 value = script[2]; /* PS1-layout */
-    u32 slot_no = script[3]; /* PS1-layout */
-    u32 entry = script[4]; /* PS1-layout */
+    MojiScriptCmd *script = PS1_P(MojiScriptCmd, slot->w6C);
+    u32 variable = script->arg[0];
+    u32 value = script->arg[1];
+    u32 slot_no = script->arg[2];
+    u32 entry = script->arg[3];
     u32 text;
 
     slot->w6C += 5;
@@ -7630,9 +7630,9 @@ s32 Moji_cmd_E6_build_stock_choices(u8 *menu) {
     *(s16 *)(menu + 0xC2) = (u8)script_index; /* PS1-layout */
     script_table = *(u32 *)(menu + 0x44); /* PS1-layout */
     script_offset = *(u16 *)(PS1_P(u8, script_table) + (u8)script_index * 2); /* PS1-layout */
-    menu[0x3E] = 0; /* PS1-layout */
-    menu[0x3C] = 0; /* PS1-layout */
-    menu[0x72] = 0; /* PS1-layout */
+    ((MojiSlot *)menu)->color = 0;
+    ((MojiSlot *)menu)->colorSet = 0;
+    ((MojiSlot *)menu)->b72 = 0;
     *(u32 *)(menu + 0x6C) = *(u32 *)(menu + 0x48) = script_table + script_offset; /* PS1-layout */
     return 1;
 }
@@ -7804,15 +7804,15 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
  * 0xFF skips the five bytes. Other values select a text entry and
  * reset the parse and current text positions to its start. */
 s32 Moji_cmd_EB_jump_by_fade_level(MojiSlot *slot) {
-    u8 *script = PS1_P(u8, slot->w6C);
+    MojiScriptCmd *script = PS1_P(MojiScriptCmd, slot->w6C);
     s32 fade_level = (s16)D_800C1B70[0];
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (11 differing lines, 156 -> 152 B) */
     s32 text_base, text_pos;
 
-    if (fade_level >= script[1] && script[2] >= fade_level) { /* PS1-layout: the command's parameter bytes (+1..+4) */
-        entry = script[3]; /* PS1-layout */
+    if (fade_level >= script->arg[0] && script->arg[1] >= fade_level) { /* the command's parameter bytes (+1..+4) */
+        entry = script->arg[2];
     } else {
-        entry = PS1_P(u8, slot->w6C)[4]; /* PS1-layout */
+        entry = PS1_P(MojiScriptCmd, slot->w6C)->arg[3];
     }
     if (entry == 0xFF) {
         slot->w6C = slot->w6C + 5;
@@ -8960,28 +8960,28 @@ void Hud_draw_object_bar(u8 *rec) {
     u8 *capacity_ptr;
 
     /* PS1-layout: the HUD record rec as bytes: +0xC scale and block, +0xD and +0xE flags, +0x10 word, +0x14..+0x1A halfwords, +0x20 object address */
-    capacity_ptr = PS1_P(u8, *(u32 *)(rec + 0x20)) + 0x6E; /* PS1-layout */
+    capacity_ptr = PS1_P(u8, ((HudRow *)rec)->obj) + 0x6E; /* PS1-layout: the object's halfword +0x6E */
     Hud_drawn_gauges |= 4;
     capacity = *(s16 *)capacity_ptr;
-    unit_shift = rec[0xC] >> 4; /* PS1-layout */
+    unit_shift = ((HudRow *)rec)->bC >> 4;
     mask = (1 << unit_shift) - 1;
     if (capacity > 0) {
         units = (u32)(capacity + mask) >> unit_shift;
     } else {
         units = 0;
     }
-    filled = *(s16 *)(PS1_P(u8, *(u32 *)(rec + 0x20)) + 0xB0) >> unit_shift; /* PS1-layout */
-    sprite_block = rec[0xC] & 0xF; /* PS1-layout */
-    if (rec[0xE] != 0) { /* PS1-layout */
-        x = *(s16 *)(rec + 0x14); /* PS1-layout */
-        y = *(s16 *)(rec + 0x16); /* PS1-layout */
+    filled = *(s16 *)(PS1_P(u8, ((HudRow *)rec)->obj) + 0xB0) >> unit_shift; /* PS1-layout: the object's halfword +0xB0 */
+    sprite_block = ((HudRow *)rec)->bC & 0xF;
+    if (((HudRec *)rec)->own_pos != 0) {
+        x = ((HudRec *)rec)->x;
+        y = ((HudRec *)rec)->y;
     } else {
         x = 0x120;
         y = 0x10;
     }
-    if (rec[0xD] != 0) { /* PS1-layout */
-        x += *(s16 *)(rec + 0x18); /* PS1-layout */
-        y += *(s16 *)(rec + 0x1A); /* PS1-layout */
+    if (((HudRow *)rec)->bD != 0) {
+        x += ((HudRow *)rec)->h18;
+        y += ((HudRow *)rec)->h1A;
     }
     sprite_offset = sprite_block * 100;
     screen_y = (s16)y; /* Needed: removing the cast differs by 13 lines and reduces 512 B to 504 B. */
@@ -9006,7 +9006,7 @@ void Hud_draw_stage_health_bar(u8 *row) {
     s32 health, rounding_mask, x, y, scale_shift, health_width, bar_width, draw_y;
 
     Hud_drawn_gauges |= 4;
-    scale_shift = row[0xC]; /* PS1-layout */
+    scale_shift = ((HudRow *)row)->bC;
     rounding_mask = (1 << scale_shift) - 1;
     health = D_800C1B6C[0];
     if (health > 0) {
@@ -9015,16 +9015,16 @@ void Hud_draw_stage_health_bar(u8 *row) {
         health_width = 0;
     }
     bar_width = D_800C1B6E[0] >> scale_shift;
-    if (row[0xE] != 0) { /* PS1-layout */
-        x = *(s16 *)(row + 0x14); /* PS1-layout */
-        y = *(s16 *)(row + 0x16); /* PS1-layout */
+    if (((HudRec *)row)->own_pos != 0) {
+        x = ((HudRec *)row)->x;
+        y = ((HudRec *)row)->y;
     } else {
         x = 0;
         y = 0x18;
     }
-    if (row[0xD] != 0) { /* PS1-layout */
-        x += *(s16 *)(row + 0x18); /* PS1-layout */
-        y += *(s16 *)(row + 0x1A); /* PS1-layout */
+    if (((HudRow *)row)->bD != 0) {
+        x += ((HudRow *)row)->h18;
+        y += ((HudRow *)row)->h1A;
     }
     draw_y = (s16)y; /* codegen: the cast is needed: without it 10 differing lines, 412 -> 404 B */
     Hud_draw_sprite(Hud_stage_health_sprites, (s16)x, draw_y, 0);
