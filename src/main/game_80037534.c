@@ -133,7 +133,7 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
     u32 hp_word;
     s32 left; /* hit points left */
 
-    p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec_no * 12); /* PS1-layout */
+    p = &((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec_no].d;
     hp_word = *p;
     left = (hp_word & 0xFFF) - ((u32)damage >> (hp_word >> 12));
     if (left <= 0) {
@@ -157,7 +157,7 @@ void Stage_idx_break_record(s32 record_index) {
     u32 old_hp_word; /* s32 is 1 differing line */
     u32 index = record_index & 0xFFFF; /* NEEDED: the halfword record index; without the mask 12 differing lines, 84 -> 104 B */
 
-    hp_word = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + index * 12); /* PS1-layout */
+    hp_word = &((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[index].d;
     old_hp_word = *hp_word;
     *hp_word = 0;
     if ((old_hp_word >> 12) == 0) {
@@ -199,7 +199,7 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
 
     hed = PS1_P(u8, *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 8) + (u16)rec * 12));
     shift = *(Pos16 *)(hed + 0xC); /* PS1-layout */
-    radius = *(u32 *)(hed + 0x14); /* PS1-layout */
+    radius = ((StgNode *)hed)->d2;
     pos = *(Pos16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + (u16)rec * 12);
     scatter = radius & 0xFFFF; /* NEEDED: the low halfword; without the mask 1 differing line */
     radius >>= 17;
@@ -259,7 +259,7 @@ s32 Stage_idx_hit_mask_hp(s32 hit) {
     if (hit > 0) {
         rec = hit;
         if (rec <= 0x7FFF) {
-            hp = *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + rec * 12) & 0xFFF; /* PS1-layout */
+            hp = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d & 0xFFF;
             if (hp == 0) {
                 return 0;
             }
@@ -885,7 +885,7 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 /* Follow behind the player while the scene camera is held. Blend between two
  * distances on a pad press, then aim with the current shake offset. */
 void Camera_step_behind_player(void) {
-    u8 *camera = (u8 *)&PS1_RAM_REF(CameraWork, Camera_work); /* PS1-layout */
+    CameraWork *camera = &PS1_RAM_REF(CameraWork, Camera_work);
 
     PS1_RAM_REF(s32, D_800A39A0[0]) = D_800B51C4[0];
     PS1_RAM_REF(s32, D_800A39A4[0]) = D_800B51C6[0] - 0xD2;
@@ -914,17 +914,17 @@ void Camera_step_behind_player(void) {
             break;
         }
     }
-    *(s32 *)(camera + 0x4C) -= camera[7]; /* PS1-layout: subtract shake from the aim height */
+    camera->home.w[1] -= camera->f07; /* subtract shake from the aim height */
     PS1_RAM_REF(u8, D_800A3960[0]) = 1;
-    Camera_build_orbit_matrix((s32 *)(camera + 0x48) /* PS1-layout: target */,
-                  *(s32 *)(camera + 0xC) /* PS1-layout: distance */,
-                  *(s32 *)(camera + 0x10) /* PS1-layout: heading */,
-                  *(s32 *)(camera + 0x14) /* PS1-layout: pitch */);
-    if (camera[7] != 0) {
-        if (camera[7] < 10) {
-            camera[7] = 0;
+    Camera_build_orbit_matrix((s32 *)((u8 *)camera + 0x48) /* PS1-layout: target */,
+                  camera->followDistance /* distance */,
+                  camera->heading /* heading */,
+                  camera->cameraDistance /* pitch */);
+    if (camera->f07 != 0) {
+        if (camera->f07 < 10) {
+            camera->f07 = 0;
         } else {
-            camera[7] -= 10;
+            camera->f07 -= 10;
         }
     }
 }
@@ -1308,9 +1308,8 @@ s32 Camera_move_end_scene_restore(void) {
     Camera_start_player();
 }
 
-#ifndef CAMW
-#define CAMW(off) (*(s32 *)((u8 *)&Camera_work + (off))) /* PS1-layout */
-#define CAMB(off) (*((u8 *)&Camera_work + (off)))
+#ifndef CAMB
+#define CAMB(off) (*((u8 *)&Camera_work + (off))) /* PS1-layout */
 #endif
 
 /* Starts the camera on the player using its home position. Lowers the target by 0x96
@@ -1383,29 +1382,29 @@ void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     yaw &= 0xFFF;
     CAMB(1) = 1;
     CAMB(0xA) = 0x40;
-    *(Vec16 *)&CAMW(0x68) = *(Vec16 *)&CAMW(0x48);
+    Camera_work.position = Camera_work.home;
     D_80097D2C = 0x200;
     D_800B55FD[0] = 0;
-    CAMW(0x24) = CAMW(0xC);
-    CAMW(0x28) = CAMW(0x10) & 0xFFF;
-    CAMW(0x2C) = CAMW(0x14);
-    *(Vec16 *)&CAMW(0x88) = *(Vec16 *)target;
-    cur = CAMW(0x28);
-    CAMW(0x3C) = dist;
-    CAMW(0x40) = yaw;
-    CAMW(0x44) = pitch;
-    *(s8 *)&CAMB(9) = -4;
+    Camera_work.f24 = Camera_work.followDistance;
+    Camera_work.yaw = Camera_work.heading & 0xFFF;
+    Camera_work.f2C = Camera_work.cameraDistance;
+    Camera_work.target = *(Vec16 *)target;
+    cur = Camera_work.yaw;
+    Camera_work.distance = dist;
+    Camera_work.goal = yaw;
+    Camera_work.f44 = pitch;
+    Camera_work.transition = -4;
     if (yaw < cur) {
         s32 d = cur - yaw;
         s32 lo = cur - 0x1000;
         if (yaw - lo < d) {
-            CAMW(0x40) = yaw + 0x1000;
+            Camera_work.goal = yaw + 0x1000;
         }
     } else {
         s32 d = yaw - cur;
         s32 hi = yaw - 0x1000;
         if (cur - hi < d) {
-            CAMW(0x28) = cur + 0x1000;
+            Camera_work.yaw = cur + 0x1000;
         }
     }
 }
@@ -2049,7 +2048,7 @@ s32 Stage_choice_get(s32 record_index) {
     if (group < 0) {
         return -1;
     }
-    if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + record_index * 12) & 0xFFF) != 0) { /* PS1-layout: IDX object halfword at +6 */
+    if ((((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_index].d & 0xFFF) != 0) {
         group_choices = (u8 *)Stage_choice_words + ((u32)group << 9);
         choice_word = *((u32 *)group_choices + (record_index >> 4));
         switch ((choice_word >> ((record_index & 0xF) * 2)) & 3) {
