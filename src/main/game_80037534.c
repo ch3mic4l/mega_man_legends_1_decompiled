@@ -2048,7 +2048,7 @@ s32 Stage_choice_get(s32 record_index) {
     if (group < 0) {
         return -1;
     }
-    if ((*(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 6 + record_index * 12) & 0xFFF) != 0) { /* PS1-layout: IDX object halfword at +6 */
+    if ((((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[record_index].d & 0xFFF) != 0) {
         group_choices = (u8 *)Stage_choice_words + ((u32)group << 9);
         choice_word = *((u32 *)group_choices + (record_index >> 4));
         switch ((choice_word >> ((record_index & 0xF) * 2)) & 3) {
