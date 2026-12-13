@@ -18,7 +18,8 @@
 /* The word of a table of PS1 addresses (u32 each) at a fixed address, indexed by animation number (C1: read as a u32, followed with PS1_P). */
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
 
-/* The part of an actor record (PS1-layout) that Actor_anim_start writes and reads: the same fields as ActAnimSel at the first animation's offsets. */
+/* The part of an actor record (PS1-layout) that Actor_anim_start writes and reads: the same fields as ActAnimSel at the first animation's offsets;
+ * also the view of the twin ticks Actor_anim_step_primary and func_80032488. */
 typedef struct {
     u8 pad0[0x94];
     u32 anim;  /* PS1 address of the chosen animation's entry table */
@@ -181,7 +182,7 @@ void Actor_anim_select_no_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
  * expires, the entry control byte selects repeat, jump, or advance.
  * Decode the resulting pose and rebuild the bone matrices. */
 void Actor_anim_step_primary(u8 *actor, u8 unused) {
-    s32 entry_address = *(u32 *)(actor + 0x98); /* PS1-layout */
+    s32 entry_address = ((ActAnimSel1 *)actor)->entry;
     s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
     s32 control;
     s32 entry_test;
@@ -197,19 +198,19 @@ void Actor_anim_step_primary(u8 *actor, u8 unused) {
     if (entry_test) {
         control = *(s8 *)PS1_P(u8, entry_address + 3);
         entry_test = control;
-        pose_word = actor + 0xA4; /* PS1-layout */
+        pose_word = (u8 *)&((ActAnimSel1 *)actor)->first;
         if (control < 0) {
             if (control == -1) {
                 actor[0xA5] = *PS1_P(u8, entry_address + 1); /* PS1-layout */
             } else {
-                entry_address = *(u32 *)(actor + 0x94) + (entry_test & 0x7F) * 8; /* PS1-layout */
-                *(u32 *)(actor + 0x98) = entry_address; /* PS1-layout */
+                entry_address = ((ActAnimSel1 *)actor)->anim + (entry_test & 0x7F) * 8;
+                ((ActAnimSel1 *)actor)->entry = entry_address;
                 *(u32 *)pose_word = *PS1_P(u32, entry_address);
             }
         } else {
-            previous_entry = *(u32 *)(actor + 0x98); /* PS1-layout */
-            *(u32 *)(actor + 0x98) = previous_entry + 8; /* PS1-layout */
-            *(u32 *)(actor + 0xA4) = *PS1_P(u32, previous_entry + 8); /* PS1-layout */
+            previous_entry = ((ActAnimSel1 *)actor)->entry;
+            ((ActAnimSel1 *)actor)->entry = previous_entry + 8;
+            ((ActAnimSel1 *)actor)->first = *PS1_P(u32, previous_entry + 8);
         }
     }
     Actor_anim_decode_frames(actor);
@@ -293,8 +294,7 @@ void Actor_anim_step_secondary(void *record, s32 mode_or_control, s32 control) {
  * Actor_anim_unpack_pose (pose reload) and Actor_pose_build_yaw. Called every frame by the stage overlays. */
 void func_80032488(void *arg) {
     u8 *rec = arg;
-    /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-    s32 entry = *(u32 *)(rec + 0x98);
+    s32 entry = ((ActAnimSel1 *)rec)->entry;
     s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
     s32 control;
     s32 flag;
@@ -303,31 +303,26 @@ void func_80032488(void *arg) {
     /* unused frame slot shared with the sibling functions Actor_anim_step_primary, Moji_cmd_84_wait_stop, Moji_cmd_87_wait_color (in this unit): the same 32 B frame, registers saved at sp+24/28 */
     u8 pad[8];
 
-    /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-    delay = rec[0xA5] - 1;
+    delay = rec[0xA5] - 1; /* PS1-layout: the delay, byte 1 of the pose word (first) */
     rec[0xA5] = delay;
     flag = delay;
     flag = flag == 0;
     if (flag) {
         control = *(s8 *)PS1_P(u8, entry + 3);
         flag = control;
-        /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-        pose_word = rec + 0xA4;
+        pose_word = (u8 *)&((ActAnimSel1 *)rec)->first;
         if (control < 0) {
             if (control == -1) {
-                /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-                rec[0xA5] = *PS1_P(u8, entry + 1);
+                rec[0xA5] = *PS1_P(u8, entry + 1); /* PS1-layout */
             } else {
-                /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-                entry = *(u32 *)(rec + 0x94) + (flag & 0x7F) * 8;
-                *(u32 *)(rec + 0x98) = entry;
+                entry = ((ActAnimSel1 *)rec)->anim + (flag & 0x7F) * 8;
+                ((ActAnimSel1 *)rec)->entry = entry;
                 *(u32 *)pose_word = *PS1_P(u32, entry);
             }
         } else {
-            /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-            next_entry = *(u32 *)(rec + 0x98);
-            *(u32 *)(rec + 0x98) = next_entry + 8;
-            *(u32 *)(rec + 0xA4) = *PS1_P(u32, next_entry + 8);
+            next_entry = ((ActAnimSel1 *)rec)->entry;
+            ((ActAnimSel1 *)rec)->entry = next_entry + 8;
+            ((ActAnimSel1 *)rec)->first = *PS1_P(u32, next_entry + 8);
         }
     }
     Actor_anim_unpack_pose(rec);

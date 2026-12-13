@@ -337,7 +337,7 @@ void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes) {
         i++;
     } while (i < 3);
     if ((s16)found != 0) {
-        if (*(u16 *)(record_bytes + 4) & 1) { /* PS1-layout */
+        if (((St17RowBlk *)record_bytes)->f04 & 1) {
             if (*(u16 *)D_800C1C84 == 0) { /* PS1-layout */
                 Camera_set_shake_from_distance(0x1E, 0x400, 0x2800, (s16 *)&((StgMove *)obj)->pos);
                 cur = D_800C1B6C;

@@ -262,6 +262,11 @@ Shifts, asm and compiler settings:
   `/* FAKEMATCH(incompatible-call, edited body): ... */`; the functest proves the PC arm's address (its spy row). `tools/fakematch.py`
   holds the class to that function (`SCOPED`), the macro to it (`SCOPED_SPLIT`) and the body to one use (`ONE_CALL`); everywhere else
   [P5]'s `incompatible-call` stays refused.
+- PROMO-F138-Q1 (a) (user 2026-12-12): the mirror of MC-Q2, opened for ONE call too: st02 `Stg_init_sequence_actor_cd`'s call of
+  `func_8002F9C4`, which the original makes with a2 = 0 the callee never reads, is written `PS1_CALL_EXTRA_ARG(FnWide, v, a0, a1,
+  extra, pc_call)` (`include/ps1ops.h`): PS1 arm the call through `FnWide` with the extra argument last, PC arm `extra` discarded and
+  the caller's compatible call `pc_call`; marker `FAKEMATCH(incompatible-call, edited body)`, functest kept; `tools/fakematch.py`
+  scopes it as MC-Q2's (`SCOPED`, `SCOPED_SPLIT`, `ONE_CALL` per function).
 - FP7FIX-Q1 (user 2026-12-03, option (a)): `PS1_CALL_MATRIX_WORDS(fn, arg, w0, ..., w7)` (`include/ps1ops.h`, in its `ps1-split
   macros:` list) is the one registered form for a call that hands a library routine a MATRIX the record declares as eight adjacent
   words (the "incompatible-view" form at a call): PS1 arm the call with the first word's address as the MATRIX pointer, PC arm a

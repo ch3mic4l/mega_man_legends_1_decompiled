@@ -19,9 +19,9 @@ import verdicts
 import codesnap
 import code_entry
 import portable_code
-import runprune
 import game_data
 import farmfirst
+import runprune
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
@@ -343,9 +343,13 @@ def main(argv):
         args = ['mjs', 'run', *options, '--input', str(staged), '--',
                 'sh', staged.name + '/entry.sh', staged.name, digest, kind]
         print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
-        result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
-        print(result.stdout or '', end='', flush=True)
-        return portable.submitted(staged, result.returncode, result.stdout or '')
+        code, output, recovered = timed_submit(args, detached(options))
+        if not recovered:
+            print(output, end='', flush=True)
+        portable.submitted(staged, code, output)
+        if recovered:
+            print(output, end='', flush=True)
+        return code
     snap_env = []
     if snapshot:
         try:
@@ -395,15 +399,16 @@ def main(argv):
     args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
     submit_dir = Path.cwd() if private else ROOT
-    if mode != 'run' or not detached(options):
-        if mode == 'run':
-            print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
+    if mode != 'run':
         return subprocess.run(args, cwd=submit_dir).returncode
-    result = subprocess.run(args, cwd=submit_dir, text=True, stdout=subprocess.PIPE)
-    print(result.stdout or '', end='', flush=True)
-    if result.returncode == 0:
-        record_submission((result.stdout or '').strip(), sha, entry)
-    return result.returncode
+    is_detached = detached(options)
+    if not is_detached:
+        print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
+    code, output, _ = timed_submit(args, is_detached, cwd=submit_dir)
+    print(output, end='', flush=True)
+    if code == 0 and is_detached and output.strip():
+        record_submission(output.strip().splitlines()[-1], sha, entry)
+    return code
 
 
 def farm_first(mode, rev, sha, options, command, home_reason, snapshot):
@@ -527,16 +532,40 @@ def code_portable_finish(pending):
             *extra, '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
           f'tools={tools.name} inputs={rec["staged_size"] + rec["tools_size"]} bytes + snapshot', flush=True)
-    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
-    print(result.stdout or '', end='', flush=True)
-    if result.returncode == 0 and detached(opts):
-        record_submission((result.stdout or '').strip().splitlines()[-1] if (result.stdout or '').strip() else '', sha, entry)
+    code, output, _ = timed_submit(args, detached(opts))
+    print(output, end='', flush=True)
+    if code == 0 and detached(opts):
+        record_submission(output.strip().splitlines()[-1] if output.strip() else '', sha, entry)
         if portable_code.prep_base() == runprune.PREP_BASE:
             try:
                 runprune.automatic()
             except Exception as exc:
                 print(f'mjs-submit: housekeeping skipped: {exc}', file=sys.stderr)
-    return result.returncode
+    return code
+
+
+def timed_submit(args, is_detached, *, cwd=None):
+    """Return exit code, stdout and whether we recovered an ID after the client timed out."""
+    try:
+        result = subprocess.run(args, cwd=cwd or ROOT, text=True, capture_output=True, timeout=300)
+    except subprocess.TimeoutExpired as error:
+        # Partial output is bytes even in text mode. An attached job may already
+        # be streaming arbitrary log lines, so prefer the client's announcement.
+        stderr = (error.stderr or b'').decode(errors='replace')
+        stdout = (error.stdout or b'').decode(errors='replace')
+        job = r'([0-9]{6}-[0-9]{6}-[0-9a-f]{6})'
+        match = re.search(r'^mjs: job ' + job + r'$', stderr, re.M)
+        if not match:
+            match = re.search(r'^(?:mjs: job )?' + job + r'$', stdout + '\n' + stderr, re.M)
+        if not match:
+            print(stderr, end='', file=sys.stderr)
+            print('MJS GAP: submit timed out before MJS returned a job id', file=sys.stderr)
+            return 2, '', False
+        print(f'mjs-submit: client timed out after MJS accepted job {match[1]}', file=sys.stderr)
+        # Acceptance completes a detached submit. An attached wait has no verdict.
+        return (0 if is_detached else 124), match[1] + '\n', True
+    print(result.stderr or '', end='', file=sys.stderr)
+    return result.returncode, result.stdout or '', False
 
 
 def prep_submit(sha, refs, command, found, key, priority=()):
@@ -561,10 +590,10 @@ def prep_submit(sha, refs, command, found, key, priority=()):
     args = ['mjs', 'run', '--image', image_tag(), '--game-data', '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
-    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
-    lines = (result.stdout or '').strip().splitlines()
-    if result.returncode != 0 or not lines or not re.fullmatch(r'[A-Za-z0-9][\w.-]*', lines[-1]):
-        print(f'MJS GAP: portable code preparation not submitted (mjs run exit {result.returncode}); nothing submitted',
+    code, output, _ = timed_submit(args, True)
+    lines = output.strip().splitlines()
+    if code != 0 or not lines or not re.fullmatch(r'[A-Za-z0-9][\w.-]*', lines[-1]):
+        print(f'MJS GAP: portable code preparation not submitted (mjs run exit {code}); nothing submitted',
               file=sys.stderr)
         return None
     print(f'mjs-submit: preparation job {lines[-1]}', file=sys.stderr, flush=True)

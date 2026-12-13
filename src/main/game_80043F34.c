@@ -21,7 +21,7 @@ extern u32 StgFx_effect_handlers[]; /* kind 0x80 effect state handlers */
 /* Dispatches the kind 0x80 effect using its state byte at +8. The three handlers initialize, step and release the record.
  * The stage object loop reaches this function through Effect_kind_handlers[0x80]. */
 void StgFx_dispatch_effect(u8 *rec) {
-    PS1_FN(ObjFn, StgFx_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_effect_handlers[((StgFx *)rec)->f08])(rec);
 }
 
 /* The fade effect's rate pair at +0x44 of StgInitRec. StgFx_init_effect picks both from its tables; Stage_fade_step adds `accel` to `speed`
@@ -428,37 +428,38 @@ extern u32 StgFx_animated_sprite_handlers[]; /* kind 0x82 animated sprite state 
 void StgFx_dispatch_growing_model(ObjHdr *slot) {
     u8 *effect = (u8 *)slot;
 
-    PS1_FN(ObjFn, StgFx_growing_model_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_growing_model_handlers[((StgFx *)effect)->f08])(effect);
 }
 
 /* Initializes the growing-model effect with packed color 0x02808080 and an unfiltered stage-bank lookup.
  * Follows the owner pointer at +0x14 and its block pointer at +0x70, then copies the block's +0x10
  * word into +0x44. Moves to the growth state and starts a 16-frame countdown. */
 void StgFx_init_growing_model(u8 *effect) {
+    StgFx *fx = (StgFx *)effect;
     u8 *owner;
     u32 block_addr, block_word;
 
-    /* PS1-layout: the flag byte +0, the words +0x14, +0x40 and +0x44, the state byte +8 and the byte +0xB of the effect record, the words +0x70 / +0x10 of its owner and block */
-    effect[0] |= 2;
+    fx->kind |= 2;
     func_8002F9C4(effect, 0);
-    *(u32 *)(effect + 0x40) = 0x02808080;
-    owner = PS1_P(u8, *(u32 *)(effect + 0x14));
+    fx->f40 = 0x02808080;
+    owner = PS1_P(u8, fx->f14);
+    /* PS1-layout: the owner's block pointer, the block word and its copy at +0x44. */
     block_addr = *(u32 *)(owner + 0x70);
     block_word = *(u32 *)(PS1_P(u8, block_addr) + 0x10);
-    effect[8]++;
-    effect[0xB] = 0x10;
+    fx->f08++;
+    fx->f0B = 0x10;
     *(u32 *)(effect + 0x44) = block_word;
 }
 
 /* Grows the effect matrix by 0x1115 (4.12) per axis and subtracts 0x080808 from its packed color.
  * Advances to the release handler when the timer byte at +0xB reaches zero. */
 void StgFx_step_growing_model(u8 *effect) {
+    StgFx *fx = (StgFx *)effect;
     VECTOR growth;
 
-    /* PS1-layout: the bytes +8 and +0xB, the matrix at +0x18 and the word +0x40 of the effect record */
-    effect[0xB]--;
-    if (effect[0xB] == 0) {
-        effect[8]++; /* PS1-layout */
+    fx->f0B--;
+    if (fx->f0B == 0) {
+        fx->f08++;
     }
     growth.vz = 0x1115;
     growth.vy = 0x1115;
@@ -486,7 +487,7 @@ void StgFx_idle_growing_model_4(u8 *unused) {
 void StgFx_dispatch_animated_sprite(ObjHdr *slot) {
     u8 *rec = (u8 *)slot;
 
-    PS1_FN(ObjFn, StgFx_animated_sprite_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_animated_sprite_handlers[((StgFx *)rec)->f08])(rec);
 }
 
 /* StgFx_animated_sprite_uvs: the six (U, V) byte pairs of the kind 0x82 animation, one per frame (0x8008A234..0x8008A23F, the hold bytes follow at
@@ -498,19 +499,20 @@ extern u8 StgFx_animated_sprite_frame_holds[], StgFx_animated_sprite_radii[]; /*
  * picks a random angle, zeroes the elapsed and frame counters and advances the state.
  * A nonzero byte at +0xC also plays sound 0x9B at the sprite's position. */
 void StgFx_init_animated_sprite(u8 *rec) {
-    /* PS1-layout: texture and color at +0x14/+0x18, flags at 0, U/V at +0x22/23, radius and angle at +0x24/+0x26,
-     * countdown at +0xB, counters at +9/+0xA and handler at +8. */
-    *(u32 *)(rec + 0x14) = 0x3D48002E;
+    StgFx *fx = (StgFx *)rec;
+
+    /* PS1-layout: the unsigned color at +0x18 and radius at +0x24 overlap signed StgFx fields. */
+    fx->f14 = 0x3D48002E;
     *(u32 *)(rec + 0x18) = 0x2E808080;
-    rec[0] |= 0x22;
-    rec[0x22] = StgFx_animated_sprite_uvs[0][0];
-    rec[0x23] = StgFx_animated_sprite_uvs[0][1];
+    fx->kind |= 0x22;
+    fx->f22 = StgFx_animated_sprite_uvs[0][0];
+    fx->f23 = StgFx_animated_sprite_uvs[0][1];
     *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[0];
-    *(u16 *)(rec + 0x26) = rand() & 0x3F;
-    rec[0xB] = StgFx_animated_sprite_frame_holds[0];
-    rec[0xA] = 0;
-    rec[9] = 0;
-    rec[8]++;
+    fx->f26 = rand() & 0x3F;
+    fx->f0B = StgFx_animated_sprite_frame_holds[0];
+    fx->f0A = 0;
+    fx->f09 = 0;
+    fx->f08++;
     if (*(s8 *)(rec + 0xC) != 0) { /* PS1-layout: the sound flag */
         func_8001A050(0x9B, (StgPos *)(rec + 0x1C)); /* PS1-layout */
     }
@@ -519,19 +521,19 @@ void StgFx_init_animated_sprite(u8 *rec) {
 /* The per-frame step of the stage effect StgFx_init_animated_sprite starts (184 bytes): elapsed byte +9 counts up and hold byte +0xB counts down; at zero byte +0xA counts up and, below 6, the next entry of the
  * defaults is loaded (StgFx_animated_sprite_frame_holds[n] to +0xB, the pair StgFx_animated_sprite_uvs[n] to +0x22/+0x23, StgFx_animated_sprite_radii[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
 void StgFx_step_animated_sprite(u8 *rec) {
+    StgFx *fx = (StgFx *)rec;
     u32 frame_index;
     /* unused frame slot shared with the sibling functions StgFx_step_scaled_sprite (in this file): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
     u32 elapsed;
     u32 hold;
 
-    /* PS1-layout: elapsed at +9, frame index at +0xA and hold at +0xB. */
-    elapsed = rec[9];
-    hold = rec[0xB];
+    elapsed = fx->f09;
+    hold = fx->f0B;
     elapsed++;
     hold--;
-    rec[0xB] = hold;
-    rec[9] = elapsed;
+    fx->f0B = hold;
+    fx->f09 = elapsed;
     if ((u8)hold == 0) {
         /* kept as written: cast `(u8)` removed: 3 differing lines */
         frame_index = (u8)(rec[0xA] + 1); /* PS1-layout */
@@ -539,11 +541,10 @@ void StgFx_step_animated_sprite(u8 *rec) {
         if (frame_index >= 6) {
             func_80031988(rec);
         } else {
-            /* PS1-layout: hold at +0xB, U/V at +0x22/+0x23 and radius at +0x24. */
-            rec[0xB] = StgFx_animated_sprite_frame_holds[frame_index];
-            rec[0x22] = StgFx_animated_sprite_uvs[frame_index][0];
-            rec[0x23] = StgFx_animated_sprite_uvs[frame_index][1];
-            *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[rec[9]];
+            fx->f0B = StgFx_animated_sprite_frame_holds[frame_index];
+            fx->f22 = StgFx_animated_sprite_uvs[frame_index][0];
+            fx->f23 = StgFx_animated_sprite_uvs[frame_index][1];
+            *(u16 *)(rec + 0x24) = StgFx_animated_sprite_radii[fx->f09]; /* PS1-layout: unsigned radius */
         }
     }
 }
@@ -773,7 +774,7 @@ extern u32 StgFx_shot_effect_handlers[]; /* per f08 of the record: PS1 code addr
 void StgFx_dispatch_shot_effect(ObjHdr *slot) {
     u8 *rec = (u8 *)slot;
 
-    PS1_FN(ObjFn, StgFx_shot_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_shot_effect_handlers[((StgFx *)rec)->f08])(rec);
 }
 
 /* One 12-byte row of the shot defaults, indexed by the variant at +3.
@@ -963,7 +964,7 @@ extern u32 StgFx_spray_handlers[]; /* per record byte, PS1 code address of its h
 void StgFx_dispatch_spray(ObjHdr *slot) {
     u8 *effect = (u8 *)slot;
 
-    PS1_FN(ObjFn, StgFx_spray_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_spray_handlers[((StgFx *)effect)->f08])(effect);
 }
 
 void StgFx_spray_tumble(u8 *rec);
@@ -972,12 +973,13 @@ void StgFx_spray_test_reach(u8 *rec);
 /* A handler step: sets bit 1 of the record's first byte at random (one in two), registers the record in the stage bank (func_8002F9C4), steps its state byte (+8), plays the sound 0x9B at the
  * position at +0x38 and runs the two record handlers StgFx_spray_tumble and StgFx_spray_test_reach. */
 void StgFx_spray_start(u8 *rec) {
-    /* PS1-layout: the record's first byte, the position at +3, the state byte +8 and the position at +0x38 */
+    StgFx *fx = (StgFx *)rec;
+
     if (rand() & 1) {
-        rec[0] |= 2; /* PS1-layout */
+        fx->kind |= 2;
     }
     func_8002F9C4(rec, rec + 3); /* PS1-layout */
-    rec[8]++; /* PS1-layout */
+    fx->f08++;
     func_8001A050(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout */
     StgFx_spray_tumble(rec);
     StgFx_spray_test_reach(rec);

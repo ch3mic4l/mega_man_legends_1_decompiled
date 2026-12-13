@@ -264,7 +264,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         rec->f64 = 0x20;
         rec->state = rec->state + 1;
         target_actor = func_80036294(rec->f0C);
-        *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
+        ((StgEffectStepTail *)sub)->shadow = ((StgMove *)target_actor)->pos;
         /* fallthrough */
     case 1:
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64); /* PS1-layout */
@@ -280,7 +280,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
     case 2:
         rec->state = rec->state + 1;
         target_actor = func_80036294(rec->f0D);
-        *(StgPos *)(sub + 0xC) = ((StgMove *)target_actor)->pos; /* PS1-layout */
+        ((StgEffectStepTail *)sub)->shadow = ((StgMove *)target_actor)->pos;
         /* fallthrough */
     case 3:
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
@@ -288,8 +288,8 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
         if (rec->fA6 == 1) {
             Sound_queue_command(0x10C, 0, 0);
         }
-        dx = rec->pos.x - *(s16 *)(sub + 0xC);  /* PS1-layout */
-        dz = rec->pos.z - *(s16 *)(sub + 0x10); /* PS1-layout */
+        dx = rec->pos.x - ((StgEffectStepTail *)sub)->shadow.x;
+        dz = rec->pos.z - ((StgEffectStepTail *)sub)->shadow.z;
         if (dx * dx + dz * dz < 0x800) {
             rec->anim_id = 0;
             rec->vel_x = 0;

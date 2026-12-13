@@ -280,7 +280,7 @@ def preflight_tools():
     return m[1].split()
 
 
-def bootstrap_job(tmp_path, present):
+def bootstrap_job(tmp_path, present, fake_python=b'#!/bin/sh\necho "handover $*"\n'):
     """A job folder with a valid staged folder, tool closure and snapshot; entry.sh's PATH line points at a folder holding
     links to exactly PRESENT. Returns (argv, job folder, staged name)."""
     import hashlib
@@ -288,7 +288,6 @@ def bootstrap_job(tmp_path, present):
     import tarfile
     job = tmp_path / "job"
     job.mkdir()
-    fake_python = b'#!/bin/sh\necho "handover $*"\n'
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as t:
         info = tarfile.TarInfo("py/bin/python3")
@@ -321,6 +320,48 @@ def bootstrap_job(tmp_path, present):
     return argv, job, staged.name
 
 
+@pytest.mark.parametrize("rc", [0, 1, 2, 143])
+def test_copyback_cleanup(tmp_path, rc):
+    fake = b"""#!/bin/sh
+if [ "$1" = -c ]; then exit 0; fi
+mkdir dash-out
+echo keep > dash-out/functions.csv
+if [ "$5" = 143 ]; then kill -TERM $$; fi
+exit "$5"
+"""
+    argv, job, staged = bootstrap_job(tmp_path, preflight_tools(), fake)
+    result = subprocess.run([*argv[:-2], str(rc)], cwd=job)
+    assert result.returncode == rc
+    assert (job / "dash-out/functions.csv").read_text() == "keep\n"
+    assert (job / staged / "entry.py").is_file()
+    assert not (job / "code-work").exists()
+
+
+def test_copyback_version_failure(tmp_path):
+    argv, job, _ = bootstrap_job(tmp_path, preflight_tools(), b"#!/bin/sh\nexit 1\n")
+    result = subprocess.run(argv, cwd=job, capture_output=True, text=True)
+    assert result.returncode == 2 and "bundled Python" in result.stderr
+    assert not (job / "code-work").exists()
+
+
+@pytest.mark.parametrize("rc,reason,notice", [
+    (0, "its work folder could not all be copied back: the copy back took too long", True),
+    (1, "work folder could not be copied back", False),
+    (0, "other failure", False),
+])
+def test_copyback_verdict(tmp_path, capsys, rc, reason, notice):
+    rec = gateplan.new("task", "commit", R, "split", [("code", "key", ["build"], False)], "plan")
+    rec["complete"] = True
+    rec["halves"][0]["job"] = "job"
+    path = gateplan.save(rec, tmp_path / "plan.json")
+    status = dict(id="job", key="key", state="failed", exit=rc, reason=reason)
+    log = gateplan.header("plan", "task", "commit", R, "code") + "\ngate: build: PASS\ngate: 1/1 passed\n"
+    assert gate.verdict(path, fetch=lambda job: (status, log)) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert ("gate: code half job: copy-back stop after a PASSing command" in lines) == notice
+    assert lines[-1].startswith("gate: combined: FAIL")
+
+
 def test_preflight_names_every_tool_the_bootstrap_runs():
     # the reviewer's three (lines 27/30: cut, 34: rm, 35: mkdir) and the rest of the unconditional ones
     assert {"sha256sum", "cut", "sed", "head", "realpath", "rm", "mkdir", "tar"} <= set(preflight_tools())
@@ -333,7 +374,7 @@ def test_bootstrap_with_exactly_the_preflight_tools_reaches_the_handover(tmp_pat
     # the fake python answers the version check, then receives the handover argv
     assert r.stdout == ("handover -c import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)\n"
                         f"handover {staged}/entry.py {staged} {SPLIT} {job.resolve()}/code-work make pc-check\n")
-    assert (job / "code-work/tools/py/bin/python3").is_file()
+    assert not (job / "code-work").exists()
 
 
 @pytest.mark.parametrize("missing", ["cut", "rm", "mkdir", "sha256sum", "tar", "realpath"])
