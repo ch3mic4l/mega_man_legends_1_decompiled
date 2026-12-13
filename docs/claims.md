@@ -427,6 +427,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-lintverdict1 r1: `docs/claims.md` (own row), `tools/mjs/reportlint_entry.py`, `tools/mjs/reportlint_job.py`, `tests/test_reportlint_inputs.py`, `tools/mjs/run.py`, `tools/mjs/verdicts.py`, `tools/mjs/portable_code_entry.py`, `tests/test_mjs_verdicts.py`, `docs/mjs.md` (Report lint in MJS; verdict paragraph), `docs/commands.md`, `docs/commands/reports.md` (reportlint_job rows): the report-lint job exits 0 on a lint verdict; MML_VERDICTS absolute in the job (2026-12-12, BASE `565b63e9dc`; local test: lane tip (orchestrator)) | released |
 | lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections); tools/permute_sweep.py | released |
 | lane8 | m7-prepprune1fix1 r1: tools/mjs/runprune.py, tests/test_runprune.py | released |
+| farmhits | m7-tipslot1 r1: m7-tipslot1 r1: tools/ci_local.sh, tools/servbot_farmtest.sh (slot comment), docs/mjs.md (tip tests slot sentence), tests/test_ci_slot.py, tests/test_ci_remote.py; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

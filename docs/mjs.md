@@ -902,6 +902,7 @@ interpreter path. Runtime scratch and timings stay in its own job folder.
 Servbot tip tests use the merge priority (`--priority 50`) for both halves,
 function builds, plain and sanitizer maps and retries. Coder calls default to
 normal priority unless given `--priority N` or `MML_MJS_PRIORITY`.
+Legacy `ci_local.sh` tip tests route `pc-test` and `pc-san-test` through their whole-suite `*-mjs` targets outside MJS and release their local build slot before a remaining tail of MJS waits; inside MJS those steps keep their local commands and retain the slot.
 Function tests, PC builds and pytest shards charge `--deadline` from the
 first MJS start in each wave through the last finish, sharing the balances
 across builds and retries. Time with all jobs queued or starting consumes

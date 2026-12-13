@@ -3,7 +3,7 @@
 # its task and takes the next one (user 2026-10-24). tools/ci_local.sh builds the commit in a clean tree of its own (so the lane's worktree
 # may move on) and runs the local steps. At most SLOTS (default 2) such runs build on this machine at
 # once: a run waits for a free slot (flock on ~/.cache/mml-ci/farmtest-slot-N.lock), so six lanes parking together do not overload it.
-# A run holds its slot only for its local steps: ci_local.sh releases it when only farm steps remain (FARMTEST_SLOT_FD, 2026-11-05).
+# A run holds its slot for local steps: ci_local.sh releases it before only remote waits remain, including PC test clients outside MJS (FARMTEST_SLOT_FD).
 # Waiters take the slots first come, first served: each holds a ticket (farmtest-queue/<start ns>-<pid>) and only the oldest live
 # ticket tries the slots (a bare flock poll let a run wait 7 h while newer ones went first, 2026-11-03); dead waiters' tickets are pruned.
 # A ticket holds its owner's boot id and process start time (published by an atomic rename), so a reused PID never keeps a dead ticket.
