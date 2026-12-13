@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Binary-only portable function batches; their builds take the --code-portable route first (farm-capable), then
---game-data with a home fallback; large retries stay on house hosts."""
+"""Binary-only portable function batches; their builds take --code-portable first (farm-capable), then --game-data,
+then --code-only (disc-free image job on the snapshot) when a snapshot resolves, with a --home-only fallback; large
+retries stay on house hosts."""
 import argparse
 import base64
 import hashlib
@@ -36,7 +37,7 @@ RUNS = Path('/mjs/runs/mml-functest')
 JOBS = Path('/mjs/jobs')
 PORTABLE_OUT = 'functest-build'
 OUTPUTS = ('pc_functest', 'pc_functest.rev', 'pc_functest.names.json')
-ROUTE_KEYS = {'--code-portable': 'portable', '--game-data': 'game', '--home-only': 'home'}
+ROUTE_KEYS = {'--code-portable': 'portable', '--game-data': 'game', '--code-only': 'codeonly', '--home-only': 'home'}
 TERMINAL = {'done', 'failed', 'cancelled', 'lost'}
 # These are Python source in the COMMAND, never extra staged inputs. The worker
 # uses the existing strict runner, including child cleanup and timeout reruns.
@@ -348,7 +349,9 @@ class BuildGap(ValueError):
 
 
 def build_routes(rev, *, san):
-    """Prefer the verified snapshot for either build. Only a failed private build needs a home retry."""
+    """Route order for plain and sanitizer builds: --code-portable, --game-data, --code-only, --home-only when a verified
+    revision or split snapshot resolves; --game-data, --home-only when none resolves or lookup fails (one MJS GAP line).
+    Both home causes: missing private inputs (substituted by run.py) or a failed private/code-only build."""
     kind = 'sanitizer' if san else 'plain'
     try:
         found = codesnap.code_only_available(rev, ROOT)
@@ -357,8 +360,8 @@ def build_routes(rev, *, san):
     else:
         if found:
             print(f'functest-build: {kind} build --code-portable on the code-only snapshot (farm route; '
-                  'fallback --game-data, then --home-only)', flush=True)
-            return ['--code-portable', '--game-data', '--home-only']
+                  'fallback --game-data, --code-only, then --home-only)', flush=True)
+            return ['--code-portable', '--game-data', '--code-only', '--home-only']
         why = f'no code-only snapshot (revision or split) for {rev[:12]}'
     print(f'MJS GAP: functest {kind} build --game-data: {why}', flush=True)
     return ['--game-data', '--home-only']
@@ -440,8 +443,9 @@ def build_once(rev, run, route, *, san, timeout, priority):
 
 
 def build_binary(rev, *, san, timeout, priority=None):
-    """One MJS build per route, in build_routes() order: --code-portable (farm-capable), then --game-data, then --home-only,
-    each fallback announced by one `MJS GAP:` line; never a host pin (MJS places every job). Returns the run folder's binary."""
+    """One MJS build per route, in build_routes() order (--code-portable, --game-data, --code-only, --home-only with a
+    snapshot; --game-data, --home-only without), each fallback announced by one `MJS GAP:` line; never a host pin (MJS
+    places every job). Returns the run folder's binary."""
     mjs_host.require_caller('tools/pc/functest_farm.py')
     kind = 'sanitizer' if san else 'plain'
     routes = build_routes(rev, san=san)
