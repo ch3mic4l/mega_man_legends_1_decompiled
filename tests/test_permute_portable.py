@@ -280,8 +280,8 @@ def test_caller_always_uses_mjs_preparation_and_nonportable_stays_explicit(tmp_p
 
 
 @pytest.mark.parametrize('snapshot,logo,flag', [('revision', False, '--code-only'),
-    ('split', False, '--code-only'), (None, False, '--home-only'),
-    ('revision', True, '--home-only'), ('split', True, '--home-only')])
+    ('split', False, '--code-only'), (None, False, '--game-data'),
+    ('revision', True, '--game-data'), ('split', True, '--game-data')])
 def test_snapshot_preparation_uses_code_only_without_home_flag(tmp_path, monkeypatch, snapshot, logo, flag):
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
@@ -299,7 +299,8 @@ def test_snapshot_preparation_uses_code_only_without_home_flag(tmp_path, monkeyp
     assert pf.main(['Invented', '--detach'], root=tmp_path) == 0
     args, = calls
     assert flag in args
-    assert ('--home-only' in args) != ('--code-only' in args)
+    assert '--home-only' not in args
+    assert ('--game-data' in args) != ('--code-only' in args)
     assert not any('/disks' in a or '/..' in a or '/{bin,' in a for a in args)
 
 

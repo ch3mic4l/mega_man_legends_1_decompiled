@@ -38,9 +38,9 @@ def binary(tmp_path, fm):
 
 
 @pytest.mark.parametrize('snapshot,san,flag', [('revision', False, '--code-only'),
-    ('split', False, '--code-only'), (None, False, '--home-only'),
-    ('revision', True, '--home-only'), ('split', True, '--home-only')])
-def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch, snapshot, san, flag):
+    ('split', False, '--code-only'), (None, False, '--game-data'),
+    ('revision', True, '--game-data'), ('split', True, '--game-data')])
+def test_binary_build_routes_snapshot_and_game_data_fallback(fm, monkeypatch, snapshot, san, flag):
     monkeypatch.setattr(fm.codesnap, 'available', lambda rev: snapshot == 'revision')
     def resolve(rev, root):
         assert root == fm.ROOT
@@ -59,6 +59,7 @@ def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch
     fm.build_binary(REV, san=san, timeout=30)
     args = calls[0]
     assert flag in args
+    assert '--home-only' not in args
     assert ('--game-data' in args) != ('--code-only' in args)
     assert not any('/..' in a or '/{bin,' in a for a in args)
 

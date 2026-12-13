@@ -469,7 +469,8 @@ def code_portable_finish(pending):
             extra = ['--input', str(manifest.parent.parent), '-e', f'MML_VERDICTS={relative}']
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
-    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), '--input', str(tools), '--input', str(folder),
+    args = ['mjs', 'run', '--portable', '--game-data', '--image', image_tag(), *opts,
+            '--input', str(staged), '--input', str(tools), '--input', str(folder),
             *extra, '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
           f'tools={tools.name} inputs={rec["staged_size"] + rec["tools_size"]} bytes + snapshot', flush=True)
@@ -504,7 +505,7 @@ def prep_submit(sha, refs, command, found, key, priority=()):
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
     extra = ['--priority', priority[0]] if priority else []
-    args = ['mjs', 'run', '--image', image_tag(), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
+    args = ['mjs', 'run', '--image', image_tag(), *snapshot_options(sha), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
