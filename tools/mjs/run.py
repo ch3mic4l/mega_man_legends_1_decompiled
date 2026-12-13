@@ -215,14 +215,21 @@ def game_scripts(sha):
     return dest / 'game', dest / 'game_data.py'
 
 
-def game_options(sha):
-    """The pinned image, bin and submodule mirrors supply tools. Only the entry and
-    verified data need explicit inputs. MJS owns pinning and upload deduplication."""
+def game_paths(sha):
+    """Resolve the private index without publishing scripts, including for dry runs."""
     key = game_data.recipe(sha)
     paths = game_data.inputs(key)
     if paths is None:
         print(f'MJS GAP: game inputs missing (key {key}); fell back to --home-only /opt/mml/entry.sh',
               file=sys.stderr)
+    return paths
+
+
+def game_options(sha):
+    """The pinned image, bin and submodule mirrors supply tools. Only the entry and
+    verified data need explicit inputs. MJS owns pinning and upload deduplication."""
+    paths = game_paths(sha)
+    if paths is None:
         return None
     disc, extract, _, expected = paths
     return ['--portable', '--game-data', '-e', 'MML_DISC=' + disc.name, '-e', 'MML_EXTRACT=' + extract.name,
@@ -330,6 +337,9 @@ def main(argv):
     if home_only and home_reason is not None:
         options = [*options, '-e', 'MML_HOME_REASON=' + home_reason]
     if dry_run:
+        if private and game_paths(sha) is None:
+            private = False
+            home_only = True
         print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
               + ' home-only=' + ('yes' if home_only else 'no')
               + (' game-data=yes' if private or code_only else '') + (' servbot-snapshot=yes' if snapshot else '')

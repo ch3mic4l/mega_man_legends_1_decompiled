@@ -103,7 +103,8 @@ def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize('flags,expected', [([], 'no'), (['--home-only'], 'yes'), (['--code-only'], 'no'),
     (['--kind', 'pc-gte-unit', '--portable', '-c', '1', '-m', '1G', '-t', '60', '--key', 'dry'], 'no')])
-def test_dry_run_discloses_home_requirement(submitted, capsys, flags, expected):
+def test_dry_run_discloses_home_requirement(submitted, capsys, flags, expected, monkeypatch):
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])
     command = runner.portable.GTE_COMMAND if '--kind' in flags else ['true']
     assert runner.main(['HEAD', *flags, '--dry-run', '--', *command]) == 0
     assert 'home-only=' + expected in capsys.readouterr().out
@@ -135,6 +136,24 @@ def test_private_image_routes(submitted, tmp_path, monkeypatch, mode, target):
         assert not any("tools-bin-" in arg or "MML_TOOLS_BIN" in arg for arg in args)
 
 
+def test_private_timeout_records_accepted_job(submitted, tmp_path, monkeypatch):
+    records = []
+    monkeypatch.setattr(runner, 'record_submission', lambda *row: records.append(row))
+    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path)
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: [tmp_path / p for p in runner.game_data.PREFIXES])
+
+    def accepted(args, **kwargs):
+        assert kwargs['cwd'] == Path.cwd()
+        assert '--game-data' in args and '--input' in args
+        assert args[args.index('--priority') + 1] == '2'
+        raise subprocess.TimeoutExpired(args, 300, stderr=b'mjs: job 261213-010203-abcdef\n')
+
+    monkeypatch.setattr(runner.subprocess, 'run', accepted)
+    assert runner.main(['HEAD', '-d', '-c', '1', '-m', '1G', '-t', '60', '--key', 'synthetic',
+                        '--priority', '2', '--', 'true']) == 0
+    assert records == [('261213-010203-abcdef', SHA, ['./game/entry.sh', SHA, 'true'])]
+
+
 def test_merge_entry_inputs_survive_publisher_change(submitted, tmp_path, monkeypatch):
     monkeypatch.setattr(runner.game_data, 'STORE', tmp_path)
     folder, module = runner.game_scripts(SHA)
@@ -157,6 +176,10 @@ def test_private_conflict(submitted, flag):
 def test_missing_index_uses_baked_entry(submitted, monkeypatch, capsys, mode):
     monkeypatch.setattr(runner.game_data, 'recipe', lambda sha: 'key')
     monkeypatch.setattr(runner.game_data, 'inputs', lambda key: None)
+    assert runner.main([*mode, 'HEAD', '--dry-run', '--game-data', '--', 'make', 'check']) == 0
+    preview = capsys.readouterr().out
+    assert 'home-only=yes' in preview and '/opt/mml/entry.sh' in preview
+    assert 'game-data=yes' not in preview and not submitted
     assert runner.main([*mode, 'HEAD', '--game-data', '--', 'make', 'check']) == 0
     args, = submitted
     assert args.count('--home-only') == 1

@@ -20,8 +20,8 @@ EXTRACT_INPUTS = ('config/disc.us.yaml', 'tools/disc/verify.py', 'tools/mkpsxiso
 
 
 def recipe(rev, root=ROOT, masters=MASTERS):
-    # sync_data.sh publishes immutable masters. A replacement (even of the same size)
-    # invalidates the cheap client index. Only the worker hashes the actual bytes.
+    # Stamp the disc files and dumpsxiso only. Refreshing expected/ or other
+    # bin/ files requires manual re-preparation (docs/mjs.md, Private game inputs).
     pins = subprocess.check_output(['git', 'ls-tree', '-r', rev, '--', *EXTRACT_INPUTS], cwd=root)
     stamp = []
     for path in [*(masters / 'disks' / name for name in DISC), masters / 'bin/dumpsxiso']:

@@ -53,7 +53,8 @@ def test_refuses_disc_free_home_command_when_a_snapshot_resolves(submitted, caps
                     "--key mml-x-lint-k -- bash -ec 'make -j4; make pc-check'")
 
 
-def test_implicit_route_is_private(submitted, capsys):
+def test_implicit_route_is_private(submitted, capsys, monkeypatch):
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])
     assert run("--dry-run", *OPTS, "--", "make", "check") == 0
     assert submitted == [] and "home-only=no game-data=yes" in capsys.readouterr().out
 

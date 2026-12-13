@@ -732,7 +732,10 @@ seed and the returned manifest; repeat collection is supported.
 | Publisher or missing game index | `--home-only --image TAG` | Baked entry reads the home masters and runs make extract |
 
 Image jobs use the compiler tree at `/mjs/data/mml/bin`. Reserve the published
-`tools-bin-<sha>` input for portable jobs without an image. Even a portable
+`tools-bin-<sha>` input for portable jobs without an image. No job currently
+requests it. Publishing it keeps the four-entry index readable by existing
+clients, which validate all four manifests. Identical trees reuse the same
+content-addressed directory across keys. Even a portable
 image job would copy that entire tree at home. The code-portable child
 uses its separate compact `code-tools` archive.
 
@@ -743,6 +746,11 @@ mkpsxiso submodule pin, disc config or verifier, or seeing
 `MJS GAP: game inputs missing (key K); fell back to --home-only /opt/mml/entry.sh`.
 That job proceeds with the baked entry. Subsequent jobs use the private route
 once the index exists. Makefile and directory metadata changes leave the key alone.
+Refreshing `/mjs/data/mml/expected` or files in `/mjs/data/mml/bin` other than
+`dumpsxiso` also leaves the key unchanged. The publisher operator must manually
+re-prepare those inputs. A plain `--prepare REV` reuses the existing index.
+Run the publisher's `--produce KEY` step in a fresh home-master MJS job with
+the current recipe key and a new job key, then confirm the names with `--prepare REV`.
 The producer serializes publication and removes abandoned payload staging directories.
 The home worker runs make extract and compares the disc
 files to the shared extract. It publishes plain directories under `/mjs/runs/mml-gamedata` by atomic rename. Each name ends

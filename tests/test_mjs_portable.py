@@ -156,6 +156,8 @@ def test_portable_when_is_always_refused(value):
 
 
 def test_dry_run_has_no_publication_or_staging(monkeypatch, capsys):
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])
+    monkeypatch.setattr(runner, 'game_scripts', lambda sha: pytest.fail('dry run staged scripts'))
     monkeypatch.setattr(runner, 'git', lambda *a: 'a' * 40)
     monkeypatch.setattr(portable, 'bundle', lambda *a: pytest.fail('dry run staged input'))
     monkeypatch.setattr(runner, 'publish', lambda *a: pytest.fail('dry run published input'))
