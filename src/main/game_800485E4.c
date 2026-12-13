@@ -1203,16 +1203,18 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
  * (D_8008AA24 by the high nibble of the first part's type, called with the box and the type) accepts runs Map_part_slope_height on each of its parts, and a part
  * with the flag 0x4000 in its halfword at +6, while D_800B5224 is 0 and the scratchpad byte 0xFE is not, ends the walk with that byte as the result.
  * Otherwise 0. */
-/* FAKEMATCH(ps1-split, F1, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 2026-12-04); the box loop sits in a one-statement do { } while (0) (refused as MATCHING [M1]; the promo1 permuter's score-0 hit, m7-promo1hits1); functest Map_probe_trigger_part kept */
+/* FAKEMATCH(ps1-split, F1, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 2026-12-04), the scratchpad words through PS1_SET_SCRATCH_WORD / PS1_GET_SCRATCH_WORD; the box loop sits in a one-statement do { } while (0) (refused as MATCHING [M1]; the promo1 permuter's score-0 hit, m7-promo1hits1); functest Map_probe_trigger_part kept */
 s32 Map_probe_trigger_part(SVECTOR *pos) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 y0, y1, type, flags;} Part;
     typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
     typedef struct {u32 header, primary, secondary;} Chain;
+    typedef struct {u16 x1, x0, z1, z0, y1, y0;} Extents; /* what Map_set_probe_vector writes at 0x124 */
     PS1_LAYOUT(Cell, 12);
     PS1_LAYOUT(Part, 8);
     PS1_LAYOUT(Box, 16);
     PS1_LAYOUT(Chain, 12);
+    PS1_LAYOUT(Extents, 12);
     s16 box[6];
     u16 org[3];
     s32 n;
@@ -1220,9 +1222,9 @@ s32 Map_probe_trigger_part(SVECTOR *pos) {
     /* the point straight from the argument through the overlap-safe copy (FP8-Q1, MC-Q1 user 2026-12-04): the test passes scratchpad 0xBC, which overlaps 0xC0 */
     PS1_COPY_OVERLAP((Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (Bytes8 *)pos);
     n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
+    PS1_SET_SCRATCH_WORD(0x124, 0);
+    PS1_SET_SCRATCH_WORD(0x128, 0);
+    PS1_SET_SCRATCH_WORD(0x12C, 0);
     while (n-- != 0) {
         s32 tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n]);
 
@@ -1230,11 +1232,11 @@ s32 Map_probe_trigger_part(SVECTOR *pos) {
             s32 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[n];
 
             if (cell == Map_cell_index((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) &&
-                *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) == ~((tile & 0x1F00) >> 1) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12E))) {
+                ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->vy == ~((tile & 0x1F00) >> 1) - (s16)((Extents *)MEMMAP_PTR(SCRATCHPAD(0x124)))->y0) {
                 return 0;
             }
         } else {
-            Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            Cell *rec = PS1_P(Cell, PS1_GET_SCRATCH_WORD(0x4C)) + tile;
             /* PS1-layout: chain slots +4/+8; boxes have parts +8, count +12, stride 16. */
             Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
             Box *ent;
@@ -1250,7 +1252,7 @@ s32 Map_probe_trigger_part(SVECTOR *pos) {
                 do {
                     do {
                         Part *part;
-                        u16 type;
+                        u32 type;
 
                         box[0] = org[0] + ent->x0;
                         box[1] = org[0] + ent->x1;
