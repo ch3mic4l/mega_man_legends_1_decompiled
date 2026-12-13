@@ -477,14 +477,26 @@ def test_inventory_must_match_the_prepared_binary(fm, binary, monkeypatch, tmp_p
     assert calls == [True]
 
 
-@pytest.mark.parametrize('fault', [None, 'extra', 'wrong-link'])
-def test_prepared_checkout_ignores_only_verified_mjs_links(fm, tmp_path, monkeypatch, fault):
+@pytest.mark.parametrize('private,fault', [
+    (False, None), (False, 'extra'), (False, 'wrong-link'),
+    (True, None), (True, 'disks'), (True, 'extract'), (True, 'extra')])
+def test_prepared_checkout_ignores_only_verified_mjs_links(fm, tmp_path, monkeypatch, private, fault):
     root = tmp_path / 'repo'
     root.mkdir()
     subprocess.run(['git', 'init', '-q', str(root)], check=True)
     subprocess.run(['git', '-C', str(root), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
                     'commit', '-qm', 'synthetic', '--allow-empty'], check=True)
-    for name, target in {'.venv':'/opt/venv', 'bin':'/mjs/data/mml/bin', 'disks':'/mjs/data/mml/disks'}.items():
+    targets = {'.venv': '/opt/venv', 'bin': '/mjs/data/mml/bin', 'disks': '/mjs/data/mml/disks'}
+    monkeypatch.delenv('MML_DISC', raising=False)
+    if private:
+        inputs = tmp_path / 'inputs'
+        disc = 'disc-' + 'a' * 64
+        monkeypatch.setenv('MML_DISC', disc)
+        monkeypatch.setenv('MML_EXPECTED_MASTER', str(inputs / ('expected-' + 'b' * 64)))
+        targets.update(disks=inputs / disc, extract=tmp_path / 'extract')
+        if fault in ('disks', 'extract'):
+            targets[fault] = tmp_path / 'wrong' / targets[fault].name
+    for name, target in targets.items():
         (root / name).symlink_to(target)
     if fault == 'extra':
         (root / 'uncommitted.c').write_text('invented input')

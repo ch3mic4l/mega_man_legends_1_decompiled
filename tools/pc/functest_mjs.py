@@ -393,9 +393,19 @@ def prepare_checkout(root=None):
     root = Path(root) if root is not None else ROOT
     if os.environ.get('MML_CODE_ONLY'):
         codesnap.require_checkout(root)
+    targets = {'.venv': '/opt/venv', 'bin': '/mjs/data/mml/bin',
+               'disks': '/mjs/data/mml/disks'}
+    # game/entry.sh verifies sibling inputs and copies extract into scratch.
+    # Bind both links to that layout before excluding them from git status.
+    if os.environ.get('MML_DISC'):
+        disc = os.environ['MML_DISC']
+        master = Path(os.environ.get('MML_EXPECTED_MASTER', ''))
+        if (not re.fullmatch(r'disc-[0-9a-f]{64}', disc) or not master.is_absolute()
+                or not re.fullmatch(r'expected-[0-9a-f]{64}', master.name)):
+            raise ValueError('unexpected prepared MJS game inputs')
+        targets.update(disks=str(master.parent / disc), extract=str(root.parent / 'extract'))
     verified = []
-    for name, target in {'.venv':'/opt/venv', 'bin':'/mjs/data/mml/bin',
-                         'disks':'/mjs/data/mml/disks'}.items():
+    for name, target in targets.items():
         path = root / name
         # CI may create its own checkout with real ignored directories.
         if not path.is_symlink():
