@@ -455,6 +455,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-lane9cfg1 r1: config/servbot.yaml config/team-profiles.yaml tests/fixtures/team-profiles.yaml tests/test_team_sh.py tests/test_mkbrief.py tools/team_profile.py tools/orch/mkbrief.py docs/team.md docs/commands.md docs/commands/orch.md; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec196 r1: src/ovl/st09/text_8010A13C.c docs/naming/st09.md | released |
 | lane6 | m7-subrec177 r1: `src/ovl/st03/text_8010E198.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| lane6 | m7-lintverdict1 r1: `docs/claims.md` (own row), `tools/mjs/reportlint_entry.py`, `tools/mjs/reportlint_job.py`, `tests/test_reportlint_inputs.py`, `tools/mjs/run.py`, `tools/mjs/verdicts.py`, `tools/mjs/portable_code_entry.py`, `tests/test_mjs_verdicts.py`, `docs/mjs.md` (Report lint in MJS; verdict paragraph), `docs/commands.md`, `docs/commands/reports.md` (reportlint_job rows): the report-lint job exits 0 on a lint verdict; MML_VERDICTS absolute in the job (2026-12-12, BASE `565b63e9dc`; local test: lane tip (orchestrator)) | released |
+| lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections); tools/permute_sweep.py | released |
+| lane8 | m7-prepprune1fix1 r1: tools/mjs/runprune.py, tests/test_runprune.py | released |
+| farmhits | m7-tipslot1 r1: m7-tipslot1 r1: tools/ci_local.sh, tools/servbot_farmtest.sh (slot comment), docs/mjs.md (tip tests slot sentence), tests/test_ci_slot.py, tests/test_ci_remote.py; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
