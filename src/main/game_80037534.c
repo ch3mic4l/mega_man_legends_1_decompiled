@@ -885,7 +885,7 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 /* Follow behind the player while the scene camera is held. Blend between two
  * distances on a pad press, then aim with the current shake offset. */
 void Camera_step_behind_player(void) {
-    u8 *camera = (u8 *)&PS1_RAM_REF(CameraWork, Camera_work); /* PS1-layout */
+    CameraWork *camera = &PS1_RAM_REF(CameraWork, Camera_work);
 
     PS1_RAM_REF(s32, D_800A39A0[0]) = D_800B51C4[0];
     PS1_RAM_REF(s32, D_800A39A4[0]) = D_800B51C6[0] - 0xD2;
@@ -914,17 +914,17 @@ void Camera_step_behind_player(void) {
             break;
         }
     }
-    *(s32 *)(camera + 0x4C) -= camera[7]; /* PS1-layout: subtract shake from the aim height */
+    camera->home.w[1] -= camera->f07; /* subtract shake from the aim height */
     PS1_RAM_REF(u8, D_800A3960[0]) = 1;
-    Camera_build_orbit_matrix((s32 *)(camera + 0x48) /* PS1-layout: target */,
-                  *(s32 *)(camera + 0xC) /* PS1-layout: distance */,
-                  *(s32 *)(camera + 0x10) /* PS1-layout: heading */,
-                  *(s32 *)(camera + 0x14) /* PS1-layout: pitch */);
-    if (camera[7] != 0) {
-        if (camera[7] < 10) {
-            camera[7] = 0;
+    Camera_build_orbit_matrix((s32 *)((u8 *)camera + 0x48) /* PS1-layout: target */,
+                  camera->followDistance /* distance */,
+                  camera->heading /* heading */,
+                  camera->cameraDistance /* pitch */);
+    if (camera->f07 != 0) {
+        if (camera->f07 < 10) {
+            camera->f07 = 0;
         } else {
-            camera[7] -= 10;
+            camera->f07 -= 10;
         }
     }
 }
