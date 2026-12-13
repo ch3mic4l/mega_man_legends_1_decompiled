@@ -438,6 +438,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-lintasync1 r1: `config/servbot.yaml` (review_lint block comment), `docs/mjs.md` ("Report lint in MJS"), `docs/team.md` (review lint lines), `docs/commands.md` + `docs/commands/reports.md` (reportlint_job rows); Servbot branch m7-lintasync1 (scratch worktree) | released |
 | lane3 | m7-lintasync1fix1 r1: `docs/claims.md` only (+ a doc row only if behaviour text changes); Servbot branch m7-lintasync1 (scratch worktree); `docs/mjs.md` ("Report lint in MJS": the unreadable run file sentence) | released |
 | lane4 | m7-mjsfarmfirst1fix1 r1: `docs/claims.md` (own row), `tools/evidenceonly.py`, `tests/test_evidenceonly.py`, `docs/mjs.md`, `docs/commands.md`, `docs/commands/*.md` (evidenceonly rows only); gate fix: `tests/test_evidenceonly.py` test_no_synthesized_home_reason (too strict on a docstring); BASE `2fa40b0a50`; local test: lane tip (orchestrator) | released |
+| lane4 | m7-subrec208fix2 r1: m7-subrec208fix2 r1: m7-subrec208 r1 fix round 2 (resumed task mml-m7-subrec208-r1; tip gate 261212-121018-ff5791: subreclint M33 on SupScreen.focus, 0 provable readers): SupScreen.focus back to the BASE raw form: `docs/claims.md` (own row), `src/ovl/support/text.c` (MATCHING bodies only), `docs/naming/support.md` (its m7-subrec208 section) | live |
 
 ## Coordination point: `game_80037534.c`
 
