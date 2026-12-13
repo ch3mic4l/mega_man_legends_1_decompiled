@@ -1047,6 +1047,19 @@ def test_jump_table_targets_are_read_from_the_image():
     assert subreclint.branch_targets(bad, 0x1000, mem)[1] is True
 
 
+def test_jump_table_with_a_repeated_target_ends():
+    """Two cases landing on one label (a repeated table word) must not stop the table read from advancing: the 2026-12-13
+    validation run hung on such a table (the read index was the size of the target set)."""
+    words = [struct.unpack("<I", w)[0] for w in (LUI_AT, ADDU_AT_V0, LW_V0_JT, NOP, JR_V0, NOP, NOP, NOP, NOP)]
+    table, reads = {0x80100020: 0x1018, 0x80100024: 0x1018, 0x80100028: 0x1020, 0x8010002C: 0x2000}, []
+
+    def mem(a):
+        reads.append(a)
+        assert len(reads) < 100, "the table read does not advance"
+        return table.get(a)
+    assert subreclint.branch_targets(words, 0x1000, mem) == ({6, 8}, False)
+
+
 def _jt_ops(target_index):
     """ra: a jump table, then the pointer load and the typed load (indexes 6..8); the table's one target is `target_index`."""
     c = code(LUI_AT, ADDU_AT_V0, LW_V0_JT, NOP, JR_V0, NOP, LW_V0_CB, NOP, ("lw", 4, 2))
