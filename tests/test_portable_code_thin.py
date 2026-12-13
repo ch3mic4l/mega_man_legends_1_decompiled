@@ -604,22 +604,26 @@ def test_the_job_command_reaches_the_revisions_own_prepare_parser(tmp_path, monk
 
 # --- m7-thinbundle1fix2: overlapping FIRST preparations of one base commit submit the same (winning) base ---
 
-def _finish(monkeypatch, key, rev, snapshot):
-    """run.code_portable_finish for the preparation KEY with MJS, verdicts and the submission record stubbed: (exit, the
-    child's `mjs run` argv)."""
+def _finish(monkeypatch, key, rev, snapshot, refs=()):
+    """run.code_portable_finish for the preparation KEY with MJS, verdicts and the submission record stubbed only for the
+    call (subprocess.run is the module's own: git and cp must run for real after it): (exit, the child's `mjs run` argv)."""
     submits = []
+    real = subprocess.run
 
     def run(args, **kw):
         if args[:2] == ["mjs", "wait"]:
             return subprocess.CompletedProcess(args, 0)
+        if args[:2] != ["mjs", "run"]:
+            return real(args, **kw)
         submits.append(list(args))
         return subprocess.CompletedProcess(args, 0, stdout="261213-000000-abcdef\n", stderr="")
-    monkeypatch.setattr(runner.subprocess, "run", run)
-    monkeypatch.setattr(runner.verdicts, "publish_rev", lambda sha, root, portable_dir=None: (None, []))
-    monkeypatch.setattr(runner, "record_submission", lambda *a: None)
     pending = dict(sha=rev, opts=["-d", "-c", "4", "-m", "8G", "-t", "1h", "--key", "k-" + rev[:8]], command=["ninja"],
-                   refs=[], folder=snapshot, kind="split", key=key, job="261213-000000-" + key[-6:])
-    code = runner.code_portable_finish(pending)
+                   refs=list(refs), folder=snapshot, kind="split", key=key, job="261213-000000-" + key[-6:])
+    with monkeypatch.context() as m:
+        m.setattr(runner.subprocess, "run", run)
+        m.setattr(runner.verdicts, "publish_rev", lambda sha, root, portable_dir=None: (None, []))
+        m.setattr(runner, "record_submission", lambda *a: None)
+        code = runner.code_portable_finish(pending)
     child, = submits
     return code, child
 
@@ -692,16 +696,6 @@ def test_overlapping_first_preparations_submit_the_same_winning_base(repo, tmp_p
     rec_c = portable_code.prepare(key_c, c["l2"], [c["o1"]], ["ninja"], "/x/" + SPLIT, "d" * 64, "split", out_c, root=r,
                                   base=c["i2"], base_from=won)
     assert rec_c["base"] == won.name
-    submits = []
-
-    def run(args, **kw):
-        if args[:2] == ["mjs", "wait"]:
-            return subprocess.CompletedProcess(args, 0)
-        submits.append(list(args))
-        return subprocess.CompletedProcess(args, 0, stdout="261213-000000-cccccc\n", stderr="")
-    monkeypatch.setattr(runner.subprocess, "run", run)
-    pending = dict(sha=c["l2"], opts=["-d", "-c", "4", "-m", "8G", "-t", "1h", "--key", "k-c"], command=["ninja"],
-                   refs=[c["o1"]], folder="/x/" + SPLIT, kind="split", key=key_c, job="261213-000000-cccccc")
-    assert runner.code_portable_finish(pending) == 0
-    child_c, = submits
+    code_c, child_c = _finish(monkeypatch, key_c, c["l2"], "/x/" + SPLIT, refs=[c["o1"]])
+    assert code_c == 0
     assert _inputs(child_c)[:2] == [out_c / rec_c["staged"], out_c / won.name]
