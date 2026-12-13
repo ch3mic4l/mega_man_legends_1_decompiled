@@ -1,6 +1,7 @@
 """tools/evidenceonly.py: evidence-only dispositions (SESSLOG-Q2). Synthetic reviews; no MJS submission."""
 import importlib.util
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -507,4 +508,5 @@ def test_no_snapshot_goes_home_with_stated_reason(monkeypatch, found):
 
 def test_no_synthesized_home_reason():
     assert not hasattr(ev, 'EVIDENCE_HOME_REASON')
-    assert '--home-reason' not in Path(ROOT / 'tools/evidenceonly.py').read_text()
+    # an argument literal ('--home-reason' or "--home-reason"), not prose: the route docstring says why it is never passed
+    assert not re.search(r'''['"]--home-reason['"]''', Path(ROOT / 'tools/evidenceonly.py').read_text())
