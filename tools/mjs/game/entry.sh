@@ -10,7 +10,7 @@ if (( EUID == 0 )); then
     # Private builds cannot write to the caller's shared run directory.
     # Give the build uid only the output directory MJS copies back.
     if [[ ${3:-} == tools/pc/functest_mjs.py && ${4:-} == --build ]]; then
-        mkdir functest-build
+        mkdir -p functest-build
         chown 1000:1000 functest-build
     fi
     cp -R game "$MJS_SCRATCH/"
