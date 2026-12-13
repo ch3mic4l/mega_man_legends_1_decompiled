@@ -127,9 +127,9 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     effect->accel_x = 0;
     effect->accel_y = 0x200;
     effect->f50 = 0;
-    x = *(u16 *)((u8 *)effect + 0x1E); /* PS1-layout: the upper halves of fix */
-    y = *(u16 *)((u8 *)effect + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)effect + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)effect)->f1C_hi; /* PS1-layout: the upper halves of fix */
+    y = ((StgRecPosHalves *)effect)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)effect)->f24_hi; /* PS1-layout */
     ((StgMove *)effect)->pos.x = x;
     PS1_SET_BYTE_PAIR_HALF(effect->anim_id, effect->prev_anim_id, x); /* the halfword at +0xAC (fAC is a byte in StgRec) */
     ((StgMove *)effect)->pos.y = y;
