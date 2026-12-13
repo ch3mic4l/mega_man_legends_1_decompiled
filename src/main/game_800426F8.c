@@ -429,7 +429,7 @@ void Player_change_life(s32 amount, s32 player_slot) {
  * f03 Projectile_init_homing, Projectile_step_homing; f08 Weapon_kick_dispatch, Weapon_kick_step, Projectile_dispatch_homing,
  * Projectile_init_homing; f0B Weapon_kick_step, Projectile_step_homing; f0C Weapon_kick_step, Weapon_kick_finish; f0D
  * Projectile_init_homing, Projectile_step_homing; pos Weapon_kick_queue_contact, Projectile_init_homing, Projectile_step_homing;
- * pos32 Projectile_init_homing, Projectile_step_homing. */
+ * pos32 Projectile_init_homing, Projectile_step_homing; fBC and fC0 Projectile_init_homing, Projectile_step_homing. */
 typedef struct {
     u8 pad00[3];
     u8 f03;         /* 0x03, the tracked target's kind: 0x80 and above while a target is tracked */
@@ -442,8 +442,11 @@ typedef struct {
     u8 pad0E[6];
     StgPos pos;     /* 0x14, the position */
     StgPos32 pos32; /* 0x1C, the position as words */
+    u8 pad2C[0x90];
+    s32 fBC;        /* 0xBC, the tracked target's position as two words (both zero: no position) */
+    s32 fC0;        /* 0xC0 */
 } WeaponObj;
-PS1_LAYOUT(WeaponObj, 0x2C);
+PS1_LAYOUT(WeaponObj, 0xC4);
 
 extern u32 Weapon_kick_phase_handlers[]; /* PS1 code addresses */
 
@@ -568,7 +571,7 @@ void Hit_queue_target(u8 *rec);
 /* Dispatch the homing projectile by phase. The phase table selects its
  * setup or moving collision step. Then update contact for the record. */
 void Projectile_dispatch_homing(u8 *projectile) {
-    PS1_FN(ObjFn, Projectile_homing_handlers[projectile[8]])(projectile); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, Projectile_homing_handlers[((WeaponObj *)projectile)->f08])(projectile);
     Hit_queue_target(projectile);
 }
 
@@ -589,9 +592,9 @@ void Projectile_init_homing(u8 *projectile) {
     s32 speed;
     u32 spawn_y, spawn_z, spawn_x;
 
-    /* PS1-layout: flags +0/+6, contact results +0xC4/+0xC8, contact bounds address +0x78. */
+    /* PS1-layout: flags +0, contact results +0xC4/+0xC8, contact bounds address +0x78. */
     projectile[0] |= 0x2A;
-    projectile[6] |= 0x20;
+    ((ObjHdr *)projectile)->mask |= 0x20;
     Hud_row1_reset_refill_counter();
     *(s32 *)(projectile + 0xC4) = 0;
     *(s32 *)(projectile + 0xC8) = 0;
@@ -633,16 +636,16 @@ void Projectile_init_homing(u8 *projectile) {
     *(u16 *)(projectile + 0x94) = spawn_z;
     *(u16 *)(projectile + 0x14) = spawn_x;
     *(u16 *)(projectile + 0x90) = spawn_x;
-    *(StgPos32 *)(projectile + 0x34) = *(StgPos32 *)(projectile + 0x1C);
-    *(StgPos *)(projectile + 0x2C) = *(StgPos *)(projectile + 0x14);
+    *(StgPos32 *)(projectile + 0x34) = ((WeaponObj *)projectile)->pos32; /* PS1-layout */
+    *(StgPos *)(projectile + 0x2C) = ((WeaponObj *)projectile)->pos; /* PS1-layout */
     projectile[0x96] = 0xC0;
     projectile[0x97] = 0x60;
     *(s16 *)(projectile + 0x98) = Projectile_homing_radius_table[((PL_WORK *)D_800B51B0)->f4F4.f4FC]; /* PS1-layout: halfword 0x98 of the record */
     *(s16 *)(projectile + 0x7C) = 0;
-    projectile[0xB] = 0;
+    ((WeaponObj *)projectile)->f0B = 0;
     Projectile_homing_setup_nop(projectile, &launch_rotation);
-    projectile[9] = 0;
-    projectile[8] += 1;
+    projectile[9] = 0; /* PS1-layout */
+    ((WeaponObj *)projectile)->f08 += 1;
     /* PS1-layout: byte +0xA selects the current and previous render flags at +0x1A/+0x32. */
     if (projectile[0xA] != 0) {
         *(u16 *)(projectile + 0x1A) = 0x6208;
@@ -651,11 +654,10 @@ void Projectile_init_homing(u8 *projectile) {
         *(u16 *)(projectile + 0x1A) = 0x4208;
         *(u16 *)(projectile + 0x32) = 0x4208;
     }
-    /* PS1-layout: target kind +3, ID +0xD and target position +0xBC..+0xC0. */
-    if (projectile[3] >= 0x80 && (*(s32 *)(projectile + 0xBC) | *(s32 *)(projectile + 0xC0)) == 0) {
-        /* PS1-layout: release the target slot in +0xD and clear its kind at +3. */
-        Nearobj_mask_clear(*(s8 *)(projectile + 0xD));
-        projectile[3] = 0;
+    /* A tracked target without a position: release its mask slot and clear its kind. */
+    if (((WeaponObj *)projectile)->f03 >= 0x80 && (((WeaponObj *)projectile)->fBC | ((WeaponObj *)projectile)->fC0) == 0) {
+        Nearobj_mask_clear(((WeaponObj *)projectile)->f0D);
+        ((WeaponObj *)projectile)->f03 = 0;
     }
     Projectile_queue_homing_contact(projectile);
     func_8001A050(0x9A, (StgPos *)(projectile + 0x14)); /* PS1-layout: launch position. */
