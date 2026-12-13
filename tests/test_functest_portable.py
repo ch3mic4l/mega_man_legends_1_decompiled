@@ -133,8 +133,9 @@ def test_binary_build_one_key_per_build_and_identical_retry(fm, monkeypatch, san
     assert len(receipts) == 1 and json.loads(receipts[0].read_text())['key'] == key
 
 
-JOB_P, JOB_C, JOB_H = '261213-000001-aaaaaa', '261213-000002-bbbbbb', '261213-000003-cccccc'
-ROUTE_JOB = {'--code-portable': JOB_P, '--game-data': JOB_C, '--home-only': JOB_H}
+JOB_P, JOB_G, JOB_C, JOB_H = ('261213-000001-aaaaaa', '261213-000002-bbbbbb',
+                              '261213-000003-cccccc', '261213-000004-dddddd')
+ROUTE_JOB = {'--code-portable': JOB_P, '--game-data': JOB_G, '--code-only': JOB_C, '--home-only': JOB_H}
 
 
 def route_of(args):
@@ -168,8 +169,8 @@ def fake_routes(fm, monkeypatch, outcomes, san=False):
     monkeypatch.setattr(fm.subprocess, 'run', run)
     real_digest = fm.binary_digest
     def digest(binary, rev):
-        # the home route writes directly into the run folder (build_worker); stand in for that here
-        if route_of(submits[-1]) == "--home-only" and not binary.exists():
+        # the code-only and home routes write directly into the run folder (build_worker); stand in for that here
+        if route_of(submits[-1]) in ('--code-only', '--home-only') and not binary.exists():
             binary.write_bytes(b'invented house binary')
             fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=rev, dirty=False,
                 sha256=fm.build_rev.sha256_file(binary))))
@@ -195,17 +196,32 @@ def test_build_fallback_order_portable_then_game_data(fm, monkeypatch, capsys, f
     assert binary.parent.parent == fm.RUNS and fm.prepared_names(binary, REV) == ['Alpha']
 
 
+def test_build_fallback_order_code_only_before_home(fm, monkeypatch, capsys):
+    """When a snapshot resolved and both portable routes fail, --code-only (disc-free image job on the snapshot) runs
+    under its own key before --home-only."""
+    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'outputs', '--game-data': 'failed',
+                                            '--code-only': 'ok', '--home-only': 'failed'}, san=False)
+    binary = fm.build_binary(REV, san=False, timeout=30)
+    assert [route_of(a) for a in submits] == ['--code-portable', '--game-data', '--code-only']
+    keys = [a[a.index('--key') + 1] for a in submits]
+    assert len(set(keys)) == 3 and all(k.startswith(f'mml-ft-build-{REV}-build-') for k in keys)
+    gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP: functest')]
+    assert len(gaps) == 2 and '--game-data' in gaps[0] and '--code-only' in gaps[1]
+    assert binary.parent.parent == fm.RUNS and fm.prepared_names(binary, REV) == ['Alpha']
+
+
 def test_build_fallback_order_ends_home_then_fails(fm, monkeypatch, capsys):
-    """Order: --code-portable, then --game-data, then --home-only, each once; all three failing is an error, never a PASS."""
-    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'outputs', '--game-data': 'failed', '--home-only': 'ok'},
-                          san=True)
+    """Order: --code-portable, --game-data, --code-only, --home-only, each once; all four failing is an error, never a PASS."""
+    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'outputs', '--game-data': 'failed',
+                                            '--code-only': 'failed', '--home-only': 'ok'}, san=True)
     fm.build_binary(REV, san=True, timeout=30)
-    assert [route_of(a) for a in submits] == ['--code-portable', '--game-data', '--home-only']
+    assert [route_of(a) for a in submits] == ['--code-portable', '--game-data', '--code-only', '--home-only']
     assert all('--san' in a for a in submits)
     gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP: functest')]
-    assert len(gaps) == 2 and '--home-only' in gaps[1]
+    assert len(gaps) == 3 and '--code-only' in gaps[1] and '--home-only' in gaps[2]
     submits.clear()
-    fake_routes(fm, monkeypatch, {'--code-portable': 'submit', '--game-data': 'failed', '--home-only': 'failed'}, san=True)
+    fake_routes(fm, monkeypatch, {'--code-portable': 'submit', '--game-data': 'failed',
+                                  '--code-only': 'failed', '--home-only': 'failed'}, san=True)
     with pytest.raises(ValueError, match='failed'):
         fm.build_binary(REV, san=True, timeout=30)
     assert 'functest-build: PASS' not in capsys.readouterr().out
