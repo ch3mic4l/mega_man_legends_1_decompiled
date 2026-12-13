@@ -140,7 +140,9 @@ deleted; a changed verdict file gets a new object.
 For `--code-portable`, the host writes a separate `verdicts-<manifest hash>/` input under the completed
 prep key. Only regular, non-symlink `*-review.md` files named by REV under `/home/chris/MML1/.team/` travel.
 `MML_VERDICTS` points from the command's working directory (`code-work/repo`) to that copied manifest
-under `../../verdicts-<hash>/manifests/`. The same reader checks both hashes without access to the shared store.
+under `../../verdicts-<hash>/manifests/`; the job's entry makes it absolute against that folder before the command starts
+(and `verdicts.resolve` does too), so a tool that loads `lint_accepted` in a subprocess with another cwd still finds it
+(m7-lintverdict1). The same reader checks both hashes without access to the shared store.
 
 ## Servbot snapshot
 
@@ -1193,6 +1195,13 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   changes never reach the originals. An input does not make a job home-only.
 - **Waiting and clean-up.** `--wait` waits with `mjswake.py` (no polling loop), prints reportlint's output from the job log
   (between `reportlint-job: begin` and `reportlint-job: exit=N`) and exits N (2 when the job ended before reportlint ran).
+  **The verdict is that exit line, never the job's state** (m7-lintverdict1): once reportlint has given its verdict (0 no
+  findings, 1 findings) the job itself exits 0, because MJS reruns a farm job that exits non-zero at home, behind the disc
+  jobs (12-12: two review lints, 261212-082735-c497c2 and 261212-091119-b8aee9, waited 1-1.5 h each for the same answer).
+  A job failure still exits non-zero, so that rerun covers it: the entry failing (bad `job.json`, a missing input, the
+  rebuild) or a reportlint run with no verdict (a traceback, its exit 2, a signal; the log then says `reportlint-job: no
+  verdict ...`). A job MJS calls `done` with no exit line is a failure, never a pass; a reviewer reading `mjs logs ID`
+  takes the `reportlint-job: exit=N` line, not the waiter's `done`/exit 0.
   Without `--wait` it prints the job id and leaves a detached waiter that deletes the staging folder when the job ends; each
   run also deletes leftover folders whose job is over. "Ends" means MJS confirms `done`, `failed` or `cancelled`
   (m7-reportmjs1fix1): an unreadable status, a failed waiter or `lost` keeps the folder and prints where it is (delete it by

@@ -17,7 +17,9 @@
    own paths, puts the staged files back where they were, and runs reportlint there with the same arguments.
 4. Without --wait: prints the job id; a detached waiter deletes the staging folder when the job ends. With --wait: waits with
    mjswake.py (no polling loop), prints reportlint's output from the job log, deletes the staging folder, exits with reportlint's
-   exit code (2 when the job ended before reportlint ran). The folder is deleted only when MJS confirms the job done, failed or
+   exit code (2 when the job ended before reportlint ran). The verdict is the job log's `reportlint-job: exit=N` line, never
+   MJS's job state or exit: the job exits 0 once the lint gave a verdict, findings included (m7-lintverdict1, so MJS does not
+   rerun a farm verdict at home), and a job that ended `done` with no exit line is a job failure (2), never a pass. The folder is deleted only when MJS confirms the job done, failed or
    cancelled; an unknown state (a failed waiter or status read, `lost`) keeps it and prints where it is. A failed submit that
    reused an earlier submission's folder, or that may have reached MJS, reads the key's jobs back first (same key, same job).
    The job is a plain image job: `--image TAG` plus the staged `--input`, neither `--portable` nor `--home-only` (MJS ruling
@@ -290,7 +292,9 @@ def wait(job_id):
 
 
 def result(job_id):
-    """(reportlint's output lines, its exit code or None) from the job log."""
+    """(reportlint's output lines, its exit code or None) from the job log: the code is the `reportlint-job: exit=N` line's
+    N, whatever MJS says of the job (its entry exits 0 on a verdict, findings included: m7-lintverdict1); no such line after
+    `reportlint-job: begin` is None, a job failure, even for a job MJS calls done."""
     log = subprocess.run(["mjs", "logs", job_id], capture_output=True, text=True).stdout.splitlines()
     begin = next((i for i, x in enumerate(log) if x.strip() == "reportlint-job: begin"), None)
     end = next((i for i, x in enumerate(log) if x.startswith("reportlint-job: exit=")), None)

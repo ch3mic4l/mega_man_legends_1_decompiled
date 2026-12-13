@@ -25,6 +25,15 @@ def gap(what):
     return 2
 
 
+def absolute_verdicts(cwd):
+    """run.py names the code-portable job's `MML_VERDICTS` relative to the command's working folder CWD
+    (`../../verdicts-<hash>/...`); make it absolute against CWD before the command starts, so a tool that loads lint_accepted in
+    a subprocess with another cwd still finds the manifest (m7-lintverdict1; tools/mjs/verdicts.py absolute_env does the same)."""
+    value = os.environ.get("MML_VERDICTS")
+    if value and not os.path.isabs(value):
+        os.environ["MML_VERDICTS"] = os.path.normpath(os.path.join(str(cwd), value))
+
+
 def run(args, cwd=None, **kw):
     subprocess.run(list(map(str, args)), cwd=cwd, check=True, **kw)
 
@@ -123,6 +132,7 @@ def main(argv):
     print(f"code-entry: rev={rev} snapshot={'split' if split else 'revision'} route=portable cpus={cpus} "
           f"node={os.environ.get('MJS_NODE')} glibc={have[0]}.{have[1]} disks={(root / 'disks').exists()} "
           f"extract={(root / 'extract').exists()} bootstrap={time.monotonic() - start:.1f}s", flush=True)
+    absolute_verdicts(root)
     start = time.monotonic()
     result = subprocess.run(["nice", "-n", "19", *command], cwd=root)
     print(f"code-entry: exit={result.returncode} wall={time.monotonic() - start:.1f}s rev={rev}", flush=True)
