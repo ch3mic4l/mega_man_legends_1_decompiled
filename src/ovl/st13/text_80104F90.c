@@ -4399,7 +4399,7 @@ PS1_LAYOUT(St13Colour64, 3);
  * Slot 1 of the actor variant's state table (St13_actor_variant_handlers), after Stg_actor_variant_init: the per-frame step. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the body of st09's Stg_actor_variant_step, byte-identical with -DNON_MATCHING (m7-st13retry1). Plain C is refused by devicelint D22 (the
- * words at 0x350 and 0x08 have no typed view in StgRec), FAKEMATCH(ps1-split) by D17 (the +0x228/+0x268 MATRIX views, the StgPos copies, `*(u16 *)cnt`).
+ * words at 0x350 and 0x08 have no typed view in StgRec), the ps1-split fake-match form by D17 (the +0x228/+0x268 MATRIX views, the StgPos copies, `*(u16 *)cnt`).
  * PS1 build is INCLUDE_ASM. Functest: st13_Stg_actor_variant_step. */
 void Stg_actor_variant_step(StgRec *actor) {
     s16 local_off[4];
@@ -6421,7 +6421,8 @@ void Stg_ground_obj_mode7_release(StgRec *rec) {
  * the step to f354.w, takes it from f6E (floor 0) and stores the bearing to +0x370 (func_80031F84) in the f354 word. Past
  * the descriptor's limit (D_80098844 byte 9) or with f6E at 0 it plays sound 0xA2, sets sub.flags 0x10 or 8 by that word's
  * high half and returns -1; else sound 0xA0 and 1. Returns 0 without a step. */
-/* FAKEMATCH(ps1-split, D7, edited body): the hit word over f368/f36A/f36B read through PS1_GET_HALF_BYTE_BYTE_WORD and the f354 x/y word through PS1_GET_HALF_PAIR_WORD and PS1_SET_HALF_PAIR_WORD (R1, user 2026-11-19); the StgSubTail view of sub (+0x348) formed before the calls and used after them (D7). The body of st1a's Stg_enemy_hit_step (identical asm). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL (m7-st13retry1): the body of st1a's Stg_enemy_hit_step (identical asm), held here one commit before its promotion. PS1 build is INCLUDE_ASM. */
 s32 Stg_enemy_hit_step(StgRec *rec) {
     StgSubTail *tail;
     u32 hit_word;
@@ -6467,6 +6468,9 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
     }
     return ret;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_enemy_hit_step);
+#endif
 
 /* Push-hit test of the ground object (modes 3 and 6): a hit in the word at +0x378 with mask 0x38000000 adds its low 24 bits to f35E,
  * takes the push heading f354 from the hit (func_80031F84) and plays sound 0xA3. Past the kind's descriptor byte 0xA (or with mask
