@@ -484,7 +484,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec232 r1: m7-subrec232 r1 (mml-m7-subrec232-r1, 2026-12-13, BASE `43ca0085c4`): `docs/claims.md` (own row), `src/ovl/st1d/text_80105FB0.c` (MATCHING bodies only), `docs/naming/st1d.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec212 r1: m7-subrec212: src/main/actor_anim.c, src/main/game_80014AC0.c (MATCHING bodies only), docs/naming/main-80010000.md (one m7-subrec212 section at its end); local test: lane tip (orchestrator) | released |
 | farmhits | m7-wordview1 r1: m7-wordview1 r1 (mml-m7-wordview1-r1, 2026-12-13, BASE `49c5feff5a`): `docs/claims.md` (own row), `include/ovl/stgrec.h` (STG_REC_010_TO_027 halfword views of f1C/f20/f24 + their asserts only), `docs/hard/subrec-shared-carries.md` (one row), trial file `src/ovl/st0b/text_8010A110.c` (MATCHING bodies only), `docs/naming/st0b.md` (one section at its end); further overlay files added as the sweep reaches them; local test: lane tip (orchestrator) | released |
-| farmhits | m7-subrec209fix1 r1: src/main/game_80063BA8.c (Screen_fx_stop local name restore); docs/naming/main-80040000.md (m7-subrec209 section note) | live |
+| farmhits | m7-subrec209fix1 r1: src/main/game_80063BA8.c (Screen_fx_stop local name restore); docs/naming/main-80040000.md (m7-subrec209 section note) | released |
 
 ## Coordination point: `game_80037534.c`
 
