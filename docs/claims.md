@@ -545,6 +545,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-pipefailcarry1 r1: tools/mjs/run.py (pipeline_command only), tests/test_gate_portable.py (local test: lane tip (orchestrator)) | released |
 | decomp | m7-promo1hits1 r1: `docs/claims.md` (own row), `src/main/game_800485E4.c` (Map_probe_trigger_part only), `docs/hard/hard-m7-promo1hits1.md` (new); BASE `70cb4eb8f9`; local test: lane tip (orchestrator) | live |
 | decomp | m7-promo1hits1 r1: `docs/claims.md` (own row), `src/main/game_800485E4.c` (Map_probe_trigger_part only), `docs/hard/hard-m7-promo1hits1.md` (new); BASE `70cb4eb8f9`; local test: lane tip (orchestrator) | released |
+| decomp | m7-promo1hits1 r1 (resume, final-gate lint fixes): `docs/claims.md` (own row), `src/main/game_800485E4.c` (Map_probe_trigger_part only); BASE `70cb4eb8f9`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
