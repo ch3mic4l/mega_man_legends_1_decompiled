@@ -67,7 +67,7 @@ def fake_gate(tmp_path, monkeypatch, kind='tip'):
     def run(args, **kw):
         if args[:2] == ['git', 'merge-base']:
             return subprocess.CompletedProcess(args, 0)
-        assert '--home-only' in args
+        assert '--game-data' in args and '--home-only' not in args
         calls.append('home')
         return subprocess.CompletedProcess(args, 0, stdout='home-job\n')
 

@@ -156,13 +156,15 @@ def test_portable_when_is_always_refused(value):
 
 
 def test_dry_run_has_no_publication_or_staging(monkeypatch, capsys):
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])
+    monkeypatch.setattr(runner, 'game_scripts', lambda sha: pytest.fail('dry run staged scripts'))
     monkeypatch.setattr(runner, 'git', lambda *a: 'a' * 40)
     monkeypatch.setattr(portable, 'bundle', lambda *a: pytest.fail('dry run staged input'))
     monkeypatch.setattr(runner, 'publish', lambda *a: pytest.fail('dry run published input'))
     assert runner.main(['HEAD', '--dry-run', '--kind', 'pc-gte-unit', *OPTIONS, '--', *portable.GTE_COMMAND]) == 0
     assert 'source-only' in capsys.readouterr().out
     assert runner.main(['HEAD', '--dry-run', '--', 'make', 'pc-check']) == 0
-    assert 'NONPORTABLE' in capsys.readouterr().out
+    assert 'game-data=yes' in capsys.readouterr().out
 
 
 def test_suite_only_opts_proven_kind_into_portable(monkeypatch):

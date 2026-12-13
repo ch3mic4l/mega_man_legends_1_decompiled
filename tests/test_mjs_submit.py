@@ -346,6 +346,7 @@ def prep_host(source, target, tmp_path, monkeypatch):
     faked: `mjs run` returns one job per --key, as MJS does. Every other subprocess runs for real; a direct host-side
     `check_hygiene.py` call (one not made by git's pre-push hook) and every mjs call are recorded. Returns (submit, hygiene,
     mjs calls)."""
+    monkeypatch.setattr(mjs_run.game_data, "STORE", tmp_path / "cold")
     (source / 'requirements.txt').write_bytes((ROOT / 'requirements.txt').read_bytes())
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'localhost/mml-job:test')
@@ -535,6 +536,7 @@ def test_submit_pins_submodule_and_releases_lock_before_mjs(mirror, monkeypatch)
     monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda sha: ['--game-data'])
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
     real_run = subprocess.run
 
@@ -572,6 +574,7 @@ def snapshot_submit(mirror, monkeypatch, tmp_path, servbot_out):
     monkeypatch.setattr(mjs_run.verdicts, 'STORE', store)
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda sha: ['--game-data'])
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
     real_run = subprocess.run
     seen = {'servbot': [], 'mjs': None}
@@ -633,6 +636,7 @@ def test_without_the_option_no_servbot_and_no_snapshot_env(mirror, monkeypatch):
     monkeypatch.setattr(mjs_run, 'git', lambda *args, cwd=source: git(*args, cwd=cwd))
     monkeypatch.setattr(mjs_run, 'SHARE', target.parent)
     monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda sha: ['--game-data'])
     monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
     real_run = subprocess.run
     seen = []

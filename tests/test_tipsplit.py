@@ -23,6 +23,14 @@ def names(part):
     return [n for n, _c in part]
 
 
+def test_launch_cli_forwards_queue_wait_cap(monkeypatch):
+    seen = []
+    monkeypatch.setattr(tip.subprocess, "check_output", lambda *a, **kw: R)
+    monkeypatch.setattr(tip, "launch", lambda *a, **kw: seen.append(kw) or 0)
+    assert tip.main(["launch", R, "--steps", "check,pc-check", "--queue-wait-cap", "123"]) == 0
+    assert seen == [{"cap": 123}]
+
+
 @pytest.mark.parametrize("head,dirty,found,why", [("b" * 40, False, SNAP, "not the clean committed HEAD"),
                                                   (R, True, SNAP, "not the clean committed HEAD"),
                                                   (None, True, SNAP, "not the clean committed HEAD"),
@@ -157,7 +165,7 @@ def test_split_launch_passes_only_when_every_part_passed(tmp_path, monkeypatch, 
     out = capsys.readouterr().out
     assert rc == 0 and out.splitlines()[-1] == f"mjstest {R}: PASS (plan {rec['plan']})"
     assert [h for h, _k, _a in seen] == ["home", "code"] and host[1] == ["pc-test"]
-    assert "--code-only" in seen[1][2] and "--home-only" in seen[0][2] and rec["complete"] is True
+    assert "--code-only" in seen[1][2] and "--game-data" in seen[0][2] and rec["complete"] is True
     assert f"mjstest: {R} plan " in out and "mjstest: route: split" in out
 
 
