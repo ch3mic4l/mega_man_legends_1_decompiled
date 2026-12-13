@@ -256,7 +256,10 @@ def test_submission_adds_the_base_folder_as_an_input(tmp_path, monkeypatch):
     monkeypatch.setenv("MML_CODEPREP_DIR", str(tmp_path / "prep-base"))
     monkeypatch.setattr(runner, "git", lambda *a, **kw: a[-1].split("^")[0] if a[0] == "rev-parse" else "")
     monkeypatch.setattr(runner.codesnap, "resolve", lambda sha, root: (snap, "d" * 64, "split"))
-    monkeypatch.setattr(runner.subprocess, "check_output", lambda *a, **kw: (ROOT / "requirements.txt").read_bytes())
+    # `git show REV:FILE`: REV's portable_code.py (run.prepare_options reads which thin-bundle options it takes), else
+    # requirements.txt
+    monkeypatch.setattr(runner.subprocess, "check_output", lambda args, **kw: (ROOT / (
+        "tools/mjs/portable_code.py" if args[-1].endswith(":tools/mjs/portable_code.py") else "requirements.txt")).read_bytes())
     monkeypatch.setattr(runner, "publish_all", lambda items, ref, audit=True: 0)
     monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
     monkeypatch.setattr(runner, "record_submission", lambda *a: None)
@@ -591,7 +594,7 @@ def test_the_job_command_reaches_the_revisions_own_prepare_parser(tmp_path, monk
     assert (rev, folder, digest) == (R, str(snap), "d" * 64)
     assert command[:3] == [".venv/bin/python", "tools/mjs/portable_code.py", "prepare"]
     module, seen = _rev_prepare(tmp_path, body, "rev_portable_code_" + "_".join(o.strip("-").replace("-", "_") for o in drop))
-    assert module.main(command[3:]) == 0
+    assert module.main(command[2:]) == 0                       # from the `prepare` verb on, as REV's main() reads it
     (key, sha, refs, cmd, snapshot, snap_digest, snap_kind, out), kw = seen[0]
     assert (sha, refs, cmd, snapshot, snap_digest, snap_kind) == (R, ["c" * 40], ["bash", "-c", "ninja"], str(snap), "d" * 64,
                                                                   "split")
