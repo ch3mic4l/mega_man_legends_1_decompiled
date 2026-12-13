@@ -288,7 +288,7 @@ void Game_play_state(GameRec *rec) {
                 rec->sub += 1;
                 pl->fBD |= 0x40; /* PS1-layout: the byte at +0xBD */
             }
-        } else if (D_800C4C48 == 0 && Fade_timer[0] == 0 && (D_80098A58[0] & 0x0F000000) == 0 && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ >= 0 &&
+        } else if (D_800C4C48 == 0 && Fade_timer[0] == 0 && (D_80098A58[0] & 0x0F000000) == 0 && pl->life >= 0 &&
                    (s8)pl->fBD == 0 && pl->kind == 1) {
             if ((D_800C0C2A & 8) || D_800C0C24 == 0xFF) {
                 *(u32 *)rec = 4; /* PS1-layout: state 4, step 0 */
@@ -815,7 +815,7 @@ wait:
 void Game_over_alt_state(GameRec *game) {
     u8 *game_bytes = (u8 *)game; /* PS1-layout: the step byte +1 and the halfwords +6 and +8 (the timers) of the game record */
 
-    switch (*(s8 *)(game_bytes + 1)) { /* PS1-layout: signed step byte */
+    switch (game->sub) {
     case 0:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 4;
         Game_step_frame();
