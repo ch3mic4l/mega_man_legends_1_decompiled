@@ -505,8 +505,8 @@ No new type, field or name: the pass reuses shared views only.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `st0c StgRec +0x0A` | shared `StgRec.state` | field (u8, sb) | `Stg_near_mode1_wait`, `Stg_near_mode2_wait` and `Stg_wander_wait` set the state byte through the record (as st11 m7-subrec130); the +0x350 countdowns stay raw (lhu vs `s16 f350`). |
-| `st0c StgRec +0x35C`, tail +0x14 | shared `StgTail348.hit_flags` (u32, `include/ovl/stgrec.h`, unchanged) | field (u32, lw) | `Stg_actor_shadow_take_hit` reads the hit word three times (twice from the record, once from its `StgDamageTail` pointer) through the word member the shared tail view now has; the same member `Stg_hopper_*` in st10/st11 use. Bytes identical. |
+| `st0c StgRec +0x35C` | shared `StgTail348.hit_flags` (u32, `include/ovl/stgrec.h`, unchanged) | field (u32, lw) | `Stg_actor_shadow_take_hit` reads the hit word twice from the record (`((StgTail348 *)((u8 *)rec + 0x348))->hit_flags`) through the word member the shared tail view now has; the same member `Stg_hopper_*` in st10/st11 use. Bytes identical. |
 
-Kept raw and tagged: the base casts of the 0x348 tail to its shared views; the `D_80098844` descriptor byte +0x19; the
+Kept raw and tagged: the third hit-word read through `t + 0x14` in `Stg_actor_shadow_take_hit` (`t` is `StgDamageTail *`, size `0x24` < `sizeof(StgTail348)` `0x3C`, so casting `t` to `StgTail348 *` fails `extentlint [3d]`); the base casts of the 0x348 tail to its shared views; the `D_80098844` descriptor byte +0x19; the
 `func_80031F84` tail +0x1C extents; `Stg_near_mode2_walk`'s protected +0x1A reread and its tail +0xC `StgPos` copy; the
 `D_800B51C4` lines (19, untouched); the FAKEMATCH bodies.
