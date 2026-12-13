@@ -20,6 +20,12 @@ FUNC = re.compile(r'[A-Za-z_][A-Za-z0-9_]{0,63}')
 FORBIDDEN = {'disks', 'extract', 'asm', 'assets', 'expected', 'build'}
 DISC_SUFFIXES = {'.bin', '.cue', '.chd', '.iso', '.img', '.exe', '.ram'}
 PACKAGE = {'base.c', 'base.o', 'compile.sh', 'settings.toml', 'target.s', 'target.o'}
+# The search job's MJS timeout is the search time plus JOB_SLACK (tools/mjs/portable_permuter.py submit). Start-up (verify,
+# unpack, the base compile and score) and the stop and copy of the outputs must fit in it, or the timeout (exit 124) loses
+# every output (m7-permtune1: three 25-minute rows ran 1638 s). The search therefore ends at the earlier of its own --time
+# and STOP_RESERVE seconds before the job's timeout, counted from this worker's start.
+JOB_SLACK = 120
+STOP_RESERVE = 75
 
 
 def sha(data):
@@ -216,7 +222,14 @@ def group_rss(pgid):
     return total
 
 
-def search(root, spec, env):
+def search_deadline(started, searching, seconds):
+    """The monotonic time the search stops: `seconds` after it starts, but never later than STOP_RESERVE seconds before
+    the job's timeout (`seconds` + JOB_SLACK after the worker's start `started`)."""
+    return min(searching + seconds, started + seconds + JOB_SLACK - STOP_RESERVE)
+
+
+def search(root, spec, env, started=None):
+    started = time.monotonic() if started is None else started
     if fingerprint(root / 'bin/objdump', root / 'package/base.o', env) != spec['base_fingerprint']:
         raise ValueError('packaged base.o differs from preparation fingerprint')
     if spec.get('seed_sha256') is not None and sha((root / 'package/base.c').read_bytes()) != spec['seed_sha256']:
@@ -233,12 +246,12 @@ def search(root, spec, env):
     print('mjs-permute: base compiler output and score identical to preparation', flush=True)
     # The existing Linux guard supervises the entire recorded process group,
     # including when this worker is killed before its finally block can run.
+    deadline = search_deadline(started, time.monotonic(), spec['seconds'])
     guard = [sys.executable, str(root / 'tools/permute_guard.py'), str(os.getpid()),
-             str(spec['seconds'] + 5), '15', '--', *cmd, '-j', str(spec['cores']), '--stop-on-zero']
+             str(max(1, int(deadline - time.monotonic())) + 5), '15', '--', *cmd, '-j', str(spec['cores']), '--stop-on-zero']
     proc = subprocess.Popen(guard, cwd=root,
                             env=env, start_new_session=True)
     peak = 0
-    deadline = time.monotonic() + spec['seconds']
     try:
         while proc.poll() is None:
             peak = max(peak, group_rss(proc.pid))
@@ -267,6 +280,7 @@ def search(root, spec, env):
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    started = time.monotonic()
     try:
         if len(args) != 3 or args[2] != 'permuter' or Path(args[0]).name != args[0]:
             raise ValueError('expected own-folder bundle digest permuter')
@@ -313,7 +327,7 @@ def main(argv=None):
                                stderr=subprocess.DEVNULL, env=env, timeout=5)
             except OSError as error:
                 raise ValueError('MJS GAP: portable permuter needs executable pinned PS1 compiler (IA32 kernel support)') from error
-        peak = search(root, spec, env)
+        peak = search(root, spec, env, started)
         result = root / 'result'
         result.mkdir()
         for source in (root / 'package').rglob('*'):

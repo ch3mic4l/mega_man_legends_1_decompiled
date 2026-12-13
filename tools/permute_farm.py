@@ -1217,7 +1217,7 @@ def prepare_start(run, spec, root):
         if elf is not None:
             targets.append(Path(elf).relative_to(root).as_posix())
         subprocess.run(['ninja', f'-j{pm.build_jobs()}', *targets], cwd=root, check=True)
-    unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'])
+    unit, directory = pm.prepare(root, spec['func'], spec['unit'], spec['version'], type_passes=bool(spec.get('type_passes')))
     if seed is not None:
         (directory / 'base.c').write_bytes(seed)
         # Never fingerprint the importer's object after replacing its source.
@@ -1448,6 +1448,7 @@ def mjs_parse(argv):
     ap.add_argument('--out')
     ap.add_argument('--workdir')
     ap.add_argument('--seed', help='a prepared permuter start (self-contained base.c) used instead of the imported one; staged in the run folder, sha256-checked')
+    ap.add_argument('--type-passes', action='store_true', help='keep the permuter passes that rewrite declared callee/extern types (off by default: m7-permtune1)')
     ap.add_argument('--collect', nargs='+')
     ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
     # Compatibility with the sweep's old argv; these never select a farm host.
@@ -1505,6 +1506,8 @@ def main(argv=None, root=ROOT):
             mjs_suite.shared_run(run)
             request = dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds,sweep=bool(a.workdir),
                            portable=not a.non_portable,token=token,cores=a.cores,search_mem=a.search_mem,queue_wait=a.queue_wait)
+            if a.type_passes:
+                request['type_passes'] = True
             if seed is not None:
                 request['seed_sha256'] = stage_seed(run, seed)
             (run / 'request.json').write_text(json.dumps(request))
