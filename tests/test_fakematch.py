@@ -1441,9 +1441,10 @@ def test_ps1_split_is_an_allowed_class_and_an_excluded_form_points_to_it():
     for r3 in ("scalar-extern", "bound-overrun", "overlap", "narrow-param", "unprototyped-args"):
         probs = fakematch.marker_problems(f"/* FAKEMATCH({r3}): x (refused) */\nvoid f(void) {{}}\n")
         assert len(probs) == 1 and "excluded" in probs[0][1] and "ps1-split" not in probs[0][1]   # R3: still refused
-    # incompatible-call (R3) is open for main Map_trigger_lookup's one call alone (user 2026-12-04 MC-Q2): any other function is a finding
+    # incompatible-call (R3) is open for main Map_trigger_lookup's one call (user 2026-12-04 MC-Q2) and st02
+    # Stg_init_sequence_actor_cd's one call (user 2026-12-12 PROMO-F138-Q1 (a)) alone: any other function is a finding
     probs = fakematch.marker_problems("/* FAKEMATCH(incompatible-call): x (refused) */\nvoid f(void) {}\n")
-    assert len(probs) == 1 and "covers only Map_trigger_lookup, not f" in probs[0][1], probs
+    assert len(probs) == 1 and "covers only Map_trigger_lookup, Stg_init_sequence_actor_cd, not f" in probs[0][1], probs
 
 
 def test_incompatible_call_is_one_call_of_map_trigger_lookup():
@@ -1457,6 +1458,32 @@ def test_incompatible_call_is_one_call_of_map_trigger_lookup():
         assert len(probs) == 1 and f"covers 1 use of PS1_CALL_STALE_ARG in Map_trigger_lookup, the body has {got}" in probs[0][1], probs
     assert "incompatible-call" in fakematch.ALLOWED and "incompatible-call" not in fakematch.EXCLUDED
     assert fakematch.accepted_rules(["incompatible-call"]) == set()
+
+
+def test_incompatible_call_is_one_extra_arg_call_of_stg_init_sequence_actor_cd():
+    # PROMO-F138-Q1 (a) (user 2026-12-12): FAKEMATCH(incompatible-call) on st02 Stg_init_sequence_actor_cd, with exactly one
+    # PS1_CALL_EXTRA_ARG in its body; PS1_CALL_STALE_ARG does not count there, and the macro stays out of every other function
+    mark = "/* FAKEMATCH(incompatible-call, edited body): a2 = 0 added (PROMO-F138-Q1 2026-12-12) */\n"
+    call = ("    PS1_CALL_EXTRA_ARG(RegisterFn3, PS1_FN_ADDR(func_8002F9C4), (u8 *)h, NULL, 0, "
+            "PC_HOOK(stage_entry_register, h));\n")
+    stale = "    PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0));\n"
+    body = "void Stg_init_sequence_actor_cd(StgRec *h) {{\n{calls}    h->f08 += 1;\n}}\n"
+    assert fakematch.marker_problems(mark + body.format(calls=call)) == []
+    for calls, got in (("", 0), (call + call, 2), (stale, 0)):
+        probs = fakematch.marker_problems(mark + body.format(calls=calls))
+        assert len(probs) == 1 and (f"covers 1 use of PS1_CALL_EXTRA_ARG in Stg_init_sequence_actor_cd, the body has {got}"
+                                    in probs[0][1]), probs
+    # the class on Map_trigger_lookup still counts PS1_CALL_STALE_ARG alone
+    mlt = "s32 Map_trigger_lookup(u8 *rec) {{\n{calls}    return 1;\n}}\n"
+    probs = fakematch.marker_problems(mark + mlt.format(calls=call))
+    assert len(probs) == 1 and "covers 1 use of PS1_CALL_STALE_ARG in Map_trigger_lookup, the body has 0" in probs[0][1], probs
+    path = "src/ovl/st02/text.c"
+    assert fakematch.scoped_split_problems(texts={path: body.format(calls=call)}) == []
+    other = "void St02_init_flight_motion_object(StgRec *h) {{\n{calls}}}\n"
+    hits = fakematch.scoped_split_problems(texts={path: other.format(calls=call),
+                                                  "src/ovl/st03/text.c": body.format(calls=call)})
+    assert len(hits) == 2 and all("uses PS1_CALL_EXTRA_ARG, which the ruling allows only in" in h for h in hits), hits
+    assert "PS1_CALL_EXTRA_ARG" in set(fakematch.split_macros("include/"))
 
 
 def test_column_view_is_scoped_to_moji_build_window_prims():
