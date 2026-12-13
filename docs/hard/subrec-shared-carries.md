@@ -288,3 +288,16 @@ job log, section `=== TABLE`). A function appears once per offset it reads.
 A new member must add none on balance: m7-subrechdr1 wrote the split pads in decimal (`u8 padC[8]`) and named masks and record
 offsets by field name in the comments. The next shared-header pass hits the same wall; raising the cap for headers (or a per-path
 exception) is a tooling question for the orchestrator.
+
+## m7-wordview1 r1 (WORDVIEW-Q1 (a) trial, farmhits, 2026-12-13): BLOCKED before the header edit
+
+The trial was to give the 16.16 position words `f1C`/`f20`/`f24` of `STG_REC_010_TO_027` (`include/ovl/stgrec.h`) halfword members by
+an anonymous union that keeps the word names. The PS1 compiler (`bin/gcc-2.7.2-psx/cc1`, every unit) has no anonymous
+struct/union: an MJS probe at `c2f0d23fab` (`261213-073751-b3de21`) gets "unnamed struct/union that defines no instances" and
+"structure has no member named `f1C_hi`" (`f1C` as well) from that form. Every `union {` in `include/` is named. The same probe compiled
+a separate prefix-padded view struct (`u16 f1C_lo, f1C_hi, f20_lo, f20_hi, f24_lo, f24_hi` at 0x1C) read through a cast. Its body is
+identical to the raw `*(u16 *)((u8 *)r + 0x1E/0x22/0x26)` reads (three `lhu` at 30/34/38). A named union (`f1C.w`, `f1C.h.hi`) would rename
+every word use (`git grep -w` for f1C/f20/f24 in `src/` and `include/`: 1315/1757/1741 lines; not all of them are StgRec). That is outside
+this brief. No source or header was changed. The sites stay raw and tagged until the user picks another form (report
+`m7-wordview1-r1-report.md`, QUESTION). Note for any header pass: `stgrec.h` is at the hygiene hex-literal cap (above), so new asserts
+must write their offsets in decimal.
