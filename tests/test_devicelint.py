@@ -43,6 +43,19 @@ def test_f1_and_f2_need_their_own_marker(cls, body, wrong):
     assert rules(plain, old=marked) == [cls]
 
 
+def test_self_assign_marker_accepts_d2_in_its_family_only():
+    # RULES-Q1 (a) (user 2026-12-13): FAKEMATCH(self-assign) accepts the D2 self-assignment in Stg_launch_from_third_point
+    # alone; the same marker over another function is a D17 scope finding and the D2 stays.
+    mark = "/* FAKEMATCH(self-assign): the rotation copied onto itself keeps the record in s0 (RULES-Q1 (a), user 2026-12-13) */\n"
+    body = "    a->f00 = 1;\n    a->rot = a->rot;"
+    family = fn(body, "void Stg_launch_from_third_point(StgRec *a)")
+    other = fn(body, "void Stg_launch_from_second_point(StgRec *a)")
+    assert rules(family) == ["D2"]
+    assert rules(mark + family) == []
+    assert rules(mark + other) == ["D17", "D2"]
+    assert rules(fn("    a->f00 = 1;\n    a->f00++;\n    a->f00--;", "void Stg_launch_from_third_point(StgRec *a)")) == ["D2"]
+
+
 # --- D1 empty separators ----------------------------------------------------------------------------------
 
 def test_d1_empty_do_while_zero():

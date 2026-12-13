@@ -1499,6 +1499,20 @@ def test_column_view_is_scoped_to_moji_build_window_prims():
     assert fakematch.accepted_rules(["column-view"]) == set()
 
 
+def test_self_assign_is_scoped_to_stg_launch_from_third_point():
+    # RULES-Q1 (a) (user 2026-12-13): the rotation copied onto itself after the last call, the four overlay copies only
+    mark = ("/* FAKEMATCH(self-assign): the rotation copied onto itself after the last call keeps the record in s0 (RULES-Q1 (a), "
+            "user 2026-12-13) */\n")
+    body = "void Stg_launch_from_third_point(StgRec *rec) {\n    ((StgMove *)rec)->rot = ((StgMove *)rec)->rot;\n}\n"
+    assert fakematch.marker_problems(mark + body) == []
+    assert fakematch.marked(mark + body) == {"Stg_launch_from_third_point": ["self-assign"]}
+    for other in ("Stg_launch_from_second_point", "func_80108794"):
+        probs = fakematch.marker_problems(mark + body.replace("Stg_launch_from_third_point", other))
+        assert len(probs) == 1 and f"covers only Stg_launch_from_third_point, not {other}" in probs[0][1], probs
+    assert "self-assign" in fakematch.ALLOWED and "self-assign" not in fakematch.EXCLUDED
+    assert fakematch.accepted_rules(["self-assign"]) == {"D2"}
+
+
 def test_mapcoll_split_macros_are_scoped():
     # MC-Q1/MC-Q2 (user 2026-12-04): PS1_COPY_OVERLAP in the five map probes, PS1_CALL_STALE_ARG in Map_trigger_lookup alone;
     # F069-Q1 (a) (user 2026-12-07): PS1_COPY_OVERLAP also in Map_ground_height (a sixth probe), not in other functions of the file

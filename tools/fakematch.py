@@ -139,12 +139,18 @@ ALLOWED = {
     # alone (SCOPED): gradient columns 1 and 2 through D_80097F79 / D_80097F7A declared u8 [][4] inside Moji_window_gradients.
     "column-view": ("row views (`u8 [][4]` externs) that start inside one table at the original's own relocation targets, read "
                     "for that table's columns (user ruling 2026-12-08, F091-Q1 (b); main Moji_build_window_prims only)", set()),
+    # User 2026-12-13 RULES-Q1 (a): the Stg_launch_from_third_point family (F176 st0a, F188 st0c, F196 st10, F198 st11) copies the
+    # rotation onto itself after its last call; the copy emits no code and only keeps the record in s0 for the tail. SCOPED holds
+    # the class to that one name (the four overlays' copies); a self-assignment anywhere else stays refused ([M32], devicelint D2).
+    "self-assign": ("the rotation copied onto itself after the last call, which keeps the record in s0 (user ruling 2026-12-13, "
+                    "RULES-Q1 (a); the four Stg_launch_from_third_point copies only)", {"D2"}),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
 SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers the debug formatter alone
           # user ruling 2026-12-04 MC-Q2 and 2026-12-12 PROMO-F138-Q1 (a): one call site each
           "incompatible-call": {"Map_trigger_lookup", "Stg_init_sequence_actor_cd"},
-          "column-view": {"Moji_build_window_prims"}}  # user ruling 2026-12-08 F091-Q1 (b): this one function
+          "column-view": {"Moji_build_window_prims"},  # user ruling 2026-12-08 F091-Q1 (b): this one function
+          "self-assign": {"Stg_launch_from_third_point"}}  # user ruling 2026-12-13 RULES-Q1 (a): st0a, st0c, st10, st11
 # A class a ruling grants for a set number of uses of one macro: {class: {function: (macro, uses)}}; the marked body must hold exactly
 # that many.
 ONE_CALL = {"incompatible-call": {"Map_trigger_lookup": ("PS1_CALL_STALE_ARG", 1),          # MC-Q2: one call
