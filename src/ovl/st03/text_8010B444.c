@@ -416,13 +416,13 @@ void Stg_actor_slot_run(ObjHdr *h) {
     StgMove *m = (StgMove *)rec;
     s32 fix_w;
 
-    *(Bytes8 *)((u8 *)rec + 0x2C) /* PS1-layout */ = *(Bytes8 *)((u8 *)rec + 0x14) /* PS1-layout */;
+    m->pos2 = m->pos;
     m->fix2.x = m->fix.x;
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     fix_w = m->fix.w;
     m->fix2.w = fix_w;
-    *(Bytes8 *)((u8 *)rec + 0x5C) /* PS1-layout */ = *(Bytes8 *)((u8 *)rec + 0x54) /* PS1-layout */;
+    m->rot2 = m->rot;
     PS1_FN(StgFnV1, St03_actor_slot_handlers[rec->f03])(rec, fix_w);
     if (rec->f00 & 2) {
         func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
