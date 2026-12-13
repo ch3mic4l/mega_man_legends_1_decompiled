@@ -545,7 +545,8 @@ def winning_base(staged, digest, rec, content):
     except (OSError, ValueError) as error:
         print(f'mjs-submit: canonical base not pinned: {error}', file=sys.stderr)
         return staged, digest, content
-    if won is None or won.resolve() == own.resolve():
+    if won is None or won.name == own.name:
+        # nothing pinned, or the pinned base has this very content (its name is its content, MJS F73): own stage and folder
         return staged, digest, content
     try:
         moved, moved_digest = portable_code.rebase_stage(staged, won, rec["base_commit"])

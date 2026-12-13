@@ -685,3 +685,23 @@ def test_overlapping_first_preparations_submit_the_same_winning_base(repo, tmp_p
     # a second finish of B (the gate rerun) reuses that stage: same name, same bytes
     code_b2, child_b2 = _finish(monkeypatch, keys["b"], c["l2"], "/x/" + SPLIT)
     assert code_b2 == 0 and _inputs(child_b2) == inputs_b
+    # a later preparation named the pinned folder (--base-from) holds a copy of the same content: its own stage and folder go
+    key_c = portable_code.prep_key(c["l2"], [c["o1"]], ["ninja"], SPLIT, "d" * 64, "img", c["i2"], won)
+    out_c = portable_code.out_dir(key_c)
+    out_c.mkdir(parents=True)
+    rec_c = portable_code.prepare(key_c, c["l2"], [c["o1"]], ["ninja"], "/x/" + SPLIT, "d" * 64, "split", out_c, root=r,
+                                  base=c["i2"], base_from=won)
+    assert rec_c["base"] == won.name
+    submits = []
+
+    def run(args, **kw):
+        if args[:2] == ["mjs", "wait"]:
+            return subprocess.CompletedProcess(args, 0)
+        submits.append(list(args))
+        return subprocess.CompletedProcess(args, 0, stdout="261213-000000-cccccc\n", stderr="")
+    monkeypatch.setattr(runner.subprocess, "run", run)
+    pending = dict(sha=c["l2"], opts=["-d", "-c", "4", "-m", "8G", "-t", "1h", "--key", "k-c"], command=["ninja"],
+                   refs=[c["o1"]], folder="/x/" + SPLIT, kind="split", key=key_c, job="261213-000000-cccccc")
+    assert runner.code_portable_finish(pending) == 0
+    child_c, = submits
+    assert _inputs(child_c)[:2] == [out_c / rec_c["staged"], out_c / won.name]
