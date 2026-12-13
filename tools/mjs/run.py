@@ -491,20 +491,15 @@ def code_portable_finish(pending):
         with runprune.lock(portable_code.prep_base()):
             staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
             os.utime(staged.parent, None)
+            # the base and submodule folders (content-named, MJS sends each to the farm once) are named in the staged
+            # manifest, not in the argv
+            content = portable_code.extra_inputs(staged, rec)
+            if rec.get("base") and rec.get("base_commit"):
+                staged, stage_digest, content = winning_base(staged, stage_digest, rec, content)
     except portable_code.PrepGap as gap:
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
     entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
-    if rec.get("base") and rec.get("base_commit"):
-        # m7-thinbundle1fix1: pin this base as its commit's canonical one if none is (the first publication wins); this job
-        # still uses its own (its manifest names it), later preparations get the pinned one
-        try:
-            portable_code.publish_base(rec["base_commit"], staged.parent / rec["base"])
-        except (OSError, ValueError) as error:
-            print(f'mjs-submit: canonical base not pinned: {error}', file=sys.stderr)
-    # the base and submodule folders (content-named, MJS sends each to the farm once) are named in the staged manifest, not
-    # in the argv
-    content = portable_code.extra_inputs(staged, rec)
     # The prep clone cannot see .team. Publish only REV's reviews alongside the completed prep, never inside its bundle.
     extra = []
     try:
@@ -535,6 +530,32 @@ def code_portable_finish(pending):
             except Exception as exc:
                 print(f'mjs-submit: housekeeping skipped: {exc}', file=sys.stderr)
     return code
+
+
+def winning_base(staged, digest, rec, content):
+    """(stage, DIGEST, content inputs) the child submits (m7-thinbundle1fix2, review finding 1). Pin this preparation's base as
+    its commit's canonical one if none is (publish_base: the first publication wins, race-safe across processes and hosts by a
+    hard link on the shared folder). When another finisher's base won (two preparations of different keys were submitted
+    before the commit had a canonical base, so both bundled one), submit a new content-named stage whose manifest names the
+    WINNING folder (portable_code.rebase_stage), never this preparation's own base: one base per commit reaches the farm. Any
+    failure keeps this preparation's own stage and base (still a valid job), with one line on stderr."""
+    own = staged.parent / rec["base"]
+    try:
+        won = portable_code.publish_base(rec["base_commit"], own)
+    except (OSError, ValueError) as error:
+        print(f'mjs-submit: canonical base not pinned: {error}', file=sys.stderr)
+        return staged, digest, content
+    if won is None or won.resolve() == own.resolve():
+        return staged, digest, content
+    try:
+        moved, moved_digest = portable_code.rebase_stage(staged, won, rec["base_commit"])
+    except (OSError, ValueError) as error:
+        print(f'mjs-submit: canonical base {won.name} not used, own base {own.name} sent: {error}', file=sys.stderr)
+        return staged, digest, content
+    print(f'mjs-submit: canonical base {won} (pinned by another preparation) replaces own base {own.name}: stage '
+          f'{moved.name}', file=sys.stderr)
+    rec["base_size"] = portable_code.total_size(won)
+    return moved, moved_digest, [won if f == own else f for f in content]
 
 
 def timed_submit(args, is_detached):

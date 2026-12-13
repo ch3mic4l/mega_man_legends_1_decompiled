@@ -821,6 +821,52 @@ def extra_inputs(staged, rec):
     return [Path(staged).parent / rec[k] for k in ("base", "subs") if rec.get(k)]
 
 
+def rebase_stage(staged, won, commit):
+    """(stage folder, DIGEST) of STAGED with its manifest naming WON, the canonical base folder of base COMMIT that
+    publish_base() returned (m7-thinbundle1fix2, review finding 1). Two preparations submitted before COMMIT had a canonical
+    base each bundle it themselves (other bytes on another host); the later finisher must not send its own base too. Its thin
+    repo.bundle needs only COMMIT's objects, which every base bundle of COMMIT holds, so only manifest.json changes: a NEW
+    content-named folder beside STAGED (the other files hard-linked, copied if links fail; SHA256SUMS reuses their listed
+    hashes, which collect() checked through the folder's name). STAGED itself is never changed (MJS F73); a complete folder
+    of the new name is reused as is. STAGED when its manifest already names WON."""
+    staged, won = Path(staged), Path(won)
+    m = BASE.fullmatch(won.name)
+    manifest = json.loads((staged / "manifest.json").read_text())
+    based = manifest.get("base")
+    if not m or not isinstance(based, dict) or based.get("commit") != commit or not base_meta(won, commit):
+        raise ValueError(f"portable code: {won} is not a base of {commit} that {staged.name}'s manifest can name")
+    if based.get("folder") == won.name:
+        return staged, STAGE.fullmatch(staged.name)[1]
+    manifest["base"] = {"folder": won.name, "commit": commit, "bundle_sha256": m[1]}
+    mbytes = (json.dumps(manifest, sort_keys=True, indent=1) + "\n").encode()
+    listed = {n: h for h, _, n in (ln.partition("  ") for ln in (staged / "SHA256SUMS").read_text().splitlines())}
+    if "manifest.json" not in listed or "SHA256SUMS" in listed:
+        raise ValueError(f"portable code: {staged.name}/SHA256SUMS does not list the stage's files")
+    listed["manifest.json"] = sha256(mbytes)
+    sums = "".join(f"{listed[n]}  {n}\n" for n in sorted(listed)).encode()
+    digest = sha256(sums)
+    dest = staged.parent / ("code-" + digest)
+    if complete_stage(dest) and (dest / "manifest.json").read_bytes() == mbytes:
+        return dest, digest
+    tmp = Path(tempfile.mkdtemp(prefix=".code-", dir=staged.parent))
+    try:
+        for name in listed:
+            if name == "manifest.json":
+                continue
+            try:
+                os.link(staged / name, tmp / name)
+            except OSError:
+                shutil.copy2(staged / name, tmp / name)
+        (tmp / "manifest.json").write_bytes(mbytes)
+        (tmp / "SHA256SUMS").write_bytes(sums)
+        if not dest.exists():  # an existing folder of that name holds these very bytes: keep it as it is
+            os.chmod(tmp, 0o755)
+            tmp.rename(dest)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return dest, digest
+
+
 def total_size(*folders):
     return sum(p.stat().st_size for f in folders for p in Path(f).rglob("*") if p.is_file())
 
