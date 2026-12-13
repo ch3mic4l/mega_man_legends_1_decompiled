@@ -267,21 +267,21 @@ void Stg_set_mode_1(StgFx *fx) {
     fx->f08 = 1;
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_player_in_box.c). The best hand form of this C is 15 differing lines (104 B, permuter score 395; a
- * permuter run of 4 x 10-25 min reached 120 only with a form that is not an honest one: docs/hard/hard-m7-sweep71.md), register choices only.
- *
- * Whether the player (D_800B51C4, D_800B51C8: x and z, 512 units to the cell) is inside the box the four bytes of the blob describe, in cells: the player's cell minus the signed low corner
- * (b[0] for x, b[1] for z), taken as 16 bits, is below the extent (b[2] for x, b[3] for z). The z test runs only when the x test passes; returns 1 for inside, else 0; arg0 is not used. */
-#ifdef NON_MATCHING
+/* Whether the player (D_800B51C4, D_800B51C8: x and z, 512 units to the cell) is inside the box the four bytes of the blob describe, in cells: the player's cell minus the signed low corner
+ * (b[0] for x, b[1] for z), taken as 16 bits, is below the extent (b[2] for x, b[3] for z). The z test runs only when the x test passes; returns 1 for inside, else 0; rec is not used. */
+/* FAKEMATCH(narrow-latch, edited body): cell_x and cell_z are register-only s8 copies of a signed halfword >> 9, range -64..63 (P-Q1, 2026-11-29): the asm folds them into `sll 16; sra 25` and never loads or stores a byte for them. Functest st1a_Stg_player_in_box retained (cells -64, 0, 63 against corners -128, 0, 127). */
 s32 Stg_player_in_box(StgRec *rec, StgBlob4 *rect) {
-    if ((u16)((D_800B51C4[0] >> 9) - (s8)rect->b[0]) < rect->b[2]) {
-        return (u16)((D_800B51C8[0] >> 9) - (s8)rect->b[1]) < rect->b[3];
+    s8 cell_x = D_800B51C4[0] >> 9;
+
+    if ((u16)(cell_x - (s8)rect->b[0]) < rect->b[2]) {
+        s8 cell_z = D_800B51C8[0] >> 9; /* s8 as cell_x: an s32 local moves the shift pair (7 lines differ) */
+
+        if ((u16)(cell_z - (s8)rect->b[1]) < rect->b[3]) {
+            return 1;
+        }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", Stg_player_in_box);
-#endif
 
 /* Repeats the positional screen effect while the south terminal opens the shutter.
  * Returns 1 when the effect is idle and at least 0x5A ticks have elapsed. */
