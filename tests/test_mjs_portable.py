@@ -251,7 +251,9 @@ exec /bin/sleep 10
     monkeypatch.setattr(runner, 'git', lambda *a: 'a' * 40)
     monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a: (tmp_path, 'b' * 64, 'split'))
     pc = runner.portable_code
-    monkeypatch.setattr(pc, 'prep_key', lambda *a: 'prep-key')
+    # prepprune1 (runprune.reserve/lock): a well-formed prep key and a private prep root, never /mjs/runs/mml-codeprep.
+    monkeypatch.setattr(pc, 'prep_key', lambda *a: 'mml-codeprep-' + 'a' * 12 + '-' + 'b' * 20)
+    monkeypatch.setattr(pc, 'prep_base', lambda: tmp_path / 'codeprep')
     monkeypatch.setattr(runner, 'image_tag', lambda: 'fake')
     monkeypatch.setattr(pc, 'collect', lambda *a: (tmp_path, 'digest', tmp_path, dict(staged_size=1, tools_size=1)))
     monkeypatch.setattr(pc, 'job_argv', lambda *a: ['true'])
