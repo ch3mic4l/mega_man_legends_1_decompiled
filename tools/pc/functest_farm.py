@@ -1579,6 +1579,30 @@ def mjs_worker(payload):
     return code
 
 
+# A portable batch's PASS summary as functest_par.run prints it: `pc-functest: PASS (N checks, M function(s))`, optionally with
+# `; rerun alone after a timeout: NAME PASS S s, ...` before the closing parenthesis (a function that hit its cap and passed alone;
+# m7-ftrerun1: MJS 261213-063652-1981e2 was refused for the suffix).
+BATCH_PASS_RE = re.compile(r'pc-functest: PASS \((\d+) checks, (\d+) function\(s\)(?:; rerun alone after a timeout: (.+))?\)')
+BATCH_RERUN_RE = re.compile(r'(\w+) (PASS|FAIL) \d+ s')
+
+
+def batch_pass_checks(summary, names):
+    """The check count of a batch's PASS summary, or None when it is not a valid PASS for exactly `names`: the function count must
+    equal the batch's, at least one check, and every rerun it names must be one of the batch's functions and say PASS."""
+    match = BATCH_PASS_RE.fullmatch(summary or '')
+    if not match or int(match[1]) < 1 or int(match[2]) != len(names):
+        return None
+    if match[3] is not None:
+        reruns = match[3].split(', ')
+        for rerun in reruns:
+            part = BATCH_RERUN_RE.fullmatch(rerun)
+            if not part or part[2] != 'PASS' or part[1] not in names:
+                return None
+        if len({r.split(' ', 1)[0] for r in reruns}) != len(reruns):
+            return None
+    return int(match[1])
+
+
 def mjs_parse(argv):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--san', action='store_true')
@@ -1757,8 +1781,7 @@ def main(argv=None):
                     raise ValueError('batch failed or no unique strict verdict: ' + job['id'])
                 record = json.loads(records[0])
                 expected = json.loads(base64.urlsafe_b64decode(job['item']))['names']
-                match = re.fullmatch(r'pc-functest: PASS \((\d+) checks, (\d+) function\(s\)\)', record['summary'] or '')
-                if record['code'] != 0 or record['names'] != expected or not match or int(match[1]) < 1 or int(match[2]) != len(expected):
+                if record['code'] != 0 or record['names'] != expected or batch_pass_checks(record['summary'], expected) is None:
                     raise ValueError('invalid batch verdict: ' + job['id'])
                 summaries.append(record)
             if not retry:
@@ -1767,7 +1790,7 @@ def main(argv=None):
         got = [n for r in summaries for n in r['names']]
         if sorted(got) != sorted(names):
             raise ValueError('missing or duplicate batch coverage')
-        checks = sum(int(re.search(r'PASS \((\d+) checks', r['summary'])[1]) for r in summaries)
+        checks = sum(batch_pass_checks(r['summary'], r['names']) for r in summaries)
         print(f"pc-functest MJS{' QUICK' if quick else ''}: PASS ({checks} checks, {len(names)} function(s); groups {','.join(groups)}; rev {rev})")
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as error:
