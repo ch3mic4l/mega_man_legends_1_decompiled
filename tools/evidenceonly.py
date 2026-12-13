@@ -35,6 +35,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools/mjs'))
+import codesnap  # noqa: E402  (tools/mjs/codesnap.py: the code-only snapshot lookup run.py's guard uses)
+import farmfirst  # noqa: E402  (tools/mjs/farmfirst.py: the farm-first table run.py applies)
+
 FINDING_RE = re.compile(r'^\s*(?:#+\s*)?(\d+)\.\s+\**\s*\[(P[0-9])\]\**\s*class=(\w+)\**\s*(.*)$')
 END_RE = re.compile(r'^\s*(?:VERDICT:|REVIEW:\s*DONE)')
 VERDICT_RE = re.compile(r'^VERDICT:\s*(APPROVE|CHANGES REQUESTED)\s*$')
@@ -254,19 +258,38 @@ def mjs_state(job_id):
     return classify(mjs_status(job_id))
 
 
+def route(cmd, sha):
+    """(run.py route options, the reason) for an evidence check (m7-mjsfarmfirst1fix1; docs/mjs.md "Farm-first check"): a
+    command with a disc need (a tools/mjs/farmfirst.py row) goes home; a disc-free one goes --code-portable when a code-only
+    snapshot resolves for SHA, else home because none resolves (run.py's guard keeps it home itself). Never --home-reason:
+    that override is for a real disc need the table misses, never a caller's own scheme."""
+    rows = farmfirst.classify(['bash', '-ec', cmd], ROOT)[0]
+    if rows:
+        return ['--home-only'], 'home: ' + '; '.join(f'{name} ({why})' for name, why in rows)
+    try:
+        found = codesnap.resolve(sha, ROOT)
+    except Exception as error:  # fail safe, as run.py's guard does: a lookup it cannot finish keeps the check home
+        return ['--home-only'], f'home: the code-only snapshot lookup failed ({type(error).__name__}: {error})'
+    if found is None:
+        return ['--home-only'], f'home: no code-only snapshot for {sha[:12]}'
+    return ['--code-portable'], f'code-portable: no disc need, {found[2]} snapshot {Path(found[0]).name}'
+
+
 def submit(job, stem, dry_run):
     name, sha, cmd, cpus, mem, tlim = job
     slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
     key = f'mml-evonly-{stem}-{slug}-{sha[:10]}'
-    argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), sha, '-d', '--game-data', '-c', str(cpus), '-m', mem,
+    options, why = route(cmd, sha)
+    argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), sha, *options, '-d', '-c', str(cpus), '-m', mem,
             '-t', tlim, '-n', f'mml-evonly-{stem}-{slug}', '--key', key, '--', 'bash', '-ec', 'set -o pipefail; ' + cmd]
     if dry_run:
-        return 'dry-run', ' '.join(argv[1:])
+        return 'dry-run', ' '.join(argv[1:]) + f' (route {why})'
     result = SUBMIT(argv, cwd=ROOT, capture_output=True, text=True)
-    ids = JOB_RE.findall(result.stdout + result.stderr)
+    # the job is the last ID on stdout (the code-portable route reports its preparation job too); stderr only as a fallback
+    ids = JOB_RE.findall(result.stdout) or JOB_RE.findall(result.stderr)
     if result.returncode != 0 or not ids:
         return 'submit failed', (result.stderr or result.stdout).strip().splitlines()[-1:] or ['no output']
-    return ids[-1], key
+    return ids[-1], f'{key}; route {why}'
 
 
 def record(report, lines):
@@ -358,7 +381,7 @@ def main(argv=None):
             shown = {'gap': 'MJS GAP: ended without a check result, see `mjs status` (lost, cancelled, start failure, '
                             'timeout or OOM); not a red check', 'unknown': 'MJS GAP: no state'}.get(state, state)
             lines.append(f"- finding {f['n']} [{f['sev']}] class={f['cls']}: `{job[2]}` at `{job[1][:10]}`: "
-                         f"MJS ID {job_id} ({shown})" + (f'; {detail}' if args.dry_run else ''))
+                         f"MJS ID {job_id} ({shown})" + (f'; {detail}' if isinstance(detail, str) else ''))
     print('\n'.join(lines))
     if args.record and not args.dry_run:
         record(args.record, lines)

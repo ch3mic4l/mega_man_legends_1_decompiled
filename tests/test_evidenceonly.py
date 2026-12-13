@@ -1,6 +1,7 @@
 """tools/evidenceonly.py: evidence-only dispositions (SESSLOG-Q2). Synthetic reviews; no MJS submission."""
 import importlib.util
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -452,3 +453,60 @@ def test_only_one_sentence_dot_dropped(body, token, tmp_path, monkeypatch, capsy
     calls = _fed(monkeypatch, STATUS_CASES['green'][0])
     assert ev.main([str(_review(tmp_path, body)), '--submit', 'HEAD']) == 7 and calls == []
     assert 'UNRESOLVED' in capsys.readouterr().out
+
+
+# m7-mjsfarmfirst1fix1 (review m7-mjsfarmfirst1 r1 #1): a disc-free evidence check leaves home when a code-only snapshot
+# resolves; a check with a disc need (a tools/mjs/farmfirst.py row) keeps its home route; no snapshot -> home with the
+# stated reason. evidenceonly never synthesizes --home-reason (that override is for a real disc need the table misses).
+SNAP = (Path('/mjs/runs/mml-codesnap/split-' + 'c' * 64), 'd' * 64, 'split')
+
+
+def _submit_one(monkeypatch, name, found):
+    calls = []
+
+    def fake_run(argv, **kwargs):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 0, '261212-130000-abcdef\n', 'mjs-submit: prep 261212-120000-000aaa\n')
+
+    def fake_resolve(rev, root=None):
+        if isinstance(found, Exception):
+            raise found
+        return found
+
+    monkeypatch.setattr(ev, 'SUBMIT', fake_run)
+    monkeypatch.setattr(ev.codesnap, 'resolve', fake_resolve)
+    row = next(c for c in ev.CHECKS if c[0] == name)
+    job = (name, 'a' * 40, row[3], row[4], row[5], row[6])
+    result = ev.submit(job, 'demo-r1-review', False)
+    assert len(calls) == 1
+    return calls[0], result
+
+
+def test_pc_check_with_snapshot_goes_code_portable(monkeypatch):
+    argv, (job_id, detail) = _submit_one(monkeypatch, 'make pc-check', SNAP)
+    assert '--code-portable' in argv and '--home-only' not in argv and '--home-reason' not in argv
+    # same resources, key and command as the home route had
+    assert argv[argv.index('-c') + 1] == '8' and argv[argv.index('-m') + 1] == '12G' and argv[argv.index('-t') + 1] == '1h'
+    assert argv[argv.index('--key') + 1] == 'mml-evonly-demo-r1-review-make-pc-check-' + 'a' * 10
+    assert '-d' in argv and argv[-3:] == ['bash', '-ec', 'set -o pipefail; make pc-check']
+    assert job_id == '261212-130000-abcdef'  # the child job on stdout, never the preparation job on stderr
+    assert 'code-portable' in detail
+
+
+def test_disc_check_keeps_home_route(monkeypatch):
+    argv, (job_id, detail) = _submit_one(monkeypatch, 'make check', SNAP)
+    assert '--home-only' in argv and '--code-portable' not in argv and '--home-reason' not in argv
+    assert 'home' in detail and 'make check' in detail
+
+
+@pytest.mark.parametrize('found', [None, OSError('snapshot store unreadable')])
+def test_no_snapshot_goes_home_with_stated_reason(monkeypatch, found):
+    argv, (job_id, detail) = _submit_one(monkeypatch, 'make pc-check', found)
+    assert '--home-only' in argv and '--code-portable' not in argv and '--home-reason' not in argv
+    assert 'no code-only snapshot' in detail if found is None else 'lookup failed' in detail
+
+
+def test_no_synthesized_home_reason():
+    assert not hasattr(ev, 'EVIDENCE_HOME_REASON')
+    # an argument literal ('--home-reason' or "--home-reason"), not prose: the route docstring says why it is never passed
+    assert not re.search(r'''['"]--home-reason['"]''', Path(ROOT / 'tools/evidenceonly.py').read_text())

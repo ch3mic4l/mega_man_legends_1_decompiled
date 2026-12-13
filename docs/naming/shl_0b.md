@@ -16,3 +16,28 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `shl_0b D_800D8F7C` | `Shl0b_collision_bounds` | data | `Shl_initialize_timed_effect` puts this 12-byte object at record +0x78. `Map_wall_probe_actor` passes that field to the wall probe as six signed halfword bounds. |
+
+### m7-subrec170 r1: `text.c` first pass (one store typed; kept-raw list)
+
+No new type, no new field and no renames. `PS1-layout` lines in `text.c`: 14 at BASE `5b51510fe2`, 13 at the tip.
+
+Typed (existing file-local type, same offset, width and signedness):
+
+- `Shl_initialize_timed_effect`: the `u32` clear at +0xC8 (`sw`) now goes through `ShlFxRec.fC8` (`u32`), the member
+  `Shl_update_effect_contact` already clears each contact update (d0fd2c1508).
+
+Kept raw and tagged (13 lines):
+
+- The `ShlFxTail` comment (a type comment, not an access).
+- `Shl_initialize_timed_effect`: the `MATRIX` view at +0x8C (one function; handed to `RotMatrixYXZ`, `ScaleMatrix` and
+  `ApplyMatrix`: an owner extent); the player's signed byte +0x54C (`PL_WORK` has no named field there and the shared
+  header is not this task's to edit).
+- `Shl_initialize_timed_effect` and `Shl_update_airborne_effect`: the three `u16` reads at +0x1E / +0x22 / +0x26 (`lhu`;
+  the upper halves of the `s32` words f1C / f20 / f24). No existing field has that width. A file-local halves view was
+  tried and builds byte-identical, but both readers load from a saved register (`$s2`, `$s0`), not from a parameter
+  register, so `tools/subreclint.py` would count neither as a proven reader ([M33]: the field would be `unproven`);
+  the view was not committed.
+- `Shl_update_airborne_effect`: the owner extents `(u8 *)effect + 0x14` (to `Map_cell_tile`) and `+ 0x44` (to
+  `Contact_reflect_speed`); the `B8` copy from +0x14 (a byte-typed 8-byte block over f14 / f16 / f18 and the pad: a
+  typed source would change the access type).
+- `Shl_update_effect_contact`: the owner extent `(u8 *)rec + 0xC4` passed to `func_800341BC`.

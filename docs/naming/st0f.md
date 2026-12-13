@@ -211,3 +211,16 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `include/ovl/stgrec.h` (StgSubTail member) | `StgSubTail.centre_z` | field | The halfword at +0x10 of the 0x348 tail (StgRec f354.z), padding in `StgSubTail` until now. Every overlay's `Stg_wander_walk` (18) reads it with `lh` and clamps pos.z to it plus or minus `f16`, as it clamps pos.x to f354.x plus or minus f35C: the z of the wander centre (m7-subrechdr1). |
+
+## m7-subrec161 r1: existing byte fields
+
+Reuse the shared `StgRec` fields without adding a record view or renaming any member:
+`Stg_step_city_hall_entry_transition` stores the spawned actor's `u8 f03` (+0x03),
+and `Stg_near_mode1_wait`, `Stg_near_mode2_wait` and `Stg_wander_wait` store
+`u8 state` (+0x0A). Baseline object evidence is MJS `261211-010840-18919e`:
+these stores are `sb`; `Stg_near_actor_init` and `Stg_kind_dispatch_frame_update`
+read +0x03 with `lbu`, and the three corresponding mode dispatchers read +0x0A
+with `lbu`. No new fields require a reader claim. The raw countdown expressions
+stay: the helpers load +0x350 with `lhu`, while the shared `f350` field is `s16`.
+The three FAKEMATCH bodies, codegen-protected lines, owner extents and shared
+family tail carries stay unchanged.
