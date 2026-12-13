@@ -2103,21 +2103,16 @@ PS1_LAYOUT(St02Bytes140, 0x8);
 
 /* Init step of the record (St02_step_sequence_actor_cd runs it while the state byte +8 is 0): takes its stage-bank entry (func_8002F9C4, no key), sets the
  * words +0x158 and +0x15C, the bytes +0x143 and +0x147 to -1, rewinds both trigger cursors of Stg_step_sequence_triggers_cd and steps the state. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(incompatible-call, edited body): the func_8002F9C4 call with the original's third argument a2 = 0 through PS1_CALL_EXTRA_ARG (PS1: the call through the three-parameter RegisterFn3; PC: the compatible two-argument call through the stage_entry_register hook) (ruling PROMO-F138-Q1 2026-12-12) */
 void Stg_init_sequence_actor_cd(StgRec *h) {
     StgScale *scale = (StgScale *)((u8 *)h + 0x158); /* PS1-layout */
     St02Bytes140 *bytes = (St02Bytes140 *)((u8 *)h + 0x140); /* PS1-layout */
 
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a
      * three-parameter type); the PC build makes the compatible two-argument call through the shared hook, as St02_init_flight_motion_object does.
-     * Open question (m7-retry25d): an extra argument through a cast function type is not covered by the rulings (11-02 refused one
-     * through an unprototyped declaration); the plain two-argument call is 4 lines short (128 vs 132 B), so the function stays
-     * FUNCTIONAL; with this call it MATCHES. */
-#ifdef VERSION_PC
-    PC_HOOK(stage_entry_register, h);
-#else
-    PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)h, NULL, 0);
-#endif
+     * The plain two-argument call is 4 lines short (128 vs 132 B); m7-retry25d's open question (an extra argument through a cast
+     * function type) is ruled: PROMO-F138-Q1 (a), user 2026-12-12, admits this one call through PS1_CALL_EXTRA_ARG. */
+    PS1_CALL_EXTRA_ARG(RegisterFn3, PS1_FN_ADDR(func_8002F9C4), (u8 *)h, NULL, 0, PC_HOOK(stage_entry_register, h));
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
     bytes->f147 = -1;
@@ -2126,9 +2121,6 @@ void Stg_init_sequence_actor_cd(StgRec *h) {
     St02_sequence_d_trigger_cursor = PS1_A(St02_sequence_d_triggers);
     h->f08 += 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_init_sequence_actor_cd);
-#endif
 
 /* When state is 0: func_800322A8(rec, 1, 0) and state += 1. */
 /* Proposed: Stg_scene_start_animation_01. */

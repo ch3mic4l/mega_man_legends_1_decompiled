@@ -4357,13 +4357,12 @@ def test_x1_interleaved_commit_touching_the_own_claim_stays_a_finding(ntree):
                                 "which m7-x r1's own LIVE row claims") in found[0][2], found
 
 
-def test_x1_interleaved_commit_naming_no_task_keeps_todays_reading(ntree):
-    # regression guard (passes before and after the change): a commit naming no task is the reporting task's
+def test_x1_unnamed_interleaved_commit_uses_unique_same_lane_claim(ntree):
     base = subrec83_shape(ntree)
-    x1_commit(ntree, "[st14] text: restore timer stores", "src/ovl/st14/text.c")
-    found, _infos = x1c(ntree, base, git(ntree, "rev-parse", "HEAD"))
-    assert len(found) == 1 and found[0][2].split("; claim the path")[0].endswith(
-        ": src/ovl/st14/text.c: not in m7-x r1's LIVE row at the parent (extend the claim in a commit before the edit)"), found
+    tip = x1_commit(ntree, "[st14] text: restore timer stores", "src/ovl/st14/text.c")
+    found, infos = x1c(ntree, base, tip)
+    assert found == [], found
+    assert any(f"{tip[:10]}: other task (m7-subrec75 r1)" in info for info in infos), infos
 
 
 # m7-retrotool29fix1 (m7-retrotool29-r1-review.md #1): [X1] shares claimslint's path: the reporting task plus a second task fails closed
@@ -4410,19 +4409,19 @@ X1_UNKNOWN = "the report's own task attempt (`m7-NAME rN`) is unknown: its claim
 @pytest.mark.parametrize("own", [None, "", "m7-x", "m7-x-r1"])
 def test_x1_unknown_own_task_attempt_is_unchecked_not_a_pass(ntree, own):
     base = subrec83_shape(ntree)
-    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/text.c")    # a finding for a known task
+    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/unclaimed.c")
     infos = []
     assert rp.claim_coverage(ntree, base, tip, 7, own, infos) == ([], [("X1", 7, X1_UNKNOWN)])
     assert infos == []
     # the neighbouring known form judges the same range: one finding, no note
     found, notes = rp.claim_coverage(ntree, base, tip, 7, "m7-x r1", [])
-    assert notes == [] and len(found) == 1 and ": src/ovl/st14/text.c: not in m7-x r1's LIVE row at the parent" in found[0][2]
+    assert notes == [] and len(found) == 1 and ": src/ovl/st14/unclaimed.c: not in m7-x r1's LIVE row at the parent" in found[0][2]
 
 
 def test_x1_unknown_own_task_in_a_report_is_an_unchecked_note_end_to_end(ntree):
     # a report whose name and title give no `m7-NAME rN`: lint_text records the X1 note, prints no X1 finding
     base = subrec83_shape(ntree)
-    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/text.c")
+    tip = x1_commit(ntree, "[st14] text: an unclaimed edit", "src/ovl/st14/unclaimed.c")
     p = ntree / ".team/notes.md"
     p.write_text(f"# notes\n## Checks\n- make check: OK\n\nReview range: `{base}..{tip}`.\nTested: {tip} (make check)\nSTATUS: DONE\n")
     notes, infos = [], []

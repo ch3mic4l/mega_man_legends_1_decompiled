@@ -304,8 +304,8 @@ void Actor_frame_update(u8 *rec) {
     if (*(s8 *)(rec + 0x74) == 1 && (*(u16 *)(rec + 0x7C) & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
         Actor_anim_request(rec, 0x15, 0, 1);
         rec[0xA] = 4;
-        *(s16 *)(rec + 0x46) = 0;
-        *(s16 *)(rec + 0x4E) = 0;
+        ((StgRec *)rec)->vel_y = 0;
+        ((StgRec *)rec)->accel_y = 0;
     }
     if ((u8)(rec[8] - 1) < 2 && *(s8 *)(rec + 0x76) != 0) {
         Contact_carry_actor_pose(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
@@ -317,7 +317,7 @@ void Actor_frame_update(u8 *rec) {
         Stage_trigger_test(rec);
     }
     if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {
-        actor_height = *(s16 *)(rec + 0x16); /* PS1-layout */
+        actor_height = ((StgMove *)rec)->pos.y;
         floor_height = func_80048E6C(rec) - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA); /* PS1-layout */
         if (actor_height < floor_height - 0x20) {
             if (*(s8 *)(rec + 0x75) == 0) {
@@ -331,30 +331,30 @@ void Actor_frame_update(u8 *rec) {
                 }
                 rec[9] = 7;
                 *(u16 *)(rec + 0xA) = 4;
-                *(s16 *)(rec + 0x46) = 0;
+                ((StgRec *)rec)->vel_y = 0;
                 rec[0x168] = 0;
                 rec[0x169] = 0;
                 rec[0x110] = 1;
                 rec[0x111] = 0;
             }
             rec[0x74] = 1;
-        } else if (*(s16 *)(rec + 0x16) < floor_height) { /* PS1-layout */
-            *(s16 *)(rec + 0x16) = floor_height; /* PS1-layout */
-            *(s32 *)(rec + 0x20) = (u32)floor_height << 16; /* PS1-layout */
+        } else if (((StgMove *)rec)->pos.y < floor_height) {
+            ((StgMove *)rec)->pos.y = floor_height;
+            ((StgMove *)rec)->fix.y = (u32)floor_height << 16;
         }
     }
     if (func_8004B414(rec) < 0) {
-        *(s16 *)(rec + 0x48) = 0;
-        *(s16 *)(rec + 0x44) = 0;
+        ((StgRec *)rec)->vel_z = 0;
+        ((StgRec *)rec)->vel_x = 0;
         *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x2C);
         *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x30);
-        *(s32 *)(rec + 0x1C) = *(s32 *)(rec + 0x34);
-        *(s32 *)(rec + 0x24) = *(s32 *)(rec + 0x3C);
+        ((StgMove *)rec)->fix.x = ((StgMove *)rec)->fix2.x;
+        ((StgMove *)rec)->fix.z = ((StgMove *)rec)->fix2.z;
         if (*(s8 *)(rec + 0x74) != 0) {
             rec[0x74] = 0;
-            *(s16 *)(rec + 0x46) = 0;
+            ((StgRec *)rec)->vel_y = 0;
             *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x2E);
-            *(s32 *)(rec + 0x20) = *(s32 *)(rec + 0x38);
+            ((StgMove *)rec)->fix.y = ((StgMove *)rec)->fix2.y;
         }
     }
     /* PS1-layout: actor texture cells at +0x168 and +0x169. */
@@ -473,25 +473,24 @@ void Actor_action_step(u8 *rec) {
     *(SVECTOR *)(rec + 0x2C) = *(SVECTOR *)(rec + 0x14);
     *(VECTOR *)(rec + 0x34) = *(VECTOR *)(rec + 0x1C);
     *(SVECTOR *)(rec + 0x5C) = *(SVECTOR *)(rec + 0x54);
-    rec[0xAD] = rec[0xAC];
+    ((ActRec *)rec)->fAD = ((ActRec *)rec)->fAC;
     *(u16 *)(rec + 0xB2) = *(u16 *)(rec + 0x6E);
     rec[0x75] = rec[0x74];
     rec[0x77] = rec[0x76];
     rec[0xBD] &= 0xF7;
     result = Map_probe_trigger_part((SVECTOR *)(rec + 0x14));
     if (result != 0) {
-        /* PS1-layout: the record's raw byte offsets */
-        rec[9] = 0xA;
-        rec[0xA] = 0;
-        rec[0xB] = result;
+        ((StgRec *)rec)->f09 = 0xA;
+        ((StgRec *)rec)->state = 0;
+        ((StgRec *)rec)->f0B = result;
     } else if ((*(u32 *)(rec + 8) & 0xFFFF00) == 0xA00) { /* PS1-layout */
-        rec[0xA] = 1;
+        ((StgRec *)rec)->state = 1;
     }
     if (*(s8 *)(rec + 0x449) == 0) {
         /* PS1-layout: the record's raw byte offsets */
         hurt_state = *(s8 *)(rec + 0x110);
         if (hurt_state == 0) {
-            rec[6] |= 3;
+            ((StgRec *)rec)->f06 |= 3;
             Player_hit_react(rec);
         } else if (hurt_state > 0) {
             /* PS1-layout: the record's raw byte offsets */
@@ -500,17 +499,17 @@ void Actor_action_step(u8 *rec) {
             if ((s8)blink < 0) {
                 rec[0x71] = 0;
                 rec[0x110] = 0;
-                rec[6] |= 3;
+                ((StgRec *)rec)->f06 |= 3;
             } else if (blink & 2) {
-                rec[6] &= 0xFD;
+                ((StgRec *)rec)->f06 &= 0xFD;
             } else {
-                rec[6] |= 3;
+                ((StgRec *)rec)->f06 |= 3;
             }
         } else {
-            rec[6] |= 3;
+            ((StgRec *)rec)->f06 |= 3;
         }
     } else {
-        rec[6] |= 3;
+        ((StgRec *)rec)->f06 |= 3;
     }
     /* PS1-layout: the record's raw byte offsets */
     mode_bits = *(s8 *)(rec + 0x174) & 0xC0;
@@ -523,17 +522,16 @@ void Actor_action_step(u8 *rec) {
         }
     }
     if (!(*(s8 *)(rec + 0xBD) & 0x80)) {
-        /* PS1-layout: action index at +9. */
-    PS1_FN(RecFn, Actor_action_first_handlers[rec[9]])(rec);
-        PS1_FN(RecFn, Actor_action_second_handlers[rec[9]])(rec);
+        PS1_FN(RecFn, Actor_action_first_handlers[((StgRec *)rec)->f09])(rec);
+        PS1_FN(RecFn, Actor_action_second_handlers[((StgRec *)rec)->f09])(rec);
     }
     /* PS1-layout: the record's raw byte offsets */
     result = func_8004B414(rec);
-    if (*(s8 *)(rec + 0x74) == 1 && (result & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
+    if (*(s8 *)(rec + 0x74) == 1 && (result & 0x2000) && (u8)(((StgRec *)rec)->f09 - 7) < 2 && ((StgRec *)rec)->state < 4) {
         Actor_anim_request(rec, 0x15, 0, 1);
-        rec[0xA] = 4;
-        *(s16 *)(rec + 0x46) = 0;
-        *(s16 *)(rec + 0x4E) = 0;
+        ((StgRec *)rec)->state = 4;
+        ((StgRec *)rec)->vel_y = 0;
+        ((StgRec *)rec)->accel_y = 0;
     }
     Hit_queue_target(rec);
 }
@@ -545,19 +543,19 @@ void Actor_action_step(u8 *rec) {
 void Actor_action_stand(u8 *rec) {
     u32 v;
 
-    if (rec[0xA] == 0) {
-        rec[0xA] = 1;
-        *(s16 *)(rec + 0x44) = 0;
-        *(s16 *)(rec + 0x48) = 0;
-        v = rec[0x174] & 0xFC;
-        rec[0x174] = v;
+    if (((StgRec *)rec)->state == 0) {
+        ((StgRec *)rec)->state = 1;
+        ((StgRec *)rec)->vel_x = 0;
+        ((StgRec *)rec)->vel_z = 0;
+        v = ((ActRec *)rec)->f174 & 0xFC;
+        ((ActRec *)rec)->f174 = v;
         if (!(v & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
             Actor_action_set_flag0(rec);
             Actor_anim_request(rec, 0, 0, 0);
-        } else if (rec[0x174] & 0x40) {
-            Actor_anim_request(rec, 0x40, rec[0x100], 0); /* PS1-layout */
+        } else if (((ActRec *)rec)->f174 & 0x40) {
+            Actor_anim_request(rec, 0x40, ((ActRec *)rec)->f100, 0);
         } else {
-            Actor_anim_request(rec, 0x60, rec[0x100], 0); /* PS1-layout */
+            Actor_anim_request(rec, 0x60, ((ActRec *)rec)->f100, 0);
         }
     } else {
         rec[0x44D] = 0;
@@ -574,37 +572,37 @@ void Actor_action_stand(u8 *rec) {
 void Actor_action_walk(u8 *rec) {
     u32 walk_flags;
 
-    if (rec[0xA] == 0) {
-        rec[0xA] = 1;
-        *(s16 *)(rec + 0x48) = 0;
-        if (rec[0xB] == 0) {
-            *(s16 *)(rec + 0x44) = 0x50;
+    if (((StgRec *)rec)->state == 0) {
+        ((StgRec *)rec)->state = 1;
+        ((StgRec *)rec)->vel_z = 0;
+        if (((StgRec *)rec)->f0B == 0) {
+            ((StgRec *)rec)->vel_x = 0x50;
         } else {
-            *(s16 *)(rec + 0x44) = -0x50;
+            ((StgRec *)rec)->vel_x = -0x50;
         }
-        walk_flags = rec[0x174] | 4; /* PS1-layout */
-        rec[0x174] = walk_flags; /* PS1-layout */
+        walk_flags = ((ActRec *)rec)->f174 | 4;
+        ((ActRec *)rec)->f174 = walk_flags;
         if ((walk_flags & 0xC0) || *(s8 *)(rec + 0x177) != 0) { /* PS1-layout */
             if (walk_flags & 0x40) {
-                Actor_anim_request(rec, 0x40, rec[0x100], 0); /* PS1-layout */
+                Actor_anim_request(rec, 0x40, ((ActRec *)rec)->f100, 0);
             } else {
-                Actor_anim_request(rec, 0x60, rec[0x100], 0); /* PS1-layout */
+                Actor_anim_request(rec, 0x60, ((ActRec *)rec)->f100, 0);
             }
             return;
         }
     }
     if (!(*(s8 *)(rec + 0x174) & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
-        if (rec[0xB] == 0) {
+        if (((StgRec *)rec)->f0B == 0) {
             Actor_anim_request(rec, 0xC, 0, 0);
             Actor_turn_accel_from_input(rec, 0x20, 0x20);
         } else {
             Actor_anim_request(rec, 0xD, 0, 0);
             Actor_turn_accel_from_input(rec, 0x40, 0x40);
         }
-        if (*(s8 *)(rec + 0xA6) & 0x80) {
+        if (((StgRec *)rec)->fA6 & 0x80) {
             Sound_queue_command(0x90, 0, 0);
         }
-        Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
+        Actor_move_local(rec, ((StgRec *)rec)->vel_x, 0, 0);
     }
 }
 

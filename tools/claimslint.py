@@ -679,10 +679,8 @@ def _diff_paths(cwd, sha):
 
 
 def claim_row_task(cwd, sha, own):
-    """The one other task whose claim rows a commit changing only docs/claims.md adds, edits or releases (every changed row is
+    """The one other task whose claim rows a commit adds, edits or releases (every changed row is
     that task's), else None: a claim-row commit of another task names it even when its subject does not."""
-    if _diff_paths(cwd, sha) != [CLAIMS]:
-        return None
     diff = git("diff", "--no-color", "-U0", f"{sha}^", sha, "--", CLAIMS, cwd=cwd)
     tasks = set()
     for line in diff.splitlines():
@@ -692,30 +690,77 @@ def claim_row_task(cwd, sha, own):
     return tasks.pop() if len(tasks) == 1 and None not in tasks and own not in tasks else None
 
 
+def covering_task(cwd, sha, own, paths, tip_lanes):
+    """Use the pre-edit snapshot, before a later release or archive can hide a task.
+
+    Even a release bundled with the edit still has a live parent row. A claim
+    already closed there cannot authorize an edit, nor can a later extension.
+    Only the gated lane's identity can come from a later snapshot.
+    """
+    paths = [p for p in paths if p != CLAIMS]
+    if not paths:
+        return None
+    parent = _show(cwd, f"{sha}^:{CLAIMS}")
+    rows = own_rows(parent, own)
+    if rows and not any(live for _, live in rows):
+        return None
+    lanes = {c[0] for c, _ in rows} or tip_lanes()
+    pats, spans = live_patterns(rows)
+    if len(lanes) != 1 or any(covers(pats, spans, p) for p in paths):
+        return None
+    candidates = {}
+    for _, line in table_rows(parent):
+        cells = split_cells(line)
+        if cells and len(cells) == 3 and cells[0] in lanes and is_live(cells[2]):
+            task = own_task(cells)
+            if task and task != own:
+                candidates.setdefault(task, []).append((cells, True))
+    matches = []
+    for task, claims in candidates.items():
+        pats, spans = live_patterns(claims)
+        if all(covers(pats, spans, p) for p in paths):
+            matches.append(task)
+    return matches[0] if len(matches) == 1 else None
+
+
 def attributed_findings(base, tip, tid, cwd=None, exempt=False):
     """(findings, counts, others) of range_findings over BASE..TIP with each commit judged against the claim rows of the task it
     belongs to: the task its subject names (named_task), or for a commit changing only docs/claims.md the one other task whose
-    rows it changes (claim_row_task), else TID's (a commit naming no task is the gated task's, whatever other rows cover its paths:
-    claim coverage is not authorship; m7-gateclaims1fix1). OTHERS: [(sha, task, how)] (the shape reportlint unpacks; HOW
-    "subject" or "claim row"): each is printed as `other task (<task>)`.
+    rows it changes (claim_row_task), else a unique covering_task, else TID.
+    OTHERS: [(sha, task, how)] (the shape reportlint unpacks).
 
     Another task's commit (m7-retrotool29): when it touches only that task's LIVE-claimed paths it is that task's, no finding.
     Fail closed, one finding with the reason: its subject names a second task (`m7-` names other than the one it is attributed
     to, the gated task's included), or it touches a path the gated task's own LIVE row claims at its parent. A subject attributed
     to the gated task itself that names a second task fails closed the same way (m7-retrotool29fix1); one naming only the gated
-    task, or no task, is judged against the gated task's rows as before. Otherwise it is
+    task is judged against the gated task's rows as before. Otherwise it is
     judged by range_findings over SHA^..SHA against ITS rows (no EXEMPT), as before. reportlint's [X1] and the CLI both run it."""
     own = task_key(tid)
     if own is None:
         raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
     others, ambiguous, order = [], [], []
+    lanes = None
+
+    def tip_lanes():
+        nonlocal lanes
+        if lanes is None:
+            lanes = {c[0] for c, _ in own_rows(_show(cwd, f"{tip}:{CLAIMS}"), own)}
+            if not lanes:
+                lanes = {c[0] for c, _ in own_rows(_show(cwd, f"{tip}:{ARCHIVE}"), own)}
+        return lanes
 
     def skip(sha, message):
         order.append(sha)
         subject = message.split("\n", 1)[0]
         task, how = named_task(cwd, sha, subject, own), "subject"
         if task is None:
-            task, how = claim_row_task(cwd, sha, own), "claim row"
+            paths = _diff_paths(cwd, sha)
+            changed = claim_row_task(cwd, sha, own) if CLAIMS in paths else None
+            task, how = changed if paths == [CLAIMS] else None, "claim row"
+            if task is None and not mentioned(subject):
+                task, how = covering_task(cwd, sha, own, paths, tip_lanes), "coverage"
+                if CLAIMS in paths and task != changed:
+                    return False
         if task is None:
             return False
         # m7-retrotool29fix1: two distinct task names fail closed before the own-task return (a subject that selects OWN and
@@ -749,7 +794,8 @@ def attributed_findings(base, tip, tid, cwd=None, exempt=False):
 
 def describe_others(others, limit=20):
     """`SHA: other task (<task>)` per attributed commit (the CLI and reportlint's [X1-info])."""
-    out = [f"{sha[:10]}: other task ({task})" + ("; claim-row commit" if how == "claim row" else "")
+    suffix = {"claim row": "; claim-row commit", "coverage": "; unique parent claim"}
+    out = [f"{sha[:10]}: other task ({task})" + suffix.get(how, "")
            for sha, task, how in others[:limit]]
     return ", ".join(out) + (f", ... {len(others) - limit} more" if len(others) > limit else "")
 
@@ -845,7 +891,9 @@ def main():
                     "when FILE is docs/claims.md or --staged, else none)")
     ap.add_argument("--range", metavar="BASE..TIP", help="claim coverage: every path each own commit of the range changes must "
                     "be in the LIVE row, as it stood at that commit's parent, of the task the commit belongs to: the one its subject names, "
-                    "else the one other live task of the same lane whose row covers all its paths, else --task (needs --task)")
+                    "including an original named by a fix, else the task whose claim alone changes, else the unique other same-lane "
+                    "task covering all non-claim paths at the parent (even if later released or archived). Own overlap, multiple "
+                    "or no matches keep --task. A release never authorizes a later edit.")
     ap.add_argument("--task", metavar="ID", help="with --add/--range: the task (mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN')")
     ap.add_argument("--brief", metavar="BRIEF", help="with --range: the task's brief; its explicit \"no claim rows\" waives the "
                     "edits of commits whose parent holds no row of the task (m7-postsweep1)")
@@ -911,7 +959,7 @@ def main():
             print(f"claimslint: range: {f}")
         if others:
             print(f"claimslint: --range: {len(others)} commit(s) of other tasks judged against their own claim rows "
-                  "(by subject): "
+                  + ("(by subject or coverage): " if any(h == "coverage" for _, _, h in others) else "(by subject): ")
                   + describe_others(others))
         if exempt:
             print(f"claimslint: --range: the brief exempts claim rows (\"{exempt[:100]}\"): {n['waived']} path edit(s) of "

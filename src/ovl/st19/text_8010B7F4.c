@@ -2011,7 +2011,7 @@ void Stg_particle_fade_step(StgRec *r) {
         r->f08++;
     }
     c = r->f0D;
-    *(s32 *)((u8 *)r + 0x18) = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000; /* PS1-layout */
+    ((StgFx *)r)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
     *(u16 *)((u8 *)r + 0x24) += (s8)r->f0F;
     *(u16 *)((u8 *)r + 0x1E) += r->f28;
@@ -2178,22 +2178,20 @@ extern s32 D_80118308[];
  * else (f0B >= 0x3F) w += D_80118308[signed f0E] * 8. 1: if f0B >= 0xE1, w += D_80118308[signed f0E] * 8.
  * Then f0B--; if f0B == 0, f08++. */
 void Stg_colour_pulse_step(StgRec *r) {
-    s32 *f18 = (s32 *)((u8 *)r + 0x18); /* PS1-layout */
-
     switch (r->f03) {
     case 0:
         if (r->f0B < 0x3F) {
             if (r->f0B < 0x21) {
                 /* r->f0E re-read at each use: a local copy gives 13 differing lines (212 -> 200 B) (formlint) */
-                *f18 -= D_80118308[(s8)r->f0E] * 4;
+                ((StgFx *)r)->f18 -= D_80118308[(s8)r->f0E] * 4;
             }
         } else {
-            *f18 += D_80118308[(s8)r->f0E] * 8;
+            ((StgFx *)r)->f18 += D_80118308[(s8)r->f0E] * 8;
         }
         break;
     case 1:
         if (r->f0B >= 0xE1) {
-            *f18 += D_80118308[(s8)r->f0E] * 8;
+            ((StgFx *)r)->f18 += D_80118308[(s8)r->f0E] * 8;
         }
         break;
     }

@@ -129,8 +129,12 @@ ALLOWED = {
     # User 2026-12-04 MC-Q2: R3's incompatible-call, opened for ONE call: main Map_trigger_lookup's box test, made with the box alone
     # on the PS1 (a1 keeps the address the probe copy left) through the split macro PS1_CALL_STALE_ARG, the address passed on PC.
     # SCOPED holds the class to that function, SCOPED_SPLIT the macro, ONE_CALL the body to one use of it.
+    # User 2026-12-12 PROMO-F138-Q1 (a): the mirror, opened for ONE call too: st02 Stg_init_sequence_actor_cd's call of func_8002F9C4,
+    # made on the PS1 with a2 = 0 the callee never reads, through PS1_CALL_EXTRA_ARG (PC: the compatible two-argument call).
     "incompatible-call": ("the one-argument box-test call of main Map_trigger_lookup through PS1_CALL_STALE_ARG (PS1: a0 alone, "
-                          "a1 left as the copy set it; PC: the address passed) (user ruling 2026-12-04, MC-Q2; this one call)", set()),
+                          "a1 left as the copy set it; PC: the address passed) (user ruling 2026-12-04, MC-Q2; this one call), and "
+                          "st02 Stg_init_sequence_actor_cd's call of func_8002F9C4 through PS1_CALL_EXTRA_ARG (PS1: a2 = 0 added; PC: "
+                          "the compatible two-argument call) (user ruling 2026-12-12, PROMO-F138-Q1 (a); this one call)", set()),
     # User 2026-12-08 F091-Q1 (b): row views of one table at the original's own relocation targets, for main Moji_build_window_prims
     # alone (SCOPED): gradient columns 1 and 2 through D_80097F79 / D_80097F7A declared u8 [][4] inside Moji_window_gradients.
     "column-view": ("row views (`u8 [][4]` externs) that start inside one table at the original's own relocation targets, read "
@@ -138,10 +142,13 @@ ALLOWED = {
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
 SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers the debug formatter alone
-          "incompatible-call": {"Map_trigger_lookup"},  # user ruling 2026-12-04 MC-Q2: this one call site
+          # user ruling 2026-12-04 MC-Q2 and 2026-12-12 PROMO-F138-Q1 (a): one call site each
+          "incompatible-call": {"Map_trigger_lookup", "Stg_init_sequence_actor_cd"},
           "column-view": {"Moji_build_window_prims"}}  # user ruling 2026-12-08 F091-Q1 (b): this one function
-# A class a ruling grants for a set number of uses of one macro: {class: (macro, uses)}; the marked body must hold exactly that many.
-ONE_CALL = {"incompatible-call": ("PS1_CALL_STALE_ARG", 1)}  # MC-Q2: one call
+# A class a ruling grants for a set number of uses of one macro: {class: {function: (macro, uses)}}; the marked body must hold exactly
+# that many.
+ONE_CALL = {"incompatible-call": {"Map_trigger_lookup": ("PS1_CALL_STALE_ARG", 1),          # MC-Q2: one call
+                                  "Stg_init_sequence_actor_cd": ("PS1_CALL_EXTRA_ARG", 1)}}  # PROMO-F138-Q1 (a): one call
 
 
 def scope_problem(cls, func):
@@ -154,7 +161,8 @@ def scope_problem(cls, func):
 # Never a FAKEMATCH class: forms a ruling calls UB. Written by hand they stay FUNCTIONAL; the access-width ones and unset-local
 # (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
 # The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused; the one
-# exception is incompatible-call for main Map_trigger_lookup's one box-test call (ALLOWED, SCOPED, ONE_CALL; user 2026-12-04 MC-Q2).
+# exceptions are incompatible-call for main Map_trigger_lookup's one box-test call (ALLOWED, SCOPED, ONE_CALL; user 2026-12-04 MC-Q2)
+# and for st02 Stg_init_sequence_actor_cd's one func_8002F9C4 call (the same three; user 2026-12-12 PROMO-F138-Q1 (a)).
 EXCLUDED = {
     "D14": "a cast word store or read at StgRec +0x15C",
     "D16": "a cast word store over narrower fields",
@@ -247,8 +255,8 @@ def marker_problems(text):
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
             elif scope_problem(c, name):
                 out.append((line, scope_problem(c, name)))
-            elif c in ONE_CALL and name is not None:
-                macro, want = ONE_CALL[c]
+            elif c in ONE_CALL and name in ONE_CALL[c]:
+                macro, want = ONE_CALL[c][name]
                 rows = [r for r in definitions(text).get(name, []) if not r[2]]
                 got = sum(1 for k, t in rows[0][0] if k == "id" and t == macro) if rows else 0
                 if got != want:
@@ -536,6 +544,8 @@ SCOPED_SPLIT = {
                          "the overlap-safe point copy"),
     "PS1_CALL_STALE_ARG": ({("src/main/game_800485E4.c", "Map_trigger_lookup")},
                            "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
+    "PS1_CALL_EXTRA_ARG": ({("src/ovl/st02/text.c", "Stg_init_sequence_actor_cd")},
+                           "user 2026-12-12 PROMO-F138-Q1 (a): the func_8002F9C4 call with a2 = 0 of this function only"),
 }
 
 

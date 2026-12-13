@@ -1402,3 +1402,12 @@ Leftover `D_` data of st1a and st00, identifier-only, byte-identical; evidence p
 ## m7-astramax2 r1
 
 `St1a_step_spinning_fade` at `0x80121ED4` is slot 2 of `St1a_velocity_trail_states` at `0x8013310C`. The promotion keeps the identifier applied by m7-stgfn1. The full-width `nextYaw` holds `f09 + 1` until the store to the yaw byte `f09`, which supplies the angle to `RotMatrixY`. The signed halfword `nextSize` takes `f6E - 0x200` before the value is clamped to 0 through 0x1000 and passed as the Y scale. For kind zero the draw depth at +0xAE falls by 0x80. The fade reloads the size after `ScaleMatrix` and packs the resulting shade into the color at +0xB4.
+
+## m7-trynow1 r1
+
+`Stg_actor_init` (`text_8010C530.c`, slot 0 of `St1a_chase_actor_states`) is MATCHING. Its name stands (the st09/st14 twins share it). The
+naming pass adds two file-local types. `StgHitLanes` is a halfword and two bytes on a word boundary: the hit lanes at 0x368
+(`f368`/`f36A`/`f36B`, read as one word by `Stg_take_hit_stun_threshold`) and the heading lanes at 0x36C (`f36C`/`f36E`/`f36F`).
+`StgActorInitView` is the function's view of the record to 0x370: `chase_result` at 0x358 (`StgChase348.hit`, stored by
+`Stg_actor_update`) and `ground_flags` at 0x35C (built by `Stg_ground_check_flags`). Locals: `view`, `cleared`, `descriptor` (the type
+record), `life` (its byte +8), `type_flags`, `scale`. Not added to `docs/naming/st1a.md`: swfix's live m7-subrec98 row claims that file.
