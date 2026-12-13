@@ -546,6 +546,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-promo1hits1 r1: `docs/claims.md` (own row), `src/main/game_800485E4.c` (Map_probe_trigger_part only), `docs/hard/hard-m7-promo1hits1.md` (new); BASE `70cb4eb8f9`; local test: lane tip (orchestrator) | live |
 | decomp | m7-promo1hits1 r1: `docs/claims.md` (own row), `src/main/game_800485E4.c` (Map_probe_trigger_part only), `docs/hard/hard-m7-promo1hits1.md` (new); BASE `70cb4eb8f9`; local test: lane tip (orchestrator) | released |
 | decomp | m7-promo1hits1 r1 (resume, final-gate lint fixes): `docs/claims.md` (own row), `src/main/game_800485E4.c` (Map_probe_trigger_part only); BASE `70cb4eb8f9`; local test: lane tip (orchestrator) | live |
+| decomp | m7-promo1hits1 r1 (resume, final-gate lint fixes): `docs/claims.md` (own row), `src/main/game_800485E4.c` (Map_probe_trigger_part only); BASE `70cb4eb8f9`; local test: lane tip (orchestrator) | released 2026-12-13: Map_probe_trigger_part scratchpad words through PS1_SET/GET_SCRATCH_WORD, record views for 0xC2/0x12E, `type` u32 (a90e114409); local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 
