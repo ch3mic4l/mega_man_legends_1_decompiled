@@ -361,7 +361,7 @@ def test_functest_portable_map_rerun_replaces_a_failed_group_under_its_key(fm, t
             mine.append((f"g261212-00000{len(seen)}-abcdef", "queued"))
         return subprocess.CompletedProcess(args, 0, mine[-1][0] + "\n")
     monkeypatch.setattr(fm.subprocess, "run", run)
-    staged = tmp_path / "pc_functest-plain"
+    staged = tmp_path / ("pc_functest-plain-" + "a" * 64)    # a name BIN_RE accepts
     old = fm.submit_portable(R, staged, ["item"], cpus=1, timeout=60, key="mml-ft-k")
     assert "--rerun-failed" not in seen[-1]
     groups["mml-ft-k"][-1] = (old, "failed")
