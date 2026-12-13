@@ -159,16 +159,16 @@ void Screen_fx_clear_slots(void) {
 /* The 12-byte records at Screen_fx_slot: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
  * calls func_8002EE90 and Screen_fx_clear_slots; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
 void Screen_fx_stop(s32 slot) {
-    s8 *slot_bytes;
+    EffectRec *rec;
     s32 slot_or_started;
 
     if (slot < 0) {
-        slot_bytes = (s8 *)Screen_fx_slot;
+        rec = Screen_fx_slot;
         slot_or_started = 0;
         do {
-            slot_or_started |= slot_bytes[1]; /* PS1-layout */
+            slot_or_started |= rec->started;
             slot_or_started++;
-            slot_bytes += 12;
+            rec++;
         } while (slot_or_started < 4);
         if (slot_or_started != 0) {
             func_8002EE90(0x3FF, 2);
@@ -176,9 +176,9 @@ void Screen_fx_stop(s32 slot) {
         Screen_fx_clear_slots();
         return;
     }
-    slot_bytes = (s8 *)Screen_fx_slot + slot * 12;
-    slot_bytes[0] = 0; /* PS1-layout */
-    if (slot_bytes[1] != 0) { /* PS1-layout */
+    rec = Screen_fx_slot + slot;
+    rec->active = 0;
+    if (rec->started != 0) {
         func_8002EE90(0x3FF, 2);
     }
 }
