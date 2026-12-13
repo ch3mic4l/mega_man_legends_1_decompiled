@@ -979,3 +979,28 @@ The store (`sb`) addresses the existing `u8 PL_WORK.kind` at +0x08, checked by
 `plwork_off_kind` in `include/plwork.h`. Two functions in `src/main/game_800155A4.c`
 read that byte with `lbu`. `Game_play_state` tests for 1 and `Player_place_at_spawn`
 tests for 3 before saving the player's position, fixed-point coordinates and rotation.
+## m7-subrec201 r1: remaining tagged groups in `text_80101270.c` (2026-12-11)
+
+Third-pass survey of the 193 remaining `PS1-layout` lines; no new type, field,
+name or body edit accepted. The subrec55fix1 correction above applies: the raw
+`ScaleMatrix` argument is a protected owner extent, not a typed conversion.
+
+The untouched functions and then the earlier carried groups were inspected in
+file order through `Stg_spark_groups_step_by_health`. The residual classes are
+existing typed-view casts and explanatory comments; protected FAKEMATCH bodies
+and codegen forms; owner extents passed to callees; unsigned halfword accesses
+against signed existing fields; cross-overlay descriptor bytes; and groups
+without two distinct reader functions. In particular, the two row-table
+allocators supply stores, not two readers of their entry fields. The final
+spark-group updater reads the counter bytes, but repeated reads in that one
+function do not establish a second reader. No class20 record is treated as a
+`StgRec` merely because both records start with familiar header bytes.
+
+The +0x350 wait counters remain raw (`lhu` versus signed `StgRec.f350`), as do
+the +0x180 position-halfword reads, +0x38A unsigned damage accumulator,
++0x435..+0x43A spawn-burst state, turret entry clears and unbounded indices,
+protected +0x362 tail test, +0x354 position view, transform rotation/matrix
+views, per-part damage clears, and `D_8009884C` descriptors. Shared-header
+candidates and all callee owner extents are carried within this task's stated
+exclusions. Counts and opcode evidence are recorded in the task report; this
+survey does not establish that broader cross-file typing work is exhausted.

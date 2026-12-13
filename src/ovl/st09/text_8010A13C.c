@@ -734,7 +734,7 @@ void Stg_actor_variant_step(u8 *h) {
                                     bytes64->f1 = 0;
                                     bytes64->f0 = 0;
                                 }
-                                *(s16 *)(tail + 0x3A) = 0x80; /* PS1-layout: f382 */
+                                ((StgTail348 *)tail)->u38.h.f382 = 0x80;
                             } else {
                                 actor->f09 = 0;
                                 actor->state = 6;
@@ -742,7 +742,7 @@ void Stg_actor_variant_step(u8 *h) {
                                     flags->f7 = 0;
                                     flags->f6 |= 0x80;
                                 }
-                                *(s16 *)(tail + 0x3A) = 0x10; /* PS1-layout: f382 */
+                                ((StgTail348 *)tail)->u38.h.f382 = 0x10;
                                 if (actor->f03 != 2 && !(flags->f6 & 1)) {
                                     actor->f09 = 4;
                                     actor->anim_id = 5;
@@ -772,7 +772,7 @@ void Stg_actor_variant_step(u8 *h) {
                                     bytes64->f0 = 0;
                                 }
                                 flags->f6 &= 0x7F;
-                                *(s16 *)(tail + 0x3A) = 0x80; /* PS1-layout: f382 */
+                                ((StgTail348 *)tail)->u38.h.f382 = 0x80;
                             }
                         }
                     }
@@ -1267,7 +1267,7 @@ void Stg_actor_update_fade(u8 *actor) {
             flags->f6 &= 0xFD;
             rec->vel_x = 0x50;
             rec->f09 = 0;
-            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
+            ((StgTail348 *)group)->u38.h.f382 = 0x10;
             group[0x3E] = 0x3C; /* PS1-layout */
             flags->f6 |= 0x80;
             flags->f7 = 0;
@@ -2216,7 +2216,7 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
     if (hit != 0) {
         func_8001A050(0x196, (StgPos *)&r->pos);
     }
-    if (*(u32 *)(tail + 0x14) & 4) { /* PS1-layout */
+    if (((StgTail348 *)tail)->hit_flags & 4) {
         go = 1;
     }
     timer = *(s16 *)(tail + 0x38) - 1; /* PS1-layout */

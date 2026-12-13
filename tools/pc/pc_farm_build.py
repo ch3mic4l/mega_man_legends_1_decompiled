@@ -1387,6 +1387,7 @@ def legacy_main(argv=None, root=ROOT):
 
 
 from tip_test import status as mjs_status
+import tip_policy
 
 
 MJS_RUNS = Path('/mjs/runs/mml-mjswire1-build')
@@ -1505,6 +1506,7 @@ def main(argv=None,root=ROOT):
     ap.add_argument('--mem',default='12G')
     ap.add_argument('--time',default='45m')
     ap.add_argument('--deadline',type=float,default=14400)
+    tip_policy.options(ap)
     ap.add_argument('--local',action='store_true',help='explicit build backend for an MJS job')
     ap.add_argument('--local-in-window',action='store_true',help=argparse.SUPPRESS)
     ap.add_argument('--win-check',action='store_true',help='explicit Windows cross-build backend; invoke in an MJS job with MinGW')
@@ -1536,9 +1538,9 @@ def main(argv=None,root=ROOT):
             print(f"pc-farm-build: LOCAL {'PASS' if rc==0 else 'FAIL'}",flush=True)
             return 0 if rc==0 else 1
         duration = int(a.time.rstrip('smh')) * {'s':1,'m':60,'h':3600}.get(a.time[-1],1)
-        end = time.monotonic()+a.deadline
+        deadline = tip_policy.Budget(a.deadline, a.queue_wait_cap)
         for attempt in range(2):
-            remaining = int(end-time.monotonic())
+            remaining = int(deadline.run)
             if remaining < 1: raise ValueError('build deadline exhausted')
             run = MJS_RUNS/('pcb-'+secrets.token_hex(8))
             ff.mjs_suite.shared_run(run)
@@ -1548,17 +1550,17 @@ def main(argv=None,root=ROOT):
             print('pc-farm-build: submitting key '+key+' run '+str(run),flush=True)
             budget = min(duration,max(1,remaining//2) if attempt==0 else remaining)
             args = [sys.executable,str(root/'tools/mjs/run.py'),rev,'-d','-c',str(a.cpus),'-m',a.mem if attempt==0 else '24G',
-                    '-t',str(budget),'-n','mml-mjswire1-build','--key',key,'--','.venv/bin/python','tools/pc/pc_farm_build.py','--mjs-worker',str(run)]
+                    *tip_policy.priority_args(a.priority), '-t',str(budget),'-n','mml-mjswire1-build','--key',key,'--','.venv/bin/python','tools/pc/pc_farm_build.py','--mjs-worker',str(run)]
             reply = subprocess.check_output(args,cwd=root,text=True,timeout=300)
             print(reply,end='',flush=True)
             ids = re.findall(r'^('+ff.mjs_suite.JOB+r')$',reply,re.M)
             if len(ids)!=1: raise ValueError('submit unconfirmed; retain key/run for reattachment')
             job = ids[0]
-            subprocess.run(['mjs','wait',job,'--timeout',str(remaining)],timeout=remaining+30,check=False)
-            rec = mjs_status(job)
-            if rec.get('active') or rec.get('state') in ('queued','starting','running'):
+            try:
+                rec = deadline.wait(job, mjs_status)
+            except ValueError:
                 subprocess.run(['mjs','cancel','--wait','--timeout','60',job],timeout=90,check=True)
-                raise ValueError('build wait deadline expired')
+                raise
             print(subprocess.check_output(['mjs','logs',job],text=True,timeout=60)[-12000:],flush=True)
             if attempt==0 and ff.mjs_suite.retryable(rec): continue
             return mjs_build_collect(job,root)

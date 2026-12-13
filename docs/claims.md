@@ -333,6 +333,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-gateclaims1 r1: tools/claimslint.py, tools/mjs/gate.py, tools/reportlint.py, tests/test_claimslint*.py, tests/test_gate*.py, docs/commands/functions.md (claimslint row) | released: done; local test: lane tip (orchestrator) |
 | lane6 | m7-retrotool28fix1 r1: m7-retrotool28fix1 r1: tools/subreclint.py, tests/test_subreclint.py, docs/commands/lints.md (subreclint row), docs/claims.md; local test: lane tip (orchestrator) | released |
 | lane6 | m7-gateclaims1fix1 r1: `tools/claimslint.py`, `tests/test_claimslint_range.py`, `tests/test_claimslint.py`, `docs/commands/functions.md` (claimslint row), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| farmhits | m7-subrec146 r1: m7-subrec146 r1: src/ovl/st12/text_801046B8.c (MATCHING bodies only); docs/naming/st12.md (append m7-subrec146 section) | released |
+| farmhits | m7-subrec152 r1: src/ovl/st06/text_801142A8.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec152 section) | released |
+| farmhits | m7-subrec156 r1: m7-subrec156 r1 (mml-m7-subrec156-r1): src/ovl/st1b/text_801054DC.c (MATCHING bodies only); docs/naming/st1b.md (new section at end); docs/claims.md (own row) | released |
 | swfix | m7-subrec118 r1: `docs/claims.md` (own row), `src/ovl/st17/text_80105A0C.c` (MATCHING bodies only: PS1-layout sub-record sites to existing or file-local types, BASE `2d7815adac`), `docs/naming/st17.md` (one new section at its end) | released |
 | lane4 | m7-gatexp1 r1: tools/mjs/gate.py, tests/test_mjs_gate.py, tests/test_gatecode.py, tools/lint_accepted.py, tools/devicelint.py, tools/fakematch.py, config/lint_accepted.yaml, tests/test_lint_accepted.py, tests/test_devicelint.py, docs/commands/lints.md, docs/commands/mjs.md, docs/commands.md, docs/mjs.md | released |
 | lane4 | m7-gatefarm2 r1: m7-gatefarm2-r1 (portable code half): tools/mjs/gate.py, tools/mjs/run.py, tools/mjs/code_entry.py, tools/mjs/codesnap.py, tools/mjs/portable_code.py, tools/mjs/portable_code_entry.py, tools/mjs/portable_code_entry.sh, tools/commitgate.py, tools/commitorder.py, tests/test_gatecode.py, tests/test_gate_pytest_farm.py, tests/test_codesnap.py, tests/test_gate_portable.py, docs/mjs.md, docs/commands/; released | released |
@@ -390,6 +393,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec162 r1: src/ovl/st06/text_80106618.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec162 section) | released |
 | decomp | m7-subrec162fix1 r1: src/ovl/st06/text_80106618.c (Stg_city_hall_step_scene_player scene view only); docs/naming/st06.md (m7-subrec162 section only) | released |
 | farmhits | m7-subrec167 r1: src/ovl/shl_06/text.c (MATCHING bodies only); docs/naming/shl_06.md (m7-subrec167 r1 append) | released |
+| farmhits | m7-subrec173 r1: src/ovl/st08/text.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec173 section) | released |
+| farmhits | m7-subrec174 r1: src/ovl/st06/text_80101DAC.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec174 section) | released |
 | lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | released |
 | lane4 | m7-subrec178 r1: src/ovl/st1b/text.c (MATCHING bodies only), docs/naming/st1b.md | released |
 | lane4 | m7-subrec183 r1: src/ovl/st1b/text_80106F04.c (MATCHING bodies only), docs/naming/st1b.md (m7-subrec183 r1 section) | released |
@@ -408,6 +413,13 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-homeshrink1 r1: tools/mjs/gate.py, tools/mjs/gateplan.py, tools/mjs/tip_test.py, tools/pc/untested_functional.py, tests/test_mjs_gate.py, tests/test_gatecode.py, tests/test_tipsplit.py, tests/test_untested_functional.py, docs/mjs.md, docs/lane-rules.md, docs/commands/mjs.md, docs/commands/lints.md, docs/commands/pc.md: final gate suites on the split route, hygiene in the code half, parked suite recipe; final gate hygiene in the suite half (verdict files) (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-mjsfarmfirst1fix1 r1: `docs/claims.md` (own row), `tools/evidenceonly.py`, `tests/test_evidenceonly.py`, `docs/mjs.md`, `docs/commands.md`, `docs/commands/*.md` (evidenceonly rows only); gate fix: `tests/test_evidenceonly.py` test_no_synthesized_home_reason (too strict on a docstring); BASE `2fa40b0a50`; local test: lane tip (orchestrator) | released |
 | swfix | m7-subrec185 r1: `docs/claims.md` (own row), `src/ovl/st03/text_8010A5D0.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `1a52417224`), `docs/naming/st03.md` (one new section at its end); local test: lane tip (orchestrator) | released |
+| farmhits | m7-subrec161 r1: m7-subrec161 r1: src/ovl/st0f/text.c (MATCHING bodies only); docs/naming/st0f.md (append types/fields); docs/claims.md (own row); local test: lane tip (orchestrator) | released |
+| farmhits | m7-subrec182 r1: src/ovl/st0e/text.c (MATCHING bodies only); docs/naming/st0e.md (append m7-subrec182-r1 section) | released |
+| farmhits | m7-subrec201 r1: m7-subrec201 r1 (mml-m7-subrec201-r1): `docs/claims.md` (own row), `src/ovl/st0b/text_80101270.c` (MATCHING bodies only), `docs/naming/st0b.md` (one section appended); local test: lane tip (orchestrator) | released |
+| farmhits | m7-tipprio1 r2: tools/mjs/submit.py, tools/mjs/tip_policy.py, tools/mjs/tip_test.py, tools/mjs/suite.py, tools/pc/functest_mjs.py, tools/pc/functest_farm.py, tools/pc/pc_farm_build.py, tools/orch/mjs_job.py, tools/orch/gate_pytest_farm.py, tools/servbot_farmtest.sh, tests/test_tipprio.py, docs/mjs.md (tip tests), docs/commands.md (tip options); local test: lane tip (orchestrator) | released |
+| farmhits | m7-dispfail1 r1: docs/claims.md (own row), docs/team.md (free pane rule), Servbot m7-dispfail1 (servbot/dispatch.py, servbot/herdr.py, tests/test_dispatch.py) | released |
+| farmhits | m7-lane9cfg1 r1: config/servbot.yaml config/team-profiles.yaml tests/fixtures/team-profiles.yaml tests/test_team_sh.py tests/test_mkbrief.py tools/team_profile.py tools/orch/mkbrief.py docs/team.md docs/commands.md docs/commands/orch.md; local test: lane tip (orchestrator) | released |
+| farmhits | m7-subrec196 r1: src/ovl/st09/text_8010A13C.c docs/naming/st09.md | released |
 
 ## Coordination point: `game_80037534.c`
 
