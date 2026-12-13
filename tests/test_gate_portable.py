@@ -207,10 +207,11 @@ def test_submitted_verdict_manifest_reaches_the_command_with_the_checkout_in_scr
     staged = job / ("code-" + "e" * 64)
     staged.mkdir()
     (job / SPLIT).mkdir()
-    probe = (".venv/bin/python -c 'import os,sys; sys.path.insert(0, %r); import lint_accepted; "
-             "sys.exit(0 if lint_accepted.published_verdict(%r, \"list\", \"one\") else 3)'"
-             % (str(ROOT / "tools"), str(review)))
-    command = ["sh", "-c", 'test -f "$MML_VERDICTS" || exit 4; ' + probe]
+    # the command, started by entry.py from its checkout: the manifest must exist, and lint_accepted (hash checks) must load it
+    probe = tmp_path / "probe.py"
+    probe.write_text(f"import sys\nsys.path.insert(0, {str(ROOT / 'tools')!r})\nimport lint_accepted\n"
+                     f"sys.exit(0 if lint_accepted.published_verdict({str(review)!r}, 'list', 'one') else 3)\n")
+    command = ["sh", "-c", 'test -f "$MML_VERDICTS" || exit 4; exec "$0" "$1"', sys.executable, str(probe)]
     (staged / "manifest.json").write_text(json.dumps({
         "rev": sha, "command": command, "snapshot": {"folder": SPLIT, "kind": "split", "digest": "d" * 64},
         "tools": {"glibc": [2, 0]}, "refs": [], "submodules": []}))
