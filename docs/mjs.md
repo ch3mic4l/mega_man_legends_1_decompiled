@@ -168,6 +168,49 @@ adds `--priority 40` (`DEFAULT` in `tools/mjs/mjs_priority.py`) when its caller 
 (`REPORT_LINT`), tip tests 50 (m7-tipprio1) and merges 50 (`tools/orch/mjs_job.py`); an explicit `--priority`, 0 included,
 wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its key comparison).
 
+### Farm-first check
+
+(m7-mjsfarmfirst1; user FARMFIRST-1211, 2026-12-11 20:5x: "Before submitting any job to MJS we need to see what it would be
+possible to get it on the farm with any tweaks at all.") Only the disc image, its audio and graphics, and what reads them, must
+stay home (FARM DATA RULE, user 2026-12-02). `tools/mjs/run.py` judges every home **run** (explicit `--home-only`, or the implied
+nonportable `/opt/mml/entry.sh` route; not `--map`, not a portable `--kind`) against ONE table, `tools/mjs/farmfirst.py`
+(`HOME_TARGETS`, `HOME_PATTERNS`, `LOGO_ROW`), before it publishes or submits anything (`--dry-run` included):
+
+| row | matches | why it stays home |
+|---|---|---|
+| `make check` | `make check`, `disc`, `smoke` | the archive byte-compare, LOGO's SLUS_006.03, `tools/disc/verify.py` read the disc build |
+| `make extract` | `make extract`, `verify` | the CHD / `disks/us` |
+| `make hygiene` | `make hygiene` | `tools/pc/untested_functional.py --check` reads LOGO's `build/us/logo.ld` |
+| `make pc-test` | `pc-test`, `pc-test-quick` (and the `-farm` forms) | the suite as a whole (not split yet; "Gate routing" tables) |
+| `make pc-san-test` | `pc-san-test` (and `-farm`) | `san_test.py`'s wrappers and game runs (`sanparts.py disc`) |
+| `make mergetests-range` | `make mergetests-range` | runs any selected pytest file, local (disc) ones included |
+| `make pc-game` | `pc-game`, `pc-ramhash`, `pc-frame`, `pc-cd`, `pc-xa`, `pc-data`, `pc-gtelib`, `pc-libsnd`, `pc-sndcensus`, `pc-card-image`, `release-check`, `dist-*` | run the game or read extracted files / the image |
+| disc path | `disks/`, `extract/`, `assets/`, `*.chd`, `/mjs/data/mml/disks` | names the disc data |
+| codesnap produce | `tools/mjs/codesnap.py produce...` | a snapshot is made from a full home build |
+| integration checks | `tools/orch/mjs_checks.sh`, `tools/orch/mergetests.py` | merge/gate checks (`make check`, mergetests) |
+| disc scripts | `tools/disc/`, `extract_ovl.py`, `smoke.py`, `ci_local.sh`, `tools/mjs/sanparts.py disc`, `tools/pc/{san_test,game_run,ramhash_run,frame_run,release_check,cd_check,xa_check,data_check,untested_functional}.py` | read the image, `extract/` or LOGO link metadata |
+| caller-routed worker (gap) | `permute_farm.py --mjs-worker`, `functest_mjs.py --build`, `pc_farm_build.py --mjs-worker` | the helper chose home itself (LOGO unit, sanitizer build, no snapshot); `pc_farm_build.py` always home: follow-up |
+| LOGO | `codesnap.needs_home` on the command text | LOGO's data assembly and objects hold the title pictures |
+
+- A match prints `mjs-submit: home: <row> (<reason>)` and goes home as before. A command that also does other work prints
+  `mjs-submit: split: the part after <row> could run code-portable: <parts>`; it is never split automatically (gate.py's
+  routed gates already split their checks: "Gate routing").
+- No match, and `codesnap.resolve(REV)` finds a code-only snapshot (the revision's or its split digest's): **refused**, exit 2,
+  nothing published or submitted, with the line to use instead, keeping `-d`, `-c`, `-m`, `-t`, `-n`, `--key` and
+  `--priority` (options the portable route refuses, such as `-e`, are named as dropped):
+  `.venv/bin/python tools/mjs/run.py REV --code-portable -d -c 4 -m 8G -t 1h -n NAME --key KEY -- CMD`.
+- No match and no snapshot: home, with `mjs-submit: home: no code-only snapshot for <sha12>`. A lookup that fails with an error
+  also keeps the submit home (`... lookup for <sha12> failed (<error>); kept home (farm-first fails safe)`): the guard never
+  blocks a submit it cannot judge. `--servbot-snapshot` stays home
+  (the code-portable route carries none).
+- `--home-reason TEXT` (home route only): a disc need the table misses. It is printed (`mjs-submit: home: --home-reason TEXT`)
+  and kept with the job as the MJS environment value `MML_HOME_REASON=TEXT` (`mjs` listings show `-e` values); put the step
+  that reads the disc in it, and add the row to `farmfirst.py` when it will recur. One project caller passes one today, a
+  follow-up: `gate.py`'s home half without a disc check (a commit gate's `--also` commands; `HOME_HALF_REASON`).
+  `tools/evidenceonly.py` passes none (m7-mjsfarmfirst1fix1): a check with a table row goes `--home-only`, a check with no row
+  (`make pc-check`) goes `--code-portable` when `codesnap.resolve` finds a snapshot, else `--home-only` (the guard keeps it
+  home: no snapshot, or a lookup that failed); the record line names the route and why.
+
 ## Gate jobs
 
 For a tip or final gate use `--no-wait`: the home half and code preparation submit immediately, without waiting for preparation.
@@ -508,6 +551,8 @@ portable commands use only their staged own-folder inputs. Portable permuter
 compiler/tool wrappers use the worker's explicit `MML_PORTABLE_ROOT`, with no
 parent-directory traversal; completed digest-marked work is reusable on rerun.
 ### Submit timeout
+
+If the 300 s portable submit times out after MJS issued an ID, `run.py` prints it last on stdout and returns 0 for a detached submit or 124 for an unfinished attached wait.
 
 `tools/mjs/run.py` publishes the revision and every pinned submodule to `/mjs/repos` before it submits. On a busy share that
 alone can take several minutes. Tip tests in `tools/mjs/tip_test.py`, automerge and gate checks in `tools/orch/mjs_job.py`,
@@ -882,6 +927,17 @@ stdlib-only support modules in the command, retaining strict verdict parsing,
 process cleanup and timeout reruns. It uses `python3` on PATH, never an `/opt`
 interpreter path. Runtime scratch and timings stay in its own job folder.
 
+Servbot tip tests use the merge priority (`--priority 50`) for both halves,
+function builds, plain and sanitizer maps and retries. Coder calls default to
+normal priority unless given `--priority N` or `MML_MJS_PRIORITY`.
+Legacy `ci_local.sh` tip tests route `pc-test` and `pc-san-test` through their whole-suite `*-mjs` targets outside MJS and release their local build slot before a remaining tail of MJS waits; inside MJS those steps keep their local commands and retain the slot.
+Function tests, PC builds and pytest shards charge `--deadline` from the
+first MJS start in each wave through the last finish, sharing the balances
+across builds and retries. Time with all jobs queued or starting consumes
+`--queue-wait-cap` seconds (`MML_MJS_QUEUE_WAIT_CAP`, default 28800).
+Exceeding it reports `queue wait cap exhausted`. The tip launcher's `--wait`
+also excludes queue time. The retained scheduler verdict remains authoritative.
+
 Servbot's `mjstest` command job and `tips.test` use `tip_test.py`. Its key
 includes the full revision, a digest of the requested make steps and `--attempt N`
 (default 0). Incrementing `--attempt` is the only way to rerun a revision
@@ -1012,6 +1068,12 @@ host lacks (`gcc`/`cc` for `make pc-check` and pytest, glibc older than the clos
 every tool `portable_code_entry.sh` runs, `cut`, `rm` and `mkdir` included) ends
 `MJS GAP: portable code half needs standard X` (exit 2), never a PASS. `--code-only` (the image route) and `--route home`
 keep working unchanged.
+
+MJS copies back changes in the job folder. Leave only what the caller needs. The portable code entry removes its
+`code-work/` checkout, builds and tools on exit, including errors and trapped HUP, INT and TERM, preserving the status.
+Write selected results directly to a sibling such as `$MJS_INPUTS/dash-out/functions.csv`. Leave staged inputs untouched.
+Logs remain available through `mjs logs`. If MJS reports a failed work-folder copy after exit 0, `gate.py --verdict`
+prints `copy-back stop after a PASSing command` separately. The failed job still cannot pass the gate.
 
 The remaining direct adapters retain their historical filenames:
 

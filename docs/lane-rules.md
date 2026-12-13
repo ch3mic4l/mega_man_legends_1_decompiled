@@ -129,6 +129,10 @@ there for big runs; delete it at the end and say so in the report.
 - [C20a] A task parked only on MJS jobs frees its pane for the next unbound task in the same worktree; any worktree-local job holds
   it. Later commits land above the parked task's, and a tip lists every task it holds. Resume, report and review use each task's own
   commits and named tested revision (fixes listed); mergetests run on the combined tip (`docs/team.md`, "Parking on the final tests").
+- [C20b] Farm first (user FARMFIRST-1211, 2026-12-11): before any home (`--home-only`) submit, ask whether a tweak could put the
+  job on the farm; `tools/mjs/run.py` refuses a home run that matches no row of its disc table while a code-only snapshot
+  resolves, and prints the `--code-portable` line to use; `--home-reason TEXT` only for a disc need the table misses
+  (`docs/mjs.md`, "Farm-first check").
 - [C21] Never target a farm host.
 - [C35] **Whole suites through the split targets** (m7-homeshrink1): a whole `make pc-test`, `pc-test-quick` or `pc-san-test` runs as
   `make pc-test-mjs` / `pc-test-quick-mjs` / `pc-san-test-mjs` on a clean committed HEAD, started so the task parks:

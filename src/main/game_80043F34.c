@@ -21,7 +21,7 @@ extern u32 StgFx_effect_handlers[]; /* kind 0x80 effect state handlers */
 /* Dispatches the kind 0x80 effect using its state byte at +8. The three handlers initialize, step and release the record.
  * The stage object loop reaches this function through Effect_kind_handlers[0x80]. */
 void StgFx_dispatch_effect(u8 *rec) {
-    PS1_FN(ObjFn, StgFx_effect_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_effect_handlers[((StgFx *)rec)->f08])(rec);
 }
 
 /* The fade effect's rate pair at +0x44 of StgInitRec. StgFx_init_effect picks both from its tables; Stage_fade_step adds `accel` to `speed`
@@ -428,37 +428,38 @@ extern u32 StgFx_animated_sprite_handlers[]; /* kind 0x82 animated sprite state 
 void StgFx_dispatch_growing_model(ObjHdr *slot) {
     u8 *effect = (u8 *)slot;
 
-    PS1_FN(ObjFn, StgFx_growing_model_handlers[effect[8]])(effect); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_growing_model_handlers[((StgFx *)effect)->f08])(effect);
 }
 
 /* Initializes the growing-model effect with packed color 0x02808080 and an unfiltered stage-bank lookup.
  * Follows the owner pointer at +0x14 and its block pointer at +0x70, then copies the block's +0x10
  * word into +0x44. Moves to the growth state and starts a 16-frame countdown. */
 void StgFx_init_growing_model(u8 *effect) {
+    StgFx *fx = (StgFx *)effect;
     u8 *owner;
     u32 block_addr, block_word;
 
-    /* PS1-layout: the flag byte +0, the words +0x14, +0x40 and +0x44, the state byte +8 and the byte +0xB of the effect record, the words +0x70 / +0x10 of its owner and block */
-    effect[0] |= 2;
+    fx->kind |= 2;
     func_8002F9C4(effect, 0);
-    *(u32 *)(effect + 0x40) = 0x02808080;
-    owner = PS1_P(u8, *(u32 *)(effect + 0x14));
+    fx->f40 = 0x02808080;
+    owner = PS1_P(u8, fx->f14);
+    /* PS1-layout: the owner's block pointer, the block word and its copy at +0x44. */
     block_addr = *(u32 *)(owner + 0x70);
     block_word = *(u32 *)(PS1_P(u8, block_addr) + 0x10);
-    effect[8]++;
-    effect[0xB] = 0x10;
+    fx->f08++;
+    fx->f0B = 0x10;
     *(u32 *)(effect + 0x44) = block_word;
 }
 
 /* Grows the effect matrix by 0x1115 (4.12) per axis and subtracts 0x080808 from its packed color.
  * Advances to the release handler when the timer byte at +0xB reaches zero. */
 void StgFx_step_growing_model(u8 *effect) {
+    StgFx *fx = (StgFx *)effect;
     VECTOR growth;
 
-    /* PS1-layout: the bytes +8 and +0xB, the matrix at +0x18 and the word +0x40 of the effect record */
-    effect[0xB]--;
-    if (effect[0xB] == 0) {
-        effect[8]++; /* PS1-layout */
+    fx->f0B--;
+    if (fx->f0B == 0) {
+        fx->f08++;
     }
     growth.vz = 0x1115;
     growth.vy = 0x1115;
@@ -486,7 +487,7 @@ void StgFx_idle_growing_model_4(u8 *unused) {
 void StgFx_dispatch_animated_sprite(ObjHdr *slot) {
     u8 *rec = (u8 *)slot;
 
-    PS1_FN(ObjFn, StgFx_animated_sprite_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    PS1_FN(ObjFn, StgFx_animated_sprite_handlers[((StgFx *)rec)->f08])(rec);
 }
 
 /* StgFx_animated_sprite_uvs: the six (U, V) byte pairs of the kind 0x82 animation, one per frame (0x8008A234..0x8008A23F, the hold bytes follow at

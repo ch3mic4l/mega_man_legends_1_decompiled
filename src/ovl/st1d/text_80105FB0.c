@@ -1278,7 +1278,7 @@ void Stg_actor_variant_step(StgRec *rec) {
     if ((u16)rec->f1D8 != 0) {
         rec->f1D8--;
     }
-    dmg = *(u32 *)((u8 *)rec + 0x350) /* PS1-layout: a word over f350 and f352 */ & PSX_TAG_ADDR_MASK;
+    dmg = ((StgVariantRec *)rec)->hit.damage & PSX_TAG_ADDR_MASK;
     if (dmg != 0) {
         if (rec->f09 == 1) {
             rec->f1DC++;
@@ -1291,7 +1291,7 @@ void Stg_actor_variant_step(StgRec *rec) {
             rec->fCA &= 0xFD;
         } else {
             rec->f15E = 0x7FFF;
-            if ((!(rec->fCA & 0x10) && (u16)rec->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) || (*(u32 *)((u8 *)rec + 0x350) /* PS1-layout: a word over f350 and f352 */ & 0x20000000)) {
+            if ((!(rec->fCA & 0x10) && (u16)rec->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) || (((StgVariantRec *)rec)->hit.damage & 0x20000000)) {
                 if (rec->f09 != 5) {
                     func_8001A050(0xA2, &rec->pos);
                     c4->f6 = (c4->f6 | 0x10) & 0xDF;

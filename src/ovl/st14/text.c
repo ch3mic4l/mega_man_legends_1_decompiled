@@ -108,12 +108,10 @@ extern s16 D_800C1CA4[];
 /* Entry 0 clears the Lake Ruins work halfword on its first step.
  * Starts transition mode 0 once scenario flag 0x7B0 is set. */
 void St14_step_entry_0_flag_7B0_transition(StgRec *scene) {
-    u8 *entry_step = (u8 *)scene + 4; /* PS1-layout */
-
-    switch (*entry_step) {
+    switch (scene->f04) {
     case 0:
         D_800C1CA4[0] = 0;
-        *entry_step = (*entry_step + 1);
+        scene->f04 = (scene->f04 + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
@@ -140,12 +138,10 @@ void Stg_area_start_transition_0_on_flag_7B0_2(StgRec *rec) {
 /* Entry 3 clears the Lake Ruins work halfword on its first step.
  * Starts transition mode 0 once scenario flag 0x7B0 is set. */
 void St14_step_entry_3_flag_7B0_transition(StgRec *scene) {
-    u8 *entry_step = (u8 *)scene + 4; /* PS1-layout */
-
-    switch (*entry_step) {
+    switch (scene->f04) {
     case 0:
         D_800C1CA4[0] = 0;
-        *entry_step = (*entry_step + 1);
+        scene->f04 = (scene->f04 + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
@@ -274,7 +270,7 @@ void St14_start_scene_25(StgRec *rec) {
             rec->state = 2;
             STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(St14_scene_25_camera_commands);
-            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(St14_scene_25_scene_cues); /* PS1-layout */
+            ((StgHdlRec *)rec)->fA4 = PS1_A(St14_scene_25_scene_cues);
             Scene_spawn_record(St14_scene_25_spawn_records);
             Scene_spawn_record(St14_scene_25_spawn_records + 0x14);
             Camera_step_scene_script();
@@ -301,7 +297,7 @@ void St14_start_scene_25(StgRec *rec) {
             Scene_reset_script_counters();
             D_800BC7F0 = PS1_A(St14_scene_25_second_camera_commands);
             step = rec->f04 + 1;
-            *(u32 *)((u8 *)rec + 0xA4) = PS1_A(St14_scene_25_second_scene_cues); /* PS1-layout */
+            ((StgHdlRec *)rec)->fA4 = PS1_A(St14_scene_25_second_scene_cues);
             rec->f05 = 0;
             rec->state = rec->state & 3;
             rec->f04 = step;

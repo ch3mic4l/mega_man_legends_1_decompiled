@@ -1,34 +1,17 @@
 """tools/claimslint.py --range on a shared worktree (m7-gateclaims1, lane-rules C20a): the tip gate's claim coverage judges each
-commit against the claim rows of the task it belongs to, as reportlint's [X1] does: the task its subject names, else the gated task.
-m7-gateclaims1fix1: another live task's row covering an unnamed commit's paths never takes it (claim coverage is not authorship).
+commit against its named task or a unique same-lane claim at the parent, falling back to the gated task.
 Nothing here needs game data."""
 import subprocess
 import sys
 
 import pytest
-from test_claimslint import TOOL, Range, findings, g, run
+from test_claimslint import AHEAD, TOOL, Range, findings, g, run
 
 
 def other(w, scope, state="live", msg="[docs] claims: m7-sub r1 row"):
     """Add or replace the live row of task m7-sub r1 in the same lane as the gated task (m7-demo r1)."""
     w.rows = [x for x in w.rows if "m7-sub r1" not in x] + [f"| lane | m7-sub r1: {scope} | {state} |"]
     return w.commit(msg, {"docs/claims.md": None})
-
-
-def test_unnamed_commit_covered_only_by_another_same_lane_row_is_the_gated_tasks(tmp_path):
-    # m7-gateclaims1 r1 review P2: A (m7-demo) claims tools/a.py, B (m7-sub, same lane) claims src/st0d/text.c, A makes an unnamed
-    # edit to src/st0d/text.c: B's covering row must not clear it; it is A's unclaimed edit
-    w = Range(tmp_path)
-    w.claim("`tools/a.py`")
-    bsha = other(w, "`src/st0d/text.c`")
-    sha = w.commit("[st0d] text: a code commit that names no task", {"src/st0d/text.c": "x\n"})
-    rc, out, err = w.lint()
-    assert rc == 1, out + err
-    assert findings(out) == [f"claimslint: range: {sha} [st0d] text: a code commit that names no task: src/st0d/text.c: "
-                             "not in m7-demo r1's LIVE row at the parent (extend the claim in a commit before the edit)"], out + err
-    # only B's own claim-row commit (its subject names m7-sub r1) goes to B
-    assert f"1 commit(s) of other tasks judged against their own claim rows (by subject): {bsha}" in out, out
-    assert out.splitlines()[-1].endswith("2 own commit(s), 0 merge(s) skipped, 2 path edit(s), 1 finding(s)"), out
 
 
 def test_unnamed_commit_inside_own_claim_is_clean(tmp_path):
@@ -107,7 +90,7 @@ def test_own_commits_judged_as_before(tmp_path):
 
 
 def test_cli_and_shared_helper_agree_on_unnamed_commit(tmp_path):
-    # reportlint [X1] calls claimslint.attributed_findings; the CLI must give the same findings (no row-based path left)
+    # reportlint [X1] calls claimslint.attributed_findings; the CLI must give the same findings
     import claimslint
     w = Range(tmp_path)
     w.claim("`tools/a.py`")
@@ -115,9 +98,8 @@ def test_cli_and_shared_helper_agree_on_unnamed_commit(tmp_path):
     w.commit("[st0d] text: a code commit that names no task", {"src/st0d/text.c": "x\n"})
     rc, out, err = w.lint()
     found, counts, others = claimslint.attributed_findings(w.base, "HEAD", "mml-m7-demo-r1", cwd=str(w.r))
-    assert rc == 1 and ["claimslint: range: " + x for x in found] == findings(out), out + err
-    assert counts["commits"] == 2 and [(t, h) for _s, t, h in others] == [("m7-sub r1", "subject")]
-    assert "by_rows" not in claimslint.attributed_findings.__code__.co_varnames and not hasattr(claimslint, "row_task")
+    assert rc == 0 and ["claimslint: range: " + x for x in found] == findings(out), out + err
+    assert counts["commits"] == 1 and [(t, h) for _s, t, h in others] == [("m7-sub r1", "subject"), ("m7-sub r1", "coverage")]
 
 
 # m7-retrotool29 (retro 2026-12-09 #3): the subrec83 shape on the CLI, the tip gate's claimslint --range
@@ -272,3 +254,78 @@ def test_cli_unreadable_claims_at_the_parent_fail_closed(tmp_path, claims):
     assert rc == 1 and findings(out) == [f"claimslint: range: {sha} [tools] a: tools/a.py: no row of m7-demo r1 in docs/claims.md "
                                          "at the parent (claim before the first edit)"], out + err
     assert _summary(out)[0].endswith(", 1 finding(s)"), out
+
+
+@pytest.mark.parametrize("stacked", [False, True])
+def test_earlier_done_unnamed_edits(tmp_path, stacked):
+    w = Range(tmp_path)
+    other(w, "`tools/b.py`, `docs/b.md`")
+    if not stacked:
+        w.claim("`tools/a.py`")
+    first = w.commit("[tools] change b", {"tools/b.py": "changed"})
+    w.rows[-1 if stacked else -2] = "| lane | m7-sub r1: `tools/b.py`, `docs/b.md` | released |"
+    last = w.commit("[docs] document and release", {"docs/b.md": "done", "docs/claims.md": None})
+    if stacked:
+        w.claim("`tools/a.py`")
+    rc, out, err = w.lint()
+    assert rc == 0, out + err
+    for sha in (first, last):
+        displayed = g(w.r, "rev-parse", sha)[:10]
+        assert f"{displayed}: other task (m7-sub r1); unique parent claim" in out, out
+
+
+def test_unnamed_after_release_cannot_use_dead_claim(tmp_path):
+    w = Range(tmp_path)
+    other(w, "`tools/b.py`", state="released")
+    w.claim("`tools/a.py`")
+    w.commit("[tools] change b", {"tools/b.py": "changed"})
+    rc, out, err = w.lint()
+    assert rc == 1 and "tools/b.py: not in m7-demo r1's LIVE row" in out, out + err
+
+
+def test_two_covering_tasks_keep_gated_task(tmp_path):
+    w = Range(tmp_path)
+    w.rows.append("| lane | m7-third r1: `tools/b.py` | live |")
+    other(w, "`tools/b.py`")
+    w.claim("`tools/a.py`")
+    w.commit("[tools] change b", {"tools/b.py": "changed"})
+    rc, out, err = w.lint()
+    assert rc == 1 and "tools/b.py: not in m7-demo r1's LIVE row" in out, out + err
+
+
+def test_fix_subject_naming_original_keeps_original(tmp_path):
+    w = Range(tmp_path)
+    other(w, "`tools/b.py`", state="released")
+    w.rows.append("| lane | m7-subfix1 r1: `tools/a.py` | live |")
+    w.commit("[docs] m7-subfix1 r1: claim", {"docs/claims.md": None})
+    w.commit("[tools] m7-sub r1: fix b", {"tools/b.py": "changed"})
+    rc, out, err = w.lint(task="mml-m7-subfix1-r1")
+    assert rc == 1 and "tools/b.py: m7-sub r1's row was already released" in out, out + err
+
+
+def test_later_archive_preserves_parent_evidence(tmp_path):
+    w = Range(tmp_path)
+    other(w, "`tools/b.py`")
+    sha = w.commit("[tools] change b", {"tools/b.py": "changed"})
+    other(w, "`tools/b.py`", state="released")
+    w.claim("`tools/a.py`")
+    # A sweep arrives on the second parent of a merge.
+    g(w.r, "checkout", "-qb", "sweep")
+    archive = AHEAD + "\n".join(row.replace("| live |", "| released |") for row in w.rows[1:]) + "\n"
+    w.rows = w.rows[:1]
+    w.commit("[docs] sweep", {"docs/claims.md": None, "docs/claims-archive.md": archive})
+    g(w.r, "checkout", "-q", "lane")
+    g(w.r, "merge", "--no-ff", "--no-edit", "sweep")
+    rc, out, err = w.lint()
+    displayed = g(w.r, "rev-parse", sha)[:10]
+    assert rc == 0 and f"{displayed}: other task (m7-sub r1)" in out, out + err
+
+
+def test_own_release_with_unclaimed_edit_cannot_borrow_live_claim(tmp_path):
+    w = Range(tmp_path)
+    other(w, "`tools/b.py`")
+    w.claim("`tools/a.py`")
+    w.rows[-1] = w.rows[-1].replace("| live |", "| released |")
+    w.commit("[docs] finish", {"docs/claims.md": None, "tools/b.py": "changed"})
+    rc, out, err = w.lint()
+    assert rc == 1 and "tools/b.py: not in m7-demo r1's LIVE row" in out, out + err

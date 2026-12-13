@@ -271,7 +271,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
-            *((u8 *)pl + 0x08) = 3; /* PS1-layout */
+            pl->kind = 3;
             pl->f09 = 0;
             pl->f00 |= 1;
             pl->fBD |= 0x10;

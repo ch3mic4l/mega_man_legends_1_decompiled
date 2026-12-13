@@ -3,6 +3,7 @@
 import datetime
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shlex
@@ -18,6 +19,8 @@ import codesnap
 import code_entry
 import mjs_priority
 import portable_code
+import farmfirst
+import runprune
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
@@ -225,6 +228,15 @@ def main(argv):
             raise ValueError('--kind requires exactly one value')
         kind = options[index + 1]
         options = options[:index] + options[index + 2:]
+    # m7-mjsfarmfirst1: a disc need tools/mjs/farmfirst.py's table misses (the home route's override; kept with the job as the
+    # MJS environment value MML_HOME_REASON, which `mjs show`/listings print)
+    home_reason = None
+    if '--home-reason' in options:
+        index = options.index('--home-reason')
+        if options.count('--home-reason') != 1 or index + 1 == len(options) or not options[index + 1].strip():
+            raise ValueError('--home-reason requires exactly one non-empty TEXT')
+        home_reason = ' '.join(options[index + 1].split())
+        options = options[:index] + options[index + 2:]
     dry_run = '--dry-run' in options
     options = [v for v in options if v != '--dry-run']
     code_only = '--code-only' in options
@@ -255,6 +267,8 @@ def main(argv):
         raise ValueError('--code-only requires run, without --kind or --home-only')
     if code_portable and (code_only or kind is not None or mode != 'run' or home_options or snapshot):
         raise ValueError('--code-portable requires run, without --code-only, --kind, --home-only or --servbot-snapshot')
+    if home_reason is not None and (code_portable or code_only or kind is not None):
+        raise ValueError('--home-reason is for the home route only (not --code-portable, --code-only or --kind)')
     if code_portable:
         if codesnap.needs_home(' '.join(command)):
             raise ValueError('LOGO contains pictures; use normal preparation with --home-only, without --code-portable')
@@ -289,6 +303,10 @@ def main(argv):
         # always declares its data requirement exactly once, for run and map.
         options = [v for v in options if v not in home_options] + ['--home-only']
     sha = git('rev-parse', '--verify', rev + '^{commit}')
+    if home_only and kind is None and not farm_first(mode, rev, sha, options, command, home_reason, snapshot):
+        return 2
+    if home_only and home_reason is not None:
+        options = [*options, '-e', 'MML_HOME_REASON=' + home_reason]
     if dry_run:
         print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
               + ' home-only=' + ('yes' if home_only else 'no')
@@ -303,9 +321,13 @@ def main(argv):
         args = ['mjs', 'run', *options, '--input', str(staged), '--',
                 'sh', staged.name + '/entry.sh', staged.name, digest, kind]
         print(f'mjs-submit: rev={sha} kind={kind} bundle={digest} input={staged}', flush=True)
-        result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
-        print(result.stdout or '', end='', flush=True)
-        return portable.submitted(staged, result.returncode, result.stdout or '')
+        code, output, recovered = timed_submit(args, detached(options))
+        if not recovered:
+            print(output, end='', flush=True)
+        portable.submitted(staged, code, output)
+        if recovered:
+            print(output, end='', flush=True)
+        return code
     snap_env = []
     if snapshot:
         try:
@@ -354,6 +376,45 @@ def main(argv):
     if result.returncode == 0:
         record_submission((result.stdout or '').strip(), sha, entry)
     return result.returncode
+
+
+def farm_first(mode, rev, sha, options, command, home_reason, snapshot):
+    """The farm-first check of a home submit (m7-mjsfarmfirst1, user FARMFIRST-1211; docs/mjs.md "Farm-first check"). Prints
+    why the job goes home and returns True, or prints the --code-portable line to use instead and returns False (the caller
+    exits 2, nothing submitted): a run whose command matches no row of tools/mjs/farmfirst.py's table, without --home-reason or
+    --servbot-snapshot, at a revision with a code-only snapshot (codesnap.resolve). A map is not judged (its items share one
+    command template; MML maps are the suite's home function batches)."""
+    rows, movable = farmfirst.classify(command, ROOT)
+    for name, reason in rows:
+        print(f'mjs-submit: home: {name} ({reason})', file=sys.stderr)
+    if rows and movable:
+        print(f'mjs-submit: split: the part after {rows[0][0]} could run code-portable: ' + ' ; '.join(movable)
+              + ' (submit it as its own --code-portable job; not split automatically)', file=sys.stderr)
+    if home_reason is not None:
+        print(f'mjs-submit: home: --home-reason {home_reason}', file=sys.stderr)
+    if rows or home_reason is not None or mode != 'run':
+        return True
+    if snapshot:
+        print('mjs-submit: home: --servbot-snapshot (gap: the code-portable route carries no Servbot snapshot)',
+              file=sys.stderr)
+        return True
+    try:
+        found = codesnap.resolve(sha, ROOT)
+    except Exception as error:  # the guard fails safe: a lookup it cannot finish keeps the submit home, as before the guard
+        print(f'mjs-submit: home: the code-only snapshot lookup for {sha[:12]} failed ({type(error).__name__}: {error}); '
+              'kept home (farm-first fails safe)', file=sys.stderr)
+        return True
+    if found is None:
+        print(f'mjs-submit: home: no code-only snapshot for {sha[:12]} (farm-first: no disc need found; a split snapshot '
+              'for its digest would let it leave home: docs/mjs.md "Split snapshots")', file=sys.stderr)
+        return True
+    line, dropped = farmfirst.code_portable_line(rev, options, command)
+    print('mjs-submit: farm-first: refused, nothing submitted: the command matches no home row of tools/mjs/farmfirst.py '
+          f'(no disc image, audio or graphics read) and a code-only {found[2]} snapshot resolves for {sha[:12]}; use:\n  '
+          + line + ('\n  (dropped, the portable route refuses them: ' + ' '.join(dropped) + ')' if dropped else '')
+          + '\nor, for a disc need the table misses, add --home-reason TEXT (docs/mjs.md, "Farm-first check")',
+          file=sys.stderr)
+    return False
 
 
 # The preparation job's size (m7-gatefarm2fix1): a cold closure is a ~600 MB tar plus objdump/ldd over its ELF files, the bundle a
@@ -405,6 +466,7 @@ def code_portable_prepare(sha, opts, command, refs):
     # folder is named only when REV's copy takes it (cheap `git show`, as for requirements.txt in prep_submit)
     known = portable_code.canonical_base(base) if base and '--base-from' in takes else None
     key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag(), base, known)
+    key = runprune.reserve(portable_code.prep_base(), key)
     priority = [mjs_priority.value(opts) or str(mjs_priority.DEFAULT)]
     # --rerun-failed reaches the preparation job too (m7-rerunfail1): a failed preparation under the same key must rerun, or the
     # gate's resubmit would stop at the old failed preparation; a done one still comes back by its key (no new work)
@@ -426,7 +488,9 @@ def code_portable_finish(pending):
               f'submitted: read `mjs logs {job}`; resubmit the gate to retry a failed prep by its key', file=sys.stderr)
         return 2
     try:
-        staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
+        with runprune.lock(portable_code.prep_base()):
+            staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
+            os.utime(staged.parent, None)
     except portable_code.PrepGap as gap:
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
@@ -461,11 +525,40 @@ def code_portable_finish(pending):
           f'content-named={",".join(f.name for f in content) or "none (full bundle)"} tools={tools.name} '
           f'inputs={rec["staged_size"] + rec["tools_size"] + rec.get("base_size", 0) + rec.get("subs_size", 0)} bytes '
           f'+ snapshot (not content-named: {rec["staged_size"]} bytes)', flush=True)
-    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
-    print(result.stdout or '', end='', flush=True)
-    if result.returncode == 0 and detached(opts):
-        record_submission((result.stdout or '').strip().splitlines()[-1] if (result.stdout or '').strip() else '', sha, entry)
-    return result.returncode
+    code, output, _ = timed_submit(args, detached(opts))
+    print(output, end='', flush=True)
+    if code == 0 and detached(opts):
+        record_submission(output.strip().splitlines()[-1] if output.strip() else '', sha, entry)
+        if portable_code.prep_base() == runprune.PREP_BASE:
+            try:
+                runprune.automatic()
+            except Exception as exc:
+                print(f'mjs-submit: housekeeping skipped: {exc}', file=sys.stderr)
+    return code
+
+
+def timed_submit(args, is_detached):
+    """Return exit code, stdout and whether we recovered an ID after the client timed out."""
+    try:
+        result = subprocess.run(args, cwd=ROOT, text=True, capture_output=True, timeout=300)
+    except subprocess.TimeoutExpired as error:
+        # Partial output is bytes even in text mode. An attached job may already
+        # be streaming arbitrary log lines, so prefer the client's announcement.
+        stderr = (error.stderr or b'').decode(errors='replace')
+        stdout = (error.stdout or b'').decode(errors='replace')
+        job = r'([0-9]{6}-[0-9]{6}-[0-9a-f]{6})'
+        match = re.search(r'^mjs: job ' + job + r'$', stderr, re.M)
+        if not match:
+            match = re.search(r'^(?:mjs: job )?' + job + r'$', stdout + '\n' + stderr, re.M)
+        if not match:
+            print(stderr, end='', file=sys.stderr)
+            print('MJS GAP: submit timed out before MJS returned a job id', file=sys.stderr)
+            return 2, '', False
+        print(f'mjs-submit: client timed out after MJS accepted job {match[1]}', file=sys.stderr)
+        # Acceptance completes a detached submit. An attached wait has no verdict.
+        return (0 if is_detached else 124), match[1] + '\n', True
+    print(result.stderr or '', end='', file=sys.stderr)
+    return result.returncode, result.stdout or '', False
 
 
 def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=None, known=None):
@@ -494,10 +587,10 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
     args = ['mjs', 'run', '--image', image_tag(), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
-    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)
-    lines = (result.stdout or '').strip().splitlines()
-    if result.returncode != 0 or not lines or not re.fullmatch(r'[A-Za-z0-9][\w.-]*', lines[-1]):
-        print(f'MJS GAP: portable code preparation not submitted (mjs run exit {result.returncode}); nothing submitted',
+    code, output, _ = timed_submit(args, True)
+    lines = output.strip().splitlines()
+    if code != 0 or not lines or not re.fullmatch(r'[A-Za-z0-9][\w.-]*', lines[-1]):
+        print(f'MJS GAP: portable code preparation not submitted (mjs run exit {code}); nothing submitted',
               file=sys.stderr)
         return None
     print(f'mjs-submit: preparation job {lines[-1]}', file=sys.stderr, flush=True)

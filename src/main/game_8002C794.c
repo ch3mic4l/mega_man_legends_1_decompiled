@@ -21,6 +21,7 @@
 #include "cdqueue.h"
 #include "stgreq_ids.h"
 #include "stgmodel.h"
+#include "ovl/shlrec.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -49,7 +50,9 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     u32 count, upper, lower, actor_y;
 
     if (slot < 0x40) {
-        Shadow_queue[slot].f0 = *(u16 *)(actor + 0x14); /* PS1-layout */
+        /* The effect source view has the unsigned position halfwords.
+         * The height branch reads Y signed, before the later unsigned reread. */
+        Shadow_queue[slot].f0 = ((ShlSrc *)actor)->h14;
         if (*(s8 *)(actor + 0x76) != 0) { /* PS1-layout */
             height = *(s16 *)(actor + 0x16); /* PS1-layout */
             Shadow_queue[slot].f2 = height;
@@ -57,13 +60,13 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
             height = func_80048E6C(actor);
             Shadow_queue[slot].f2 = height;
         }
-        Shadow_queue[slot].f4 = *(u16 *)(actor + 0x18); /* PS1-layout */
+        Shadow_queue[slot].f4 = ((ShlSrc *)actor)->h18;
         upper = *(u16 *)(actor + 0x56); /* PS1-layout */
         lower = *(u16 *)(actor + 0x116); /* PS1-layout */
         Shadow_queue[slot].f8 = flags8 | ((u32)top2 << 14);
         count = Shadow_queue_count;
         Shadow_queue[slot].f6 = ((upper - lower) & 0xFFF) | ((u32)(div64 >> 6) << 12);
-        actor_y = *(u16 *)(actor + 0x16); /* PS1-layout */
+        actor_y = ((ShlSrc *)actor)->h16;
         PS1_ORDER(); /* Read the overlapping actor halfword before updating the count. */
         Shadow_queue_count = count + 1;
         Shadow_queue[slot].fA = height - actor_y;

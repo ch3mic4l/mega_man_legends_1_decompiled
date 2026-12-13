@@ -35,6 +35,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import submit as mjs_submit  # noqa: E402
 import gateplan  # noqa: E402
+import tip_policy
+from submit import PRIORITY
 
 JOB = r'\d{6}-\d{6}-[0-9a-f]{6}'
 ALLOWED = {'check', 'pc-check', 'pc-test', 'pc-test-quick', 'pc-san-test', 'hygiene'}
@@ -133,7 +135,7 @@ def route(rev, head, dirty, resolve=None, entry=None):
     return found, None
 
 
-def plan(rev, targets, attempt, found, rerun=False):
+def plan(rev, targets, attempt, found, priority=PRIORITY, rerun=False):
     """(plan record, [(half, checks, run.py argv)], route line) of the split route on snapshot FOUND. RERUN: every job half's
     submission carries MJS F75 `--rerun-failed` (m7-rerunfail1fix1); its key, the plan id and the record stay the same."""
     import gate
@@ -153,7 +155,8 @@ def plan(rev, targets, attempt, found, rerun=False):
         c, m, tl = (HOME_SAN_SIZE if san else HOME_SIZE) if h == 'home' else (CODE_SAN_SIZE if san else CODE_SIZE)
         k = f'{base}-{h}-{gate.plan_digest(body)}'
         argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '--code-only' if h == 'code' else '--home-only', '-d',
-                '-c', c, '-m', m, '-t', tl, '-n', f'mml-tip-{h}', '--key', k, *RERUN[rerun], '--', 'bash', '-c', body]
+                *tip_policy.priority_args(priority), '-c', c, '-m', m, '-t', tl, '-n', f'mml-tip-{h}', '--key', k, *RERUN[rerun],
+                '--', 'bash', '-c', body]
         out.append((h, checks, argv))
         halves.append((h, k, [n for n, _c in checks], False))
     return gateplan.new('tip-test', 'tip-test', rev, why, halves, pid), out, why
@@ -282,9 +285,12 @@ def check(rev, targets, out_file, attempt=0, exit_file=None):
     return rc
 
 
-def host_functest(target, run=subprocess.run):
+def host_functest(target, run=subprocess.run, *, priority=PRIORITY, cap=None):
     """Run the function batches of TARGET here (the submitting host): (exit, last `pc-functest` line)."""
-    p = run([sys.executable, *FUNCTEST[target]], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    args = [sys.executable, *FUNCTEST[target], *tip_policy.priority_args(priority)]
+    if cap is not None:
+        args.extend(['--queue-wait-cap', str(cap)])
+    p = run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     text = p.stdout or ''
     print(text[-6000:], end='', flush=True)
     lines = [x for x in text.splitlines() if x.startswith(('pc-functest', 'functest_mjs: NO VERDICT'))]
@@ -302,7 +308,7 @@ def worktree_state():
     return head, dirty
 
 
-def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=None, rerun=False):
+def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=None, rerun=False, **policy):
     """STATE: (HEAD, dirty) of the worktree (default worktree_state()); the split route when route() allows it, else the
     one home job (launch_single, unchanged). RESOLVE, ENTRY: as route(). RERUN: `--rerun-failed` on every keyed submit."""
     head, dirty = state or worktree_state()
@@ -310,17 +316,17 @@ def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=
     if found is None:
         print(why, flush=True)
         if rerun:
-            return launch_single(rev, targets, wait, attempt, rerun=True)
-        return launch_single(rev, targets, wait, attempt)
+            return launch_single(rev, targets, wait, attempt, rerun=True, **policy)
+        return launch_single(rev, targets, wait, attempt, **policy)
     if rerun:
-        return launch_split(rev, targets, wait, attempt, found, rerun=True)
-    return launch_split(rev, targets, wait, attempt, found)
+        return launch_split(rev, targets, wait, attempt, found, rerun=True, **policy)
+    return launch_split(rev, targets, wait, attempt, found, **policy)
 
 
-def launch_split(rev, targets, wait, attempt, found, functest=None, rerun=False):
+def launch_split(rev, targets, wait, attempt, found, functest=None, rerun=False, **policy):
     """FUNCTEST(target) -> (exit, line): the host function batches (default host_functest). RERUN: as plan(); the saved plan
     names the id each submission prints, so a replaced failed job's new id."""
-    rec, argvs, why = plan(rev, targets, attempt, found, rerun)
+    rec, argvs, why = plan(rev, targets, attempt, found, policy.get('priority', PRIORITY), rerun)
     print(why, flush=True)
     path = gateplan.save(rec, gateplan.path_for(rec, ROOT))
     print(f'mjstest: {rev} plan {path}', flush=True)
@@ -341,29 +347,43 @@ def launch_split(rev, targets, wait, attempt, found, functest=None, rerun=False)
     for half in rec['halves']:
         if half.get('host'):
             target = half['checks'][0].split('(', 1)[1].rstrip(')')
-            code, line = (functest or host_functest)(target)
+            code, line = functest(target) if functest else host_functest(target, **policy)
             half['result'] = {'exit': code, 'line': line}
             gateplan.save(rec, path)
     rec['complete'] = True
     gateplan.save(rec, path)
     for job in jobs:
-        try:
-            subprocess.run(['mjs', 'wait', job, '--timeout', str(wait)], timeout=wait + 30, check=False)
-        except subprocess.TimeoutExpired:
-            print('mjstest: wait deadline expired; checker/relaunch consults MJS', flush=True)
+        wait_tip(job, wait, policy.get('cap'))
     for job in jobs:
         print(logs(job), flush=True)
     return plan_verdict(rev, path)
 
 
-def launch_single(rev, targets, wait=15000, attempt=0, rerun=False):
+def wait_tip(job, wait, cap):
+    """The retained checker remains authoritative if the launcher loses its waiter."""
+    budget = tip_policy.Budget(wait, cap)
+    try:
+        seconds = min(30, wait, budget.queue)
+        p = subprocess.run(['mjs', 'wait', job, '--timeout', str(seconds)], timeout=seconds + 30, check=False)
+        if p.returncode == 124:
+            budget.wait(job, status, initial=True)
+    except tip_policy.BudgetExceeded:
+        subprocess.run(['mjs', 'cancel', '--wait', '--timeout', '60', job], timeout=90, check=True)
+        raise
+    except subprocess.TimeoutExpired:
+        print('mjstest: wait deadline expired; checker/relaunch consults MJS', flush=True)
+    except ValueError as error:
+        print(f'mjstest: {error}; checker/relaunch consults MJS', flush=True)
+
+
+def launch_single(rev, targets, wait=15000, attempt=0, priority=PRIORITY, cap=None, rerun=False):
     # The build/runtime job reads the disc. Make's function tests select the
     # explicit in-job backend; this job never submits scheduler children.
     # RERUN: `--rerun-failed` under the same key (m7-rerunfail1fix1); check() follows the newest `job` line.
     command = '; '.join('nice make ' + t for t in targets)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
             '--home-only', '-d', '-c', '8', '-m', '12G', '-t', '14400',
-            '-n', 'mml-tip', '--key', key(rev, targets, attempt), *RERUN[rerun],
+            *tip_policy.priority_args(priority), '-n', 'mml-tip', '--key', key(rev, targets, attempt), *RERUN[rerun],
             '--', 'bash', '-ec', command]
     # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
     p = mjs_submit.submit(args, key(rev, targets, attempt), cwd=ROOT)
@@ -373,10 +393,7 @@ def launch_single(rev, targets, wait=15000, attempt=0, rerun=False):
         raise ValueError('submission failed or no unique MJS ID; relaunch safely with identical arguments')
     job = ids[0]
     print(f'mjstest: {rev} job {job}', flush=True)
-    try:
-        subprocess.run(['mjs', 'wait', job, '--timeout', str(wait)], timeout=wait + 30, check=False)
-    except subprocess.TimeoutExpired:
-        print('mjstest: wait deadline expired; checker/relaunch consults MJS', flush=True)
+    wait_tip(job, wait, cap)
     rc, word = verdict(status(job))
     print(logs(job), flush=True)
     print(f'mjstest {rev}: {word} (MJS {job})', flush=True)
@@ -395,6 +412,7 @@ def main(argv=None):
     ap.add_argument('--rerun-failed', action='store_true',
                     help='launch: pass MJS F75 --rerun-failed on every keyed submit (same keys and plan id): a job whose key '
                          'ended failed, cancelled or lost is queued afresh, a done, queued or running one is reused; check: no effect')
+    tip_policy.options(ap, tip=True)
     a = ap.parse_args(argv)
     try:
         targets = steps(a.steps)
@@ -406,8 +424,8 @@ def main(argv=None):
             raise ValueError('--attempt must be nonnegative')
         if a.wait < 1:
             raise ValueError('--wait must be positive')
-        return check(rev, targets, a.out_file, a.attempt, a.exit_file) if a.mode == 'check' else \
-            launch(rev, targets, a.wait, a.attempt, **({'rerun': True} if a.rerun_failed else {}))
+        return check(rev, targets, a.out_file, a.attempt, a.exit_file) if a.mode == 'check' else launch(
+            rev, targets, a.wait, a.attempt, cap=a.queue_wait_cap, **({'rerun': True} if a.rerun_failed else {}))
     except TransientError as error:
         print(f'mjstest: NO VERDICT: {error}', flush=True)
         return 3 if a.mode == 'check' else 2

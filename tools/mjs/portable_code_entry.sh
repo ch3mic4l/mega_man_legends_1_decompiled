@@ -51,6 +51,20 @@ else
     echo "portable-code: no MJS_SCRATCH (older MJS or a local run): work tree in the job folder" >&2
 fi
 [ -n "$work" ] || work=$job/code-work
+# Only requested outputs alongside code-work should travel back with the job.
+# Keep the shell around for exit, errexit and catchable termination signals.
+cleanup() {
+    rc=$?
+    trap - 0
+    trap '' HUP INT TERM
+    unset LD_LIBRARY_PATH
+    rm -rf "$work" || echo "portable-code: could not remove code-work" >&2
+    exit "$rc"
+}
+trap cleanup 0
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 # a rerun of the same job (MJS may run it twice) starts from a clean work folder, and an earlier attempt's job-folder work tree
 # goes too (it would be copied back); inputs are never touched
 rm -rf "$job/code-work" "$work"
@@ -63,4 +77,4 @@ PYTHONNOUSERSITE=1
 export LD_LIBRARY_PATH PYTHONHOME PYTHONNOUSERSITE
 "$work/tools/py/bin/python3" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' \
     || { echo "MJS GAP: portable code half: the bundled Python does not start on this host (glibc $(getconf GNU_LIBC_VERSION 2>/dev/null))" >&2; exit 2; }
-exec "$work/tools/py/bin/python3" "$staged/entry.py" "$staged" "$snap" "$work" "$@"
+"$work/tools/py/bin/python3" "$staged/entry.py" "$staged" "$snap" "$work" "$@"

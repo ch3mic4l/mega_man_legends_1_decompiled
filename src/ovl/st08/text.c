@@ -258,8 +258,8 @@ extern u8 D_8011297C[];
  * ends) and starts the transition of the first row whose scene flag is set (Scene_start_transition). With none set it starts transition 0x51
  * once (record byte 4). The twin St08_step_entry_requests_or_spawn_kind_33 spawns a kind-0x33 object instead. */
 void St08_step_entry_requests_or_transition_51(StgRec *r) {
-    u8 *p = (u8 *)r;
-    u8 *e;
+    StgRec *p = r;
+    u8 *e; /* PS1-layout: request-row provenance remains unproven by subreclint. */
     u16 id; /* narrow: widening it to u32/s32 changes 3 lines and shrinks the function from 172 to 168 bytes */
 
     e = D_8011297C;
@@ -274,9 +274,9 @@ void St08_step_entry_requests_or_transition_51(StgRec *r) {
             id = *(u16 *)e;
         } while (id != 0xFFFF);
     }
-    if (p[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
+    if (p->f04 == 0) {
         Scene_start_transition(0x51);
-        p[4] = 0xFF; /* PS1-layout */
+        p->f04 = 0xFF;
     }
 }
 
@@ -286,10 +286,10 @@ u8 *Pool_take_classE0_object(void);
  * class-E0 pool once and initialize a kind-0x33 record when a
  * slot is available. The original narrow flag load is retained. */
 void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
-    u8 *entry_bytes = (u8 *)entry;
-    u8 *row;
+    StgRec *entry_bytes = entry;
+    u8 *row; /* PS1-layout: request-row provenance remains unproven by subreclint. */
     u16 flag_id; /* narrow, as in St08_step_entry_requests_or_transition_51 */
-    u8 *actor;
+    StgRec *actor;
 
     row = D_8011297C;
     flag_id = *(u16 *)row;
@@ -303,13 +303,13 @@ void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
             flag_id = *(u16 *)row;
         } while (flag_id != 0xFFFF);
     }
-    if (entry_bytes[4] == 0) { /* PS1-layout: byte 4 of the caller's record */
-        actor = Pool_take_classE0_object();
+    if (entry_bytes->f04 == 0) {
+        actor = (StgRec *)Pool_take_classE0_object();
         if (actor != NULL) {
-            actor[0] = 1; /* PS1-layout: first free pool record */
-            actor[2] = 0x33; /* PS1-layout */
+            actor->f00 = 1;
+            actor->f02 = 0x33;
         }
-        entry_bytes[4] = 0xFF; /* PS1-layout */
+        entry_bytes->f04 = 0xFF;
     }
 }
 
@@ -777,7 +777,7 @@ u8 *Pool_take_class20_actor(void);
  * Applies the round's pad mask and disables movement beyond the horizontal limits. */
 void Stg_step_score_round(StgRec *controller) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    u8 *slot;
+    St08Obj *slot;
     s32 frames;
 
     frames = (s32)((u32)D_800C4C54[0] + 1u);
@@ -787,11 +787,11 @@ void Stg_step_score_round(StgRec *controller) {
         return;
     }
     if (frames == (frames / 300) * 300) {
-        slot = Pool_take_class20_actor();
+        slot = (St08Obj *)Pool_take_class20_actor();
         if (slot != NULL) {
-            slot[0] = 1; /* PS1-layout */
-            slot[2] = 8; /* PS1-layout */
-            slot[8] = 2; /* PS1-layout */
+            slot->f0 = 1;
+            slot->f2 = 8;
+            slot->f8 = 2;
         }
     }
     /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
@@ -1052,12 +1052,12 @@ void func_8001F158(void);
 /* State byte f05. 0: Scene_spawn_record(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
 void St08_step_scene_actor_setup(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *obj;
+    StgRec *obj;
 
     switch (r->f05) {
     case 0:
-        obj = Scene_spawn_record(D_80113238);
-        obj[6] &= 0xDF; /* PS1-layout */
+        obj = (StgRec *)Scene_spawn_record(D_80113238);
+        obj->f06 &= 0xDF;
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011324C);
         ((StgHdlRec *)r)->fA4 = PS1_A(D_801132EC);

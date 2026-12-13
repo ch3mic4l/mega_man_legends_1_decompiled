@@ -14,7 +14,6 @@ import socket
 import subprocess
 import sys
 import tempfile
-import time
 import zlib
 
 import build_rev
@@ -22,6 +21,7 @@ import build_rev
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite
+import tip_policy
 import codesnap
 import mjs_priority
 import run as mjs_run
@@ -296,7 +296,7 @@ def rerun_option(rerun_failed, key):
     return ['--rerun-failed']
 
 
-def submit_portable(rev, staged, items, *, cpus, timeout, key, rerun_failed=False):
+def submit_portable(rev, staged, items, *, cpus, timeout, key, rerun_failed=False, priority=None):
     mjs_host.require_caller('tools/pc/functest_farm.py')
     rerun = rerun_option(rerun_failed, key)
     if not 1 <= cpus <= 16 or not items or not key or timeout < 1:
@@ -309,7 +309,7 @@ def submit_portable(rev, staged, items, *, cpus, timeout, key, rerun_failed=Fals
                 raise ValueError('sanitizer image inputs differ at revision: ' + path)
         image = ['--image', mjs_run.image_tag()]
     route = image if image else ['--portable']
-    args = ['mjs', 'map', *route, '-d', '-c', str(cpus), '-m', '6G',
+    args = ['mjs', 'map', *route, *tip_policy.priority_args(priority), '-d', '-c', str(cpus), '-m', '6G',
             '-t', str(timeout), '--key', key, *rerun, '-n', 'mml-functest', '--input', str(staged), '--',
             *portable_command(staged), ':::', *items]
     args = mjs_priority.with_default(args)      # a direct `mjs map`: MML's default priority unless set (m7-mjsdefprio1)
@@ -344,31 +344,17 @@ def house_payloads(staged, items, *, rev):
 
 
 def wait_build(job, timeout):
-    """Queue time is unbounded; MJS's start time anchors the run budget.
+    """MJS's start time anchors the run budget.
 
     MJS also enforces -t on the worker. Bounded wait calls let the caller
     notice that budget without treating a queued job as a failed build.
     Any abandoned wait cancels its own job before returning NO VERDICT.
     """
-    budget = max(1, int(timeout))
+    budget = timeout if isinstance(timeout, tip_policy.Budget) else tip_policy.Budget(timeout)
+    def fetch(job):
+        return json.loads(subprocess.check_output(['mjs', 'status', job, '--json'], text=True, timeout=60))
     try:
-        while True:
-            status = json.loads(subprocess.check_output(
-                ['mjs', 'status', job, '--json'], text=True, timeout=60))
-            if status.get('state') in TERMINAL:
-                return status
-            state = status.get('state')
-            started = status.get('started')
-            remaining = budget
-            if started is not None:
-                remaining = float(started) + budget - time.time()
-                if remaining <= 0:
-                    raise ValueError('binary build run timeout: ' + job)
-            elif state not in {'queued', 'starting'}:
-                raise ValueError('binary build has no start time: ' + job)
-            seconds = min(30, remaining)
-            subprocess.run(['mjs', 'wait', job, '--timeout', str(seconds)],
-                           timeout=seconds + 30, check=False)
+        return budget.wait(job, fetch, initial=True)
     except (Exception, KeyboardInterrupt) as error:
         try:
             subprocess.run(['mjs', 'cancel', '--wait', '--timeout', '60', job],
@@ -379,7 +365,7 @@ def wait_build(job, timeout):
         raise ValueError(f'binary build wait abandoned: {job}; cancelled: {error}') from error
 
 
-def build_binary(rev, *, san, timeout, rerun_failed=False):
+def build_binary(rev, *, san, timeout, rerun_failed=False, priority=None):
     """One pinned MJS build, preferring the verified snapshot for plain binaries. RERUN_FAILED: run.py's `--rerun-failed`
     on the keyed submit (rerun_option())."""
     mjs_host.require_caller('tools/pc/functest_farm.py')
@@ -391,8 +377,10 @@ def build_binary(rev, *, san, timeout, rerun_failed=False):
     print('functest-build: code-only snapshot' if code_only else
           'functest-build: home build (sanitizer or snapshot missing)', flush=True)
     route = '--code-only' if code_only else '--home-only'
+    seconds = timeout.run if isinstance(timeout, tip_policy.Budget) else timeout
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, route, '-d', '-c', '8', '-m', '12G',
-            '-t', str(max(1, int(timeout))), '--key', key, *rerun, '-n', 'mml-functest-build', '--',
+            *tip_policy.priority_args(priority), '-t', str(max(1, int(seconds))), '--key', key, *rerun, '-n',
+            'mml-functest-build', '--',
             '.venv/bin/python', 'tools/pc/functest_mjs.py', '--build', str(run), '--rev', rev]
     if san:
         args.append('--san')
@@ -413,7 +401,7 @@ def build_binary(rev, *, san, timeout, rerun_failed=False):
     return binary
 
 
-def ensure_binary(binary, rev, *, san, timeout, rerun_failed=False):
+def ensure_binary(binary, rev, *, san, timeout, rerun_failed=False, priority=None):
     mjs_host.require_caller('tools/pc/functest_farm.py')
     prune(staging_root())
     prune(RUNS)
@@ -421,8 +409,8 @@ def ensure_binary(binary, rev, *, san, timeout, rerun_failed=False):
         prepared_names(binary, rev, san=san)
     except (OSError, ValueError):
         if rerun_failed:
-            return build_binary(rev, san=san, timeout=timeout, rerun_failed=True)
-        return build_binary(rev, san=san, timeout=timeout)
+            return build_binary(rev, san=san, timeout=timeout, rerun_failed=True, priority=priority)
+        return build_binary(rev, san=san, timeout=timeout, priority=priority)
     else:
         print(f'functest-build: reuse prepared binary and inventory at {rev}', flush=True)
         return binary
