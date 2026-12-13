@@ -36,7 +36,9 @@ typed fields, and their reviews kept sending them back for the same two rules. T
                  `PS1_P(T, x)[K].f` and a local `T *e = PS1_P(T, x);` never reassigned) is a typed read of T.f: with x a parameter it
                  is tied to that register; with x a u32 field of a record parameter (`((H *)p)->cb`, `h->cb`) it is tied when the
                  load's base holds the word `lw`'d from that parameter at cb's offset (`Provenance.via`: a straight line, no branch
-                 target, returning call or other write in between; a saved register as `trace` rules; m7-subreclint4). Readers are counted by (source file, function) (m7-subreclint3): the st09
+                 target, returning call or other write in between; a saved register as `trace` rules; m7-subreclint4). A `switch`'s jump
+                 table is read from the linked image for its targets (`jump_table`); a local `T *e;` whose one write is `e = PS1_P(T, x);`
+                 reads like an initialised one. Readers are counted by (source file, function) (m7-subreclint3): the st09
                  and st1d copies of one function are two readers; output names a reader `dir/file.c:name` when its name is in two files.
                  Besides typed reads, these count when their PS1 load matches: a kept raw view of the record (the record variable
                  declared of the type) at the field's offset, width and signedness; a typed read through a cast of a variable of
@@ -213,7 +215,7 @@ class Provenance:
     (it executes before control reaches the callee, so it still reads the caller's $aK), keeps its provenance; the saved register
     itself survives later calls."""
 
-    def __init__(self, words, addr=0):
+    def __init__(self, words, addr=0, mem=None):
         self.words = words
         self.first_branch = next((j for j, w in enumerate(words) if is_branch(w)), len(words))
         self.calls = [j for j, w in enumerate(words) if is_call(w)]
@@ -223,7 +225,7 @@ class Provenance:
             if r is not None:
                 self.writes.setdefault(r, []).append(j)
         self.cache = {}
-        self.targets, self.unknown_targets = branch_targets(words, addr)
+        self.targets, self.unknown_targets = branch_targets(words, addr, mem)
 
     def arg_live(self, m, k):
         """$aK at instruction `m` still holds the caller's argument: not written before `m`, and no call returned before `m` (a call
@@ -299,9 +301,48 @@ class Provenance:
         return None if t is None else (t[0], t[1] + imm)
 
 
-def branch_targets(words, addr):
+def jump_table(words, j, addr, mem):
+    """The instruction indexes a `jr $rX` at index `j` may land on, read from its jump table (m7-subreclint4), else None. The
+    compiler's form: `lui $rB, %hi(T)` ... `lw $rX, %lo(T)($rB)` (with `addu $rB, $rB, $index` between) just before the `jr`; the
+    table's words are read from the linked image (`mem`) while they are code addresses inside this function. Reading past the
+    table's end only adds targets (stricter, never looser); anything not in this form is None (targets unknown)."""
+    if mem is None:
+        return None
+    rx, lo, rb = (words[j] >> 21) & 31, None, None
+    for k in range(j - 1, max(j - 4, -1), -1):
+        w = words[k]
+        if w >> 26 == 0x23 and (w >> 16) & 31 == rx:
+            lo, rb = w & 0xFFFF, (w >> 21) & 31
+            lo = lo - 0x10000 if lo & 0x8000 else lo
+            break
+        if gpr_written(w) == rx or is_branch(w) or is_call(w):
+            return None
+    if lo is None or rb in (0, SP, GP):
+        return None
+    hi = None
+    for w in reversed(words[max(k - 6, 0):k]):
+        if w >> 26 == 0x0F and (w >> 16) & 31 == rb:
+            hi = (w & 0xFFFF) << 16
+            break
+        if is_branch(w) or is_call(w):
+            return None
+        if gpr_written(w) == rb and not (w >> 26 == 0 and w & 63 == 0x21 and rb in ((w >> 21) & 31, (w >> 16) & 31)):
+            return None                                          # only `addu $rB, $rB, $index` may sit between
+    if hi is None:
+        return None
+    table, out, end = (hi + lo) & 0xFFFFFFFF, set(), addr + 4 * len(words)
+    while True:
+        v = mem(table + 4 * len(out))
+        if v is None or not (addr <= v < end) or v & 3:
+            break
+        out.add((v - addr) // 4)
+    return out or None
+
+
+def branch_targets(words, addr, mem=None):
     """({instruction index a branch or jump of the function lands on}, True when a register jump other than `jr $ra` makes the
-    targets unknown). Calls (`jal`, `jalr`, `bltzal`/`bgezal`) return after their delay slot and are no join here."""
+    targets unknown). Calls (`jal`, `jalr`, `bltzal`/`bgezal`) return after their delay slot and are no join here. A `switch`'s
+    `jr` through a jump table adds the table's targets when `mem` reads it (`jump_table`), else the targets are unknown."""
     targets, unknown = set(), False
     n = len(words)
     for j, w in enumerate(words):
@@ -315,16 +356,20 @@ def branch_targets(words, addr):
             if 0 <= t < 4 * n:
                 targets.add(t // 4)
         elif opc == 0 and fn == 0x08 and rs != 31:
-            unknown = True
+            jt = jump_table(words, j, addr, mem)
+            if jt is None:
+                unknown = True
+            else:
+                targets |= jt
     return targets, unknown
 
 
-def decode_ops(code, addr):
+def decode_ops(code, addr, mem=None):
     """The record loads and stores of a function's code (not $sp/$gp based); `lwl` normalised to the word's first byte; each op's
     `origin` is the parameter register its base holds (`Provenance`), else None."""
     out = []
     words = [struct.unpack_from("<I", code, i)[0] for i in range(0, len(code) - 3, 4)]
-    prov = Provenance(words, addr)
+    prov = Provenance(words, addr, mem)
     org = lambda n, r: prov.trace(n, r) or (None, 0)          # noqa: E731
     for n, w in enumerate(words):
         i = 4 * n
@@ -367,14 +412,20 @@ class Objects:
             import tablecheck
             e = tablecheck.Elf(elf)
             syms = sorted((v, s, n) for n, v, s, t, b, sh in e.symbols if t == tablecheck.STT_FUNC and v)
-            table = {}
+            table, data = {}, [(x[1], x[2], x[4]) for x in e.sections if x[4] is not None and x[1]]
+
+            def mem(a):
+                for base, size, blob in data:
+                    if base <= a and a + 4 <= base + min(size, len(blob)):
+                        return struct.unpack_from("<I", blob, a - base)[0]
+                return None
             for k, (v, s, n) in enumerate(syms):
                 sec = next((x for x in e.sections if x[4] is not None and x[1] <= v < x[1] + x[2] and x[3] & 4), None)
                 if sec is None:
                     continue
                 end = v + s if s else (syms[k + 1][0] if k + 1 < len(syms) else sec[1] + sec[2])
                 end = min(end, sec[1] + sec[2])
-                table[n] = decode_ops(sec[4][v - sec[1]: end - sec[1]], v)
+                table[n] = decode_ops(sec[4][v - sec[1]: end - sec[1]], v, mem)
             self.cache[elf] = table
         return self.cache[elf]
 
@@ -689,6 +740,27 @@ def ps1p_init(init):
     return (tname, init[args[1][0]:args[1][1]].strip()) if re.fullmatch(r"[A-Za-z_]\w*", tname) else None
 
 
+def ps1p_assigned(text, types, inits):
+    """{v: `PS1_P(T, inner)`} for a local `T *v;` declared without an initialiser whose ONE write in the body is the statement
+    `v = PS1_P(T, inner);` (m7-subreclint4: St04_step_scene_script_table's `entry`); it then reads like an initialised one."""
+    body, out = strip(text), {}
+    for v, ty in types.items():
+        if v in inits or reassigned(text, v):
+            continue
+        ms = list(re.finditer(r"(?<![\w.>])" + re.escape(v) + r"\s*=(?!=)\s*(?=PS1_P\s*\()", body))
+        if len(ms) != 1:
+            continue
+        o = body.index("(", ms[0].end())
+        c = extentlint.match_close(body, o)
+        if c < 0 or not re.match(r"\s*;", body[c + 1:]):
+            continue
+        init = body[ms[0].end():c + 1]
+        pm = ps1p_init(init)
+        if pm and pm[0] == ty:
+            out[v] = init
+    return out
+
+
 def num(s):
     return int(re.sub(r"[uUlL]+$", "", s), 0)
 
@@ -720,6 +792,7 @@ class Func:
             if m:
                 self.registers[m.group(1)] = 4 + i
         self.views, self.scalar_views, self.ps1p_views = {}, {}, {}
+        inits = {**ps1p_assigned(text, local_types, inits), **inits}
         for v, init in inits.items():
             pm = ps1p_init(init)
             if pm and pm[0] == self.types.get(v) and not reassigned(text, v):
