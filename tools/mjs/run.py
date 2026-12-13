@@ -393,13 +393,17 @@ def code_portable_prepare(sha, opts, command, refs):
         raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
                          '--home-only job first')
     folder, digest, kind_of = found
-    # m7-thinbundle1: the thin bundle's base (a day-rounded integration commit; cheap git here, checked again in the job)
-    base = portable_code.base_commit(sha, ROOT)
+    # m7-thinbundle1: the thin bundle's base (a day-rounded integration commit; cheap git here, checked again in the job).
+    # REV's own portable_code.py parses the preparation's options: one older than thinbundle1 has no --base, and its argparse
+    # takes an unknown option as the start of the trailing command (the job then dies on `required: --snapshot ...`;
+    # m7-thinbundle1fix1 round 3), so the base is used only when REV's copy takes --base
+    takes = prepare_options(sha)
+    base = portable_code.base_commit(sha, ROOT) if '--base' in takes else None
     # m7-thinbundle1fix1: the ONE canonical base folder of BASE (lightweight metadata on this host), named on the preparation's
     # command line so that MJS mirrors it to the farm; without one the job bundles the base and code_portable_finish pins it.
     # REV's own portable_code.py runs the preparation: an older one has no --base-from (argparse would fail the job), so the
     # folder is named only when REV's copy takes it (cheap `git show`, as for requirements.txt in prep_submit)
-    known = portable_code.canonical_base(base) if base and takes_base_from(sha) else None
+    known = portable_code.canonical_base(base) if base and '--base-from' in takes else None
     key = portable_code.prep_key(sha, refs, command, folder, digest, image_tag(), base, known)
     priority = [mjs_priority.value(opts) or str(mjs_priority.DEFAULT)]
     # --rerun-failed reaches the preparation job too (m7-rerunfail1): a failed preparation under the same key must rerun, or the
@@ -500,14 +504,15 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
     return lines[-1]
 
 
-def takes_base_from(sha):
-    """True when REV SHA's committed tools/mjs/portable_code.py accepts `prepare --base-from` (m7-thinbundle1fix1)."""
+def prepare_options(sha):
+    """The thin-bundle options (`--base`, `--base-from`) REV SHA's committed tools/mjs/portable_code.py accepts on `prepare`
+    (m7-thinbundle1fix1); an unreadable copy accepts none."""
     try:
         body = subprocess.check_output(['git', 'show', f'{sha}:tools/mjs/portable_code.py'], cwd=ROOT,
                                        stderr=subprocess.DEVNULL)
     except (OSError, subprocess.CalledProcessError):
-        return False
-    return b'"--base-from"' in body
+        return set()
+    return {name for name in ('--base', '--base-from') if f'"{name}"'.encode() in body}
 
 
 def detached(options):
