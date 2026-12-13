@@ -160,6 +160,49 @@ which the test does not rely on): a flake under load, nothing changed.
 
 For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these lines.
 
+### Farm-first check
+
+(m7-mjsfarmfirst1; user FARMFIRST-1211, 2026-12-11 20:5x: "Before submitting any job to MJS we need to see what it would be
+possible to get it on the farm with any tweaks at all.") Only the disc image, its audio and graphics, and what reads them, must
+stay home (FARM DATA RULE, user 2026-12-02). `tools/mjs/run.py` judges every home **run** (explicit `--home-only`, or the implied
+nonportable `/opt/mml/entry.sh` route; not `--map`, not a portable `--kind`) against ONE table, `tools/mjs/farmfirst.py`
+(`HOME_TARGETS`, `HOME_PATTERNS`, `LOGO_ROW`), before it publishes or submits anything (`--dry-run` included):
+
+| row | matches | why it stays home |
+|---|---|---|
+| `make check` | `make check`, `disc`, `smoke` | the archive byte-compare, LOGO's SLUS_006.03, `tools/disc/verify.py` read the disc build |
+| `make extract` | `make extract`, `verify` | the CHD / `disks/us` |
+| `make hygiene` | `make hygiene` | `tools/pc/untested_functional.py --check` reads LOGO's `build/us/logo.ld` |
+| `make pc-test` | `pc-test`, `pc-test-quick` (and the `-farm` forms) | the suite as a whole (not split yet; "Gate routing" tables) |
+| `make pc-san-test` | `pc-san-test` (and `-farm`) | `san_test.py`'s wrappers and game runs (`sanparts.py disc`) |
+| `make mergetests-range` | `make mergetests-range` | runs any selected pytest file, local (disc) ones included |
+| `make pc-game` | `pc-game`, `pc-ramhash`, `pc-frame`, `pc-cd`, `pc-xa`, `pc-data`, `pc-gtelib`, `pc-libsnd`, `pc-sndcensus`, `pc-card-image`, `release-check`, `dist-*` | run the game or read extracted files / the image |
+| disc path | `disks/`, `extract/`, `assets/`, `*.chd`, `/mjs/data/mml/disks` | names the disc data |
+| codesnap produce | `tools/mjs/codesnap.py produce...` | a snapshot is made from a full home build |
+| integration checks | `tools/orch/mjs_checks.sh`, `tools/orch/mergetests.py` | merge/gate checks (`make check`, mergetests) |
+| disc scripts | `tools/disc/`, `extract_ovl.py`, `smoke.py`, `ci_local.sh`, `tools/mjs/sanparts.py disc`, `tools/pc/{san_test,game_run,ramhash_run,frame_run,release_check,cd_check,xa_check,data_check,untested_functional}.py` | read the image, `extract/` or LOGO link metadata |
+| caller-routed worker (gap) | `permute_farm.py --mjs-worker`, `functest_mjs.py --build`, `pc_farm_build.py --mjs-worker` | the helper chose home itself (LOGO unit, sanitizer build, no snapshot); `pc_farm_build.py` always home: follow-up |
+| LOGO | `codesnap.needs_home` on the command text | LOGO's data assembly and objects hold the title pictures |
+
+- A match prints `mjs-submit: home: <row> (<reason>)` and goes home as before. A command that also does other work prints
+  `mjs-submit: split: the part after <row> could run code-portable: <parts>`; it is never split automatically (gate.py's
+  routed gates already split their checks: "Gate routing").
+- No match, and `codesnap.resolve(REV)` finds a code-only snapshot (the revision's or its split digest's): **refused**, exit 2,
+  nothing published or submitted, with the line to use instead, keeping `-d`, `-c`, `-m`, `-t`, `-n`, `--key` and
+  `--priority` (options the portable route refuses, such as `-e`, are named as dropped):
+  `.venv/bin/python tools/mjs/run.py REV --code-portable -d -c 4 -m 8G -t 1h -n NAME --key KEY -- CMD`.
+- No match and no snapshot: home, with `mjs-submit: home: no code-only snapshot for <sha12>`. A lookup that fails with an error
+  also keeps the submit home (`... lookup for <sha12> failed (<error>); kept home (farm-first fails safe)`): the guard never
+  blocks a submit it cannot judge. `--servbot-snapshot` stays home
+  (the code-portable route carries none).
+- `--home-reason TEXT` (home route only): a disc need the table misses. It is printed (`mjs-submit: home: --home-reason TEXT`)
+  and kept with the job as the MJS environment value `MML_HOME_REASON=TEXT` (`mjs` listings show `-e` values); put the step
+  that reads the disc in it, and add the row to `farmfirst.py` when it will recur. One project caller passes one today, a
+  follow-up: `gate.py`'s home half without a disc check (a commit gate's `--also` commands; `HOME_HALF_REASON`).
+  `tools/evidenceonly.py` passes none (m7-mjsfarmfirst1fix1): a check with a table row goes `--home-only`, a check with no row
+  (`make pc-check`) goes `--code-portable` when `codesnap.resolve` finds a snapshot, else `--home-only` (the guard keeps it
+  home: no snapshot, or a lookup that failed); the record line names the route and why.
+
 ## Gate jobs
 
 For a tip or final gate use `--no-wait`: the home half and code preparation submit immediately, without waiting for preparation.
