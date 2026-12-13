@@ -483,7 +483,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec232 r1: m7-subrec232 r1 (mml-m7-subrec232-r1, 2026-12-13, BASE `43ca0085c4`): `docs/claims.md` (own row), `src/ovl/st1d/text_80105FB0.c` (MATCHING bodies only), `docs/naming/st1d.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec212 r1: m7-subrec212: src/main/actor_anim.c, src/main/game_80014AC0.c (MATCHING bodies only), docs/naming/main-80010000.md (one m7-subrec212 section at its end); local test: lane tip (orchestrator) | released |
 | lane6 | m7-scratchwork1fix1 r1: m7-scratchwork1fix1 r1 (mml-m7-scratchwork1fix1-r1, 2026-12-13, BASE `2b64e7e558`): `docs/claims.md` (own row), `tools/mjs/portable_code_entry.py` (MML_VERDICTS anchor), `tools/mjs/run.py` (comment only), `tests/test_gate_portable.py` (regression test); local test: lane tip (orchestrator) | released |
-| lane6 | m7-ftrerun1 r1: `docs/claims.md` (own row), `tools/pc/functest_farm.py` (batch PASS verdict with rerun suffix), `tests/test_mjs_wire.py` (regression test); BASE `00d31573a0`; local test: lane tip (orchestrator) | live |
+| lane6 | m7-ftrerun1 r1: `docs/claims.md` (own row), `tools/pc/functest_farm.py` (batch PASS verdict with rerun suffix), `tests/test_mjs_wire.py` (regression test); BASE `00d31573a0`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
