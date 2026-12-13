@@ -14,7 +14,8 @@ MJS job (`prepare`, m7-gatefarm2fix1: never on the submitting host) stages three
 * `code-tools-<SHA>/tools.tar` (cached by content; SHA = its sha256): the native tool closure. Python 3.14 (the venv's base
   interpreter, its standard library without tests/Tk/curses/readline, and the venv's site-packages), ninja, make, git, cpp-12
   or the MIPS cross cpp, configure.CPP's choice (driver and its cc1), the mipsel binutils, every shared library they load except
-  glibc's own, and the PS1 compilers `bin/gcc-*/`. Every ELF in it needs at most GLIBC_MAX (the farm's 2.39; checked here and
+  glibc's own, the PS1 compilers `bin/gcc-*/` and the preparing host's gcc sanitizer runtimes (libasan, libubsan: lib/<SONAME>,
+  the names `ldd` of a -fsanitize binary lists; the functest build's sanitizer binary loads them, m7-sanbuildfarm1fix1). Every ELF in it needs at most GLIBC_MAX (the farm's 2.39; checked here and
   again in the job). Nothing under bin/ but the compilers is copied (never `bin/pcsx-redux`, the BIOS).
 * the verified code-only snapshot folder itself (tools/mjs/codesnap.py: its allow-list and TIM/VAG/SEQ scan keep pictures and
   audio out; LOGO is never in one), copied by MJS like any input.
@@ -42,6 +43,7 @@ SYSTEM_LIBS = re.compile(r"(?:ld-linux[^/]*|libc|libm|libpthread|libdl|librt|lib
 STDLIB_SKIP = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "__pycache__", "lib2to3"}
 DYNLOAD_SKIP = re.compile(r"^(?:_tkinter|readline|_curses|_curses_panel|_test\w*|xxlimited\w*|xxsubtype|_xxtestfuzz|_ctypes_test)"
                           r"\.cpython-")
+SANITIZERS = ("libasan.so", "libubsan.so")  # the runtimes `ldd` lists for configure_pc.py's -fsanitize=address,undefined binary
 BINUTILS = ("as", "ld", "objcopy", "objdump", "nm", "readelf", "ar", "strip", "size")
 PS1_COMPILERS = re.compile(r"gcc-[A-Za-z0-9_.-]+")
 STAGE = re.compile(r"code-([0-9a-f]{64})")
@@ -80,6 +82,34 @@ def libraries(path):
     return [Path(p) for p in re.findall(r"=>\s*(/\S+)\s+\(", out) if not SYSTEM_LIBS.search(Path(p).name)]
 
 
+def soname(path):
+    """The ELF's DT_SONAME (objdump -p), else its file name."""
+    r = subprocess.run(["objdump", "-p", str(path)], capture_output=True, text=True)
+    m = re.search(r"^\s*SONAME\s+(\S+)", r.stdout, re.M)
+    return m[1] if m else Path(path).name
+
+
+def sanitizer_runtimes():
+    """{lib/<SONAME>: host path} of the sanitizer runtimes the preparing host's gcc links (`gcc -print-file-name=libasan.so`):
+    the farm hosts may lack them, and the functest build job runs its -fsanitize binary (function discovery). Optional: no gcc,
+    no runtime, or a runtime needing a newer glibc than GLIBC_MAX is left out (that build then fails as its own MJS GAP and falls
+    back), so the gate's closure never fails over them."""
+    gcc = shutil.which("gcc")
+    out = {}
+    if not gcc:
+        return out
+    for name in SANITIZERS:
+        found = subprocess.run([gcc, f"-print-file-name={name}"], capture_output=True, text=True).stdout.strip()
+        path = Path(found)
+        if not path.is_absolute() or not path.is_file():
+            continue
+        real = path.resolve()
+        if glibc_needed(real) > GLIBC_MAX:
+            continue
+        out["lib/" + soname(real)] = real
+    return out
+
+
 def tool_sources(root=ROOT):
     """{archive path: host path} of the closure: programs under bin/ or sys/ (gcc relocates cpp-12 by its own path), Python
     under py/, the PS1 compilers under psx/."""
@@ -105,6 +135,7 @@ def tool_sources(root=ROOT):
         if not found:
             raise ValueError(f"portable code: the preparing host has no mipsel-linux-gnu-{name}")
         out["bin/mipsel-linux-gnu-" + name] = Path(found).resolve()
+    out.update(sanitizer_runtimes())
     venv = root / ".venv"
     base = Path(os.path.realpath(venv / "bin" / "python3"))
     home = base.parents[1]

@@ -70,6 +70,7 @@ Exit 0; 2 for a setup error (no built tree, no sources).
 """
 import argparse
 import io
+import os
 import re
 import shlex
 import subprocess
@@ -693,6 +694,14 @@ def check_pc_submodules(root, callmap):
     if not callmap and (root / "src/pc/launcher/launcher.cpp").is_file():
         required["tools/imgui"] = "imgui.cpp"
     fix = "git submodule update --init --recursive --checkout --"
+    if os.environ.get("MML_PORTABLE_CODE"):
+        # A portable code job (tools/mjs/portable_code_entry.py) re-creates each pinned submodule from its archive as a new commit
+        # of the pinned tree and stops unless that tree id equals the pin: verified, but not registered, so `git submodule
+        # status` cannot read it (MJS 261213-061457-c266fe). The files must still be there.
+        missing = [path for path, source in required.items() if not (root / path / source).is_file()]
+        if missing:
+            raise SetupError(f"{' '.join(missing)} missing in the portable code job's checkout")
+        return
     try:
         status = subprocess.run(["git", "submodule", "status", "--", *required], cwd=root,
                                 capture_output=True, text=True, check=True)

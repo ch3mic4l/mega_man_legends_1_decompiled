@@ -1290,3 +1290,26 @@ def test_build_state_mid_write_failure_preserves_old_state(tmp_path, monkeypatch
         build_rev.write_state(path)
     assert path.read_text() == old
     assert not (tmp_path / "state.tmp").exists()
+
+
+@pytest.mark.parametrize("present", [True, False])
+def test_pc_submodules_in_a_portable_code_job_need_only_their_files(tmp_path, monkeypatch, present):
+    """m7-sanbuildfarm1fix1: in a portable code job the entry has checked each re-created submodule's tree id against the pin,
+    and `git submodule status` cannot read those unregistered repositories: only the files are required."""
+    (tmp_path / ".git").mkdir()
+    if present:
+        (tmp_path / "tools/libchdr").mkdir(parents=True)
+        (tmp_path / "tools/libchdr/CMakeLists.txt").write_text("invented")
+    monkeypatch.setenv("MML_PORTABLE_CODE", "1")
+    monkeypatch.setattr(configure_pc.subprocess, "run", lambda *a, **k: pytest.fail("asked git submodule status"))
+    if present:
+        configure_pc.check_pc_submodules(tmp_path, callmap=True)
+    else:
+        with pytest.raises(configure_pc.SetupError, match="tools/libchdr"):
+            configure_pc.check_pc_submodules(tmp_path, callmap=True)
+    monkeypatch.delenv("MML_PORTABLE_CODE")
+    def no_pins(args, **kw):
+        raise subprocess.CalledProcessError(128, args)  # an unregistered submodule: git cannot read its pin
+    monkeypatch.setattr(configure_pc.subprocess, "run", no_pins)
+    with pytest.raises(configure_pc.SetupError, match="cannot read PC submodule pins"):
+        configure_pc.check_pc_submodules(tmp_path, callmap=True)  # outside a portable job: the git check as before
