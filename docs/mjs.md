@@ -200,10 +200,8 @@ For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these l
 ### Farm-first check
 
 (m7-mjsfarmfirst1; user FARMFIRST-1211, 2026-12-11 20:5x: "Before submitting any job to MJS we need to see what it would be
-possible to get it on the farm with any tweaks at all.") Only the disc image, its audio and graphics, and what reads them, must
-stay home (FARM DATA RULE, user 2026-12-02). `tools/mjs/run.py` judges every home **run** (explicit `--home-only`, or the implied
-nonportable `/opt/mml/entry.sh` route; not `--map`, not a portable `--kind`) against ONE table, `tools/mjs/farmfirst.py`
-(`HOME_TARGETS`, `HOME_PATTERNS`, `LOGO_ROW`), before it publishes or submits anything (`--dry-run` included):
+possible to get it on the farm with any tweaks at all.") Under FARMDATA-1211 the default is a private game-data job.
+Only explicit `--home-only` runs use the guard in `tools/mjs/farmfirst.py` before publication or submission, including dry runs.
 
 | row | matches | why it stays home |
 |---|---|---|
@@ -234,11 +232,8 @@ nonportable `/opt/mml/entry.sh` route; not `--map`, not a portable `--kind`) aga
   (the code-portable route carries none).
 - `--home-reason TEXT` (home route only): a disc need the table misses. It is printed (`mjs-submit: home: --home-reason TEXT`)
   and kept with the job as the MJS environment value `MML_HOME_REASON=TEXT` (`mjs` listings show `-e` values); put the step
-  that reads the disc in it, and add the row to `farmfirst.py` when it will recur. One project caller passes one today, a
-  follow-up: `gate.py`'s home half without a disc check (a commit gate's `--also` commands; `HOME_HALF_REASON`).
-  `tools/evidenceonly.py` passes none (m7-mjsfarmfirst1fix1): a check with a table row goes `--home-only`, a check with no row
-  (`make pc-check`) goes `--code-portable` when `codesnap.resolve` finds a snapshot, else `--home-only` (the guard keeps it
-  home: no snapshot, or a lookup that failed); the record line names the route and why.
+  that reads the disc in it. Gate disc checks and evidence checks that require the disc or lack a snapshot use `--game-data`.
+  Evidence checks with a usable snapshot and no disc need use `--code-portable`.
 
 ## Gate jobs
 

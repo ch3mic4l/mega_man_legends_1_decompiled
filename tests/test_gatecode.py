@@ -808,7 +808,7 @@ def test_final_gate_halves_take_their_routes_and_sizes():
     size = lambda a: tuple(a[a.index(o) + 1] for o in ("-c", "-m", "-t"))   # noqa: E731
     assert "--code-only" in by["suite"] and "--home-only" not in by["suite"] and "--code-portable" not in by["suite"]
     assert size(by["suite"]) == gate.SUITE_SIZE and size(by["home"]) == gate.FINAL_HOME_SIZE
-    assert "--home-only" in by["home"] and "--code-portable" in by["code"]
+    assert "--game-data" in by["home"] and "--code-portable" in by["code"]
     assert by["suite"][by["suite"].index("-n") + 1] == "mml-m7-x-r1-gate-final-suite"
     # the one home job without a snapshot, and --route home, keep today's size and both whole suites
     for found, route in ((None, "auto"), (SNAP, "home")):

@@ -23,12 +23,12 @@ def names(part):
     return [n for n, _c in part]
 
 
-def test_launch_cli_forwards_priority_and_submit_only(monkeypatch):
+def test_launch_cli_forwards_queue_wait_cap(monkeypatch):
     seen = []
     monkeypatch.setattr(tip.subprocess, "check_output", lambda *a, **kw: R)
     monkeypatch.setattr(tip, "launch", lambda *a, **kw: seen.append(kw) or 0)
-    assert tip.main(["launch", R, "--steps", "check,pc-check", "--priority", "50", "--submit-only"]) == 0
-    assert seen == [{"priority": 50, "submit_only": True}]
+    assert tip.main(["launch", R, "--steps", "check,pc-check", "--queue-wait-cap", "123"]) == 0
+    assert seen == [{"cap": 123}]
 
 
 @pytest.mark.parametrize("head,dirty,found,why", [("b" * 40, False, SNAP, "not the clean committed HEAD"),
@@ -204,7 +204,7 @@ def test_home_fallback_is_todays_single_job(monkeypatch, capsys):
     seen = []
     monkeypatch.setattr(tip, "launch_single", lambda *a: seen.append(a) or 0)
     assert tip.launch(R, ["check", "pc-test"], wait=1, state=("b" * 40, False)) == 0
-    assert seen == [(R, ["check", "pc-test"], 1, 0, None, False)] and "mjstest: route: home (" in capsys.readouterr().out
+    assert seen == [(R, ["check", "pc-test"], 1, 0)] and "mjstest: route: home (" in capsys.readouterr().out
 
 
 def test_sizes_are_honest_and_small_where_they_can_be():

@@ -344,8 +344,8 @@ def build_binary(rev, *, san, timeout, priority=None):
     retain(run, key=key)
     code_only = not san and codesnap.code_only_available(rev, ROOT)
     print('functest-build: code-only snapshot' if code_only else
-          'functest-build: home build (sanitizer or snapshot missing)', flush=True)
-    route = '--code-only' if code_only else '--home-only'
+          'functest-build: private build (sanitizer or snapshot missing)', flush=True)
+    route = '--code-only' if code_only else '--game-data'
     seconds = timeout.run if isinstance(timeout, tip_policy.Budget) else timeout
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, route, '-d', '-c', '8', '-m', '12G',
             *tip_policy.priority_args(priority), '-t', str(max(1, int(seconds))), '--key', key, '-n', 'mml-functest-build', '--',
