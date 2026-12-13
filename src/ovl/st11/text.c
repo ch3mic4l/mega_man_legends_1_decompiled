@@ -709,9 +709,9 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
     StgFx *fx;
     s32 turn;
 
-    amount = *(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
+    amount = ((StgTail348 *)((u8 *)obj + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & ((1u << 24) - 1);
     if (amount != 0) {
-        if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 0x38000000) {
+        if (((StgTail348 *)((u8 *)obj + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 0x38000000) {
             /* NEEDED (formlint plain variants): reread obj->f6E x2 cached in a new local of the
              * field's own type: 13 differing lines, size 600 -> 604 B.
              */
@@ -746,7 +746,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                  * field's own type: 7 differing lines, size 600 -> 604 B.
                  */
                 tail->fA = tail->fA + amount;
-                if ((*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)tail->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
+                if ((((StgTail348 *)tail)->hit_flags /* PS1-layout: the same tail as StgTail348, its hit word */ & 0x20000000) || ((s16)tail->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &obj->pos);
                     turn = func_80031F84(&obj->pos, (u8 *)tail + 0x1C /* PS1-layout */, obj->f56, 0);
                     obj->f56 = turn + 0x800;
