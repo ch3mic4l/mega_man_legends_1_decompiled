@@ -19,10 +19,9 @@
 #define ANIM_ENTRY(table, n) (*(u32 *)MEMMAP_PTR((table) + (n) * 4))
 
 /* The part of an actor record (PS1-layout) that Actor_anim_start writes and reads: the same fields as ActAnimSel at the first animation's offsets;
- * also the view of func_800322A8, Actor_anim_select_no_yaw_pose (the animation table, +0x90) and the twin ticks Actor_anim_step_primary and func_80032488. */
+ * also the view of the twin ticks Actor_anim_step_primary and func_80032488. */
 typedef struct {
-    u8 pad0[0x90];
-    u32 tables; /* PS1 address of the record's table of animation addresses (func_800322A8, Actor_anim_select_no_yaw_pose: lw) */
+    u8 pad0[0x94];
     u32 anim;  /* PS1 address of the chosen animation's entry table */
     u32 entry; /* PS1 address of the chosen entry (8 bytes each) */
     u8 pad9C[0xA4 - 0x9C];
@@ -153,7 +152,7 @@ void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx) {
     u32 anim;
     u32 entry;
 
-    anim = PS1_P(u32, ((ActAnimSel1 *)rec)->tables)[anim_id];
+    anim = PS1_P(u32, *(u32 *)(rec + 0x90))[anim_id]; /* PS1-layout */
     entry_idx = entry_idx * 8;
     rec[0xAC] = anim_id;
     *(u32 *)(rec + 0x94) = anim;
@@ -169,7 +168,7 @@ void Actor_anim_select_no_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
     u32 anim;
     u32 entry;
 
-    anim = PS1_P(u32, ((ActAnimSel1 *)rec)->tables)[anim_id];
+    anim = PS1_P(u32, *(u32 *)(rec + 0x90))[anim_id]; /* PS1-layout */
     entry_idx = entry_idx * 8;
     rec[0xAC] = anim_id;
     *(u32 *)(rec + 0x94) = anim;
