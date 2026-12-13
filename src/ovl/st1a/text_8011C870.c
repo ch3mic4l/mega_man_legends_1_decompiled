@@ -1720,9 +1720,9 @@ void Stg_spark_emitter_init(StgRec *rec) {
     u32 x;
 
     m = (StgMove *)rec;
-    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */
+    y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
@@ -1805,9 +1805,9 @@ void Stg_enemy_shot_init(StgRec *rec) {
     rec->f78 = 0;
     rec->f00 |= 0x22;
     /* the upper halves of the fix words 0x1C/0x20/0x24, read after the flag store (matching order) */
-    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */
+    y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     rec->pos.x = x;
     ((St1aSpriteFxRec *)rec)->fx_x = x;
     rec->pos.y = y;
@@ -2468,9 +2468,9 @@ void MainGate_place_along_owner_matrix(StgRec *rec) {
     m->fix.x = ((u32)(s32)opos.x << 16) + ((u32)(s32)rec->vel_x << 8);
     m->fix.y = ((u32)(s32)opos.y << 16) + ((u32)(s32)rec->vel_y << 8);
     m->fix.z = ((u32)(s32)opos.z << 16) + ((u32)(s32)rec->vel_z << 8);
-    hx = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    hy = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    hz = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    hx = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */
+    hy = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    hz = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     m->pos.x = hx;
     *(u16 *)((u8 *)rec + 0xAC) = hx; /* PS1-layout */
     m->pos.y = hy;
@@ -2816,9 +2816,9 @@ void MainGate_step_velocity_trail_until_probe(StgRec *rec) {
     m->fix.x = m->fix.x + (s32)((u32)rec->vel_x << 0xC);
     m->fix.y = m->fix.y + (s32)((u32)rec->vel_y << 0xC);
     m->fix.z = m->fix.z + (s32)((u32)rec->vel_z << 0xC);
-    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */
+    y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     m->pos.x = x;
     *(s16 *)((u8 *)rec + 0xAC) = x; /* PS1-layout */
     m->pos.y = y;
