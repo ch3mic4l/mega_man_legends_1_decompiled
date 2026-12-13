@@ -771,3 +771,18 @@ The baseline object forms +0x500 with `addiu s1,s0,1280` in both functions;
 each passes that address unchanged to multiple cursor-initializer calls
 (M32/M34). No field, layout, or existing name changes. The existing 0x514
 owner layout and +0x500 member assertion remain in force.
+
+## m7-subrec231 r1: third-pass existing views in text_8010148C.c (2026-12-13)
+
+No new type, field or name: the pass reuses existing types only. `Stg_actor_hop_step` forms its +0xC4 block
+pointer as the shared `StgHitC4` (`include/ovl/stgrec.h`), as `Stg_actor_knockback_step` does: the floor-hit
+word `f0` is stored with `sw` and the flag byte `f4.b.flags` (+6, StgRec fCA) is tested with `lbu`.
+`Stg_actor_reaction_step` takes its `St0eColour64` pointer from `St0eColourRec.colour`;
+`Stg_actor_reaction_turn_hold_tint` stores StgRec `f387` and the three `St0eColourRec.colour` bytes (`sb`, u8 fields).
+`St0e_step_child_until_contact` stores the descriptor byte into StgRec `f370` (u32, `sw`). The marker step
+`Stg_step_cardon_hit_reaction_and_markers` tests `St0eMarkerBlock.enabled` (u8, `lbu`) through its block pointer.
+`Stg_floater_mode_step`'s combined state/f0B halfword clear through `StgStateHw` carries no layout tag, as in
+`Stg_eighth_scale_actor_init`.
+Kept raw: the leaper fields at +0xCC..+0xD2, +0x108 and +0x10A (each read by one function only: [M33]), signed
+colour and byte views, word views of byte or halfword members (+0x15A, +0x358, +0x36C, +0xA4, +0xFC, +0x100, the
+low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and every FAKEMATCH body.
