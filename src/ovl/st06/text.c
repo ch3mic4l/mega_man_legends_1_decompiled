@@ -577,15 +577,6 @@ extern u32 St06_sprite_dialogue_camera_list_1;
 extern u32 St06_sprite_dialogue_camera_list_2;
 extern u32 St06_sprite_dialogue_camera_list_3;
 
-/* Cue prefix read by Stg_city_hall_step_sprite_dialogue and
- * Stg_city_hall_step_three_actor_scene: lbu +0, lw +4 in both. */
-typedef struct {
-    u8 f00;
-    u8 pad01[3];
-    u32 f04;
-} St06SceneCue;
-PS1_LAYOUT(St06SceneCue, 0x8);
-
 /* The state machine of an opening scene controlled by TitleCtl `h` (two sprite objects, h->obj and h->f28; the step number is h->sub, 0..22; the scene is not
  * identified). Steps 0, 1, 4, 7, 14 and 17 run word 1 of the current callback record h->cb on the controller; step 0 moves on when D_800C1B11 is 2 and both sprite objects
  * have started (f08), the others when the record's first byte is 0xFF (step 4 clears bit 1 of the player's f00, step 7 sets it). Steps 3, 6, 13 and 16 wait for pad bit 27 of
@@ -597,7 +588,7 @@ PS1_LAYOUT(St06SceneCue, 0x8);
 void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
     switch (h->sub) {
     case 0:
-        PS1_FN(TitleFn, PS1_P(St06SceneCue, h->cb)->f04)(h);
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
         if ((D_800C1B11 == 2) && (PS1_P(StgRec, h->obj)->f08 != 0) && (PS1_P(StgRec, h->f28)->f08 != 0)) {
             Scene_reset_script_counters();
             D_800BC7F0 = St06_sprite_dialogue_camera_list_0;
@@ -606,8 +597,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 1:
-        PS1_FN(TitleFn, PS1_P(St06SceneCue, h->cb)->f04)(h);
-        if (PS1_P(St06SceneCue, h->cb)->f00 == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
+        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -626,8 +617,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         break;
     case 4:
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        PS1_FN(TitleFn, PS1_P(St06SceneCue, h->cb)->f04)(h);
-        if (PS1_P(St06SceneCue, h->cb)->f00 == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
+        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -646,8 +637,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         break;
     case 7:
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        PS1_FN(TitleFn, PS1_P(St06SceneCue, h->cb)->f04)(h);
-        if (PS1_P(St06SceneCue, h->cb)->f00 == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
+        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -685,8 +676,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 14:
-        PS1_FN(TitleFn, PS1_P(St06SceneCue, h->cb)->f04)(h);
-        if (PS1_P(St06SceneCue, h->cb)->f00 == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
+        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -705,8 +696,8 @@ void Stg_city_hall_step_sprite_dialogue(TitleCtl *h) {
         }
         break;
     case 17:
-        PS1_FN(TitleFn, PS1_P(St06SceneCue, h->cb)->f04)(h);
-        if (PS1_P(St06SceneCue, h->cb)->f00 == 0xFF) {
+        PS1_FN(TitleFn, PS1_P(StgCueEnt, h->cb)->handler)(h);
+        if (PS1_P(StgCueEnt, h->cb)->flag == 0xFF) {
             h->sub += 1;
         }
         break;
@@ -851,8 +842,8 @@ void Stg_city_hall_step_three_actor_scene(StgHdlRec *controller) {
     if (((StgRec *)controller)->f06 != 0) {
         u32 scene_desc = controller->fA4;
 
-        if (PS1_P(St06SceneCue, scene_desc)->f00 != 0xFF) {
-            PS1_FN(StgHdlFn, PS1_P(St06SceneCue, scene_desc)->f04)(controller);
+        if (PS1_P(StgCueEnt, scene_desc)->flag != 0xFF) {
+            PS1_FN(StgHdlFn, PS1_P(StgCueEnt, scene_desc)->handler)(controller);
         }
         if ((((StgRec *)controller)->f06 != 0) && (((StgRec *)controller)->f06 < 3U) && (Scene_check_skip_request() != 0)) {
             Moji_work_stop_all();
