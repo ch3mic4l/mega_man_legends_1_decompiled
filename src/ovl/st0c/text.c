@@ -1424,7 +1424,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
             if (((StgSub *)t)->flags & 8) {
                 /* matching form: `t->fA` read twice (cached in a local: 7 differing lines, 600 -> 604 B) */
                 t->fA = t->fA + amount;
-                if ((((StgTail348 *)t)->hit_flags /* PS1-layout: the same tail as StgTail348, its hit word */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[0x19] /* PS1-layout */)) {
+                if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &rec->pos);
                     r = func_80031F84(&rec->pos, (u8 *)t + 0x1C /* PS1-layout */, rec->f56, 0);
                     rec->f56 = r + 0x800;
