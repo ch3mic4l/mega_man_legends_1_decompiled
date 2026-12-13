@@ -235,8 +235,10 @@ def test_staged_job_gives_the_local_result(lane, monkeypatch, tmp_path, capfd):
     staged_vs_local(lane, monkeypatch, tmp_path, capfd)
 
 
-def staged_vs_local(lane, monkeypatch, tmp_path, capfd, compare=True):
-    """-> (the local reportlint output, the staged job's) after asserting they are equal (exit code and text)."""
+def staged_vs_local(lane, monkeypatch, tmp_path, capfd, compare=True, script=None, outcome=None):
+    """-> (the local reportlint output, the staged job's) after asserting they are equal (the verdict on the job's
+    `reportlint-job: exit=N` line and the text). SCRIPT: the linter the entry runs (default the real reportlint); OUTCOME: a
+    list that gets (the entry's job exit, the verdict on its exit line, its stdout)."""
     monkeypatch.delenv("MML_FARM", raising=False)
     monkeypatch.chdir(lane["tree"])
     rc0 = rp.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])])
@@ -257,14 +259,18 @@ def staged_vs_local(lane, monkeypatch, tmp_path, capfd, compare=True):
     for d in (lane["main"], lane["tree"]):
         shutil.move(d, tmp_path / ("moved-" + d.name))
     monkeypatch.setattr(entry, "MIRROR", "file://" + str(share / "mml.git"))
-    monkeypatch.setattr(entry, "linter_script", lambda _linter: ROOT / "tools/reportlint.py")
+    monkeypatch.setattr(entry, "linter_script", lambda _linter: script or ROOT / "tools/reportlint.py")
     (tmp_path / "jobtmp").mkdir()
     monkeypatch.setenv("TMPDIR", str(tmp_path / "jobtmp"))
     rc = entry.main(folder)
     out = capfd.readouterr().out
     body = out.split("reportlint-job: begin\n", 1)[1].rsplit("reportlint-job: exit=", 1)[0]
+    verdict = int(out.rsplit("reportlint-job: exit=", 1)[1].split()[0])
+    if outcome is not None:
+        outcome.append((rc, verdict, out))
     if compare:
-        assert rc == rc0 and body == local
+        # m7-lintverdict1: the lint's code travels on the exit line; the job itself exits 0 once the lint gave a verdict
+        assert verdict == rc0 and rc == 0 and body == local
     rebuilt = tmp_path / "jobtmp" / "root" / lane["tree"].relative_to("/")
     assert git(rebuilt, "rev-parse", "--abbrev-ref", "HEAD") == "lane9"
     assert git(tmp_path / "jobtmp" / "root" / lane["main"].relative_to("/"), "symbolic-ref", "--short", "HEAD") == "master"
@@ -603,3 +609,74 @@ def test_submit_is_a_plain_image_job(monkeypatch, tmp_path):
     assert "--portable" not in argv and "--home-only" not in argv
     assert argv[argv.index("--image") + 1] == "img"
     assert argv[argv.index("--input") + 1] == str(tmp_path / "reportlint-k")
+
+
+# --- m7-lintverdict1: a lint verdict is not a job failure (MJS reruns a farm job that exits non-zero at home, behind the disc jobs:
+# 12-12 261212-082735-c497c2 and 261212-091119-b8aee9 each waited 1-1.5 h for the same answer) ---
+
+def fake_linter(tmp_path, body):
+    script = tmp_path / "fake-reportlint.py"
+    script.write_text("import sys\n" + body + "\n")
+    return script
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_lint_verdict_exits_the_job_0(lane, monkeypatch, tmp_path, capfd, code):
+    """The lint ran and gave its verdict (0 or 1): the job exits 0; the verdict travels only on `reportlint-job: exit=N`, and the
+    host helper reads it back from there."""
+    script = fake_linter(tmp_path, f"print('reportlint: [X9] a finding' if {code} else 'reportlint: 0 findings')\nsys.exit({code})")
+    outcome = []
+    staged_vs_local(lane, monkeypatch, tmp_path, capfd, compare=False, script=script, outcome=outcome)
+    rc, verdict, out = outcome[0]
+    assert (rc, verdict) == (0, code)
+    monkeypatch.setattr(rj.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="mjs: x\n" + out))
+    assert rj.result("J")[1] == code
+
+
+@pytest.mark.parametrize("body", ["raise RuntimeError('reportlint crashed')", "sys.exit(2)", "import os; os.kill(os.getpid(), 9)"])
+def test_linter_crash_or_usage_error_fails_the_job(lane, monkeypatch, tmp_path, capfd, body):
+    """No verdict (a traceback, reportlint's exit 2 for an unreadable input or bad arguments, a signal): the job exits non-zero,
+    so MJS's home rerun still covers it; the exit line still names the code."""
+    outcome = []
+    staged_vs_local(lane, monkeypatch, tmp_path, capfd, compare=False, script=fake_linter(tmp_path, body), outcome=outcome)
+    rc, verdict, out = outcome[0]
+    assert rc != 0 and verdict != 0
+    assert "reportlint-job: no verdict" in out
+
+
+def test_entry_crash_fails_the_job(tmp_path):
+    """The entry itself fails before the lint runs (here: no job.json): a non-zero process exit, no exit line."""
+    (tmp_path / "stage").mkdir()
+    r = subprocess.run([sys.executable, str(ROOT / "tools/mjs/reportlint_entry.py"), str(tmp_path / "stage")],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and "reportlint-job: exit=" not in r.stdout
+
+
+@pytest.mark.parametrize("log, want", [
+    ("reportlint-job: begin\nreportlint: [X9] a finding\nreportlint-job: exit=1\n", 1),
+    ("reportlint-job: begin\nreportlint: 0 findings\nreportlint-job: exit=0\n", 0),
+    ("clone done\n", 2),                                     # done, but no exit line: a job failure, never a pass
+    ("reportlint-job: begin\nreportlint: 0 findings\n", 2),  # cut before the exit line
+])
+def test_wait_takes_the_verdict_from_the_exit_line_not_the_job_state(lane, monkeypatch, tmp_path, capsys, log, want):
+    """--wait: every job here ends `done` (exit 0, the new entry's exit for a verdict); the helper's exit is the exit line's N,
+    and a done job with no exit line is 2 (job failure), not 0."""
+    monkeypatch.chdir(lane["tree"])
+    monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
+    monkeypatch.setattr(rj, "publish", lambda job: "img")
+    monkeypatch.setattr(rj, "submit", lambda *a: "J1")
+    monkeypatch.setattr(rj, "wait", lambda j: 0)
+    real = subprocess.run
+
+    def run(args, *a, **k):
+        if args[:2] == ["mjs", "logs"]:
+            return subprocess.CompletedProcess(args, 0, stdout=log)
+        if args[:2] == ["mjs", "status"]:
+            return subprocess.CompletedProcess(args, 0, stdout=json.dumps({"id": "J1", "state": "done", "active": False,
+                                                                           "exit_code": 0}))
+        return real(args, *a, **k)
+    monkeypatch.setattr(rj.subprocess, "run", run)
+    rc = rj.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"]), "--wait"])
+    assert rc == want
+    if want == 2:
+        assert "ended before reportlint ran" in capsys.readouterr().err
