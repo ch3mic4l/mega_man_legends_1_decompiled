@@ -30,8 +30,9 @@ typedef struct {
 } St0eColour64;
 PS1_LAYOUT(St0eColour64, 3);
 /* The record seen through its colour bytes (m7-subrec19), for the handlers that store them through the record base: St0eColour64 at 0x64.
- * Stg_actor_variant_wait_player_near, Stg_actor_approach_aim, Stg_actor_hop_step, Stg_actor_knockback_step and Stg_actor_reaction_run_start
- * store r, g and b; Stg_actor_hop_step and Stg_actor_knockback_step read them (lbu). */
+ * Stg_actor_variant_wait_player_near, Stg_actor_approach_aim, Stg_actor_hop_step, Stg_actor_knockback_step, Stg_actor_reaction_run_start
+ * and Stg_actor_reaction_turn_hold_tint store r, g and b; Stg_actor_hop_step and Stg_actor_knockback_step read them (lbu);
+ * Stg_actor_reaction_step takes its St0eColour64 pointer from colour (m7-subrec231). */
 typedef struct {
     u8 pad00[0x64];
     St0eColour64 colour; /* 0x64 */
@@ -73,7 +74,7 @@ typedef struct {
     u8 pad00[8];
     u32 hit; /* St0e_init_hurtable_marker_object clears the marker hit word after spawning. */
     u8 pad0C[0x23];
-    u8 enabled; /* St0e_init_hurtable_marker_object sets the marker byte before spawning. */
+    u8 enabled; /* St0e_init_hurtable_marker_object sets the marker byte before spawning; Stg_step_cardon_hit_reaction_and_markers tests it (lbu). */
 } St0eMarkerBlock;
 PS1_LAYOUT(St0eMarkerBlock, 0x30);
 STATIC_ASSERT(STG_OFF(St0eMarkerBlock, hit) == 8, marker_hit_offset);
@@ -1841,7 +1842,7 @@ void Stg_actor_defeat_release(StgRec *rec) {
 /* Calls St0e_actor_reaction_handlers[state](rec). When the byte f387 is 0: f15E is built from the bytes at 0x64..0x66 (shifted left by 0, 5 and 10), the first two drop by 4 (both = 0 and f15E |= 0x8000 when the first goes negative), and the byte at 0x66 decrements, stopping at 0, while f15E has mask 0x8000.
  * Otherwise f387 decrements and f15E = 0x4210. */
 void Stg_actor_reaction_step(StgRec *rec) {
-    St0eColour64 *c = (St0eColour64 *)((u8 *)rec + 0x64); /* PS1-layout: the three colour bytes at 0x64..0x66 */
+    St0eColour64 *c = &((St0eColourRec *)rec)->colour; /* the three colour bytes at 0x64..0x66 */
     s32 r, g, b;
 
     PS1_FN(StgFn, St0e_actor_reaction_handlers[rec->state])(rec);
@@ -1900,11 +1901,10 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 /* Stg_actor_reaction_turn_quarter(rec), then the bytes at +0x387 = 1 and +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *rec) {
     Stg_actor_reaction_turn_quarter(rec);
-    /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
-    ((u8 *)rec)[0x387] = 1;
-    ((u8 *)rec)[0x64] = 0x10;
-    ((u8 *)rec)[0x65] = 0x10;
-    ((u8 *)rec)[0x66] = 0x10;
+    rec->f387 = 1;
+    ((St0eColourRec *)rec)->colour.r = 0x10;
+    ((St0eColourRec *)rec)->colour.g = 0x10;
+    ((St0eColourRec *)rec)->colour.b = 0x10;
 }
 
 /* fAC = 2; func_800322A8(rec, 2, 0); state = 3; f44 = 0x1E0; f382 = 0x10; f387 = 0xF; the bytes at 0x64, 0x65 and 0x66 = 0x10. */
@@ -2218,7 +2218,7 @@ void St0e_step_child_until_contact(u8 *record_bytes) { /* declared u8 * in st0e_
     if (((StgRec *)record_bytes)->fA7 != 0) {
         ((StgRec *)record_bytes)->anim_id = 2;
         if (((StgRec *)record_bytes)->f09 == 3) {
-            *(u32 *)((u8 *)record_bytes + 0x370) /* PS1-layout */ = PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)record_bytes)->f02])[0xA]; /* PS1-layout: model record byte */
+            ((StgRec *)record_bytes)->f370 = PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)record_bytes)->f02])[0xA]; /* PS1-layout: model record byte */
         }
         ((StgRec *)record_bytes)->vel_y = 0;
         ((StgRec *)record_bytes)->state += 1;
@@ -2452,7 +2452,7 @@ void Stg_floater_mode_step(StgRec *rec) {
     *(Bytes8 *)&((St0eModelActor *)rec)->model.pos = *(Bytes8 *)&rec->pos;
     if ((u16)rec->fBC & 1) {
         rec->f09 = 0;
-        ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: state as u16 */
+        ((StgStateHw *)rec)->state_f0B = 0; /* state and f0B cleared as one halfword, as in Stg_eighth_scale_actor_init */
         rec->fBC &= 0xFFFE;
     }
 }
@@ -3621,7 +3621,7 @@ void Stg_step_cardon_hit_reaction_and_markers(StgRec *obj) {
     ScaleMatrix(mat, (VECTOR *)scale);
     *(Bytes8 *)&((St0eModelActor *)obj)->model.pos = *(Bytes8 *)&obj->pos;
     func_80051B68((u8 *)obj, 1, -1, 0);
-    if (*(u8 *)(marker + 0x2F) != 0) { /* PS1-layout */
+    if (((St0eMarkerBlock *)marker)->enabled != 0) {
         *(u16 *)marker = obj->pos.x;
         *(u16 *)(marker + 2) = obj->pos.y - 0x78; /* PS1-layout */
         *(u16 *)(marker + 4) = obj->pos.z; /* PS1-layout */
