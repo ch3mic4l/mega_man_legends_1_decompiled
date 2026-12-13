@@ -57,3 +57,19 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_09 StgRec +0xC8` | shared `StgHitC4.f4.w` (`include/ovl/stgrec.h`, unchanged) | field (u32, sw) | `Shl09_initialize_attached_effect` and `Shl09_initialize_flying_effect` clear the hit mask word through the shared view (cast tagged PS1-layout, as the header asks). |
 
 Kept raw and tagged: the player's signed byte +0x53C in `Shl09_register_forward_span` (the typed `PL_WORK.f4F4.attachment_level` read was withdrawn: subreclint could not tie the folded `D_800B51B0+0x53C` address to the field) and in `Shl09_register_flying_collision` (lbu read sign-extended at the index: sign differs); the `Nearobj_append_pair` position arguments +0x14/+0x2C/+0xC4 (owner extents passed to a callee); +0x44 passed to `Shl09_calculate_forward_step` (owner extent); the FAKEMATCH, FUNCTIONAL and INCLUDE_ASM bodies untouched.
+
+### m7-subrec233 r1 (sub-record typing, second pass on `text.c`, from `Shl09_dispatch_transient_state`)
+
+No new type, field or name: the pass reuses shared views only.
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `shl_09 StgRec +0x96/+0x97` | shared `StgEffectMotionRec.shape_u` / `shape_v` (`include/ovl/stgrec.h`, unchanged) | field (u8, sb) | `Shl09_update_transient_effect` stores both shape bytes, `Shl09_initialize_transient_effect` the +0x97 one; bytes identical. |
+| `shl_09 StgRec +0xC8` | shared `StgHitC4.f4.w` | field (u32, sw) | `Shl09_register_forward_span` and `Shl09_register_flying_collision` clear the hit mask word as the two initializers already do (cast tagged PS1-layout, as the header asks); bytes identical. |
+
+Kept raw and tagged: the +0x96 store of `Shl09_initialize_transient_effect` (under its NEEDED f0D-reread comment, protected); the
+halfword stores +0x98/+0x9A (one writer, no reader: [M33]); the display position halfwords +0xAC/+0xAE/+0xB0 and the `StgPos`
+copy to +0xAC (stores only, and `StgRec` declares `s8 anim_id`/`s16` there: sign and width differ); the upper halves of the
+16.16 words +0x1E/+0x22/+0x26 (halfword views of word members: WORD VIEW class); the player byte +0x53C; owner and callee
+extents (`Nearobj_append_pair` +0x14/+0x2C/+0xC4, `Shl09_calculate_forward_step` +0x44, `func_8002F9C4` +0x3); the FAKEMATCH and
+NON_MATCHING bodies.
