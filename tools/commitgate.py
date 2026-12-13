@@ -781,6 +781,7 @@ def collect(tree, base, tip, task, jobs, logs=None):
     cand = candidates(jobs, revs, ("done", "failed"))
     texts = {}
     if task:
+        record_plans(tree, task, set(reportaudit.git(tree, "rev-list", f"{base}..{tip}").split()), jobs, logs)
         for p in checksummary.retained_files(tree, task):
             texts[checksummary.rel(tree, p)] = Path(p).read_text(errors="replace")
     # the job each retained record names (`# mjs job:`), whatever its command: the evaluation times the record from it
@@ -793,6 +794,38 @@ def collect(tree, base, tip, task, jobs, logs=None):
             have.add(str(jid))
     return {"version": SNAPSHOT_VERSION, "range": f"{base}..{tip}", "collected": time.time(), "jobs": cand,
             "logs": {str(j.get("id")): logs(j.get("id")) or "" for j in cand}, "records": texts}
+
+
+def record_plans(tree, task, revs, jobs, logs):
+    """m7-gaterecords1 (retro 2026-12-13 #2): collection writes the per-section checksummary records. Every gate plan of TASK
+    in TREE's `.team/gate-plans/` (tools/mjs/gate.py writes one per gate) at a revision of REVS (merges too): each finished MJS half's
+    sections are recorded (checksummary.record_gate; a section of a job that did not pass with no result of its own is
+    recorded failed closed), oldest submission first, so a later gate's record replaces an earlier one and an earlier never
+    replaces a later revision's. One `commitgate: recorded|not recorded ...` line per check."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "mjs"))
+    import gateplan  # noqa: PLC0415
+    stem = checksummary.task_stem(task)
+    by_id = {str(j.get("id")): j for j in jobs if isinstance(j, dict)}
+    work = []
+    for p in sorted((Path(tree) / ".team" / "gate-plans").glob("*.json")):
+        try:
+            rec = gateplan.load(p)
+        except (OSError, ValueError):
+            continue
+        if checksummary.task_stem(str(rec.get("task") or "")) != stem or rec.get("rev") not in revs:
+            continue
+        for h in rec.get("halves") or []:
+            if not h.get("host") and h.get("job"):
+                work.append((str(h["job"]), rec, h))
+    for jid, rec, h in sorted(work, key=lambda w: w[0]):
+        job = by_id.get(jid)
+        if job is None or job.get("key") not in (None, h.get("key")):
+            print(f"commitgate: not recorded: {rec['kind']} gate {h.get('half')} half {jid}: no MJS record with the plan's key")
+            continue
+        for check, rc, text in checksummary.record_gate(tree, task, job, logs(jid) or "", rec["rev"], h.get("checks") or []):
+            word = "recorded" if rc is not None else "not recorded"
+            print(f"commitgate: {word}: {check} ({rec['kind']} gate {h.get('half')} half {jid}): "
+                  f"{text.splitlines()[-1] if text else ''}")
 
 
 def load_snapshot(path, revs, tree=".", task=None, packer=None):

@@ -29,6 +29,10 @@ gate.py prints it, or the same canonical name): its lines are the record's body 
 job's state still applies: a `failed` job fails closed). A gate log without that check's section, with two sections of the same
 name, or a section with no PASS/FAIL line is refused (exit 2, nothing written), never another check's line; a log without markers
 is recorded whole, as before.
+Gate collection records by itself (m7-gaterecords1, retro 2026-12-13 #2): `record_gate()` writes one record per section of a
+finished gate half (tools/mjs/gate.py --verdict, tools/commitgate.py --collect-only); a section of a job that did not pass with no
+PASS/FAIL line of its own is recorded failed closed instead of refused, and a retained record of a later revision (or, at the same
+revision, of a later MJS job) is kept.
 
 m7-retrotool4 (retro 2026-11-25 #3): check names are canonical (CHECK_ALIASES: `pc-san-test-farm`, `farm-test`, `make pc-test-farm`
 ... are all `farm`; the quick farm run is `make pc-test-quick-farm`; `pc-check` is `make pc-check`), the same when recording, when
@@ -54,6 +58,8 @@ a stated count or exit status against its retained output). Tests: tests/test_ch
 """
 from branches import integration_branch
 import argparse
+import contextlib
+import io
 import os
 import re
 import shlex
@@ -705,22 +711,40 @@ def cmd_record(a):
                       "give the revision it ran at with --rev SHA")
     if not head or not is_ancestor(tree, rev, head):
         return refuse(f"MJS job {jid} ran at {rev[:10]}, which is not HEAD {(head or '?')[:10]} or an ancestor of it")
-    check = check_name(a.check)
-    section = gate_section(log, a.check)
-    if isinstance(section, str):
-        return refuse(f"MJS job {jid}: {section}")
+    return write_record(tree, a.task, a.check, job, log, rev, rev_from, label=a.label, tail=a.tail)
+
+
+def record_path(tree, task, check, label=None):
+    """The record file of CHECK (canonical name) for TASK: `.team/<stem>-<check>[-<label>].txt` in TREE."""
+    lab = f"-{label}" if label else ""
+    return Path(tree) / ".team" / f"{task_stem(task)}-{re.sub(r'[^A-Za-z0-9]+', '-', check_name(check)).strip('-')}{lab}.txt"
+
+
+def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None):
+    """Write the record of finished MJS JOB (its record dict) and LOG as check CHECK_ARG at REV; print its canonical line; exit
+    0 pass, 1 no pass, 2 refused (nothing written). CLOSED: write the record failed closed with that reason instead of refusing
+    when the gate log has no result line for CHECK_ARG (m7-gaterecords1: a section inside a job that failed)."""
+    tree = Path(tree)
+    jid, state, status = job.get("id"), job.get("state"), job.get("exit")
+    refuse = lambda why: (print(f"checksummary: record: {why}; nothing recorded", file=sys.stderr), 2)[1]
+    head = git(tree, "rev-parse", "HEAD")
+    check = check_name(check_arg)
+    section = gate_section(log, check_arg)
     lines, gate_name = log.splitlines(), ""
-    if section is not None:
+    if isinstance(section, str):
+        if not closed:
+            return refuse(f"MJS job {jid}: {section}")
+        lines, gate_name, closed = [], check_arg, f"{closed} ({section})"
+    elif section is not None:
         lines, status, gate_name = section
-    tail = lines[-a.tail:] if a.tail > 0 else lines
+    tail = lines[-tail:] if tail > 0 else lines
     secs = (job["ended"] - job["started"]) if isinstance(job.get("ended"), (int, float)) and \
         isinstance(job.get("started"), (int, float)) else None
     cmd = job.get("cmd") or (shlex.join(map(str, job["argv"])) if isinstance(job.get("argv"), list) else "")
     one = lambda v: " ".join(str(v).split())
-    label = f"-{a.label}" if a.label else ""
-    out = tree / ".team" / f"{task_stem(a.task)}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}{label}.txt"
+    out = record_path(tree, task, check, label)
     out.parent.mkdir(exist_ok=True)
-    head_lines = [HEADER, f"# check: {check}", f"# label: {a.label or ''}", f"# command: {one(cmd)}",
+    head_lines = [HEADER, f"# check: {check}", f"# label: {label or ''}", f"# command: {one(cmd)}",
                   f"# cwd: {one(job.get('cwd') or '')}", f"# head: {head}", f"# rev: {rev}", "# range: ",
                   f"# lane refs: {lane_refs_now(tree)}", "# dirty: 0", f"# exit: {status}",
                   f"# seconds: {'' if secs is None else f'{secs:.1f}'}", f"# mjs job: {jid}", f"# mjs state: {state}",
@@ -728,6 +752,8 @@ def cmd_record(a):
                   f"# mjs log lines: {len(tail)} of {len(log.splitlines())}"]
     if gate_name:
         head_lines.append(f"# gate section: {gate_name}")
+    if closed:
+        head_lines.append(f"# failed closed: {one(closed)}")
     head_lines.append(HEADER_END)
     tmp = out.with_suffix(".tmp")
     tmp.write_text("\n".join(head_lines) + "\n" + "\n".join(tail) + ("\n" if tail else ""))
@@ -735,6 +761,55 @@ def cmd_record(a):
     o = parse_output(out, out.read_text(errors="replace"), tree, None)
     print(canonical(o, tree))
     return 0 if state == MJS_PASSING and status == 0 and not o["failed_closed"] else 1
+
+
+JOB_ID_RE = re.compile(r"^\d{6}-\d{6}")
+
+
+def record_gate(tree, task, job, log, rev, checks, label=None):
+    """m7-gaterecords1 (retro 2026-12-13 #2): record each of CHECKS (a gate half's section names) of finished MJS JOB (record
+    dict) with LOG at REV, as gate collection (gate.py --verdict, commitgate.py --collect-only) does by itself. A section inside
+    a job that did not pass (state `failed`, a non-zero exit, killed inside the section) with no PASS/FAIL line of its own is
+    recorded failed closed, never skipped. A retained record of the same check is kept when it is of a later revision (a
+    descendant of REV) or, at REV, of a later MJS job (job IDs start with their submit time): collection never replaces newer
+    evidence with older. Returns [(check, exit or None when skipped, text)]; refuses nothing silently (a refusal's reason is
+    the text)."""
+    tree = Path(tree)
+    out = []
+    jid, state, status = job.get("id"), job.get("state"), job.get("exit")
+    if state not in MJS_FINISHED or job.get("active") or not isinstance(status, int) or isinstance(status, bool):
+        return [(c, None, f"MJS job {jid} is {state or 'in an unknown state'} (exit {status}), not finished: not recorded")
+                for c in checks]
+    head = git(tree, "rev-parse", "HEAD")
+    if not head or not rev or not is_ancestor(tree, rev, head):
+        return [(c, None, f"MJS job {jid} ran at {str(rev)[:10]}, not HEAD or an ancestor of it: not recorded") for c in checks]
+    named = [resolve(tree, r) or r for r in job_revisions(job, log or "")]
+    if named and any(n != rev for n in named):
+        return [(c, None, f"MJS job {jid} ran at {', '.join(n[:10] for n in named)}, not {rev[:10]}: not recorded")
+                for c in checks]
+    rev_from = "job" if named else "gate plan"
+    closed = None
+    if state != MJS_PASSING or status != 0:
+        closed = f"MJS job {jid} ended {state} exit {status} before this section's own result"
+    for c in checks:
+        path = record_path(tree, task, c, label)
+        if path.exists():
+            old = parse_output(path, path.read_text(errors="replace"), tree, None)
+            orev = resolve(tree, old["rev"]) if old.get("rev") else None
+            ojob = str(old.get("mjs_job") or "")
+            if orev and orev != rev and is_ancestor(tree, rev, orev):
+                out.append((c, None, f"kept `{rel(tree, path)}`: it records {orev[:10]}, later than {rev[:10]}"))
+                continue
+            if orev == rev and ojob and ojob != str(jid) and JOB_ID_RE.match(ojob) and JOB_ID_RE.match(str(jid)) \
+                    and ojob > str(jid):
+                out.append((c, None, f"kept `{rel(tree, path)}`: MJS job {ojob} at {rev[:10]} is later than {jid}"))
+                continue
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            rc = write_record(tree, task, c, job, log or "", rev, rev_from, label=label, closed=closed or
+                              f"MJS job {jid} ended {state} exit {status} with no result line for this section")
+        out.append((c, rc, buf.getvalue().strip()))
+    return out
 
 
 def mem_cap(size):
