@@ -902,7 +902,7 @@ s32 Bearing_in_windows_vec(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s
  * more sends it to f09 0xA, a wall to f09 0xB, and far from its target (f80 above 0x480000) facing it to f09 0xD. Without flag 0x100
  * it is done (flag 1). */
 void Stg_obj_links_charge_forward(StgRec *obj) {
-    u8 *group = (u8 *)obj + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)obj + 0x328); /* PS1-layout */
     StgRec *target;
 
     STG_SET_HALF_PAIR_WORD(obj->f380, obj->f382, PS1_A(D_800B51B0));
@@ -918,12 +918,12 @@ void Stg_obj_links_charge_forward(StgRec *obj) {
         if (obj->fA6 == 2) {
             func_8001A050(0xB6, &obj->pos);
         }
-        if (!(*(u16 *)group & 0x100)) {
-            *(u16 *)group |= 1;
+        if (!(group->f00 & 0x100)) {
+            group->f00 |= 1;
             break;
         }
         func_8002FEA4((u8 *)obj, 0x200, 0, 0);
-        *(s32 *)(group + 0x5C) = func_8004B414((u8 *)obj); /* PS1-layout */
+        group->f5C = func_8004B414((u8 *)obj);
         obj->pos.y = func_80048E6C((u8 *)obj);
         ((StgMove *)obj)->fix.y = (u32)(s32)obj->pos.y << 16;
         /* NEEDED: arg0->pos.y is re-read at each use; cached in a local it is 17 differing lines */
@@ -932,20 +932,20 @@ void Stg_obj_links_charge_forward(StgRec *obj) {
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
             obj->pos.y = ((StgMove *)obj)->pos2.y;
             ((StgMove *)obj)->fix.y = ((StgMove *)obj)->fix2.y;
-        } else if ((*(s32 *)(group + 0x5C) & 0xF00) || (*(u32 *)(group + 0x14) & 0x02000000)) { /* PS1-layout */
+        } else if ((group->f5C & 0xF00) || (group->f14 & 0x02000000)) {
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             obj->f09 = 0xB;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
         } else if ((u32)obj->f80 > 0x480000U) {
-            target = PS1_P(StgRec, ((StgGrp328 *)group)->target);
+            target = PS1_P(StgRec, group->target);
             if (Bearing_in_windows_vec((VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x800, (VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400) != 0) {
                 obj->f09 = 0xD;
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0); /* matching: the combined halfword clear (two named byte clears change the code and grow the function) */
                 if (obj->fA6 == 1) {
-                    *(u16 *)group |= 8;
+                    group->f00 |= 8;
                 } else {
-                    *(u16 *)group &= 0xFFF7;
+                    group->f00 &= 0xFFF7;
                 }
             }
         }
@@ -968,26 +968,27 @@ void Stg_obj_links_idle_hold(StgRec *r) {
  * then the done flag. Also in st1d. */
 void Stg_timed_turn_to_target(StgRec *actor) {
     s32 step; /* the turn step f66 (s16, sign-extended), read once for its absolute value */
-    u8 *group = (u8 *)actor + 0x328; /* PS1-layout */
+    StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout */
+    St09Links *links = (St09Links *)((u8 *)actor + 0x368); /* PS1-layout */
 
     STG_SET_HALF_PAIR_WORD(actor->f380, actor->f382, PS1_A(D_800B51B0));
     switch (actor->state) {
     case 0:
         actor->state = 1;
         actor->anim_id = 5;
-        actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, *(u32 *)((u8 *)actor + 0x380)) + 0x14), actor->f56, 0x800) >> 2; /* PS1-layout */
+        actor->f66 = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, group->target) + 0x14), actor->f56, 0x800) >> 2; /* PS1-layout */
         actor->f32C = 4;
         actor->f330 = 0;
-        PS1_P(u8, *(u32 *)((u8 *)actor + 0x368 /* PS1-layout */))[0xF] |= 1;
-        PS1_P(u8, *(u32 *)((u8 *)actor + 0x36C /* PS1-layout */))[9] = 0;
+        PS1_P(u8, links->link_a)[0xF] |= 1;
+        PS1_P(u8, links->link_b)[9] = 0;
         PS1_P(u8, actor->f370)[9] = 0;
     case 1:
-        *(s16 *)(group + 4) -= 1; /* PS1-layout */
-        if (*(s16 *)(group + 4) < 0) { /* PS1-layout */
-            *(u16 *)group |= 1;
+        group->f04 -= 1;
+        if (group->f04 < 0) {
+            group->f00 |= 1;
         }
         step = actor->f66;
-        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, ((StgGrp328 *)group)->target) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout: the position at +0x14 of the target */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)(PS1_P(u8, group->target) + 0x14), actor->f56, step < 0 ? -step : step)) & 0xFFF; /* PS1-layout: the position at +0x14 of the target */
         break;
     }
 }
@@ -1403,7 +1404,7 @@ void Stg_approach_player(StgRec *rec) {
  * back (-0xF0 a frame) on the ground for 0xD frames (a height step over 0x20 sends it to f09 0xA), waits 6 more, then
  * the done flag. Also in st1d. */
 void Stg_step_back_on_ground(StgRec *r) {
-    u16 *g = (u16 *)((u8 *)r + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
+    Stg02Timer *g = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
     s32 dy;
 
     switch (r->state) {
@@ -1414,11 +1415,11 @@ void Stg_step_back_on_ground(StgRec *r) {
         r->f330 = 0;
         /* fallthrough */
     case 1:
-        g[2]--;
-        if ((s16)g[2] < 0) {
+        g->timer--;
+        if ((s16)g->timer < 0) {
             r->state = 2;
             r->anim_id = 0;
-            g[2] = 6;
+            g->timer = 6;
         } else {
             func_8002FEA4((u8 *)r, -0xF0, 0, 0);
             func_8004B414((u8 *)r);
@@ -1435,9 +1436,9 @@ void Stg_step_back_on_ground(StgRec *r) {
         }
         /* fallthrough */
     case 2:
-        g[2]--;
-        if ((s16)g[2] < 0) {
-            g[0] |= 1;
+        g->timer--;
+        if ((s16)g->timer < 0) {
+            g->flags |= 1;
         }
         break;
     }
@@ -1502,14 +1503,14 @@ void Stg_dash_and_slide_attack(StgRec *r) {
         func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 16;
-        d = r->pos.y - *(s16 *)((u8 *)r + 0x2E); /* PS1-layout */
+        d = r->pos.y - ((StgMove *)r)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 return;
             }
             goto snap_back; /* both distance tests reach the same snap-back code */
         }
-        if (*(s16 *)((u8 *)r + 0x2E) - r->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
 snap_back:
             r->f09 = 0xA;
             ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
@@ -1624,14 +1625,14 @@ void Stg_lunge_then_turn_to_player(StgRec *r) {
         g->f5C = func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 16;
-        d = r->pos.y - *(s16 *)((u8 *)r + 0x2E); /* PS1-layout */
+        d = r->pos.y - ((StgMove *)r)->pos2.y;
         if (d >= 0) {
             if (d < 0x21) {
                 goto bounce;
             }
             goto snap_back; /* both distance tests reach the same snap-back code */
         }
-        if (*(s16 *)((u8 *)r + 0x2E) - r->pos.y >= 0x21) { /* PS1-layout */
+        if (((StgMove *)r)->pos2.y - r->pos.y >= 0x21) {
 snap_back:
             r->f09 = 0xA;
             ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
@@ -1957,9 +1958,9 @@ s32 Sce_flag_test(u32 n);
 void Stg_actor_wait_or_wake(StgRec *r) {
     s32 ok;
     u32 left;
-    u16 *grp;
+    Stg02Timer *grp;
 
-    grp = (u16 *)((u8 *)r + 0x328); /* PS1-layout */
+    grp = (Stg02Timer *)((u8 *)r + 0x328); /* PS1-layout */
     switch (r->state) {
     case 0:
         r->state = 1;
@@ -1972,10 +1973,10 @@ void Stg_actor_wait_or_wake(StgRec *r) {
         r->f03 = (r->f03 & 0x7F);
         /* fallthrough */
     case 1:
-        left = grp[2] - 1;
-        grp[2] = left;
+        left = grp->timer - 1;
+        grp->timer = left;
         if ((s16)left < 0) {
-            grp[0] |= 1;
+            grp->flags |= 1;
             return;
         }
         return;

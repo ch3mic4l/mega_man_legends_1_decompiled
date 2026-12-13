@@ -3025,12 +3025,15 @@ STATIC_ASSERT(STG_OFF(StgSlotAB, fC) == 0xC, offset_StgSlotAB_fC);
 STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
 #endif
 
-#ifdef NON_MATCHING
-/* Starts one effect: marks the record, copies its position block, clears the slot and seeds it and the record's velocity from one rand()
- * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
+/* Starts one drift effect: marks the record (f00 mask 0x02), copies its position block to the previous one, clears the slot and seeds both
+ * from one rand() draw: for f03 0 or 1 the slot's x bound (pos.x -/+ 0x1900 and 4 bits) and vel_x by the side f0C; for f03 2 the x and y
+ * accelerations by the direction f0C (0..7) and the slot's fE. Then it resets the motion fields, sets f08 to 1 and copies pos to effect_x/y/z.
+ * Calls rand() exactly once. */
+/* FAKEMATCH(ps1-split, narrow-latch, edited body): the halfword store into the low half of the word f98 goes through PS1_SET_WORD_HALF (a partial-field store, R1, user 2026-11-19); sample is a register-only s16 copy of the rand() draw, range 0..32767 (P-Q1, 2026-11-29): the asm keeps the draw in a1 and only masks it (andi, srl + andi), with no halfword load or store. Functest st17_St17_init_random_drift_motion retained (draws 0, 32767 and synthetic negative ones). */
 void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     StgSlotAB *slot = (StgSlotAB *)slot_raw;
-    u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
+    s16 sample;
+    u32 draw; /* Convert bounded masks to s32 when subtracting a signed velocity. */
 
     rec->f00 |= 2;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -3039,74 +3042,73 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     slot->f1 = 0;
     slot->f4 = 0;
     slot->f6 = 0;
-    r = rand();
+    draw = rand();
+    sample = draw;
     switch (rec->f03) {
     case 0:
     case 1:
+        /* f0C and pos.x are read again at each use, as the original reloads them: a cached local of either makes the function 4 to 12 B shorter. */
         if (rec->f0C == 0) {
-            slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
-            rec->vel_x = -0x50 - (s32)((r >> 2) & 3);
+            slot->fA = rec->pos.x - ((draw & 0xF) + 0x1900);
+            rec->vel_x = -0x50 - (s32)((draw >> 2) & 3);
         } else {
-            slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
-            rec->vel_x = ((r >> 2) & 3) + 0x50;
+            slot->fA = rec->pos.x + ((draw & 0xF) + 0x1900);
+            rec->vel_x = ((draw >> 2) & 3) + 0x50;
         }
         rec->vel_y = 0;
         rec->vel_z = 0;
         rec->f88 = 0x3D08000E;
         rec->f8C = 0x2C808080;
-        *((u8 *)rec + 0x96) /* PS1-layout */ = St17_drift_frame_u[0];
-        *((u8 *)rec + 0x97) /* PS1-layout */ = St17_drift_frame_v[0];
+        ((StgEffectMotionRec *)rec)->shape_u = St17_drift_frame_u[0];
+        ((StgEffectMotionRec *)rec)->shape_v = St17_drift_frame_v[0];
         break;
     case 2:
         switch (rec->f0C) {
         case 0:
         case 7:
-            rec->accel_x = -0x20 - (s32)(r & 0xF);
+            rec->accel_x = -0x20 - (s32)(sample & 0xF);
             break;
         case 1:
         case 6:
-            rec->accel_x = -0x10 - (s32)(r & 7);
+            rec->accel_x = -0x10 - (s32)(sample & 7);
             break;
         case 2:
         case 5:
-            rec->accel_x = (r & 7) + 0x10;
+            rec->accel_x = (sample & 7) + 0x10;
             break;
         case 3:
         case 4:
-            rec->accel_x = (r & 0xF) + 0x20;
+            rec->accel_x = (sample & 0xF) + 0x20;
             break;
         }
         if (!(rec->f0C & 1)) {
-            rec->accel_y = -0x20 - (s32)((r >> 3) & 0xF);
+            rec->accel_y = -0x20 - (s32)((sample >> 3) & 0xF);
             rec->f50 = -0x10;
         } else {
-            rec->accel_y = ((r >> 3) & 0xF) + 0x20;
+            rec->accel_y = ((sample >> 3) & 0xF) + 0x20;
             rec->f50 = -0x10;
         }
-        slot->fE = (r >> 6) & 0xF;
+        slot->fE = (sample >> 6) & 0xF;
         rec->f88 = 0x3C48000E;
         rec->f8C = 0x2C808080;
-        *((u8 *)rec + 0x96) /* PS1-layout */ = St17_drift_alternate_frame_u[0];
-        *((u8 *)rec + 0x97) /* PS1-layout */ = St17_drift_alternate_frame_v[0];
+        ((StgEffectMotionRec *)rec)->shape_u = St17_drift_alternate_frame_u[0];
+        ((StgEffectMotionRec *)rec)->shape_v = St17_drift_alternate_frame_v[0];
         break;
     }
     slot->fC = (s8)rec->f0F + rec->f0D * 2;
-    *(u16 *)&rec->f98 = 0x40;
-    ((s32 *)rec)[0xC8 / 4] = 0; /* PS1-layout */
+    PS1_SET_WORD_HALF(rec->f98, 0, 0x40);
+    PS1_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0);
     rec->fC4 = 0;
     rec->fC0 = 0;
-    *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: a word over fBC and fBE */
+    PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
     rec->f0B = 0;
-    *(u16 *)&rec->f90 = rec->pos.x;
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
-    *(u16 *)&rec->f94 = rec->pos.z;
+    ((StgEffectMotionRec *)rec)->effect_x = rec->pos.x;
+    ((StgEffectMotionRec *)rec)->effect_y = rec->pos.y;
+    ((StgEffectMotionRec *)rec)->effect_z = rec->pos.z;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", St17_init_random_drift_motion);
-#endif
 
 extern u32 St17_drift_motion_handlers[];
 void St17_check_kind_07_drift_contact(StgRec *, u8 *);

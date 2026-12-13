@@ -4,6 +4,7 @@
 #include "ps1ptr.h"
 #include "objhdr.h"
 #include "actoranim.h"
+#include "ovl/stgrec.h"
 
 extern u32 Motion_script_rows[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
 extern u8 Motion_object_collision_bounds[];  /* six signed halfwords with the object collision bounds */
@@ -17,10 +18,10 @@ void Motion_init_object(u8 *obj, u8 *motion) {
     u32 *script_row;
     u32 script;
 
-    /* PS1-layout: object live byte +0, motion constants +0x158/+0x15C and pointer field +0x78 */
+    /* PS1-layout: object live byte +0, motion constant +0x15C (one word over StgRec f15C/f15E) and pointer field +0x78 */
     obj[0] |= 2;
     func_8002F9C4(obj, 0);
-    *(u32 *)(obj + 0x158) = 0x4000400; /* PS1-layout */
+    ((StgRec *)obj)->scale_xy = 0x4000400;
     *(u32 *)(obj + 0x15C) = 0x42100400;
     *(u32 *)(obj + 0x78) = PS1_A(Motion_object_collision_bounds);
     /* PS1-layout: object motion fields +0x44..+0x64 and word +0x10 */
@@ -243,9 +244,9 @@ void Motion_step_object(u8 *rec, u8 *sub) {
         x = *(s16 *)(rec + 0x1E); /* PS1-layout */
         y = *(s16 *)(rec + 0x22); /* PS1-layout */
         z = *(s16 *)(rec + 0x26); /* PS1-layout */
-        *(s16 *)(rec + 0x14) = x; /* PS1-layout */
-        *(s16 *)(rec + 0x16) = y; /* PS1-layout */
-        *(s16 *)(rec + 0x18) = z; /* PS1-layout */
+        ((StgRec *)rec)->pos.x = x;
+        ((StgRec *)rec)->pos.y = y;
+        ((StgRec *)rec)->pos.z = z;
     } else {
         func_8002FEA4(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
     }

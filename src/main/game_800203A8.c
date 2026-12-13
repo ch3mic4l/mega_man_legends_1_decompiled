@@ -1565,19 +1565,19 @@ void Title_wrap_background_scroll(u8 *bg) {
 
     if (bg[1] != 0) { /* PS1-layout */
         limit = (s32)((u32)*(s16 *)(bg + 0x24) << 21); /* PS1-layout */
-        while (*(s32 *)(bg + 4) >= limit) { /* PS1-layout */
-            *(s32 *)(bg + 4) -= limit; /* PS1-layout */
+        while (((TitleRec *)bg)->w4 >= limit) {
+            ((TitleRec *)bg)->w4 -= limit;
         }
-        while (*(s32 *)(bg + 4) < 0) { /* PS1-layout */
-            *(s32 *)(bg + 4) += limit; /* PS1-layout */
+        while (((TitleRec *)bg)->w4 < 0) {
+            ((TitleRec *)bg)->w4 += limit;
         }
     }
     limit = (s32)((u32)*(s16 *)(bg + 0x26) << 21); /* PS1-layout */
-    while (*(s32 *)(bg + 8) >= limit) { /* PS1-layout */
-        *(s32 *)(bg + 8) -= limit; /* PS1-layout */
+    while (((TitleRec *)bg)->w8 >= limit) {
+        ((TitleRec *)bg)->w8 -= limit;
     }
-    while (*(s32 *)(bg + 8) < 0) { /* PS1-layout */
-        *(s32 *)(bg + 8) += limit; /* PS1-layout */
+    while (((TitleRec *)bg)->w8 < 0) {
+        ((TitleRec *)bg)->w8 += limit;
     }
     scroll_x = *(s16 *)(bg + 6); /* PS1-layout */
     scroll_y = *(s16 *)(bg + 0xA); /* PS1-layout */
@@ -3930,7 +3930,7 @@ void Model_draw_jointed_st17(u8 *obj) {
     gte_swc2(8, SPAD(0xEC), 0);
     gte_swc2(14, sxy, 0);
     gte_mfc2_sz3q(&z);
-    obj[6] &= 0x7F; /* PS1-layout */
+    ((ObjHdr *)obj)->mask &= 0x7F;
     if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) { /* PS1-layout */
         if (*(u16 *)SPAD(6) < z) {
             return;
@@ -3945,7 +3945,7 @@ void Model_draw_jointed_st17(u8 *obj) {
             return;
         }
     }
-    obj[6] |= 0x80; /* PS1-layout */
+    ((ObjHdr *)obj)->mask |= 0x80;
     *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
     /* PS1-layout: obj + 0x88 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
     if (z >= 0x709) {
@@ -3965,7 +3965,7 @@ void Model_draw_jointed_st17(u8 *obj) {
     JOINT_COLOR_DPCS();
     for (i = 0; i < z; i++) {
         if (*(s8 *)(obj + 0xFB + i * 4) >= 0) { /* PS1-layout */
-            if ((obj[1] & 0xE0) == 0x40) { /* PS1-layout */
+            if ((((ObjHdr *)obj)->pool_id & 0xE0) == 0x40) {
                 JOINT_TURN(obj + 0x240 + i * 0x20); /* PS1-layout: the joint matrices, 0x20 bytes apart */
             } else {
                 JOINT_TURN(obj + 0x1E8 + i * 0x20); /* PS1-layout */
@@ -4188,7 +4188,7 @@ void Model_draw_jointed(u8 *obj) {
     gte_swc2(8, SPAD(0xEC), 0);
     gte_swc2(14, sxy, 0);
     gte_mfc2_sz3q(&z);
-    obj[6] &= 0x7F;
+    ((ObjHdr *)obj)->mask &= 0x7F;
     if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) {
         if (*(u16 *)SPAD(6) < z) {
             return;
@@ -4203,7 +4203,7 @@ void Model_draw_jointed(u8 *obj) {
             return;
         }
     }
-    obj[6] |= 0x80;
+    ((ObjHdr *)obj)->mask |= 0x80;
     *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
     /* PS1-layout: obj + 0x88 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
     if (z >= 0x709) {
@@ -4223,7 +4223,7 @@ void Model_draw_jointed(u8 *obj) {
     JOINT_COLOR_DPCS();
     for (i = 0; i < z; i++) {
         if (*(s8 *)(obj + 0xFB + i * 4) >= 0) {
-            if ((obj[1] & 0xE0) == 0x40) {
+            if ((((ObjHdr *)obj)->pool_id & 0xE0) == 0x40) {
                 JOINT_TURN(obj + 0x240 + i * 0x20); /* PS1-layout: the joint matrices, 0x20 bytes apart */
             } else {
                 JOINT_TURN(obj + 0x1E8 + i * 0x20); /* PS1-layout */
