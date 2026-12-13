@@ -264,9 +264,7 @@ def test_build_worker_portable_writes_into_the_job_folder(fm, tmp_path, monkeypa
             binary.write_bytes(b'invented binary, never executed')
             fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=REV, dirty=False,
                 sha256=fm.build_rev.sha256_file(binary))))
-        return subprocess.CompletedProcess(args, 0, 'linux-vdso.so.1
-	libasan.so.8 => /x/libasan.so.8 (0x1)
-', '')
+        return subprocess.CompletedProcess(args, 0, 'linux-vdso.so.1\n\tlibasan.so.8 => /x/libasan.so.8 (0x1)\n', '')
     monkeypatch.setattr(fm.subprocess, 'run', execute)
     monkeypatch.setattr(fm.fp, 'discover', lambda sup, path, *a: (['Alpha'], None))
     assert fm.build_worker(None, REV, True, portable=True) == 0
@@ -294,8 +292,7 @@ def test_build_worker_missing_runtime_is_an_mjs_gap(fm, tmp_path, monkeypatch):
             binary.write_bytes(b'invented')
             fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=REV, dirty=False,
                 sha256=fm.build_rev.sha256_file(binary))))
-        return subprocess.CompletedProcess(args, 0, '	libasan.so.8 => not found
-', '')
+        return subprocess.CompletedProcess(args, 0, '\tlibasan.so.8 => not found\n', '')
     monkeypatch.setattr(fm.subprocess, 'run', execute)
     monkeypatch.setattr(fm.fp, 'discover', lambda *a: pytest.fail('ran a binary missing its runtime'))
     with pytest.raises(ValueError, match='MJS GAP'):
