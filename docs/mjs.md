@@ -512,14 +512,25 @@ and the pinned tool closure, with no bulk-data sections. None stages
 native binary and their image, without `--portable`; reportlint uses small
 staged `.team` text plus repository mirrors, also without `--portable`.
 
-`pc_functest` binary builds, plain and sanitized (m7-sanbuildfarm1, 2026-12-13:
-`functest_mjs.py` `build_route`; the sanitizer build was home only by history,
-the code-only graph builds `make pc-san` as the final gate's suite half does and
-the image carries the sanitizer runtimes), and missing-input permuter preparation
-take this route when a valid REV snapshot (revision or split) exists; MJS may
-place them on the farm. Otherwise the build goes home and prints one line
+`pc_functest` binary builds, plain and sanitized (`functest_mjs.py`
+`build_routes`; m7-sanbuildfarm1, then m7-sanbuildfarm1fix1, 2026-12-13), take
+three routes in order when a valid REV snapshot (revision or split) exists, one
+keyed submission each: `--code-portable` first (a real `--portable` job on the
+staged tool closure, which carries the gcc sanitizer runtimes libasan/libubsan
+as `lib/<SONAME>`; the job runs `functest_mjs.py --build-portable`, writes the
+binary, its `.rev` sidecar and `.names.json` inventory into `functest-build/`
+of its own folder, and the host copies them from `/mjs/jobs/<id>/work/` into
+the run folder the consumers read; probe 261213-050743-7400c4 ran on
+`node = farm`: gcc 13.3, g++, ldd and both runtimes present), then `--code-only`
+(the image job), then `--home-only`; each fallback prints one line
+`MJS GAP: functest <plain|sanitizer> build <route> did not deliver: <why>;
+falling back to <next>`. In the portable clone the entry re-creates each
+pinned submodule as a new commit of the pinned tree, so the build marks those
+gitlinks `ignore = all` in that clone's own config (tracked and untracked files
+still count as dirty). Missing-input permuter preparation takes the code-only
+route. Without a snapshot the build goes home and prints one line
 `MJS GAP: functest <plain|sanitizer> build home-only: <why>` (no snapshot, or a
-lookup that failed); the route is chosen once, before the one keyed submission.
+lookup that failed); the routes are chosen once, before the first submission.
 Corruption is an error. Disc-reading tip checks, full `make check`, the disc
 part of `pc-san-test`, release replays and Windows CHD work retain the home path.
 
