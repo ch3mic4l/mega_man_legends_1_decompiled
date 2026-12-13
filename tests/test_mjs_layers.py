@@ -339,3 +339,16 @@ def test_entry_py_refuses_a_manifest_mismatch(tmp_path):
     shutil.rmtree(job / listed[2])
     with pytest.raises(ValueError, match="missing in the job folder"):
         portable_code_entry.check_layers(staged, manifest)
+
+
+def test_binutils_layer_carries_the_sanitizer_runtimes(monkeypatch):
+    """m7-sanbuildfarm1fix1's runtimes (lib/<SONAME>) ride in the binutils layer since the layers replaced the single closure
+    (m7-trynow3fix1, merge of mml1-1.0): the portable functest build's -fsanitize binary loads them via LD_LIBRARY_PATH."""
+    monkeypatch.setattr(layers, "_which", lambda name, what="portable code": Path("/invented/" + name))
+    monkeypatch.setattr(layers.shutil, "which", lambda name: "/invented/" + name if name in ("cpp-12", "gcc") else None)
+    monkeypatch.setattr(layers.subprocess, "check_output", lambda *a, **k: "/usr/lib/gcc/x86_64-linux-gnu/12/cc1\n")
+    monkeypatch.setattr(Path, "is_file", lambda self: True)
+    monkeypatch.setattr(layers, "sanitizer_runtimes", lambda: {"lib/libasan.so.8": Path("/invented/libasan.so.8.0.0")})
+    got = layers.sources("binutils", Path("/invented-root"))
+    assert got["lib/libasan.so.8"] == Path("/invented/libasan.so.8.0.0")
+    assert "bin/mipsel-linux-gnu-as" in got

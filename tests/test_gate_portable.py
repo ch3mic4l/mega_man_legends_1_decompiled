@@ -720,3 +720,45 @@ def test_a_format_2_record_of_an_older_revision_is_submitted_in_its_own_form(tmp
     (out / "record.json").write_text(json.dumps(old))
     with pytest.raises(portable_code.PrepGap, match="tool closure .* not the size"):
         portable_code.collect(key, R, [], ["bash", "-c", "ninja"], SPLIT, tmp_path / "prep-base")
+
+
+# m7-sanbuildfarm1fix1: the functest build runs as a portable code job too; its sanitizer binary needs the runtimes `ldd` lists
+# (libasan/libubsan), which travel in the tool closure's lib/ (LD_LIBRARY_PATH in the job), and the host's C/C++ compilers.
+def test_functest_build_needs_the_host_compilers():
+    command = [".venv/bin/python", "tools/pc/functest_mjs.py", "--build-portable", "--rev", R, "--san"]
+    assert {"gcc", "cc", "g++"} <= set(portable_code_entry.standard_needs(command))
+    assert "g++" not in portable_code_entry.standard_needs(["ninja"])
+
+
+@pytest.mark.parametrize("too_new", [None, "libubsan.so"])
+def test_closure_carries_the_sanitizer_runtimes_by_soname(tmp_path, monkeypatch, too_new):
+    """lib/<SONAME> (the name `ldd` of a -fsanitize binary lists) for each runtime the preparing host's gcc links; a runtime
+    needing a newer glibc than the farm's is left out (the build job then fails as an MJS GAP, never the gate's closure)."""
+    real = {}
+    for name, soname in (("libasan.so", "libasan.so.8"), ("libubsan.so", "libubsan.so.1")):
+        target = tmp_path / (soname + ".0.0")
+        target.write_bytes(b"\x7fELF invented")
+        dev = tmp_path / "gcc" / name
+        dev.parent.mkdir(exist_ok=True)
+        dev.symlink_to(target)
+        real[name] = (dev, target, soname)
+    monkeypatch.setattr(portable_code.shutil, "which", lambda n: "/invented/gcc" if n == "gcc" else None)
+
+    def fake_run(args, **kw):
+        if args[0] == "/invented/gcc":
+            name = args[1].split("=", 1)[1]
+            return subprocess.CompletedProcess(args, 0, (str(real[name][0]) if name in real else name) + "\n", "")
+        path = Path(args[-1])
+        name = next(n for n, (_, t, _) in real.items() if t == path)
+        if args[:2] == ["objdump", "-p"]:
+            return subprocess.CompletedProcess(args, 0, f"Dynamic Section:\n  SONAME               {real[name][2]}\n", "")
+        if args[:2] == ["objdump", "-T"]:
+            version = "2.42" if name == too_new else "2.34"
+            return subprocess.CompletedProcess(args, 0, f"0000 DF *UND* 0 GLIBC_{version} memcpy\n", "")
+        pytest.fail("unexpected command " + repr(args))
+    monkeypatch.setattr(portable_code.subprocess, "run", fake_run)
+    got = portable_code.sanitizer_runtimes()
+    want = {"lib/" + soname: target for name, (_, target, soname) in real.items() if name != too_new}
+    assert got == want
+    monkeypatch.setattr(portable_code.shutil, "which", lambda n: None)
+    assert portable_code.sanitizer_runtimes() == {}

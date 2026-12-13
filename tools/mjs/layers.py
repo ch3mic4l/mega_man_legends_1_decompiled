@@ -15,7 +15,9 @@ Layers of the portable code half (portable_code.py; boundaries chosen so a commo
                         libpython and the non-glibc libraries they load (lib/)
   tools-venv-<sha>      the venv's site-packages (py/lib/pythonX.Y/site-packages) and the libraries its native modules load
                         that the python layer does not already carry
-  tools-binutils-<sha>  ninja, make, git, configure.CPP's cpp (driver + cc1 under sys/), the mipsel binutils, their libraries
+  tools-binutils-<sha>  ninja, make, git, configure.CPP's cpp (driver + cc1 under sys/), the mipsel binutils, their libraries,
+                        and the preparing host's gcc sanitizer runtimes (libasan, libubsan as lib/<SONAME>, the names `ldd`
+                        of a -fsanitize binary lists; the functest build's sanitizer binary loads them, m7-sanbuildfarm1fix1)
   tools-psxcc-<sha>     the PS1 compilers bin/gcc-*/ (never bin/pcsx-redux, the BIOS)
   sub-<path>-<sha>      one per pinned submodule: `git archive` of its pinned commit (the job checks the tree id)
 
@@ -45,6 +47,7 @@ SYSTEM_LIBS = re.compile(r"(?:ld-linux[^/]*|libc|libm|libpthread|libdl|librt|lib
 STDLIB_SKIP = {"test", "idlelib", "tkinter", "turtledemo", "ensurepip", "site-packages", "__pycache__", "lib2to3"}
 DYNLOAD_SKIP = re.compile(r"^(?:_tkinter|readline|_curses|_curses_panel|_test\w*|xxlimited\w*|xxsubtype|_xxtestfuzz|_ctypes_test)"
                           r"\.cpython-")
+SANITIZERS = ("libasan.so", "libubsan.so")  # the runtimes `ldd` lists for configure_pc.py's -fsanitize=address,undefined binary
 BINUTILS = ("as", "ld", "objcopy", "objdump", "nm", "readelf", "ar", "strip", "size")
 PS1_COMPILERS = re.compile(r"gcc-[A-Za-z0-9_.-]+")
 CODE_LAYERS = ("python", "venv", "binutils", "psxcc")   # build order: a library an earlier layer carries is not repeated
@@ -107,6 +110,7 @@ def sources(layer, root):
         out["sys" + str(cc1)] = cc1.resolve()
         for name in BINUTILS:
             out["bin/mipsel-linux-gnu-" + name] = _which("mipsel-linux-gnu-" + name)
+        out.update(sanitizer_runtimes())
     elif layer == "python":
         base, home, version, _venv = python_parts(root)
         out["py/bin/python3"] = base
@@ -162,6 +166,34 @@ def libraries(path):
     if "not found" in out:
         raise ValueError(f"portable code: {path}: a shared library is missing on the preparing host: {out.strip()[:300]}")
     return [Path(p) for p in re.findall(r"=>\s*(/\S+)\s+\(", out) if not SYSTEM_LIBS.search(Path(p).name)]
+
+
+def soname(path):
+    """The ELF's DT_SONAME (objdump -p), else its file name."""
+    r = subprocess.run(["objdump", "-p", str(path)], capture_output=True, text=True)
+    m = re.search(r"^\s*SONAME\s+(\S+)", r.stdout, re.M)
+    return m[1] if m else Path(path).name
+
+
+def sanitizer_runtimes():
+    """{lib/<SONAME>: host path} of the sanitizer runtimes the preparing host's gcc links (`gcc -print-file-name=libasan.so`):
+    the farm hosts may lack them, and the functest build job runs its -fsanitize binary (function discovery). Optional: no gcc,
+    no runtime, or a runtime needing a newer glibc than GLIBC_MAX is left out (that build then fails as its own MJS GAP and falls
+    back), so the binutils layer never fails over them (m7-sanbuildfarm1fix1, moved into the layer by m7-trynow3fix1)."""
+    gcc = shutil.which("gcc")
+    out = {}
+    if not gcc:
+        return out
+    for name in SANITIZERS:
+        found = subprocess.run([gcc, f"-print-file-name={name}"], capture_output=True, text=True).stdout.strip()
+        path = Path(found)
+        if not path.is_absolute() or not path.is_file():
+            continue
+        real = path.resolve()
+        if glibc_needed(real) > GLIBC_MAX:
+            continue
+        out["lib/" + soname(real)] = real
+    return out
 
 
 def close_libraries(files, provided=()):

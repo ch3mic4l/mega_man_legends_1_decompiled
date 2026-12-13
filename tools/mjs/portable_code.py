@@ -13,8 +13,8 @@ MJS job (`prepare`, m7-gatefarm2fix1: never on the submitting host) stages its `
   of REV and the tips branchclash compares; git checks every object id when the job clones it). No tools, no submodules.
 * one `--input` per stable content-addressed layer (m7-toollayers1; tools/mjs/layers.py, docs/mjs.md "Tool layers"):
   `tools-python-<sha>`, `tools-venv-<sha>`, `tools-binutils-<sha>`, `tools-psxcc-<sha>` (Python 3.14 and its standard
-  library; the venv's site-packages; ninja, make, git, configure.CPP's cpp and the mipsel binutils; the PS1 compilers
-  `bin/gcc-*/`, never `bin/pcsx-redux`), each with the non-glibc libraries its programs load, every ELF at most GLIBC_MAX
+  library; the venv's site-packages; ninja, make, git, configure.CPP's cpp, the mipsel binutils and the gcc sanitizer
+  runtimes; the PS1 compilers `bin/gcc-*/`, never `bin/pcsx-redux`), each with the non-glibc libraries its programs load, every ELF at most GLIBC_MAX
   (the farm's 2.39; checked here and again in the job), and one `sub-<path>-<sha>` per pinned submodule (`git archive` of
   its pinned commit; the job re-creates its tree and checks the tree id). MJS keeps one copy of each name on the farm and
   per home host (F78; F79 pins `tools-*` and `sub-*`), so a revision or a venv bump re-sends only what changed.
@@ -41,6 +41,7 @@ import layers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 GLIBC_MAX = layers.GLIBC_MAX
+sanitizer_runtimes = layers.sanitizer_runtimes  # in the binutils layer (m7-sanbuildfarm1fix1; tools/mjs/layers.py)
 STAGE = re.compile(r"code-([0-9a-f]{64})")
 TOOLS = re.compile(r"code-tools-([0-9a-f]{64})")      # format 2 jobs (before m7-toollayers1): parse_argv still reads them
 LAYERSET = re.compile(r"layers-([0-9a-f]{64})")

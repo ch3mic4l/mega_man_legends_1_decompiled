@@ -607,7 +607,7 @@ typedef void ObjFn(StateRec *rec);
 void Scene_run_takeoff_handler(u8 *scene) {
     /* PS1-layout: handler state byte at +0x08 and row address at +0xA4. */
     if (scene[8] != 0xFF) {
-        u32 *handler_record = PS1_P(u32, *(u32 *)(scene + 0xA4)); /* PS1-layout: scene handler row address */
+        u32 *handler_record = PS1_P(u32, ((StateRec *)scene)->wordA4);
 
         PS1_FN(ObjFn, handler_record[1])((StateRec *)scene);
     }
@@ -646,13 +646,13 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         return;
     case 1:
         if (Cd_is_reading() != 0) {
-            *(s32 *)(rec + 0xC) = 0x1E; /* PS1-layout */
+            ((StateRec *)rec)->word0C = 0x1E;
             rec[4]++; /* PS1-layout */
         }
         return;
     case 2:
-        *(s32 *)(rec + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)(rec + 0xC) == 0) { /* PS1-layout */
+        ((StateRec *)rec)->word0C -= 1;
+        if (((StateRec *)rec)->word0C == 0) {
             rec[4]++; /* PS1-layout */
             Fade_start_task(2);
         }
@@ -662,14 +662,14 @@ void Scene_step_flutter_takeoff(u8 *rec) {
         rec[4]++; /* PS1-layout */
         /* fall through */
     case 4:
-        if (Fade_timer[0] == 0 && (*PS1_P(u8, *(u32 *)(rec + 0xA4)) == 0xFF || Scene_check_skip_request() != 0)) { /* PS1-layout */
+        if (Fade_timer[0] == 0 && (*PS1_P(u8, ((StateRec *)rec)->wordA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             rec[4]++; /* PS1-layout */
         }
         /* fall through */
     case 5:
         Scene_run_takeoff_handler(rec);
-        if (*(s32 *)(rec + 0x64) != 0) { /* PS1-layout */
+        if (((StateRec *)rec)->word64 != 0) {
             /* PS1-layout: the fade colour bytes +0x68, +0x6C, +0x70 and the halfword +0x74 */
             Scene_draw_color_overlay(rec[0x68], rec[0x6C], rec[0x70], *(u16 *)(rec + 0x74));
         }
