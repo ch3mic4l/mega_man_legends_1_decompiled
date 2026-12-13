@@ -74,3 +74,9 @@ copy to +0xAC (stores only, and `StgRec` declares `s8 anim_id`/`s16` there: sign
 16.16 words +0x1E/+0x22/+0x26 (halfword views of word members: WORD VIEW class); the player byte +0x53C; owner and callee
 extents (`Nearobj_append_pair` +0x14/+0x2C/+0xC4, `Shl09_calculate_forward_step` +0x44, `func_8002F9C4` +0x3); the FAKEMATCH and
 NON_MATCHING bodies.
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13)
+
+- `text.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl09_update_flying_effect`.
+- Kept raw: none in this file.
+- No names changed.
