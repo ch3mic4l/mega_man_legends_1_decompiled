@@ -493,6 +493,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections); tools/permute_sweep.py | released |
 | lane8 | m7-prepprune1fix1 r1: tools/mjs/runprune.py, tests/test_runprune.py | released |
 | farmhits | m7-tipslot1 r1: m7-tipslot1 r1: tools/ci_local.sh, tools/servbot_farmtest.sh (slot comment), docs/mjs.md (tip tests slot sentence), tests/test_ci_slot.py, tests/test_ci_remote.py; local test: lane tip (orchestrator) | released |
+| lane6 | m7-thinbundle1fix2 r1: m7-thinbundle1fix2 r1 (mml-m7-thinbundle1fix2-r1, 2026-12-13, BASE `02890ef4c2`): `docs/claims.md` (own row), `tools/mjs/run.py`, `tools/mjs/portable_code.py`, `tests/test_portable_code_thin.py`, `docs/mjs.md` (thin bundle paragraph: winning base); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
