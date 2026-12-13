@@ -1021,3 +1021,67 @@ def test_ps1p_selftest_cases_are_named(capsys):
     assert subreclint.selftest() == 0
     names = {c for _, a, b in subreclint.ACCEPTED for c in (a, b)}
     assert {"accept_m33_ps1p", "neg_m33_ps1p_other_type", "accept_m33_ps1p_local", "neg_m33_ps1p_whole_value"} <= names
+
+
+# --- m7-subreclint4 r1 (resume): the real C1 readers sit in switch functions and use `T *e; ... e = PS1_P(T, ...);` ---------------
+# Stg_step_intro_scene_phase / Stg_step_title_controller_scene (st05) dispatch through a jump table: a `jr $v0` made every
+# straight-line proof fail. The table is now read from the linked image; St04_step_scene_script_table assigns its `entry` once.
+LUI_AT = _word(0xF, rt=1, imm=0x8010)                    # lui $at, 0x8010
+ADDU_AT_V0 = _word(0, rs=1, rt=2, rd=1, fn=0x21)         # addu $at, $at, $v0
+LW_V0_JT = _word(0x23, rs=1, rt=2, imm=0x20)             # lw $v0, 0x20($at): the table at 0x80100020
+JR_V0 = _word(0, rs=2, fn=8)                             # jr $v0
+
+
+def _jt_mem(table):
+    return lambda a: table.get(a)
+
+
+def test_jump_table_targets_are_read_from_the_image():
+    words = [struct.unpack("<I", w)[0] for w in (LUI_AT, ADDU_AT_V0, LW_V0_JT, NOP, JR_V0, NOP, NOP, NOP, NOP)]
+    mem = _jt_mem({0x80100020: 0x1018, 0x80100024: 0x1020, 0x80100028: 0x2000})  # two in the function, then the table ends
+    assert subreclint.branch_targets(words, 0x1000, mem) == ({6, 8}, False)
+    assert subreclint.branch_targets(words, 0x1000)[1] is True               # no image: targets unknown
+    assert subreclint.branch_targets(words, 0x1000, _jt_mem({}))[1] is True  # an empty table: unknown
+    bad = list(words)
+    bad[1] = struct.unpack("<I", _word(9, rs=1, rt=1, imm=4))[0]             # addiu $at, $at, 4: not the table form
+    assert subreclint.branch_targets(bad, 0x1000, mem)[1] is True
+
+
+def _jt_ops(target_index):
+    """ra: a jump table, then the pointer load and the typed load (indexes 6..8); the table's one target is `target_index`."""
+    c = code(LUI_AT, ADDU_AT_V0, LW_V0_JT, NOP, JR_V0, NOP, LW_V0_CB, NOP, ("lw", 4, 2))
+    return subreclint.decode_ops(c, 0x1000, _jt_mem({0x80100020: 0x1000 + 4 * target_index}))
+
+
+@pytest.mark.parametrize("target,proven", [(6, True), (8, False), (7, False)])
+def test_ps1p_proof_in_a_switch_function(tmp_path, target, proven):
+    repo, base, tip = _p_repo(tmp_path)
+    objs = PathObjects({"src/ovl/zz/p.c": {"rb": code(("lw", 4, 4))}})
+    objs.table["src/ovl/zz/p.c"]["ra"] = _jt_ops(target)
+    out = []
+    subreclint.range_findings(subreclint.Git(str(repo)), base, tip, objs, out)
+    out = _handler_lines(out)
+    if proven:
+        assert out == [], out                           # the case lands on the pointer load: a straight line to the typed load
+    else:
+        assert len(out) == 1 and "unproven: 1 proven reading function(s) (rb)" in out[0], out  # a case lands in between: a join
+
+
+def test_ps1p_local_assigned_once_is_a_reader(tmp_path):
+    tip_c = P_TIP.replace("void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);",
+                          "void ra(u8 *p) {\n    Cue *e;\n\n    e = PS1_P(Cue, ((Hdr *)p)->cb);\n    g(e->handler);")
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    assert _handler_lines(run(repo, base, tip, P_OBJ)) == []
+
+
+@pytest.mark.parametrize("body", [
+    "Cue *e;\n\n    e = PS1_P(Cue, ((Hdr *)p)->cb);\n    e = PS1_P(Cue, ((Hdr *)p)->cb);\n    g(e->handler);",  # written twice
+    "Cue *e;\n\n    e = PS1_P(Cue, ((Hdr *)p)->cb) + 1;\n    g(e->handler);",                                   # not the whole value
+    "Cue *e;\n\n    e = PS1_P(Other, ((Hdr *)p)->cb);\n    g(e->handler);",                                   # another type
+])
+def test_ps1p_local_assigned_near_misses_stay_unproven(tmp_path, body):
+    tip_c = P_TIP.replace("void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);", "void ra(u8 *p) {\n    " + body)
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    out = _handler_lines(run(repo, base, tip, P_OBJ))
+    assert len(out) == 1 and ("unproven: 1 proven reading function(s) (rb)" in out[0]
+                              or "M33: 1 reading function(s) (rb)" in out[0]), out  # ra is never a proven reader
