@@ -219,20 +219,20 @@ void St14_spawn_scene_hud_actor(void) {
     slot = Pool_take_class40_actor();
     if (slot != NULL) {
         actor = (StgMove *)slot;
-        /* PS1-layout: slot bytes +0x00, +0x02, +0x03, +0x04, +0x08, and +0x0C
-         * through +0x0F hold the stage record header and state. */
-        slot[0] = 1;
-        slot[2] = 0x17;
+        /* PS1-layout: +0x0C/+0x0D stay unsigned byte accesses because
+         * the existing StgRec fields at those offsets are signed. */
+        ((StgRec *)slot)->f00 = 1;
+        ((StgRec *)slot)->f02 = 0x17;
         actor->pos.x = -0x104;
         actor->pos.y = 0;
         actor->pos.z = -0x15E0;
-        slot[4] = 0;
-        slot[3] = 0;
+        ((StgRec *)slot)->f04 = 0;
+        ((StgRec *)slot)->f03 = 0;
         slot[0xC] = 0;
         slot[0xD] = 0;
-        slot[0xE] = 0;
-        slot[0xF] = 0;
-        slot[8] = 0;
+        ((StgRec *)slot)->f0E = 0;
+        ((StgRec *)slot)->f0F = 0;
+        ((StgRec *)slot)->f08 = 0;
         actor->fix.x = (u32)actor->pos.x << 0x10;
         actor->fix.y = (u32)actor->pos.y << 0x10;
         actor->fix.z = (u32)actor->pos.z << 0x10;
