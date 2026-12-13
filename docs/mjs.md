@@ -728,15 +728,26 @@ seed and the returned manifest; repeat collection is supported.
 
 | Submit through run.py | MJS declaration | Inputs |
 | --- | --- | --- |
-| Normal run or map, including `--game-data` | `--game-data --portable --image TAG` | Verified disc, extract, tools-bin and expected folders, entry, mirrors and verdicts |
-| `--code-only` | `--game-data --image TAG` | Verified code snapshot including expected, no disc |
+| Normal run or map, including `--game-data` | `--game-data --portable --image TAG` | Verified disc, extract and expected folders, entry, mirrors and verdicts |
+| `--code-only` and code-portable preparation | `--game-data --image TAG` | Verified code snapshot including expected, no disc |
 | `--code-portable` | Flagged preparation and flagged portable image job | Bundle, code-tools and snapshot |
 | Source-only GTE and binary function batches | Plain portable | Existing audited inputs only |
-| `--home-only` | Home only | Baked entry for the publisher reading the home masters |
+| Publisher or missing game index | `--home-only --image TAG` | Baked entry reads the home masters and runs make extract |
+
+Image jobs use the compiler tree at `/mjs/data/mml/bin`. Reserve the published
+`tools-bin-<sha>` input for portable jobs without an image. Even a portable
+image job would copy that entire tree at home. The code-portable child
+uses its separate compact `code-tools` archive.
 
 Run `.venv/bin/python tools/mjs/game_data.py --prepare REV` on the submitting host before first use. Wait for the printed
-job ID via mjswake. For bootstrap, add `--check-first` to check the revision before publishing. Repeat to read names without submitting. The recipe tracks the US disc pins, immutable
-master metadata and git tree entries in `game_data.EXTRACT_INPUTS`. The home worker runs make extract and compares the disc
+job ID via mjswake. For bootstrap, add `--check-first` to check the revision before publishing. Repeat to read names without submitting.
+Re-run preparation after replacing a US disc file or dumpsxiso, changing the
+mkpsxiso submodule pin, disc config or verifier, or seeing
+`MJS GAP: game inputs missing (key K); fell back to --home-only /opt/mml/entry.sh`.
+That job proceeds with the baked entry. Subsequent jobs use the private route
+once the index exists. Makefile and directory metadata changes leave the key alone.
+The producer serializes publication and removes abandoned payload staging directories.
+The home worker runs make extract and compares the disc
 files to the shared extract. It publishes plain directories under `/mjs/runs/mml-gamedata` by atomic rename. Each name ends
 in the SHA-256 of its sorted SHA256SUMS. Existing names are verified and never replaced. MJS stages missing names only and
 pins the newest three per prefix. Check `mjs hosts` for cache entries. Game data stays at home or in the private farm area.

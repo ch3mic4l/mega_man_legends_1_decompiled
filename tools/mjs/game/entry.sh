@@ -30,6 +30,8 @@ import os
 from pathlib import Path
 from game_data import verify
 for kind in ("DISC", "EXTRACT", "TOOLS_BIN", "EXPECTED"):
+    if kind == "TOOLS_BIN" and "MML_TOOLS_BIN" not in os.environ:
+        continue
     name = os.environ["MML_" + kind]
     if not name.startswith(kind.lower().replace("_", "-") + "-"):
         raise ValueError("wrong game input kind")
@@ -61,7 +63,11 @@ submodules() {
 submodules "$PWD" ''
 ln -s /opt/venv .venv
 # Each link points to an immutable input; all outputs stay in this checkout.
-ln -s "$inputs/$MML_TOOLS_BIN" bin
+if [[ -n ${MML_TOOLS_BIN:-} ]]; then
+    ln -s "$inputs/$MML_TOOLS_BIN" bin
+else
+    ln -s /mjs/data/mml/bin bin
+fi
 # Keep shared expected available for audits. Generate revision-specific objects locally.
 export MML_EXPECTED_MASTER="$inputs/$MML_EXPECTED"
 ln -s "$inputs/$MML_DISC" disks

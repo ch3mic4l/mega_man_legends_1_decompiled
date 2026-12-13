@@ -192,18 +192,6 @@ def servbot_snapshot(store=None):
     return env + ['-e', f'MML_SERVBOT_CAPTURED={captured}']
 
 
-def snapshot_options(sha):
-    """Both snapshot forms carry expected objects. Allow the initial code
-    gate to bootstrap before the home publisher has supplied a compiler pin."""
-    opts = ['--game-data']
-    if game_data.STORE.is_dir():
-        paths = game_data.inputs(game_data.recipe(sha))
-        if paths:
-            tools = paths[2]
-            opts += ['--input', str(tools), '-e', 'MML_TOOLS_BIN=' + tools.name]
-    return opts
-
-
 def game_scripts(sha):
     """Retain committed entry inputs across temporary merge worktrees and retries."""
     scripts = [subprocess.check_output(['git', 'show', f'{sha}:tools/mjs/{name}'], cwd=ROOT)
@@ -230,13 +218,16 @@ def game_scripts(sha):
 def game_options(sha):
     """The pinned image, bin and submodule mirrors supply tools. Only the entry and
     verified data need explicit inputs. MJS owns pinning and upload deduplication."""
-    paths = game_data.inputs(game_data.recipe(sha))
+    key = game_data.recipe(sha)
+    paths = game_data.inputs(key)
     if paths is None:
-        raise ValueError(f'game inputs missing: run .venv/bin/python tools/mjs/game_data.py --prepare {sha} first')
-    disc, extract, tools, expected = paths
+        print(f'MJS GAP: game inputs missing (key {key}); fell back to --home-only /opt/mml/entry.sh',
+              file=sys.stderr)
+        return None
+    disc, extract, _, expected = paths
     return ['--portable', '--game-data', '-e', 'MML_DISC=' + disc.name, '-e', 'MML_EXTRACT=' + extract.name,
-            "-e", "MML_TOOLS_BIN=" + tools.name, "-e", "MML_EXPECTED=" + expected.name,
-            *(v for p in [*game_scripts(sha), *paths] for v in ('--input', str(p)))]
+            '-e', 'MML_EXPECTED=' + expected.name,
+            *(v for p in [*game_scripts(sha), disc, extract, expected] for v in ('--input', str(p)))]
 
 
 def main(argv):
@@ -365,8 +356,13 @@ def main(argv):
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
     entry = ['/opt/mml/entry.sh', sha, *command]
     if private:
-        options += game_options(sha)
-        entry = ['./game/entry.sh', sha, *command]
+        inputs = game_options(sha)
+        if inputs is None:
+            private = False
+            options.append('--home-only')
+        else:
+            options += inputs
+            entry = ['./game/entry.sh', sha, *command]
     if code_only:
         found = codesnap.resolve(sha, ROOT)
         if found is None:
@@ -374,7 +370,7 @@ def main(argv):
                              '--game-data job first')
         folder, digest, kind_of = found
         print(f'mjs-submit: code-only {kind_of} snapshot {folder}', file=sys.stderr)
-        options += snapshot_options(sha)
+        options.append('--game-data')
         entry = code_entry.bootstrap(sha, folder, digest, command)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
@@ -562,7 +558,7 @@ def prep_submit(sha, refs, command, found, key, priority=()):
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
     extra = ['--priority', priority[0]] if priority else []
-    args = ['mjs', 'run', '--image', image_tag(), *snapshot_options(sha), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
+    args = ['mjs', 'run', '--image', image_tag(), '--game-data', '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
     result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, timeout=300)

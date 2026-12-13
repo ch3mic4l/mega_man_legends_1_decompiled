@@ -45,7 +45,10 @@ def test_recipe_changes(tmp_path, monkeypatch):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(b'first')
     monkeypatch.setattr(game.subprocess, 'check_output', lambda args, **kw: args[3].encode())
+    assert set(game.EXTRACT_INPUTS) == {'config/disc.us.yaml', 'tools/disc/verify.py', 'tools/mkpsxiso'}
     one = game.recipe('A', tmp_path, tmp_path)
+    (tmp_path / 'Makefile').write_text('unrelated change')
+    (tmp_path / 'bin/other').touch()
     assert one == game.recipe('A', tmp_path, tmp_path)
     assert one != game.recipe('B', tmp_path, tmp_path)
     (tmp_path / 'disks' / game.DISC[0]).write_bytes(b'changed')
@@ -90,3 +93,19 @@ def test_tool_aliases_become_plain_files(tmp_path):
     (source / 'escape').symlink_to(dest / 'alias')
     with pytest.raises(ValueError, match='invalid tools alias'):
         game.stage_tools(source, tmp_path / 'unsafe')
+
+
+def test_next_producer_cleans_only_abandoned_payload(tmp_path, monkeypatch):
+    stale = tmp_path / 'tmpabandoned'
+    payload = stale / ('extract-' + 'a' * 64)
+    payload.mkdir(parents=True)
+    (payload / 'partial').touch()
+    payload.chmod(0o555)
+    other = tmp_path / 'tmpactive' / 'entry'
+    other.mkdir(parents=True)
+    link = tmp_path / 'tmplink'
+    link.symlink_to(other)
+    monkeypatch.setattr(game, 'publish_inputs', lambda key, store: None)
+    game.produce('key', tmp_path)
+    assert not stale.exists()
+    assert other.exists() and link.is_symlink()

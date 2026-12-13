@@ -107,7 +107,12 @@ def test_code_half_argv_is_code_portable_for_tip_and_commit():
 
 
 def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.game_data, "STORE", tmp_path)
+    monkeypatch.setattr(runner.game_data, "recipe", lambda sha: pytest.fail("unexpected index lookup"))
     args, staged, tools, snap, seen = submit(tmp_path, monkeypatch, refs=["1" * 40])
+    for image in (seen["prep"], args):
+        assert "--image" in image
+        assert not any("tools-bin-" in arg or "MML_TOOLS_BIN" in arg for arg in image)
     assert args[:3] == ["mjs", "run", "--portable"]
     assert "--game-data" in args and "--image" in args
     sep = args.index("--")

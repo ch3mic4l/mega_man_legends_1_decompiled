@@ -91,6 +91,8 @@ def test_portable_submission_has_no_home_data(submitted, tmp_path, monkeypatch):
 
 
 def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path)
+    monkeypatch.setattr(runner.game_data, 'recipe', lambda sha: pytest.fail('unexpected index lookup'))
     # the fixture's lookup finds nothing (home route); the code-only route needs this synthetic revision snapshot found
     monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a, **kw: (tmp_path, 'b' * 64, 'revision'))
     monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda *a: ['synthetic-code-entry'])
@@ -129,7 +131,8 @@ def test_private_image_routes(submitted, tmp_path, monkeypatch, mode, target):
         assert args.count('--game-data') == 1 and '--home-only' not in args
         assert '--portable' in args and '--image' in args
         assert args[args.index('--') + 1:] == ['./game/entry.sh', SHA, 'make', target]
-        assert [args[i+1] for i, v in enumerate(args) if v == '--input'][-4:] == list(map(str, paths))
+        assert [args[i+1] for i, v in enumerate(args) if v == "--input"][-3:] == list(map(str, [paths[0], paths[1], paths[3]]))
+        assert not any("tools-bin-" in arg or "MML_TOOLS_BIN" in arg for arg in args)
 
 
 def test_merge_entry_inputs_survive_publisher_change(submitted, tmp_path, monkeypatch):
@@ -150,10 +153,37 @@ def test_private_conflict(submitted, flag):
     assert not submitted
 
 
-def test_warm_snapshot_uses_pinned_bin(tmp_path, monkeypatch):
-    tools = tmp_path / ('tools-bin-' + 'c' * 64)
-    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path)
+@pytest.mark.parametrize('mode', [[], ['--map']])
+def test_missing_index_uses_baked_entry(submitted, monkeypatch, capsys, mode):
     monkeypatch.setattr(runner.game_data, 'recipe', lambda sha: 'key')
-    monkeypatch.setattr(runner.game_data, 'inputs', lambda key: [None, None, tools, None])
-    assert runner.snapshot_options(SHA) == [
-        '--game-data', '--input', str(tools), '-e', 'MML_TOOLS_BIN=' + tools.name]
+    monkeypatch.setattr(runner.game_data, 'inputs', lambda key: None)
+    assert runner.main([*mode, 'HEAD', '--game-data', '--', 'make', 'check']) == 0
+    args, = submitted
+    assert args.count('--home-only') == 1
+    assert not {'--game-data', '--portable', '--input'}.intersection(args)
+    assert args[args.index('--') + 1:] == ['/opt/mml/entry.sh', SHA, 'make', 'check']
+    assert capsys.readouterr().err.count('MJS GAP: game inputs missing (key key); fell back to --home-only') == 1
+
+
+def test_makefile_only_commit_reuses_index(tmp_path, monkeypatch, submitted):
+    data = runner.game_data
+    for name in [*('disks/' + p for p in data.DISC), 'bin/dumpsxiso']:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    trees = {'before': {'Makefile': 'old'}, 'after': {'Makefile': 'new'}}
+
+    def read(args, **kwargs):
+        if args[1] == 'ls-tree':
+            return repr([trees[args[3]].get(p) for p in args[5:]]).encode()
+        return b'invented pins'
+
+    monkeypatch.setattr(runner.subprocess, 'check_output', read)
+    key = data.recipe('before', tmp_path, tmp_path)
+    after = data.recipe('after', tmp_path, tmp_path)
+    assert key == after
+    monkeypatch.setattr(data, 'STORE', tmp_path)
+    monkeypatch.setattr(data, 'recipe', lambda sha: after)
+    monkeypatch.setattr(data, 'inputs', lambda k: [tmp_path / p for p in data.PREFIXES] if k == key else None)
+    assert runner.main(['HEAD', '--', 'make', 'check']) == 0
+    assert './game/entry.sh' in submitted[-1]

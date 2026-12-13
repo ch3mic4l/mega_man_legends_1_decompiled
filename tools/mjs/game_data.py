@@ -16,9 +16,7 @@ STORE = Path('/mjs/runs/mml-gamedata')
 MASTERS = Path('/mjs/data/mml')
 PREFIXES = ('disc', 'extract', 'tools-bin', 'expected')
 DISC = ('us/MEGAMAN_LEGENDS.chd', 'us/MML.bin', 'us/MML.cue')
-EXTRACT_INPUTS = ('Makefile', 'config/disc.us.yaml', 'tools/disc/verify.py',
-                  'tools/tools.lock', 'tools/mjs/entry.sh', 'tools/mjs/Containerfile',
-                  'requirements.txt', 'tools/mjs/game_data.py')
+EXTRACT_INPUTS = ('config/disc.us.yaml', 'tools/disc/verify.py', 'tools/mkpsxiso')
 
 
 def recipe(rev, root=ROOT, masters=MASTERS):
@@ -26,8 +24,7 @@ def recipe(rev, root=ROOT, masters=MASTERS):
     # invalidates the cheap client index. Only the worker hashes the actual bytes.
     pins = subprocess.check_output(['git', 'ls-tree', '-r', rev, '--', *EXTRACT_INPUTS], cwd=root)
     stamp = []
-    for path in [*(masters / 'disks' / name for name in DISC), masters / 'bin/dumpsxiso',
-                 masters / 'bin', masters / 'extract/us', masters / 'expected']:
+    for path in [*(masters / 'disks' / name for name in DISC), masters / 'bin/dumpsxiso']:
         s = path.stat()
         stamp.append((s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns))
     return hashlib.sha256(pins + json.dumps(stamp).encode()).hexdigest()
@@ -132,6 +129,24 @@ def stage_tools(source, dest):
 
 
 def produce(key, store=STORE):
+    # A killed publisher releases its lock. Entry publishers also use tmp*
+    # here, so only reclaim directories holding a game payload.
+    import fcntl
+    with (store / '.producer.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        for stage in store.glob('tmp*'):
+            if stage.is_symlink() or not stage.is_dir():
+                continue
+            children = list(stage.iterdir())
+            if len(children) == 1 and re.fullmatch(
+                    r'(disc|extract|tools-bin|expected)-[0-9a-f]{64}', children[0].name):
+                for folder, _, _ in os.walk(stage):
+                    Path(folder).chmod(0o700)
+                shutil.rmtree(stage)
+        publish_inputs(key, store)
+
+
+def publish_inputs(key, store):
     # The share also has the generated arc and ovl caches. Check that its disc
     # files match this revision's fresh, verified make extract before publishing.
     if manifest(MASTERS / 'extract/us/disc') != manifest(ROOT / 'extract/us/disc'):
@@ -183,6 +198,7 @@ def prepare(rev, priority=None, check_first=False):
         size = ['-c', '4', '-m', '8G', '-t', '2h']
         job_key += '-check-' + sha[:12]
     return subprocess.call([sys.executable, 'tools/mjs/run.py', sha, '--home-only', '-d',
+                            '--home-reason', 'publisher verifies extracted disc files against home masters',
                             *size, *extra, '-n', 'mml-game-inputs',
                             '--key', job_key, '--', *command], cwd=ROOT)
 
