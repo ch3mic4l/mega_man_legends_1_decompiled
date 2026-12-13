@@ -264,7 +264,8 @@ def job_folder(tmp_path):
     """A job folder: the staged folder, four tool layers (the python one with a fake interpreter), one sub layer."""
     job = tmp_path / "job"
     job.mkdir()
-    fake_python = b'#!/bin/sh\necho "handover $*"\n'
+    # the entry removes code-work when it exits (mml1-1.0's cleanup trap), so the fake interpreter lists the tool tree first
+    fake_python = b'#!/bin/sh\n(cd "$4/tools" && find . -type f | sort | sed "s|^./|tool |")\necho "handover $*"\n'
     listed = [layer_dir(job, "tools-python", {"py/bin/python3": (fake_python, 0o755)}),
               layer_dir(job, "tools-venv", {"py/lib/v.txt": (b"v", 0o644)}),
               layer_dir(job, "tools-binutils", {"bin/b.txt": (b"b", 0o644)}),
@@ -294,9 +295,9 @@ def test_entry_assembles_the_tool_tree_from_the_layers(tmp_path):
     r = run_entry(argv, job, tmp_path)
     assert (r.returncode, r.stderr) == (0, "")
     assert r.stdout.splitlines()[-1] == f"handover {staged}/entry.py {staged} {SPLIT} {job.resolve()}/code-work make pc-check"
-    tools = job / "code-work/tools"
-    assert sorted(str(p.relative_to(tools)) for p in tools.rglob("*") if p.is_file()) == \
+    assert [l[5:] for l in r.stdout.splitlines() if l.startswith("tool ")] == \
         ["bin/b.txt", "psx/p.txt", "py/bin/python3", "py/lib/v.txt"]          # sub- layers are entry.py's, not the tool tree
+    assert not (job / "code-work").exists()                                    # removed on exit
 
 
 @pytest.mark.parametrize("how", ["missing", "mismatched", "linked", "extra file", "other set"])

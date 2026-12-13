@@ -255,7 +255,9 @@ exec /bin/sleep 10
     monkeypatch.setattr(pc, 'prep_key', lambda *a: 'mml-codeprep-' + 'a' * 12 + '-' + 'b' * 20)
     monkeypatch.setattr(pc, 'prep_base', lambda: tmp_path / 'codeprep')
     monkeypatch.setattr(runner, 'image_tag', lambda: 'fake')
-    monkeypatch.setattr(pc, 'collect', lambda *a: (tmp_path, 'digest', [tmp_path], dict(staged_size=1, layers_size=1)))
+    layer = tmp_path / ('tools-python-' + 'c' * 64)      # a well-formed layer folder name (argv_slot's layer_set checks it)
+    layer.mkdir()
+    monkeypatch.setattr(pc, 'collect', lambda *a: (tmp_path, 'digest', [layer], dict(staged_size=1, layers_size=1)))
     monkeypatch.setattr(pc, 'job_argv', lambda *a: ['true'])
     if mode == 'prep':
         monkeypatch.setattr(runner, 'publish_all', lambda *a, **kw: None)
