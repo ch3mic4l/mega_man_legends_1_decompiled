@@ -324,6 +324,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane3 | m7-subrec127 r1: src/ovl/st0c/text.c (MATCHING bodies only), docs/naming/st0c.md (one new section at its end) | released |
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | live |
 | lane3 | m7-homegate1 r1: tools/mjs/gate.py, tools/commitgate.py, tools/commitorder.py (docstring), tests/test_gatecode.py, tests/test_commitgate.py, tests/test_commitorder.py, docs/mjs.md, docs/commands.md, docs/commands/reports.md: commitgate/commitorder accept gate.py's home commit gate (local test: lane tip (orchestrator)) | released |
+| lane3 | m7-subrec134 r1: src/ovl/shl_0d/text.c (MATCHING bodies only), docs/naming/shl_0d.md (one new section at its end) | released |
 | farmhits | m7-subrec142 r1: src/ovl/st1a/text_80105278.c (MATCHING bodies only); docs/naming/st1a.md (append m7-subrec142 section) | released |
 | farmhits | m7-subrec159 r1: src/ovl/st15/text.c (MATCHING bodies only); docs/naming/st15.md (subrec159 section, including repair) | released |
 | decomp | m7-subrec143 r1: src/ovl/st03/text_8010BB0C.c docs/naming/st03.md (MATCHING bodies only; subrec143) | released |
@@ -423,6 +424,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec186 r1: m7-subrec186 r1 (mml-m7-subrec186-r1, 2026-12-11, BASE `a28495738d`): `docs/claims.md` (own row), `src/ovl/st06/text_80105D20.c` (MATCHING bodies only), `docs/naming/st06.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec178 r1 (EOF blank line fix 2): docs/naming/st1b.md; local test: lane tip (orchestrator) | released |
+| lane3 | m7-subrec134fix1 r1: src/ovl/shl_0d/text.c (Shl_probe_beam_path local name restore), docs/claims.md; local test: lane tip (orchestrator) | released |
 | farmhits | m7-retrotool30 r1: m7-retrotool30 r1: tools/reportaudit.py, tools/reportlint.py, tests/test_reportlint*.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-tipverdict1fix1 r1: tools/mjs/tip_test.py, tests/test_tip_test_check.py (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-trynow1 r1: `docs/claims.md` (own row), `src/ovl/st1a/text_8010C530.c` (Stg_actor_init only), `src/pc/functest/st1a_Stg_actor_init.c` (comment only, if the tier changes), `docs/naming/st1a.md` (naming-pass rows of Stg_actor_init), `docs/naming-log/st1a.md` (own rows), `docs/hard/hard-m7-m7-trynow1.md` (new); st14/st09 twins NOT edited (held by lane7/farmhits); BASE `9447220ee4`; local test: lane tip (orchestrator) | released |
