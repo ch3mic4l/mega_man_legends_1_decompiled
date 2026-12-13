@@ -746,7 +746,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                  * field's own type: 7 differing lines, size 600 -> 604 B.
                  */
                 tail->fA = tail->fA + amount;
-                if ((((StgTail348 *)tail)->hit_flags /* PS1-layout: the same tail as StgTail348, its hit word */ & 0x20000000) || ((s16)tail->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
+                if ((*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)tail->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
                     func_8001A050(0xA2, &obj->pos);
                     turn = func_80031F84(&obj->pos, (u8 *)tail + 0x1C /* PS1-layout */, obj->f56, 0);
                     obj->f56 = turn + 0x800;
