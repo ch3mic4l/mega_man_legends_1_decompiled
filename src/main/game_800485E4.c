@@ -1196,12 +1196,6 @@ s32 Map_reflect_collision_heading(u16 *angle, s32 flags) {
 
 extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard/hard-m7-retry31a.md): 54 differing lines (size 728 vs 696) through the snapshot of the point, which the asm makes in
- * registers (both words loaded before either store) and cc1 builds on the stack; the direct block copy came to 12 lines (the box cursor and the part
- * pointer in s2/s1 where the asm has s1/s2) but is UB when the source overlaps 0xC0..0xC7, as the functest's 0xBC source does (m7-retry31afix).
- * m7-mapcoll2 (MC-Q1, user 2026-12-04): the direct copy now goes through PS1_COPY_OVERLAP (defined under overlap on PC).
- * The farm permuter's only match wraps the box loop in `do {} while (0)` (refused); equivalence test: src/pc/functest/Map_probe_trigger_part.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
  * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
@@ -1209,6 +1203,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
  * (D_8008AA24 by the high nibble of the first part's type, called with the box and the type) accepts runs Map_part_slope_height on each of its parts, and a part
  * with the flag 0x4000 in its halfword at +6, while D_800B5224 is 0 and the scratchpad byte 0xFE is not, ends the walk with that byte as the result.
  * Otherwise 0. */
+/* FAKEMATCH(ps1-split, F1, edited body): the point is copied straight to scratchpad 0xC0 through PS1_COPY_OVERLAP (FP8-Q1 2026-12-02, MC-Q1 2026-12-04); the box loop sits in a one-statement do { } while (0) (refused as MATCHING [M1]; the promo1 permuter's score-0 hit, m7-promo1hits1); functest Map_probe_trigger_part kept */
 s32 Map_probe_trigger_part(SVECTOR *pos) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 y0, y1, type, flags;} Part;
@@ -1253,38 +1248,37 @@ s32 Map_probe_trigger_part(SVECTOR *pos) {
             org[2] = rec->z;
             if (ent->parts != 0) {
                 do {
-                    Part *part;
-                    u16 type;
+                    do {
+                        Part *part;
+                        u16 type;
 
-                    box[0] = org[0] + ent->x0;
-                    box[1] = org[0] + ent->x1;
-                    box[2] = org[2] + ent->z0;
-                    box[3] = org[2] + ent->z1;
-                    part = PS1_P(Part, ent->parts); /* PS1-layout */
-                    type = part->type;
-                    if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                        s32 cnt = ent->count;
+                        box[0] = org[0] + ent->x0;
+                        box[1] = org[0] + ent->x1;
+                        box[2] = org[2] + ent->z0;
+                        box[3] = org[2] + ent->z1;
+                        part = PS1_P(Part, ent->parts); /* PS1-layout */
+                        type = part->type;
+                        if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+                            s32 cnt = ent->count;
 
-                        do {
-                            box[4] = org[1] + part->y0;
-                            box[5] = org[1] + part->y1;
-                            Map_part_slope_height(box, part->type);
-                            if ((part->flags & 0x4000) && D_800B5224[0] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) != 0) {
-                                return *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE));
-                            }
-                            part++;
-                        } while (--cnt != 0);
-                    }
-                    ent++;
-                } while (ent->parts != 0);
+                            do {
+                                box[4] = org[1] + part->y0;
+                                box[5] = org[1] + part->y1;
+                                Map_part_slope_height(box, part->type);
+                                if ((part->flags & 0x4000) && D_800B5224[0] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) != 0) {
+                                    return *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE));
+                                }
+                                part++;
+                            } while (--cnt != 0);
+                        }
+                        ent++;
+                    } while (ent->parts != 0);
+                } while (0); /* F1: the one-statement boundary codegen needs (see the marker) */
             }
         }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Map_probe_trigger_part);
-#endif
 
 /* Lists the collision-grid cells under the four corners of the square around the point (vx, vz) of `pos` into the halfword list at
  * scratchpad 0x118 (cell = x + z * the grid width; grid origin bytes 0x40 / 0x41, size halfwords 0x44 / 0x46). A cell is listed when its
