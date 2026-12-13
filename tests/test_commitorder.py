@@ -563,6 +563,7 @@ def submit(lane, monkeypatch):
     (lane / "requirements.txt").write_bytes(b"invented pins")
     monkeypatch.setattr(runner, "git", lambda *a, **kw: SHA)
     monkeypatch.setattr(runner, "image_tag", lambda: "synthetic-image")
+    monkeypatch.setattr(runner, "game_options", lambda sha: ["--portable", "--game-data"])
     monkeypatch.setattr(runner, "publish", lambda *a: None)
     monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
     monkeypatch.setattr(runner.verdicts, "publish_rev", lambda *a: (None, []))
@@ -588,7 +589,9 @@ def test_detached_submit_writes_the_record(submit, lane, capsys):
     assert "job-synthetic" in capsys.readouterr().out                       # the job id still reaches the caller
     [rec] = records(lane)
     assert rec["kind"] == "submit" and rec["job"] == "job-synthetic" and rec["rev"] == SHA
-    assert rec["argv"] == ["/opt/mml/entry.sh", SHA, "make", "check"] and isinstance(rec["submitted"], float)
+    assert rec["argv"] == ["./game/entry.sh", SHA, "make", "check"] and isinstance(rec["submitted"], float)
+    args, _ = submit[0][0]
+    assert args[args.index("--") + 1:] == rec["argv"]
     assert co.proves_check(rec, SHA)
 
 

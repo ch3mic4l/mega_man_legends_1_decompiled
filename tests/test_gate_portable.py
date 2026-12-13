@@ -141,6 +141,9 @@ def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
     calls, snap = fake_host(tmp_path, monkeypatch)
     monkeypatch.setattr(runner.verdicts, "REVIEW_DIR", review.parent, raising=False)
     key, _, _, _ = prepared(tmp_path / "prep-base", sha)
+    # The tiny verdict repo has no image recipe. Keep the tag used by prepared().
+    tag = runner.image_tag()
+    monkeypatch.setattr(runner, "image_tag", lambda: tag)
     monkeypatch.setattr(runner, "ROOT", repo)
     pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap),
                    kind="split", key=key, job="prep")
