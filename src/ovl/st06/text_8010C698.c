@@ -245,7 +245,7 @@ void Stg_npc_set_turn_rate(StgRec *r, s32 turn_flags) {
     }
     /* NEEDED: Using the three StgRec tail members directly changes 8 lines (136 -> 136 B). */
     tail->f18 = 0;
-    *(s16 *)((u8 *)tail + 0x1A) = ang; /* PS1-layout: the unnamed bytes at +0x1A of StgSubTail (pad1A) */
+    tail->f1A = ang;
     *(s16 *)((u8 *)tail + 0x1C) = 0; /* PS1-layout: the unnamed bytes at +0x1C of StgSubTail (pad1A) */
 }
 

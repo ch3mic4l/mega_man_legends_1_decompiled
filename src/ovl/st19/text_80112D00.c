@@ -945,15 +945,15 @@ void St19_group_09_step_clip_03(StgRec *h) {
     u8 *p = (u8 *)h;
     u32 st;
 
-    st = p[0x0A];
+    st = h->state;
     switch (st) {                              /* irregular */
     case 0:
-        *(s16 *)(p + 0x14) = -0x1E;
-        *(s16 *)(p + 0x16) = -1;
-        *(s16 *)(p + 0x18) = 0x122;
-        *(s16 *)(p + 0x56) = -0x200;
+        h->pos.x = -0x1E;
+        h->pos.y = -1;
+        h->pos.z = 0x122;
+        h->f56 = -0x200;
         func_800322A8(p, 3, 0);
-        p[0x0A] = p[0x0A] + 1; /* PS1-layout */
+        h->state = h->state + 1;
         /* fallthrough */
     case 1:
         func_80032488(p);
@@ -966,15 +966,15 @@ void St19_group_09_step_clip_04(StgRec *h) {
     u8 *p = (u8 *)h;
     u32 st;
 
-    st = p[0x0A];
+    st = h->state;
     switch (st) {                              /* irregular */
     case 0:
-        *(s16 *)(p + 0x14) = -0x1E;
-        *(s16 *)(p + 0x16) = -1;
-        *(s16 *)(p + 0x18) = 0x122;
-        *(s16 *)(p + 0x56) = -0x3C0;
+        h->pos.x = -0x1E;
+        h->pos.y = -1;
+        h->pos.z = 0x122;
+        h->f56 = -0x3C0;
         func_800322A8(p, 4, 0);
-        p[0x0A] = p[0x0A] + 1; /* PS1-layout */
+        h->state = h->state + 1;
         /* fallthrough */
     case 1:
         func_80032488(p);
@@ -987,15 +987,15 @@ void St19_group_09_place_and_step_clip_05(StgRec *h) {
     u8 *p = (u8 *)h;
     u32 st;
 
-    st = p[0x0A];
+    st = h->state;
     switch (st) {                              /* irregular */
     case 0:
-        *(s16 *)(p + 0x14) = -0x1E;
-        *(s16 *)(p + 0x16) = -1;
-        *(s16 *)(p + 0x18) = 0x122;
-        *(s16 *)(p + 0x56) = 0x400;
+        h->pos.x = -0x1E;
+        h->pos.y = -1;
+        h->pos.z = 0x122;
+        h->f56 = 0x400;
         func_800322A8(p, 5, 0);
-        p[0x0A] = p[0x0A] + 1; /* PS1-layout */
+        h->state = h->state + 1;
         /* fallthrough */
     case 1:
         func_80032488(p);
