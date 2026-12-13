@@ -600,3 +600,88 @@ def test_the_job_command_reaches_the_revisions_own_prepare_parser(tmp_path, monk
                                                                   "split")
     assert kw.get("base") == (None if "--base" in drop else B)
     assert kw.get("base_from") == (None if "--base-from" in drop else str(canon))
+
+
+# --- m7-thinbundle1fix2: overlapping FIRST preparations of one base commit submit the same (winning) base ---
+
+def _finish(monkeypatch, key, rev, snapshot):
+    """run.code_portable_finish for the preparation KEY with MJS, verdicts and the submission record stubbed: (exit, the
+    child's `mjs run` argv)."""
+    submits = []
+
+    def run(args, **kw):
+        if args[:2] == ["mjs", "wait"]:
+            return subprocess.CompletedProcess(args, 0)
+        submits.append(list(args))
+        return subprocess.CompletedProcess(args, 0, stdout="261213-000000-abcdef\n", stderr="")
+    monkeypatch.setattr(runner.subprocess, "run", run)
+    monkeypatch.setattr(runner.verdicts, "publish_rev", lambda sha, root, portable_dir=None: (None, []))
+    monkeypatch.setattr(runner, "record_submission", lambda *a: None)
+    pending = dict(sha=rev, opts=["-d", "-c", "4", "-m", "8G", "-t", "1h", "--key", "k-" + rev[:8]], command=["ninja"],
+                   refs=[], folder=snapshot, kind="split", key=key, job="261213-000000-" + key[-6:])
+    code = runner.code_portable_finish(pending)
+    child, = submits
+    return code, child
+
+
+def _inputs(child):
+    return [Path(child[i + 1]) for i, a in enumerate(child) if a == "--input"]
+
+
+def test_overlapping_first_preparations_submit_the_same_winning_base(repo, tmp_path, closure, monkeypatch):
+    """Fails at 6fa34f93b4 (m7-thinbundle1fix1 review finding 1): two preparations of different keys submitted while their
+    base commit had no canonical base yet both ran without --base-from, each bundled the base itself (other bytes: another
+    host's packs), and the later finisher pinned nothing new but still submitted its OWN base folder and manifest, so two
+    content-named bases went to the farm for one commit. Now the later finisher submits a new content-named stage whose
+    manifest names the winning (pinned) base; its own per-key outputs stay as they are."""
+    r, c = repo
+    home = tmp_path / "home"
+    monkeypatch.setenv("MML_CODEPREP_DIR", str(home))
+    assert portable_code.canonical_base(c["i2"]) is None              # both are submitted before any base exists
+    r2 = other_clone(r, tmp_path)
+    keys, recs = {}, {}
+    for name, rev, root in (("a", c["l1"], r), ("b", c["l2"], r2)):
+        key = portable_code.prep_key(rev, [], ["ninja"], SPLIT, "d" * 64, "img", c["i2"])
+        isolated = tmp_path / ("job-" + name) / key                       # each job sees only its own --out folder
+        isolated.mkdir(parents=True)
+        portable_code.prepare(key, rev, [], ["ninja"], "/x/" + SPLIT, "d" * 64, "split", isolated, root=root, base=c["i2"])
+        home.mkdir(exist_ok=True)
+        subprocess.run(["cp", "-a", str(isolated), str(home / key)], check=True)    # MJS copies the job's folder back
+        keys[name] = key
+        recs[name] = json.loads((home / key / "record.json").read_text())
+    assert recs["a"]["base"] != recs["b"]["base"]                     # two different bundles of one commit
+    before = {p: p.read_bytes() for p in (home / keys["b"]).rglob("*") if p.is_file()}
+    # A finishes first: it pins its base and submits exactly what it prepared (a single preparation is unchanged)
+    code_a, child_a = _finish(monkeypatch, keys["a"], c["l1"], "/x/" + SPLIT)
+    staged_a = home / keys["a"] / recs["a"]["staged"]
+    won = home / keys["a"] / recs["a"]["base"]
+    assert code_a == 0 and portable_code.canonical_base(c["i2"]) == won
+    assert _inputs(child_a)[:2] == [staged_a, won]
+    assert child_a[child_a.index("--") + 1:][1:4] == [f"{staged_a.name}/entry.sh", staged_a.name, recs["a"]["digest"]]
+    # B finishes second: the same base folder as A, through a new stage whose manifest names it
+    code_b, child_b = _finish(monkeypatch, keys["b"], c["l2"], "/x/" + SPLIT)
+    assert code_b == 0
+    inputs_b = _inputs(child_b)
+    bases_b = [p for p in inputs_b if portable_code.BASE.fullmatch(p.name)]
+    assert bases_b == [won]
+    staged_b = inputs_b[0]
+    assert staged_b.parent == home / keys["b"] and staged_b.name != recs["b"]["staged"]
+    manifest_b = json.loads((staged_b / "manifest.json").read_text())
+    manifest_a = json.loads((staged_a / "manifest.json").read_text())
+    assert manifest_b["base"] == manifest_a["base"] == {"folder": won.name, "commit": c["i2"],
+                                                        "bundle_sha256": won.name[len("code-base-"):]}
+    digest_b = child_b[child_b.index("--") + 1:][3]
+    assert staged_b.name == "code-" + digest_b and portable_code.complete_stage(staged_b)
+    assert portable_code.sha256((staged_b / "SHA256SUMS").read_bytes()) == digest_b
+    # B's own outputs are untouched (content-named folders never change)
+    assert {p: p.read_bytes() for p in before} == before
+    # the job B submits clones REV over the winning base, from only what MJS copies
+    job = tmp_path / "job-b-child"
+    job.mkdir()
+    for folder in (staged_b, won):
+        subprocess.run(["cp", "-a", str(folder), str(job)], check=True)
+    root, _ = job_clone(tmp_path, job / staged_b.name, "clone-b")
+    assert git(root, "rev-parse", "HEAD") == c["l2"]
+    # a second finish of B (the gate rerun) reuses that stage: same name, same bytes
+    code_b2, child_b2 = _finish(monkeypatch, keys["b"], c["l2"], "/x/" + SPLIT)
+    assert code_b2 == 0 and _inputs(child_b2) == inputs_b
