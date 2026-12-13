@@ -14,7 +14,7 @@ extern u32 Weapon_special_handlers[]; /* per signed record byte +0x170: PS1 code
 /* Dispatches the equipped special weapon's per-frame handler by the index at +0x170.
  * Actor_action_step takes this path when the special request bit in +0x174 is set. */
 void Weapon_dispatch_special(u8 *actor) {
-    PS1_FN(ObjFn, Weapon_special_handlers[*(s8 *)(actor + 0x170)])(actor); /* PS1-layout: byte 0x170 of the record */
+    PS1_FN(ObjFn, Weapon_special_handlers[((PL_WORK *)actor)->f170])(actor);
 }
 
 extern u32 Weapon_normal_handlers[]; /* per signed record byte +0x171, PS1 code address of its handler */
@@ -22,7 +22,7 @@ extern u32 Weapon_normal_handlers[]; /* per signed record byte +0x171, PS1 code 
 /* Dispatches the equipped normal weapon's per-frame handler by the index at +0x171.
  * Actor_action_step takes this path for weapon request bits 0x80 in +0x174. */
 void Weapon_dispatch_normal(u8 *actor) {
-    PS1_FN(ObjFn, Weapon_normal_handlers[*(s8 *)(actor + 0x171)])(actor); /* PS1-layout: byte 0x171 of the record */
+    PS1_FN(ObjFn, Weapon_normal_handlers[((PL_WORK *)actor)->f171])(actor);
 }
 
 extern u8 Weapon_attack_start_frames[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
@@ -33,8 +33,8 @@ extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp
  * Row 0 also applies recoil and eases the movement back to zero.
  * PS1-layout: player record fields are addressed by their byte offsets. */
 void Weapon_step_special_attack(u8 *actor) {
-    s32 phase = *(s8 *)(actor + 0x178); /* PS1-layout */
-    s32 weapon_row = *(s8 *)(actor + 0x170); /* PS1-layout */
+    s32 phase = ((PL_WORK *)actor)->f178;
+    s32 weapon_row = ((PL_WORK *)actor)->f170;
     /* Keep the held-input halfword narrow. An s32 or u32 local differs by one instruction. */
     u16 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
     s32 animation;
@@ -75,7 +75,7 @@ void Weapon_step_special_attack(u8 *actor) {
 case3:
         if (actor[0x100] == D_80089A86[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 1; /* PS1-layout */
-        } else if ((*(u16 *)(actor + 0x13C) & held_buttons) && (actor[0x175] & 3) == 3) { /* PS1-layout */
+        } else if ((((PL_WORK *)actor)->f13C & held_buttons) && (actor[0x175] & 3) == 3) { /* PS1-layout */
             actor[0x174] = 0; /* PS1-layout */
             actor[0x177] = 2; /* PS1-layout */
         }
@@ -114,8 +114,8 @@ case3:
  * Eases that movement to zero and clears the request at animation end. */
 void Weapon_step_special_recoil(u8 *actor) {
     /* PS1-layout: phase +0x178, weapon_row +0x170, animation +0x100, +0x103, flags +0x174, +0x177, speed +0x44 */
-    s32 phase = *(s8 *)(actor + 0x178);
-    s32 weapon_row = *(s8 *)(actor + 0x170);
+    s32 phase = ((PL_WORK *)actor)->f178;
+    s32 weapon_row = ((PL_WORK *)actor)->f170;
     s32 recoil_speed;
 
     switch (phase) {
@@ -157,8 +157,8 @@ void Weapon_step_special_recoil(u8 *actor) {
  * maintains the action while the trigger is held and the weapon has charge. Handles reactive
  * movement for mode 12 and clears the action request at release, animation end or interruption. */
 void Weapon_step_sustained_special(u8 *rec) {
-    s32 phase = *(s8 *)(rec + 0x178); /* PS1-layout */
-    s32 row = *(s8 *)(rec + 0x170); /* PS1-layout */
+    s32 phase = ((PL_WORK *)rec)->f178;
+    s32 row = ((PL_WORK *)rec)->f170;
     /* held_buttons is u16: as u32 or s32, 1 differing line, same size (formlint) */
     u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
@@ -180,8 +180,8 @@ void Weapon_step_sustained_special(u8 *rec) {
             /* PS1-layout: the bytes +0x174 and +0x104 */
             Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[weapon_row_offset]);
         }
-        if (!(held_buttons & *(u16 *)(rec + 0x13C)) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
-            rec[0x110] = 0; /* PS1-layout */
+        if (!(held_buttons & ((PL_WORK *)rec)->f13C) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
+            ((PL_WORK *)rec)->f110 = 0;
             rec[0x178] += 1; /* PS1-layout */
         }
         break;
@@ -192,7 +192,7 @@ void Weapon_step_sustained_special(u8 *rec) {
         Actor_anim_start(rec, rec[0xAC], D_80089A86[weapon_row_offset]); /* PS1-layout */
         /* PS1-layout: the bytes +0x174 and +0x104 */
         Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[weapon_row_offset]);
-        rec[0x110] = 0; /* PS1-layout */
+        ((PL_WORK *)rec)->f110 = 0;
         rec[0x178] += 1; /* PS1-layout */
         break;
     }
@@ -200,7 +200,7 @@ void Weapon_step_sustained_special(u8 *rec) {
         if (*(s8 *)(rec + 0x103) == -1) { /* PS1-layout */
             rec[0x174] = 0; /* PS1-layout */
             rec[0x177] = 0; /* PS1-layout */
-            rec[0x110] = 0; /* PS1-layout */
+            ((PL_WORK *)rec)->f110 = 0;
         }
         break;
     }
@@ -215,11 +215,11 @@ void Weapon_step_sustained_special(u8 *rec) {
                 }
                 rec[0x44C] = 0; /* PS1-layout */
             }
-            if (rec[9] == 0 || rec[9] == 4 || rec[9] == 0xE) { /* PS1-layout */
+            if (((PL_WORK *)rec)->f09 == 0 || ((PL_WORK *)rec)->f09 == 4 || ((PL_WORK *)rec)->f09 == 0xE) {
                 *(s16 *)(rec + 0x44) += 0x80; /* PS1-layout */
                 if (*(s16 *)(rec + 0x44) > 0) { /* PS1-layout */
                     *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
-                    rec[0x110] = 0; /* PS1-layout */
+                    ((PL_WORK *)rec)->f110 = 0;
                 }
             }
             Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
@@ -229,7 +229,7 @@ void Weapon_step_sustained_special(u8 *rec) {
     }
     if (*(s8 *)(rec + 0x74) != 0) { /* PS1-layout */
         Actor_action_flags_reset(rec);
-        rec[0x110] = 0; /* PS1-layout */
+        ((PL_WORK *)rec)->f110 = 0;
     }
 }
 
@@ -286,8 +286,8 @@ void Weapon_step_special_lunge(u8 *rec) {
  * phase 3 early. Row 0 consumes the recoil request and eases movement to zero.
  * PS1-layout: player record fields are addressed by their byte offsets. */
 void Weapon_step_normal_attack(u8 *actor) {
-    s32 phase = *(s8 *)(actor + 0x178); /* PS1-layout */
-    s32 weapon_row = *(s8 *)(actor + 0x171); /* PS1-layout */
+    s32 phase = ((PL_WORK *)actor)->f178;
+    s32 weapon_row = ((PL_WORK *)actor)->f171;
     /* PS1-layout */
     u16 held_buttons = *(u16 *)(actor + 0x11C); /* u16: as u32 or s32, 1 differing line */
     s32 animation;
@@ -328,7 +328,7 @@ void Weapon_step_normal_attack(u8 *actor) {
 case3:
         if (actor[0x100] == D_80089A86[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 1; /* PS1-layout */
-        } else if ((held_buttons & *(u16 *)(actor + 0x13A)) && (actor[0x175] & 5) == 5) { /* PS1-layout */
+        } else if ((held_buttons & ((PL_WORK *)actor)->f13A) && (actor[0x175] & 5) == 5) { /* PS1-layout */
             actor[0x174] = 0; /* PS1-layout */
             actor[0x177] = 1; /* PS1-layout */
         }
@@ -367,7 +367,7 @@ case3:
  * weapon action latch at +0x177. The actor mode step waits for both
  * to clear before replacing a secondary animation with a primary one. */
 s32 Actor_has_weapon_action(s8 *actor) {
-    if ((actor[0x174] & 0xC0) || actor[0x177]) { /* PS1-layout: byte view of a player record */
+    if ((((PL_WORK *)actor)->f174 & 0xC0) || actor[0x177]) { /* PS1-layout: byte view of a player record (+0x177) */
         return 1;
     }
     return 0;

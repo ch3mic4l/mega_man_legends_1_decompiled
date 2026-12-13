@@ -272,7 +272,7 @@ void Stg_talk_object_step(StgRec *rec) {
         break;
     case 2:
         if (func_8003A13C() == 0) {
-            func_80063BC8((s32)PS1_A((u8 *)rec + 0x14), 5, 0, (s32)rec->f0C); /* PS1-layout */
+            func_80063BC8((s32)PS1_A(&rec->pos), 5, 0, (s32)rec->f0C);
             rec->f09 = rec->f09 + 1;
         }
         break;
@@ -434,7 +434,7 @@ void Stg_leash_obj_return_home(StgRec *rec) {
     s32 f0d;
     u8 step; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
 
-    d = func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x364 /* PS1-layout */) >> 7;
+    d = func_800302E4((u8 *)&rec->pos, (u8 *)&((StgLeashRec *)rec)->home) >> 7;
     STG_SET_HALF_PAIR_WORD(rec->f350, rec->f352, d);
     step = rec->f09;
     switch (step) {
@@ -446,8 +446,8 @@ void Stg_leash_obj_return_home(StgRec *rec) {
         }
         goto reset_state;
     case 1:
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
-        if ((u32)*(s32 *)((u8 *)rec + 0x350) >= 2U) { /* PS1-layout */
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((StgLeashRec *)rec)->home, rec->f56, rec->f64)) & 0xFFF;
+        if ((u32)((StgLeashRec *)rec)->home_dist >= 2U) {
             break;
         }
 reset_state:
@@ -519,7 +519,7 @@ extern u32 St03_walker_handlers[];
  * the point at +0x35C follows the position 0x1E lower; the word at +0x354 is cleared every frame.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St03_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
-    StgTail348 *s;
+    StgSubTail *s;
 
     /* codegen: the record is viewed through a cast at each use, as in Stg_leash_obj_run (a StgRec * local: 3 differing lines) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -527,7 +527,7 @@ void Stg_walker_run(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     PS1_FN(StgFn, St03_walker_handlers[((StgRec *)h)->f08])((StgRec *)h);
-    s = (StgTail348 *)((u8 *)h + 0x348); /* PS1-layout */
+    s = (StgSubTail *)((u8 *)h + 0x348); /* PS1-layout */
     if (((StgRec *)h)->f0B != 0) {
         func_80032488(h);
     } else {
@@ -543,7 +543,7 @@ void Stg_walker_run(ObjHdr *h) {
         *(StgPos *)((u8 *)s + 0x14) = ((StgRec *)h)->pos; /* PS1-layout: record +0x35C */
         *(u16 *)((u8 *)s + 0x16) -= 0x1E; /* PS1-layout: its y */
     }
-    *(u32 *)((u8 *)s + 0xC) = 0; /* PS1-layout: record +0x354 */
+    s->fC = 0; /* record +0x354 */
 }
 
 extern u8 St03_walker_reach_box[];

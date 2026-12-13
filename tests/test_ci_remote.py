@@ -220,10 +220,16 @@ ALL_PC = ["pc-check", "pc-test", "pc-san-test", "pc-cd", "pc-xa", "pc-data", "pc
     (["--steps", "pc-gtelib,pc-check"], ["pc-check", "pc-gtelib"]),   # PC_ALL's order, whatever the order given
     (["--steps", "base,pc-san-test,pc-san-test"], ["pc-san-test"]),
 ])
-def test_ci_local_steps(local_repo, args, pc):
+@pytest.mark.parametrize("inside_mjs", [False, True])
+def test_ci_local_steps(local_repo, args, pc, inside_mjs):
+    _, env, _ = local_repo
+    env.pop("MJS_NODE", None)
+    env.pop("MJS_JOB_ID", None)
+    if inside_mjs:
+        env["MJS_JOB_ID"] = "synthetic-job"
     r, targets = ci_local(local_repo, *args)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert targets == BASE + pc
+    assert targets == BASE + [p + "-mjs" if not inside_mjs and p in ("pc-test", "pc-san-test") else p for p in pc]
     assert f"PASS (setup, tools, extract, build, check, hygiene{''.join(', ' + p for p in pc)}, clean tree)" in r.stdout
 
 
@@ -279,6 +285,7 @@ def test_ci_local_farm_pass_disc_checks_no_build(local_repo):
 
 def test_ci_local_farm_pass_other_steps_reuse(local_repo):
     repo, env, tmp = farm_repo(local_repo)
+    env["MJS_NODE"] = "synthetic-worker"
     env["FARM_LINE"] = "pc-farm-build: PASS (abc: job 1 on n, 38 programs, build 1 s wall, peak 1 MB, fetched 1.0 MB)"
     r, targets = ci_local(local_repo, "--steps", "pc-farm-build,pc-test,pc-cd")
     assert r.returncode == 0, r.stdout + r.stderr

@@ -1721,7 +1721,7 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
     s16 level = vol * 129;
     s32 ang, c, k;
     u32 l, r;
-    u8 *act;
+    PL_WORK *act;
 
     /* PS1-layout: src +0 the kind; +4 and +8 the pan and attenuation words (kind 0) or the x and z halfwords (kind 1) */
     switch (src[0]) {
@@ -1743,6 +1743,7 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
                 *left = r;
             }
         }
+        /* PS1-layout: kind 0 uses the whole word at +8 for attenuation. */
         *left = (u16)*left * (0x80 - *(s32 *)(src + 8)) / 128;
         *right = (u16)*right * (0x80 - *(s32 *)(src + 8)) / 128;
         break;
@@ -1752,8 +1753,8 @@ void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
             *left = level;
             return;
         }
-        act = PS1_P(u8, Sound_listener_actor);
-        ang = Math_heading_xz(*(s16 *)(act + 0x14) /* PS1-layout */, *(s16 *)(act + 0x18) /* PS1-layout */,
+        act = PS1_P(PL_WORK, Sound_listener_actor);
+        ang = Math_heading_xz(act->pos.x, act->pos.z,
                               *(s16 *)(src + 4) /* PS1-layout */, *(s16 *)(src + 8) /* PS1-layout */);
         /* NEEDED: the mask as its own statement (one expression: 48 differing lines, score 299) */
         k = *(s16 *)(PS1_P(u8, Sound_listener_actor) + 0x56) - ang;
@@ -1878,9 +1879,7 @@ extern u32 Sound_listener_actor; /* the address of Player_work */
 s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
     s32 voice = cmd[3] & 0x1F; /* PS1-layout: voice index in the four-byte command record */
     s32 st = SpuGetKeyStatus((u32)1 << voice);
-    PL_WORK *pl;
-    u32 dx, dz;
-    s32 d, ax, az;
+    s32 d;
 
     /* PS1-layout: command byte 2 carries priority in its low nibble. */
     if (st == 1 && (cmd[2] & 0xF) < Sound_voice_priority[voice]) {
@@ -1889,16 +1888,23 @@ s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
     if (sreq[0] != 1) { /* PS1-layout */
         return 1;
     }
-    pl = PS1_P(PL_WORK, Sound_listener_actor);
-    ax = *(s16 *)(sreq + 4); /* PS1-layout */
-    dx = pl->pos.x;
-    dx = dx - ax;
-    dx = dx * dx;
-    az = *(s16 *)(sreq + 8); /* PS1-layout */
-    dz = pl->pos.z - az;
-    dz = dz * dz;
-    /* The two squared deltas and their sum wrap to one PS1 word. */
-    d = SquareRoot0((s32)(dx + dz));
+    {
+        /* PS1-layout: func_8001A050 copies a StgPos into the kind-1 request at +4. */
+        StgPos *pos = (StgPos *)((u8 *)sreq + 4);
+        PL_WORK *pl = PS1_P(PL_WORK, Sound_listener_actor);
+        u32 dx, dz;
+        s32 ax, az;
+
+        ax = pos->x;
+        dx = pl->pos.x;
+        dx = dx - ax;
+        dx = dx * dx;
+        az = pos->z;
+        dz = pl->pos.z - az;
+        dz = dz * dz;
+        /* The two squared deltas and their sum wrap to one PS1 word. */
+        d = SquareRoot0((s32)(dx + dz));
+    }
     /* PS1-layout: compare the command priority again for a keyed-on voice. */
     if (d >= 0x1388 || (st == 1 && !(Sound_voice_priority[voice] < (cmd[2] & 0xF)) && !(d < 0xBB9))) {
         return 0;

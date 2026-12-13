@@ -1410,6 +1410,19 @@ def mjs_collect(job, dest=None, root=ROOT, detach=False):
     dest = Path(dest) if dest else root / 'build' / spec['version'] / 'permute' / spec['func'] / ('mjs-' + job)
     write_results_safely(got, dest, label=job)
     best = best_of(got)
+    # A portable preparation can finish long before the search is even
+    # submitted. Only successful final collection may release the run.
+    if 'sweep' in spec and re.fullmatch(r'[0-9a-f]{16}', spec.get('token', '')):
+        folder = mjs_run_path(MJS_RUNS / ('pf-' + spec['token']))
+        try:
+            request = json.loads((folder / 'request.json').read_text())
+            if all(request[k] == spec[k] for k in ('rev', 'token', 'func', 'sweep', 'portable')):
+                with (folder / 'harvest.json').open('x') as receipt:
+                    json.dump(dict(job=job, rev=spec['rev'], token=spec['token'], func=spec['func']), receipt)
+        except FileExistsError:
+            pass
+        except (OSError, ValueError) as exc:
+            print(f'permute: harvest receipt skipped: {exc}', file=sys.stderr)
     print(f"{job} {dest} score {best[0][0] if best else 'none'}", flush=True)
     if best:
         print(f"permute: best result: {dest / best[1]}/source.c (permuter score {best[0][0]}); then `ninja && tools/diff.py {spec['func']}`", flush=True)
@@ -1490,7 +1503,7 @@ def main(argv=None, root=ROOT):
             token = secrets.token_hex(8)
             run = MJS_RUNS / ('pf-' + token)
             mjs_suite.shared_run(run)
-            request = dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds,
+            request = dict(rev=rev,func=a.func,unit=a.unit,version=a.version,seconds=a.seconds,sweep=bool(a.workdir),
                            portable=not a.non_portable,token=token,cores=a.cores,search_mem=a.search_mem,queue_wait=a.queue_wait)
             if seed is not None:
                 request['seed_sha256'] = stage_seed(run, seed)

@@ -828,7 +828,7 @@ void St05_wait_object_interaction_target(StgRec *arg0);
  * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
- * func_80063BC8(rec + 0x38, 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
+ * func_80063BC8(&f38 (the position at +0x38), 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
  * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and Pool_defer_classE0_free(rec). */
 void St05_step_player_request_45_then_free(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -863,7 +863,7 @@ void St05_step_player_request_45_then_free(StgRec *obj) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_80063BC8((s32)PS1_A((u8 *)obj + 0x38), 2, 0, 0x45); /* PS1-layout */
+            func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, 0x45);
             func_8001DA8C(0x546);
             obj->f09 = obj->f09 + 1;
         }
@@ -1034,12 +1034,11 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed
 
 /* The common end of the text_8012BD2C.c message steps (St05_step_message_32 and five more), once the window and sound slot 0
  * are done: plays sound 0x1D and resets the record to its next message. Calls Sound_queue_command(0x1D, 1, 0), then clears f09,
- * the byte at +0xA and f0B and sets f0E = f0F + 1. */
+ * state (+0xA) and f0B and sets f0E = f0F + 1. */
 void St05_end_message_step(StgRec *obj) {
     Sound_queue_command(0x1D, 1, 0);
     obj->f09 = 0;
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    ((u8 *)obj)[0x0A] = 0;
+    obj->state = 0;
     obj->f0B = 0;
     obj->f0E = obj->f0F + 1;
 }

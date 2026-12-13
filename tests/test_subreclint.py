@@ -573,3 +573,352 @@ def test_reassigned_contract_matrix(stmt, expected):
 ])
 def test_reassigned_declarator_forms(decl, expected):
     assert subreclint.reassigned("void sp(WRec *r, u8 *p) {\n    " + decl + "\n}\n", "w") is expected
+
+
+# --- m7-subreclint3: the nine subrechdr2 false positives (MJS 261209-094339-d2e380 at ef970aad40) as synthetic shapes -----------------
+def _word(op, rs=0, rt=0, rd=0, fn=0, imm=0):
+    return struct.pack("<I", (op << 26) | (rs << 21) | (rt << 16) | (rd << 11) | fn | (imm & 0xFFFF))
+
+
+MOVE_S0_A0 = _word(0, rs=4, rd=16, fn=0x21)          # addu $s0, $a0, $zero
+JAL = _word(3)
+BEQ = _word(4, rs=2, imm=2)
+NOP = _word(0)
+ADDIU_S0 = _word(9, rs=16, rt=16, imm=4)             # addiu $s0, $s0, 4
+RESTORE_S0 = _word(0x23, rs=29, rt=16, imm=0x10)     # lw $s0, 0x10($sp)
+
+
+def code(*items):
+    """Function code from raw words (bytes) and (opcode, offset[, base]) memory ops."""
+    return b"".join(x if isinstance(x, bytes) else enc(*x) for x in items)
+
+
+class PathObjects:
+    """{path: {function: code bytes}}: each file's object (a held function's asm included)."""
+
+    def __init__(self, table):
+        self.table = {p: {n: subreclint.decode_ops(c, 0) for n, c in fs.items()} for p, fs in table.items()}
+
+    def funcs(self, path):
+        return self.table.get(path)
+
+
+def mkrepo(tmp_path, base_files, tip_files):
+    repo = tmp_path / "s3"
+    repo.mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, base_files, "base")
+    return repo, base, commit(repo, tip_files, "tip")
+
+
+def run(repo, base, tip, table):
+    out = []
+    subreclint.range_findings(subreclint.Git(str(repo)), base, tip, PathObjects(table), out)
+    return out
+
+
+# finding 1: st05 text_8011A194.c:2753 `((St05Kind9Rec *)rec)->linked_slot`: a file-local record built from header regions
+K9_HDR = ("#define HEAD \\\n    u8 kind; \\\n    u8 f1; \\\n    s16 cnt;\n"
+          "typedef struct {\n    HEAD\n    s32 w4;\n} HRec;\nPS1_LAYOUT(HRec, 8);\n")
+K9_TYPE = ("typedef struct {\n    HEAD\n    u8 pad4[4];\n    u32 linked_slot;\n} K9;\nPS1_LAYOUT(K9, 0xC);\n"
+           "STATIC_ASSERT(STG_OFF(K9, linked_slot) == 8, k9_link);\n")
+K9_BASE = K9_TYPE + "void k9(HRec *rec) {\n    g(*(u32 *)((u8 *)rec + 0x8)); /* PS1-layout */\n}\n"
+K9_TIP = K9_TYPE + "void k9(HRec *rec) {\n    g(((K9 *)rec)->linked_slot);\n}\n"
+
+
+def test_finding1_file_local_record_with_header_regions_has_its_layout(tmp_path):
+    repo, base, tip = mkrepo(tmp_path, {"include/h.h": K9_HDR, "src/ovl/zz/k.c": K9_BASE}, {"src/ovl/zz/k.c": K9_TIP})
+    assert run(repo, base, tip, {"src/ovl/zz/k.c": {"k9": code(("lw", 8))}}) == []
+    # near miss: the object loads another offset -> still unproven (a layout is no pass by itself)
+    out = run(repo, base, tip, {"src/ovl/zz/k.c": {"k9": code(("lw", 0xC))}})
+    assert len(out) == 1 and "K9.linked_slot +0x8 - unproven: no load or store at this offset" in out[0], out
+
+
+def test_finding1_negative_a_header_and_the_file_define_the_type_differently_is_unproven(tmp_path):
+    hdr = K9_HDR + "typedef struct {\n    u8 pad0[4];\n    u32 linked_slot;\n    u32 x;\n} K9;\nPS1_LAYOUT(K9, 0xC);\n"
+    repo, base, tip = mkrepo(tmp_path, {"include/h.h": hdr, "src/ovl/zz/k.c": K9_BASE}, {"src/ovl/zz/k.c": K9_TIP})
+    out = run(repo, base, tip, {"src/ovl/zz/k.c": {"k9": code(("lw", 8))}})
+    assert len(out) == 1 and "unproven: type K9 has two layouts" in out[0], out
+    # the same layout in both places is no conflict
+    same = K9_HDR + K9_TYPE.split("STATIC_ASSERT")[0]
+    repo2, base2, tip2 = mkrepo(tmp_path / "same", {"include/h.h": same, "src/ovl/zz/k.c": K9_BASE}, {"src/ovl/zz/k.c": K9_TIP})
+    assert run(repo2, base2, tip2, {"src/ovl/zz/k.c": {"k9": code(("lw", 8))}}) == []
+
+
+# findings 2-4: st09 :1065 f04 and st09 :1079 / st1d :1093 f4C: same-width casts keep the replaced view's signedness
+G_HDR = ("typedef struct {\n    u8 pad0[4];\n    s16 f04;\n    u8 pad6[2];\n    s32 f08;\n} Grp;\nPS1_LAYOUT(Grp, 0xC);\n"
+         "typedef struct {\n    u8 pad0[0x20];\n} Rec20;\nPS1_LAYOUT(Rec20, 0x20);\n")
+G_BASE = ("void gp(Rec20 *r) {\n    u8 *g = (u8 *)r + 0x10; /* PS1-layout */\n    u32 t;\n\n"
+          "    t = *(u16 *)(g + 4) - 1; /* PS1-layout */\n    h(PS1_P(u8, *(u32 *)(g + 0x8))); /* PS1-layout */\n}\n")
+
+
+def _g_tip(cast16, cast32):
+    return ("void gp(Rec20 *r) {\n    Grp *g = (Grp *)((u8 *)r + 0x10); /* PS1-layout */\n    u32 t;\n\n"
+            f"    t = {cast16}g->f04 - 1;\n    h(PS1_P(u8, {cast32}g->f08));\n}}\n")
+
+
+def test_findings2_4_same_width_cast_is_the_effective_type_for_cast_sign(tmp_path):
+    repo, base, tip = mkrepo(tmp_path, {"include/g.h": G_HDR, "src/ovl/zz/g.c": G_BASE}, {"src/ovl/zz/g.c": _g_tip("(u16)", "(u32)")})
+    assert run(repo, base, tip, {"src/ovl/zz/g.c": {"gp": code(("lhu", 0x14), ("lw", 0x18))}}) == []
+
+
+@pytest.mark.parametrize("cast16,cast32,want", [
+    ("", "", 2),                  # no cast: the field's types s16/s32 over u16/u32 views
+    ("(s16)", "(s32)", 2),        # a cast to the field's own type is no fix
+    ("(u32)", "(u16)", 2),        # a cast of another width is not the access's type
+])
+def test_findings2_4_negative_controls_still_cast_sign(tmp_path, cast16, cast32, want):
+    repo, base, tip = mkrepo(tmp_path, {"include/g.h": G_HDR, "src/ovl/zz/g.c": G_BASE}, {"src/ovl/zz/g.c": _g_tip(cast16, cast32)})
+    out = run(repo, base, tip, {"src/ovl/zz/g.c": {"gp": code(("lh", 0x14), ("lw", 0x18))}})
+    assert sum(" cast-sign: " in x for x in out) == want, out
+
+
+# findings 5-6: StgGrp328.child0/child1 read in st09 and st1d `Stg_actor_with_children_defeat` through a view local `g` of `r`
+# (moved to $s0); finding 7: StgHdlRec.countdown read in st0b and st0c `Stg_stage_start_step`; finding 8: link30 read by kept raw
+# views in st02 and typed in st12; finding 9: StgFx.anchor read through a file-local cast type in two st17 functions
+N_HDR = ("typedef struct {\n    u8 pad0[0x50];\n    u32 child0;\n} Grp;\nPS1_LAYOUT(Grp, 0x54);\n"
+         "typedef struct {\n    u8 pad0[0xC];\n    s32 countdown;\n    u8 pad10[0x20];\n    u32 link30;\n} Hdl;\nPS1_LAYOUT(Hdl, 0x34);\n"
+         "typedef struct {\n    u8 pad0[0x44];\n    u32 anchor;\n} Fx;\nPS1_LAYOUT(Fx, 0x48);\n")
+N_BASE_HDR = N_HDR.replace("    u32 child0;\n", "    u8 pad50[4];\n").replace("    s32 countdown;\n", "    u8 padC[4];\n") \
+    .replace("    u32 link30;\n", "    u8 pad30[4];\n").replace("    u32 anchor;\n", "    u8 pad44[4];\n")
+CHILD = ("void defeat(u8 *r) {\n    Grp *g = (Grp *)((u8 *)r + 0x328); /* PS1-layout */\n\n    h();\n    free_rec(PS1_P(u8, g->child0));\n}\n")
+COUNT_C = "void start(Hdl *hdl) {\n    h();\n    hdl->countdown -= 1;\n    if (hdl->countdown == 0) {\n        h();\n    }\n}\n"
+COUNT_RAW = ("void start(Hdl *rec) {\n    h();\n    *(s32 *)((u8 *)rec + 0xC) -= 1; /* PS1-layout */\n"
+             "    if (*(s32 *)((u8 *)rec + 0xC) == 0) { /* PS1-layout */\n        h();\n    }\n}\n")
+LINK_TYPED = "void step2(Hdl *obj) {\n    h();\n    use(PS1_P(u8, obj->link30));\n}\n"
+LINK_RAW = "void scene_step(Hdl *scene) {\n    h();\n    use(PS1_P(u8, *(u32 *)((u8 *)scene + 0x30))); /* PS1-layout */\n}\n"
+LINK_HELD = ("#ifdef NON_MATCHING\nvoid held(Hdl *scene) {\n    h();\n    use(PS1_P(u8, *(u32 *)((u8 *)scene + 0x30))); /* PS1-layout */\n}\n"
+             "#else\nINCLUDE_ASM(\"asm/us/ovl/st02/nonmatchings/text\", held);\n#endif\n")
+SPARK = ("typedef struct {\n    u8 pad0[0x44];\n    u32 anchor;\n} Spark;\nPS1_LAYOUT(Spark, 0x48);\n"
+         "void emit_a(Fx *emitter) {\n    h();\n    use(PS1_P(u8, ((Spark *)emitter)->anchor));\n}\n"
+         "void emit_b(Fx *emitter) {\n    h();\n    use(PS1_P(u8, ((Spark *)emitter)->anchor));\n}\n")
+SAVED = lambda *ops: code(MOVE_S0_A0, JAL, *[(n, o, 16) for n, o in ops], RESTORE_S0)  # noqa: E731
+N_FILES = {"src/ovl/s09/a.c": CHILD, "src/ovl/s1d/a.c": CHILD, "src/ovl/s0b/a.c": COUNT_RAW, "src/ovl/s0c/a.c": COUNT_C,
+           "src/ovl/s12/a.c": LINK_TYPED, "src/ovl/s02/a.c": LINK_RAW, "src/ovl/s17/a.c": SPARK}
+N_OBJ = {"src/ovl/s09/a.c": {"defeat": SAVED(("lw", 0x378))}, "src/ovl/s1d/a.c": {"defeat": SAVED(("lw", 0x378))},
+         "src/ovl/s0b/a.c": {"start": SAVED(("lw", 0xC), ("sw", 0xC), ("lw", 0xC))},
+         "src/ovl/s0c/a.c": {"start": SAVED(("lw", 0xC), ("sw", 0xC), ("lw", 0xC))},
+         "src/ovl/s12/a.c": {"step2": SAVED(("lw", 0x30))}, "src/ovl/s02/a.c": {"scene_step": SAVED(("lw", 0x30))},
+         "src/ovl/s17/a.c": {"emit_a": SAVED(("lw", 0x44)), "emit_b": SAVED(("lw", 0x44))}}
+
+
+def _n_repo(tmp_path, files=None):
+    base_files = {"include/n.h": N_BASE_HDR, **{p: t.replace("hdl->countdown", "*(s32 *)((u8 *)hdl + 0xC)") for p, t in N_FILES.items()}}
+    return mkrepo(tmp_path, base_files, {"include/n.h": N_HDR, **(files or {})})
+
+
+def test_findings5_9_m33_readers_by_file_function_saved_registers_views_and_casts(tmp_path):
+    repo, base, tip = _n_repo(tmp_path)
+    assert run(repo, base, tip, N_OBJ) == []
+
+
+def test_findings5_9_negative_saved_register_written_again_is_unproven(tmp_path):
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    rewritten = code(MOVE_S0_A0, ADDIU_S0, ("lw", 0x378, 16))
+    obj["src/ovl/s09/a.c"] = {"defeat": rewritten}
+    obj["src/ovl/s1d/a.c"] = {"defeat": rewritten}
+    out = run(repo, base, tip, obj)
+    assert len(out) == 1 and "Grp.child0 +0x50 - unproven: 0 proven reading function(s) (none); 2 reader(s) whose object loads" in out[0]
+    assert "s09/a.c:defeat, s1d/a.c:defeat" in out[0], out
+
+
+@pytest.mark.parametrize("words", [
+    (BEQ, NOP, MOVE_S0_A0, ("lw", 0x378, 16)),                 # the move past the first branch does not dominate
+    (MOVE_S0_A0, ("lw", 0x378, 16), ADDIU_S0, BEQ),            # a later write (a loop) rewrites it
+    (_word(0, rs=5, rd=16, fn=0x21), ("lw", 0x378, 16)),       # $s0 holds $a1, not the record parameter $a0
+    (_word(9, rs=0, rt=4, imm=1), MOVE_S0_A0, ("lw", 0x378, 16)),  # $a0 was written before the move
+])
+def test_saved_register_provenance_near_misses(tmp_path, words):
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    obj["src/ovl/s09/a.c"] = {"defeat": code(*words)}
+    out = run(repo, base, tip, obj)
+    assert len(out) == 1 and "Grp.child0 +0x50 - unproven: 1 proven reading function(s) (s1d/a.c:defeat)" in out[0], out
+
+
+def test_findings5_9_negative_one_load_missing_in_one_copy_is_m33(tmp_path):
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    obj["src/ovl/s0b/a.c"] = {"start": SAVED(("sw", 0xC))}
+    out = run(repo, base, tip, obj)
+    assert len(out) == 1 and "Hdl.countdown +0xc lw M33: 1 reading function(s) (start)" in out[0], out
+
+
+def test_findings5_9_negative_view_load_at_the_member_offset_only_is_not_tied(tmp_path):
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    obj["src/ovl/s09/a.c"] = {"defeat": SAVED(("lw", 0x50))}      # 0x50 off r: another record's field, not g's
+    out = run(repo, base, tip, obj)
+    assert len(out) == 1 and "Grp.child0 +0x50 - unproven: 1 proven reading function(s) (s1d/a.c:defeat); 1 reader(s)" in out[0], out
+
+
+def test_findings5_9_negative_cast_view_of_another_type_does_not_count(tmp_path):
+    repo, base, tip = _n_repo(tmp_path, {"src/ovl/s17/a.c": SPARK.replace("void emit_b(Fx *emitter)", "void emit_b(u8 *emitter)")})
+    out = run(repo, base, tip, N_OBJ)
+    assert len(out) == 1 and "Fx.anchor +0x44 lw M33: 1 reading function(s) (emit_a)" in out[0], out
+
+
+def test_a_held_functional_body_reads_by_its_asm_load(tmp_path):
+    repo, base, tip = _n_repo(tmp_path, {"src/ovl/s02/a.c": LINK_HELD})
+    obj = dict(N_OBJ)
+    obj["src/ovl/s02/a.c"] = {"held": SAVED(("lw", 0x30))}
+    assert run(repo, base, tip, obj) == []
+    obj["src/ovl/s02/a.c"] = {"held": SAVED(("lh", 0x30))}           # its asm loads another width: no reader
+    out = run(repo, base, tip, obj)
+    assert len(out) == 1 and "Hdl.link30 +0x30 lw M33: 1 reading function(s) (step2)" in out[0], out
+
+
+def test_a_version_pc_only_body_is_no_reader(tmp_path):
+    pc = LINK_RAW.replace("void scene_step(", "#ifdef VERSION_PC\nvoid scene_step(").rstrip("\n") + "\n#endif\n"
+    repo, base, tip = _n_repo(tmp_path, {"src/ovl/s02/a.c": pc})
+    out = run(repo, base, tip, N_OBJ)
+    assert len(out) == 1 and "Hdl.link30 +0x30 lw M33: 1 reading function(s) (step2)" in out[0], out
+
+
+def test_every_finding_class_still_fires_on_a_true_positive(tmp_path):
+    """No class disappears (retro 2026-12-07 #3): sign, width, cast-sign, M33 and unproven on the subrec31/32/33 shapes."""
+    repo, base, tip = repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C})
+    assert any(" sign: " in x for x in findings(repo, base, tip, {"rd1": [("lhu", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]}))
+    assert any(" width: " in x for x in findings(repo, base, tip, {"rd1": [("lb", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]}))
+    assert any(" unproven: " in x for x in findings(repo, base, tip, {"rd1": [("lh", 0x40)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]}))
+    repo2, base2, tip2 = mkrepo(tmp_path / "cs", {"include/g.h": G_HDR, "src/ovl/zz/g.c": G_BASE}, {"src/ovl/zz/g.c": _g_tip("", "")})
+    assert any(" cast-sign: " in x for x in run(repo2, base2, tip2, {"src/ovl/zz/g.c": {"gp": code(("lh", 0x14), ("lw", 0x18))}}))
+    repo3, base3, tip3 = _n_repo(tmp_path / "m")
+    obj = dict(N_OBJ)
+    obj["src/ovl/s17/a.c"] = {"emit_a": SAVED(("lw", 0x44)), "emit_b": SAVED(("sw", 0x44))}
+    assert any(" M33: " in x for x in run(repo3, base3, tip3, obj))
+
+
+# m7-subreclint3 r1: the st09/st1d `Stg_actor_with_children_defeat` object keeps the view `g` in $s1 (`move $s0,$a0`, then
+# `addiu $s1,$s0,0x328`) and loads child0 as `lw 0x50($s1)`: r + 0x378 through a traced view base (MJS 261210-091323-cf43b9 objdump)
+ADDIU_S1_S0_328 = _word(9, rs=16, rt=17, imm=0x328)  # addiu $s1, $s0, 0x328
+VIEW_BASE = lambda *pre: code(*pre, JAL, ("lw", 0x50, 17), RESTORE_S0)  # noqa: E731
+
+
+def test_saved_view_base_register_ties_the_reader_to_the_record(tmp_path):
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    obj["src/ovl/s09/a.c"] = {"defeat": VIEW_BASE(MOVE_S0_A0, ADDIU_S1_S0_328)}
+    obj["src/ovl/s1d/a.c"] = {"defeat": VIEW_BASE(_word(9, rs=4, rt=17, imm=0x328))}     # addiu $s1, $a0, 0x328: from $a0 directly
+    assert run(repo, base, tip, obj) == []
+
+
+@pytest.mark.parametrize("pre", [
+    (MOVE_S0_A0, BEQ, NOP, ADDIU_S1_S0_328),                       # the addiu past the first branch does not dominate
+    (MOVE_S0_A0, ADDIU_S1_S0_328, _word(9, rs=17, rt=17, imm=4)),  # $s1 written twice
+    (MOVE_S0_A0, _word(9, rs=16, rt=17, imm=0x320)),               # another view offset: the load is r + 0x370
+    (_word(9, rs=18, rt=17, imm=0x328),),                          # from $s2, which holds no parameter
+    (MOVE_S0_A0, ADDIU_S0, ADDIU_S1_S0_328),                       # from $s0 after $s0 was rewritten
+])
+def test_saved_view_base_near_misses_stay_unproven(tmp_path, pre):
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    obj["src/ovl/s09/a.c"] = {"defeat": VIEW_BASE(*pre)}
+    out = run(repo, base, tip, obj)
+    assert len(out) == 1 and "Grp.child0 +0x50 - unproven: 1 proven reading function(s) (s1d/a.c:defeat)" in out[0], out
+
+
+def test_a_store_over_a_view_of_the_other_signedness_stays_cast_sign(tmp_path):
+    """The st09 :1065 / st1d :1079 shape (`g->f04 = t;` over `*(u16 *)(g + 4) = t;`, f04 s16): no effective type on a plain store,
+    and retrotool28's strict rule keeps it a cast-sign finding even though `sh` is the same instruction (a true finding by the rule)."""
+    base_c = G_BASE.replace("    h(PS1_P", "    *(u16 *)(g + 4) = t; /* PS1-layout */\n    h(PS1_P")
+    tip_c = _g_tip("(u16)", "(u32)").replace("    h(PS1_P", "    g->f04 = t;\n    h(PS1_P")
+    repo, base, tip = mkrepo(tmp_path, {"include/g.h": G_HDR, "src/ovl/zz/g.c": base_c}, {"src/ovl/zz/g.c": tip_c})
+    out = run(repo, base, tip, {"src/ovl/zz/g.c": {"gp": code(("lhu", 0x14), ("sh", 0x14), ("lw", 0x18))}})
+    assert len(out) == 1 and "Grp.f04 +0x4 sh cast-sign: declared s16" in out[0], out
+
+
+# m7-subreclint3fix1 (review m7-subreclint3-r1 P2 #1, P2 #2). Each test asserts the returned record (TypeDB conflict / layout, or
+# Provenance.trace's (parameter, delta)) AND the lint's disposition on a range (finding text or a clean pass).
+#
+# P2 #1: a local redefinition of a header record that TypeDB cannot lay out must not leave the header layout trusted.
+U_HDR = "typedef struct {\n    u32 link;\n} R;\nPS1_LAYOUT(R, 4);\n"
+U_LOCAL = "#define N 2\ntypedef struct {\n    u32 pad[N];\n    u32 link;\n} R;\n"
+U_BASE = "void rd(u8 *r) {\n    g(*(u32 *)((u8 *)r + 0x8)); /* PS1-layout */\n}\n"
+U_TIP = "void rd(R *r) {\n    g(r->link);\n}\n"
+
+
+def _u_run(tmp_path, local, op):
+    repo, base, tip = mkrepo(tmp_path, {"include/u.h": U_HDR, "src/ovl/zz/u.c": local + U_BASE}, {"src/ovl/zz/u.c": local + U_TIP})
+    return run(repo, base, tip, {"src/ovl/zz/u.c": {"rd": code(op)}})
+
+
+def test_T1_unreadable_local_redefinition_is_a_conflict_never_the_header_layout(tmp_path):
+    db = subreclint.typedb([U_HDR], U_LOCAL)
+    assert "R" in db.conflict and db.t["R"].get("bad") is True
+    # the reviewer's example: the header's link is at 0, the local one at 8; an opcode at EITHER offset proves nothing
+    for op in (("lw", 0), ("lw", 8)):
+        out = _u_run(tmp_path / op[0] / str(op[1]), U_LOCAL, op)
+        assert len(out) == 1 and "unproven: type R has two layouts" in out[0], out
+
+
+def test_T2_equal_local_redefinition_stays_accepted(tmp_path):
+    same = "typedef struct {\n    u32 link;\n} R;\n"
+    db = subreclint.typedb([U_HDR], same)
+    assert db.conflict == set() and db.t["R"]["members"]["link"][2] == 0 and not db.t["R"].get("bad")
+    assert _u_run(tmp_path, same, ("lw", 0)) == []
+
+
+def test_T3_laid_out_but_different_local_redefinition_stays_a_conflict(tmp_path):
+    other = "typedef struct {\n    u32 pad[2];\n    u32 link;\n} R;\n"
+    db = subreclint.typedb([U_HDR], other)
+    assert "R" in db.conflict and db.t["R"]["members"]["link"][2] == 8
+    out = _u_run(tmp_path, other, ("lw", 8))
+    assert len(out) == 1 and "unproven: type R has two layouts" in out[0], out
+
+
+def test_T3b_one_unreadable_copy_among_equal_copies_is_a_conflict(tmp_path):
+    """Aggregate: two local copies (#ifdef branches), the last equal to the header, an earlier one unreadable: still unproven."""
+    two = "#ifdef VERSION_X\n" + U_LOCAL + "#else\ntypedef struct {\n    u32 link;\n} R;\n#endif\n"
+    db = subreclint.typedb([U_HDR], two)
+    assert "R" in db.conflict
+    out = _u_run(tmp_path, two, ("lw", 0))
+    assert len(out) == 1 and "unproven: type R has two layouts" in out[0], out
+
+
+# P2 #2: a call between the function's entry and a saved-register capture of $a0-$a3 voids the capture's provenance; a capture
+# before the call, or in its delay slot (it executes before control reaches the callee), keeps it.
+JALR = _word(0, rs=2, rd=31, fn=9)                    # jalr $v0
+MOVE_S0_A0_W = MOVE_S0_A0
+ADDIU_S1_A0_328 = _word(9, rs=4, rt=17, imm=0x328)    # addiu $s1, $a0, 0x328
+ADDIU_S1_S0_328_W = _word(9, rs=16, rt=17, imm=0x328)
+
+PROV_CASES = [
+    # (test id, words, index of the load, base register, expected trace, proven reader?)
+    ("T4_move_after_jal", (JAL, NOP, MOVE_S0_A0_W, ("lw", 0x378, 16)), 3, 16, None, False),
+    ("T5_addiu_after_jal", (JAL, NOP, ADDIU_S1_A0_328, ("lw", 0x50, 17)), 3, 17, None, False),
+    ("T5b_move_addiu_after_jal", (JAL, NOP, MOVE_S0_A0_W, ADDIU_S1_S0_328_W, ("lw", 0x50, 17)), 4, 17, None, False),
+    ("T5c_move_after_jalr", (JALR, NOP, MOVE_S0_A0_W, ("lw", 0x378, 16)), 3, 16, None, False),
+    ("T6_move_before_jal", (MOVE_S0_A0_W, JAL, NOP, ("lw", 0x378, 16)), 3, 16, (4, 0), True),
+    ("T6b_addiu_before_jal", (ADDIU_S1_A0_328, JAL, NOP, ("lw", 0x50, 17)), 3, 17, (4, 0x328), True),
+    ("T6c_move_before_jal_addiu_after", (MOVE_S0_A0_W, JAL, NOP, ADDIU_S1_S0_328_W, ("lw", 0x50, 17)), 4, 17, (4, 0x328), True),
+    ("T7_move_in_jal_delay_slot", (JAL, MOVE_S0_A0_W, ("lw", 0x378, 16)), 2, 16, (4, 0), True),
+    ("T7b_addiu_in_jalr_delay_slot", (JALR, ADDIU_S1_A0_328, ("lw", 0x50, 17)), 2, 17, (4, 0x328), True),
+    ("T8_second_call_after_capture", (MOVE_S0_A0_W, JAL, NOP, JAL, NOP, ("lw", 0x378, 16)), 5, 16, (4, 0), True),
+]
+
+
+@pytest.mark.parametrize("words,load,reg,want,proven", [c[1:] for c in PROV_CASES], ids=[c[0] for c in PROV_CASES])
+def test_T4_T8_call_before_capture_voids_argument_provenance(tmp_path, words, load, reg, want, proven):
+    raw = code(*words)
+    ws = [struct.unpack_from("<I", raw, i)[0] for i in range(0, len(raw), 4)]
+    assert subreclint.Provenance(ws).trace(load, reg) == want
+    repo, base, tip = _n_repo(tmp_path)
+    obj = dict(N_OBJ)
+    obj["src/ovl/s09/a.c"] = {"defeat": raw}
+    out = run(repo, base, tip, obj)
+    if proven:
+        assert out == [], out
+    else:
+        assert len(out) == 1 and "Grp.child0 +0x50 - unproven: 1 proven reading function(s) (s1d/a.c:defeat)" in out[0], out
+
+
+def test_T9_selftest_names_the_fix_round_cases(capsys):
+    assert subreclint.selftest() == 0
+    out = capsys.readouterr().out
+    assert "fail" in out and " 0 fail" in out
+    names = {c for _, a, b in subreclint.ACCEPTED for c in (a, b)}
+    assert {"accept_filelocal_same", "neg_filelocal_unreadable", "accept_m33_saved_delay_slot", "neg_m33_saved_after_call"} <= names

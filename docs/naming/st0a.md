@@ -668,6 +668,13 @@ Resumed lint repair: `Stg_npc_set_turn_rate` uses the formlint-proven plain
 `u32` turn local; the signed narrowing before negation stays explicit and carries
 the measured codegen evidence. Stored field widths and signedness are unchanged.
 
+### m7-subrec193 r1
+
+`Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread` update the
+shared `StgFx.f18` word (s32, lw/sw). Both read +0x24 with lhu and
+write it with sh (MJS 261211-115308-3b7d00). Those accesses stay raw
+and tagged because `StgFx.f24` is signed.
+
 ## m7-subrec122 r1: text.c first pass (2026-12-10)
 
 First sub-record pass over `text.c` (31 `PS1-layout` lines at BASE `fe4d81fe41`, 28 at the tip). No new type or field:
