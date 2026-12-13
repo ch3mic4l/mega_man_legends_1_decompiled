@@ -32,6 +32,41 @@ and `master` is never merged with a code branch.
 1.0 plays the unchanged game: every option is off by default and the PS1 rebuild stays byte-identical. The
 release programs ask for your disc image on first start; nothing from the game ships with them.
 
+## Plans for 2.0
+
+2.0 is not released yet. It is being designed and built on [`mml1-2.0`](../../tree/mml1-2.0); the design notes are in
+[`docs/design-2.0/`](../../tree/mml1-2.0/docs/design-2.0) there. 1.0 stays as it is and always remains available.
+
+The rules for 2.0:
+
+- Every 2.0 feature is an option. With all of them off, 2.0 plays exactly like 1.0; every merge into `mml1-2.0` is
+  checked against a replay of the 1.0 release.
+- The PS1 rebuild stays byte-identical on every branch. 2.0 code lives only in the PC port.
+- The options live in the game's own menus. The launcher keeps only what must be set before the game starts.
+- 2.0 keeps its own save files. It can import a 1.0 save, and never changes the 1.0 save.
+
+The planned features:
+
+| Feature | Plan |
+|---|---|
+| Options menu | inside the game's own menus |
+| Mouse and keyboard | aim the buster with the mouse, with a crosshair while aiming; every key and mouse button can be reassigned; mouse sensitivity and invert options. The camera stays behind Mega Man, as in the original |
+| Right thumb stick | aims like the mouse |
+| Control schemes | switch between the original controls and the new ones. Button prompts in text boxes follow the chosen layout (YBAX, XABY or △○×□), or show the bound key on a keyboard, drawn with the project's own art |
+| Run and shoot | fire the buster while running (special weapons still stop Mega Man); also available as a switch in the original controls |
+| Skip cutscenes | Start shows a "Skip Cutscene" prompt; hold the button for 3 seconds. A skip still applies everything the scene does (story flags, items, zenny), and stops at any choice the scene asks for |
+| Faster text | a press finishes a text box, the next press closes it |
+| Fast loading | an option to drop the original disc's loading times |
+| Save anywhere | save from the Start menu at any point except in boss fights and cutscenes; a load starts at the entrance of the area. A save point still saves the exact spot |
+| Play timer | real play time, kept in the save: on screen bottom right as HH:MM:SS (optional), in the load menu and on the ending screen. It runs in the Start menu but pauses while the game loads, so a faster PC doesn't change the time. An imported 1.0 save is marked as imported |
+| GPU renderer | full screen or windowed, drawn at the display's own resolution; text, menus and sprites stay pixel-sharp |
+| Upscalers | AMD FSR 1, 2.3 and 3.1, each with a quality setting; a version your system can't run is shown greyed out with the reason. DLSS is not planned |
+| 60 FPS | an option between "30 FPS (original)" and "60 FPS": the GPU renderer draws in-between frames, while the game itself still runs at 30 updates a second |
+| Flicker fix | removes the original game's flicker in some cutscenes and camera positions; on by default with the GPU renderer, off with every 2.0 option off |
+
+Source work that changes no bytes of the game, such as types for each kind of game object, continues on `mml1-1.0` and
+reaches 2.0 through the one-way merge.
+
 ## Getting your own disc image
 
 1. Use your own retail NTSC-U disc of *Mega Man Legends* (SLUS-00603).
