@@ -419,6 +419,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-subrec169 r1: src/ovl/st06/text_8010C698.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec169 section) | released |
 | decomp | m7-subrec175 r1: src/ovl/st05/text_80110214.c (MATCHING bodies only), docs/naming/st05.md (append subrec175 section) | released |
 | farmhits | m7-subrec167 r1: src/ovl/shl_06/text.c (MATCHING bodies only); docs/naming/shl_06.md (m7-subrec167 r1 append) | released |
+| lane6 | m7-subrec200 r1: m7-subrec200 r1 (mml-m7-subrec200-r1, st03 sub-record typing, third pass, 2026-12-12, BASE `8615ba2446`): `docs/claims.md` (own row), `src/ovl/st03/text_8010EC54.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end for new types/fields); file-local types only; local test: lane tip (orchestrator); reopened 2026-12-12 to undo St03Route.link_mask after the tip subreclint M33 finding | released |
 | farmhits | m7-subrec173 r1: src/ovl/st08/text.c (MATCHING bodies only); docs/naming/st08.md (append m7-subrec173 section) | released |
 | farmhits | m7-subrec174 r1: src/ovl/st06/text_80101DAC.c (MATCHING bodies only); docs/naming/st06.md (append m7-subrec174 section) | released |
 | lane4 | m7-subrec165 r1: src/ovl/st17/text_80119474.c (MATCHING bodies only), docs/naming/st17.md (new section at end) | released |
