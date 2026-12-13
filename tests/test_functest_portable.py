@@ -122,6 +122,7 @@ def test_binary_build_one_key_per_build_and_identical_retry(fm, monkeypatch, san
         submits.append(list(args))
         if len(submits) == 1:
             raise subprocess.TimeoutExpired(args, 1)
+        portable_outputs(fm, '261202-123456-abcdef')
         return subprocess.CompletedProcess(args, 0, '261202-123456-abcdef\n')
     monkeypatch.setattr(fm.mjs_submit.subprocess, 'run', flaky)
     fm.build_binary(REV, san=san, timeout=30)
@@ -141,7 +142,7 @@ def route_of(args):
     return next(r for r in ROUTE_JOB if r in args)
 
 
-def fake_routes(fm, monkeypatch, outcomes):
+def fake_routes(fm, monkeypatch, outcomes, san=False):
     """Fake MJS per route: OUTCOMES maps a route to 'ok', 'submit' (run.py exit 2 with an MJS GAP line, nothing submitted),
     'failed' (the job ends failed) or 'outputs' (done/0 but nothing copied back). Returns the submitted argv lists."""
     monkeypatch.setattr(fm.codesnap, 'resolve', lambda rev, root: (Path('/invented/snapshot'), 'b' * 64, 'split'))
@@ -173,7 +174,7 @@ def fake_routes(fm, monkeypatch, outcomes):
             binary.write_bytes(b'invented house binary')
             fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=rev, dirty=False,
                 sha256=fm.build_rev.sha256_file(binary))))
-            fm.inventory_path(binary).write_text(json.dumps(dict(version=1, rev=rev, san=False,
+            fm.inventory_path(binary).write_text(json.dumps(dict(version=1, rev=rev, san=san,
                 sha256=fm.build_rev.sha256_file(binary), names=['Alpha'])))
         return real_digest(binary, rev)
     monkeypatch.setattr(fm, 'binary_digest', digest)
@@ -190,21 +191,22 @@ def test_build_fallback_order_portable_then_code_only(fm, monkeypatch, capsys, f
     keys = [a[a.index('--key') + 1] for a in submits]
     assert len(set(keys)) == 2 and all(k.startswith(f'mml-ft-build-{REV}-build-') for k in keys)
     out = capsys.readouterr().out
-    gaps = [line for line in out.splitlines() if line.startswith('MJS GAP:')]
+    gaps = [line for line in out.splitlines() if line.startswith('MJS GAP: functest')]
     assert len(gaps) == 1 and '--code-portable' in gaps[0] and '--code-only' in gaps[0]
     assert binary.parent.parent == fm.RUNS and fm.prepared_names(binary, REV) == ['Alpha']
 
 
 def test_build_fallback_order_ends_home_then_fails(fm, monkeypatch, capsys):
     """Order: --code-portable, then --code-only, then --home-only, each once; all three failing is an error, never a PASS."""
-    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'outputs', '--code-only': 'failed', '--home-only': 'ok'})
+    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'outputs', '--code-only': 'failed', '--home-only': 'ok'},
+                          san=True)
     fm.build_binary(REV, san=True, timeout=30)
     assert [route_of(a) for a in submits] == ['--code-portable', '--code-only', '--home-only']
     assert all('--san' in a for a in submits)
-    gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP:')]
+    gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP: functest')]
     assert len(gaps) == 2 and '--home-only' in gaps[1]
     submits.clear()
-    fake_routes(fm, monkeypatch, {'--code-portable': 'submit', '--code-only': 'failed', '--home-only': 'failed'})
+    fake_routes(fm, monkeypatch, {'--code-portable': 'submit', '--code-only': 'failed', '--home-only': 'failed'}, san=True)
     with pytest.raises(ValueError, match='failed'):
         fm.build_binary(REV, san=True, timeout=30)
     assert 'functest-build: PASS' not in capsys.readouterr().out
