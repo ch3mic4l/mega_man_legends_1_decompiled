@@ -400,7 +400,9 @@ def main(argv=None):
             raise ValueError('--attempt must be nonnegative')
         if a.wait < 1:
             raise ValueError('--wait must be positive')
-        return check(rev, targets, a.out_file, a.attempt, a.exit_file) if a.mode == 'check' else launch(rev, targets, a.wait, a.attempt)
+        if a.mode == 'check':
+            return check(rev, targets, a.out_file, a.attempt, a.exit_file)
+        return launch(rev, targets, a.wait, a.attempt, priority=a.priority, submit_only=a.submit_only)
     except TransientError as error:
         print(f'mjstest: NO VERDICT: {error}', flush=True)
         return 3 if a.mode == 'check' else 2

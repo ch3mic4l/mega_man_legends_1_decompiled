@@ -23,6 +23,14 @@ def names(part):
     return [n for n, _c in part]
 
 
+def test_launch_cli_forwards_priority_and_submit_only(monkeypatch):
+    seen = []
+    monkeypatch.setattr(tip.subprocess, "check_output", lambda *a, **kw: R)
+    monkeypatch.setattr(tip, "launch", lambda *a, **kw: seen.append(kw) or 0)
+    assert tip.main(["launch", R, "--steps", "check,pc-check", "--priority", "50", "--submit-only"]) == 0
+    assert seen == [{"priority": 50, "submit_only": True}]
+
+
 @pytest.mark.parametrize("head,dirty,found,why", [("b" * 40, False, SNAP, "not the clean committed HEAD"),
                                                   (R, True, SNAP, "not the clean committed HEAD"),
                                                   (None, True, SNAP, "not the clean committed HEAD"),
