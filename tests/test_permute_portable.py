@@ -477,7 +477,7 @@ def test_search_sigints_at_the_capped_deadline_and_keeps_outputs(tmp_path, monke
     class Proc:
         pid = 4242
         def __init__(self, argv, **kw):
-            events.append(('guard', int(argv[4])))
+            events.append(('guard', int(argv[3])))
         def poll(self):
             return -2 if events[-1][0] == 'sigint' else None
         def send_signal(self, sig):
