@@ -27,7 +27,7 @@ def test_slot_release_before_mjs_wait(tmp_path, step, mjs_env):
 def test_local_remaining_steps_keep_slot(tmp_path, steps):
     result = run_loop(tmp_path, steps, {})
     assert "ci_local: farmtest slot released" not in result
-    assert result.count(" held") == len(steps)
+    assert sum(line.startswith("step:") and line.endswith(" held") for line in result.splitlines()) == len(steps)
     assert "end: held" in result
 
 
