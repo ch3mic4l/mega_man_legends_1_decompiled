@@ -545,6 +545,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-exitdialog1 r1: config/servbot.yaml (claude.exit_dialog), tests/test_servbot_config.py (exit dialog), docs/claims.md (own row) | released |
 | lane8 | m7-pipefail1fix1 r1: tools/mjs/run.py, tools/commitgate.py, tests/test_commitgate.py, tests/test_gate_portable.py, docs/mjs.md, tests/test_portable_code_thin.py (pipefail defaults, local test: lane tip (orchestrator)) | released |
 | lane9 | m7-dualpath1land1fix1 r1: tools/pc/functest_mjs.py, tools/mjs/game/entry.sh, tests/test_functest_portable.py, tools/mjs/run.py, tests/test_mjs_farmfirst.py, tests/test_mjs_rerunfail.py, tests/test_mjsdefprio.py, tests/test_gate_portable.py (tip gate repair) | released |
+| decomp | m7-mjscontract1 r1: m7-mjscontract1 r1 (mml-m7-mjscontract1-r1, 2026-12-13, BASE `54bec13d0e`): `docs/claims.md` (own row), `tests/test_mjs_contract.py` (new: fake-MJS contract test of the farm prep route), `docs/lane-rules.md` (one Coder rules line, MJS tooling) | live |
 
 ## Coordination point: `game_80037534.c`
 
