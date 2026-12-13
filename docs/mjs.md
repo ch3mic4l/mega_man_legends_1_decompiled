@@ -549,6 +549,9 @@ private inputs (handled by `run.py`) or a failed private build permit
 `--home-only`. Each fallback prints an `MJS GAP:` line with its reason.
 Each route has a distinct key and retries an uncertain submit with that same
 key. The host checks the binary, revision sidecar and inventory before reuse.
+Both portable routes return these three files under `functest-build/` in the
+job folder. The private entry gives its build user a writable output directory
+there, separate from the verified inputs and temporary checkout.
 Missing-input permuter preparation prefers code-only, then private game data.
 
 The code-only graph skips extraction, splat regeneration, archive rebuilding

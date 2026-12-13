@@ -7,6 +7,12 @@ if (( EUID == 0 )); then
     case "${MJS_SCRATCH:-}" in /tmp/mjs-scratch.*) ;; *) echo 'entry: missing scheduler scratch' >&2; exit 2;; esac
     # Only the private job copy is made traversable for the build uid.
     chmod 711 .
+    # Private builds cannot write to the caller's shared run directory.
+    # Give the build uid only the output directory MJS copies back.
+    if [[ ${3:-} == tools/pc/functest_mjs.py && ${4:-} == --build ]]; then
+        mkdir functest-build
+        chown 1000:1000 functest-build
+    fi
     cp -R game "$MJS_SCRATCH/"
     export GAME_WORK="$PWD"
     chown -R 1000:1000 "$MJS_SCRATCH"
@@ -25,6 +31,9 @@ case "$scratch" in /mjs|/mjs/*) echo 'entry: TMPDIR must be container-local' >&2
 # directory (tools that accept "under build/ or the temp dir" would otherwise accept the source tree).
 inputs=${GAME_WORK:-$PWD}
 cd "$inputs"
+if [[ ${2:-} == tools/pc/functest_mjs.py && ${3:-} == --build && ! -d functest-build ]]; then
+    mkdir functest-build
+fi
 PYTHONDONTWRITEBYTECODE=1 /opt/venv/bin/python - <<'PY'
 import os
 from pathlib import Path

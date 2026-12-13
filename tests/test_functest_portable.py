@@ -27,6 +27,7 @@ def fm(tmp_path, monkeypatch):
     # these tests may themselves run inside a portable code job (tools/mjs/portable_code_entry.py sets both)
     monkeypatch.delenv('MML_PORTABLE_CODE', raising=False)
     monkeypatch.delenv('MML_CODE_ONLY', raising=False)
+    monkeypatch.delenv('MML_DISC', raising=False)
     return module
 
 
@@ -60,7 +61,7 @@ def fake_build_submit(fm, monkeypatch, resolve):
     calls = []
     def fake_run(args, **kw):
         calls.append(list(args))
-        if '--code-portable' in args:
+        if '--code-portable' in args or '--game-data' in args:
             portable_outputs(fm, '261202-123456-abcdef')
         return subprocess.CompletedProcess(args, 0, '261202-123456-abcdef\n')
     monkeypatch.setattr(fm.subprocess, 'run', fake_run)
@@ -150,8 +151,8 @@ def fake_routes(fm, monkeypatch, outcomes, san=False):
         route = route_of(args)
         if outcomes[route] == 'submit':
             return subprocess.CompletedProcess(args, 2, 'MJS GAP: portable code preparation job x failed; nothing submitted\n')
-        if route == '--code-portable' and outcomes[route] == 'ok':
-            portable_outputs(fm, JOB_P)
+        if route in ('--code-portable', '--game-data') and outcomes[route] == 'ok':
+            portable_outputs(fm, ROUTE_JOB[route], san=san)
         return subprocess.CompletedProcess(args, 0, ROUTE_JOB[route] + '\n')
     monkeypatch.setattr(fm.mjs_submit, 'submit', submit)
     def status(job):
@@ -167,8 +168,8 @@ def fake_routes(fm, monkeypatch, outcomes, san=False):
     monkeypatch.setattr(fm.subprocess, 'run', run)
     real_digest = fm.binary_digest
     def digest(binary, rev):
-        # the game-data and home routes write into the run folder themselves (build_worker); stand in for that here
-        if not binary.exists():
+        # the home route writes directly into the run folder (build_worker); stand in for that here
+        if route_of(submits[-1]) == "--home-only" and not binary.exists():
             binary.write_bytes(b'invented house binary')
             fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=rev, dirty=False,
                 sha256=fm.build_rev.sha256_file(binary))))
@@ -251,7 +252,23 @@ def test_portable_outputs_are_checked_before_use(fm, monkeypatch, capsys, fault)
     assert len(gaps) == 1 and JOB_P in gaps[0]
 
 
-def test_build_worker_portable_writes_into_the_job_folder(fm, tmp_path, monkeypatch):
+def test_missing_game_inputs_does_not_retry_home_twice(fm, monkeypatch):
+    calls = fake_routes(fm, monkeypatch, {'--game-data': 'failed'})
+    monkeypatch.setattr(fm.codesnap, 'resolve', lambda *args: None)
+    submit = fm.mjs_submit.submit
+    def missing(args, key):
+        result = submit(args, key)
+        result.stdout = ('MJS GAP: game inputs missing (key x); fell back to --home-only /opt/mml/entry.sh\n'
+                         + result.stdout)
+        return result
+    monkeypatch.setattr(fm.mjs_submit, 'submit', missing)
+    with pytest.raises(ValueError, match='binary build failed'):
+        fm.build_binary(REV, san=True, timeout=30)
+    assert [route_of(a) for a in calls] == ['--game-data']
+
+
+@pytest.mark.parametrize('private', [False, True])
+def test_build_worker_portable_writes_into_the_job_folder(fm, tmp_path, monkeypatch, private):
     """--build-portable (in a portable code job: cwd code-work/repo) writes the three outputs into the job's own folder's
     functest-build/, which MJS copies back; nothing under /mjs/runs."""
     job = tmp_path / 'job'
@@ -270,11 +287,20 @@ def test_build_worker_portable_writes_into_the_job_folder(fm, tmp_path, monkeypa
         return subprocess.CompletedProcess(args, 0, 'linux-vdso.so.1\n\tlibasan.so.8 => /x/libasan.so.8 (0x1)\n', '')
     monkeypatch.setattr(fm.subprocess, 'run', execute)
     monkeypatch.setattr(fm.fp, 'discover', lambda sup, path, *a: (['Alpha'], None))
-    assert fm.build_worker(None, REV, True, portable=True) == 0
     out = job / 'functest-build'
+    if private:
+        monkeypatch.delenv('MML_PORTABLE_CODE')
+        monkeypatch.setenv('MML_DISC', 'disc-' + 'a' * 64)
+        monkeypatch.setenv('MML_EXPECTED_MASTER', str(job / ('expected-' + 'b' * 64)))
+        out.mkdir()
+        shared = fm.RUNS / ('build-' + 'a' * 24)
+        assert fm.build_worker(shared, REV, True) == 0
+        assert not shared.exists()
+    else:
+        assert fm.build_worker(None, REV, True, portable=True) == 0
     assert sorted(p.name for p in out.iterdir()) == ['pc_functest', 'pc_functest.names.json', 'pc_functest.rev']
     assert fm.prepared_names(out / 'pc_functest', REV, san=True) == ['Alpha']
-    monkeypatch.delenv('MML_PORTABLE_CODE')
+    monkeypatch.delenv('MML_PORTABLE_CODE', raising=False)
     with pytest.raises(ValueError, match='portable'):
         fm.build_worker(None, REV, True, portable=True)
 

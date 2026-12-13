@@ -409,9 +409,13 @@ def build_once(rev, run, route, *, san, timeout, priority):
         args.append('--san')
     p = mjs_submit.submit(args, key)
     print(p.stdout, end='', flush=True)
+    # run.py already substituted the home entry. Never submit a second
+    # home job if that entry fails, and expect shared outputs in this case.
+    home = route == '--game-data' and 'fell back to --home-only /opt/mml/entry.sh' in p.stdout
+    failure = ValueError if home else BuildGap
     ids = re.findall(r'^(' + suite.JOB + r')$', p.stdout, re.M)
     if p.returncode:
-        raise BuildGap(f'submission refused (run.py exit {p.returncode}; key {key})')
+        raise failure(f'submission refused (run.py exit {p.returncode}; key {key})')
     if len(ids) != 1:
         raise ValueError('binary build submission unconfirmed; retain key ' + key)
     job = ids[0]
@@ -419,17 +423,19 @@ def build_once(rev, run, route, *, san, timeout, priority):
     status = wait_build(job, timeout)
     print(subprocess.check_output(['mjs', 'logs', job], text=True, timeout=60)[-12000:], flush=True)
     if status.get('state') != 'done' or status.get('exit') != 0:
-        raise BuildGap(f'binary build failed: {job} ended {status.get("state")} exit {status.get("exit")} '
+        raise failure(f'binary build failed: {job} ended {status.get("state")} exit {status.get("exit")} '
                        f'({status.get("reason")})')
-    if route == '--code-portable':
+    if route == '--code-portable' or (route == '--game-data' and not home):
         collect_portable(job, run)
     binary = run / 'pc_functest'
     if binary_digest(binary, rev) is None:
-        raise BuildGap('binary build lacks strict provenance: ' + job)
+        raise failure('binary build lacks strict provenance: ' + job)
     try:
         prepared_names(binary, rev, san=san)
     except (OSError, ValueError) as error:
-        raise BuildGap(f'binary build {job}: {error}') from None
+        raise failure(f'binary build {job}: {error}') from None
+    if home:
+        status['build_route'] = '--home-only'
     return binary, job, status
 
 
@@ -450,6 +456,7 @@ def build_binary(rev, *, san, timeout, priority=None):
                   flush=True)
             continue
         node = status.get('node') or status.get('host') or '?'
+        route = status.get('build_route', route)
         print(f'functest-build: PASS (MJS {job}; route {route}; node {node}; rev {rev}; binary {binary})', flush=True)
         return binary
     raise AssertionError('unreachable')
@@ -543,6 +550,10 @@ def build_worker(run, rev, san, portable=False):
         run = Path(run)
         if run.parent != RUNS or not re.fullmatch(r'build-[0-9a-f]{24}', run.name):
             raise ValueError('invalid binary output namespace')
+        if os.environ.get('MML_DISC'):
+            run = Path(os.environ['MML_EXPECTED_MASTER']).parent / PORTABLE_OUT
+            if run.is_symlink() or not run.is_dir():
+                raise ValueError('missing private build output directory')
     prepare_checkout()
     if suite.committed(ROOT) != rev:
         raise ValueError('binary build revision differs')
