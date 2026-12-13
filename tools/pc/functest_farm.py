@@ -1538,6 +1538,7 @@ def legacy_main(argv=None):
 # MJS production entry. The legacy implementation above is test-only history.
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite as mjs_suite  # noqa: E402
+import tip_policy
 import functest_mjs as mjs_binary  # noqa: E402
 
 
@@ -1592,6 +1593,7 @@ def mjs_parse(argv):
     ap.add_argument('--cap-times')
     ap.add_argument('--cap-factor', type=float, default=CAP_FACTOR)
     ap.add_argument('--deadline', type=float, default=14400)
+    tip_policy.options(ap)
     ap.add_argument('--max-jobs', type=int, default=4)
     ap.add_argument('-j', '--jobs', type=int, default=8)
     ap.add_argument('-v', '--verbose', action='store_true')
@@ -1617,7 +1619,7 @@ def main(argv=None):
     a = mjs_parse(argv)
     staged = None
     staged_in_use = False
-    deadline = time.monotonic() + a.deadline
+    deadline = tip_policy.Budget(a.deadline, a.queue_wait_cap)
     try:
         if a.mjs_worker:
             return mjs_worker(a.mjs_worker)
@@ -1653,7 +1655,7 @@ def main(argv=None):
         if not local_reason:
             # Build before discovery: a missing/stale binary must not become a
             # local test run, nor be rebuilt once per submitted batch.
-            binary = mjs_binary.ensure_binary(binary, rev, san=a.san, timeout=max(1, int(deadline - time.monotonic())))
+            binary = mjs_binary.ensure_binary(binary, rev, san=a.san, timeout=deadline, priority=a.priority)
             names = mjs_binary.prepared_names(binary, rev, san=a.san)
         else:
             with fp.Supervisor() as sup:
@@ -1706,7 +1708,7 @@ def main(argv=None):
         summaries = []
         groups = []
         for attempt in range(2):
-            budget = int(deadline - time.monotonic())
+            budget = int(deadline.run)
             if budget < 1:
                 raise ValueError('deadline exhausted before retry')
             limit = max(1, budget // 2) if attempt == 0 else budget
@@ -1718,14 +1720,14 @@ def main(argv=None):
                 remaining = mjs_binary.house_payloads(staged, remaining, rev=rev)
             mjs_binary.submitting(staged, remaining, key=key)
             if portable and attempt == 0:
-                group = mjs_binary.submit_portable(rev, staged, remaining, cpus=portable_cpus, timeout=limit, key=key)
+                group = mjs_binary.submit_portable(rev, staged, remaining, cpus=portable_cpus, timeout=limit, key=key, priority=a.priority)
             else:
                 group = mjs_suite.submit_map(rev, command, remaining, cpus=a.jobs, timeout=limit,
-                            memory='12G' if attempt == 0 else '24G', key=key, name='functest')
+                            memory='12G' if attempt == 0 else '24G', key=key, name='functest', priority=a.priority)
             mjs_binary.submitting(staged, remaining, key=key, group=group)
             groups.append(group)
             print('functest_mjs: group ' + group, flush=True)
-            result = mjs_suite.wait_group(group, budget)
+            result = mjs_suite.wait_group(group, deadline)
             if not mjs_binary.terminal_group(result):
                 raise ValueError('group still needs staged input: ' + group)
             staged_in_use = False

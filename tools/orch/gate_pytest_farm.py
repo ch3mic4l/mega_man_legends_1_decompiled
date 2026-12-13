@@ -487,6 +487,7 @@ def legacy_main(argv=None, root=ROOT):
 # MJS production entry; legacy archive/SSH controls remain callable only by tests.
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite as mjs_suite
+import tip_policy
 
 MJS_RUNS = Path('/mjs/runs/mml-mjswire1-pytest')
 
@@ -554,19 +555,19 @@ def mjs_shards(a, shards, root):
         (out / name).write_text('\n'.join(files) + '\n')
     pending = dict(shards)
     groups, failed = [], 0
-    end = time.monotonic() + a.deadline
+    deadline = tip_policy.Budget(a.deadline, getattr(a, 'queue_wait_cap', None))
     for attempt in range(2):
         specs = [dict(token=token, shard=name+'-a'+str(attempt), files=files,
                       rev=rev, timeout=a.shard_timeout) for name, files in pending.items()]
         payloads = [base64.urlsafe_b64encode(json.dumps(s).encode()).decode() for s in specs]
-        budget = int(end - time.monotonic())
+        budget = int(deadline.run)
         if budget < 1: raise ValueError('pytest deadline exhausted')
         group = mjs_suite.submit_map(rev, ['.venv/bin/python','tools/orch/gate_pytest_farm.py','--mjs-worker','{}'],
                 payloads, cpus=a.cpus, memory=a.mem if attempt == 0 else '24G',
                 timeout=min(int(a.shard_timeout)+300, max(1,budget//2) if attempt == 0 else budget),
-                key=f'mml-mjswire1-pytest-{rev}-{token}-a{attempt}', name='pytest')
+                key=f'mml-mjswire1-pytest-{rev}-{token}-a{attempt}', name='pytest', priority=getattr(a, 'priority', None))
         groups.append(group)
-        result = mjs_suite.wait_group(group, budget)
+        result = mjs_suite.wait_group(group, deadline)
         jobs = result['jobs']
         if len(jobs) != len(payloads) or sorted(j.get('item','') for j in jobs) != sorted(payloads):
             raise ValueError('missing or duplicate pytest shard coverage')
@@ -609,6 +610,7 @@ def main(argv=None, root=ROOT):
     ap.add_argument('--mem', default='12G')
     ap.add_argument('--shard-timeout', type=float, default=2400)
     ap.add_argument('--deadline', type=float, default=10800)
+    tip_policy.options(ap)
     ap.add_argument('--plan-only', action='store_true')
     ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
     a = ap.parse_args(argv)

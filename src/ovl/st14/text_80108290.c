@@ -535,7 +535,8 @@ void Stg_actor_variant_run(ObjHdr *hdr) {
     rec->f15E = 0x4210;
     rec->f1DA = rand();
     tail = h + 0x348; /* PS1-layout */
-    cnt = h + 0x64; /* PS1-layout */
+    cnt = h + 0x64; /* PS1-layout: the signed latch at +0x67 lies past StgBytes64 */
+    /* NEEDED: caching the three rec->f08 reads changes 27 lines (472 -> 464 B). */
     if (rec->f03 == 2 && rec->f08 != 0) {
         rec->f00 |= 2;
     }
@@ -543,19 +544,19 @@ void Stg_actor_variant_run(ObjHdr *hdr) {
     if (rec->f03 == 2) {
         if (rec->f08 != 0) {
             if (*(s8 *)(cnt + 3) /* PS1-layout */ != 0) {
-                if (*(s8 *)cnt /* PS1-layout */ == 0) {
+                if (((StgBytes64 *)cnt)->f0 == 0) {
                     func_8001A050(0x190, &rec->pos);
                     *(s8 *)(cnt + 3) /* PS1-layout */ = 0;
                 }
             }
             if (*(s8 *)(cnt + 3) /* PS1-layout */ == 0) {
-                if (*(s8 *)cnt /* PS1-layout */ > 0) {
+                if (((StgBytes64 *)cnt)->f0 > 0) {
                     func_8001A050(0x191, &rec->pos);
                     *(s8 *)(cnt + 3) /* PS1-layout */ = 1;
                 }
             }
             if ((s16)rec->f15E & 0x8000) {
-                if (*(s8 *)(cnt + 2) /* PS1-layout */ == 0) {
+                if (((StgBytes64 *)cnt)->f2 == 0) {
                     rec->f00 &= 0xFD;
                 }
             }
@@ -684,7 +685,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
     if (*(u16 *)&((StgRec *)record_bytes)->f1D8 != 0) { /* PS1-layout: f1D8 is read as unsigned (lhu) here and below */
         *(u16 *)&((StgRec *)record_bytes)->f1D8 -= 1;
     }
-    dmg = *(u32 *)(record_bytes + 0x350) /* PS1-layout */ & 0x00FFFFFF; /* the low 24 bits of the word are the damage taken (not an OT link) */
+    dmg = ((StgVariantRec *)record_bytes)->hit.damage & 0x00FFFFFF; /* the low 24 bits of the word are the damage taken (not an OT link) */
     if (dmg != 0) {
         if (((StgRec *)record_bytes)->f09 == 1) {
             ((StgRec *)record_bytes)->f1DC++;
@@ -697,7 +698,7 @@ void Stg_actor_variant_step(u8 *record_bytes) {
             ((StgRec *)record_bytes)->fCA &= 0xFD;
         } else {
             ((StgRec *)record_bytes)->f15E = 0x7FFF;
-            if ((!(((StgRec *)record_bytes)->fCA & 0x10) && *(u16 *)&((StgRec *)record_bytes)->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)record_bytes)->f02])[9]) || (*(u32 *)(record_bytes + 0x350) /* PS1-layout */ & 0x20000000)) {
+            if ((!(((StgRec *)record_bytes)->fCA & 0x10) && *(u16 *)&((StgRec *)record_bytes)->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)record_bytes)->f02])[9]) || (((StgVariantRec *)record_bytes)->hit.damage & 0x20000000)) {
                 if (((StgRec *)record_bytes)->f09 != 5) {
                     func_8001A050(0xA2, &((StgRec *)record_bytes)->pos);
                     c4->f6 = (c4->f6 | 0x10) & 0xDF;
@@ -853,14 +854,14 @@ void Stg_actor_variant_step(u8 *record_bytes) {
         in.vy = 0x4D0;
         in.vz = -0x20;
         ApplyMatrix((MATRIX *)(record_bytes + 0x228) /* PS1-layout */, &in, &out);
-        ((StgPos *)sub)->x = *(u16 *)&((StgRec *)record_bytes)->f180[2].vx + out.vx;
-        ((StgPos *)sub)->y = *(u16 *)&((StgRec *)record_bytes)->f180[2].vy + out.vy;
-        ((StgPos *)sub)->z = *(u16 *)&((StgRec *)record_bytes)->f180[2].vz + out.vz;
+        ((StgVariantHit *)sub)->position.x = *(u16 *)&((StgRec *)record_bytes)->f180[2].vx + out.vx;
+        ((StgVariantHit *)sub)->position.y = *(u16 *)&((StgRec *)record_bytes)->f180[2].vy + out.vy;
+        ((StgVariantHit *)sub)->position.z = *(u16 *)&((StgRec *)record_bytes)->f180[2].vz + out.vz;
         func_800341BC(sub, 0x28, 0, 0x8000, ((StgRec *)record_bytes)->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x5080000, 0, 0x80);
         ApplyMatrix((MATRIX *)(record_bytes + 0x268) /* PS1-layout */, &in, &out);
-        ((StgPos *)sub)->x = *(u16 *)&((StgRec *)record_bytes)->f180[4].vx + out.vx;
-        ((StgPos *)sub)->y = *(u16 *)&((StgRec *)record_bytes)->f180[4].vy + out.vy;
-        ((StgPos *)sub)->z = *(u16 *)&((StgRec *)record_bytes)->f180[4].vz + out.vz;
+        ((StgVariantHit *)sub)->position.x = *(u16 *)&((StgRec *)record_bytes)->f180[4].vx + out.vx;
+        ((StgVariantHit *)sub)->position.y = *(u16 *)&((StgRec *)record_bytes)->f180[4].vy + out.vy;
+        ((StgVariantHit *)sub)->position.z = *(u16 *)&((StgRec *)record_bytes)->f180[4].vz + out.vz;
         func_800341BC(sub, 0x28, 0, 0x8000, ((StgRec *)record_bytes)->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x5080000, 0, 0x80);
     }
     if (((StgRec *)record_bytes)->f03 != 2 && (((StgRec *)record_bytes)->f00 & 2)) {
@@ -1807,13 +1808,13 @@ void Stg_actor_reaction_begin(StgRec *actor) {
 
 /* Stg_actor_reaction_turn_quarter(h); then byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
 void Stg_actor_reaction_turn_hold_tint(StgRec *h) {
-    u8 *record_bytes = (u8 *)h;
+    StgVariantRec *record_bytes = (StgVariantRec *)h; /* PS1-layout: variant colour channels */
+
     Stg_actor_reaction_turn_quarter(h);
-    /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
-    record_bytes[0x387] = 1;
-    record_bytes[0x64] = 0x10;
-    record_bytes[0x65] = 0x10;
-    record_bytes[0x66] = 0x10;
+    h->f387 = 1;
+    record_bytes->colour_r = 0x10;
+    record_bytes->colour_g = 0x10;
+    record_bytes->colour_b = 0x10;
 }
 
 /* fAC = 2, func_800322A8(rec, 2, 0), state = 3, f44 = 0x1E0, f382 = 0x10, f387 = 0xF, bytes
