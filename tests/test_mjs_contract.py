@@ -58,12 +58,20 @@ def repo_at(tmp_path):
     return repo, tiny_repo(repo)
 
 
+def reserve(sha, command, base, image="img"):
+    """The submitting host's half: reserve the key folder (runprune.reserve, under its flock). Returns the key."""
+    return runprune.reserve(base, portable_code.prep_key(sha, (), command, SPLIT, "d" * 64, image))
+
+
+def run_prep(repo, sha, command, base, key):
+    """The preparation job's half: prepare() inside the reserved folder. Returns (key, record)."""
+    return key, portable_code.prepare(key, sha, [], command, "/x/" + SPLIT, "d" * 64, "split", base / key, root=repo)
+
+
 def real_prep(repo, sha, command, base, image="img"):
     """One preparation job as MJS would run it: the host reserves the key folder (runprune.reserve), the job runs prepare()
     in it. Returns (key, record)."""
-    key = runprune.reserve(base, portable_code.prep_key(sha, (), command, SPLIT, "d" * 64, image))
-    rec = portable_code.prepare(key, sha, [], command, "/x/" + SPLIT, "d" * 64, "split", base / key, root=repo)
-    return key, rec
+    return run_prep(repo, sha, command, base, reserve(sha, command, base, image))
 
 
 def tar_modes(tar):
@@ -78,7 +86,10 @@ def test_two_prep_keys_for_one_base_commit_prepare_at_once(tmp_path, monkeypatch
     collectable folder, and no temporary ref is left behind."""
     repo, sha = repo_at(tmp_path)
     base = tmp_path / "prep-base"
-    barrier = threading.Barrier(2, timeout=30)
+    # The host reserves the two keys one after the other (one submitting process); only the two jobs overlap. A reservation
+    # inside the threads made this case time-dependent on an NFS tmp dir (farm run 261213-091002-918159: a blocked flock
+    # outlasted the barrier). The generous timeout only bounds a hang.
+    barrier = threading.Barrier(2, timeout=300)
     real_write_tar = portable_code.write_tar
 
     def overlapping(*a, **k):
@@ -86,18 +97,19 @@ def test_two_prep_keys_for_one_base_commit_prepare_at_once(tmp_path, monkeypatch
         return real_write_tar(*a, **k)
     monkeypatch.setattr(portable_code, "write_tar", overlapping)
     commands = (["ninja"], ["make", "check"])
+    keys = {tuple(c): reserve(sha, c, base) for c in commands}
     results, errors = {}, []
 
     def one(command):
         try:
-            results[tuple(command)] = real_prep(repo, sha, command, base)
+            results[tuple(command)] = run_prep(repo, sha, command, base, keys[tuple(command)])
         except BaseException as error:  # noqa: BLE001 - reported below
             errors.append(error)
     threads = [threading.Thread(target=one, args=(c,)) for c in commands]
     for t in threads:
         t.start()
     for t in threads:
-        t.join(60)
+        t.join(600)
     assert not errors and len(results) == 2
     (key_a, rec_a), (key_b, rec_b) = results[("ninja",)], results[("make", "check")]
     assert key_a != key_b and rec_a["staged"] != rec_b["staged"]
