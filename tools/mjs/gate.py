@@ -867,15 +867,28 @@ def main(argv=None):
             # The first submitter may still be writing the initial plan.
             show_resume(gateplan.load(path) if path.exists() else rec, path)
             return 0
+        rerun_from = None
         if path.exists():
             rec = gateplan.load(path)
+            if a.rerun_failed and any(h.get('job') for h in rec['halves']):
+                # m7-thinbundle1fix1: a saved plan is otherwise a no-op, so --rerun-failed resubmits each half under its own
+                # key (MJS F75: a failed, cancelled or lost job is queued again, a live or passed one comes back unchanged)
+                rerun_from = (path.read_bytes(), [h.get('job') for h in rec['halves']])
+                for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
+                    h['submit_argv'] = argv_run
+                    h.pop('job', None)
+                rec['complete'] = False
+                gateplan.save(rec, path)
         # Older partial plans have job IDs but lack the arguments needed to resume.
         if not rec['complete'] and any('submit_argv' not in h for h in rec['halves']):
             for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
                 h['submit_argv'] = argv_run
             gateplan.save(rec, path)
     print(f"gate: plan {path}")
-    return submit_saved(path, defer=a.no_wait, refresh_prep=True)
+    rc = submit_saved(path, defer=a.no_wait, refresh_prep=True)
+    if rerun_from and [h.get('job') for h in gateplan.load(path)['halves']] == rerun_from[1]:
+        path.write_bytes(rerun_from[0])                    # nothing was queued again: the plan stays byte-identical
+    return rc
 
 
 if __name__ == "__main__":
