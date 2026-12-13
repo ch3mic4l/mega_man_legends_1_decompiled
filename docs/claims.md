@@ -423,6 +423,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-dispfail1 r1: docs/claims.md (own row), docs/team.md (free pane rule), Servbot m7-dispfail1 (servbot/dispatch.py, servbot/herdr.py, tests/test_dispatch.py) | released |
 | farmhits | m7-lane9cfg1 r1: config/servbot.yaml config/team-profiles.yaml tests/fixtures/team-profiles.yaml tests/test_team_sh.py tests/test_mkbrief.py tools/team_profile.py tools/orch/mkbrief.py docs/team.md docs/commands.md docs/commands/orch.md; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec196 r1: src/ovl/st09/text_8010A13C.c docs/naming/st09.md | released |
+| lane6 | m7-subrec177 r1: `src/ovl/st03/text_8010E198.c` (MATCHING bodies only), `docs/naming/st03.md` (one new section at its end), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
