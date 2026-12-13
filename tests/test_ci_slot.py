@@ -17,6 +17,8 @@ def test_slot_release_before_mjs_wait(tmp_path, step, mjs_env):
     expected = "held" if mjs_env else "released"
     assert f"step: pc-check held" in result
     assert f"step: {step} {expected}" in result
+    target = step if mjs_env or step.endswith("-mjs") else step + "-mjs"
+    assert f"command: make {target}" in result
     assert result.count("ci_local: farmtest slot released") == (not mjs_env)
     if not mjs_env:
         assert result.index("step: pc-check") < result.index("ci_local: farmtest slot released") < result.index(f"step: {step}")
@@ -51,6 +53,8 @@ PASSED=""
 slot_state() { if [[ -e /proc/$$/fd/9 ]]; then echo held; else echo released; fi; }
 run_step() {
     echo "step: $1 $(slot_state)"
+    shift 2
+    echo "command: $*"
     LAST_LOG="$STUB_LOG"
     echo 'pc-farm-build: PASS stub' >"$LAST_LOG"
 }

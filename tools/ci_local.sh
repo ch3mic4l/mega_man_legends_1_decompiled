@@ -359,6 +359,10 @@ if [[ ${#PC_STEPS[@]} -gt 0 ]]; then
     elif [[ $s == win-check ]]; then
       # Explicit cross-build backend: invoke CI in an MJS job with MinGW; it never changes farm_built.
       run_step "$s" "$s" .venv/bin/python tools/pc/pc_farm_build.py --win-check --local-in-window
+    elif [[ -z ${MJS_NODE:-}${MJS_JOB_ID:-} && ( $s == pc-test || $s == pc-san-test ) ]]; then
+      # The unsuffixed Make targets also build/run local programs. Submit the whole suite,
+      # not just its function-test portion, before treating this step as an MJS wait.
+      run_step "$s" "$s" make "${s}-mjs"
     elif ((farm_built == 1)) && [[ $s == pc-cd || $s == pc-xa || $s == pc-data || $s == pc-gtelib ]]; then
       run_step "$s" "$s" .venv/bin/python "tools/pc/${s#pc-}_check.py" --no-build
     elif ((farm_built)); then
