@@ -613,11 +613,11 @@ void St05_step_vertical_accelerate(StgRec *obj, StgRec *owner, StgCnt *motion) {
     vertical_step = *(s16 *)((u8 *)motion + 6); /* PS1-layout */
     *(u16 *)((u8 *)obj + 0x16) = *(u16 *)((u8 *)obj + 0x16) - vertical_step; /* PS1-layout */
     obj->f20 = (s32) (obj->f20 - motion->f04);
-    counter = *(u16 *)motion + 1;
-    *(u16 *)motion = counter;
+    counter = motion->f00 + 1;
+    motion->f00 = counter;
     /* NEEDED (formlint): cast `(s16)` removed (expression): 5 differing lines, size 120 -> 112 B. */
     if ((s16) counter == 5) {
-        *(u16 *)motion = 0U;
+        motion->f00 = 0U;
         motion->f04 = (s32) (motion->f04 + 0x8000);
     }
     func_80032488(obj);

@@ -290,17 +290,30 @@ u8 *func_80036294(s32 object_id) {
     return 0;
 }
 
+/* Control bytes read by Chase_step_toward_player_with_yaw and
+ * Chase_step_toward_object (lbu at +6, +7 and +0xE in both).
+ * The remaining bytes retain their raw owner accesses. */
+typedef struct {
+    u8 pad00[6];
+    u8 kind;
+    u8 state;
+    u8 pad08[6];
+    u8 timer;
+    u8 pad0F;
+} ChaseControl;
+PS1_LAYOUT(ChaseControl, 0x10);
+
 /* Resets the chase record so the next update starts from the actor's position. */
 void Chase_reset(u8 *chase) {
-    chase[7] = 0; /* PS1-layout */
+    ((ChaseControl *)chase)->state = 0;
 }
 
 /* Sets the chase kind and stores the height offset in units of 16.
  * Clearing the state lets the first update initialize the chase position. */
 void Chase_init(u8 *chase, u8 kind, u32 height_offset) {
-    chase[6] = kind; /* PS1-layout */
+    ((ChaseControl *)chase)->kind = kind;
     chase[0xF] = height_offset >> 4; /* PS1-layout */
-    chase[7] = 0; /* PS1-layout */
+    ((ChaseControl *)chase)->state = 0;
 }
 
 /* Steps the chase record using the actor's current yaw. */
@@ -315,7 +328,7 @@ extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the rea
 
 #define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
-#define KIND_ROW(sym) (sym[chase[6] * 4])
+#define KIND_ROW(sym) (sym[((ChaseControl *)chase)->kind * 4])
 
 /* Starts the chase at the actor if the player is in range and the heading probe (with the caller's yaw) allows it.
  * Steers toward the player and drops the chase if a map probe rejects the move or the timer expires.
@@ -332,9 +345,9 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
 
     if (!(*(u32 *)(actor + 0x80) < ((u32)KIND_ROW(D_800899AE) << 20))) { /* PS1-layout */
     clear:
-        chase[7] = 0; /* PS1-layout */
+        ((ChaseControl *)chase)->state = 0;
     } else {
-        state = chase[7]; /* PS1-layout */
+        state = ((ChaseControl *)chase)->state;
         switch (state) {
         case 0:
         default:
@@ -344,14 +357,14 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             if (Actor_probe_player_direction(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
                 return 0;
             }
-            chase[7] = 1; /* PS1-layout */
+            ((ChaseControl *)chase)->state = 1;
             BX(0) = *(u16 *)(actor + 0x14); /* PS1-layout */
             BX(2) = *(u16 *)(actor + 0x16) + ((u32)(s8)chase[0xF] << 4); /* PS1-layout */
             BX(4) = *(u16 *)(actor + 0x18); /* PS1-layout */
             BX(8) = D_800B51C4[0] - BX(0);
             BX(0xA) = D_800B51C6[0] - BX(2);
             BX(0xC) = D_800B51C8[0] - BX(4);
-            chase[0xE] = KIND_ROW(D_800899AC); /* PS1-layout */
+            ((ChaseControl *)chase)->timer = KIND_ROW(D_800899AC);
             break;
         case 1:
             player_position = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
@@ -391,8 +404,8 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             if (func_80049C54((u8 *)&direction_or_midpoint, (u8 *)&direction_or_midpoint, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
-            chase[0xE]--; /* PS1-layout */
-            if (chase[0xE] == 0) { /* PS1-layout */
+            ((ChaseControl *)chase)->timer--;
+            if (((ChaseControl *)chase)->timer == 0) {
                 goto clear;
             }
             if ((u16)(BX(0) - player_position.vx + 0x64) >= 0xC8) {
@@ -407,13 +420,13 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) == 2) {
                 Sound_queue_command(0x9C, 0, 0);
             }
-            chase[7] = 2; /* PS1-layout */
-            chase[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */
+            ((ChaseControl *)chase)->state = 2;
+            ((ChaseControl *)chase)->timer = KIND_ROW(D_800899AD);
             return Player_get_camouflage_timer() < 1;
         case 2:
             if (Player_get_camouflage_timer() > 0) {
-                chase[0xE] = 0; /* PS1-layout */
-                chase[7] = 0; /* PS1-layout */
+                ((ChaseControl *)chase)->timer = 0;
+                ((ChaseControl *)chase)->state = 0;
                 return 0;
             }
             Hud_life_gauge_blink_once();
@@ -421,13 +434,13 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             velocity_or_step.vy = 9;
             velocity_or_step.vx = 9;
             if (Actor_probe_player_direction(actor, D_800B51B0, &velocity_or_step, &delta, (s16)actor_yaw) & 0x10) {
-                chase[0xE]--; /* PS1-layout */
-                if (chase[0xE] == 0) { /* PS1-layout */
+                ((ChaseControl *)chase)->timer--;
+                if (((ChaseControl *)chase)->timer == 0) {
                     goto clear;
                 }
                 return 1;
             }
-            chase[0xE] = KIND_ROW(D_800899AD); /* PS1-layout */
+            ((ChaseControl *)chase)->timer = KIND_ROW(D_800899AD);
             return 1;
         }
     }
@@ -605,7 +618,7 @@ s32 Chase_step_toward_object(u8 *chase) {
     SVECTOR step, dir, object_pos; /* step: the steered velocity, then the move (first the nines vector Math_test_horizontal_view takes); dir: the camera point, the normalised direction, then the half-step point */
     VECTOR delta;
 
-    object_id = chase[6]; /* PS1-layout */
+    object_id = ((ChaseControl *)chase)->kind;
     if (object_id == 0) {
         return 0;
     }
@@ -618,7 +631,7 @@ s32 Chase_step_toward_object(u8 *chase) {
         goto free_all;
     }
     /* PS1-layout: the record's raw byte offsets */
-    switch (chase[7]) { /* PS1-layout: the state byte */
+    switch (((ChaseControl *)chase)->state) {
     case 0:
     default:
         step.vz = 9;
@@ -633,7 +646,7 @@ s32 Chase_step_toward_object(u8 *chase) {
         if ((obj[6] & 0x80) == 0 && obj[1] < 0x60) {
             return 0;
         }
-        chase[7] = 1; /* PS1-layout */
+        ((ChaseControl *)chase)->state = 1;
         BX(0) = player->pos.x;
         BX(2) = player->pos.y - 0x64;
         BX(4) = player->pos.z;
@@ -641,12 +654,12 @@ s32 Chase_step_toward_object(u8 *chase) {
             BX(8) = OBJ_POS(0) - BX(0);
             BX(0xA) = OBJ_POS(2) - BX(2);
             BX(0xC) = OBJ_POS(4) - BX(4);
-            chase[0xE] = 0x32; /* PS1-layout */
+            ((ChaseControl *)chase)->timer = 0x32;
         } else {
             BX(0xA) = -0x1000;
             BX(8) = 0;
             BX(0xC) = 0;
-            chase[0xE] = 0xF; /* PS1-layout */
+            ((ChaseControl *)chase)->timer = 0xF;
         }
         return 0;
     case 1:
@@ -689,12 +702,12 @@ s32 Chase_step_toward_object(u8 *chase) {
     if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
-    chase[0xE]--; /* PS1-layout */
-    if (chase[0xE] == 0) { /* PS1-layout */
+    ((ChaseControl *)chase)->timer--;
+    if (((ChaseControl *)chase)->timer == 0) {
     free_all:
-        chase[7] = 0; /* PS1-layout */
+        ((ChaseControl *)chase)->state = 0;
     free_id:
-        chase[6] = 0; /* PS1-layout */
+        ((ChaseControl *)chase)->kind = 0;
         Nearobj_list_count--;
         return 0;
     }
@@ -704,8 +717,8 @@ s32 Chase_step_toward_object(u8 *chase) {
             s32 remaining;
             u32 flags;
 
-            chase[7] = 0; /* PS1-layout */
-            chase[6] = 0; /* PS1-layout */
+            ((ChaseControl *)chase)->state = 0;
+            ((ChaseControl *)chase)->kind = 0;
             remaining = Nearobj_list_count;
             flags = flag_words[1]; /* both loads come before the counter's store (flag_words + 4 can be the counter) */
             PS1_ORDER();  /* the host compiler would move the load of flag_words[1] below the store: it takes flag_words for no alias of the named counter */

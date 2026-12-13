@@ -386,8 +386,8 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
     owner = (StgRec *)func_80036294(part->f0C);
     joint_source = func_80036294(part->f0D);
     if (part->f09 != 2) {
-        if (*(u16 *)((u8 *)part + 0x34A) != 0) { /* PS1-layout */
-            (*(u16 *)((u8 *)part + 0x34A))--; /* PS1-layout */
+        if (effect_work->f42 != 0) {
+            effect_work->f42--;
         }
         if (!(part->f0E & 2)) {
             hit_word = *(s32 *)((u8 *)part + 0x328); /* PS1-layout: a word over f328 and f32A */

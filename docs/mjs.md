@@ -539,6 +539,8 @@ compiler/tool wrappers use the worker's explicit `MML_PORTABLE_ROOT`, with no
 parent-directory traversal; completed digest-marked work is reusable on rerun.
 ### Submit timeout
 
+If the 300 s portable submit times out after MJS issued an ID, `run.py` prints it last on stdout and returns 0 for a detached submit or 124 for an unfinished attached wait.
+
 `tools/mjs/run.py` publishes the revision and every pinned submodule to `/mjs/repos` before it submits. On a busy share that
 alone can take several minutes. Tip tests in `tools/mjs/tip_test.py`, automerge and gate checks in `tools/orch/mjs_job.py`,
 function-test and other maps through `submit_map` in `tools/mjs/suite.py`, and permuter jobs in `tools/permute_farm.py`
@@ -1031,6 +1033,12 @@ host lacks (`gcc`/`cc` for `make pc-check` and pytest, glibc older than the clos
 every tool `portable_code_entry.sh` runs, `cut`, `rm` and `mkdir` included) ends
 `MJS GAP: portable code half needs standard X` (exit 2), never a PASS. `--code-only` (the image route) and `--route home`
 keep working unchanged.
+
+MJS copies back changes in the job folder. Leave only what the caller needs. The portable code entry removes its
+`code-work/` checkout, builds and tools on exit, including errors and trapped HUP, INT and TERM, preserving the status.
+Write selected results directly to a sibling such as `$MJS_INPUTS/dash-out/functions.csv`. Leave staged inputs untouched.
+Logs remain available through `mjs logs`. If MJS reports a failed work-folder copy after exit 0, `gate.py --verdict`
+prints `copy-back stop after a PASSing command` separately. The failed job still cannot pass the gate.
 
 ### Tool layers
 
