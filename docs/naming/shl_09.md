@@ -64,10 +64,11 @@ No new type, field or name: the pass reuses shared views only.
 
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
-| `shl_09 StgRec +0x96/+0x97` | shared `StgEffectMotionRec.shape_u` / `shape_v` (`include/ovl/stgrec.h`, unchanged) | field (u8, sb) | `Shl09_update_transient_effect` stores both shape bytes, `Shl09_initialize_transient_effect` the +0x97 one; bytes identical. |
-| `shl_09 StgRec +0xC8` | shared `StgHitC4.f4.w` | field (u32, sw) | `Shl09_register_forward_span` and `Shl09_register_flying_collision` clear the hit mask word as the two initializers already do (cast tagged PS1-layout, as the header asks); bytes identical. |
+| `shl_09 StgRec +0x96/+0x97` | shared `StgEffectMotionRec.shape_u` / `shape_v` (`include/ovl/stgrec.h`, unchanged) | field (u8, sb) | `Shl09_update_transient_effect` stores both shape bytes, `Shl09_initialize_transient_effect` the +0x97 one; bytes identical (3 landed stores across 2 functions after `m7-subrec233fix1 r1`). |
 
-Kept raw and tagged: the +0x96 store of `Shl09_initialize_transient_effect` (under its NEEDED f0D-reread comment, protected); the
+Kept raw and tagged: the two +0xC8 stores of `Shl09_register_forward_span` and `Shl09_register_flying_collision` (signedness
+carry: BASE writes through `s32 *` while shared `StgHitC4.f4.w` is `u32`; restored in `m7-subrec233fix1 r1`); the +0x96 store of
+`Shl09_initialize_transient_effect` (under its NEEDED f0D-reread comment, protected); the
 halfword stores +0x98/+0x9A (one writer, no reader: [M33]); the display position halfwords +0xAC/+0xAE/+0xB0 and the `StgPos`
 copy to +0xAC (stores only, and `StgRec` declares `s8 anim_id`/`s16` there: sign and width differ); the upper halves of the
 16.16 words +0x1E/+0x22/+0x26 (halfword views of word members: WORD VIEW class); the player byte +0x53C; owner and callee
