@@ -214,7 +214,7 @@ void Scene_door_phase2(u8 *scene) {
     D_800A395C[0] = 1;
     Camera_reset_to_player();
     Sce_flag_clear(0x7B3);
-    ((SceneRec *)scene)->f00 = 0;
+    scene[0] = 0; /* PS1-layout */
 }
 
 extern u8 Scene_door_fade_wait_frames[]; /* per stage number: the frame count that step 3 of the fade waits for */
