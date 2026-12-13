@@ -735,8 +735,10 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
         if not closed:
             return refuse(f"MJS job {jid}: {section}")
         lines, gate_name, closed = [], check_arg, f"{closed} ({section})"
-    elif section is not None:
-        lines, status, gate_name = section
+    else:
+        closed = None        # the section has its own result line (or the log no sections): CLOSED is only for a missing one
+        if section is not None:
+            lines, status, gate_name = section
     tail = lines[-tail:] if tail > 0 else lines
     secs = (job["ended"] - job["started"]) if isinstance(job.get("ended"), (int, float)) and \
         isinstance(job.get("started"), (int, float)) else None
