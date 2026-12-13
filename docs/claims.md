@@ -495,6 +495,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-farmgamedata1land2 r1: tools/pc/functest_mjs.py, tests/test_functest_portable.py, tools/mjs/game/entry.sh (private output transfer), docs/mjs.md, docs/commands/mjs.md (route docs); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec233 r1: `docs/claims.md` (own row), `src/ovl/shl_09/text.c` (MATCHING bodies only), `docs/naming/shl_09.md` (one new section at its end), `src/ovl/st0c/text.c` (MATCHING bodies only), `docs/naming/st0c.md` (one new section at its end), `src/ovl/st11/text.c` (MATCHING bodies only), `docs/naming/st11.md` (one new section at its end); local test: lane tip (orchestrator) | live |
 | lane4 | m7-subrec233 r1: `docs/claims.md` (own row), `src/ovl/shl_09/text.c` (MATCHING bodies only), `docs/naming/shl_09.md` (one new section at its end), `src/ovl/st0c/text.c` (MATCHING bodies only), `docs/naming/st0c.md` (one new section at its end), `src/ovl/st11/text.c` (MATCHING bodies only), `docs/naming/st11.md` (one new section at its end); local test: lane tip (orchestrator) | released |
+| lane4 | m7-subrec233fix1 r1: extentlint [3d] fix in Stg_actor_shadow_take_hit: `docs/claims.md` (own row), `src/ovl/st0c/text.c` (MATCHING bodies only), `docs/naming/st0c.md` (its naming section), `src/ovl/st11/text.c` (MATCHING bodies only), `docs/naming/st11.md` (its naming section); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
