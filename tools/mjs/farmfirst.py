@@ -43,7 +43,7 @@ HOME_PATTERNS = (
      'disc: the script reads the disc image, extract/ or LOGO link metadata'),
     ('caller-routed worker', r'\btools/(?:permute_farm\.py\s+--mjs-worker|pc/functest_mjs\.py\s+--build|'
      r'pc/pc_farm_build\.py\s+--mjs-worker)\b',
-     'gap: the helper picked the home route itself (LOGO unit, sanitizer build or no snapshot; pc_farm_build: follow-up)'),
+     'gap: the helper picked the home route itself (LOGO unit or no code-only snapshot; pc_farm_build: follow-up)'),
 )
 
 LOGO_ROW = ('LOGO', "disc: LOGO's data assembly and objects hold the title pictures (codesnap.needs_home)")
