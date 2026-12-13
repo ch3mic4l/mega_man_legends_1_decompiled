@@ -2927,7 +2927,7 @@ void Stg_cell_select_next(StgRec *rec) {
             }
         }
         random_bits = rand() >> (choice * 4);
-        threshold = PS1_P(u8, track->f00)[next_cell * 8 + 2] & 0xF;
+        threshold = PS1_P(St06TrackCellRow, track->f00)[next_cell].f02 & 0xF;
         if ((random_bits & 0xF) < threshold || threshold == 0) {
             break;
         }

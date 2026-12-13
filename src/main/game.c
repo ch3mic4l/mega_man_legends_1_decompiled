@@ -1001,7 +1001,7 @@ void Title_advance_step_after_fade(u8 *arg0);
 void Title_step_scene_hold(u8 *task) {
     u32 hold_left;
 
-    switch ((s8)task[1]) { /* PS1-layout */
+    switch (((TaskRec *)task)->b.sub) {
     case 0:
         if (Fade_timer[0] != 0) {
             break;
@@ -1089,7 +1089,7 @@ void Title_menu_step(u8 *obj) {
     s32 opt;
     s32 sound;
 
-    switch ((s8)obj[1]) { /* PS1-layout */
+    switch (((TaskRec *)obj)->b.sub) {
     case 0:
         if (Fade_timer[0] != 0) {
             break;
@@ -1211,7 +1211,7 @@ void Title_menu_step(u8 *obj) {
 s32 Card_screen_step(s32 arg0);
 
 void Title_continue_step(u8 *task) {
-    switch ((s8)task[1]) { /* PS1-layout: step at +1 */
+    switch (((TaskRec *)task)->b.sub) {
     case 0:
         if (Fade_timer[0] != 0) {
             Title_draw_backdrop();
@@ -1260,7 +1260,7 @@ extern u32 Pad_layout_message[]; /* the text handed to func_8005382C */
  * the text Pad_layout_message in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
  * with the sound 0x83 on the button. The step is the byte at +1. */
 void Title_message_step(u8 *task) {
-    switch ((s8)task[1]) { /* PS1-layout: the step at +1 */
+    switch (((TaskRec *)task)->b.sub) {
     case 0:
         if (Fade_timer[0] != 0) {
             Title_draw_backdrop();

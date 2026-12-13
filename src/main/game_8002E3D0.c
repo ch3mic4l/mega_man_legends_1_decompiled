@@ -751,18 +751,28 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
 }
 
 
+/* Pool_shift_dual_positions and Pool_shift_short_position both add to
+ * these coordinates as unsigned halfwords, wrapping at 16 bits. */
+typedef struct {
+    u8 pad00[0x14];
+    u16 x;
+    u8 pad16[2];
+    u16 z;
+} PoolShiftXZ;
+PS1_LAYOUT(PoolShiftXZ, 0x1A);
+
 /* Moves both X/Z positions of a retained slot in the pools selected by masks
  * 0x02 through 0x10. Applies the same offset to the short coordinates and
  * to their 16.16 counterparts. */
 void Pool_shift_dual_positions(u8 *slot, s16 *offset) {
-    *(u16 *)(slot + 0x14) += offset[0]; /* PS1-layout */
-    *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
-    *(s32 *)(slot + 0x1C) += (u32)(s32)offset[0] << 16; /* PS1-layout */
-    *(s32 *)(slot + 0x24) += (u32)(s32)offset[2] << 16; /* PS1-layout */
+    ((PoolShiftXZ *)slot)->x += offset[0];
+    ((PoolShiftXZ *)slot)->z += offset[2];
+    ((StgMove *)slot)->fix.x += (u32)(s32)offset[0] << 16;
+    ((StgMove *)slot)->fix.z += (u32)(s32)offset[2] << 16;
     *(u16 *)(slot + 0x2C) += offset[0]; /* PS1-layout */
     *(u16 *)(slot + 0x30) += offset[2]; /* PS1-layout */
-    *(s32 *)(slot + 0x34) += (u32)(s32)offset[0] << 16; /* PS1-layout */
-    *(s32 *)(slot + 0x3C) += (u32)(s32)offset[2] << 16; /* PS1-layout */
+    ((StgMove *)slot)->fix2.x += (u32)(s32)offset[0] << 16;
+    ((StgMove *)slot)->fix2.z += (u32)(s32)offset[2] << 16;
 }
 
 /* Moves a retained slot's selected short X/Z position. Flag mask 0x04 in
@@ -780,8 +790,8 @@ void Pool_shift_selected_position(u8 *slot, s16 *offset) {
 /* Moves the X/Z position at +0x14/+0x18 of a retained 0x24-byte slot
  * from the pool selected by mask 0x80. */
 void Pool_shift_short_position(u8 *slot, s16 *offset) {
-    *(u16 *)(slot + 0x14) += offset[0]; /* PS1-layout */
-    *(u16 *)(slot + 0x18) += offset[2]; /* PS1-layout */
+    ((PoolShiftXZ *)slot)->x += offset[0];
+    ((PoolShiftXZ *)slot)->z += offset[2];
 }
 
 s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key);
@@ -955,11 +965,10 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
 void func_8002FEA4(u8 *actor, s32 forward, s32 up, s32 side) {
     s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    Offset_rotate_y(offset, *(s16 *)(actor + 0x56),  forward,  up,  side); /* PS1-layout */
-    /* PS1-layout: fixed-point position words at +0x1C, +0x20 and +0x24. */
-    *(s32 *)(actor + 0x1C) += offset[0];
-    *(s32 *)(actor + 0x20) += offset[1];
-    *(s32 *)(actor + 0x24) += offset[2];
+    Offset_rotate_y(offset, ((StgMove *)actor)->rot.y, forward, up, side);
+    ((StgMotionArr *)actor)->fix.values[0] += offset[0];
+    ((StgMotionArr *)actor)->fix.values[1] += offset[1];
+    ((StgMotionArr *)actor)->fix.values[2] += offset[2];
     func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
 
@@ -1123,7 +1132,7 @@ s32 Actor_probe_target_direction(u8 *object, u8 *target, s16 *scales, s32 *offse
     delta.vy = dy;
     delta.vz = *(u16 *)(target + 0xC8) - *(u16 *)(object + 0xC8); /* PS1-layout */
     ((s32 *)&rotation)[0] = 0x1000;
-    RotMatrixY(0x800 - *(s16 *)(object + 0x56), &rotation); /* PS1-layout */
+    RotMatrixY(0x800 - ((StgMove *)object)->rot.y, &rotation);
     SetRotMatrix(&rotation);
     SetTransMatrix(&rotation);
     RotTrans(&delta, (VECTOR *)offset, &flag);
@@ -1172,7 +1181,7 @@ s32 Actor_probe_target_direction(u8 *object, u8 *target, s16 *scales, s32 *offse
  * halfword at +0x56. The caller supplies the axis scales and receives
  * the rotated offset and the probe flags from Actor_probe_player_direction. */
 s32 Actor_probe_player_from_heading(u8 *actor, u8 *player, SVECTOR *scales, VECTOR *offset) {
-    return Actor_probe_player_direction(actor, player, scales, offset, *(s16 *)(actor + 0x56)); /* PS1-layout */
+    return Actor_probe_player_direction(actor, player, scales, offset, ((StgMove *)actor)->rot.y);
 }
 
 /* Writes the player offset in the actor's view at 0x800 - yaw.
@@ -1311,15 +1320,16 @@ void Math_compute_launch_velocity(s16 *origin, s16 *target_pos, s16 *velocity_ou
  * Store velocity at record +0x44 and step count at target +0xCA. Clear the
  * record's +0x4C and +0x50 halfwords and copy lead to +0x4E. */
 void Math_aim_at_target_with_lead(u8 *obj, PL_WORK *tgt, s32 speed_, s32 cap_, s32 lead_) {
+    StgEffectMotionRec *motion = (StgEffectMotionRec *)obj;
     s16 speed = speed_;
     /* Keep the halfword copies of the word arguments. Widening speed, cap
      * or lead alone changes 5, 3 or 7 linked lines and 120 B to 112 B each. */
     s16 cap = cap_;
     s16 lead = lead_;
     Math_compute_launch_velocity((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xC4) /* PS1-layout */, (s16 *)(obj + 0x44) /* PS1-layout */, (s16 *)((u8 *)tgt + 0xCA) /* PS1-layout */, speed, cap, lead);
-    *(s16 *)(obj + 0x50) = 0; /* PS1-layout */
-    *(s16 *)(obj + 0x4C) = 0; /* PS1-layout */
-    *(s16 *)(obj + 0x4E) = lead; /* PS1-layout */
+    motion->f50 = 0;
+    motion->f4C = 0;
+    motion->accel_y = lead;
 }
 
 /* Computes 8.8 launch velocity and a step count between two halfword positions for Math_aim_at_target_with_lead.
@@ -1414,31 +1424,32 @@ s16 Math_compute_launch_pitch(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravit
  * A zero distance clears both outputs. A nonzero distance requires a nonzero speed.
  * The three other movement halfwords are cleared in either case. */
 void Effect_set_velocity_toward_point(u8 *effect, StgPos *target, s32 speed) {
+    StgEffectMotionRec *motion = (StgEffectMotionRec *)effect;
     VECTOR delta;
     VECTOR velocity;
     s32 distance;
 
-    delta.vx = target->x - *(s16 *)(effect + 0x14); /* PS1-layout */
-    delta.vy = target->y - *(s16 *)(effect + 0x16); /* PS1-layout */
-    delta.vz = target->z - *(s16 *)(effect + 0x18); /* PS1-layout */
+    delta.vx = target->x - motion->pos.x;
+    delta.vy = target->y - motion->pos.y;
+    delta.vz = target->z - motion->pos.z;
     distance = SquareRoot0(delta.vx * delta.vx + delta.vy * delta.vy + delta.vz * delta.vz); /* Caching x/y/z alone changes 14/17/15 lines, 484 B to 488/492/492 B. */
     if (distance != 0) {
         velocity.vx = (s32)((u32)((s16)speed * delta.vx) << 8) / distance;
         velocity.vy = (s32)((u32)((s16)speed * delta.vy) << 8) / distance;
         velocity.vz = (s32)((u32)((s16)speed * delta.vz) << 8) / distance;
-        *(s16 *)(effect + 0x44) = velocity.vx; /* PS1-layout */
-        *(s16 *)(effect + 0x46) = velocity.vy; /* PS1-layout */
-        *(s16 *)(effect + 0x48) = velocity.vz; /* PS1-layout */
-        *(s16 *)(effect + 0x4A) = distance / (s16)speed; /* PS1-layout */
+        motion->vel_x = velocity.vx;
+        motion->vel_y = velocity.vy;
+        motion->vel_z = velocity.vz;
+        motion->f4A = distance / (s16)speed;
     } else {
-        *(s16 *)(effect + 0x44) = 0; /* PS1-layout */
-        *(s16 *)(effect + 0x46) = 0; /* PS1-layout */
-        *(s16 *)(effect + 0x48) = 0; /* PS1-layout */
-        *(s16 *)(effect + 0x4A) = 0; /* PS1-layout */
+        motion->vel_x = 0;
+        motion->vel_y = 0;
+        motion->vel_z = 0;
+        motion->f4A = 0;
     }
-    *(s16 *)(effect + 0x4C) = 0; /* PS1-layout */
-    *(s16 *)(effect + 0x4E) = 0; /* PS1-layout */
-    *(s16 *)(effect + 0x50) = 0; /* PS1-layout */
+    motion->f4C = 0;
+    motion->accel_y = 0;
+    motion->f50 = 0;
 }
 
 /* The bearing from the position `a` to `b`, each a VECTOR of 16.16 words (x +0, z +8), 0..0xFFF: Bearing_between_svec's twin on words (catan of dx / (dz >> 12), +0x800; the dz == 0 case
