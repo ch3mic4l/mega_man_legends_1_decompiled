@@ -539,6 +539,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec209fix1 r1: src/main/game_80063BA8.c (Screen_fx_stop local name restore); docs/naming/main-80040000.md (m7-subrec209 section note) | released |
 | lane4 | m7-subrec233fix1 r1 (mml-m7-subrec233fix1-r1, 2026-12-13, BASE `6b7ee5968a`): `docs/claims.md` (own row), `src/ovl/shl_09/text.c` (MATCHING bodies only: `Shl09_register_forward_span` and `Shl09_register_flying_collision`), `docs/naming/shl_09.md` (`m7-subrec233 r1` section); local test: lane tip (orchestrator) | released |
 | lane8 | m7-farmgamedata1land2 r1: tools/pc/functest_mjs.py, tests/test_functest_portable.py, tools/mjs/game/entry.sh (private output transfer), docs/mjs.md, docs/commands/mjs.md (route docs); local test: lane tip (orchestrator) | released |
+| lane4 | m7-farmgamedata1fix2 r1: tools/pc/functest_mjs.py, tools/mjs/game/entry.sh, tests/test_functest_portable.py, tests/test_game_data.py, docs/mjs.md, docs/commands/mjs.md | live |
 
 ## Coordination point: `game_80037534.c`
 
