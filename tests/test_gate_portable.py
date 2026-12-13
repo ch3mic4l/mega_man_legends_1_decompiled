@@ -166,6 +166,77 @@ def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
         lint_accepted.published_verdict(str(review), "list", "one")
 
 
+# --- m7-scratchwork1fix1: the verdict manifest an input in the job folder, the checkout in $MJS_SCRATCH ---------------------------
+REAL_RUN = subprocess.run
+ENTRY_ENV = ("PATH", "HOME", "TMPDIR", "MML_TMPDIR", "XDG_CACHE_HOME", "GIT_EXEC_PATH", "GIT_CONFIG_NOSYSTEM", "GIT_TEMPLATE_DIR",
+             "MAKEFLAGS", "OMP_NUM_THREADS", "PYTHON_CPU_COUNT", "MML_SPLAT_JOBS", "MML_ARC_JOBS", "MML_CODE_ONLY",
+             "MML_PORTABLE_CODE", "MML_VERDICTS")
+
+
+@pytest.mark.parametrize("scratch", [True, False])
+def test_submitted_verdict_manifest_reaches_the_command_with_the_checkout_in_scratch(tmp_path, monkeypatch, scratch):
+    """run.py's MML_VERDICTS (relative to the job folder's code-work/repo) reaches the command that entry.py starts from its
+    checkout: in $MJS_SCRATCH (outside the job folder; before the fix it resolved to SCRATCH/verdicts-..., absent) and in the
+    job folder's code-work (no usable scratch: the fallback). The command loads the accepted verdict, hash-checked."""
+    repo = tmp_path / "source"
+    review = tmp_path / "team" / "one-review.md"
+    review.parent.mkdir()
+    review.write_bytes(b"APPROVE")
+    config = repo / "config/lint_accepted.yaml"
+    config.parent.mkdir(parents=True)
+    config.write_text(f'- id: "one"\n  review: "{review}"\n')
+    sha = tiny_repo(repo)
+    calls, snap = fake_host(tmp_path, monkeypatch)
+    monkeypatch.setattr(runner.verdicts, "REVIEW_DIR", review.parent, raising=False)
+    key, _, _, _ = prepared(tmp_path / "prep-base", sha)
+    monkeypatch.setattr(runner, "ROOT", repo)
+    pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap),
+                   kind="split", key=key, job="prep")
+    assert runner.code_portable_finish(pending) == 0
+    args = calls[-1]
+    sep = args.index("--")
+    value = [a.split("=", 1)[1] for a in args[:sep] if a.startswith("MML_VERDICTS=")]
+    assert len(value) == 1 and not os.path.isabs(value[0])
+    monkeypatch.setattr(subprocess, "run", REAL_RUN)             # the job side runs for real from here
+    # the job folder as MJS lays it out: each --input copied in by base name; the staged folder only needs the manifest here
+    job = tmp_path / "job"
+    job.mkdir()
+    for i, arg in enumerate(args[:sep]):
+        if arg == "--input" and Path(args[i + 1]).name.startswith("verdicts-"):
+            shutil.copytree(args[i + 1], job / Path(args[i + 1]).name)
+    staged = job / ("code-" + "e" * 64)
+    staged.mkdir()
+    (job / SPLIT).mkdir()
+    probe = (".venv/bin/python -c 'import os,sys; sys.path.insert(0, %r); import lint_accepted; "
+             "sys.exit(0 if lint_accepted.published_verdict(%r, \"list\", \"one\") else 3)'"
+             % (str(ROOT / "tools"), str(review)))
+    command = ["sh", "-c", 'test -f "$MML_VERDICTS" || exit 4; ' + probe]
+    (staged / "manifest.json").write_text(json.dumps({
+        "rev": sha, "command": command, "snapshot": {"folder": SPLIT, "kind": "split", "digest": "d" * 64},
+        "tools": {"glibc": [2, 0]}, "refs": []}))
+    work = (tmp_path / "scratch" / "code-work") if scratch else (job / "code-work")
+    (work / "tools" / "py" / "bin").mkdir(parents=True)
+    (work / "tools" / "py" / "bin" / "python3").symlink_to(sys.executable)
+    review.unlink()                                              # the job has only the published copy
+    for name in ENTRY_ENV:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    monkeypatch.setenv("MML_VERDICTS", value[0])
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setitem(sys.modules, "codesnap", type(sys)("codesnap"))
+    sys.modules["codesnap"].install = lambda *a, **k: None
+    ran = []
+    monkeypatch.setattr(portable_code_entry, "run", lambda a, cwd=None, **kw: ran.append(a))
+    monkeypatch.setattr(portable_code_entry, "base_bundle", lambda *a: None)
+    monkeypatch.setattr(portable_code_entry, "subs_dir", lambda staged, manifest: staged)
+    monkeypatch.setattr(portable_code_entry, "submodules", lambda *a: None)
+    monkeypatch.setattr(portable_code_entry, "clone", lambda root, *a: (root / ".git").mkdir(parents=True))
+    monkeypatch.chdir(job)                                       # entry.sh never leaves the job folder
+    rc = portable_code_entry.main([staged.name, SPLIT, str(work), *command])
+    assert rc == 0, f"the command did not find the staged verdict manifest (rc {rc})"
+    assert os.environ["MML_VERDICTS"] == str(job / Path(value[0]).relative_to("../.."))
+
+
 def test_portable_layout_ancestor(tmp_path):
     old = tmp_path / "docs/hard-m7-old.md"
     old.parent.mkdir()

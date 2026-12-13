@@ -31,10 +31,18 @@ def gap(what):
     return 2
 
 
+def job_checkout(staged):
+    """The folder run.py names a code-portable job's relative inputs against: the job folder's `code-work/repo` (STAGED's parent
+    is the job folder). It stays the anchor when the checkout itself is in $MJS_SCRATCH (m7-scratchwork1): run.py cannot know
+    where the job runs, and older REVs' entries always ran there (m7-scratchwork1fix1)."""
+    return staged.parent / "code-work" / "repo"
+
+
 def absolute_verdicts(cwd):
-    """run.py names the code-portable job's `MML_VERDICTS` relative to the command's working folder CWD
-    (`../../verdicts-<hash>/...`); make it absolute against CWD before the command starts, so a tool that loads lint_accepted in
-    a subprocess with another cwd still finds the manifest (m7-lintverdict1; tools/mjs/verdicts.py absolute_env does the same)."""
+    """run.py names the code-portable job's `MML_VERDICTS` relative to the job folder's checkout CWD (job_checkout():
+    `../../verdicts-<hash>/...`, an input MJS copied into the job folder); make it absolute against CWD before the command starts,
+    so the command (its checkout possibly in $MJS_SCRATCH, m7-scratchwork1fix1) and a tool that loads lint_accepted in a
+    subprocess with another cwd still find the manifest (m7-lintverdict1; tools/mjs/verdicts.py absolute_env does the same)."""
     value = os.environ.get("MML_VERDICTS")
     if value and not os.path.isabs(value):
         os.environ["MML_VERDICTS"] = os.path.normpath(os.path.join(str(cwd), value))
@@ -218,7 +226,8 @@ def main(argv):
     print(f"code-entry: rev={rev} snapshot={'split' if split else 'revision'} route=portable cpus={cpus} "
           f"node={os.environ.get('MJS_NODE')} glibc={have[0]}.{have[1]} disks={(root / 'disks').exists()} "
           f"extract={(root / 'extract').exists()} bootstrap={time.monotonic() - start:.1f}s", flush=True)
-    absolute_verdicts(root)
+    # against the job folder's checkout, never ROOT: ROOT is in $MJS_SCRATCH when MJS gives one (m7-scratchwork1fix1)
+    absolute_verdicts(job_checkout(staged))
     start = time.monotonic()
     result = subprocess.run(["nice", "-n", "19", *command], cwd=root)
     print(f"code-entry: exit={result.returncode} wall={time.monotonic() - start:.1f}s rev={rev}", flush=True)
