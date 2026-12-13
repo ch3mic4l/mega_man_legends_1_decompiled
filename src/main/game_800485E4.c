@@ -75,7 +75,7 @@ void Scene_door_phase0(u8 *scene) {
     case 1:
         if (func_80042238(D_800B51B0) != 0) {
             *(u32 *)(D_800BC730 + 0xC0) = Scene_door_start_camera_scripts[(s16)request->h10 >> 10]; /* PS1-layout: D_800BC7F0 */
-            *(u32 *)(scene + 0xA4) = PS1_A(Scene_door_handler_rows); /* PS1-layout */
+            ((SceneRec *)scene)->fA4 = PS1_A(Scene_door_handler_rows);
             *(u32 *)(scene + 0xC) = 0; /* PS1-layout */
             scene[5] = 0;  /* PS1-layout */
             scene[4] = scene[4] + 1;  /* PS1-layout */
@@ -122,7 +122,7 @@ void Scene_door_phase1(u8 *rec) {
     case 2:
         if (Sce_flag_test(0x7B2) == 0) {
             pl->f09 = pl->f09 + 1;
-            rec[0xA] = 0;  /* PS1-layout */
+            ((SceneRec *)rec)->f0A = 0;
             rec[5] = rec[5] + 1;  /* PS1-layout */
         }
         break;
@@ -231,28 +231,28 @@ void Scene_door_wait_fade(u8 *rec) {
     u32 t;
 
     D_800C0F96[0] = 0;
-    switch (rec[0xA]) {  /* PS1-layout: the record's step +0xA */
+    switch (((SceneRec *)rec)->f0A) {
     case 0:
-        rec[0xB] = Scene_door_fade_wait_frames[Game_stage[0]];  /* PS1-layout */
+        ((SceneRec *)rec)->f0B = Scene_door_fade_wait_frames[Game_stage[0]];
         ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
-        rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
+        ((SceneRec *)rec)->f0A = ((SceneRec *)rec)->f0A + 1;
         /* fallthrough */
     case 1:
         p = D_800C0F96;
         /* Caching pl->f124 across the switch cases changes 13 linked lines (328 -> 324 B). */
         *p = pl->f124;
-        if (*(s32 *)(rec + 0x10) < 0x25) {  /* PS1-layout: the frame counter */
+        if (((SceneRec *)rec)->f10 < 0x25) {
             return;
         }
         goto done;
     case 2:
         ((PL_WORK *)D_800B51B0)->fBD |= 0x20;
-        rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
+        ((SceneRec *)rec)->f0A = ((SceneRec *)rec)->f0A + 1;
         /* fallthrough */
     case 3:
         p = D_800C0F96;
         *p = pl->f124;
-        if (rec[0xB] < *(s32 *)(rec + 0x10)) {  /* PS1-layout */
+        if (((SceneRec *)rec)->f0B < ((SceneRec *)rec)->f10) {
             goto done;
         }
         break;
@@ -260,7 +260,7 @@ void Scene_door_wait_fade(u8 *rec) {
     return;
 done:
     rec[5] = rec[5] + 1;  /* PS1-layout */
-    rec[0xA] = rec[0xA] + 1;  /* PS1-layout */
+    ((SceneRec *)rec)->f0A = ((SceneRec *)rec)->f0A + 1;
     t = pl->fBD;
     *p = 0;
     pl->fBD = (t & 0xDF) | 0x40;
@@ -354,7 +354,7 @@ s32 Map_cell_tile_attr(s16 *point) {
     s32 tile = Map_cell_tile(point);
 
     if (tile > 0) {
-        return *(u16 *)(PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC + 6) & 0xFFF; /* PS1-layout: the record's halfword at +6 */
+        return PS1_P(MapCell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)))[tile].flags & 0xFFF;
     } else {
         return 0;
     }
