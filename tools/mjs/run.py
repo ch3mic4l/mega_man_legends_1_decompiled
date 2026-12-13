@@ -416,8 +416,8 @@ def main(argv):
         print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
     code, output, _ = timed_submit(args, is_detached, cwd=submit_dir)
     print(output, end='', flush=True)
-    if code == 0 and is_detached and output.strip():
-        record_submission(output.strip().splitlines()[-1], sha, entry)
+    if code == 0 and is_detached:
+        record_submission(output.strip(), sha, entry)
     return code
 
 
