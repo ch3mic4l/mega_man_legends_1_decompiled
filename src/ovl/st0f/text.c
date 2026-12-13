@@ -569,7 +569,7 @@ s32 Stg_step_city_hall_entry_transition(s32 *h) {
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x214) == 0) {
             flags = &((PL_WORK *)D_800B51B0)->fBD;
             *flags |= 0x40;
-            obj[3] = 2; /* PS1-layout */
+            ((StgRec *)obj)->f03 = 2;
             return 1;
         } else if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0 && Sce_flag_test(0x545) != 0) {
             Scene_spawn_preserving_slot(St0f_entry_transition_extra_spawn_record);
@@ -893,9 +893,9 @@ void Stg_near_mode1_walk(StgRec *r) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode1_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: keep the raw countdown at +0x350; its load is lhu. */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -1184,9 +1184,9 @@ void Stg_turn_step(StgRec *obj) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode2_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: keep the raw countdown at +0x350; its load is lhu. */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -1405,9 +1405,9 @@ void Stg_wander_walk(StgRec *r) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_wander_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: keep the raw countdown at +0x350; its load is lhu. */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 

@@ -10,6 +10,8 @@ import os
 import subprocess
 import sys
 
+# Merge, gate and tip tests unblock integration. Priority is outside MJS key identity.
+PRIORITY = '50'
 DEFAULT_TIMEOUT = 1200
 TIMEOUT_ENV = 'MML_MJS_SUBMIT_TIMEOUT'
 

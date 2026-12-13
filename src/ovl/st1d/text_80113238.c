@@ -234,8 +234,8 @@ void Stg_interactive_object_countdown(StgRec *rec) {
     case 0:
         rec->f09 = step + 1;
     case 1:
-        left = *((u8 *)rec + 0xA) - 1; /* PS1-layout: the countdown byte past f09 */
-        *((u8 *)rec + 0xA) = left; /* PS1-layout */
+        left = rec->state - 1;
+        rec->state = left;
         if (left == 0) {
             rec->f08 = 3;
             rec->f09 = 0;
@@ -327,7 +327,7 @@ s32 Stg_interactive_object_facing_test(StgRec *rec) {
     s32 result_words[4];
     s16 test_params[3];
 
-    *(StgPos *)((u8 *)rec + 0xC4) = *(StgPos *)((u8 *)rec + 0x180); /* PS1-layout */
+    ((StgProbeRec *)rec)->probe = rec->f180[0];
     ((PL_WORK *)D_800B51B0)->fC4 = ((PL_WORK *)D_800B51B0)->pos;
     test_params[0] = 2;
     test_params[1] = 9;

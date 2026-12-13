@@ -337,11 +337,12 @@ void Stg_talk_npc_step(StgRec *obj) {
 void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
     s32 direction_flags;
     s32 signed_velocity;
-    u16 velocity;
-    u8 *sub_bytes;
+    u32 velocity;
+    StgSubTail *sub_bytes;
 
+    /* NEEDED (formlint 261211-022608-69efaa): removing (u16) changes 1 line. */
     velocity = (u16)obj->f362;
-    sub_bytes = (u8 *)obj + 0x348; /* PS1-layout */
+    sub_bytes = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     if (hit_flags == 0) {
         velocity = (((rand() * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2))) & 0xF) - 8) * 4;
     } else {
@@ -357,9 +358,9 @@ void Stg_npc_set_turn_rate(StgRec *obj, s32 hit_flags) {
             velocity = -signed_velocity;
         }
     }
-    *(s16 *)(sub_bytes + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(sub_bytes + 0x1A) = velocity; /* PS1-layout */
-    *(s16 *)(sub_bytes + 0x1C) = 0; /* PS1-layout */
+    sub_bytes->f18 = 0;
+    sub_bytes->f1A = velocity;
+    *(s16 *)((u8 *)sub_bytes + 0x1C) = 0; /* PS1-layout: StgSubTail padding, no signed field */
 }
 
 /* dist = Actor_position_distance(Player_work, obj). Below 0x190: f08 = 4. 0x190 up to 0x258: when f08 is not 3: f08 = 3, func_800322A8(obj, 2, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1). 0x258 and above: when f08 is not 1 or 2: f08 = 1, func_800322A8(obj, 1, 0), Stg_set_slot01_flags(obj, 0), Stg_set_slot2_flag(obj, 1).
@@ -390,23 +391,21 @@ void Stg_npc_pick_mode_by_distance(StgRec *obj) {
 
 /* The byte at 0x107 = 0 when enabled is non-zero, otherwise -1. */
 void Stg_set_slot2_flag(u8 *obj_bytes, u8 enabled) {
-    /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (enabled) {
-        *(s8 *)(obj_bytes + 0x107) = 0; /* PS1-layout: fields of the enclosing record */
+        ((StgRec *)obj_bytes)->f107 = 0;
     } else {
-        *(s8 *)(obj_bytes + 0x107) = -1; /* PS1-layout: fields of the enclosing record */
+        ((StgRec *)obj_bytes)->f107 = -1;
     }
 }
 
 /* The bytes at 0xFF and 0x103 = 0 when enabled is non-zero, otherwise -1. */
 void Stg_set_slot01_flags(u8 *obj_bytes, u8 enabled) {
-    /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (enabled) {
-        *(s8 *)(obj_bytes + 0xFF) = 0; /* PS1-layout: fields of the enclosing record */
-        *(s8 *)(obj_bytes + 0x103) = 0; /* PS1-layout: fields of the enclosing record */
+        ((StgRec *)obj_bytes)->fFF = 0;
+        ((StgRec *)obj_bytes)->f103 = 0;
     } else {
-        *(s8 *)(obj_bytes + 0xFF) = -1; /* PS1-layout: fields of the enclosing record */
-        *(s8 *)(obj_bytes + 0x103) = -1; /* PS1-layout: fields of the enclosing record */
+        ((StgRec *)obj_bytes)->fFF = -1;
+        ((StgRec *)obj_bytes)->f103 = -1;
     }
 }
 

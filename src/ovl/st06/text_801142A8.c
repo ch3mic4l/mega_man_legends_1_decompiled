@@ -149,9 +149,9 @@ void St06_step_timed_animation_row(StgRec *r) {
         r->f0C = row[2];
         r->f09 = r->f09 + 1;
     } else {
-        *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-        *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)&r->f1C; /* PS1-layout */
-        *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
+        ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+        ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
         if (r->f08 == 2 && r->fA4 == 0x17) {
             r->f10C = 0xC;
         }
@@ -181,9 +181,9 @@ void St06_play_scene_actor_last_anim(StgRec *r) {
         func_800322A8((u8 *)r, row[0], row[1]);
         r->f09 = r->f09 + 1;
     } else {
-        *(Bytes8 *)((u8 *)r + 0x2C) = *(Bytes8 *)((u8 *)r + 0x14); /* PS1-layout */
-        *(Quad4 *)((u8 *)r + 0x34) = *(Quad4 *)((u8 *)r + 0x1C); /* PS1-layout */
-        *(Bytes8 *)((u8 *)r + 0x5C) = *(Bytes8 *)((u8 *)r + 0x54); /* PS1-layout */
+        ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+        ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
         func_80032488((u8 *)r);
     }
     func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
@@ -338,7 +338,7 @@ void St06_wait_anim_then_start_path_return(StgRec *r) {
         r->state = r->state - 1; /* r->state read again below: a local changes 7 lines, 200 -> 196 B (formlint) */
         if (r->state == 0) {
             func_8001A050(0x140, &r->pos);
-            *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos; /* PS1-layout */
+            m->pos2 = m->pos;
             r->f08 = r->f08 + 1;
             Actor_anim_select_no_yaw_pose((u8 *)r, 2, 0);
             Actor_pose_build_yxz((u8 *)r);
@@ -359,7 +359,7 @@ void Stg_step_saved_path_return(StgRec *rec) {
     u8 frames_left; /* NEEDED: u32/s32 gives 7 lines off, 280 vs 288 B. */
 
     if (rec->fA7 < 0) {
-        *(Bytes8 *)&((StgMove *)rec)->pos2 = *(Bytes8 *)&((StgMove *)rec)->pos; /* PS1-layout */
+        ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
         St06_clear_approach_marker_bit(rec, rec->f0B >> 1);
         frames_left = rec->f0B - 1;
         distance = frames_left * 0x32;
@@ -420,7 +420,7 @@ void St06_spawn_approach_marker(StgRec *r, s32 slot) {
         c->f03 = slot;
         c->fB8 = PS1_A(r);
         *(Bytes8 *)((u8 *)c + 0xAC) = *(Bytes8 *)&r->pos; /* PS1-layout */
-        *(Bytes8 *)&((StgMove *)c)->rot = *(Bytes8 *)&((StgMove *)r)->rot; /* PS1-layout */
+        ((StgMove *)c)->rot = ((StgMove *)r)->rot;
         c->fB4 = 0x808080;
         r->f2C8.f10 |= 1 << slot;
     }
@@ -774,9 +774,9 @@ void Stg_move_forward_and_animate_e(StgRec *r) {
 void Stg_leash_obj_run(ObjHdr *obj) {
     s32 fx, fy, fz;
     s32 fw;
-    u8 started;
+    u8 started; /* NEEDED: u32/s32 each changes 1 line (formlint, subrec152). */
 
-    *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->pos; /* PS1-layout */
+    ((StgMove *)((StgRec *)obj))->pos2 = ((StgMove *)((StgRec *)obj))->pos;
     fx = ((StgMove *)((StgRec *)obj))->fix.x;
     fy = ((StgMove *)((StgRec *)obj))->fix.y;
     fz = ((StgMove *)((StgRec *)obj))->fix.z;
@@ -785,7 +785,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
     ((StgMove *)((StgRec *)obj))->fix2.y = fy;
     ((StgMove *)((StgRec *)obj))->fix2.z = fz;
     ((StgMove *)((StgRec *)obj))->fix2.w = fw;
-    *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot2 = *(Bytes8 *)&((StgMove *)((StgRec *)obj))->rot; /* PS1-layout */
+    ((StgMove *)((StgRec *)obj))->rot2 = ((StgMove *)((StgRec *)obj))->rot;
     PS1_FN(StgFn3, St06_leash_obj_handlers[((StgRec *)obj)->f08])(((StgRec *)obj), fw);
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)((StgRec *)obj), 0xC, 0x200, 0);
@@ -795,7 +795,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
         func_80032488((u8 *)((StgRec *)obj));
         return;
     }
-    ((StgRec *)obj)->f0B = (u8)(started + 1);
+    ((StgRec *)obj)->f0B = started + 1;
 }
 
 /* Starts the leash object at its ground-relative height and saves that position as home. */
