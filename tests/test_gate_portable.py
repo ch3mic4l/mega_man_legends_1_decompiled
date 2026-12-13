@@ -384,7 +384,8 @@ def test_bootstrap_puts_the_work_tree_in_mjs_scratch(tmp_path):
                        env={"HOME": str(tmp_path), "MJS_SCRATCH": str(scratch)})
     assert (r.returncode, r.stderr) == (0, "")
     assert r.stdout.endswith(f"handover {staged}/entry.py {staged} {SPLIT} {scratch.resolve()}/code-work make pc-check\n")
-    assert (scratch / "code-work/tools/py/bin/python3").is_file()
+    # the work tree was in the scratch (the handover names it) and is deleted on exit (the exit trap, mml1-1.0 a88ad92608)
+    assert not (scratch / "code-work").exists()
     # before the fix: job/code-work held the closure (and in a real job the checkout and build: ~14k files copied back)
     assert not (job / "code-work").exists()
     assert sorted(p.name for p in job.iterdir()) == [n for n in before if n != "code-work"]
@@ -407,7 +408,7 @@ def test_bootstrap_falls_back_on_an_unusable_scratch(tmp_path, where):
     r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path), "MJS_SCRATCH": value})
     assert (r.returncode, r.stderr) == (0, BAD_SCRATCH)
     assert r.stdout.endswith(f"{job.resolve()}/code-work make pc-check\n")
-    assert (job / "code-work/tools/py/bin/python3").is_file()
+    assert not (job / "code-work").exists()         # the job-folder work tree, deleted on exit (the exit trap)
 
 
 @pytest.mark.parametrize("missing", ["cut", "rm", "mkdir", "sha256sum", "tar", "realpath"])

@@ -7,6 +7,7 @@ audited portable kinds and the --code-portable route (its preparation job and it
 value or twice; gate.py --rerun-failed adds it to every half's submission without changing a key, and the plan file follows the
 id the submission prints. No MJS job, no publication: the scheduler is faked (one record list per key)."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -318,6 +319,8 @@ def test_tip_main_forwards_the_flag_to_launch_and_leaves_it_off_by_default(monke
     monkeypatch.setattr(tip, "launch", lambda *a, **k: seen.append((a, k)) or 0)
     assert tip.main(["launch", R, "--steps", "check,pc-check"]) == 0
     assert tip.main(["launch", R, "--steps", "check,pc-check", "--rerun-failed"]) == 0
+    # mml1-1.0 (m7-tipprio1) also passes the queue-wait cap to launch: compared apart
+    assert [k.pop("cap") for _a, k in seen] == [tip.tip_policy.queue_cap(os.getenv("MML_MJS_QUEUE_WAIT_CAP", "28800"))] * 2
     assert seen == [((R, TIP_STEPS, 15000, 0), {}), ((R, TIP_STEPS, 15000, 0), {"rerun": True})]
 
 
@@ -395,4 +398,5 @@ def test_functest_build_submit_forwards_it_to_run_py(fm, monkeypatch):
     monkeypatch.setattr(fm, "build_binary", lambda *a, **k: seen.append(k) or "bin")
     fm.ensure_binary(fm.RUNS / "pc_functest", R, san=False, timeout=30, rerun_failed=True)
     fm.ensure_binary(fm.RUNS / "pc_functest", R, san=False, timeout=30)
-    assert seen == [dict(san=False, timeout=30, rerun_failed=True), dict(san=False, timeout=30)]
+    # mml1-1.0 (m7-tipprio1) passes the priority on too (None: the caller set none)
+    assert seen == [dict(san=False, timeout=30, rerun_failed=True, priority=None), dict(san=False, timeout=30, priority=None)]
