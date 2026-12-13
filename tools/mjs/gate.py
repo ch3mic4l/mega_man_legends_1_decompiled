@@ -682,10 +682,11 @@ def build_plan(task, kind, sha, halves, why, priority=None, refs=()):
     return rec, out
 
 
-def verdict(path, fetch=None, tree=".", record=True):
+def verdict(path, fetch=None, tree=None, record=True):
     """`--verdict PLAN`: the combined verdict over exactly the plan's halves (gateplan.evaluate); exit 0 PASS, 1 FAIL, 2 none.
     RECORD (m7-gaterecords1, retro 2026-12-13 #2): then retain each finished half's sections as the task's checksummary
-    records in TREE (record_sections), so a report's PASS claims meet the job's own per-section result."""
+    records in TREE (record_sections), so a report's PASS claims meet the job's own per-section result; only with a TREE
+    (main() passes ROOT), so a caller that only wants the verdict writes nothing."""
     import gateplan
     try:
         rec = gateplan.load(path)
@@ -699,7 +700,7 @@ def verdict(path, fetch=None, tree=".", record=True):
         return seen[job]
     rc, lines = gateplan.evaluate(rec, cached)
     print("\n".join(lines))
-    if record:
+    if record and tree is not None:
         record_sections(rec, cached, tree)
     return rc
 
@@ -839,7 +840,7 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="print the command and the job script; submit nothing")
     a = ap.parse_args(argv)
     if a.verdict:
-        return verdict(a.verdict, record=not a.no_record)
+        return verdict(a.verdict, tree=ROOT, record=not a.no_record)
     if a.finish:
         try:
             return submit_saved(a.finish)
