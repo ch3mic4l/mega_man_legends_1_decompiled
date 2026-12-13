@@ -684,16 +684,16 @@ void Projectile_step_homing(u8 *rec) {
             Projectile_spawn_homing_end_effect(rec, 1);
         }
         Pool_defer_child_effect_free(rec);
-        if (rec[3] >= 0x80) {
-            Nearobj_mask_clear(*(s8 *)(rec + 0xD));
+        if (((WeaponObj *)rec)->f03 >= 0x80) {
+            Nearobj_mask_clear(((WeaponObj *)rec)->f0D);
         }
         return;
     }
-    *(StgPos32 *)(rec + 0x34) = *(StgPos32 *)(rec + 0x1C);
-    *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
-    if (rec[0xB]++ < Weapon_get_slot_range(D_800B51B0, 1)) { /* PS1-layout: byte 0x0B, the shot's frame count */
-        if (rec[3] >= 0x80) {
-            if ((*(s32 *)(rec + 0xBC) | *(s32 *)(rec + 0xC0)) != 0) {
+    *(StgPos32 *)(rec + 0x34) = ((WeaponObj *)rec)->pos32; /* PS1-layout */
+    *(StgPos *)(rec + 0x2C) = ((WeaponObj *)rec)->pos; /* PS1-layout */
+    if (((WeaponObj *)rec)->f0B++ < Weapon_get_slot_range(D_800B51B0, 1)) { /* the shot's frame count */
+        if (((WeaponObj *)rec)->f03 >= 0x80) {
+            if ((((WeaponObj *)rec)->fBC | ((WeaponObj *)rec)->fC0) != 0) {
                 d.vx = *(s16 *)(rec + 0xBC) - *(s16 *)(rec + 0x14);
                 d.vy = *(s16 *)(rec + 0xBE) - *(s16 *)(rec + 0x16);
                 d.vz = *(s16 *)(rec + 0xC0) - *(s16 *)(rec + 0x18);
@@ -705,14 +705,14 @@ void Projectile_step_homing(u8 *rec) {
                     d.vz >>= 2;
                 }
                 VectorNormalS(&d, &b);
-                if (rec[0xB] < 4) {
+                if (((WeaponObj *)rec)->f0B < 4) {
                     Math_steer_direction(&a, &b, (SVECTOR *)(rec + 0xA4), 0x424, 0x0F746EA4); /* PS1-layout */
-                } else if (rec[0xB] < 9) {
+                } else if (((WeaponObj *)rec)->f0B < 9) {
                     Math_steer_direction(&a, &b, (SVECTOR *)(rec + 0xA4), 0x8F, 0x0FFD813C); /* PS1-layout */
                 } else {
                     Math_steer_direction(&a, &b, (SVECTOR *)(rec + 0xA4), 0x47, 0x0FFF604C); /* PS1-layout */
-                    Nearobj_mask_clear(*(s8 *)(rec + 0xD));
-                    rec[3] = 0;
+                    Nearobj_mask_clear(((WeaponObj *)rec)->f0D);
+                    ((WeaponObj *)rec)->f03 = 0;
                 }
                 /* PS1-layout: copy the full steering vector from Math_steer_direction to +0xA4.
                  * Its pad goes to +0xAA, which no steering, motion or collision consumer reads. */
@@ -722,23 +722,23 @@ void Projectile_step_homing(u8 *rec) {
                 *(s16 *)(rec + 0x46) = (a.vy * k) >> 4;
                 *(s16 *)(rec + 0x48) = (a.vz * k) >> 4;
             } else {
-                Nearobj_mask_clear(*(s8 *)(rec + 0xD));
-                rec[3] = 0;
+                Nearobj_mask_clear(((WeaponObj *)rec)->f0D);
+                ((WeaponObj *)rec)->f03 = 0;
             }
         }
-        /* PS1-layout: 32-bit position at +0x1C/+0x20/+0x24 wraps when adding the
+        /* PS1-layout: the 32-bit position wraps when adding the
          * scaled velocity halfwords from +0x44/+0x46/+0x48. */
-        *(s32 *)(rec + 0x1C) = (u32)*(s32 *)(rec + 0x1C) + 256 * (s32)*(s16 *)(rec + 0x44);
-        *(s32 *)(rec + 0x20) = (u32)*(s32 *)(rec + 0x20) + 256 * (s32)*(s16 *)(rec + 0x46);
-        *(s32 *)(rec + 0x24) = (u32)*(s32 *)(rec + 0x24) + 256 * (s32)*(s16 *)(rec + 0x48);
+        ((WeaponObj *)rec)->pos32.x = (u32)((WeaponObj *)rec)->pos32.x + 256 * (s32)*(s16 *)(rec + 0x44);
+        ((WeaponObj *)rec)->pos32.y = (u32)((WeaponObj *)rec)->pos32.y + 256 * (s32)*(s16 *)(rec + 0x46);
+        ((WeaponObj *)rec)->pos32.z = (u32)((WeaponObj *)rec)->pos32.z + 256 * (s32)*(s16 *)(rec + 0x48);
         *(u16 *)(rec + 0x90) = *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x1E);
         *(u16 *)(rec + 0x92) = *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x22);
         *(u16 *)(rec + 0x94) = *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x26);
         *(u16 *)(rec + 0x9A) += 5;
     } else {
         Pool_defer_child_effect_free(rec);
-        if (rec[3] >= 0x80) {
-            Nearobj_mask_clear(*(s8 *)(rec + 0xD));
+        if (((WeaponObj *)rec)->f03 >= 0x80) {
+            Nearobj_mask_clear(((WeaponObj *)rec)->f0D);
         }
         return;
     }
@@ -757,9 +757,9 @@ void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant) {
     u8 *effect = func_80031618();
 
     if (effect != 0) {
-        /* PS1-layout: effect kind/type/phase +0/+2/+3, variant +0xC and position +0x1C..+0x20 from projectile +0x14..+0x18. */
+        /* PS1-layout: effect flag/phase +0/+3, variant +0xC and position +0x1C..+0x20 from projectile +0x14..+0x18. */
         effect[0] = 9;
-        effect[2] = 0x82;
+        ((ObjHdr *)effect)->kind = 0x82;
         *(u16 *)(effect + 0x1C) = *(u16 *)(projectile + 0x14);
         *(u16 *)(effect + 0x1E) = *(u16 *)(projectile + 0x16);
         *(u16 *)(effect + 0x20) = *(u16 *)(projectile + 0x18);
@@ -777,10 +777,10 @@ void Projectile_queue_homing_contact(u8 *projectile) {
     s32 hit_value = Weapon_get_slot_hit_value(D_800B51B0, 1);
 
     if (*(s8 *)(projectile + 0xC) != 0) { /* PS1-layout: variant byte. */
-        /* PS1-layout: projectile kind +1, positions +0x14/+0x2C and hit result area +0xC4. */
-        Nearobj_append_pair(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x6000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
+        /* PS1-layout: positions +0x14/+0x2C and hit result area +0xC4. */
+        Nearobj_append_pair(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x6000, ((ObjHdr *)projectile)->pool_id, projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
     } else {
-        /* PS1-layout: projectile kind +1, positions +0x14/+0x2C and hit result area +0xC4. */
-        Nearobj_append_pair(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x4000, projectile[1], projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
+        /* PS1-layout: positions +0x14/+0x2C and hit result area +0xC4. */
+        Nearobj_append_pair(projectile + 0x14, radius, projectile + 0x2C, radius, 0x200, 0x4000, ((ObjHdr *)projectile)->pool_id, projectile + 0xC4, hit_value | 0x08000000, 0, 0x80);
     }
 }
