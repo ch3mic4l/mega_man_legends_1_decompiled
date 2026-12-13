@@ -183,7 +183,7 @@ nonportable `/opt/mml/entry.sh` route; not `--map`, not a portable `--kind`) aga
 | codesnap produce | `tools/mjs/codesnap.py produce...` | a snapshot is made from a full home build |
 | integration checks | `tools/orch/mjs_checks.sh`, `tools/orch/mergetests.py` | merge/gate checks (`make check`, mergetests) |
 | disc scripts | `tools/disc/`, `extract_ovl.py`, `smoke.py`, `ci_local.sh`, `tools/mjs/sanparts.py disc`, `tools/pc/{san_test,game_run,ramhash_run,frame_run,release_check,cd_check,xa_check,data_check,untested_functional}.py` | read the image, `extract/` or LOGO link metadata |
-| caller-routed worker (gap) | `permute_farm.py --mjs-worker`, `functest_mjs.py --build`, `pc_farm_build.py --mjs-worker` | the helper chose home itself (LOGO unit, sanitizer build, no snapshot); `pc_farm_build.py` always home: follow-up |
+| caller-routed worker (gap) | `permute_farm.py --mjs-worker`, `functest_mjs.py --build`, `pc_farm_build.py --mjs-worker` | the helper chose home itself (LOGO unit, no code-only snapshot; `functest_mjs.py --build` prints one `MJS GAP:` line then); `pc_farm_build.py` always home: follow-up |
 | LOGO | `codesnap.needs_home` on the command text | LOGO's data assembly and objects hold the title pictures |
 
 - A match prints `mjs-submit: home: <row> (<reason>)` and goes home as before. A command that also does other work prints
@@ -512,11 +512,16 @@ and the pinned tool closure, with no bulk-data sections. None stages
 native binary and their image, without `--portable`; reportlint uses small
 staged `.team` text plus repository mirrors, also without `--portable`.
 
-Plain `pc_functest` binary builds and missing-input permuter preparation prefer
-this route when a valid REV snapshot exists. Otherwise they announce the
-ordinary home-only build/preparation fallback. Corruption is an error. Sanitized
-binary builds and disc-reading tip checks, full `make check`, `pc-san-test`,
-release replays and Windows CHD work retain the home path.
+`pc_functest` binary builds, plain and sanitized (m7-sanbuildfarm1, 2026-12-13:
+`functest_mjs.py` `build_route`; the sanitizer build was home only by history,
+the code-only graph builds `make pc-san` as the final gate's suite half does and
+the image carries the sanitizer runtimes), and missing-input permuter preparation
+take this route when a valid REV snapshot (revision or split) exists; MJS may
+place them on the farm. Otherwise the build goes home and prints one line
+`MJS GAP: functest <plain|sanitizer> build home-only: <why>` (no snapshot, or a
+lookup that failed); the route is chosen once, before the one keyed submission.
+Corruption is an error. Disc-reading tip checks, full `make check`, the disc
+part of `pc-san-test`, release replays and Windows CHD work retain the home path.
 
 The code-only graph skips extraction, splat regeneration, archive rebuilding
 and disc edges. The ordinary graph is unchanged. `ninja`, `ninja expected` and
