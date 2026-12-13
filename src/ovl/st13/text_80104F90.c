@@ -4397,6 +4397,7 @@ PS1_LAYOUT(St13Colour64, 3);
  * 0x228 and 0x268). The groups at 0xC4, 0x1D8 and 0x348 are reached through pointers the compiler keeps in registers; where the asm uses the record register
  * instead, the code names the record's field.
  * Slot 1 of the actor variant's state table (St13_actor_variant_handlers), after Stg_actor_variant_init: the per-frame step. */
+/* FAKEMATCH(ps1-split): the damage word over f350/f352 read through PS1_GET_HALF_PAIR_WORD and the f08..f0B word through PS1_GET_BYTE_QUAD_WORD (R1, user 2026-11-19). The body of st09's Stg_actor_variant_step (identical asm). */
 void Stg_actor_variant_step(StgRec *actor) {
     s16 local_off[4];
     VECTOR world_off;
@@ -4419,7 +4420,7 @@ void Stg_actor_variant_step(StgRec *actor) {
     if ((u16)actor->f1D8 != 0) {
         actor->f1D8--;
     }
-    dmg = *(u32 *)((u8 *)actor + 0x350) /* PS1-layout: a word over f350 and f352 */ & PSX_TAG_ADDR_MASK;
+    dmg = PS1_GET_HALF_PAIR_WORD(actor->f350, actor->f352) & PSX_TAG_ADDR_MASK; /* the damage word over f350 and f352 */
     if (dmg != 0) {
         if (actor->f09 == 1) {
             actor->f1DC++;
@@ -4432,7 +4433,7 @@ void Stg_actor_variant_step(StgRec *actor) {
             actor->fCA &= 0xFD;
         } else {
             actor->f15E = 0x7FFF;
-            if ((!(actor->fCA & 0x10) && (u16)actor->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[9] /* PS1-layout: descriptor byte +9 */) || (*(u32 *)((u8 *)actor + 0x350) /* PS1-layout: a word over f350 and f352 */ & 0x20000000)) {
+            if ((!(actor->fCA & 0x10) && (u16)actor->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[9] /* PS1-layout: descriptor byte +9 */) || (PS1_GET_HALF_PAIR_WORD(actor->f350, actor->f352) & 0x20000000)) {
                 if (actor->f09 != 5) {
                     func_8001A050(0xA2, &actor->pos);
                     flags->f6 = (flags->f6 | 0x10) & 0xDF;
@@ -4547,7 +4548,7 @@ void Stg_actor_variant_step(StgRec *actor) {
                         }
                     }
                 }
-                if ((*(u32 *)((u8 *)actor + 8) /* PS1-layout: a word over f08..f0B */ & 0xFFFF00) == 0x60000 && (u8)actor->anim_id != 1) {
+                if ((PS1_GET_BYTE_QUAD_WORD(actor->f08, actor->f09, actor->state, actor->f0B) & 0xFFFF00) == 0x60000 && (u8)actor->anim_id != 1) {
                     actor->anim_id = 1;
                     func_800322A8((u8 *)actor, 1, 0);
                 }
@@ -6414,7 +6415,7 @@ void Stg_ground_obj_mode7_release(StgRec *rec) {
  * the step to f354.w, takes it from f6E (floor 0) and stores the bearing to +0x370 (func_80031F84) in the f354 word. Past
  * the descriptor's limit (D_80098844 byte 9) or with f6E at 0 it plays sound 0xA2, sets sub.flags 0x10 or 8 by that word's
  * high half and returns -1; else sound 0xA0 and 1. Returns 0 without a step. */
-/* FAKEMATCH(ps1-split, D7, edited body): the hit word over f368/f36A/f36B read through PS1_GET_HALF_BYTE_BYTE_WORD and the f354 x/y word through PS1_GET_HALF_PAIR_WORD (R1, user 2026-11-19); the StgSubTail view of +0x348 formed before the calls and used after them (D7). The body of st1a's Stg_enemy_hit_step (identical asm). */
+/* FAKEMATCH(ps1-split, D7, edited body): the hit word over f368/f36A/f36B read through PS1_GET_HALF_BYTE_BYTE_WORD and the f354 x/y word through PS1_GET_HALF_PAIR_WORD and PS1_SET_HALF_PAIR_WORD (R1, user 2026-11-19); the StgSubTail view of sub (+0x348) formed before the calls and used after them (D7). The body of st1a's Stg_enemy_hit_step (identical asm). */
 s32 Stg_enemy_hit_step(StgRec *rec) {
     StgSubTail *tail;
     u32 hit_word;
@@ -6424,7 +6425,7 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
     s8 ret; /* the callers test the signed byte */
 
     ret = 0;
-    tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout: the tail of the record from +0x348 */
+    tail = (StgSubTail *)&rec->sub; /* the tail of the record from +0x348 (sub) */
     hit_word = PS1_GET_HALF_BYTE_BYTE_WORD(rec->f368, rec->f36A, rec->f36B);
     damage = hit_word & 0x00FFFFFF; /* the low 24 bits of the hit word */
     limit = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
@@ -6438,7 +6439,7 @@ s32 Stg_enemy_hit_step(StgRec *rec) {
             rec->f6E = 0;
         }
         hit = func_80031F84(&rec->pos, (u8 *)&rec->f370, rec->f56, 0);
-        STG_SET_HALF_PAIR_WORD(rec->f354.x, rec->f354.y, hit);
+        PS1_SET_HALF_PAIR_WORD(rec->f354.x, rec->f354.y, hit);
         rec->f15E = 0x7FFF;
         if (limit < (s32)(u16)rec->f354.w || (ret = 1, rec->f6E == 0)) {
             ret = -1;
