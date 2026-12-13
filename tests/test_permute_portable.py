@@ -490,3 +490,28 @@ def test_search_sigints_at_the_capped_deadline_and_keeps_outputs(tmp_path, monke
     assert events[0] == ('guard', int(deadline - 300) + 5)
     assert events[1][0] == 'sigint' and deadline <= events[1][1] < deadline + 10
     assert events[1][1] + 20 < 1500 + worker.JOB_SLACK
+
+
+def test_fingerprint_ignores_line_marker_labels_but_not_code_or_relocations(tmp_path):
+    """m7-permtune1: base.o and the permuter's debug_compiled_object.o carry the same code under differently numbered
+    line-marker labels (LM<n>); the fingerprint must match them and still tell a changed word or relocation apart.
+    Synthetic assembly only (no game instructions)."""
+    import shutil
+    if not (shutil.which('mipsel-linux-gnu-as') and shutil.which('mipsel-linux-gnu-objdump')):
+        pytest.skip('MIPS binutils missing')
+
+    def obj(name, body):
+        src = tmp_path / (name + '.s')
+        src.write_text('.set noreorder\n.text\n.globl Invented\nInvented:\n' + body)
+        out = tmp_path / (name + '.o')
+        subprocess.run(['mipsel-linux-gnu-as', '-march=r3000', '-o', str(out), str(src)], check=True)
+        return worker.fingerprint('mipsel-linux-gnu-objdump', out)
+
+    code = ('{a}:\n lbu $2,15($17)\n{b}:\n bne $3,$2,{c}\n nop\n jal Other\n nop\n'
+            '{c}:\n addiu $5,$16,13\n jr $31\n nop\n')
+    base = obj('base', code.format(a='LM50', b='LM51', c='LM52'))
+    assert obj('renumbered', code.format(a='LM51', b='LM52', c='LM53')) == base
+    assert obj('extra_label', 'LM9:\n' + code.format(a='LM50', b='LM51', c='LM52')) == base
+    assert obj('other_word', code.format(a='LM50', b='LM51', c='LM52').replace('15($17)', '14($17)')) != base
+    assert obj('other_reloc', code.format(a='LM50', b='LM51', c='LM52').replace('jal Other', 'jal Another')) != base
+    assert obj('other_target', code.format(a='LM50', b='LM51', c='LM52').replace('bne $3,$2,LM52', 'bne $3,$2,LM50')) != base

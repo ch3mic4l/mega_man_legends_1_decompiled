@@ -164,12 +164,22 @@ def validate_archive(data, expected, func):
     return files
 
 
+# A symbol header line (`0000024c <LM50>:`) and a symbol annotation on an instruction (`bne v1,v0,218 <LM50>`).
+SYMBOL_LINE = re.compile(rb'^[0-9a-f]+ <[^>\n]*>:$\n?', re.M)
+SYMBOL_NOTE = re.compile(rb' <[^>\n]*>$', re.M)
+
+
 def fingerprint(objdump, path, env=None):
+    """SHA-256 of the object's .text: addresses, instruction words and relocation lines (`R_MIPS_* symbol`). Symbol labels
+    are left out: the debug line-marker labels (`LM<n>`) are numbered by source line notes, so the permuter's reprinted
+    `debug_source.c` names the same code differently from `base.c` (m7-permtune1: four HARD rows refused, exit 2). A
+    branch keeps its numeric target and a call its relocation, so no code or relocation difference is hidden."""
     output = subprocess.check_output([str(objdump), '-drz', '-m', 'mips:3000', str(path)], env=env)
     _, found, text = output.partition(b'Disassembly of section .text:')
     if not found:
         raise ValueError('compiler produced no .text disassembly')
-    return sha(text)
+    text = SYMBOL_NOTE.sub(b'', SYMBOL_LINE.sub(b'', text))
+    return sha(b'\n'.join(line for line in text.splitlines() if line.strip()))
 
 
 def verify(staged, digest):
