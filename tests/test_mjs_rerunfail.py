@@ -387,9 +387,11 @@ def test_functest_build_submit_forwards_it_to_run_py(fm, monkeypatch):
     monkeypatch.setattr(fm.subprocess, "check_output", lambda *a, **k: "invented log")
     monkeypatch.setattr(fm, "binary_digest", lambda *a: "b" * 64)
     monkeypatch.setattr(fm, "prepared_names", lambda *a, **k: ["Alpha"])
+    monkeypatch.setattr(fm, "collect_portable", lambda job, run: None)   # the --code-portable route delivers (m7-sanbuildfarm1fix1)
     fm.build_binary(R, san=False, timeout=30)
     fm.build_binary(R, san=False, timeout=30, rerun_failed=True)
     plain, rerun = calls
+    assert "--code-portable" in plain and "--code-portable" in rerun     # the first route's keyed submit carries it
     assert "--rerun-failed" not in plain and rerun[:rerun.index("--")].count("--rerun-failed") == 1
     assert runner.rerun_failed(options_of(rerun)) == options_of(rerun)  # keyed, so run.py accepts it
     # ensure_binary passes it on when it must build
@@ -400,3 +402,25 @@ def test_functest_build_submit_forwards_it_to_run_py(fm, monkeypatch):
     fm.ensure_binary(fm.RUNS / "pc_functest", R, san=False, timeout=30)
     # mml1-1.0 (m7-tipprio1) passes the priority on too (None: the caller set none)
     assert seen == [dict(san=False, timeout=30, rerun_failed=True, priority=None), dict(san=False, timeout=30, priority=None)]
+
+
+def test_functest_build_fallback_route_carries_it_too(fm, monkeypatch):
+    # m7-lane6land1: mml1-1.0's build tries --code-portable, then --code-only, then --home-only (m7-sanbuildfarm1fix1), each
+    # under its own key; --rerun-failed goes on every route's keyed submit, once
+    calls = []
+    monkeypatch.setattr(fm.codesnap, "code_only_available", lambda rev, root: True)
+    monkeypatch.setattr(fm.mjs_submit, "submit", lambda args, key: calls.append(list(args)) or subprocess.CompletedProcess(
+        args, 0, "261212-123456-abcdef\n"))
+    monkeypatch.setattr(fm, "wait_build", lambda job, timeout: {"state": "done", "exit": 0})
+    monkeypatch.setattr(fm.subprocess, "check_output", lambda *a, **k: "invented log")
+    monkeypatch.setattr(fm, "binary_digest", lambda *a: "b" * 64)
+    monkeypatch.setattr(fm, "prepared_names", lambda *a, **k: ["Alpha"])
+    monkeypatch.setattr(fm, "collect_portable", lambda job, run: (_ for _ in ()).throw(fm.BuildGap("no outputs")))
+    fm.build_binary(R, san=False, timeout=30, rerun_failed=True)
+    portable, code_only = calls
+    assert "--code-portable" in portable and "--code-only" in code_only
+    for argv in calls:
+        assert argv[:argv.index("--")].count("--rerun-failed") == 1
+        assert runner.rerun_failed(options_of(argv)) == options_of(argv)
+    keys = [argv[argv.index("--key") + 1] for argv in calls]
+    assert keys[0].endswith("-portable") and keys[1].endswith("-codeonly")
