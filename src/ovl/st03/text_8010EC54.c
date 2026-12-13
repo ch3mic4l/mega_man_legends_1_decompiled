@@ -834,12 +834,12 @@ u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 fla
     s32 i;
 
     if (p != NULL) {
-        /* PS1-layout: p is the new effect object's slot: halfwords 0x1C, 0x1E, 0x20 (u16) and word 0x28 (u32) differ in signedness from StgFx */
-        p[0] = 1;
-        p[2] = 0;
-        p[3] = 0;
-        p[0xC] = 0;
-        p[0xE] = a;
+        /* PS1-layout: p is the new effect object's slot: halfwords 0x1C, 0x1E, 0x20 (u16), word 0x28 (u32) and byte 0xF (u8) differ in signedness from StgFx */
+        ((StgFx *)p)->kind = 1;
+        ((StgFx *)p)->f2 = 0;
+        ((StgFx *)p)->f3 = 0;
+        ((StgFx *)p)->f0C = 0;
+        ((StgFx *)p)->f0E = a;
         p[0xF] = b;
         *(u16 *)(p + 0x1C) = pos[0]; /* PS1-layout */
         *(u16 *)(p + 0x1E) = pos[1]; /* PS1-layout */
@@ -1303,10 +1303,10 @@ void Stg_follow_waypoint_route(StgRec *rec) {
             if (p == NULL) {
                 break;
             }
-            /* PS1-layout: the effect object's bytes 0, 2, 3 and halfwords 0x1C..0x20 */
-            p[0] = 1;
-            p[2] = 0x83;
-            p[3] = 1;
+            /* PS1-layout: the effect object's halfwords 0x1C..0x20 (u16 stores; StgFx declares them s16) */
+            ((StgFx *)p)->kind = 1;
+            ((StgFx *)p)->f2 = 0x83;
+            ((StgFx *)p)->f3 = 1;
             St03_route_effect_pos[0] = rec->pos;
             St03_route_effect_fix[0] = ((StgMove *)rec)->fix;
             off = i * 8 + (cnt->f2 & 3) * 32;
