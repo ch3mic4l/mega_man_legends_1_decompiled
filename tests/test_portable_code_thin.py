@@ -26,7 +26,7 @@ SPLIT = "split-" + "c" * 64
 
 
 def git(repo, *args, when=None):
-    # keep GIT_EXEC_PATH: a portable job's relocated git finds `git submodule` (not a builtin) only through it
+    # keep GIT_EXEC_PATH: a portable job's relocated git finds its helper programs only through it
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k == "GIT_EXEC_PATH"}
     env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
                GIT_CONFIG_NOSYSTEM="1", HOME=str(repo.parent))
@@ -314,7 +314,11 @@ def with_sub(repo, tmp_path):
     git(dep, "init", "-q")
     commit(dep, "dep.c", T0 + 100, "int dep;\n")
     git(r, "checkout", "-q", "lane6")
-    git(r, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(dep), "tools/dep")
+    # builtins only (clone, add): the portable job's git closure ships bin/git, not the `git submodule` script
+    (r / "tools").mkdir(exist_ok=True)
+    git(r, "clone", "-q", str(dep), "tools/dep")
+    (r / ".gitmodules").write_text(f'[submodule "tools/dep"]\n\tpath = tools/dep\n\turl = {dep}\n')
+    git(r, "add", ".gitmodules", "tools/dep")
     git(r, "commit", "-qm", "sub", when=T0 + DAY + 9700)
     c["l3"] = git(r, "rev-parse", "HEAD")
     c["l4"] = commit(r, "l4", T0 + DAY + 9800)
