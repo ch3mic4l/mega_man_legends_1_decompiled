@@ -516,8 +516,8 @@ staged `.team` text plus repository mirrors, also without `--portable`.
 `build_routes`; m7-sanbuildfarm1, then m7-sanbuildfarm1fix1, 2026-12-13), take
 three routes in order when a valid REV snapshot (revision or split) exists, one
 keyed submission each: `--code-portable` first (a real `--portable` job on the
-staged tool closure, which carries the gcc sanitizer runtimes libasan/libubsan
-as `lib/<SONAME>`; the job runs `functest_mjs.py --build-portable`, writes the
+staged tool layers, whose `tools-binutils-<sha>` layer carries the gcc sanitizer
+runtimes libasan/libubsan as `lib/<SONAME>`; the job runs `functest_mjs.py --build-portable`, writes the
 binary, its `.rev` sidecar and `.names.json` inventory into `functest-build/`
 of its own folder, and the host copies them from `/mjs/jobs/<id>/work/` into
 the run folder the consumers read; probe 261213-050743-7400c4 ran on
@@ -1073,7 +1073,7 @@ per-submission folder (`code-<DIGEST>/`, a permuter `permuter-<DIGEST>-*/`) is n
 |---|---|---|
 | `tools-python-<sha>` | the venv's base interpreter `py/bin/python3`, its standard library (no tests, Tk, curses, readline), `libpython`, the non-glibc libraries they load (`lib/`) | a new Python build or image system libraries those load |
 | `tools-venv-<sha>` | the venv's `site-packages` and the libraries its native modules load that the python layer does not carry | a package added, removed or bumped (`requirements.txt`) |
-| `tools-binutils-<sha>` | ninja, make, git, configure.CPP's cpp (driver and cc1 under `sys/`), the `mipsel-linux-gnu-*` binutils, their libraries | an image tool upgrade |
+| `tools-binutils-<sha>` | ninja, make, git, configure.CPP's cpp (driver and cc1 under `sys/`), the `mipsel-linux-gnu-*` binutils, their libraries, the gcc sanitizer runtimes libasan/libubsan as `lib/<SONAME>` (m7-sanbuildfarm1fix1) | an image tool upgrade |
 | `tools-psxcc-<sha>` | the PS1 compilers `bin/gcc-*/` only (never `bin/pcsx-redux`, the BIOS) | a compiler added or changed |
 | `sub-<path>-<sha>` | `git archive` of one pinned submodule's commit (`/` in the path as `--`); the job re-creates its tree and checks the tree id | the pin moves |
 | `tools-permuter-<sha>` | the portable permuter's tools: the unit's `cc1`, relocated cpp/as/objdump with their loader and libraries, maspsx, the permuter, toml, `macro.inc`, `permute_guard.py` | a tool, compiler or the extern rewrite the unit needs changes |
