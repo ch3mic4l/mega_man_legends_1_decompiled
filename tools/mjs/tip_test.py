@@ -7,10 +7,10 @@ same revision, steps and attempt reattaches to the original jobs, including fail
 Routing (m7-gatecode1fix1; review of m7-gatecode1 r1, finding 2). When REV is the clean committed HEAD and a code-only
 snapshot matches it (tools/mjs/codesnap.py), the steps run as ONE gate plan (tools/mjs/gateplan.py) of up to four parts:
 
-  home      `--home-only`: `make check` (whole: archives, LOGO, disc verify), `make hygiene` (reads LOGO's link script),
-            the runtime programs measured as reading disc data (HOME_RUNTIME) and pc-san-test's disc part
+  home      `--home-only`: `make check` (whole: archives, LOGO, disc verify), the runtime programs measured as reading disc data (HOME_RUNTIME) and pc-san-test's disc part
             (tools/mjs/sanparts.py disc: the disc-image check programs and the game on the disc and the CHD);
-  code      `--code-only` (MJS may place it off the home hosts): the code build, `make pc-check`, `make pc` and every runtime
+  code      `--code-only` (MJS may place it off the home hosts): the code build, `make pc-check`, `make hygiene` (its
+            untested_functional.py --check reads LOGO's C files from the tracked splat yaml there; m7-homeshrink1), `make pc` and every runtime
             program of `make pc-test` measured code-only, pc_cardtest, and pc-san-test's code part (sanparts.py code:
             controls, programs, GTE replay);
   functest  pc_functest's function batches through tools/pc/functest_farm.py run HERE, on the submitting host, as the
@@ -35,6 +35,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import submit as mjs_submit  # noqa: E402
 import gateplan  # noqa: E402
+import tip_policy
+from submit import PRIORITY
 
 JOB = r'\d{6}-\d{6}-[0-9a-f]{6}'
 ALLOWED = {'check', 'pc-check', 'pc-test', 'pc-test-quick', 'pc-san-test', 'hygiene'}
@@ -89,7 +91,7 @@ def routed(targets):
         if t == 'check':
             add(home, ('make check', gate.MAKE_CHECK))
         elif t == 'hygiene':
-            add(home, ('make hygiene', 'make hygiene' + TAIL))
+            add(code, ('make hygiene', 'make hygiene' + TAIL))     # m7-homeshrink1: code-only since untested_functional's fix
         elif t == 'pc-check':
             add(code, ('make pc-check', 'make pc-check' + TAIL))
         elif t in ('pc-test', 'pc-test-quick'):
@@ -133,7 +135,7 @@ def route(rev, head, dirty, resolve=None, entry=None):
     return found, None
 
 
-def plan(rev, targets, attempt, found):
+def plan(rev, targets, attempt, found, priority=PRIORITY):
     """(plan record, [(half, checks, run.py argv)], route line) of the split route on snapshot FOUND."""
     import gate
     home, code, host = routed(targets)
@@ -152,7 +154,7 @@ def plan(rev, targets, attempt, found):
         c, m, tl = (HOME_SAN_SIZE if san else HOME_SIZE) if h == 'home' else (CODE_SAN_SIZE if san else CODE_SIZE)
         k = f'{base}-{h}-{gate.plan_digest(body)}'
         argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '--code-only' if h == 'code' else '--home-only', '-d',
-                '-c', c, '-m', m, '-t', tl, '-n', f'mml-tip-{h}', '--key', k, '--', 'bash', '-c', body]
+                *tip_policy.priority_args(priority), '-c', c, '-m', m, '-t', tl, '-n', f'mml-tip-{h}', '--key', k, '--', 'bash', '-c', body]
         out.append((h, checks, argv))
         halves.append((h, k, [n for n, _c in checks], False))
     return gateplan.new('tip-test', 'tip-test', rev, why, halves, pid), out, why
@@ -275,9 +277,12 @@ def check(rev, targets, out_file, attempt=0, exit_file=None):
     return rc
 
 
-def host_functest(target, run=subprocess.run):
+def host_functest(target, run=subprocess.run, *, priority=PRIORITY, cap=None):
     """Run the function batches of TARGET here (the submitting host): (exit, last `pc-functest` line)."""
-    p = run([sys.executable, *FUNCTEST[target]], cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    args = [sys.executable, *FUNCTEST[target], *tip_policy.priority_args(priority)]
+    if cap is not None:
+        args.extend(['--queue-wait-cap', str(cap)])
+    p = run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     text = p.stdout or ''
     print(text[-6000:], end='', flush=True)
     lines = [x for x in text.splitlines() if x.startswith(('pc-functest', 'functest_mjs: NO VERDICT'))]
@@ -295,20 +300,20 @@ def worktree_state():
     return head, dirty
 
 
-def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=None):
+def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=None, **policy):
     """STATE: (HEAD, dirty) of the worktree (default worktree_state()); the split route when route() allows it, else the
     one home job (launch_single, unchanged). RESOLVE, ENTRY: as route()."""
     head, dirty = state or worktree_state()
     found, why = route(rev, head, dirty, resolve, entry)
     if found is None:
         print(why, flush=True)
-        return launch_single(rev, targets, wait, attempt)
-    return launch_split(rev, targets, wait, attempt, found)
+        return launch_single(rev, targets, wait, attempt, **policy)
+    return launch_split(rev, targets, wait, attempt, found, **policy)
 
 
-def launch_split(rev, targets, wait, attempt, found, functest=None):
+def launch_split(rev, targets, wait, attempt, found, functest=None, **policy):
     """FUNCTEST(target) -> (exit, line): the host function batches (default host_functest)."""
-    rec, argvs, why = plan(rev, targets, attempt, found)
+    rec, argvs, why = plan(rev, targets, attempt, found, policy.get('priority', PRIORITY))
     print(why, flush=True)
     path = gateplan.save(rec, gateplan.path_for(rec, ROOT))
     print(f'mjstest: {rev} plan {path}', flush=True)
@@ -329,28 +334,42 @@ def launch_split(rev, targets, wait, attempt, found, functest=None):
     for half in rec['halves']:
         if half.get('host'):
             target = half['checks'][0].split('(', 1)[1].rstrip(')')
-            code, line = (functest or host_functest)(target)
+            code, line = functest(target) if functest else host_functest(target, **policy)
             half['result'] = {'exit': code, 'line': line}
             gateplan.save(rec, path)
     rec['complete'] = True
     gateplan.save(rec, path)
     for job in jobs:
-        try:
-            subprocess.run(['mjs', 'wait', job, '--timeout', str(wait)], timeout=wait + 30, check=False)
-        except subprocess.TimeoutExpired:
-            print('mjstest: wait deadline expired; checker/relaunch consults MJS', flush=True)
+        wait_tip(job, wait, policy.get('cap'))
     for job in jobs:
         print(logs(job), flush=True)
     return plan_verdict(rev, path)
 
 
-def launch_single(rev, targets, wait=15000, attempt=0):
+def wait_tip(job, wait, cap):
+    """The retained checker remains authoritative if the launcher loses its waiter."""
+    budget = tip_policy.Budget(wait, cap)
+    try:
+        seconds = min(30, wait, budget.queue)
+        p = subprocess.run(['mjs', 'wait', job, '--timeout', str(seconds)], timeout=seconds + 30, check=False)
+        if p.returncode == 124:
+            budget.wait(job, status, initial=True)
+    except tip_policy.BudgetExceeded:
+        subprocess.run(['mjs', 'cancel', '--wait', '--timeout', '60', job], timeout=90, check=True)
+        raise
+    except subprocess.TimeoutExpired:
+        print('mjstest: wait deadline expired; checker/relaunch consults MJS', flush=True)
+    except ValueError as error:
+        print(f'mjstest: {error}; checker/relaunch consults MJS', flush=True)
+
+
+def launch_single(rev, targets, wait=15000, attempt=0, priority=PRIORITY, cap=None):
     # The build/runtime job reads the disc. Make's function tests select the
     # explicit in-job backend; this job never submits scheduler children.
     command = '; '.join('nice make ' + t for t in targets)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
             '--home-only', '-d', '-c', '8', '-m', '12G', '-t', '14400',
-            '-n', 'mml-tip', '--key', key(rev, targets, attempt),
+            *tip_policy.priority_args(priority), '-n', 'mml-tip', '--key', key(rev, targets, attempt),
             '--', 'bash', '-ec', command]
     # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
     p = mjs_submit.submit(args, key(rev, targets, attempt), cwd=ROOT)
@@ -360,10 +379,7 @@ def launch_single(rev, targets, wait=15000, attempt=0):
         raise ValueError('submission failed or no unique MJS ID; relaunch safely with identical arguments')
     job = ids[0]
     print(f'mjstest: {rev} job {job}', flush=True)
-    try:
-        subprocess.run(['mjs', 'wait', job, '--timeout', str(wait)], timeout=wait + 30, check=False)
-    except subprocess.TimeoutExpired:
-        print('mjstest: wait deadline expired; checker/relaunch consults MJS', flush=True)
+    wait_tip(job, wait, cap)
     rc, word = verdict(status(job))
     print(logs(job), flush=True)
     print(f'mjstest {rev}: {word} (MJS {job})', flush=True)
@@ -379,6 +395,7 @@ def main(argv=None):
     ap.add_argument('--out-file')
     ap.add_argument('--attempt', type=int, default=0, help='explicit infrastructure retry number (default 0)')
     ap.add_argument('--wait', type=int, default=15000)
+    tip_policy.options(ap, tip=True)
     a = ap.parse_args(argv)
     try:
         targets = steps(a.steps)
@@ -390,7 +407,8 @@ def main(argv=None):
             raise ValueError('--attempt must be nonnegative')
         if a.wait < 1:
             raise ValueError('--wait must be positive')
-        return check(rev, targets, a.out_file, a.attempt, a.exit_file) if a.mode == 'check' else launch(rev, targets, a.wait, a.attempt)
+        return check(rev, targets, a.out_file, a.attempt, a.exit_file) if a.mode == 'check' else launch(
+            rev, targets, a.wait, a.attempt, cap=a.queue_wait_cap)
     except TransientError as error:
         print(f'mjstest: NO VERDICT: {error}', flush=True)
         return 3 if a.mode == 'check' else 2

@@ -48,7 +48,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
         }
         break;
     case 3:
-        timer = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        timer = STG_GET_BYTE_PAIR_HALF(r->f08, r->f09) - 1;
         STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, timer);
         if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as St06_step_timed_actor_mode_flag_609 does */
             pl->f448 = 0xD;
@@ -57,7 +57,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
         }
         break;
     case 4:
-        timer = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        timer = STG_GET_BYTE_PAIR_HALF(r->f08, r->f09) - 1;
         STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, timer);
         if ((s32)((u32)timer << 16) == 0) { /* the original tests the halfword shifted up, as St06_step_timed_actor_mode_flag_609 does */
             pl->f448 = 0x30;
@@ -142,7 +142,7 @@ void St06_step_timed_actor_mode_flag_609(StgRec *r) {
         r->f02 = r->f02 + 1;
         /* fallthrough */
     case 1:
-        remaining = *(u16 *)((u8 *)r + 0x8) - 1; /* PS1-layout: a halfword over f08 and f09 */
+        remaining = STG_GET_BYTE_PAIR_HALF(r->f08, r->f09) - 1;
         STG_SET_BYTE_PAIR_HALF(r->f08, r->f09, remaining);
         if ((s32)((u32)remaining << 16) == 0) {
             d->f09 = 2;
@@ -245,12 +245,12 @@ void Stg_run_queued_obj_slot(s8 which) {
 /* Fills the 12-byte entry entry_idx (low byte) of the table St06_scene_slots: byte 0 = 1, bytes 2 and 3 = 0, word at +4 =
  * St06_scene_slot_handlers[src_idx & 0xFF]. */
 void Stg_scene_slot_start(s32 entry_idx, s32 src_idx) {
-    u8 *ent = &St06_scene_slots[(entry_idx & 0xFF) * 0xC];
+    ObjSlot *ent = &((ObjSlot *)St06_scene_slots)[entry_idx & 0xFF];
 
-    ent[0] = 1;
-    ent[2] = 0;
-    ent[3] = 0;
-    *(u32 *)(ent + 4) = St06_scene_slot_handlers[src_idx & 0xFF]; /* PS1-layout */
+    ent->flags = 1;
+    ent->pad1[1] = 0;
+    ent->pad1[2] = 0;
+    ent->fn = St06_scene_slot_handlers[src_idx & 0xFF];
 }
 
 /* Clears byte 0 of the 12-byte entry entry_idx (low byte) in the table St06_scene_slots. */

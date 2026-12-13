@@ -17,7 +17,9 @@ handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest:
   model waits), not lanes.
 - **Coders (worktree, branch).** mml-coder (`~/MML1-farmhits`, `farmhits`, lane `lane1`), mml-coder2 (`~/MML1-decomp`, `decomp`), mml-coder3
   (`~/MML1-lane3`, `lane3`), mml-coder4 (`~/MML1-lane4`, `lane4`, in the "MML Lane 5" tab), mml-coder5 (`~/MML1-swfix`, `swfix`, tab "MML Lane 5")
-  and mml-coder6 (`~/MML1-lane6`, `lane6`, tab "MML Lane 6", with its reviewer mml-reviewer6 beside it). Each pane's model and `enabled` for
+  and mml-coder6 (`~/MML1-lane6`, `lane6`, tab "MML Lane 6", with its reviewer mml-reviewer6 beside it).
+  Lanes 7–9 (updated 2026-12-11) start by hand. Their panes are mml-coder7 (`~/MML1-lane7`, `lane7`), mml-coder8 (`~/MML1-lane8`, `lane8`) and mml-coder9 (`~/MML1-lane9`, `lane9`,
+  tab "MML Lane 9"). `team.sh` does not start lanes 7–9. Each pane's model and `enabled` for
   today are in the untracked overlays `~/MML1/config/local/servbot.local.yaml` and `config/local/team-profiles.local.yaml` (gitignored,
   m7-cfgsplit1): the tracked `config/servbot.yaml` and `config/team-profiles.yaml` hold the schema and defaults and name their overlay with
   `overlay:`; Servbot, `tools/team_profile.py` and `tools/flowreport.py` lay it on top (mappings merge key by key, other values replace; a
@@ -695,10 +697,15 @@ report (the review's brief names the commit range).
    For list-scoped retries, put `## Retry pool` before `Checks:` with one `- unit:function` line per eligible function and one `Allowed exclusions:` line (reason codes or `none`), as specified in [Coder rules](lane-rules.md#coder-rules).
 2. `servbot dispatch` picks, for each free pane of the matching tier (the `panes` of `config/servbot.yaml`), the next task (ready follow-ups first,
    then priority, then age; claim overlaps and unfinished deps block). A pane is free when herdr shows it idle and it holds no running task; a parked task permits reuse only under the
-   MJS-only rule in "Parking on the final tests" below. A parked local job in the worktree holds the pane. The pane gets a fresh
+   MJS-only rule in "Parking on the final tests" below. A parked local job in the worktree holds the pane.
+   If dispatch fails after sending, the failed task keeps its pane until Herdr reports it ready and the visible screen
+   clears the task id. A Codex title naming the task or a visible Working status also holds the pane. Check the pane
+   before retrying the failed task, since retry clears that reservation. The pane gets a fresh
    session (`/clear` for Claude; `/new` plus Enter on the worktree chooser for Codex, then the cwd and model line are
    checked), one prompt that names the brief, the report path and the exact `servbot` commands the worker may run, and the dispatcher reads the pane
-   back to see the prompt landed. Before that, a Claude pane running an older Claude Code than `claude --version` is quit and started again
+   back to see the prompt landed. Codex can also show the task id in a new title or start a Working line.
+   If the normal landing poll finds no proof, Codex gets one final read after `--landing-retry` seconds (default 3).
+   Before that, a Claude pane running an older Claude Code than `claude --version` is quit and started again
    (Servbot claudefresh1, m7-claudefresh1; user 2026-11-27 ~19:05) with `config/servbot.yaml`'s `claude.start`: the command
    `tools/team_profile.py --start-args NAME`, the active profile's line that team.sh uses; a failed relaunch skips the pane and leaves the task
    queued (event `relaunch-failed`). This replaces the stopgap `.team/orch/claude-refresh.sh` once that Servbot is installed.

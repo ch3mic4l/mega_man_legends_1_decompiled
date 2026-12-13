@@ -761,3 +761,13 @@ After that repair, the file has 116 `PS1-layout` lines (124 at subrec61 BASE, 11
 |---|---|---|---|
 | `st0e src/ovl/st0e/text_80109094.c` (type) | `St0eRiseFx` (`x`, `y`, `z`, `vel_x`, `vel_y`, `vel_z`, `accel_y`) | type | behaviour: the rising sprite effect's mover halfwords, the twin of st0b's `St0bRiseFx`. Every field is u16 at 0x1C, 0x1E, 0x20, 0x28, 0x2A, 0x2C and 0x2E. Each one is read with `lhu` by both `Stg_effect_rise_to_apex` and `Stg_effect_fade_step`; both store `x`, `y`, `z` and `vel_y` with `sh`. The rise step's signed apex test (`lh`) remains raw and tagged, outside this unsigned view. |
 | `st0e src/ovl/st0e/text_80109094.c` (type) | `St0eTileDoorRec` (`tile`) | type | behaviour: the tile door's map cell word, s32 at 0x44, the `Map_cell_tile` value of its cell. `Stg_obj_squash_x_hide` and `Stg_tile_trigger_restore_node` both read it with `lw` and use it to index STAGE_IDX. `Stg_obj_regrow_start_on_flags` compares it on a frozen line (m7-de2acc1), so that line stays raw. StgRec's view has the halfword `vel_x` at the same offset. |
+
+## m7-subrec182-r1: title script member reuse
+
+`text.c` phases `Stg_title_controller_phase_3_cue_rows_2_to_4` and
+`Stg_title_controller_phase_5_sequences` reuse the existing file-local
+`St0eTitleControllerRec.script` member at +0x500 as `StgTabRec *`.
+The baseline object forms +0x500 with `addiu s1,s0,1280` in both functions;
+each passes that address unchanged to multiple cursor-initializer calls
+(M32/M34). No field, layout, or existing name changes. The existing 0x514
+owner layout and +0x500 member assertion remain in force.

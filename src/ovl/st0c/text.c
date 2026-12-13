@@ -444,11 +444,11 @@ void Stg_area_handler_run(void) {
  * (0xB00, 0, 0x900) for the node keyed 0xE0100 (Stage_idx_swap_node) and marks the step 0xFF (done). */
 void St0c_spawn_area_record_and_swap_tile_node(StgRec *area) {
     s16 point[3];
-    u8 *spawned;
+    StgRec *spawned;
 
     if (area->f04 == 0) {
-        spawned = Scene_spawn_record(St0c_area0_spawn_record);
-        spawned[6] &= 0xDF; /* PS1-layout */
+        spawned = (StgRec *)Scene_spawn_record(St0c_area0_spawn_record);
+        spawned->f06 &= 0xDF;
         point[0] = 0xB00;
         point[1] = 0;
         point[2] = 0x900;
@@ -604,7 +604,7 @@ void Stg_request_entry_in_current_stage(s32 entry) {
 /* When f0D is 0: the byte at +0x448 = 0, f0D += 1. */
 void Stg_cue_player_idle(StgRec *rec) {
     if (rec->f0D == 0) {
-        *(u8 *)((u8 *)rec + 0x448) = 0; /* PS1-layout: byte at +0x448 of the stage record */
+        ((PL_WORK *)rec)->f448 = 0;
         rec->f0D = rec->f0D + 1;
     }
 }
@@ -617,14 +617,14 @@ void Stg_cue_player_walk_neg_z_30_ticks(StgRec *rec) {
     state = rec->f0D;
     switch (state) {
     case 0:
-        *(u8 *)((u8 *)rec + 0x448) = 0xD; /* PS1-layout */
+        ((PL_WORK *)rec)->f448 = 0xD;
         rec->f0E = 0;
         rec->f0D = rec->f0D + 1;
         return;
     case 1:
         /* matching form: `rec->f0E` read twice (cached in a local: 19 differing lines, 124 -> 128 B) */
         rec->f0E = rec->f0E + 1;
-        *(s32 *)((u8 *)rec + 0x430) = (s32) (*(s32 *)((u8 *)rec + 0x430) + 0xFFFB0000); /* PS1-layout */
+        ((PL_WORK *)rec)->savedFix.z = (s32) (((PL_WORK *)rec)->savedFix.z + 0xFFFB0000);
         if ((s8) rec->f0E == 0x1E) {
             rec->f0C = 0;
             rec->f0D = 0;
@@ -641,11 +641,11 @@ void Stg_cue_player_walk_pos_z(StgRec *rec) {
     state = rec->f0D;
     switch (state) {
     case 0:
-        *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0xC;
+        ((PL_WORK *)rec)->f448 = 0xC;
         rec->f0D = rec->f0D + 1;
         return;
     case 1:
-        *(s32 *)((u8 *)rec + 0x430) /* PS1-layout */ += 0x50000;
+        ((PL_WORK *)rec)->savedFix.z += 0x50000;
         return;
     }
 }
@@ -653,9 +653,9 @@ void Stg_cue_player_walk_pos_z(StgRec *rec) {
 /* When f0D is 0: the byte at +0x448 = 0x80, the bytes at +0x168 and +0x169 = 0, f0D += 1. */
 void Stg_cue_player_clear_script_bytes(StgRec *rec) {
     if (rec->f0D == 0) {
-        *(u8 *)((u8 *)rec + 0x448) /* PS1-layout */ = 0x80;
-        *(u8 *)((u8 *)rec + 0x168) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)rec + 0x169) /* PS1-layout */ = 0;
+        ((PL_WORK *)rec)->f448 = 0x80;
+        ((PL_WORK *)rec)->f168 = 0;
+        ((PL_WORK *)rec)->f169 = 0;
         rec->f0D = rec->f0D + 1;
     }
 }
@@ -1168,7 +1168,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         obj->f110 = 7;
         obj->state++;
         sub->f4 = 4;
-        ((StgSubTail *)sub)->f8 = 0; /* PS1-layout */
+        sub->f8 = 0;
         sub->flags &= 0xFFF7;
         /* fall through */
     case 1:
