@@ -12,7 +12,7 @@ import tempfile
 # The controller imports the submit helper from the integration checkout. Keep it clean.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'mjs'))
-from submit import submit
+from submit import PRIORITY, submit
 
 JOB = r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}'
 WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
@@ -20,7 +20,7 @@ WAKE = Path.home() / 'mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py'
 # gates (tools/mjs/gate.py, default priority): the same value as the orchestrator's HAND MERGE recipe (m7-mergeprio1;
 # at 1 the t896 merge waited 30+ min behind about 20 coder gates on 2026-12-10). MJS leaves the priority out of its
 # keyed-submit comparison (mega_job_scheduler mjs/db.py `_same`), so a key first submitted at 1 still reattaches.
-PRIORITY = '50'
+# PRIORITY is shared with the Servbot tip adapter.
 
 
 def call(argv, **kwargs):

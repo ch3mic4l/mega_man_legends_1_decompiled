@@ -59,6 +59,7 @@ models:
   gpt-6.1-sol: {agent: codex, provider: openai}
   gpt-6.2-sol: {agent: codex, provider: openai}
   gpt-6.2-astra: {agent: codex, provider: openai}
+  gpt-6.3-astra: {agent: codex, provider: openai}
   gpt-6.1-terra: {agent: codex, provider: openai}
   gemini-4-neon: {agent: agy, provider: google}          # agy's own model id fuses the effort (`--model gemini-4-neon-medium`); here it is two labels
   # Aliases: the old single names, so `servbot add --model X`, queued tasks and the store keep their meaning (`servbot migrate` rewrites stored
@@ -113,6 +114,8 @@ panes:
     {model: gpt-6.1-sol, effort: medium, lane: lane7, branch: lane7, worktree: ~/MML1-lane7, sections: [Coder rules], roles: [code]}
   mml-coder8:  # lane 8 (user 2026-12-01), as lane 7
     {model: gpt-6.1-sol, effort: medium, lane: lane8, branch: lane8, worktree: ~/MML1-lane8, sections: [Coder rules], roles: [code]}
+  mml-coder9:  # lane 9 (user 2026-12-11), started by hand. team.sh does not start it.
+    {model: gpt-6.1-sol, effort: medium, lane: lane9, branch: lane9, worktree: ~/MML1-lane9, sections: [Coder rules], roles: [code]}
   mml-neon:  # Antigravity CLI, Gemini 4 Neon medium; started by hand in the "MML Lane 6" tab, not by team.sh
     {model: gemini-4-neon, effort: medium, lane: neon, branch: neon, worktree: ~/MML1-neon, sections: [Coder rules], enabled: false, roles: [code]}
   mml-reviewer:
@@ -171,7 +174,9 @@ pre_review:
   timeout: 300
 # Review lint (m7-slmjs1 item 1a, Servbot b386a8d; turned on by m7-slmjs2): when a review is given out, the dispatcher submits the REVIEWED
 # task's report lint as an MJS job (master's tools/mjs/reportlint_job.py, which prints `reportlint-job: MJS job <ID> key=...`) and names the
-# job id in the review prompt, so the clone-side result is ready when the review starts. Tracked here, not in the overlay: the overlay's keys
+# job id in the review prompt, so the clone-side result is ready when the review starts. With Servbot branch m7-lintasync1 the submit runs in a
+# detached process (the pass gives the review out at once; the prompt names <data dir>/reviewlint/<review>.txt, which gets the job id or an MJS
+# GAP line when the submit ends): the push in publish() took 2.5-14 min and held every dispatch. Tracked here, not in the overlay: the overlay's keys
 # stay {panes, prompt_extra, tips, pre_review} (tests/test_servbot_config.py).
 review_lint:
   command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}"]

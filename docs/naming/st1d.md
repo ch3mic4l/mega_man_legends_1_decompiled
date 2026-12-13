@@ -746,6 +746,32 @@ passed to `func_800341BC` and `Chase_init`. No shared header or other st1d file
 changes. The survey reaches the end of the file; all remaining groups are kept
 under the brief's exclusions or reader rule.
 
+## m7-subrec176 r1: `text_80113238.c` first pass (existing shared members only)
+
+First sub-record pass over `src/ovl/st1d/text_80113238.c` (`PS1-layout` lines
+12 -> 9). No new type, field or name: two groups moved to members
+`include/ovl/stgrec.h` already holds, at the access's own width and sign.
+
+- `Stg_interactive_object_countdown`: the countdown byte at +0xA (`lbu`, then
+  `sb`) is the shared `u8 state` (0x0A) of `StgRec`. Other readers of that byte
+  at the same width and sign: `Stg_interactive_object_talk` and
+  `Stg_interactive_object_spawn_three` of this file (both `rec->state`), and
+  the `rec->state` readers of `text_8010F180.c`.
+- `Stg_interactive_object_facing_test`: the eight-byte copy +0x180 -> +0xC4
+  before `Actor_probe_target_direction` is `((StgProbeRec *)rec)->probe =
+  rec->f180[0]`, the form st0e `text_8010148C.c` and the st0a/st0c/st10/st11
+  shooters use (the header's `StgProbeRec` comment names that reader).
+
+Kept raw and tagged: in `Stg_interactive_object_run` the +0x308 byte-pointer
+group (the +0x8 and +0x18 owner extents handed to `func_800341BC`; the `s16`
+read at +0x16 over the shared `u16 f31E`; the `s32` read at +0x4 over the
+`s16` pair f30C/f30E; the word clear at +0x18, NEEDED: `STG_SET_HALF_PAIR`
+over `f320.vx/.vy` changes the bytes) and the address of f328 handed to
+`func_8003648C`; the `StgHalves308` base cast with its D7 R1 codegen note
+(protected); the `StgEffect308` base cast; the `StgPos` copy from +0x310 in
+`Stg_interactive_object_destroy` (one reader function; the shared record has
+other types there); the two layout comments. The survey reaches the end of the
+file.
 ### m7-subrec206 r1
 
 Second pass over `src/ovl/st1d/text_8010F180.c` (54 -> 41 `PS1-layout` lines; 14 raw accesses typed across 3 MATCHING functions, reusing existing shared types on `mml1-1.0`; no new type, field, or header edit):

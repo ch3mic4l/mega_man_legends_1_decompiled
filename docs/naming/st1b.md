@@ -595,3 +595,18 @@ Surveyed all 8 `PS1-layout` lines in `src/ovl/st1b/text_80106F04.c` (0 FAKEMATCH
   - `Stg_walker_init` line 314: `*(u16 *)((u8 *)obj + 0x15A) = packed_value` — write-only `u16` store at `+0x15A`; `StgScale.y` is `s16` (signedness mismatch), 0 readers in this file, and part of a `matching form:` descending store block.
   - `Stg_walker_init` line 318: `*(StgPos *)((u8 *)obj + 0x36C) = obj->pos` — write-only `StgPos` copy at `+0x36C`; no shared `StgPos` member at `+0x36C` and 0 readers in this file.
 - Carry: shared-header `StgPos` views at `StgRec +0x35C` (walker `t + 0x14`) or `+0x36C` if another st1b file reads them; no remaining in-file subrec work in `src/ovl/st1b/text_80106F04.c`.
+
+## m7-subrec156 r1: existing signed flag fields
+
+`text_801054DC.c` reuses the shared `StgRec.f107`, `fFF` and `f103` signed-byte
+fields in `Stg_set_slot2_flag` and `Stg_set_slot01_flags`. Their original `s8`
+stores (`sb`, survey MJS 261210-064142-06b89c) preserve offset, width and sign;
+no new type, field or name is introduced. The byte-identical record is
+`make check` MJS 261211-004050-f7bd36 (exit 0) at lane commit 3bb92efeee.
+
+The direct signed-halfword field trial for `Stg_npc_set_turn_rate` changed
+codegen (8 differing lines, score 285, same MJS job); its original raw stores
+and tags remain NEEDED. `Stg_roaming_npc_step` retains its unsigned tail
+accesses: the shared fields are signed, and only one function reads those
+unsigned lanes. Callee owner extents and both frozen `D_800B51C4` lines remain
+unchanged. No shared header or other st1b file is edited.

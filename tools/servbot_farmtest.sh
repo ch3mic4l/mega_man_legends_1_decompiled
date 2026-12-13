@@ -12,6 +12,7 @@
 # Usage: tools/servbot_farmtest.sh REV [STEPS]   (STEPS default pc-check,pc-test,pc-san-test; exit status = ci_local.sh's)
 set -u
 [[ $# -ge 1 && $# -le 2 ]] || { echo "usage: $0 REV [STEPS]" >&2; exit 2; }
+export MML_TIP_TEST=1
 rev=$1 steps=${2:-pc-check,pc-test,pc-san-test}
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 case ",$steps," in
