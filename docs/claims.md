@@ -518,7 +518,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec212 r1: m7-subrec212: src/main/actor_anim.c, src/main/game_80014AC0.c (MATCHING bodies only), docs/naming/main-80010000.md (one m7-subrec212 section at its end); local test: lane tip (orchestrator) | released |
 | lane6 | m7-ftrerun1 r1: `docs/claims.md` (own row), `tools/pc/functest_farm.py` (batch PASS verdict with rerun suffix), `tests/test_mjs_wire.py` (regression test); BASE `00d31573a0`; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec209fix1 r1: src/main/game_80063BA8.c (Screen_fx_stop local name restore); docs/naming/main-80040000.md (m7-subrec209 section note) | released |
-| lane3 | m7-trynow3fix1 r1: `tests/test_mjs_portable.py`, `tests/test_mjs_layers.py`, `tests/test_gate_portable.py`, `tools/mjs/layers.py`, `tools/mjs/portable_code.py` (merge resolution: sanitizer runtimes into the binutils layer), `docs/mjs.md` (that layer's row), `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
+| lane3 | m7-trynow3fix1 r1: `tests/test_mjs_portable.py`, `tests/test_mjs_layers.py`, `tests/test_gate_portable.py`, `tools/mjs/layers.py`, `tools/mjs/portable_code.py` (merge resolution: sanitizer runtimes into the binutils layer), `docs/mjs.md` (that layer's row), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
