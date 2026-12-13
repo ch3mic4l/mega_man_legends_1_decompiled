@@ -341,15 +341,16 @@ def build_route(rev, *, san):
     for plain and sanitizer builds alike (m7-sanbuildfarm1: the code-only graph builds make pc-san, as the final gate's suite
     half does, and the image carries the sanitizer runtimes); --home-only only when no snapshot resolves for REV, with one
     `MJS GAP:` line naming why (the snapshot is made by a home job: make extract reads the disc). Decided once, before any
-    submission, so one call submits one build under one key."""
+    submission, so one call submits one build under one key. Asks `codesnap.code_only_available`, the predicate the build
+    always asked (tests that stub it keep their meaning)."""
     kind = 'sanitizer' if san else 'plain'
     try:
-        found = codesnap.resolve(rev, ROOT)
+        found = codesnap.code_only_available(rev, ROOT)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         why = f'code-only snapshot lookup failed for {rev[:12]} ({type(error).__name__}: {error})'
     else:
-        if found is not None:
-            print(f'functest-build: {kind} build on the code-only {found[2]} snapshot (farm-eligible)', flush=True)
+        if found:
+            print(f'functest-build: {kind} build on the code-only snapshot (farm-eligible)', flush=True)
             return '--code-only'
         why = f'no code-only snapshot (revision or split) for {rev[:12]}'
     print(f'MJS GAP: functest {kind} build home-only: {why}; the farm route needs one '
