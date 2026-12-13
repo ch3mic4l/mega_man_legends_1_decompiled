@@ -24,6 +24,9 @@ def fm(tmp_path, monkeypatch):
     monkeypatch.setattr(module, 'JOBS', tmp_path / 'jobs', raising=False)
     monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'scratch'))
     monkeypatch.delenv('MJS_NODE', raising=False)
+    # these tests may themselves run inside a portable code job (tools/mjs/portable_code_entry.py sets both)
+    monkeypatch.delenv('MML_PORTABLE_CODE', raising=False)
+    monkeypatch.delenv('MML_CODE_ONLY', raising=False)
     return module
 
 
