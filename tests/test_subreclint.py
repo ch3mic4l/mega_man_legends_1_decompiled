@@ -922,3 +922,102 @@ def test_T9_selftest_names_the_fix_round_cases(capsys):
     assert "fail" in out and " 0 fail" in out
     names = {c for _, a, b in subreclint.ACCEPTED for c in (a, b)}
     assert {"accept_filelocal_same", "neg_filelocal_unreadable", "accept_m33_saved_delay_slot", "neg_m33_saved_after_call"} <= names
+
+
+# --- m7-subreclint4: `PS1_P(T, x)->F` readers (subrec188 review P3 #3) ---------------------------------------------------------------
+# PC rule C1: a u32 PS1 address followed as a typed pointer. On the PS1 side `PS1_P(T, v)` is `((T *)(v))`, so the reader's load is
+# `lw $v0, cb($a0)` (the u32 field) then `lw $v1, handler($v0)`: the typed load's base register holds the word loaded from the record
+# parameter at the field's offset.
+P_HDR = "typedef struct {\n    u8 pad0[8];\n    u32 cb;\n} Hdr;\nPS1_LAYOUT(Hdr, 0xC);\n"
+P_CUE = ("typedef struct {\n    u8 flag;\n    u8 pad1[3];\n    u32 handler;\n} Cue;\nPS1_LAYOUT(Cue, 8);\n"
+         "typedef struct {\n    u8 flag;\n    u8 pad1[3];\n    u32 handler;\n} Other;\nPS1_LAYOUT(Other, 8);\n")
+P_BASE = ('#include "hdr.h"\n'
+          "void ra(u8 *p) {\n    g(*(u32 *)(*(u32 *)((u8 *)p + 8) + 4)); /* PS1-layout */\n}\n"
+          "void rb(u32 cue) {\n    g(*(u32 *)(cue + 4)); /* PS1-layout */\n}\n")
+P_TIP = ('#include "hdr.h"\n' + P_CUE +
+         "void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);\n}\n"
+         "void rb(u32 cue) {\n    g(PS1_P(Cue, cue)->handler);\n}\n")
+LW_V0_CB = ("lw", 8, 4)                                  # lw $v0, 8($a0): the u32 field Hdr.cb
+P_OBJ = {"src/ovl/zz/p.c": {"ra": code(LW_V0_CB, NOP, ("lw", 4, 2)), "rb": code(("lw", 4, 4))}}
+
+
+def _p_repo(tmp_path, tip_c=P_TIP):
+    return mkrepo(tmp_path, {"include/hdr.h": P_HDR, "src/ovl/zz/p.c": P_BASE}, {"src/ovl/zz/p.c": tip_c})
+
+
+def _handler_lines(out):
+    return [x for x in out if "Cue.handler" in x]
+
+
+def test_ps1p_readers_count_for_m33(tmp_path):
+    repo, base, tip = _p_repo(tmp_path)
+    out = run(repo, base, tip, P_OBJ)
+    assert _handler_lines(out) == [], out                # two readers: ra (via Hdr.cb) and rb (the parameter itself)
+
+
+def test_ps1p_inner_with_a_named_local_record_variable(tmp_path):
+    tip_c = P_TIP.replace("void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);",
+                          "void ra(Hdr *h) {\n    g(PS1_P(Cue, h->cb)->handler);")
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    assert _handler_lines(run(repo, base, tip, P_OBJ)) == []
+
+
+def test_ps1p_local_initialised_from_ps1p_is_a_reader(tmp_path):
+    tip_c = P_TIP.replace("void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);",
+                          "void ra(u8 *p) {\n    Cue *e = PS1_P(Cue, ((Hdr *)p)->cb);\n    g(e->handler);")
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    assert _handler_lines(run(repo, base, tip, P_OBJ)) == []
+
+
+def test_ps1p_chain_and_leading_index_resolve():
+    hdr = ("typedef struct {\n    s16 b[2];\n} Sub;\n"
+           "typedef struct {\n    u32 w0;\n    Sub a;\n} Cue2;\nPS1_LAYOUT(Cue2, 8);\n")
+    db = subreclint.typedb([hdr], "")
+    text = "void f(u32 x) {\n    g(PS1_P(Cue2, x)->a.b[1]);\n    g(PS1_P(Cue2, x)[2].w0);\n    g(PS1_P(Cue2, x)[1].a.b[0]);\n}\n"
+    acc = [a for a in subreclint.Func("f", text, 1, db).all_accesses() if not a.raw]
+    got = sorted((a.owner, a.member, a.off, a.width, a.signed, a.register) for a in acc)
+    assert got == [("Cue2", "w0", 0x10, 4, False, 4), ("Sub", "b", 6, 2, True, 4), ("Sub", "b", 0xC, 2, True, 4)], got
+
+
+def test_ps1p_whole_value_is_no_field_reader(tmp_path):
+    tip_c = (P_TIP.replace("g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);", "use(PS1_P(Cue, ((Hdr *)p)->cb));")
+             .replace("g(PS1_P(Cue, cue)->handler);", "use(PS1_P(Cue, cue));"))
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    out = _handler_lines(run(repo, base, tip, P_OBJ))
+    assert len(out) == 1 and "Cue.handler +0x4 lw M33: 0 reading function(s) (none)" in out[0], out
+
+
+def test_ps1p_of_another_type_does_not_count(tmp_path):
+    repo, base, tip = _p_repo(tmp_path, P_TIP.replace("g(PS1_P(Cue, cue)->handler);", "g(PS1_P(Other, cue)->handler);"))
+    out = _handler_lines(run(repo, base, tip, P_OBJ))
+    assert len(out) == 1 and "Cue.handler +0x4 lw M33: 1 reading function(s) (ra)" in out[0], out
+
+
+def test_ps1p_width_and_sign_mismatches_are_still_findings(tmp_path):
+    tip_c = P_TIP.replace("g(PS1_P(Cue, cue)->handler);", "g(PS1_P(Cue, cue)->handler, PS1_P(Cue, cue)->flag);")
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    obj = {"src/ovl/zz/p.c": {"ra": P_OBJ["src/ovl/zz/p.c"]["ra"], "rb": code(("lw", 4, 4), ("lb", 0, 4))}}
+    out = run(repo, base, tip, obj)
+    assert any("Cue.flag" in x and " lb sign: declared u8" in x for x in out), out
+    obj["src/ovl/zz/p.c"]["rb"] = code(("lhu", 4, 4), ("lbu", 0, 4))
+    out = run(repo, base, tip, obj)
+    assert any("Cue.handler" in x and " width: " in x for x in out), out
+
+
+@pytest.mark.parametrize("ra", [
+    code(("lw", 0xC, 4), NOP, ("lw", 4, 2)),           # the pointer word comes from another offset of the record
+    code(("lw", 8, 5), NOP, ("lw", 4, 2)),             # ... or from another parameter
+    code(LW_V0_CB, _word(4, rs=3, imm=0), ("lw", 4, 2)),  # a branch lands between the pointer load and the typed load (a join)
+    code(LW_V0_CB, JAL, NOP, ("lw", 4, 2)),            # a call returns in between ($v0 clobbered)
+    code(LW_V0_CB, _word(9, rs=2, rt=2, imm=4), ("lw", 4, 2)),  # $v0 rewritten in between
+])
+def test_ps1p_pointer_load_near_misses_stay_unproven(tmp_path, ra):
+    repo, base, tip = _p_repo(tmp_path)
+    out = _handler_lines(run(repo, base, tip, {"src/ovl/zz/p.c": {"ra": ra, "rb": code(("lw", 4, 4))}}))
+    assert len(out) == 1 and "Cue.handler +0x4 - unproven: 1 proven reading function(s) (rb); 1 reader(s)" in out[0], out
+
+
+def test_ps1p_selftest_cases_are_named(capsys):
+    assert subreclint.selftest() == 0
+    names = {c for _, a, b in subreclint.ACCEPTED for c in (a, b)}
+    assert {"accept_m33_ps1p", "neg_m33_ps1p_other_type", "accept_m33_ps1p_local", "neg_m33_ps1p_whole_value"} <= names
