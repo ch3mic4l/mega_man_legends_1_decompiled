@@ -529,3 +529,71 @@ def test_submission_names_the_canonical_base_on_the_preparation_command(tmp_path
     calls.clear()
     runner.code_portable_prepare(R, OPTS, ["bash", "-c", "ninja"], [])
     assert "--base-from" not in calls[0]
+
+
+def _rev_prepare(tmp_path, body, name):
+    """REV's own portable_code.py (BODY) as a module whose prepare() only records its arguments: its main() is the parser the
+    preparation job runs."""
+    import importlib.util
+    path = tmp_path / (name + ".py")
+    path.write_bytes(body)
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    seen = []
+    module.prepare = lambda *a, **kw: seen.append((a, kw))
+    return module, seen
+
+
+@pytest.mark.parametrize("drop", [("--base", "--base-from"), ("--base-from",), ()])
+def test_the_job_command_reaches_the_revisions_own_prepare_parser(tmp_path, monkeypatch, drop):
+    """The preparation job's whole command line (run.py's submit argv after `--`: code_entry's bootstrap, its SHA SNAPSHOT DIGEST
+    split, then `portable_code.py prepare ...`) parses in REV's OWN prepare parser, also on a REV older than thinbundle1 (no
+    --base: 2cc20d53a9, 434ac71e3f) or than this fix round (no --base-from: c1a28a3915). Fails at 198ae00567: --base was named
+    unconditionally, the older argparse took it as the start of the trailing command and the job died with `the following
+    arguments are required: --snapshot, --snap-digest, --snap-kind` (MJS 261212-090912-4c2c4c, -122626-dd8b57, -181007-eab572)."""
+    import code_entry
+    R, B = "a" * 40, "b" * 40
+    home = tmp_path / "prep-base"
+    snap = tmp_path / "snapshots" / SPLIT
+    snap.mkdir(parents=True)
+    monkeypatch.setenv("MML_CODEPREP_DIR", str(home))
+    monkeypatch.setattr(runner, "git", lambda *a, **kw: a[-1].split("^")[0] if a[0] == "rev-parse" else "")
+    monkeypatch.setattr(runner.codesnap, "resolve", lambda sha, root: (snap, "d" * 64, "split"))
+    body = (ROOT / "tools/mjs/portable_code.py").read_bytes()
+    for option in drop:
+        line = f'    p.add_argument("{option}")\n'.encode()
+        assert line in body
+        body = body.replace(line, b"")
+    # an older main() never read the options it lacks: the copy's call reads them by getattr (the parser is the point)
+    call = b"base=a.base, base_from=a.base_from)"
+    assert call in body
+    body = body.replace(call, b'base=getattr(a, "base", None), base_from=getattr(a, "base_from", None))')
+
+    def show(args, **kw):
+        return body if args[-1].endswith(":tools/mjs/portable_code.py") else (ROOT / "requirements.txt").read_bytes()
+    monkeypatch.setattr(runner.subprocess, "check_output", show)
+    monkeypatch.setattr(runner, "publish_all", lambda items, ref, audit=True: 0)
+    monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
+    monkeypatch.setattr(portable_code, "base_commit", lambda sha, root: B)
+    canon = fake_base(home / ("mml-codeprep-" + "1" * 12 + "-" + "1" * 20), B)
+    calls = []
+
+    def run(args, **kw):
+        calls.append(list(args))
+        return subprocess.CompletedProcess(args, 0, stdout="261212-000000-abcdef\n")
+    monkeypatch.setattr(runner.subprocess, "run", run)
+    runner.code_portable_prepare(R, OPTS, ["bash", "-c", "ninja"], ["c" * 40])
+    submit, = calls
+    entry = submit[submit.index("--") + 1:]
+    assert entry[:2] == ["python3", "-c"] and entry == code_entry.bootstrap(*entry[3:6], entry[6:])
+    rev, folder, digest, *command = entry[3:]                   # code_entry.main's split; it runs COMMAND in REV's checkout
+    assert (rev, folder, digest) == (R, str(snap), "d" * 64)
+    assert command[:3] == [".venv/bin/python", "tools/mjs/portable_code.py", "prepare"]
+    module, seen = _rev_prepare(tmp_path, body, "rev_portable_code_" + "_".join(o.strip("-").replace("-", "_") for o in drop))
+    assert module.main(command[3:]) == 0
+    (key, sha, refs, cmd, snapshot, snap_digest, snap_kind, out), kw = seen[0]
+    assert (sha, refs, cmd, snapshot, snap_digest, snap_kind) == (R, ["c" * 40], ["bash", "-c", "ninja"], str(snap), "d" * 64,
+                                                                  "split")
+    assert kw.get("base") == (None if "--base" in drop else B)
+    assert kw.get("base_from") == (None if "--base-from" in drop else str(canon))
