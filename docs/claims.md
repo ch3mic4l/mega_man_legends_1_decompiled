@@ -496,7 +496,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-tipslot1 r1: m7-tipslot1 r1: tools/ci_local.sh, tools/servbot_farmtest.sh (slot comment), docs/mjs.md (tip tests slot sentence), tests/test_ci_slot.py, tests/test_ci_remote.py; local test: lane tip (orchestrator) | released |
 | swfix | m7-trynow2 r1: m7-trynow2 r1 (mml-m7-trynow2-r1, 2026-12-12, BASE `69c8053005`), promotion batch B: `docs/claims.md` (own row), `src/ovl/st1a/text_8012B97C.c` (`Stg_player_in_box` only), `src/pc/functest/st1a_Stg_player_in_box.c`, `src/ovl/st17/text_8010C36C.c` (`St17_init_random_drift_motion` only), `src/pc/functest/st17_St17_init_random_drift_motion.c`, `docs/hard/hard-m7-m7-trynow2.md` (new), `docs/naming/st1a.md` and `docs/naming/st17.md` (one new section each at the end); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec212 r1: m7-subrec212: src/main/actor_anim.c, src/main/game_80014AC0.c (MATCHING bodies only), docs/naming/main-80010000.md (one m7-subrec212 section at its end); local test: lane tip (orchestrator) | released |
-| lane8 | m7-farmgamedata1land1 r1: tools/mjs/run.py, tools/mjs/game_data.py, docs/mjs.md (private game inputs), tests/test_mjs_homeonly.py (local test: lane tip (orchestrator)) | live |
+| lane8 | m7-farmgamedata1land1 r1: tools/mjs/run.py, tools/mjs/game_data.py, docs/mjs.md (private game inputs), tests/test_mjs_homeonly.py (local test: lane tip (orchestrator)); tests/test_mjs_farmfirst.py, tests/test_mjs_portable.py (dry run fixtures) | live |
 
 ## Coordination point: `game_80037534.c`
 
