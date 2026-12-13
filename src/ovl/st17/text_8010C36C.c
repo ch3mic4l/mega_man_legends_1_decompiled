@@ -3025,13 +3025,15 @@ STATIC_ASSERT(STG_OFF(StgSlotAB, fC) == 0xC, offset_StgSlotAB_fC);
 STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
 #endif
 
-/* Starts one effect: marks the record, copies its position block, clears the slot and seeds it and the record's velocity from one rand()
- * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
+/* Starts one drift effect: marks the record (f00 mask 0x02), copies its position block to the previous one, clears the slot and seeds both
+ * from one rand() draw: for f03 0 or 1 the slot's x bound (pos.x -/+ 0x1900 and 4 bits) and vel_x by the side f0C; for f03 2 the x and y
+ * accelerations by the direction f0C (0..7) and the slot's fE. Then it resets the motion fields, sets f08 to 1 and copies pos to effect_x/y/z.
+ * Calls rand() exactly once. */
 /* FAKEMATCH(ps1-split, narrow-latch, edited body): the halfword store into the low half of the word f98 goes through PS1_SET_WORD_HALF (a partial-field store, R1, user 2026-11-19); sample is a register-only s16 copy of the rand() draw, range 0..32767 (P-Q1, 2026-11-29): the asm keeps the draw in a1 and only masks it (andi, srl + andi), with no halfword load or store. Functest st17_St17_init_random_drift_motion retained (draws 0, 32767 and synthetic negative ones). */
 void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     StgSlotAB *slot = (StgSlotAB *)slot_raw;
     s16 sample;
-    u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
+    u32 draw; /* Convert bounded masks to s32 when subtracting a signed velocity. */
 
     rec->f00 |= 2;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -3040,18 +3042,18 @@ void St17_init_random_drift_motion(StgRec *rec, s32 *slot_raw) {
     slot->f1 = 0;
     slot->f4 = 0;
     slot->f6 = 0;
-    r = rand();
-    sample = r;
+    draw = rand();
+    sample = draw;
     switch (rec->f03) {
     case 0:
     case 1:
         /* f0C and pos.x are read again at each use, as the original reloads them: a cached local of either makes the function 4 to 12 B shorter. */
         if (rec->f0C == 0) {
-            slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
-            rec->vel_x = -0x50 - (s32)((r >> 2) & 3);
+            slot->fA = rec->pos.x - ((draw & 0xF) + 0x1900);
+            rec->vel_x = -0x50 - (s32)((draw >> 2) & 3);
         } else {
-            slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
-            rec->vel_x = ((r >> 2) & 3) + 0x50;
+            slot->fA = rec->pos.x + ((draw & 0xF) + 0x1900);
+            rec->vel_x = ((draw >> 2) & 3) + 0x50;
         }
         rec->vel_y = 0;
         rec->vel_z = 0;

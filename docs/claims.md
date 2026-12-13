@@ -439,6 +439,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-prepprune1 r1: tools/mjs/portable_code.py, tools/mjs/run.py, tools/mjs/runprune.py, tools/permute_farm.py, tests/test_runprune.py, docs/mjs.md, docs/commands.md (runprune sections); tools/permute_sweep.py | released |
 | lane8 | m7-prepprune1fix1 r1: tools/mjs/runprune.py, tests/test_runprune.py | released |
 | farmhits | m7-tipslot1 r1: m7-tipslot1 r1: tools/ci_local.sh, tools/servbot_farmtest.sh (slot comment), docs/mjs.md (tip tests slot sentence), tests/test_ci_slot.py, tests/test_ci_remote.py; local test: lane tip (orchestrator) | released |
+| swfix | m7-trynow2 r1: m7-trynow2 r1 (mml-m7-trynow2-r1, 2026-12-12, BASE `69c8053005`), promotion batch B: `docs/claims.md` (own row), `src/ovl/st1a/text_8012B97C.c` (`Stg_player_in_box` only), `src/pc/functest/st1a_Stg_player_in_box.c`, `src/ovl/st17/text_8010C36C.c` (`St17_init_random_drift_motion` only), `src/pc/functest/st17_St17_init_random_drift_motion.c`, `docs/hard/hard-m7-m7-trynow2.md` (new), `docs/naming/st1a.md` and `docs/naming/st17.md` (one new section each at the end); local test: lane tip (orchestrator) | released |
+| swfix | m7-subrec223 r1: `docs/claims.md` (own row), `src/main/game_800485E4.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `2ee4a4d024`), `docs/naming/main-80040000.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

@@ -1538,3 +1538,9 @@ halfword stores over `state` and `f0B`; the owner extents passed to
 `func_80031BEC`, `Bearing_between_svec` (twice) and the scene handlers of
 `St1a_scene_actor_kinds`; the base casts to the existing +0x328 and +0x348
 views; the type and comment lines; and the FAKEMATCH body.
+
+## m7-trynow2 r1: `Stg_player_in_box` promoted (FAKEMATCH)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x8012C1C0` | `Stg_player_in_box` (kept) | func (FAKEMATCH(narrow-latch, edited body)) | m7-trynow2 r1 naming pass: name and behaviour as in the m7-stgfn1 row; the in-expression `(s8)` casts of the player's cell became the register-only `s8` locals `cell_x` and `cell_z` (the player's x and z >> 9, range -64..63; P-Q1). Parameters `rec` (unused) and `rect` (low corner `b[0]`/`b[1]` signed, extent `b[2]`/`b[3]`) kept; comment kept (still true) plus the marker and a note on `cell_z`; `D_800B51C4`/`D_800B51C8` (Player_work position words) stay unnamed here: a main-data rename is its own task. Functest `st1a_Stg_player_in_box` retained. |
