@@ -123,6 +123,10 @@ def other_tips(current):
     return out
 
 
+# an `--also` command that runs tools/namepreflight.py itself (main() refuses it: namepreflight_job.py is its MJS route)
+NAMEPREFLIGHT = re.compile(r"(?:^|[\s/;&|(])namepreflight\.py(?=[\s;&|)]|$)")
+
+
 def pair(also):
     """An `--also` item: a command (its own check name) or a (check name, command) pair from stage_briefs()."""
     return (also, also) if isinstance(also, str) else tuple(also)
@@ -832,6 +836,14 @@ def main(argv=None):
     if not a.task or not a.kind:
         ap.error("--task and --kind are required (or --verdict PLAN)")
     task = slug(a.task)
+    bad = [c for c in a.also if NAMEPREFLIGHT.search(c)]
+    if bad:
+        # m7-scratchwork1fix2: a gate job's clone holds only REV (no integration branch, no lane refs, no Servbot), so namepreflight
+        # there fails `mml1-1.0: not a commit` (MJS 261213-072523-a76b87); its MJS route is the pane-side client namepreflight_job.py
+        print(f"gate: --also {bad[0]!r}: namepreflight cannot run in a gate job (its clone has no integration branch, lane refs or "
+              "Servbot); run `.venv/bin/python tools/mjs/namepreflight_job.py BASE..TIP` from the pane instead (docs/mjs.md, "
+              "\"Name preflight in MJS\")", file=sys.stderr)
+        return 2
     if a.kind != "commit" and not a.base:
         ap.error(f"--kind {a.kind} needs --base")
     sha = git("rev-parse", "--verify", a.rev + "^{commit}")

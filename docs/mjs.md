@@ -257,6 +257,11 @@ is finished. `-t` is honest per kind (jobs are killed at `-t`; MJS starts a `-c 
 of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
 `--dry-run` prints the command and the check list and submits and publishes nothing.
 
+Name preflight (m7-scratchwork1fix2): an `--also` that runs `tools/namepreflight.py` is refused at submit (exit 2, nothing
+published or submitted): the gate job's clone has no integration branch, no lane refs and no Servbot, so it could only fail
+(`mml1-1.0: not a commit`, MJS 261213-072523-a76b87). Run `tools/mjs/namepreflight_job.py BASE..TIP` from the pane instead
+("Name preflight in MJS").
+
 Briefs (m7-retrotool29, retro 2026-12-09 #3): a job clone cannot read a host path, so an `--also` check's `--brief PATH` (e.g.
 `--also "tools/protectlint.py --range BASE..REV --brief /home/chris/MML1/.team/<task>-task.md"`) with an absolute or `~/` PATH is
 staged write-once and content-addressed in the verdict store (`/mjs/data/mml-verdicts/briefs/<sha256>.md`, "Reviewer verdict
