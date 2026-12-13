@@ -233,9 +233,18 @@ def test_submitted_verdict_manifest_reaches_the_command_with_the_checkout_in_scr
     monkeypatch.setattr(portable_code_entry, "submodules", lambda *a: None)
     monkeypatch.setattr(portable_code_entry, "clone", lambda root, *a: (root / ".git").mkdir(parents=True))
     monkeypatch.chdir(job)                                       # entry.sh never leaves the job folder
-    rc = portable_code_entry.main([staged.name, SPLIT, str(work), *command])
-    assert rc == 0, f"the command did not find the staged verdict manifest (rc {rc})"
-    assert os.environ["MML_VERDICTS"] == str(job / Path(value[0]).relative_to("../.."))
+    # main() sets the job's environment in os.environ (GIT_EXEC_PATH, GIT_TEMPLATE_DIR, MML_CODE_ONLY, PATH, HOME, ...); the
+    # delenv calls above record only the names that were set, so the whole environment is put back here: left behind, they broke
+    # every later test on the same xdist worker (git without templates or `git submodule`, code-only configure; m7-scratchwork1fix2,
+    # mergetests MJS 261213-072523-a76b87 and 261213-092326-9f4b9e)
+    saved = dict(os.environ)
+    try:
+        rc = portable_code_entry.main([staged.name, SPLIT, str(work), *command])
+        assert rc == 0, f"the command did not find the staged verdict manifest (rc {rc})"
+        assert os.environ["MML_VERDICTS"] == str(job / Path(value[0]).relative_to("../.."))
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
 
 
 def test_portable_layout_ancestor(tmp_path):
