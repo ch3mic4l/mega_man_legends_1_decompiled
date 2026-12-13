@@ -4397,7 +4397,10 @@ PS1_LAYOUT(St13Colour64, 3);
  * 0x228 and 0x268). The groups at 0xC4, 0x1D8 and 0x348 are reached through pointers the compiler keeps in registers; where the asm uses the record register
  * instead, the code names the record's field.
  * Slot 1 of the actor variant's state table (St13_actor_variant_handlers), after Stg_actor_variant_init: the per-frame step. */
-/* FAKEMATCH(ps1-split): the damage word over f350/f352 read through PS1_GET_HALF_PAIR_WORD and the f08..f0B word through PS1_GET_BYTE_QUAD_WORD (R1, user 2026-11-19). The body of st09's Stg_actor_variant_step (identical asm). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the body of st09's Stg_actor_variant_step, byte-identical with -DNON_MATCHING (m7-st13retry1). Plain C is refused by devicelint D22 (the
+ * words at 0x350 and 0x08 have no typed view in StgRec), FAKEMATCH(ps1-split) by D17 (the +0x228/+0x268 MATRIX views, the StgPos copies, `*(u16 *)cnt`).
+ * PS1 build is INCLUDE_ASM. Functest: st13_Stg_actor_variant_step. */
 void Stg_actor_variant_step(StgRec *actor) {
     s16 local_off[4];
     VECTOR world_off;
@@ -4608,6 +4611,9 @@ void Stg_actor_variant_step(StgRec *actor) {
         func_8002C8CC((u8 *)actor, 0xA0, 0x200, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_step);
+#endif
 
 /* State 2 of the actor variant's table (slot 0 Stg_actor_variant_init): the release.
  * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
