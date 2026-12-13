@@ -946,6 +946,7 @@ def test_portable_build_outputs_go_to_the_job_folder_with_the_checkout_in_scratc
     job = tmp_path / 'job'
     root = (tmp_path / 'mjs-scratch' if scratch else job) / 'code-work' / 'repo'
     root.mkdir(parents=True)
+    job.mkdir(exist_ok=True)   # MJS makes the job folder; with scratch the checkout is not inside it
     monkeypatch.setattr(fm, 'ROOT', root)
     monkeypatch.setenv('MML_PORTABLE_CODE', '1')
     if scratch:
