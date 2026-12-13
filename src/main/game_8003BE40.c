@@ -685,7 +685,7 @@ void Actor_action_turn_in_place(u8 *rec) {
         Actor_action_flags_reset(rec);
     turn_start:
         ((StgRec *)rec)->vel_x = 0x200;
-        ((ActReset *)rec)->f113 = 0;
+        rec[0x113] = 0; /* PS1-layout */
         ((StgRec *)rec)->state += 2;
         ((ActReset *)rec)->f174 |= 4;
         Actor_anim_request(rec, anim, 0, 1);
