@@ -354,6 +354,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-subrec170 r1: `docs/claims.md` (own row), `src/ovl/shl_0b/text.c` (MATCHING bodies only: PS1-layout sub-record sites to existing shared or file-local types, first pass, BASE `5b51510fe2`), `docs/naming/shl_0b.md` (one new section at its end); local test: lane tip (orchestrator) | released |
 | lane3 | m7-subrec113 r1: src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (one new section at its end) | released |
 | lane3 | m7-subrec113 r1 (subreclint fix: EndingVertexScriptEnt back to raw): src/ovl/st1e/text.c (MATCHING bodies only), docs/naming/st1e.md (its m7-subrec113 section) | released |
+| lane6 | m7-subrec184 r1: `src/ovl/st19/text_8010F628.c` (MATCHING bodies only), `docs/naming/st19.md` (one new section at its end), `docs/claims.md` (own row); r1 resume: St19FxGrow f24 sites back to raw (subreclint unproven); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec179 r1: src/ovl/st0a/text_80114268.c (MATCHING bodies only); docs/naming/st0a.md (append m7-subrec179-r1 section) | released |
 | decomp | m7-subrec180 r1: src/ovl/st19/text_80112D00.c (MATCHING bodies only); docs/naming/st19.md (append section only) | released |
 | decomp | m7-subrec187 r1: src/ovl/st14/text.c (MATCHING bodies only); docs/naming/st14.md (append m7-subrec187 r1) | released |
