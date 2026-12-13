@@ -615,12 +615,12 @@ void Actor_turn_by_buttons(u8 *rec, s16 idx);
 void Actor_action_turn_in_place(u8 *rec) {
     s32 anim = 0; /* the turn animation phase 0 picks */
 
-    switch (rec[0xA]) {
+    switch (((StgRec *)rec)->state) {
     case 0:
         switch (*(s8 *)(rec + 0x112)) { /* PS1-layout */
         case 0:
-            *(s16 *)(rec + 0x116) = 0; /* PS1-layout */
-            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            ((ActReset *)rec)->f116 = 0;
+            switch (((StgRec *)rec)->f113) {
             case 0:
                 anim = 4;
                 goto turn_start;
@@ -638,8 +638,8 @@ void Actor_action_turn_in_place(u8 *rec) {
             }
             break;
         case 1:
-            *(s16 *)(rec + 0x116) = 0x400; /* PS1-layout */
-            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            ((ActReset *)rec)->f116 = 0x400;
+            switch (((StgRec *)rec)->f113) {
             case 3:
                 anim = 9;
                 break;
@@ -652,8 +652,8 @@ void Actor_action_turn_in_place(u8 *rec) {
             }
             break;
         case 2:
-            *(s16 *)(rec + 0x116) = 0x800; /* PS1-layout */
-            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            ((ActReset *)rec)->f116 = 0x800;
+            switch (((StgRec *)rec)->f113) {
             case 3:
                 anim = 5;
                 break;
@@ -666,8 +666,8 @@ void Actor_action_turn_in_place(u8 *rec) {
             }
             break;
         case 3:
-            *(s16 *)(rec + 0x116) = -0x400; /* PS1-layout */
-            switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
+            ((ActReset *)rec)->f116 = -0x400;
+            switch (((StgRec *)rec)->f113) {
             case 1:
                 anim = 9;
                 break;
@@ -684,22 +684,22 @@ void Actor_action_turn_in_place(u8 *rec) {
         }
         Actor_action_flags_reset(rec);
     turn_start:
-        *(s16 *)(rec + 0x44) = 0x200;
-        rec[0x113] = 0;
-        rec[0xA] += 2; /* PS1-layout */
-        rec[0x174] |= 4; /* PS1-layout */
+        ((StgRec *)rec)->vel_x = 0x200;
+        rec[0x113] = 0; /* PS1-layout */
+        ((StgRec *)rec)->state += 2;
+        ((ActReset *)rec)->f174 |= 4;
         Actor_anim_request(rec, anim, 0, 1);
         Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         break;
     case 1:
-        if (rec[0xA4] == 1) {
-            rec[0xA] = rec[0xA] + 1;
+        if (((StgRec *)rec)->fA4 == 1) {
+            ((StgRec *)rec)->state = ((StgRec *)rec)->state + 1;
         }
         break;
     case 2:
-        if (*(s8 *)(rec + 0xA7) == -1) {
+        if (((StgRec *)rec)->fA7 == -1) {
             rec[0x44D] = 1;
-            rec[0xA] += 2; /* PS1-layout */
+            ((StgRec *)rec)->state += 2;
             Actor_action_set_flag0(rec);
             if (*(s8 *)(rec + 0x112) != 1) { /* PS1-layout */
                 Actor_anim_request(rec, 1, 0, 0);
@@ -710,22 +710,22 @@ void Actor_action_turn_in_place(u8 *rec) {
         Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         break;
     case 3:
-        if (rec[0xA4] == 5) {
+        if (((StgRec *)rec)->fA4 == 5) {
             rec[0x44D] = 1;
-            rec[0xA] += 1; /* PS1-layout */
+            ((StgRec *)rec)->state += 1;
         }
         /* fall through */
     case 4:
         Actor_turn_accel_from_input(rec, 0x28, 0x28);
         Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        if (*(s8 *)(rec + 0xA6) & 0x80) {
+        if (((StgRec *)rec)->fA6 & 0x80) {
             Sound_queue_command(0x91, 0, 0);
         }
         break;
     case 5:
         switch (*(s8 *)(rec + 0x112)) {
         case 0:
-            rec[9] = 0;
+            ((StgRec *)rec)->f09 = 0;
             *(s16 *)(rec + 0xA) = 0;
             break;
         case 1:
@@ -741,17 +741,17 @@ void Actor_action_turn_in_place(u8 *rec) {
             Actor_anim_request(rec, 6, 0, 0);
             break;
         }
-        *(s16 *)(rec + 0x4C) = 0x30;
-        rec[0xA]++; /* PS1-layout */
+        ((StgRec *)rec)->accel_x = 0x30;
+        ((StgRec *)rec)->state++;
         Actor_turn_by_buttons(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         break;
     case 6:
-        if (*(s8 *)(rec + 0xA6) == 1) {
-            rec[9] = 0;
+        if (((StgRec *)rec)->fA6 == 1) {
+            ((StgRec *)rec)->f09 = 0;
             *(s16 *)(rec + 0xA) = 0;
-            *(s16 *)(rec + 0x116) = 0;
-            rec[0x112] = 0;
-            *(s16 *)(rec + 0x44) = 0;
+            ((ActReset *)rec)->f116 = 0;
+            ((ActReset *)rec)->f112 = 0;
+            ((StgRec *)rec)->vel_x = 0;
             *(s16 *)(rec + 0xB4) = 0;
             Actor_action_set_flag0(rec);
             Actor_anim_request(rec, 0, 0, 0);
@@ -821,15 +821,15 @@ void Actor_action_steer_forward(u8 *rec) {
     s32 mask;
     s32 held_turn_buttons;
 
-    switch (rec[0xA]) { /* PS1-layout */
+    switch (((StgRec *)rec)->state) {
     case 0:
-        rec[0x174] |= 4; /* PS1-layout */
+        ((ActReset *)rec)->f174 |= 4;
         Actor_anim_request(rec, 0x38, 0, 0);
-        rec[0x44A]++; /* PS1-layout */
-        rec[0xA] += 2; /* PS1-layout */
+        ((ActReset *)rec)->f44A++;
+        ((StgRec *)rec)->state += 2;
         break;
     case 1:
-        if (*(u16 *)(rec + 0x128) & held) { /* PS1-layout */
+        if (((PL_WORK *)rec)->f128 & held) {
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
@@ -837,7 +837,7 @@ void Actor_action_steer_forward(u8 *rec) {
                 command[3] = 0; /* PS1-layout */
             }
         }
-        if (*(u16 *)(rec + 0x12A) & held) { /* PS1-layout */
+        if (((PL_WORK *)rec)->f12A & held) {
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
@@ -845,34 +845,34 @@ void Actor_action_steer_forward(u8 *rec) {
                 command[3] = 1; /* PS1-layout */
             }
         }
-        rec[0xA]++; /* PS1-layout */
+        ((StgRec *)rec)->state++;
         /* fall through */
     case 2:
-        if (*(s8 *)(rec + 0xA6) == 0) { /* PS1-layout */
-            rec[0x44A]++; /* PS1-layout */
+        if (((StgRec *)rec)->fA6 == 0) {
+            ((ActReset *)rec)->f44A++;
             break;
         }
-        rec[0xA] = 3; /* PS1-layout */
-        *(s16 *)(rec + 0x44) = 0x340; /* PS1-layout */
+        ((StgRec *)rec)->state = 3;
+        ((StgRec *)rec)->vel_x = 0x340;
         /* fall through */
     case 3:
-        if (*(s8 *)(rec + 0xA7) != -1) { /* PS1-layout */
-            Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
+        if (((StgRec *)rec)->fA7 != -1) {
+            Actor_move_local(rec, ((StgRec *)rec)->vel_x, 0, 0);
             break;
         }
         Sound_queue_command(0x8C, 0, 0);
-        rec[0xA]++; /* PS1-layout */
+        ((StgRec *)rec)->state++;
         /* fall through */
     case 4:
-        primary_speed_mask = *(u16 *)(rec + 0x124); /* PS1-layout */
-        if (held & (primary_speed_mask | *(u16 *)(rec + 0x126))) { /* PS1-layout */
+        primary_speed_mask = ((PL_WORK *)rec)->f124;
+        if (held & (primary_speed_mask | ((PL_WORK *)rec)->f126)) {
             if (held & primary_speed_mask) {
                 turn_side = Actor_turn_accel_from_input(rec, 0x10, 0x10);
-                *(s16 *)(rec + 0x44) = 0x400; /* PS1-layout */
+                ((StgRec *)rec)->vel_x = 0x400;
                 *(u16 *)(rec + 0x48) = 0xC0; /* PS1-layout */
             } else {
                 turn_side = Actor_turn_accel_from_input(rec, 0x20, 0x20);
-                *(s16 *)(rec + 0x44) = 0x280; /* PS1-layout */
+                ((StgRec *)rec)->vel_x = 0x280;
                 *(u16 *)(rec + 0x48) = 0x140; /* PS1-layout */
                 command = func_80031618();
                 if (command != 0) {
@@ -885,11 +885,11 @@ void Actor_action_steer_forward(u8 *rec) {
             }
         } else {
             turn_side = Actor_turn_accel_from_input(rec, 0x18, 0x18);
-            *(s16 *)(rec + 0x44) = 0x340; /* PS1-layout */
+            ((StgRec *)rec)->vel_x = 0x340;
             *(u16 *)(rec + 0x48) = 0x100; /* PS1-layout */
         }
-        mask = *(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E); /* PS1-layout */
-        turn_side_mask = *(u16 *)(rec + 0x12E); /* PS1-layout */
+        mask = ((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E;
+        turn_side_mask = ((PL_WORK *)rec)->f12E;
         held_turn_buttons = held & mask;
         if (held_turn_buttons != 0 && held_turn_buttons != mask) {
             if (held & turn_side_mask) {
@@ -897,14 +897,14 @@ void Actor_action_steer_forward(u8 *rec) {
                     turn_side = 1;
                 }
                 *(u16 *)(rec + 0x48) = -*(u16 *)(rec + 0x48); /* PS1-layout */
-                if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) { /* PS1-layout */
+                if (!(held & (((PL_WORK *)rec)->f128 | ((PL_WORK *)rec)->f12A))) {
                     *(s16 *)(rec + 0xB4) = 0x40; /* PS1-layout */
                 }
             } else {
                 if (turn_side == 0) {
                     turn_side = 2;
                 }
-                if (!(held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) { /* PS1-layout */
+                if (!(held & (((PL_WORK *)rec)->f128 | ((PL_WORK *)rec)->f12A))) {
                     *(s16 *)(rec + 0xB4) = -0x40; /* PS1-layout */
                 }
             }
@@ -918,40 +918,40 @@ void Actor_action_steer_forward(u8 *rec) {
             break;
         case 1:
             Actor_anim_request(rec, 0x3C, 0, 0);
-            if (*(u16 *)(rec + 0x128) & held) { /* PS1-layout */
+            if (((PL_WORK *)rec)->f128 & held) {
                 Sound_queue_command(0x8F, 0, 0);
             }
             break;
         case 2:
             Actor_anim_request(rec, 0x3D, 0, 0);
-            if (*(u16 *)(rec + 0x12A) & held) { /* PS1-layout */
+            if (((PL_WORK *)rec)->f12A & held) {
                 Sound_queue_command(0x8F, 0, 0);
             }
             break;
         }
-        Actor_move_local(rec, *(s16 *)(rec + 0x44) /* PS1-layout */, 0, *(s16 *)(rec + 0x48) /* PS1-layout */);
-        rec[0x44D] = 1; /* PS1-layout */
-        if (!(*(u16 *)(rec + 0x134) & held) || !(rec[0x16B] & 2)) { /* PS1-layout */
+        Actor_move_local(rec, ((StgRec *)rec)->vel_x, 0, ((StgRec *)rec)->vel_z);
+        ((PL_WORK *)rec)->f44D = 1;
+        if (!(((PL_WORK *)rec)->f134 & held) || !(((PL_WORK *)rec)->f16B & 2)) {
             Sound_queue_command(0x8E, 0, 0);
             Sound_queue_command(0x8F, 0, 0);
             Actor_anim_request(rec, 0x3A, 0, 0);
-            rec[0xA]++; /* PS1-layout */
+            ((StgRec *)rec)->state++;
         }
         break;
     case 5:
-        *(s16 *)(rec + 0x44) = *(u16 *)(rec + 0x44) - 0x28; /* PS1-layout */
+        ((StgRec *)rec)->vel_x = *(u16 *)(rec + 0x44) - 0x28; /* PS1-layout */
         Actor_turn_accel_from_input(rec, 0x20, 0x20);
-        Actor_move_local(rec, *(s16 *)(rec + 0x44), 0, 0); /* PS1-layout */
-        if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
-            rec[9] = 0; /* PS1-layout */
+        Actor_move_local(rec, ((StgRec *)rec)->vel_x, 0, 0);
+        if (((StgRec *)rec)->fA7 == -1) {
+            ((StgRec *)rec)->f09 = 0;
             *(s16 *)(rec + 0xA) = 0; /* PS1-layout */
-            *(s16 *)(rec + 0x44) = 0; /* PS1-layout */
-            rec[0x44A] = 0; /* PS1-layout */
+            ((StgRec *)rec)->vel_x = 0;
+            ((ActReset *)rec)->f44A = 0;
         }
         break;
     }
-    if ((u32)(rec[0xA] - 3) < 2) { /* PS1-layout */
-        if (*(u16 *)(rec + 0x12A) & pressed_buttons) { /* PS1-layout */
+    if ((u32)(((StgRec *)rec)->state - 3) < 2) {
+        if (((PL_WORK *)rec)->f12A & pressed_buttons) {
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
@@ -959,7 +959,7 @@ void Actor_action_steer_forward(u8 *rec) {
                 command[3] = 1; /* PS1-layout */
             }
         }
-        if (*(u16 *)(rec + 0x128) & pressed_buttons) { /* PS1-layout */
+        if (((PL_WORK *)rec)->f128 & pressed_buttons) {
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
