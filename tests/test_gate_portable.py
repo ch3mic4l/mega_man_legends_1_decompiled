@@ -213,7 +213,7 @@ def test_submitted_verdict_manifest_reaches_the_command_with_the_checkout_in_scr
     command = ["sh", "-c", 'test -f "$MML_VERDICTS" || exit 4; ' + probe]
     (staged / "manifest.json").write_text(json.dumps({
         "rev": sha, "command": command, "snapshot": {"folder": SPLIT, "kind": "split", "digest": "d" * 64},
-        "tools": {"glibc": [2, 0]}, "refs": []}))
+        "tools": {"glibc": [2, 0]}, "refs": [], "submodules": []}))
     work = (tmp_path / "scratch" / "code-work") if scratch else (job / "code-work")
     (work / "tools" / "py" / "bin").mkdir(parents=True)
     (work / "tools" / "py" / "bin" / "python3").symlink_to(sys.executable)
