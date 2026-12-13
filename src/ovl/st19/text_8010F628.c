@@ -373,8 +373,8 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the word at +0x18 and adds 8
- * to the halfword at +0x24.
+/* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the colour word f18 and adds 8
+ * to the halfword at +0x24 (kept raw: its unsigned lhu readers both hold the record in $s0).
  * Slot 1 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
@@ -382,7 +382,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
         func_80031988((u8 *)r);
         return;
     }
-    *(s32 *)((u8 *)r + 0x18) += 0xFFDFDFE0; /* PS1-layout */
+    ((StgFx *)r)->f18 += 0xFFDFDFE0;
     *(u16 *)((u8 *)r + 0x24) += 8; /* PS1-layout */
 }
 
@@ -440,15 +440,15 @@ void Stg_sprite_fx_fade_shrink(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the word at +0x18, adds f0C to the halfword
- * at +0x24 and subtracts 1 from f09.
+/* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the colour word f18, adds f0C to the
+ * halfword at +0x24 (kept raw, see Stg_sprite_fx_fade_grow) and subtracts 1 from f09.
  * Slot 4 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
         func_80031988((u8 *)r);
         return;
     }
-    *(s32 *)((u8 *)r + 0x18) += 0xFFF5F5F6; /* PS1-layout */
+    ((StgFx *)r)->f18 += 0xFFF5F5F6;
     *(u16 *)((u8 *)r + 0x24) += r->f0C; /* PS1-layout */
     r->f09--;
 }
