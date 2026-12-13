@@ -145,7 +145,7 @@ def test_functest_portable_map(fm, tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(fm.subprocess, "run", lambda args, **kw: seen.append(list(args)) or
                         subprocess.CompletedProcess(args, 0, "g261212-000000-abcdef\n"))
-    fm.submit_portable(R, tmp_path / "pc_functest-plain", ["item"], cpus=1, timeout=60, key="mml-ft-k")
+    fm.submit_portable(R, tmp_path / ("pc_functest-plain-" + "0" * 64), ["item"], cpus=1, timeout=60, key="mml-ft-k")
     [args] = seen
     assert args[:2] == ["mjs", "map"] and prio(args) == "40" and args[args.index("--key") + 1] == "mml-ft-k"
 

@@ -169,7 +169,7 @@ def test_script_exists_when_mjs_takes_it(fake_mjs, monkeypatch):
 
     def checked(argv, **kwargs):
         if argv[:2] == ["mjs", "run"]:
-            script = Path(argv[argv.index("--") - 1])
+            script = Path(argv[argv.index("--input") + 1])  # MML's default --priority now sits before `--` (m7-mjsdefprio1)
             assert script.name == "win-step.cmd" and script.is_file()
         return run(argv, **kwargs)
 
