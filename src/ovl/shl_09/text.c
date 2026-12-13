@@ -430,7 +430,7 @@ void Shl09_register_forward_span(ShlSrc *src) {
     near_pos.z = (z + (s32)((u32)forward_step[2] << 8)) >> 16;
     Nearobj_append_pair((u8 *)&far_pos, radius, (u8 *)&near_pos, radius, 0x200, 0x4000, effect->f01, (u8 *)effect + 0xC4 /* PS1-layout */, contact_value | 0x28000000, 0, 0x80);
     effect->fC4 = 0;
-    ((StgHitC4 *)((u8 *)effect + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
+    *(s32 *)((u8 *)effect + 0xC8) = 0; /* PS1-layout */
 }
 
 
@@ -444,7 +444,7 @@ void Shl09_register_flying_collision(StgRec *rec) {
 
     Nearobj_append_pair((u8 *)rec + 0x14 /* PS1-layout */, 8, (u8 *)rec + 0x2C /* PS1-layout */, 0x5C, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */, Shl09_flying_contact_values[(s8)level] | 0x08000000, 0, 0x80);
     rec->fC4 = 0;
-    ((StgHitC4 *)((u8 *)rec + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
+    *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
 }
 
 /* Spawns an effect record (kind 1, f3 1) when the allocator has a free one: f2 from the caller's byte 2, f0C from its byte 1. */
