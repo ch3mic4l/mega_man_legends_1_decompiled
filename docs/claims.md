@@ -493,6 +493,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-ftrerun1 r1: `docs/claims.md` (own row), `tools/pc/functest_farm.py` (batch PASS verdict with rerun suffix), `tests/test_mjs_wire.py` (regression test); BASE `00d31573a0`; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec209fix1 r1: src/main/game_80063BA8.c (Screen_fx_stop local name restore); docs/naming/main-80040000.md (m7-subrec209 section note) | released |
 | lane8 | m7-farmgamedata1land2 r1: tools/pc/functest_mjs.py, tests/test_functest_portable.py, tools/mjs/game/entry.sh (private output transfer), docs/mjs.md, docs/commands/mjs.md (route docs); local test: lane tip (orchestrator) | released |
+| farmhits | m7-permtune1 r1: m7-permtune1 r1: tools/permute.py, tools/permute_sweep.py, tools/permute_farm.py, tools/mjs/portable_permuter_entry.py, tools/mjs/portable_permuter.py, tests/test_permute.py, tests/test_permute_farm.py, tests/test_permute_portable.py, tests/test_permute_sweep.py, tests/test_permute_sweep_matrix.py, docs/commands.md, docs/commands/mjs.md, docs/commands/functions.md (local test: lane tip (orchestrator)) | live |
 
 ## Coordination point: `game_80037534.c`
 
