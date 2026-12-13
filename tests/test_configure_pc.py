@@ -1308,5 +1308,8 @@ def test_pc_submodules_in_a_portable_code_job_need_only_their_files(tmp_path, mo
         with pytest.raises(configure_pc.SetupError, match="tools/libchdr"):
             configure_pc.check_pc_submodules(tmp_path, callmap=True)
     monkeypatch.delenv("MML_PORTABLE_CODE")
+    def no_pins(args, **kw):
+        raise subprocess.CalledProcessError(128, args)  # an unregistered submodule: git cannot read its pin
+    monkeypatch.setattr(configure_pc.subprocess, "run", no_pins)
     with pytest.raises(configure_pc.SetupError, match="cannot read PC submodule pins"):
         configure_pc.check_pc_submodules(tmp_path, callmap=True)  # outside a portable job: the git check as before
