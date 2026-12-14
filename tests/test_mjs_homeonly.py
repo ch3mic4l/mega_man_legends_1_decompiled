@@ -50,7 +50,9 @@ def submitted(tmp_path, monkeypatch):
     # the home route under test, on any host: no published game inputs, so the farm-first guard (m7-mjsfarmfirst1; since
     # m7-dualpath1 it refuses a --home-only run the plain route could take) never refuses
     monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a, **kw: None)
-    monkeypatch.setattr(runner, 'game_paths', lambda sha: None)
+    # (patched at the index, not game_paths, so a test's own recipe/inputs still route it)
+    monkeypatch.setattr(runner.game_data, 'recipe', lambda sha: 'synthetic-key')
+    monkeypatch.setattr(runner.game_data, 'inputs', lambda key: None)
     return calls
 
 
@@ -135,7 +137,9 @@ def test_private_image_routes(submitted, tmp_path, monkeypatch, mode, target):
         assert '--portable' in args and '--image' in args
         assert args[args.index('--') + 1:] == ['./game/entry.sh', SHA, 'make', target]
         assert [args[i+1] for i, v in enumerate(args) if v == "--input"][-3:] == list(map(str, [paths[0], paths[1], paths[3]]))
-        assert not any("tools-bin-" in arg or "MML_TOOLS_BIN" in arg for arg in args)
+        # m7-dualpath1: the tools tree is not staged, only named so the entry verifies the bin it links
+        assert not any("tools-bin-" in args[i+1] for i, v in enumerate(args) if v == "--input")
+        assert [v for v in args if v.startswith('MML_TOOLS_BIN')] == ['MML_TOOLS_BIN_SUM=' + paths[2].name]
 
 
 def test_private_timeout_records_accepted_job(submitted, tmp_path, monkeypatch):
