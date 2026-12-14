@@ -1,5 +1,7 @@
 """F79 producer and entry controls, invented inputs only."""
+import os
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -109,3 +111,24 @@ def test_next_producer_cleans_only_abandoned_payload(tmp_path, monkeypatch):
     game.produce('key', tmp_path)
     assert not stale.exists()
     assert other.exists() and link.is_symlink()
+
+
+def test_game_entry_functest_build_rerun_safe(tmp_path):
+    """A requeued --game-data functest build into an existing job folder must not fail mkdir under set -e."""
+    entry = Path(__file__).resolve().parents[1] / 'tools/mjs/game/entry.sh'
+    text = entry.read_text()
+    assert subprocess.run(['bash', '-n', str(entry)], capture_output=True, text=True).returncode == 0
+    root_block = text.split('exec setpriv', 1)[0]
+    assert 'mkdir -p functest-build' in root_block
+    assert '\n        mkdir functest-build\n' not in root_block
+    work = tmp_path / 'work'
+    (work / 'functest-build').mkdir(parents=True)
+    scratch = tmp_path / 'scratch'
+    scratch.mkdir()
+    env = dict(os.environ, MJS_CPUS='1', TMPDIR=str(scratch), GAME_WORK=str(work))
+    res = subprocess.run(
+        ['bash', str(entry), 'a' * 40, '.venv/bin/python', 'tools/pc/functest_mjs.py', '--build',
+         '/mjs/runs/mml-functest/build-' + 'a' * 24],
+        cwd=work, env=env, capture_output=True, text=True,
+    )
+    assert 'File exists' not in res.stderr and 'cannot create directory' not in res.stderr

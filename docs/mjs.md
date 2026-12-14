@@ -562,9 +562,11 @@ staged `.team` text plus repository mirrors, also without `--portable`.
 Plain and sanitized `pc_functest` builds use `--code-portable` whenever a
 revision or split snapshot resolves. The staged closure includes libasan and
 libubsan. If the snapshot is missing, lookup fails or the portable build
-cannot deliver verified outputs, both modes use `--game-data`. Only missing
-private inputs (handled by `run.py`) or a failed private build permit
-`--home-only`. Each fallback prints an `MJS GAP:` line with its reason.
+cannot deliver verified outputs, both modes use `--game-data`. When a snapshot
+resolved and `--game-data` also cannot deliver, the build tries `--code-only`
+(the disc-free image job on that snapshot) before `--home-only`. Only missing
+private inputs (handled by `run.py`) or a failed private/code-only build
+permit `--home-only`. Each fallback prints an `MJS GAP:` line with its reason.
 Each route has a distinct key and retries an uncertain submit with that same
 key. The host checks the binary, revision sidecar and inventory before reuse.
 Both portable routes return these three files under `functest-build/` in the
