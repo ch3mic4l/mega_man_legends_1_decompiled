@@ -1685,7 +1685,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         rec[2] = 0x87;
         rand();
         rec[9] = 0;
-        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
+        memcpy(rec + 0x38, pos, 8); /* PS1-layout: the owner's 8-byte at (x, y, z, scale) as one memcpy destination */
         *(u16 *)(rec + 0x3A) -= 0x14;
         type_roll = rand();
         type = Stage_pickup_spray_type_rows[row_a][type_roll & 0xF];
@@ -1701,7 +1701,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         *(u16 *)(rec + 0xE) = type_roll >> 4;
         *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
         *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+        ((StgFxSpray *)rec)->vel[2] = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
         *(u16 *)(rec + 0x34) = 5;
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
@@ -1730,9 +1730,9 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         rec[3] = 1;
         rec[2] = 0x87;
         rand();
-        *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_second_entry); /* PS1-layout */
+        ((StgFxSpray *)rec)->entry = PS1_A(Stage_pickup_spray_second_entry);
         rec[9] = 0;
-        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
+        memcpy(rec + 0x38, pos, 8); /* PS1-layout: the owner's 8-byte at (x, y, z, scale) as one memcpy destination */
         type_roll = rand();
         type = Stage_pickup_spray_type_rows[row_b][type_roll & 0xF];
         if (type >= 5) {
@@ -1746,10 +1746,10 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         *(u16 *)(rec + 0xE) = type_roll >> 4;
         *(u16 *)(rec + 0x2C) = (rcos(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
         *(u16 *)(rec + 0x2E) = Stage_pickup_spray_vertical_speeds[type] + (type_roll & 3);
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12; /* PS1-layout */
+        ((StgFxSpray *)rec)->vel[2] = (rsin(angle) * (Stage_pickup_spray_horizontal_speeds[type] + (type_roll & 3))) >> 12;
         *(u16 *)(rec + 0x32) = 0;
         *(u16 *)(rec + 0x36) = 0;
-        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
+        ((StgFxSpray *)rec)->accel[1] = 5;
         *(u32 *)(rec + 0x40) = 0x02202020;
     }
 }
@@ -1812,21 +1812,21 @@ void Stage_pickup_drop_first(void *record, void *position) {
     u32 entry_offset;
     u32 rows_address;
 
-    switch ((u32)Pool_class_of_id(record_bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
+    switch ((u32)Pool_class_of_id(((ObjHdr *)record_bytes)->pool_id)) {
     case 0x40:
-        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
         table_address = D_8009884C[0];
         break;
     case 0x20:
-        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
         table_address = D_80098844;
         break;
     case 0x60:
-        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
         table_address = D_80098928[0];
         break;
     case 0xE0:
-        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
         table_address = Stage_class_E0_kind_table[0];
         break;
     default:
@@ -1846,21 +1846,21 @@ void Stage_pickup_drop_row(void *record, void *position, s32 row_index) {
     u32 entry_offset;
     u32 rows_address;
 
-    switch ((u32)Pool_class_of_id(record_bytes[1])) { /* PS1-layout: record byte +1 (animation set) and byte +2 (entry of the table), read as bytes */
+    switch ((u32)Pool_class_of_id(((ObjHdr *)record_bytes)->pool_id)) {
     case 0x40:
-        entry_offset = record_bytes[2] * 4; /* PS1-layout: the table holds 4-byte entries (the PS1 address of a list of rows) */
+        entry_offset = ((ObjHdr *)record_bytes)->kind * 4; /* the table holds 4-byte entries (the PS1 address of a list of rows) */
         address = D_8009884C[0];
         break;
     case 0x20:
-        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
         address = D_80098844;
         break;
     case 0x60:
-        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
         address = D_80098928[0];
         break;
     case 0xE0:
-        entry_offset = record_bytes[2] * 4; /* PS1-layout */
+        entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
         address = Stage_class_E0_kind_table[0];
         break;
     default:
