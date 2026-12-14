@@ -53,10 +53,10 @@ def test_refuses_disc_free_home_command_when_a_snapshot_resolves(submitted, caps
                     "--key mml-x-lint-k --priority 40 -- bash -ec 'make -j4; make pc-check'")   # m7-mjsdefprio1's default
 
 
-def test_refuses_implied_home_route_too(submitted, capsys):
-    # no --home-only: run.py's nonportable /opt/mml/entry.sh route is home all the same
-    assert run(*OPTS, '--', '.venv/bin/python', 'tools/formlint.py', '--range', 'A..B') == 2
-    assert submitted == [] and '--code-portable' in capsys.readouterr().err
+def test_implicit_route_is_private(submitted, capsys, monkeypatch):
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])
+    assert run("--dry-run", *OPTS, "--", "make", "check") == 0
+    assert submitted == [] and "home-only=no game-data=yes" in capsys.readouterr().out
 
 
 def test_dropped_options_are_named(submitted, capsys):
@@ -179,9 +179,9 @@ def test_dry_run_is_judged_too(submitted):
     assert run('--home-only', '--dry-run', *OPTS, '--', 'ninja') == 2
 
 
-def test_gate_home_half_without_disc_check_states_a_reason():
+def test_gate_home_half_uses_private_inputs():
     import gate
     plain = gate.run_argv('commit', 'm7-x-r1', SHA, 'tools/routelint.py', 'home')
-    assert plain[plain.index('--home-reason') + 1] == gate.HOME_HALF_REASON
+    assert "--game-data" in plain and "--home-reason" not in plain
     assert '--home-reason' not in gate.run_argv('tip', 'm7-x-r1', SHA, 'make check\nmake hygiene', 'home')
     assert '--home-reason' not in gate.run_argv('tip', 'm7-x-r1', SHA, 'tools/routelint.py', 'code')

@@ -27,7 +27,7 @@ def fm(tmp_path, monkeypatch):
     # these tests may themselves run inside a portable code job (tools/mjs/portable_code_entry.py sets both)
     monkeypatch.delenv('MML_PORTABLE_CODE', raising=False)
     monkeypatch.delenv('MML_CODE_ONLY', raising=False)
-    monkeypatch.delenv('MML_PORTABLE_JOB', raising=False)
+    monkeypatch.delenv('MML_DISC', raising=False)
     return module
 
 
@@ -61,7 +61,7 @@ def fake_build_submit(fm, monkeypatch, resolve):
     calls = []
     def fake_run(args, **kw):
         calls.append(list(args))
-        if '--code-portable' in args:
+        if '--code-portable' in args or '--game-data' in args:
             portable_outputs(fm, '261202-123456-abcdef')
         return subprocess.CompletedProcess(args, 0, '261202-123456-abcdef\n')
     monkeypatch.setattr(fm.subprocess, 'run', fake_run)
@@ -72,13 +72,11 @@ def fake_build_submit(fm, monkeypatch, resolve):
     return calls
 
 
-# m7-sanbuildfarm1fix1 (review P2): plain and sanitizer builds take the --code-portable route (a real --portable job on the
-# staged closure, which MJS may place on the farm) whenever a code-only snapshot resolves; --home-only only without a snapshot
-# (or when the lookup fails), and then with one MJS GAP line (the portable route has nothing to stage without one).
+# Both build modes prefer a verified snapshot, then private game inputs.
 @pytest.mark.parametrize('snapshot,san,flag', [('revision', False, '--code-portable'),
-    ('split', False, '--code-portable'), (None, False, '--home-only'),
-    ('revision', True, '--code-portable'), ('split', True, '--code-portable'), (None, True, '--home-only')])
-def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch, capsys, snapshot, san, flag):
+    ('split', False, '--code-portable'), (None, False, '--game-data'),
+    ('revision', True, '--code-portable'), ('split', True, '--code-portable'), (None, True, '--game-data')])
+def test_binary_build_routes_snapshot_and_game_data_fallback(fm, monkeypatch, capsys, snapshot, san, flag):
     def resolve(rev, root):
         assert root == fm.ROOT and rev == REV
         return (Path('/invented/snapshot'), 'b' * 64, snapshot) if snapshot else None
@@ -87,7 +85,7 @@ def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch
     assert len([a for a in calls if '--key' in a]) == 1  # one build submitted, on one route
     args = calls[0]
     assert flag in args
-    assert sum(r in args for r in ('--code-portable', '--code-only', '--home-only')) == 1
+    assert sum(r in args for r in ('--code-portable', '--game-data', '--code-only', '--home-only')) == 1
     assert ('--san' in args) == san
     assert not any('/..' in a or '/{bin,' in a for a in args)
     command = args[args.index('--') + 1:]
@@ -96,7 +94,7 @@ def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch
         assert '--build-portable' in command and '--build' not in command
         assert not any(a.startswith('/mjs') for a in command) and '--host' not in args and '--node' not in args
     gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP:')]
-    if flag == '--home-only':
+    if flag == '--game-data':
         assert len(gaps) == 1 and 'no code-only snapshot' in gaps[0] and REV[:12] in gaps[0]
         assert ('sanitizer' if san else 'plain') in gaps[0]
     else:
@@ -104,12 +102,12 @@ def test_binary_build_routes_snapshot_and_explicit_home_fallback(fm, monkeypatch
 
 
 @pytest.mark.parametrize('san', [False, True])
-def test_binary_build_lookup_error_falls_back_home_with_gap(fm, monkeypatch, capsys, san):
+def test_binary_build_lookup_error_falls_back_game_data_with_gap(fm, monkeypatch, capsys, san):
     def resolve(rev, root):
         raise subprocess.CalledProcessError(128, ['git'])
     calls = fake_build_submit(fm, monkeypatch, resolve)
     fm.build_binary(REV, san=san, timeout=30)
-    assert '--home-only' in calls[0] and '--code-only' not in calls[0] and '--code-portable' not in calls[0]
+    assert '--game-data' in calls[0] and '--home-only' not in calls[0] and '--code-only' not in calls[0] and '--code-portable' not in calls[0]
     gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP:')]
     assert len(gaps) == 1 and 'lookup failed' in gaps[0]
 
@@ -136,7 +134,7 @@ def test_binary_build_one_key_per_build_and_identical_retry(fm, monkeypatch, san
 
 
 JOB_P, JOB_C, JOB_H = '261213-000001-aaaaaa', '261213-000002-bbbbbb', '261213-000003-cccccc'
-ROUTE_JOB = {'--code-portable': JOB_P, '--code-only': JOB_C, '--home-only': JOB_H}
+ROUTE_JOB = {'--code-portable': JOB_P, '--game-data': JOB_C, '--home-only': JOB_H}
 
 
 def route_of(args):
@@ -153,8 +151,8 @@ def fake_routes(fm, monkeypatch, outcomes, san=False):
         route = route_of(args)
         if outcomes[route] == 'submit':
             return subprocess.CompletedProcess(args, 2, 'MJS GAP: portable code preparation job x failed; nothing submitted\n')
-        if route == '--code-portable' and outcomes[route] == 'ok':
-            portable_outputs(fm, JOB_P)
+        if route in ('--code-portable', '--game-data') and outcomes[route] == 'ok':
+            portable_outputs(fm, ROUTE_JOB[route], san=san)
         return subprocess.CompletedProcess(args, 0, ROUTE_JOB[route] + '\n')
     monkeypatch.setattr(fm.mjs_submit, 'submit', submit)
     def status(job):
@@ -170,8 +168,8 @@ def fake_routes(fm, monkeypatch, outcomes, san=False):
     monkeypatch.setattr(fm.subprocess, 'run', run)
     real_digest = fm.binary_digest
     def digest(binary, rev):
-        # the code-only and home routes write into the run folder themselves (build_worker); stand in for that here
-        if not binary.exists():
+        # the home route writes directly into the run folder (build_worker); stand in for that here
+        if route_of(submits[-1]) == "--home-only" and not binary.exists():
             binary.write_bytes(b'invented house binary')
             fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=rev, dirty=False,
                 sha256=fm.build_rev.sha256_file(binary))))
@@ -183,31 +181,31 @@ def fake_routes(fm, monkeypatch, outcomes, san=False):
 
 
 @pytest.mark.parametrize('fault', ['submit', 'failed', 'outputs'])
-def test_build_fallback_order_portable_then_code_only(fm, monkeypatch, capsys, fault):
+def test_build_fallback_order_portable_then_game_data(fm, monkeypatch, capsys, fault):
     """A --code-portable build that cannot finish (preparation GAP, a failed job, or no outputs copied back) is one MJS GAP
-    line and then the --code-only build under its own key; the home route is not reached."""
-    submits = fake_routes(fm, monkeypatch, {'--code-portable': fault, '--code-only': 'ok', '--home-only': 'ok'})
+    line and then the --game-data build under its own key; the home route is not reached."""
+    submits = fake_routes(fm, monkeypatch, {'--code-portable': fault, '--game-data': 'ok', '--home-only': 'ok'})
     binary = fm.build_binary(REV, san=False, timeout=30)
-    assert [route_of(a) for a in submits] == ['--code-portable', '--code-only']
+    assert [route_of(a) for a in submits] == ['--code-portable', '--game-data']
     keys = [a[a.index('--key') + 1] for a in submits]
     assert len(set(keys)) == 2 and all(k.startswith(f'mml-ft-build-{REV}-build-') for k in keys)
     out = capsys.readouterr().out
     gaps = [line for line in out.splitlines() if line.startswith('MJS GAP: functest')]
-    assert len(gaps) == 1 and '--code-portable' in gaps[0] and '--code-only' in gaps[0]
+    assert len(gaps) == 1 and '--code-portable' in gaps[0] and '--game-data' in gaps[0]
     assert binary.parent.parent == fm.RUNS and fm.prepared_names(binary, REV) == ['Alpha']
 
 
 def test_build_fallback_order_ends_home_then_fails(fm, monkeypatch, capsys):
-    """Order: --code-portable, then --code-only, then --home-only, each once; all three failing is an error, never a PASS."""
-    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'outputs', '--code-only': 'failed', '--home-only': 'ok'},
+    """Order: --code-portable, then --game-data, then --home-only, each once; all three failing is an error, never a PASS."""
+    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'outputs', '--game-data': 'failed', '--home-only': 'ok'},
                           san=True)
     fm.build_binary(REV, san=True, timeout=30)
-    assert [route_of(a) for a in submits] == ['--code-portable', '--code-only', '--home-only']
+    assert [route_of(a) for a in submits] == ['--code-portable', '--game-data', '--home-only']
     assert all('--san' in a for a in submits)
     gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP: functest')]
     assert len(gaps) == 2 and '--home-only' in gaps[1]
     submits.clear()
-    fake_routes(fm, monkeypatch, {'--code-portable': 'submit', '--code-only': 'failed', '--home-only': 'failed'}, san=True)
+    fake_routes(fm, monkeypatch, {'--code-portable': 'submit', '--game-data': 'failed', '--home-only': 'failed'}, san=True)
     with pytest.raises(ValueError, match='failed'):
         fm.build_binary(REV, san=True, timeout=30)
     assert 'functest-build: PASS' not in capsys.readouterr().out
@@ -216,7 +214,7 @@ def test_build_fallback_order_ends_home_then_fails(fm, monkeypatch, capsys):
 def test_portable_build_outputs_land_where_consumers_read(fm, monkeypatch, capsys):
     """The portable job's copied-back binary, sidecar and inventory (MJS: /mjs/jobs/<id>/work/functest-build/) are copied
     into the run folder, where ensure_binary and functest_farm.py read them (real provenance and inventory checks)."""
-    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'ok', '--code-only': 'failed', '--home-only': 'failed'})
+    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'ok', '--game-data': 'failed', '--home-only': 'failed'})
     binary = fm.build_binary(REV, san=False, timeout=30)
     assert [route_of(a) for a in submits] == ['--code-portable']
     assert binary.parent.parent == fm.RUNS and binary.name == 'pc_functest'
@@ -231,8 +229,8 @@ def test_portable_build_outputs_land_where_consumers_read(fm, monkeypatch, capsy
 
 @pytest.mark.parametrize('fault', ['symlink', 'missing-inventory', 'other-rev'])
 def test_portable_outputs_are_checked_before_use(fm, monkeypatch, capsys, fault):
-    """A symlinked or missing copied-back file, or one for another revision, is never used: GAP, then --code-only."""
-    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'ok', '--code-only': 'ok', '--home-only': 'failed'})
+    """A symlinked or missing copied-back file, or one for another revision, is never used: GAP, then --game-data."""
+    submits = fake_routes(fm, monkeypatch, {'--code-portable': 'ok', '--game-data': 'ok', '--home-only': 'failed'})
     real = fm.mjs_submit.submit
     def submit(args, key, **kw):
         result = real(args, key, **kw)
@@ -248,13 +246,29 @@ def test_portable_outputs_are_checked_before_use(fm, monkeypatch, capsys, fault)
         return result
     monkeypatch.setattr(fm.mjs_submit, 'submit', submit)
     binary = fm.build_binary(REV, san=False, timeout=30)
-    assert [route_of(a) for a in submits] == ['--code-portable', '--code-only']
+    assert [route_of(a) for a in submits] == ['--code-portable', '--game-data']
     assert fm.prepared_names(binary, REV) == ['Alpha']
     gaps = [line for line in capsys.readouterr().out.splitlines() if line.startswith('MJS GAP:')]
     assert len(gaps) == 1 and JOB_P in gaps[0]
 
 
-def test_build_worker_portable_writes_into_the_job_folder(fm, tmp_path, monkeypatch):
+def test_missing_game_inputs_does_not_retry_home_twice(fm, monkeypatch):
+    calls = fake_routes(fm, monkeypatch, {'--game-data': 'failed'})
+    monkeypatch.setattr(fm.codesnap, 'resolve', lambda *args: None)
+    submit = fm.mjs_submit.submit
+    def missing(args, key):
+        result = submit(args, key)
+        result.stdout = ('MJS GAP: game inputs missing (key x); fell back to --home-only /opt/mml/entry.sh\n'
+                         + result.stdout)
+        return result
+    monkeypatch.setattr(fm.mjs_submit, 'submit', missing)
+    with pytest.raises(ValueError, match='binary build failed'):
+        fm.build_binary(REV, san=True, timeout=30)
+    assert [route_of(a) for a in calls] == ['--game-data']
+
+
+@pytest.mark.parametrize('private', [False, True])
+def test_build_worker_portable_writes_into_the_job_folder(fm, tmp_path, monkeypatch, private):
     """--build-portable (in a portable code job: cwd code-work/repo) writes the three outputs into the job's own folder's
     functest-build/, which MJS copies back; nothing under /mjs/runs."""
     job = tmp_path / 'job'
@@ -273,11 +287,20 @@ def test_build_worker_portable_writes_into_the_job_folder(fm, tmp_path, monkeypa
         return subprocess.CompletedProcess(args, 0, 'linux-vdso.so.1\n\tlibasan.so.8 => /x/libasan.so.8 (0x1)\n', '')
     monkeypatch.setattr(fm.subprocess, 'run', execute)
     monkeypatch.setattr(fm.fp, 'discover', lambda sup, path, *a: (['Alpha'], None))
-    assert fm.build_worker(None, REV, True, portable=True) == 0
     out = job / 'functest-build'
+    if private:
+        monkeypatch.delenv('MML_PORTABLE_CODE')
+        monkeypatch.setenv('MML_DISC', 'disc-' + 'a' * 64)
+        monkeypatch.setenv('MML_EXPECTED_MASTER', str(job / ('expected-' + 'b' * 64)))
+        out.mkdir()
+        shared = fm.RUNS / ('build-' + 'a' * 24)
+        assert fm.build_worker(shared, REV, True) == 0
+        assert not shared.exists()
+    else:
+        assert fm.build_worker(None, REV, True, portable=True) == 0
     assert sorted(p.name for p in out.iterdir()) == ['pc_functest', 'pc_functest.names.json', 'pc_functest.rev']
     assert fm.prepared_names(out / 'pc_functest', REV, san=True) == ['Alpha']
-    monkeypatch.delenv('MML_PORTABLE_CODE')
+    monkeypatch.delenv('MML_PORTABLE_CODE', raising=False)
     with pytest.raises(ValueError, match='portable'):
         fm.build_worker(None, REV, True, portable=True)
 
@@ -501,7 +524,7 @@ def test_portable_submit_pins_exact_input_and_caps(fm, binary, tmp_path, monkeyp
     assert fm.submit_portable(REV, staged, ['invented'], cpus=1, timeout=60, key='synthetic-key') == 'g261202-123456-abcdef'
     args, = calls
     assert args[:2] == ['mjs', 'map'] and args.count('--portable') == 1
-    assert '--when' not in args and '--image' not in args and '--home-only' not in args
+    assert '--when' not in args and '--image' not in args and '--game-data' not in args
     assert [args[i+1] for i,x in enumerate(args) if x == '--input'] == [str(staged)]
     assert args[args.index('-c')+1] == '1' and args[args.index('-m')+1] == '6G'
     assert args[args.index('-t')+1] == '60' and args[args.index('--key')+1] == 'synthetic-key'
@@ -665,7 +688,7 @@ def test_sanitizer_submit_pins_build_runtime_image(fm, binary, tmp_path, monkeyp
     fm.submit_portable(REV, staged, [payload()], cpus=2, timeout=30, key='synthetic-san')
     args, = calls
     assert args[args.index('--image') + 1] == fm.mjs_run.image_tag()
-    assert '--portable' not in args and '--home-only' not in args
+    assert '--portable' not in args and '--game-data' not in args
     assert not any(option in args for option in ('--host', '--node', '--when'))
     monkeypatch.setattr(fm.subprocess, 'check_output', lambda *a, **kw: b'wrong image inputs')
     with pytest.raises(ValueError, match='image inputs differ'):
@@ -731,14 +754,26 @@ def test_inventory_must_match_the_prepared_binary(fm, binary, monkeypatch, tmp_p
     assert calls == [True]
 
 
-@pytest.mark.parametrize('fault', [None, 'extra', 'wrong-link'])
-def test_prepared_checkout_ignores_only_verified_mjs_links(fm, tmp_path, monkeypatch, fault):
+@pytest.mark.parametrize('private,fault', [
+    (False, None), (False, 'extra'), (False, 'wrong-link'),
+    (True, None), (True, 'disks'), (True, 'extract'), (True, 'extra')])
+def test_prepared_checkout_ignores_only_verified_mjs_links(fm, tmp_path, monkeypatch, private, fault):
     root = tmp_path / 'repo'
     root.mkdir()
     subprocess.run(['git', 'init', '-q', str(root)], check=True)
     subprocess.run(['git', '-C', str(root), '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
                     'commit', '-qm', 'synthetic', '--allow-empty'], check=True)
-    for name, target in {'.venv':'/opt/venv', 'bin':'/mjs/data/mml/bin', 'disks':'/mjs/data/mml/disks'}.items():
+    targets = {'.venv': '/opt/venv', 'bin': '/mjs/data/mml/bin', 'disks': '/mjs/data/mml/disks'}
+    monkeypatch.delenv('MML_DISC', raising=False)
+    if private:
+        inputs = tmp_path / 'inputs'
+        disc = 'disc-' + 'a' * 64
+        monkeypatch.setenv('MML_DISC', disc)
+        monkeypatch.setenv('MML_EXPECTED_MASTER', str(inputs / ('expected-' + 'b' * 64)))
+        targets.update(disks=inputs / disc, extract=tmp_path / 'extract')
+        if fault in ('disks', 'extract'):
+            targets[fault] = tmp_path / 'wrong' / targets[fault].name
+    for name, target in targets.items():
         (root / name).symlink_to(target)
     if fault == 'extra':
         (root / 'uncommitted.c').write_text('invented input')

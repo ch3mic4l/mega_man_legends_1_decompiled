@@ -60,7 +60,7 @@ def test_claimslint_range_names_the_task():
                                        ("final", ("8", "16G", "4h"))])
 def test_sizes_and_key(kind, size):
     argv = gate.run_argv(kind, "m7-x-r1", R, "true")
-    assert argv[:5] == [".venv/bin/python", "tools/mjs/run.py", R, "--home-only", "-d"]
+    assert argv[:5] == [".venv/bin/python", "tools/mjs/run.py", R, "--game-data", "-d"]
     i = argv.index("-c")
     assert tuple(argv[i + 1:i + 6:2]) == size
     assert argv[argv.index("--key") + 1] == f"mml-m7-x-r1-gate-{kind}-{R[:12]}-{gate.plan_digest('true')}"

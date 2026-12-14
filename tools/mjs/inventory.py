@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # dry run resolves the actual revision and routing but stops before publication.
 ROWS = [
     ('raw run', 'tools/mjs/run.py', "args = ['mjs', mode", ['make', 'check'], False,
-     'disks -> extract/asm/assets; entry.sh runs make extract before CMD'),
+     'verified disc and extract inputs with a private image'),
     ('generic map', 'tools/mjs/suite.py', 'def submit_map(', ['invented', '{}', ':::', 'synthetic'], True,
      'same disc-reading entry; unknown commands have no proved closure'),
     ('tip tests', 'tools/mjs/tip_test.py', "str(ROOT / 'tools/mjs/run.py')", ['bash', '-ec', 'nice make check; nice make pc-check; nice make pc-test'], False,
@@ -21,9 +21,9 @@ ROWS = [
     ('function-test batches', 'tools/pc/functest_mjs.py', "args = ['mjs', 'map'", [], True,
      'binary-only input: clean REV/hash sidecar, pc_functest-{plain,san}-SHA256; embedded stdlib Python runner; san pins the build runtime image; <=16 CPUs/6G; no build or disc reads'),
     ('function binary build / large retry', 'tools/pc/functest_farm.py', 'group = mjs_suite.submit_map(', ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}', ':::', 'synthetic'], True,
-     'one disc-reading build; first-attempt plain and sanitizer batches are portable; timeout/lost/137 retry at 24G on house'),
+     'one disc-reading build; first-attempt plain and sanitizer batches are portable; timeout/lost/137 retry at 24G with the private image'),
     ('gate pytest shards', 'tools/orch/gate_pytest_farm.py', 'group = mjs_suite.submit_map(', ['.venv/bin/python', 'tools/orch/gate_pytest_farm.py', '--mjs-worker', '{}', ':::', 'synthetic'], True,
-     'entry extracts disc; class-farm does not prove source-only; /mjs/runs output; MJS GAP for a source-only variant: pinned pytest/dependency closure'),
+     'entry verifies extract; class-farm does not prove source-only; /mjs/runs output; MJS GAP for a source-only variant: pinned pytest/dependency closure'),
     ('permuter + sweep', 'tools/permute_farm.py', "str(root / 'tools/mjs/run.py')", ['.venv/bin/python', 'tools/permute_farm.py', '--mjs-worker', 'invented-run'], False,
      'expected objects and game-derived target.s/target.o; /mjs/runs results'),
     ('PC builds', 'tools/pc/pc_farm_build.py', "str(root/'tools/mjs/run.py')", ['.venv/bin/python', 'tools/pc/pc_farm_build.py', '--mjs-worker', 'invented-run'], False,
@@ -31,7 +31,7 @@ ROWS = [
     ('Linux release replay', 'tools/pc/win/release_replay.py', 'a.program, a.chd, a.cue', ['.venv/bin/python', 'tools/pc/win/release_replay.py', 'linux'], False,
      'disc CHD, cards, replay captures and endpoint hashes; requires outer MJS job'),
     ('pc-check candidate', 'tools/pc/pc_check.py', 'syms_ld = root /', ['make', 'pc-check'], False,
-     'entry extracts disc; checker reads build/pc/syms.ld when present; partial syntax shard not proved'),
+     'entry verifies extract; checker reads build/pc/syms.ld when present; partial syntax shard not proved'),
     ('other PC unit tests', 'tools/mjs/suite.py', "choices=['pc-test'", ['make', 'pc-test-quick'], False,
      'full PC configuration uses main/overlay ELF; isolated source/tool closures unproved'),
     ('pc-gte-unit', 'tools/mjs/suite.py', 'if a.target in portable.KINDS:', ['sh', 'tools/mjs/portable_gte.sh'], False,
@@ -51,11 +51,11 @@ def main(argv=None):
     rev = args[0]
     print('| Job kind | Reads disc-derived data / code evidence | Verdict | Why |')
     print('|---|---|---|---|')
-    entry = location('tools/mjs/entry.sh', 'nice -n 19 make extract')
+    entry = location("tools/mjs/game/entry.sh", "verify(Path(name), name)")
     for kind, path, needle, command, mapped, reason in ROWS:
         allowed = kind in {'pc-gte-unit', 'function-test batches'}
         print(f'| {kind} | {location(path, needle)}' + ('' if allowed else '; ' + entry)
-              + f' | {"portable" if allowed else "not portable"} | {reason} |')
+              + f' | {"audited inputs" if allowed else "private image (--game-data)"} | {reason} |')
     native = location('tools/pc/win/mjs_win.py', "submit = ['mjs', 'run'")
     replay = location('tools/pc/win/release_replay.py', 'a.program, a.chd, a.cue')
     print(f'| Windows native / release replay | {native}; {replay} | not portable | Native Windows routing; disc CHD/cards/hashes for replay; no Linux portable environment |')

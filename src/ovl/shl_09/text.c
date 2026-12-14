@@ -286,7 +286,7 @@ void Shl09_initialize_transient_effect(StgRec *rec) {
     rec->f00 = rec->f00 | 0x22;
     /* NEEDED f0D reread: caching changes 8 lines, 116 -> 112 B (formlint). */
     *((u8 *)rec + 0x96) = Shl09_display_size_pairs[rec->f0D * 2]; /* PS1-layout */
-    *((u8 *)rec + 0x97) = Shl09_display_heights[rec->f0D * 2]; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->shape_v = Shl09_display_heights[rec->f0D * 2];
     *(u16 *)((u8 *)rec + 0x98) = 0x60; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x9A) = 0xB; /* PS1-layout */
 }
@@ -299,8 +299,8 @@ void Shl09_update_transient_effect(StgRec *rec) {
 
     frame = rec->f0D + 1;
     rec->f0D = frame;
-    *((u8 *)rec + 0x96) = Shl09_display_size_pairs[(s8)frame * 2]; /* PS1-layout */
-    *((u8 *)rec + 0x97) = Shl09_display_heights[rec->f0D * 2]; /* PS1-layout */
+    ((StgEffectMotionRec *)rec)->shape_u = Shl09_display_size_pairs[(s8)frame * 2];
+    ((StgEffectMotionRec *)rec)->shape_v = Shl09_display_heights[rec->f0D * 2];
     if (rec->f0D >= 6) {
         Pool_defer_child_effect_free((u8 *)rec);
     }

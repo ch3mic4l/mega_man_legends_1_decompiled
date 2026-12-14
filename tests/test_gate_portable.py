@@ -52,6 +52,7 @@ def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, 
 def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
     """run.py's host side with MJS faked: `mjs run` returns one job per --key (as MJS does), `mjs wait` WAIT_RC. Staging,
     the closure and check_layout fail the test if the host calls them. Returns (calls, snapshot folder)."""
+    monkeypatch.setattr(runner.game_data, "STORE", tmp_path / "cold")
     snap = tmp_path / "snapshots" / SPLIT
     snap.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("MML_CODEPREP_DIR", str(tmp_path / "prep-base"))
@@ -102,17 +103,23 @@ def test_code_half_argv_is_code_portable_for_tip_and_commit():
         assert "--code-only" not in argv and "--home-only" not in argv
         assert [argv[i + 1] for i, a in enumerate(argv) if a == "--code-ref"] == [t for _n, t in TIPS]
     home = gate.run_argv("tip", "m7-x-r1", R, "true", "home", None)
-    assert "--home-only" in home and "--code-portable" not in home and "--code-ref" not in home
+    assert "--game-data" in home and "--code-portable" not in home and "--code-ref" not in home
 
 
 def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.game_data, "STORE", tmp_path)
+    monkeypatch.setattr(runner.game_data, "recipe", lambda sha: pytest.fail("unexpected index lookup"))
     args, staged, tools, snap, seen = submit(tmp_path, monkeypatch, refs=["1" * 40])
+    for image in (seen["prep"], args):
+        assert "--image" in image
+        assert not any("tools-bin-" in arg or "MML_TOOLS_BIN" in arg for arg in image)
     assert args[:3] == ["mjs", "run", "--portable"]
+    assert "--game-data" in args and "--image" in args
     sep = args.index("--")
     head, job = args[:sep], args[sep + 1:]
     inputs = [head[i + 1] for i, a in enumerate(head) if a == "--input"]
     assert inputs == [str(staged), str(tools), str(snap)]
-    for banned in ("--home-only", "--image", "-e", "--env", "--dir", "--host", "--when", "--post"):
+    for banned in ("--home-only", "-e", "--env", "--dir", "--host", "--when", "--post"):
         assert banned not in head
     # the job names only its own inputs, by base name: no /mjs path, no image entry, no absolute path at all
     assert job[:6] == ["sh", staged.name + "/entry.sh", staged.name, staged.name[5:], tools.name, snap.name]
@@ -139,6 +146,9 @@ def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
     calls, snap = fake_host(tmp_path, monkeypatch)
     monkeypatch.setattr(runner.verdicts, "REVIEW_DIR", review.parent, raising=False)
     key, _, _, _ = prepared(tmp_path / "prep-base", sha)
+    # The tiny verdict repo has no image recipe. Keep the tag used by prepared().
+    tag = runner.image_tag()
+    monkeypatch.setattr(runner, "image_tag", lambda: tag)
     monkeypatch.setattr(runner, "ROOT", repo)
     pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap),
                    kind="split", key=key, job="prep")
@@ -296,7 +306,7 @@ def test_split_plan_and_verdict_unchanged():
     assert sorted(h for h, _c in halves) == ["code", "home"] and "split" in why
     rec, argvs = gate.build_plan("m7-x-r1", "tip", R, halves, why, None, [t for _n, t in TIPS])
     by = {h: a for h, _p, a in argvs}
-    assert "--code-portable" in by["code"] and "--home-only" in by["home"]
+    assert "--code-portable" in by["code"] and "--game-data" in by["home"]
     assert "--code-ref" not in by["home"]
     # the plan names each half's key exactly as the submission carries it, so --verdict pairs the same jobs as before
     keys = {h["half"]: h["key"] for h in rec["halves"]}
@@ -520,8 +530,8 @@ def test_submit_issues_the_preparation_job_before_the_code_job(tmp_path, monkeyp
     # 1: the preparation job, on the code-only route (REV's checkout in the image, no disc), keyed, sized, never --portable
     assert prep[:4] == ["mjs", "run", "--image", runner.image_tag()]
     head, entry = prep[:prep.index("--")], prep[prep.index("--") + 1:]
-    assert head[4:] == ["-d", "-c", "2", "-m", "4G", "-t", "30m", "--priority", "40", "-n", "mml-codeprep-" + R[:12],
-                        "--key", seen["key"], "--rerun-failed"]
+    assert head[4:] == ["--game-data", "-d", "-c", "2", "-m", "4G", "-t", "30m", "-n", "mml-codeprep-" + R[:12], "--key", seen["key"],
+                        "--rerun-failed"]
     assert "--portable" not in head and "--home-only" not in head and "--input" not in head
     assert entry[:2] == ["python3", "-c"] and "tools/mjs/code_entry.py" in entry[2]
     assert entry[3:6] == [R, str(snap), "d" * 64]

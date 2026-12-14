@@ -189,7 +189,7 @@ def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatc
     job, name = pp.submit(tmp_path, staged, request())
     args, = calls
     assert job == '261202-145000-abcdef' and '--portable' in args and '--when' not in args
-    assert '--image' not in args and '--home-only' not in args
+    assert '--image' in args and '--game-data' in args
     assert [args[args.index(flag) + 1] for flag in ('-c', '-m', '-t')] == ['2', '1G', '121']
     inputs = Path(args[args.index('--input') + 1])
     assert inputs.name == name and inputs.is_dir()
@@ -275,13 +275,13 @@ def test_caller_always_uses_mjs_preparation_and_nonportable_stays_explicit(tmp_p
         spec = json.loads((path / 'request.json').read_text())
         assert spec['portable'] is portable_expected
         assert 'tools/mjs/run.py' in submitted[-1][1]
-        assert '--home-only' in submitted[-1]
+        assert '--game-data' in submitted[-1]
     assert len(submitted) == 2
 
 
 @pytest.mark.parametrize('snapshot,logo,flag', [('revision', False, '--code-only'),
-    ('split', False, '--code-only'), (None, False, '--home-only'),
-    ('revision', True, '--home-only'), ('split', True, '--home-only')])
+    ('split', False, '--code-only'), (None, False, '--game-data'),
+    ('revision', True, '--game-data'), ('split', True, '--game-data')])
 def test_snapshot_preparation_uses_code_only_without_home_flag(tmp_path, monkeypatch, snapshot, logo, flag):
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
@@ -299,7 +299,8 @@ def test_snapshot_preparation_uses_code_only_without_home_flag(tmp_path, monkeyp
     assert pf.main(['Invented', '--detach'], root=tmp_path) == 0
     args, = calls
     assert flag in args
-    assert ('--home-only' in args) != ('--code-only' in args)
+    assert '--home-only' not in args
+    assert ('--game-data' in args) != ('--code-only' in args)
     assert not any('/disks' in a or '/..' in a or '/{bin,' in a for a in args)
 
 
@@ -341,7 +342,7 @@ def test_ready_caller_submits_preparation_without_reading_or_building_game_input
         args += ['--seed', str(seed)]
     assert pf.main(args, root=tmp_path) == 0
     args, = submissions
-    assert '--mjs-worker' in args and '--home-only' in args
+    assert '--mjs-worker' in args and '--game-data' in args
     run = Path(args[-1])
     spec = json.loads((run / 'request.json').read_text())
     assert spec['portable'] is True

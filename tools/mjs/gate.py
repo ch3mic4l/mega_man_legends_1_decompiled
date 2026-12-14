@@ -4,7 +4,7 @@
     .venv/bin/python tools/mjs/gate.py --task ID --kind commit|tip|final [--base BASE] [--rev REV] [--also CMD]... [--dry-run]
 
 One command instead of a hand-built `tools/mjs/run.py` line (1,845 of those in a week, 109 jobs dead within 60 s from broken
-commands). It submits the committed REV (default HEAD) through `tools/mjs/run.py REV --home-only -d` with honest sizes, a
+commands). It submits the committed REV (default HEAD) through `tools/mjs/run.py REV --game-data -d` with honest sizes, a
 `--key` that names task, kind, revision and a digest of the job script (the same plan at the same revision is the same job; a
 changed BASE, `--also` or other-tip list is a new key, since MJS refuses one key with another command: `KeyConflict`;
 m7-slmjs1fix1), and one bash script that runs
@@ -32,7 +32,7 @@ digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-p
 job whose staged inputs are a git bundle of REV and the compared tips, the submodule archives, a native tool closure and the
 verified snapshot, tools/mjs/portable_code.py; no /mjs path and no image, so MJS may place it on the farm) builds the code graph and runs the checks that read only code: `make pc-check`, `git diff --check`,
 claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half
-(`--home-only`) keeps everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild
+(`--game-data`) keeps everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild
 incl. the archives, disc verify, -G tripwire, absrefs census), `make hygiene` in a tip gate (code-only since m7-homeshrink1, but
 its lint_accepted.py load needs the reviewer verdict files, published only to image jobs), the other pytest files, `make mergetests-range`, every `--also`
 command and, for `final`, only pc-san-test's disc part (`make pc-san` + `tools/mjs/sanparts.py disc`). A FINAL gate's third
@@ -70,7 +70,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "mjs"))
-import farmfirst  # noqa: E402  (tools/mjs, after the path above)
 
 # honest -t per kind (jobs are killed at -t; MJS starts a -c <= 4 job with -t <= 15m ahead of same-priority jobs): a commit gate
 # ran 147-155 s (MJS 261209-094132-e8ff3f, 261209-095008-1fd4e4), a tip gate's home half 923-1,044 s (261209-095053-ce6a36,
@@ -370,17 +369,10 @@ def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=Fal
         c, m, t = SIZES[kind]
     name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
     route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else \
-        ["--code-only"] if half == "suite" else ["--home-only"]
-    extra = (["--priority", str(priority)] if priority is not None else []) + (["--rerun-failed"] if rerun else [])
-    if half != "code" and not farmfirst.classify(["bash", "-c", body], ROOT)[0]:
-        # m7-mjsfarmfirst1: a home half without a disc check (a commit gate's `--also` commands) passes run.py's farm-first
-        # guard by this stated reason: nothing unclassified leaves home ("Gate routing"); follow-up in docs/mjs.md
-        extra += ["--home-reason", HOME_HALF_REASON]
+        ["--code-only"] if half == "suite" else ["--game-data"]
+    extra = ["--priority", str(priority)] if priority is not None else []
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
-
-
-HOME_HALF_REASON = "gate.py home half: --also checks stay home unclassified (docs/mjs.md Gate routing)"
 
 
 # GATECODE-Q1 (b), user 2026-12-09: a commit gate takes the code-only route. Its checks are the parts of `make check` that read only
@@ -575,7 +567,7 @@ def home_commit_gate(argv):
     if not isinstance(argv, list) or len(argv) != 5 or not all(isinstance(a, str) for a in argv):
         return None
     sha, body = argv[1], argv[4]
-    if argv[0] != "/opt/mml/entry.sh" or argv[2:4] != ["bash", "-c"] or not re.fullmatch(r"[0-9a-f]{40}", sha):
+    if argv[0] not in ("/opt/mml/entry.sh", "./game/entry.sh") or argv[2:4] != ["bash", "-c"] or not re.fullmatch(r"[0-9a-f]{40}", sha):
         return None
     lines = body.split("\n")
     m = None

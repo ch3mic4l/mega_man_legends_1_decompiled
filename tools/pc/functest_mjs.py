@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Binary-only portable function batches; their builds take the --code-portable route first (farm-capable), then
---code-only, then home; large retries stay on house hosts."""
+--game-data with a home fallback; large retries stay on house hosts."""
 import argparse
 import base64
 import hashlib
@@ -37,7 +37,7 @@ RUNS = Path('/mjs/runs/mml-functest')
 JOBS = Path('/mjs/jobs')
 PORTABLE_OUT = 'functest-build'
 OUTPUTS = ('pc_functest', 'pc_functest.rev', 'pc_functest.names.json')
-ROUTE_KEYS = {'--code-portable': 'portable', '--code-only': 'codeonly', '--home-only': 'home'}
+ROUTE_KEYS = {'--code-portable': 'portable', '--game-data': 'game', '--home-only': 'home'}
 TERMINAL = {'done', 'failed', 'cancelled', 'lost'}
 # These are Python source in the COMMAND, never extra staged inputs. The worker
 # uses the existing strict runner, including child cleanup and timeout reruns.
@@ -377,12 +377,7 @@ class BuildGap(ValueError):
 
 
 def build_routes(rev, *, san):
-    """The build's MJS routes, in order (m7-sanbuildfarm1fix1, review P2): --code-portable (a real --portable job on the staged
-    tool closure and REV's verified code-only snapshot: no image, no /mjs path, so MJS may place it on the farm; the binary,
-    sidecar and inventory come back in its copied-back folder), then --code-only (the image job on the same snapshot), then
-    --home-only. Without a snapshot only --home-only, with one `MJS GAP:` line naming why (the portable and code-only routes
-    have nothing to stage; the snapshot is made by a home job: make extract reads the disc). Plain and sanitizer builds alike.
-    Decided once, before any submission. Asks `codesnap.code_only_available`, the predicate the build always asked."""
+    """Prefer the verified snapshot for either build. Only a failed private build needs a home retry."""
     kind = 'sanitizer' if san else 'plain'
     try:
         found = codesnap.code_only_available(rev, ROOT)
@@ -391,12 +386,11 @@ def build_routes(rev, *, san):
     else:
         if found:
             print(f'functest-build: {kind} build --code-portable on the code-only snapshot (farm route; '
-                  'fallback --code-only, then --home-only)', flush=True)
-            return ['--code-portable', '--code-only', '--home-only']
+                  'fallback --game-data, then --home-only)', flush=True)
+            return ['--code-portable', '--game-data', '--home-only']
         why = f'no code-only snapshot (revision or split) for {rev[:12]}'
-    print(f'MJS GAP: functest {kind} build home-only: {why}; the farm route needs one '
-          '(a home job makes it: make extract reads the disc)', flush=True)
-    return ['--home-only']
+    print(f'MJS GAP: functest {kind} build --game-data: {why}', flush=True)
+    return ['--game-data', '--home-only']
 
 
 def clear_outputs(run):
@@ -446,9 +440,13 @@ def build_once(rev, run, route, *, san, timeout, priority, rerun_failed=False):
         args.append('--san')
     p = mjs_submit.submit(args, key)
     print(p.stdout, end='', flush=True)
+    # run.py already substituted the home entry. Never submit a second
+    # home job if that entry fails, and expect shared outputs in this case.
+    home = route == '--game-data' and 'fell back to --home-only /opt/mml/entry.sh' in p.stdout
+    failure = ValueError if home else BuildGap
     ids = re.findall(r'^(' + suite.JOB + r')$', p.stdout, re.M)
     if p.returncode:
-        raise BuildGap(f'submission refused (run.py exit {p.returncode}; key {key})')
+        raise failure(f'submission refused (run.py exit {p.returncode}; key {key})')
     if len(ids) != 1:
         raise ValueError('binary build submission unconfirmed; retain key ' + key)
     job = ids[0]
@@ -456,24 +454,25 @@ def build_once(rev, run, route, *, san, timeout, priority, rerun_failed=False):
     status = wait_build(job, timeout)
     print(subprocess.check_output(['mjs', 'logs', job], text=True, timeout=60)[-12000:], flush=True)
     if status.get('state') != 'done' or status.get('exit') != 0:
-        raise BuildGap(f'binary build failed: {job} ended {status.get("state")} exit {status.get("exit")} '
+        raise failure(f'binary build failed: {job} ended {status.get("state")} exit {status.get("exit")} '
                        f'({status.get("reason")})')
-    if route == '--code-portable':
+    if route == '--code-portable' or (route == '--game-data' and not home):
         collect_portable(job, run)
     binary = run / 'pc_functest'
     if binary_digest(binary, rev) is None:
-        raise BuildGap('binary build lacks strict provenance: ' + job)
+        raise failure('binary build lacks strict provenance: ' + job)
     try:
         prepared_names(binary, rev, san=san)
     except (OSError, ValueError) as error:
-        raise BuildGap(f'binary build {job}: {error}') from None
+        raise failure(f'binary build {job}: {error}') from None
+    if home:
+        status['build_route'] = '--home-only'
     return binary, job, status
 
 
-def build_binary(rev, *, san, timeout, rerun_failed=False, priority=None):
-    """One MJS build per route, in build_routes() order: --code-portable (farm-capable), then --code-only, then --home-only,
-    each fallback announced by one `MJS GAP:` line; never a host pin (MJS places every job). Returns the run folder's binary.
-    RERUN_FAILED: run.py's `--rerun-failed` on each route's keyed submit (rerun_option())."""
+def build_binary(rev, *, san, timeout, priority=None):
+    """One MJS build per route, in build_routes() order: --code-portable (farm-capable), then --game-data, then --home-only,
+    each fallback announced by one `MJS GAP:` line; never a host pin (MJS places every job). Returns the run folder's binary."""
     mjs_host.require_caller('tools/pc/functest_farm.py')
     kind = 'sanitizer' if san else 'plain'
     routes = build_routes(rev, san=san)
@@ -489,6 +488,7 @@ def build_binary(rev, *, san, timeout, rerun_failed=False, priority=None):
                   flush=True)
             continue
         node = status.get('node') or status.get('host') or '?'
+        route = status.get('build_route', route)
         print(f'functest-build: PASS (MJS {job}; route {route}; node {node}; rev {rev}; binary {binary})', flush=True)
         return binary
     raise AssertionError('unreachable')
@@ -525,9 +525,19 @@ def prepare_checkout(root=None):
         return
     if os.environ.get('MML_CODE_ONLY'):
         codesnap.require_checkout(root)
+    targets = {'.venv': '/opt/venv', 'bin': '/mjs/data/mml/bin',
+               'disks': '/mjs/data/mml/disks'}
+    # game/entry.sh verifies sibling inputs and copies extract into scratch.
+    # Bind both links to that layout before excluding them from git status.
+    if os.environ.get('MML_DISC'):
+        disc = os.environ['MML_DISC']
+        master = Path(os.environ.get('MML_EXPECTED_MASTER', ''))
+        if (not re.fullmatch(r'disc-[0-9a-f]{64}', disc) or not master.is_absolute()
+                or not re.fullmatch(r'expected-[0-9a-f]{64}', master.name)):
+            raise ValueError('unexpected prepared MJS game inputs')
+        targets.update(disks=str(master.parent / disc), extract=str(root.parent / 'extract'))
     verified = []
-    for name, target in {'.venv':'/opt/venv', 'bin':'/mjs/data/mml/bin',
-                         'disks':'/mjs/data/mml/disks'}.items():
+    for name, target in targets.items():
         path = root / name
         # CI may create its own checkout with real ignored directories.
         if not path.is_symlink():
@@ -579,6 +589,10 @@ def build_worker(run, rev, san, portable=False):
         run = Path(run)
         if run.parent != RUNS or not re.fullmatch(r'build-[0-9a-f]{24}', run.name):
             raise ValueError('invalid binary output namespace')
+        if os.environ.get('MML_DISC'):
+            run = Path(os.environ['MML_EXPECTED_MASTER']).parent / PORTABLE_OUT
+            if run.is_symlink() or not run.is_dir():
+                raise ValueError('missing private build output directory')
     prepare_checkout()
     if suite.committed(ROOT) != rev:
         raise ValueError('binary build revision differs')

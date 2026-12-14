@@ -9,6 +9,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -19,6 +20,7 @@ import codesnap
 import code_entry
 import mjs_priority
 import portable_code
+import game_data
 import farmfirst
 import runprune
 
@@ -121,7 +123,7 @@ def submodules(source, rev, prefix):
 # of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
 MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
                     '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
-                    '--input', '--desktop', '--when', '--home-only', '--rerun-failed', '--help')
+                    '--input', '--desktop', '--when', '--home-only', '--game-data', '--help')
 
 
 def mjs_option(spelling):
@@ -209,6 +211,51 @@ def servbot_snapshot(store=None):
     return env + ['-e', f'MML_SERVBOT_CAPTURED={captured}']
 
 
+def game_scripts(sha):
+    """Retain committed entry inputs across temporary merge worktrees and retries."""
+    scripts = [subprocess.check_output(['git', 'show', f'{sha}:tools/mjs/{name}'], cwd=ROOT)
+               for name in ('game/entry.sh', 'game_data.py')]
+    digest = hashlib.sha256(b'\0'.join(scripts)).hexdigest()
+    dest = game_data.STORE / ('entry-' + digest)
+    if not dest.exists():
+        with tempfile.TemporaryDirectory(dir=game_data.STORE) as tmp:
+            stage = Path(tmp) / 'entry'
+            (stage / 'game').mkdir(parents=True)
+            (stage / 'game/entry.sh').write_bytes(scripts[0])
+            (stage / 'game/entry.sh').chmod(0o755)
+            (stage / 'game_data.py').write_bytes(scripts[1])
+            try:
+                stage.rename(dest)
+            except OSError:
+                if not dest.is_dir():
+                    raise
+    if [(dest / name).read_bytes() for name in ('game/entry.sh', 'game_data.py')] != scripts:
+        raise ValueError('game entry cache mismatch')
+    return dest / 'game', dest / 'game_data.py'
+
+
+def game_paths(sha):
+    """Resolve the private index without publishing scripts, including for dry runs."""
+    key = game_data.recipe(sha)
+    paths = game_data.inputs(key)
+    if paths is None:
+        print(f'MJS GAP: game inputs missing (key {key}); fell back to --home-only /opt/mml/entry.sh',
+              file=sys.stderr)
+    return paths
+
+
+def game_options(sha):
+    """The pinned image, bin and submodule mirrors supply tools. Only the entry and
+    verified data need explicit inputs. MJS owns pinning and upload deduplication."""
+    paths = game_paths(sha)
+    if paths is None:
+        return None
+    disc, extract, _, expected = paths
+    return ['--portable', '--game-data', '-e', 'MML_DISC=' + disc.name, '-e', 'MML_EXTRACT=' + extract.name,
+            '-e', 'MML_EXPECTED=' + expected.name,
+            *(v for p in [*game_scripts(sha), disc, extract, expected] for v in ('--input', str(p)))]
+
+
 def main(argv):
     mode = 'map' if argv[:1] == ['--map'] else 'run'
     if mode == 'map':
@@ -261,6 +308,10 @@ def main(argv):
     # priority when the caller gave none; an explicit --priority, 0 included, wins (tools/mjs/mjs_priority.py)
     options = mjs_priority.with_default(options)
     home_options = [v for v in options if mjs_option(v.partition('=')[0]) == '--home-only']
+    game = [v for v in options if mjs_option(v.partition('=')[0]) == '--game-data']
+    if game and (home_options or code_only or code_portable or kind or any('=' in v for v in game)):
+        raise ValueError('--game-data conflicts with --home-only, code or portable kinds, and takes no value')
+    options = [v for v in options if v not in game]
     if kind is not None and home_options:
         raise ValueError('portable kind refuses --home-only')
     if code_only and (kind is not None or mode != 'run' or home_options):
@@ -271,10 +322,10 @@ def main(argv):
         raise ValueError('--home-reason is for the home route only (not --code-portable, --code-only or --kind)')
     if code_portable:
         if codesnap.needs_home(' '.join(command)):
-            raise ValueError('LOGO contains pictures; use normal preparation with --home-only, without --code-portable')
+            raise ValueError('LOGO contains pictures; use normal preparation with --game-data, without --code-portable')
         return code_portable_submit(rev, options, command, code_refs, dry_run)
     if code_only and codesnap.needs_home(' '.join(command)):
-        raise ValueError('LOGO contains pictures; use normal preparation with --home-only, without --code-only')
+        raise ValueError('LOGO contains pictures; use normal preparation with --game-data, without --code-only')
     refused = non_portable(options)
     if refused == '--when' and kind is None:
         print('mjs-submit: --when refused: MJS removed it (it ignores it with a note) and MML never schedules by calendar; '
@@ -297,7 +348,8 @@ def main(argv):
             # Keep MJS's abbreviation guard on the generic route. Audited kinds
             # use an even smaller exact-spelling option set, with no raw inputs.
             options = portable.options(options)
-    home_only = not wants_portable and not code_only
+    home_only = bool(home_options)
+    private = not (wants_portable or code_only or home_only)
     if home_only:
         # Normalize caller spellings as well as repeats: the disc-reading entry
         # always declares its data requirement exactly once, for run and map.
@@ -308,12 +360,15 @@ def main(argv):
     if home_only and home_reason is not None:
         options = [*options, '-e', 'MML_HOME_REASON=' + home_reason]
     if dry_run:
+        if private and game_paths(sha) is None:
+            private = False
+            home_only = True
         print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
               + ' home-only=' + ('yes' if home_only else 'no')
-              + (' servbot-snapshot=yes' if snapshot else '')
-              + (' rerun-failed=yes' if '--rerun-failed' in options else '')
+              + (' game-data=yes' if private or code_only else '') + (' servbot-snapshot=yes' if snapshot else '')
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
+                 else ' private image; verified disc and extract inputs' if private
                  else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
         return 0
     if wants_portable:
@@ -337,13 +392,22 @@ def main(argv):
             return 2
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
     entry = ['/opt/mml/entry.sh', sha, *command]
+    if private:
+        inputs = game_options(sha)
+        if inputs is None:
+            private = False
+            options.append('--home-only')
+        else:
+            options += inputs
+            entry = ['./game/entry.sh', sha, *command]
     if code_only:
         found = codesnap.resolve(sha, ROOT)
         if found is None:
             raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
-                             '--home-only job first')
+                             '--game-data job first')
         folder, digest, kind_of = found
         print(f'mjs-submit: code-only {kind_of} snapshot {folder}', file=sys.stderr)
+        options.append('--game-data')
         entry = code_entry.bootstrap(sha, folder, digest, command)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
@@ -367,15 +431,17 @@ def main(argv):
     # Explicit entry is needed because MJS starts its own shell wrapper.
     args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
-    if mode != 'run' or not detached(options):
-        if mode == 'run':
-            print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
-        return subprocess.run(args, cwd=ROOT).returncode
-    result = subprocess.run(args, cwd=ROOT, text=True, stdout=subprocess.PIPE)
-    print(result.stdout or '', end='', flush=True)
-    if result.returncode == 0:
-        record_submission((result.stdout or '').strip(), sha, entry)
-    return result.returncode
+    submit_dir = Path.cwd() if private else ROOT
+    if mode != 'run':
+        return subprocess.run(args, cwd=submit_dir).returncode
+    is_detached = detached(options)
+    if not is_detached:
+        print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
+    code, output, _ = timed_submit(args, is_detached, cwd=submit_dir)
+    print(output, end='', flush=True)
+    if code == 0 and is_detached:
+        record_submission(output.strip(), sha, entry)
+    return code
 
 
 def farm_first(mode, rev, sha, options, command, home_reason, snapshot):
@@ -433,7 +499,7 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     sha = git('rev-parse', '--verify', rev + '^{commit}')
     refs = [git('rev-parse', '--verify', r + '^{commit}') for r in refs]
     if dry_run:
-        print('mjs-dry-run: rev=' + sha + ' mode=run kind=None home-only=no code-portable=yes'
+        print('mjs-dry-run: rev=' + sha + ' mode=run kind=None home-only=no game-data=yes code-portable=yes'
               + ' preparation job (code-only route, keyed) stages own-folder inputs (git bundle of REV'
               + (f' and {len(refs)} tip(s)' if refs else '')
               + ', thin over the day-rounded integration base when there is one; submodule archives, native tool closure)'
@@ -452,7 +518,7 @@ def code_portable_prepare(sha, opts, command, refs):
     found = codesnap.resolve(sha, ROOT)
     if found is None:
         raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
-                         '--home-only job first')
+                         '--game-data job first')
     folder, digest, kind_of = found
     # m7-thinbundle1: the thin bundle's base (a day-rounded integration commit; cheap git here, checked again in the job).
     # REV's own portable_code.py parses the preparation's options: one older than thinbundle1 has no --base, and its argparse
@@ -515,8 +581,9 @@ def code_portable_finish(pending):
             extra = ['--input', str(manifest.parent.parent), '-e', f'MML_VERDICTS={relative}']
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
-    args = ['mjs', 'run', '--portable', *opts, '--input', str(staged), *[a for f in content for a in ('--input', str(f))],
-            '--input', str(tools), '--input', str(folder), *extra, '--', *entry]
+    args = ['mjs', 'run', '--portable', '--game-data', '--image', image_tag(), *opts,
+            '--input', str(staged), '--input', str(tools), '--input', str(folder),
+            *extra, '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
           f'content-named={",".join(f.name for f in content) or "none (full bundle)"} tools={tools.name} '
           f'inputs={rec["staged_size"] + rec["tools_size"] + rec.get("base_size", 0) + rec.get("subs_size", 0)} bytes '
@@ -533,37 +600,10 @@ def code_portable_finish(pending):
     return code
 
 
-def winning_base(staged, digest, rec, content):
-    """(stage, DIGEST, content inputs) the child submits (m7-thinbundle1fix2, review finding 1). Pin this preparation's base as
-    its commit's canonical one if none is (publish_base: the first publication wins, race-safe across processes and hosts by a
-    hard link on the shared folder). When another finisher's base won (two preparations of different keys were submitted
-    before the commit had a canonical base, so both bundled one), submit a new content-named stage whose manifest names the
-    WINNING folder (portable_code.rebase_stage), never this preparation's own base: one base per commit reaches the farm. Any
-    failure keeps this preparation's own stage and base (still a valid job), with one line on stderr."""
-    own = staged.parent / rec["base"]
-    try:
-        won = portable_code.publish_base(rec["base_commit"], own)
-    except (OSError, ValueError) as error:
-        print(f'mjs-submit: canonical base not pinned: {error}', file=sys.stderr)
-        return staged, digest, content
-    if won is None or won.name == own.name:
-        # nothing pinned, or the pinned base has this very content (its name is its content, MJS F73): own stage and folder
-        return staged, digest, content
-    try:
-        moved, moved_digest = portable_code.rebase_stage(staged, won, rec["base_commit"])
-    except (OSError, ValueError) as error:
-        print(f'mjs-submit: canonical base {won.name} not used, own base {own.name} sent: {error}', file=sys.stderr)
-        return staged, digest, content
-    print(f'mjs-submit: canonical base {won} (pinned by another preparation) replaces own base {own.name}: stage '
-          f'{moved.name}', file=sys.stderr)
-    rec["base_size"] = portable_code.total_size(won)
-    return moved, moved_digest, [won if f == own else f for f in content]
-
-
-def timed_submit(args, is_detached):
+def timed_submit(args, is_detached, *, cwd=None):
     """Return exit code, stdout and whether we recovered an ID after the client timed out."""
     try:
-        result = subprocess.run(args, cwd=ROOT, text=True, capture_output=True, timeout=300)
+        result = subprocess.run(args, cwd=cwd or ROOT, text=True, capture_output=True, timeout=300)
     except subprocess.TimeoutExpired as error:
         # Partial output is bytes even in text mode. An attached job may already
         # be streaming arbitrary log lines, so prefer the client's announcement.
@@ -605,9 +645,8 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
     # The job's output folder must exist BEFORE the submit (m7-prepfarm1): MJS mirrors the nearest existing folder of each
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
-    # mml1-1.0 (gateasync) always reruns a failed preparation by its key; RERUN is kept for callers and changes nothing more
-    extra = ['--priority', priority[0] if priority else str(mjs_priority.DEFAULT)]
-    args = ['mjs', 'run', '--image', image_tag(), '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
+    extra = ['--priority', priority[0]] if priority else []
+    args = ['mjs', 'run', '--image', image_tag(), '--game-data', '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
     code, output, _ = timed_submit(args, True)

@@ -186,7 +186,8 @@ def submit(root, prepared, spec):
     options = portable.options(['-d', '--priority', str(mjs_priority.DEFAULT),     # MML's default (m7-mjsdefprio1)
                                 '-c', str(spec['cores']), '-m', spec['search_mem'], '-t', str(spec['seconds'] + 120),
                                 '-n', 'mml-permute-portable', '--key', f'mml-pm-{spec["rev"]}-{spec["token"]}-search'])
-    reply = subprocess.run(['mjs', 'run', '--portable', *options, '--input', str(staged), '--',
+    from run import image_tag  # target.o comes from expected
+    reply = subprocess.run(['mjs', 'run', '--portable', "--game-data", "--image", image_tag(), *options, '--input', str(staged), '--',
                             'sh', staged.name + '/entry.sh', staged.name, digest, 'permuter'],
                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     print(reply.stdout, end='', flush=True)
