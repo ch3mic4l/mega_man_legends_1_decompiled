@@ -671,10 +671,10 @@ def test_item4_devicelint_raising_at_base_is_unresolved(tmp_path, monkeypatch, c
     import devicelint
     real = devicelint.lint_source
 
-    def boom(path, text, *rest, **kw):
+    def boom(old, text, *rest, **kw):
         if "func_80031734(void)" in text:
             raise RuntimeError("boom")
-        return real(path, text, *rest, **kw)
+        return real(old, text, *rest, **kw)
     repo, base = plain_rename(tmp_path)
     monkeypatch.setattr(devicelint, "lint_source", boom)
     code, out = manifest(repo, base, monkeypatch=monkeypatch, capsys=capsys)
