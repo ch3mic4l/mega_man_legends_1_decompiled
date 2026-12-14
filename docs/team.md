@@ -688,6 +688,15 @@ only on the caller's own running task: a positive match of the pane id recorded 
 `next --take --pane-id`) against `$HERDR_PANE_ID`, so a task started without one is the orchestrator's to close. Reads (`ls`, `show`, `claims`, `next`) are open to everyone. Review tasks are added by the orchestrator after reading a coder's
 report (the review's brief names the commit range).
 
+**Holding an unstarted task (m7-holdwriter1, 2026-12-14).** Servbot has no hold verb; a task is held by moving it to a model no enabled pane
+serves (`servbot model ID claude-fable-5-2 --effort medium`) and released by moving it back (`servbot model ID claude-opus-5-5 --effort medium`).
+Neither Servbot nor any watcher undoes this (only `servbot model` writes a `task-model` event). The hold of dualpath1fix1 (12-14 03:09:52) was
+undone by the same shell line: its backlog note was `echo "... restore \`servbot model ID claude-opus-5-5 ...\`." >> backlog.md`, and backticks
+inside double quotes are command substitution, so writing the note ran the restore (its output, `ID: model claude-opus-5-5 medium`, is what
+the note holds). Recipe: run the hold as its own command; write any note that names a command with single quotes or a quoted heredoc
+(`cat >> .team/orch/backlog.md <<'EOF'`), never backticks or `$(...)` in double quotes; then check `servbot show ID | grep '^model'` and
+the `events.log` tail (exactly one `task-model` line to the hold model) before ending the turn.
+
 **How a task flows.**
 1. The orchestrator adds it: `servbot add ID --queue mml --tier haiku|sonnet|opus|codex --brief PATH [--priority N] [--lane L] [--claim X ...] [--after ID ...]`,
    or from a template: `servbot add ID --queue mml --template sweep-batch --set k=v ...` (templates in `config/servbot-templates/`: sweep batch, family
