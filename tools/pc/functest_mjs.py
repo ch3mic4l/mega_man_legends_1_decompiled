@@ -419,7 +419,7 @@ def build_once(rev, run, route, *, san, timeout, priority):
     print(p.stdout, end='', flush=True)
     # run.py already substituted the home entry. Never submit a second
     # home job if that entry fails, and expect shared outputs in this case.
-    home = route == '--game-data' and 'fell back to --home-only /opt/mml/entry.sh' in p.stdout
+    home = route == '--game-data' and 'fell back to --home-only' in p.stdout
     failure = ValueError if home else BuildGap
     ids = re.findall(r'^(' + suite.JOB + r')$', p.stdout, re.M)
     if p.returncode:

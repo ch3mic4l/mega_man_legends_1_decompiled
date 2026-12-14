@@ -220,7 +220,7 @@ def game_paths(sha):
     key = game_data.recipe(sha)
     paths = game_data.inputs(key)
     if paths is None:
-        print(f'MJS GAP: game inputs missing (key {key}); fell back to --home-only /opt/mml/entry.sh',
+        print(f'MJS GAP: game inputs missing (key {key}); fell back to --home-only (staged game entry, pinned names)',
               file=sys.stderr)
     return paths
 
@@ -237,6 +237,26 @@ def game_options(sha):
     return ['--portable', '--game-data', '-e', 'MML_DISC=' + disc.name, '-e', 'MML_EXTRACT=' + extract.name,
             '-e', 'MML_EXPECTED=' + expected.name, '-e', 'MML_TOOLS_BIN_SUM=' + tools.name,
             *(v for p in [*game_scripts(sha), disc, extract, expected] for v in ('--input', str(p)))]
+
+
+def home_inputs():
+    """m7-dualpath1fix1: the home route (an explicit --home-only job, a missing index, the publisher) runs the same verified
+    entry as the plain route, not the baked /opt/mml/entry.sh, which linked /mjs/data/mml/{bin,disks} unverified. The entry
+    and its resolver are this helper's committed ones (HEAD), so older revisions run under the current entry, as under the
+    baked one; the names are the committed pin (game_data.pinned: the bootstrap case has no index), so the entry links only a
+    share folder whose digest equals its pinned name and otherwise ends `MJS GAP: no verified <item> ...`, exit 2."""
+    names = game_data.pinned()
+    env = [v for var, name in zip(('MML_DISC', 'MML_EXTRACT', 'MML_TOOLS_BIN_SUM', 'MML_EXPECTED'), names)
+           for v in ('-e', f'{var}={name}')]
+    return ['--portable', *env, *(v for p in game_scripts('HEAD') for v in ('--input', str(p)))]
+
+
+def tools_env():
+    """The code-only entry's tools name (code_entry.tools_dir verifies the bin it links against it)."""
+    return ['-e', 'MML_TOOLS_BIN_SUM=' + game_data.pinned()[PREFIX_TOOLS]]
+
+
+PREFIX_TOOLS = game_data.PREFIXES.index('tools-bin')
 
 
 def main(argv):
@@ -311,7 +331,7 @@ def main(argv):
               'MJS chooses when and where a job runs (docs/mjs.md)', file=sys.stderr)
         return 2
     if refused and kind is None:
-        print(f'mjs-submit: {refused} refused: the nonportable path runs /opt/mml/entry.sh, which clones '
+        print(f'mjs-submit: {refused} refused: the image route runs the MML entry, which clones '
               '/mjs/repos and reads /mjs/data (private game data); portability requires an audited --kind '
               '(docs/mjs.md, "Source-only portable kinds")',
               file=sys.stderr)
@@ -348,7 +368,7 @@ def main(argv):
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' private image; verified disc and extract inputs' if private
-                 else ' NONPORTABLE /opt/mml/entry.sh; /mjs/repos; disks; make extract'))
+                 else ' home route; staged game entry; pinned disc, extract, expected and bin verified on the share'))
         return 0
     if wants_portable:
         staged, digest = portable.bundle(ROOT, sha, kind)
@@ -370,15 +390,17 @@ def main(argv):
             print(f'mjs-submit: --servbot-snapshot failed, nothing submitted: {error}', file=sys.stderr)
             return 2
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
-    entry = ['/opt/mml/entry.sh', sha, *command]
+    entry = ['./game/entry.sh', sha, *command]
     if private:
         inputs = game_options(sha)
         if inputs is None:
             private = False
+            home_only = True
             options.append('--home-only')
         else:
             options += inputs
-            entry = ['./game/entry.sh', sha, *command]
+    if home_only:
+        options += home_inputs()
     if code_only:
         found = codesnap.resolve(sha, ROOT)
         if found is None:
@@ -386,7 +408,7 @@ def main(argv):
                              '--game-data job first')
         folder, digest, kind_of = found
         print(f'mjs-submit: code-only {kind_of} snapshot {folder}', file=sys.stderr)
-        options.append('--game-data')
+        options += ['--game-data', *tools_env()]
         entry = code_entry.bootstrap(sha, folder, digest, command)
     ref = 'refs/mjs/' + uuid.uuid4().hex
     # Keep the entry and dependency pins tied to this helper's image build inputs.
@@ -597,7 +619,8 @@ def prep_submit(sha, refs, command, found, key, priority=()):
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
     extra = ['--priority', priority[0]] if priority else []
-    args = ['mjs', 'run', '--image', image_tag(), '--game-data', '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
+    args = ['mjs', 'run', '--image', image_tag(), '--game-data', *tools_env(), '-d', *PREP_SIZE, *extra,
+            '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
     code, output, _ = timed_submit(args, True)

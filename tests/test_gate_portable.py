@@ -112,7 +112,11 @@ def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
     args, staged, tools, snap, seen = submit(tmp_path, monkeypatch, refs=["1" * 40])
     for image in (seen["prep"], args):
         assert "--image" in image
-        assert not any("tools-bin-" in arg or "MML_TOOLS_BIN" in arg for arg in image)
+        inputs = [image[i + 1] for i, a in enumerate(image) if a == "--input"]
+        assert not any("tools-bin-" in arg for arg in inputs)
+    # m7-dualpath1fix1: the preparation (code entry) names the pinned tools so it verifies the bin it links; the portable job none
+    assert [a for a in seen["prep"] if "MML_TOOLS_BIN" in a] == ["MML_TOOLS_BIN_SUM=" + runner.game_data.pinned()[2]]
+    assert not any("MML_TOOLS_BIN" in a for a in args)
     assert args[:3] == ["mjs", "run", "--portable"]
     assert "--game-data" in args and "--image" in args
     sep = args.index("--")

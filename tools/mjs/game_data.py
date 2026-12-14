@@ -168,6 +168,29 @@ def resolve_main(names, work, home=MASTERS):
     return 0
 
 
+# m7-dualpath1fix1: the trusted names of the jobs that have no published index to name their inputs: the home route (an
+# explicit --home-only job, a missing index, the publisher itself: the bootstrap case) and the code-only entry's tools. A
+# committed pin, read from the SUBMITTING helper's tree (so older revisions are covered too), never from the share; the
+# entry verifies the share against it (resolve) and a share that differs is an MJS GAP, never consumed. Refreshing the
+# share is a deliberate step: `game_data.py --names` prints the share's names (a host caller reading the share, like
+# sync_data.sh --check), then a reviewed commit of tools/mjs/game_pins.json (docs/mjs.md, "Data paths").
+PINS = Path(__file__).resolve().with_name('game_pins.json')
+
+
+def pinned(path=PINS):
+    """The four pinned input names, in PREFIXES order; ValueError when the pin file is malformed."""
+    names = json.loads(Path(path).read_text())
+    if not isinstance(names, list) or len(names) != len(PREFIXES) or not all(
+            isinstance(n, str) and re.fullmatch(p + '-[0-9a-f]{64}', n) for p, n in zip(PREFIXES, names)):
+        raise ValueError(f'bad game input pin file {path}')
+    return names
+
+
+def share_names(home=MASTERS):
+    """The name the publisher would give each share folder (tree digest, in-tree links followed as stage_tools copies)."""
+    return [prefix + '-' + hashlib.sha256(tree_manifest(Path(home) / ITEMS[prefix])).hexdigest() for prefix in PREFIXES]
+
+
 def publish(source, prefix, store):
     data = manifest(source)
     name = prefix + '-' + hashlib.sha256(data).hexdigest()
@@ -311,6 +334,7 @@ if __name__ == '__main__':
     group.add_argument('--prepare', metavar='REV')
     group.add_argument('--produce', metavar='KEY')
     group.add_argument('--resolve', metavar='NAME', nargs='+', help='in a job: print the verified folder of each input')
+    group.add_argument('--names', action='store_true', help='print the share folders\' names (a pin refresh, docs/mjs.md)')
     parser.add_argument('--work', default='.', help='--resolve: the job folder holding staged inputs')
     parser.add_argument('--home', default=str(MASTERS), help='--resolve: the share folder (default /mjs/data/mml)')
     parser.add_argument('--priority', type=int)
@@ -320,6 +344,9 @@ if __name__ == '__main__':
         sys.exit(prepare(args.prepare, args.priority, args.check_first))
     if args.resolve:
         sys.exit(resolve_main(args.resolve, args.work, args.home))
+    if args.names:
+        print(json.dumps(share_names(args.home)))
+        sys.exit(0)
     if not re.fullmatch('[0-9a-f]{64}', args.produce):
         parser.error('invalid recipe key')
     produce(args.produce)

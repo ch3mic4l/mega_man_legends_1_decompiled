@@ -161,3 +161,76 @@ def test_run_passes_the_tools_name(monkeypatch, tmp_path):
     options = runner.game_options('f' * 40)
     assert options[options.index('MML_TOOLS_BIN_SUM=' + names[2].name) - 1] == '-e'
     assert str(names[2]) not in options  # named for verification, not staged
+
+
+# m7-dualpath1fix1: the code-only entry's tools (tools/mjs/code_entry.py) go through the same verified resolver; no default
+# /mjs/data/mml/bin link any more. Synthetic trees only.
+import code_entry  # noqa: E402
+
+
+@pytest.fixture
+def tools_world(tmp_path):
+    source = tree(tmp_path / 'source', {'gcc-2.7.2-psx/cc1': b'synthetic cc1', 'dumpsxiso': b'synthetic tool'})
+    store = tmp_path / 'store'
+    store.mkdir()
+    name = game_data.publish(source, 'tools-bin', store)
+    home, work = tmp_path / 'home', tmp_path / 'work'
+    work.mkdir()
+    return home, work, name, store / name, source
+
+
+def code_tools(monkeypatch, home, work, env):
+    monkeypatch.setattr(game_data, 'MASTERS', home)
+    lines = []
+    return code_entry.tools_dir({'MJS_INPUTS': str(work), **env}, log=lines.append), lines
+
+
+def test_code_entry_takes_the_verified_home_bin(tools_world, monkeypatch):
+    home, work, name, _copy, source = tools_world
+    tree(home / 'bin', {p.relative_to(source).as_posix(): p.read_bytes() for p in source.rglob('*') if p.is_file()})
+    found, lines = code_tools(monkeypatch, home, work, {'MML_TOOLS_BIN_SUM': name})
+    assert found == home / 'bin' and lines == [f'game-entry: verified {name} at {home / "bin"} (home)']
+
+
+def test_code_entry_takes_the_staged_copy(tools_world, monkeypatch):
+    home, work, name, copy, _source = tools_world
+    staged = stage(copy, work)
+    found, _lines = code_tools(monkeypatch, home, work, {'MML_TOOLS_BIN': name})
+    assert found == staged
+
+
+@pytest.mark.parametrize('case', ['bad-hash', 'missing', 'no-name', 'bad-name'])
+def test_code_entry_tools_gap(tools_world, monkeypatch, case):
+    home, work, name, copy, source = tools_world
+    env = {'MML_TOOLS_BIN_SUM': name}
+    if case == 'bad-hash':
+        tree(home / 'bin', {'gcc-2.7.2-psx/cc1': b'tampered cc1', 'dumpsxiso': b'synthetic tool'})
+        (stage(copy, work) / 'dumpsxiso').write_bytes(b'tampered')
+    elif case == 'no-name':
+        env = {}
+    elif case == 'bad-name':
+        env = {'MML_TOOLS_BIN_SUM': 'disc-' + 'a' * 64}
+    found, lines = code_tools(monkeypatch, home, work, env)
+    assert found is None and len(lines) == 1 and lines[0].startswith('MJS GAP: no verified tools-bin')
+
+
+def test_code_entry_has_no_unverified_default():
+    text = (ROOT / 'tools/mjs/code_entry.py').read_text()
+    assert '/mjs/data/mml/bin' not in text
+    assert "tools = tools_dir(os.environ" in text and 'if tools is None:\n        return 2' in text
+
+
+def test_share_names_match_what_the_publisher_names(tmp_path):
+    home = tmp_path / 'home'
+    trees = {'disks': DISC, 'extract': {'us/disc/a': b'a'}, 'bin': {'cc1': b'c'}, 'expected': {'x.o': b'o'}}
+    for folder, files in trees.items():
+        tree(home / folder, files)
+    store = tmp_path / 'store'
+    store.mkdir()
+    published = [game_data.publish(home / game_data.ITEMS[p], p, store) for p in game_data.PREFIXES]
+    assert game_data.share_names(home) == published
+
+
+def test_the_committed_pin_is_well_formed():
+    names = game_data.pinned()
+    assert [n.rsplit('-', 1)[0] for n in names] == list(game_data.PREFIXES)

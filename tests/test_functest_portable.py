@@ -287,7 +287,7 @@ def test_missing_game_inputs_does_not_retry_home_twice(fm, monkeypatch):
     submit = fm.mjs_submit.submit
     def missing(args, key):
         result = submit(args, key)
-        result.stdout = ('MJS GAP: game inputs missing (key x); fell back to --home-only /opt/mml/entry.sh\n'
+        result.stdout = ('MJS GAP: game inputs missing (key x); fell back to --home-only (staged game entry, pinned names)\n'
                          + result.stdout)
         return result
     monkeypatch.setattr(fm.mjs_submit, 'submit', missing)
