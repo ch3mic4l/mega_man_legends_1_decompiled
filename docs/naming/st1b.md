@@ -610,3 +610,11 @@ and tags remain NEEDED. `Stg_roaming_npc_step` retains its unsigned tail
 accesses: the shared fields are signed, and only one function reads those
 unsigned lanes. Callee owner extents and both frozen `D_800B51C4` lines remain
 unchanged. No shared header or other st1b file is edited.
+
+## Route point switch (m7-routesub1)
+
+In `text_8010A528.c`, `Stg_route_point_event` now switches on `sub->point`
+through the existing `St1bRoute` pointer at owner +0xCC. The event and
+`Stg_route_curve_to_point` each read the unsigned byte at route +0x20
+with `lbu`. The distance words, countdown and cue flag still lack two
+reader functions in this file.
