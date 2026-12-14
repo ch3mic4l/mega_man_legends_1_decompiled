@@ -429,7 +429,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
     s32 height;
     s32 step;
 
-    if (*(u32 *)((u8 *)rec + 0x35C) & 0x02000000 /* PS1-layout */) {
+    if (((StgTail348 *)((u8 *)rec + 0x348))->hit_flags & 0x02000000 /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */) {
         rec->f350 = 0;
     }
     switch (rec->state) {
@@ -873,7 +873,7 @@ void St00_matrix_actor_dash_and_stretch(StgRec *h) {
  * (0x18000000; none: only the sound 0xA3). With a hit mode the sound 0xA3 plays, the damage is taken off +0x6E (the old value goes to +0xB2); at or below 0 the
  * record goes to +0x9 = 1, +0xA and +0xB cleared, and group flag 2 is swapped for flag 4. Then +0x15E = 0x7FFF. The simpler cousin of Stg_slot_hit_reaction. */
 s32 St00_apply_hit_damage(StgRec *rec) {
-    u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x18000000 the hit modes */
+    u32 *hit_word = &((StgTail348 *)((u8 *)rec + 0x348))->hit_flags; /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C), low 24 bits the damage, 0x18000000 the hit modes */
     /* the low 24 bits (the same mask as Stg_slot_hit_reaction's 0xFFFFFF, spelled as a width so the PC lint does not take it for an OT-link mask) */
     s32 damage = *hit_word & ((1 << 24) - 1);
 
