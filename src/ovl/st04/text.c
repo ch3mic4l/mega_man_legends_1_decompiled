@@ -3000,13 +3000,13 @@ void Stg_watch_turn_to_home_facing(StgRec *obj) {
             turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&obj->f354, obj->f56, 0x800);
         }
         obj->f64 = turn >> 3;
-        *(s16 *)(grp + 4) = 0x1E; /* PS1-layout */
+        ((StgSub *)grp)->f4 = 0x1E;
     }
     {
         s32 d = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(grp + 0xC), obj->f56, obj->f64); /* PS1-layout */
         obj->f56 = (obj->f56 + d) & 0xFFF;
         if (((u32)d << 16) == 0) { /* the halfword turn result is zero */
-            *(u16 *)grp |= 2;
+            ((StgSub *)grp)->flags |= 2;
             obj->state++;
         }
     }
@@ -3036,7 +3036,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
             angle = func_80031BEC(pos, (SVECTOR *)&player->pos, rec->f56, 0x800);
         }
         rec->f64 = (u32)angle >> 3;
-        sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout: the halfword over f2 and cnt */
+        sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x3F) + 8;
         return;
     case 1:
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
@@ -3053,7 +3053,7 @@ void Stg_watch_player_fidget(StgRec *rec) {
         if (rec->fA7 < 0) {
             rec->anim_id = 0;
             rec->state--;
-            sub->f4 = (*(u16 *)((u8 *)sub + 2) & 0x3F) + 8; /* PS1-layout */
+            sub->f4 = (STG_GET_BYTE_PAIR_HALF(sub->f2, sub->cnt) & 0x3F) + 8;
         }
         if (D_800C4C48[0] == 0) {
             sub->flags |= 1;
