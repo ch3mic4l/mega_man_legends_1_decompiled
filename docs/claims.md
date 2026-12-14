@@ -533,7 +533,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-wordview2 r1 (tip-gate fix): include/ovl/stgrec.h (StgRecPosHalves low halves become padding: subreclint M33, no readers), docs/hard/subrec-shared-carries.md (local test: lane tip (orchestrator)) | live |
 | farmhits | m7-wordview2 r1 (tip-gate fix): include/ovl/stgrec.h (StgRecPosHalves low halves become padding: subreclint M33, no readers), docs/hard/subrec-shared-carries.md (local test: lane tip (orchestrator)) | released |
 | lane6 | m7-holdwriter1 r1: `docs/claims.md` (own row), `docs/team.md` (one paragraph: the model-hold recipe) | released |
-| lane8 | m7-exitdialog1 r1: config/servbot.yaml (claude.exit_dialog), tests/test_servbot_config.py (exit dialog), docs/claims.md (own row) | live |
 | lane8 | m7-exitdialog1 r1: config/servbot.yaml (claude.exit_dialog), tests/test_servbot_config.py (exit dialog), docs/claims.md (own row) | released |
 
 ## Coordination point: `game_80037534.c`
