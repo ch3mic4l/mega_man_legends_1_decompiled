@@ -212,8 +212,28 @@ share's `bin` holds MinGW aliases). The entry prints `game-entry: verified NAME 
 verified prints `MJS GAP: no verified <item> at <path (why)>, ...` and exits 2 (never a PASS). Tests:
 `tests/test_mjs_datapath.py`.
 
-The baked image entry `/opt/mml/entry.sh` (`--home-only` only: the publisher, a missing game index) still links
-`/mjs/data/mml/{bin,disks}` as before: changing it changes the image tag, which needs a rebuild and transfer ("Image").
+Every other entry goes through the same resolver (m7-dualpath1fix1):
+
+- **The home route** (an explicit `--home-only` job, a missing game index, and the publisher `game_data.py --produce`, the
+  bootstrap case) runs the same `./game/entry.sh`, staged with its `game_data.py` from the submitting helper's HEAD (so older
+  revisions run under the current entry, as they did under the baked one), with `--portable --home-only` and the names of the
+  committed pin `tools/mjs/game_pins.json` (`game_data.pinned`) in `MML_DISC`, `MML_EXTRACT`, `MML_TOOLS_BIN_SUM` and
+  `MML_EXPECTED`: a share folder is linked only when its digest equals its pinned name. The publisher then publishes from the
+  same verified share folders. The baked image entry `/opt/mml/entry.sh` (it linked `/mjs/data/mml/{bin,disks}` unverified)
+  is no route's command any more; its bytes stay unchanged because they pin the image tag (a change needs a rebuild and
+  transfer, "Image"), so no rebuild was needed.
+- **The code-only entry** (`tools/mjs/code_entry.py`, `--code-only` and the code-portable preparation) links the bin from
+  `code_entry.tools_dir`: `MML_TOOLS_BIN` (a staged copy) or the pinned `MML_TOOLS_BIN_SUM` that `run.py` passes, resolved
+  and verified by `game_data.resolve`; no name or no verified candidate prints `MJS GAP: no verified tools-bin ...` and exits
+  2 (there is no unverified `/mjs/data/mml/bin` default). The entry is loaded from the gated revision, so this holds from
+  this change on.
+- **Refreshing the share** (a new disc file, tools or expected) is a deliberate step: on the submitting host,
+  `.venv/bin/python tools/mjs/game_data.py --names` prints the share folders' names (it hashes them, as
+  `sync_data.sh --check` reads them), then a reviewed commit updates `tools/mjs/game_pins.json`, then `--prepare` publishes.
+  Until then home and code-only jobs end in the MJS GAP above (fail closed), never on the changed tree.
+
+Tests: `tests/test_mjs_homeonly.py` (home route, publisher bootstrap, pin file), `tests/test_mjs_datapath.py` (code entry
+tools: home, staged, bad hash, missing, no name).
 
 ## Submit
 
@@ -800,8 +820,8 @@ Run `.venv/bin/python tools/mjs/game_data.py --prepare REV` on the submitting ho
 job ID via mjswake. For bootstrap, add `--check-first` to check the revision before publishing. Repeat to read names without submitting.
 Re-run preparation after replacing a US disc file or dumpsxiso, changing the
 mkpsxiso submodule pin, disc config or verifier, or seeing
-`MJS GAP: game inputs missing (key K); fell back to --home-only /opt/mml/entry.sh`.
-That job proceeds with the baked entry. Subsequent jobs use the private route
+`MJS GAP: game inputs missing (key K); fell back to --home-only (staged game entry, pinned names)`.
+That job proceeds home on the verified entry with the pinned names ("Data paths"). Subsequent jobs use the private route
 once the index exists. Makefile and directory metadata changes leave the key alone.
 Refreshing `/mjs/data/mml/expected` or files in `/mjs/data/mml/bin` other than
 `dumpsxiso` also leaves the key unchanged. The publisher operator must manually
