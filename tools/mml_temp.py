@@ -65,14 +65,25 @@ def sweep(root, now=None):
     for path, stamp in managed_dirs(root):
         if stamp >= cutoff:
             continue
+        # Claimed under its lease by a rename out of the managed names, removed only after the lease is closed: on NFS (the
+        # farm's job scratch) unlinking the still-open .lease leaves a .nfsXXXX file and the rmdir fails with ENOTEMPTY
+        # (as scratch() below; m7-dualpath1fix1: the farm-placed merge tests). The claimed name is no managed name, so no
+        # other sweep or run takes it; a removal that still fails leaves it, reported.
+        claimed = path.with_name(f".mml-sweep-{path.name}-{os.getpid()}")
         try:
             with lock(path / ".lease", nonblocking=True):
-                if path.stat().st_mtime < cutoff:
-                    remove_tree(path)
+                if path.stat().st_mtime >= cutoff:
+                    continue
+                path.rename(claimed)
         except (FileNotFoundError, BlockingIOError):
             continue
         except OSError as exc:
             print(f"mml-temp: cannot remove stale directory {path}: {exc}", file=sys.stderr)
+            continue
+        try:
+            remove_tree(claimed)
+        except OSError as exc:
+            print(f"mml-temp: cannot remove stale directory {path} (claimed as {claimed.name}): {exc}", file=sys.stderr)
 
 
 def retain_failure(root, path):

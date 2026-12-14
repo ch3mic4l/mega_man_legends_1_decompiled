@@ -78,6 +78,7 @@ sys.path.insert(0, str(ROOT / "tools" / "mjs"))
 # ran 147-155 s (MJS 261209-094132-e8ff3f, 261209-095008-1fd4e4), a tip gate's home half 923-1,044 s (261209-095053-ce6a36,
 # 261209-095110-70d1df), its code half 346 s (261209-095055-299ef9); the final gate's suites take hours
 SIZES = {"commit": ("4", "8G", "15m"), "tip": ("4", "12G", "90m"), "final": ("8", "16G", "4h")}
+MERGETESTS_CAP = 2700  # seconds; the merge-test selection's cap inside a gate job (m7-dualpath1fix1)
 PY = ".venv/bin/python"
 WAKE = "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py"
 # the full output goes to a file; the summary line checksummary reads (`make check: all N files byte-identical`) is printed first, then the
@@ -149,7 +150,10 @@ def steps(kind, task, base, rev, files, tips, also, gone=()):
     if tests:
         out.append(("pytest", pytest_cmd(tests)))
     if any(p.startswith(("config/", "tests/")) for p in files):
-        out.append(("make mergetests-range", f"make mergetests-range BASE={base} 2>&1 | tail -n 30"))
+        # m7-dualpath1fix1: the plain route places gates on farm hosts, where the selection outruns mergetests' own 1200 s
+        # default (MJS 261214-013718-64458e on white-box cut it at the cap): the gate gives it MERGETESTS_CAP (inside the
+        # tip gate's -t 90m, SIZES)
+        out.append(("make mergetests-range", f"MERGETESTS_CAP={MERGETESTS_CAP} make mergetests-range BASE={base} 2>&1 | tail -n 30"))
     out += [pair(c) for c in also]
     if kind == "final":
         out += [("make pc-test", "make pc-test 2>&1 | tail -n 40"),

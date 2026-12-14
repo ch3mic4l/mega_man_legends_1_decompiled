@@ -597,3 +597,10 @@ def test_cli_default_route_is_plain_and_split_is_opt_in(monkeypatch, capsys):
     for extra in ([], ["--route", "split"], ["--route", "auto"], ["--route", "home"]):
         assert gate.main(["--task", "mml-m7-x-r1", "--kind", "commit", "--rev", head, "--dry-run", *extra]) == 0
     assert seen == ["plain", "auto", "auto", "home"]
+
+
+def test_mergetests_gets_the_gate_cap():
+    # m7-dualpath1fix1: farm-placed gates outran mergetests' 1200 s default; the gate sets its own cap inside the tip's -t
+    cmd = dict(gate.steps("tip", "t", B, R, ["tests/test_x.py"], [], []))["make mergetests-range"]
+    assert cmd.startswith(f"MERGETESTS_CAP={gate.MERGETESTS_CAP} make mergetests-range BASE={B} ")
+    assert gate.MERGETESTS_CAP + 30 * 60 <= 90 * 60 and gate.SIZES["tip"][2] == "90m"
