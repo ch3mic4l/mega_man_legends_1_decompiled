@@ -811,7 +811,6 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
 }
 
 u8 *Pool_take_class20_actor(void);
-extern u8 St09_actor_with_children_kind_rows[];
 extern u8 St09_actor_with_children_collision_bounds[];
 
 /* Sets up an actor of this stage (`rec` is its record; the set-up half of the per-frame steps above, caller not traced; g = the group at +0x328). Unless flag
@@ -829,6 +828,7 @@ typedef struct St09ChildSpawnRow {
     StgPos pos;
 } St09ChildSpawnRow;
 PS1_LAYOUT(St09ChildSpawnRow, 0x14);
+extern St09ChildSpawnRow St09_actor_with_children_kind_rows[];
 typedef struct StgChildrenGroup {
     u16 flags;
     u8 pad02[2];
@@ -892,7 +892,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
         n = Pool_take_class20_actor();
         g->slots[0] = PS1_A(n); /* PS1-layout */
         if (n != NULL) {
-            row = PS1_P(St09ChildSpawnRow, PS1_A(St09_actor_with_children_kind_rows) + (u32)(s32)rec->f0C * sizeof(*row));
+            row = &St09_actor_with_children_kind_rows[rec->f0C];
             *n = row->kind;
             PS1_P(u8, g->slots[0])[2] = row->f02; /* PS1-layout */
             PS1_P(u8, g->slots[0])[3] = row->f03; /* PS1-layout */
