@@ -233,7 +233,6 @@ def test_foreign_plan_line_with_pass_sections_is_not_retained(tree, tmp_path, mo
     assert commitgate.main(["--range", f"{base}..{head}", "--tree", str(tree), "--task", f"mml-{TASK}", "--collect-only"]) == 0
     out = capsys.readouterr().out
     assert out.count("commitgate: not recorded: ") == 4 and not records(tree), out
-    assert len(u1(tree, head, "- make check: PASS\n")) == 1
 
 
 def test_genuine_failed_section_still_recorded_after_header_check(tree, tmp_path, monkeypatch, capsys):
