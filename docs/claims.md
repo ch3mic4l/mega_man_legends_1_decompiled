@@ -557,6 +557,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-dualpath1land1fix1 r1: tools/pc/functest_mjs.py, tools/mjs/game/entry.sh, tests/test_functest_portable.py, tools/mjs/run.py, tests/test_mjs_farmfirst.py, tests/test_mjs_rerunfail.py, tests/test_mjsdefprio.py, tests/test_gate_portable.py (tip gate repair) | released |
 | lane9 | m7-pipefailcarry1 r1: tools/mjs/run.py (pipeline_command only), tests/test_gate_portable.py (local test: lane tip (orchestrator)) | released |
 | lane8 | m7-hometimeout1 r1: tools/mjs/tip_test.py (size constants only), docs/mjs.md (tip-test sizing table only), tests/test_tipsplit.py (home timeout only, local test: lane tip (orchestrator)) | released |
+| lane7 | m7-hardhand1 r1: docs/claims.md (own row), src/ovl/st05/text_8012B314.c (St05_test_gate_crossed), src/main/game_80017618.c (Fade_draw_overlay), src/pc/functest/st05_St05_test_gate_crossed.c and src/pc/functest/Fade_draw_overlay.c (their fixtures), docs/naming/st05.md and docs/naming/main-80010000.md (their rows), docs/hard/hard-m7-hardhand1.md (hand attempts), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
