@@ -393,6 +393,16 @@ void Actor_bone_pose_build(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
 
 #define POSE_BONE(off) PS1_P(SVECTOR, bone_table + (off))
 
+/* The part of an actor record (PS1-layout) that the pose builders read: the position halfwords (lh: Actor_pose_build,
+ * Actor_bone_pose_build and Actor_joint_pose_build) and the heading halfword (lhu: Actor_pose_build and Actor_pose_build_yaw). */
+typedef struct {
+    u8 pad0[0x14];
+    s16 x, y, z; /* position */
+    u8 pad1A[0x56 - 0x1A];
+    u16 yaw;     /* heading */
+} ActPoseRec;
+PS1_LAYOUT(ActPoseRec, 0x58);
+
 void Actor_pose_build(void *rec) {
     u8 *r = rec;
     SVECTOR *root_pos;
@@ -402,11 +412,11 @@ void Actor_pose_build(void *rec) {
     SVECTOR *frame_b0, *frame_b2, *frame_b5;
 
     Actor_pose_stack_reset();
-    POSE_MAT->t[0] = *(s16 *)(r + 0x14) << POSE_SHIFT; /* PS1-layout */
-    POSE_MAT->t[1] = *(s16 *)(r + 0x16) << POSE_SHIFT;
-    POSE_MAT->t[2] = *(s16 *)(r + 0x18) << POSE_SHIFT;
+    POSE_MAT->t[0] = ((ActPoseRec *)r)->x << POSE_SHIFT;
+    POSE_MAT->t[1] = ((ActPoseRec *)r)->y << POSE_SHIFT;
+    POSE_MAT->t[2] = ((ActPoseRec *)r)->z << POSE_SHIFT;
     rot.vx = 0;
-    rot.vy = *(u16 *)(r + 0x56) - *(u16 *)(r + 0x116); /* PS1-layout */
+    rot.vy = ((ActPoseRec *)r)->yaw - *(u16 *)(r + 0x116); /* PS1-layout: +0x116 has this one reader */
     rot.vz = 0;
     RotMatrix(&rot, POSE_MAT);
     *(MATRIX *)(r + 0x1A8) = *POSE_MAT;
@@ -726,15 +736,15 @@ void Actor_bone_pose_build(u8 *actor, s32 bone_index, SVECTOR *rotation, SVECTOR
     ApplyMatrix(POSE_MAT, &scaled_pos, &offset);
     RotMatrix(rotation, &rotation_matrix);
     MulMatrix(POSE_MAT, &rotation_matrix);
-    /* PS1-layout: position +0x14..0x18; eight-byte bone points +0x3A8; matrices +0x1C8. */
+    /* PS1-layout: eight-byte bone points +0x3A8; matrices +0x1C8. */
     point_base = actor + bone_index * 8;
     POSE_MAT->t[0] = (s32)((u32)POSE_MAT->t[0] + (u32)offset.vx);
     POSE_MAT->t[1] = (s32)((u32)POSE_MAT->t[1] + (u32)offset.vy);
     POSE_MAT->t[2] = (s32)((u32)POSE_MAT->t[2] + (u32)offset.vz);
     matrix_offset = (u32)bone_index << 5;
-    scaled_pos.vx = PS1_SLLV((u32)(*(s16 *)(actor + 0x14)), POSE_SHIFT);
-    scaled_pos.vy = PS1_SLLV((u32)(*(s16 *)(actor + 0x16)), POSE_SHIFT);
-    scaled_pos.vz = PS1_SLLV((u32)(*(s16 *)(actor + 0x18)), POSE_SHIFT);
+    scaled_pos.vx = PS1_SLLV((u32)(((ActPoseRec *)actor)->x), POSE_SHIFT);
+    scaled_pos.vy = PS1_SLLV((u32)(((ActPoseRec *)actor)->y), POSE_SHIFT);
+    scaled_pos.vz = PS1_SLLV((u32)(((ActPoseRec *)actor)->z), POSE_SHIFT);
     *(s16 *)(point_base + 0x3A8) = (s32)((u32)POSE_MAT->t[0] + (u32)(scaled_pos.vx * 7) + 4) >> 3;
     *(s16 *)(point_base + 0x3AA) = (s32)((u32)POSE_MAT->t[1] + (u32)(scaled_pos.vy * 7) + 4) >> 3;
     *(s16 *)(point_base + 0x3AC) = (s32)((u32)POSE_MAT->t[2] + (u32)(scaled_pos.vz * 7) + 4) >> 3;
@@ -780,7 +790,7 @@ void Actor_pose_build_yaw(u8 *rec) {
     MATRIX rot_matrix;
 
     yaw.vx = 0;
-    yaw.vy = *(u16 *)(rec + 0x56); /* PS1-layout */
+    yaw.vy = ((ActPoseRec *)rec)->yaw;
     yaw.vz = 0;
     PC_HOOK(pose_matrix_init, &rot_matrix);
     RotMatrix(&yaw, &rot_matrix);
@@ -926,9 +936,9 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
     ((u16 *)frame)[1] <<= 3;
     ((u16 *)frame)[2] <<= 3;
     ApplyMatrix((MATRIX *)(rec + 0x160), (SVECTOR *)frame, &vec); /* PS1-layout */
-    *(s16 *)(rec + 0x180) = vec.vx + (*(s16 *)(rec + 0x14) << SHIFT);
-    *(s16 *)(rec + 0x182) = vec.vy + (*(s16 *)(rec + 0x16) << SHIFT);
-    *(s16 *)(rec + 0x184) = vec.vz + (*(s16 *)(rec + 0x18) << SHIFT);
+    *(s16 *)(rec + 0x180) = vec.vx + (((ActPoseRec *)rec)->x << SHIFT);
+    *(s16 *)(rec + 0x182) = vec.vy + (((ActPoseRec *)rec)->y << SHIFT);
+    *(s16 *)(rec + 0x184) = vec.vz + (((ActPoseRec *)rec)->z << SHIFT);
     for (i = 1; i < (u32)count; i++) {
         /* PS1-layout: the joint entries from +0xFC (four bytes), the joint positions from +0x180 (eight bytes) */
         entry = rec + 0xF8 + i * 4;
