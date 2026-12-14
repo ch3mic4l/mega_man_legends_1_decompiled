@@ -137,19 +137,27 @@ def test_a_base_run_that_cannot_start_gives_no_verdict(repo, capsys, tmp_path, m
     assert (tmp_path / "f").read_text().startswith("no verdict:")
 
 
-def test_a_real_setup_failure_gives_no_verdict(repo, capsys, tmp_path, monkeypatch):
-    if os.geteuid() == 0:
-        pytest.skip("root writes into a read-only folder")
+def test_a_real_setup_failure_gives_no_verdict(repo, capsys, monkeypatch):
+    """The BASE worktree's folder cannot be made (a full disk): no verdict, never a pass. (A read-only TMPDIR is no such case:
+    tempfile falls back to /tmp, so the farm run of r1 passed that setup and the test failed; the error is raised here instead.)"""
     two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
-    ro = tmp_path / "ro"
-    ro.mkdir(mode=0o500)
-    monkeypatch.setenv("TMPDIR", str(ro))
-    monkeypatch.setattr(mt.tempfile, "tempdir", None)
-    try:
-        rc, out = run(capsys, "--base-compare")
-    finally:
-        ro.chmod(0o700)
-    assert rc == 3 and "NO VERDICT (MJS GAP: the BASE run could not start" in out, out
+    real = mt.tempfile.mkdtemp
+
+    def mkdtemp(*a, **k):  # TemporaryDirectory passes the prefix by position
+        if k.get("prefix", a[1] if len(a) > 1 else None) == "mergetests-base-":
+            raise OSError(28, "No space left on device")
+        return real(*a, **k)
+    monkeypatch.setattr(mt.tempfile, "mkdtemp", mkdtemp)
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 3 and "NO VERDICT (MJS GAP: the BASE run could not start: no temporary folder" in out, out
+
+
+def test_a_missing_base_worktree_gives_no_verdict(repo, capsys, monkeypatch):
+    """git worktree add fails for BASE: no verdict, never a pass."""
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    monkeypatch.setattr(mt, "base_tree", lambda *a: (_ for _ in ()).throw(RuntimeError("git worktree add failed")))
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 3 and "could not start: git worktree add failed" in out, out
 
 
 def test_an_incomplete_base_run_gives_no_verdict_for_a_new_failure(repo, capsys, monkeypatch):
