@@ -1021,35 +1021,35 @@ void Actor_action_held_turn(u8 *rec) {
  * the accumulated turn reaches the end. */
 /* PS1-layout */
 void Actor_action_snap_turn(u8 *rec) {
-    switch (rec[0xA]) {
+    switch (((StgRec *)rec)->state) {
     case 0:
         switch (*(s8 *)(rec + 0x112)) {
         case 1:
             *(s16 *)(rec + 0x10E) = -0x80;
-            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x12C);
+            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f12C;
             break;
         case 2:
             *(u16 *)(rec + 0x10E) = 0x100;
-            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x126);
+            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f126;
             break;
         case 3:
             *(u16 *)(rec + 0x10E) = 0x80;
-            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x12E);
+            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f12E;
             break;
         }
-        rec[0xA]++;
+        ((StgRec *)rec)->state++;
     case 1: {
         u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
         s32 turn_button = *(s16 *)(rec + 0x164); /* PS1-layout */
 
-        if (!(held & turn_button) || (held & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~turn_button)) { /* PS1-layout: actor direction masks at +0x124, +0x126, +0x12C and +0x12E. */
+        if (!(held & turn_button) || (held & (((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126 | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) & ~turn_button)) {
             *(s16 *)(rec + 0x164) = 0;
         }
         *(u16 *)(rec + 0x56) = (*(u16 *)(rec + 0x56) + *(u16 *)(rec + 0x10E)) & 0xFFF;
         *(u16 *)(rec + 0x116) = (*(u16 *)(rec + 0x116) + *(u16 *)(rec + 0x10E)) & 0xFFF;
         if (*(u16 *)(rec + 0x116) == 0) {
-            rec[0x112] = 0;
-            rec[0x9] = 0;
+            ((ActReset *)rec)->f112 = 0;
+            ((StgRec *)rec)->f09 = 0;
             if (*(s16 *)(rec + 0x164) != 0) {
                 *(u16 *)(rec + 0xA) = 0x100;
             } else {
@@ -1076,26 +1076,26 @@ void Actor_action_side_step(u8 *rec) {
     u16 first; /* u16: as u32 or s32, 5 differing lines */
     u32 pair;
 
-    if (rec[0xA] == 0) {
-        rec[0xA] = 1;
+    if (((StgRec *)rec)->state == 0) {
+        ((StgRec *)rec)->state = 1;
         *(s16 *)(rec + 0xB4) = 0;
-        rec[0x174] |= 4;
+        ((ActReset *)rec)->f174 |= 4;
     }
     first = *(u16 *)(rec + 0x130);
     pair = first | *(u16 *)(rec + 0x132);
     if ((pad & pair) != pair) {
         if (pad & first) {
-            *(s16 *)(rec + 0x48) = 0x20;
+            ((StgRec *)rec)->vel_z = 0x20;
             Actor_anim_request(rec, 0xF, 0, 0);
         } else {
-            *(s16 *)(rec + 0x48) = -0x20;
+            ((StgRec *)rec)->vel_z = -0x20;
             Actor_anim_request(rec, 0xE, 0, 0);
         }
     } else {
-        *(s16 *)(rec + 0x48) = 0;
+        ((StgRec *)rec)->vel_z = 0;
     }
-    Actor_move_local(rec, 0, 0, *(s16 *)(rec + 0x48)); /* PS1-layout */
-    if (rec[0xA4] == 8) {
+    Actor_move_local(rec, 0, 0, ((StgRec *)rec)->vel_z);
+    if (((StgRec *)rec)->fA4 == 8) {
         Sound_queue_command(0x95, 0, 0);
     }
 }
