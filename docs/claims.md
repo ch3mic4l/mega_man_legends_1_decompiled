@@ -564,6 +564,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec240 r1: m7-subrec240 r1 (mml-m7-subrec240-r1, 2026-12-14, BASE `d46f0bcf43`): `docs/claims.md` (own row), `src/main/game_80014AC0.c` (MATCHING bodies only), `src/main/actor_anim.c` (MATCHING bodies only), `docs/naming/main-80010000.md` (one new m7-subrec240 section at its end); local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec240 r1: m7-subrec240 r1 (mml-m7-subrec240-r1, 2026-12-14, BASE `d46f0bcf43`): `docs/claims.md` (own row), `src/main/game_80014AC0.c` (MATCHING bodies only), `src/main/actor_anim.c` (MATCHING bodies only), `docs/naming/main-80010000.md` (one new m7-subrec240 section at its end); local test: lane tip (orchestrator) | live |
 | farmhits | m7-subrec240 r1: m7-subrec240 r1 (mml-m7-subrec240-r1, 2026-12-14, BASE `d46f0bcf43`): `docs/claims.md` (own row), `src/main/game_80014AC0.c` (MATCHING bodies only), `src/main/actor_anim.c` (MATCHING bodies only), `docs/naming/main-80010000.md` (one new m7-subrec240 section at its end); local test: lane tip (orchestrator) | released |
+| farmhits | m7-subrec240 r1: m7-subrec240 r1 (mml-m7-subrec240-r1, 2026-12-14, BASE `d46f0bcf43`): `docs/claims.md` (own row), `src/main/game_80014AC0.c` (MATCHING bodies only), `src/main/actor_anim.c` (MATCHING bodies only), `docs/naming/main-80010000.md` (one new m7-subrec240 section at its end); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
