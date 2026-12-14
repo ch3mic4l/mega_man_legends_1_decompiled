@@ -3164,6 +3164,22 @@ def _covered_parts(layout, part, proven):
     return layout.complete and layout.members is not None and covered(layout, part)
 
 
+def _decl_scope(body, start):
+    """(start, end) in `body` of the scope of a local declared by the statement at `start`: from the declaration to the brace that
+    closes its enclosing block (C scope; the end of `body` when no block closes). A same-spelled name before the declaration
+    (a member of a typedef above it) or after its block is not the local (m7-promo1hits1fix1)."""
+    depth = 0
+    for k in range(start, len(body)):
+        c = body[k]
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            if depth == 0:
+                return start, k
+            depth -= 1
+    return start, len(body)
+
+
 def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
     """[(pos, text, why)] of the uses of local `lc` in a FAKEMATCH(ps1-split) body that the split rule refuses (fix3: refuse,
     don't extend). Each textual use of the local, in order, is one of:
@@ -3218,9 +3234,13 @@ def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
         return layout is not None and _covered_parts(layout, prefix, lambda path: proven(path, pos))
 
     uses, declared = [], False
+    scope = _decl_scope(body, decl[0]) if decl is not None else None
     for m in re.finditer(r"(?<![\w.>])" + name + r"\b", body):
         before, after = body[:m.start()].rstrip(), body[m.end():]
         if decl is not None:
+            if not scope[0] <= m.start() < scope[1]:
+                continue                            # outside the local's scope: another name of the same spelling (a member
+                                                    # in an earlier typedef, a sibling block's local; m7-promo1hits1fix1)
             if not declared and decl[0] <= m.start() < decl[1]:
                 declared = True
                 continue                            # the declarator (`s32 w[4];`, `StgFx *e;`)
