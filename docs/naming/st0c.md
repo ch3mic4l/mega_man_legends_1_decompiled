@@ -510,3 +510,10 @@ No new type, field or name: the pass reuses shared views only.
 Kept raw and tagged: the third hit-word read through `t + 0x14` in `Stg_actor_shadow_take_hit` (`t` is `StgDamageTail *`, size `0x24` < `sizeof(StgTail348)` `0x3C`, so casting `t` to `StgTail348 *` fails `extentlint [3d]`); the base casts of the 0x348 tail to its shared views; the `D_80098844` descriptor byte +0x19; the
 `func_80031F84` tail +0x1C extents; `Stg_near_mode2_walk`'s protected +0x1A reread and its tail +0xC `StgPos` copy; the
 `D_800B51C4` lines (19, untouched); the FAKEMATCH bodies.
+
+## Route event survey (m7-routesub1)
+
+In `text_80109B1C.c`, `Stg_route_point_event` uses `St0cRouteView.route`.
+The event and `Stg_route_curve_to_point` both write the distance words
+at route +0x10 and +0x14. Neither reads them. Only the event reads the
++0x21 countdown (`lb`) and +0x23 cue flag (`lbu`). Keep these sites tagged.
