@@ -1146,13 +1146,13 @@ void StgFx_spray_tumble(u8 *rec) {
 
     rotation = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
     random_bits = rand();
-    turn_x = *(u16 *)(rec + 0xE) + 0x80; /* PS1-layout: the record's own fE */
+    turn_x = ((StgFxSpray *)rec)->f0E + 0x80;
     angle_x = rec + 0xE; /* PS1-layout: the record's own fE, the halfword the next two lines work on */
     *(u16 *)angle_x = turn_x + (random_bits & 0x7F);
     angles.vx = *(u16 *)angle_x;
     yaw_step = 0x40;
-    *(u16 *)(rec + 0xC) = *(u16 *)(rec + 0xC) + yaw_step + (random_bits & 0x3F); /* PS1-layout: the record's own fC */
-    angles.vy = *(u16 *)(rec + 0xC); /* PS1-layout: the record's own fC */
+    ((StgFxSpray *)rec)->angle = ((StgFxSpray *)rec)->angle + yaw_step + (random_bits & 0x3F);
+    angles.vy = ((StgFxSpray *)rec)->angle;
     angles.vz = 0;
     RotMatrix(&angles, &rotation);
     uniform_scale = *(s16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
@@ -1169,18 +1169,18 @@ extern s16 D_800B57B8[], D_800B57BA[], D_800B57BC[]; /* the second target's posi
 /* Pick-up test of an effect record: with the reach r = StgFx_spray_reaches[byte +0xA], sets the state byte +8 to 5 when the player (Player_work.pos) is inside the record's box (the position at +0x38/+0x3A/+0x3C),
  * then again for the second target D_800B57B8/BA/BC. Inside: as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96. */
 void StgFx_spray_test_reach(u8 *rec) {
-    s32 reach = StgFx_spray_reaches[rec[0xA]]; /* PS1-layout */
+    StgFxSpray *spray = (StgFxSpray *)rec;
+    s32 reach = StgFx_spray_reaches[spray->type];
 
-    /* PS1-layout: kind +0xA, state +8, position +0x38 (x), +0x3A (y), +0x3C (z) */
-    if ((u32)(((PL_WORK *)D_800B51B0)->pos.x - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
-        && (u32)(((PL_WORK *)D_800B51B0)->pos.z - *(s16 *)(rec + 0x3C) + reach + 0x32) <= (u32)(reach * 2 + 0x64)
-        && (u32)(((PL_WORK *)D_800B51B0)->pos.y - *(s16 *)(rec + 0x3A) + reach) <= (u32)(reach * 2 + 0x96)) {
-        rec[8] = 5; /* PS1-layout */
+    if ((u32)(((PL_WORK *)D_800B51B0)->pos.x - spray->at.x + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(((PL_WORK *)D_800B51B0)->pos.z - spray->at.z + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(((PL_WORK *)D_800B51B0)->pos.y - spray->at.y + reach) <= (u32)(reach * 2 + 0x96)) {
+        spray->state = 5;
     }
-    if ((u32)(D_800B57B8[0] - *(s16 *)(rec + 0x38) + reach + 0x32) <= (u32)(reach * 2 + 0x64) /* PS1-layout */
-        && (u32)(D_800B57BC[0] - *(s16 *)(rec + 0x3C) + reach + 0x32) <= (u32)(reach * 2 + 0x64) /* PS1-layout */
-        && (u32)(D_800B57BA[0] - *(s16 *)(rec + 0x3A) + reach) <= (u32)(reach * 2 + 0x96)) { /* PS1-layout */
-        rec[8] = 5; /* PS1-layout */
+    if ((u32)(D_800B57B8[0] - spray->at.x + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(D_800B57BC[0] - spray->at.z + reach + 0x32) <= (u32)(reach * 2 + 0x64)
+        && (u32)(D_800B57BA[0] - spray->at.y + reach) <= (u32)(reach * 2 + 0x96)) {
+        spray->state = 5;
     }
 }
 
@@ -1325,8 +1325,8 @@ void Stage_pickup_update(u8 *rec) {
     if (StgFx_cached_spray_phase != *(u16 *)MEMMAP_PTR(SCRATCHPAD(2))) {
         StgFx_refill_spray_entries();
     }
-    PS1_FN(ObjFn, Stage_pickup_handlers[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
-    if (rec[3] != 0 && (rec[0] & 2) && rec[8] < 5) {
+    PS1_FN(ObjFn, Stage_pickup_handlers[((StgFxSpray *)rec)->state])(rec);
+    if (((StgFxSpray *)rec)->f03 != 0 && (((StgFxSpray *)rec)->kind & 2) && ((StgFxSpray *)rec)->state < 5) {
         rec[9]++;
         if (rec[9] >= 4) {
             rec[9] = 0;
@@ -1338,13 +1338,13 @@ void Stage_pickup_update(u8 *rec) {
         uv3 = Stage_pickup_frame_uv3[frame];
         packet = Effect_take_sprite_primitive();
         packet[1] = 0x2C808080;
-        packet[2] = *(u32 *)(rec + 0x38); /* PS1-layout: the record's position words */
-        packet[4] = *(u32 *)(rec + 0x3C); /* PS1-layout */
+        packet[2] = *(u32 *)(rec + 0x38); /* PS1-layout: the record's position words, at.x and at.y read as one word */
+        packet[4] = *(u32 *)(rec + 0x3C); /* PS1-layout: at.z and at.scale read as one word */
         packet[3] = uv0 | 0x3D080000;
         packet[5] = uv1 | 0xE0000;
         packet[7] = uv2;
         packet[9] = uv3;
-        packet[6] = Stage_pickup_sprite_radii[rec[0xA]]; /* PS1-layout: pickup size index at +0xA */
+        packet[6] = Stage_pickup_sprite_radii[((StgFxSpray *)rec)->type];
         packet[8] = 0;
     }
 }
@@ -1427,30 +1427,30 @@ extern u8 Stage_pickup_floor_clearances[]; /* the halfword at +0xA of the table 
  * floor under the record's position (+0x38) from the height speed +0x2E, and when the height +0x3A is above the floor less the entry's halfword at +0xA and 1, the speed grows by +0x34 and is added to the height; then
  * Contact_move_effect moves the old position (copied before to the stack) to the new one against the stage, Stage_effect_pickup_test closes and, for the kind 0, Stage_pickup_spin turns the matrix. */
 void Stage_pickup_wait(u8 *rec) {
+    StgFxSpray *spray = (StgFxSpray *)rec;
     StgPos old;
     s32 floor;
     s32 lim;
     s32 room; /* the height left between the floor (less the entry's limit) and the record's height */
     s32 speed;
 
-    /* PS1-layout: the record's bytes +3 (kind), +8 (state), +0xA (table entry), +0xB (countdown), halfwords +0x2E (speed), +0x34 (gravity), +0x3A (height) and the position at +0x38 */
-    rec[0xB]--;
-    if (rec[0xB] == 0) {
-        rec[8]++; /* PS1-layout */
-        rec[0xB] = (rand() & 7) + 0x1E; /* PS1-layout */
+    spray->f0B--;
+    if (spray->f0B == 0) {
+        spray->state++;
+        spray->f0B = (rand() & 7) + 0x1E;
     }
-    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + Stage_pickup_contact_rows + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
-    lim = *(s16 *)(Stage_pickup_floor_clearances + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
+    floor = func_80048EA4(rec + 0x38, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout: the owner's position pointer, 0x30/0xC-byte table rows, a signed read of the u16 vel[1] */
+    lim = *(s16 *)(Stage_pickup_floor_clearances + spray->type * 0xC + spray->f03 * 0x30) + 1; /* PS1-layout: the halfword +0xA of a 0xC-byte table entry */
     room = floor - lim;
-    old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
-    if (room > *(s16 *)(rec + 0x3A)) { /* PS1-layout */
-        speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34); /* PS1-layout */
-        *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
-        *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
+    old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos), a whole copy */
+    if (room > spray->at.y) {
+        speed = spray->vel[1] + spray->accel[1];
+        *(s16 *)(rec + 0x2E) = speed; /* PS1-layout: a signed store to the u16 vel[1] */
+        spray->at.y = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout: an unsigned read of the s16 at.y */
     }
-    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + Stage_pickup_contact_rows + rec[0xA] * 0xC); /* PS1-layout */
+    Contact_move_effect((StgPos *)(rec + 0x38), &old, 1, spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC); /* PS1-layout: the owner's position pointer, 0x30/0xC-byte table rows */
     Stage_effect_pickup_test(rec);
-    if (rec[3] == 0) { /* PS1-layout */
+    if (spray->f03 == 0) {
         Stage_pickup_spin(rec);
     }
 }
@@ -1458,6 +1458,7 @@ void Stage_pickup_wait(u8 *rec) {
 /* The twin of Stage_pickup_wait (388 bytes; st00-SQUARE): the countdown byte +0xB counts down with bit 1 of the flag byte flipped each step (the record blinks) and, at 0, the state byte +8 goes up (no restart, no rand());
  * the fall, the collision move and the closing calls are the same. */
 void Stage_pickup_blink(u8 *rec) {
+    StgFxSpray *spray = (StgFxSpray *)rec;
     StgPos old;
     s32 floor;
     s32 lim;
@@ -1465,25 +1466,24 @@ void Stage_pickup_blink(u8 *rec) {
     s32 speed;
     u8 count; /* a byte: the asm wraps it at 8 bits (formlint: a wider local differs in 12 lines) */
 
-    /* PS1-layout: the same record bytes and halfwords as Stage_pickup_wait, and the flag byte +0 */
-    count = rec[0xB] - 1;
-    rec[0] ^= 2;
-    rec[0xB] = count;
+    count = spray->f0B - 1;
+    spray->kind ^= 2;
+    spray->f0B = count;
     if (count == 0) {
-        rec[8]++; /* PS1-layout */
+        spray->state++;
     }
-    floor = func_80048EA4(rec + 0x38 /* PS1-layout */, (s32 *)(rec[3] /* PS1-layout */ * 0x30 + Stage_pickup_contact_rows + rec[0xA] /* PS1-layout */ * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout */
-    lim = *(s16 *)(Stage_pickup_floor_clearances + rec[0xA] * 0xC + rec[3] * 0x30) + 1; /* PS1-layout */
+    floor = func_80048EA4(rec + 0x38, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout: the owner's position pointer, 0x30/0xC-byte table rows, a signed read of the u16 vel[1] */
+    lim = *(s16 *)(Stage_pickup_floor_clearances + spray->type * 0xC + spray->f03 * 0x30) + 1; /* PS1-layout: the halfword +0xA of a 0xC-byte table entry */
     room = floor - lim;
-    old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
-    if (room > *(s16 *)(rec + 0x3A)) { /* PS1-layout */
-        speed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34); /* PS1-layout */
-        *(s16 *)(rec + 0x2E) = speed; /* PS1-layout */
-        *(s16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout */
+    old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos), a whole copy */
+    if (room > spray->at.y) {
+        speed = spray->vel[1] + spray->accel[1];
+        *(s16 *)(rec + 0x2E) = speed; /* PS1-layout: a signed store to the u16 vel[1] */
+        spray->at.y = *(u16 *)(rec + 0x3A) + speed; /* PS1-layout: an unsigned read of the s16 at.y */
     }
-    Contact_move_effect((StgPos *)(rec + 0x38) /* PS1-layout */, &old, 1, rec[3] * 0x30 + Stage_pickup_contact_rows + rec[0xA] * 0xC); /* PS1-layout */
+    Contact_move_effect((StgPos *)(rec + 0x38), &old, 1, spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC); /* PS1-layout: the owner's position pointer, 0x30/0xC-byte table rows */
     Stage_effect_pickup_test(rec);
-    if (rec[3] == 0) { /* PS1-layout */
+    if (spray->f03 == 0) {
         Stage_pickup_spin(rec);
     }
 }
