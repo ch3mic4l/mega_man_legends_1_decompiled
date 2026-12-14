@@ -510,6 +510,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-gaterecords1 r1: tools/checksummary.py, tools/mjs/gate.py, tools/commitgate.py, tests/test_gaterecords.py, docs/commands.md, docs/commands/reports.md, docs/mjs.md (gate collection writes per-section checksummary records; local test: lane tip (orchestrator)) | released |
 | farmhits | m7-wordview2 r1: include/ovl/stgrec.h (StgRecPosHalves view), docs/hard/subrec-shared-carries.md, src/ovl/st0b/text_8010A110.c, docs/naming/st0b.md (local test: lane tip (orchestrator)) | live |
 | farmhits | m7-gaterecords1fix1 r1: m7-gaterecords1fix1 r1: tools/checksummary.py, tools/mjs/gate.py, tools/commitgate.py, tests/test_gaterecords.py, docs/commands.md, docs/commands/reports.md, docs/mjs.md (gate collection validates the half's plan line and needs a section result before recording a pass; local test: lane tip (orchestrator)) | live |
+| farmhits | m7-gaterecords1fix1 r1: m7-gaterecords1fix1 r1: tools/checksummary.py, tools/mjs/gate.py, tools/commitgate.py, tests/test_gaterecords.py, docs/commands.md, docs/commands/reports.md, docs/mjs.md (gate collection validates the half's plan line and needs a section result before recording a pass; local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
