@@ -1499,15 +1499,30 @@ def test_column_view_is_scoped_to_moji_build_window_prims():
     assert fakematch.accepted_rules(["column-view"]) == set()
 
 
+SELF_ASSIGN_FILES = ("src/ovl/st0a/text_80108794.c", "src/ovl/st0c/text_80105868.c", "src/ovl/st10/text_8010558C.c",
+                     "src/ovl/st11/text_801041A4.c")
+# The same function name in a file the ruling does not name: another overlay, main, a sibling file of an authorized overlay.
+SELF_ASSIGN_ELSEWHERE = ("src/ovl/st02/text_80108794.c", "src/ovl/st0b/text_80105868.c", "src/main/game_80020000.c",
+                         "src/ovl/st0a/text.c")
+
+
 def test_self_assign_is_scoped_to_stg_launch_from_third_point():
-    # RULES-Q1 (a) (user 2026-12-13): the rotation copied onto itself after the last call, the four overlay copies only
+    # RULES-Q1 (a) (user 2026-12-13): the rotation copied onto itself after the last call, the four overlay copies only:
+    # the exact (file, function) pairs (m7-selfassign1fix1), so the same name in another overlay or in main is refused.
     mark = ("/* FAKEMATCH(self-assign): the rotation copied onto itself after the last call keeps the record in s0 (RULES-Q1 (a), "
             "user 2026-12-13) */\n")
     body = "void Stg_launch_from_third_point(StgRec *rec) {\n    ((StgMove *)rec)->rot = ((StgMove *)rec)->rot;\n}\n"
-    assert fakematch.marker_problems(mark + body) == []
+    for path in SELF_ASSIGN_FILES:
+        assert fakematch.marker_problems(mark + body, path) == [], path
+        assert fakematch.marker_problems(mark + body, "./" + path) == [], path
+        assert fakematch.marker_problems(mark + body, str(Path(fakematch.__file__).resolve().parents[1] / path)) == [], path
     assert fakematch.marked(mark + body) == {"Stg_launch_from_third_point": ["self-assign"]}
+    for path in SELF_ASSIGN_ELSEWHERE + (None,):
+        probs = fakematch.marker_problems(mark + body, path)
+        assert len(probs) == 1 and "covers Stg_launch_from_third_point only in src/ovl/st0a/text_80108794.c" in probs[0][1], probs
+        assert (path or "a file the check does not name") in probs[0][1], probs
     for other in ("Stg_launch_from_second_point", "func_80108794"):
-        probs = fakematch.marker_problems(mark + body.replace("Stg_launch_from_third_point", other))
+        probs = fakematch.marker_problems(mark + body.replace("Stg_launch_from_third_point", other), SELF_ASSIGN_FILES[0])
         assert len(probs) == 1 and f"covers only Stg_launch_from_third_point, not {other}" in probs[0][1], probs
     assert "self-assign" in fakematch.ALLOWED and "self-assign" not in fakematch.EXCLUDED
     assert fakematch.accepted_rules(["self-assign"]) == {"D2"}

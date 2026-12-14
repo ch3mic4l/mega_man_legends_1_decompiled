@@ -3912,8 +3912,10 @@ def inherited_device_hits(old_src, fn, hits):
     return out
 
 
-def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
-    """[(line, func, rule id, message)] of the functions of `new` that are MATCHING and new or changed against `old` (None: every function counts as new)."""
+def lint_source(old, new, include_dir=None, only=None, *, range_mode=False, path=None):
+    """[(line, func, rule id, message)] of the functions of `new` that are MATCHING and new or changed against `old` (None: every function counts as new).
+    PATH (the file's repository-relative path) scopes the FAKEMATCH classes a ruling grants to named files (fakematch.SCOPED_SITES):
+    without it, or in another file, such a class is a D17 finding and accepts no rule."""
     src = Src(new)
     src.include_dir = include_dir
     old_src = Src(old) if old else None
@@ -3940,7 +3942,8 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
             # FAKEMATCH (user 2026-11-16): the marker's classes accept their own devices; an excluded (UB) class or an
             # unknown one is a finding, and every other device stays flagged.
             ln, classes = by_func[name]
-            ok = fakematch.accepted_rules(classes)
+            # A class its ruling does not cover here (scope_problem: another function, or another file) accepts nothing.
+            ok = fakematch.accepted_rules([c for c in classes if not fakematch.scope_problem(c, name, path)])
             hits = [h for h in hits if h[2] not in ok or h[3].startswith(CAST_MSG)]
             for c in classes:
                 if c in fakematch.EXCLUDED:
@@ -3948,8 +3951,8 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False):
                                                   "the function stays FUNCTIONAL"))
                 elif c not in fakematch.ALLOWED:
                     hits.append((ln, name, "D17", f"FAKEMATCH({c}): unknown device class"))
-                elif fakematch.scope_problem(c, name):
-                    hits.append((ln, name, "D17", fakematch.scope_problem(c, name)))
+                elif fakematch.scope_problem(c, name, path):
+                    hits.append((ln, name, "D17", fakematch.scope_problem(c, name, path)))
             if not classes:
                 hits.append((ln, name, "D17", "FAKEMATCH marker names no device class"))
             if fakematch.SPLIT in classes:
@@ -4054,7 +4057,7 @@ def lint_range(args):
                 old = git_out("show", f"{base}:{p}")
             except RuntimeError:
                 old = ""
-            for h in lint_source(old or None, new, os.path.join(tmp, "include"), range_mode=True):
+            for h in lint_source(old or None, new, os.path.join(tmp, "include"), range_mode=True, path=p):
                 if not report(p, h, new, accepted, baseline, head_sha):
                     total += 1
         print(f"devicelint --range: {total} finding(s){lint_accepted.skipped_note(baseline.skipped)}", file=sys.stderr)
@@ -4092,7 +4095,7 @@ def lint_tree(dirs):
                     if not fn.endswith(".c") or not ps1_source(p):
                         continue
                     text = read_text(p)
-                    for h in lint_source(None, text, inc):
+                    for h in lint_source(None, text, inc, path=p):
                         if not report(p, h, text, accepted):
                             total += 1
                             by_rule[h[2]] = by_rule.get(h[2], 0) + 1

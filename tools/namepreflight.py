@@ -2013,7 +2013,7 @@ def lint_text(path, text, name, include_dir, accepted, side="BASE"):
     try:
         import devicelint
         dev = []
-        for h in devicelint.lint_source(None, text, include_dir, only={name}):
+        for h in devicelint.lint_source(None, text, include_dir, only={name}, path=path):
             line, func, rid, msg = h
             try:
                 hit = accepted.device(path, func, f"{rid} {devicelint.RULE[rid][1]}", msg, text) if accepted else None
@@ -2026,7 +2026,7 @@ def lint_text(path, text, name, include_dir, accepted, side="BASE"):
     try:
         import fakematch
         lines = {ln for ln, nm, _c, _n in fakematch.markers(text) if nm == name}
-        fake = [f"{path}:{ln}: {msg}" for ln, msg in fakematch.marker_problems(text) if ln in lines]
+        fake = [f"{path}:{ln}: {msg}" for ln, msg in fakematch.marker_problems(text, path) if ln in lines]
     except Exception as ex:  # noqa: BLE001
         fake = Unmeasured("fakematch", side, 2, raised(ex))
     return dev, fake

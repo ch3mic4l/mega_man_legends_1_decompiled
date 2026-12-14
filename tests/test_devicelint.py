@@ -44,16 +44,27 @@ def test_f1_and_f2_need_their_own_marker(cls, body, wrong):
 
 
 def test_self_assign_marker_accepts_d2_in_its_family_only():
-    # RULES-Q1 (a) (user 2026-12-13): FAKEMATCH(self-assign) accepts the D2 self-assignment in Stg_launch_from_third_point
-    # alone; the same marker over another function is a D17 scope finding, which refuses the function (the class's accepted
-    # rules are still dropped there: the D17 is what fails it).
+    # RULES-Q1 (a) (user 2026-12-13): FAKEMATCH(self-assign) accepts the D2 self-assignment in Stg_launch_from_third_point of the
+    # four authorized files alone (m7-selfassign1fix1: exact (file, function) pairs). The same marker over another function, or
+    # over the same function name in another file (another overlay, main) or with no file named, is a D17 scope finding, and the
+    # class accepts nothing there, so the D2 stays too.
     mark = "/* FAKEMATCH(self-assign): the rotation copied onto itself keeps the record in s0 (RULES-Q1 (a), user 2026-12-13) */\n"
     body = "    a->f00 = 1;\n    a->rot = a->rot;"
     family = fn(body, "void Stg_launch_from_third_point(StgRec *a)")
     other = fn(body, "void Stg_launch_from_second_point(StgRec *a)")
+
+    def at(path, text):
+        return sorted({h[2] for h in devicelint.lint_source(None, text, path=path)})
+
     assert rules(family) == ["D2"]
-    assert rules(mark + family) == []
-    assert rules(mark + other) == ["D17"]
+    for path in ("src/ovl/st0a/text_80108794.c", "src/ovl/st0c/text_80105868.c", "src/ovl/st10/text_8010558C.c",
+                 "src/ovl/st11/text_801041A4.c"):
+        assert at(path, mark + family) == [], path
+        assert at(path, mark + other) == ["D17", "D2"], path
+    for path in ("src/ovl/st02/text_80108794.c", "src/main/game_80020000.c", "src/ovl/st0a/text.c", None):
+        hits = [h for h in devicelint.lint_source(None, mark + family, path=path)]
+        assert sorted({h[2] for h in hits}) == ["D17", "D2"], (path, hits)
+        assert any(h[2] == "D17" and "covers Stg_launch_from_third_point only in" in h[3] for h in hits), hits
     assert rules(other) == ["D2"]
     assert rules(fn("    a->f00 = 1;\n    a->f00++;\n    a->f00--;", "void Stg_launch_from_third_point(StgRec *a)")) == ["D2"]
 
