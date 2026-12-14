@@ -354,17 +354,20 @@ typedef struct {
 } FadeDB;
 PS1_LAYOUT(FadeDB, 0x78); /* the view's extent (up to the entry used), not the size of the display buffer */
 
-/* Draw the fade overlay: set its colour and link the buffer's TILE and draw-mode packet into the buffer's table. */
+/* When the fade is enabled, draw a full-screen tile in the current display buffer (D_80098934).
+ * setRGB0 reads the scratchpad buffer index for each channel and writes the low byte of the fade colour.
+ * The two links use one fresh index. In the second ordering-table entry the draw mode comes first,
+ * followed by the tile and the previous contents of the entry. */
 void Fade_draw_overlay(void) {
     if (Fade_overlay_enable[0] != 0) {
-        FadeDB *db;
-        s32 buf;
+        FadeDB *displayBuffer;
+        s32 bufferIndex;
 
         setRGB0(&Fade_overlay_tiles[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))], Fade_overlay_colour, Fade_overlay_colour, Fade_overlay_colour);
-        buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-        db = PS1_P(FadeDB, D_80098934[0]);
-        addPrim(&db->ot1, &Fade_overlay_tiles[buf]);
-        addPrim(&db->ot1, &Fade_overlay_draw_modes[buf]);
+        bufferIndex = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        displayBuffer = PS1_P(FadeDB, D_80098934[0]);
+        addPrim(&displayBuffer->ot1, &Fade_overlay_tiles[bufferIndex]);
+        addPrim(&displayBuffer->ot1, &Fade_overlay_draw_modes[bufferIndex]);
     }
 }
 
