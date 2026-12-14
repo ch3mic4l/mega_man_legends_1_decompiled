@@ -555,6 +555,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-promo1hits1fix1 r1 (resume, tip-test fix): `docs/claims.md` (own row), `tests/test_lint_accepted.py` (the real list counts the new marker-body entry); BASE `5841fa9ef7`; local test: lane tip (orchestrator) | live |
 | decomp | m7-codexsubmit1 r1: m7-codexsubmit1 r1 (mml-m7-codexsubmit1-r1, 2026-12-14, BASE `b2f85c9162`): `docs/claims.md` (own row); Servbot branch `m7-codexsubmit1` (worktree ~/.cache/mml-tmp/codexsubmit1/servbot, never /home/chris/servbot): `servbot/dispatch.py`, `servbot/core.py`, `servbot/relaunch.py`, `tests/test_dispatch.py`, `tests/test_core.py`, `README.md`; local test: lane tip (orchestrator) | released |
 | decomp | m7-promo1hits1fix2 r1: `docs/claims.md` (own row), `tools/devicelint.py` (D17 `_unset_uses` only), `tests/test_devicelint.py` (D17 shadowing regression); BASE `6d0754ef28`; local test: lane tip (orchestrator) | released |
+| decomp | m7-promo1hits1fix1 r1 (resume, tip-test fix): `docs/claims.md` (own row), `tests/test_lint_accepted.py` (the real list counts the new marker-body entry); BASE `5841fa9ef7`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
