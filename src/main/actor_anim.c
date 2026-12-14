@@ -154,11 +154,11 @@ void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx) {
 
     anim = PS1_P(u32, *(u32 *)(rec + 0x90))[anim_id]; /* PS1-layout */
     entry_idx = entry_idx * 8;
-    rec[0xAC] = anim_id;
-    *(u32 *)(rec + 0x94) = anim;
+    ((ActAnimSel1 *)rec)->id = anim_id;
+    ((ActAnimSel1 *)rec)->anim = anim;
     entry = anim + entry_idx;
-    *(u32 *)(rec + 0x98) = entry;
-    *(u32 *)(rec + 0xA4) = *PS1_P(u32, entry);
+    ((ActAnimSel1 *)rec)->entry = entry;
+    ((ActAnimSel1 *)rec)->first = *PS1_P(u32, entry);
     Actor_anim_unpack_pose(rec);
     Actor_pose_build_yaw(rec);
 }
@@ -170,11 +170,11 @@ void Actor_anim_select_no_yaw_pose(u8 *rec, s32 anim_id, s32 entry_idx) {
 
     anim = PS1_P(u32, *(u32 *)(rec + 0x90))[anim_id]; /* PS1-layout */
     entry_idx = entry_idx * 8;
-    rec[0xAC] = anim_id;
-    *(u32 *)(rec + 0x94) = anim;
+    ((ActAnimSel1 *)rec)->id = anim_id;
+    ((ActAnimSel1 *)rec)->anim = anim;
     entry = anim + entry_idx;
-    *(u32 *)(rec + 0x98) = entry;
-    *(u32 *)(rec + 0xA4) = *PS1_P(u32, entry);
+    ((ActAnimSel1 *)rec)->entry = entry;
+    ((ActAnimSel1 *)rec)->first = *PS1_P(u32, entry);
     Actor_anim_unpack_pose(rec);
 }
 
@@ -962,14 +962,14 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
 void Actor_anim_unpack_pose(u8 *actor) {
     /* PS1-layout: byte offsets into the record and the packed frame words */
     u32 *anim_frame_tables = PS1_P(u32, *(u32 *)(actor + 0xA0)); /* PS1-layout */
-    u32 *frame_addresses = PS1_P(u32, anim_frame_tables[actor[0xAC]]);
+    u32 *frame_addresses = PS1_P(u32, anim_frame_tables[((ActAnimSel1 *)actor)->id]);
     u16 *pose_out;
     u32 *packed_words;
     SVECTOR *root;
     s32 groups_left;
 
     /* PS1-layout: byte offsets into the record and the packed frame words */
-    Memory_copy_words(PS1_P(s32, frame_addresses[*PS1_P(u8, *(u32 *)(actor + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
+    Memory_copy_words(PS1_P(s32, frame_addresses[*PS1_P(u8, ((ActAnimSel1 *)actor)->entry)]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
     pose_out = MEMMAP_PTR(SCRATCHPAD(0x120));
     packed_words = MEMMAP_PTR(SCRATCHPAD(0x180));
     /* Each group uses nine packed words for eight vectors. The bit pattern repeats every three words. */
