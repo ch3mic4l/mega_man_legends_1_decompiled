@@ -74,9 +74,9 @@ void Shl03_initialize_shot(u8 *record) {
     shot->f50 = direction.vz / 2;
     shot->f88 = 0x3D08000E;
     shot->f8C = 0x2C808080;
-    x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)shot)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+    y = ((StgRecPosHalves *)shot)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)shot)->f24_hi; /* PS1-layout */
     shot->pos.x = x;
     *(u16 *)&shot->f90 = x; /* PS1-layout: the halfwords 0x90, 0x92 and 0x94 of the words f90 and f94 */
     shot->pos.y = y;

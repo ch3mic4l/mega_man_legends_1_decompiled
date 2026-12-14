@@ -2714,9 +2714,9 @@ void Stg_throwable_break(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_throwable_launch, Stg_throwable_draw_still (in this file): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
-    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+    y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->pos.x = x;

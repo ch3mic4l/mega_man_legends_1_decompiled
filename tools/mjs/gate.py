@@ -50,6 +50,8 @@ kind, revision, plan id and each half's key, filled with each job ID as it is su
 prints the plan's `gate: plan ...` line first. `gate.py --verdict PLAN` is PASS only when every half of that plan finished with
 its own job, key, plan line and all its checks passed; a missing or repeated half, another revision or plan, or a partial
 submission is FAIL or no verdict.
+`--verdict PLAN` then records each finished half's sections as the task's checksummary records (checksummary.record_gate,
+m7-gaterecords1; `--no-record` skips it).
 
 Prints the MJS job id (`gate: job ID`), the waiter line and the `tools/checksummary.py record` lines to paste once the job is
 finished. Exit 0 on a submit, 2 on a usage error or a failed submit (the plan then stays incomplete).
@@ -685,17 +687,48 @@ def build_plan(task, kind, sha, halves, why, priority=None, refs=(), rerun=False
     return rec, out
 
 
-def verdict(path, fetch=None):
-    """`--verdict PLAN`: the combined verdict over exactly the plan's halves (gateplan.evaluate); exit 0 PASS, 1 FAIL, 2 none."""
+def verdict(path, fetch=None, tree=None, record=True):
+    """`--verdict PLAN`: the combined verdict over exactly the plan's halves (gateplan.evaluate); exit 0 PASS, 1 FAIL, 2 none.
+    RECORD (m7-gaterecords1, retro 2026-12-13 #2): then retain each finished half's sections as the task's checksummary
+    records in TREE (record_sections), so a report's PASS claims meet the job's own per-section result; only with a TREE
+    (main() passes ROOT), so a caller that only wants the verdict writes nothing."""
     import gateplan
     try:
         rec = gateplan.load(path)
     except (OSError, ValueError) as e:
         print(f"gate: --verdict {path}: {e}; give the plan file gate.py printed (`gate: plan PATH`)", file=sys.stderr)
         return 2
-    rc, lines = gateplan.evaluate(rec, fetch or gateplan.mjs_fetch)
+    seen = {}
+    def cached(job):
+        if job not in seen:
+            seen[job] = (fetch or gateplan.mjs_fetch)(job)
+        return seen[job]
+    rc, lines = gateplan.evaluate(rec, cached)
     print("\n".join(lines))
+    if record and tree is not None:
+        record_sections(rec, cached, tree)
     return rc
+
+
+def record_sections(rec, fetch, tree="."):
+    """m7-gaterecords1: for each MJS half of plan REC whose job finished, write `tools/checksummary.py record` for every check
+    the half ran (checksummary.record_gate: a section of a job that did not pass with no result of its own is recorded failed
+    closed; newer retained evidence is kept; a log without the half's exact plan line records nothing: m7-gaterecords1fix1).
+    One `gate: recorded ...` / `gate: not recorded ...` line per check."""
+    import checksummary
+    import gateplan
+    for h in rec.get("halves") or []:
+        if h.get("host") or not h.get("job"):
+            continue
+        job, log = fetch(h["job"])
+        if not isinstance(job, dict) or job.get("id") != h["job"] or job.get("key") != h.get("key"):
+            print(f"gate: not recorded: {h.get('half')} half {h['job']}: no MJS record with the plan's key")
+            continue
+        want = gateplan.header(rec["plan"], rec["task"], rec["kind"], rec["rev"], h["half"])
+        for check, rc, text in checksummary.record_gate(tree, rec["task"], job, log or "", rec["rev"], h.get("checks") or [],
+                                                        header=want):
+            word = "recorded" if rc is not None else "not recorded"
+            print(f"gate: {word}: {check} ({h.get('half')} half {h['job']}): {text.splitlines()[-1] if text else ''}")
 
 
 def publish_tips(tips):
@@ -802,6 +835,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--verdict", metavar="PLAN", help="print the combined verdict of the plan file a submit printed (`gate: plan PATH`) "
                     "and exit (0 PASS, 1 FAIL, 2 no verdict)")
+    ap.add_argument("--no-record", action="store_true", help="with --verdict: do not write the per-section checksummary records")
     ap.add_argument('--finish', metavar='PLAN', help='wait for saved preparation and submit missing children; completed plans are no-ops')
     ap.add_argument('--no-wait', action='store_true', help='submit prep without waiting and print a resumable --finish waiter')
     ap.add_argument("--task", help="the queue task id (mml-m7-NAME-rN)")
@@ -818,7 +852,7 @@ def main(argv=None):
                     "lost is queued again (the plan names the new job); a done, queued or running one keeps its job")
     a = ap.parse_args(argv)
     if a.verdict:
-        return verdict(a.verdict)
+        return verdict(a.verdict, tree=ROOT, record=not a.no_record)
     if a.finish:
         try:
             return submit_saved(a.finish)

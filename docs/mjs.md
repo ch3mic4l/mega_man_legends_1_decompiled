@@ -283,7 +283,11 @@ census (`--check`, `--body-hash`, `--history-key`, `--marker-body-key`, `--stale
 
 It writes the gate's plan first (`gate: plan PATH`, below), prints `gate: job ID` per half, the waiter line (tip, final), the
 verdict line `gate.py --verdict PATH` and one `tools/checksummary.py record ... --mjs-job ID` line per check to run once the job
-is finished. `-t` is honest per kind (jobs are killed at `-t`; MJS starts a `-c <= 4` job with `-t` of 15 minutes or less ahead
+is finished. Collection writes those records itself (m7-gaterecords1): `gate.py --verdict PATH` and `tools/commitgate.py
+--collect-only --task ID` record every section of each finished half (`gate: recorded ...` lines) whose log carries the
+half's exact plan line (an empty, unreadable or foreign log records nothing: `gate: not recorded ...`; m7-gaterecords1fix1);
+a section with no result line of its own is recorded failed closed (a green job's exit is no section result), and newer evidence (a later revision, or a later
+job at the same one) is never replaced. `--verdict PATH --no-record` gives the verdict alone. `-t` is honest per kind (jobs are killed at `-t`; MJS starts a `-c <= 4` job with `-t` of 15 minutes or less ahead
 of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
 `--dry-run` prints the command and the check list and submits and publishes nothing.
 
@@ -1301,7 +1305,8 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   2 setup); MJS queue time counts against its timeout.
 
 **Citing an MJS result in a report.** After the job ends, retain it with `.venv/bin/python tools/checksummary.py record --task ID
---check NAME --mjs-job JOB_ID` (once per check the job ran; `docs/commands.md`) and paste `checksummary.py summary`'s line: the record
+--check NAME --mjs-job JOB_ID` (once per check the job ran; `docs/commands.md`) (a gate job's sections are recorded by `gate.py --verdict` and
+`commitgate.py --collect-only` themselves, m7-gaterecords1) and paste `checksummary.py summary`'s line: the record
 is a retained run like a `run` record, so reportlint's [U1]/[K3]/[K4] accept its PASS and `exit 0` (m7-checksumjob1 r1). The
 record lives in `.team/`, so this helper stages it like any other retained run.
 

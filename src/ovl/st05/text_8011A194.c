@@ -4900,9 +4900,9 @@ void Stg_throwable_break(StgRec *obj) {
     /* unused frame slot shared with the sibling functions Stg_step_aimed_signal, St05_step_kind9_animation_rows, Stg_throwable_launch (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger than the C needs */
 
-    x = *(u16 *)((u8 *)obj + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)obj + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)obj + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)obj)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+    y = ((StgRecPosHalves *)obj)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)obj)->f24_hi; /* PS1-layout */
     obj->f88 = 0x3D48000E;
     obj->f8C = 0x2C808080;
     obj->pos.x = x;

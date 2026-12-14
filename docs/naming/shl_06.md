@@ -74,3 +74,9 @@ Opcode evidence: baseline MJS job `261211-082455-2909b6`, revision
 `4fb8d32c7086746c43ac5383420688597020dad1`, built shl_06 `text.c.o`.
 The whole file was surveyed; these sites are retained for their stated
 scope, layout or reader-evidence limits, without a codegen experiment.
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13)
+
+- `text.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl06_launch_shot`.
+- Kept raw: none in this file.
+- No names changed.

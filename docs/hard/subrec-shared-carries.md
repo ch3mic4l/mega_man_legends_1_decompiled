@@ -288,3 +288,42 @@ job log, section `=== TABLE`). A function appears once per offset it reads.
 A new member must add none on balance: m7-subrechdr1 wrote the split pads in decimal (`u8 padC[8]`) and named masks and record
 offsets by field name in the comments. The next shared-header pass hits the same wall; raising the cap for headers (or a per-path
 exception) is a tooling question for the orchestrator.
+
+## m7-wordview1 r1 (WORDVIEW-Q1 (a) trial, farmhits, 2026-12-13): BLOCKED before the header edit
+
+The trial was to give the 16.16 position words `f1C`/`f20`/`f24` of `STG_REC_010_TO_027` (`include/ovl/stgrec.h`) halfword members by
+an anonymous union that keeps the word names. The PS1 compiler (`bin/gcc-2.7.2-psx/cc1`, every unit) has no anonymous
+struct/union: an MJS probe at `c2f0d23fab` (`261213-073751-b3de21`) gets "unnamed struct/union that defines no instances" and
+"structure has no member named `f1C_hi`" (`f1C` as well) from that form. Every `union {` in `include/` is named. The same probe compiled
+a separate prefix-padded view struct (`u16 f1C_lo, f1C_hi, f20_lo, f20_hi, f24_lo, f24_hi` at 0x1C) read through a cast. Its body is
+identical to the raw `*(u16 *)((u8 *)r + 0x1E/0x22/0x26)` reads (three `lhu` at 30/34/38). A named union (`f1C.w`, `f1C.h.hi`) would rename
+every word use (`git grep -w` for f1C/f20/f24 in `src/` and `include/`: 1315/1757/1741 lines; not all of them are StgRec). That is outside
+this brief. No source or header was changed. The sites stay raw and tagged until the user picks another form (report
+`m7-wordview1-r1-report.md`, QUESTION). Note for any header pass: `stgrec.h` is at the hygiene hex-literal cap (above), so new asserts
+must write their offsets in decimal.
+
+## m7-wordview2 r1 (WORDVIEW-Q2 (a), farmhits, 2026-12-13): the StgRecPosHalves view (row 47's `lhu` readers)
+
+Header: `include/ovl/stgrec.h` gains the view type `StgRecPosHalves` (`u8 pad00[28]`, then `u16 f1C_lo, f1C_hi, f20_lo, f20_hi,
+f24_lo, f24_hi` as first committed; the tip-gate fix `4dde47f16d` turned the three `_lo` halves into padding `pad28`/`pad32`/`pad36`
+because no function reads one through the view (subreclint M33: 0 readers each, final-gate MJS `261213-113615-9708c7`);
+`PS1_LAYOUT(StgRecPosHalves, 40)`; three PS1 static asserts that each `_hi` sits 2 bytes into its StgRec word; offsets in decimal,
+no new hex literal) next to `StgWords35C`. `STG_REC_010_TO_027` and every record are unchanged. Site form:
+`((StgRecPosHalves *)rec)->f1C_hi` (a view cast over the owner record, tagged `/* PS1-layout */`). Header commit `3aba0b3109`.
+
+Measured: the trial file st0b `text_8010A110.c` (12 reads) was byte-identical at `e2d7ef3969` with the plain form (no fallback form
+needed); the sweep followed. Result: 111 `lhu` reads in 20 files typed through the view, every commit byte-identical at its own SHA (the
+commit list and MJS IDs are in `m7-wordview2-r1-report.md`). This settles row 47 for its `lhu` readers (they are the two-reader group;
+the view is not a StgRec member, so no StgRec field changes width).
+
+Kept raw (tagged as before): the `lh` reader `Stg_boss_step_leap_attack` (st1a `text_8011C870.c` 553-555: an `s16` read is a sign
+mismatch against the `u16` view); the StgFx halfword copies, counters and read-modify-write stores at +0x1E / +0x26 that row 47 lists as
+rows 15 and 39b (particle emitter/fade steps, slot emitter steps, `Stg_hold_marker_init`, the st0b sub-record counter); the
+`s16` stores of 0x400 through `sub + 0x1E` (st03, st0c, st12, st19, st1b); st0a `text.c` 1415 (an StgFx store); shl_0b
+`Shl_update_airborne_effect` 196-198 (a `ShlFxRec`, not a StgRec). The low halves and the `s16`/`s32` +0x20 groups (census row 7) were
+not touched.
+
+Naming: st1a and st17 had live naming claims of other lanes (swfix subrec98, lane4 subrec165), so their sites are recorded here instead:
+st1a `text_8011C870.c` (12 reads: `Stg_enemy_shot_init`, `MainGate_place_along_owner_matrix`,
+`MainGate_step_velocity_trail_until_probe`, `Stg_spark_emitter_init`; kept: `Stg_boss_step_leap_attack`'s three `lh` reads), st17
+`text_8010C36C.c` (12 reads: `Stg_homing_orb_init`, `Stg_homing_shot_step`, `Stg_shot_init`, `Stg_update_aimed_shot`; kept: none).
