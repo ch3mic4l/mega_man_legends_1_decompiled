@@ -13,6 +13,7 @@ spec = importlib.util.spec_from_file_location('homeonly_runner', ROOT / 'tools/m
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 SHA = 'a' * 40
+REAL_RECIPE = runner.game_data.recipe  # the fixture stubs it; the reuse test needs the real key
 
 
 def has_home_path(text):
@@ -208,8 +209,8 @@ def test_makefile_only_commit_reuses_index(tmp_path, monkeypatch, submitted):
         return b'invented pins'
 
     monkeypatch.setattr(runner.subprocess, 'check_output', read)
-    key = data.recipe('before', tmp_path, tmp_path)
-    after = data.recipe('after', tmp_path, tmp_path)
+    key = REAL_RECIPE('before', tmp_path, tmp_path)
+    after = REAL_RECIPE('after', tmp_path, tmp_path)
     assert key == after
     monkeypatch.setattr(data, 'STORE', tmp_path)
     monkeypatch.setattr(data, 'recipe', lambda sha: after)
