@@ -74,6 +74,9 @@ ln -s /opt/venv .venv
 ln -s "$bin_dir" bin
 # Keep shared expected available for audits. Generate revision-specific objects locally.
 export MML_EXPECTED_MASTER="$expected_dir"
+# The worker needs the job's copy-back root and the exact links we verified.
+# Any one of the masters can be outside the job folder.
+export GAME_WORK="$inputs" MML_GAME_DISKS="$disc_dir" MML_GAME_BIN="$bin_dir"
 ln -s "$disc_dir" disks
 # Configure refreshes caches. Keep the verified MJS copy unchanged.
 cp -R "$extract_dir" "$scratch/extract"
