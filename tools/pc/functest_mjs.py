@@ -349,17 +349,22 @@ class BuildGap(ValueError):
 
 
 def build_routes(rev, *, san):
-    """Route order for plain and sanitizer builds: --code-portable, --game-data, --code-only, --home-only when a verified
-    revision or split snapshot resolves; --game-data, --home-only when none resolves or lookup fails (one MJS GAP line).
-    Both home causes: missing private inputs (substituted by run.py) or a failed private/code-only build."""
+    """The build's routes in order. Default (m7-dualpath1, user 2026-12-13): the plain --game-data job first, which MJS may
+    place on the farm (the job finds the disc and tools on home or farm paths: docs/mjs.md "Data paths"), then a home retry.
+    The code-prep route stays an explicit option: MML_CODE_PREP=1 in the caller's environment puts --code-portable first
+    when a verified revision or split snapshot resolves: --code-portable, --game-data, --code-only, --home-only; when none
+    resolves or lookup fails, --game-data, --home-only (one MJS GAP line)."""
     kind = 'sanitizer' if san else 'plain'
+    if os.environ.get('MML_CODE_PREP') != '1':
+        print(f'functest-build: {kind} build --game-data for {rev[:12]} (plain route; fallback --home-only)', flush=True)
+        return ['--game-data', '--home-only']
     try:
         found = codesnap.code_only_available(rev, ROOT)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         why = f'code-only snapshot lookup failed for {rev[:12]} ({type(error).__name__}: {error})'
     else:
         if found:
-            print(f'functest-build: {kind} build --code-portable on the code-only snapshot (farm route; '
+            print(f'functest-build: {kind} build --code-portable on the code-only snapshot (MML_CODE_PREP=1; '
                   'fallback --game-data, --code-only, then --home-only)', flush=True)
             return ['--code-portable', '--game-data', '--code-only', '--home-only']
         why = f'no code-only snapshot (revision or split) for {rev[:12]}'

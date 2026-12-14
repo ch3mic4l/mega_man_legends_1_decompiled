@@ -41,6 +41,9 @@ half, SUITE (`run.py --code-only`: an image job on the code-only snapshot, which
 the runtime programs, pc_cardtest, `make pc-san`, `sanparts.py code`, and both suites' function batches inside the job
 (`functest_farm.py --local`, plain and `--san`: a job never submits children, so gate.py stays a submit-and-return tool).
 Without a snapshot, or with `--route home`, one home job runs everything (a `gate: route:` line says why).
+Since m7-dualpath1 (user 2026-12-13) that split is OPTIONAL, not default: `--route split` (alias `auto`) asks for it. The default
+`--route plain` submits every gate kind as one `--game-data` job (the full `make check` in a commit gate), which MJS may place
+on the farm: the job's entry finds the disc and the tools on the home share or the farm's copy (docs/mjs.md, "Data paths").
 A COMMIT gate (GATECODE-Q1 (b), user 2026-12-09) is one code-only job of `make check`'s code parts (the 45 code payloads, gprobe,
 absrefs, functest_names, dataclash, dualentry; `--also` commands in a home half) unless the commit touches a packer input
 (`PACKER_INPUTS`, LOGO's headers) or no snapshot matches: then the full home `make check` as before.
@@ -618,9 +621,14 @@ def entry_refusal(sha, form, entry=None):
 
 
 def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, headers=None, entry=None):
-    """[(half, checks)] to submit and one `gate: route:` line. RESOLVE(sha) -> snapshot or None (codesnap.resolve); PATHS: a
-    commit gate's changed paths (default: the commit's own); HEADERS: LOGO's per-revision inputs at SHA (default logo_inputs);
-    ENTRY(sha) -> SHA's tools/mjs/code_entry.py text or None (default git show; entry_refusal)."""
+    """[(half, checks)] to submit and one `gate: route:` line. ROUTE "plain" (the CLI default since m7-dualpath1): one
+    --game-data job, which MJS may place on the farm (the job finds the disc and tools on home or farm paths); "home" the same
+    single job (its pre-dualpath1 name); "auto"/"split" the optional code-prep split below. RESOLVE(sha) -> snapshot or None
+    (codesnap.resolve); PATHS: a commit gate's changed paths (default: the commit's own); HEADERS: LOGO's per-revision inputs
+    at SHA (default logo_inputs); ENTRY(sha) -> SHA's tools/mjs/code_entry.py text or None (default git show; entry_refusal)."""
+    if route == "plain":
+        return [(None, checks)], ("gate: route: plain (one --game-data job; MJS may place it on the farm, where the job finds "
+                                  "the disc and tools: docs/mjs.md \"Data paths\")")
     if route == "home":
         return [(None, checks)], "gate: route: home (--route home)"
     suite = []
@@ -801,8 +809,9 @@ def main(argv=None):
     ap.add_argument('--no-wait', action='store_true', help='submit prep without waiting and print a resumable --finish waiter')
     ap.add_argument("--task", help="the queue task id (mml-m7-NAME-rN)")
     ap.add_argument("--kind", choices=sorted(SIZES))
-    ap.add_argument("--route", choices=("auto", "home"), default="auto",
-                    help="auto (default): code-only checks of a tip/final gate on the code-only route when a snapshot exists")
+    ap.add_argument("--route", choices=("plain", "split", "auto", "home"), default="plain",
+                    help="plain (default, m7-dualpath1): one --game-data job MJS may place anywhere; split (alias auto): the "
+                         "optional code-prep route, code-only checks on the code-only snapshot when one exists; home: = plain")
     ap.add_argument("--priority", type=int, help="MJS --priority for the job(s)")
     ap.add_argument("--base", help="the task's BASE (required for tip and final)")
     ap.add_argument("--rev", default="HEAD", help="the committed revision to check (default HEAD)")
@@ -840,7 +849,7 @@ def main(argv=None):
     for n in notes:
         print(n)
     checks = steps(a.kind, a.task, base, sha, files, tips, also, gone)
-    halves, why = plan(a.kind, checks, sha, a.route)
+    halves, why = plan(a.kind, checks, sha, "auto" if a.route == "split" else a.route)
     print(why)
     import gateplan
     rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips])

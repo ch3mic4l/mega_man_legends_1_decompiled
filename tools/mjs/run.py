@@ -231,9 +231,11 @@ def game_options(sha):
     paths = game_paths(sha)
     if paths is None:
         return None
-    disc, extract, _, expected = paths
+    disc, extract, tools, expected = paths
+    # m7-dualpath1: MML_TOOLS_BIN_SUM names the published tools so the entry verifies the bin it links (the share's, or its
+    # farm mirror); the tree itself is not staged (game_data.resolve, docs/mjs.md "Data paths").
     return ['--portable', '--game-data', '-e', 'MML_DISC=' + disc.name, '-e', 'MML_EXTRACT=' + extract.name,
-            '-e', 'MML_EXPECTED=' + expected.name,
+            '-e', 'MML_EXPECTED=' + expected.name, '-e', 'MML_TOOLS_BIN_SUM=' + tools.name,
             *(v for p in [*game_scripts(sha), disc, extract, expected] for v in ('--input', str(p)))]
 
 
@@ -422,40 +424,38 @@ def main(argv):
 
 
 def farm_first(mode, rev, sha, options, command, home_reason, snapshot):
-    """The farm-first check of a home submit (m7-mjsfarmfirst1, user FARMFIRST-1211; docs/mjs.md "Farm-first check"). Prints
-    why the job goes home and returns True, or prints the --code-portable line to use instead and returns False (the caller
-    exits 2, nothing submitted): a run whose command matches no row of tools/mjs/farmfirst.py's table, without --home-reason or
-    --servbot-snapshot, at a revision with a code-only snapshot (codesnap.resolve). A map is not judged (its items share one
-    command template; MML maps are the suite's home function batches)."""
+    """The farm-first check of an explicit --home-only submit (m7-mjsfarmfirst1, user FARMFIRST-1211; m7-dualpath1, user
+    2026-12-13; docs/mjs.md "Farm-first check"). Prints why the job goes home and returns True, or prints the plain-route line
+    to use instead (--home-only dropped) and returns False (the caller exits 2, nothing submitted). Since m7-dualpath1 the
+    disc and tools are on the farm too: a disc or tools need is no reason to stay home, so a run is refused unless it matches
+    a row of tools/mjs/farmfirst.py's table (a reason other than the data's place), gives --home-reason, or the published game
+    inputs are missing (the plain route itself falls back home then). A map is not judged (its items share one command
+    template; MML maps are the suite's home function batches)."""
     rows, movable = farmfirst.classify(command, ROOT)
     for name, reason in rows:
         print(f'mjs-submit: home: {name} ({reason})', file=sys.stderr)
     if rows and movable:
-        print(f'mjs-submit: split: the part after {rows[0][0]} could run code-portable: ' + ' ; '.join(movable)
-              + ' (submit it as its own --code-portable job; not split automatically)', file=sys.stderr)
+        print(f'mjs-submit: split: the part after {rows[0][0]} could run on the plain route: ' + ' ; '.join(movable)
+              + ' (submit it as its own job without --home-only; not split automatically)', file=sys.stderr)
     if home_reason is not None:
         print(f'mjs-submit: home: --home-reason {home_reason}', file=sys.stderr)
     if rows or home_reason is not None or mode != 'run':
         return True
-    if snapshot:
-        print('mjs-submit: home: --servbot-snapshot (gap: the code-portable route carries no Servbot snapshot)',
-              file=sys.stderr)
-        return True
     try:
-        found = codesnap.resolve(sha, ROOT)
+        paths = game_paths(sha)
     except Exception as error:  # the guard fails safe: a lookup it cannot finish keeps the submit home, as before the guard
-        print(f'mjs-submit: home: the code-only snapshot lookup for {sha[:12]} failed ({type(error).__name__}: {error}); '
+        print(f'mjs-submit: home: the game input lookup for {sha[:12]} failed ({type(error).__name__}: {error}); '
               'kept home (farm-first fails safe)', file=sys.stderr)
         return True
-    if found is None:
-        print(f'mjs-submit: home: no code-only snapshot for {sha[:12]} (farm-first: no disc need found; a split snapshot '
-              'for its digest would let it leave home: docs/mjs.md "Split snapshots")', file=sys.stderr)
+    if paths is None:
+        print(f'mjs-submit: home: no published game inputs for {sha[:12]} (the plain route would fall back home too; '
+              'docs/mjs.md "Private game inputs")', file=sys.stderr)
         return True
-    line, dropped = farmfirst.code_portable_line(rev, options, command)
+    line = farmfirst.plain_line(rev, options, command, snapshot)
     print('mjs-submit: farm-first: refused, nothing submitted: the command matches no home row of tools/mjs/farmfirst.py '
-          f'(no disc image, audio or graphics read) and a code-only {found[2]} snapshot resolves for {sha[:12]}; use:\n  '
-          + line + ('\n  (dropped, the portable route refuses them: ' + ' '.join(dropped) + ')' if dropped else '')
-          + '\nor, for a disc need the table misses, add --home-reason TEXT (docs/mjs.md, "Farm-first check")',
+          f'and the published game inputs exist for {sha[:12]}: the plain route finds the disc and tools on home or farm '
+          'paths (docs/mjs.md, "Data paths"); use:\n  ' + line
+          + '\nor, for a home need the table misses, add --home-reason TEXT (docs/mjs.md, "Farm-first check")',
           file=sys.stderr)
     return False
 

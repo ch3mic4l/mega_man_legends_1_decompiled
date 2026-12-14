@@ -47,8 +47,10 @@ def submitted(tmp_path, monkeypatch):
     monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a, **kw: b'invented pins')
     monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw:
                         calls.append(args) or subprocess.CompletedProcess(args, 0, 'job-synthetic\n'))
-    # the home route under test, on any host: no code-only snapshot, so the farm-first guard (m7-mjsfarmfirst1) never refuses
+    # the home route under test, on any host: no published game inputs, so the farm-first guard (m7-mjsfarmfirst1; since
+    # m7-dualpath1 it refuses a --home-only run the plain route could take) never refuses
     monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a, **kw: None)
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: None)
     return calls
 
 
@@ -101,7 +103,7 @@ def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
     assert '/opt/mml/entry.sh' not in submitted[0]
 
 
-@pytest.mark.parametrize('flags,expected', [([], 'no'), (['--home-only'], 'yes'), (['--code-only'], 'no'),
+@pytest.mark.parametrize('flags,expected', [([], 'no'), (['--home-only', '--home-reason', 'synthetic'], 'yes'), (['--code-only'], 'no'),
     (['--kind', 'pc-gte-unit', '--portable', '-c', '1', '-m', '1G', '-t', '60', '--key', 'dry'], 'no')])
 def test_dry_run_discloses_home_requirement(submitted, capsys, flags, expected, monkeypatch):
     monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])

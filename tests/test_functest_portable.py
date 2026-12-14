@@ -28,7 +28,20 @@ def fm(tmp_path, monkeypatch):
     monkeypatch.delenv('MML_PORTABLE_CODE', raising=False)
     monkeypatch.delenv('MML_CODE_ONLY', raising=False)
     monkeypatch.delenv('MML_DISC', raising=False)
+    # m7-dualpath1: the code-prep build route is an explicit opt-in now; the route-chain tests below opt in
+    monkeypatch.setenv('MML_CODE_PREP', '1')
     return module
+
+
+@pytest.mark.parametrize('san', [False, True])
+def test_default_build_route_is_plain_without_code_prep(fm, monkeypatch, capsys, san):
+    # m7-dualpath1 (user 2026-12-13): the plain --game-data job first, then home; no snapshot lookup, no code prep
+    monkeypatch.delenv('MML_CODE_PREP')
+    monkeypatch.setattr(fm.codesnap, 'code_only_available',
+                        lambda *a: (_ for _ in ()).throw(AssertionError('no snapshot lookup by default')))
+    assert fm.build_routes('a' * 40, san=san) == ['--game-data', '--home-only']
+    out = capsys.readouterr().out
+    assert '(plain route; fallback --home-only)' in out and 'MJS GAP' not in out
 
 
 @pytest.fixture
