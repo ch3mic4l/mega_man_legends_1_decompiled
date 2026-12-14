@@ -921,9 +921,9 @@ void Stg_init_actor_with_children(StgRec *rec) {
     }
     rec->rot_x = 0;
     rec->rot_z = 0;
-    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0); /* PS1-layout */
-    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0); /* PS1-layout */
-    STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0); /* PS1-layout */
+    PS1_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0); /* PS1-layout */
+    PS1_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0); /* PS1-layout */
+    PS1_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0); /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->scale_xy = 0x02000200;
@@ -951,7 +951,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
     } else {
         rec->f09 = 0;
     }
-    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* PS1-layout: the state byte and the one after it */
+    PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* PS1-layout: the state byte and the one after it */
     rec->f15E = 0x4210;
 }
 
