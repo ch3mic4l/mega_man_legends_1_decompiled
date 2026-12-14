@@ -441,7 +441,7 @@ def test_marker_body_key_printer_names_the_exact_event_not_the_current_body(tmp_
 
 def test_the_real_list_parses_and_names_only_the_ruled_findings():
     entries = lint_accepted.parse(LIST.read_text())
-    assert len(entries) == 42
+    assert len(entries) == 43
     assert sorted(e["function"] for e in entries if e["tool"] == "devicelint") == (
         ["St05_step_actor_response_transition"] * 2 + ["Stg_actor_queue_hit_test", "Stg_anim_palette16_step"]
         + ["Stg_chase_player_timed"] * 3
@@ -586,8 +586,17 @@ def test_the_real_list_parses_and_names_only_the_ruled_findings():
         assert e["commit"] == "6f92a4128df37e643efcbca832df04c75abfb53a" and e["text"].endswith("after promotion in 6f92a4128df3"), e["id"]
         assert e["review"] == "/home/chris/MML1/.team/m7-st13retry1-r1-review.md", e["id"]
         assert e["ruling"].startswith("orchestrator 2026-12-13 18:0x P6 (st13retry1 review P2 #1"), e["id"]
+    # Map_probe_trigger_part: the one marker-and-body event of a90e114409c3 (orchestrator 2026-12-13 17:0x, P6; m7-promo1hits1 review
+    # P2 #2; m7-promo1hits1fix1)
+    probe = [e for e in entries if e["tool"] == "fakematch" and e["function"] == "Map_probe_trigger_part"]
+    assert [e["id"] for e in probe] == ["fm-main-map-probe-trigger-part-marker-body"]
+    for e in probe:
+        assert e["rule"] == "fakematch marker-body" and e["file"] == "src/main/game_800485E4.c", e["id"]
+        assert e["commit"] == "a90e114409c3c2476056f3eb8067edcbabd82deb" and e["text"].endswith("after promotion in a90e114409c3"), e["id"]
+        assert e["review"] == "/home/chris/MML1/.team/m7-promo1hits1-r1-review.md", e["id"]
+        assert e["ruling"].startswith("orchestrator 2026-12-13 17:0x (P6; "), e["id"]
     assert (len(hist) + len(pitch) + len(fam) + len(disp) + len(esf) + len(shadow) + len(multipart) + len(prepare) + len(actor) + len(hit)
-            == len([e for e in entries if e["tool"] == "fakematch"]))
+            + len(probe) == len([e for e in entries if e["tool"] == "fakematch"]))
     # the timed-pair key re-keyed after the [sym] callee rename fa44f5d8f0 (identifier only; orchestrator 2026-11-25 12:40, m7-stgapply72fix r1)
     timed = [e for e in fam if e["function"] == "St17_timed_paired_script_actor_update"]
     assert sorted(e["id"] for e in timed) == ["fm-st17-timedpair-body", "fm-st17-timedpair-rename"]
