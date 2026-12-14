@@ -535,6 +535,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-holdwriter1 r1: `docs/claims.md` (own row), `docs/team.md` (one paragraph: the model-hold recipe) | released |
 | lane9 | m7-dualpath1land1 r1: docs/commands/mjs.md, docs/mjs.md, tools/evidenceonly.py, tools/mjs/farmfirst.py, tools/mjs/game/entry.sh, tools/mjs/game_data.py, tools/mjs/gate.py, tools/mjs/run.py, tools/pc/functest_mjs.py, tools/mjs/code_entry.py, tools/mjs/game_pins.json, tools/ci_local.sh, tools/mml_temp.py, tests/test_evidenceonly.py, tests/test_functest_portable.py, tests/test_mjs_datapath.py, tests/test_mjs_farmfirst.py, tests/test_mjs_gate.py, tests/test_mjs_homeonly.py, tests/test_gatecode.py, tests/test_gate_portable.py, tests/test_ci_remote.py, tests/test_mml_temp.py, tests/test_codesnap.py | released |
 | lane9 | m7-subrec241 r1: src/ovl/st04/text.c, src/ovl/st08/text_8010B248.c, src/ovl/st12/text_801046B8.c (MATCHING bodies only), docs/naming/st04.md, docs/naming/st08.md, docs/naming/st12.md (append only), docs/claims.md (own row) | live |
+| lane9 | m7-subrec241 r1: src/ovl/st04/text.c, src/ovl/st08/text_8010B248.c, src/ovl/st12/text_801046B8.c (MATCHING bodies only), docs/naming/st04.md, docs/naming/st08.md, docs/naming/st12.md (append only), docs/claims.md (own row) | released |
+| lane9 | m7-routesub1 r1: src/ovl/st03/text_80111524.c, src/ovl/st0c/text_80109B1C.c, src/ovl/st12/text_801070D0.c, src/ovl/st1b/text_8010A528.c (Stg_route_point_event bodies only), docs/naming/st03.md, docs/naming/st0c.md, docs/naming/st1b.md (append only), docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
