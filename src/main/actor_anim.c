@@ -502,8 +502,8 @@ void Actor_anim_decode_frames(void *record) {
     u32 *packed;
     u16 *out, *root;
 
-    /* PS1-layout: selectors at +0xAC and +0x104 use signed bank nibbles. Both ninth jump-table entries share the default. */
-    primary_index = actor[0xAC];
+    /* The selectors (ActAnimSel1's id at +0xAC, ActAnimSel's at +0x104) use signed bank nibbles. Both ninth jump-table entries share the default. */
+    primary_index = ((ActAnimSel1 *)actor)->id;
     /* Unsigned bank selection differs by 26 lines and shortens the function by four bytes. */
     switch ((s8)primary_index >> 4) {
     case 0:
@@ -515,14 +515,14 @@ void Actor_anim_decode_frames(void *record) {
     case 4:
     case 5:
         primary_bank = POSE_TABLE_4A;
-        if (((s8 *)actor)[0x170]) /* PS1-layout: alternate animation bank flag */
+        if (((ActAnimSel1 *)actor)->alt0) /* alternate animation bank flag */
             primary_bank = POSE_TABLE_4B;
         primary_index -= 0x40;
         break;
     case 6:
     case 7:
         primary_bank = POSE_TABLE_6A;
-        if (((s8 *)actor)[0x171]) /* PS1-layout: alternate animation bank flag */
+        if (((ActAnimSel1 *)actor)->alt1) /* alternate animation bank flag */
             primary_bank = POSE_TABLE_6B;
         primary_index -= 0x60;
         break;
@@ -532,7 +532,7 @@ void Actor_anim_decode_frames(void *record) {
         primary_index -= 0x80;
         break;
     }
-    secondary_index = actor[0x104]; /* PS1-layout: second frame selector */
+    secondary_index = ((ActAnimSel *)actor)->id; /* second frame selector */
     /* Unsigned bank selection here differs by 14 lines and shortens the function by four bytes. */
     switch ((s8)secondary_index >> 4) {
     case 0:
@@ -544,14 +544,14 @@ void Actor_anim_decode_frames(void *record) {
     case 4:
     case 5:
         secondary_bank = POSE_TABLE_4A;
-        if (((s8 *)actor)[0x170]) /* PS1-layout: alternate animation bank flag */
+        if (((ActAnimSel *)actor)->alt0) /* alternate animation bank flag */
             secondary_bank = POSE_TABLE_4B;
         secondary_index -= 0x40;
         break;
     case 6:
     case 7:
         secondary_bank = POSE_TABLE_6A;
-        if (((s8 *)actor)[0x171]) /* PS1-layout: alternate animation bank flag */
+        if (((ActAnimSel *)actor)->alt1) /* alternate animation bank flag */
             secondary_bank = POSE_TABLE_6B;
         secondary_index -= 0x60;
         break;
