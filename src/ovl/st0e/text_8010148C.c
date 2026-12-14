@@ -1629,12 +1629,12 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
  * otherwise (below 0x10): when f09 is 5 and state is not 2: state = 2, fAC = 7, func_800322A8(rec, 7, 0), f74 = 0; then pos.y = h and f20 = h << 16. */
 void Stg_actor_hop_step(StgRec *rec) {
     s32 h;
-    StgHitC4 *hit;
+    StgHitC4 *blk;
     /* matching form: s8 `b66` (as s32: 23 differing lines, 484 -> 480 B) */
     s8 b66;
     u32 dec;
 
-    hit = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the hit group at 0xC4 (the floor-hit word f0, then the flag byte f4.b.flags at +6), formed once before the handler call */
+    blk = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout: the hit group at 0xC4 (the floor-hit word f0, then the flag byte f4.b.flags at +6), formed once before the handler call */
     PS1_FN(StgFn, St0e_actor_hop_handlers[rec->state])(rec);
     if (rec->f03 == 2) {
         b66 = *(s8 *)((u8 *)rec + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
@@ -1664,9 +1664,9 @@ void Stg_actor_hop_step(StgRec *rec) {
         }
     }
     func_80032488(rec);
-    hit->f0 = func_8004B414((u8 *)rec);
+    blk->f0 = func_8004B414((u8 *)rec);
     h = func_80048E6C((u8 *)rec);
-    if (!(hit->f4.b.flags & 0x40)) {
+    if (!(blk->f4.b.flags & 0x40)) {
         if ((h - ((StgMove *)rec)->pos2.y) >= 0x10) {
             if (rec->f09 != 5) {
                 rec->f09 = 5;
