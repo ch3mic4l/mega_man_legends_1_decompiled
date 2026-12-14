@@ -856,7 +856,7 @@ typedef struct StgChildrenRec {
 PS1_LAYOUT(StgChildrenRec, 0x388);
 STATIC_ASSERT(STG_OFF(StgChildrenRec, children.slots) == 0x374, children_slot_start);
 
-#ifdef NON_MATCHING
+/* FAKEMATCH(ps1-split, edited body): PS1_SET_BYTE_QUAD_WORD copies the descriptor word into four child bytes (R1, 2026-11-19). */
 void Stg_init_actor_with_children(StgRec *rec) {
     s32 k;
     StgChildrenGroup *g;
@@ -954,9 +954,6 @@ void Stg_init_actor_with_children(StgRec *rec) {
     PS1_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0); /* PS1-layout: the state byte and the one after it */
     rec->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", Stg_init_actor_with_children);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 s32 Stg_actor_damage_take(StgRec *);
