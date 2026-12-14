@@ -827,3 +827,9 @@ colour bytes belong to the variant actor, not this kind); the
 `Stg_actor_hop_step` colour bytes (mixed `lb`/`lbu`, plus the `s16` view
 over the `u16` f15E); the signed or descriptor lines the subrec197 pass
 listed. FAKEMATCH bodies and protected lines unchanged.
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13)
+
+- `text_8010F180.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Stg_enemy_shot_init`.
+- Kept raw: none in this file.
+- No names changed.

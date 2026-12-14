@@ -1039,9 +1039,9 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->f1C += (u32)(s32)proj->vel_x << 8;
         proj->f20 += (u32)(s32)proj->vel_y << 8;
         proj->f24 += (u32)(s32)proj->vel_z << 8;
-        hx = *(u16 *)((u8 *)proj + 0x1E); /* PS1-layout: the high halfword of the word at +0x1C */
-        hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
-        hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
+        hx = ((StgRecPosHalves *)proj)->f1C_hi; /* PS1-layout: the high halfword of the word at +0x1C */
+        hy = ((StgRecPosHalves *)proj)->f20_hi; /* PS1-layout */
+        hz = ((StgRecPosHalves *)proj)->f24_hi; /* PS1-layout */
         proj->pos.x = hx;
         *(u16 *)((u8 *)proj + 0xAC) = hx; /* PS1-layout */
         proj->pos.y = hy;
@@ -1437,9 +1437,9 @@ void Stg_homing_orb_init(StgRec *r) {
     r->f00 |= 2;
     r->f88 = 0x3D48002E;
     r->f8C = 0x2E40E040;
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)r)->f1C_hi; /* PS1-layout */
+    y = ((StgRecPosHalves *)r)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)r)->f24_hi; /* PS1-layout */
     r->f09 = 0;
     r->state = 0;
     r->f0C = 0;

@@ -33,3 +33,9 @@ Unsigned coordinate halves at +0x1E/+0x22/+0x26 and eight-byte trail copies at
 +0xD4/+0xDC/+0xE4 retain their original raw, tagged accesses. No new type or field
 is retained. A future pass needs object-proven reader evidence before typing
 these sites; shared headers and protected lines remain unchanged.
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13)
+
+- `text.c`: the 6 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl08_initialize_homing_shot`, `Shl08_update_homing_shot`.
+- Kept raw: none in this file.
+- No names changed.

@@ -73,11 +73,11 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     rec->accel_y = 0;
     rec->f50 = 0;
     rec->f7C = 0;
-    rec->pos.x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
+    rec->pos.x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout: the upper half of the 16.16 x */
     PS1_SET_BYTE_PAIR_HALF(rec->anim_id, rec->prev_anim_id, rec->pos.x); /* fAC is a signed byte, the copy is a halfword */
-    rec->pos.y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
+    rec->pos.y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
     rec->fAE = rec->pos.y;
-    rec->pos.z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    rec->pos.z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     rec->fB0 = rec->pos.z;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -164,15 +164,15 @@ void Shl08_update_homing_shot(StgRec *rec) {
         }
         scale = Shl08_speed_scales[D_800B56E6];
         rec->f1C = rec->f1C + rec->vel_x * scale * 0x10;
-        pos_x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
+        pos_x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout: the upper half of the 16.16 x */
         rec->f20 = rec->f20 + rec->vel_y * scale * 0x10;
         rec->pos.x = pos_x;
         rec->f24 = rec->f24 + rec->vel_z * scale * 0x10;
         *(u16 *)(pos_copy + 0x24) = pos_x; /* PS1-layout */
-        pos_y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
+        pos_y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
         rec->pos.y = pos_y;
         *(u16 *)(pos_copy + 0x26) = pos_y; /* PS1-layout */
-        pos_z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+        pos_z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
         rec->pos.z = pos_z;
         *(u16 *)(pos_copy + 0x28) = pos_z; /* PS1-layout */
     } else {

@@ -2755,9 +2755,9 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->f1C += (u32)(s32)proj->vel_x << 8;
         proj->f20 += (u32)(s32)proj->vel_y << 8;
         proj->f24 += (u32)(s32)proj->vel_z << 8;
-        hx = *(u16 *)((u8 *)proj + 0x1E); /* PS1-layout: the high halfword of the word at +0x1C */
-        hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
-        hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
+        hx = ((StgRecPosHalves *)proj)->f1C_hi; /* PS1-layout: the high halfword of the word at +0x1C */
+        hy = ((StgRecPosHalves *)proj)->f20_hi; /* PS1-layout */
+        hz = ((StgRecPosHalves *)proj)->f24_hi; /* PS1-layout */
         proj->pos.x = hx;
         *(u16 *)((u8 *)proj + 0xAC) = hx; /* PS1-layout */
         proj->pos.y = hy;
@@ -3139,9 +3139,9 @@ void Stg_homing_orb_init(StgRec *rec) {
     rec->f00 |= 2;
     rec->f88 = 0x3D48002E;
     rec->f8C = 0x2E40E040;
-    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */
+    y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     rec->f09 = 0;
     rec->state = 0;
     rec->f0C = 0;
@@ -3644,9 +3644,9 @@ void Stg_throwable_break(StgRec *rec) {
     s32 tz;
     u8 *fx;
 
-    tx = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    ty = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    tz = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    tx = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */
+    ty = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    tz = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     ((StgMove *)rec)->pos.x = tx;
@@ -4665,11 +4665,11 @@ void St0b_step_homing_trail(StgRec *rec) {
     rec->f1C += (u32)(s32)rec->vel_x << 8;
     rec->f20 += (u32)(s32)rec->vel_y << 8;
     rec->f24 += (u32)(s32)rec->vel_z << 8;
-    rec->pos.x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
+    rec->pos.x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout: the upper half of the 16.16 x */
     ((St0bSpriteRec *)rec)->sprite_x = rec->pos.x;
-    rec->pos.y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
+    rec->pos.y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
     ((St0bSpriteRec *)rec)->sprite_y = rec->pos.y;
-    rec->pos.z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    rec->pos.z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     ((St0bSpriteRec *)rec)->sprite_z = rec->pos.z;
     rec->f56 = rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B5558, rec->f56 & 0xFFF, 0x40);
     rec->vel_x = (u32)(-rsin(rec->f56) * 5) >> 1;

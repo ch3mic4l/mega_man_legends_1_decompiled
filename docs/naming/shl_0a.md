@@ -62,3 +62,9 @@ Kept raw and tagged (15 `PS1-layout` lines, 15 at BASE):
 - `Shl_update_shell_contact`: the owner extents `(u8 *)shell + 0x14`, `+ 0x2C` and
   `+ 0xC4` passed to `Nearobj_append_pair` (two lines, three tags each).
 - `Shl_update_ballistic_shell` (FAKEMATCH) is untouched.
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13)
+
+- `text.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl_initialize_ballistic_shell`.
+- Kept raw: none in this file.
+- No names changed.
