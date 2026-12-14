@@ -558,6 +558,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-pipefailcarry1 r1: tools/mjs/run.py (pipeline_command only), tests/test_gate_portable.py (local test: lane tip (orchestrator)) | released |
 | lane8 | m7-hometimeout1 r1: tools/mjs/tip_test.py (size constants only), docs/mjs.md (tip-test sizing table only), tests/test_tipsplit.py (home timeout only, local test: lane tip (orchestrator)) | released |
 | lane6 | m7-subrec239 r1: `docs/claims.md` (own row), `src/main/game_80043F34.c` (MATCHING bodies only, third subrec pass from StgFx_spray_move, BASE `5173c92334`), `docs/naming/main-80040000.md` (one new m7-subrec239 section at its end); local test: lane tip (orchestrator) | live |
+| lane6 | m7-subrec239 r1: `docs/claims.md` (own row), `src/main/game_80043F34.c` (MATCHING bodies only, third subrec pass from StgFx_spray_move, BASE `5173c92334`), `docs/naming/main-80040000.md` (one new m7-subrec239 section at its end); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
