@@ -199,6 +199,10 @@ def test_submitted_verdict_manifest_reaches_the_command_with_the_checkout_in_scr
     calls, snap = fake_host(tmp_path, monkeypatch)
     monkeypatch.setattr(runner.verdicts, "REVIEW_DIR", review.parent, raising=False)
     key, _, _, _ = prepared(tmp_path / "prep-base", sha)
+    # The tiny verdict repo has no image recipe (tools/mjs/Containerfile): keep the tag prepared() used, as the test above
+    # does; since the --game-data image route (m7-farmgamedata1) code_portable_finish computes it after ROOT moves
+    tag = runner.image_tag()
+    monkeypatch.setattr(runner, "image_tag", lambda: tag)
     monkeypatch.setattr(runner, "ROOT", repo)
     pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap),
                    kind="split", key=key, job="prep")
