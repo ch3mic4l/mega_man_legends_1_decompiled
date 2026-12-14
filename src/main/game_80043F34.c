@@ -985,6 +985,35 @@ void StgFx_spray_start(u8 *rec) {
     StgFx_spray_test_reach(rec);
 }
 
+/* A spray particle (kind 5): the 0x48-byte pool slot (func_80031618) as StgFx_spray fills it (PS1-layout). The pickup drops of kind 0x87
+ * that Stage_pickup_spray fills have the same layout (state +8, type +0xA, countdown +0xB, angles +0xC/+0xE, speeds, position and size), so the
+ * Stage_pickup_* handlers read them through it too; their byte +9 is the animation frame (Stage_pickup_update), left raw. */
+typedef struct {
+    s16 x, y, z;
+    u16 scale; /* 0x3E: the size StgFx_spray_tumble shrinks; the position copy writes it first */
+} StgFxSprayAt;
+PS1_LAYOUT(StgFxSprayAt, 8);
+typedef struct {
+    u8 kind;        /* 0x00 */
+    u8 pool_id;     /* 0x01 */
+    u8 f02;         /* 0x02 */
+    u8 f03;         /* 0x03 */
+    u8 pad04[4];
+    u8 state;       /* 0x08 */
+    u8 variant;     /* 0x09: which of the five entries (0..4) */
+    u8 type;        /* 0x0A */
+    u8 f0B;         /* 0x0B */
+    u16 angle;      /* 0x0C */
+    u16 f0E;        /* 0x0E */
+    u8 pad10[0x1C];
+    u16 vel[3];     /* 0x2C */
+    u16 accel[3];   /* 0x32 */
+    StgFxSprayAt at; /* 0x38 */
+    u32 colour;     /* 0x40 */
+    u32 entry;      /* 0x44: PS1 address of D_8009A5A0 .. D_8009A660 */
+} StgFxSpray;
+PS1_LAYOUT(StgFxSpray, 0x48);
+
 extern u8 D_8008A310[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (the twin of Stage_pickup_move, handler 1 of the dispatcher above): the acceleration halfwords (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
@@ -992,63 +1021,67 @@ extern u8 D_8008A310[]; /* not $gp in the asm: size over 32 or unsized */
  * position is the answer of the collision; on mask 0x1000 it halves the scale and vertical speed. When half the vertical speed is below 2, it sets countdown 1, resets the matrix and advances state; Contact_reflect_speed turns the speed by the answer;
  * StgFx_spray_test_reach closes. */
 void StgFx_spray_move(u8 *rec) {
+    StgFxSpray *spray = (StgFxSpray *)rec;
     StgPos next_pos;
     StgPos previous_pos;
     s32 collision;
     u32 settled_scale;
 
     previous_pos = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos) */
-    *(u16 *)(rec + 0x38) += (*(u16 *)(rec + 0x2C) += *(u16 *)(rec + 0x32)); /* PS1-layout */
-    *(u16 *)(rec + 0x3A) += (*(u16 *)(rec + 0x2E) += *(u16 *)(rec + 0x34)); /* PS1-layout */
-    *(u16 *)(rec + 0x3C) += (*(u16 *)(rec + 0x30) += *(u16 *)(rec + 0x36)); /* PS1-layout */
-    next_pos = *(StgPos *)(rec + 0x38); /* PS1-layout */
+    *(u16 *)(rec + 0x38) += (spray->vel[0] += spray->accel[0]); /* PS1-layout: an unsigned update of the s16 at.x */
+    *(u16 *)(rec + 0x3A) += (spray->vel[1] += spray->accel[1]); /* PS1-layout: an unsigned update of the s16 at.y */
+    *(u16 *)(rec + 0x3C) += (spray->vel[2] += spray->accel[2]); /* PS1-layout: an unsigned update of the s16 at.z */
+    next_pos = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos), a whole copy */
     StgFx_spray_tumble(rec);
-    collision = Contact_move_effect(&next_pos, &previous_pos, 1, rec[0xA] * 0xC + D_8008A310); /* PS1-layout */
+    collision = Contact_move_effect(&next_pos, &previous_pos, 1, spray->type * 0xC + D_8008A310); /* PS1-layout: D_8008A310 holds 0xC-byte rows */
     if (collision != 0) {
-        *(u16 *)(rec + 0x38) = next_pos.x; /* PS1-layout */
-        *(u16 *)(rec + 0x3A) = next_pos.y; /* PS1-layout */
-        *(u16 *)(rec + 0x3C) = next_pos.z; /* PS1-layout */
+        *(u16 *)(rec + 0x38) = next_pos.x; /* PS1-layout: an unsigned store to the s16 at.x */
+        *(u16 *)(rec + 0x3A) = next_pos.y; /* PS1-layout: an unsigned store to the s16 at.y */
+        *(u16 *)(rec + 0x3C) = next_pos.z; /* PS1-layout: an unsigned store to the s16 at.z */
         if (collision & 0x1000) {
-            *(u16 *)(rec + 0x3E) = (s32)((u32)*(u16 *)(rec + 0x3E) << 16) >> 17; /* PS1-layout */
-            if (((s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) { /* PS1-layout */
-                rec[0xB] = 1; /* PS1-layout */
-                settled_scale = *(u16 *)(rec + 0x3E); /* PS1-layout */
-                *(u16 *)(rec + 0x2E) = 0; /* PS1-layout */
-                *(u16 *)(rec + 0x26) = 0; /* PS1-layout */
-                *(u16 *)(rec + 0x24) = 0; /* PS1-layout */
-                *(u16 *)(rec + 0x22) = 0; /* PS1-layout */
-                *(u16 *)(rec + 0x1E) = 0; /* PS1-layout */
-                *(u16 *)(rec + 0x1C) = 0; /* PS1-layout */
-                *(u16 *)(rec + 0x1A) = 0; /* PS1-layout */
-                rec[8]++; /* PS1-layout */
-                *(u16 *)(rec + 0x28) = settled_scale; /* PS1-layout */
-                *(u16 *)(rec + 0x20) = settled_scale; /* PS1-layout */
-                *(u16 *)(rec + 0x18) = settled_scale; /* PS1-layout */
-                RotMatrixY(*(s16 *)(rec + 0xC) /* PS1-layout */, (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
+            spray->at.scale = (s32)((u32)spray->at.scale << 16) >> 17;
+            if (((s32)((u32)spray->vel[1] << 16) >> 17) < 2) {
+                spray->f0B = 1;
+                settled_scale = spray->at.scale;
+                spray->vel[1] = 0;
+                *(u16 *)(rec + 0x26) = 0; /* PS1-layout: the matrix block +0x18..+0x28 (padding in StgFxSpray) */
+                *(u16 *)(rec + 0x24) = 0; /* PS1-layout: matrix block */
+                *(u16 *)(rec + 0x22) = 0; /* PS1-layout: matrix block */
+                *(u16 *)(rec + 0x1E) = 0; /* PS1-layout: matrix block */
+                *(u16 *)(rec + 0x1C) = 0; /* PS1-layout: matrix block */
+                *(u16 *)(rec + 0x1A) = 0; /* PS1-layout: matrix block */
+                spray->state++;
+                *(u16 *)(rec + 0x28) = settled_scale; /* PS1-layout: matrix block */
+                *(u16 *)(rec + 0x20) = settled_scale; /* PS1-layout: matrix block */
+                *(u16 *)(rec + 0x18) = settled_scale; /* PS1-layout: matrix block */
+                RotMatrixY(*(s16 *)(rec + 0xC) /* PS1-layout: a signed read of the u16 angle */, (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
             }
-            *(u16 *)(rec + 0x2E) = (s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17; /* PS1-layout */
+            spray->vel[1] = (s32)((u32)spray->vel[1] << 16) >> 17;
         }
-        Contact_reflect_speed((SVECTOR *)(rec + 0x2C), collision); /* PS1-layout */
+        Contact_reflect_speed((SVECTOR *)(rec + 0x2C), collision); /* PS1-layout: an owner extent, the SVECTOR (8 bytes) over vel[3] and accel[0] */
     }
     StgFx_spray_test_reach(rec);
 }
 
 /* Counts the byte at +0xB of the record down by one; when it reaches zero the byte at +8 goes up by 2 (PS1-layout). */
 void StgFx_countdown_skip(u8 *rec) {
+    StgFx *fx = (StgFx *)rec;
     u32 count;
 
-    count = rec[0xB] - 1;
-    rec[0xB] = count;
+    count = fx->f0B - 1;
+    fx->f0B = count;
     if (!(count & 0xFF)) {
-        rec[8] = rec[8] + 2; /* PS1-layout */
+        fx->f08 = fx->f08 + 2;
     }
 }
 
 /* Counts the byte at +0xB down by one; when it reaches zero the byte at +8 (the state) goes up by 1. Same as StgFx_countdown_skip with a step of 1 instead of 2. */
 void StgFx_countdown_next(u8 *rec) {
-    rec[0xB]--;
-    if (rec[0xB] == 0) {
-        rec[8]++;
+    StgFx *fx = (StgFx *)rec;
+
+    fx->f0B--;
+    if (fx->f0B == 0) {
+        fx->f08++;
     }
 }
 
@@ -1061,7 +1094,7 @@ void StgFx_spray_release(u8 *rec) {
 void StgFx_spray_start_hop(u8 *rec) {
     *(s16 *)(rec + 0x2E) = -0x28;
     *(s16 *)(rec + 0x34) = 5;
-    rec[8]++;
+    ((StgFx *)rec)->f08++;
 }
 
 extern u16 StgFx_spray_scales[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1069,9 +1102,10 @@ extern u16 StgFx_spray_scales[]; /* extent unknown; incomplete array preserves a
 /* State 6 of the dispatcher StgFx_dispatch_spray (PS1-layout): clears the halfwords +0x1A..+0x26 of the record's matrix block, sets +0x18 and +0x28 to half of the signed halfword at +0x3E and +0x20 to the halfword itself, builds
  * the Y rotation 0x180 into the matrix at +0x18, then adds the halfword +0x34 to +0x2E and that sum to +0x3A, takes StgFx_spray_scales[byte +0xA] >> 3 off +0x3E and steps the state (byte +8) once +0x2E is not negative. */
 void StgFx_spray_hop(u8 *rec) {
+    StgFxSpray *spray = (StgFxSpray *)rec;
     s32 half_scale;
 
-    /* PS1-layout: matrix block +0x18..+0x28, halfwords +0x2E, +0x34, +0x3A, +0x3E, count +0xA, state +8 */
+    /* PS1-layout: the matrix block +0x18..+0x28 (padding in StgFxSpray), the signed reads of +0x2E and +0x3E and the unsigned update of the s16 at.y (+0x3A) stay raw */
     *(s16 *)(rec + 0x26) = 0;
     *(s16 *)(rec + 0x24) = 0;
     *(s16 *)(rec + 0x22) = 0;
@@ -1081,13 +1115,13 @@ void StgFx_spray_hop(u8 *rec) {
     half_scale = *(s16 *)(rec + 0x3E) >> 1;
     *(s16 *)(rec + 0x28) = half_scale;
     *(s16 *)(rec + 0x18) = half_scale;
-    *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
+    *(u16 *)(rec + 0x20) = spray->at.scale;
     RotMatrixY(0x180, (MATRIX *)(rec + 0x18));
-    *(u16 *)(rec + 0x2E) += *(u16 *)(rec + 0x34);
-    *(u16 *)(rec + 0x3A) += *(u16 *)(rec + 0x2E);
-    *(u16 *)(rec + 0x3E) -= StgFx_spray_scales[rec[0xA]] >> 3;
+    spray->vel[1] += spray->accel[1];
+    *(u16 *)(rec + 0x3A) += spray->vel[1];
+    spray->at.scale -= StgFx_spray_scales[spray->type] >> 3;
     if (*(s16 *)(rec + 0x2E) >= 0) {
-        rec[8]++; /* PS1-layout */
+        spray->state++;
     }
 }
 
@@ -1159,33 +1193,6 @@ extern u32 D_8009A5D0[];
 extern u32 D_8009A600[];
 extern u32 D_8009A630[];
 extern u32 D_8009A660[];
-
-/* A spray particle (kind 5): the 0x48-byte pool slot (func_80031618) as StgFx_spray fills it (PS1-layout). */
-typedef struct {
-    s16 x, y, z;
-    u16 scale; /* 0x3E: the size StgFx_spray_tumble shrinks; the position copy writes it first */
-} StgFxSprayAt;
-PS1_LAYOUT(StgFxSprayAt, 8);
-typedef struct {
-    u8 kind;        /* 0x00 */
-    u8 pool_id;     /* 0x01 */
-    u8 f02;         /* 0x02 */
-    u8 f03;         /* 0x03 */
-    u8 pad04[4];
-    u8 state;       /* 0x08 */
-    u8 variant;     /* 0x09: which of the five entries (0..4) */
-    u8 type;        /* 0x0A */
-    u8 f0B;         /* 0x0B */
-    u16 angle;      /* 0x0C */
-    u16 f0E;        /* 0x0E */
-    u8 pad10[0x1C];
-    u16 vel[3];     /* 0x2C */
-    u16 accel[3];   /* 0x32 */
-    StgFxSprayAt at; /* 0x38 */
-    u32 colour;     /* 0x40 */
-    u32 entry;      /* 0x44: PS1 address of D_8009A5A0 .. D_8009A660 */
-} StgFxSpray;
-PS1_LAYOUT(StgFxSpray, 0x48);
 
 /* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from StgFx_spray_angle_steps, the type from row `row`
  * (max 5) of StgFx_spray_type_rows, speeds from rcos/rsin times StgFx_spray_horizontal_speeds[type], a random colour. Each odds byte (top first) is the chance of one of
