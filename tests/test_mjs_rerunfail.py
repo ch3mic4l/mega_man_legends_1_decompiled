@@ -417,10 +417,13 @@ def test_functest_build_fallback_route_carries_it_too(fm, monkeypatch):
     monkeypatch.setattr(fm, "prepared_names", lambda *a, **k: ["Alpha"])
     monkeypatch.setattr(fm, "collect_portable", lambda job, run: (_ for _ in ()).throw(fm.BuildGap("no outputs")))
     fm.build_binary(R, san=False, timeout=30, rerun_failed=True)
-    portable, code_only = calls
-    assert "--code-portable" in portable and "--code-only" in code_only
-    for argv in calls:
-        assert argv[:argv.index("--")].count("--rerun-failed") == 1
+    # the route list is mml1-1.0's to change (it went [portable, code-only] -> [portable, game-data, home-only] and back
+    # to four routes since; m7-submitflake1 tip gate 261213-201246-f5ec19): follow build_routes() instead of a fixed pair
+    routes = fm.build_routes(R, san=False)
+    assert routes[0] == "--code-portable" and len(calls) >= 2           # the farm route first, then at least one fallback
+    for argv, route in zip(calls, routes):
+        options = argv[:argv.index("--")]
+        assert route in options                                         # each submit is the next route, in order
+        assert options.count("--rerun-failed") == 1
         assert runner.rerun_failed(options_of(argv)) == options_of(argv)
-    keys = [argv[argv.index("--key") + 1] for argv in calls]
-    assert keys[0].endswith("-portable") and keys[1].endswith("-codeonly")
+        assert argv[argv.index("--key") + 1].endswith("-" + fm.ROUTE_KEYS[route])   # under that route's own key
