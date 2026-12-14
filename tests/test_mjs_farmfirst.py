@@ -50,7 +50,7 @@ def test_refuses_disc_free_home_command_when_a_snapshot_resolves(submitted, caps
     line = next(v.strip() for v in err.splitlines() if 'tools/mjs/run.py HEAD --code-portable' in v)
     # -d/-c/-m/-t/-n/--key kept, --home-only gone, the command kept as one shell word
     assert line == (".venv/bin/python tools/mjs/run.py HEAD --code-portable -d -c 4 -m 8G -t 1h -n mml-x-lint "
-                    "--key mml-x-lint-k -- bash -ec 'make -j4; make pc-check'")
+                    "--key mml-x-lint-k --priority 40 -- bash -ec 'make -j4; make pc-check'")   # m7-mjsdefprio1's default
 
 
 def test_implicit_route_is_private(submitted, capsys, monkeypatch):

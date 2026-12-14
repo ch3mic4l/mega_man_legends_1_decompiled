@@ -16,6 +16,7 @@ import sys
 import tarfile
 import tempfile
 
+import mjs_priority
 import portable
 import portable_permuter_entry as entry
 import host as mjs_host
@@ -187,7 +188,8 @@ def submit(root, prepared, spec):
     staged = Path(tempfile.mkdtemp(prefix='permuter-' + digest + '-', dir=cache))
     for name in ('source.tar', 'entry.sh', 'entry.py', 'manifest.json', 'SHA256SUMS'):
         shutil.copyfile(prepared / name, staged / name)
-    options = portable.options(['-d', '-c', str(spec['cores']), '-m', spec['search_mem'], '-t', str(spec['seconds'] + entry.JOB_SLACK),
+    options = portable.options(['-d', '--priority', str(mjs_priority.DEFAULT),     # MML's default (m7-mjsdefprio1)
+                                '-c', str(spec['cores']), '-m', spec['search_mem'], '-t', str(spec['seconds'] + entry.JOB_SLACK),
                                 '-n', 'mml-permute-portable', '--key', f'mml-pm-{spec["rev"]}-{spec["token"]}-search'])
     from run import image_tag  # target.o comes from expected
     reply = subprocess.run(['mjs', 'run', '--portable', "--game-data", "--image", image_tag(), *options, '--input', str(staged), '--',
