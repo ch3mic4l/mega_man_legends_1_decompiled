@@ -218,9 +218,9 @@ void Shl09_update_flying_effect(StgRec *rec) {
     ((StgMove *)rec)->fix.x += (u32)(s32)rec->vel_x << 8;
     ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 8;
     ((StgMove *)rec)->fix.z += (u32)(s32)rec->vel_z << 8;
-    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
-    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout: the upper halves of the 16.16 words */
+    y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     ((StgMove *)rec)->pos.x = x;
     *(u16 *)((u8 *)rec + 0xAC) = x; /* PS1-layout */
     ((StgMove *)rec)->pos.y = y;

@@ -734,9 +734,6 @@ void Stg_obj_links_release(StgRec *h) {
     func_80031988(PS1_P(u8, h->f370));
 }
 
-typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
-PS1_LAYOUT(P8, 8);
-
 /* The group at 0x328 of the record as the actor slots of this file see it (PS1-layout, offsets from 0x328): flags, a countdown at +4, a halfword at +8,
  * the 8 bytes at +0xC and the word at +0x14 (the object func_800341BC is started on). */
 typedef struct {
@@ -746,7 +743,7 @@ typedef struct {
     u8 pad06[2];
     u16 f08;      /* 0x08 */
     u8 pad0A[2];
-    P8 fC;        /* 0x0C */
+    SVECTOR fC;   /* 0x0C, a copy of f180[0] */
     u32 f14;      /* 0x14 */
     u32 f18;      /* 0x18: the near-object flags word that func_800341BC reads and writes at its sixth argument + 4 */
 } Stg02Timer;
@@ -1775,7 +1772,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
         func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
     }
     if ((rec->f00 & 1) && (grp->flags & 4)) {
-        grp->fC = *(P8 *)((u8 *)rec + 0x180); /* PS1-layout */
+        grp->fC = rec->f180[0];
         func_800341BC((u8 *)grp + 0xC /* PS1-layout */, 0x50, 0, 0x8000, rec->f01, (u8 *)grp + 0x14 /* PS1-layout */, grp->f08 | 0x4880000, 0x800000, 0);
     }
     grp->f14 = 0;

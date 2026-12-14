@@ -2093,9 +2093,9 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+        x = ((StgRecPosHalves *)r)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+        y = ((StgRecPosHalves *)r)->f20_hi; /* PS1-layout */
+        z = ((StgRecPosHalves *)r)->f24_hi; /* PS1-layout */
         r->pos.x = x;
         STG_SET_BYTE_PAIR_HALF(r->anim_id, r->prev_anim_id, x); /* fAC/fAD as one halfword */
         r->pos.y = y;

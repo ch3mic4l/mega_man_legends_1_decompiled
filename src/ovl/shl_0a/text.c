@@ -64,9 +64,9 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     shell->f50 = 0;
     shell->f88 = Shl0a_shell_texture_words[*((s8 *)player + 0x544)]; /* PS1-layout: the player's signed byte +0x544 (no named field); read as pointer + offset, which marks it an aggregate element so it stays after the f4C..f50 stores: the `*(s8 *)((u8 *)player + 0x544)` spelling moves the load above them and changes 20 lines */
     shell->f8C = 0x2C808080;
-    x = *(u16 *)((u8 *)shell + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)shell + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)shell + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)shell)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+    y = ((StgRecPosHalves *)shell)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)shell)->f24_hi; /* PS1-layout */
     shell->pos.x = x;
     *(u16 *)((u8 *)shell + 0x90) = x; /* PS1-layout: f90/f94 as halfwords */
     shell->pos.y = y;

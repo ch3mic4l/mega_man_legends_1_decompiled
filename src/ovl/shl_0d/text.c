@@ -182,9 +182,9 @@ void Shl_update_beam_transform(StgRec *rec) {
     ((StgMove *)rec)->fix.x = (s32)((u32)origin.x << 16) + (s32)((u32)rec->vel_x << 8);
     ((StgMove *)rec)->fix.y = (s32)((u32)origin.y << 16) + (s32)((u32)rec->vel_y << 8);
     ((StgMove *)rec)->fix.z = (s32)((u32)origin.z << 16) + (s32)((u32)rec->vel_z << 8);
-    pos_x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    pos_y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    pos_z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    pos_x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */
+    pos_y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    pos_z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     ((StgMove *)rec)->pos.x = pos_x;
     PS1_SET_BYTE_PAIR_HALF(rec->anim_id, rec->prev_anim_id, pos_x);
     ((StgMove *)rec)->pos.y = pos_y;

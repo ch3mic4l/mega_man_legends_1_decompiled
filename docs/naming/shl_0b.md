@@ -41,3 +41,9 @@ Kept raw and tagged (13 lines):
   `Contact_reflect_speed`); the `B8` copy from +0x14 (a byte-typed 8-byte block over f14 / f16 / f18 and the pad: a
   typed source would change the access type).
 - `Shl_update_effect_contact`: the owner extent `(u8 *)rec + 0xC4` passed to `func_800341BC`.
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13)
+
+- `text.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl_initialize_timed_effect`.
+- Kept raw: the three `u16` reads at +0x1E / +0x22 / +0x26 in `Shl_update_airborne_effect`: its record is a `ShlFxRec`, not a `StgRec`, so the StgRec view does not apply.
+- No names changed.

@@ -2273,9 +2273,9 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->f1C += (u32)(s32)proj->vel_x << 8;
         proj->f20 += (u32)(s32)proj->vel_y << 8;
         proj->f24 += (u32)(s32)proj->vel_z << 8;
-        hx = *(u16 *)((u8 *)proj + 0x1E); /* PS1-layout: the high halfword of the word at +0x1C */
-        hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
-        hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
+        hx = ((StgRecPosHalves *)proj)->f1C_hi; /* PS1-layout: the high halfword of the word at +0x1C */
+        hy = ((StgRecPosHalves *)proj)->f20_hi; /* PS1-layout */
+        hz = ((StgRecPosHalves *)proj)->f24_hi; /* PS1-layout */
         proj->pos.x = hx;
         ((St17ModelRec *)proj)->fAC = hx;
         proj->pos.y = hy;
@@ -2653,9 +2653,9 @@ void Stg_homing_orb_init(StgRec *obj) {
     obj->f00 |= 2;
     obj->f88 = 0x3D48002E;
     obj->f8C = 0x2E40E040;
-    x = *(u16 *)((u8 *)obj + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)obj + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)obj + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)obj)->f1C_hi; /* PS1-layout */
+    y = ((StgRecPosHalves *)obj)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)obj)->f24_hi; /* PS1-layout */
     obj->f09 = 0;
     obj->state = 0;
     obj->f0C = 0;
@@ -3511,9 +3511,9 @@ void Stg_shot_init(StgRec *r) {
         r->f20 += r->vel_y * 0x1C0;
         r->f24 += r->vel_z * 0x1C0;
     }
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)r)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+    y = ((StgRecPosHalves *)r)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)r)->f24_hi; /* PS1-layout */
     r->pos.x = x;
     ((St17ModelRec *)r)->fAC = x;
     r->pos.y = y;
@@ -3564,9 +3564,9 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+        x = ((StgRecPosHalves *)r)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+        y = ((StgRecPosHalves *)r)->f20_hi; /* PS1-layout */
+        z = ((StgRecPosHalves *)r)->f24_hi; /* PS1-layout */
         r->pos.x = x;
         ((St17ModelRec *)r)->fAC = x;
         r->pos.y = y;

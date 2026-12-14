@@ -63,9 +63,9 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->vel_x << 10);
     ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->vel_y << 10);
     ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->vel_z << 10);
-    pos_x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout: the upper halves of the 16.16 words */
-    pos_y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    pos_z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    pos_x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout: the upper halves of the 16.16 words */
+    pos_y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    pos_z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     ((StgMove *)rec)->pos.x = pos_x;
     PS1_SET_BYTE_PAIR_HALF(rec->anim_id, rec->prev_anim_id, pos_x); /* fAC/fAD as one halfword */
     ((StgMove *)rec)->pos.y = pos_y;
@@ -148,15 +148,15 @@ void Shl_update_player_bound_effect(StgRec *rec) {
             rec->vel_z = (u32)(work_vec.vz * 5) >> 1;
             origin = ((PL_WORK *)D_800B51B0)->f3C8;
             ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->vel_x << 10);
-            pos_x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
+            pos_x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
             ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->vel_y << 10);
             ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->vel_z << 10);
             ((StgMove *)rec)->pos.x = pos_x;
             *(u16 *)(pos_copy + 0x24) = pos_x; /* PS1-layout */
-            pos_half = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
+            pos_half = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
             ((StgMove *)rec)->pos.y = pos_half;
             *(u16 *)(pos_copy + 0x26) = pos_half; /* PS1-layout */
-            pos_half = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+            pos_half = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
             ((StgMove *)rec)->pos.z = pos_half;
             *(u16 *)(pos_copy + 0x28) = pos_half; /* PS1-layout */
             ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
