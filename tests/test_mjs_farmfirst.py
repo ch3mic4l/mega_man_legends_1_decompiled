@@ -61,8 +61,12 @@ def test_refuses_disc_free_home_command_when_game_inputs_exist(submitted, capsys
     # subrec137 pccheck2's form: `make -j4; make pc-check`
     assert run('--home-only', *OPTS, '--', 'bash', '-ec', 'make -j4; make pc-check') == 2
     assert submitted == []  # nothing submitted
-    # -d/-c/-m/-t/-n/--key kept, --home-only gone, no route option (the plain --game-data route), the command one shell word
-    assert refused_line(capsys.readouterr().err) == PLAIN + "bash -ec 'make -j4; make pc-check'"
+    err = capsys.readouterr().err
+    assert 'farm-first: refused, nothing submitted' in err
+    line = next(v.strip() for v in err.splitlines() if 'tools/mjs/run.py HEAD --code-portable' in v)
+    # -d/-c/-m/-t/-n/--key kept, --home-only gone, the command kept as one shell word
+    assert line == (".venv/bin/python tools/mjs/run.py HEAD --code-portable -d -c 4 -m 8G -t 1h -n mml-x-lint "
+                    "--key mml-x-lint-k --priority 40 -- bash -ec 'make -j4; make pc-check'")   # m7-mjsdefprio1's default
 
 
 def test_implicit_route_is_private(submitted, capsys, monkeypatch):

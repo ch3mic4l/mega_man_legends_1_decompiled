@@ -27,6 +27,7 @@ def fm(tmp_path, monkeypatch):
     # these tests may themselves run inside a portable code job (tools/mjs/portable_code_entry.py sets both)
     monkeypatch.delenv('MML_PORTABLE_CODE', raising=False)
     monkeypatch.delenv('MML_CODE_ONLY', raising=False)
+    monkeypatch.delenv('MML_PORTABLE_JOB', raising=False)
     monkeypatch.delenv('MML_DISC', raising=False)
     # m7-dualpath1: the code-prep build route is an explicit opt-in now; the route-chain tests below opt in
     monkeypatch.setenv('MML_CODE_PREP', '1')
@@ -952,6 +953,31 @@ def test_build_worker_targets_only_functest_and_exports_bound_sidecar(fm, tmp_pa
     assert sorted(p.name for p in run.iterdir()) == ['pc_functest', 'pc_functest.names.json', 'pc_functest.rev']
 
 
+@pytest.mark.parametrize('scratch', [True, False])
+def test_portable_worker_temporary_files_go_to_mjs_scratch(fm, binary, tmp_path, scratch):
+    # m7-scratchwork1: the batch's MML_TMPDIR (and the times file's build/) is in MJS's scratch folder, never copied back;
+    # the invented binary drops a marker in MML_TMPDIR to show where the work files go
+    binary.write_text('#!/bin/sh\nmkdir -p "$MML_TMPDIR" && : > "$MML_TMPDIR/marker"\n'
+                      'if [ "$1" = --list ]; then echo Alpha; else echo "pc-functest: PASS (7 checks, 1 function(s))"; fi\n')
+    fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=REV, dirty=False, sha256=fm.build_rev.sha256_file(binary))))
+    staged = fm.stage_binary(binary, REV, san=False, directory=tmp_path / 'stage')
+    command = [payload() if x == '{}' else x for x in fm.portable_command(staged)]
+    job, folder = tmp_path / 'job', tmp_path / 'mjs-scratch'
+    job.mkdir()
+    folder.mkdir()
+    env = {k: v for k, v in os.environ.items() if k not in ('MJS_SCRATCH', 'MML_TMPDIR')}
+    env.update(MJS_INPUTS=str(staged.parent), MML_LOCAL_SLOTS='0', **({'MJS_SCRATCH': str(folder)} if scratch else {}))
+    p = subprocess.run(command, cwd=job, capture_output=True, text=True, timeout=15, env=env)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert json.loads(p.stdout.split('mjs-ft-batch: ')[1])['summary'] == 'pc-functest: PASS (7 checks, 1 function(s))'
+    if scratch:
+        # before the fix the marker (every batch's temporary files) landed in job/scratch
+        assert (folder / 'scratch/marker').is_file() and list(job.iterdir()) == []
+        assert 'MJS_SCRATCH' not in p.stderr
+    else:
+        assert (job / 'scratch/marker').is_file() and 'no usable MJS_SCRATCH' in p.stderr
+
+
 def test_portable_clone_ignores_only_the_recreated_submodule_gitlinks(fm, tmp_path):
     """The portable entry re-creates a pinned submodule as a new commit of the same tree: git calls the gitlink modified until
     ignore_pinned_submodules marks it; an untracked or changed tracked file still makes the tree dirty."""
@@ -975,3 +1001,32 @@ def test_portable_clone_ignores_only_the_recreated_submodule_gitlinks(fm, tmp_pa
     assert fm.build_rev.git_state(root)[1] is False and fm.suite.committed(root) == git('rev-parse', 'HEAD', cwd=root)
     (root / 'new.c').write_text('untracked input')
     assert fm.build_rev.git_state(root)[1] is True
+
+
+@pytest.mark.parametrize('scratch', [True, False])
+def test_portable_build_outputs_go_to_the_job_folder_with_the_checkout_in_scratch(fm, tmp_path, monkeypatch, scratch):
+    """m7-lane6land1: with $MJS_SCRATCH the checkout (code-work/repo) is outside the job folder (m7-scratchwork1), so the
+    --build-portable outputs go to MML_PORTABLE_JOB/functest-build (MJS copies that back); without the variable (an entry
+    from before it) the checkout's grandparent, as before."""
+    job = tmp_path / 'job'
+    root = (tmp_path / 'mjs-scratch' if scratch else job) / 'code-work' / 'repo'
+    root.mkdir(parents=True)
+    job.mkdir(exist_ok=True)   # MJS makes the job folder; with scratch the checkout is not inside it
+    monkeypatch.setattr(fm, 'ROOT', root)
+    monkeypatch.setenv('MML_PORTABLE_CODE', '1')
+    if scratch:
+        monkeypatch.setenv('MML_PORTABLE_JOB', str(job))
+    assert fm.portable_out() == job / fm.PORTABLE_OUT and (job / fm.PORTABLE_OUT).is_dir()
+    if scratch:
+        assert not (root.parents[1] / fm.PORTABLE_OUT).exists()   # before the fix the outputs landed in the scratch folder
+
+
+@pytest.mark.parametrize('value', ['relative/job', '/nonexistent/job-folder'])
+def test_portable_build_refuses_a_job_folder_that_is_none(fm, tmp_path, monkeypatch, value):
+    root = tmp_path / 'code-work' / 'repo'
+    root.mkdir(parents=True)
+    monkeypatch.setattr(fm, 'ROOT', root)
+    monkeypatch.setenv('MML_PORTABLE_CODE', '1')
+    monkeypatch.setenv('MML_PORTABLE_JOB', value)
+    with pytest.raises(ValueError, match='MML_PORTABLE_JOB is no job folder'):
+        fm.portable_out()

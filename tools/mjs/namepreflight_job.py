@@ -42,6 +42,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "tools")]
 
+import mjs_priority  # noqa: E402
 import reportlint_job as shared  # noqa: E402
 import namepreflight  # noqa: E402
 import run as mjsrun  # noqa: E402
@@ -183,7 +184,8 @@ def submit(folder, key, image, name):
     command = f'exec /opt/venv/bin/python "$MJS_INPUTS/{folder.name}/entry.py" "$MJS_INPUTS/{folder.name}"'
     # A plain image job like reportlint's (MJS ruling 2026-12-02 22:2x): the image's Python and git, /mjs/repos and the staged
     # --input; no disc, so neither --home-only nor /opt/mml/entry.sh.
-    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--image", image, "-n", name, "--key", PREFIX + key,
+    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--priority", str(mjs_priority.DEFAULT),
+            "--image", image, "-n", name, "--key", PREFIX + key,
             "--input", str(folder), "--", "bash", "-c", command]
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode or not out.stdout.split():

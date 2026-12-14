@@ -126,6 +126,10 @@ def other_tips(current):
     return out
 
 
+# an `--also` command that runs tools/namepreflight.py itself (main() refuses it: namepreflight_job.py is its MJS route)
+NAMEPREFLIGHT = re.compile(r"(?:^|[\s/;&|(])namepreflight\.py(?=[\s;&|)]|$)")
+
+
 def pair(also):
     """An `--also` item: a command (its own check name) or a (check name, command) pair from stage_briefs()."""
     return (also, also) if isinstance(also, str) else tuple(also)
@@ -356,11 +360,12 @@ def expected_first(checks):
     return list(rest) if place is None else [*rest[:place], step, *rest[place:]]
 
 
-def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
+def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=False):
     """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code"/"suite": one half of a routed
     gate. The code half is a real --portable job (m7-gatefarm2: `run.py --code-portable`, tools/mjs/portable_code.py) whose
     bundle also holds REFS (the other tips branchclash compares; BASE is an ancestor of SHA); the suite half (final only,
-    m7-homeshrink1) an image job on the code-only snapshot (`run.py --code-only`, as tip_test's code half)."""
+    m7-homeshrink1) an image job on the code-only snapshot (`run.py --code-only`, as tip_test's code half). RERUN adds MJS F75's
+    --rerun-failed (m7-rerunfail1): the key stays the same; a half whose newest job under it failed is queued again."""
     if half == "code":
         c, m, t = CODE_SIZES[kind]
     elif half == "suite":
@@ -372,7 +377,7 @@ def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
     name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
     route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else \
         ["--code-only"] if half == "suite" else ["--game-data"]
-    extra = ["--priority", str(priority)] if priority is not None else []
+    extra = (["--priority", str(priority)] if priority is not None else []) + (["--rerun-failed"] if rerun else [])
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
 
@@ -676,7 +681,7 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
     return halves, f"gate: route: {'split' if home else 'code'} (code half on the {found[2]} snapshot {found[0]})"
 
 
-def build_plan(task, kind, sha, halves, why, priority=None, refs=()):
+def build_plan(task, kind, sha, halves, why, priority=None, refs=(), rerun=False):
     """(plan record, [(half, checks, run.py argv)]): every half's script carries the plan's header line; the plan names each
     half's key. A one-job home gate is the explicit half `single`."""
     import gateplan
@@ -685,7 +690,7 @@ def build_plan(task, kind, sha, halves, why, priority=None, refs=()):
     out = []
     for h, part in named:
         body = script(part, gateplan.header(pid, task, kind, sha, h))
-        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else ())
+        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else (), rerun)
         out.append((h, part, argv))
     rec = gateplan.new(task, kind, sha, why, [(h, argv[argv.index("--key") + 1], [n for n, _c in part], False)
                                               for h, part, argv in out], pid)
@@ -821,6 +826,9 @@ def main(argv=None):
     ap.add_argument("--rev", default="HEAD", help="the committed revision to check (default HEAD)")
     ap.add_argument("--also", action="append", default=[], metavar="CMD", help="a brief's own extra check (repeatable)")
     ap.add_argument("--dry-run", action="store_true", help="print the command and the job script; submit nothing")
+    ap.add_argument("--rerun-failed", action="store_true",
+                    help="resubmit the same plan with MJS F75 --rerun-failed: a half whose keyed job ended failed, cancelled or "
+                    "lost is queued again (the plan names the new job); a done, queued or running one keeps its job")
     a = ap.parse_args(argv)
     if a.verdict:
         return verdict(a.verdict)
@@ -833,6 +841,14 @@ def main(argv=None):
     if not a.task or not a.kind:
         ap.error("--task and --kind are required (or --verdict PLAN)")
     task = slug(a.task)
+    bad = [c for c in a.also if NAMEPREFLIGHT.search(c)]
+    if bad:
+        # m7-scratchwork1fix2: a gate job's clone holds only REV (no integration branch, no lane refs, no Servbot), so namepreflight
+        # there fails `mml1-1.0: not a commit` (MJS 261213-072523-a76b87); its MJS route is the pane-side client namepreflight_job.py
+        print(f"gate: --also {bad[0]!r}: namepreflight cannot run in a gate job (its clone has no integration branch, lane refs or "
+              "Servbot); run `.venv/bin/python tools/mjs/namepreflight_job.py BASE..TIP` from the pane instead (docs/mjs.md, "
+              "\"Name preflight in MJS\")", file=sys.stderr)
+        return 2
     if a.kind != "commit" and not a.base:
         ap.error(f"--kind {a.kind} needs --base")
     sha = git("rev-parse", "--verify", a.rev + "^{commit}")
@@ -856,7 +872,7 @@ def main(argv=None):
     halves, why = plan(a.kind, checks, sha, "auto" if a.route == "split" else a.route)
     print(why)
     import gateplan
-    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips])
+    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips], a.rerun_failed)
     if a.dry_run:
         print(f"gate: dry run, nothing submitted (plan {rec['plan']})")
         for half, part, argv_run in argvs:
@@ -876,15 +892,28 @@ def main(argv=None):
             # The first submitter may still be writing the initial plan.
             show_resume(gateplan.load(path) if path.exists() else rec, path)
             return 0
+        rerun_from = None
         if path.exists():
             rec = gateplan.load(path)
+            if a.rerun_failed and any(h.get('job') for h in rec['halves']):
+                # m7-thinbundle1fix1: a saved plan is otherwise a no-op, so --rerun-failed resubmits each half under its own
+                # key (MJS F75: a failed, cancelled or lost job is queued again, a live or passed one comes back unchanged)
+                rerun_from = (path.read_bytes(), [h.get('job') for h in rec['halves']])
+                for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
+                    h['submit_argv'] = argv_run
+                    h.pop('job', None)
+                rec['complete'] = False
+                gateplan.save(rec, path)
         # Older partial plans have job IDs but lack the arguments needed to resume.
         if not rec['complete'] and any('submit_argv' not in h for h in rec['halves']):
             for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
                 h['submit_argv'] = argv_run
             gateplan.save(rec, path)
     print(f"gate: plan {path}")
-    return submit_saved(path, defer=a.no_wait, refresh_prep=True)
+    rc = submit_saved(path, defer=a.no_wait, refresh_prep=True)
+    if rerun_from and [h.get('job') for h in gateplan.load(path)['halves']] == rerun_from[1]:
+        path.write_bytes(rerun_from[0])                    # nothing was queued again: the plan stays byte-identical
+    return rc
 
 
 if __name__ == "__main__":

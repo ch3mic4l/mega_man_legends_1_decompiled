@@ -19,6 +19,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "tools")]
 
 from fnlcensus import DEFAULT_LANES  # noqa: E402
+import mjs_priority  # noqa: E402
 import reportlint_job as shared  # noqa: E402
 from host import require_caller  # noqa: E402
 
@@ -149,7 +150,7 @@ def publish(job):
 
 def submit(folder, key, image):
     command = f'exec /opt/venv/bin/python "$MJS_INPUTS/{folder.name}/entry.py" "$MJS_INPUTS/{folder.name}"'
-    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "30m", "--image", image,
+    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "30m", "--priority", str(mjs_priority.DEFAULT), "--image", image,
             "-n", "mml-fnlcensus", "--key", "mml-fnlcensus-" + key, "--input", str(folder),
             "--", "bash", "-ec", command]
     out = subprocess.run(args, capture_output=True, text=True)

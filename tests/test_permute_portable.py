@@ -445,6 +445,66 @@ def test_packaged_seed_and_object_are_checked_before_search(tmp_path, monkeypatc
         worker.search(tmp_path, spec, {})
 
 
+# --- m7-scratchwork1: the search works in MJS's scratch folder; the job folder keeps the marker and result/ only -------------------
+def fake_search(seen):
+    def search(root, spec, env, started=None):
+        seen.append(root)
+        out = root / 'package/output-3-1'
+        out.mkdir(parents=True)
+        for name, text in [('source.c', 'invented improvement'), ('score.txt', '3'), ('diff.txt', 'invented diff')]:
+            (out / name).write_text(text)
+        (root / 'package/scratch-only.bin').write_bytes(b'invented intermediate')
+        return 123
+    return search
+
+
+@pytest.mark.parametrize('mode', ['scratch', 'none', 'inside', 'relative'])
+def test_portable_worker_searches_in_scratch_and_leaves_only_results(tmp_path, monkeypatch, capsys, mode):
+    job = tmp_path / 'job'
+    digest = stage(job / 'input')
+    scratch = tmp_path / 'scratch'
+    scratch.mkdir()
+    (job / 'inner').mkdir()
+    if mode == 'none':
+        monkeypatch.delenv('MJS_SCRATCH', raising=False)
+    else:
+        monkeypatch.setenv('MJS_SCRATCH', {'scratch': str(scratch), 'inside': str(job / 'inner'), 'relative': 'inner'}[mode])
+    monkeypatch.chdir(job)
+    seen = []
+    monkeypatch.setattr(worker, 'search', fake_search(seen))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    err = capsys.readouterr().err
+    out = job / 'permuter-work'
+    if mode == 'scratch':
+        # before the fix the search ran in job/permuter-work (package, tools, home, tmp: all copied back by MJS)
+        assert seen == [scratch.resolve() / 'permuter-work'] and err == ''
+        assert sorted(p.name for p in out.iterdir()) == ['.bundle', 'result']
+    else:
+        assert seen == [out] and 'work tree in the job folder' in err
+    # what permute_farm.py --collect reads (work/permuter-work/result): the package files, the outputs, result.json, job.txt
+    result = out / 'result'
+    assert sorted(str(p.relative_to(result)) for p in result.rglob('*') if p.is_file()) == sorted(
+        [n for n in worker.PACKAGE if n != 'target.s'] + ['output-3-1/source.c', 'output-3-1/score.txt',
+                                                          'output-3-1/diff.txt', 'result.json', 'job.txt'])
+    assert json.loads((result / 'result.json').read_text())['peak_group_rss_bytes'] == 123
+    # a rerun of the same job reuses the result in the job folder without searching again
+    monkeypatch.setattr(worker, 'search', lambda *a: pytest.fail('repeated a finished search'))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    assert 'reuse completed' in capsys.readouterr().out
+
+
+def test_portable_worker_rerun_clears_an_earlier_scratch_tree(tmp_path, monkeypatch):
+    job = tmp_path / 'job'
+    digest = stage(job / 'input')
+    scratch = tmp_path / 'scratch'
+    (scratch / 'permuter-work/stale').mkdir(parents=True)
+    monkeypatch.setenv('MJS_SCRATCH', str(scratch))
+    monkeypatch.chdir(job)
+    monkeypatch.setattr(worker, 'search', fake_search([]))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    assert not (scratch / 'permuter-work/stale').exists()
+
+
 def test_search_stops_inside_the_job_timeout_counted_from_worker_start():
     """m7-permtune1: three 25-minute searches ran into the 1620 s job timeout (exit 124) and lost every output, because
     start-up came on top of --time. The search ends STOP_RESERVE seconds before the timeout at the latest."""

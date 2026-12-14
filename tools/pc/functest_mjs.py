@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT / 'tools/mjs'))
 import suite
 import tip_policy
 import codesnap
+import mjs_priority
 import run as mjs_run
 import host as mjs_host
 import submit as mjs_submit
@@ -265,11 +266,24 @@ def portable_command(staged):
     bootstrap = '''import base64,json,os,sys,types,zlib
 if sys.version_info < (3,10):
     sys.exit('MJS GAP: portable functest needs Python >= 3.10')
-os.environ['MML_TMPDIR'] = os.path.join(os.getcwd(), 'scratch')
+# m7-scratchwork1: temporary files and the times file go to MJS's scratch folder (never copied back) when it is an
+# absolute directory outside the job folder; else (older MJS, a local run) the job folder, with one note
+job = os.path.realpath(os.getcwd())
+base = os.environ.get('MJS_SCRATCH', '')
+if base and os.path.isabs(base) and os.path.isdir(base):
+    base = os.path.realpath(base)
+    if base == job or base.startswith(job + os.sep):
+        base = ''
+else:
+    base = ''
+if not base:
+    print('functest-portable: no usable MJS_SCRATCH (older MJS or a local run): work files in the job folder', file=sys.stderr)
+    base = job
+os.environ['MML_TMPDIR'] = os.path.join(base, 'scratch')
 os.environ['MML_LOCAL_SLOTS'] = '0'
 for name,path,source in json.loads(zlib.decompress(base64.b64decode(PACKED))):
     module = types.ModuleType(name)
-    module.__file__ = os.path.join(os.getcwd(), path)
+    module.__file__ = os.path.join(base, path)
     sys.modules[name] = module
     exec(compile(source, module.__file__, 'exec'), module.__dict__)
 '''.replace('PACKED', repr(packed))
@@ -277,8 +291,22 @@ for name,path,source in json.loads(zlib.decompress(base64.b64decode(PACKED))):
     return ['python3', '-c', command, '{}', staged.name]
 
 
-def submit_portable(rev, staged, items, *, cpus, timeout, key, priority=None):
+def rerun_option(rerun_failed, key):
+    """MJS F75's `--rerun-failed` for a keyed submit (m7-rerunfail1fix1): with KEY, a group or job whose key's newest submit
+    ended failed, cancelled or lost is queued afresh under the same key; a done, queued or running one's id comes back as
+    before. Refused without a key, as tools/mjs/run.py refuses it. functest_farm.py keys every run afresh and never sets it;
+    the option is for a caller that resubmits under a key it kept."""
+    if not rerun_failed:
+        return []
+    if not key:
+        raise ValueError('--rerun-failed needs --key: it reruns the failed, cancelled or lost newest job under that key '
+                         '(MJS F75)')
+    return ['--rerun-failed']
+
+
+def submit_portable(rev, staged, items, *, cpus, timeout, key, rerun_failed=False, priority=None):
     mjs_host.require_caller('tools/pc/functest_farm.py')
+    rerun = rerun_option(rerun_failed, key)
     if not 1 <= cpus <= 16 or not items or not key or timeout < 1:
         raise ValueError('invalid portable batch resources/key')
     image = []
@@ -290,8 +318,9 @@ def submit_portable(rev, staged, items, *, cpus, timeout, key, priority=None):
         image = ['--image', mjs_run.image_tag()]
     route = image if image else ['--portable']
     args = ['mjs', 'map', *route, *tip_policy.priority_args(priority), '-d', '-c', str(cpus), '-m', '6G',
-            '-t', str(timeout), '--key', key, '-n', 'mml-functest', '--input', str(staged), '--',
+            '-t', str(timeout), '--key', key, *rerun, '-n', 'mml-functest', '--input', str(staged), '--',
             *portable_command(staged), ':::', *items]
+    args = mjs_priority.with_default(args)      # a direct `mjs map`: MML's default priority unless set (m7-mjsdefprio1)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     for line in p.stdout.splitlines():
         print(line.split()[0] if re.match(r'^' + suite.JOB + r'\s', line) else line, flush=True)
@@ -397,11 +426,13 @@ def collect_portable(job, run):
         (run / name).chmod(0o755 if name == 'pc_functest' else 0o644)
 
 
-def build_once(rev, run, route, *, san, timeout, priority):
+def build_once(rev, run, route, *, san, timeout, priority, rerun_failed=False):
     """Submit one build on ROUTE under its own key (one keyed retry inside mjs_submit), wait, and return (binary, status).
     A route that cannot deliver (submission refused with exit != 0, a job not done/0, missing outputs, bad provenance or
-    inventory) is a BuildGap; an unconfirmed submission or an abandoned wait is final (ValueError)."""
+    inventory) is a BuildGap; an unconfirmed submission or an abandoned wait is final (ValueError). RERUN_FAILED: run.py's
+    `--rerun-failed` on this route's keyed submit (rerun_option(), m7-rerunfail1fix1)."""
     key = f'mml-ft-build-{rev}-{run.name}-{ROUTE_KEYS[route]}'
+    rerun = rerun_option(rerun_failed, key)
     retain(run, key=key)
     clear_outputs(run)
     seconds = timeout.run if isinstance(timeout, tip_policy.Budget) else timeout
@@ -411,7 +442,7 @@ def build_once(rev, run, route, *, san, timeout, priority):
     else:
         command = ['--build', str(run), '--rev', rev]
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, route, '-d', '-c', '8', '-m', '12G',
-            *tip_policy.priority_args(priority), '-t', str(max(1, int(seconds))), '--key', key, '-n', 'mml-functest-build', '--',
+            *tip_policy.priority_args(priority), '-t', str(max(1, int(seconds))), '--key', key, *rerun, '-n', 'mml-functest-build', '--',
             '.venv/bin/python', 'tools/pc/functest_mjs.py', *command]
     if san:
         args.append('--san')
@@ -447,17 +478,19 @@ def build_once(rev, run, route, *, san, timeout, priority):
     return binary, job, status
 
 
-def build_binary(rev, *, san, timeout, priority=None):
+def build_binary(rev, *, san, timeout, rerun_failed=False, priority=None):
     """One MJS build per route, in build_routes() order (--code-portable, --game-data, --code-only, --home-only with a
     snapshot; --game-data, --home-only without), each fallback announced by one `MJS GAP:` line; never a host pin (MJS
-    places every job). Returns the run folder's binary."""
+    places every job). Returns the run folder's binary.
+    RERUN_FAILED: run.py's `--rerun-failed` on each route's keyed submit (rerun_option())."""
     mjs_host.require_caller('tools/pc/functest_farm.py')
     kind = 'sanitizer' if san else 'plain'
     routes = build_routes(rev, san=san)
     run = suite.shared_run(RUNS / ('build-' + secrets.token_hex(12)))
     for index, route in enumerate(routes):
         try:
-            binary, job, status = build_once(rev, run, route, san=san, timeout=timeout, priority=priority)
+            binary, job, status = build_once(rev, run, route, san=san, timeout=timeout, priority=priority,
+                                              rerun_failed=rerun_failed)
         except BuildGap as gap:
             if index + 1 == len(routes):
                 raise
@@ -471,13 +504,15 @@ def build_binary(rev, *, san, timeout, priority=None):
     raise AssertionError('unreachable')
 
 
-def ensure_binary(binary, rev, *, san, timeout, priority=None):
+def ensure_binary(binary, rev, *, san, timeout, rerun_failed=False, priority=None):
     mjs_host.require_caller('tools/pc/functest_farm.py')
     prune(staging_root())
     prune(RUNS)
     try:
         prepared_names(binary, rev, san=san)
     except (OSError, ValueError):
+        if rerun_failed:
+            return build_binary(rev, san=san, timeout=timeout, rerun_failed=True, priority=priority)
         return build_binary(rev, san=san, timeout=timeout, priority=priority)
     else:
         print(f'functest-build: reuse prepared binary and inventory at {rev}', flush=True)
@@ -543,11 +578,16 @@ def ignore_pinned_submodules(root):
 
 
 def portable_out():
-    """The portable build job's output folder: functest-build/ in the job's own folder (two levels above the checkout in
-    code-work/repo), which MJS copies back to /mjs/jobs/<id>/work/. Only inside a portable code job."""
+    """The portable build job's output folder: functest-build/ in the job's own folder, which MJS copies back to
+    /mjs/jobs/<id>/work/. Only inside a portable code job. The entry names that folder in MML_PORTABLE_JOB: the checkout
+    (code-work/repo) is in $MJS_SCRATCH when MJS gives one (m7-scratchwork1), never copied back, so its grandparent is no
+    output folder then (m7-lane6land1); an entry without the variable (older REVs) ran the checkout in the job folder."""
     if not os.environ.get('MML_PORTABLE_CODE') or ROOT.parent.name != 'code-work':
         raise ValueError('--build-portable runs only inside a portable code job (code-work/repo)')
-    out = ROOT.parents[1] / PORTABLE_OUT
+    job = os.environ.get('MML_PORTABLE_JOB', '')
+    if job and (not os.path.isabs(job) or not os.path.isdir(job) or os.path.islink(job)):
+        raise ValueError(f'--build-portable: MML_PORTABLE_JOB is no job folder: {job!r}')
+    out = (Path(job) if job else ROOT.parents[1]) / PORTABLE_OUT
     out.mkdir(exist_ok=True)  # a rerun of the job overwrites its own outputs
     return out
 
