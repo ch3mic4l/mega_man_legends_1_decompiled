@@ -28,9 +28,11 @@ FARM = {"tests/test_farm_a.py"}
 NINJA_JOB = ("bash", "-c", "set -o pipefail\nninja")
 
 
-def prepared(base, sha=R, refs=(), command=NINJA_JOB, snap=SPLIT, digest="d" * 64):
+def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, digest="d" * 64):
     """What a finished preparation job leaves under BASE (portable_code.prepare's outputs, invented bytes): (key, staged,
     tools, record). The key uses the real image tag, as run.py does."""
+    # Callers supply the original argv. The staged record holds the worker command.
+    command = runner.pipeline_command(command)
     key = portable_code.prep_key(sha, refs, command, snap, digest, runner.image_tag())
     sums = b"0" * 64 + b"  manifest.json\n"
     stage_digest = portable_code.sha256(sums)
@@ -87,7 +89,7 @@ def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
 def submit(tmp_path, monkeypatch, command=("bash", "-c", "ninja"), refs=()):
     """runner.main on the --code-portable route, preparation job faked as finished: (mjs argv, staged, tools, snapshot, seen)."""
     calls, snap = fake_host(tmp_path, monkeypatch)
-    key, staged, tools, _rec = prepared(tmp_path / "prep-base", R, refs, ("bash", "-c", "set -o pipefail\n" + command[2]))
+    key, staged, tools, _rec = prepared(tmp_path / "prep-base", R, refs, command)
     argv = [R, "--code-portable", *[a for r in refs for a in ("--code-ref", r)],
             "-d", "-c", "4", "-m", "8G", "-t", "1h", "-n", "mml-x-gate-tip-code", "--key", "k1", "--", *command]
     assert runner.main(argv) == 0
