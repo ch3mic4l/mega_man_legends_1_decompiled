@@ -1252,15 +1252,15 @@ s32 Map_probe_trigger_part(SVECTOR *pos) {
                 do {
                     do {
                         Part *part;
-                        u32 part_type;
+                        u32 type;
 
                         box[0] = org[0] + ent->x0;
                         box[1] = org[0] + ent->x1;
                         box[2] = org[2] + ent->z0;
                         box[3] = org[2] + ent->z1;
                         part = PS1_P(Part, ent->parts); /* PS1-layout */
-                        part_type = part->type;
-                        if (PS1_FN(BoxTestFn, D_8008AA24[(part_type & 0xF0) >> 4])(box, part_type) != 0) {
+                        type = part->type;
+                        if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
                             s32 cnt = ent->count;
 
                             do {
