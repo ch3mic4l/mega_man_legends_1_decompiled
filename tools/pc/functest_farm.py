@@ -1626,6 +1626,8 @@ def mjs_parse(argv):
     ap.add_argument('--mjs-worker', help=argparse.SUPPRESS)
     ap.add_argument('--only', action='append', default=[], help='select an exact registered function (repeatable)')
     ap.add_argument('--non-portable', action='store_true', help='house-only batch comparison or runtime constraint')
+    ap.add_argument('--send-raw', action='store_true',
+                    help='send portable batches the unstripped, uncompressed binary (the form before m7-shrinkbin1; comparison runs)')
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
         ap.error('--since and --slow-over need --quick')
@@ -1724,7 +1726,7 @@ def main(argv=None):
                 spec.update(mem_gb=0, asan_options=env['ASAN_OPTIONS'], ubsan_options=env['UBSAN_OPTIONS'])
             payloads.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
         command = ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}']
-        staged = mjs_binary.stage_binary(binary, rev, san=a.san)
+        staged = mjs_binary.stage_binary(binary, rev, san=a.san, shrink=not a.send_raw)
         if a.san and portable:
             print('functest_mjs: portable sanitizer batches use the build runtime image', flush=True)
         token = secrets.token_hex(8)
@@ -1773,11 +1775,12 @@ def main(argv=None):
                     if (job['state'] == 'failed' and job['exit'] == 1 and failed_record.get('code') == 1
                             and failed_record.get('names') == expected_names
                             and re.fullmatch(r'pc-functest: FAIL \(.*\)(?:; failed: .+)?', failed_record.get('summary') or '')):
-                        print(log[-12000:])
+                        # the stripped binary's frames get file:line from the debug file kept home (m7-shrinkbin1)
+                        print(mjs_binary.symbolize(log[-12000:], staged.parent))
                         print(f"pc-functest MJS: FAIL (group {group}; job {job['id']}; rev {rev})", flush=True)
                         return 1
                 if job['state'] != 'done' or job['exit'] != 0 or len(records) != 1:
-                    print(log[-12000:])
+                    print(mjs_binary.symbolize(log[-12000:], staged.parent))
                     raise ValueError('batch failed or no unique strict verdict: ' + job['id'])
                 record = json.loads(records[0])
                 expected = json.loads(base64.urlsafe_b64decode(job['item']))['names']
