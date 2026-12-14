@@ -395,7 +395,7 @@ def test_code_only_refreshes_expected_and_linked_targets_before_import(tmp_path,
         assert kwargs == dict(cwd=tmp_path, check=True)
         events.append('ninja')
     monkeypatch.setattr(pf.subprocess, 'run', ninja)
-    def prepare(*args):
+    def prepare(*args, **kw):
         assert events == ['missing', 'ninja']
         events.append('import')
         return unit, tmp_path/'package'
@@ -418,7 +418,7 @@ def test_seed_is_compiled_before_linked_score_and_portable_fingerprint(tmp_path,
     (pkg / 'base.o').write_bytes(b'stale imported object')
     unit = dict(name='main/invented')
     monkeypatch.setattr(pf.pm, 'build_missing', lambda *a: None)
-    monkeypatch.setattr(pf.pm, 'prepare', lambda *a: (unit, pkg))
+    monkeypatch.setattr(pf.pm, 'prepare', lambda *a, **kw: (unit, pkg))
     def compile_seed(args, **kw):
         assert args == ['bash', str(pkg/'compile.sh'), str(pkg/'base.c'), '-o', str(pkg/'base.o')]
         assert not (pkg/'base.o').exists()
@@ -443,3 +443,75 @@ def test_packaged_seed_and_object_are_checked_before_search(tmp_path, monkeypatc
     monkeypatch.setattr(worker.subprocess, 'run', lambda *a, **kw: pytest.fail('permuter started before validation'))
     with pytest.raises(ValueError, match='base.o differs' if fault == 'object' else 'seed provenance'):
         worker.search(tmp_path, spec, {})
+
+
+def test_search_stops_inside_the_job_timeout_counted_from_worker_start():
+    """m7-permtune1: three 25-minute searches ran into the 1620 s job timeout (exit 124) and lost every output, because
+    start-up came on top of --time. The search ends STOP_RESERVE seconds before the timeout at the latest."""
+    seconds = 1500
+    timeout = seconds + worker.JOB_SLACK
+    # quick start-up: the full --time
+    assert worker.search_deadline(0, 10, seconds) == 10 + seconds
+    # slow start-up (base compile on a loaded node): cut so the stop and copy still fit
+    end = worker.search_deadline(0, 200, seconds)
+    assert end < 200 + seconds and timeout - end == worker.STOP_RESERVE
+    # the stop waits up to 20 s for SIGINT; copying the outputs is fast: the reserve covers both with room
+    assert worker.STOP_RESERVE >= 20 + 30 and worker.JOB_SLACK > worker.STOP_RESERVE
+
+
+def test_search_sigints_at_the_capped_deadline_and_keeps_outputs(tmp_path, monkeypatch):
+    spec = request()
+    spec['seconds'] = 1500
+    clock = {'now': 0.0}
+    monkeypatch.setattr(worker.time, 'monotonic', lambda: clock['now'])
+    monkeypatch.setattr(worker.time, 'sleep', lambda s: clock.__setitem__('now', clock['now'] + 10))
+    monkeypatch.setattr(worker, 'fingerprint', lambda *a: spec['base_fingerprint'])
+
+    def run(*a, **kw):
+        clock['now'] = 300.0                     # start-up and the base compile took 300 s of the job's 1620
+        return subprocess.CompletedProcess(a, 0, '[Invented] base score = 7\n', '')
+    monkeypatch.setattr(worker.subprocess, 'run', run)
+    monkeypatch.setattr(worker, 'group_rss', lambda pgid: 0)
+    events = []
+
+    class Proc:
+        pid = 4242
+        def __init__(self, argv, **kw):
+            events.append(('guard', int(argv[3])))
+        def poll(self):
+            return -2 if events[-1][0] == 'sigint' else None
+        def send_signal(self, sig):
+            events.append(('sigint', clock['now']))
+        def wait(self, timeout=None):
+            return -2
+    monkeypatch.setattr(worker.subprocess, 'Popen', Proc)
+    worker.search(tmp_path, spec, {}, started=0.0)
+    deadline = 1500 + worker.JOB_SLACK - worker.STOP_RESERVE
+    assert events[0] == ('guard', int(deadline - 300) + 5)
+    assert events[1][0] == 'sigint' and deadline <= events[1][1] < deadline + 10
+    assert events[1][1] + 20 < 1500 + worker.JOB_SLACK
+
+
+def test_fingerprint_ignores_line_marker_labels_but_not_code_or_relocations(tmp_path):
+    """m7-permtune1: base.o and the permuter's debug_compiled_object.o carry the same code under differently numbered
+    line-marker labels (LM<n>); the fingerprint must match them and still tell a changed word or relocation apart.
+    Synthetic assembly only (no game instructions)."""
+    import shutil
+    if not (shutil.which('mipsel-linux-gnu-as') and shutil.which('mipsel-linux-gnu-objdump')):
+        pytest.skip('MIPS binutils missing')
+
+    def obj(name, body):
+        src = tmp_path / (name + '.s')
+        src.write_text('.set noreorder\n.text\n.globl Invented\nInvented:\n' + body)
+        out = tmp_path / (name + '.o')
+        subprocess.run(['mipsel-linux-gnu-as', '-march=r3000', '-o', str(out), str(src)], check=True)
+        return worker.fingerprint('mipsel-linux-gnu-objdump', out)
+
+    code = ('{a}:\n lbu $2,15($17)\n{b}:\n bne $3,$2,{c}\n nop\n jal Other\n nop\n'
+            '{c}:\n addiu $5,$16,13\n jr $31\n nop\n')
+    base = obj('base', code.format(a='LM50', b='LM51', c='LM52'))
+    assert obj('renumbered', code.format(a='LM51', b='LM52', c='LM53')) == base
+    assert obj('extra_label', 'LM9:\n' + code.format(a='LM50', b='LM51', c='LM52')) == base
+    assert obj('other_word', code.format(a='LM50', b='LM51', c='LM52').replace('15($17)', '14($17)')) != base
+    assert obj('other_reloc', code.format(a='LM50', b='LM51', c='LM52').replace('jal Other', 'jal Another')) != base
+    assert obj('other_target', code.format(a='LM50', b='LM51', c='LM52').replace('bne $3,$2,LM52', 'bne $3,$2,LM50')) != base

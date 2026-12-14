@@ -241,6 +241,25 @@ def assembler_command(stages):
     return shlex.join(stages[3])
 
 
+# Off by default (m7-permtune1): the passes that rewrite a callee's or an extern's declared type. They produced every
+# refused hit so far (the incompatible-call form [P5]: IMPL-Q1 2026-11-30, W4 2026-12-05; permhits1/2, promo1hits1), so
+# their search time goes to forms that can land. `type_passes=True` (`--type-passes`) keeps the permuter's own weights.
+TYPE_PASSES = ("perm_randomize_function_type", "perm_randomize_external_type")
+
+
+def weight_overrides(type_passes=False):
+    """The [weight_overrides] table of the function folder's settings.toml (the one the permuter reads)."""
+    return {} if type_passes else {name: 0 for name in TYPE_PASSES}
+
+
+def write_weight_overrides(path, type_passes=False):
+    """Set the overrides in import.py's settings.toml at `path` (keeps its other keys)."""
+    path = Path(path)
+    data = toml.loads(path.read_text())
+    data["weight_overrides"] = {**data.get("weight_overrides", {}), **weight_overrides(type_passes)}
+    path.write_text(toml.dumps(data))
+
+
 def settings_toml(prelude, stages):
     return toml.dumps({
         "compiler_type": "gcc",
@@ -567,9 +586,9 @@ def run_import(root, workdir, settings, c_file, target_src):
     return d
 
 
-def prepare(root, func, unit_name=None, version="us", workdir=None):
+def prepare(root, func, unit_name=None, version="us", workdir=None, type_passes=False):
     """Set up the permuter directory for `func` (under `workdir`, default build/us/permute/<func>); returns
-    (unit, directory)."""
+    (unit, directory). The type-rewriting passes are off unless `type_passes` (weight_overrides)."""
     root = Path(root)
     unit = diff.resolve(root, func, unit_name)
     c_file = root / unit["source"]
@@ -587,6 +606,7 @@ def prepare(root, func, unit_name=None, version="us", workdir=None):
     settings = workdir / "permuter_settings.toml"
     settings.write_text(settings_toml(workdir / "prelude.inc", stages))
     d = run_import(root, workdir, settings, c_file, workdir / "target-src.s")
+    write_weight_overrides(d / "settings.toml", type_passes)
     syms = symfile.functions(symfile.for_unit(unit["name"].partition("/")[0], version))
     check_target(d / "target.o", root / unit["target"], func, syms)
     return unit, d
@@ -832,13 +852,14 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--time")
     ap.add_argument("--prepare", action="store_true")
     ap.add_argument("--version", default="us")
+    ap.add_argument("--type-passes", action="store_true")
     args, extra = ap.parse_known_args(rest)
     try:
         seconds = parse_time(args.time) if args.time else None
         options = permuter_args(extra)                              # refuse before doing any work
         os.nice(NICE)
         build_missing(root, func, args.unit, args.version)
-        unit, d = prepare(root, func, args.unit, args.version)
+        unit, d = prepare(root, func, args.unit, args.version, type_passes=args.type_passes)
         print(f"permute: {check_start(root, unit, func, d, options)}", flush=True)
         print(f"permute: {func} ({unit['name']}): permuter directory {d.relative_to(root)}", flush=True)
         if args.prepare:
