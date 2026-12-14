@@ -1497,7 +1497,7 @@ void Stage_pickup_free(u8 *rec) {
 void Stage_pickup_take_hop(u8 *rec) {
     *(s16 *)(rec + 0x2E) = -0x28;
     *(s16 *)(rec + 0x34) = 5;
-    rec[8]++;
+    ((StgFx *)rec)->f08++;
 }
 
 extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
@@ -1507,27 +1507,28 @@ extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
  * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by D_80097EE0[type] / 8 (type = byte +0xA); once the speed is
  * no longer negative (the top of the arc) the state byte +8 goes up. Which effect it is is not known. Reached by the variant START-SQUP-HOLD. */
 void Stage_pickup_take_rise(u8 *rec) {
+    StgFxSpray *spray = (StgFxSpray *)rec;
     s32 half_size;
     s32 vspeed;
 
-    /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28), the speed +0x2E, the gravity +0x34, the height +0x3A, the size +0x3E, the type +0xA and the state +8 */
+    /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28; padding in StgFxSpray), the signed accesses of the u16 vel[1] (+0x2E) and the unsigned update of the s16 at.y (+0x3A) stay raw */
     *(s16 *)(rec + 0x26) = 0;
     *(s16 *)(rec + 0x24) = 0;
     *(s16 *)(rec + 0x22) = 0;
     *(s16 *)(rec + 0x1E) = 0;
     *(s16 *)(rec + 0x1C) = 0;
     *(s16 *)(rec + 0x1A) = 0;
-    half_size = (s16)*(u16 *)(rec + 0x3E) >> 1;
+    half_size = (s16)spray->at.scale >> 1;
     *(s16 *)(rec + 0x28) = half_size;
     *(s16 *)(rec + 0x18) = half_size;
-    *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E);
+    *(u16 *)(rec + 0x20) = spray->at.scale;
     RotMatrixY(0x180, (MATRIX *)(rec + 0x18));
-    vspeed = *(u16 *)(rec + 0x2E) + *(u16 *)(rec + 0x34);
+    vspeed = spray->vel[1] + spray->accel[1];
     *(s16 *)(rec + 0x2E) = vspeed;
     *(u16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + vspeed;
-    *(u16 *)(rec + 0x3E) = *(u16 *)(rec + 0x3E) - (D_80097EE0[rec[0xA]] >> 3);
+    spray->at.scale = spray->at.scale - (D_80097EE0[spray->type] >> 3);
     if (*(s16 *)(rec + 0x2E) >= 0) {
-        rec[8]++; /* PS1-layout */
+        spray->state++;
     }
 }
 
@@ -1535,7 +1536,7 @@ void Stage_pickup_take_rise(u8 *rec) {
 void Stage_pickup_take_end(u8 *rec) {
     s32 id = 0x9D;
 
-    if (rec[3] != 0) {
+    if (((StgFxSpray *)rec)->f03 != 0) {
         id = 0x9E;
     }
     func_8001A050(id, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
@@ -1557,14 +1558,14 @@ void Stage_pickup_tumble(u8 *rec) {
 
     mat = *(MATRIX *)(rec + 0x18); /* PS1-layout: the matrix at +0x18 */
     r = rand();
-    turn_x = *(u16 *)(rec + 0xE) + 0x80; /* PS1-layout: the record's own fE */
+    turn_x = ((StgFxSpray *)rec)->f0E + 0x80;
     angle_x = rec + 0xE; /* PS1-layout: the record's own fE, the halfword the next three lines work on */
     *(u16 *)angle_x = turn_x;
     *(u16 *)angle_x = *(u16 *)angle_x + (r & 0x7F);
     rot.vx = *(u16 *)angle_x;
     ystep = 0x40;
-    *(u16 *)(rec + 0xC) = *(u16 *)(rec + 0xC) + ystep + (r & 0x3F); /* PS1-layout: the record's own fC */
-    rot.vy = *(u16 *)(rec + 0xC); /* PS1-layout: the record's own fC */
+    ((StgFxSpray *)rec)->angle = ((StgFxSpray *)rec)->angle + ystep + (r & 0x3F);
+    rot.vy = ((StgFxSpray *)rec)->angle;
     rot.vz = 0;
     RotMatrix(&rot, &mat);
     scale_v = *(s16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
@@ -1578,7 +1579,7 @@ void Stage_pickup_tumble(u8 *rec) {
 /* The turn matrix of a stage effect record (104 bytes), what Stage_pickup_start runs when the byte +3 is zero (the other arm is Stage_pickup_tumble): the 3x3 matrix at +0x18 is the scale matrix (the halfword +0x3E on the diagonal, zero elsewhere),
  * rotated about Y by the halfword +0xC, which then grows by 0x100. */
 void Stage_pickup_spin(u8 *rec) {
-    u32 scale = *(u16 *)(rec + 0x3E); /* PS1-layout: the record's own f3E */
+    u32 scale = ((StgFxSpray *)rec)->at.scale;
 
     *(u16 *)(rec + 0x26) = 0;
     *(u16 *)(rec + 0x24) = 0;
@@ -1589,8 +1590,8 @@ void Stage_pickup_spin(u8 *rec) {
     *(u16 *)(rec + 0x28) = scale;
     *(u16 *)(rec + 0x20) = scale;
     *(u16 *)(rec + 0x18) = scale;
-    RotMatrixY(*(s16 *)(rec + 0xC), (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
-    *(u16 *)(rec + 0xC) += 0x100;
+    RotMatrixY(*(s16 *)(rec + 0xC), (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18, a signed read of the u16 angle */
+    ((StgFxSpray *)rec)->angle += 0x100;
 }
 
 extern u16 Pickup_reach[];   /* rows of four halfwords per kind f03, entry f0A: the reach of the record's trigger box (flat: the entry is not bounded to 4) */
