@@ -188,6 +188,33 @@ under a parallel mergetests run (job 261202-053842-3caaf1) but passed 5 of 5
 alone in a job (261202-063117-1712cd; the job shell is in process group 1,
 which the test does not rely on): a flake under load, nothing changed.
 
+## Data paths
+
+(m7-dualpath1; user 2026-12-13: "There is a copy of the disc on the farm so it shouldn't matter, just update the jobs to
+check both paths for the disc and tools.") A job's entry (`tools/mjs/game/entry.sh`, the plain route's) resolves each input
+from its candidates in order, home first, then the farm's, with `game_data.py --resolve` (`game_data.resolve`):
+
+| input | 1. home (house hosts: the NFS share; private farm host: MJS's mirror, same path) | 2. farm cache copy (staged into the job folder) |
+|---|---|---|
+| disc (CHD, BIN, CUE) | `/mjs/data/mml/disks` | `disc-<sha256>` (`/mjs/runs/mml-gamedata`, kept in the farm cache) |
+| extract | `/mjs/data/mml/extract` | `extract-<sha256>` |
+| expected | `/mjs/data/mml/expected` | `expected-<sha256>` |
+| tools (`bin`: PS1 compilers, disc tools, SDL3 source) | `/mjs/data/mml/bin` | `tools-bin-<sha256>` (only when a caller stages it as `MML_TOOLS_BIN`) |
+
+On the farm the home column exists because MJS mirrors `/mjs/data/mml/bin` to every farm job (`farm_data`) and
+`mml/disks`, `mml/extract`, `mml/expected` to `--game-data` jobs on the private farm host (`farm_game_data`, whose share is
+`/farm/home/chris/mjs`, the owner's private home), bind-mounted read-only at the same `/mjs/data/...` path; the staged copies
+come from MJS's farm cache (`farm_cache_keep`: `disc-*`, `extract-*`, `expected-*`, `tools-*`; `mjs hosts` lists them).
+A candidate counts only when it exists AND its tree digest equals the published name's (`run.py` passes the names: `MML_DISC`,
+`MML_EXTRACT`, `MML_EXPECTED` and `MML_TOOLS_BIN_SUM`, the tools' name, verified but not staged): a staged copy is checked
+against its `SHA256SUMS` and name, a share folder by hashing it, links inside it followed as `stage_tools` flattens them (the
+share's `bin` holds MinGW aliases). The entry prints `game-entry: verified NAME at PATH (home|farm copy)` per input; none
+verified prints `MJS GAP: no verified <item> at <path (why)>, ...` and exits 2 (never a PASS). Tests:
+`tests/test_mjs_datapath.py`.
+
+The baked image entry `/opt/mml/entry.sh` (`--home-only` only: the publisher, a missing game index) still links
+`/mjs/data/mml/{bin,disks}` as before: changing it changes the image tag, which needs a rebuild and transfer ("Image").
+
 ## Submit
 
 ```sh
@@ -202,6 +229,14 @@ For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these l
 (m7-mjsfarmfirst1; user FARMFIRST-1211, 2026-12-11 20:5x: "Before submitting any job to MJS we need to see what it would be
 possible to get it on the farm with any tweaks at all.") Under FARMDATA-1211 the default is a private game-data job.
 Only explicit `--home-only` runs use the guard in `tools/mjs/farmfirst.py` before publication or submission, including dry runs.
+
+**Since m7-dualpath1 (user 2026-12-13) the disc and tools are on the farm too ("Data paths"), so needing them is no reason to
+stay home.** The table keeps only rows with another reason: today `caller-routed worker` (gap). Every disc row below is
+DROPPED (kept here as the record of what each read): an explicit `--home-only` run that matches no kept row, without
+`--home-reason`, while the published game inputs exist (`run.py game_paths`), is refused, exit 2, nothing published or
+submitted, with the plain-route line to use instead (`--home-only` dropped, every other option kept, `--servbot-snapshot`
+too). Without published game inputs (or when their lookup fails) it stays home with a `mjs-submit: home:` line. The list
+below and the `--code-portable` refusal line describe the guard before m7-dualpath1.
 
 | row | matches | why it stays home |
 |---|---|---|
@@ -236,6 +271,14 @@ Only explicit `--home-only` runs use the guard in `tools/mjs/farmfirst.py` befor
   Evidence checks with a usable snapshot and no disc need use `--code-portable`.
 
 ## Gate jobs
+
+**Default route since m7-dualpath1 (user 2026-12-13): `--route plain`, one `--game-data` job per gate (commit, tip, final),
+which MJS may place on the farm ("Data paths"); a commit gate runs the full `make check` (the form `home_commit_gate()`
+accepts).** The code-prep route below (`--code-portable` code halves, `mml-codeprep-*` preparation, `--code-only` suite
+half) is **optional, not default**: `--route split` (alias `auto`) asks for it; `--route home` is the plain single job under
+its old name. `tools/evidenceonly.py` and `tools/pc/functest_mjs.py`'s builds take the plain route too (the build's
+code-prep order only with `MML_CODE_PREP=1`). `--no-wait` and `--finish` work as before (a plain gate has no preparation:
+its `--finish` is a no-op). What follows describes the split route where it differs.
 
 For a tip or final gate use `--no-wait`: the home half and code preparation submit immediately, without waiting for preparation.
 Park the task on the printed `servbot job launch ... timeout 7200 LANE/.venv/bin/python LANE/tools/mjs/gate.py --finish PLAN` waiter.
@@ -295,6 +338,7 @@ gate whose revision has a code-only snapshot runs as two jobs ("Gate routing").
 
 ### Gate routing
 
+(The split route: optional since m7-dualpath1, `--route split`; the default is one plain job, "Gate jobs".)
 (m7-gatecode1, user 2026-12-02 16:5x and 2026-12-09 08:4x.) `make check` reads the disc (the archive byte-compare, the disc
 verify), so it runs in a home job; a gate's checks that read only code may run on the code-only route. A **commit** gate
 whose revision has a code-only snapshot is one code-only job of `make check`'s code parts (plus a home half for the brief's
@@ -452,6 +496,9 @@ stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
 
 ## Code-only jobs
+
+(Optional, not default since m7-dualpath1: no tool chooses `--code-only`/`--code-portable` by default except
+`tools/mjs/tip_test.py`'s split suites; an explicit option for now.)
 
 `run.py REV --code-only -d -c 2 -m 4G -t 30m --key KEY -- CMD ...` uses
 a verified snapshot of that exact committed revision. It publishes the same
@@ -740,9 +787,10 @@ seed and the returned manifest; repeat collection is supported.
 | Source-only GTE and binary function batches | Plain portable | Existing audited inputs only |
 | Publisher or missing game index | `--home-only --image TAG` | Baked entry reads the home masters and runs make extract |
 
-Image jobs use the compiler tree at `/mjs/data/mml/bin`. Reserve the published
+Image jobs use the compiler tree at `/mjs/data/mml/bin` (or its farm mirror), verified since m7-dualpath1 against the
+published `tools-bin-<sha>` name (`MML_TOOLS_BIN_SUM`; "Data paths"). Reserve the published
 `tools-bin-<sha>` input for portable jobs without an image. No job currently
-requests it. Publishing it keeps the four-entry index readable by existing
+stages it. Publishing it keeps the four-entry index readable by existing
 clients, which validate all four manifests. Identical trees reuse the same
 content-addressed directory across keys. Even a portable
 image job would copy that entire tree at home. The code-portable child
@@ -768,7 +816,8 @@ pins the newest three per prefix. Check `mjs hosts` for cache entries. Game data
 
 The submitter stages the committed entry and verifier under `entry-<digest>` in the same store. Merge retries submit
 from the integration checkout so the working directory and input names survive removal of the candidate worktree.
-The private entry verifies every manifest, links the disc and bin, and gives configure a writable extract copy in scratch.
+The private entry resolves each input from the home share or the farm's copy, verified ("Data paths"), links the disc
+and bin, and gives configure a writable extract copy in scratch.
 It skips make extract. The shared expected input is available at `MML_EXPECTED_MASTER`. Revision-specific expected objects
 are still generated locally. The historical gate label “home” denotes the disc half. MJS chooses placement. Never combine
 `--home-only` and `--game-data`. Neither git nor public artifacts may contain game data.
