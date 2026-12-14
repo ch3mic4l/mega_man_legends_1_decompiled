@@ -625,6 +625,28 @@ def test_the_60_row_fixture_is_the_bottom_of_the_69_row_one():
     assert any(">_ OpenAI Codex (v" in line for line in full[:9]) and not any("OpenAI Codex" in line for line in full[-60:])
 
 
+@pytest.mark.parametrize("footer", ["enter to confirm · esc to cancel", "Enter to confirm · Esc to cancel"])
+def test_claude_exit_dialog(footer):
+    import yaml
+    config = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())
+    dialog = re.compile(config["claude"]["exit_dialog"])
+    screen = f"""  Background work is running
+  The following will stop when you exit:
+
+  shell · Wait until all seven job IDs are printed
+
+  ❯ 1. Exit and stop tasks
+    2. Move to background and exit
+    3. Stay
+
+  {footer}
+"""
+    assert dialog.search(screen)
+    assert not dialog.search("Earlier dialog:\n" + screen + "\n❯ Next prompt")
+    second = screen.replace("❯ 1.", "  1.").replace("    2.", "  ❯ 2.")
+    assert not dialog.search(second)
+
+
 # The Claude relaunch's start line (Servbot claudefresh1, m7-claudefresh1 r1): config/servbot.yaml's `claude.start` is a command whose output, one
 # argument per line, must be exactly what team.sh starts the pane with (tools/team_profile.py's record, the stopgap .team/orch/claude-refresh.sh's line),
 # for every pane the active profile runs as Claude; a pane it runs as another agent exits 4 (Servbot then skips it, never starting it as Claude).
