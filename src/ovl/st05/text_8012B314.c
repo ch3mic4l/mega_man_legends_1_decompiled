@@ -987,13 +987,16 @@ u8 St05_test_gate_crossed(StgRec *trial) {
     typedef struct { s16 z; u8 sub, flat; } GateDetails;
     typedef struct { s16 x; GateDetails details; } Gate;
     PS1_LAYOUT(Gate, 6);
-    s16 previousX;
+    s16 previousX; /* The signed position sample also feeds the midpoint. Widening it changes 3 lines. */
     s32 gateIndex = 0;
+    /* Keep the course index signed here. Dropping the s8 cast changes one line. */
     Gate *gate = PS1_P(Gate, St05_timed_trial_courses[(s8)trial->f0F].list);
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgPos *pos = &trial->pos;
-    s16 gateX;
+    s16 gateX; /* A word changes 10 lines and shortens the function from 372 to 364 bytes. */
     s32 bandUnits;
+    /* Each difference wraps independently. Widening to either word type changes 33 lines for the previous
+     * distance and 34 for the current one. */
     u16 previousBits, currentBits;
 
     for (; ; ++gateIndex, ++gate) {
