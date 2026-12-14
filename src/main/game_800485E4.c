@@ -3887,25 +3887,6 @@ void Contact_run_queue(void) {
     Hit_target_queue_tail[0] = PS1_A(Hit_target_queue);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Contact_test_object.c (pc_functest: recording doubles for the six callees that are asm or in another
- * unit, a model of the asm in its order, literal rows, boundary and random calls, flawed models and mutants). Not matched: 46 differing lines, 1568 B as the original (score 334,
- * m7-fablepass8; 66 lines, score 939 before it; 222 lines, 1328 B, score 15349, with the axis test a called helper). Measured in place: the three axis tests written out (HIT_AXIS: the limit computed before |a|, its `?:` on
- * >= 0, the abs on < 0), the two position vectors copied as VECTOR blocks, the locals declared in the original's stack order (rot_matrix, cur, sav, gaps, object_pos, object_prev, rel, move, zero, rot), the
- * record addresses passed as PS1_A of the pointers (one register for both), the release's height written in each arm (`+=` in the first, the sum through the word local in the
- * second: 66 -> 58 lines with the next item alone, 46 with both), the hold's two bytes stored before its word (+0x74, +0x76, +0xC0). Residue: the original's frame is 0xF8 bytes
- * with 16 unused bytes at 0xC0..0xCF (ours 0xF0, 8), which moves every saved-register slot, and the order of the three parameter copies in the prologue
- * (docs/hard/hard-m7-fablepass8.md). */
-/* The contact test of the target actor record against the object (both PS1 addresses; the records are accessed at raw byte offsets, PS1-layout). The probe Contact_probe_floor first says
- * whether the target (at its 16.16 position +0x1C..) touches the object. Without a contact (0): a target that is held (+0x76 set by this object, +0xC0 = obj2) is released by moving it
- * along the object's displacement (+0x44..+0x48), turned by the relative angles (the target's own +0x114.. when it is class zero) through Math_rotate_point_about_pivot; the result is 0x4000. With a
- * contact: both position vectors and the working vectors (Contact_read_part_positions) are set up, Contact_carry_position and Contact_push_out move the position (cur, written back to +0x1C/+0x24); a positive
- * result tests the three axis gaps (the saved-to-current distance against the probe's gap less 0x80000), and when one passes, a class-zero target (+1) with no hold byte (scratchpad
- * +0xF7) adds val into +0x188 and takes the direction of the object from it (+0x71 = 0x80 | (((obj.ang - target.ang + ceiling) & 0xFFF) + 0x200 >> 10 & 3) + 1); a scratchpad mode
- * byte (+0xF6) of 0 with a hold byte (+0xF7) sets the hold (+0x74 = 0, +0xC0 = obj2, +0x76). A negative result returns 0 with nothing else written. Then the probe runs again: with a
- * contact the height +0x20 is set to D_80098AC4 when it is within -0x40000..+0x200000 of it and the mode byte is 0 (the hold is set), else it takes the probe's height; with none it takes
- * the probe's height and a hold is released (mode byte restored, +0x76 and +0xC0 cleared). func_80030150 rounds the position (+0x1C) to the halfwords (+0x14). Returns the move result. */
-
 #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 
 /* One axis of the contact test (written out three times, as the asm has it): a is the saved-to-current gap of the target, b the probe's; true when a is zero or the
@@ -3915,123 +3896,127 @@ void Contact_run_queue(void) {
      (s32)(((s32)((u32)(b) - (u32)(a)) >= 0 ? (u32)(b) - (u32)(a) : (u32)(a) - (u32)(b)) - 0x80000u) >                       \
          ((a) < 0 ? (s32)(0u - (u32)(a)) : (a)))
 
+/* FAKEMATCH(frame-pad, edited body): pad[2] adds eight bytes to reach the original 0xF8 frame with sp+0xC0..0xCF unused.
+ * No same-file sibling covers this gap (refused 2026-11-01 / 11-07). Without the pad the 0xF0 frame leaves 24 differing lines. */
 s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, s32 flag) {
-    u8 *object_rec = PS1_P(u8, obj);
-    u8 *target_rec = PS1_P(u8, target);
+    extern VECTOR D_80098AC0;
     MATRIX rot_matrix;
-    VECTOR cur, sav; /* copies of the target's two position vectors (+0x1C, +0x34), as blocks */
+    StgPos32Arr cur, sav;
     s32 gap[3], object_pos[4], object_prev[4], rel[3];
     VECTOR move, zero;
     SVECTOR rot;
-    s32 new_height; /* the new height of the release with no mode byte, as a word */
+    u32 new_height;
     u32 vec;
-    s32 mode = *(s8 *)(target_rec + 0x74); /* PS1-layout */
+    s32 mode = *PS1_P(s8, target + 0x74); /* PS1-layout, signed copy for restoring the mode after the probes */
     u32 flip;
+    s32 pad[2];
     s32 result;
 
-    Contact_read_part_positions(PS1_A(object_rec), object_pos, object_prev, part_index);
-    vec = *(u32 *)(target_rec + 0x78); /* PS1-layout */
+    Contact_read_part_positions(obj, object_pos, object_prev, part_index);
+    vec = (u32)PS1_P(StgRec, target)->f78;
     Map_set_probe_vector(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
-    flip = (Pool_class_of_id(target_rec[1]) == 0) << 15; /* PS1-layout */
-    if (Contact_probe_floor(PS1_A(target_rec), PS1_A(object_rec), object_pos, flag, flip) == 0) {
-        if (*(s8 *)(target_rec + 0x76) == 0 || obj2 != *(u32 *)(target_rec + 0xC0)) { /* PS1-layout */
+    flip = (Pool_class_of_id(PS1_P(StgRec, target)->f01) == 0) << 15;
+    if (Contact_probe_floor(target, obj, object_pos, flag, flip) == 0) {
+        if ((s8)PS1_P(StgRec, target)->f76 == 0 || obj2 != (u32)PS1_P(StgRec, target)->fC0) {
             return 0;
         }
-        move.vx = *(s16 *)(object_rec + 0x44); /* PS1-layout */
-        move.vy = *(s16 *)(object_rec + 0x46); /* PS1-layout */
-        move.vz = *(s16 *)(object_rec + 0x48); /* PS1-layout */
+        move.vx = PS1_P(StgRec, obj)->vel_x;
+        move.vy = PS1_P(StgRec, obj)->vel_y;
+        move.vz = PS1_P(StgRec, obj)->vel_z;
         if (flag == 0) {
-            rot.vx = *(u16 *)(object_rec + 0x54) - *(u16 *)(target_rec + 0x54); /* PS1-layout */
-            rot.vy = *(u16 *)(object_rec + 0x56) - *(u16 *)(target_rec + 0x56); /* PS1-layout */
-            rot.vz = *(u16 *)(object_rec + 0x58) - *(u16 *)(target_rec + 0x58); /* PS1-layout */
-            if (target_rec[1] == 0) { /* PS1-layout */
-                rot.vx = rot.vx + *(u16 *)(target_rec + 0x114); /* PS1-layout */
-                rot.vy = rot.vy + *(u16 *)(target_rec + 0x116); /* PS1-layout */
-                rot.vz = rot.vz + *(u16 *)(target_rec + 0x118); /* PS1-layout */
+            rot.vx = (u16)PS1_P(StgRec, obj)->rot_x - (u16)PS1_P(StgRec, target)->rot_x;
+            rot.vy = (u16)PS1_P(StgRec, obj)->f56 - (u16)PS1_P(StgRec, target)->f56;
+            rot.vz = (u16)PS1_P(StgRec, obj)->rot_z - (u16)PS1_P(StgRec, target)->rot_z;
+            if (PS1_P(StgRec, target)->f01 == 0) {
+                rot.vx = rot.vx + *PS1_P(u16, target + 0x114); /* PS1-layout */
+                rot.vy = rot.vy + *PS1_P(u16, target + 0x116); /* PS1-layout */
+                rot.vz = rot.vz + *PS1_P(u16, target + 0x118); /* PS1-layout */
             }
             RotMatrixYXZ(&rot, &rot_matrix);
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
             Math_rotate_point_about_pivot(&rot_matrix, &move, &zero);
-        } else if (target_rec[1] == 0) { /* PS1-layout */
-            rot.vx = *(u16 *)(target_rec + 0x114); /* PS1-layout */
-            rot.vy = *(u16 *)(target_rec + 0x116); /* PS1-layout */
-            rot.vz = *(u16 *)(target_rec + 0x118); /* PS1-layout */
+        } else if (PS1_P(StgRec, target)->f01 == 0) {
+            rot.vx = *PS1_P(u16, target + 0x114); /* PS1-layout */
+            rot.vy = *PS1_P(u16, target + 0x116); /* PS1-layout */
+            rot.vz = *PS1_P(u16, target + 0x118); /* PS1-layout */
             RotMatrixYXZ(&rot, &rot_matrix);
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
             Math_rotate_point_about_pivot(&rot_matrix, &move, &zero);
         }
-        *(u16 *)(target_rec + 0x44) = *(u16 *)(target_rec + 0x44) + move.vx; /* PS1-layout */
-        *(u16 *)(target_rec + 0x48) = *(u16 *)(target_rec + 0x48) + move.vz; /* PS1-layout */
-        if (*(s8 *)(target_rec + 0x74) != 0) { /* PS1-layout */
-            *(u16 *)(target_rec + 0x46) += move.vy; /* PS1-layout */
+        PS1_P(StgRec, target)->vel_x = PS1_P(StgRec, target)->vel_x + (u32)move.vx;
+        PS1_P(StgRec, target)->vel_z = PS1_P(StgRec, target)->vel_z + (u32)move.vz;
+        if ((s8)PS1_P(StgRec, target)->f74 != 0) {
+            PS1_P(StgRec, target)->vel_y += (u32)move.vy;
         } else {
-            new_height = *(u16 *)(target_rec + 0x46) + (move.vy - 0x200); /* PS1-layout */
-            *(u16 *)(target_rec + 0x46) = new_height; /* PS1-layout */
+            /* The release reads the halfword unsigned. A signed read differs by one line (same 1568 bytes). */
+            new_height = (u16)PS1_P(StgRec, target)->vel_y + ((u32)move.vy - 0x200u);
+            PS1_P(StgRec, target)->vel_y = new_height;
         }
-        *(s8 *)(target_rec + 0x76) = 0; /* PS1-layout */
-        *(u32 *)(target_rec + 0xC0) = 0; /* PS1-layout */
+        PS1_P(StgRec, target)->f76 = 0;
+        PS1_P(StgRec, target)->fC0 = 0;
         return 0x4000;
     }
-    cur = *(VECTOR *)(target_rec + 0x1C); /* PS1-layout */
-    sav = *(VECTOR *)(target_rec + 0x34); /* PS1-layout */
-    gap[0] = (u32)cur.vx - (u32)sav.vx;
-    gap[1] = (u32)cur.vy - (u32)sav.vy;
-    gap[2] = (u32)cur.vz - (u32)sav.vz;
+    cur = PS1_P(StgMoveArr, target)->fix;
+    sav = PS1_P(StgMoveArr, target)->fix2;
+    gap[0] = (u32)cur.values[0] - (u32)sav.values[0];
+    gap[1] = (u32)cur.values[1] - (u32)sav.values[1];
+    gap[2] = (u32)cur.values[2] - (u32)sav.values[2];
     rel[0] = (u32)object_pos[0] - (u32)object_prev[0];
     rel[1] = (u32)object_pos[1] - (u32)object_prev[1];
     rel[2] = (u32)object_pos[2] - (u32)object_prev[2];
-    SPAD8(0xF6) = target_rec[0x74]; /* PS1-layout */
-    SPAD8(0xF7) = target_rec[0x76]; /* PS1-layout */
-    Contact_carry_position(PS1_A(object_rec), PS1_A(target_rec), object_pos, object_prev, &cur.vx, &sav.vx);
-    result = Contact_push_out(PS1_A(object_rec), object_pos, &cur.vx, &sav.vx, flag, flip);
+    SPAD8(0xF6) = PS1_P(StgRec, target)->f74;
+    SPAD8(0xF7) = PS1_P(StgRec, target)->f76;
+    Contact_carry_position(obj, target, object_pos, object_prev, cur.values, sav.values);
+    result = Contact_push_out(obj, object_pos, cur.values, sav.values, flag, flip);
     if (result > 0) {
         if (HIT_AXIS(gap[0], rel[0]) || HIT_AXIS(gap[1], rel[1]) || HIT_AXIS(gap[2], rel[2])) {
-            if (target_rec[1] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) == 0) { /* PS1-layout */
-                *(u32 *)(target_rec + 0x188) = (*(u32 *)(target_rec + 0x188) + (val & 0xFF)) | (val & ~0xFFu); /* PS1-layout */
-                target_rec[0x71] = (u8)(((((((*(s16 *)(object_rec + 0x56) - *(s16 *)(target_rec + 0x56) + *(s16 *)(target_rec + 0x116)) & 0xFFF) + 0x200) >> 10) & 3) + 1) | 0x80); /* PS1-layout */
+            if (PS1_P(StgRec, target)->f01 == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) == 0) {
+                /* The class-zero target keeps a contact word here, also read by the player's hit reaction. */
+                *PS1_P(u32, target + 0x188) = (*PS1_P(u32, target + 0x188) + (val & 0xFF)) | (val & ~0xFFu); /* PS1-layout */
+                PS1_P(StgRec, target)->f71 =
+                    ((((((PS1_P(StgRec, obj)->f56 - PS1_P(StgRec, target)->f56 + *PS1_P(s16, target + 0x116)) & 0xFFF) +
+                         0x200) >> 10) & 3) + 1) | 0x80; /* PS1-layout */
             }
         }
         if (*(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF6)) == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) != 0) {
-            target_rec[0x74] = SPAD8(0xF6); /* PS1-layout: the saved mode byte, 0 here */
-            target_rec[0x76] = SPAD8(0xF7); /* PS1-layout */
-            *(u32 *)(target_rec + 0xC0) = obj2; /* PS1-layout */
+            PS1_P(StgRec, target)->f74 = SPAD8(0xF6); /* PS1-layout: the saved mode byte, 0 here */
+            PS1_P(StgRec, target)->f76 = SPAD8(0xF7);
+            PS1_P(StgRec, target)->fC0 = obj2;
         }
     } else if (result < 0) {
         return 0;
     }
-    *(s32 *)(target_rec + 0x1C) = cur.vx; /* PS1-layout */
-    *(s32 *)(target_rec + 0x24) = cur.vz; /* PS1-layout */
-    if (Contact_probe_floor(PS1_A(target_rec), PS1_A(object_rec), object_pos, flag, flip) != 0) {
-        s32 height = *(s32 *)(target_rec + 0x20); /* PS1-layout */
+    PS1_P(StgMoveArr, target)->fix.values[0] = cur.values[0];
+    PS1_P(StgMoveArr, target)->fix.values[2] = cur.values[2];
+    if (Contact_probe_floor(target, obj, object_pos, flag, flip) != 0) {
+        s32 height = PS1_P(StgMoveArr, target)->fix.values[1];
 
-        if (D_80098AC4[0] - 0x40000 < height && height < D_80098AC4[0] + 0x200000 && *(s8 *)(target_rec + 0x74) == 0) { /* PS1-layout */
-            *(s32 *)(target_rec + 0x20) = D_80098AC4[0]; /* PS1-layout */
-            *(s8 *)(target_rec + 0x76) = 1; /* PS1-layout */
-            *(u32 *)(target_rec + 0xC0) = obj2; /* PS1-layout */
+        if ((s32)((u32)D_80098AC0.vy - 0x40000u) < height && height < (s32)((u32)D_80098AC0.vy + 0x200000u) &&
+            (s8)PS1_P(StgRec, target)->f74 == 0) {
+            PS1_P(StgMoveArr, target)->fix.values[1] = D_80098AC0.vy;
+            PS1_P(StgRec, target)->f76 = 1;
+            PS1_P(StgRec, target)->fC0 = obj2;
         } else {
-            *(s32 *)(target_rec + 0x20) = cur.vy; /* PS1-layout */
+            PS1_P(StgMoveArr, target)->fix.values[1] = cur.values[1];
         }
     } else {
-        *(s32 *)(target_rec + 0x20) = cur.vy; /* PS1-layout */
-        if (*(s8 *)(target_rec + 0x76) != 0) { /* PS1-layout */
-            *(s8 *)(target_rec + 0x74) = mode; /* PS1-layout */
-            *(s8 *)(target_rec + 0x76) = 0; /* PS1-layout */
-            *(u32 *)(target_rec + 0xC0) = 0; /* PS1-layout */
+        PS1_P(StgMoveArr, target)->fix.values[1] = cur.values[1];
+        if ((s8)PS1_P(StgRec, target)->f76 != 0) {
+            PS1_P(StgRec, target)->f74 = mode;
+            PS1_P(StgRec, target)->f76 = 0;
+            PS1_P(StgRec, target)->fC0 = 0;
         }
     }
-    func_80030150(((StgMotionArr *)target_rec)->fix.values, ((StgMotionArr *)target_rec)->pos.values);
+    func_80030150(PS1_P(StgMoveArr, target)->fix.values, PS1_P(StgMoveArr, target)->pos.values);
     return result;
 }
 
 #undef HIT_AXIS
 #undef SPAD8
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Contact_test_object);
-#endif
 
 void Contact_clear_carry_link(s32 object_addr, s8 *actor);
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0, 0x5A4, and the one at D_8009CF88 below), as bytes */
