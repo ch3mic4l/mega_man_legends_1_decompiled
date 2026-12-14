@@ -519,6 +519,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-ftrerun1 r1: `docs/claims.md` (own row), `tools/pc/functest_farm.py` (batch PASS verdict with rerun suffix), `tests/test_mjs_wire.py` (regression test); BASE `00d31573a0`; local test: lane tip (orchestrator) | released |
 | farmhits | m7-subrec209fix1 r1: src/main/game_80063BA8.c (Screen_fx_stop local name restore); docs/naming/main-80040000.md (m7-subrec209 section note) | released |
 | lane3 | m7-trynow3fix1 r1: `tests/test_mjs_portable.py`, `tests/test_mjs_layers.py`, `tests/test_gate_portable.py`, `tools/mjs/layers.py`, `tools/mjs/portable_code.py` (merge resolution: sanitizer runtimes into the binutils layer), `docs/mjs.md` (that layer's row), `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| lane3 | m7-subreclint5 r1: m7-subreclint5 r1: tools/subreclint.py, tests/test_subreclint.py, tools/reportlint.py (X4 finding regex: rename/stride rules), tests/test_reportlint*.py, docs/commands.md (subreclint row), docs/commands/lints.md (subreclint row), docs/claims.md; local test: lane tip (orchestrator) | released |
+| lane3 | m7-subrec231fix1 r1: src/ovl/st0e/text_8010148C.c (Stg_actor_hop_step: restore the local name blk), docs/claims.md (own row); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
