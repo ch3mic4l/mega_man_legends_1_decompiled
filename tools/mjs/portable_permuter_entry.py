@@ -288,6 +288,23 @@ def search(root, spec, env, started=None):
     return peak
 
 
+def scratch_parent(job):
+    """m7-scratchwork1: MJS's local scratch folder ($MJS_SCRATCH, never copied back) when it is an absolute, existing directory
+    outside the job folder JOB, else None (an older MJS or a local run: the work tree stays in the job folder) with one note."""
+    raw = os.environ.get('MJS_SCRATCH')
+    if not raw:
+        print('portable permuter: no MJS_SCRATCH (older MJS or a local run): work tree in the job folder', file=sys.stderr)
+        return None
+    path = Path(raw)
+    if path.is_absolute() and path.is_dir():
+        real, job = path.resolve(), job.resolve()
+        if real != job and job not in real.parents and real / 'permuter-work' not in (job, *job.parents):
+            return real
+    print('portable permuter: MJS_SCRATCH is not an absolute directory outside the job folder: work tree in the job folder',
+          file=sys.stderr)
+    return None
+
+
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     started = time.monotonic()
@@ -295,22 +312,33 @@ def main(argv=None):
         if len(args) != 3 or args[2] != 'permuter' or Path(args[0]).name != args[0]:
             raise ValueError('expected own-folder bundle digest permuter')
         manifest, files = verify(Path(args[0]), args[1])
-        root = Path('permuter-work').absolute()
-        if root.is_symlink():
+        # OUT, in the job folder, keeps only the ownership marker and result/ (what permute_farm.py --collect reads back from
+        # work/permuter-work/result); the work tree ROOT (package, tools, home, tmp, the search) is in MJS's scratch folder,
+        # which MJS never copies back (m7-scratchwork1), or OUT itself on an older MJS or a local run.
+        out = Path('permuter-work').absolute()
+        if out.is_symlink():
             raise ValueError('linked portable work directory')
-        if root.exists():
-            marker = root / '.bundle'
+        if out.exists():
+            marker = out / '.bundle'
             if marker.is_symlink() or not marker.is_file() or marker.read_text() != args[1]:
                 raise ValueError('unowned portable work directory')
-            proof = root / 'result/result.json'
+            proof = out / 'result/result.json'
             if proof.is_file() and not proof.is_symlink() and not proof.parent.is_symlink():
                 prior = json.loads(proof.read_text())
                 if all(prior.get(k) == v for k, v in manifest['request'].items()) and prior.get('rc') == 0:
                     print('mjs-permute: reuse completed verified bundle', flush=True)
                     return 0
-            shutil.rmtree(root)  # Only this worker's digest-marked partial output, never an input bundle.
-        root.mkdir()
-        (root / '.bundle').write_text(args[1])
+            shutil.rmtree(out)  # Only this worker's digest-marked partial output, never an input bundle.
+        scratch = scratch_parent(Path.cwd())
+        root = out if scratch is None else scratch / 'permuter-work'
+        if root != out:
+            if root.is_symlink():
+                raise ValueError('linked portable work directory')
+            if root.exists():
+                shutil.rmtree(root)  # an earlier attempt's scratch tree in the same scratch folder
+            root.mkdir()
+        out.mkdir()
+        (out / '.bundle').write_text(args[1])
         for name, (body, mode) in files.items():
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -338,7 +366,7 @@ def main(argv=None):
             except OSError as error:
                 raise ValueError('MJS GAP: portable permuter needs executable pinned PS1 compiler (IA32 kernel support)') from error
         peak = search(root, spec, env, started)
-        result = root / 'result'
+        result = out / 'result'
         result.mkdir()
         for source in (root / 'package').rglob('*'):
             rel = source.relative_to(root / 'package')

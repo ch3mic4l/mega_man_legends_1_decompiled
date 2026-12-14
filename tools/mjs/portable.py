@@ -91,11 +91,18 @@ def options(values):
     flags = {'-d', '--detach', '--portable'}
     pairs = {'-c': 'cpu', '--cpus': 'cpu', '-m': 'memory', '--mem': 'memory',
              '-t': 'time', '--timeout': 'time', '-n': 'name', '--name': 'name',
-             '--key': 'key'}
+             '--key': 'key', '--priority': 'priority'}
     i = 0
     while i < len(values):
         value = values[i]
         if value in flags:
+            result.append(value)
+            i += 1
+            continue
+        if value == '--rerun-failed':  # MJS F75, once (m7-rerunfail1; run.py refuses it without --key)
+            if 'rerun' in seen:
+                raise ValueError('duplicate portable scheduler option: rerun-failed')
+            seen.add('rerun')
             result.append(value)
             i += 1
             continue
@@ -113,6 +120,8 @@ def options(values):
                 raise ValueError('portable memory must be at most 6G (K/M/G units)')
         if field == 'time' and not re.fullmatch(r'[1-9][0-9]*[smh]?', arg):
             raise ValueError('invalid portable timeout')
+        if field == 'priority' and not re.fullmatch(r'-?[0-9]+', arg):   # MJS --priority (m7-mjsdefprio1)
+            raise ValueError('invalid portable priority')
         if field in {'key', 'name'} and not re.fullmatch(r'[A-Za-z0-9_.-]+', arg):
             raise ValueError('invalid portable ' + field)
         result.extend([value, arg])

@@ -198,6 +198,12 @@ which the test does not rely on): a flake under load, nothing changed.
 For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these lines.
 MJS submit helpers enable pipefail for shell strings (POSIX-mode Bash for `sh -c`). Use `set +o pipefail` to opt out. Direct argv and caller keys stay unchanged. Changed scripts get new preparation hashes and can conflict with old keys, so use the recorded job ID to reattach and a fresh key for a new run.
 
+**Priorities** (m7-mjsdefprio1): every MML submit path (`run.py` on every route, the code-portable preparation, the direct
+`mjs run/map` callers: function-test maps, Windows steps, the pytest shard, the permuter, name preflight, FUNCTIONAL census)
+adds `--priority 40` (`DEFAULT` in `tools/mjs/mjs_priority.py`) when its caller gave none, report-lint jobs 60
+(`REPORT_LINT`), tip tests 50 (m7-tipprio1) and merges 50 (`tools/orch/mjs_job.py`); an explicit `--priority`, 0 included,
+wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its key comparison).
+
 ### Farm-first check
 
 (m7-mjsfarmfirst1; user FARMFIRST-1211, 2026-12-11 20:5x: "Before submitting any job to MJS we need to see what it would be
@@ -282,6 +288,11 @@ is finished. `-t` is honest per kind (jobs are killed at `-t`; MJS starts a `-c 
 of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
 `--dry-run` prints the command and the check list and submits and publishes nothing.
 
+Name preflight (m7-scratchwork1fix2): an `--also` that runs `tools/namepreflight.py` is refused at submit (exit 2, nothing
+published or submitted): the gate job's clone has no integration branch, no lane refs and no Servbot, so it could only fail
+(`mml1-1.0: not a commit`, MJS 261213-072523-a76b87). Run `tools/mjs/namepreflight_job.py BASE..TIP` from the pane instead
+("Name preflight in MJS").
+
 Briefs (m7-retrotool29, retro 2026-12-09 #3): a job clone cannot read a host path, so an `--also` check's `--brief PATH` (e.g.
 `--also "tools/protectlint.py --range BASE..REV --brief /home/chris/MML1/.team/<task>-task.md"`) with an absolute or `~/` PATH is
 staged write-once and content-addressed in the verdict store (`/mjs/data/mml-verdicts/briefs/<sha256>.md`, "Reviewer verdict
@@ -293,6 +304,13 @@ writes nothing.
 
 `--priority N` passes MJS's priority to the job(s); `--route home` keeps a tip or final gate in one home job. A tip or final
 gate whose revision has a code-only snapshot runs as two jobs ("Gate routing").
+
+`--rerun-failed` (m7-rerunfail1; MJS F75, live 2026-12-11 17:46): the same gate again with every half's submit carrying `mjs run
+--rerun-failed` under its unchanged key. A half whose newest job ended failed, cancelled or lost (a false timeout, e.g. MJS
+261211-155914-dd654a) is queued again and the plan file names the new job; a done, queued or running half returns its job and the
+plan stays byte-identical. A code half passes it to its preparation job too (a failed preparation reruns; a done one is reused
+by its key). Without the flag a keyed resubmit returns the old failed job. `tools/mjs/run.py` takes it on every route, only with
+`--key`. Never re-key a gate by hand.
 
 ### Gate routing
 
@@ -787,6 +805,21 @@ The built executable's embedded launcher banner is committed project art.
 
 Farm job listings expose command lines and `-e` values; pass any secret as a file through `--input`, never on the command line or in `-e`.
 
+**Work tree in `$MJS_SCRATCH`, results in the job folder (m7-scratchwork1).** MJS copies back everything a job leaves in its
+own job folder before the job counts as ended, but never its local scratch folder `$MJS_SCRATCH` (`TMPDIR=$MJS_SCRATCH/tmp`):
+copying back a code half's ~14k work files took over 25 min after a 31 s command (261211-155914-dd654a timed out). So every
+portable entry builds there: the code half (`portable_code_entry.sh`: `$MJS_SCRATCH/code-work` with the tool closure,
+checkout, build, home, tmp, cache), `pc-gte-unit` (`portable_entry.sh`: `$MJS_SCRATCH/portable-run.*`), the permuter
+search (`portable_permuter_entry.py`: `$MJS_SCRATCH/permuter-work`), plain function-test batches (`functest_mjs.portable_command`:
+`MML_TMPDIR` and the times file) and the source pytest shard (`portable_pytest.py`: `$MJS_SCRATCH/source`). The scratch must
+be an absolute, existing directory outside the job folder; else (an older MJS, a local run) the entry works in the job folder
+as before and prints one stderr note. A rerun starts clean in both places. The job folder keeps only the staged inputs,
+MJS's own log and what a reader fetches: the permuter's `permuter-work/.bundle` and `permuter-work/result/` (read by
+`permute_farm.py` collect at `/mjs/jobs/ID/work/permuter-work/result`) and the function-test build's `functest-build/` (the code
+entry names the job folder in `MML_PORTABLE_JOB`, and `functest_mjs.py --build-portable` writes there, not beside its checkout in the
+scratch; m7-lane6land1, where m7-sanbuildfarm1fix1's portable build met this rule); gate, tip-test, commit-gate, checksummary and
+function-batch verdicts come from `mjs logs`/`mjs status`, never from job-folder files.
+
 Use plain `--portable` (user ruling relayed by the orchestrator, 2026-12-02
 14:0x). MJS chooses placement: house capacity first, then possible farm overflow.
 Retain the ID, actual placement, status/exit/reason and log. A successful
@@ -1058,7 +1091,7 @@ still present for branchclash even when their old tree layout would fail today. 
 when it is an ancestor itself. Branchclash lists the nine stable coder branches, excluding transient batch and tip trees.
 The job then
 builds or reuses the tool closure from the image's tools (scan, objdump/ldd, tar, hash), writes the bundle, archives and
-`code-<DIGEST>/` and the closure `code-tools-<SHA>/` into its own per-key folder `/mjs/runs/mml-codeprep/<key>/` with its
+`code-<DIGEST>/`, the closure `code-tools-<SHA>/` and the thin bundle's base `code-base-<SHA>/` into its own per-key folder `/mjs/runs/mml-codeprep/<key>/` with its
 record `record.json` there, and writes nowhere else; it submits nothing. **Farm-safe output (m7-prepfarm1):** the host creates
 that folder empty before `mjs run` and the command names it (`prepare --out /mjs/runs/mml-codeprep/<key>`), because on the farm
 a job may write only the `/mjs/runs/<folder>/<subfolder>` paths its command names, and a missing one would fall back to the
@@ -1069,7 +1102,25 @@ records (`prep/<key>.json`, shared `code-*` folders) are never read: the format 
 (`portable_code.collect`), and submits the portable job with those inputs plus REV's reviewer verdicts (above). A failed or unfinished preparation job, a
 missing record or a missing or mismatched artifact prints `MJS GAP: portable code preparation ...` and exits 2 with nothing
 submitted (rerunning the same submission reuses the job by its key; a failed key needs a new revision). The host never stages,
-scans or checks. The job argv names only those base names. Disc-free: the bundle
+scans or checks. The job argv names only those base names. **Thin bundle (m7-thinbundle1, MJS F73):** the host picks a base
+commit (`portable_code.base_commit`: the newest first-parent commit of the merge-base of REV and the integration branch that was
+committed before 00:00 UTC of that merge-base's day, so every REV whose merge-base is from one day shares it and a new base
+appears about once a day, not per merge; it is part of the preparation key, `prepare --base`), and the preparation writes
+`code-base-<sha256 of base.bundle>/` (a full bundle of that commit, `base.json`, SHA256SUMS) beside `code-<DIGEST>/`, whose
+`repo.bundle` is then thin (`^BASE`: the day's merges and the lane's commits, a few MiB). One base per base commit (m7-thinbundle1fix1): `git bundle`
+bytes differ between hosts, and a farm preparation sees only the folders its command names, so the submitting host resolves
+the commit's ONE canonical folder from metadata alone (`portable_code.canonical_base`: the pin `/mjs/runs/mml-codeprep/bases/<commit>.json`,
+else the oldest complete `<key>/code-base-*` of that commit, then pinned) and names it on the preparation's command line
+(`prepare --base-from FOLDER`, which MJS mirrors); the job hashes it and links or copies it into its own key folder (missing or
+wrong: the preparation fails, never a fresh bundle). REV's own `portable_code.py` parses these options, so the submit names `--base` and `--base-from` only when REV's copy defines them (`run.prepare_options`): an older argparse would take the unknown option as the start of the trailing command and fail the job on `required: --snapshot ...`; such a REV gets a full bundle. With no base yet the job bundles one and the finisher pins it
+(`publish_base`: the pin is created by a hard link, so the first publication wins). Two preparations of different keys submitted before the commit had a pin each bundle a base (other bytes on another host); the later finisher then submits neither its own base nor its own stage: `run.winning_base` takes the pinned folder and `portable_code.rebase_stage` writes a new content-named `code-<DIGEST>/` beside the old one whose manifest names it (the thin bundle needs only the commit's objects, which every base bundle of it holds; the old stage is never changed), so one base per commit reaches the farm (m7-thinbundle1fix2). The key holds the base commit only;
+the submit adds the base folder as an `--input` and the manifest names it (the argv is unchanged). The pinned submodules' `git archive` tars (about 42 MB, the same for every job until a pin changes) move the same way into `code-subs-<sha256 of its SHA256SUMS>/` with `subs.json` (paths, commits, tree ids), reused by identical `subs.json` and linked across key folders; the entry checks every hash in it (missing: `MJS GAP: ... submodule archives ... missing`). What stays per job, not content-named, is `code-<DIGEST>/`: the thin bundle, the manifest and the two entry files (well under 1 MB). Every content-named folder obeys MJS
+F73 (a `<prefix>-<64 hex>` folder is sent once and never re-checked): its name is its content (`code-<DIGEST>`'s SHA256SUMS
+lists every file, the bundle included), it is written by rename only and never rewritten (the closure's hard link to an
+identical `tools.tar` is made before its folder is named). The entry fetches the base first (its sha256 must equal its folder
+name), then the thin bundle (git checks the prerequisites); a missing base is `MJS GAP: portable code half: thin bundle base
+... missing` (exit 2), a corrupt or wrong one an error (exit 2), never a PASS. A manifest without a base (an older revision's
+entry, or no integration merge-base) clones from a full bundle as before. Disc-free: the bundle
 and archives are committed source (the repo never holds game data, golden rule 1), the closure holds tools only, and the
 snapshot is codesnap's verified allow-list (TIM/VAG/SEQ scan, no LOGO). The entry checks every hash, clones REV from the
 bundle, re-creates the submodules by tree id, installs the snapshot and runs CMD on the code-only graph; a standard tool the
