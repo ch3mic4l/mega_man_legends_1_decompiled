@@ -3896,88 +3896,92 @@ void Contact_run_queue(void) {
      (s32)(((s32)((u32)(b) - (u32)(a)) >= 0 ? (u32)(b) - (u32)(a) : (u32)(a) - (u32)(b)) - 0x80000u) >                       \
          ((a) < 0 ? (s32)(0u - (u32)(a)) : (a)))
 
+/* Test the target against one part of the object. On a miss, a target held by this owner takes the
+ * object's displacement (rotated when needed) and releases with 0x4000. Other misses return zero.
+ * Contact_carry_position and Contact_push_out move the target. A failed push returns zero.
+ * Otherwise update the hit direction when applicable, probe again for height and hold, and return the push result. */
 /* FAKEMATCH(frame-pad, edited body): pad[2] adds eight bytes to reach the original 0xF8 frame with sp+0xC0..0xCF unused. No same-file sibling covers this gap (refused 2026-11-01 / 11-07). Without the pad the 0xF0 frame leaves 24 differing lines. */
-s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, s32 flag) {
+s32 Contact_test_object(u32 obj, u32 target, u32 owner_addr, s32 part_index, u32 contact_value, s32 probe_mode) {
     MATRIX rot_matrix;
-    StgPos32Arr cur, sav;
-    s32 gap[3], object_pos[4], object_prev[4], rel[3];
-    VECTOR move, zero;
-    SVECTOR rot;
-    u32 new_height;
-    u32 vec;
-    s32 mode = *PS1_P(s8, target + 0x74); /* PS1-layout, signed copy for restoring the mode after the probes */
+    StgPos32Arr current_pos, previous_pos;
+    s32 target_gap[3], object_pos[4], object_prev[4], part_gap[3];
+    VECTOR displacement, zero;
+    SVECTOR rotation;
+    u32 release_height;
+    u32 probe_vector;
+    s32 saved_mode = *PS1_P(s8, target + 0x74); /* PS1-layout, signed copy for restoring the mode after the probes */
     u32 flip;
     s32 pad[2];
     s32 result;
 
     Contact_read_part_positions(obj, object_pos, object_prev, part_index);
-    vec = (u32)PS1_P(StgRec, target)->f78;
-    Map_set_probe_vector(vec != 0 ? PS1_P(Vec3i, vec) : NULL);
+    probe_vector = (u32)PS1_P(StgRec, target)->f78;
+    Map_set_probe_vector(probe_vector != 0 ? PS1_P(Vec3i, probe_vector) : NULL);
     flip = (Pool_class_of_id(PS1_P(StgRec, target)->f01) == 0) << 15;
     /* The four signed byte tests each change one line if their cast is dropped. */
-    if (Contact_probe_floor(target, obj, object_pos, flag, flip) == 0) {
-        if ((s8)PS1_P(StgRec, target)->f76 == 0 || obj2 != (u32)PS1_P(StgRec, target)->fC0) {
+    if (Contact_probe_floor(target, obj, object_pos, probe_mode, flip) == 0) {
+        if ((s8)PS1_P(StgRec, target)->f76 == 0 || owner_addr != (u32)PS1_P(StgRec, target)->fC0) {
             return 0;
         }
-        move.vx = PS1_P(StgRec, obj)->vel_x;
-        move.vy = PS1_P(StgRec, obj)->vel_y;
-        move.vz = PS1_P(StgRec, obj)->vel_z;
-        if (flag == 0) {
-            rot.vx = (u16)PS1_P(StgRec, obj)->rot_x - (u16)PS1_P(StgRec, target)->rot_x;
-            rot.vy = (u16)PS1_P(StgRec, obj)->f56 - (u16)PS1_P(StgRec, target)->f56;
-            rot.vz = (u16)PS1_P(StgRec, obj)->rot_z - (u16)PS1_P(StgRec, target)->rot_z;
+        displacement.vx = PS1_P(StgRec, obj)->vel_x;
+        displacement.vy = PS1_P(StgRec, obj)->vel_y;
+        displacement.vz = PS1_P(StgRec, obj)->vel_z;
+        if (probe_mode == 0) {
+            rotation.vx = (u16)PS1_P(StgRec, obj)->rot_x - (u16)PS1_P(StgRec, target)->rot_x;
+            rotation.vy = (u16)PS1_P(StgRec, obj)->f56 - (u16)PS1_P(StgRec, target)->f56;
+            rotation.vz = (u16)PS1_P(StgRec, obj)->rot_z - (u16)PS1_P(StgRec, target)->rot_z;
             if (PS1_P(StgRec, target)->f01 == 0) {
-                rot.vx = rot.vx + *PS1_P(u16, target + 0x114); /* PS1-layout */
-                rot.vy = rot.vy + *PS1_P(u16, target + 0x116); /* PS1-layout */
-                rot.vz = rot.vz + *PS1_P(u16, target + 0x118); /* PS1-layout */
+                rotation.vx = rotation.vx + *PS1_P(u16, target + 0x114); /* PS1-layout */
+                rotation.vy = rotation.vy + *PS1_P(u16, target + 0x116); /* PS1-layout */
+                rotation.vz = rotation.vz + *PS1_P(u16, target + 0x118); /* PS1-layout */
             }
-            RotMatrixYXZ(&rot, &rot_matrix);
+            RotMatrixYXZ(&rotation, &rot_matrix);
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
-            Math_rotate_point_about_pivot(&rot_matrix, &move, &zero);
+            Math_rotate_point_about_pivot(&rot_matrix, &displacement, &zero);
         } else if (PS1_P(StgRec, target)->f01 == 0) {
-            rot.vx = *PS1_P(u16, target + 0x114); /* PS1-layout */
-            rot.vy = *PS1_P(u16, target + 0x116); /* PS1-layout */
-            rot.vz = *PS1_P(u16, target + 0x118); /* PS1-layout */
-            RotMatrixYXZ(&rot, &rot_matrix);
+            rotation.vx = *PS1_P(u16, target + 0x114); /* PS1-layout */
+            rotation.vy = *PS1_P(u16, target + 0x116); /* PS1-layout */
+            rotation.vz = *PS1_P(u16, target + 0x118); /* PS1-layout */
+            RotMatrixYXZ(&rotation, &rot_matrix);
             zero.vx = 0;
             zero.vy = 0;
             zero.vz = 0;
-            Math_rotate_point_about_pivot(&rot_matrix, &move, &zero);
+            Math_rotate_point_about_pivot(&rot_matrix, &displacement, &zero);
         }
-        PS1_P(StgRec, target)->vel_x = PS1_P(StgRec, target)->vel_x + (u32)move.vx;
-        PS1_P(StgRec, target)->vel_z = PS1_P(StgRec, target)->vel_z + (u32)move.vz;
+        PS1_P(StgRec, target)->vel_x = PS1_P(StgRec, target)->vel_x + (u32)displacement.vx;
+        PS1_P(StgRec, target)->vel_z = PS1_P(StgRec, target)->vel_z + (u32)displacement.vz;
         /* Each path uses the rotated Y component once. Caching it above the test changes 23 lines (1568 to 1576 B). */
         if ((s8)PS1_P(StgRec, target)->f74 != 0) {
-            PS1_P(StgRec, target)->vel_y += (u32)move.vy;
+            PS1_P(StgRec, target)->vel_y += (u32)displacement.vy;
         } else {
             /* The release reads the halfword unsigned. A signed read differs by one line (same 1568 bytes). */
-            new_height = (u16)PS1_P(StgRec, target)->vel_y + ((u32)move.vy - 0x200u);
-            PS1_P(StgRec, target)->vel_y = new_height;
+            release_height = (u16)PS1_P(StgRec, target)->vel_y + ((u32)displacement.vy - 0x200u);
+            PS1_P(StgRec, target)->vel_y = release_height;
         }
         PS1_P(StgRec, target)->f76 = 0;
         PS1_P(StgRec, target)->fC0 = 0;
         return 0x4000;
     }
-    cur = PS1_P(StgMoveArr, target)->fix;
-    sav = PS1_P(StgMoveArr, target)->fix2;
-    gap[0] = (u32)cur.values[0] - (u32)sav.values[0];
-    gap[1] = (u32)cur.values[1] - (u32)sav.values[1];
-    gap[2] = (u32)cur.values[2] - (u32)sav.values[2];
-    rel[0] = (u32)object_pos[0] - (u32)object_prev[0];
-    rel[1] = (u32)object_pos[1] - (u32)object_prev[1];
-    rel[2] = (u32)object_pos[2] - (u32)object_prev[2];
+    current_pos = PS1_P(StgMoveArr, target)->fix;
+    previous_pos = PS1_P(StgMoveArr, target)->fix2;
+    target_gap[0] = (u32)current_pos.values[0] - (u32)previous_pos.values[0];
+    target_gap[1] = (u32)current_pos.values[1] - (u32)previous_pos.values[1];
+    target_gap[2] = (u32)current_pos.values[2] - (u32)previous_pos.values[2];
+    part_gap[0] = (u32)object_pos[0] - (u32)object_prev[0];
+    part_gap[1] = (u32)object_pos[1] - (u32)object_prev[1];
+    part_gap[2] = (u32)object_pos[2] - (u32)object_prev[2];
     SPAD8(0xF6) = PS1_P(StgRec, target)->f74;
     SPAD8(0xF7) = PS1_P(StgRec, target)->f76;
-    Contact_carry_position(obj, target, object_pos, object_prev, cur.values, sav.values);
-    result = Contact_push_out(obj, object_pos, cur.values, sav.values, flag, flip);
+    Contact_carry_position(obj, target, object_pos, object_prev, current_pos.values, previous_pos.values);
+    result = Contact_push_out(obj, object_pos, current_pos.values, previous_pos.values, probe_mode, flip);
     if (result > 0) {
-        if (HIT_AXIS(gap[0], rel[0]) || HIT_AXIS(gap[1], rel[1]) || HIT_AXIS(gap[2], rel[2])) {
+        if (HIT_AXIS(target_gap[0], part_gap[0]) || HIT_AXIS(target_gap[1], part_gap[1]) || HIT_AXIS(target_gap[2], part_gap[2])) {
             if (PS1_P(StgRec, target)->f01 == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) == 0) {
                 /* The class-zero target keeps a contact word here, also read by the player's hit reaction. */
                 /* Add only the low byte. Dropping the mask changes 17 lines (1568 to 1564 B). */
-                *PS1_P(u32, target + 0x188) = (*PS1_P(u32, target + 0x188) + (val & 0xFF)) | (val & ~0xFFu); /* PS1-layout */
+                *PS1_P(u32, target + 0x188) = (*PS1_P(u32, target + 0x188) + (contact_value & 0xFF)) | (contact_value & ~0xFFu); /* PS1-layout */
                 PS1_P(StgRec, target)->f71 =
                     ((((((PS1_P(StgRec, obj)->f56 - PS1_P(StgRec, target)->f56 + *PS1_P(s16, target + 0x116)) & 0xFFF) +
                          0x200) >> 10) & 3) + 1) | 0x80; /* PS1-layout */
@@ -3986,28 +3990,28 @@ s32 Contact_test_object(u32 obj, u32 target, u32 obj2, s32 part_index, u32 val, 
         if (*(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF6)) == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xF7)) != 0) {
             PS1_P(StgRec, target)->f74 = SPAD8(0xF6); /* PS1-layout: the saved mode byte, 0 here */
             PS1_P(StgRec, target)->f76 = SPAD8(0xF7);
-            PS1_P(StgRec, target)->fC0 = obj2;
+            PS1_P(StgRec, target)->fC0 = owner_addr;
         }
     } else if (result < 0) {
         return 0;
     }
-    PS1_P(StgMoveArr, target)->fix.values[0] = cur.values[0];
-    PS1_P(StgMoveArr, target)->fix.values[2] = cur.values[2];
-    if (Contact_probe_floor(target, obj, object_pos, flag, flip) != 0) {
+    PS1_P(StgMoveArr, target)->fix.values[0] = current_pos.values[0];
+    PS1_P(StgMoveArr, target)->fix.values[2] = current_pos.values[2];
+    if (Contact_probe_floor(target, obj, object_pos, probe_mode, flip) != 0) {
         s32 height = PS1_P(StgMoveArr, target)->fix.values[1];
 
         if ((s32)((u32)D_80098AC4[0] - 0x40000u) < height && height < (s32)((u32)D_80098AC4[0] + 0x200000u) &&
             (s8)PS1_P(StgRec, target)->f74 == 0) {
             PS1_P(StgMoveArr, target)->fix.values[1] = D_80098AC4[0];
             PS1_P(StgRec, target)->f76 = 1;
-            PS1_P(StgRec, target)->fC0 = obj2;
+            PS1_P(StgRec, target)->fC0 = owner_addr;
         } else {
-            PS1_P(StgMoveArr, target)->fix.values[1] = cur.values[1];
+            PS1_P(StgMoveArr, target)->fix.values[1] = current_pos.values[1];
         }
     } else {
-        PS1_P(StgMoveArr, target)->fix.values[1] = cur.values[1];
+        PS1_P(StgMoveArr, target)->fix.values[1] = current_pos.values[1];
         if ((s8)PS1_P(StgRec, target)->f76 != 0) {
-            PS1_P(StgRec, target)->f74 = mode;
+            PS1_P(StgRec, target)->f74 = saved_mode;
             PS1_P(StgRec, target)->f76 = 0;
             PS1_P(StgRec, target)->fC0 = 0;
         }
