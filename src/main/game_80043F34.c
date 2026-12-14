@@ -1092,8 +1092,8 @@ void StgFx_spray_release(u8 *rec) {
 
 /* Sets the record's halfwords at +0x2E = -0x28 and +0x34 = 5 and moves to the next state (byte +8 up by 1). Stage_pickup_take_hop does the same. */
 void StgFx_spray_start_hop(u8 *rec) {
-    *(s16 *)(rec + 0x2E) = -0x28;
-    *(s16 *)(rec + 0x34) = 5;
+    *(s16 *)(rec + 0x2E) = -0x28; /* PS1-layout: a signed store to the u16 vel[1] */
+    *(s16 *)(rec + 0x34) = 5; /* PS1-layout: a signed store to the halfword at +0x34 */
     ((StgFx *)rec)->f08++;
 }
 
@@ -1439,7 +1439,7 @@ void Stage_pickup_wait(u8 *rec) {
         spray->state++;
         spray->f0B = (rand() & 7) + 0x1E;
     }
-    floor = func_80048EA4(rec + 0x38, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout: the owner's position pointer, 0x30/0xC-byte table rows, a signed read of the u16 vel[1] */
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout: the owner's position pointer */, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E) /* PS1-layout: a signed read of the u16 vel[1] */, 0xFFFF); /* PS1-layout: 0x30/0xC-byte table rows */
     lim = *(s16 *)(Stage_pickup_floor_clearances + spray->type * 0xC + spray->f03 * 0x30) + 1; /* PS1-layout: the halfword +0xA of a 0xC-byte table entry */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos), a whole copy */
@@ -1472,7 +1472,7 @@ void Stage_pickup_blink(u8 *rec) {
     if (count == 0) {
         spray->state++;
     }
-    floor = func_80048EA4(rec + 0x38, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E), 0xFFFF); /* PS1-layout: the owner's position pointer, 0x30/0xC-byte table rows, a signed read of the u16 vel[1] */
+    floor = func_80048EA4(rec + 0x38 /* PS1-layout: the owner's position pointer */, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E) /* PS1-layout: a signed read of the u16 vel[1] */, 0xFFFF); /* PS1-layout: 0x30/0xC-byte table rows */
     lim = *(s16 *)(Stage_pickup_floor_clearances + spray->type * 0xC + spray->f03 * 0x30) + 1; /* PS1-layout: the halfword +0xA of a 0xC-byte table entry */
     room = floor - lim;
     old = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos), a whole copy */
@@ -1590,7 +1590,7 @@ void Stage_pickup_spin(u8 *rec) {
     *(u16 *)(rec + 0x28) = scale;
     *(u16 *)(rec + 0x20) = scale;
     *(u16 *)(rec + 0x18) = scale;
-    RotMatrixY(*(s16 *)(rec + 0xC), (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18, a signed read of the u16 angle */
+    RotMatrixY(*(s16 *)(rec + 0xC) /* PS1-layout: a signed read of the u16 angle */, (MATRIX *)(rec + 0x18)); /* PS1-layout: the matrix at +0x18 */
     ((StgFxSpray *)rec)->angle += 0x100;
 }
 
