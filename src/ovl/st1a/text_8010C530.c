@@ -970,7 +970,7 @@ void Stg_actor_enter_idle(StgRec *arg0);
 void Stg_actor_walk_step(StgRec *obj) {
     u16 countdown;
 
-    if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 5) {
+    if (((StgTail348 *)((u8 *)obj + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
         Stg_actor_start_turn_around(obj);
         return;
     }
@@ -1014,7 +1014,7 @@ void Stg_actor_turn_to_heading(StgRec *obj) {
 void Stg_actor_chase_until_dash_range(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 5) {
+    if (((StgTail348 *)((u8 *)obj + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
         Stg_actor_start_turn_around(obj);
         return;
     }
@@ -1099,7 +1099,7 @@ void Stg_actor_dash_until_blocked(StgRec *rec) {
 
     advance_state = 0;
     tail = (StgHitTail *)((u8 *)rec + 0x348); /* PS1-layout: the sub-record at +0x348, viewed as StgHitTail */
-    if (*(u32 *)((u8 *)rec + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
+    if (((StgTail348 *)((u8 *)rec + 0x348))->hit_flags & 1) { /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */
         advance_state = 1;
         if (rec->f06 & 0x80) {
             Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)&rec->pos); /* the position at +0x14 */
@@ -1152,7 +1152,7 @@ void Stg_actor_back_off_facing_player(StgRec *rec) {
     /* Widening the countdown gives 8 differing lines (160 to 156 B). */
     u16 remaining;
 
-    if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 5) {
+    if (((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
         rec->vel_x = 0;
     }
     remaining = rec->f382 - 1;
@@ -1214,7 +1214,7 @@ void Stg_actor_hit_hop_land(StgRec *obj) {
 
 /* When the word at +0x35C has mask 0x1 set, clears f44 and f48. */
 void Stg_actor_hop_wall_stop(StgRec *obj) {
-    if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 1) {
+    if (((StgTail348 *)((u8 *)obj + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 1) {
         obj->vel_x = 0;
         obj->vel_z = 0;
     }
