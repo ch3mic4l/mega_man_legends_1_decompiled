@@ -800,8 +800,9 @@ def record_plans(tree, task, revs, jobs, logs):
     """m7-gaterecords1 (retro 2026-12-13 #2): collection writes the per-section checksummary records. Every gate plan of TASK
     in TREE's `.team/gate-plans/` (tools/mjs/gate.py writes one per gate) at a revision of REVS (merges too): each finished MJS half's
     sections are recorded (checksummary.record_gate; a section of a job that did not pass with no result of its own is
-    recorded failed closed), oldest submission first, so a later gate's record replaces an earlier one and an earlier never
-    replaces a later revision's. One `commitgate: recorded|not recorded ...` line per check."""
+    recorded failed closed; a log without the half's exact plan line records nothing: m7-gaterecords1fix1), oldest
+    submission first, so a later gate's record replaces an earlier one and an earlier never replaces a later revision's.
+    One `commitgate: recorded|not recorded ...` line per check."""
     sys.path.insert(0, str(Path(__file__).resolve().parent / "mjs"))
     import gateplan  # noqa: PLC0415
     stem = checksummary.task_stem(task)
@@ -822,7 +823,9 @@ def record_plans(tree, task, revs, jobs, logs):
         if job is None or job.get("key") not in (None, h.get("key")):
             print(f"commitgate: not recorded: {rec['kind']} gate {h.get('half')} half {jid}: no MJS record with the plan's key")
             continue
-        for check, rc, text in checksummary.record_gate(tree, task, job, logs(jid) or "", rec["rev"], h.get("checks") or []):
+        want = gateplan.header(rec.get("plan"), rec.get("task"), rec.get("kind"), rec["rev"], h.get("half"))
+        for check, rc, text in checksummary.record_gate(tree, task, job, logs(jid) or "", rec["rev"], h.get("checks") or [],
+                                                        header=want):
             word = "recorded" if rc is not None else "not recorded"
             print(f"commitgate: {word}: {check} ({rec['kind']} gate {h.get('half')} half {jid}): "
                   f"{text.splitlines()[-1] if text else ''}")

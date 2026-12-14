@@ -708,8 +708,10 @@ def verdict(path, fetch=None, tree=None, record=True):
 def record_sections(rec, fetch, tree="."):
     """m7-gaterecords1: for each MJS half of plan REC whose job finished, write `tools/checksummary.py record` for every check
     the half ran (checksummary.record_gate: a section of a job that did not pass with no result of its own is recorded failed
-    closed; newer retained evidence is kept). One `gate: recorded ...` / `gate: not recorded ...` line per check."""
+    closed; newer retained evidence is kept; a log without the half's exact plan line records nothing: m7-gaterecords1fix1).
+    One `gate: recorded ...` / `gate: not recorded ...` line per check."""
     import checksummary
+    import gateplan
     for h in rec.get("halves") or []:
         if h.get("host") or not h.get("job"):
             continue
@@ -717,7 +719,9 @@ def record_sections(rec, fetch, tree="."):
         if not isinstance(job, dict) or job.get("id") != h["job"] or job.get("key") != h.get("key"):
             print(f"gate: not recorded: {h.get('half')} half {h['job']}: no MJS record with the plan's key")
             continue
-        for check, rc, text in checksummary.record_gate(tree, rec["task"], job, log or "", rec["rev"], h.get("checks") or []):
+        want = gateplan.header(rec["plan"], rec["task"], rec["kind"], rec["rev"], h["half"])
+        for check, rc, text in checksummary.record_gate(tree, rec["task"], job, log or "", rec["rev"], h.get("checks") or [],
+                                                        header=want):
             word = "recorded" if rc is not None else "not recorded"
             print(f"gate: {word}: {check} ({h.get('half')} half {h['job']}): {text.splitlines()[-1] if text else ''}")
 

@@ -32,7 +32,9 @@ is recorded whole, as before.
 Gate collection records by itself (m7-gaterecords1, retro 2026-12-13 #2): `record_gate()` writes one record per section of a
 finished gate half (tools/mjs/gate.py --verdict, tools/commitgate.py --collect-only); a section of a job that did not pass with no
 PASS/FAIL line of its own is recorded failed closed instead of refused, and a retained record of a later revision (or, at the same
-revision, of a later MJS job) is kept.
+revision, of a later MJS job) is kept. Only a log carrying the half's exact plan line (plan, task, kind, revision, half) is
+recorded at all, and only a section's own PASS line records a pass (m7-gaterecords1fix1): an empty or foreign log records
+nothing, a green job's log without the section's result line records it failed closed.
 
 m7-retrotool4 (retro 2026-11-25 #3): check names are canonical (CHECK_ALIASES: `pc-san-test-farm`, `farm-test`, `make pc-test-farm`
 ... are all `farm`; the quick farm run is `make pc-test-quick-farm`; `pc-check` is `make pc-check`), the same when recording, when
@@ -720,16 +722,20 @@ def record_path(tree, task, check, label=None):
     return Path(tree) / ".team" / f"{task_stem(task)}-{re.sub(r'[^A-Za-z0-9]+', '-', check_name(check)).strip('-')}{lab}.txt"
 
 
-def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None):
+def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None, need_section=False):
     """Write the record of finished MJS JOB (its record dict) and LOG as check CHECK_ARG at REV; print its canonical line; exit
     0 pass, 1 no pass, 2 refused (nothing written). CLOSED: write the record failed closed with that reason instead of refusing
-    when the gate log has no result line for CHECK_ARG (m7-gaterecords1: a section inside a job that failed)."""
+    when the gate log has no result line for CHECK_ARG (m7-gaterecords1: a section inside a job that failed). NEED_SECTION
+    (gate collection; m7-gaterecords1fix1): a log without `gate: >>> ` markers is no section result either (never recorded
+    whole as a pass): refused, or failed closed with CLOSED."""
     tree = Path(tree)
     jid, state, status = job.get("id"), job.get("state"), job.get("exit")
     refuse = lambda why: (print(f"checksummary: record: {why}; nothing recorded", file=sys.stderr), 2)[1]
     head = git(tree, "rev-parse", "HEAD")
     check = check_name(check_arg)
     section = gate_section(log, check_arg)
+    if section is None and need_section:
+        section = f"the gate log has no `gate: >>> {check_arg}` section (no section markers at all)"
     lines, gate_name = log.splitlines(), ""
     if isinstance(section, str):
         if not closed:
@@ -768,11 +774,18 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
 JOB_ID_RE = re.compile(r"^\d{6}-\d{6}")
 
 
-def record_gate(tree, task, job, log, rev, checks, label=None):
+GATE_HEAD_RE = re.compile(r"^gate: plan .+$", re.M)
+
+
+def record_gate(tree, task, job, log, rev, checks, label=None, header=None):
     """m7-gaterecords1 (retro 2026-12-13 #2): record each of CHECKS (a gate half's section names) of finished MJS JOB (record
-    dict) with LOG at REV, as gate collection (gate.py --verdict, commitgate.py --collect-only) does by itself. A section inside
-    a job that did not pass (state `failed`, a non-zero exit, killed inside the section) with no PASS/FAIL line of its own is
-    recorded failed closed, never skipped. A retained record of the same check is kept when it is of a later revision (a
+    dict) with LOG at REV, as gate collection (gate.py --verdict, commitgate.py --collect-only) does by itself. HEADER is the
+    half's exact plan line (gateplan.header: plan, task, kind, revision, half); m7-gaterecords1fix1: nothing is recorded unless
+    the log carries exactly that one plan line (an empty or unreadable log, no plan line, another task's, revision's, plan's
+    or half's line, or two lines), so a foreign job or missing evidence never becomes a record; the plan line is then the
+    revision's evidence when the job names none. A section with no PASS/FAIL line of its own (or a log with no section
+    markers) is never a pass: inside a job that did not pass (state `failed`, a non-zero exit, killed inside the section) it is
+    recorded failed closed, never skipped; inside a green job it is failed closed too (the job's exit is no section result). A retained record of the same check is kept when it is of a later revision (a
     descendant of REV) or, at REV, of a later MJS job (job IDs start with their submit time): collection never replaces newer
     evidence with older. Returns [(check, exit or None when skipped, text)]; refuses nothing silently (a refusal's reason is
     the text)."""
@@ -789,7 +802,14 @@ def record_gate(tree, task, job, log, rev, checks, label=None):
     if named and any(n != rev for n in named):
         return [(c, None, f"MJS job {jid} ran at {', '.join(n[:10] for n in named)}, not {rev[:10]}: not recorded")
                 for c in checks]
-    rev_from = "job" if named else "gate plan"
+    heads = GATE_HEAD_RE.findall(log or "")
+    if not header or heads != [header]:
+        why = ("no plan line to check against" if not header else
+               "its log is empty or unreadable" if not (log or "").strip() else
+               "its log has no `gate: plan` line" if not heads else
+               f"its plan line(s) {', '.join(repr(h) for h in heads[:2])} are not exactly `{header}`")
+        return [(c, None, f"MJS job {jid}: {why}: not recorded") for c in checks]
+    rev_from = "job" if named else "gate plan line"
     closed = None
     if state != MJS_PASSING or status != 0:
         closed = f"MJS job {jid} ended {state} exit {status} before this section's own result"
@@ -808,7 +828,7 @@ def record_gate(tree, task, job, log, rev, checks, label=None):
                 continue
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-            rc = write_record(tree, task, c, job, log or "", rev, rev_from, label=label, closed=closed or
+            rc = write_record(tree, task, c, job, log or "", rev, rev_from, label=label, need_section=True, closed=closed or
                               f"MJS job {jid} ended {state} exit {status} with no result line for this section")
         out.append((c, rc, buf.getvalue().strip()))
     return out

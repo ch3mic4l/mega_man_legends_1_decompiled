@@ -187,3 +187,76 @@ def test_collect_only_records_plans_newest_evidence_kept(tree, tmp_path, monkeyp
     assert "later than" in out
     snap = json.loads((tree / ".team" / f"commitgate-{TASK}.txt").read_text())
     assert len(snap["records"]) == 4                  # the new records travel in the snapshot
+
+
+def test_empty_log_of_a_green_job_records_no_pass(tree, capsys):
+    """m7-gaterecords1fix1 (review of m7-gaterecords1 r1, item 1): a finished `done`/exit-0 half with its plan's key but an
+    empty (unreadable) log, or a log with the plan line and no section markers, records no PASS; checksummary.passed() never
+    sees one."""
+    head = git(tree, "rev-parse", "HEAD")
+    rec, path = make_plan(tree, head, ["261213-100000-aaaaaa", "261213-100001-bbbbbb"])
+    fetched = {h["job"]: (job(h["job"], h["key"]), "") for h in rec["halves"]}
+    assert gate.verdict(str(path), lambda j: fetched[j], tree=tree) == 2
+    out = capsys.readouterr().out
+    assert out.count("gate: not recorded: ") == 4 and "log is empty" in out and not records(tree), out
+    # the plan line alone (no `gate: >>> ` markers, no result lines): failed closed, never a pass
+    fetched = {h["job"]: (job(h["job"], h["key"]),
+                          gateplan.header(rec["plan"], rec["task"], rec["kind"], rec["rev"], h["half"]) + "\nall fine\n")
+               for h in rec["halves"]}
+    gate.verdict(str(path), lambda j: fetched[j], tree=tree)
+    got = records(tree)
+    assert len(got) == 4 and all(o["failed_closed"] and checksummary.passed(o) is False for o in got.values()), got
+    assert len(u1(tree, head, "- make check: PASS\n- make pc-check: PASS\n")) == 2
+
+
+@pytest.mark.parametrize("who", ["task", "rev", "plan", "half", "twice"])
+def test_foreign_plan_line_with_pass_sections_is_not_retained(tree, tmp_path, monkeypatch, capsys, who):
+    """A log whose plan line names another task, revision, plan or half (or carries two plan lines), with PASS sections and no
+    entry revision trailer, is retained by neither collection path, though its MJS record has the plan's ID and key."""
+    head = git(tree, "rev-parse", "HEAD")
+    base = git(tree, "rev-list", "--max-parents=0", "HEAD")
+    rec, path = make_plan(tree, head, ["261213-100000-aaaaaa", "261213-100001-bbbbbb"])
+    other = {**rec, **{"task": {"task": "m7-other-r1"}, "rev": {"rev": base}, "plan": {"plan": "fffffffffff0"}}.get(who, {})}
+
+    def foreign(h):
+        half = "code" if who == "half" and h["half"] == "home" else "home" if who == "half" else h["half"]
+        text = log_of(other, half, ALL_PASS[h["half"]])
+        if who == "twice":
+            text = gateplan.header(rec["plan"], rec["task"], rec["kind"], rec["rev"], h["half"]) + "\n" + text
+        return text
+    fetched = {h["job"]: (job(h["job"], h["key"]), foreign(h)) for h in rec["halves"]}
+    assert gate.verdict(str(path), lambda j: fetched[j], tree=tree) == 2
+    out = capsys.readouterr().out
+    assert out.count("gate: not recorded: ") == 4 and "are not exactly" in out and not records(tree), out
+    fake_client(tmp_path, monkeypatch, [fetched[h["job"]][0] for h in rec["halves"]],
+                {h["job"]: fetched[h["job"]][1] for h in rec["halves"]})
+    assert commitgate.main(["--range", f"{base}..{head}", "--tree", str(tree), "--task", f"mml-{TASK}", "--collect-only"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("commitgate: not recorded: ") == 4 and not records(tree), out
+    assert len(u1(tree, head, "- make check: PASS\n")) == 1
+
+
+def test_genuine_failed_section_still_recorded_after_header_check(tree, tmp_path, monkeypatch, capsys):
+    """A job of this plan that FAILed one section (its own plan line) is still recorded by both paths: the FAIL as exit 2, the
+    other section's own PASS kept; the plan line check refuses only foreign or missing evidence."""
+    head = git(tree, "rev-parse", "HEAD")
+    base = git(tree, "rev-list", "--max-parents=0", "HEAD")
+    rec, path = make_plan(tree, head, ["261213-100000-aaaaaa", "261213-100001-bbbbbb"])
+    fetched = {rec["halves"][0]["job"]: (job(rec["halves"][0]["job"], "K-home", exit=1),
+                                         log_of(rec, "home", [("make check", "FAIL"), ("make hygiene", "PASS")])),
+               rec["halves"][1]["job"]: (job(rec["halves"][1]["job"], "K-code"), log_of(rec, "code", ALL_PASS["code"]))}
+    for collect in ("verdict", "collect-only"):
+        for p in (tree / ".team").glob(f"{TASK}-*.txt"):
+            p.unlink()
+        if collect == "verdict":
+            assert gate.verdict(str(path), lambda j: fetched[j], tree=tree) == 1
+        else:
+            fake_client(tmp_path, monkeypatch, [v[0] for v in fetched.values()], {k: v[1] for k, v in fetched.items()})
+            assert commitgate.main(["--range", f"{base}..{head}", "--tree", str(tree), "--task", f"mml-{TASK}",
+                                    "--collect-only"]) == 0
+        capsys.readouterr()
+        got = records(tree)
+        assert len(got) == 4, (collect, got)
+        mc = got[f"{TASK}-make-check.txt"]
+        assert mc["exit"] == 2 and checksummary.passed(mc) is False, (collect, mc)
+        assert checksummary.passed(got[f"{TASK}-make-hygiene.txt"]) and checksummary.passed(got[f"{TASK}-make-pc-check.txt"])
