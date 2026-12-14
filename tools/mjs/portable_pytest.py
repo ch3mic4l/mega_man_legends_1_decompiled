@@ -53,7 +53,7 @@ def main():
     return subprocess.call(['mjs', 'run', '-d', '-c', '1', '-m', '2G', '-t', '5m',
         '-n', 'mml-source-pytest', '--key', 'mml-source-pytest-' + rev,
         '--image', mjs_run.image_tag(), '--input', str(bundle),
-        '--', 'bash', '-ec', WORKER], cwd=ROOT)
+        '--', 'bash', '-o', 'pipefail', '-ec', WORKER], cwd=ROOT)
 
 
 if __name__ == '__main__':

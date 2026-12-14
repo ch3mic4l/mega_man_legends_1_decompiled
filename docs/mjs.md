@@ -196,6 +196,7 @@ which the test does not rely on): a flake under load, nothing changed.
 ```
 
 For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these lines.
+MJS submit helpers enable pipefail for shell strings (POSIX-mode Bash for `sh -c`). Use `set +o pipefail` to opt out. Direct argv and caller keys stay unchanged. Changed scripts get new preparation hashes and can conflict with old keys, so use the recorded job ID to reattach and a fresh key for a new run.
 
 ### Farm-first check
 

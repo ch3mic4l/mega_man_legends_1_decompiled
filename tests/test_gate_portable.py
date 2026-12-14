@@ -25,9 +25,10 @@ R, B = "a" * 40, "b" * 40
 TIPS = [("mml1-1.0", "1" * 40), ("lane6", "6" * 40)]
 SPLIT = "split-" + "c" * 64
 FARM = {"tests/test_farm_a.py"}
+NINJA_JOB = ("bash", "-c", "set -o pipefail\nninja")
 
 
-def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, digest="d" * 64):
+def prepared(base, sha=R, refs=(), command=NINJA_JOB, snap=SPLIT, digest="d" * 64):
     """What a finished preparation job leaves under BASE (portable_code.prepare's outputs, invented bytes): (key, staged,
     tools, record). The key uses the real image tag, as run.py does."""
     key = portable_code.prep_key(sha, refs, command, snap, digest, runner.image_tag())
@@ -86,7 +87,7 @@ def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
 def submit(tmp_path, monkeypatch, command=("bash", "-c", "ninja"), refs=()):
     """runner.main on the --code-portable route, preparation job faked as finished: (mjs argv, staged, tools, snapshot, seen)."""
     calls, snap = fake_host(tmp_path, monkeypatch)
-    key, staged, tools, _rec = prepared(tmp_path / "prep-base", R, refs, command)
+    key, staged, tools, _rec = prepared(tmp_path / "prep-base", R, refs, ("bash", "-c", "set -o pipefail\n" + command[2]))
     argv = [R, "--code-portable", *[a for r in refs for a in ("--code-ref", r)],
             "-d", "-c", "4", "-m", "8G", "-t", "1h", "-n", "mml-x-gate-tip-code", "--key", "k1", "--", *command]
     assert runner.main(argv) == 0
@@ -123,9 +124,9 @@ def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
         assert banned not in head
     # the job names only its own inputs, by base name: no /mjs path, no image entry, no absolute path at all
     assert job[:6] == ["sh", staged.name + "/entry.sh", staged.name, staged.name[5:], tools.name, snap.name]
-    assert job[6:] == ["bash", "-c", "ninja"]
+    assert job[6:] == list(NINJA_JOB)
     assert not any("/mjs" in w or "/opt/mml" in w or w.startswith("/") or "disks" in w for w in job)
-    assert portable_code.parse_argv(job) == (staged.name, staged.name[5:], tools.name, snap.name, ["bash", "-c", "ninja"])
+    assert portable_code.parse_argv(job) == (staged.name, staged.name[5:], tools.name, snap.name, list(NINJA_JOB))
     prep = seen["prep"]
     assert prep[prep.index("--ref") + 1] == "1" * 40 and prep[prep.index("--rev") + 1] == R
 
@@ -150,7 +151,7 @@ def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
     tag = runner.image_tag()
     monkeypatch.setattr(runner, "image_tag", lambda: tag)
     monkeypatch.setattr(runner, "ROOT", repo)
-    pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap),
+    pending = dict(sha=sha, opts=[], command=list(NINJA_JOB), refs=[], folder=str(snap),
                    kind="split", key=key, job="prep")
     assert runner.code_portable_finish(pending) == 0
     args = calls[-1]
@@ -410,7 +411,7 @@ def test_submit_issues_the_preparation_job_before_the_code_job(tmp_path, monkeyp
     assert "--portable" not in head and "--home-only" not in head and "--input" not in head
     assert entry[:2] == ["python3", "-c"] and "tools/mjs/code_entry.py" in entry[2]
     assert entry[3:6] == [R, str(snap), "d" * 64]
-    assert entry[6:] == portable_code.prep_command(seen["key"], R, ["1" * 40], snap, "d" * 64, "split", ["bash", "-c", "ninja"])
+    assert entry[6:] == portable_code.prep_command(seen["key"], R, ["1" * 40], snap, "d" * 64, "split", list(NINJA_JOB))
     assert entry[6:14] == [".venv/bin/python", "tools/mjs/portable_code.py", "prepare", "--key", seen["key"],
                            "--out", str(tmp_path / "prep-base" / seen["key"]), "--rev"]
     # 2: one blocking wait on exactly that job; 3: the portable job with the prepared inputs
@@ -495,7 +496,7 @@ def test_preparation_not_accepted_by_mjs_is_an_mjs_gap(tmp_path, monkeypatch, ca
 
 def test_collect_returns_the_prepared_inputs(tmp_path):
     key, staged, tools, rec = prepared(tmp_path, refs=["1" * 40])
-    got = portable_code.collect(key, R, ["1" * 40, R], ["bash", "-c", "ninja"], SPLIT, tmp_path)
+    got = portable_code.collect(key, R, ["1" * 40, R], list(NINJA_JOB), SPLIT, tmp_path)
     assert got == (staged, staged.name[5:], tools, rec)
 
 
@@ -544,12 +545,12 @@ def test_prep_command_names_its_own_output_folder_which_exists_at_submit(tmp_pat
             existed.append((out, Path(out).is_dir(), sorted(p.name for p in Path(out).iterdir())))
         return run(args, **kw)
     monkeypatch.setattr(runner.subprocess, "run", watch)
-    key = portable_code.prep_key(R, (), ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag())
+    key = portable_code.prep_key(R, (), list(NINJA_JOB), snap, "d" * 64, runner.image_tag())
     assert runner.main(CODE_ARGV) == 2                 # nothing prepared in this fake: an MJS GAP after the submit
     prep = calls[0]
     assert existed == [(str(base / key), True, [])]    # created empty by the host before `mjs run`
     entry = prep[prep.index("--") + 1:]
-    assert entry[6:] == portable_code.prep_command(key, R, [], snap, "d" * 64, "split", ["bash", "-c", "ninja"])
+    assert entry[6:] == portable_code.prep_command(key, R, [], snap, "d" * 64, "split", list(NINJA_JOB))
     assert entry[entry.index("--out") + 1] == str(base / key)
     # the only path under the prep base the command names is that folder (never the base itself, 6+ GB)
     assert [w for w in entry if str(base) in w] == [str(base / key)]
@@ -639,7 +640,7 @@ def test_old_layout_record_is_never_read(tmp_path):
     shutil.copytree(tools, old / tools.name)
     (old / "prep" / (key + ".json")).write_text(json.dumps({**rec, "format": 1}))
     with pytest.raises(portable_code.PrepGap, match="record.json is missing"):
-        portable_code.collect(key, R, [], ["bash", "-c", "ninja"], SPLIT, old)
+        portable_code.collect(key, R, [], list(NINJA_JOB), SPLIT, old)
     assert portable_code.PREP_FORMAT == 2
 
 
@@ -726,3 +727,26 @@ def test_closure_carries_the_sanitizer_runtimes_by_soname(tmp_path, monkeypatch,
     assert got == want
     monkeypatch.setattr(portable_code.shutil, "which", lambda n: None)
     assert portable_code.sanitizer_runtimes() == {}
+
+
+@pytest.mark.parametrize("command, status", [
+    (["bash", "-c", "false | tail"], 1),
+    (["bash", "-ec", "false | tail; echo masked"], 1),
+    (["sh", "-c", 'test "$1" = arg && false | tail', "job", "arg"], 1),
+    (["bash", "-c", "set +o pipefail; false | tail"], 0),
+    (["printf", "%s", "false | tail"], 0),
+])
+def test_pipefail_submission(tmp_path, monkeypatch, command, status):
+    run = subprocess.run
+    calls, _ = fake_host(tmp_path, monkeypatch)
+    monkeypatch.setattr(runner, "game_options", lambda sha: ["--game-data"])
+    monkeypatch.setattr(runner.verdicts, "publish_rev", lambda *_: (None, []))
+    assert runner.main([R, "-d", "-c", "1", "-m", "1G", "-t", "1m", "--key", "test", "--", *command]) == 0
+    job, = calls
+    argv = job[job.index("./game/entry.sh") + 2:]
+    if command[0] == "printf":
+        assert argv == command
+    else:
+        assert "pipefail" in " ".join(argv)
+        assert argv[argv.index(command[1]) + 2:] == command[3:]
+    assert run(argv, capture_output=True).returncode == status

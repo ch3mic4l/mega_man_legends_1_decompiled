@@ -184,7 +184,7 @@ def submit(folder, key, image, name):
     # A plain image job like reportlint's (MJS ruling 2026-12-02 22:2x): the image's Python and git, /mjs/repos and the staged
     # --input; no disc, so neither --home-only nor /opt/mml/entry.sh.
     args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--image", image, "-n", name, "--key", PREFIX + key,
-            "--input", str(folder), "--", "bash", "-c", command]
+            "--input", str(folder), "--", "bash", "-o", "pipefail", "-c", command]
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode or not out.stdout.split():
         raise shared.Refused("mjs run failed: " + (out.stderr or out.stdout).strip())

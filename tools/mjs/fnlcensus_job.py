@@ -151,7 +151,7 @@ def submit(folder, key, image):
     command = f'exec /opt/venv/bin/python "$MJS_INPUTS/{folder.name}/entry.py" "$MJS_INPUTS/{folder.name}"'
     args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "30m", "--image", image,
             "-n", "mml-fnlcensus", "--key", "mml-fnlcensus-" + key, "--input", str(folder),
-            "--", "bash", "-ec", command]
+            "--", "bash", "-o", "pipefail", "-ec", command]
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode or not out.stdout.split():
         raise shared.Refused("mjs run failed: " + (out.stderr or out.stdout).strip())

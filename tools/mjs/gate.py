@@ -535,6 +535,8 @@ def code_commit_gate(argv):
         if code_entry.bootstrap(sha, argv[4], argv[5], ["bash", "-c", body]) != argv:
             return None
     try:
+        # run.py adds this exact prologue. Older retained jobs lack it.
+        body = body.removeprefix("set -o pipefail\n")
         first = shlex.split(body.split("\n", 1)[0])
     except ValueError:
         return None
@@ -564,6 +566,7 @@ def home_commit_gate(argv):
     sha, body = argv[1], argv[4]
     if argv[0] not in ("/opt/mml/entry.sh", "./game/entry.sh") or argv[2:4] != ["bash", "-c"] or not re.fullmatch(r"[0-9a-f]{40}", sha):
         return None
+    body = body.removeprefix("set -o pipefail\n")
     lines = body.split("\n")
     m = None
     if lines[0].startswith("echo "):

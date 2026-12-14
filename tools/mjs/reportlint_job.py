@@ -223,7 +223,7 @@ def submit(folder, key, image, name):
     # A plain image job (MJS ruling 2026-12-02 22:2x): it needs the mml-job image's Python and /mjs/repos, so neither --portable
     # (jobs that need no particular image) nor --home-only (no disc here); --image and the staged --input decide its placement.
     args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--image", image, "-n", name,
-            "--key", "mml-reportlint-" + key, "--input", str(folder), "--", "bash", "-c", command]
+            "--key", "mml-reportlint-" + key, "--input", str(folder), "--", "bash", "-o", "pipefail", "-c", command]
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode != 0:
         raise Refused("mjs run failed: " + (out.stderr or out.stdout).strip())
