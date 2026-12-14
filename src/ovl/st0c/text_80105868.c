@@ -1430,9 +1430,9 @@ void Stg_shooter_wait_next_shot(StgRec *rec) {
 }
 
 /* Hand an effect the third stored point, then initialize or advance the stage record. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 260 B, a byte-identical form. The rotation copied onto itself after the last call is a self-assignment ([M32] refuses it, devicelint D2), so the PS1 build stays INCLUDE_ASM until a ruling
- * (OF4-Q1, docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st0c_Stg_launch_from_third_point. */
+/* 260 B. The rotation copied onto itself after the last call is a self-assignment ([M32], devicelint D2) admitted for this family alone
+ * (RULES-Q1 (a), user 2026-12-13; docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st0c_Stg_launch_from_third_point. */
+/* FAKEMATCH(self-assign): the rotation copied onto itself after the last call keeps the record in s0 (RULES-Q1 (a), user 2026-12-13) */
 void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx;
 
@@ -1461,9 +1461,6 @@ void Stg_launch_from_third_point(StgRec *rec) {
         rec->f08 = 2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", Stg_launch_from_third_point);
-#endif
 
 s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
