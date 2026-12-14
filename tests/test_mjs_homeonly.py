@@ -69,7 +69,9 @@ def assert_home_entry(args, command):
     assert args.count('--home-only') == 1 and '--game-data' not in args and '--portable' in args
     assert args[args.index('--') + 1:] == ['./game/entry.sh', SHA, *command]
     assert '/opt/mml/entry.sh' not in args
-    assert [args[i + 1] for i, v in enumerate(args) if v == '-e' and args[i + 1].startswith('MML_')][:4] == PIN_ENV
+    pins = [args[i + 1] for i, v in enumerate(args) if v == '-e' and args[i + 1].startswith(('MML_DISC=', 'MML_EXTRACT=',
+                                                                                          'MML_TOOLS_BIN', 'MML_EXPECTED='))]
+    assert pins == PIN_ENV
     staged = [Path(args[i + 1]) for i, v in enumerate(args) if v == '--input']
     assert [p.name for p in staged] == ['game', 'game_data.py'] and all(p.exists() for p in staged)
 

@@ -38,6 +38,10 @@ def submitted(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, 'game_paths', lambda sha: GAME)
     # the submission record (tools/commitorder.py) runs git through the faked subprocess.run: keep it out of `calls`
     monkeypatch.setattr(runner, 'record_submission', lambda *a: None)
+    # m7-dualpath1fix1: the home route stages its entry scripts into the game store: a private one (farm hosts have no
+    # /mjs/runs/mml-gamedata, and a test never writes the real store)
+    (tmp_path / 'store').mkdir()
+    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path / 'store')
     return calls
 
 
