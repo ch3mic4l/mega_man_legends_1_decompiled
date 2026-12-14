@@ -18,7 +18,7 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
           `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
           mirror first and fetched in the job: a job clone holds only its own revision), the changed `tests/test_*.py` files
           present at REV with pytest (a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
-          ([C7]); -c 4 -m 12G -t 40m.
+          ([C7]); -c 4 -m 12G -t 90m (40m timed out on a farm host once the plain route could leave home, m7-dualpath1).
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h as one home job; on the split route below their parts
           spread over the halves, m7-homeshrink1).
 `--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites). Its `--brief PATH`
@@ -77,7 +77,7 @@ sys.path.insert(0, str(ROOT / "tools" / "mjs"))
 # honest -t per kind (jobs are killed at -t; MJS starts a -c <= 4 job with -t <= 15m ahead of same-priority jobs): a commit gate
 # ran 147-155 s (MJS 261209-094132-e8ff3f, 261209-095008-1fd4e4), a tip gate's home half 923-1,044 s (261209-095053-ce6a36,
 # 261209-095110-70d1df), its code half 346 s (261209-095055-299ef9); the final gate's suites take hours
-SIZES = {"commit": ("4", "8G", "15m"), "tip": ("4", "12G", "40m"), "final": ("8", "16G", "4h")}
+SIZES = {"commit": ("4", "8G", "15m"), "tip": ("4", "12G", "90m"), "final": ("8", "16G", "4h")}
 PY = ".venv/bin/python"
 WAKE = "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py"
 # the full output goes to a file; the summary line checksummary reads (`make check: all N files byte-identical`) is printed first, then the

@@ -56,7 +56,7 @@ def test_claimslint_range_names_the_task():
         f".venv/bin/python tools/claimslint.py --range {B}..{R} --task mml-m7-x-r1")
 
 
-@pytest.mark.parametrize("kind,size", [("commit", ("4", "8G", "15m")), ("tip", ("4", "12G", "40m")),
+@pytest.mark.parametrize("kind,size", [("commit", ("4", "8G", "15m")), ("tip", ("4", "12G", "90m")),
                                        ("final", ("8", "16G", "4h"))])
 def test_sizes_and_key(kind, size):
     argv = gate.run_argv(kind, "m7-x-r1", R, "true")
