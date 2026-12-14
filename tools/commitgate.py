@@ -403,6 +403,11 @@ def script_propagates(toks, flags):
     return handler is not None or n == len(lists) - 1 or (flags["errexit"] and all(o == "|" for o in bops))
 
 
+def shell_option_start(rest):
+    """run.py rewrites sh -c to bash --posix -c."""
+    return 2 if Path(rest[0]).name == "bash" and rest[1:2] == ["--posix"] else 1
+
+
 def propagates(job):
     """True when JOB's exit status is its `make check`'s: the command after `entry.sh SHA` is that check itself, or a
     `bash`/`sh -[euxc]... [-o pipefail]` script of the allowlisted grammar (script_propagates); anything else fails closed."""
@@ -420,7 +425,8 @@ def propagates(job):
         return True
     if Path(rest[0]).name not in ("bash", "sh"):
         return False
-    flags, i = {"errexit": False, "pipefail": False}, 1
+    flags = {"errexit": False, "pipefail": False}
+    i = shell_option_start(rest)
     while i < len(rest):
         w = rest[i]
         if w == "-o" and i + 1 < len(rest) and rest[i + 1] in ("errexit", "pipefail", "nounset"):
@@ -575,7 +581,7 @@ def abort_shape(job):
     rest = argv[2:]
     if Path(rest[0]).name not in ("bash", "sh"):
         return abort_check(rest, merge_ok=False)
-    flags, i, script = {"errexit": False, "pipefail": False}, 1, None
+    flags, i, script = {"errexit": False, "pipefail": False}, shell_option_start(rest), None
     while i < len(rest):
         w = rest[i]
         if w == "-o" and i + 1 < len(rest) and rest[i + 1] in ("errexit", "pipefail", "nounset"):

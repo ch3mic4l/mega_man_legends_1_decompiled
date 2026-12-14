@@ -395,6 +395,14 @@ def test_allowlist_fails_closed(tree, capsys, script):
     assert f"FAIL missing: {a[:10]}" in out and "unattributed" in out, cmd
 
 
+def test_posix_shell_evidence():
+    argv = ["entry.sh", "a" * 40, "bash", "--posix", "-c", "set -o pipefail\nmake check"]
+    assert cg.propagates({"argv": argv})
+    assert cg.abort_shape({"argv": argv})
+    assert not cg.propagates({"argv": argv[:-1] + ["make check | tail"]})
+    assert not cg.propagates({"argv": argv + ["extra"]})
+
+
 def test_allowlist_outer_options():
     """Only enabling `-e/-u/-x/-c` letters and `-o pipefail|errexit|nounset` before the script; nothing after it."""
     a = "a" * 40
