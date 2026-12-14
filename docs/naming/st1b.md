@@ -629,3 +629,11 @@ The BASE opcode survey was MJS 261213-064721-465a13.
 The four-byte script entries keep their original cursor conversions. A trial
 record matched the linked code, but subreclint could not prove the readers
 through the global cursors. No type or member was added.
+
+## Route point switch (m7-routesub1)
+
+In `text_8010A528.c`, `Stg_route_point_event` now switches on `sub->point`
+through the existing `St1bRoute` pointer at owner +0xCC. The event and
+`Stg_route_curve_to_point` each read the unsigned byte at route +0x20
+with `lbu`. The distance words, countdown and cue flag still lack two
+reader functions in this file.
