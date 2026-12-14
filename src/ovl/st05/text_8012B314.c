@@ -981,20 +981,19 @@ void St05_set_trial_player_start_pose(StgRec *trial) {
 /* Walks the Ent6 line list of stage entry r->f0F up to x == 0: the first line whose band (n * 64 around the player's midpoint) holds
  * the player and which lies between pl->pos2 and r->pos is the hit. Returns 0 for no hit, 1 when it is not the next gate f0C, else
  * f0C++ and 3 (more gates follow) or 2 (the last). St05_step_timed_trial switches on the result. */
-#ifdef NON_MATCHING
 u8 St05_test_gate_crossed(StgRec *r) {
     /* The Ent6 entry as this function walks it: the original keeps a second cursor on the three members after x. */
     typedef struct { s16 z; u8 sub, flat; } GateDetails;
     typedef struct { s16 x; GateDetails details; } Gate;
     PS1_LAYOUT(Gate, 6);
+    s16 previousX;
     s32 i = 0;
     Gate *e = PS1_P(Gate, St05_timed_trial_courses[(s8)r->f0F].list);
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *pos = &r->pos;
     s16 xs;
     s32 n;
-    s16 a; /* the gate line minus the position before the move, as the original narrows it (sll/sra 16) */
-    s16 b; /* the same for the position after the move */
+    u16 a, b;
 
     for (; ; ++i, ++e) {
         const GateDetails *details = &e->details;
@@ -1007,18 +1006,29 @@ u8 St05_test_gate_crossed(StgRec *r) {
             midpoint = (pl->pos.z + pl->pos2.z) >> 1;
             if (details->z + n * 64 < midpoint || midpoint < details->z - n * 64)
                 continue;
-            a = xs - (u16)pl->pos2.x;
+            previousX = pl->pos2.x;
+            a = xs - (u16)previousX;
             b = xs - (u16)pos->x;
         } else {
             s32 midpoint;
-            midpoint = (pl->pos.x + pl->pos2.x) >> 1;
+            previousX = pl->pos2.x;
+            midpoint = (pl->pos.x + previousX) >> 1;
             if (xs + n * 64 < midpoint || midpoint < xs - n * 64)
                 continue;
             a = (u16)details->z - (u16)pl->pos2.z;
             b = (u16)details->z - (u16)pos->z;
         }
-        if ((s16)b * (s16)a < 0 || (s16)a == 0)
-            break;
+        {
+            /* The differences wrap at 16 bits. Sign-extend each before the product.
+             * NEEDED: direct s16 casts move the extensions apart at the join (5 lines differ). */
+            s32 left, right;
+            left = (u32)a << 16;
+            left = left >> 16;
+            right = (u32)b << 16;
+            right = right >> 16;
+            if (left * right < 0 || left == 0)
+                break;
+        }
     }
     if (i != r->f0C)
         return 1;
@@ -1027,9 +1037,6 @@ u8 St05_test_gate_crossed(StgRec *r) {
         return 2;
     return 3;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed);
-#endif
 
 
 /* The common end of the text_8012BD2C.c message steps (St05_step_message_32 and five more), once the window and sound slot 0
