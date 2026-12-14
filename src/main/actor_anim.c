@@ -393,14 +393,6 @@ void Actor_bone_pose_build(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
 
 #define POSE_BONE(off) PS1_P(SVECTOR, bone_table + (off))
 
-/* The part of an actor record (PS1-layout) that the pose builders read: the position halfwords (lh: Actor_pose_build
- * and Actor_joint_pose_build). */
-typedef struct {
-    u8 pad0[0x14];
-    s16 x, y, z; /* position */
-} ActPoseRec;
-PS1_LAYOUT(ActPoseRec, 0x1A);
-
 void Actor_pose_build(void *rec) {
     u8 *r = rec;
     SVECTOR *root_pos;
@@ -410,9 +402,9 @@ void Actor_pose_build(void *rec) {
     SVECTOR *frame_b0, *frame_b2, *frame_b5;
 
     Actor_pose_stack_reset();
-    POSE_MAT->t[0] = (u32)(s32)(((ActPoseRec *)r)->x) << POSE_SHIFT;
-    POSE_MAT->t[1] = (u32)(s32)(((ActPoseRec *)r)->y) << POSE_SHIFT;
-    POSE_MAT->t[2] = (u32)(s32)(((ActPoseRec *)r)->z) << POSE_SHIFT;
+    POSE_MAT->t[0] = *(s16 *)(r + 0x14) << POSE_SHIFT; /* PS1-layout */
+    POSE_MAT->t[1] = *(s16 *)(r + 0x16) << POSE_SHIFT;
+    POSE_MAT->t[2] = *(s16 *)(r + 0x18) << POSE_SHIFT;
     rot.vx = 0;
     rot.vy = *(u16 *)(r + 0x56) - *(u16 *)(r + 0x116); /* PS1-layout */
     rot.vz = 0;
@@ -934,10 +926,9 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
     ((u16 *)frame)[1] <<= 3;
     ((u16 *)frame)[2] <<= 3;
     ApplyMatrix((MATRIX *)(rec + 0x160), (SVECTOR *)frame, &vec); /* PS1-layout */
-    /* PS1-layout: the root joint position halfwords +0x180, +0x182, +0x184 */
-    *(s16 *)(rec + 0x180) = vec.vx + ((u32)(s32)(((ActPoseRec *)rec)->x) << SHIFT);
-    *(s16 *)(rec + 0x182) = vec.vy + ((u32)(s32)(((ActPoseRec *)rec)->y) << SHIFT);
-    *(s16 *)(rec + 0x184) = vec.vz + ((u32)(s32)(((ActPoseRec *)rec)->z) << SHIFT);
+    *(s16 *)(rec + 0x180) = vec.vx + (*(s16 *)(rec + 0x14) << SHIFT);
+    *(s16 *)(rec + 0x182) = vec.vy + (*(s16 *)(rec + 0x16) << SHIFT);
+    *(s16 *)(rec + 0x184) = vec.vz + (*(s16 *)(rec + 0x18) << SHIFT);
     for (i = 1; i < (u32)count; i++) {
         /* PS1-layout: the joint entries from +0xFC (four bytes), the joint positions from +0x180 (eight bytes) */
         entry = rec + 0xF8 + i * 4;
