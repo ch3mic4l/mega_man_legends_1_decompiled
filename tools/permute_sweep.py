@@ -8,7 +8,8 @@ The default client uses MJS status/key resolution/cancel and shared result colle
   .venv/bin/python tools/permute_sweep.py --status --ledger LEDGER.tsv
 
 POOL: one `- unit:function` line per function (a brief's `## Retry pool` list; `unit` is the segment as the briefs write it: `main`, `st1a`,
-`shl_06`, `support`), other lines ignored. Each function runs `--seeds K` times (K rows `unit:function#k`; the permuter picks fresh random seeds
+`shl_06`, `support`), other lines ignored; `- unit:function start=PATH` (PATH relative to POOL) starts that function's rows from PATH, e.g. a
+first round's best `output-*/source.c`, through `permute_farm.py --seed PATH` (ledger column `startfile`). Each function runs `--seeds K` times (K rows `unit:function#k`; the permuter picks fresh random seeds
 in every run, so two runs of one function search different sequences). The segment is resolved to the one objdiff unit that has the function
 (`--unit` for permute_farm); a function no unit of that segment has is a `failed` row (`no unit`).
 
@@ -71,8 +72,9 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 
 import farm_gate  # noqa: E402
 
-FIELDS = ["row", "unit", "func", "seed", "objunit", "state", "pid", "job", "jobs", "start", "end", "score", "result", "attempts", "note", "work", "key"]
-POOL_RE = re.compile(r"^\s*-?\s*([A-Za-z0-9_]+):([A-Za-z_][A-Za-z0-9_]*)\s*$")
+FIELDS = ["row", "unit", "func", "seed", "objunit", "state", "pid", "job", "jobs", "start", "end", "score", "result", "attempts", "note", "work", "key",
+          "startfile"]
+POOL_RE = re.compile(r"^\s*-?\s*([A-Za-z0-9_]+):([A-Za-z_][A-Za-z0-9_]*)(?:\s+start=(\S+))?\s*$")
 JOB_SUBMIT_RE = re.compile(r"permute_farm: job (\S+) submitted")
 JOB_RESUB_RE = re.compile(r"permute_farm: resubmitted once: job (\S+)[,;]")
 # the key a client announces before each `farm run` (m7-checkhard2): a submit whose reply a signal cut short is found by it
@@ -102,13 +104,18 @@ def say(msg):
 
 # --- the pool and the ledger ----------------------------------------------------------------------------
 
-def read_pool(path):
+def read_pool(path, starts=None):
+    """[(segment, function)] of the pool; with a dict `starts`, also {(segment, function): absolute path} of the lines that
+    name a start (`- unit:function start=PATH`, PATH relative to the pool file): a second round from a first round's
+    `output-*/source.c`, passed to the client as `permute_farm.py --seed PATH`."""
     out, seen = [], set()
     for line in Path(path).read_text().splitlines():
         m = POOL_RE.match(line)
         if m and (m.group(1), m.group(2)) not in seen:
             seen.add((m.group(1), m.group(2)))
             out.append((m.group(1), m.group(2)))
+            if m.group(3) and starts is not None:
+                starts[(m.group(1), m.group(2))] = str((Path(path).parent / m.group(3)).resolve())
     return out
 
 
@@ -521,7 +528,7 @@ class Sweep:
             self._farm = (MJSFarm() if Path(self.a.client).resolve() == (ROOT / 'tools/permute_farm.py').resolve() else Farm(self.a.ssh, self.a.remote))
         return self._farm
 
-    def add_rows(self, pool):
+    def add_rows(self, pool, starts=None):
         units = None
         fresh = [(s, f) for s, f in pool if not all(f"{s}:{f}#{k}" in self.ledger.rows for k in range(1, self.a.seeds + 1))]
         if fresh:
@@ -533,7 +540,7 @@ class Sweep:
                     continue
                 ou = units.get((seg, func)) if units else None
                 r = {f: "" for f in FIELDS}
-                r.update(row=row, unit=seg, func=func, seed=str(k), objunit=ou or "", attempts="0",
+                r.update(row=row, unit=seg, func=func, seed=str(k), objunit=ou or "", attempts="0", startfile=(starts or {}).get((seg, func), ""),
                          state="pending" if ou else "failed", note="" if ou else f"no unit of {seg} has {func} (or more than one)")
                 self.ledger.rows[row] = r
         self.ledger.save()
@@ -573,6 +580,8 @@ class Sweep:
                "--cores", str(a.cores), "--mem", a.mem, "--where", a.where, "--workdir", str(w), "--remote", a.remote, "--ssh", a.ssh]
         if a.queue_wait:
             cmd += ["--queue-wait", str(int(a.queue_wait))]
+        if r.get("startfile"):
+            cmd += ["--seed", r["startfile"]]
         return ["sh", "-c", GATE, "sh", str(w / "go"), str(max(1, int(a.gate_wait * 10)))] + cmd
 
     def record(self, row, pid):
@@ -914,9 +923,14 @@ def main(argv=None, root=ROOT, resolver=None):
     if resolver:
         a.resolver = resolver
     try:
-        pool = read_pool(a.pool)
+        starts = {}
+        pool = read_pool(a.pool, starts)
     except (OSError, UnicodeError) as error:
         say(f"cannot read pool: {str(error).replace(chr(10), ' ')}")
+        return 2
+    missing = sorted(f for f in starts.values() if not Path(f).is_file())
+    if missing:
+        say(f"pool start files missing: {' '.join(missing)}")
         return 2
     Path(a.work).mkdir(parents=True, exist_ok=True)
     lock = open(str(a.ledger) + ".lock", "a")
@@ -926,7 +940,7 @@ def main(argv=None, root=ROOT, resolver=None):
         say(f"another sweep holds {a.ledger}.lock")
         return 2
     s = Sweep(a, root)
-    s.add_rows(pool)
+    s.add_rows(pool, starts)
     old = {n: signal.signal(n, s.on_signal) for n in (signal.SIGINT, signal.SIGTERM)}
     try:
         return s.run()
