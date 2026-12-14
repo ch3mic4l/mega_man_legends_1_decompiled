@@ -442,6 +442,7 @@ def test_build_timeout_counts_runtime_and_cancels_abandoned_job(
     monkeypatch.setattr(fm, 'binary_digest', lambda *a: 'b' * 64)
     monkeypatch.setattr(fm, 'prepared_names', lambda *a, **kw: ['Alpha'])
     if passes:
+        portable_outputs(fm, job)
         fm.build_binary(REV, san=False, timeout=10)
         assert 'functest-build: PASS' in capsys.readouterr().out
         assert not cancelled

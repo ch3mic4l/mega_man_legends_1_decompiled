@@ -75,6 +75,9 @@ def test_portable_kind_options_accept_it_once():
 
 # --- each route passes it -------------------------------------------------------------------------------------------------------
 def generic_host(monkeypatch):
+    # Model an unindexed home submit without touching the shared game store.
+    monkeypatch.setattr(runner, "game_paths", lambda sha: None)
+    monkeypatch.setattr(runner, "game_scripts", lambda sha: ("game", "game_data.py"))
     calls = []
     monkeypatch.setattr(runner, "git", lambda *a, **kw: R if a[0] == "rev-parse" else "")
     monkeypatch.setattr(runner.subprocess, "check_output", lambda *a, **kw: (ROOT / "requirements.txt").read_bytes())
@@ -379,6 +382,7 @@ def test_functest_portable_map_rerun_replaces_a_failed_group_under_its_key(fm, t
 
 
 def test_functest_build_submit_forwards_it_to_run_py(fm, monkeypatch):
+    monkeypatch.setenv("MML_CODE_PREP", "1")
     calls = []
     monkeypatch.setattr(fm.codesnap, "code_only_available", lambda rev, root: True)
     monkeypatch.setattr(fm.mjs_submit, "submit", lambda args, key: calls.append(list(args)) or subprocess.CompletedProcess(
@@ -405,7 +409,8 @@ def test_functest_build_submit_forwards_it_to_run_py(fm, monkeypatch):
 
 
 def test_functest_build_fallback_route_carries_it_too(fm, monkeypatch):
-    # m7-lane6land1: mml1-1.0's build tries --code-portable, then --code-only, then --home-only (m7-sanbuildfarm1fix1), each
+    monkeypatch.setenv("MML_CODE_PREP", "1")
+    # Exercise the opt-in code route and its fallbacks, each
     # under its own key; --rerun-failed goes on every route's keyed submit, once
     calls = []
     monkeypatch.setattr(fm.codesnap, "code_only_available", lambda rev, root: True)

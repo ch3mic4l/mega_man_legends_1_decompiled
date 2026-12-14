@@ -697,7 +697,7 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
     # mml1-1.0 (gateasync) always reruns a failed preparation by its key; RERUN is kept for callers and changes nothing more
     extra = ['--priority', priority[0] if priority else str(mjs_priority.DEFAULT)]
-    args = ['mjs', 'run', '--image', image_tag(), '--game-data', '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
+    args = ['mjs', 'run', '--image', image_tag(), '--game-data', '-d', *PREP_SIZE, *tools_env(), *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)
     code, output, _ = timed_submit(args, True)
