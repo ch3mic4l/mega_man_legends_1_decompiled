@@ -934,9 +934,10 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
     ((u16 *)frame)[1] <<= 3;
     ((u16 *)frame)[2] <<= 3;
     ApplyMatrix((MATRIX *)(rec + 0x160), (SVECTOR *)frame, &vec); /* PS1-layout */
-    *(s16 *)(rec + 0x180) = vec.vx + ((u32)(s32)(((ActPoseRec *)rec)->x) << SHIFT); /* PS1-layout */
-    *(s16 *)(rec + 0x182) = vec.vy + ((u32)(s32)(((ActPoseRec *)rec)->y) << SHIFT); /* PS1-layout */
-    *(s16 *)(rec + 0x184) = vec.vz + ((u32)(s32)(((ActPoseRec *)rec)->z) << SHIFT); /* PS1-layout */
+    /* PS1-layout: the root joint position halfwords +0x180, +0x182, +0x184 */
+    *(s16 *)(rec + 0x180) = vec.vx + ((u32)(s32)(((ActPoseRec *)rec)->x) << SHIFT);
+    *(s16 *)(rec + 0x182) = vec.vy + ((u32)(s32)(((ActPoseRec *)rec)->y) << SHIFT);
+    *(s16 *)(rec + 0x184) = vec.vz + ((u32)(s32)(((ActPoseRec *)rec)->z) << SHIFT);
     for (i = 1; i < (u32)count; i++) {
         /* PS1-layout: the joint entries from +0xFC (four bytes), the joint positions from +0x180 (eight bytes) */
         entry = rec + 0xF8 + i * 4;
