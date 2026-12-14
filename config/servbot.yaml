@@ -43,6 +43,9 @@ codex:
 # (config/team-profiles.yaml, the same lines team.sh starts the panes with), and a copied list would drift at the next profile switch. A pane the
 # profile does not run as Claude makes the command exit 4: that relaunch fails and the pane is skipped, never started as Claude.
 claude:
+  # On 2026-12-14 at 12:16 mml-coder6 failed to relaunch because Claude Code 2.1.346 showed a lowercase footer.
+  # Accept both footer spellings only at the end of the screen with "Exit and stop tasks" selected (m7-exitdialog1).
+  exit_dialog: '(?s)Background work is running[ \t]*\n.*❯\s1\. Exit and stop tasks[ \t]*\n(?:[ \t]+\d\. [^\n]*\n)+\s*(?i:Enter to confirm · Esc to cancel)\s*\Z'
   start: {command: [.venv/bin/python, tools/team_profile.py, --file, config/team-profiles.yaml, --start-args, '{name}']}
 
 # The models a task may ask for (`servbot add --model`) and a pane may run. `agent` is the program in the pane; `provider` is who makes the model.
