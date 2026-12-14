@@ -1,0 +1,228 @@
+"""mergetests --base-compare (m7-mergebase1, retro 2026-12-14 #2, user ruling): the merge gate and `make mergetests-range` pass a tip
+that adds no failure over BASE, run in the same job on the same host. A tmp git repo with synthetic test files; no game data."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/orch"))
+import mergetests as mt  # noqa: E402
+
+PASS = "def test_ok():\n    assert True\n"
+FAIL = "def test_bad():\n    assert False\n"
+
+
+def git(repo, *args):
+    subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, stdin=subprocess.DEVNULL)
+
+
+def commit(repo, files, msg):
+    for name, text in files.items():
+        p = repo / name
+        if text is None:
+            p.unlink()
+            continue
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", msg)
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    r = tmp_path / "lane"
+    r.mkdir()
+    for args in (["init", "-q", "-b", "lane"], ["config", "user.name", "t"], ["config", "user.email", "t@example.invalid"]):
+        git(r, *args)
+    (r / ".gitignore").write_text(".venv/\nbuild/\n")
+    (r / "build").mkdir()
+    (r / "build/marker").write_text("built\n")
+    monkeypatch.chdir(r)
+    monkeypatch.setenv("MERGETESTS_WORKERS", "0")
+    monkeypatch.setenv("MERGETESTS_PYTEST", f"{sys.executable} -m pytest")
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.delenv("MJS_JOB_ID", raising=False)
+    return r
+
+
+def run(capsys, *args):
+    rc = mt.main(["--base", "base", "--times", "/nonexistent", "--cap", "120", *args])
+    return rc, capsys.readouterr().out
+
+
+def two_commits(repo, base_files, tip_files):
+    commit(repo, base_files, "base")
+    git(repo, "tag", "base")
+    commit(repo, tip_files, "tip")
+
+
+def test_a_failure_the_tip_adds_fails(repo, capsys, tmp_path):
+    two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_a.py": PASS + FAIL})
+    rc, out = run(capsys, "--base-compare", "--failed", str(tmp_path / "f"))
+    assert rc == 1, out
+    last = out.rstrip().splitlines()[-1]
+    assert last.startswith("mergetests: FAILED vs BASE ") and "1 new: tests/test_a.py::test_bad" in last, last
+    assert "0 shared; 0 BASE-only" in last
+    assert (tmp_path / "f").read_text() == "tests/test_a.py::test_bad\n"
+
+
+def test_the_same_failure_on_both_sides_passes_and_names_it(repo, capsys):
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0, out
+    last = out.rstrip().splitlines()[-1]
+    assert last.startswith("mergetests: 1 test files passed vs BASE "), last
+    assert "0 new; 1 shared: tests/test_a.py::test_bad; 0 BASE-only" in last
+    assert "mergetests: KNOWN " in out and " MJS none BASE " in out and out.count("mergetests: KNOWN") == 1
+    # the BASE worktree is gone afterwards
+    listed = subprocess.run(["git", "worktree", "list"], capture_output=True, text=True, check=True).stdout
+    assert len(listed.strip().splitlines()) == 1, listed
+
+
+def test_strict_mode_still_fails_on_a_shared_failure(repo, capsys):
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    rc, out = run(capsys)
+    assert rc == 1 and out.rstrip().splitlines()[-1] == "mergetests: FAILED tests/test_a.py::test_bad", out
+
+
+def test_a_base_only_failure_passes_and_is_counted(repo, capsys):
+    fixed = "def test_fixed():\n    assert False\n"
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL + fixed},
+                {"tests/test_a.py": PASS + FAIL + fixed.replace("False", "True")})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0, out
+    last = out.rstrip().splitlines()[-1]
+    assert "0 new; 1 shared: tests/test_a.py::test_bad; 1 BASE-only: tests/test_a.py::test_fixed" in last, last
+
+
+def test_a_clean_tip_passes_without_a_base_run(repo, capsys, monkeypatch):
+    monkeypatch.setattr(mt, "run_base", lambda *a: pytest.fail("BASE must not run for a clean tip"))
+    two_commits(repo, {"tests/test_a.py": FAIL}, {"tests/test_a.py": PASS})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0 and out.rstrip().splitlines()[-1] == "mergetests: 1 test files passed", out
+
+
+def test_a_collection_error_on_the_tip_only_fails(repo, capsys):
+    two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_a.py": "import no_such_module_xyz\n" + PASS})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1, out
+    assert "1 new: tests/test_a.py;" in out.rstrip().splitlines()[-1], out
+
+
+def test_a_collection_error_on_both_sides_is_shared(repo, capsys):
+    two_commits(repo, {"tests/test_a.py": "import no_such_module_xyz\n"}, {"tests/test_a.py": "import no_such_module_xyz\n# tip\n"})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0 and "0 new; 1 shared: tests/test_a.py;" in out.rstrip().splitlines()[-1], out
+
+
+def test_a_test_file_new_at_the_tip_has_no_base_failures(repo, capsys):
+    two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_b.py": FAIL})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1 and "0 of the 1 selected files exist there" in out, out
+
+
+def test_a_base_run_that_cannot_start_gives_no_verdict(repo, capsys, tmp_path, monkeypatch):
+    def broken(*a):
+        raise RuntimeError("git worktree add base failed: disk full")
+    monkeypatch.setattr(mt, "base_tree", broken)
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    rc, out = run(capsys, "--base-compare", "--failed", str(tmp_path / "f"))
+    assert rc == mt.NO_VERDICT == 3, out
+    last = out.rstrip().splitlines()[-1]
+    assert last.startswith("mergetests: NO VERDICT (MJS GAP: the BASE run could not start: git worktree add base failed"), last
+    assert "PASS" not in last and "passed" not in last
+    assert (tmp_path / "f").read_text().startswith("no verdict:")
+
+
+def test_a_real_setup_failure_gives_no_verdict(repo, capsys, tmp_path, monkeypatch):
+    if os.geteuid() == 0:
+        pytest.skip("root writes into a read-only folder")
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    ro = tmp_path / "ro"
+    ro.mkdir(mode=0o500)
+    monkeypatch.setenv("TMPDIR", str(ro))
+    monkeypatch.setattr(mt.tempfile, "tempdir", None)
+    try:
+        rc, out = run(capsys, "--base-compare")
+    finally:
+        ro.chmod(0o700)
+    assert rc == 3 and "NO VERDICT (MJS GAP: the BASE run could not start" in out, out
+
+
+def test_an_incomplete_base_run_gives_no_verdict_for_a_new_failure(repo, capsys, monkeypatch):
+    monkeypatch.setattr(mt, "run_base", lambda *a: {"ids": ["timeout: the 120 s cap was used up before tests/test_a.py started"],
+                                                     "inconclusive": False, "capped": True})
+    two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_a.py": PASS + FAIL})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 3 and "NO VERDICT vs BASE" in out and "the BASE run is incomplete" in out, out
+
+
+def test_a_tip_note_is_not_comparable_and_fails(repo, capsys, monkeypatch):
+    monkeypatch.setattr(mt, "run_selection", lambda *a, **k: {"ids": ["pytest exit 3"], "inconclusive": False, "capped": False})
+    monkeypatch.setattr(mt, "run_base", lambda *a: pytest.fail("a note is never compared"))
+    two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_a.py": "# tip\n" + PASS})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1 and "not comparable with BASE" in out, out
+
+
+def test_the_base_tree_links_the_builds_and_is_removed(repo, tmp_path):
+    commit(repo, {"tests/test_a.py": PASS}, "base")
+    links = mt.base_tree("HEAD", str(repo), tmp_path / "bt")
+    try:
+        assert (tmp_path / "bt/build").is_symlink() and (tmp_path / "bt/build/marker").read_text() == "built\n"
+    finally:
+        mt.drop_tree(str(repo), tmp_path / "bt", links)
+    assert not (tmp_path / "bt").exists() and (repo / "build/marker").read_text() == "built\n"
+
+
+def test_a_listed_test_failing_on_the_tip_only_still_fails(repo, capsys):
+    known = repo / "known.md"
+    known.write_text("| date | MJS job | BASE | test |\n| --- | --- | --- | --- |\n"
+                     "| 2026-12-14 | j1 | abc | `tests/test_a.py::test_bad` |\n")
+    two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_a.py": PASS + FAIL})
+    rc, out = run(capsys, "--base-compare", "--known", str(known))
+    assert rc == 1 and "1 new: tests/test_a.py::test_bad" in out, out
+
+
+def test_a_listed_shared_failure_is_marked(repo, capsys):
+    known = repo / "known.md"
+    known.write_text("| 2026-12-14 | j1 | abc | `tests/test_a.py::test_bad` |\n")
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    rc, out = run(capsys, "--base-compare", "--known", str(known))
+    assert rc == 0 and "tests/test_a.py::test_bad (listed)" in out, out
+
+
+def test_record_known_appends_once_per_job_and_id(tmp_path, capsys):
+    known = tmp_path / "known.md"
+    known.write_text((ROOT / "docs/mergetests-known-failures.md").read_text())
+    log = tmp_path / "log"
+    log.write_text("noise\n"
+                   "mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_a.py::test_x[a b]\n"
+                   "mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_b.py (listed)\n"
+                   "mergetests: KNOWN 2026-12-14 MJS 261214-999999-ffffff BASE 0123456789ab tests/test_c.py::t\n")
+    args = ["--base", "x", "--record-known", str(log), "--known", str(known), "--job", "261214-120000-abcdef"]
+    assert mt.main(args) == 0 and "2 known failure row(s)" in capsys.readouterr().out
+    assert mt.main(args) == 0 and "0 known failure row(s)" in capsys.readouterr().out
+    text = known.read_text()
+    assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_a.py::test_x[a b]` |" in text
+    assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_b.py` |" in text and "test_c" not in text
+    assert mt.known_ids(known) == {"tests/test_a.py::test_x[a b]", "tests/test_b.py"}
+
+
+def test_the_recipe_compares_with_base_unless_strict():
+    env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "BASE", "MT_ARGS", "MT_STRICT")}
+    def dry(*extra):
+        return subprocess.run(["make", "-n", "--no-print-directory", "mergetests-range", "BASE=HEAD", *extra], cwd=ROOT, env=env,
+                              text=True, capture_output=True, stdin=subprocess.DEVNULL, timeout=60).stdout
+    assert "--base-compare --known docs/mergetests-known-failures.md" in dry()
+    assert "--base-compare" not in dry("MT_STRICT=1")
+
+
+def test_the_merge_gate_runs_the_base_compare_and_records_the_list():
+    checks = (ROOT / "tools/orch/mjs_checks.sh").read_text()
+    assert 'mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md' in checks
+    tip = (ROOT / "tools/orch/mergetip.sh").read_text()
+    assert "--record-known" in tip and "\n  record_known\n" in tip
