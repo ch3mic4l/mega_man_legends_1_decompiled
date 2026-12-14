@@ -1024,6 +1024,7 @@ void Actor_action_snap_turn(u8 *rec) {
     switch (((StgRec *)rec)->state) {
     case 0:
         switch (*(s8 *)(rec + 0x112)) {
+        /* PS1-layout: mixed-sign turn delta +0x10E and button +0x164. */
         case 1:
             *(s16 *)(rec + 0x10E) = -0x80;
             *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f12C;
@@ -1060,7 +1061,7 @@ void Actor_action_snap_turn(u8 *rec) {
         break;
     }
     }
-    if (!(((PL_WORK *)rec)->f174 & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
+    if (!(((PL_WORK *)rec)->f174 & 0xC0) && *(s8 *)(rec + 0x177) == 0) { /* PS1-layout: signed byte +0x177. */
         *(u16 *)(rec + 0xB4) = 0;
         Actor_anim_request(rec, 0, 0, 0);
     }
