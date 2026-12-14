@@ -4,11 +4,13 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import select
+import queue
 import shutil
 import signal
 import subprocess
 import sys
+import threading
+import time
 from unittest.mock import Mock
 
 import pytest
@@ -163,6 +165,19 @@ def test_permuter_site_submits_through_the_helper_with_its_key(tmp_path, monkeyp
     assert 'retain key ' + seen[0][1] in capsys.readouterr().err
 
 
+# How long a lock helper may take to print its next line. A handoff (the previous owner exits, the
+# next helper wakes, reaps the ticket, takes the mirror lock and prints) took more than the old fixed
+# 3 s on loaded farm hosts under xdist (m7-submitflake1). The waits below are event-driven (a reader
+# thread hands each line over as it arrives), so a generous budget costs nothing when the helper is quick.
+HELPER_WAIT = float(os.environ.get('MML_TEST_HELPER_WAIT', '60'))
+
+
+def _drain(proc):
+    for line in proc.stdout:
+        proc.lines.put(line.strip())
+    proc.lines.put(None)  # end of output
+
+
 @contextmanager
 def lock_helper(share):
     script = """from pathlib import Path
@@ -174,22 +189,56 @@ with submit_lock(Path(sys.argv[1])):
 """
     proc = subprocess.Popen([sys.executable, '-c', script, str(share)], cwd=ROOT / 'tools/mjs',
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc.share, proc.lines, proc.seen = share, queue.Queue(), []
+    reader = threading.Thread(target=_drain, args=(proc,), daemon=True)
+    reader.start()
     try:
         yield proc
     finally:
         proc.kill()
-        proc.communicate(timeout=3)
+        proc.wait(timeout=HELPER_WAIT)
+        reader.join(timeout=HELPER_WAIT)
+        proc.stdin.close()
+        proc.stdout.close()
+
+
+def _helper_state(proc):
+    """What a silent helper was doing: process state, kernel wait channel, lines so far, queue tickets."""
+    def proc_file(name):
+        try:
+            return Path(f'/proc/{proc.pid}/{name}').read_text()
+        except OSError as error:
+            return f'unreadable ({error.__class__.__name__})'
+    status = proc_file('status')
+    state = next((line.split(':', 1)[1].strip() for line in status.splitlines() if line.startswith('State:')), status)
+    tickets = sorted(path.name for path in (proc.share / '.mml-submit-queue').glob('*.ticket'))
+    return (f'helper pid {proc.pid}: returncode {proc.poll()}, state {state}, wchan {proc_file("wchan").strip()!r}, '
+            f'lines so far {proc.seen}, queue tickets {tickets}')
 
 
 def next_line(proc):
-    assert select.select([proc.stdout], [], [], 3)[0], 'timed out waiting for the helper'
-    return proc.stdout.readline().strip()
+    started = time.monotonic()
+    try:
+        line = proc.lines.get(timeout=HELPER_WAIT)
+    except queue.Empty:
+        pytest.fail(f'timed out after {time.monotonic() - started:.1f} s (MML_TEST_HELPER_WAIT={HELPER_WAIT:g}) '
+                    f'waiting for the helper\'s next line; {_helper_state(proc)}')
+    if line is None:
+        pytest.fail(f'the helper ended without its next line; {_helper_state(proc)}')
+    proc.seen.append(line)
+    return line
+
+
+def silent(procs, seconds):
+    """No helper of `procs` prints anything within `seconds`."""
+    time.sleep(seconds)
+    return all(proc.lines.empty() for proc in procs)
 
 
 def release(proc):
     proc.stdin.write('\n')
     proc.stdin.flush()
-    assert proc.wait(timeout=3) == 0
+    assert proc.wait(timeout=HELPER_WAIT) == 0, _helper_state(proc)
 
 
 def test_helpers_enter_in_arrival_order(tmp_path):
@@ -206,7 +255,7 @@ def test_helpers_enter_in_arrival_order(tmp_path):
         waiters[0].send_signal(signal.SIGSTOP)
         os.waitpid(waiters[0].pid, os.WUNTRACED)
         release(holder)
-        assert not select.select([p.stdout for p in waiters[1:]], [], [], 0.15)[0]
+        assert silent(waiters[1:], 0.15)
         waiters[0].send_signal(signal.SIGCONT)
         for proc in waiters:
             assert next_line(proc) == 'entered'
@@ -221,13 +270,13 @@ def test_dead_waiter_and_dead_holder_release_their_places(tmp_path):
         abandoned = helpers.enter_context(lock_helper(tmp_path))
         assert next_line(abandoned).endswith('1 ahead')
         abandoned.kill()
-        abandoned.wait(timeout=3)
+        abandoned.wait(timeout=HELPER_WAIT)
         next_up = helpers.enter_context(lock_helper(tmp_path))
         assert next_line(next_up).endswith('1 ahead')
         last = helpers.enter_context(lock_helper(tmp_path))
         assert next_line(last).endswith('2 ahead')
         holder.kill()
-        holder.wait(timeout=3)
+        holder.wait(timeout=HELPER_WAIT)
         for proc in (next_up, last):
             assert next_line(proc) == 'entered'
             release(proc)
