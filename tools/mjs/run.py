@@ -123,7 +123,7 @@ def submodules(source, rev, prefix):
 # of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
 MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
                     '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
-                    '--input', '--desktop', '--when', '--home-only', '--game-data', '--help')
+                    '--input', '--desktop', '--when', '--home-only', '--game-data', '--rerun-failed', '--help')
 
 
 def mjs_option(spelling):
@@ -366,6 +366,7 @@ def main(argv):
         print('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=' + str(kind)
               + ' home-only=' + ('yes' if home_only else 'no')
               + (' game-data=yes' if private or code_only else '') + (' servbot-snapshot=yes' if snapshot else '')
+              + (' rerun-failed=yes' if '--rerun-failed' in options else '')
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' private image; verified disc and extract inputs' if private
@@ -582,8 +583,8 @@ def code_portable_finish(pending):
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     args = ['mjs', 'run', '--portable', '--game-data', '--image', image_tag(), *opts,
-            '--input', str(staged), '--input', str(tools), '--input', str(folder),
-            *extra, '--', *entry]
+            '--input', str(staged), *[a for f in content for a in ('--input', str(f))],
+            '--input', str(tools), '--input', str(folder), *extra, '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
           f'content-named={",".join(f.name for f in content) or "none (full bundle)"} tools={tools.name} '
           f'inputs={rec["staged_size"] + rec["tools_size"] + rec.get("base_size", 0) + rec.get("subs_size", 0)} bytes '
@@ -598,6 +599,33 @@ def code_portable_finish(pending):
             except Exception as exc:
                 print(f'mjs-submit: housekeeping skipped: {exc}', file=sys.stderr)
     return code
+
+
+def winning_base(staged, digest, rec, content):
+    """(stage, DIGEST, content inputs) the child submits (m7-thinbundle1fix2, review finding 1). Pin this preparation's base as
+    its commit's canonical one if none is (publish_base: the first publication wins, race-safe across processes and hosts by a
+    hard link on the shared folder). When another finisher's base won (two preparations of different keys were submitted
+    before the commit had a canonical base, so both bundled one), submit a new content-named stage whose manifest names the
+    WINNING folder (portable_code.rebase_stage), never this preparation's own base: one base per commit reaches the farm. Any
+    failure keeps this preparation's own stage and base (still a valid job), with one line on stderr."""
+    own = staged.parent / rec["base"]
+    try:
+        won = portable_code.publish_base(rec["base_commit"], own)
+    except (OSError, ValueError) as error:
+        print(f'mjs-submit: canonical base not pinned: {error}', file=sys.stderr)
+        return staged, digest, content
+    if won is None or won.name == own.name:
+        # nothing pinned, or the pinned base has this very content (its name is its content, MJS F73): own stage and folder
+        return staged, digest, content
+    try:
+        moved, moved_digest = portable_code.rebase_stage(staged, won, rec["base_commit"])
+    except (OSError, ValueError) as error:
+        print(f'mjs-submit: canonical base {won.name} not used, own base {own.name} sent: {error}', file=sys.stderr)
+        return staged, digest, content
+    print(f'mjs-submit: canonical base {won} (pinned by another preparation) replaces own base {own.name}: stage '
+          f'{moved.name}', file=sys.stderr)
+    rec["base_size"] = portable_code.total_size(won)
+    return moved, moved_digest, [won if f == own else f for f in content]
 
 
 def timed_submit(args, is_detached, *, cwd=None):
@@ -645,7 +673,8 @@ def prep_submit(sha, refs, command, found, key, priority=(), rerun=False, base=N
     # The job's output folder must exist BEFORE the submit (m7-prepfarm1): MJS mirrors the nearest existing folder of each
     # /mjs/runs path a command names, so a missing one would mean the whole mml-codeprep folder (over 4 GB: the job stays home).
     portable_code.out_dir(key).mkdir(parents=True, exist_ok=True)
-    extra = ['--priority', priority[0]] if priority else []
+    # mml1-1.0 (gateasync) always reruns a failed preparation by its key; RERUN is kept for callers and changes nothing more
+    extra = ['--priority', priority[0] if priority else str(mjs_priority.DEFAULT)]
     args = ['mjs', 'run', '--image', image_tag(), '--game-data', '-d', *PREP_SIZE, *extra, '-n', 'mml-codeprep-' + sha[:12],
             '--key', key, '--rerun-failed', '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable preparation key={key}', file=sys.stderr, flush=True)

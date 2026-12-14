@@ -27,6 +27,7 @@ def fm(tmp_path, monkeypatch):
     # these tests may themselves run inside a portable code job (tools/mjs/portable_code_entry.py sets both)
     monkeypatch.delenv('MML_PORTABLE_CODE', raising=False)
     monkeypatch.delenv('MML_CODE_ONLY', raising=False)
+    monkeypatch.delenv('MML_PORTABLE_JOB', raising=False)
     monkeypatch.delenv('MML_DISC', raising=False)
     return module
 

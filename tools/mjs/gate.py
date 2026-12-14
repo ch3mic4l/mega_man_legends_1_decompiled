@@ -370,7 +370,7 @@ def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=Fal
     name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
     route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else \
         ["--code-only"] if half == "suite" else ["--game-data"]
-    extra = ["--priority", str(priority)] if priority is not None else []
+    extra = (["--priority", str(priority)] if priority is not None else []) + (["--rerun-failed"] if rerun else [])
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
 

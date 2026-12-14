@@ -155,7 +155,8 @@ def plan(rev, targets, attempt, found, priority=PRIORITY, rerun=False):
         c, m, tl = (HOME_SAN_SIZE if san else HOME_SIZE) if h == 'home' else (CODE_SAN_SIZE if san else CODE_SIZE)
         k = f'{base}-{h}-{gate.plan_digest(body)}'
         argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '--code-only' if h == 'code' else '--game-data', '-d',
-                *tip_policy.priority_args(priority), '-c', c, '-m', m, '-t', tl, '-n', f'mml-tip-{h}', '--key', k, '--', 'bash', '-c', body]
+                *tip_policy.priority_args(priority), '-c', c, '-m', m, '-t', tl, '-n', f'mml-tip-{h}', '--key', k, *RERUN[rerun],
+                '--', 'bash', '-c', body]
         out.append((h, checks, argv))
         halves.append((h, k, [n for n, _c in checks], False))
     return gateplan.new('tip-test', 'tip-test', rev, why, halves, pid), out, why
@@ -382,7 +383,7 @@ def launch_single(rev, targets, wait=15000, attempt=0, priority=PRIORITY, cap=No
     command = '; '.join('nice make ' + t for t in targets)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
             '--game-data', '-d', '-c', '8', '-m', '12G', '-t', '14400',
-            *tip_policy.priority_args(priority), '-n', 'mml-tip', '--key', key(rev, targets, attempt),
+            *tip_policy.priority_args(priority), '-n', 'mml-tip', '--key', key(rev, targets, attempt), *RERUN[rerun],
             '--', 'bash', '-ec', command]
     # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
     p = mjs_submit.submit(args, key(rev, targets, attempt), cwd=ROOT)

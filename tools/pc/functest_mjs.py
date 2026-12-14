@@ -470,9 +470,10 @@ def build_once(rev, run, route, *, san, timeout, priority, rerun_failed=False):
     return binary, job, status
 
 
-def build_binary(rev, *, san, timeout, priority=None):
+def build_binary(rev, *, san, timeout, rerun_failed=False, priority=None):
     """One MJS build per route, in build_routes() order: --code-portable (farm-capable), then --game-data, then --home-only,
-    each fallback announced by one `MJS GAP:` line; never a host pin (MJS places every job). Returns the run folder's binary."""
+    each fallback announced by one `MJS GAP:` line; never a host pin (MJS places every job). Returns the run folder's binary.
+    RERUN_FAILED: run.py's `--rerun-failed` on each route's keyed submit (rerun_option())."""
     mjs_host.require_caller('tools/pc/functest_farm.py')
     kind = 'sanitizer' if san else 'plain'
     routes = build_routes(rev, san=san)
