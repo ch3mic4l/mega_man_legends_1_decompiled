@@ -3019,7 +3019,7 @@ extern u8 D_800C4C48[]; /* main's scene record */
  * timer runs out, then state 2 keeps turning on animation 8 until it ends (fA7 < 0) and goes back with a new timer.
  * In states 1 and 2 a zero first byte of Scene_work sets sub-record flag 0x01. */
 void Stg_watch_player_fidget(StgRec *rec) {
-    StgSub *sub = (StgSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    StgSub *sub = &rec->sub;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     SVECTOR *pos;
     s32 angle;
