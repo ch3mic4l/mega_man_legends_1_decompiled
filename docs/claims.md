@@ -523,6 +523,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-subrec236 r1: src/main/game_8003BE40.c (MATCHING bodies from Actor_action_snap_turn through Actor_action_step_ledge), docs/naming/main-80010000.md (m7-subrec236 section) | live |
 | lane7 | m7-subrec234 r1: docs/claims.md (own row), src/ovl/st09/text.c, src/ovl/st05/text_80113E6C.c, src/ovl/st1b/text_801079C0.c (MATCHING bodies only), docs/naming/st09.md, docs/naming/st05.md, docs/naming/st1b.md (append m7-subrec234 sections only) | live |
 | lane7 | m7-subrec234 r1: docs/claims.md (own row), src/ovl/st09/text.c, src/ovl/st05/text_80113E6C.c, src/ovl/st1b/text_801079C0.c (MATCHING bodies only), docs/naming/st09.md, docs/naming/st05.md, docs/naming/st1b.md (append m7-subrec234 sections only), local test: lane tip (orchestrator) | released |
+| lane8 | m7-pipefail1fix1 r1: tools/mjs/run.py, tools/commitgate.py, tests/test_commitgate.py, tests/test_gate_portable.py, docs/mjs.md (pipefail defaults, local test: lane tip (orchestrator)) | live |
 
 ## Coordination point: `game_80037534.c`
 
