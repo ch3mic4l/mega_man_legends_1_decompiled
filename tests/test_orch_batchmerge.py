@@ -4,6 +4,7 @@ whose scratch merge conflicts leaves the batch and stays open; a tip another bat
 time, oldest first. A single ready tip keeps today's path. Part 1 drives tools/orch_automerge.py's step() with a fake shell; part 2
 runs the real tools/orch/mergetip.sh batch form in a temporary repository with the synthetic MJS (tests/orch_mjs.py), whose worker is
 the real tools/orch/mjs_checks.sh."""
+import json
 import os
 import shutil
 import subprocess
@@ -353,3 +354,57 @@ def test_mergetip_one_tip_is_todays_path(repo):
     assert "BATCH" not in res.stdout and git(r, "log", "-1", "--format=%s").strip() == f"Merge l1 at {t1}: one"
     assert "(batch of" not in (r / ".team/orch/merge.log").read_text()
     assert mergetip(r, fake, tmp, "l1", t1).returncode == 2                         # a triple short: usage
+
+
+# --- m7-batchmerge1fix1: demotion permissions per tip ---------------------------------------------------------------------------
+# A stand-in for tools/demotecheck.py (its CLI and its summary line): the brief names and the demotions of each tip come from a spec
+# file, so the batch's own plumbing (which tip's names reach which tip's check) is what these tests prove.
+FAKE_DEMOTECHECK = '''import json
+import sys
+spec = json.load(open(SPEC))
+a = sys.argv[1:]
+tip = a[0]
+if "--list-named" in a:
+    for n in spec["named"].get(tip, []):
+        print(n)
+    sys.exit(0)
+allow = [a[i + 1] for i, x in enumerate(a) if x == "--allow"]
+dem = spec["demotes"].get(tip, [])
+unnamed = [d for d in dem if d not in allow]
+print(f"demotecheck: {len(dem)} demotion(s), {len(unnamed)} not named, 0 promotion(s) (base..tip, 1 unit file(s) read)"
+      + (": " + ", ".join(unnamed) if unnamed else ""))
+sys.exit(1 if unnamed else 0)
+'''
+
+
+def with_demotecheck(r, tmp):
+    spec = tmp / "demote-spec.json"
+    (r / "tools/demotecheck.py").write_text(f"SPEC = {str(spec)!r}\n" + FAKE_DEMOTECHECK)
+    git(r, "add", "tools/demotecheck.py")
+    git(r, "commit", "-qm", "demotecheck stand-in")
+    return lambda named, demotes: spec.write_text(json.dumps({"named": named, "demotes": demotes}))
+
+
+def test_mergetip_a_demotion_one_tips_brief_names_does_not_allow_it_in_another_tip(repo):
+    r, fake, tmp = repo
+    spec = with_demotecheck(r, tmp)
+    t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
+    t2 = lane(r, "l2", "include/b.h", "#define B 2\n")
+    spec({t1: ["unit:F"]}, {t2: ["unit:F"]})                   # A's brief names F but A demotes nothing; B demotes F unnamed
+    head = git(r, "rev-parse", "HEAD")
+    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two")
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert "CHECK FAILED (demotions no brief names: unit:F) in batch (nothing merged" in res.stdout
+    assert git(r, "rev-parse", "HEAD") == head and not batch_lines(res.stdout, "merged")
+
+
+@pytest.mark.parametrize("own_brief", [True, False])
+def test_mergetip_a_demotion_its_own_brief_or_a_manual_allow_names_merges(repo, own_brief):
+    r, fake, tmp = repo
+    spec = with_demotecheck(r, tmp)
+    t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
+    t2 = lane(r, "l2", "include/b.h", "#define B 2\n")
+    spec({t2: ["unit:F"]} if own_brief else {}, {t2: ["unit:F"]})
+    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", **({} if own_brief else {"MERGETIP_ALLOW_DEMOTE": "unit:F"}))
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert [(x[2], x[3]) for x in batch_lines(res.stdout, "merged")] == [("l1", t1), ("l2", t2)]

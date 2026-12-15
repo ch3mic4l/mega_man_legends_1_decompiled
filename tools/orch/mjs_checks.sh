@@ -20,6 +20,20 @@ if [[ $mode == merge ]]; then
   shift 4
   IFS=, read -ra tips <<< "$lane_tips"
   (( ${#tips[@]} )) || fail "MJS: no lane tip"
+  # Demotion permissions per tip (m7-batchmerge1fix1): `--tip-allow K:NAME` holds for tip K only (its own brief names it), any other
+  # argument (a manual `--allow NAME`) for every tip; LOOKUP is one brief-lookup result, or one per tip, comma-separated.
+  IFS=, read -ra lookups <<< "$lookup"
+  common=() tip_allow=()
+  while (( $# )); do
+    if [[ $1 == --tip-allow && $# -ge 2 && $2 == *:* ]]; then
+      k=${2%%:*}
+      [[ $k =~ ^[0-9]+$ ]] && (( k < ${#tips[@]} )) || fail "MJS: --tip-allow $2 names no tip"
+      tip_allow[k]+=${2#*:}$'\n'
+      shift 2
+    else
+      common+=("$1"); shift
+    fi
+  done
   steps=() parents=()
   c=$(git rev-parse HEAD)
   for (( i = ${#tips[@]} - 1; i >= 0; i-- )); do
@@ -53,13 +67,16 @@ if [[ $mode == merge ]]; then
   if [[ -f tools/demotecheck.py ]]; then
     for i in "${!tips[@]}"; do                       # each tip against the tree it was merged onto (one tip: $base, as before)
       rc=0
-      .venv/bin/python tools/demotecheck.py "${tips[i]}" --against "${parents[i]}" "$@" > "$tmp/demote" 2>&1 || rc=$?
+      own=("${common[@]}")
+      while IFS= read -r n; do [[ -z $n ]] || own+=(--allow "$n"); done <<< "${tip_allow[i]:-}"
+      tip_lookup=${lookups[i]:-${lookups[0]:-ok}}
+      .venv/bin/python tools/demotecheck.py "${tips[i]}" --against "${parents[i]}" "${own[@]}" > "$tmp/demote" 2>&1 || rc=$?
       cat "$tmp/demote"
-      if [[ $rc == 1 && $lookup == ok ]]; then
+      if [[ $rc == 1 && $tip_lookup == ok ]]; then
         names=$(sed -n 's/^demotecheck: .* read): //p' "$tmp/demote")
         fail "demotions no brief names: ${names:-see log}"
       elif [[ $rc != 0 ]]; then
-        echo "orch-mjs $rev ERROR tools/demotecheck.py failed (exit $rc; brief lookup $lookup)"
+        echo "orch-mjs $rev ERROR tools/demotecheck.py failed (exit $rc; brief lookup $tip_lookup)"
         exit 2
       fi
     done

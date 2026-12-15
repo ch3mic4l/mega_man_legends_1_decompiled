@@ -285,17 +285,22 @@ while :; do
   git read-tree -n -m -u "$base" "$rev" 2> "$S/git.error" || refused_by_git
   force=0
   git diff --quiet "$base" "$rev" -- 'config/symbols.*.txt' 'config/splat*.yaml' || force=1
-  lookup=ok
+  # Each tip's brief-named demotions allow that demotion in that tip only (m7-batchmerge1fix1): `--tip-allow K:NAME` for tip K of
+  # $TIPS, and one brief-lookup result per tip (comma-separated, same order). A manual MERGETIP_ALLOW_DEMOTE name (--allow) holds
+  # for every tip.
+  lookups=()
   allow=()
-  for t in "${tips[@]}"; do                                  # each tip's named demotions (a batch: the union)
+  for k in "${!tips[@]}"; do
+    t=${tips[k]}; lookups[k]=ok
     if [[ -f tools/demotecheck.py ]] && ! git diff --quiet "$base...$t" -- src include config/compilers.yaml; then
       if .venv/bin/python tools/demotecheck.py "$t" --find-tip --list-named > "$S/names" 2>> "$L"; then
-        while IFS= read -r n; do allow+=(--allow "$n"); done < "$S/names"
+        while IFS= read -r n; do allow+=(--tip-allow "$k:$n"); done < "$S/names"
       else
-        cat "$S/names" >> "$L"; lookup=unavailable
+        cat "$S/names" >> "$L"; lookups[k]=unavailable
       fi
     fi
   done
+  lookup=$(IFS=,; echo "${lookups[*]}")
   read -ra manual <<< "${MERGETIP_ALLOW_DEMOTE:-}"
   for n in "${manual[@]}"; do allow+=(--allow "$n"); done
   prepare_publisher >> "$L" 2>&1 || check_failed 'submodule update: git submodule update --init --recursive --checkout'
