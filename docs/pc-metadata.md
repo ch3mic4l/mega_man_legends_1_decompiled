@@ -82,3 +82,6 @@ nice -n 19 ninja -f build/pc/build.ninja build/pc/pc_game
 `configure_pc.py` detects Darwin (or pass `--platform darwin`) and writes the Mach-O build. `ninja -f
 build/pc/build.ninja libs` builds the archives and `syms.s` without SDL3. The native build still compiles the PC
 sources; only the PS1 matching-build artifacts are replaced by the snapshot.
+
+For the complete macOS prerequisites, metadata snapshot, build, app bundle, release package and Linux-only steps,
+see [Building and playing on macOS](building-macos.md).

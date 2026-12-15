@@ -9,6 +9,8 @@ Old remote farm behavior below is available only with `MML_FARM=1`; farm-class p
 
 **macOS (issue #13):** `make mac`, `make mac-app`, `make dist-macos`, `make mac-test` and `make mac-smoke` are supported on macOS arm64; `make check` and the PS1 matching build/snapshot generation, `pc_functest`/`make pc-test`, the Redux oracle tools, `make pc-san`/`pc-san-test` and the other developer gates in the table remain Linux-host only (or not verified on macOS). The [macOS support](#macos-support-issue-13) table at the end lists what to run where.
 
+macOS build, metadata snapshot, app bundle and release packaging guide: [Building and playing on macOS](building-macos.md).
+
 | Command | What it does |
 |---|---|
 | `make` | `configure.py` (extracts the overlay payloads, unpacks the 205 archives, runs splat if its inputs changed or an `INCLUDE_ASM` in `src/` names a `.s` its unit's `asm/` lacks (one line says so; the C-only demotion case), writes `build.ninja`) + `ninja -j8`: builds LOGO, `ROCK_NEO.EXE`, the 44 overlay payloads (`build/us/ovl/<id>.bin`) and the 205 `CDDATA/DAT` archives (`build/us/disc/CDDATA/DAT/<NAME>`) into `build/us/`. `configure.py --build-dir DIR` (default `build/us`) builds a second tree: everything under `DIR`, its own `DIR/build.ninja` (`ninja -f DIR/build.ninja`), links with a copy of splat's scripts rebased into `DIR` (`tools/ld_rebase.py`); `objdiff.json`, `expected` and `gprobe` stay with the default tree; in a non-default tree also `--shift-seed N`/`--shift-pads LIST`, `--shift-mode section\|object`, `--nonmatching` (`make shift`/`make nonmatching` below) |

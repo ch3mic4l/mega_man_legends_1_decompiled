@@ -1,8 +1,10 @@
 # Playing on macOS
 
 This page covers the macOS player paths, disc selection, command-line overrides and backups, and the `.app` bundle.
-The launcher pages, config keys, controls and troubleshooting in [Playing on Linux](playing.md) apply to macOS too; the
-only difference is where player settings and cards live by default.
+For prerequisites, the Linux-generated metadata snapshot, building on macOS, the release package and Linux-only
+tasks, see [Building and playing on macOS](building-macos.md). The launcher pages, config keys, controls and
+troubleshooting in [Playing on Linux](playing.md) apply to macOS too; the only difference is where player settings
+and cards live by default.
 
 ## Building, testing and smoke checks
 
@@ -24,8 +26,9 @@ for options and exit codes.
 
 ## App bundle
 
-Build the bundle with `make mac-app` (after the matching build and `make tools`, like `make mac`) or directly with the
-tool once a PC build exists:
+Build the bundle with `make mac-app` (after a matching build and `make tools`, like `make mac`) or directly with the
+tool once a PC build exists (with only the metadata snapshot, build with `configure_pc.py --metadata` and Ninja,
+then use the direct command; see [Building and playing on macOS](building-macos.md#build-on-macos)):
 
 ```sh
 make mac-app
@@ -86,8 +89,9 @@ spctl --assess --type execute --verbose=4 "Mega Man Legends.app"
 
 `make dist-macos` (issue #15) builds the release zip `build/dist/mml-pc-<version>-macos-arm64.zip` around this bundle,
 adding `THIRD_PARTY_NOTICES.txt`, `LICENSE` and `README-FIRST.txt`; the tool validates the Mach-O executable/architecture,
-the bundle, the third-party notices from the Mach-O link map and the code signature when present. The full release
-procedure is issue #16.
+the bundle, the third-party notices from the Mach-O link map and the code signature when present. See the
+[release package section](building-macos.md#release-package-signing-and-notarization) of the macOS guide for the full
+release procedure.
 
 ## Config and saves
 
