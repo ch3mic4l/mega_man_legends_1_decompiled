@@ -2452,26 +2452,25 @@ void Actor_action_first_nop_5(void) {
  * held inputs. If they do not keep the actor moving and the turn mask
  * permits it, reset the action and phase to idle. */
 void Actor_action_choose_after_side_step(u8 *actor) {
+    PL_WORK *masks = (PL_WORK *)actor;
     /* NEEDED: u16 stays an lhu. Widening to u32 or s32 differs by one instruction. */
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    /* PS1-layout: held-input masks at +0x124 through +0x13C. */
-    if ((held & ((*(u16 *)(actor + 0x138) | ((*(u16 *)(actor + 0x124) | *(u16 *)(actor + 0x126)) | (*(u16 *)(actor + 0x12C) | *(u16 *)(actor + 0x12E)))) |
-                 (*(u16 *)(actor + 0x13A) | *(u16 *)(actor + 0x13C)) | (*(u16 *)(actor + 0x130) | *(u16 *)(actor + 0x132)))) != 0 &&
+    if ((held & ((masks->f138 | ((masks->f124 | masks->f126) | (masks->f12C | masks->f12E))) |
+                 (masks->f13A | masks->f13C) | (((ActButtons *)actor)->f130 | ((ActButtons *)actor)->f132))) != 0 &&
         Actor_try_weapon_request(actor, 0) == 0) {
         u32 opposed_buttons;
 
         if (Actor_try_jump(actor) != 0 || Actor_try_walk_forward(actor) != 0 || Actor_try_walk_backward(actor, 0) != 0 || Actor_try_move_back(actor, 0) != 0) {
             return;
         }
-        /* PS1-layout: opposing-button pair at +0x130 and +0x132 and turn mask at +0x134. */
-        opposed_buttons = *(u16 *)(actor + 0x130) | *(u16 *)(actor + 0x132);
-        if ((held & opposed_buttons) != opposed_buttons && (held & *(u16 *)(actor + 0x134)) != 0) {
+        opposed_buttons = ((ActButtons *)actor)->f130 | ((ActButtons *)actor)->f132;
+        if ((held & opposed_buttons) != opposed_buttons && (held & masks->f134) != 0) {
             return;
         }
     }
     /* PS1-layout: action and phase at +9 and +0xA. */
-    actor[9] = 0;
+    ((StgRec *)actor)->f09 = 0;
     *(s16 *)(actor + 0xA) = 0;
 }
 
@@ -2482,7 +2481,7 @@ s32 Actor_try_steered_leap(u8 *actor);
  * Phase 1 on the ground may start a sideways leap. Otherwise try weapon
  * request 2 when the facing byte permits it. */
 void Actor_action_choose_jump_followup(u8 *actor) {
-    if (Actor_try_ledge_step(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || actor[0xA] != 1 || Actor_try_steered_leap(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
+    if (Actor_try_ledge_step(actor) == 0 && (*(s8 *)(actor + 0x74) != 0 || ((StgRec *)actor)->state != 1 || Actor_try_steered_leap(actor) == 0) && *(s8 *)(actor + 0x112) != 2) { /* PS1-layout */
         Actor_try_weapon_request(actor, 2);
     }
 }
@@ -2499,7 +2498,7 @@ void Actor_action_first_nop_10(void) {
 /* Action 11 in Actor_action_first_handlers. After collision, try a
  * sideways leap when the actor is in phase 2. */
 void Actor_action_try_phase_two_leap(u8 *actor) {
-    if (actor[0xA] == 2) { /* PS1-layout: byte 0xA of the record */
+    if (((StgRec *)actor)->state == 2) {
         Actor_try_sideways_leap(actor);
     }
 }
