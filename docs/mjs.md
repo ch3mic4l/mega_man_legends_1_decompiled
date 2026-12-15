@@ -196,6 +196,7 @@ which the test does not rely on): a flake under load, nothing changed.
 ```
 
 For a lane's own checks use `tools/mjs/gate.py` ("Gate jobs") instead of these lines.
+`run.py` enables pipefail for Bash command strings (POSIX-mode Bash for `sh -c`), including leading `--posix`, `--norc` and `--noprofile`, and prefixes `nice [-n N]`, `timeout [opts] N` and `env VAR=value ...`. Other launchers, env options and unrecognized long options are left alone. Use `set +o pipefail` to opt out. Direct argv and caller keys stay unchanged. Changed scripts get new preparation hashes and can conflict with old keys, so use the recorded job ID to reattach and a fresh key for a new run.
 
 **Priorities** (m7-mjsdefprio1): every MML submit path (`run.py` on every route, the code-portable preparation, the direct
 `mjs run/map` callers: function-test maps, Windows steps, the pytest shard, the permuter, name preflight, FUNCTIONAL census)
