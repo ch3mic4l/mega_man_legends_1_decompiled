@@ -61,6 +61,11 @@ budgets the call's wall time: a file's stored (serial) seconds divided by PAR_SP
 INCONCLUSIVE line names every test that had started and not finished (the hook's events, else xdist's -v start lines without
 their `[gwN] [ NN%] OUTCOME` completion line).
 
+Temporary files (m7-mergecap1): when the temp root (MML_TMPDIR, else ~/.cache/mml-tmp) is on a network filesystem (an MJS farm
+node's scratch is NFS), the pytest calls get MML_TMPDIR in a new folder of the first local, not memory-backed candidate (/var/tmp)
+with 4 GiB free (MERGETESTS_LOCAL_MIN_KB), so tools/mml_temp.py puts TMPDIR and --basetemp there; the folder is removed when the
+run ends and a `mergetests: temp root ...` line names it (or why none fit). MERGETESTS_LOCAL_TMP=0 turns it off; =DIR uses DIR.
+
 At the cap (m7-orchtool1; t232 and gate 163 on 2026-11-21): this script owns the deadline. It sends SIGINT to the pytest call's process
 group first, so pytest runs its finally blocks and fixture teardown (a killed tests/test_configure.py shifted-tree test had left
 build/us-pytest-shift behind), waits up to GRACE (30) s, then SIGKILLs the group. pytest runs with -v, so the progress names each test
@@ -116,6 +121,10 @@ DEFAULT_MEMMAX = "16G"   # the cap of a call with workers; MERGETESTS_MEMMAX ove
 PAR_SPEEDUP = 5.0     # serial seconds / wall seconds at DEFAULT_WORKERS workers (m7-parpytest1: the 2026-11-24 merge set)
 GRACE = 30.0          # seconds from the SIGINT at the cap to SIGKILL
 BACKSTOP = 40.0       # mml_temp's own --timeout is the cap plus this: it never fires before GRACE has run out
+# m7-mergecap1: pytest's temporary files leave a network temp root for the first of these that is local (local_tmp)
+NETWORK_FS = {"nfs", "nfs4", "cifs", "smb", "smb2", "9p", "ceph", "lustre", "glusterfs", "afs", "unknown"}
+LOCAL_CANDIDATES = ("/var/tmp",)
+LOCAL_MIN_KB = 4 * 2**20   # 4 GiB free in the candidate (MERGETESTS_LOCAL_MIN_KB overrides)
 
 
 def git(*args):
@@ -277,6 +286,61 @@ def cgroup_memmax(proc_cgroup="/proc/self/cgroup", root="/sys/fs/cgroup"):
     except (OSError, StopIteration, IndexError):
         return None
     return int(mx) if mx.isdigit() and int(mx) > 0 else None
+
+
+def fstype(path):
+    """The filesystem type of PATH as `stat -f -c %T` names it ('nfs', 'ext2/ext3', 'overlayfs', ...), or 'unknown'.
+    MERGETESTS_FSTYPES ("PATH=TYPE ...") overrides exact paths, for tests (as entry.sh's MML_ENTRY_FSTYPES)."""
+    for pair in os.environ.get("MERGETESTS_FSTYPES", "").split():
+        p, _, t = pair.partition("=")
+        if p == str(path):
+            return t
+    try:
+        r = subprocess.run(["stat", "-f", "-c", "%T", str(path)], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return (r.stdout.strip() or "unknown") if r.returncode == 0 else "unknown"
+
+
+def network_fs(kind):
+    """True for a network (or unreadable) filesystem type: the list entry.sh's workbase uses."""
+    return kind in NETWORK_FS or kind.startswith("fuse")
+
+
+def local_tmp(candidates=None):
+    """(folder, note) for the pytest calls' MML_TMPDIR (tools/mml_temp.py puts TMPDIR and --basetemp there), m7-mergecap1.
+    On a farm node the MJS scratch, and so MML_TMPDIR, is NFS: every git call in a test's tmp_path cost ~150 ms there against
+    ~3 ms on the container's local /var/tmp (MJS 261215-070125-9bb488), which put the 91-file merge selection at 1592 s
+    (261215-053323-ccdf0b) over the 1200 s cap. entry.sh's workbase keeps the scratch when no local folder has 30 GiB for
+    the whole work tree (the farm containers' overlay has 16), so mergetests moves only pytest's temporary files: when the
+    current temp root is on a network filesystem, a new folder in the first candidate that is local, not memory-backed, writable
+    and has MERGETESTS_LOCAL_MIN_KB free (default 4 GiB). FOLDER is None (nothing moved) on a local temp root, when no
+    candidate fits, or with MERGETESTS_LOCAL_TMP=0 (silent: the tests' default); MERGETESTS_LOCAL_TMP=DIR uses DIR's own new subfolder. The caller removes
+    FOLDER when the run ends. NOTE is the line to print (empty when the temp root is local)."""
+    want = os.environ.get("MERGETESTS_LOCAL_TMP", "").strip()
+    if want == "0":
+        return None, ""
+    root = Path(os.environ.get("MML_TMPDIR") or Path.home() / ".cache/mml-tmp")
+    probe = next((p for p in (root, *root.parents) if p.exists()), root)
+    kind = fstype(probe)
+    if not want and not network_fs(kind):
+        return None, ""
+    need_kb = int(os.environ.get("MERGETESTS_LOCAL_MIN_KB") or LOCAL_MIN_KB)
+    why = []
+    for c in ([want] if want else candidates or LOCAL_CANDIDATES):
+        c = Path(c)
+        ckind = fstype(c)
+        if not (c.is_dir() and os.access(c, os.W_OK)):
+            why.append(f"{c}: not a writable folder")
+        elif network_fs(ckind) or ckind in ("tmpfs", "ramfs"):
+            why.append(f"{c}: {ckind}")
+        elif (free := shutil.disk_usage(c).free // 1024) < need_kb:
+            why.append(f"{c}: {free // 2**20} GiB free, under {need_kb // 2**20} GiB")
+        else:
+            d = tempfile.mkdtemp(prefix="mergetests-tmp.", dir=c)
+            return d, (f"mergetests: temp root {probe} is {kind}; pytest temp (MML_TMPDIR, so TMPDIR and --basetemp) in local {d} "
+                       f"({ckind}, {free // 2**20} GiB free)")
+    return None, f"mergetests: temp root {probe} is {kind} and no local folder fits ({'; '.join(why)}): pytest temp stays there (slow)"
 
 
 def group_census(pgid, proc="/proc"):
@@ -614,6 +678,22 @@ def main(argv=None):
     xargs = ["-n", str(workers), "--dist", "loadgroup"] if workers else []
     print(f"mergetests: {f'{workers} xdist workers (-n {workers} --dist loadgroup), {memnote}' if workers else 'serial (no -n)'}",
           flush=True)
+    # m7-mergecap1: every pytest call (the TIP selection and the --base-compare BASE run) gets MML_TMPDIR in a local folder when the
+    # temp root is on a network filesystem; the folder goes when the run ends (m7-mergecap1land1: re-ported onto run_selection)
+    local, note = local_tmp()
+    if note:
+        print(note, flush=True)
+    if local:
+        xenv = {**xenv, "MML_TMPDIR": local}
+    try:
+        return run_and_judge(a, run, prefix, xenv, xargs, workers)
+    finally:
+        if local:
+            shutil.rmtree(local, ignore_errors=True)
+
+
+def run_and_judge(a, run, prefix, xenv, xargs, workers):
+    """Run the selection RUN (and, with --base-compare, the BASE run) with the env XENV; main's exit code."""
     calls = make_calls(run)
     res = run_selection(calls, a.cap, prefix, xenv, xargs, workers, keep_going=a.base_compare)
     if res["inconclusive"] and not res["ids"]:
