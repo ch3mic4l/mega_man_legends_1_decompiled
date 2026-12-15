@@ -148,6 +148,81 @@ fallback, so the `.app` bundle needs no extra file). MetalFX is weak-linked and 
 issue #19, and macOS 11/12 show the MetalFX flags as 0 while the base Metal presenter still runs.
 The option is provisional and will be replaced by the 2.0 graphics options menu.
 
+## Provisional upscalers: FSR 1 and MetalFX Spatial (issue #19)
+
+A post-processing/upscaler layer is available on the Metal presenter path, opt-in and off by
+default so the existing SDL/software path and Metal output are unchanged when it is off:
+
+```sh
+build/pc/pc_game --play --cue /path/to/MML.cue --presenter metal --upscaler fsr1
+build/pc/pc_game --play --cue /path/to/MML.cue --upscaler metalfx-spatial \
+  --upscale-quality performance
+# or in config.ini under [display]: upscaler=off|fsr1|metalfx-spatial,
+# upscale_quality=native|quality|balanced|performance|ultra-performance
+```
+
+`--upscaler` and `--upscale-quality` override the `[display]` keys (`upscaler`, default `off`;
+`upscale_quality`, default `quality`). Selecting an upscaler with `presenter=auto` chooses the
+Metal presenter on macOS; with `presenter=sdl` the upscaler is disabled with a warning. If the
+selected upscaler is unavailable (for example MetalFX on macOS 11/12 or a GPU without MetalFX
+support, or FSR 1 without a Metal device), startup logs the reason, disables upscaling, and
+keeps the selected presenter running. Startup also logs the selected upscaler and quality.
+
+- **FSR 1** (`fsr1`): the project's own MSL port of AMD FidelityFX Super Resolution 1 EASU
+  (edge-adaptive spatial upsampling) and RCAS (robust contrast adaptive sharpening), run as
+  Metal full-screen passes over the finished software picture and into the fit rectangle
+  (`4:3`, `integer` or `stretch`), at the drawable's true backing-pixel resolution. The build
+  precompiles `src/pc/gpu/metal/upscaler.metal` to `build/pc/upscaler.metallib` and the
+  presenter also embeds the same MSL source as a runtime fallback, so the `.app` bundle needs
+  no extra file. The shader carries AMD's MIT notice and `tools/pc/notices.py --platform macos`
+  includes it in `THIRD_PARTY_NOTICES.txt`; no AMD file is fetched, copied or committed.
+- **MetalFX Spatial** (`metalfx-spatial`): Apple's `MTLFXSpatialScaler`, created only on
+  macOS 13+ after `@available(macOS 13.0, *)` and `supportsDevice:` checks (MetalFX is
+  weak-linked, so macOS 11/12 keep running with the entry greyed out). It scales the finished
+  picture into the fit rectangle at the drawable's backing resolution.
+
+Quality scales are Native/AA 1.0x, Quality 1.5x, Balanced 1.7x, Performance 2.0x and Ultra
+Performance 3.0x. With the current software picture and the R1 GPU renderer the internal picture
+is the display area at the chosen R1 scale N (320x240 or the game's display area at N x N), so
+the quality choice is accepted/logged while the capability query reports it fixed; wiring the
+quality choice to a render-resolution policy is a follow-up. `pc_metal_query_upscaler_caps`
+and `pc_upscaler_caps_init` expose every entry (including greyed FSR 2.3/3.1, MetalFX Temporal
+and DLSS reasons) for that menu.
+
+## Provisional scaled GPU renderer: R1 (issue #20)
+
+A provisional, opt-in Metal GPU renderer is available behind `--gpu-renderer metal` (or
+`[display] gpu_renderer=metal`), default `soft` so the existing software GPU and SDL/software
+path are unchanged when it is off:
+
+```sh
+build/pc/pc_game --play --cue /path/to/MML.cue --window --gpu-renderer metal --gpu-scale 4
+# optional upscaling over the scaled GPU picture:
+build/pc/pc_game --play --cue /path/to/MML.cue --window --gpu-renderer metal --gpu-scale 4 --upscaler fsr1
+# or in config.ini under [display]: gpu_renderer=soft|metal, gpu_scale=1..8 (0 = default 4)
+```
+
+`gpu_scale` (N, 1..8, default 4) multiplies the 1024x512 VRAM render targets and is clamped at
+startup by the Metal device's 2D texture limit and a working-set memory budget; startup logs the
+effective scale, any cap reason and the device name. The GPU renderer keeps a 1 MiB 1x CPU VRAM
+shadow for uploads, fills, copies and the blocking mask rules, and issues the first GP0/GP1 slice
+through the shared GPU front end (`src/pc/gpu/gpu_front.{c,h}`): fills/clear, flat/Gouraud/
+textured polygons (4-bit and 8-bit CLUT, 15-bit direct), rectangles/sprites, lines/polylines,
+A0h uploads, GP0(E1h..E6h) draw mode/texture window/area/offset/mask, and GP1 display
+state/blank/display area including 24-bit packed display. The Metal presenter takes the scaled
+VRAM picture at the drawable's Retina/backing size with the existing fit/filter/fullscreen and
+resize handling; FSR 1 and MetalFX Spatial run over the scaled GPU display source when selected.
+
+`metal` needs the Metal presenter; selecting it with `--presenter sdl` logs a warning and uses
+the Metal presenter, and if Metal cannot start the program logs the reason and falls back to the
+software GPU and the SDL path. The Metal GP0 path uses Metal's rasterizer rather than gpu_soft's
+fixed-point rasterizer, so edges, exact half-texel texture ties and dithered Gouraud interpolation
+can differ by a few pixels (the offscreen comparison test documents the tolerance); primitive
+draws update the GPU render target and leave the 1x CPU shadow at its previous upload/fill/copy
+contents until a VRAM-copy path is added in a follow-up. Headless runs and `--dump-gpu-at` keep
+using the software GPU as the port authority. The option is provisional and will be replaced by
+the 2.0 graphics options menu.
+
 ## Disc selection and CLI overrides
 
 Run the built program with no arguments (using its absolute path if you are outside the checkout) to

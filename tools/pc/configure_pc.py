@@ -133,6 +133,7 @@ CARDTEST_DIR = "src/pc/cardtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
 METAL_DIR = "src/pc/gpu/metal/"
 METAL_SHADER = "src/pc/gpu/metal/presenter.metal"
+METAL_UPSCALER_SHADER = "src/pc/gpu/metal/upscaler.metal"
 METAL_SHADER_SCRIPT = "tools/pc/build_metal_shader.py"
 WIN_DIR = "src/pc/win/"       # the Windows build's stand-ins (tools/pc/win/configure_win.py, docs/pc-windows.md): never in a Linux tree
 RUNTIME_PREFIX = "src/pc/"

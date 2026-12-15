@@ -476,16 +476,22 @@ static void push_vertex(PcMetalGpu *g, float ndc_x, float ndc_y, float r, float 
     vx->uv[1] = v;
 }
 
-/* polygon/rectangle coordinate mapping: original integer coordinate c -> scaled window c*N + 0.5 (cancels to a
- * scale-dependent half-scaled-pixel offset from NDC); fragment sample centres inside a PS1 pixel block cover it. */
+/* polygon/rectangle coordinate mapping: original integer coordinate c -> the centre of the target texel the display
+ * pass selects for PS1 pixel c (target index c*N + floor(N/2), centre = c*N + floor(N/2) + 0.5). At N=1 that is the
+ * plain pixel centre c + 0.5; at N>1 scaling about it keeps the downscaled picture on gpu_soft's sample grid instead of
+ * shifting it half a PS1 pixel when N is even. */
+static double scale_sample_offset(int n) {
+    return (double)(n / 2) + 0.5;
+}
+
 static float ndc_x_coord(const PcMetalGpu *g, float c) {
     double n = (double)g->scale;
-    return (float)(2.0 * (c * n + 0.5) / (1024.0 * n) - 1.0);
+    return (float)(2.0 * (c * n + scale_sample_offset(g->scale)) / (1024.0 * n) - 1.0);
 }
 
 static float ndc_y_coord(const PcMetalGpu *g, float c) {
     double n = (double)g->scale;
-    return (float)(1.0 - 2.0 * (c * n + 0.5) / (512.0 * n));
+    return (float)(1.0 - 2.0 * (c * n + scale_sample_offset(g->scale)) / (512.0 * n));
 }
 
 /* line pixel quads cover the exact N x N block of original pixel (x, y): scaled window boundaries x*N..(x+1)*N. */
@@ -1000,9 +1006,16 @@ void pc_metal_gpu_gp0(PcMetalGpu *g, const u32 *words, u32 count) {
 }
 
 void pc_metal_gpu_gp1(PcMetalGpu *g, u32 word) {
+    u32 cmd;
+
     if (g == NULL) return;
-    if ((word >> 24) == 0x01u) {
+    cmd = (word >> 24) & 0x3Fu;
+    if (cmd == 0x00u || cmd == 0x01u) {
+        /* GP1(00h) reset and GP1(01h) clear the command buffer: cancel a pending A0h upload like gpu_soft does. */
         g->xfer.wr_active = 0;
+        if (g->pending_upload >= 0 && g->pending_upload < (int)g->nitems) {
+            g->items[g->pending_upload].npixels = 0;
+        }
         g->pending_upload = -1;
     }
     gpu_front_state_gp1(&g->state, word);

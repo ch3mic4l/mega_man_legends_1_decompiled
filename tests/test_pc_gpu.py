@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,8 @@ SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gp
            PC / "psyq" / "libgpu.c", PC / "gputest" / "gputest.c",
            PC / "runtime" / "cpu_time.c", ROOT / "tests" / "pc_clock_off.c"]
 pytestmark = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
+needs_gnu_ld = pytest.mark.skipif(sys.platform == "darwin" or sys.platform.startswith("win"),
+                                  reason="links with GNU ld -T arena.ld (Linux host; make mac builds pc_gputest instead)")
 
 
 def compile_and_link(tmp_path, extra=()):
@@ -31,12 +34,14 @@ def compile_and_link(tmp_path, extra=()):
     return exe
 
 
+@needs_gnu_ld
 def test_the_gpu_test_program_passes(tmp_path):
     r = subprocess.run([str(compile_and_link(tmp_path))], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert re.fullmatch(r"pc-gputest: PASS \(\d+ checks; arena \d+ bytes\)\n", r.stdout), r.stdout
 
 
+@needs_gnu_ld
 def test_the_gpu_test_program_also_passes_under_sanitizers(tmp_path):
     if subprocess.run(["gcc", "-fsanitize=address,undefined", "-x", "c", "-", "-o", str(tmp_path / "probe")],
                       input="int main(void){return 0;}", capture_output=True, text=True).returncode != 0:

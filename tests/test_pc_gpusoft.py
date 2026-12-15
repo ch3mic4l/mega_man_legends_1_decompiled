@@ -6,6 +6,7 @@ import re
 import struct
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -18,7 +19,8 @@ SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gp
            PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c", PC / "gpusoft" / "playscenes.c",
            PC / "gpu" / "framedump.c", PC / "gpu" / "display.c", PC / "gpu" / "png.c", PC / "runtime" / "outpath.c",
            PC / "runtime" / "cpu_time.c", ROOT / "tests" / "pc_clock_off.c"]
-needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
+needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None or sys.platform == "darwin",
+                               reason="needs the host gcc with GNU ld -T arena.ld (Linux host; make mac builds pc_gpusoft instead)")
 
 
 def compile_and_link(tmp_path, extra=()):
@@ -102,8 +104,8 @@ def scenes_file(path, nscenes=1):
 
 @pytest.fixture(scope="module")
 def play_exe(tmp_path_factory):
-    if shutil.which("gcc") is None:
-        pytest.skip("needs the host gcc")
+    if shutil.which("gcc") is None or sys.platform == "darwin":
+        pytest.skip("needs the host gcc with GNU ld -T arena.ld (Linux host; make mac builds pc_gpusoft instead)")
     return compile_and_link(tmp_path_factory.mktemp("playexe"))
 
 

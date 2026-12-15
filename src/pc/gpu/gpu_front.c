@@ -128,7 +128,7 @@ u32 gpu_front_step_gp0(GpuFrontXfer *x, const u32 *words, u32 count, GpuFrontSte
             out->semi = (u8)((cmd >> 1) & 1u);
             break;
         case GPU_FRONT_GP0_FILL:
-            out->color = words[0] & 0xFFFFFFu;
+            out->color = words[0] & ((1u << 24) - 1u);
             out->x = words[1] & 0x3F0u;
             out->y = (words[1] >> 16) & 0x1FFu;
             out->w = ((words[2] & 0x3FFu) + 0xFu) & ~0xFu;

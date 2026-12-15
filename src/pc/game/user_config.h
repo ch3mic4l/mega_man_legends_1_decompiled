@@ -13,6 +13,8 @@ extern "C" {
 #define PC_USER_RENDERER_MAX 32
 #define PC_USER_PRESENTER_MAX 16
 #define PC_USER_GPU_RENDERER_MAX 16
+#define PC_USER_UPSCALER_MAX 24
+#define PC_USER_UPSCALE_QUALITY_MAX 24
 #define PC_USER_RECENT_MAX 8
 
 typedef enum {
@@ -38,6 +40,8 @@ typedef struct {
     char presenter[PC_USER_PRESENTER_MAX];   /* provisional: auto (default/SDL path), sdl, metal (issue #18) */
     char gpu_renderer[PC_USER_GPU_RENDERER_MAX]; /* provisional R1: soft (default) or metal (issue #20) */
     int gpu_scale;                           /* R1 VRAM scale 1..8, 0 = default (clamped by device) */
+    char upscaler[PC_USER_UPSCALER_MAX];     /* provisional: off (default), fsr1, metalfx-spatial (issue #19) */
+    char upscale_quality[PC_USER_UPSCALE_QUALITY_MAX]; /* native, quality (default), balanced, performance, ultra-performance */
     int volume, mute;
     char card1[PC_USER_PATH_MAX];
     int card2;

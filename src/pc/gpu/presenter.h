@@ -31,10 +31,28 @@ typedef enum {
     PC_PRESENTER_FIT_STRETCH = 2
 } PcPresenterFit;
 
+typedef enum {
+    PC_UPSCALER_OFF = 0,
+    PC_UPSCALER_FSR1 = 1,               /* FSR 1 EASU + RCAS full-screen pass (Metal presenter) */
+    PC_UPSCALER_METALFX_SPATIAL = 2     /* macOS 13+ MTLFXSpatialScaler (Metal presenter) */
+} PcUpscaler;
+
+typedef enum {
+    PC_UPSCALER_QUALITY_NATIVE = 0,     /* Native/AA: 1.0x, render at output resolution */
+    PC_UPSCALER_QUALITY_QUALITY = 1,    /* 1.5x */
+    PC_UPSCALER_QUALITY_BALANCED = 2,   /* 1.7x */
+    PC_UPSCALER_QUALITY_PERFORMANCE = 3,/* 2.0x */
+    PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE = 4 /* 3.0x */
+} PcUpscalerQuality;
+
+#define PC_UPSCALER_DEFAULT_QUALITY PC_UPSCALER_QUALITY_QUALITY
+
 typedef struct {
     PcPresenterKind kind;
     PcPresenterFilter filter;
     PcPresenterFit fit;
+    PcUpscaler upscaler;                /* default off: the Metal presenter draws the picture unchanged */
+    PcUpscalerQuality upscaler_quality; /* render-resolution scale; meaningful with the scaled GPU renderer (R1) */
 } PcPresenterConfig;
 
 typedef struct {
@@ -67,6 +85,53 @@ void pc_presenter_drawable_size(u32 window_w, u32 window_h, float scale, u32 *dr
 /* Pack the frontend's RGB24 rows into RGBA8 (alpha 255) for Metal's texture upload; returns w*h*4, or 0 if the
  * destination is too small. */
 size_t pc_presenter_pack_rgba(const u8 *rgb, u32 w, u32 h, u8 *rgba, size_t size);
+
+/* Upscaler selection (CLI/config, provisional issue #19). Off is the default and keeps the existing path unchanged.
+ * "off", "fsr1" or "metalfx-spatial"; 0, or -1 for an unknown name. NULL is invalid. */
+int pc_upscaler_parse(const char *text, PcUpscaler *out);
+const char *pc_upscaler_name(PcUpscaler upscaler);
+const char *pc_upscaler_label(PcUpscaler upscaler);
+/* "native", "quality", "balanced", "performance" or "ultra-performance"; 0, or -1. NULL is invalid. */
+int pc_upscaler_quality_parse(const char *text, PcUpscalerQuality *out);
+const char *pc_upscaler_quality_name(PcUpscalerQuality quality);
+const char *pc_upscaler_quality_label(PcUpscalerQuality quality);
+/* CLI (non-empty, valid) wins over config; invalid values fall back to off or PC_UPSCALER_DEFAULT_QUALITY. */
+PcUpscaler pc_upscaler_select(const char *config_value, const char *cli_value);
+PcUpscalerQuality pc_upscaler_quality_select(const char *config_value, const char *cli_value);
+/* Internal render scale of a quality level (Native/AA 1.0, Quality 1.5, Balanced 1.7, Performance 2.0,
+ * Ultra Performance 3.0) and the internal resolution an output size implies, at least 1 and at most the output. */
+float pc_upscaler_quality_scale(PcUpscalerQuality quality);
+void pc_upscaler_quality_internal_size(u32 out_w, u32 out_h, PcUpscalerQuality quality, u32 *in_w, u32 *in_h);
+
+/* Capability/choice snapshot for the future in-game options menu: every entry stays listed, unsupported ones greyed
+ * with a reason (docs/design-2.0/renderer-macos.md). Host probes refine availability; pc_upscaler_caps_init fills
+ * the build-level defaults and the always-greyed entries. */
+#define PC_UPSCALER_REASON_MAX 256
+#define PC_UPSCALER_MENU_MAX 8
+
+typedef struct {
+    int option;                         /* PcUpscaler value, or -1 when listed greyed only */
+    char id[24];                        /* config/CLI name, where selectable */
+    char label[32];                     /* menu label */
+    int selectable;                     /* compiled into this build */
+    int available;                      /* this host/device can run it now */
+    char reason[PC_UPSCALER_REASON_MAX];/* why unavailable, or empty */
+} PcUpscalerMenuEntry;
+
+typedef struct {
+    int count;
+    PcUpscalerMenuEntry entries[PC_UPSCALER_MENU_MAX];
+    PcUpscaler selected;                /* caller's requested upscaler */
+    PcUpscalerQuality quality;
+    float quality_scale;                /* selected quality's scale */
+    int quality_fixed;                  /* 1: current picture path has a fixed internal resolution */
+    char quality_reason[PC_UPSCALER_REASON_MAX];
+} PcUpscalerCaps;
+
+void pc_upscaler_caps_init(PcUpscalerCaps *out, PcUpscaler selected, PcUpscalerQuality quality);
+/* Entry for a selectable option, or NULL when it is not in the list (caps may be NULL). */
+PcUpscalerMenuEntry *pc_upscaler_caps_entry(PcUpscalerCaps *caps, PcUpscaler option);
+const PcUpscalerMenuEntry *pc_upscaler_caps_entry_const(const PcUpscalerCaps *caps, PcUpscaler option);
 
 /* The absolute 60 Hz presentation pacing of pc_video_present, shared with the Metal path. The caller sleeps
  * pc_presenter_pacer_delay_ns (plus late_ns when set), samples present_start_ns, presents, samples last_ns and calls

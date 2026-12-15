@@ -38,6 +38,13 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
  * player config's presenter key, itself defaulting to auto = the existing SDL_Renderer path). */
 PcVideo *pc_video_open_player_with_presenter(int scale, int pace, const PcUserConfig *config, int fullscreen,
                                              const char *presenter, char *err, size_t err_size);
+/* The same with provisional CLI upscaler/quality overrides too (issue #19): "off"/"fsr1"/"metalfx-spatial" and
+ * "native"/"quality"/"balanced"/"performance"/"ultra-performance"; empty/NULL uses the player config's values.
+ * Selecting an upscaler with presenter auto chooses the Metal presenter on macOS; an unavailable option is logged
+ * with its reason and disabled, keeping the selected presenter. */
+PcVideo *pc_video_open_player_with_options(int scale, int pace, const PcUserConfig *config, int fullscreen,
+                                           const char *presenter, const char *upscaler, const char *upscale_quality,
+                                           char *err, size_t err_size);
 /* Desktop fullscreen; 0, or -1 with SDL's error. F11 toggles this at run time. */
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size);
 /* SDL-free binding interface for the game launcher; bit is a PC_PAD_* mask. Before opening the window. */

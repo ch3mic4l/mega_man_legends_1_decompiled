@@ -1,0 +1,507 @@
+"""macOS-only tests for the provisional Metal R1 GPU renderer (src/pc/gpu/metal/metal_gpu.{h,mm}, gpu.metal).
+
+No game data: a host probe compiles the renderer with the Darwin flags, drives gpu_soft and the Metal renderer with the
+same synthetic GP0/GP1 stream and compares Metal's offscreen display readback with gpu_soft's display area. Exact
+command classes must match; rasterized polygons, textured texel ties and dithered Gouraud interpolate in float versus
+gpu_soft's fixed-point rule, so those scenes are held to a documented pixel-difference budget (mean absolute channel
+error <= 0.5 and at most 0.2% of pixels differing by more than 8 levels). No window is opened."""
+import ast
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PC = ROOT / "src" / "pc"
+METAL = PC / "gpu" / "metal"
+GPU_MM = METAL / "metal_gpu.mm"
+GPU_HEADER = METAL / "metal_gpu.h"
+GPU_SHADER = METAL / "gpu.metal"
+BUILD_SHADER = ROOT / "tools" / "pc" / "build_metal_shader.py"
+
+pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="macOS Metal GPU renderer tests")
+
+CLANG = shutil.which("clang")
+CLANGXX = shutil.which("clang++") or CLANG
+METAL_LIBS = ["-framework", "Metal", "-framework", "Foundation", "-framework", "QuartzCore"]
+
+
+def run(args, **kwargs):
+    return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=180, **kwargs)
+
+
+def cflags():
+    return ["-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
+            "-fwrapv", "-fcommon", "-Wall", "-Wextra", "-Werror",
+            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/metal"]
+
+
+def objcxxflags():
+    flags = [f for f in cflags() if not f.startswith("-std=")]
+    return [*flags, "-std=gnu++17", "-mmacosx-version-min=11.0"]
+
+
+def test_gpu_interface_header_is_c_only():
+    text = GPU_HEADER.read_text()
+    code = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    code = re.sub(r"//[^\n]*", "", code)
+    for banned in ("Metal/", "MetalFX/", "#import", "id<", "CAMetalLayer", "MTLDevice", "SDL_Window", "MTLRender"):
+        assert banned not in code, banned
+    assert "#ifdef __cplusplus" in text and "PcMetalGpu" in text
+
+
+def test_objcxx_gpu_compiles_with_darwin_flags(tmp_path):
+    if CLANGXX is None or CLANG is None:
+        pytest.skip("no clang/clang++")
+    obj = tmp_path / "metal_gpu.o"
+    r = run([CLANGXX, *objcxxflags(), "-c", str(GPU_MM), "-o", str(obj)])
+    assert r.returncode == 0, r.stderr
+    assert obj.stat().st_size > 0
+
+
+def test_gpu_shader_precompiles_or_falls_back(tmp_path):
+    out = tmp_path / "gpu.metallib"
+    r = run([str(ROOT / ".venv/bin/python"), str(BUILD_SHADER), str(GPU_SHADER), str(out)])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert out.is_file()
+    if out.stat().st_size == 0:
+        assert "runtime MSL source fallback" in r.stderr
+        pytest.skip("Metal command-line toolchain unavailable; runtime shader source fallback is used")
+    assert out.read_bytes()[:4] == b"MTLB"
+    source = GPU_SHADER.read_text()
+    for name in ("pc_gpu_vertex", "pc_gpu_fragment", "pc_gpu_fill", "pc_gpu_upload", "pc_gpu_clear",
+                 "pc_gpu_capture_vertex", "pc_gpu_capture_fragment"):
+        assert name in source
+
+
+def test_embedded_gpu_shader_matches_gpu_metal():
+    """The runtime-source fallback in metal_gpu.mm is an exact copy of gpu.metal."""
+    mm = GPU_MM.read_text()
+    body = re.search(r"static const char kGpuShaderSource\[\] =(.*?);\n", mm, re.S)
+    assert body is not None
+    parts = re.findall(r'"((?:\\.|[^"\\])*)"', body.group(1))
+    embedded = "".join(ast.literal_eval('"' + p + '"') for p in parts)
+    assert embedded == GPU_SHADER.read_text()
+
+
+PROBE = r'''
+#import <Foundation/Foundation.h>
+extern "C" {
+#include "gpu_front.h"
+#include "gpu_soft.h"
+#include "display.h"
+#include "metal_gpu.h"
+}
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static void emit(PcMetalGpu *g, const u32 *w, u32 n) {
+    gpu_soft_gp0(w, n);
+    pc_metal_gpu_gp0(g, w, n);
+}
+static void gp1(PcMetalGpu *g, u32 w) {
+    gpu_soft_gp1(w);
+    pc_metal_gpu_gp1(g, w);
+}
+static void reset(PcMetalGpu *g) {
+    gpu_soft_reset();
+    pc_metal_gpu_reset(g);
+}
+static void init_display(PcMetalGpu *g) {
+    gp1(g, 0x08000000u);
+    gp1(g, 0x05000000u);
+    gp1(g, 0x03000000u);
+    emit(g, (u32[]){0xE3000000u | 0u | (0u << 10), 0xE4000000u | 0x3ffu | (0x1ffu << 10)}, 2);
+}
+static void fill_display(PcMetalGpu *g, u32 color) {
+    emit(g, (u32[]){0x02000000u | color, 0, (240u << 16) | 256u}, 3);
+}
+
+static int compare_scene(const char *name, PcMetalGpu *g, int scale) {
+    PcDisplayArea area;
+    char err[256] = "";
+    u8 *soft, *metal;
+    int rc;
+    uint64_t total = 0;
+    u32 maxd = 0, bad8 = 0, bad32 = 0, pixels;
+
+    pc_display_area(&area);
+    pixels = (u32)area.w * area.h;
+    soft = (u8 *)malloc((size_t)pixels * 3u);
+    metal = (u8 *)malloc((size_t)pixels * 3u);
+    if (soft == NULL || metal == NULL) { fprintf(stderr, "out of memory\n"); return 2; }
+    if (pc_display_rgb(gpu_soft_vram(), &area, soft, (size_t)pixels * 3u) != (size_t)pixels * 3u) {
+        fprintf(stderr, "%s: pc_display_rgb failed\n", name);
+        free(soft); free(metal);
+        return 2;
+    }
+    rc = pc_metal_gpu_capture_display(g, (u32)area.w, (u32)area.h, 0, metal, (size_t)pixels * 3u, err, sizeof(err));
+    if (rc != 0) {
+        fprintf(stderr, "%s: capture failed: %s\n", name, err);
+        free(soft); free(metal);
+        return 2;
+    }
+    for (u32 i = 0; i < pixels; i++) {
+        u32 d = 0;
+        for (int c = 0; c < 3; c++) {
+            u32 dd = (u32)abs((int)soft[i * 3u + c] - (int)metal[i * 3u + c]);
+            if (dd > d) d = dd;
+            total += dd;
+        }
+        if (d > maxd) maxd = d;
+        if (d > 8) bad8++;
+        if (d > 32) bad32++;
+    }
+    printf("SCENE %s scale=%d w=%u h=%u max=%u mean=%.4f bad8=%u bad32=%u pixels=%u\n",
+           name, scale, (unsigned)area.w, (unsigned)area.h, maxd, (double)total / (double)(pixels * 3u),
+           bad8, bad32, pixels);
+    free(soft); free(metal);
+    return 0;
+}
+
+static void scene_fill(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x332211u);
+}
+static void scene_flat_tri(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x102030u);
+    u32 p[] = {0x20FF0000u, 20 | (30 << 16), 100 | (30 << 16), 60 | (120 << 16)};
+    emit(g, p, 4);
+}
+static void scene_gouraud_dither_tri(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    emit(g, (u32[]){0xE1000000u | 0x200u}, 1);
+    u32 p[] = {0x30FF0000u, 20 | (30 << 16), 0x0000FF00u, 100 | (30 << 16), 0x00FF0000u, 60 | (120 << 16)};
+    emit(g, p, 6);
+}
+static void scene_rect16(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x102030u);
+    u32 r[] = {0x60AA0000u | (3u << 3), 10 | (20 << 16), (16u << 16) | 16u};
+    emit(g, r, 3);
+}
+static void scene_semi_rect_abr(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x203040u);
+    for (u32 abr = 0; abr < 4; abr++) {
+        emit(g, (u32[]){0xE1000000u | (abr << 5)}, 1);
+        u32 r[] = {0x60000000u | 0x02u | (3u << 3) | 0x80u | (0x40u << 8) | (0x20u << 16),
+                   (u32)(10 + 20 * abr) | (40u << 16), (16u << 16) | 16u};
+        emit(g, r, 3);
+    }
+}
+static void scene_line(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    u32 l[] = {0x40FFFFFFu, 10 | (10 << 16), 100 | (50 << 16)};
+    emit(g, l, 3);
+}
+static void scene_polyline(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    u32 l[] = {0x4800FF80u, 10 | (10 << 16), 60 | (20 << 16), 100 | (60 << 16), 0x50005000u};
+    emit(g, l, 5);
+}
+static void scene_mask_set_check(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    emit(g, (u32[]){0xE6000000u | 1u}, 1);
+    emit(g, (u32[]){0x60FF0000u, 20 | (20 << 16), (32u << 16) | 32u}, 3);
+    emit(g, (u32[]){0xE6000000u | 2u}, 1);
+    emit(g, (u32[]){0x6000FF00u, 0 | (0 << 16), (100u << 16) | 100u}, 3);
+    emit(g, (u32[]){0xE6000000u}, 1);
+}
+static void scene_clip_area_offset(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    emit(g, (u32[]){0xE3000000u | 5u | (5u << 10), 0xE4000000u | 100u | (80u << 10),
+                    0xE5000000u | 0x7E0u | (0x7F0u << 11)}, 3);
+    u32 p[] = {0x30FF0000u, 5 | (5 << 16), 0x0000FF00u, 120 | (5 << 16), 0x000000FFu, 60 | (100 << 16)};
+    emit(g, p, 6);
+}
+static void upload_4bit(PcMetalGpu *g, u32 page_x) {
+    u32 hdr[] = {0xA0000000u, page_x | (0 << 16), (8u << 16) | 8u};
+    u32 data[8];
+    emit(g, hdr, 3);
+    for (int y = 0; y < 8; y++) {
+        u32 lo = 0;
+        for (int x = 0; x < 8; x++) lo |= (u32)((x * 2 + y) & 15) << (4 * x);
+        data[y] = lo;
+    }
+    emit(g, data, 8);
+    u32 clut[8];
+    for (int i = 0; i < 16; i += 2) {
+        u32 c0 = ((u32)(i * 2) & 31u) | (((u32)(31 - i) & 31u) << 5) | (((u32)(i * 3) & 31u) << 10);
+        int j = i + 1;
+        u32 c1 = ((u32)(j * 2) & 31u) | (((u32)(31 - j) & 31u) << 5) | (((u32)(j * 3) & 31u) << 10);
+        clut[i / 2] = c0 | (c1 << 16);
+    }
+    emit(g, (u32[]){0xA0000000u, 0 | (480 << 16), (16u << 16) | 8u}, 3);
+    emit(g, clut, 8);
+}
+static void scene_tex4_rect(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    upload_4bit(g, 512);
+    u32 r[] = {0x64000000u | 0xFFFFFFu, 10 | (10 << 16), 0u | ((480u << 6) << 16), (4u << 16) | 4u};
+    emit(g, r, 4);
+}
+static void scene_tex4_rect_window(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    upload_4bit(g, 256);
+    emit(g, (u32[]){0xE2000000u | 1u | (0u << 5) | (1u << 10) | (0u << 15)}, 1);
+    emit(g, (u32[]){0xE1000000u}, 1);
+    u32 r[] = {0x64000000u | 0xFFFFFFu, 10 | (10 << 16), 0u | ((480u << 6) << 16), (24u << 16) | 24u};
+    emit(g, r, 4);
+    emit(g, (u32[]){0xE2000000u}, 1);
+}
+static void scene_tex8_rect(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    emit(g, (u32[]){0xA0000000u, 512 | (0 << 16), (8u << 16) | 8u}, 3);
+    u32 data[16];
+    for (int y = 0; y < 8; y++) for (int x = 0; x < 2; x++) {
+        u32 lo = (u32)((x * 4 + y * 3) & 255);
+        for (int k = 1; k < 4; k++) lo |= (u32)((x * 4 + k + y * 3) & 255) << (8 * k);
+        data[y * 2 + x] = lo;
+    }
+    emit(g, data, 16);
+    u32 clut[128];
+    for (int i = 0; i < 256; i += 2) {
+        u32 c0 = ((u32)i & 31u) | (((u32)(255 - i) & 31u) << 5) | (((u32)(i * 3) & 31u) << 10);
+        int j = i + 1;
+        u32 c1 = ((u32)j & 31u) | (((u32)(255 - j) & 31u) << 5) | (((u32)(j * 3) & 31u) << 10);
+        clut[i / 2] = c0 | (c1 << 16);
+    }
+    emit(g, (u32[]){0xA0000000u, 0 | (480 << 16), (16u << 16) | 128u}, 3);
+    emit(g, clut, 128);
+    emit(g, (u32[]){0xE1000000u | 0x80u}, 1);
+    u32 r[] = {0x64000000u | 0xFFFFFFu, 20 | (20 << 16), 0u | ((480u << 6) << 16), (16u << 16) | 16u};
+    emit(g, r, 4);
+}
+static void scene_vram_copy(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x203040u);
+    emit(g, (u32[]){0x02FF8040u, 64 | (32 << 16), (16u << 16) | 16u}, 3);
+    emit(g, (u32[]){0x80000000u, 64 | (32 << 16), 900 | (400 << 16), 16u | (16u << 16)}, 4);
+    emit(g, (u32[]){0x80000000u, 900 | (400 << 16), 1010 | (500 << 16), 32u | (32u << 16)}, 4);
+}
+static void upload_direct8(PcMetalGpu *g) {
+    emit(g, (u32[]){0xA0000000u, 0 | (0 << 16), (8u << 16) | 8u}, 3);
+    u32 data[32];
+    for (int y = 0; y < 8; y++) for (int x = 0; x < 4; x++) {
+        u32 a = ((u32)(x * 31 / 3) & 31u) | (((u32)(y * 31 / 7) & 31u) << 5) | (((u32)((x + y) * 15 / 14) & 31u) << 10);
+        u32 b = ((u32)((x + 4) * 31 / 3) & 31u) | (((u32)(y * 31 / 7) & 31u) << 5) |
+                (((u32)((x + 4 + y) * 15 / 14) & 31u) << 10);
+        data[y * 4 + x] = a | (b << 16);
+    }
+    emit(g, data, 32);
+}
+static void scene_tex15_quad(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    upload_direct8(g);
+    emit(g, (u32[]){0xE1000000u | 0x100u}, 1);
+    u32 p[] = {0x2CFFFFFFu, 10 | (20 << 16), 0u | (0u << 8) | (0u << 16),
+               50 | (20 << 16), 7u | (0u << 8) | (0x100u << 16),
+               50 | (60 << 16), 7u | (7u << 8) | (0u << 16),
+               10 | (60 << 16), 0u | (7u << 8) | (0u << 16)};
+    emit(g, p, 9);
+}
+static void scene_tex15_raw_quad(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    upload_direct8(g);
+    emit(g, (u32[]){0xE1000000u | 0x100u}, 1);
+    u32 p[] = {0x2DFFFFFFu, 10 | (20 << 16), 0u | (0u << 8) | (0u << 16),
+               50 | (20 << 16), 7u | (0u << 8) | (0x100u << 16),
+               50 | (60 << 16), 7u | (7u << 8) | (0u << 16),
+               10 | (60 << 16), 0u | (7u << 8) | (0u << 16)};
+    emit(g, p, 9);
+}
+static void scene_display24(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    u32 words[960];
+    for (int y = 0; y < 4; y++) {
+        u8 row[960];
+        for (int x = 0; x < 960; x++) {
+            int col = x / 3, ch = x % 3;
+            row[x] = ch == 0 ? (u8)((col * 255 / 319) & 255) : ch == 1 ? (u8)(y * 60) : (u8)((col + y * 17) & 255);
+        }
+        for (int i = 0; i < 240; i++) {
+            words[y * 240 + i] = (u32)row[i * 4] | ((u32)row[i * 4 + 1] << 8) |
+                                 ((u32)row[i * 4 + 2] << 16) | ((u32)row[i * 4 + 3] << 24);
+        }
+    }
+    emit(g, (u32[]){0xA0000000u, 0 | (0 << 16), (4u << 16) | 480u}, 3);
+    emit(g, words, 960);
+    gp1(g, 0x08000011u);
+    gp1(g, 0x05000000u);
+}
+static void scene_display_blank(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x00FF00u);
+    gp1(g, 0x03000001u);
+}
+
+static int shadow_parity(PcMetalGpu *g) {
+    const u32 fill[] = {0x02FF0000u, 17 | (33 << 16), (23u << 16) | 37u};
+    const u32 copy[] = {0x80000000u, 17 | (33 << 16), 1010 | (500 << 16), 37u | (23u << 16)};
+    const u16 *shadow;
+    u32 dirty;
+
+    reset(g);
+    emit(g, fill, 3);
+    emit(g, copy, 4);
+    shadow = pc_metal_gpu_shadow(g);
+    if (shadow == NULL) return 1;
+    if (memcmp(shadow, gpu_soft_vram(), 1024u * 512u * 2u) != 0) { fprintf(stderr, "shadow mismatch\n"); return 1; }
+    if (pc_metal_gpu_shadow_hash(g) != gpu_soft_vram_hash()) { fprintf(stderr, "shadow hash mismatch\n"); return 1; }
+    /* GP1(01h) cancels a pending A0h upload on both renderers. */
+    emit(g, (u32[]){0xA0000000u, 10 | (10 << 16), (8u << 16) | 8u}, 3);
+    emit(g, (u32[]){0x11111111u}, 1);
+    gp1(g, 0x01000000u);
+    emit(g, fill, 3);
+    if (memcmp(pc_metal_gpu_shadow(g), gpu_soft_vram(), 1024u * 512u * 2u) != 0) {
+        fprintf(stderr, "shadow mismatch after cancelled upload\n");
+        return 1;
+    }
+    /* Display-area parity across every mode/start combination of the tracker. */
+    for (u32 mode = 0; mode < 128; mode++) {
+        gp1(g, 0x08000000u | mode);
+        for (u32 start = 0; start < 4; start++) {
+            PcDisplayArea a, b;
+            gp1(g, 0x05000000u | ((0x123u + start) & 0x3ffu) | (((0x45u + start) & 0x1ffu) << 10));
+            pc_display_area(&a);
+            pc_metal_gpu_display_area(g, &b);
+            if (a.x != b.x || a.y != b.y || a.w != b.w || a.h != b.h || a.depth24 != b.depth24 || a.blank != b.blank) {
+                fprintf(stderr, "display area mismatch mode=%u start=%u\n", mode, start);
+                return 1;
+            }
+        }
+    }
+    gp1(g, 0x03000000u);
+    dirty = pc_metal_gpu_shadow_hash(g);
+    reset(g);
+    if (pc_metal_gpu_shadow_hash(g) != 0u && dirty == pc_metal_gpu_shadow_hash(g) && gpu_soft_vram_hash() != pc_metal_gpu_shadow_hash(g)) {
+        fprintf(stderr, "reset hash mismatch\n");
+        return 1;
+    }
+    if (pc_metal_gpu_shadow_hash(g) != gpu_soft_vram_hash()) {
+        fprintf(stderr, "reset hash parity failed\n");
+        return 1;
+    }
+    return 0;
+}
+
+typedef void (*SceneFn)(PcMetalGpu *);
+
+int main(int argc, char **argv) {
+    int scale = argc > 1 ? atoi(argv[1]) : 1;
+    char err[256] = "";
+    PcMetalGpuInfo info;
+    PcMetalGpu *g;
+    int rc = 0;
+
+    setvbuf(stdout, NULL, _IONBF, 0);
+    @autoreleasepool {
+        g = pc_metal_gpu_create(scale, NULL, NULL, err, sizeof(err));
+        if (g == NULL) {
+            printf("pc-metal-gpu: no device: %s\n", err);
+            return 77;
+        }
+        pc_metal_gpu_info(g, &info);
+        printf("INFO requested=%d scale=%d device=%s clamp=%s\n", info.requested_scale, info.scale, info.device_name,
+               info.clamp_reason);
+        if (info.scale < 1 || info.scale > 8 || info.requested_scale != scale) rc = 1;
+
+        rc |= shadow_parity(g);
+
+        static const struct { const char *name; SceneFn fn; } exact[] = {
+            {"fill", scene_fill}, {"rect16", scene_rect16}, {"line", scene_line}, {"polyline", scene_polyline},
+            {"semi_rect_abr", scene_semi_rect_abr}, {"mask_set_check", scene_mask_set_check},
+            {"tex4_rect", scene_tex4_rect}, {"tex4_rect_window", scene_tex4_rect_window},
+            {"tex8_rect", scene_tex8_rect}, {"vram_copy", scene_vram_copy},
+            {"display24", scene_display24}, {"display_blank", scene_display_blank},
+        };
+        static const struct { const char *name; SceneFn fn; } approx[] = {
+            {"flat_tri", scene_flat_tri}, {"gouraud_dither_tri", scene_gouraud_dither_tri},
+            {"clip_area_offset", scene_clip_area_offset}, {"tex15_quad", scene_tex15_quad},
+            {"tex15_raw_quad", scene_tex15_raw_quad},
+        };
+        for (size_t i = 0; i < sizeof(exact) / sizeof(exact[0]); i++) {
+            exact[i].fn(g);
+            if (compare_scene(exact[i].name, g, scale) != 0) rc = 1;
+        }
+        for (size_t i = 0; i < sizeof(approx) / sizeof(approx[0]); i++) {
+            approx[i].fn(g);
+            if (compare_scene(approx[i].name, g, scale) != 0) rc = 1;
+        }
+        pc_metal_gpu_close(g);
+        if (rc == 0) printf("pc-metal-gpu: PASS\n");
+        return rc;
+    }
+}
+'''
+
+
+@pytest.fixture(scope="module")
+def probe_exe(tmp_path_factory):
+    if CLANG is None or CLANGXX is None:
+        pytest.skip("no clang/clang++")
+    work = tmp_path_factory.mktemp("pc-metal-gpu")
+    stubs = work / "stubs.c"
+    stubs.write_text('unsigned char g_arena[4];\nunsigned char g_arena_end[4];\n'
+                     'void ps1_fatal(const char *fmt, ...) { (void)fmt; __builtin_trap(); }\n')
+    src = work / "probe.mm"
+    src.write_text(PROBE)
+    objs = []
+    for name, rel in (("front", "src/pc/gpu/gpu_front.c"), ("soft", "src/pc/gpu/gpu_soft.c"),
+                      ("classic", "src/pc/gpu/gpu_classic.c"), ("display", "src/pc/gpu/display.c")):
+        obj = work / f"{name}.o"
+        r = run([CLANG, *cflags(), "-c", str(ROOT / rel), "-o", str(obj)])
+        assert r.returncode == 0, r.stderr
+        objs.append(str(obj))
+    obj = work / "stubs.o"
+    r = run([CLANG, *cflags(), "-c", str(stubs), "-o", str(obj)])
+    assert r.returncode == 0, r.stderr
+    objs.append(str(obj))
+    for name, path in (("probe", src), ("metal", GPU_MM)):
+        obj = work / f"{name}.o"
+        r = run([CLANGXX, *objcxxflags(), "-c", str(path), "-o", str(obj)])
+        assert r.returncode == 0, r.stderr
+        objs.append(str(obj))
+    exe = work / "probe"
+    r = run([CLANGXX, *objs, *METAL_LIBS, "-o", str(exe)])
+    assert r.returncode == 0, r.stderr
+    return exe
+
+
+EXACT_SCENES = {"fill", "rect16", "line", "polyline", "semi_rect_abr", "mask_set_check", "tex4_rect",
+                "tex4_rect_window", "tex8_rect", "vram_copy", "display24", "display_blank"}
+APPROX_SCENES = {"flat_tri", "gouraud_dither_tri", "clip_area_offset", "tex15_quad", "tex15_raw_quad"}
+# Documented R1 tolerances: rasterized polygon edges and float-vs-fixed-point texel/colour ties may differ by a few
+# pixels; a broken blend/dither/upload shows up as a large mean error instead.
+MAX_MEAN_ABS_DIFF = 0.5
+MAX_BAD8_FRACTION = 0.002
+
+
+@pytest.mark.parametrize("scale", [1, 2, 4])
+def test_metal_gpu_offscreen_matches_gpu_soft(probe_exe, scale):
+    p = run([str(probe_exe), str(scale)])
+    if p.returncode == 77:
+        pytest.skip("no Metal device available on this host")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "pc-metal-gpu: PASS" in p.stdout
+    scenes = {}
+    for line in p.stdout.splitlines():
+        if line.startswith("SCENE "):
+            parts = line.split()
+            name = parts[1]
+            kv = dict(x.split("=", 1) for x in parts[2:])
+            scenes[name] = kv
+    assert set(scenes) == EXACT_SCENES | APPROX_SCENES
+    for name in EXACT_SCENES:
+        kv = scenes[name]
+        assert int(kv["max"]) <= 2, f"{name} scale={scale}: {kv}"
+        assert float(kv["mean"]) <= 0.05, f"{name} scale={scale}: {kv}"
+    for name in APPROX_SCENES:
+        kv = scenes[name]
+        bad8 = int(kv["bad8"])
+        pixels = int(kv["pixels"])
+        assert bad8 <= int(pixels * MAX_BAD8_FRACTION), f"{name} scale={scale}: {kv}"
+        assert int(kv["bad32"]) <= int(pixels * MAX_BAD8_FRACTION), f"{name} scale={scale}: {kv}"
+        assert float(kv["mean"]) <= MAX_MEAN_ABS_DIFF, f"{name} scale={scale}: {kv}"

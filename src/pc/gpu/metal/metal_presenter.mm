@@ -106,6 +106,257 @@ static const char kMetalShaderSource[] =
     "}\n"
 ;
 
+/* Exact copy of upscaler.metal (used when the precompiled upscaler.metallib is absent; test_pc_metal_macos checks sync). */
+static const char kMetalUpscalerShaderSource[] =
+    "/* FSR 1 EASU + RCAS Metal Shading Language implementation for the provisional macOS Metal presenter.\n"
+    " *\n"
+    " * This is the project's own MSL port of the EASU (Edge-Adaptive Spatial Upsampling) and RCAS (Robust Contrast\n"
+    " * Adaptive Sharpening) algorithms from AMD FidelityFX Super Resolution 1 (FSR 1). No AMD file is fetched, copied\n"
+    " * or committed; the algorithm and this notice follow AMD's MIT-licensed FidelityFX FSR 1 header:\n"
+    " *\n"
+    " * Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.\n"
+    " *\n"
+    " * Permission is hereby granted, free of charge, to any person obtaining a copy\n"
+    " * of this software and associated documentation files (the \"Software\"), to deal\n"
+    " * in the Software without restriction, including without limitation the rights\n"
+    " * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n"
+    " * copies of the Software, and to permit persons to whom the Software is\n"
+    " * furnished to do so, subject to the following conditions:\n"
+    " *\n"
+    " * The above copyright notice and this permission notice shall be included in\n"
+    " * all copies or substantial portions of the Software.\n"
+    " *\n"
+    " * THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n"
+    " * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n"
+    " * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n"
+    " * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n"
+    " * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n"
+    " * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\n"
+    " * THE SOFTWARE.\n"
+    " */\n"
+    "#include <metal_stdlib>\n"
+    "using namespace metal;\n"
+    "\n"
+    "struct UpscalerParams {\n"
+    "    float2 input_size;   /* source picture (EASU input, RCAS input/output) in pixels */\n"
+    "    float2 output_size;  /* destination rectangle in drawable pixels */\n"
+    "    float sharpness;     /* RCAS linear sharpness: exp2(-stops), 1.0 = 0 stops */\n"
+    "    float pad;\n"
+    "};\n"
+    "\n"
+    "struct UpscalerVertex {\n"
+    "    float4 position [[position]];\n"
+    "};\n"
+    "\n"
+    "vertex UpscalerVertex pc_upscaler_vertex(uint vid [[vertex_id]]) {\n"
+    "    /* Fullscreen triangle; fragment [[position]] is the top-left-origin output pixel coordinate. */\n"
+    "    float2 p = float2((vid << 1) & 2, vid & 2);\n"
+    "    UpscalerVertex out;\n"
+    "    out.position = float4(p * 2.0 - 1.0, 0.0, 1.0);\n"
+    "    return out;\n"
+    "}\n"
+    "\n"
+    "static float fsr_luma(float3 c) {\n"
+    "    return c.b * 0.5 + (c.r * 0.5 + c.g);\n"
+    "}\n"
+    "\n"
+    "static float fsr_saturate(float x) {\n"
+    "    return clamp(x, 0.0f, 1.0f);\n"
+    "}\n"
+    "\n"
+    "static float fsr_safe_rcp(float x) {\n"
+    "    return fabs(x) > 1e-8f ? 1.0f / x : 0.0f;\n"
+    "}\n"
+    "\n"
+    "static float3 fsr_load_texel(texture2d<float> tex, sampler s, float2 size, int2 coord) {\n"
+    "    float2 c = clamp(float2(coord), float2(0.0f), size - 1.0f);\n"
+    "    return tex.sample(s, (c + 0.5f) / size).rgb;\n"
+    "}\n"
+    "\n"
+    "struct EasuDirLen {\n"
+    "    float2 dir;\n"
+    "    float len;\n"
+    "};\n"
+    "\n"
+    "static EasuDirLen fsr_easu_set(EasuDirLen st, float weight, float lA, float lB, float lC, float lD, float lE) {\n"
+    "    /* Direction is the '+' difference around the bilinear centre; length is the shaped gradient magnitude. */\n"
+    "    float dc = lD - lC;\n"
+    "    float cb = lC - lB;\n"
+    "    float lengthX = max(fabs(dc), fabs(cb));\n"
+    "    lengthX = fsr_safe_rcp(lengthX);\n"
+    "    float directionX = lD - lB;\n"
+    "    st.dir.x += directionX * weight;\n"
+    "    lengthX = fsr_saturate(fabs(directionX) * lengthX);\n"
+    "    lengthX *= lengthX;\n"
+    "    st.len += lengthX * weight;\n"
+    "\n"
+    "    float ec = lE - lC;\n"
+    "    float ca = lC - lA;\n"
+    "    float lengthY = max(fabs(ec), fabs(ca));\n"
+    "    lengthY = fsr_safe_rcp(lengthY);\n"
+    "    float directionY = lE - lA;\n"
+    "    st.dir.y += directionY * weight;\n"
+    "    lengthY = fsr_saturate(fabs(directionY) * lengthY);\n"
+    "    lengthY *= lengthY;\n"
+    "    st.len += lengthY * weight;\n"
+    "    return st;\n"
+    "}\n"
+    "\n"
+    "struct EasuAcc {\n"
+    "    float3 color;\n"
+    "    float weight;\n"
+    "};\n"
+    "\n"
+    "static EasuAcc fsr_easu_tap(EasuAcc acc, float2 pixel_offset, float2 dir, float2 len, float negative_lobe,\n"
+    "                            float clipping_point, float3 color) {\n"
+    "    float2 rotated;\n"
+    "    rotated.x = pixel_offset.x * dir.x + pixel_offset.y * dir.y;\n"
+    "    rotated.y = pixel_offset.x * (-dir.y) + pixel_offset.y * dir.x;\n"
+    "    rotated *= len;\n"
+    "\n"
+    "    float distance_squared = rotated.x * rotated.x + rotated.y * rotated.y;\n"
+    "    distance_squared = min(distance_squared, clipping_point);\n"
+    "\n"
+    "    /* Approximation of lanczos2 without sin()/sqrt(): (25/16*(2/5*x^2-1)^2-(25/16-1)) * (1/4*x^2-1)^2. */\n"
+    "    float weight_b = (2.0f / 5.0f) * distance_squared - 1.0f;\n"
+    "    float weight_a = negative_lobe * distance_squared - 1.0f;\n"
+    "    weight_b *= weight_b;\n"
+    "    weight_a *= weight_a;\n"
+    "    weight_b = (25.0f / 16.0f) * weight_b - (25.0f / 16.0f - 1.0f);\n"
+    "    float weight = weight_b * weight_a;\n"
+    "\n"
+    "    acc.color += color * weight;\n"
+    "    acc.weight += weight;\n"
+    "    return acc;\n"
+    "}\n"
+    "\n"
+    "fragment float4 pc_fsr_easu_fragment(UpscalerVertex in [[stage_in]],\n"
+    "                                     constant UpscalerParams &params [[buffer(0)]],\n"
+    "                                     texture2d<float> source [[texture(0)]],\n"
+    "                                     sampler clamp_point [[sampler(0)]]) {\n"
+    "    int2 ip = int2(floor(in.position.xy));\n"
+    "    float2 in_size = params.input_size;\n"
+    "    float2 out_size = params.output_size;\n"
+    "\n"
+    "    /* Position of the 'f' tap in input texel coordinates. */\n"
+    "    float2 pp = (float2(ip) + 0.5f) * (in_size / out_size) - 0.5f;\n"
+    "    float2 fp = floor(pp);\n"
+    "    float2 frac = pp - fp;\n"
+    "    int2 base = int2(fp);\n"
+    "\n"
+    "    /* 12-tap kernel:\n"
+    "     *     b c\n"
+    "     *   e f g h\n"
+    "     *   i j k l\n"
+    "     *     n o\n"
+    "     */\n"
+    "    float3 b = fsr_load_texel(source, clamp_point, in_size, base + int2(0, -1));\n"
+    "    float3 c = fsr_load_texel(source, clamp_point, in_size, base + int2(1, -1));\n"
+    "    float3 e = fsr_load_texel(source, clamp_point, in_size, base + int2(-1, 0));\n"
+    "    float3 f = fsr_load_texel(source, clamp_point, in_size, base + int2(0, 0));\n"
+    "    float3 g = fsr_load_texel(source, clamp_point, in_size, base + int2(1, 0));\n"
+    "    float3 h = fsr_load_texel(source, clamp_point, in_size, base + int2(2, 0));\n"
+    "    float3 i = fsr_load_texel(source, clamp_point, in_size, base + int2(-1, 1));\n"
+    "    float3 j = fsr_load_texel(source, clamp_point, in_size, base + int2(0, 1));\n"
+    "    float3 k = fsr_load_texel(source, clamp_point, in_size, base + int2(1, 1));\n"
+    "    float3 l = fsr_load_texel(source, clamp_point, in_size, base + int2(2, 1));\n"
+    "    float3 n = fsr_load_texel(source, clamp_point, in_size, base + int2(0, 2));\n"
+    "    float3 o = fsr_load_texel(source, clamp_point, in_size, base + int2(1, 2));\n"
+    "\n"
+    "    float bL = fsr_luma(b), cL = fsr_luma(c), eL = fsr_luma(e), fL = fsr_luma(f), gL = fsr_luma(g);\n"
+    "    float hL = fsr_luma(h), iL = fsr_luma(i), jL = fsr_luma(j), kL = fsr_luma(k), lL = fsr_luma(l);\n"
+    "    float nL = fsr_luma(n), oL = fsr_luma(o);\n"
+    "\n"
+    "    EasuDirLen st;\n"
+    "    st.dir = float2(0.0f);\n"
+    "    st.len = 0.0f;\n"
+    "    st = fsr_easu_set(st, (1.0f - frac.x) * (1.0f - frac.y), bL, eL, fL, gL, jL);\n"
+    "    st = fsr_easu_set(st, frac.x * (1.0f - frac.y), cL, fL, gL, hL, kL);\n"
+    "    st = fsr_easu_set(st, (1.0f - frac.x) * frac.y, fL, iL, jL, kL, nL);\n"
+    "    st = fsr_easu_set(st, frac.x * frac.y, gL, jL, kL, lL, oL);\n"
+    "\n"
+    "    float2 dir = st.dir;\n"
+    "    float len = st.len;\n"
+    "    float2 dir2 = dir * dir;\n"
+    "    float dir_r = dir2.x + dir2.y;\n"
+    "    bool zero = dir_r < (1.0f / 32768.0f);\n"
+    "    if (zero) {\n"
+    "        dir = float2(1.0f, 0.0f);\n"
+    "    } else {\n"
+    "        dir *= 1.0f / sqrt(dir_r);\n"
+    "    }\n"
+    "\n"
+    "    len *= 0.5f;\n"
+    "    len *= len;\n"
+    "\n"
+    "    float stretch = (dir.x * dir.x + dir.y * dir.y) * fsr_safe_rcp(max(fabs(dir.x), fabs(dir.y)));\n"
+    "    float2 len2 = float2(1.0f + (stretch - 1.0f) * len, 1.0f - 0.5f * len);\n"
+    "    float lob = 0.5f + ((1.0f / 4.0f - 0.04f) - 0.5f) * len;\n"
+    "    float clp = fsr_safe_rcp(lob);\n"
+    "\n"
+    "    float3 min4 = min(min(min(f, g), j), k);\n"
+    "    float3 max4 = max(max(max(f, g), j), k);\n"
+    "\n"
+    "    EasuAcc acc;\n"
+    "    acc.color = float3(0.0f);\n"
+    "    acc.weight = 0.0f;\n"
+    "    acc = fsr_easu_tap(acc, float2(0.0f, -1.0f) - frac, dir, len2, lob, clp, b);\n"
+    "    acc = fsr_easu_tap(acc, float2(1.0f, -1.0f) - frac, dir, len2, lob, clp, c);\n"
+    "    acc = fsr_easu_tap(acc, float2(-1.0f, 1.0f) - frac, dir, len2, lob, clp, i);\n"
+    "    acc = fsr_easu_tap(acc, float2(0.0f, 1.0f) - frac, dir, len2, lob, clp, j);\n"
+    "    acc = fsr_easu_tap(acc, float2(0.0f, 0.0f) - frac, dir, len2, lob, clp, f);\n"
+    "    acc = fsr_easu_tap(acc, float2(-1.0f, 0.0f) - frac, dir, len2, lob, clp, e);\n"
+    "    acc = fsr_easu_tap(acc, float2(1.0f, 1.0f) - frac, dir, len2, lob, clp, k);\n"
+    "    acc = fsr_easu_tap(acc, float2(2.0f, 1.0f) - frac, dir, len2, lob, clp, l);\n"
+    "    acc = fsr_easu_tap(acc, float2(2.0f, 0.0f) - frac, dir, len2, lob, clp, h);\n"
+    "    acc = fsr_easu_tap(acc, float2(1.0f, 0.0f) - frac, dir, len2, lob, clp, g);\n"
+    "    acc = fsr_easu_tap(acc, float2(1.0f, 2.0f) - frac, dir, len2, lob, clp, o);\n"
+    "    acc = fsr_easu_tap(acc, float2(0.0f, 2.0f) - frac, dir, len2, lob, clp, n);\n"
+    "\n"
+    "    float3 pix = min(max4, max(min4, acc.color * fsr_safe_rcp(acc.weight)));\n"
+    "    return float4(pix, 1.0f);\n"
+    "}\n"
+    "\n"
+    "fragment float4 pc_fsr_rcas_fragment(UpscalerVertex in [[stage_in]],\n"
+    "                                     constant UpscalerParams &params [[buffer(0)]],\n"
+    "                                     texture2d<float> source [[texture(0)]],\n"
+    "                                     sampler clamp_point [[sampler(0)]]) {\n"
+    "    int2 sp = int2(floor(in.position.xy));\n"
+    "    float2 size = params.input_size;\n"
+    "\n"
+    "    float3 b = fsr_load_texel(source, clamp_point, size, sp + int2(0, -1));\n"
+    "    float3 d = fsr_load_texel(source, clamp_point, size, sp + int2(-1, 0));\n"
+    "    float3 e = fsr_load_texel(source, clamp_point, size, sp);\n"
+    "    float3 f = fsr_load_texel(source, clamp_point, size, sp + int2(1, 0));\n"
+    "    float3 h = fsr_load_texel(source, clamp_point, size, sp + int2(0, 1));\n"
+    "\n"
+    "    float3 mn4 = min(min(min(b, d), f), h);\n"
+    "    float3 mx4 = max(max(max(b, d), f), h);\n"
+    "\n"
+    "    /* Limiters: where the sharpened value would clip beyond {0,1}, solve for the largest lobe that does not.\n"
+    "     * A zero denominator has a zero numerator here (a black ring max or a white ring min), so the guarded reciprocal\n"
+    "     * keeps the exact limit. */\n"
+    "    float3 hit_min;\n"
+    "    hit_min.r = min(mn4.r, e.r) * fsr_safe_rcp(4.0f * mx4.r);\n"
+    "    hit_min.g = min(mn4.g, e.g) * fsr_safe_rcp(4.0f * mx4.g);\n"
+    "    hit_min.b = min(mn4.b, e.b) * fsr_safe_rcp(4.0f * mx4.b);\n"
+    "    float3 hit_max;\n"
+    "    hit_max.r = (1.0f - max(mx4.r, e.r)) * fsr_safe_rcp(4.0f * mn4.r - 4.0f);\n"
+    "    hit_max.g = (1.0f - max(mx4.g, e.g)) * fsr_safe_rcp(4.0f * mn4.g - 4.0f);\n"
+    "    hit_max.b = (1.0f - max(mx4.b, e.b)) * fsr_safe_rcp(4.0f * mn4.b - 4.0f);\n"
+    "\n"
+    "    float3 lobe = max(-hit_min, hit_max);\n"
+    "    float limit = 0.25f - 1.0f / 16.0f;\n"
+    "    float lobe_scalar = max(-limit, min(max(lobe.r, max(lobe.g, lobe.b)), 0.0f)) * params.sharpness;\n"
+    "\n"
+    "    /* 5-tap cross filter: e + lobe*(b+d+f+h), normalised by 4*lobe+1. */\n"
+    "    float rcp_l = fsr_safe_rcp(4.0f * lobe_scalar + 1.0f);\n"
+    "    float3 pix = (lobe_scalar * (b + d + h + f) + e) * rcp_l;\n"
+    "    return float4(pix, 1.0f);\n"
+    "}\n";
+
+struct PcMetalPresenter;
+
 struct PcMetalPresenter {
     SDL_Window *window;
     SDL_MetalView view;
@@ -123,6 +374,19 @@ struct PcMetalPresenter {
     u32 drawable_w, drawable_h;
     id<MTLCommandBuffer> pending;
     id<CAMetalDrawable> pending_drawable;
+    /* FSR 1 (only when config.upscaler == PC_UPSCALER_FSR1) */
+    id<MTLRenderPipelineState> fsr_easu_pipeline;
+    id<MTLRenderPipelineState> fsr_rcas_pipeline;
+    id<MTLSamplerState> clamp_sampler;
+    id<MTLTexture> easu_tex, rcas_tex;
+    u32 easu_w, easu_h, rcas_w, rcas_h;
+    /* R1 GPU renderer display source (only when an upscaler is active on the GPU path) */
+    id<MTLTexture> gpu_src_tex;
+    u32 gpu_src_w, gpu_src_h;
+    /* MetalFX Spatial (only when config.upscaler == PC_UPSCALER_METALFX_SPATIAL) */
+    id mfx_scaler;
+    id<MTLTexture> mfx_tex;
+    u32 mfx_in_w, mfx_in_h, mfx_out_w, mfx_out_h;
 };
 
 struct PcMetalRect {
@@ -134,6 +398,14 @@ struct PcMetalGpuDisplayParams {
     u32 start_x, start_y, area_w, area_h;
     u32 blank, depth24;
 };
+
+struct PcMetalUpscalerParams {
+    float input_w, input_h;
+    float output_w, output_h;
+    float sharpness, pad;
+};
+
+_Static_assert(sizeof(struct PcMetalUpscalerParams) == 24, "MSL UpscalerParams layout");
 
 static void set_err(char *err, size_t n, const char *fmt, ...) {
     va_list ap;
@@ -221,6 +493,47 @@ void pc_metal_query_caps(PcMetalCaps *out) {
     }
 }
 
+void pc_metal_query_upscaler_caps(PcUpscalerCaps *out, PcUpscaler selected, PcUpscalerQuality quality) {
+    if (out == NULL) return;
+    pc_upscaler_caps_init(out, selected, quality);
+    @autoreleasepool {
+        id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+        PcUpscalerMenuEntry *fsr = pc_upscaler_caps_entry(out, PC_UPSCALER_FSR1);
+        PcUpscalerMenuEntry *spatial = pc_upscaler_caps_entry(out, PC_UPSCALER_METALFX_SPATIAL);
+
+        if (device == nil) {
+            if (fsr != NULL) {
+                fsr->available = 0;
+                snprintf(fsr->reason, sizeof(fsr->reason), "no Metal device");
+            }
+            if (spatial != NULL) {
+                spatial->available = 0;
+                snprintf(spatial->reason, sizeof(spatial->reason), "no Metal device");
+            }
+            return;
+        }
+        if (fsr != NULL) {
+            fsr->available = 1;
+            fsr->reason[0] = 0;
+        }
+        if (spatial != NULL) {
+            if (@available(macOS 13.0, *)) {
+                if ([MTLFXSpatialScalerDescriptor supportsDevice:device]) {
+                    spatial->available = 1;
+                    spatial->reason[0] = 0;
+                } else {
+                    spatial->available = 0;
+                    snprintf(spatial->reason, sizeof(spatial->reason), "graphics device does not support MetalFX");
+                }
+            } else {
+                spatial->available = 0;
+                snprintf(spatial->reason, sizeof(spatial->reason), "needs macOS 13 or later");
+            }
+        }
+        [device release];
+    }
+}
+
 int pc_metal_available(void) {
     int available = 0;
     @autoreleasepool {
@@ -233,22 +546,22 @@ int pc_metal_available(void) {
     return available;
 }
 
-static id<MTLLibrary> make_library(PcMetalPresenter *p, char *err, size_t err_size) {
+static id<MTLLibrary> make_library_named(PcMetalPresenter *p, const char *source, const char *metallib_name,
+                                        char *err, size_t err_size) {
     id<MTLLibrary> library = nil;
     NSError *e = nil;
     char base_buf[4096];
 
     base_buf[0] = 0;
-    const char *base = SDL_GetBasePath();
+    const char *base = SDL_GetBasePath();  /* SDL3 caches this const string; do not free it */
     if (base != NULL) {
         snprintf(base_buf, sizeof(base_buf), "%s", base);
-        SDL_free((void *)base);
     }
     if (base_buf[0] != 0) {
-        const char *suffixes[] = {"presenter.metallib", "../presenter.metallib", "../Resources/presenter.metallib"};
-        for (size_t i = 0; i < sizeof(suffixes) / sizeof(suffixes[0]) && library == nil; i++) {
+        const char *prefixes[] = {"", "../", "../Resources/"};
+        for (size_t i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]) && library == nil; i++) {
             char path[4096];
-            snprintf(path, sizeof(path), "%s%s", base_buf, suffixes[i]);
+            snprintf(path, sizeof(path), "%s%s%s", base_buf, prefixes[i], metallib_name);
             NSString *file = [NSString stringWithUTF8String:path];
             if (file != nil && [[NSFileManager defaultManager] fileExistsAtPath:file]) {
                 library = [p->device newLibraryWithURL:[NSURL fileURLWithPath:file] error:&e];
@@ -257,18 +570,53 @@ static id<MTLLibrary> make_library(PcMetalPresenter *p, char *err, size_t err_si
     }
     if (library == nil) {
         e = nil;
-        library = [p->device newLibraryWithSource:[NSString stringWithUTF8String:kMetalShaderSource] options:nil error:&e];
+        library = [p->device newLibraryWithSource:[NSString stringWithUTF8String:source] options:nil error:&e];
     }
     if (library == nil) {
         char why[256];
-        set_err(err, err_size, "cannot compile the Metal shader: %s", ns_error(e, why, sizeof(why)));
+        set_err(err, err_size, "cannot compile the Metal shader %s: %s", metallib_name, ns_error(e, why, sizeof(why)));
     }
     return library;
 }
 
+static id<MTLLibrary> make_library(PcMetalPresenter *p, char *err, size_t err_size) {
+    return make_library_named(p, kMetalShaderSource, "presenter.metallib", err, err_size);
+}
+
+static id<MTLLibrary> make_upscaler_library(PcMetalPresenter *p, char *err, size_t err_size) {
+    return make_library_named(p, kMetalUpscalerShaderSource, "upscaler.metallib", err, err_size);
+}
+
+static id<MTLRenderPipelineState> make_pipeline(PcMetalPresenter *p, id<MTLLibrary> library, const char *vs_name,
+                                                const char *fs_name, MTLPixelFormat format, char *err, size_t err_size) {
+    id<MTLFunction> vs = [library newFunctionWithName:[NSString stringWithUTF8String:vs_name]];
+    id<MTLFunction> fs = [library newFunctionWithName:[NSString stringWithUTF8String:fs_name]];
+    id<MTLRenderPipelineState> pipeline = nil;
+    NSError *pe = nil;
+    char why[256];
+
+    if (vs == nil || fs == nil) {
+        set_err(err, err_size, "the Metal shader has no %s/%s entry points", vs_name, fs_name);
+        if (vs != nil) [vs release];
+        if (fs != nil) [fs release];
+        return nil;
+    }
+    MTLRenderPipelineDescriptor *pd = [[MTLRenderPipelineDescriptor alloc] init];
+    pd.vertexFunction = vs;
+    pd.fragmentFunction = fs;
+    pd.colorAttachments[0].pixelFormat = format;
+    pipeline = [p->device newRenderPipelineStateWithDescriptor:pd error:&pe];
+    [pd release];
+    [vs release];
+    [fs release];
+    if (pipeline == nil) {
+        set_err(err, err_size, "cannot create the Metal %s pipeline: %s", fs_name, ns_error(pe, why, sizeof(why)));
+    }
+    return pipeline;
+}
+
 PcMetalPresenter *pc_metal_presenter_create(void *sdl_window, const PcPresenterConfig *config, char *err, size_t err_size) {
     PcMetalPresenter *p = (PcMetalPresenter *)calloc(1, sizeof(*p));
-    char why[256];
 
     if (p == NULL) {
         set_err(err, err_size, "out of memory");
@@ -288,6 +636,25 @@ PcMetalPresenter *pc_metal_presenter_create(void *sdl_window, const PcPresenterC
             set_err(err, err_size, "no Metal device");
             free(p);
             return NULL;
+        }
+        if (p->config.upscaler != PC_UPSCALER_OFF) {
+            PcUpscalerCaps caps;
+            PcUpscalerMenuEntry *entry;
+            if (p->config.upscaler != PC_UPSCALER_FSR1 && p->config.upscaler != PC_UPSCALER_METALFX_SPATIAL) {
+                set_err(err, err_size, "unknown Metal upscaler option %d", (int)p->config.upscaler);
+                [p->device release];
+                free(p);
+                return NULL;
+            }
+            pc_metal_query_upscaler_caps(&caps, p->config.upscaler, p->config.upscaler_quality);
+            entry = pc_upscaler_caps_entry(&caps, p->config.upscaler);
+            if (entry == NULL || !entry->selectable || !entry->available) {
+                set_err(err, err_size, "upscaler %s unavailable: %s", pc_upscaler_name(p->config.upscaler),
+                        entry != NULL && entry->reason[0] ? entry->reason : "not supported");
+                [p->device release];
+                free(p);
+                return NULL;
+            }
         }
         p->view = SDL_Metal_CreateView(p->window);
         if (p->view == NULL) {
@@ -315,54 +682,35 @@ PcMetalPresenter *pc_metal_presenter_create(void *sdl_window, const PcPresenterC
         {
             id<MTLLibrary> library = make_library(p, err, err_size);
             if (library == nil) goto fail;
-            id<MTLFunction> vs = [library newFunctionWithName:@"pc_presenter_vertex"];
-            id<MTLFunction> fs = [library newFunctionWithName:@"pc_presenter_fragment"];
-            if (vs == nil || fs == nil) {
-                set_err(err, err_size, "the Metal shader has no presenter entry points");
-                if (vs != nil) [vs release];
-                if (fs != nil) [fs release];
-                [library release];
+            p->pipeline = make_pipeline(p, library, "pc_presenter_vertex", "pc_presenter_fragment",
+                                        MTLPixelFormatBGRA8Unorm, err, err_size);
+            p->gpu_pipeline = make_pipeline(p, library, "pc_presenter_vertex", "pc_presenter_gpu_fragment",
+                                            MTLPixelFormatBGRA8Unorm, err, err_size);
+            [library release];
+            if (p->pipeline == nil || p->gpu_pipeline == nil) goto fail;
+        }
+        if (p->config.upscaler == PC_UPSCALER_FSR1) {
+            id<MTLLibrary> library;
+            MTLSamplerDescriptor *sd = [[MTLSamplerDescriptor alloc] init];
+            sd.minFilter = MTLSamplerMinMagFilterNearest;
+            sd.magFilter = MTLSamplerMinMagFilterNearest;
+            sd.mipFilter = MTLSamplerMipFilterNotMipmapped;
+            sd.sAddressMode = MTLSamplerAddressModeClampToEdge;
+            sd.tAddressMode = MTLSamplerAddressModeClampToEdge;
+            p->clamp_sampler = [p->device newSamplerStateWithDescriptor:sd];
+            [sd release];
+            if (p->clamp_sampler == nil) {
+                set_err(err, err_size, "cannot create the Metal clamp sampler state");
                 goto fail;
             }
-            MTLRenderPipelineDescriptor *pd = [[MTLRenderPipelineDescriptor alloc] init];
-            pd.vertexFunction = vs;
-            pd.fragmentFunction = fs;
-            pd.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
-            NSError *pe = nil;
-            p->pipeline = [p->device newRenderPipelineStateWithDescriptor:pd error:&pe];
-            [pd release];
-            [vs release];
-            [fs release];
-            if (p->pipeline == nil) {
-                [library release];
-                set_err(err, err_size, "cannot create the Metal presenter pipeline: %s", ns_error(pe, why, sizeof(why)));
-                goto fail;
-            }
-            {
-                id<MTLFunction> vs2 = [library newFunctionWithName:@"pc_presenter_vertex"];
-                id<MTLFunction> fs2 = [library newFunctionWithName:@"pc_presenter_gpu_fragment"];
-                if (vs2 == nil || fs2 == nil) {
-                    set_err(err, err_size, "the Metal shader has no GPU display entry points");
-                    if (vs2 != nil) [vs2 release];
-                    if (fs2 != nil) [fs2 release];
-                    [library release];
-                    goto fail;
-                }
-                MTLRenderPipelineDescriptor *pd2 = [[MTLRenderPipelineDescriptor alloc] init];
-                pd2.vertexFunction = vs2;
-                pd2.fragmentFunction = fs2;
-                pd2.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
-                NSError *pe2 = nil;
-                p->gpu_pipeline = [p->device newRenderPipelineStateWithDescriptor:pd2 error:&pe2];
-                [pd2 release];
-                [vs2 release];
-                [fs2 release];
-                [library release];
-                if (p->gpu_pipeline == nil) {
-                    set_err(err, err_size, "cannot create the Metal GPU display pipeline: %s", ns_error(pe2, why, sizeof(why)));
-                    goto fail;
-                }
-            }
+            library = make_upscaler_library(p, err, err_size);
+            if (library == nil) goto fail;
+            p->fsr_easu_pipeline = make_pipeline(p, library, "pc_upscaler_vertex", "pc_fsr_easu_fragment",
+                                                 MTLPixelFormatRGBA8Unorm, err, err_size);
+            p->fsr_rcas_pipeline = make_pipeline(p, library, "pc_upscaler_vertex", "pc_fsr_rcas_fragment",
+                                                 MTLPixelFormatRGBA8Unorm, err, err_size);
+            [library release];
+            if (p->fsr_easu_pipeline == nil || p->fsr_rcas_pipeline == nil) goto fail;
         }
         {
             MTLSamplerDescriptor *sd = [[MTLSamplerDescriptor alloc] init];
@@ -393,6 +741,14 @@ fail:
         if (p->pending != nil) [p->pending release];
         p->pending = nil;
         p->pending_drawable = nil;
+        if (p->mfx_scaler != nil) [(id)p->mfx_scaler release];
+        if (p->mfx_tex != nil) [p->mfx_tex release];
+        if (p->easu_tex != nil) [p->easu_tex release];
+        if (p->rcas_tex != nil) [p->rcas_tex release];
+        if (p->gpu_src_tex != nil) [p->gpu_src_tex release];
+        if (p->clamp_sampler != nil) [p->clamp_sampler release];
+        if (p->fsr_easu_pipeline != nil) [p->fsr_easu_pipeline release];
+        if (p->fsr_rcas_pipeline != nil) [p->fsr_rcas_pipeline release];
         if (p->texture != nil) [p->texture release];
         if (p->sampler != nil) [p->sampler release];
         if (p->pipeline != nil) [p->pipeline release];
@@ -457,6 +813,218 @@ static int ensure_texture(PcMetalPresenter *p, u32 w, u32 h, char *err, size_t e
     return 0;
 }
 
+static int ensure_target_texture(PcMetalPresenter *p, id<MTLTexture> *tex, u32 *tw, u32 *th, u32 w, u32 h,
+                                 char *err, size_t err_size) {
+    MTLTextureDescriptor *td;
+
+    if (*tex != nil && *tw == w && *th == h) return 0;
+    if (*tex != nil) {
+        [*tex release];
+        *tex = nil;
+    }
+    *tw = *th = 0;
+    td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                             width:w
+                                                            height:h
+                                                         mipmapped:NO];
+    td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+    td.storageMode = MTLStorageModePrivate;
+    *tex = [p->device newTextureWithDescriptor:td];
+    if (*tex == nil) {
+        set_err(err, err_size, "cannot create the %ux%u Metal upscaler target", w, h);
+        return -1;
+    }
+    *tw = w;
+    *th = h;
+    return 0;
+}
+
+static int ensure_mfx_scaler(PcMetalPresenter *p, u32 in_w, u32 in_h, u32 out_w, u32 out_h,
+                             char *err, size_t err_size) {
+    if (p->mfx_scaler != nil && p->mfx_tex != nil && p->mfx_in_w == in_w && p->mfx_in_h == in_h &&
+        p->mfx_out_w == out_w && p->mfx_out_h == out_h) {
+        return 0;
+    }
+    if (p->mfx_scaler != nil) {
+        [(id)p->mfx_scaler release];
+        p->mfx_scaler = nil;
+    }
+    if (p->mfx_tex != nil) {
+        [p->mfx_tex release];
+        p->mfx_tex = nil;
+    }
+    p->mfx_in_w = p->mfx_in_h = p->mfx_out_w = p->mfx_out_h = 0;
+    if (@available(macOS 13.0, *)) {
+        if (![MTLFXSpatialScalerDescriptor supportsDevice:p->device]) {
+            set_err(err, err_size, "graphics device does not support MetalFX");
+            return -1;
+        }
+        MTLFXSpatialScalerDescriptor *d = [[MTLFXSpatialScalerDescriptor alloc] init];
+        d.colorTextureFormat = MTLPixelFormatRGBA8Unorm;
+        d.outputTextureFormat = MTLPixelFormatRGBA8Unorm;
+        d.inputWidth = in_w;
+        d.inputHeight = in_h;
+        d.outputWidth = out_w;
+        d.outputHeight = out_h;
+        d.colorProcessingMode = MTLFXSpatialScalerColorProcessingModePerceptual;
+        id<MTLFXSpatialScaler> scaler = [d newSpatialScalerWithDevice:p->device];
+        [d release];
+        if (scaler == nil) {
+            set_err(err, err_size, "cannot create the %ux%u -> %ux%u MetalFX spatial scaler", in_w, in_h, out_w, out_h);
+            return -1;
+        }
+        MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                                         width:out_w
+                                                                                        height:out_h
+                                                                                     mipmapped:NO];
+        td.usage = (MTLTextureUsage)scaler.outputTextureUsage | MTLTextureUsageShaderRead;
+        td.storageMode = MTLStorageModePrivate;
+        p->mfx_tex = [p->device newTextureWithDescriptor:td];
+        if (p->mfx_tex == nil) {
+            [scaler release];
+            set_err(err, err_size, "cannot create the %ux%u MetalFX output texture", out_w, out_h);
+            return -1;
+        }
+        p->mfx_scaler = scaler;
+        p->mfx_in_w = in_w;
+        p->mfx_in_h = in_h;
+        p->mfx_out_w = out_w;
+        p->mfx_out_h = out_h;
+        return 0;
+    }
+    set_err(err, err_size, "MetalFX needs macOS 13 or later");
+    return -1;
+}
+
+/* FSR 1 EASU + RCAS from an RGBA8 Metal texture (the software picture or the R1 GPU display source) into the
+ * drawable's fit rectangle (r). On success *out_tex is the rcas target; the caller draws it 1:1 into r. */
+static int encode_fsr1(PcMetalPresenter *p, id<MTLCommandBuffer> cmd, id<MTLTexture> input, u32 in_w, u32 in_h,
+                       PcPresenterRect r, id<MTLTexture> *out_tex, char *err, size_t err_size) {
+    PcMetalUpscalerParams up;
+
+    if (in_w == 0 || in_h == 0 || r.w <= 0 || r.h <= 0) {
+        set_err(err, err_size, "an empty FSR 1 picture");
+        return -1;
+    }
+    if (ensure_target_texture(p, &p->easu_tex, &p->easu_w, &p->easu_h, (u32)r.w, (u32)r.h, err, err_size) != 0) {
+        return -1;
+    }
+    if (ensure_target_texture(p, &p->rcas_tex, &p->rcas_w, &p->rcas_h, (u32)r.w, (u32)r.h, err, err_size) != 0) {
+        return -1;
+    }
+    up.input_w = (float)in_w;
+    up.input_h = (float)in_h;
+    up.output_w = (float)r.w;
+    up.output_h = (float)r.h;
+    up.sharpness = 1.0f;
+    up.pad = 0.0f;
+    {
+        MTLRenderPassDescriptor *epass = [MTLRenderPassDescriptor renderPassDescriptor];
+        epass.colorAttachments[0].texture = p->easu_tex;
+        epass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        epass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:epass];
+        if (enc == nil) {
+            set_err(err, err_size, "cannot encode the FSR 1 EASU pass");
+            return -1;
+        }
+        [enc setRenderPipelineState:p->fsr_easu_pipeline];
+        [enc setFragmentBytes:&up length:sizeof(up) atIndex:0];
+        [enc setFragmentTexture:input atIndex:0];
+        [enc setFragmentSamplerState:p->clamp_sampler atIndex:0];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [enc endEncoding];
+    }
+    up.input_w = (float)r.w;
+    up.input_h = (float)r.h;
+    {
+        MTLRenderPassDescriptor *rpass = [MTLRenderPassDescriptor renderPassDescriptor];
+        rpass.colorAttachments[0].texture = p->rcas_tex;
+        rpass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        rpass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rpass];
+        if (enc == nil) {
+            set_err(err, err_size, "cannot encode the FSR 1 RCAS pass");
+            return -1;
+        }
+        [enc setRenderPipelineState:p->fsr_rcas_pipeline];
+        [enc setFragmentBytes:&up length:sizeof(up) atIndex:0];
+        [enc setFragmentTexture:p->easu_tex atIndex:0];
+        [enc setFragmentSamplerState:p->clamp_sampler atIndex:0];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [enc endEncoding];
+    }
+    *out_tex = p->rcas_tex;
+    return 0;
+}
+
+static int encode_mfx(PcMetalPresenter *p, id<MTLCommandBuffer> cmd, id<MTLTexture> input, u32 in_w, u32 in_h,
+                      PcPresenterRect r, id<MTLTexture> *out_tex, char *err, size_t err_size) {
+    if (in_w == 0 || in_h == 0 || r.w <= 0 || r.h <= 0) {
+        set_err(err, err_size, "an empty MetalFX picture");
+        return -1;
+    }
+    if (ensure_mfx_scaler(p, in_w, in_h, (u32)r.w, (u32)r.h, err, err_size) != 0) return -1;
+    if (@available(macOS 13.0, *)) {
+        id<MTLFXSpatialScaler> scaler = (id<MTLFXSpatialScaler>)p->mfx_scaler;
+        scaler.colorTexture = input;
+        scaler.inputContentWidth = in_w;
+        scaler.inputContentHeight = in_h;
+        scaler.outputTexture = p->mfx_tex;
+        [scaler encodeToCommandBuffer:cmd];
+        *out_tex = p->mfx_tex;
+        return 0;
+    }
+    set_err(err, err_size, "MetalFX needs macOS 13 or later");
+    return -1;
+}
+
+/* R1 GPU display resolved to an N x N (the scaled VRAM factor) texture of the display area: what an upscaler consumes. */
+static int encode_gpu_source(PcMetalPresenter *p, id<MTLCommandBuffer> cmd, void *color_texture, void *raw_texture,
+                             const PcDisplayArea *area, u32 scale, u32 *out_w, u32 *out_h, char *err, size_t err_size) {
+    u32 w = area->w * scale, h = area->h * scale;
+
+    if (ensure_target_texture(p, &p->gpu_src_tex, &p->gpu_src_w, &p->gpu_src_h, w, h, err, err_size) != 0) return -1;
+    {
+        MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        PcMetalRect full = {-1.0f, -1.0f, 1.0f, 1.0f};
+        PcMetalGpuDisplayParams info;
+        id<MTLRenderCommandEncoder> enc;
+
+        pass.colorAttachments[0].texture = p->gpu_src_tex;
+        pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        pass.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
+        enc = [cmd renderCommandEncoderWithDescriptor:pass];
+        if (enc == nil) {
+            set_err(err, err_size, "cannot encode the Metal GPU display source pass");
+            return -1;
+        }
+        memset(&info, 0, sizeof(info));
+        info.uv0_x = (float)area->x / 1024.0f;
+        info.uv0_y = (float)area->y / 512.0f;
+        info.uv1_x = (float)area->w / 1024.0f;
+        info.uv1_y = (float)area->h / 512.0f;
+        info.start_x = area->x;
+        info.start_y = area->y;
+        info.area_w = area->w;
+        info.area_h = area->h;
+        info.blank = area->blank ? 1u : 0u;
+        info.depth24 = area->depth24 ? 1u : 0u;
+        [enc setRenderPipelineState:p->gpu_pipeline];
+        [enc setFragmentBytes:&full length:sizeof(full) atIndex:1];
+        [enc setFragmentBytes:&info length:sizeof(info) atIndex:2];
+        [enc setFragmentTexture:(id<MTLTexture>)color_texture atIndex:0];
+        [enc setFragmentTexture:(id<MTLTexture>)raw_texture atIndex:1];
+        [enc setFragmentSamplerState:p->sampler atIndex:0];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [enc endEncoding];
+    }
+    *out_w = w;
+    *out_h = h;
+    return 0;
+}
+
 int pc_metal_presenter_render(PcMetalPresenter *p, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
     if (p == NULL) {
         set_err(err, err_size, "no Metal presenter");
@@ -506,30 +1074,40 @@ int pc_metal_presenter_render(PcMetalPresenter *p, const u8 *rgb, u32 w, u32 h, 
             set_err(err, err_size, "cannot create a Metal command buffer");
             return -1;
         }
-        MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
-        pass.colorAttachments[0].texture = drawable.texture;
-        pass.colorAttachments[0].loadAction = MTLLoadActionClear;
-        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-        pass.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
-        id<MTLRenderCommandEncoder> encoder = [cmd renderCommandEncoderWithDescriptor:pass];
-        if (encoder == nil) {
-            set_err(err, err_size, "cannot encode the Metal presenter pass");
-            return -1;
-        }
-        PcPresenterRect r = pc_presenter_fit_rect(p->tex_w, p->tex_h, (u32)drawable.texture.width, (u32)drawable.texture.height,
-                                                  p->config.fit);
-        float dw = (float)drawable.texture.width, dh = (float)drawable.texture.height;
+        u32 draw_w = (u32)drawable.texture.width, draw_h = (u32)drawable.texture.height;
+        PcPresenterRect r = pc_presenter_fit_rect(p->tex_w, p->tex_h, draw_w, draw_h, p->config.fit);
+        float dw = (float)draw_w, dh = (float)draw_h;
         PcMetalRect u;
+        id<MTLTexture> present_tex = p->texture;
+
         u.x0 = -1.0f + 2.0f * (float)r.x / dw;
         u.x1 = -1.0f + 2.0f * (float)(r.x + r.w) / dw;
         u.y1 = 1.0f - 2.0f * (float)r.y / dh;
         u.y0 = 1.0f - 2.0f * (float)(r.y + r.h) / dh;
-        [encoder setRenderPipelineState:p->pipeline];
-        [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
-        [encoder setFragmentTexture:p->texture atIndex:0];
-        [encoder setFragmentSamplerState:p->sampler atIndex:0];
-        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-        [encoder endEncoding];
+
+        if (p->config.upscaler == PC_UPSCALER_FSR1 && r.w > 0 && r.h > 0) {
+            if (encode_fsr1(p, cmd, p->texture, p->tex_w, p->tex_h, r, &present_tex, err, err_size) != 0) return -1;
+        } else if (p->config.upscaler == PC_UPSCALER_METALFX_SPATIAL && r.w > 0 && r.h > 0) {
+            if (encode_mfx(p, cmd, p->texture, p->tex_w, p->tex_h, r, &present_tex, err, err_size) != 0) return -1;
+        }
+        {
+            MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+            pass.colorAttachments[0].texture = drawable.texture;
+            pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+            pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+            pass.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
+            id<MTLRenderCommandEncoder> encoder = [cmd renderCommandEncoderWithDescriptor:pass];
+            if (encoder == nil) {
+                set_err(err, err_size, "cannot encode the Metal presenter pass");
+                return -1;
+            }
+            [encoder setRenderPipelineState:p->pipeline];
+            [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
+            [encoder setFragmentTexture:present_tex atIndex:0];
+            [encoder setFragmentSamplerState:p->sampler atIndex:0];
+            [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [encoder endEncoding];
+        }
         p->pending = cmd;
         p->pending_drawable = drawable;
         [cmd retain];
@@ -565,16 +1143,6 @@ int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void
             set_err(err, err_size, "cannot create a Metal command buffer");
             return -1;
         }
-        MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
-        pass.colorAttachments[0].texture = drawable.texture;
-        pass.colorAttachments[0].loadAction = MTLLoadActionClear;
-        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-        pass.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
-        id<MTLRenderCommandEncoder> encoder = [cmd renderCommandEncoderWithDescriptor:pass];
-        if (encoder == nil) {
-            set_err(err, err_size, "cannot encode the Metal GPU display pass");
-            return -1;
-        }
         PcPresenterRect r = pc_presenter_fit_rect(area->w, area->h, (u32)drawable.texture.width,
                                                   (u32)drawable.texture.height, p->config.fit);
         float dw = (float)drawable.texture.width, dh = (float)drawable.texture.height;
@@ -594,14 +1162,62 @@ int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void
         info.area_h = area->h;
         info.blank = area->blank ? 1u : 0u;
         info.depth24 = area->depth24 ? 1u : 0u;
-        [encoder setRenderPipelineState:p->gpu_pipeline];
-        [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
-        [encoder setFragmentBytes:&info length:sizeof(info) atIndex:2];
-        [encoder setFragmentTexture:(id<MTLTexture>)color_texture atIndex:0];
-        [encoder setFragmentTexture:(id<MTLTexture>)raw_texture atIndex:1];
-        [encoder setFragmentSamplerState:p->sampler atIndex:0];
-        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-        [encoder endEncoding];
+
+        if ((p->config.upscaler == PC_UPSCALER_FSR1 || p->config.upscaler == PC_UPSCALER_METALFX_SPATIAL) &&
+            r.w > 0 && r.h > 0) {
+            u32 scale = (u32)((id<MTLTexture>)color_texture).width / 1024u;
+            u32 src_w = 0, src_h = 0;
+            id<MTLTexture> present_tex = nil;
+
+            if (scale < 1) scale = 1;
+            if (encode_gpu_source(p, cmd, color_texture, raw_texture, area, scale, &src_w, &src_h, err, err_size) != 0) {
+                return -1;
+            }
+            if (p->config.upscaler == PC_UPSCALER_FSR1) {
+                if (encode_fsr1(p, cmd, p->gpu_src_tex, src_w, src_h, r, &present_tex, err, err_size) != 0) return -1;
+            } else {
+                if (encode_mfx(p, cmd, p->gpu_src_tex, src_w, src_h, r, &present_tex, err, err_size) != 0) return -1;
+            }
+            {
+                MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+                id<MTLRenderCommandEncoder> encoder;
+
+                pass.colorAttachments[0].texture = drawable.texture;
+                pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+                pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+                pass.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
+                encoder = [cmd renderCommandEncoderWithDescriptor:pass];
+                if (encoder == nil) {
+                    set_err(err, err_size, "cannot encode the Metal GPU upscaled present pass");
+                    return -1;
+                }
+                [encoder setRenderPipelineState:p->pipeline];
+                [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
+                [encoder setFragmentTexture:present_tex atIndex:0];
+                [encoder setFragmentSamplerState:p->sampler atIndex:0];
+                [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+                [encoder endEncoding];
+            }
+        } else {
+            MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+            pass.colorAttachments[0].texture = drawable.texture;
+            pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+            pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+            pass.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
+            id<MTLRenderCommandEncoder> encoder = [cmd renderCommandEncoderWithDescriptor:pass];
+            if (encoder == nil) {
+                set_err(err, err_size, "cannot encode the Metal GPU display pass");
+                return -1;
+            }
+            [encoder setRenderPipelineState:p->gpu_pipeline];
+            [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
+            [encoder setFragmentBytes:&info length:sizeof(info) atIndex:2];
+            [encoder setFragmentTexture:(id<MTLTexture>)color_texture atIndex:0];
+            [encoder setFragmentTexture:(id<MTLTexture>)raw_texture atIndex:1];
+            [encoder setFragmentSamplerState:p->sampler atIndex:0];
+            [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [encoder endEncoding];
+        }
         p->pending = cmd;
         p->pending_drawable = drawable;
         [cmd retain];
@@ -660,6 +1276,14 @@ void pc_metal_presenter_close(PcMetalPresenter *p) {
             p->pending = nil;
             p->pending_drawable = nil;
         }
+        if (p->mfx_scaler != nil) [(id)p->mfx_scaler release];
+        if (p->mfx_tex != nil) [p->mfx_tex release];
+        if (p->easu_tex != nil) [p->easu_tex release];
+        if (p->rcas_tex != nil) [p->rcas_tex release];
+        if (p->gpu_src_tex != nil) [p->gpu_src_tex release];
+        if (p->clamp_sampler != nil) [p->clamp_sampler release];
+        if (p->fsr_easu_pipeline != nil) [p->fsr_easu_pipeline release];
+        if (p->fsr_rcas_pipeline != nil) [p->fsr_rcas_pipeline release];
         if (p->texture != nil) [p->texture release];
         if (p->sampler != nil) [p->sampler release];
         if (p->pipeline != nil) [p->pipeline release];
