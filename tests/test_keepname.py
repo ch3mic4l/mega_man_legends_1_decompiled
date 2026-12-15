@@ -234,7 +234,7 @@ def test_sign_check_runs_in_the_hook_and_in_sym_commits(repo):
         msg.write_text(subject)
         p = run(repo, "--staged", "--msg", str(msg))
         assert p.returncode == 1, p.stdout + p.stderr
-        assert "keepname: src/r.c: Stg_rec_step: sign: the store `rec->wC`" in p.stdout and "declared u32" in p.stdout
+        assert "keepname: src/r.c: Stg_rec_step: sign: the store `Rec.wC` (line 3)" in p.stdout and "declared u32" in p.stdout
     base = sh(repo, "git", "rev-parse", "HEAD").stdout.strip()
     sh(repo, "git", "commit", "-qm", "[st0e] typing", env={**os.environ, "MML_KEEPNAME_SKIP": "test"})
     p = run(repo, "--range", f"{base}..HEAD")
