@@ -292,6 +292,65 @@ def test_staged_mode_catches_bad_shell_and_broken_py_contract(tmp_path: Path) ->
     assert callsitelint.main(["--root", str(root), "--staged"]) == 1
 
 
+def test_staged_mode_reads_entire_contract_from_index(tmp_path: Path) -> None:
+    root = _setup_repo(tmp_path)
+    subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(root), "config", "user.email", "t@example.com"], check=True)
+    subprocess.run(["git", "-C", str(root), "config", "user.name", "Test"], check=True)
+
+    sh = root / "tools" / "caller.sh"
+    py = root / "tools" / "sample.py"
+    sh.write_text('#!/bin/sh\npython3 tools/sample.py --base HEAD --flag\n', encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", "tools/sample.py", "tools/caller.sh"], check=True)
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "init"], check=True)
+
+    # Direction 1: stage a caller adding --new while parser only adds --new in the working tree -> must fail
+    sh.write_text('#!/bin/sh\npython3 tools/sample.py --base HEAD --new\n', encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", "tools/caller.sh"], check=True)
+    py.write_text(
+        SAMPLE_PY.replace(
+            '    ap.add_argument("--flag", action="store_true")\n',
+            '    ap.add_argument("--flag", action="store_true")\n'
+            '    ap.add_argument("--new", action="store_true")\n',
+        ),
+        encoding="utf-8",
+    )
+    assert callsitelint.main(["--root", str(root), "--staged"]) == 1
+    # Staging the parser edit makes the staged contract consistent -> passes
+    subprocess.run(["git", "-C", str(root), "add", "tools/sample.py"], check=True)
+    assert callsitelint.main(["--root", str(root), "--staged"]) == 0
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "add new"], check=True)
+
+    # Restore caller to use --flag and commit as baseline for Direction 2
+    sh.write_text('#!/bin/sh\npython3 tools/sample.py --base HEAD --flag\n', encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", "tools/caller.sh"], check=True)
+    subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "use flag"], check=True)
+
+    # Direction 2: stage parser removal of --flag while caller fix is only in the working tree -> must fail
+    py.write_text(
+        SAMPLE_PY.replace('    ap.add_argument("--flag", action="store_true")\n', ""),
+        encoding="utf-8",
+    )
+    subprocess.run(["git", "-C", str(root), "add", "tools/sample.py"], check=True)
+    sh.write_text('#!/bin/sh\npython3 tools/sample.py --base HEAD\n', encoding="utf-8")
+    assert callsitelint.main(["--root", str(root), "--staged"]) == 1
+
+    # Unstaged deletion of caller (still in index) while parser removal is staged -> still fails
+    sh.unlink()
+    assert callsitelint.main(["--root", str(root), "--staged"]) == 1
+
+    # Staged deletion of caller (even if recreated on disk) -> honors staged deletion and passes
+    sh.write_text('#!/bin/sh\npython3 tools/sample.py --base HEAD --flag\n', encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "rm", "-q", "--cached", "tools/caller.sh"], check=True)
+    assert callsitelint.main(["--root", str(root), "--staged"]) == 0
+
+    # Staged deletion of parser (even if present on disk) -> does not read working-tree parser
+    subprocess.run(["git", "-C", str(root), "rm", "-q", "--cached", "tools/sample.py"], check=True)
+    sh.write_text('#!/bin/sh\npython3 tools/sample.py --base HEAD --bogus\n', encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", "tools/caller.sh"], check=True)
+    assert callsitelint.main(["--root", str(root), "--staged"]) == 0
+
+
 def test_positional_remainder_and_typed_var_positional(tmp_path: Path) -> None:
     root = tmp_path
     (root / "tools").mkdir()

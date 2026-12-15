@@ -45,7 +45,7 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Iterable
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -1803,15 +1803,41 @@ def validate_call(call: CallSite, spec: ParserSpec) -> tuple[list[Finding], int]
 # File discovery and git staged mode
 # ---------------------------------------------------------------------------
 
+def _is_vendored_tools_path(rel_path: str) -> bool:
+    parts = rel_path.split("/")
+    return len(parts) >= 2 and parts[0] == "tools" and parts[1] in VENDORED_TOOLS_DIRS
+
+
 def is_target_file(rel_path: str) -> bool:
     """Return True if rel_path is one of the default call-site target files."""
     if rel_path == "Makefile":
         return True
     if rel_path.startswith(".githooks/") and "/" not in rel_path[len(".githooks/"):]:
         return True
-    if rel_path.startswith("tools/") and rel_path.endswith(".sh"):
+    if rel_path.startswith("tools/") and rel_path.endswith(".sh") and not _is_vendored_tools_path(rel_path):
         return True
     return False
+
+
+def discover_index_targets(root: Path) -> list[str]:
+    """Return sorted relative target paths currently present in the git index."""
+    res = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--stage", "-z", "--", "Makefile", ".githooks", "tools"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    targets: set[str] = set()
+    for entry in res.stdout.split("\0"):
+        if not entry or "\t" not in entry:
+            continue
+        meta, rel = entry.split("\t", 1)
+        mode = meta.split(" ", 1)[0]
+        if mode not in ("100644", "100755"):
+            continue
+        if is_target_file(rel):
+            targets.add(rel)
+    return sorted(targets)
 
 
 def discover_default_targets(root: Path) -> list[str]:
@@ -1861,12 +1887,69 @@ def _read_staged_blob(root: Path, rel_path: str) -> str | None:
     return res.stdout
 
 
+class _GitIndexReader:
+    """Reads file blobs exclusively from the git index using batched cat-file calls."""
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+        self._cache: dict[str, str | None] = {}
+
+    def prefetch(self, rel_paths: Iterable[str]) -> None:
+        missing: list[str] = []
+        seen: set[str] = set()
+        for rel in rel_paths:
+            if rel not in self._cache and rel not in seen:
+                seen.add(rel)
+                missing.append(rel)
+        if not missing:
+            return
+        payload_in = "".join(f":{p}\n" for p in missing).encode("utf-8")
+        res = subprocess.run(
+            ["git", "-C", str(self._root), "cat-file", "--batch"],
+            input=payload_in,
+            capture_output=True,
+            check=True,
+        )
+        out = res.stdout
+        pos = 0
+        n = len(out)
+        for rel in missing:
+            nl = out.find(b"\n", pos)
+            if nl == -1:
+                self._cache[rel] = None
+                break
+            header = out[pos:nl].decode("utf-8", errors="replace")
+            pos = nl + 1
+            if header.endswith(" missing"):
+                self._cache[rel] = None
+                continue
+            parts = header.rsplit(" ", 2)
+            if len(parts) != 3:
+                self._cache[rel] = None
+                continue
+            _, obj_type, size_str = parts
+            size = int(size_str)
+            blob = out[pos:pos + size]
+            pos = min(n, pos + size + 1)
+            if obj_type == "blob":
+                self._cache[rel] = blob.decode("utf-8", errors="replace")
+            else:
+                self._cache[rel] = None
+
+    def read(self, rel_path: str) -> str | None:
+        if rel_path not in self._cache:
+            self.prefetch([rel_path])
+        return self._cache.get(rel_path)
+
+
 def lint_files(
     root: Path,
     target_files: list[str],
     staged_overrides: dict[str, str] | None = None,
     only_scripts: set[str] | None = None,
     verbose: bool = False,
+    file_reader: Callable[[str], str | None] | None = None,
+    prefetch: Callable[[Iterable[str]], None] | None = None,
 ) -> tuple[list[Finding], int, int, int]:
     """Lint all call sites in target_files.
 
@@ -1874,67 +1957,73 @@ def lint_files(
     """
     overrides = staged_overrides or {}
     parser_cache: dict[str, ParserSpec | None] = {}
+    missing_scripts: set[str] = set()
     no_argparse_seen: set[str] = set()
     findings: list[Finding] = []
     calls_checked = 0
     dynamic_skipped = 0
 
-    def get_spec(script_rel: str) -> ParserSpec | None:
+    def read_source(rel_path: str) -> str | None:
+        if file_reader is not None:
+            return file_reader(rel_path)
+        if rel_path in overrides:
+            return overrides[rel_path]
+        p = root / rel_path
+        if not p.is_file():
+            return None
+        try:
+            return p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return None
+
+    def get_spec(script_rel: str) -> tuple[bool, ParserSpec | None]:
         if script_rel in parser_cache:
-            return parser_cache[script_rel]
-        if script_rel in overrides:
-            src = overrides[script_rel]
-        else:
-            p = root / script_rel
-            if not p.is_file():
-                parser_cache[script_rel] = None
-                return None
-            try:
-                src = p.read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                parser_cache[script_rel] = None
-                return None
+            return True, parser_cache[script_rel]
+        if script_rel in missing_scripts:
+            return False, None
+        src = read_source(script_rel)
+        if src is None:
+            missing_scripts.add(script_rel)
+            return False, None
         spec = extract_parser_spec(src)
         parser_cache[script_rel] = spec
-        return spec
+        return True, spec
 
+    extracted: list[CallSite] = []
     for rel in target_files:
-        if rel in overrides:
-            content = overrides[rel]
-        else:
-            p = root / rel
-            if not p.is_file():
-                continue
-            try:
-                content = p.read_text(encoding="utf-8", errors="replace")
-            except OSError:
-                continue
-
+        content = read_source(rel)
+        if content is None:
+            continue
         is_make = Path(rel).name == "Makefile"
         calls = extract_calls_from_text(content, rel, is_make=is_make)
         for call in calls:
             if only_scripts is not None and call.script not in only_scripts:
                 continue
-            # Check if target script exists (in overrides or on disk)
-            if call.script not in overrides and not (root / call.script).is_file():
-                # Skip vendored / non-existent references like tools/decomp-permuter/permuter.py
-                if verbose:
-                    print(f"SKIP (missing) {call.file_path}:{call.line}: {call.script}", file=sys.stderr)
-                continue
-            spec = get_spec(call.script)
-            if spec is None:
-                no_argparse_seen.add(call.script)
-                if verbose:
-                    print(f"SKIP (no argparse) {call.file_path}:{call.line}: {call.script}", file=sys.stderr)
-                continue
-            calls_checked += 1
-            call_findings, dyn = validate_call(call, spec)
-            dynamic_skipped += dyn
+            extracted.append(call)
+
+    if prefetch is not None and extracted:
+        prefetch(call.script for call in extracted)
+
+    for call in extracted:
+        exists, spec = get_spec(call.script)
+        if not exists:
+            # Skip vendored / non-existent references like tools/decomp-permuter/permuter.py
             if verbose:
-                status = "FAIL" if call_findings else "OK"
-                arg_str = " ".join(t.text for t in call.args)
-                print(f"{status} {call.file_path}:{call.line}: {call.script} {arg_str}", file=sys.stderr)
-            findings.extend(call_findings)
+                print(f"SKIP (missing) {call.file_path}:{call.line}: {call.script}", file=sys.stderr)
+            continue
+        if spec is None:
+            no_argparse_seen.add(call.script)
+            if verbose:
+                print(f"SKIP (no argparse) {call.file_path}:{call.line}: {call.script}", file=sys.stderr)
+            continue
+        calls_checked += 1
+        call_findings, dyn = validate_call(call, spec)
+        dynamic_skipped += dyn
+        if verbose:
+            status = "FAIL" if call_findings else "OK"
+            arg_str = " ".join(t.text for t in call.args)
+            print(f"{status} {call.file_path}:{call.line}: {call.script} {arg_str}", file=sys.stderr)
+        findings.extend(call_findings)
 
     return findings, calls_checked, dynamic_skipped, len(no_argparse_seen)
 
@@ -1974,7 +2063,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"callsitelint: root directory not found: {root}", file=sys.stderr)
         return 2
 
-    staged_overrides: dict[str, str] = {}
+    file_reader: Callable[[str], str | None] | None = None
+    prefetch: Callable[[Iterable[str]], None] | None = None
     only_scripts: set[str] | None = None
 
     if args.staged:
@@ -1985,16 +2075,21 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         staged_files = [ln.strip() for ln in raw.splitlines() if ln.strip()]
         staged_targets = [f for f in staged_files if is_target_file(f)]
-        staged_py = [f for f in staged_files if f.startswith("tools/") and f.endswith(".py")]
+        staged_py = [
+            f for f in staged_files
+            if f.startswith("tools/") and f.endswith(".py") and not _is_vendored_tools_path(f)
+        ]
         if not staged_targets and not staged_py:
             return 0
-        for f in staged_targets + staged_py:
-            blob = _read_staged_blob(root, f)
-            if blob is not None:
-                staged_overrides[f] = blob
+        index_reader = _GitIndexReader(root)
+        file_reader = index_reader.read
+        prefetch = index_reader.prefetch
         if staged_py:
-            # Check all default targets (staged targets use staged content; others use working tree)
-            target_files = discover_default_targets(root)
+            try:
+                target_files = discover_index_targets(root)
+            except (subprocess.CalledProcessError, OSError) as exc:
+                print(f"callsitelint: git ls-files failed: {exc}", file=sys.stderr)
+                return 2
             for f in staged_targets:
                 if f not in target_files:
                     target_files.append(f)
@@ -2002,6 +2097,7 @@ def main(argv: list[str] | None = None) -> int:
                 only_scripts = set(staged_py)
         else:
             target_files = staged_targets
+        index_reader.prefetch(target_files)
     elif args.paths:
         target_files = []
         for raw_p in args.paths:
@@ -2024,9 +2120,10 @@ def main(argv: list[str] | None = None) -> int:
     findings, checked, dyn_skipped, no_ap = lint_files(
         root,
         target_files,
-        staged_overrides=staged_overrides,
         only_scripts=only_scripts,
         verbose=args.verbose,
+        file_reader=file_reader,
+        prefetch=prefetch,
     )
 
     for f in findings:
