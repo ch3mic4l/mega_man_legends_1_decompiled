@@ -1556,3 +1556,64 @@ def test_linux_launcher_keeps_desktop_entry_and_static_cxx_runtime(tmp_path):
     launcher_rule = text.split("rule launcher_link\n", 1)[1].split("\nrule ", 1)[0]
     assert "-static-libstdc++" in launcher_rule and "-static-libgcc" in launcher_rule
     assert "clang++" not in launcher_rule and "clang++" not in text
+
+
+# --- Darwin Metal presenter (issue #18) -----------------------------------------------------------------------------------
+
+METAL_TREE = [*TREE, "src/pc/gpu/presenter.c", "src/pc/gpu/metal/metal_presenter.mm",
+              "src/pc/gpu/metal/presenter.metal"]
+
+
+def _metal_tree(tmp_path, platform):
+    root = make_tree(tmp_path, METAL_TREE)
+    script = root / "tools/pc/build_metal_shader.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / "tools/pc/build_metal_shader.py", script)
+    out = io.StringIO()
+    configure_pc.generate(root, "build/pc", fake_flags, "build/us/main.elf", out, platform=platform)
+    return unwrap(out.getvalue()), edges(out.getvalue())
+
+
+def test_darwin_metal_presenter_objcxx_shader_and_weak_framework_wiring(tmp_path):
+    text, e = _metal_tree(tmp_path, "darwin")
+    obj = e["build/pc/obj/src/pc/gpu/metal/metal_presenter.o"]
+    assert obj[0] == "objcxx" and obj[1].split()[0] == "src/pc/gpu/metal/metal_presenter.mm"
+    flags = obj[2]["objcxxflags"].split()
+    for want in ("-std=gnu++17", "-Ibuild/pc/sdl3/install/include", "-mmacosx-version-min=11.0", "-Wall", "-Werror"):
+        assert want in flags, want
+    assert "-std=gnu17" not in flags and "-m64" not in flags
+    objcxx_rule = text.split("rule objcxx\n", 1)[1].split("\nrule ", 1)[0]
+    assert "clang++ $objcxxflags" in objcxx_rule and "-MMD" in objcxx_rule
+    # .m (Objective-C) rule exists for future C-only Metal helpers, using clang.
+    assert "rule objc\n" in text and "clang $objcflags" in text.split("rule objc\n", 1)[1].split("\nrule ", 1)[0]
+    # The presenter object is in libpcsdl (with the SDL window) so runtime-only programs stay SDL/Metal-free.
+    pcsdl = e["build/pc/libpcsdl.a"]
+    assert pcsdl[0] == "ar"
+    assert "build/pc/obj/src/pc/gpu/metal/metal_presenter.o" in pcsdl[1].split()
+    assert "build/pc/obj/src/pc/gpu/presenter.o" in e["build/pc/libpcrt.a"][1].split()
+    # Shader precompile rule and default target + pc_game dependency.
+    shader = e["build/pc/presenter.metallib"]
+    assert shader[0] == "metallib" and shader[1].split()[0] == "src/pc/gpu/metal/presenter.metal"
+    assert "tools/pc/build_metal_shader.py" in shader[1]
+    metal_rule = text.split("rule metallib\n", 1)[1].split("\nrule ", 1)[0]
+    assert "build_metal_shader.py $in $out" in metal_rule
+    assert "build/pc/presenter.metallib" in e["pc"][1]
+    assert "build/pc/presenter.metallib" in e["build/pc/pc_game"][1]
+    # Metal/MetalFX frameworks on link rules, MetalFX weak-linked for macOS 11/12.
+    for rule in ("link", "linksdl", "linkpcgame", "linkpcgame_release", "linkplain", "linkrt", "launcher_link"):
+        cmd = text.split(f"rule {rule}\n", 1)[1].split("\nrule ", 1)[0]
+        assert "-framework Metal" in cmd and "-framework Foundation" in cmd and "-framework QuartzCore" in cmd, rule
+        assert "-Wl,-weak_framework,MetalFX" in cmd, rule
+    # No Linux linker constructs on Darwin.
+    assert "--gc-sections" not in text and "-static-libstdc++" not in text
+
+
+def test_linux_metal_sources_and_rules_are_absent(tmp_path):
+    text, e = _metal_tree(tmp_path, "linux")
+    for absent in ("objcxx", "metallib", "MetalFX", "presenter.metallib", "metal_presenter.o", "-framework Metal"):
+        assert absent not in text, absent
+    pcsdl = e["build/pc/libpcsdl.a"][1].split()
+    assert not any("metal" in p for p in pcsdl)
+    # Linux still compiles the pure-C presenter helpers into libpcrt.a.
+    assert "build/pc/obj/src/pc/gpu/presenter.o" in e["build/pc/libpcrt.a"][1].split()
+    assert "this platform" not in text

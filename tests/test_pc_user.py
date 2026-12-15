@@ -517,10 +517,29 @@ int main(void) {
     flags = run(["pkg-config", "--static", "--libs", "sdl3"], env=env)
     assert flags.returncode == 0, flags.stderr
     program = tmp_path / "sdl_probe"
-    p = run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude",
-             "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include", source, "src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c",
-             "src/pc/sdl/app_identity.c",
-             "-o", program, *shlex.split(flags.stdout)], cwd=ROOT)
+    c_sources = [source, "src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/app_identity.c",
+                 "src/pc/gpu/presenter.c"]
+    common = ["-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude",
+              "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include"]
+    if sys.platform == "darwin":
+        # Darwin video.c includes the C-only Metal presenter header, so the SDL probe links the presenter objects.
+        objects = []
+        for i, src in enumerate(c_sources):
+            obj = tmp_path / f"sdl_probe-{i}.o"
+            r = run(["clang", *common, "-c", str(src), "-o", str(obj)], cwd=ROOT)
+            assert r.returncode == 0, r.stderr
+            objects.append(str(obj))
+        mm_obj = tmp_path / "sdl_probe-metal.o"
+        r = run(["clang++", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char",
+                 "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/sdl", "-Isrc/pc/gpu", f"-I{install}/include",
+                 "-std=gnu++17", "-mmacosx-version-min=11.0",
+                 "-c", "src/pc/gpu/metal/metal_presenter.mm", "-o", str(mm_obj)], cwd=ROOT)
+        assert r.returncode == 0, r.stderr
+        objects.append(str(mm_obj))
+        p = run(["clang++", *objects, *shlex.split(flags.stdout), "-framework", "Metal", "-framework", "Foundation",
+                 "-framework", "QuartzCore", "-Wl,-weak_framework,MetalFX", "-lm", "-o", program], cwd=ROOT)
+    else:
+        p = run(["gcc", *common, *c_sources, "-o", program, *shlex.split(flags.stdout)], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     p = run([program], cwd=tmp_path, env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software"})
     assert p.returncode == 0, p.stderr
@@ -530,6 +549,8 @@ int main(void) {
 
 @pytest.fixture(scope="module")
 def disc_check(tmp_path_factory):
+    if sys.platform == "darwin":
+        pytest.skip("GNU ld --wrap/--gc-sections fixture is Linux-only")
     build = ROOT / "build/pc"
     archive = build / "libpcrt.a"
     chdr = build / "chdr/libchdr-static.a"
@@ -664,7 +685,7 @@ def test_first_run_line_compiles_with_a_percent_in_the_root(tmp_path):
     words = [f'-DPC_REPO_ROOT="{root}"' if w.startswith("-DPC_REPO_ROOT=") else w for w in words]
     i = words.index("-o")
     del words[i:i + 2]
-    words = [w for w in words if w not in ("-MMD",)]
+    words = [w for w in words if w not in ("-MMD", "-c")]
     i = words.index("-MF")
     del words[i:i + 2]
     assert any(w == f'-DPC_REPO_ROOT="{root}"' for w in words)

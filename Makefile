@@ -356,7 +356,8 @@ mac:
 MAC_TEST_TESTS ?= tests/test_pc_build_macos.py tests/test_pc_macho_arena.py tests/test_pc_runtime_macos.py \
 	 tests/test_pc_posix_macos.py tests/test_pc_sdl_macos.py tests/test_pc_launcher_macos.py \
 	 tests/test_pc_macos_app.py tests/test_pc_macos_dist.py tests/test_pc_metadata.py tests/test_pc_metadata_wiring.py \
-	 tests/test_configure_pc.py tests/test_chd_input.py tests/test_pc_macos_entrypoints.py
+	 tests/test_configure_pc.py tests/test_chd_input.py tests/test_pc_macos_entrypoints.py \
+	 tests/test_pc_presenter.py tests/test_pc_metal_macos.py
 ifeq ($(HOST_OS),Darwin)
 mac-app: mac
 	$(PYTHON) tools/pc/macos_app.py $(if $(MAC_APP_VERSION),--version '$(MAC_APP_VERSION)') $(MAC_APP_ARGS)

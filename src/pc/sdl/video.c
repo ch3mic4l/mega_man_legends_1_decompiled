@@ -4,6 +4,10 @@
 #include "app_identity.h"
 #include "pad_sdl.h"
 
+#ifdef __APPLE__
+#include "../gpu/metal/metal_presenter.h"
+#endif
+
 #include <SDL3/SDL.h>
 
 #include <stdarg.h>
@@ -16,10 +20,6 @@
 #include <unistd.h>
 #endif
 
-#define FRAME_NS (1000000000ull / 60u)
-#define MIN_PRESENT_NS 15000000ull
-#define MAX_LAG_NS (2 * FRAME_NS)
-#define PRESENT_HISTORY 8
 #define WINDOW_W 320
 #define WINDOW_H 240
 
@@ -27,18 +27,19 @@ struct PcVideo {
     SDL_Window *window;
     SDL_Renderer *renderer;
     SDL_Texture *texture;
+#ifdef __APPLE__
+    PcMetalPresenter *metal;   /* provisional opt-in Metal presenter; NULL on the SDL_Renderer path */
+#else
+    void *metal;
+#endif
+    PcPresenterConfig presenter;
     SDL_ScaleMode filter;
     SDL_RendererLogicalPresentation fit;
     u32 tex_w, tex_h;
     u8 *last;               /* the picture of the last present */
     u32 last_w, last_h;
-    int pace, quit, pad;
-    Uint64 next_ns, last_ns;   /* absolute deadline and last completion */
-    Uint64 present_cost_ns[PRESENT_HISTORY];
-    u32 reanchors;
-    Uint64 late_ns;            /* pc_video_set_late: delays one present, then re-anchors (counted), without paying back the delay */
-    u32 presented;
-    int measure;
+    int quit, pad;
+    PcPresenterPacer pacer;
     PcVideoTiming timing;
 };
 
@@ -62,6 +63,27 @@ int pc_user_renderer_available(const char *name) {
     return 0;
 }
 
+static SDL_Window *create_window_props(const char *title, int w, int h, SDL_DisplayID display, int metal) {
+    SDL_Window *window = NULL;
+    SDL_PropertiesID props = SDL_CreateProperties();
+    int position = SDL_WINDOWPOS_CENTERED_DISPLAY(display);
+
+    if (!props) return NULL;
+    if (SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title) &&
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, w) &&
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, h) &&
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, position) &&
+        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, position) &&
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true) &&
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true) &&
+        (!metal || (SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_METAL_BOOLEAN, true) &&
+                    SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true)))) {
+        window = SDL_CreateWindowWithProperties(props);
+    }
+    SDL_DestroyProperties(props);
+    return window;
+}
+
 static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *display, bool *warned) {
     const char *title = "Mega Man Legends (PC port)";
     int w = WINDOW_W * scale, h = WINDOW_H * scale;
@@ -81,19 +103,7 @@ static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *dis
         return SDL_CreateWindowAndRenderer(title, w, h, SDL_WINDOW_RESIZABLE, &v->window, &v->renderer);
     }
 
-    SDL_PropertiesID props = SDL_CreateProperties();
-    int position = SDL_WINDOWPOS_CENTERED_DISPLAY(*display);
-    if (!props) return false;
-    if (SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title) &&
-        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, w) &&
-        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, h) &&
-        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_X_NUMBER, position) &&
-        SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, position) &&
-        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true) &&
-        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true)) {
-        v->window = SDL_CreateWindowWithProperties(props);
-    }
-    SDL_DestroyProperties(props);
+    v->window = create_window_props(title, w, h, *display, 0);
     if (!v->window) return false;
     v->renderer = SDL_CreateRenderer(v->window, NULL);
     if (!v->renderer) return false;
@@ -101,6 +111,34 @@ static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *dis
     SDL_SyncWindow(v->window);
     return true;
 }
+
+#ifdef __APPLE__
+/* Metal window: SDL_WINDOW_METAL + high pixel density gives the CAMetalLayer its true Retina backing pixels.
+ * The presenter creates the SDL Metal view; the window is shown once the view is attached. */
+static bool create_metal_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *display, bool *warned) {
+    const char *title = "Mega Man Legends (PC port)";
+    int w = WINDOW_W * scale, h = WINDOW_H * scale;
+    *display = 0;
+
+    if (monitor != 0) {
+        int count = 0;
+        SDL_DisplayID *displays = SDL_GetDisplays(&count);
+        if (displays != NULL && monitor > 0 && monitor <= count) *display = displays[monitor - 1];
+        SDL_free(displays);
+        if (!*display && !*warned) {
+            fprintf(stderr, "pc_game: display %d is unavailable; using the primary display\n", monitor);
+            *warned = true;
+        }
+    }
+    if (!*display) {
+        v->window = SDL_CreateWindow(title, w, h, SDL_WINDOW_METAL | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_RESIZABLE |
+                                                      SDL_WINDOW_HIDDEN);
+    } else {
+        v->window = create_window_props(title, w, h, *display, 1);
+    }
+    return v->window != NULL;
+}
+#endif
 
 /* Xlib can exit inside GLX setup, before SDL can return a failure. Probe before
  * the parent starts SDL (and its threads), so that exit cannot kill the player.
@@ -146,11 +184,13 @@ static const char *startup_name(int attempt, int probe_failed) {
 #endif
 }
 
-PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size) {
+PcVideo *pc_video_open_player_with_presenter(int scale, int pace, const PcUserConfig *config, int fullscreen,
+                                             const char *presenter, char *err, size_t err_size) {
     PcVideo *v;
     int probe_failed;
     bool warned = false;
     SDL_DisplayID display = 0;
+    PcPresenterKind choice;
 
     if (scale < 1 || scale > 8) {
         set_err(err, err_size, "the window scale %d is not in 1..8", scale);
@@ -161,13 +201,29 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
         set_err(err, err_size, "out of memory");
         return NULL;
     }
-    v->pace = pace;
+    choice = pc_presenter_select(config != NULL ? config->presenter : NULL, presenter);
+    choice = pc_presenter_resolve(choice);
+    if (choice == PC_PRESENTER_METAL && !pc_presenter_kind_supported(choice)) {
+        fprintf(stderr, "pc_game: presenter=metal is not available on this platform; using the SDL renderer\n");
+        choice = PC_PRESENTER_SDL;
+    }
+    v->presenter.kind = choice;
+    v->presenter.filter = PC_PRESENTER_FILTER_NEAREST;
+    v->presenter.fit = PC_PRESENTER_FIT_4_3;
     v->filter = SDL_SCALEMODE_NEAREST;
     v->fit = SDL_LOGICAL_PRESENTATION_LETTERBOX;
     if (config != NULL) {
-        if (config->filter == PC_USER_FILTER_LINEAR) v->filter = SDL_SCALEMODE_LINEAR;
-        if (config->fit == PC_USER_FIT_INTEGER) v->fit = SDL_LOGICAL_PRESENTATION_INTEGER_SCALE;
-        if (config->fit == PC_USER_FIT_STRETCH) v->fit = SDL_LOGICAL_PRESENTATION_STRETCH;
+        if (config->filter == PC_USER_FILTER_LINEAR) {
+            v->filter = SDL_SCALEMODE_LINEAR;
+            v->presenter.filter = PC_PRESENTER_FILTER_LINEAR;
+        }
+        if (config->fit == PC_USER_FIT_INTEGER) {
+            v->fit = SDL_LOGICAL_PRESENTATION_INTEGER_SCALE;
+            v->presenter.fit = PC_PRESENTER_FIT_INTEGER;
+        } else if (config->fit == PC_USER_FIT_STRETCH) {
+            v->fit = SDL_LOGICAL_PRESENTATION_STRETCH;
+            v->presenter.fit = PC_PRESENTER_FIT_STRETCH;
+        }
         if (strcmp(config->renderer, "auto") != 0) {
             SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, config->renderer, SDL_HINT_DEFAULT);
         }
@@ -184,6 +240,12 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
      * On macOS the retry stays on Cocoa with the chosen/default renderer, then falls back to software. */
     for (int attempt = 0; attempt < 3; attempt++) {
         if (attempt) {
+#ifdef __APPLE__
+            if (v->metal != NULL) {
+                pc_metal_presenter_close(v->metal);
+                v->metal = NULL;
+            }
+#endif
             SDL_DestroyRenderer(v->renderer);
             SDL_DestroyWindow(v->window);
             v->renderer = NULL;
@@ -193,13 +255,38 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
             if (attempt == 2) SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_OVERRIDE);
             if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) continue;
         }
-        if (create_window(v, scale, config != NULL ? config->monitor : 0, &display, &warned)) {
+#ifdef __APPLE__
+        if (attempt == 0 && v->presenter.kind == PC_PRESENTER_METAL && v->metal == NULL) {
+            if (create_metal_window(v, scale, config != NULL ? config->monitor : 0, &display, &warned)) {
+                char merr[256] = "unknown error";
+                PcMetalCaps caps;
+                PcMetalPresenter *metal = pc_metal_presenter_create(v->window, &v->presenter, merr, sizeof(merr));
+                if (metal != NULL) {
+                    v->metal = metal;
+                    SDL_ShowWindow(v->window);
+                    SDL_SyncWindow(v->window);
+                    pc_metal_query_caps(&caps);
+                    fprintf(stderr, "pc_game: video=%s presenter=metal device=%s family=%s metal_fx_spatial=%d metal_fx_temporal=%d\n",
+                            SDL_GetCurrentVideoDriver(), caps.device_name[0] ? caps.device_name : pc_metal_presenter_device(metal),
+                            caps.family[0] ? caps.family : "unknown", caps.metal_fx_spatial, caps.metal_fx_temporal);
+                    break;
+                }
+                fprintf(stderr, "pc_game: Metal presenter unavailable: %s; falling back to the SDL renderer\n", merr);
+                SDL_DestroyWindow(v->window);
+                v->window = NULL;
+            } else {
+                fprintf(stderr, "pc_game: Metal window unavailable: %s; falling back to the SDL renderer\n", SDL_GetError());
+            }
+            v->presenter.kind = PC_PRESENTER_SDL;
+        }
+#endif
+        if (v->metal == NULL && create_window(v, scale, config != NULL ? config->monitor : 0, &display, &warned)) {
             fprintf(stderr, "pc_game: video=%s renderer=%s startup=%s\n", SDL_GetCurrentVideoDriver(),
                     SDL_GetRendererName(v->renderer), startup_name(attempt, probe_failed));
             break;
         }
     }
-    if (!v->renderer) {
+    if (v->metal == NULL && v->renderer == NULL) {
         set_err(err, err_size, "cannot create the window: %s", SDL_GetError());
         SDL_DestroyWindow(v->window);
         SDL_Quit();
@@ -207,9 +294,14 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
         return NULL;
     }
     pc_app_icon_set(v->window);
-    SDL_SetRenderVSync(v->renderer, 0);     /* paced by pc_video_present, not by the display */
+    if (v->metal == NULL) {
+        SDL_SetRenderVSync(v->renderer, 0);     /* paced by pc_video_present, not by the display */
+    }
     if (pc_pad_sdl_init() != 0) {
         set_err(err, err_size, "the pad input could not start: %s", SDL_GetError());
+#ifdef __APPLE__
+        if (v->metal != NULL) pc_metal_presenter_close(v->metal);
+#endif
         SDL_DestroyRenderer(v->renderer);
         SDL_DestroyWindow(v->window);
         SDL_Quit();
@@ -217,7 +309,7 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
         return NULL;
     }
     v->pad = 1;
-    v->next_ns = SDL_GetTicksNS();
+    pc_presenter_pacer_init(&v->pacer, pace, SDL_GetTicksNS());
     if (fullscreen) {
         char why[256];
         if (display) {
@@ -233,11 +325,20 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
     return v;
 }
 
+PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size) {
+    return pc_video_open_player_with_presenter(scale, pace, config, fullscreen, NULL, err, err_size);
+}
+
 PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
     return pc_video_open_player(scale, pace, NULL, 0, err, err_size);
 }
 
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size) {
+#ifdef __APPLE__
+    if (v->metal != NULL) {
+        return pc_metal_presenter_set_fullscreen(v->metal, fullscreen, err, err_size);
+    }
+#endif
     if (!SDL_SetWindowFullscreen(v->window, fullscreen != 0)) {
         set_err(err, err_size, "cannot change fullscreen: %s", SDL_GetError());
         return -1;
@@ -268,31 +369,45 @@ int pc_video_pump(PcVideo *v) {
             pc_pad_sdl_handle_event(&ev);
         }
     }
+#ifdef __APPLE__
+    if (v->metal != NULL) {
+        int pw = 0, ph = 0;
+        if (SDL_GetWindowSizeInPixels(v->window, &pw, &ph) && pw > 0 && ph > 0) {
+            char err[256];
+            if (pc_metal_presenter_resize(v->metal, (u32)pw, (u32)ph, err, sizeof(err)) != 0) {
+                fprintf(stderr, "pc_game: %s\n", err);
+            }
+        }
+    }
+#endif
     return v->quit;
 }
 
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
     size_t bytes = (size_t)w * h * 3;
-    Uint64 begin = v->measure ? SDL_GetTicksNS() : 0, waited = 0;
+    Uint64 begin = v->pacer.measure ? SDL_GetTicksNS() : 0, waited = 0;
     Uint64 present_start = 0;
+    int failed = 0;
 
     if (w < 1 || h < 1) {
         set_err(err, err_size, "an empty picture");
         return -1;
     }
-    if (v->texture == NULL || v->tex_w != w || v->tex_h != h) {
-        if (v->texture != NULL) {
-            SDL_DestroyTexture(v->texture);
+    if (v->metal == NULL) {
+        if (v->texture == NULL || v->tex_w != w || v->tex_h != h) {
+            if (v->texture != NULL) {
+                SDL_DestroyTexture(v->texture);
+            }
+            v->texture = SDL_CreateTexture(v->renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, (int)w, (int)h);
+            if (v->texture == NULL) {
+                set_err(err, err_size, "cannot create the %ux%u texture: %s", w, h, SDL_GetError());
+                return -1;
+            }
+            SDL_SetTextureScaleMode(v->texture, v->filter);
+            SDL_SetRenderLogicalPresentation(v->renderer, (int)w, (int)h, v->fit);
+            v->tex_w = w;
+            v->tex_h = h;
         }
-        v->texture = SDL_CreateTexture(v->renderer, SDL_PIXELFORMAT_RGB24, SDL_TEXTUREACCESS_STREAMING, (int)w, (int)h);
-        if (v->texture == NULL) {
-            set_err(err, err_size, "cannot create the %ux%u texture: %s", w, h, SDL_GetError());
-            return -1;
-        }
-        SDL_SetTextureScaleMode(v->texture, v->filter);
-        SDL_SetRenderLogicalPresentation(v->renderer, (int)w, (int)h, v->fit);
-        v->tex_w = w;
-        v->tex_h = h;
     }
     {
         u8 *copy = realloc(v->last, bytes);
@@ -306,61 +421,66 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         v->last_w = w;
         v->last_h = h;
     }
+#ifdef __APPLE__
+    if (v->metal != NULL) {
+        if (pc_metal_presenter_render(v->metal, rgb, w, h, err, err_size) != 0) {
+            return -1;
+        }
+    } else
+#endif
     if (!SDL_UpdateTexture(v->texture, NULL, rgb, (int)(w * 3)) || !SDL_RenderClear(v->renderer) ||
         !SDL_RenderTexture(v->renderer, v->texture, NULL, NULL)) {
         set_err(err, err_size, "drawing the picture: %s", SDL_GetError());
         return -1;
     }
-    if (v->pace) {
+    if (v->pacer.paced) {
         Uint64 now = SDL_GetTicksNS();
-        Uint64 due = v->next_ns;
+        uint64_t delay = pc_presenter_pacer_delay_ns(&v->pacer, now);
 
-        if (v->presented != 0) {
-            /* Use the shortest recent present so a one-off stall cannot pull the next start forward. */
-            Uint64 typical = MIN_PRESENT_NS;
-            for (unsigned i = 0; i < PRESENT_HISTORY && i < v->presented; i++) {
-                typical = SDL_min(typical, v->present_cost_ns[i]);
-            }
-            due = SDL_max(due, v->last_ns + (MIN_PRESENT_NS - typical));
+        if (delay != 0) {
+            SDL_DelayNS(delay);
         }
-        if (due > now) {
-            SDL_DelayNS(due - now);
-        }
-        if (v->late_ns != 0) {
+        if (v->pacer.late_ns != 0) {
             /* The measured-run hook re-anchors once; its synthetic delay is never paid back. */
-            SDL_DelayNS(v->late_ns);
+            SDL_DelayNS(v->pacer.late_ns);
         }
         present_start = SDL_GetTicksNS();
-        if (v->measure) waited = present_start - now;
+        if (v->pacer.measure) waited = present_start - now;
     }
+#ifdef __APPLE__
+    if (v->metal != NULL) {
+        failed = pc_metal_presenter_present(v->metal, err, err_size) != 0;
+    } else
+#endif
     if (!SDL_RenderPresent(v->renderer)) {
         set_err(err, err_size, "presenting the picture: %s", SDL_GetError());
+        failed = 1;
+    }
+    if (failed) {
         return -1;
     }
-    v->last_ns = SDL_GetTicksNS();
-    if (v->pace) {
-        v->present_cost_ns[v->presented % PRESENT_HISTORY] = v->last_ns - present_start;
-    }
-    v->presented++;
-    /* Keep the absolute schedule through ordinary present cost and sleep jitter. */
-    if (v->presented == 1 || v->late_ns || v->last_ns > v->next_ns + MAX_LAG_NS) {
-        if (v->presented > 1) v->reanchors++;
-        v->next_ns = v->last_ns + FRAME_NS;
-    } else {
-        v->next_ns += FRAME_NS;
-    }
-    v->late_ns = 0;
-    if (v->measure) {
-        v->timing.present_ns = v->last_ns;
-        v->timing.draw_ns = v->timing.present_ns - begin - waited;
-        v->timing.wait_ns = waited;
-        v->timing.reanchors = v->reanchors;
+    {
+        Uint64 last_ns = SDL_GetTicksNS();
+        pc_presenter_pacer_finish(&v->pacer, present_start, last_ns);
+        if (v->pacer.measure) {
+            v->timing.present_ns = last_ns;
+            v->timing.draw_ns = v->timing.present_ns - begin - waited;
+            v->timing.wait_ns = waited;
+            v->timing.reanchors = v->pacer.reanchors;
+        }
     }
     return 0;
 }
 
 void pc_video_measure(PcVideo *v) {
-    v->measure = 1;
+    v->pacer.measure = 1;
+#ifdef __APPLE__
+    if (v->metal != NULL) {
+        fprintf(stderr, "pc_game: perf video=%s presenter=metal device=%s vsync=0 target=60Hz\n",
+                SDL_GetCurrentVideoDriver(), pc_metal_presenter_device(v->metal));
+        return;
+    }
+#endif
     fprintf(stderr, "pc_game: perf video=%s renderer=%s vsync=0 target=60Hz\n",
             SDL_GetCurrentVideoDriver(), SDL_GetRendererName(v->renderer));
 }
@@ -370,7 +490,7 @@ PcVideoTiming pc_video_timing(const PcVideo *v) {
 }
 
 void pc_video_set_late(PcVideo *v, uint64_t ns) {
-    v->late_ns = ns;
+    v->pacer.late_ns = ns;
 }
 
 const u8 *pc_video_last(const PcVideo *v, u32 *w, u32 *h) {
@@ -383,7 +503,7 @@ const u8 *pc_video_last(const PcVideo *v, u32 *w, u32 *h) {
 }
 
 u32 pc_video_presented(const PcVideo *v) {
-    return v->presented;
+    return v->pacer.presented;
 }
 
 void pc_video_close(PcVideo *v) {
@@ -393,6 +513,12 @@ void pc_video_close(PcVideo *v) {
     if (v->pad) {
         pc_pad_sdl_quit();
     }
+#ifdef __APPLE__
+    if (v->metal != NULL) {
+        pc_metal_presenter_close(v->metal);
+        v->metal = NULL;
+    }
+#endif
     if (v->texture != NULL) {
         SDL_DestroyTexture(v->texture);
     }

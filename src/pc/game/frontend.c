@@ -158,6 +158,17 @@ int pc_frontend_set_scale(PcFrontendOptions *o, const char *n, char *err, size_t
     return 0;
 }
 
+int pc_frontend_set_presenter(PcFrontendOptions *o, const char *text, char *err, size_t err_size) {
+    PcPresenterKind kind;
+
+    if (pc_presenter_parse(text, &kind) != 0) {
+        set_err(err, err_size, "--presenter is not auto, sdl or metal");
+        return -1;
+    }
+    snprintf(o->presenter, sizeof(o->presenter), "%s", pc_presenter_kind_name(kind));
+    return 0;
+}
+
 int pc_frontend_add_late(PcFrontendOptions *o, const char *text, char *err, size_t err_size) {
     char part[3][16];
     unsigned v[3];
@@ -525,7 +536,8 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
     if (o->window) {
         char why[256];
 
-        f->video = pc_video_open_player(o->scale != 0 ? o->scale : 2, 1, o->player_config, o->fullscreen, why, sizeof(why));
+        f->video = pc_video_open_player_with_presenter(o->scale != 0 ? o->scale : 2, 1, o->player_config, o->fullscreen,
+                                                       o->presenter[0] ? o->presenter : NULL, why, sizeof(why));
         if (f->video == NULL) {
             snprintf(err, err_size, "--window: %s", why);
             free(f);

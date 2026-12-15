@@ -4,6 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "../game/user_config.h"
+#include "../gpu/presenter.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -15,7 +16,8 @@
 
 typedef struct PcVideo PcVideo;
 
-/* Opt-in measurements; present_ns is sampled immediately after SDL_RenderPresent; draw_ns excludes the pacing wait. */
+/* Opt-in measurements; present_ns is sampled immediately after SDL_RenderPresent (or the Metal commit/schedule);
+ * draw_ns excludes the pacing wait. */
 typedef struct {
     uint64_t present_ns, draw_ns, wait_ns;
     u32 reanchors;
@@ -31,6 +33,10 @@ PcVideoTiming pc_video_timing(const PcVideo *v);
  * NULL with a message in err (SDL's own) when SDL, the window or the renderer cannot start. */
 PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size);
 PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size);
+/* As pc_video_open_player, with a provisional CLI presenter override ("auto", "sdl" or "metal"; empty/NULL uses the
+ * player config's presenter key, itself defaulting to auto = the existing SDL_Renderer path). */
+PcVideo *pc_video_open_player_with_presenter(int scale, int pace, const PcUserConfig *config, int fullscreen,
+                                             const char *presenter, char *err, size_t err_size);
 /* Desktop fullscreen; 0, or -1 with SDL's error. F11 toggles this at run time. */
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size);
 /* SDL-free binding interface for the game launcher; bit is a PC_PAD_* mask. Before opening the window. */

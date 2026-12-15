@@ -11,6 +11,7 @@ extern "C" {
 #define PC_USER_BUTTONS 16
 #define PC_USER_BINDING_MAX 64
 #define PC_USER_RENDERER_MAX 32
+#define PC_USER_PRESENTER_MAX 16
 #define PC_USER_RECENT_MAX 8
 
 typedef enum {
@@ -33,6 +34,7 @@ typedef struct {
     PcUserFilter filter;
     PcUserFit fit;
     char renderer[PC_USER_RENDERER_MAX];
+    char presenter[PC_USER_PRESENTER_MAX];   /* provisional: auto (default/SDL path), sdl, metal (issue #18) */
     int volume, mute;
     char card1[PC_USER_PATH_MAX];
     int card2;

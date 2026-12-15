@@ -165,6 +165,7 @@ l2=left_trigger
 | `[display]` | `filter` | `nearest` (default) or `linear` for texture scaling. |
 | `[display]` | `fit` | `4:3` (default) letterboxes the game picture. `integer` scales in whole multiples and `stretch` fills the window. |
 | `[display]` | `renderer` | `auto` (default) or a renderer compiled into SDL. The Linux static build provides `opengl`, `opengles2`, `vulkan`, `gpu` and `software`. `SDL_RENDER_DRIVER` overrides this setting. Startup can fall back to software. |
+| `[display]` | `presenter` | Provisional macOS option (issue #18): `auto` (default) / `sdl` keep the existing SDL_Renderer path, `metal` selects the opt-in Metal presenter for the software picture (`--presenter auto|sdl|metal` overrides it). See [Playing on macOS](playing-macos.md#provisional-metal-presenter-issue-18). |
 | `[audio]` | `volume` | Integer 0–100, default 100. Controls the output device. |
 | `[audio]` | `mute` | 0 (default) or 1 to silence the device. WAV recordings use the original samples. |
 | `[cards]` | `card1` | Path to the first card. Empty by default, using the player card path above. `--card1 PATH` or `--no-card1` overrides it. |

@@ -48,7 +48,10 @@ def sdl_libs():
 DARWIN_FLAGS = ["-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
                 "-fwrapv", "-fcommon", "-fdata-sections", "-ffunction-sections", "-Wall", "-Wextra", "-Werror",
                 "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data",
-                "-Isrc/pc/card", "-Isrc/pc/sdl", "-Isrc/pc/spu", "-Isrc/pc/game"]
+                "-Isrc/pc/card", "-Isrc/pc/sdl", "-Isrc/pc/spu", "-Isrc/pc/game", "-mmacosx-version-min=11.0"]
+
+
+METAL_LIBS = ["-framework", "Metal", "-framework", "Foundation", "-framework", "QuartzCore", "-Wl,-weak_framework,MetalFX"]
 
 
 def compile_probe(tmp_path, name, source, sources=(), defines=(), extra_sources_text=None):
@@ -65,10 +68,20 @@ def compile_probe(tmp_path, name, source, sources=(), defines=(), extra_sources_
             extra.write_text(text)
             all_sources.append(str(extra))
     exe = tmp_path / name
-    cmd = [CLANG, *DARWIN_FLAGS, *defines, *sdl_cflags(), *all_sources, *sdl_libs(), "-lm", "-o", str(exe)]
+    base_flags = [f for f in DARWIN_FLAGS if not f.startswith("-std=")]
+    objects = []
+    for i, path in enumerate(all_sources):
+        objcxx = path.endswith((".mm", ".m"))
+        flags = [CLANG, *base_flags, "-std=gnu++17" if objcxx else "-std=gnu17", *defines, *sdl_cflags()]
+        obj = tmp_path / f"{name}-{i}.o"
+        r = run([*flags, "-c", path, "-o", str(obj)])
+        if r.returncode != 0:
+            pytest.fail("compile failed:\n" + " ".join([*flags, "-c", path]) + "\n" + r.stderr)
+        objects.append(str(obj))
+    cmd = [CLANG, *base_flags, *objects, *sdl_libs(), *METAL_LIBS, "-lm", "-o", str(exe)]
     r = run(cmd)
     if r.returncode != 0:
-        pytest.fail("compile failed:\n" + " ".join(cmd) + "\n" + r.stderr)
+        pytest.fail("link failed:\n" + " ".join(cmd) + "\n" + r.stderr)
     return exe
 
 
@@ -944,7 +957,8 @@ int main(void) {
 }
 '''
 
-SDL_SOURCES = ["src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/app_identity.c"]
+SDL_SOURCES = ["src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/app_identity.c",
+               "src/pc/gpu/presenter.c", "src/pc/gpu/metal/metal_presenter.mm"]
 
 
 def test_darwin_video_object_has_no_x11_fork_probe_or_egl_hint(tmp_path):
@@ -1019,10 +1033,20 @@ PcPadSource pc_pad_set_source(PcPadSource source) { (void)source; return NULL; }
     exe = tmp_path / "pacing"
     defines = ["-DSDL_GetTicksNS=__wrap_SDL_GetTicksNS", "-DSDL_DelayNS=__wrap_SDL_DelayNS",
                "-DSDL_RenderPresent=__wrap_SDL_RenderPresent"]
-    cmd = [CLANG, *DARWIN_FLAGS, *defines, *sdl_cflags(),
-           str(ROOT / "tests/pc_pacing.c"), str(ROOT / "src/pc/sdl/video.c"), str(ROOT / "src/pc/sdl/pad_sdl.c"),
-           str(ROOT / "src/pc/sdl/app_identity.c"), str(forwarder), str(stub),
-           *sdl_libs(), "-lm", "-o", str(exe)]
+    sources = [str(ROOT / "tests/pc_pacing.c"), str(ROOT / "src/pc/sdl/video.c"), str(ROOT / "src/pc/sdl/pad_sdl.c"),
+               str(ROOT / "src/pc/sdl/app_identity.c"), str(ROOT / "src/pc/gpu/presenter.c"),
+               str(ROOT / "src/pc/gpu/metal/metal_presenter.mm"), str(forwarder), str(stub)]
+    base_flags = [f for f in DARWIN_FLAGS if not f.startswith("-std=")]
+    objects = []
+    for i, path in enumerate(sources):
+        objcxx = path.endswith((".mm", ".m"))
+        flags = [CLANG, *base_flags, "-std=gnu++17" if objcxx else "-std=gnu17",
+                 *([] if objcxx else defines), *sdl_cflags()]
+        obj = tmp_path / f"pacing-{i}.o"
+        r = run([*flags, "-c", path, "-o", str(obj)])
+        assert r.returncode == 0, r.stderr
+        objects.append(str(obj))
+    cmd = [CLANG, *base_flags, *objects, *sdl_libs(), *METAL_LIBS, "-lm", "-o", str(exe)]
     r = run(cmd)
     assert r.returncode == 0, r.stderr
     for args in ((), ("--renderer-stall",)):

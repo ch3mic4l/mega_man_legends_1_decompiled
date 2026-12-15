@@ -5,6 +5,7 @@
 #include "outpath.h"
 #include "audio.h"
 #include "user_config.h"
+#include "../gpu/presenter.h"
 
 #include <stddef.h>
 
@@ -45,6 +46,7 @@ typedef struct {
     int window;
     const char *perf_file;                  /* opt-in per-vblank CSV, also headless (unpaced) */
     int fullscreen;                         /* player's config or --fullscreen */
+    char presenter[PC_USER_PRESENTER_MAX];  /* --presenter override; empty = player's config/default (issue #18) */
     int exit_after_dumps;                   /* --exit-after-dumps */
     int scale;                              /* 0 = the default, 2 */
     const PcUserConfig *player_config;       /* display settings for a player window */
@@ -71,6 +73,8 @@ int pc_frontend_add_gpu_moment(PcFrontendOptions *o, const char *moment, const c
 int pc_frontend_set_gpu_lead(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
 /* "--scale N", 1..8 */
 int pc_frontend_set_scale(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
+/* "--presenter auto|sdl|metal" (provisional, issue #18): the Metal presenter is opt-in; auto/sdl keep the existing SDL path. */
+int pc_frontend_set_presenter(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
 /* "--test-late FIRST:COUNT:US" (D9 S17, docs/pc-port.md "Output timing (D9 S17)"): the window's pacing makes each of the vblanks FIRST to
  * FIRST + COUNT - 1 US microseconds late (pc_video_set_late; overlapping entries add up); FIRST and COUNT counts of at least 1, US
  * 1..10,000,000; at most PC_FRONTEND_MAX_LATE. 0, or -1 with a message. Needs --window (pc_game checks). */

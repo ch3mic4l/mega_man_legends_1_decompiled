@@ -131,6 +131,9 @@ PCGAME_DIR = "src/pc/game/"
 FUNCTEST_DIR = "src/pc/functest/"
 CARDTEST_DIR = "src/pc/cardtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
+METAL_DIR = "src/pc/gpu/metal/"
+METAL_SHADER = "src/pc/gpu/metal/presenter.metal"
+METAL_SHADER_SCRIPT = "tools/pc/build_metal_shader.py"
 WIN_DIR = "src/pc/win/"       # the Windows build's stand-ins (tools/pc/win/configure_win.py, docs/pc-windows.md): never in a Linux tree
 RUNTIME_PREFIX = "src/pc/"
 SELFTEST_NAME = "pc_selftest"
@@ -677,6 +680,10 @@ LINK_FLAGS = ["-m64", "-no-pie"]
 # Mach-O ld does not allow a plain undefined weak reference from an executable the way ELF does; hooks.c declares these
 # three game functions weak so libpcrt-only programs link without game code. Treat each as a dynamic-lookup symbol here.
 DARWIN_LINK_FLAGS = ["-Wl,-U,_Sound_queue_command", "-Wl,-U,_func_80051B68", "-Wl,-U,_func_8002F9C4"]
+# Metal/MetalFX system frameworks for the provisional Metal presenter (src/pc/gpu/metal/). MetalFX is weak-linked so
+# macOS 11/12 can run with MetalFX greyed out; the presenter checks @available(macOS 13.0, *) + supportsDevice:.
+DARWIN_METAL_LINK_FLAGS = ["-framework", "Metal", "-framework", "Foundation", "-framework", "QuartzCore",
+                           "-Wl,-weak_framework,MetalFX"]
 # the sanitizer tree (`--sanitize`, build/pc-san): ASan + UBSan on every PC-built object and in every link. UBSan failures abort
 # (no recover), so a finding fails the run; the frame pointer keeps the traces readable.
 SAN_CHECKS = "address,undefined"
@@ -976,7 +983,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     ovl_dir = None if meta_mode else (Path(elf).parent / "ovl").as_posix()   # the matching build's overlay ELFs and payloads
     sdl = SAN_SDL_DIR if sanitize or callmap else f"{b}/sdl3"     # the call-map tree shares the normal install too
     pc_flags = (DARWIN_PC_FLAGS if darwin else PC_FLAGS) + (SAN_FLAGS if sanitize else [])
-    link_flags = (DARWIN_LINK_FLAGS if darwin else LINK_FLAGS) + (SAN_LINK_FLAGS if sanitize else [])
+    link_flags = (DARWIN_LINK_FLAGS + DARWIN_METAL_LINK_FLAGS if darwin else LINK_FLAGS) + (SAN_LINK_FLAGS if sanitize else [])
     gc_flag = "-Wl,-dead_strip" if darwin else "-Wl,--gc-sections"
     strip_debug_flag = "-Wl,-S" if darwin else "-Wl,--strip-debug"
     # GNU ld linker scripts and archive groups do not exist on Mach-O. On Darwin syms.o carries the arena provider and the
@@ -1019,6 +1026,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
            description="CC $in")
     n.rule("cxx", command=f"{cxx} $cxxflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
            description="CXX $in")
+    if darwin:
+        n.rule("objcxx", command=f"{cxx} $objcxxflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
+               description="OBJCXX $in")
+        n.rule("objc", command=f"{cc} $objcflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
+               description="OBJC $in")
+        n.rule("metallib", command=f"{PYTHON} {METAL_SHADER_SCRIPT} $in $out", description="METAL $out")
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")
     if darwin:
         n.rule("asm", command=f"{cc} -c $in -o $out", description="AS $in")
@@ -1171,6 +1184,20 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if sanitize:    # ASan does not instrument a common symbol (a tentative definition under -fcommon): the runtime's globals are checked
         rt_flags = rt_flags + ["-fno-common"]
     rt_objs = objects(runtime, lambda rel: rt_flags)
+    # macOS Objective-C++/Objective-C sources (the Metal presenter): only Darwin has these build rules; Linux/Windows
+    # never see Metal headers, sources or frameworks.
+    metal_objs = []
+    if darwin:
+        metal_dir = root / METAL_DIR
+        metal_sources = sorted(p.relative_to(root).as_posix() for p in metal_dir.rglob("*") if p.suffix in (".mm", ".m")) if metal_dir.is_dir() else []
+        for rel in metal_sources:
+            suffix = Path(rel).suffix
+            base_fl = [f for f in rt_flags if not f.startswith("-std=")]
+            fl = base_fl + (["-std=gnu++17"] if suffix == ".mm" else ["-std=gnu17"]) + [f"-I{sdl_install}/include", "-mmacosx-version-min=11.0"]
+            rule = "objcxx" if suffix == ".mm" else "objc"
+            var = "objcxxflags" if suffix == ".mm" else "objcflags"
+            metal_objs.append(edge(f"{b}/obj/{Path(rel).with_suffix('').as_posix()}.o", rule, rel,
+                                   variables={var: " ".join(unique(fl))}, order_only=sdl_stamp[1]))
     gt_objs = objects(gputest, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)
     # the output confinement (src/pc/runtime/outpath.c) of pc_xacheck, pc_game's --ramhash and the writer's test in pc_cdtest is bound to
@@ -1223,7 +1250,11 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
     libpcovl = edge(f"{b}/libpcovl.a", "ar", ovl_objs) if ovl_objs else None
     libpcrt = edge(f"{b}/libpcrt.a", "ar", rt_objs)
-    libpcsdl = edge(f"{b}/libpcsdl.a", "ar", sdlin_objs) if sdl_src else None
+    sdl_lib_objs = [*sdlin_objs, *metal_objs]
+    libpcsdl = edge(f"{b}/libpcsdl.a", "ar", sdl_lib_objs) if sdl_lib_objs else None
+    metal_shader_out = edge(f"{b}/presenter.metallib", "metallib", METAL_SHADER,
+                            implicit=[METAL_SHADER_SCRIPT] if (root / METAL_SHADER_SCRIPT).is_file() else []) \
+        if darwin and (root / METAL_SHADER).is_file() else None
     arena_obj = edge(f"{b}/arena_macho.o", "asm", ARENA_MACHO) if darwin else None
     chd_check_objs = objects(["tools/pc/chd_check.c"], lambda rel: rt_flags)
     edge(f"{b}/pc_chdcheck", "linkplain", chd_check_objs, implicit=[libpcrt, *([arena_obj] if arena_obj else [])],
@@ -1265,6 +1296,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                  edge(f"{closure_dir}/r4_ovl.o", "cc", closure_out[2], variables={"cflags": " ".join(stub_flags)})]
     libpcstubs = edge(f"{b}/libpcstubs.a", "ar", stub_objs)
     progs = []
+    if metal_shader_out:
+        progs.append(metal_shader_out)
     extra = []      # the programs `make pc-cd`, `make pc-xa`, `make pc-data` build (and the controls): in `pc` only in the sanitizer tree
     if selftest:
         st_libs = [libpcsdl, libpcrt, libgame] if libpcsdl else [libpcrt, libgame]    # libpcsdl: the sound output (src/pc/sdl/audio.c)
@@ -1375,13 +1408,15 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             pcg_objs.extend([launcher_object_file, *desktop_objects, banner_object])
             game_libs.append(libimgui)
             driver = cxx if darwin else "g++ -static-libstdc++ -static-libgcc"
-        progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, *link_syms_arena, *sdl_stamp],
+        progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs,
+                          implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *([metal_shader_out] if metal_shader_out else [])],
                           order_only=[notice] if with_launcher else [],
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), **link_syms_var,
                                      "driver": driver}))
         if release_objs:
             rel_objs = release_objs + ([launcher_object_file, *desktop_objects, banner_object] if with_launcher else [])
-            progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs, implicit=[*game_libs, *link_syms_arena, *sdl_stamp],
+            progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs,
+                              implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *([metal_shader_out] if metal_shader_out else [])],
                               order_only=[notice] if with_launcher else [],
                               variables={"objs": " ".join(rel_objs), "libs": " ".join(game_libs), **link_syms_var,
                                          "driver": driver}))

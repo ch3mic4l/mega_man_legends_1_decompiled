@@ -113,6 +113,41 @@ and `$XDG_DATA_HOME/mml-pc/card1.mcd` (and `card2.mcd`). Empty or relative XDG v
 and use the native Application Support location. The two variables are independent: setting only
 one moves only that file group. `HOME` must be absolute when the native location is used.
 
+## Provisional Metal presenter (issue #18)
+
+The default picture path is unchanged: the software GPU picture goes through the existing SDL3
+`SDL_Renderer` window (`pc_game: video=cocoa renderer=metal` or another SDL renderer driver).
+A provisional, opt-in Metal presenter is available on macOS for testing before the 2.0 in-game
+options menu exists (design: [renderer-macos.md](design-2.0/renderer-macos.md)):
+
+```sh
+build/pc/pc_game --play --cue /path/to/MML.cue --presenter metal
+# or in config.ini under [display]: presenter=metal  (default: auto)
+```
+
+`--presenter auto|sdl|metal` overrides the config key for one run; `auto` (the default) and
+`sdl` keep the original SDL_Renderer path. `metal` creates an `SDL_WINDOW_METAL` window with
+high-pixel-density backing, renders the software GPU display area (320x240 or other display
+area) through our MSL fullscreen-quad pipeline into a `CAMetalLayer` drawable, and presents at
+the same absolute 60 Hz pacing (`--test-late`, `--perf-log`, `--frames` and fullscreen/F11 work
+unchanged). The picture keeps the existing nearest/linear filter and 4:3/integer/stretch fit
+(black bars are the render pass clear); the drawable follows window resize and Retina backing
+pixels. No CPU-GPU readback happens during play.
+
+Startup logs the selected device and MetalFX capability probe:
+
+```
+pc_game: video=cocoa presenter=metal device=Apple M1 Max family=metal4 metal_fx_spatial=1 metal_fx_temporal=1
+```
+
+If Metal or the window/pipeline cannot start, `pc_game` prints a warning and falls back to the
+existing SDL_Renderer path. The build precompiles `src/pc/gpu/metal/presenter.metal` to
+`build/pc/presenter.metallib` (the presenter also embeds the same MSL source as a runtime
+fallback, so the `.app` bundle needs no extra file). MetalFX is weak-linked and queried with
+`@available(macOS 13.0, *)` plus `supportsDevice:`; full MetalFX spatial/temporal scaling is
+issue #19, and macOS 11/12 show the MetalFX flags as 0 while the base Metal presenter still runs.
+The option is provisional and will be replaced by the 2.0 graphics options menu.
+
 ## Disc selection and CLI overrides
 
 Run the built program with no arguments (using its absolute path if you are outside the checkout) to
