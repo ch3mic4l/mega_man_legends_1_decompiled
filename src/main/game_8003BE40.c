@@ -3364,7 +3364,7 @@ void Player_hit_react(u8 *rec) {
             dmg = 1;
         }
     }
-    quad = *(s8 *)(rec + 0x71); /* PS1-layout */
+    quad = ((PL_WORK *)rec)->f71;
     if (quad <= 0) {
         if (quad == 0) {
             if (*(s16 *)(src + 6) != 0) { /* PS1-layout */
@@ -3396,18 +3396,18 @@ void Player_hit_react(u8 *rec) {
         Hud_hold_life_gauge_open();
     }
     if (Hud_check_or_open_life_gauge(0) != 0 || Hud_test_inhibit_after_cooldown() != 0) {
-        life = *(s16 *)(rec + 0x6E); /* PS1-layout */
+        life = ((StgRec *)rec)->f6E;
         if (life > 0) {
-            *(s16 *)(rec + 0x6E) = life - dmg; /* PS1-layout */
-            if (*(s16 *)(rec + 0x6E) <= 0) { /* PS1-layout */
-                *(s16 *)(rec + 0x6E) = 0;
+            ((StgRec *)rec)->f6E = life - dmg;
+            if (((StgRec *)rec)->f6E <= 0) {
+                ((StgRec *)rec)->f6E = 0;
                 Hud_hold_life_gauge_open();
             }
         } else {
-            *(s16 *)(rec + 0x6E) = life - dmg; /* PS1-layout */
+            ((StgRec *)rec)->f6E = life - dmg;
         }
-        count = rec[0x73] + dmg; /* PS1-layout */
-        rec[0x73] = count; /* PS1-layout */
+        count = ((StgRec *)rec)->f73 + dmg;
+        ((StgRec *)rec)->f73 = count;
         if ((s8)count > ((*(s8 *)(rec + 0x16A) + 1) << 4)) { /* PS1-layout */
             rec[9] = 0xC;
             rec[0xA] = 1;
@@ -3415,7 +3415,7 @@ void Player_hit_react(u8 *rec) {
             Actor_hit_reaction_start(rec, flags);
         }
     } else {
-        if (*(s16 *)(rec + 0x6E) > 0) {
+        if (((StgRec *)rec)->f6E > 0) {
             Hud_check_or_open_life_gauge(dmg);
         } else {
             Hud_hold_life_gauge_open();
@@ -3432,10 +3432,10 @@ void Player_hit_react(u8 *rec) {
     return;
 small:
     if ((u8)(rec[9] - 0xB) >= 2) {
-        count = rec[0x73] - 4; /* PS1-layout */
-        rec[0x73] = count; /* PS1-layout */
+        count = ((StgRec *)rec)->f73 - 4;
+        ((StgRec *)rec)->f73 = count;
         if ((s8)count < 0) {
-            rec[0x73] = 0;
+            ((StgRec *)rec)->f73 = 0;
         }
     }
 }
