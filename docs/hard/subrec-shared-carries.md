@@ -374,6 +374,11 @@ Kept raw (tagged as before), each with its reason:
 - FAKEMATCH bodies (frame-pad): `Stg_door_open_on_flag_7B1_at_tile` in st0e `text_80109094.c`, st13 `text_80104F90.c`, st14
   `text_801011D4.c`, st1a `text_80124060.c` (+0x44); `Stg_homing_shot_init` in st17 `text_8010C36C.c` (+0xBC).
 - FUNCTIONAL bodies: st0b `text_8010A110.c` and st0d `text.c` `Stg_aim_state_start`, st1a `text_8011C870.c` `Stg_init_scaled_motion` (+0xBC).
+- st00 `text_80102C9C.c` and st09 `text_80103E80.c` `Stg_actor_spawn_shot`: the two statements per file that also read the `s32` at
+  +0x20 (`*(s32 *)((u8 *)rec + 0x20)`, inherited devicelint D22 against the `u32 f20` member) keep their BASE text, +0x374 included
+  (`ee43771854`, after the tip devicelint run); the other +0x374 lines go through the view.
+- st04 `text_801061D8.c` `Stg_step_thrown_object` (+0xBC mask test): back to BASE (`4a1c71a6f5`); its body holds an inherited devicelint
+  D5 finding (the `pad` sibling comment names st06's `Stg_step_bounded_turning_move`, another file). Carried: fix the D5, then move the test.
 - st06 `text_80117290.c` `Stg_homing_shot_init` (+0xBC clear): its body holds the inherited devicelint D5 finding wordview3 recorded; kept as at BASE.
 - Bases that are not `StgRec` (+0x44): st12 `text.c` (`StgHdlRec`), st17 `text_8010C36C.c` (`StgFx` spawn/emitter, its `pad44`),
   st1a `text_80124060.c` 1352 (`StgFx` h).
