@@ -99,7 +99,9 @@ def main(argv):
     run(['git', 'clone', '--no-checkout', 'file:///mjs/repos/mml.git', root])
     run(['git', 'fetch', 'origin', rev], root)
     run(['git', 'checkout', '--detach', rev], root)
+    checkout = time.monotonic()
     submodules(root)
+    modules = time.monotonic()
     (root / '.venv').symlink_to('/opt/venv')
     sys.path.insert(0, str(root / 'tools/mjs'))
     tools = tools_dir(os.environ, log=lambda line: print(line, flush=True))
@@ -109,10 +111,17 @@ def main(argv):
     # These two verified tool links are not source changes. There is no disks link.
     with (root / '.git/info/exclude').open('a') as exclude:
         exclude.write('\n/.venv\n/bin\n')
-    import codesnap
-    codesnap.install(folder, root, rev, digest, split=split)
-    run(['bash', 'tools/maspsx-patch.sh', 'apply'], root)
-    run(['.venv/bin/python', 'configure.py', '--code-only'], root)
+    linked = time.monotonic()
+    # prepare packages Git objects and tool layers. Only the consumer
+    # (portable_code_entry.py) needs to verify and install the pinned snapshot.
+    preparing = command[:3] == ['.venv/bin/python', 'tools/mjs/portable_code.py', 'prepare']
+    if not preparing:
+        import codesnap
+        codesnap.install(folder, root, rev, digest, split=split)
+        run(['bash', 'tools/maspsx-patch.sh', 'apply'], root)
+        run(['.venv/bin/python', 'configure.py', '--code-only'], root)
+    print(f'code-entry: checkout={checkout-start:.1f}s submodules={modules-checkout:.1f}s '
+          f'tools={linked-modules:.1f}s graph={"skipped" if preparing else f"{time.monotonic()-linked:.1f}s"}', flush=True)
     print(f'code-entry: rev={rev} snapshot={"split" if split else "revision"} cpus={cpus} node={os.environ.get("MJS_NODE")} '
           f'disks={(root / "disks").exists()} extract={(root / "extract").exists()} '
           f'bootstrap={time.monotonic()-start:.1f}s', flush=True)
