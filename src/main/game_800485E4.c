@@ -4248,31 +4248,31 @@ s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32
     SPAD16(0x116) = 0;
 retry: /* a pass over the boxes; after a hit the corrections move on and the next pass starts */
     {
-        MapBox *ent;
+        u8 *ent; /* PS1-layout: sixteen-byte entries */
 
-        ent = PS1_P(MapBox, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
+        ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
         SPAD16(0xD0) = SPAD16(0xC0) - SPAD16(0xC8);
         SPAD16(0xD2) = SPAD16(0xC2) - SPAD16(0xCA);
         SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
-        if (ent->parts != 0) {
+        if (*(u32 *)(ent + 8) != 0) {
             do {
                 MapPart *part;
                 u32 type;
                 s32 res, cnt;
 
-                box[0] = SPAD16(0xE0) + ent->x0;
-                box[1] = SPAD16(0xE0) + ent->x1;
-                box[2] = SPAD16(0xE4) + ent->z0;
-                box[3] = SPAD16(0xE4) + ent->z1;
-                part = PS1_P(MapPart, ent->parts);
+                box[0] = SPAD16(0xE0) + *(u16 *)(ent + 0);
+                box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
+                box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
+                box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
+                part = PS1_P(MapPart, *(u32 *)(ent + 8)); /* PS1-layout */
                 type = part->type;
                 res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
                 if (res == 0) {
                     hit = 0;
-                    ent++;
+                    ent += 0x10;
                     continue;
                 }
-                cnt = ent->count;
+                cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
                 do {
                     if (!((part->flags & (mode ^ 0x8000)) & 0x8000)) {
                         box[4] = SPAD16(0xE2) + part->y0;
@@ -4284,8 +4284,8 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
                     }
                     part++;
                 } while (--cnt != 0);
-                ent++;
-            } while (ent->parts != 0);
+                ent += 0x10; /* PS1-layout: the sixteen-byte box entries are walked by byte stride */
+            } while (*(u32 *)(ent + 8) != 0);
         }
     }
     if (hit != 0) {
