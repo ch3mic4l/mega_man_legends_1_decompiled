@@ -565,6 +565,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-pipefailcarry1 r1: tools/mjs/run.py (pipeline_command only), tests/test_gate_portable.py (local test: lane tip (orchestrator)) | released |
 | lane8 | m7-hometimeout1 r1: tools/mjs/tip_test.py (size constants only), docs/mjs.md (tip-test sizing table only), tests/test_tipsplit.py (home timeout only, local test: lane tip (orchestrator)) | released |
 | lane8 | m7-codexsubmit3 r1: Servbot m7-codexsubmit3 (servbot/dispatch.py, tests/test_dispatch.py, README.md); local test: lane tip (orchestrator) | released |
+| lane8 | m7-subrec237 r1: src/main/game_8003BE40.c (MATCHING bodies from Actor_action_hold_saved_pose through Actor_try_ledge_step), docs/naming/main-80010000.md (m7-subrec237 section) | live |
 
 ## Coordination point: `game_80037534.c`
 
